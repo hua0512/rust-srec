@@ -279,6 +279,80 @@ export const DagPipelineDefinitionSchema = z.object({
 });
 export type DagPipelineDefinition = z.infer<typeof DagPipelineDefinitionSchema>;
 
+// --- Processor contracts and stage fit ---
+
+/** A post-processing slot as the backend names it: every part, part + chat ready, stream ended. */
+export const STAGES = ['segment', 'paired', 'session'] as const;
+export const StageSchema = z.enum(STAGES);
+export type Stage = z.infer<typeof StageSchema>;
+
+/**
+ * Stage lists drop values this build does not know, so a stage added by a newer backend leaves
+ * the rest of the response readable.
+ */
+const StageListSchema = z
+  .array(z.string())
+  .transform((values) =>
+    values.filter((value): value is Stage =>
+      (STAGES as readonly string[]).includes(value),
+    ),
+  );
+
+const FILE_KINDS = [
+  'video',
+  'audio',
+  'chat',
+  'subtitle',
+  'image',
+  'archive',
+  'other',
+] as const;
+/** Unknown kinds read as `other` for the same reason as stage lists. */
+export const FileKindSchema = z.enum(FILE_KINDS).catch('other');
+export type FileKind = z.infer<typeof FileKindSchema>;
+
+/** What a processor accepts and produces, from `GET /pipeline/processors`. */
+export const ProcessorContractSchema = z.object({
+  processor: z.string(),
+  aliases: z.array(z.string()).default([]),
+  /** Empty means any kind. */
+  accepts: z.array(FileKindSchema).default([]),
+  needs: z.string().optional(),
+  produces: z
+    .object({
+      type: z.string(),
+      kinds: z.array(FileKindSchema).optional(),
+    })
+    .optional(),
+  tools: z.array(z.string()).default([]),
+  checked: z.boolean().default(true),
+  /** Stages the processor fits. */
+  stages: StageListSchema.default([...STAGES]),
+  /** Kinds the processor skips when it runs for every part. */
+  skips_at_segment: z.array(FileKindSchema).default([]),
+});
+export type ProcessorContract = z.infer<typeof ProcessorContractSchema>;
+
+/**
+ * A coded finding from `POST /pipeline/validate` or the lint report. `message` is the backend's
+ * English text, used for codes this build has no translation for.
+ */
+export const ValidationIssueSchema = z.object({
+  code: z.string(),
+  severity: z.enum(['warning', 'info']).catch('warning'),
+  step_id: z.string().nullish(),
+  params: z
+    .object({
+      suggested_stage: StageSchema.nullish().catch(null),
+      kinds: z.array(FileKindSchema).nullish(),
+      tool: z.string().nullish(),
+      upstream: z.array(z.string()).nullish(),
+    })
+    .nullish(),
+  message: z.string(),
+});
+export type ValidationIssue = z.infer<typeof ValidationIssueSchema>;
+
 // --- Pipeline Presets (Workflows) ---
 
 import { PipelineStepSchema } from './common';
@@ -290,6 +364,11 @@ export const PipelinePresetSchema = z.object({
   dag: DagPipelineDefinitionSchema,
   created_at: z.string(),
   updated_at: z.string(),
+  /**
+   * Stages every step of the workflow fits. Absent from older backends; an empty list means
+   * it fits none or could not be resolved, and either way nothing is suggested.
+   */
+  compatible_stages: StageListSchema.optional(),
 });
 export type PipelinePreset = z.infer<typeof PipelinePresetSchema>;
 

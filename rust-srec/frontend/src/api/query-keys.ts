@@ -72,6 +72,7 @@ const pipeline = {
   all: pipelineAll,
   stats: () => [...pipelineAll, 'stats'] as const,
   stalledOperations: () => [...pipelineAll, 'stalled-operations'] as const,
+  processorContracts: () => [...pipelineAll, 'processor-contracts'] as const,
   jobs,
   dags,
   outputs,

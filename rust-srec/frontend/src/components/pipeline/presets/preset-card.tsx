@@ -38,6 +38,8 @@ import {
   DEFAULT_JOB_PRESET_NAMES,
   getCategoryName,
 } from './default-presets-i18n';
+import { StageChips } from '../stage-chips';
+import { findContract, useProcessorContracts } from '../stage-fit';
 
 // Object values would otherwise render as "[object Object]".
 function formatConfigValue(value: unknown): string {
@@ -60,6 +62,7 @@ export function PresetCard({
   onClone,
 }: PresetCardProps) {
   const { i18n } = useLingui();
+  const contract = findContract(useProcessorContracts(), preset.processor);
   const Icon = getStepIcon(preset.processor);
   const colorClass = getStepBadgeColor(
     preset.processor,
@@ -169,8 +172,14 @@ export function PresetCard({
           )}
         </div>
       </CardContent>
-      <CardMetaFooter>
-        <span className="font-mono opacity-50">#{preset.processor}</span>
+      <CardMetaFooter className="gap-2">
+        <StageChips
+          stages={contract?.checked ? contract.stages : undefined}
+          skipsAtSegment={contract?.skips_at_segment}
+        />
+        <span className="font-mono opacity-50 ml-auto shrink-0">
+          #{preset.processor}
+        </span>
       </CardMetaFooter>
     </DecoratedCard>
   );

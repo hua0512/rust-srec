@@ -33,7 +33,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getStepIcon } from '@/components/pipeline/constants';
 import { listJobPresets } from '@/server/functions/job';
 import { listPipelinePresets } from '@/server/functions/pipeline';
-import { PipelineStep } from '@/api/schemas';
+import type { PipelineStep, Stage } from '@/api/schemas';
+import {
+  findContract,
+  formatKinds,
+  partitionByFit,
+  stageFit,
+  useProcessorContracts,
+  workflowStageFit,
+} from '@/components/pipeline/stage-fit';
+import {
+  MisplacedStepsGroup,
+  type MisplacedItem,
+} from './misplaced-steps-group';
+import { useStageActions } from './stage-actions-context';
 import { cn } from '@/lib/utils';
 import {
   getCategoryName,
@@ -50,6 +63,11 @@ interface StepLibraryProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   selectionMode?: 'add' | 'replace';
+  /**
+   * Stage the steps are added to. Items that fit another stage better are grouped apart with
+   * the reason; without a stage (the Workflows page) every item is listed together.
+   */
+  stage?: Stage;
 }
 
 export const StepLibrary = memo(function StepLibrary({
@@ -59,6 +77,7 @@ export const StepLibrary = memo(function StepLibrary({
   open,
   onOpenChange,
   selectionMode = 'add',
+  stage,
 }: StepLibraryProps) {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -177,6 +196,52 @@ export const StepLibrary = memo(function StepLibrary({
   const handleAddWorkflow = (name: string) => {
     onAddStep({ type: 'workflow', name });
   };
+
+  const contracts = useProcessorContracts(stage !== undefined);
+  const stageActions = useStageActions();
+  const replacing = selectionMode === 'replace';
+
+  const presetGroups = partitionByFit(presets, (preset) =>
+    stage ? stageFit(findContract(contracts, preset.processor), stage) : null,
+  );
+  const workflowGroups = partitionByFit(workflows, (workflow) =>
+    stage ? workflowStageFit(workflow.compatible_stages, stage) : null,
+  );
+
+  const addThere = (target: Stage | null, step: PipelineStep) =>
+    target && stageActions?.canEdit(target)
+      ? () => {
+          stageActions.addStep(target, step);
+          handleOpenChange(false);
+        }
+      : undefined;
+
+  const misplacedPresets: MisplacedItem[] = presetGroups.misplaced.map(
+    ({ item: preset, suggested }) => ({
+      key: preset.id,
+      icon: getStepIcon(preset.processor),
+      name: getJobPresetName(preset, i18n),
+      suggested,
+      needsVideoWithChat:
+        findContract(contracts, preset.processor)?.needs === 'video_with_chat',
+      onAddHere: () => handleAddPreset(preset.name),
+      onAddThere: addThere(suggested, { type: 'preset', name: preset.name }),
+    }),
+  );
+  const misplacedWorkflows: MisplacedItem[] = workflowGroups.misplaced.map(
+    ({ item: workflow, suggested }) => ({
+      key: workflow.id,
+      icon: Workflow,
+      name: getPipelinePresetName(workflow, i18n),
+      suggested,
+      isWorkflow: true,
+      onAddHere: () => handleAddWorkflow(workflow.name),
+      onAddThere: addThere(suggested, {
+        type: 'workflow',
+        name: workflow.name,
+      }),
+    }),
+  );
 
   const container = {
     hidden: { opacity: 0 },
@@ -343,7 +408,7 @@ export const StepLibrary = memo(function StepLibrary({
                       className="grid grid-cols-1 sm:grid-cols-2 gap-4"
                     >
                       <AnimatePresence mode="popLayout" initial={false}>
-                        {presets.map((preset) => {
+                        {presetGroups.fitting.map(({ item: preset, skips }) => {
                           const Icon = getStepIcon(preset.processor);
                           const isAdded = currentSteps.includes(preset.name);
 
@@ -409,6 +474,13 @@ export const StepLibrary = memo(function StepLibrary({
                                 {!getJobPresetDescription(preset, i18n) && (
                                   <div className="h-9" />
                                 )}
+                                {skips.length > 0 && (
+                                  <p className="text-[11px] text-muted-foreground/70">
+                                    <Trans>
+                                      Skips {formatKinds(i18n, skips)} files
+                                    </Trans>
+                                  </p>
+                                )}
                               </div>
 
                               {/* Hover Action */}
@@ -430,6 +502,11 @@ export const StepLibrary = memo(function StepLibrary({
                         })}
                       </AnimatePresence>
                     </motion.div>
+
+                    <MisplacedStepsGroup
+                      items={misplacedPresets}
+                      replacing={replacing}
+                    />
 
                     {presets.length === 0 && !isLoadingPresets && (
                       <div className="flex flex-col items-center justify-center py-20 text-center space-y-3 opacity-60">
@@ -483,7 +560,7 @@ export const StepLibrary = memo(function StepLibrary({
                       className="grid grid-cols-1 sm:grid-cols-2 gap-4"
                     >
                       <AnimatePresence mode="popLayout" initial={false}>
-                        {workflows.map((workflow) => {
+                        {workflowGroups.fitting.map(({ item: workflow }) => {
                           const isAdded = currentSteps.includes(workflow.name);
 
                           return (
@@ -568,6 +645,11 @@ export const StepLibrary = memo(function StepLibrary({
                         })}
                       </AnimatePresence>
                     </motion.div>
+
+                    <MisplacedStepsGroup
+                      items={misplacedWorkflows}
+                      replacing={replacing}
+                    />
 
                     {workflows.length === 0 && !isLoadingWorkflows && (
                       <div className="flex flex-col items-center justify-center py-20 text-center space-y-3 opacity-60">

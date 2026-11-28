@@ -32,6 +32,7 @@ import {
   InterruptedOutputListSchema,
   DeleteInterruptedOutputResponseSchema,
   BatchDeleteInterruptedOutputsRequestSchema,
+  ProcessorContractSchema,
 } from '../../api/schemas';
 import type { DagPipelineDefinition } from '../../api/schemas';
 import { z } from 'zod';
@@ -171,6 +172,14 @@ export const validateDagDefinition = createServerFn({ method: 'POST' })
       })
       .parse(json);
   });
+
+/** What each registered processor accepts and produces, and which stages it fits. */
+export const getProcessorContracts = createServerFn({ method: 'GET' }).handler(
+  async () => {
+    const json = await fetchBackend('/pipeline/processors');
+    return z.array(ProcessorContractSchema).parse(json);
+  },
+);
 
 export const getPipelineStats = createServerFn({ method: 'GET' }).handler(
   async () => {

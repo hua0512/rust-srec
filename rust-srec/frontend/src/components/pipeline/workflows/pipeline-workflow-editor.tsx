@@ -2,22 +2,25 @@ import { memo } from 'react';
 import { Plus } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { Button } from '@/components/ui/button';
-import { DagStepDefinition } from '@/api/schemas';
+import type { DagStepDefinition, Stage } from '@/api/schemas';
 import { useWorkflowSteps } from '@/components/pipeline/workflows/use-workflow-steps';
 import { WorkflowStructurePanel } from '@/components/pipeline/workflows/workflow-structure-panel';
 
 interface PipelineWorkflowEditorProps {
   steps: DagStepDefinition[];
   onChange: (steps: DagStepDefinition[]) => void;
+  /** Stage these steps run at, when they belong to a config form rather than a workflow. */
+  stage?: Stage;
 }
 
 export const PipelineWorkflowEditor = memo(
-  ({ steps, onChange }: PipelineWorkflowEditorProps) => {
+  ({ steps, onChange, stage }: PipelineWorkflowEditorProps) => {
     const controller = useWorkflowSteps({ steps, onChange });
 
     return (
       <WorkflowStructurePanel
         controller={controller}
+        stage={stage}
         variant="embedded"
         className="flex flex-col space-y-4"
         libraryTrigger={

@@ -92,3 +92,39 @@ export function removeStep(
       };
     });
 }
+
+/**
+ * The step a new one should run after: the leaf when `steps` form one linear chain, otherwise
+ * none, so the new step starts as a root instead of guessing a branch.
+ */
+function chainLeaf(steps: DagStepDefinition[]): string | null {
+  if (steps.length === 0) return null;
+  const dependents = new Map<string, number>();
+  let roots = 0;
+  for (const step of steps) {
+    const deps = step.depends_on ?? [];
+    if (deps.length > 1) return null;
+    if (deps.length === 0) roots += 1;
+    for (const dep of deps) dependents.set(dep, (dependents.get(dep) ?? 0) + 1);
+  }
+  if (roots !== 1) return null;
+  if ([...dependents.values()].some((count) => count > 1)) return null;
+  const leaves = steps.filter((step) => !dependents.has(step.id));
+  return leaves.length === 1 ? leaves[0].id : null;
+}
+
+/**
+ * Appends `dagStep` to another stage's `steps`: after the leaf of a linear chain, otherwise as a
+ * new root. Its own dependencies belong to the stage it came from and are dropped, and its id is
+ * renamed when the target already uses it.
+ */
+export function appendStep(
+  steps: DagStepDefinition[],
+  dagStep: DagStepDefinition,
+): DagStepDefinition[] {
+  const leaf = chainLeaf(steps);
+  const id = steps.some((step) => step.id === dagStep.id)
+    ? createStepId(dagStep.step, steps)
+    : dagStep.id;
+  return [...steps, { ...dagStep, id, depends_on: leaf ? [leaf] : [] }];
+}

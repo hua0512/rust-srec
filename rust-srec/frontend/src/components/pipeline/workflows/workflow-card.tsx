@@ -38,6 +38,7 @@ import {
   getPipelinePresetName,
 } from '../presets/default-presets-i18n';
 import { getStepName } from './step-operations';
+import { StageChips } from '../stage-chips';
 
 interface WorkflowCardProps {
   workflow: PipelinePreset;
@@ -163,8 +164,11 @@ export function WorkflowCard({
           )}
         </div>
       </CardContent>
-      <CardMetaFooter>
-        <span className="font-mono opacity-50">#{workflow.id.slice(0, 8)}</span>
+      <CardMetaFooter className="gap-2">
+        <StageChips stages={workflow.compatible_stages} />
+        <span className="font-mono opacity-50 ml-auto shrink-0">
+          #{workflow.id.slice(0, 8)}
+        </span>
       </CardMetaFooter>
     </DecoratedCard>
   );
