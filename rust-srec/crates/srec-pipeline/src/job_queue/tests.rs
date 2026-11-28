@@ -195,6 +195,13 @@ async fn test_resolve_job_metadata_persists_backfilled_state() {
         async fn mark_session_complete_dispatched(&self, _: &str) -> crate::PipelineResult<()> {
             Ok(())
         }
+        async fn record_session_pipeline_notes(
+            &self,
+            _: &str,
+            _: &srec_core::domain::session::SessionPipelineNotes,
+        ) -> crate::PipelineResult<()> {
+            Ok(())
+        }
         async fn session_pipeline_settled(&self, _: &str) -> crate::PipelineResult<bool> {
             Ok(false)
         }
@@ -1256,6 +1263,13 @@ async fn cancel_job_and_cancel_pipeline_serialize_with_in_flight_dequeue() {
             unimplemented!()
         }
         async fn mark_session_complete_dispatched(&self, _session_id: &str) -> Result<()> {
+            unimplemented!()
+        }
+        async fn record_session_pipeline_notes(
+            &self,
+            _session_id: &str,
+            _notes: &srec_core::domain::session::SessionPipelineNotes,
+        ) -> Result<()> {
             unimplemented!()
         }
         async fn session_pipeline_settled(&self, _session_id: &str) -> Result<bool> {

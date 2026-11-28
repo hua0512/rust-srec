@@ -1086,6 +1086,11 @@ pub struct SessionResponse {
     pub total_size_bytes: u64,
     pub danmu_count: Option<u64>,
     pub thumbnail_url: Option<String>,
+    /// What the session's post-processing could not do, such as the segments
+    /// its paired-segment pipeline never ran for; null when there is nothing
+    /// to note.
+    #[schema(value_type = Option<crate::api::schemas::SessionPipelineNotes>)]
+    pub pipeline_notes: Option<srec_core::domain::session::SessionPipelineNotes>,
 }
 
 /// One row from the `session_events` audit log, exposed on the session

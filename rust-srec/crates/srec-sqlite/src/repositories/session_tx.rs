@@ -117,6 +117,7 @@ impl SessionTxOps {
             end_time: None,
             titles: Some(titles_json),
             total_size_bytes: 0,
+            pipeline_notes: None,
         };
         writes::insert_session(tx, &session).await?;
 

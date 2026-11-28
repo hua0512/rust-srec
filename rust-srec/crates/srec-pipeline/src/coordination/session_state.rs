@@ -11,6 +11,7 @@ use super::{
     PairedSegmentOutputs, PipelineCommand, SegmentOutput, SessionCoordinationOutstanding,
     SessionOutputs, SourceType, dedup_paths_preserve_order,
 };
+use srec_core::domain::session::{PairedSkipReason, PairedSkipped, SessionPipelineNotes};
 use srec_sqlite::models::job::DagPipelineDefinition;
 
 #[derive(Debug)]
@@ -34,6 +35,9 @@ pub struct SessionPipelineState {
     /// ran. Finalization is retried after a failed session-complete
     /// publication, and the report is meant once per session.
     pub(super) paired_skip_reported: bool,
+    /// A paired-segment pipeline was configured while danmu recording was
+    /// off, so it was not kept and can never run.
+    pub(super) paired_waits_for_danmu: bool,
     /// First monotonic observation by the reducer. Finalization copies this
     /// into the dispatch snapshot alongside its last-activity time.
     pub(super) created_at: Instant,
@@ -92,6 +96,7 @@ impl SessionPipelineState {
             session_complete_settled: false,
             pending_session_complete_start: false,
             paired_skip_reported: false,
+            paired_waits_for_danmu: false,
             created_at: now,
             last_activity: now,
             segment_pipeline: None,
@@ -109,6 +114,9 @@ impl SessionPipelineState {
         }
     }
 
+    /// A paired-segment pipeline is kept only while `danmu_enabled`: without
+    /// danmu no segment can pair. One given without it is remembered so the
+    /// session can say why that pipeline never ran.
     pub(super) fn configure(
         &mut self,
         streamer_id: String,
@@ -131,8 +139,10 @@ impl SessionPipelineState {
         if segment_pipeline.is_some() {
             self.segment_pipeline = segment_pipeline;
         }
-        if paired_segment_pipeline.is_some() {
-            self.paired_segment_pipeline = paired_segment_pipeline;
+        match paired_segment_pipeline {
+            Some(pipeline) if danmu_enabled => self.paired_segment_pipeline = Some(pipeline),
+            Some(pipeline) => self.paired_waits_for_danmu |= !pipeline.is_empty(),
+            None => {}
         }
         if session_complete_pipeline.is_some() {
             self.session_complete_pipeline = session_complete_pipeline;
@@ -504,7 +514,18 @@ impl SessionPipelineState {
             self.log_not_ready();
             return Vec::new();
         }
-        self.report_skipped_paired_segments();
+        let mut commands: Vec<PipelineCommand> = self
+            .report_skipped_paired_segments()
+            .map(
+                |paired_skipped| PipelineCommand::RecordSessionPipelineNotes {
+                    session_id: self.session_id.clone(),
+                    notes: SessionPipelineNotes {
+                        paired_skipped: Some(paired_skipped),
+                    },
+                },
+            )
+            .into_iter()
+            .collect();
 
         let Some(pipeline) = self.session_complete_pipeline.clone() else {
             warn!(
@@ -513,7 +534,7 @@ impl SessionPipelineState {
             );
             self.session_complete_triggered = true;
             self.session_complete_settled = true;
-            return Vec::new();
+            return commands;
         };
 
         self.pending_session_complete_start = true;
@@ -524,30 +545,32 @@ impl SessionPipelineState {
             danmu_outputs = %outputs.danmu_outputs.len(),
             "Session ready for session-complete pipeline"
         );
-        vec![PipelineCommand::CreateSessionCompleteDag { outputs, pipeline }]
+        commands.push(PipelineCommand::CreateSessionCompleteDag { outputs, pipeline });
+        commands
     }
 
-    /// Logs the segments with video output that never got a paired DAG
-    /// because they had no danmu output.
+    /// The segments with video output that never got a paired DAG because
+    /// they had no danmu output, logged and returned for the session's notes.
     ///
     /// Called only once the session is ready to finalize: every segment and
     /// paired DAG has drained by then, so the set of untriggered segments is
-    /// final. A platform without a danmu provider never collects danmu, so a
-    /// configured paired pipeline would otherwise be skipped without a trace.
-    fn report_skipped_paired_segments(&mut self) {
+    /// final. A platform without a danmu provider never collects danmu, and a
+    /// paired pipeline configured with danmu recording off is never kept, so
+    /// either would otherwise be skipped without a trace. Reported once per
+    /// session.
+    pub(super) fn report_skipped_paired_segments(&mut self) -> Option<PairedSkipped> {
         if self.paired_skip_reported {
-            return;
+            return None;
         }
         self.paired_skip_reported = true;
-        if !self
+        let paired_configured = self
             .paired_segment_pipeline
             .as_ref()
-            .is_some_and(|pipeline| !pipeline.is_empty())
-        {
-            return;
+            .is_some_and(|pipeline| !pipeline.is_empty());
+        if !paired_configured && !self.paired_waits_for_danmu {
+            return None;
         }
 
-        const MAX_LOGGED_INDICES: usize = 20;
         let skipped: Vec<u32> = self
             .segments
             .iter()
@@ -558,7 +581,7 @@ impl SessionPipelineState {
             .map(|(index, _)| *index)
             .collect();
         if skipped.is_empty() {
-            return;
+            return None;
         }
 
         // `danmu_observed` only says the collector connected, so the reason is
@@ -567,20 +590,28 @@ impl SessionPipelineState {
             .segments
             .values()
             .any(|segment| !segment.danmu.final_outputs.is_empty());
-        let reason = if any_danmu {
-            "some segments had no danmu"
+        let reason = if !paired_configured {
+            PairedSkipReason::DanmuDisabled
+        } else if any_danmu {
+            PairedSkipReason::SegmentsWithoutDanmu
         } else {
-            "no danmu was collected for this session"
+            PairedSkipReason::NoDanmuCollected
         };
+        let listed = &skipped[..skipped.len().min(PairedSkipped::MAX_SEGMENTS)];
         warn!(
             session_id = %self.session_id,
             streamer_id = %self.streamer_id,
             skipped_segments = skipped.len(),
-            skipped_segment_indices = ?&skipped[..skipped.len().min(MAX_LOGGED_INDICES)],
+            skipped_segment_indices = ?listed,
             danmu_observed = self.danmu_observed,
-            reason,
+            reason = reason.as_str(),
             "Paired segment pipeline skipped for segments without danmu"
         );
+        Some(PairedSkipped {
+            segments: listed.to_vec(),
+            total: u32::try_from(skipped.len()).unwrap_or(u32::MAX),
+            reason,
+        })
     }
 
     fn is_ready(&self) -> bool {

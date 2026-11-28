@@ -161,6 +161,35 @@ pub enum TerminalCauseDto {
     OutOfSchedule,
 }
 
+/// What a session's post-processing could not do.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+pub struct SessionPipelineNotes {
+    /// Segments the paired-segment pipeline never ran for.
+    #[serde(default)]
+    pub paired_skipped: Option<PairedSkipped>,
+}
+
+/// Recorded segments a configured paired-segment pipeline never ran for.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+pub struct PairedSkipped {
+    /// The first 20 skipped segment indices.
+    pub segments: Vec<u32>,
+    /// How many segments were skipped.
+    pub total: u32,
+    pub reason: PairedSkipReason,
+}
+
+/// `danmu_disabled`: danmu recording was off; `no_danmu_collected`: it was on
+/// but nothing was collected; `segments_without_danmu`: only some segments
+/// got danmu.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum PairedSkipReason {
+    DanmuDisabled,
+    NoDanmuCollected,
+    SegmentsWithoutDanmu,
+}
+
 // ============================================================================
 // Engines
 // ============================================================================

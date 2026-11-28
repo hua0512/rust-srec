@@ -3,6 +3,7 @@ use super::*;
 use crate::manifest::ManifestScope;
 use jiff::Timestamp;
 use srec_core::CoreError;
+use srec_core::domain::session::SessionPipelineNotes;
 use std::collections::HashSet;
 
 /// The coordinator entity a finished DAG settles.
@@ -665,9 +666,24 @@ impl PipelineManager {
                 PipelineCommand::CreateSessionCompleteDag { outputs, pipeline } => {
                     complete &= self.run_session_complete_pipeline(outputs, pipeline).await;
                 }
+                PipelineCommand::RecordSessionPipelineNotes { session_id, notes } => {
+                    self.record_session_pipeline_notes(&session_id, &notes)
+                        .await;
+                }
             }
         }
         complete
+    }
+
+    /// Store `notes` on the session. They only explain what post-processing
+    /// skipped, so a failure is logged and nothing else waits on it.
+    async fn record_session_pipeline_notes(&self, session_id: &str, notes: &SessionPipelineNotes) {
+        let Some(port) = &self.session_port else {
+            return;
+        };
+        if let Err(error) = port.record_session_pipeline_notes(session_id, notes).await {
+            warn!(session_id = %session_id, %error, "Failed to store session pipeline notes");
+        }
     }
 
     #[cfg(test)]

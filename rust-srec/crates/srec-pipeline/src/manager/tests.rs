@@ -161,6 +161,14 @@ impl PipelineSessionPort for TestDatabaseSessionPort {
             .await?)
     }
 
+    async fn record_session_pipeline_notes(
+        &self,
+        _session_id: &str,
+        _notes: &srec_core::domain::session::SessionPipelineNotes,
+    ) -> Result<()> {
+        Ok(())
+    }
+
     async fn session_pipeline_settled(&self, session_id: &str) -> Result<bool> {
         Ok(self
             .session_repo
@@ -388,6 +396,7 @@ impl SessionRepository for TestSessionRepository {
             end_time: *self.end_time.lock().expect("lock poisoned"),
             titles: Some("[]".to_string()),
             total_size_bytes: 0,
+            pipeline_notes: None,
         })
     }
 
@@ -482,6 +491,10 @@ impl SessionRepository for TestSessionRepository {
             .skip(pagination.offset as usize)
             .take(pagination.limit as usize)
             .collect())
+    }
+
+    async fn set_session_pipeline_notes(&self, _session_id: &str, _notes: &str) -> DbResult<()> {
+        Ok(())
     }
 
     async fn mark_session_complete_dispatched(&self, session_id: &str) -> DbResult<()> {
@@ -1975,6 +1988,7 @@ fn test_session(id: &str, streamer_id: &str, end_time: Option<i64>) -> LiveSessi
         end_time,
         titles: Some("[]".to_string()),
         total_size_bytes: 1024,
+        pipeline_notes: None,
     }
 }
 

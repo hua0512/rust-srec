@@ -5,6 +5,7 @@ use async_trait::async_trait;
 use jiff::Timestamp;
 
 use crate::PipelineResult as Result;
+use srec_core::domain::session::SessionPipelineNotes;
 use srec_sqlite::models::job::DagPipelineDefinition;
 
 pub use srec_core::domain::pipeline_notification::PipelineNotification;
@@ -84,6 +85,14 @@ pub trait PipelineSessionPort: Send + Sync {
 
     /// Record that `session_id` needs no further session-complete dispatch.
     async fn mark_session_complete_dispatched(&self, session_id: &str) -> Result<()>;
+
+    /// Store `notes` about what the session's post-processing skipped,
+    /// replacing any stored before.
+    async fn record_session_pipeline_notes(
+        &self,
+        session_id: &str,
+        notes: &SessionPipelineNotes,
+    ) -> Result<()>;
 
     /// Whether `session_id` already has a durable session-complete dispatch or skip receipt.
     async fn session_pipeline_settled(&self, session_id: &str) -> Result<bool>;

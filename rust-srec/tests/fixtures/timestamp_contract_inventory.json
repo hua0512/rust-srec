@@ -329,7 +329,8 @@
       "danmu_statistics_id",
       "total_size_bytes",
       "session_complete_dispatched",
-      "credential_binding"
+      "credential_binding",
+      "pipeline_notes"
     ]
   },
   "media_outputs": {

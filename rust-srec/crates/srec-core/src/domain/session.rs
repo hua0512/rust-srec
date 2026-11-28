@@ -10,9 +10,58 @@
 //!
 //! The two views agree by construction: `payload.kind() == kind` for every
 //! valid row.
+//!
+//! [`SessionPipelineNotes`] records what the session's post-processing could
+//! not do, such as segments a paired-segment pipeline never ran for.
 
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
+
+/// Notes about a session's post-processing, kept as JSON in
+/// `live_sessions.pipeline_notes`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SessionPipelineNotes {
+    /// Segments the paired-segment pipeline never ran for.
+    #[serde(default)]
+    pub paired_skipped: Option<PairedSkipped>,
+}
+
+/// Recorded segments a configured paired-segment pipeline never ran for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairedSkipped {
+    /// The first [`PairedSkipped::MAX_SEGMENTS`] skipped segment indices.
+    pub segments: Vec<u32>,
+    /// How many segments were skipped.
+    pub total: u32,
+    pub reason: PairedSkipReason,
+}
+
+impl PairedSkipped {
+    /// How many segment indices a note lists.
+    pub const MAX_SEGMENTS: usize = 20;
+}
+
+/// Why a paired-segment pipeline did not run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PairedSkipReason {
+    /// Danmu recording was off, so no segment had danmu.
+    DanmuDisabled,
+    /// Danmu recording was on but nothing was collected for the session.
+    NoDanmuCollected,
+    /// Some segments got danmu and these did not.
+    SegmentsWithoutDanmu,
+}
+
+impl PairedSkipReason {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::DanmuDisabled => "danmu_disabled",
+            Self::NoDanmuCollected => "no_danmu_collected",
+            Self::SegmentsWithoutDanmu => "segments_without_danmu",
+        }
+    }
+}
 
 /// A high-confidence offline signal observed at the engine or danmu boundary
 /// that bypasses the hysteresis quiet period.
