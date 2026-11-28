@@ -510,6 +510,7 @@ pub struct ValidationIssue {
 #[serde(rename_all = "snake_case")]
 pub enum SkipReason {
     WrongKind,
+    UnsupportedFormat,
     AlreadyImage,
     NoVideoFrames,
     NoAudioStream,
@@ -528,8 +529,8 @@ pub enum SkipReason {
 pub struct SkippedInput {
     pub path: String,
     pub reason: SkipReason,
-    /// More about the reason, such as the kind of file received for
-    /// `wrong_kind`.
+    /// More about the reason: the kind of file received for `wrong_kind`,
+    /// the extension for `unsupported_format`.
     #[serde(default)]
     pub detail: Option<String>,
     /// Whether the input was handed on unchanged.

@@ -26,7 +26,9 @@ pub(super) enum CompletionGuard {
 
 /// The step outcome of the completed job attached to `step_id`, from the
 /// inputs it skipped; `None` when it processed them, so only steps with
-/// something to show store an outcome.
+/// something to show store an outcome. A step whose attachment write was lost
+/// reaches its job through the job's `dag_step_execution_id`, as startup
+/// recovery does.
 async fn attached_job_outcome(
     conn: &mut sqlx::SqliteConnection,
     step_id: &str,
@@ -38,7 +40,11 @@ async fn attached_job_outcome(
     }
     let row: Option<(Option<String>, Option<String>)> = sqlx::query_as(
         "SELECT j.input, j.execution_info FROM dag_step_execution s \
-         JOIN job j ON j.id = s.job_id WHERE s.id = ? AND j.status = 'COMPLETED'",
+         JOIN job j ON j.id = COALESCE(s.job_id, ( \
+             SELECT o.id FROM job o \
+             WHERE o.dag_step_execution_id = s.id AND o.status = 'COMPLETED' \
+             ORDER BY o.created_at, o.id LIMIT 1)) \
+         WHERE s.id = ? AND j.status = 'COMPLETED'",
     )
     .bind(step_id)
     .fetch_optional(&mut *conn)

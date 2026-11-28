@@ -14,6 +14,11 @@ pub fn resolve(configured: Option<&str>, env_var: &str, default: &str) -> String
 /// name without an extension also matches its `.exe`, the one extension
 /// `std::process::Command` adds. This blocks on the filesystem.
 pub fn is_runnable(command: &str) -> bool {
+    is_runnable_in(command, std::env::var_os("PATH").as_deref())
+}
+
+/// [`is_runnable`] with `search_path` in place of the `PATH` variable.
+fn is_runnable_in(command: &str, search_path: Option<&std::ffi::OsStr>) -> bool {
     let path = std::path::Path::new(command);
     if command.is_empty() {
         return false;
@@ -23,10 +28,10 @@ pub fn is_runnable(command: &str) -> bool {
             .iter()
             .any(|candidate| is_executable(candidate));
     }
-    let Some(directories) = std::env::var_os("PATH") else {
+    let Some(directories) = search_path else {
         return false;
     };
-    std::env::split_paths(&directories).any(|directory| {
+    std::env::split_paths(directories).any(|directory| {
         candidates(&directory.join(path))
             .iter()
             .any(|candidate| is_executable(candidate))
@@ -51,4 +56,29 @@ fn is_executable(path: &std::path::Path) -> bool {
 #[cfg(not(unix))]
 fn is_executable(path: &std::path::Path) -> bool {
     path.is_file()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bare_name_is_found_in_any_search_path_directory() {
+        let empty = tempfile::tempdir().unwrap();
+        let tools = tempfile::tempdir().unwrap();
+        let file_name = if cfg!(windows) { "tool.exe" } else { "tool" };
+        let tool = tools.path().join(file_name);
+        std::fs::write(&tool, b"").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let search_path = std::env::join_paths([empty.path(), tools.path()]).unwrap();
+
+        assert!(is_runnable_in("tool", Some(&search_path)));
+        assert!(!is_runnable_in("other", Some(&search_path)));
+        assert!(!is_runnable_in("tool", Some(empty.path().as_os_str())));
+        assert!(!is_runnable_in("tool", None));
+    }
 }

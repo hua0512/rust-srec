@@ -43,7 +43,7 @@ pub async fn list_pipeline_presets(
     let mut response_presets = Vec::with_capacity(presets.len());
     for preset in presets {
         response_presets
-            .push(PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await?);
+            .push(PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await);
     }
 
     Ok(Json(PipelinePresetListResponse {
@@ -77,7 +77,7 @@ pub async fn get_pipeline_preset_by_id(
         .ok_or_else(|| ApiError::not_found(format!("Pipeline preset {} not found", id)))?;
 
     Ok(Json(
-        PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await?,
+        PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await,
     ))
 }
 
@@ -116,7 +116,7 @@ pub async fn create_pipeline_preset(
 
     Ok((
         StatusCode::CREATED,
-        Json(PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await?),
+        Json(PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await),
     ))
 }
 
@@ -170,7 +170,7 @@ pub async fn update_pipeline_preset(
     preset_repo.update_pipeline_preset(&preset).await?;
 
     Ok(Json(
-        PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await?,
+        PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await,
     ))
 }
 
@@ -185,7 +185,7 @@ async fn reject_unrunnable_definition(
     dag: &crate::database::models::job::DagPipelineDefinition,
 ) -> ApiResult<()> {
     let analysis = pipeline_manager
-        .analyze_dag_definition(dag.clone(), None)
+        .analyze_dag_definition_without_tools(dag.clone(), None)
         .await?;
     if analysis.errors.is_empty() {
         return Ok(());
@@ -302,10 +302,26 @@ pub async fn get_lint_report(
 ) -> ApiResult<Json<LintReportResponse>> {
     let mut entries = Vec::new();
     for stored in state.queries.list_stored_pipelines().await? {
-        let analysis = state
+        // Missing tools are left to the step and the stage banner: on a
+        // machine without one, every built-in workflow using it would be
+        // listed here.
+        let analysis = match state
             .pipeline_manager
-            .analyze_dag_definition(stored.dag, stored.stage)
-            .await?;
+            .analyze_dag_definition_without_tools(stored.dag, stored.stage)
+            .await
+        {
+            Ok(analysis) => analysis,
+            Err(error) => {
+                tracing::warn!(
+                    scope_kind = ?stored.scope_kind,
+                    scope_id = %stored.scope_id,
+                    stage = ?stored.stage,
+                    error = %error,
+                    "Could not check a stored pipeline for the lint report"
+                );
+                continue;
+            }
+        };
         let issues: Vec<_> = analysis
             .issues
             .into_iter()

@@ -428,20 +428,33 @@ pub struct PipelinePresetResponse {
 }
 
 impl PipelinePresetResponse {
-    /// The response for `preset`, with the stages its workflow fits.
+    /// The response for `preset`, with the stages its workflow fits. Tools
+    /// are not looked up, and a repository failure while resolving the
+    /// workflow is logged and leaves the stages empty, so a list or save
+    /// never fails over its badges.
     pub(crate) async fn with_stages(
         preset: crate::database::models::PipelinePreset,
         pipeline_manager: &crate::pipeline::PipelineManager,
-    ) -> crate::api::error::ApiResult<Self> {
+    ) -> Self {
         let dag = preset.get_dag_definition().unwrap_or_else(|| {
             // Default to empty DAG if missing
             DagPipelineDefinition::new(&preset.name, vec![])
         });
-        let compatible_stages = pipeline_manager
-            .analyze_dag_definition(dag.clone(), None)
-            .await?
-            .compatible_stages;
-        Ok(Self {
+        let compatible_stages = match pipeline_manager
+            .analyze_dag_definition_without_tools(dag.clone(), None)
+            .await
+        {
+            Ok(analysis) => analysis.compatible_stages,
+            Err(error) => {
+                tracing::warn!(
+                    preset_id = %preset.id,
+                    error = %error,
+                    "Could not work out the stages a workflow fits"
+                );
+                Vec::new()
+            }
+        };
+        Self {
             id: preset.id,
             name: preset.name,
             description: preset.description,
@@ -449,7 +462,7 @@ impl PipelinePresetResponse {
             compatible_stages,
             created_at: preset.created_at,
             updated_at: preset.updated_at,
-        })
+        }
     }
 }
 
@@ -777,7 +790,8 @@ impl From<crate::pipeline::RegisteredProcessor> for ProcessorContractResponse {
     }
 }
 
-/// Stored pipelines that have post-processing warnings.
+/// Stored pipelines that have post-processing warnings. Missing tools are
+/// not checked here, so `tool_not_found` never appears.
 #[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
 pub struct LintReportResponse {
     pub entries: Vec<LintReportEntry>,

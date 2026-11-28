@@ -598,15 +598,26 @@ impl SessionPipelineState {
             PairedSkipReason::NoDanmuCollected
         };
         let listed = &skipped[..skipped.len().min(PairedSkipped::MAX_SEGMENTS)];
-        warn!(
-            session_id = %self.session_id,
-            streamer_id = %self.streamer_id,
-            skipped_segments = skipped.len(),
-            skipped_segment_indices = ?listed,
-            danmu_observed = self.danmu_observed,
-            reason = reason.as_str(),
-            "Paired segment pipeline skipped for segments without danmu"
-        );
+        // Recording without danmu is usually deliberate; the other reasons
+        // point at danmu that was expected and did not arrive.
+        macro_rules! report {
+            ($level:ident) => {
+                $level!(
+                    session_id = %self.session_id,
+                    streamer_id = %self.streamer_id,
+                    skipped_segments = skipped.len(),
+                    skipped_segment_indices = ?listed,
+                    danmu_observed = self.danmu_observed,
+                    reason = reason.as_str(),
+                    "Paired segment pipeline skipped for segments without danmu"
+                )
+            };
+        }
+        if reason == PairedSkipReason::DanmuDisabled {
+            report!(info);
+        } else {
+            report!(warn);
+        }
         Some(PairedSkipped {
             segments: listed.to_vec(),
             total: u32::try_from(skipped.len()).unwrap_or(u32::MAX),

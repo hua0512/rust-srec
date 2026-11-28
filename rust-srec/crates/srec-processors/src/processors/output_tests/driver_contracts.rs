@@ -120,6 +120,14 @@ async fn processor_driver_child() {
                 )
                 .await;
                 assert_skip(
+                    &MetadataProcessor::with_ffmpeg_path(&error_binary),
+                    &dir.path().join("meta.TS"),
+                    SkipReason::UnsupportedFormat,
+                    "unsupported_format",
+                    false,
+                )
+                .await;
+                assert_skip(
                     &RemuxProcessor::with_ffmpeg_path(&error_binary),
                     &dir.path().join("remux.txt"),
                     SkipReason::WrongKind,

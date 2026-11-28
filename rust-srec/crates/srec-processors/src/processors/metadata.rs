@@ -227,9 +227,15 @@ impl MetadataProcessor {
                 "Input file format does not support metadata embedding, passing through: {}",
                 input_path
             ));
+            // Video and audio in a container ffmpeg cannot tag in place
+            // (`.ts`, `.3gp`) are the right kind in the wrong format.
+            let reason = match FileKind::of_path(input_path) {
+                FileKind::Video | FileKind::Audio => SkipReason::UnsupportedFormat,
+                _ => SkipReason::WrongKind,
+            };
             return Ok(ProcessorOutput::skipped_file(
                 input_path,
-                SkipReason::WrongKind,
+                reason,
                 "unsupported_format",
                 duration,
                 Vec::new(),

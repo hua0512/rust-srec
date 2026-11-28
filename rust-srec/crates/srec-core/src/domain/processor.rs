@@ -893,6 +893,9 @@ pub enum SkipReason {
     /// The processor does not work on this kind of file; the detail names
     /// the kind it received.
     WrongKind,
+    /// The processor works on this kind of file but not in this container
+    /// or format, as for metadata on `.ts`; the detail names the extension.
+    UnsupportedFormat,
     /// The input already is an image.
     AlreadyImage,
     /// The video has no frames to take a thumbnail from.
@@ -922,8 +925,9 @@ pub enum SkipReason {
 pub struct SkippedInput {
     pub path: String,
     pub reason: SkipReason,
-    /// More about the reason, such as the kind of file received for
-    /// [`SkipReason::WrongKind`].
+    /// More about the reason: the kind of file received for
+    /// [`SkipReason::WrongKind`], the extension for
+    /// [`SkipReason::UnsupportedFormat`].
     #[serde(default)]
     pub detail: Option<String>,
     /// Whether the input was handed on unchanged.
@@ -933,11 +937,18 @@ pub struct SkippedInput {
 
 impl SkippedInput {
     /// `path` skipped for `reason`, with the received kind as the detail of
-    /// [`SkipReason::WrongKind`].
+    /// [`SkipReason::WrongKind`] and the lowercase extension as the detail of
+    /// [`SkipReason::UnsupportedFormat`].
     pub fn new(path: impl Into<String>, reason: SkipReason, passed_on: bool) -> Self {
         let path = path.into();
-        let detail =
-            (reason == SkipReason::WrongKind).then(|| FileKind::of_path(&path).as_str().to_owned());
+        let detail = match reason {
+            SkipReason::WrongKind => Some(FileKind::of_path(&path).as_str().to_owned()),
+            SkipReason::UnsupportedFormat => Path::new(&path)
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .map(str::to_ascii_lowercase),
+            _ => None,
+        };
         Self {
             path,
             reason,

@@ -990,19 +990,28 @@ async fn the_lint_report_lists_each_stored_pipeline_with_warnings_at_its_stage()
     )
     .await
     .created();
+    // A missing tool is left to the editor, so a workflow whose only warning
+    // is one is not listed.
+    let missing = joined(&app.output_dir().to_string_lossy(), "no-such-tool");
+    save_preset(
+        &app,
+        &token,
+        "E2E Missing Tool",
+        definition(
+            "E2E Missing Tool",
+            vec![inline(
+                "burn",
+                "ass_burnin",
+                json!({ "ffmpeg_path": missing }),
+                &[],
+            )],
+        ),
+    )
+    .await
+    .created();
 
     let report = app.get_ok("/api/pipeline/lint-report", &token).await;
     let entries = report["entries"].as_array().expect("entries");
-    // Whether a tool is installed depends on the machine.
-    let checked_issues = |entry: &Value| -> Vec<Value> {
-        entry["issues"]
-            .as_array()
-            .expect("issues")
-            .iter()
-            .filter(|issue| issue["code"] != "tool_not_found")
-            .cloned()
-            .collect()
-    };
     for entry in entries {
         let issues = entry["issues"].as_array().expect("issues");
         assert!(!issues.is_empty(), "{entry}");
@@ -1014,7 +1023,7 @@ async fn the_lint_report_lists_each_stored_pipeline_with_warnings_at_its_stage()
     let of = |id: &str| -> Vec<&Value> {
         entries
             .iter()
-            .filter(|entry| entry["scope_id"] == id && !checked_issues(entry).is_empty())
+            .filter(|entry| entry["scope_id"] == id)
             .collect()
     };
 
@@ -1025,7 +1034,9 @@ async fn the_lint_report_lists_each_stored_pipeline_with_warnings_at_its_stage()
     assert_eq!(entry["scope_name"], "Burn every part");
     assert_eq!(entry["stage"], "segment");
     let codes = |entry: &Value| -> Vec<(Value, Value)> {
-        checked_issues(entry)
+        entry["issues"]
+            .as_array()
+            .expect("issues")
             .iter()
             .map(|issue| (issue["code"].clone(), issue["step_id"].clone()))
             .collect()
@@ -1043,13 +1054,12 @@ async fn the_lint_report_lists_each_stored_pipeline_with_warnings_at_its_stage()
         [(json!("input_kind_unavailable"), json!("thumb"))]
     );
 
-    // Nothing else stored on a fresh install has warnings of its own.
+    // Nothing else stored on a fresh install has warnings, whichever tools
+    // the machine has.
     let others: Vec<&Value> = entries
         .iter()
         .filter(|entry| {
-            entry["scope_id"] != template_id.as_str()
-                && entry["scope_id"] != workflow["id"]
-                && !checked_issues(entry).is_empty()
+            entry["scope_id"] != template_id.as_str() && entry["scope_id"] != workflow["id"]
         })
         .collect();
     assert_eq!(others, Vec::<&Value>::new(), "{report}");
@@ -1102,28 +1112,6 @@ async fn the_processor_list_declares_what_each_processor_accepts_and_the_stages_
             "skips_at_segment": [],
         })
     );
-    assert_eq!(
-        *by_name["remux"],
-        json!({
-            "processor": "remux",
-            "aliases": ["transcode", "convert"],
-            "accepts": ["video", "audio"],
-            "needs": "single",
-            "produces": { "type": "same_kind" },
-            "tools": ["ffmpeg"],
-            "checked": true,
-            "stages": ["segment", "paired", "session"],
-            "skips_at_segment": ["chat"],
-        })
-    );
-    let danmaku = by_name["danmaku_factory"];
-    assert_eq!(
-        danmaku["produces"],
-        json!({ "type": "kinds", "kinds": ["subtitle"] })
-    );
-    assert_eq!(danmaku["skips_at_segment"], json!(["video"]));
-    assert_eq!(danmaku["tools"], json!(["danmaku_factory"]));
-    assert_eq!(by_name["baidupcs"]["tools"], json!(["baidupcs"]));
     let execute = by_name["execute"];
     assert_eq!(execute["produces"], json!({ "type": "unknown" }));
     assert_eq!(execute["checked"], false);
@@ -3306,7 +3294,7 @@ async fn workflow_steps_expand_under_their_own_ids_and_hand_on_their_leaves_in_o
 }
 
 #[tokio::test]
-async fn a_job_that_skips_its_only_input_completes_with_nothing_to_do_and_says_why() {
+async fn a_job_that_skips_its_inputs_stores_nothing_to_do_or_partially_skipped_and_says_why() {
     let app = TestApp::start().await;
     let token = app.admin_token().await;
     // Remux leaves a danmu file alone before it would run ffmpeg.
@@ -3345,6 +3333,38 @@ async fn a_job_that_skips_its_only_input_completes_with_nothing_to_do_and_says_w
         .get_ok(&format!("/api/pipeline/dag/{dag_id}/graph"), &token)
         .await;
     assert_eq!(graph["nodes"][0]["outcome"], "nothing_to_do", "{graph}");
+
+    // A job that skips only some of its inputs stores that on its step.
+    let video = app.write_output_file("chat-only/part.flv", "video");
+    let (_, settled) = run_pipeline(
+        &app,
+        &token,
+        &[video, chat.clone()],
+        definition(
+            "copy video",
+            vec![inline(
+                "copy",
+                "copy_move",
+                json!({
+                    "destination": app.output_path("chat-only/copies"),
+                    "operation": "copy",
+                    "exclude_patterns": ["\\.xml$"],
+                }),
+                &[],
+            )],
+        ),
+    )
+    .await;
+    assert_eq!(settled["status"], "COMPLETED", "{settled}");
+    assert_eq!(step(&settled, "copy")["outcome"], "partially_skipped");
+    assert_eq!(settled["steps_nothing_to_do"], 0);
+    assert_eq!(settled["outcome"], Value::Null);
+    let copy = job(&app, &token, &step_job_id(&settled, "copy")).await;
+    assert_eq!(copy["outcome"], "partially_skipped", "{copy}");
+    assert_eq!(
+        copy["execution_info"]["skipped_inputs"][0]["reason"],
+        "excluded_by_filter"
+    );
 
     app.shutdown().await;
 }

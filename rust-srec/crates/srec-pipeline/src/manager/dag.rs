@@ -800,10 +800,33 @@ impl PipelineManager {
     /// without a stage every kind of file is assumed to arrive. Those findings
     /// are only issues: creation runs such a definition and leaves its steps
     /// to skip what they cannot use.
+    ///
+    /// Missing external tools are reported as `tool_not_found` issues.
     pub async fn analyze_dag_definition(
         &self,
         dag_definition: DagPipelineDefinition,
         stage: Option<Stage>,
+    ) -> Result<DagAnalysis> {
+        self.analyze(dag_definition, stage, true).await
+    }
+
+    /// [`Self::analyze_dag_definition`] without looking for external tools, so
+    /// no `tool_not_found` issue is reported and no tool is searched on disk.
+    /// For callers that need only the errors, the stage-fit issues or the
+    /// compatible stages.
+    pub async fn analyze_dag_definition_without_tools(
+        &self,
+        dag_definition: DagPipelineDefinition,
+        stage: Option<Stage>,
+    ) -> Result<DagAnalysis> {
+        self.analyze(dag_definition, stage, false).await
+    }
+
+    async fn analyze(
+        &self,
+        dag_definition: DagPipelineDefinition,
+        stage: Option<Stage>,
+        check_tools: bool,
     ) -> Result<DagAnalysis> {
         fn record(result: Result<()>, errors: &mut Vec<String>) -> Result<()> {
             match result {
@@ -862,9 +885,11 @@ impl PipelineManager {
         analysis
             .issues
             .extend(lint::lint(&resolved, stage, &lookup, &ids));
-        analysis
-            .issues
-            .extend(self.missing_tool_issues(&resolved, &ids).await);
+        if check_tools {
+            analysis
+                .issues
+                .extend(self.missing_tool_issues(&resolved, &ids).await);
+        }
         analysis.compatible_stages = lint::compatible_stages(&resolved, &lookup);
         analysis.warnings = analysis
             .issues

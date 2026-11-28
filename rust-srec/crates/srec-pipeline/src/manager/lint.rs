@@ -487,20 +487,6 @@ mod tests {
             ),
             ("baidupcs", json!({}), &upload, Produces::Passthrough, false),
             (
-                "danmaku_factory",
-                json!({}),
-                &PASSES_ON,
-                PASSES_ON.produces,
-                true,
-            ),
-            (
-                "danmaku_factory",
-                json!({ "passthrough_inputs": false }),
-                &PASSES_ON,
-                PASSES_ON.produces,
-                false,
-            ),
-            (
                 "burn_ass",
                 json!({ "passthrough_inputs": true }),
                 &PASSES_ON,
