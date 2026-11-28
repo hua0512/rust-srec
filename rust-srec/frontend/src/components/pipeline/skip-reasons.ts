@@ -5,6 +5,7 @@ import { kindLabel } from './stage-fit';
 /** Why a processor passed over an input, as a sentence for the job and workflow pages. */
 const SKIP_REASONS: Record<string, MessageDescriptor> = {
   wrong_kind: msg`This action does not work on this kind of file.`,
+  unsupported_format: msg`This action does not support this file format.`,
   already_image: msg`It is already an image.`,
   no_video_frames: msg`It has no video frames to take a picture from.`,
   no_audio_stream: msg`It has no audio to extract.`,
@@ -27,6 +28,10 @@ export function skipReasonText(
   if (reason === 'wrong_kind' && detail) {
     const kind = kindLabel(i18n, detail);
     return i18n._(msg`This action does not work on ${kind} files.`);
+  }
+  if (reason === 'unsupported_format' && detail) {
+    const format = `.${detail}`;
+    return i18n._(msg`This action does not support ${format} files.`);
   }
   if (Object.hasOwn(SKIP_REASONS, reason)) return i18n._(SKIP_REASONS[reason]);
   return detail ? `${reason}: ${detail}` : reason;

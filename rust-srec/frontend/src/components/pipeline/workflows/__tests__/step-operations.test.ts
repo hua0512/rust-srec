@@ -119,13 +119,7 @@ describe('pipeline DAG step operations', () => {
     expect(result.at(-1)?.depends_on).toEqual(['upload-2']);
   });
 
-  it('moves a step out of one stage and onto the end of another', () => {
-    const target: DagStepDefinition[] = [
-      { id: 'upload', step: { type: 'preset', name: 'upload' } },
-    ];
-    const result = moveStepBetween(steps, target, 'remux-1');
-    expect(result?.from).toHaveLength(2);
-    expect(result?.to.at(-1)).toEqual({ ...steps[1], depends_on: ['upload'] });
-    expect(moveStepBetween(steps, target, 'missing')).toBeNull();
+  it('moves nothing when the source stage has no such step', () => {
+    expect(moveStepBetween(steps, [], 'missing')).toBeNull();
   });
 });

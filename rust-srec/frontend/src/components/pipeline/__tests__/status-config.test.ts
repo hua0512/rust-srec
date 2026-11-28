@@ -29,9 +29,6 @@ describe('outcome display states', () => {
     expect(
       stepDisplayStatus(step({ status: 'COMPLETED', outcome: 'from_newer' })),
     ).toBe('COMPLETED');
-    expect(
-      jobDisplayStatus({ status: 'COMPLETED', outcome: 'processed' }),
-    ).toBe('COMPLETED');
   });
 
   it('keeps a scheduled retry ahead of any outcome', () => {

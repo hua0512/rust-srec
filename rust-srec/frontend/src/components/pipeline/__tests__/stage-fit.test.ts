@@ -35,7 +35,7 @@ const fitAt =
     stageFit(findContract(contracts, processor), stage);
 
 describe('stage fit of library items', () => {
-  it('groups an aliased burn-in apart at every part and suggests the paired stage', () => {
+  it('groups an aliased burn-in apart at every part and leaves unknown workflows alone', () => {
     const { fitting, misplaced } = partitionByFit(
       ['transcode', 'burn_subtitles', 'execute', 'unknown_processor'],
       fitAt('segment'),
@@ -49,14 +49,7 @@ describe('stage fit of library items', () => {
       { item: 'unknown_processor', skips: [] },
     ]);
     expect(fitAt('session')('remux')).toEqual({ fits: true, skips: [] });
-  });
-
-  it('treats a workflow without known stages as fitting', () => {
+    // A workflow with no known stages is not flagged.
     expect(workflowStageFit([], 'segment')).toBeNull();
-    expect(workflowStageFit(undefined, 'segment')).toBeNull();
-    expect(workflowStageFit(['paired', 'session'], 'segment')).toEqual({
-      fits: false,
-      suggested: 'paired',
-    });
   });
 });

@@ -9,6 +9,11 @@ import type { PipelineStep, Stage } from '@/api/schemas';
 export interface StageActions {
   /** Whether `stage` has a field in this form. */
   canEdit: (stage: Stage) => boolean;
+  /**
+   * Whether `stage` inherits its steps from a wider scope. Adding or moving a step there gives it
+   * steps of its own, so the inherited ones stop applying.
+   */
+  inherits: (stage: Stage) => boolean;
   /** Appends a new step to `stage` and shows that stage. */
   addStep: (stage: Stage, step: PipelineStep) => void;
   /**

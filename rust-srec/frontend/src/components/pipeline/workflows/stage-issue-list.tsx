@@ -3,8 +3,14 @@ import { ArrowRightLeft, Info, TriangleAlert } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
-import type { Stage, ValidationIssue } from '@/api/schemas';
+import type { DagStepDefinition, Stage, ValidationIssue } from '@/api/schemas';
+import { STAGE_TITLES } from '@/components/pipeline/stage-fit';
 import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { cn } from '@/lib/utils';
 import { issueText } from './issue-text';
@@ -12,16 +18,35 @@ import { useStageActions } from './stage-actions-context';
 
 const STAGE_ISSUES_LABEL = msg`Post-processing warnings`;
 
+function moveButton(onClick: () => void) {
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      className="h-7 gap-1.5 text-xs"
+      onClick={onClick}
+    >
+      <ArrowRightLeft className="h-3 w-3" />
+      <Trans>Move there</Trans>
+    </Button>
+  );
+}
+
 /**
  * The validation issues of one stage's steps, above its step list. Warnings never block saving;
- * a step that fits another stage better offers **Move there**, which only edits the form.
+ * a step that fits another stage better offers **Move there**, which only edits the form. An
+ * embedded workflow is reported as a whole although only some of its steps may not fit, so it is
+ * not offered the move.
  */
 export function StageIssueList({
   issues,
   stage,
+  steps,
 }: {
   issues: ValidationIssue[];
   stage: Stage;
+  steps: DagStepDefinition[];
 }) {
   const { i18n } = useLingui();
   const stageActions = useStageActions();
@@ -47,14 +72,20 @@ export function StageIssueList({
           const Icon = warning ? TriangleAlert : Info;
           const target = issue.params?.suggested_stage;
           const stepId = issue.step_id;
+          const isWorkflow =
+            steps.find((step) => step.id === stepId)?.step.type === 'workflow';
           const move =
             issue.code === 'stage_mismatch' &&
             stepId &&
+            !isWorkflow &&
             target &&
             target !== stage &&
             stageActions?.canEdit(target)
               ? () => stageActions.moveStep(stage, stepId, target)
               : null;
+          const replacesInherited =
+            move !== null && target ? stageActions?.inherits(target) : false;
+          const targetTitle = target ? i18n._(STAGE_TITLES[target]) : '';
           return (
             <motion.li
               key={`${issue.code}:${issue.step_id ?? ''}:${issue.message}`}
@@ -76,18 +107,21 @@ export function StageIssueList({
                 </span>
               )}
               <span className="min-w-0 flex-1">{issueText(i18n, issue)}</span>
-              {move && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-7 gap-1.5 text-xs"
-                  onClick={move}
-                >
-                  <ArrowRightLeft className="h-3 w-3" />
-                  <Trans>Move there</Trans>
-                </Button>
-              )}
+              {move &&
+                (replacesInherited ? (
+                  <Tooltip>
+                    <TooltipTrigger asChild>{moveButton(move)}</TooltipTrigger>
+                    <TooltipContent className="max-w-xs">
+                      <Trans>
+                        “{targetTitle}” inherits its steps. Moving this step
+                        there gives it only the steps set here, so the inherited
+                        ones no longer apply.
+                      </Trans>
+                    </TooltipContent>
+                  </Tooltip>
+                ) : (
+                  moveButton(move)
+                ))}
             </motion.li>
           );
         })}

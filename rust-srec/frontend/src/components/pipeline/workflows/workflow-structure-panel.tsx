@@ -173,7 +173,13 @@ export function WorkflowStructurePanel({
         </div>
       </div>
 
-      {stage && issues && <StageIssueList issues={issues} stage={stage} />}
+      {stage && issues && (
+        <StageIssueList
+          issues={issues}
+          stage={stage}
+          steps={controller.steps}
+        />
+      )}
 
       {embedded ? (
         <div className="h-[400px] sm:h-[500px] border rounded-lg overflow-hidden bg-background/50 relative">

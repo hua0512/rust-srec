@@ -19,6 +19,7 @@ import { RecordDanmuCard } from './shared/record-danmu-card';
 import { DanmuStatisticsCard } from './shared/danmu-statistics-card';
 import { OfflineCheckCard } from './shared/offline-check-card';
 import { PipelineTabsSection } from './shared/pipeline-tabs-section';
+import { useLinkedPipelineStage } from './shared/pipeline-stage-search';
 import { NetworkSettingsCard } from './shared/network-settings-card';
 import {
   ProxyRouteCard,
@@ -132,6 +133,8 @@ export function SharedConfigEditor<T extends FieldValues>({
   danmuUnsupported,
   recordDanmuInherits,
 }: SharedConfigEditorProps<T>) {
+  // A link to a stage, such as from Review setups, opens the post-processing tab.
+  const linkedStage = useLinkedPipelineStage();
   const showTab = (tab: ConfigTabType) =>
     availableTabs.includes(tab) &&
     (tab !== 'proxy' || paths.proxyRoute !== undefined);
@@ -156,7 +159,12 @@ export function SharedConfigEditor<T extends FieldValues>({
   );
 
   return (
-    <Tabs defaultValue={defaultTab} className="w-full">
+    <Tabs
+      defaultValue={
+        linkedStage && showTab('pipeline') ? 'pipeline' : defaultTab
+      }
+      className="w-full"
+    >
       <div className="bg-muted/50 p-1 rounded-2xl backdrop-blur-sm border border-border/50 flex w-full relative group">
         <TabsList className="h-auto bg-transparent p-0 py-0.5 gap-1 flex w-full overflow-x-auto no-scrollbar justify-start scroll-smooth">
           {extraTabs.map((tab) => (

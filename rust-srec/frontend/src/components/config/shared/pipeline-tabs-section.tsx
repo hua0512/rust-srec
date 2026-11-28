@@ -1,4 +1,12 @@
-import { ReactNode, Suspense, useCallback, useMemo, useState } from 'react';
+import {
+  ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useWatch } from 'react-hook-form';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { AnimatePresence, motion } from 'motion/react';
@@ -36,7 +44,6 @@ import {
   appendStep,
   createStepId,
   getStepName,
-  moveStepBetween,
 } from '@/components/pipeline/workflows/step-operations';
 import { STAGE_TITLES } from '@/components/pipeline/stage-fit';
 import { DanmuUnsupportedAlert } from './danmu-unsupported-alert';
@@ -45,8 +52,12 @@ import {
   type RecordDanmuSource,
 } from './use-effective-record-danmu';
 import { setConfigValue } from './form-path';
+import { useLinkedPipelineStage } from './pipeline-stage-search';
 import {
+  planStepMove,
   readSlotSteps,
+  slotInherits,
+  undoStepMove,
   writeSlotSteps,
   type SlotStorage,
 } from './pipeline-slot-value';
@@ -138,7 +149,15 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
   const recordDanmuOff = pairedHasSteps && recordDanmuOn === false;
   // Steps that wait for chat which never comes: the tab is dimmed until that changes.
   const pairedIdle = recordDanmuOff || (pairedHasSteps && !!danmuUnsupported);
-  const [tab, setTab] = useState<StageTab>(STAGE_TABS.segment);
+  const linkedStage = useLinkedPipelineStage();
+  const [tab, setTab] = useState<StageTab>(
+    STAGE_TABS[linkedStage ?? 'segment'],
+  );
+  // A linked stage may sit below the fold, as on the global settings page.
+  const tabsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (linkedStage) tabsRef.current?.scrollIntoView({ block: 'start' });
+  }, [linkedStage]);
 
   const fieldFor = useCallback(
     (stage: Stage) =>
@@ -159,76 +178,135 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
     [dagNames?.perSegment, dagNames?.paired, dagNames?.session],
   );
 
-  const stageActions = useMemo<StageActions>(
-    () => ({
+  // Watched so the Move there and Add there instead tooltips follow the target's current value.
+  const segmentValue: unknown = useWatch({
+    control: form.control,
+    name: names.perSegment,
+  });
+  const sessionValue: unknown = useWatch({
+    control: form.control,
+    name: names.session as Path<TFieldValues>,
+    disabled: !names.session,
+  });
+
+  const stageActions = useMemo<StageActions>(() => {
+    const storage = (stage: Stage): SlotStorage => ({
+      mode,
+      dagName: dagNameFor(stage),
+      emptyValue,
+    });
+    const inheritedNotice = (stage: Stage) => {
+      const target = i18n._(STAGE_TITLES[stage]);
+      return i18n._(
+        msg`“${target}” now uses only the steps set here; inherited steps no longer apply here.`,
+      );
+    };
+    const watched: Record<Stage, unknown> = {
+      segment: segmentValue,
+      paired: pairedValue,
+      session: sessionValue,
+    };
+    return {
       canEdit: (stage) => fieldFor(stage) !== undefined,
+      inherits: (stage) =>
+        fieldFor(stage) !== undefined &&
+        slotInherits(watched[stage], { emptyValue }),
       addStep: (stage: Stage, step: PipelineStep) => {
         const name = fieldFor(stage);
         if (!name) return;
-        const current = readSlotSteps(form.getValues(name));
+        const previous: unknown = form.getValues(name);
+        const current = readSlotSteps(previous);
         const next = appendStep(current, {
           id: createStepId(step, current),
           step,
           depends_on: [],
         });
-        writeSlotSteps(form, name, next, {
-          mode,
-          dagName: dagNameFor(stage),
-          emptyValue,
-        });
+        writeSlotSteps(form, name, next, storage(stage));
         setTab(STAGE_TABS[stage]);
+        if (slotInherits(previous, { emptyValue })) {
+          toast(inheritedNotice(stage), { duration: 8000 });
+        }
       },
       moveStep: (from, stepId, to) => {
         const fromName = fieldFor(from);
         const toName = fieldFor(to);
         if (!fromName || !toName) return;
-        const previousFrom: unknown = form.getValues(fromName);
-        const previousTo: unknown = form.getValues(toName);
-        const fromSteps = readSlotSteps(previousFrom);
-        const moved = moveStepBetween(
-          fromSteps,
-          readSlotSteps(previousTo),
-          stepId,
-        );
+        const previous = {
+          from: form.getValues(fromName) as unknown,
+          to: form.getValues(toName) as unknown,
+        };
+        const moved = planStepMove(previous, stepId, {
+          from: storage(from),
+          to: storage(to),
+        });
         if (!moved) return;
 
-        const storage = (stage: Stage): SlotStorage => ({
-          mode,
-          dagName: dagNameFor(stage),
-          emptyValue,
-        });
-        writeSlotSteps(form, fromName, moved.from, storage(from));
-        writeSlotSteps(form, toName, moved.to, storage(to));
+        const options = {
+          shouldDirty: true,
+          shouldTouch: true,
+          shouldValidate: true,
+        };
+        setConfigValue(form, fromName, moved.from, options);
+        setConfigValue(form, toName, moved.to, options);
         setTab(STAGE_TABS[to]);
 
-        const step = fromSteps.find((candidate) => candidate.id === stepId);
+        const step = readSlotSteps(previous.from).find(
+          (candidate) => candidate.id === stepId,
+        );
         const stepLabel = step ? getStepName(step.step) : stepId;
         const target = i18n._(STAGE_TITLES[to]);
+        const runsThere = i18n._(
+          msg`It runs there once you save, which can start work it never did before.`,
+        );
         toast(i18n._(msg`Moved “${stepLabel}” to “${target}”`), {
-          description: i18n._(
-            msg`It runs there once you save, which can start work it never did before.`,
-          ),
+          description: moved.replacesInherited
+            ? `${inheritedNotice(to)} ${runsThere}`
+            : runsThere,
           duration: 8000,
           action: {
             label: i18n._(msg`Undo`),
             onClick: () => {
-              // The raw values, so an inherited stage goes back to inheriting.
-              const options = { shouldDirty: true, shouldValidate: true };
-              setConfigValue(form, fromName, previousFrom, options);
-              setConfigValue(form, toName, previousTo, options);
+              const restore = undoStepMove(
+                {
+                  from: form.getValues(fromName) as unknown,
+                  to: form.getValues(toName) as unknown,
+                },
+                moved,
+                previous,
+              );
+              if (!restore) {
+                toast.error(
+                  i18n._(
+                    msg`Not undone: one of the stages was edited after the move.`,
+                  ),
+                );
+                return;
+              }
+              setConfigValue(form, fromName, restore.from, options);
+              setConfigValue(form, toName, restore.to, options);
               setTab(STAGE_TABS[from]);
             },
           },
         });
       },
-    }),
-    [dagNameFor, emptyValue, fieldFor, form, i18n, mode],
-  );
+    };
+  }, [
+    dagNameFor,
+    emptyValue,
+    fieldFor,
+    form,
+    i18n,
+    mode,
+    pairedValue,
+    segmentValue,
+    sessionValue,
+  ]);
 
   return (
     <StageActionsContext.Provider value={stageActions}>
       <TooltipProvider>
         <Tabs
+          ref={tabsRef}
           value={tab}
           onValueChange={(value) => setTab(value as StageTab)}
           className="w-full"

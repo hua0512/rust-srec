@@ -4,6 +4,11 @@ import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import type { Stage } from '@/api/schemas';
 import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { STAGE_TITLES } from '@/components/pipeline/stage-fit';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 
@@ -19,6 +24,17 @@ export interface MisplacedItem {
   onAddHere: () => void;
   /** Absent when the suggested stage cannot be edited from here. */
   onAddThere?: () => void;
+  /** The suggested stage inherits its steps, which stop applying once this is added there. */
+  addThereReplacesInherited?: boolean;
+}
+
+function addThereButton(onClick: () => void) {
+  return (
+    <Button type="button" size="sm" className="gap-1.5" onClick={onClick}>
+      <ArrowRightLeft className="h-3.5 w-3.5" />
+      <Trans>Add there instead</Trans>
+    </Button>
+  );
 }
 
 /**
@@ -80,17 +96,24 @@ export function MisplacedStepsGroup({
                 </div>
               </div>
               <div className="flex shrink-0 gap-2">
-                {item.onAddThere && !replacing && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={item.onAddThere}
-                  >
-                    <ArrowRightLeft className="h-3.5 w-3.5" />
-                    <Trans>Add there instead</Trans>
-                  </Button>
-                )}
+                {item.onAddThere &&
+                  !replacing &&
+                  (item.addThereReplacesInherited ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        {addThereButton(item.onAddThere)}
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs">
+                        <Trans>
+                          “{stageTitle}” inherits its steps. Adding this there
+                          gives it only the steps set here, so the inherited
+                          ones no longer apply.
+                        </Trans>
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    addThereButton(item.onAddThere)
+                  ))}
                 <Button
                   type="button"
                   size="sm"

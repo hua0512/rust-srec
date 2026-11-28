@@ -10,8 +10,12 @@ import { STAGE_TITLES } from '@/components/pipeline/stage-fit';
 import { issueText } from '@/components/pipeline/workflows/issue-text';
 import { formatPlatformName } from '@/lib/platform';
 
-/** Opens the editor of the setup an entry describes. */
+/**
+ * Opens the editor of the setup an entry describes; a configuration opens on its post-processing
+ * tab at the entry's stage.
+ */
 function OpenButton({ entry }: { entry: LintReportEntry }) {
+  const search = entry.stage ? { stage: entry.stage } : {};
   const label = <Trans context="review setups">Open</Trans>;
   const icon = <ExternalLink className="h-3.5 w-3.5" />;
   const props = { size: 'sm', variant: 'outline', asChild: true } as const;
@@ -19,7 +23,7 @@ function OpenButton({ entry }: { entry: LintReportEntry }) {
     case 'global':
       return (
         <Button {...props}>
-          <Link to="/config/global">
+          <Link to="/config/global" search={search}>
             {icon}
             {label}
           </Link>
@@ -31,6 +35,7 @@ function OpenButton({ entry }: { entry: LintReportEntry }) {
           <Link
             to="/config/platforms/$platformId"
             params={{ platformId: entry.scope_id }}
+            search={search}
           >
             {icon}
             {label}
@@ -43,6 +48,7 @@ function OpenButton({ entry }: { entry: LintReportEntry }) {
           <Link
             to="/config/templates/$templateId"
             params={{ templateId: entry.scope_id }}
+            search={search}
           >
             {icon}
             {label}
@@ -52,7 +58,11 @@ function OpenButton({ entry }: { entry: LintReportEntry }) {
     case 'streamer':
       return (
         <Button {...props}>
-          <Link to="/streamers/$id/edit" params={{ id: entry.scope_id }}>
+          <Link
+            to="/streamers/$id/edit"
+            params={{ id: entry.scope_id }}
+            search={search}
+          >
             {icon}
             {label}
           </Link>

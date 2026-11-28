@@ -216,6 +216,9 @@ export const StepLibrary = memo(function StepLibrary({
         }
       : undefined;
 
+  const inheritsThere = (target: Stage | null) =>
+    !!target && !!stageActions?.inherits(target);
+
   const misplacedPresets: MisplacedItem[] = presetGroups.misplaced.map(
     ({ item: preset, suggested }) => ({
       key: preset.id,
@@ -226,6 +229,7 @@ export const StepLibrary = memo(function StepLibrary({
         findContract(contracts, preset.processor)?.needs === 'video_with_chat',
       onAddHere: () => handleAddPreset(preset.name),
       onAddThere: addThere(suggested, { type: 'preset', name: preset.name }),
+      addThereReplacesInherited: inheritsThere(suggested),
     }),
   );
   const misplacedWorkflows: MisplacedItem[] = workflowGroups.misplaced.map(
@@ -236,6 +240,7 @@ export const StepLibrary = memo(function StepLibrary({
       suggested,
       isWorkflow: true,
       onAddHere: () => handleAddWorkflow(workflow.name),
+      addThereReplacesInherited: inheritsThere(suggested),
       onAddThere: addThere(suggested, {
         type: 'workflow',
         name: workflow.name,

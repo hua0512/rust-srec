@@ -38,6 +38,7 @@ import { StreamerIdentityFields } from './config/streamer-identity-fields';
 import { StreamerGeneralSettings } from './config/streamer-general-settings';
 import { StreamerConfiguration } from './config/streamer-configuration';
 import { StreamerTabs, StreamerTab } from './config/streamer-tabs';
+import { useLinkedPipelineStage } from '@/components/config/shared/pipeline-stage-search';
 import { SaveFab } from '@/components/shared/save-fab';
 import { BigoPollingNotice } from '@/components/shared/bigo-notifications';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
@@ -149,6 +150,7 @@ export function StreamerEditor({
     }
   };
 
+  const linkedStage = useLinkedPipelineStage();
   const tabs: StreamerTab[] = [
     {
       value: 'general',
@@ -306,7 +308,11 @@ export function StreamerEditor({
             >
               <form id="streamer-form" onSubmit={submit}>
                 <motion.div variants={itemVariants}>
-                  <StreamerTabs tabs={tabs} />
+                  <StreamerTabs
+                    tabs={tabs}
+                    // A link to a pipeline stage opens the tab holding post-processing.
+                    defaultValue={linkedStage ? 'advanced' : undefined}
+                  />
                 </motion.div>
               </form>
             </div>

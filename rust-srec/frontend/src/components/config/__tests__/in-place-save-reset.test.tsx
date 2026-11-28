@@ -16,6 +16,7 @@ const updateEngineMock = vi.fn();
 
 vi.mock('@tanstack/react-router', async () => ({
   Link: (await import('@/test/router')).MockLink,
+  useSearch: () => ({}),
 }));
 
 vi.mock('@/hooks/use-go-back', () => ({
