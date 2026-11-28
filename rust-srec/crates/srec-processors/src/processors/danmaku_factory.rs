@@ -19,7 +19,8 @@ use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput
 use super::utils::parse_config_or_default;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    JobLogEntry, JobProgressSnapshot, PipelineInputManifest, ProgressKind,
+    FileKind, JobLogEntry, JobProgressSnapshot, Needs, PipelineInputManifest, ProcessorContract,
+    Produces, ProgressKind, Tool,
 };
 
 fn default_true() -> bool {
@@ -215,6 +216,18 @@ impl Default for DanmakuFactoryProcessor {
 
 #[async_trait]
 impl Processor for DanmakuFactoryProcessor {
+    fn contract(&self) -> ProcessorContract {
+        // `passthrough_inputs` (on by default) also hands the inputs on.
+        ProcessorContract {
+            accepts: &[FileKind::Chat],
+            needs: Needs::Single,
+            produces: Produces::Kinds(&[FileKind::Subtitle]),
+            passes_on_skipped: false,
+            tools: &[Tool::DanmakuFactory],
+            checked: true,
+        }
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }

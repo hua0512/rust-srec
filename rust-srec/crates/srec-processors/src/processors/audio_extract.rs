@@ -15,6 +15,7 @@ use super::outputs::{OutputBatch, output_size};
 use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
 use super::utils::{get_extension, is_image, is_media, parse_config_or_default};
 use srec_core::CoreResult as Result;
+use srec_core::domain::processor::{FileKind, Needs, ProcessorContract, Produces, Tool};
 
 /// Audio output format options.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -483,6 +484,17 @@ impl Default for AudioExtractProcessor {
 
 #[async_trait]
 impl Processor for AudioExtractProcessor {
+    fn contract(&self) -> ProcessorContract {
+        ProcessorContract {
+            accepts: &[FileKind::Video, FileKind::Audio],
+            needs: Needs::Single,
+            produces: Produces::Kinds(&[FileKind::Audio]),
+            passes_on_skipped: true,
+            tools: &[Tool::Ffmpeg],
+            checked: true,
+        }
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }

@@ -18,7 +18,9 @@ use super::paths::{CasePolicy, lexical_absolute, spelling_equal};
 use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
 use super::utils::{get_extension, is_video, parse_config_or_default};
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::{JobLogEntry, PipelineInputManifest};
+use srec_core::domain::processor::{
+    FileKind, JobLogEntry, Needs, PipelineInputManifest, ProcessorContract, Produces, Tool,
+};
 
 fn default_true() -> bool {
     true
@@ -362,6 +364,20 @@ impl Default for AssBurnInProcessor {
 
 #[async_trait]
 impl Processor for AssBurnInProcessor {
+    fn contract(&self) -> ProcessorContract {
+        // It finds each video's subtitle through the manifest or next to its
+        // danmu, so it needs the video and chat of one segment together.
+        // `passthrough_inputs` (on by default) also hands the inputs on.
+        ProcessorContract {
+            accepts: &[FileKind::Video],
+            needs: Needs::VideoWithChat,
+            produces: Produces::SameKind,
+            passes_on_skipped: false,
+            tools: &[Tool::Ffmpeg],
+            checked: true,
+        }
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }

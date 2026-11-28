@@ -9,7 +9,7 @@ use tokio_util::sync::CancellationToken;
 
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    JobLogEntry, PipelineInputManifest, ProgressReporter, StagedOutputTracker,
+    JobLogEntry, PipelineInputManifest, ProcessorContract, ProgressReporter, StagedOutputTracker,
     expand_placeholders_at,
 };
 use srec_core::domain::proxy::OutputScrubber;
@@ -586,6 +586,11 @@ pub trait Processor: Send + Sync {
 
     /// Get the processor name.
     fn name(&self) -> &'static str;
+
+    /// What the processor accepts and hands on. The pipeline checks a
+    /// definition against it before a recording reaches the step; every
+    /// processor declares one so a new processor cannot skip those checks.
+    fn contract(&self) -> ProcessorContract;
 
     /// Whether retries of this processor consume prior per-file
     /// [`ConfirmedUpload`] state carried in [`ProcessorContext`].

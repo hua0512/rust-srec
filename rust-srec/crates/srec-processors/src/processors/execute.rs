@@ -10,6 +10,7 @@ use tracing::debug;
 
 use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
 use srec_core::CoreResult as Result;
+use srec_core::domain::processor::{Needs, ProcessorContract, Produces};
 use srec_core::utils::filename::sanitize_filename;
 
 #[cfg(test)]
@@ -458,6 +459,18 @@ impl Default for ExecuteCommandProcessor {
 
 #[async_trait]
 impl Processor for ExecuteCommandProcessor {
+    fn contract(&self) -> ProcessorContract {
+        // A user command may read and write anything.
+        ProcessorContract {
+            accepts: &[],
+            needs: Needs::Single,
+            produces: Produces::Unknown,
+            passes_on_skipped: false,
+            tools: &[],
+            checked: false,
+        }
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }

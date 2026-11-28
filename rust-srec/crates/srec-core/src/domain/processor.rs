@@ -15,6 +15,9 @@
 //!   tracking decoupled from SQLite persistence.
 //! - [`LoginMaterial`], [`BaiduPcsAuthenticator`] — stored BaiduPCS-Go
 //!   authentication contract.
+//! - [`FileKind`], [`Stage`], [`Needs`], [`Produces`], [`Tool`],
+//!   [`ProcessorContract`] — what each processor accepts and hands on, so a
+//!   pipeline can be checked against the stage it runs at.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -641,6 +644,240 @@ pub trait BaiduPcsAuthenticator: Send + Sync {
         config_dir: Option<&str>,
         proxy: &ProxyTarget,
     ) -> crate::CoreResult<bool>;
+}
+
+// ============================================================================
+// Processor contracts
+// ============================================================================
+
+/// Video file extensions that processors treat as video.
+pub const VIDEO_EXTENSIONS: &[&str] = &[
+    "mp4", "mkv", "webm", "mov", "flv", "avi", "wmv", "m4v", "ts", "mts", "m2ts", "3gp", "ogv",
+    "m4s",
+];
+
+/// Audio file extensions.
+pub const AUDIO_EXTENSIONS: &[&str] = &["mp3", "aac", "m4a", "ogg", "opus", "flac", "wav"];
+
+/// Image file extensions, which media processors pass through untouched.
+pub const IMAGE_EXTENSIONS: &[&str] = &[
+    "jpg", "jpeg", "png", "gif", "bmp", "webp", "tiff", "tif", "ico", "avif",
+];
+
+/// Archive file extensions; `compression` writes `zip` and `tar.gz`.
+pub const ARCHIVE_EXTENSIONS: &[&str] =
+    &["zip", "tar", "gz", "tgz", "7z", "rar", "xz", "bz2", "zst"];
+
+/// What a file is to the pipeline, decided by its extension.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FileKind {
+    Video,
+    Audio,
+    /// Recorded danmu (`.xml`).
+    Chat,
+    /// Subtitles made from danmu (`.ass`).
+    Subtitle,
+    Image,
+    Archive,
+    Other,
+}
+
+impl FileKind {
+    /// Every kind, in declaration order.
+    pub const ALL: [FileKind; 7] = [
+        FileKind::Video,
+        FileKind::Audio,
+        FileKind::Chat,
+        FileKind::Subtitle,
+        FileKind::Image,
+        FileKind::Archive,
+        FileKind::Other,
+    ];
+
+    /// The kind of a file with the lowercase extension `ext`.
+    pub fn of_extension(ext: &str) -> Self {
+        if VIDEO_EXTENSIONS.contains(&ext) {
+            FileKind::Video
+        } else if AUDIO_EXTENSIONS.contains(&ext) {
+            FileKind::Audio
+        } else if ext == "xml" {
+            FileKind::Chat
+        } else if ext == "ass" {
+            FileKind::Subtitle
+        } else if IMAGE_EXTENSIONS.contains(&ext) {
+            FileKind::Image
+        } else if ARCHIVE_EXTENSIONS.contains(&ext) {
+            FileKind::Archive
+        } else {
+            FileKind::Other
+        }
+    }
+
+    /// The kind of the file at `path`, from its extension in any case.
+    pub fn of_path(path: &str) -> Self {
+        Path::new(path)
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .map_or(FileKind::Other, |ext| {
+                Self::of_extension(&ext.to_ascii_lowercase())
+            })
+    }
+
+    /// The serialised name, for log and API text.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            FileKind::Video => "video",
+            FileKind::Audio => "audio",
+            FileKind::Chat => "chat",
+            FileKind::Subtitle => "subtitle",
+            FileKind::Image => "image",
+            FileKind::Archive => "archive",
+            FileKind::Other => "other",
+        }
+    }
+}
+
+/// The trigger a pipeline slot runs at: `pipeline` (each recorded file),
+/// `paired_segment_pipeline` (a segment's video once its danmu is ready) and
+/// `session_complete_pipeline` (the session's files once it ends).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Stage {
+    Segment,
+    Paired,
+    Session,
+}
+
+impl Stage {
+    pub const ALL: [Stage; 3] = [Stage::Segment, Stage::Paired, Stage::Session];
+
+    /// The kinds the root steps of a pipeline at this stage can receive. A
+    /// segment pipeline gets one file at a time, a video or a danmu file; a
+    /// paired one gets a video with its danmu; a session one gets whatever
+    /// the session recorded and produced.
+    pub fn arrival_kinds(self) -> &'static [FileKind] {
+        match self {
+            Stage::Segment => &[FileKind::Video, FileKind::Chat],
+            Stage::Paired => &[FileKind::Video, FileKind::Chat],
+            Stage::Session => &FileKind::ALL,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Stage::Segment => "segment",
+            Stage::Paired => "paired",
+            Stage::Session => "session",
+        }
+    }
+}
+
+/// How many related files a processor needs in one job.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Needs {
+    /// Each input on its own.
+    Single,
+    /// A video together with its chat or subtitle, which a segment pipeline
+    /// never delivers because it gets one file at a time.
+    VideoWithChat,
+}
+
+/// What a processor hands to the steps after it, before config options apply
+/// (see `effective_produces` in the pipeline crate).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Produces {
+    /// A new file of the kind it read, such as a remuxed video.
+    SameKind,
+    /// New files of these kinds only.
+    Kinds(&'static [FileKind]),
+    /// The files it received, possibly at a new location.
+    Passthrough,
+    /// Nothing; the files are gone or remote.
+    Nothing,
+    /// Cannot be known ahead, as for a user command.
+    Unknown,
+}
+
+/// An external program a processor runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Tool {
+    Ffmpeg,
+    Rclone,
+    Rship,
+    #[serde(rename = "baidupcs")]
+    BaiduPcs,
+    DanmakuFactory,
+}
+
+impl Tool {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Tool::Ffmpeg => "ffmpeg",
+            Tool::Rclone => "rclone",
+            Tool::Rship => "rship",
+            Tool::BaiduPcs => "baidupcs",
+            Tool::DanmakuFactory => "danmaku_factory",
+        }
+    }
+}
+
+/// What a processor accepts and hands on, so a pipeline can be checked
+/// against the stage it runs at before any recording reaches it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProcessorContract {
+    /// Kinds the processor works on; empty means any.
+    pub accepts: &'static [FileKind],
+    pub needs: Needs,
+    pub produces: Produces,
+    /// Whether received files it does not accept still go downstream.
+    pub passes_on_skipped: bool,
+    pub tools: &'static [Tool],
+    /// False when the processor's behaviour cannot be declared (a user
+    /// command); such steps and everything after them are never warned about.
+    pub checked: bool,
+}
+
+impl ProcessorContract {
+    /// Whether a step with this contract can do its work at `stage`.
+    pub fn fits(&self, stage: Stage) -> bool {
+        !(self.needs == Needs::VideoWithChat && stage == Stage::Segment)
+    }
+
+    /// The stages this contract fits, in [`Stage::ALL`] order.
+    pub fn stages(&self) -> Vec<Stage> {
+        Stage::ALL
+            .into_iter()
+            .filter(|stage| self.fits(*stage))
+            .collect()
+    }
+
+    /// Where to move a step that does not fit `stage`.
+    pub fn suggested_stage(&self, stage: Stage) -> Option<Stage> {
+        (!self.fits(stage)).then_some(Stage::Paired)
+    }
+
+    /// Whether this contract can use a file of `kind`.
+    pub fn accepts_kind(&self, kind: FileKind) -> bool {
+        self.accepts.is_empty() || self.accepts.contains(&kind)
+    }
+
+    /// The kinds a segment pipeline delivers that this contract passes over,
+    /// such as danmu files for `remux`; empty when it takes anything or does
+    /// not fit the segment stage at all.
+    pub fn skips_at_segment(&self) -> Vec<FileKind> {
+        if self.accepts.is_empty() || !self.fits(Stage::Segment) {
+            return Vec::new();
+        }
+        Stage::Segment
+            .arrival_kinds()
+            .iter()
+            .copied()
+            .filter(|kind| !self.accepts_kind(*kind))
+            .collect()
+    }
 }
 
 #[cfg(test)]

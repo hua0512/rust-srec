@@ -30,7 +30,9 @@ use super::upload_runner::{
 };
 use super::utils::CommandOutput;
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::{BaiduPcsAuthenticator, JobLogEntry, ProgressKind};
+use srec_core::domain::processor::{
+    BaiduPcsAuthenticator, JobLogEntry, Needs, ProcessorContract, Produces, ProgressKind, Tool,
+};
 use srec_core::domain::proxy::{
     OutputScrubber, ProxyRoute, ProxyRouteResolver, ProxyTarget, upload_target,
 };
@@ -557,6 +559,18 @@ impl Default for BaiduPcsProcessor {
 
 #[async_trait]
 impl Processor for BaiduPcsProcessor {
+    fn contract(&self) -> ProcessorContract {
+        // `remove_source_after_upload` hands nothing on.
+        ProcessorContract {
+            accepts: &[],
+            needs: Needs::Single,
+            produces: Produces::Passthrough,
+            passes_on_skipped: false,
+            tools: &[Tool::BaiduPcs],
+            checked: true,
+        }
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Upload
     }

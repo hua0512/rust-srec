@@ -1116,6 +1116,23 @@ impl PipelineManager {
             .collect()
     }
 
+    /// Every registered processor with its contract, in registration order.
+    /// A processor's first job type is its name and the rest are aliases.
+    pub fn registered_processors(&self) -> Vec<RegisteredProcessor> {
+        self.processors
+            .iter()
+            .map(|processor| {
+                let mut job_types = processor.job_types().into_iter();
+                let name = job_types.next().unwrap_or_else(|| processor.name());
+                RegisteredProcessor {
+                    name,
+                    aliases: job_types.collect(),
+                    contract: processor.contract(),
+                }
+            })
+            .collect()
+    }
+
     /// Reject a resolved DAG definition that names a processor no pool can run.
     ///
     /// Such a step's job would be enqueued and never claimed, holding its step in PROCESSING

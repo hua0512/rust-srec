@@ -13,7 +13,7 @@ use tracing::{debug, error, info, warn};
 use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
 use super::utils::parse_config_or_default;
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::JobLogEntry;
+use srec_core::domain::processor::{JobLogEntry, Needs, ProcessorContract, Produces};
 
 /// Default maximum retry attempts for locked files.
 fn default_max_retries() -> u32 {
@@ -134,6 +134,17 @@ impl Default for DeleteProcessor {
 
 #[async_trait]
 impl Processor for DeleteProcessor {
+    fn contract(&self) -> ProcessorContract {
+        ProcessorContract {
+            accepts: &[],
+            needs: Needs::Single,
+            produces: Produces::Nothing,
+            passes_on_skipped: false,
+            tools: &[],
+            checked: true,
+        }
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Io
     }

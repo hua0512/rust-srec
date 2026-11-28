@@ -17,7 +17,8 @@ use super::{
     BatchDagAction, BatchDagItemResult, BatchDagRequest, BatchDagResponse, DagCancelResponse,
     DagFilterParams, DagGraphEdge, DagGraphNode, DagGraphResponse, DagListItem, DagListResponse,
     DagListStatsResponse, DagRetryResponse, DagStatsResponse, DagStatusResponse,
-    DagStepStatusResponse, PipelineRouteState, ValidateDagRequest, ValidateDagResponse,
+    DagStepStatusResponse, PipelineRouteState, ProcessorContractResponse, ValidateDagRequest,
+    ValidateDagResponse,
 };
 
 impl PipelineRouteState {
@@ -908,6 +909,28 @@ pub async fn validate_dag(
         leaf_steps,
         max_depth,
     }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/pipeline/processors",
+    tag = "pipeline",
+    responses(
+        (status = 200, description = "Every processor with what it accepts and hands on", body = Vec<ProcessorContractResponse>)
+    ),
+    security(("bearer_auth" = []))
+)]
+pub async fn list_processors(
+    State(state): State<PipelineRouteState>,
+) -> Json<Vec<ProcessorContractResponse>> {
+    Json(
+        state
+            .pipeline_manager
+            .registered_processors()
+            .into_iter()
+            .map(ProcessorContractResponse::from)
+            .collect(),
+    )
 }
 
 /// Topologically sort DAG steps using Kahn's algorithm with integer indexing.

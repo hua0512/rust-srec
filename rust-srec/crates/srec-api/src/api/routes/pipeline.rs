@@ -31,6 +31,7 @@
 //! | DELETE | `/api/pipeline/{pipeline_id}` | Cancel all jobs in a pipeline |
 //! | POST | `/api/pipeline/create` | Create a new DAG pipeline |
 //! | POST | `/api/pipeline/validate` | Validate a DAG definition |
+//! | GET | `/api/pipeline/processors` | List processors with their input and output contracts |
 //!
 //! ## DAG Status & Operations
 //!
@@ -79,7 +80,7 @@ pub(crate) mod presets;
 // `presets` submodules directly, so no re-export is needed.
 use dag::{
     batch_dags, cancel_dag, delete_dag, get_dag_graph, get_dag_list_stats, get_dag_stats,
-    get_dag_status, list_dags, retry_all_failed_dags, retry_dag, validate_dag,
+    get_dag_status, list_dags, list_processors, retry_all_failed_dags, retry_dag, validate_dag,
 };
 use jobs::{
     batch_delete_outputs, cancel_job, cancel_pipeline, create_pipeline, delete_job, delete_output,
@@ -103,6 +104,8 @@ use axum::{
     routing::{delete, get, post},
 };
 use std::sync::Arc;
+
+use srec_core::domain::processor::{FileKind, Needs, Produces, Stage, Tool};
 
 use crate::api::models::JobResponse;
 use crate::api::server::AppState;
@@ -221,6 +224,7 @@ impl FromRef<AppState> for UploadRouteState {
 /// - `DELETE /interrupted-outputs/{id}` - Delete or keep one partial file
 /// - `POST /interrupted-outputs/batch-delete` - Delete or keep several partial files
 /// - `POST /validate` - Validate a DAG definition
+/// - `GET /processors` - List processors with their input and output contracts
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/jobs", get(list_jobs))
@@ -250,6 +254,7 @@ pub fn router() -> Router<AppState> {
         .route("/stalled-operations", get(list_stalled_operations))
         .route("/create", post(create_pipeline))
         .route("/validate", post(validate_dag))
+        .route("/processors", get(list_processors))
         .route(
             "/presets",
             get(list_pipeline_presets).post(create_pipeline_preset),
@@ -621,6 +626,88 @@ pub struct ValidateDagResponse {
     pub leaf_steps: Vec<String>,
     /// Maximum depth of the DAG.
     pub max_depth: usize,
+}
+
+/// What a processor accepts and hands on, and the stages it fits.
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+pub struct ProcessorContractResponse {
+    /// The job type workflow steps normally name the processor by.
+    pub processor: String,
+    /// Other job types that run the same processor.
+    pub aliases: Vec<String>,
+    /// File kinds the processor works on; empty means any.
+    #[schema(value_type = Vec<crate::api::schemas::FileKind>)]
+    pub accepts: Vec<FileKind>,
+    #[schema(value_type = crate::api::schemas::Needs)]
+    pub needs: Needs,
+    /// What it hands to the steps after it before config options apply:
+    /// rclone and Rship with `operation: move`, and Baidu Netdisk with
+    /// `remove_source_after_upload`, hand on nothing, and `danmaku_factory`
+    /// and `ass_burnin` also hand on their inputs unless
+    /// `passthrough_inputs` is false.
+    pub produces: ProducesResponse,
+    /// External programs it runs.
+    #[schema(value_type = Vec<crate::api::schemas::Tool>)]
+    pub tools: Vec<Tool>,
+    /// False when its behaviour cannot be declared (a user command); such
+    /// steps and the steps after them are never warned about.
+    pub checked: bool,
+    /// Stages the processor can do its work at.
+    #[schema(value_type = Vec<crate::api::schemas::Stage>)]
+    pub stages: Vec<Stage>,
+    /// Kinds a `segment` pipeline delivers that the processor passes over.
+    #[schema(value_type = Vec<crate::api::schemas::FileKind>)]
+    pub skips_at_segment: Vec<FileKind>,
+}
+
+/// What a processor hands to the steps after it.
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ProducesResponse {
+    /// A new file of the kind it read.
+    SameKind,
+    /// New files of these kinds only.
+    Kinds {
+        #[schema(value_type = Vec<crate::api::schemas::FileKind>)]
+        kinds: Vec<FileKind>,
+    },
+    /// The files it received.
+    Passthrough,
+    /// Nothing.
+    Nothing,
+    /// Cannot be known ahead.
+    Unknown,
+}
+
+impl From<Produces> for ProducesResponse {
+    fn from(produces: Produces) -> Self {
+        match produces {
+            Produces::SameKind => Self::SameKind,
+            Produces::Kinds(kinds) => Self::Kinds {
+                kinds: kinds.to_vec(),
+            },
+            Produces::Passthrough => Self::Passthrough,
+            Produces::Nothing => Self::Nothing,
+            Produces::Unknown => Self::Unknown,
+        }
+    }
+}
+
+impl From<crate::pipeline::RegisteredProcessor> for ProcessorContractResponse {
+    fn from(processor: crate::pipeline::RegisteredProcessor) -> Self {
+        let contract = processor.contract;
+        Self {
+            processor: processor.name.to_owned(),
+            aliases: processor.aliases.into_iter().map(str::to_owned).collect(),
+            accepts: contract.accepts.to_vec(),
+            needs: contract.needs,
+            produces: contract.produces.into(),
+            tools: contract.tools.to_vec(),
+            checked: contract.checked,
+            stages: contract.stages(),
+            skips_at_segment: contract.skips_at_segment(),
+        }
+    }
 }
 
 /// Response for pipeline preset preview.

@@ -28,7 +28,8 @@ use super::traits::{
 };
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    JobLogEntry, JobProgressSnapshot, ProgressKind, ProgressReporter, progress_file_name,
+    JobLogEntry, JobProgressSnapshot, Needs, ProcessorContract, Produces, ProgressKind,
+    ProgressReporter, progress_file_name,
 };
 use srec_core::utils::text::format_bytes;
 
@@ -315,6 +316,17 @@ impl Default for CopyMoveProcessor {
 
 #[async_trait]
 impl Processor for CopyMoveProcessor {
+    fn contract(&self) -> ProcessorContract {
+        ProcessorContract {
+            accepts: &[],
+            needs: Needs::Single,
+            produces: Produces::Passthrough,
+            passes_on_skipped: false,
+            tools: &[],
+            checked: true,
+        }
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Io
     }

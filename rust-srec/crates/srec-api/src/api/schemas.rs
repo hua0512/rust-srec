@@ -376,6 +376,53 @@ pub struct StepUser {
     pub removing: bool,
 }
 
+/// What a file is to the pipeline, decided by its extension. `chat` is
+/// recorded danmu (`.xml`) and `subtitle` is danmu turned into `.ass`.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FileKind {
+    Video,
+    Audio,
+    Chat,
+    Subtitle,
+    Image,
+    Archive,
+    Other,
+}
+
+/// The trigger a pipeline slot runs at: `segment` for each recorded file,
+/// `paired` for a segment's video once its danmu is ready, `session` once the
+/// session ends.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Stage {
+    Segment,
+    Paired,
+    Session,
+}
+
+/// How many related files a processor needs in one job: `video_with_chat`
+/// needs a video together with its chat, which a segment pipeline never
+/// delivers.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Needs {
+    Single,
+    VideoWithChat,
+}
+
+/// An external program a processor runs.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Tool {
+    Ffmpeg,
+    Rclone,
+    Rship,
+    #[serde(rename = "baidupcs")]
+    BaiduPcs,
+    DanmakuFactory,
+}
+
 // ============================================================================
 // Proxies
 // ============================================================================

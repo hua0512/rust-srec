@@ -39,6 +39,7 @@ use crate::PipelineResult as Result;
 use crate::repositories::{
     DagRepository, JobRepository, StagedOutputRepository, UploadRecordRepository,
 };
+use srec_core::domain::processor::ProcessorContract;
 use srec_core::domain::proxy::ProxyRouteResolver;
 use srec_sqlite::models::JobStatus;
 use srec_sqlite::models::job::{DagExecutionStatus, DagPipelineDefinition, DagStep, PipelineStep};
@@ -584,6 +585,16 @@ pub struct DagAnalysis {
     /// Hazards creation tolerates and logs: a step that deletes its sources
     /// through a processor option while a sibling still reads them.
     pub warnings: Vec<String>,
+}
+
+/// A processor the pipeline can run, as the processor list reports it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegisteredProcessor {
+    /// The job type workflow steps normally name it by.
+    pub name: &'static str,
+    /// The other job types it accepts.
+    pub aliases: Vec<&'static str>,
+    pub contract: ProcessorContract,
 }
 
 /// Outcome of retrying the failed and cancelled branches of a workflow.

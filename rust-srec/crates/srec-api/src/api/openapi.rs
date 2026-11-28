@@ -170,6 +170,7 @@ pub struct MessageResponse {
         crate::api::routes::pipeline::jobs::summarize_outputs,
         crate::api::routes::pipeline::jobs::create_pipeline,
         crate::api::routes::pipeline::dag::validate_dag,
+        crate::api::routes::pipeline::dag::list_processors,
         // Pipeline preset endpoints
         crate::api::routes::pipeline::presets::list_pipeline_presets,
         crate::api::routes::pipeline::presets::get_pipeline_preset_by_id,

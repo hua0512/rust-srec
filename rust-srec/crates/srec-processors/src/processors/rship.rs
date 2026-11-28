@@ -14,7 +14,9 @@ use async_trait::async_trait;
 use dashmap::DashMap;
 use serde::{Deserialize, Serialize};
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::{JobLogEntry, LogLevel, ProgressKind};
+use srec_core::domain::processor::{
+    JobLogEntry, LogLevel, Needs, ProcessorContract, Produces, ProgressKind, Tool,
+};
 use srec_core::domain::proxy::{
     OutputScrubber, ProxyEndpoint, ProxyRoute, ProxyRouteResolver, ProxyTarget,
     set_tool_environment, upload_target,
@@ -2000,6 +2002,18 @@ impl Default for RshipProcessor {
 
 #[async_trait]
 impl Processor for RshipProcessor {
+    fn contract(&self) -> ProcessorContract {
+        // `operation: move` hands nothing on.
+        ProcessorContract {
+            accepts: &[],
+            needs: Needs::Single,
+            produces: Produces::Passthrough,
+            passes_on_skipped: false,
+            tools: &[Tool::Rship],
+            checked: true,
+        }
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Upload
     }

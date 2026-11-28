@@ -703,6 +703,80 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
     app.shutdown().await;
 }
 
+#[tokio::test]
+async fn the_processor_list_declares_what_each_processor_accepts_and_the_stages_it_fits() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    let listed = app.get_ok("/api/pipeline/processors", &token).await;
+    let by_name: std::collections::BTreeMap<&str, &Value> = listed
+        .as_array()
+        .unwrap_or_else(|| panic!("{listed}"))
+        .iter()
+        .map(|processor| (processor["processor"].as_str().expect("name"), processor))
+        .collect();
+    // Named as the workflow editor names them (`PROCESSOR_META`).
+    assert_eq!(
+        by_name.keys().copied().collect::<BTreeSet<_>>(),
+        BTreeSet::from([
+            "ass_burnin",
+            "audio_extract",
+            "baidupcs",
+            "compression",
+            "copy_move",
+            "danmaku_factory",
+            "delete",
+            "execute",
+            "metadata",
+            "rclone",
+            "remux",
+            "rship",
+            "thumbnail",
+        ])
+    );
+    assert_eq!(
+        *by_name["ass_burnin"],
+        json!({
+            "processor": "ass_burnin",
+            "aliases": ["burn_ass", "burn_subtitles"],
+            "accepts": ["video"],
+            "needs": "video_with_chat",
+            "produces": { "type": "same_kind" },
+            "tools": ["ffmpeg"],
+            "checked": true,
+            "stages": ["paired", "session"],
+            "skips_at_segment": [],
+        })
+    );
+    assert_eq!(
+        *by_name["remux"],
+        json!({
+            "processor": "remux",
+            "aliases": ["transcode", "convert"],
+            "accepts": ["video", "audio"],
+            "needs": "single",
+            "produces": { "type": "same_kind" },
+            "tools": ["ffmpeg"],
+            "checked": true,
+            "stages": ["segment", "paired", "session"],
+            "skips_at_segment": ["chat"],
+        })
+    );
+    let danmaku = by_name["danmaku_factory"];
+    assert_eq!(
+        danmaku["produces"],
+        json!({ "type": "kinds", "kinds": ["subtitle"] })
+    );
+    assert_eq!(danmaku["skips_at_segment"], json!(["video"]));
+    assert_eq!(danmaku["tools"], json!(["danmaku_factory"]));
+    assert_eq!(by_name["baidupcs"]["tools"], json!(["baidupcs"]));
+    let execute = by_name["execute"];
+    assert_eq!(execute["produces"], json!({ "type": "unknown" }));
+    assert_eq!(execute["checked"], false);
+
+    app.shutdown().await;
+}
+
 // ---------------------------------------------------------------------------
 // Pipeline presets (workflows)
 // ---------------------------------------------------------------------------

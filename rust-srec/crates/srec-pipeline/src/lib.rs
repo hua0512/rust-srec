@@ -42,7 +42,7 @@ pub use manager::override_retry_sweep_interval;
 pub use manager::{
     DagAnalysis, DagRetryResult, PipelineCreationResult, PipelineEvent, PipelineManager,
     PipelineManagerConfig, PipelineRuntimeDependencies, PipelineStats, RecoveryReport,
-    SessionDrain, SessionPipelineOutstanding, StreamerDrain,
+    RegisteredProcessor, SessionDrain, SessionPipelineOutstanding, StreamerDrain,
 };
 pub use manifest::{ManifestScope, ManifestSegment, PipelineInputManifest};
 pub use ports::{

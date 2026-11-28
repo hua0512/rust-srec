@@ -12,7 +12,9 @@ use super::traits::{
 };
 use super::utils::{get_extension, is_media, parse_config_or_default};
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::JobLogEntry;
+use srec_core::domain::processor::{
+    FileKind, JobLogEntry, Needs, ProcessorContract, Produces, Tool,
+};
 
 use super::paths::{remux_command_path as make_absolute, remux_comparison_key as comparison_key};
 
@@ -764,6 +766,17 @@ impl Default for RemuxProcessor {
 
 #[async_trait]
 impl Processor for RemuxProcessor {
+    fn contract(&self) -> ProcessorContract {
+        ProcessorContract {
+            accepts: &[FileKind::Video, FileKind::Audio],
+            needs: Needs::Single,
+            produces: Produces::SameKind,
+            passes_on_skipped: true,
+            tools: &[Tool::Ffmpeg],
+            checked: true,
+        }
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }
