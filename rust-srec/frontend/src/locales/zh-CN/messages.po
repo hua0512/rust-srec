@@ -107,7 +107,7 @@ msgstr "（更新批次）"
 #. placeholder {0}: presetsData?.pages[0]?.total ?? 0
 #: src/components/pipeline/workflows/step-library.tsx:300
 msgid "{0, plural, one {# Action Preset Available} other {# Action Presets Available}}"
-msgstr "{0, plural, other {共 # 个动作预设}}"
+msgstr "{0, plural, other {共 # 个操作预设}}"
 
 #. placeholder {0}: filteredEventTypes?.length || 0
 #: src/components/notifications/subscription-manager.tsx:467
@@ -368,11 +368,11 @@ msgstr "{name} 修复已关闭，这些设置不会生效。"
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:341
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:277
 msgid "{nothingToDo, plural, one {# had nothing to do} other {# had nothing to do}}"
-msgstr "{nothingToDo, plural, other {# 个无事可做}}"
+msgstr "{nothingToDo, plural, other {# 个无需处理}}"
 
 #: src/components/sessions/jobs-tab.tsx:96
 msgid "{nothingToDo, plural, one {# step had nothing to do} other {# steps had nothing to do}}"
-msgstr "{nothingToDo, plural, other {# 个步骤无事可做}}"
+msgstr "{nothingToDo, plural, other {# 个步骤无需处理}}"
 
 #: src/components/streamers/edit/status-check-history.tsx:181
 msgid "{outcome} (batch detection) at {time}"
@@ -734,7 +734,7 @@ msgstr "操作"
 
 #: src/components/pipeline/presets/preset-editor.tsx:52
 msgid "Action is required"
-msgstr "请选择动作"
+msgstr "请选择操作"
 
 #: src/components/layout/site-header.tsx:75
 #: src/components/pipeline/workflows/step-library.tsx:342
@@ -742,7 +742,7 @@ msgstr "请选择动作"
 #: src/lib/menu-list.ts:75
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:210
 msgid "Action presets"
-msgstr "动作预设"
+msgstr "操作预设"
 
 #: src/components/streamers/card/stream-actions-menu.tsx:59
 msgid "Actions"
@@ -816,7 +816,7 @@ msgstr "添加账号"
 
 #: src/components/pipeline/workflows/steps-list.tsx:266
 msgid "Add an action to run it here."
-msgstr "添加一个动作，让它在这里运行。"
+msgstr "添加一个操作，让它在这里运行。"
 
 #: src/components/config/templates/tabs/platform-overrides-tab.tsx:146
 msgid "Add an override to customize behavior for specific platforms."
@@ -1837,7 +1837,7 @@ msgstr "浏览"
 
 #: src/components/pipeline/workflows/step-library.tsx:293
 msgid "Browse action presets and workflows to add as steps."
-msgstr "浏览动作预设和工作流，添加为步骤。"
+msgstr "浏览操作预设和工作流，添加为步骤。"
 
 #: src/components/logging/log-file-browser.tsx:162
 msgid "Browse and download application log files. Filter by date range or download all."
@@ -2236,11 +2236,11 @@ msgstr "请选择账号或手动 Cookie，不能同时使用"
 
 #: src/components/pipeline/workflows/step-library.tsx:333
 msgid "Choose an action preset or workflow to add as a step."
-msgstr "选择要添加为步骤的动作预设或工作流。"
+msgstr "选择要添加为步骤的操作预设或工作流。"
 
 #: src/components/pipeline/workflows/step-library.tsx:329
 msgid "Choose an action preset or workflow to use for this step."
-msgstr "选择这个步骤要使用的动作预设或工作流。"
+msgstr "选择这个步骤要使用的操作预设或工作流。"
 
 #: src/components/pipeline/presets/processor-schemas.ts:297
 msgid "Choose either a command or a program"
@@ -3018,7 +3018,7 @@ msgstr "创建工作流"
 
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:334
 msgid "Create your first action preset to save action settings you can reuse in post-processing."
-msgstr "创建你的第一个动作预设，保存可在后处理中复用的动作设置。"
+msgstr "创建你的第一个操作预设，保存可在后处理中复用的操作设置。"
 
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:231
 msgid "Create your first workflow to define a sequence of processing steps for your recordings."
@@ -3363,7 +3363,7 @@ msgstr "密码锁房的默认密码。可在主播 URL 上用 ?pwd= 覆盖。"
 
 #: src/components/config/global/pipeline-config-card.tsx:19
 msgid "Default post-processing for every recording. Choose the actions to run at each stage."
-msgstr "每次录制默认的后处理。为每个阶段选择要运行的动作。"
+msgstr "每次录制默认的后处理。为每个阶段选择要运行的操作。"
 
 #: src/components/config/global/network-system-card.tsx:164
 msgid "Default proxy"
@@ -3708,7 +3708,7 @@ msgstr "分离并编辑"
 
 #: src/components/pipeline/presets/editor/preset-config-form.tsx:84
 msgid "Detailed action settings"
-msgstr "详细动作设置"
+msgstr "详细操作设置"
 
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:216
 msgid "Detailed health checks for internal services and resources."
@@ -3846,7 +3846,7 @@ msgstr "已完成"
 
 #: src/components/pipeline/status-config.ts:187
 msgid "Done — nothing to do"
-msgstr "完成 · 无事可做"
+msgstr "已完成 · 无需处理"
 
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:465
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:489
@@ -7481,11 +7481,11 @@ msgstr "夜间"
 
 #: src/components/pipeline/workflows/issue-text.ts:40
 msgid "No {kinds} file reaches it after {upstream}, so it will have nothing to do."
-msgstr "经过 {upstream} 后没有{kinds}文件传到这里，它将无事可做。"
+msgstr "经过 {upstream} 后没有{kinds}文件传到这里，这一步不会处理任何文件。"
 
 #: src/components/pipeline/workflows/issue-text.ts:43
 msgid "No {kinds} file reaches it, so it will have nothing to do."
-msgstr "没有{kinds}文件传到这里，它将无事可做。"
+msgstr "没有{kinds}文件传到这里，这一步不会处理任何文件。"
 
 #: src/components/credentials/account-selection-section.tsx:214
 #: src/components/credentials/account-selection-section.tsx:312
@@ -7526,11 +7526,11 @@ msgstr "未检测到更改"
 
 #: src/components/pipeline/presets/processors/processor-config-manager.tsx:23
 msgid "No configuration available for this action."
-msgstr "这个动作没有可配置的设置。"
+msgstr "这个操作没有可配置的设置。"
 
 #: src/components/pipeline/workflows/step-config-dialog.tsx:542
 msgid "No configuration form available for this action."
-msgstr "这个动作没有配置表单。"
+msgstr "这个操作没有配置表单。"
 
 #: src/components/pipeline/presets/preset-card.tsx:170
 msgid "No configuration."
@@ -7710,7 +7710,7 @@ msgstr "未找到可播放的流"
 
 #: src/components/pipeline/workflows/step-config-dialog.tsx:503
 msgid "No preset named <0>{presetName}</0> is defined. If an action goes by that name, this step runs it with its default settings; otherwise the post-processing fails to start. Point the step at an existing preset to see and edit its settings here."
-msgstr "没有名为 <0>{presetName}</0> 的预设。如果有同名的动作，这个步骤会以默认设置运行它；否则后处理将无法启动。把步骤指向一个已有的预设，即可在这里查看和编辑它的设置。"
+msgstr "没有名为 <0>{presetName}</0> 的预设。如果有同名的操作，这个步骤会以默认设置运行它；否则后处理将无法启动。把步骤指向一个已有的预设，即可在这里查看和编辑它的设置。"
 
 #: src/components/pipeline/workflows/step-library.tsx:516
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:325
@@ -10178,7 +10178,7 @@ msgstr "已运行 {elapsed}"
 
 #: src/components/config/shared/pipeline-tabs-section.tsx:262
 msgid "Runs as soon as a part of the recording finishes, once for each finished video or chat file. Use it for work on a single file, such as converting, thumbnails, or uploading each part. Actions that only work on videos skip chat files, and the other way round."
-msgstr "录制的每个分段一结束就运行，每个完成的视频或弹幕文件各运行一次。适合处理单个文件的工作，例如转换、生成缩略图或逐段上传。只处理视频的动作会跳过弹幕文件，反之亦然。"
+msgstr "录制的每个分段一结束就运行，每个完成的视频或弹幕文件各运行一次。适合处理单个文件的工作，例如转换、生成缩略图或逐段上传。只处理视频的操作会跳过弹幕文件，反之亦然。"
 
 #: src/components/config/shared/pipeline-tabs-section.tsx:258
 msgid "Runs for each finished video or chat file"
@@ -10206,7 +10206,7 @@ msgstr "直播结束且每个分段的后处理都完成后运行一次。适合
 
 #: src/components/config/shared/pipeline-tabs-section.tsx:325
 msgid "Runs once both the video of a part and its chat file are finished, so actions that need both, such as burning chat into the video, can use them together."
-msgstr "分段的视频和对应的弹幕文件都完成后运行，需要两者的动作（例如把弹幕压制进视频）可以同时使用它们。"
+msgstr "分段的视频和对应的弹幕文件都完成后运行，需要两者的操作（例如把弹幕压制进视频）可以同时使用它们。"
 
 #: src/components/config/shared/pipeline-tabs-section.tsx:318
 msgid "Runs when a part's video and its chat are ready"
@@ -10333,7 +10333,7 @@ msgstr "保存工作流"
 
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:212
 msgid "Saved action settings to reuse in post-processing steps"
-msgstr "保存的动作设置，可在后处理步骤中复用"
+msgstr "保存的操作设置，可在后处理步骤中复用"
 
 #: src/components/proxies/proxy-editor-dialog.tsx:255
 msgid "Saved as {normalized}"
@@ -11316,7 +11316,7 @@ msgstr "步骤库"
 
 #: src/components/pipeline/workflows/missing-tools-banner.tsx:31
 msgid "Steps here that need it will fail until it is installed or its path is set in the action's settings."
-msgstr "在安装它或在动作设置中填写路径之前，这里需要它的步骤都会失败。"
+msgstr "在安装它或在操作设置中填写路径之前，这里需要它的步骤都会失败。"
 
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:308
 msgid "Steps List"
@@ -12051,11 +12051,11 @@ msgstr "该账号需要重新登录。请重新登录，或替换其 Cookie。"
 
 #: src/components/pipeline/skip-reasons.ts:29
 msgid "This action does not work on {kind} files."
-msgstr "这个动作不处理{kind}文件。"
+msgstr "这个操作不处理{kind}文件。"
 
 #: src/components/pipeline/skip-reasons.ts:7
 msgid "This action does not work on this kind of file."
-msgstr "这个动作不处理这类文件。"
+msgstr "这个操作不处理这类文件。"
 
 #: src/components/config/desktop/backend-security-card.tsx:468
 msgid "This address uses http://, so your password and sign-in tokens are sent unencrypted."
