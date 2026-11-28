@@ -292,6 +292,9 @@ impl StreamerFsm {
                 protocol,
             };
             open.credentials_changed_retried = false;
+            // A previous attempt can end without completing its open segment;
+            // that segment must not be replayed into this attempt's collector.
+            open.open_video_segment = None;
             if self.config.record_danmu && matches!(open.danmu, DanmuSessionState::Off) {
                 open.danmu = DanmuSessionState::Starting;
                 open.segment_guard.danmu_stopped = false;

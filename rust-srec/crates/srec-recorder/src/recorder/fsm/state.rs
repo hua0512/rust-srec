@@ -276,6 +276,14 @@ pub enum SessionSlot {
     },
 }
 
+/// A started, not yet completed video segment of an [`OpenSession`].
+#[derive(Debug)]
+pub struct OpenVideoSegment {
+    pub segment_index: u32,
+    pub segment_path: String,
+    pub started_at: Timestamp,
+}
+
 /// Active recording session tracked inside [`SessionSlot::Open`].
 #[derive(Debug)]
 pub struct OpenSession {
@@ -297,6 +305,11 @@ pub struct OpenSession {
     pub quiet_period: Option<QuietPeriod>,
     /// Per-session video/danmu segment discard and reverse-cleanup guard.
     pub segment_guard: SessionSegmentGuard,
+    /// The current attempt's video segment that has started and not completed.
+    /// Danmu collection can come up after that segment started, when its
+    /// `StartDanmuSegment` found no collector to deliver to; collection start
+    /// replays this segment's danmu start so it still gets an XML file.
+    pub open_video_segment: Option<OpenVideoSegment>,
     /// Whether the session has already used its one automatic retry after a
     /// `CredentialsChanged` startup exit.
     pub credentials_changed_retried: bool,

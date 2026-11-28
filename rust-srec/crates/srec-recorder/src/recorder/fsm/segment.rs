@@ -15,8 +15,8 @@ use srec_core::domain::StreamerState;
 
 use super::schedule;
 use super::state::{
-    AttemptPhase, DanmuSessionState, FsmEffect, MonitorPhase, PendingDbKind, SessionSlot,
-    StepContext, StopDanmu, StreamerFsm,
+    AttemptPhase, DanmuSessionState, FsmEffect, MonitorPhase, OpenVideoSegment, PendingDbKind,
+    SessionSlot, StepContext, StopDanmu, StreamerFsm,
 };
 use super::stop::request_stop_open_attempt;
 use crate::recorder::ports::{
@@ -178,6 +178,17 @@ impl StreamerFsm {
             }
         }
 
+        if is_current
+            && let SessionSlot::Open(open) = &mut self.session
+            && open.session_id == session_id
+        {
+            open.open_video_segment = Some(OpenVideoSegment {
+                segment_index,
+                segment_path: segment_path.clone(),
+                started_at,
+            });
+        }
+
         let danmu_active = matches!(
             &self.session,
             SessionSlot::Open(open)
@@ -216,6 +227,16 @@ impl StreamerFsm {
             } = &mut self.monitor
         {
             *last_activity_at = ctx.now;
+        }
+
+        if let SessionSlot::Open(open) = &mut self.session
+            && open.session_id == input.session_id
+            && open
+                .open_video_segment
+                .as_ref()
+                .is_some_and(|segment| segment.segment_index == input.segment_index)
+        {
+            open.open_video_segment = None;
         }
 
         let discard = should_discard_segment(
@@ -379,6 +400,18 @@ impl StreamerFsm {
                 link_down_since: None,
             };
             open.segment_guard.danmu_stopped = false;
+            // The segment's own `StartDanmuSegment` is dropped when it ran
+            // before the collector was registered. The runner ignores this
+            // replay when that start did arrive, or when a later segment's
+            // start overtakes it.
+            if let Some(segment) = &open.open_video_segment {
+                effects.push(FsmEffect::StartDanmuSegment {
+                    session_id: session_id.clone(),
+                    segment_index: segment.segment_index,
+                    video_segment_path: segment.segment_path.clone(),
+                    started_at: segment.started_at,
+                });
+            }
         }
         effects.push(FsmEffect::NotifyPipeline(
             PipelineNotification::DanmuCollectionStarted {
