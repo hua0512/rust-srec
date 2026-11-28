@@ -27,6 +27,71 @@
 并传播 I/O 错误。传输处理器仍在源文件可能被消耗前记录大小，仅将确认不存在的输入
 视为先前已完成的传输。
 
+## 处理器契约与阶段检查 {#processor-contracts}
+
+每个处理器都通过 `Processor::contract()` 声明一个静态契约；该 trait 方法没有默认实现，
+新处理器不声明就无法编译。契约列出它接受的文件类型（`video`、`audio`、弹幕 XML 对应的
+`chat`、ASS 对应的 `subtitle`、`image`、`archive`、`other`；为空表示任意类型）、它需要单个
+文件还是视频及其弹幕（`video_with_chat`）、它的产物（`same_kind`、类型列表、`passthrough`、
+`nothing` 或 `unknown`）、跳过的输入是否继续传递、它调用哪些外部工具，以及是否参与检查。
+`execute` 声明 `checked: false`。文件类型由与处理器共用的扩展名判断函数确定。依赖配置的产物
+（`operation=move`、`remove_source_after_upload`、`passthrough_inputs`）在分析 DAG 时套用，
+契约本身保持静态。`GET /api/pipeline/processors` 返回各契约、处理器适合的阶段（`segment`、
+`paired`、`session`）以及它在 `segment` 下会跳过的类型。
+
+阶段适配是计算得出的，从不存储。`video_with_chat` 处理器不适合每次只送来一个文件的
+`segment`；其他契约适合所有阶段。工作流的兼容阶段是其已解析且参与检查的步骤的交集，
+工作流响应中以 `compatible_stages` 返回。
+
+`POST /api/pipeline/validate` 接受可选的 `stage`。未提供时只运行与阶段无关的规则。响应新增
+`issues`，每项包含 `code`、`severity`（`warning` 或 `info`）、可选的 `step_id`、`params` 和
+英文 `message`；每条警告的 `message` 也会追加到 `warnings` 中，供旧客户端使用。错误仍是字符串，
+并且仍会阻止保存；所有问题代码都不会阻止保存或运行。不参与检查的步骤及其所有下游步骤不受
+`input_kind_unavailable`、`upload_receives_derivative_only` 和 `receives_nothing` 约束。
+
+| 代码 | 级别 | 触发条件 |
+| --- | --- | --- |
+| `stage_mismatch` | warning | 步骤不适合请求的阶段；`params.suggested_stage` 给出适合的阶段 |
+| `input_kind_unavailable` | warning | 步骤接受的任何类型都无法到达它。根步骤收到阶段的到达类型（`segment`：视频或弹幕；`paired`：视频和弹幕；`session` 或未指定阶段：全部）；其他步骤收到上游的实际产物，若上游会传递跳过的输入，还包括上游的输入。弹幕到达 `ass_burnin` 也算满足，因为它会通过会话配对找到 ASS 文件 |
+| `upload_receives_derivative_only` | warning | `rclone`、`rship` 或 `baidupcs` 步骤只收到图片、字幕或归档文件，而该阶段的根输入包含视频 |
+| `receives_nothing` | warning | 步骤的所有上游都不产生任何文件，例如 `rclone` 移动或 `delete` 之后的步骤 |
+| `skips_other_kind` | info | 在 `segment` 下，根步骤只接受部分类型并跳过其余类型 |
+| `tool_not_found` | warning | 按处理器自身的查找方式（配置路径、路径变量、`PATH`）找不到所需工具；结果会短暂缓存 |
+| `deletes_while_read` | warning | 某步骤成功后会删除输入，而同级步骤仍在读取这些文件 |
+
+`GET /api/pipeline/lint-report` 对每个已保存的阶段（全局、平台、模板、主播）按其阶段运行同样的
+分析，并对每个工作流在不指定阶段的情况下运行，只返回至少有一条警告的条目。结果在请求时计算，不做存储。
+
+## 跳过原因与步骤结果 {#skip-reasons}
+
+处理器把每个未处理的输入报告为 `SkippedInput`，包含 `SkipReason`、可选的 `detail`（与日志一样
+经过敏感信息过滤）以及该文件是否被继续传递。整个任务都被跳过的处理器（例如没有视频的
+`ass_burnin` 或没有 XML 的 `danmaku_factory`）会为每个输入各记录一条。旧的
+`{"status":"skipped","reason":…}` 任务元数据保持原有键名。
+
+| 代码 | 含义 |
+| --- | --- |
+| `wrong_kind` | 输入类型不被该处理器接受；`detail` 为收到的类型 |
+| `already_image` | 输入已经是图片 |
+| `no_video_frames` | 输入没有可截取画面的视频流 |
+| `no_audio_stream` | 输入没有音频流 |
+| `no_matching_subtitle` | 没有与视频匹配的字幕 |
+| `subtitle_missing` | 匹配到的字幕文件不存在 |
+| `subtitle_already_used` | 该字幕已在本任务中内嵌到同一录制的另一个副本 |
+| `no_output_produced` | 工具没有产生输出，例如 DanmakuFactory 处理空弹幕文件 |
+| `excluded_by_filter` | 输入匹配了排除规则 |
+| `unchanged_on_remote` | 远程已有相同文件 |
+| `file_not_found` | 要删除的文件已不存在 |
+| `no_inputs` | 依赖步骤没有产生任何文件，DAG 步骤未创建任务就直接完成 |
+
+跳过的输入保存在任务的执行信息中（JSON，无需迁移）。任务的 `outcome` 在读取时推导：已完成的
+任务跳过了所有输入时为 `nothing_to_do`，跳过部分输入时为 `partially_skipped`，其余情况（包括
+引入跳过原因之前记录的任务）为 `processed`。任务状态仍为 `COMPLETED`，因此状态 CHECK 约束、
+触发器和部分索引都不受影响。步骤完成时会把结果写入 `dag_step_execution.outcome`，以便列表和
+汇总查询统计；未创建任务就完成的步骤记为 `nothing_to_do`，原因为 `no_inputs`。DAG 列表和状态
+响应新增 `steps_nothing_to_do`，所有步骤都无需处理时 `outcome` 为 `nothing_to_do`。WebSocket
+消息和通知事件都不携带该结果。
+
 ## 重启时恢复弹幕分段 {#重启时恢复弹幕分段}
 
 恢复流程将已存储的 XML 输出与视频分段关联：把视频路径的扩展名替换为

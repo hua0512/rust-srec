@@ -1,67 +1,150 @@
-# Create a workflow {#dag-pipeline}
+# Set up post-processing {#dag-pipeline}
 
-A workflow connects processing steps with dependencies. A job preset stores the settings for one step; a workflow (pipeline preset) stores the steps and their connections.
+Post-processing runs actions on your recordings after they are written, such as **Convert**, **Thumbnail**, **Burn chat in** or **Upload**. Each action is one step. An action preset stores the settings for one step; a workflow stores several steps and how they connect, so you can reuse it. You add steps or workflows to the three post-processing stages on the **Pipeline** tab of global, platform, template or streamer settings.
+
+In workflow JSON and the API, an action is still called a processor, an action preset a job preset, and a workflow a pipeline preset. See the [action reference](../reference/processors.md) and [workflow reference](../reference/workflows.md).
 
 <WorkflowDagDemo />
 
-## Example: MP4 recording and thumbnail
+## Post-processing stages {#pipeline-triggers}
 
-Start with a successful recording and make sure FFmpeg is available to the backend.
+On the **Pipeline** tab, each stage has its own tab and runs automatically at a different moment of a recording. Size and duration limits split a recording into parts; a recording without limits has one part.
+
+### 1. While recording · every part {#_1-segment-pipeline}
+- **Tab**: **Every part**.
+- **Runs**: Each time one file of a part finishes downloading: a video file (`.flv`, `.ts`, `.mp4`, `.mkv`, `.mov`, `.m4s`) or, when **Record Danmu** is on, a chat file (`.xml`). Video and chat files start separate runs.
+- **Good for**: Converting, thumbnails, extracting audio, embedding metadata, turning chat into subtitles.
+- **Input**: One file. Actions that work on video skip chat files and pass them on unchanged, and **Chat to subtitles** skips video files the same way.
+
+### 2. When a part's chat is ready {#_2-paired-segment-pipeline}
+- **Tab**: **Part + chat ready**.
+- **Runs**: When both the video file and the chat file of the same part are ready, after that part's **Every part** steps have finished.
+- **Good for**: Burning chat into the video.
+- **Input**: The part's video file and its matching chat file.
+- **Needs**: **Record Danmu** turned on, on a platform that records chat. Otherwise this stage never runs.
+
+### 3. When the stream ends {#_3-session-complete-pipeline}
+- **Tab**: **Stream ended**.
+- **Runs**: Once, when the whole live session has ended, its final files are available and all earlier post-processing for that session has finished.
+- **Good for**: Uploading everything to cloud storage (for example with rclone to Google Drive or OneDrive), moving files to an archive folder, running a final script.
+- **Input**: The list of all final files of the session. The parts stay separate files; this stage does not join them into one video.
+
+::: tip Reliability note
+If chat finishes before the final video file is ready, rust-srec waits before starting **When the stream ends**. This keeps final steps such as uploads or cleanup from running with missing video inputs.
+:::
+
+## Which stage for which task {#which-stage-for-which-task}
+
+| Task | Stage | Action (built-in action presets) |
+| --- | --- | --- |
+| Convert FLV to MP4 | **Every part** | **Convert** (**Remux**, **Remux and Clean**) |
+| Make a thumbnail | **Every part** | **Thumbnail** (**Thumbnail**, **Native Resolution Thumbnail**) |
+| Extract the audio | **Every part** | **Extract audio** (**Extract MP3**) |
+| Add title, streamer and date tags | **Every part** | **Embed metadata** (**Add Metadata**) |
+| Turn chat into subtitles | **Every part** or **Part + chat ready** | **Chat to subtitles** (**Danmaku to ASS Subtitles**) |
+| Burn chat into the video | **Part + chat ready** | **Burn chat in** (**ASS Subtitle Burn-in**) |
+| Upload each part as soon as it is ready | **Every part** | **Upload** (**Upload (Rclone)**) |
+| Upload the whole stream, then free the disk | **Stream ended** | **Upload** (**Upload and Delete**) |
+| Move finished files to an archive folder | **Stream ended** | **Copy or move** (**Move File**) |
+| Run your own script | Any stage | **Run command** (**Execute Command**) |
+
+**Burn chat in** needs a video and its chat at the same time, which **Every part** never provides, so it belongs under **Part + chat ready** (or **When the stream ends**, which also pairs each video with its chat). Steps that remove local files, such as **Upload and Delete**, should run in the last stage that still needs those files: a later stage cannot work on files that are already gone.
+
+## Example: MP4 recording and thumbnail {#example-mp4-recording-and-thumbnail}
+
+Start with a successful recording and make sure FFmpeg is available to the backend. The built-in **Standard** workflow already converts each part to MP4 and makes a thumbnail; add it under **Every part** to use it as it is, or build your own:
 
 1. Open **Workflows** and choose **Create Workflow**. Name it `MP4 and thumbnail`.
-2. Add a `remux` step, set the output format to `mp4`, and leave source removal disabled for this first test.
-3. Add a `thumbnail` step and make it depend on `remux`. Select a timestamp and image width.
-4. Save the workflow, then assign it to a streamer or template's **Per-segment Pipeline**.
-5. Record a video segment. Inspect the workflow in **Pipeline Jobs** and confirm that the converted video and thumbnail exist before enabling uploads or deletion.
+2. Add a **Convert** (`remux`) step, set the output format to `mp4`, and leave source removal disabled for this first test.
+3. Add a **Thumbnail** (`thumbnail`) step and make it depend on the convert step. Select a timestamp and image width.
+4. Save the workflow, then add it to a streamer or template's **Pipeline** tab under **Every part**.
+5. Record a video part. Inspect the workflow on the **Jobs** page and confirm that the converted video and thumbnail exist before enabling uploads or deletion.
 
 ```mermaid
 flowchart LR
-    VIDEO[Completed video segment] --> REMUX[Remux to MP4]
-    REMUX --> THUMB[Extract thumbnail]
+    VIDEO[Finished video part] --> REMUX[Convert to MP4]
+    REMUX --> THUMB[Make thumbnail]
 ```
 
-The thumbnail step receives the converted video and outputs only the thumbnail. To add an upload that receives both files, make it depend on both steps, as shown under [Data routing](#data-routing).
+The thumbnail step receives the converted video and outputs only the thumbnail. To add an upload that receives both files, make it depend on both steps, as shown under [Data routing](#data-routing). When **Record Danmu** is on, chat files also start runs under **Every part**; both steps skip them, and the job shows **Done — nothing to do**.
 
-Choose the trigger to match your inputs: a segment trigger can also receive chat files when danmu recording is enabled. Use matching processors or a paired/session workflow as needed. See the [processor reference](../reference/processors.md) for each processor's input requirements.
+## Example: burn chat into the video {#example-burn-chat-in}
 
-## Pipeline Triggers
+1. Turn on **Record Danmu** for the streamer, or for its template, platform or global settings, and check in the [platform guide](../platforms/) that the platform records chat. Burning in needs FFmpeg and DanmakuFactory (both are included in the Docker image).
+2. On the streamer's **Pipeline** tab, open **Part + chat ready**.
+3. Add the **Danmaku to ASS Subtitles** action preset, then add **ASS Subtitle Burn-in** and make it depend on the first step.
+4. Save. After the next part is recorded, its video is re-encoded with the chat drawn on the picture and saved as a new file ending in `_burnin.mp4`. The original video is kept.
 
-Pipelines can run automatically at three stages:
+Burning in re-encodes the whole video and uses a lot of CPU; see the performance tip under [Automatic cleanup](#automatic-cleanup). A part during which nobody chatted has nothing to burn in, and its jobs show the reason on the job page.
 
-### 1. Segment Pipeline
-- **Trigger**: When a single video segment (`.flv`, `.ts`, `.mp4`, `.mkv`, `.mov`, `.m4s`) or danmaku file (`.xml`) finishes downloading.
-- **Usage**: Remuxing, taking thumbnails, danmaku format conversion.
-- **Input**: A single file.
+## Example: back up to cloud and free the disk {#example-back-up-and-free-disk}
 
-### 2. Paired Segment Pipeline
-- **Trigger**: When both the **video segment** and its corresponding **danmaku file** for the same segment are ready, after any segment-level processing has finished.
-- **Usage**: Hard-burning danmaku into video (Burn-in), merging segment metadata.
-- **Input**: A video file + a matching danmaku file.
+1. Configure an rclone remote that the backend can use (see the [`rclone` action](../reference/processors.md#built-in-processors)).
+2. Under **Workflows**, open the built-in **Stream Archive** workflow. It converts to MP4 and deletes the original (**Remux and Clean**), makes a thumbnail (**Native Resolution Thumbnail**) and moves both to cloud storage (**Upload and Delete**).
+3. Open the **Upload and Delete** action preset and set its destination to your remote.
+4. Add **Stream Archive** under **Every part** to upload each part as soon as it is ready. Chat files skip the conversion and thumbnail and are uploaded as they are.
+5. Test it with one recording and check the files in your cloud storage before relying on it.
 
-### 3. Session Complete Pipeline
-- **Trigger**: When the entire streaming session ends, the final recording files are available, and all earlier segment or paired processing for that session has finished.
-- **Usage**: Combining all segments, uploading to cloud storage (e.g., via Rclone to Google Drive/OneDrive), sending final completion notifications.
-- **Input**: A list of all final products produced during the session.
+**Upload and Delete** moves the files, so nothing is left locally for **Part + chat ready** or **Stream ended** steps. If you also burn chat in, run the backup in a later stage than the burn-in.
 
-::: tip Reliability note
-If danmaku finishes before the final video file is ready, rust-srec waits before starting the session-complete pipeline. This keeps final jobs such as merge, upload, or cleanup from running with missing video inputs.
-:::
+## Warnings while editing {#editing-warnings}
+
+While you edit a stage, rust-srec checks the steps against that stage and shows warnings on the affected steps and in a list above them. **Warnings never block saving or running**; they point out steps that will probably never have anything to work with. Errors that would make a workflow fail, such as an action preset that does not exist or a delete step that runs alongside another step still reading the same files, still block saving.
+
+You are warned when:
+
+- **A step is in the wrong stage**, such as **Burn chat in** under **Every part**. The warning names the stage that fits and offers **Move there**. Moving a step only takes effect when you save, and the confirmation offers **Undo**. Moving can change what happens: a burn-in that never ran will start re-encoding.
+- **A step never receives a kind of file it works on**, such as **Thumbnail** after **Chat to subtitles**, which outputs only subtitles.
+- **An upload receives only thumbnails, subtitles or archives** although the stage has videos to upload.
+- **A step comes after one that leaves no files behind**, such as a step after **Delete** or after an upload that moves the files.
+- **A required tool is not installed**: FFmpeg, rclone, rship, BaiduPCS-Go or DanmakuFactory cannot be found using the step's own path setting, the tool's [path variable](../reference/environment.md#external-tools) or `PATH`.
+
+Under **Every part**, actions that work on one kind of file show a muted note such as "skips chat files" instead of a warning, because skipping the other kind is expected there. **Run command** steps, and the steps after them, are not checked, because rust-srec cannot know which files a command produces.
+
+When you add a step, the step library groups actions that suit another stage under **Fits another stage better**, with **Add there instead** and **Add here anyway**. Action preset and workflow cards show the stages they fit. On the **Workflows** page, which is not tied to a stage, the same checks run without the stage-specific ones, and there is no **Move there**.
+
+### Review setups {#review-setups}
+
+Existing setups are never changed automatically. When any global, platform, template or streamer stage, or any workflow, has warnings, the Pipeline pages show a notice with the number of affected setups. **Review setups** lists each one with its warnings and an **Open** button. Dismissing the notice hides it in that browser only.
+
+### Readiness banners {#readiness-banners}
+
+The **Pipeline** tab of global, platform, template and streamer settings shows a banner when a stage has steps that cannot run:
+
+- **Part + chat ready** has steps but **Record Danmu** is off, either in the form or through the inherited setting. The tab is dimmed, and **Turn on Record Danmu** switches the setting on in the form; save to apply it.
+- **Part + chat ready** has steps but the platform does not record chat.
+- A step in the stage needs a tool that is not installed.
+
+The banner reflects unsaved edits, so it disappears as soon as you fix the cause in the form.
+
+## Jobs with nothing to do {#nothing-to-do}
+
+A job that finishes without working on any of its files shows **Done — nothing to do** instead of **Completed**, and a job that skipped some of its files shows **Partially skipped**. Neither is a failure, and there is nothing to retry. The job page lists each skipped file, why it was skipped, and whether it was passed on unchanged to the next step. Common reasons are:
+
+- the file is the wrong kind for the action, such as a chat file given to **Convert**;
+- the video has no picture (for a thumbnail) or no audio track (for audio extraction), or the file is already an image;
+- there is no subtitle for the video, or its subtitle was already burned into another copy;
+- nobody chatted during that part, so there was nothing to turn into subtitles;
+- the file was excluded by a filter, is already unchanged on the remote, or no longer exists;
+- the step received no files from earlier steps.
+
+Workflow and session views count the steps that had nothing to do, and a workflow in which every step had nothing to do shows **Done — nothing to do** too. When **Part + chat ready** did not run for some parts because they had no chat, the session page says so. These states are shown in the interface only; no notification is sent. Jobs from earlier versions have no recorded reasons and show **Completed**.
 
 ## Data Routing
 
 Dependencies control both **when a step can run** and **which file paths it receives**:
 
-1. Every root step (a step with no dependencies) receives the pipeline trigger's original input list.
+1. Every root step (a step with no dependencies) receives the stage's original input list.
 2. A non-root step waits for all of its direct dependencies to complete.
 3. Its input list is the merged, de-duplicated output list from those direct dependencies, in `depends_on` order.
 4. Outputs from transitive ancestors are not inherited automatically.
 
 For a chain `A -> B -> C`, step `C` receives only the outputs reported by `B`. It does not also receive the outputs reported by `A`. This prevents replaced, deleted, or unrelated intermediate files from leaking into later steps.
 
-Processor outputs are also significant:
+What each action outputs also matters:
 
 - `remux` outputs the converted file; `compression` outputs the archive it wrote, not the files it archived.
-- Derivative processors such as `thumbnail` and `audio_extract` output only the generated derivative, not their source file.
+- Derivative actions such as `thumbnail` and `audio_extract` output only the generated derivative, not their source file.
 - `rclone` and `rship` `copy` and `sync` pass their local input paths through; `move` produces no local outputs because it consumes the local files.
 - `baidupcs` passes its local input paths through, unless **Delete local files after upload** is enabled, in which case the consumed files are dropped from its outputs.
 - `ass_burnin` outputs the burned videos. With **Passthrough Inputs** enabled it also passes its inputs through; with it disabled, the videos it left untouched (no matching subtitle, or a second copy of a recording whose subtitle was already burned) stay in its outputs, while subtitles and burned sources are dropped.
@@ -98,7 +181,7 @@ A `delete` step removes the files produced by the steps it depends on — not th
 
 Do **not** place a `delete` step after a `remux`/transcode step: it would delete the converted result, because that is what the transcode produced. To delete the original source after converting, enable **Remove Input on Success** (`remove_input_on_success`) on the transcode step instead.
 
-A step that removes its inputs (`delete`, an `rclone`, `rship`, or `copy_move` step in `move` mode, or a `baidupcs` step with **Delete local files after upload**) must not share a parent with another step that still reads the same files, because fan-out runs both at once. Such a workflow is rejected when it is saved or validated, with a message naming the steps involved; make the removing step depend on the other reader, directly or through other steps, so it runs after it. Root steps all read the pipeline's inputs and count as sharing one parent. Removal driven by a processor option, such as **Remove Input on Success**, happens only after that step has succeeded, so beside a reader it is reported as a warning when the workflow is validated or saved and logged when it runs: whichever sibling finishes first decides whether the other still finds its file. Saving a workflow also checks that every preset and workflow it names exists and that every processor is available, instead of failing when the next recording finishes.
+A step that removes its inputs (`delete`, an `rclone`, `rship`, or `copy_move` step in `move` mode, or a `baidupcs` step with **Delete local files after upload**) must not share a parent with another step that still reads the same files, because fan-out runs both at once. Such a workflow is rejected when it is saved or validated, with a message naming the steps involved; make the removing step depend on the other reader, directly or through other steps, so it runs after it. Root steps all read the stage's inputs and count as sharing one parent. Removal driven by an action option, such as **Remove Input on Success**, happens only after that step has succeeded, so beside a reader it is reported as a warning when the workflow is validated or saved and logged when it runs: whichever sibling finishes first decides whether the other still finds its file. Saving a workflow also checks that every action preset and workflow it names exists and that every action is available, instead of failing when the next recording finishes.
 
 ::: tip Performance Tip
 Re-encoding (such as `ass_burnin`) is CPU-intensive. Set a low **Max CPU Jobs** (`max_concurrent_cpu_jobs`) in global settings to avoid system load that could disrupt downloads.
@@ -114,7 +197,7 @@ Automatic per-step retries keep dependent steps waiting until retries are exhaus
 
 If processing is interrupted, restart recovery resumes unfinished work. Stored video/chat paths must still identify the original segments; unmatched chat files are skipped with a warning. See [recovery details](../development/pipeline.md#restart-recovery-of-danmu-segments).
 
-Use [Workflow reference](../reference/workflows.md) for JSON definitions, execution states, and API cancellation. Processor options for Execute, archives, and Baidu Netdisk are in [Processor reference](../reference/processors.md).
+Use [Workflow reference](../reference/workflows.md) for JSON definitions, execution states, and API cancellation. Options for **Run command**, archives and Baidu Netdisk are in the [action reference](../reference/processors.md).
 
 ## Unresponsive file operations {#unresponsive-file-operations}
 
@@ -126,67 +209,67 @@ If this happens repeatedly, check that the destination is reachable. For network
 
 ## Partial files from interrupted jobs {#interrupted-partial-files}
 
-Processors write each output to a temporary file next to its destination, named like `video.tmp-<id>.mp4`, and rename it into place once it is complete. A failed or cancelled step deletes its temporary file, but a crash, power loss or forced exit can skip that cleanup and leave an unfinished file behind.
+Actions write each output to a temporary file next to its destination, named like `video.tmp-<id>.mp4`, and rename it into place once it is complete. A failed or cancelled step deletes its temporary file, but a crash, power loss or forced exit can skip that cleanup and leave an unfinished file behind.
 
 The server records each temporary file before creating it. After a restart, files that an interrupted job may have left are listed behind an icon in the page header and on that job's page, with their folder and size. **Delete** removes the file; **Keep** leaves it on disk and only removes it from the list. These files are never finished outputs or original recordings, so they are safe to delete. Files that are already gone drop off the list on their own. A file whose folder is unreachable, such as one on a disconnected drive, stays listed until the folder is back.
 
 <div id="what-is-a-dag-pipeline" class="legacy-section">
 
-This section is now in [Create a workflow](./pipeline.md#dag-pipeline).
+This section is now in [Set up post-processing](./pipeline.md#dag-pipeline).
 
 </div>
 
 <div id="presets-system" class="legacy-section">
 
-This section is now in [Create a workflow](./pipeline.md#dag-pipeline).
+This section is now in [Set up post-processing](./pipeline.md#dag-pipeline).
 
 </div>
 
 <div id="advanced-features" class="legacy-section">
 
-This section is now in [Create a workflow](./pipeline.md#dag-pipeline).
+This section is now in [Set up post-processing](./pipeline.md#dag-pipeline).
 
 </div>
 
 <div id="key-concepts" class="legacy-section">
 
-This section is now in [Create a workflow](./pipeline.md#dag-pipeline).
+This section is now in [Set up post-processing](./pipeline.md#dag-pipeline).
 
 </div>
 
 <div id="dependencies" class="legacy-section">
 
-This section is now in [Create a workflow](./pipeline.md#dag-pipeline).
+This section is now in [Set up post-processing](./pipeline.md#dag-pipeline).
 
 </div>
 
 <div id="pipeline-presets" class="legacy-section">
 
-This section is now in [Create a workflow](./pipeline.md#dag-pipeline).
+This section is now in [Set up post-processing](./pipeline.md#dag-pipeline).
 
 </div>
 
 <div id="built-in-processors" class="legacy-section">
 
-This section is now in [Processor reference](../reference/processors.md#built-in-processors).
+This section is now in [Action reference](../reference/processors.md#built-in-processors).
 
 </div>
 
 <div id="execute-execute" class="legacy-section">
 
-This section is now in [Processor reference](../reference/processors.md#execute-execute).
+This section is now in [Action reference](../reference/processors.md#execute-execute).
 
 </div>
 
 <div id="archives-compression" class="legacy-section">
 
-This section is now in [Processor reference](../reference/processors.md#archives-compression).
+This section is now in [Action reference](../reference/processors.md#archives-compression).
 
 </div>
 
 <div id="baidu-netdisk-baidupcs" class="legacy-section">
 
-This section is now in [Processor reference](../reference/processors.md#baidu-netdisk-baidupcs).
+This section is now in [Action reference](../reference/processors.md#baidu-netdisk-baidupcs).
 
 </div>
 

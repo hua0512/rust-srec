@@ -21,7 +21,7 @@ const items = [
     link: '/en/reference/configuration-overrides',
   },
   {
-    title: 'Processors',
+    title: 'Actions',
     description: 'Options for remux, transcode, thumbnail, rclone, rship, Baidu Netdisk, archive, and execute steps.',
     link: '/en/reference/processors',
   },

@@ -18,8 +18,8 @@ flowchart LR
 
 1. The backend checks a streamer's live status using its effective settings and schedule.
 2. When recording is allowed and capacity is available, a download engine writes video files. Enabled danmu collection writes the matching chat files.
-3. Size or duration limits can split a recording into segments. Segment workflows process completed files; paired workflows wait for video and chat from the same segment.
-4. When the session ends and earlier processing finishes, its session-complete workflow runs.
+3. Size or duration limits can split a recording into segments. Post-processing under **Every part** handles each finished file; **Part + chat ready** waits for the video and chat of the same part.
+4. When the session ends and earlier processing finishes, the **Stream ended** steps run.
 5. Notifications report subscribed events. Sessions and outputs remain available in the interface.
 
 ## Deployment and storage

@@ -98,11 +98,13 @@ Configure output retention under **Global Settings → Retention**. Cleanup runs
 
 **Records only** leaves the physical files on disk. Once their records are removed, changing to **Delete records and files** cannot delete those untracked files later. This policy covers registered media outputs, not arbitrary files, every pipeline derivative, remote uploads, or session segment history.
 
-### Pipeline Configuration {#pipeline-configuration}
-Rust-Srec supports custom pipeline steps (e.g., transcripts, notifications, custom scripts) at different stages:
-- **Per-segment** (`pipeline`): Runs for each recorded segment.
-- **Paired Segment** (`paired_segment_pipeline`): Runs for video/danmaku pairs.
-- **Session Complete** (`session_complete_pipeline`): Runs when the entire recording session ends.
+### Post-processing {#pipeline-configuration}
+Rust-Srec runs post-processing steps (for example converting, uploading or custom scripts) at three stages, set on the **Pipeline** tab:
+- **While recording · every part** (`pipeline`, tab **Every part**): Runs for each finished video or chat file of a part.
+- **When a part's chat is ready** (`paired_segment_pipeline`, tab **Part + chat ready**): Runs once a part's video and chat file are both ready.
+- **When the stream ends** (`session_complete_pipeline`, tab **Stream ended**): Runs once the whole live session has ended.
+
+See [which stage suits which task](../concepts/pipeline.md#which-stage-for-which-task).
 
 ::: info Folder Organization
 Set `output_folder` to `{streamer}/%Y-%m-%d` to organize recordings by streamer with date-based subfolders. The `output_filename_template` can then use `%H-%M-%S_{title}` for the filename itself.

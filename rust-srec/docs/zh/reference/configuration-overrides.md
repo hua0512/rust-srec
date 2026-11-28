@@ -89,7 +89,7 @@ Cookies 属于账号凭据配置，而不属于平台、模板或主播配置。
 
 参见：
 
-- [工作流指南](../concepts/pipeline.md)
+- [后处理指南](../concepts/pipeline.md)
 
 ### 平台附加项：JSON 浅合并，`null` 不覆盖 {#平台附加项-json-浅合并-null-不覆盖}
 

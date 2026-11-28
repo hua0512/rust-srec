@@ -21,8 +21,8 @@ const items = [
     link: '/en/concepts/engines',
   },
   {
-    title: 'Create a Workflow',
-    description: 'Build visual DAG pipelines to remux, generate thumbnails, upload to cloud storage, and clean up.',
+    title: 'Set up post-processing',
+    description: 'Choose the right stage for each task and build workflows that convert, make thumbnails, burn chat in, upload to cloud storage and clean up.',
     link: '/en/concepts/pipeline',
   },
   {

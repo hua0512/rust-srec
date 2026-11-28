@@ -100,7 +100,7 @@ win over it.
 
 See:
 
-- [Workflow guide](../concepts/pipeline.md)
+- [Post-processing guide](../concepts/pipeline.md)
 
 ### Platform extras: shallow JSON merge, `null` does not override {#platform-extras-shallow-json-merge-null-does-not-override}
 

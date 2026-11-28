@@ -1,15 +1,15 @@
 # Workflow reference
 
-JSON definitions, execution states, retries, and API cancellation. For triggers and file routing, see the [workflow guide](../concepts/pipeline.md).
+JSON definitions, execution states, retries, and API cancellation. For post-processing stages and file routing, see [Set up post-processing](../concepts/pipeline.md).
 
 ## Steps {#steps}
 
-Each step selects one of these definition forms. Individual processors such as `remux`, `thumbnail`, and `rclone` are listed in the [processor reference](./processors.md).
+Each step selects one of these definition forms. Individual actions such as `remux`, `thumbnail`, and `rclone` are listed in the [action reference](./processors.md).
 
 | Step Type | Description |
 |-----------|-------------|
-| `preset` | Run one step from a job preset with exactly this name. A name matching no preset is treated as a processor id instead, so `{"type": "preset", "name": "thumbnail"}` still runs the `thumbnail` processor with its defaults. |
-| `workflow` | Expand the pipeline preset with exactly this name as a sub-DAG. A name matching no pipeline preset fails the pipeline. |
+| `preset` | Run one step from an action preset with exactly this name. A name matching no preset is treated as a processor id instead, so `{"type": "preset", "name": "thumbnail"}` still runs the `thumbnail` processor with its defaults. |
+| `workflow` | Expand the workflow with exactly this name as a sub-DAG. A name matching no workflow fails the pipeline. |
 | `inline` | Run a processor with configuration embedded in the DAG |
 
 ## DAG Definition {#dag-definition}
@@ -42,7 +42,7 @@ Each step selects one of these definition forms. Individual processors such as `
 }
 ```
 
-A step can also use an inline processor instead of a job preset:
+A step can also configure an action inline instead of naming an action preset:
 
 ```json
 {
