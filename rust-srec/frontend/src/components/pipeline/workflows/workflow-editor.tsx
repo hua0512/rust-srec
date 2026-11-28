@@ -99,10 +99,7 @@ export function WorkflowEditor({
     setIsValidating(true);
     try {
       const result = await validateDagDefinition({
-        data: {
-          name: data.name,
-          steps: data.steps,
-        },
+        data: { dag: { name: data.name, steps: data.steps } },
       });
 
       reportValidation(i18n, result, { announceSuccess: true });

@@ -7,7 +7,8 @@ import { StepLibrary } from './step-library';
 import { StepsList } from './steps-list';
 import { StepConfigDialog } from './step-config-dialog';
 import { WorkflowFlowEditor } from './flow-editor/workflow-flow-editor';
-import type { Stage } from '@/api/schemas';
+import type { Stage, ValidationIssue } from '@/api/schemas';
+import { StageIssueList } from './stage-issue-list';
 import type { WorkflowStepsController } from './use-workflow-steps';
 
 interface WorkflowStepLibraryProps {
@@ -47,6 +48,8 @@ interface WorkflowStructurePanelProps {
   libraryTrigger?: React.ReactNode;
   /** Stage the steps run at; only config forms have one. */
   stage?: Stage;
+  /** Validation issues of the steps at `stage`. */
+  issues?: ValidationIssue[];
 }
 
 /** Steps of a workflow as a list or a graph, with the step library and configuration dialog. */
@@ -56,6 +59,7 @@ export function WorkflowStructurePanel({
   className,
   libraryTrigger,
   stage,
+  issues,
 }: WorkflowStructurePanelProps) {
   const [viewMode, setViewMode] = useState<'list' | 'graph'>('list');
   const embedded = variant === 'embedded';
@@ -74,6 +78,7 @@ export function WorkflowStructurePanel({
       onRemove={controller.removeStepAt}
       onEdit={controller.editStep}
       onReplace={controller.replaceStepAt}
+      issues={issues}
     />
   );
 
@@ -167,6 +172,8 @@ export function WorkflowStructurePanel({
           )}
         </div>
       </div>
+
+      {stage && issues && <StageIssueList issues={issues} stage={stage} />}
 
       {embedded ? (
         <div className="h-[400px] sm:h-[500px] border rounded-lg overflow-hidden bg-background/50 relative">

@@ -4,6 +4,7 @@ import type { DagStepDefinition } from '@/api/schemas';
 import {
   appendStep,
   createStepId,
+  moveStepBetween,
   removeStep,
   updateStep,
 } from '../step-operations';
@@ -116,5 +117,15 @@ describe('pipeline DAG step operations', () => {
     });
     expect(new Set(result.map((step) => step.id)).size).toBe(result.length);
     expect(result.at(-1)?.depends_on).toEqual(['upload-2']);
+  });
+
+  it('moves a step out of one stage and onto the end of another', () => {
+    const target: DagStepDefinition[] = [
+      { id: 'upload', step: { type: 'preset', name: 'upload' } },
+    ];
+    const result = moveStepBetween(steps, target, 'remux-1');
+    expect(result?.from).toHaveLength(2);
+    expect(result?.to.at(-1)).toEqual({ ...steps[1], depends_on: ['upload'] });
+    expect(moveStepBetween(steps, target, 'missing')).toBeNull();
   });
 });

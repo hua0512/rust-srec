@@ -3,8 +3,9 @@ import { msg } from '@lingui/core/macro';
 import { CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import type { DagPipelineDefinition } from '@/api/schemas';
+import type { DagPipelineDefinition, ValidationIssue } from '@/api/schemas';
 import { validateDagDefinition } from '@/server/functions/pipeline';
+import { issueText } from './issue-text';
 
 /** The part of the backend's validation response the feedback needs. */
 export interface DagValidationResult {
@@ -12,6 +13,28 @@ export interface DagValidationResult {
   errors: string[];
   warnings: string[];
   max_depth: number;
+  /** Coded findings; their English `message` is also listed in `warnings`. */
+  issues?: ValidationIssue[];
+}
+
+/**
+ * The warnings to show: plain ones as the backend wrote them, then each coded warning in the
+ * user's language. `warnings` repeats every coded warning's English message after the plain
+ * ones, so those copies are dropped rather than shown twice.
+ */
+function warningLines(i18n: I18n, result: DagValidationResult): string[] {
+  const coded = (result.issues ?? []).filter(
+    (issue) => issue.severity === 'warning',
+  );
+  const codedMessages = new Set(coded.map((issue) => issue.message));
+  return [
+    ...result.warnings.filter((warning) => !codedMessages.has(warning)),
+    ...coded.map((issue) =>
+      issue.step_id
+        ? `${issue.step_id}: ${issueText(i18n, issue)}`
+        : issueText(i18n, issue),
+    ),
+  ];
 }
 
 function IssueList({
@@ -52,21 +75,22 @@ export function reportValidation(
   result: DagValidationResult,
   options: { announceSuccess: boolean },
 ): boolean {
+  const warnings = warningLines(i18n, result);
   if (!result.valid) {
     toast.error(i18n._(msg`Validation Failed`), {
       description: (
         <>
           <IssueList issues={result.errors} tone="error" />
-          <IssueList issues={result.warnings} tone="warning" />
+          <IssueList issues={warnings} tone="warning" />
         </>
       ),
       duration: 5000,
     });
     return false;
   }
-  if (result.warnings.length > 0) {
+  if (warnings.length > 0) {
     toast.warning(i18n._(msg`Pipeline is valid, with warnings`), {
-      description: <IssueList issues={result.warnings} tone="warning" />,
+      description: <IssueList issues={warnings} tone="warning" />,
       duration: 8000,
     });
   } else if (options.announceSuccess) {
@@ -89,7 +113,7 @@ export async function validateBeforeSave(
   dag: DagPipelineDefinition,
   validate: (dag: DagPipelineDefinition) => Promise<DagValidationResult> = (
     definition,
-  ) => validateDagDefinition({ data: definition }),
+  ) => validateDagDefinition({ data: { dag: definition } }),
 ): Promise<boolean> {
   let result: DagValidationResult;
   try {

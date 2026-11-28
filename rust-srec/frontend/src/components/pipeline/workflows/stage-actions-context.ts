@@ -11,6 +11,11 @@ export interface StageActions {
   canEdit: (stage: Stage) => boolean;
   /** Appends a new step to `stage` and shows that stage. */
   addStep: (stage: Stage, step: PipelineStep) => void;
+  /**
+   * Moves step `stepId` from one stage to another and shows the target, with a toast offering
+   * Undo. Only the form changes; nothing is stored until it is saved.
+   */
+  moveStep: (from: Stage, stepId: string, to: Stage) => void;
 }
 
 export const StageActionsContext = createContext<StageActions | null>(null);

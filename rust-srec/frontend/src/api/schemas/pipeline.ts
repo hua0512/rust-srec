@@ -290,7 +290,7 @@ export type Stage = z.infer<typeof StageSchema>;
  * Stage lists drop values this build does not know, so a stage added by a newer backend leaves
  * the rest of the response readable.
  */
-const StageListSchema = z
+export const StageListSchema = z
   .array(z.string())
   .transform((values) =>
     values.filter((value): value is Stage =>

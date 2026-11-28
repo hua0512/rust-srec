@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useWatch } from 'react-hook-form';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { PipelineWorkflowEditor } from '@/components/pipeline/workflows/pipeline-workflow-editor';
+import { useStageValidation } from '@/components/pipeline/workflows/use-stage-validation';
 import type { DagStepDefinition, Stage } from '@/api/schemas';
 import { genericMemo } from '@/lib/generic-component';
 import { readSlotSteps, writeSlotSteps } from './pipeline-slot-value';
@@ -61,6 +62,8 @@ function PipelineConfigAdapterImpl<TFieldValues extends FieldValues>({
       : nextSteps;
   }, [fieldValue]);
 
+  const issues = useStageValidation(steps, stage);
+
   const handleChange = useCallback(
     (nextSteps: DagStepDefinition[]) => {
       lastEmitted.current = {
@@ -78,6 +81,7 @@ function PipelineConfigAdapterImpl<TFieldValues extends FieldValues>({
       steps={steps}
       onChange={handleChange}
       stage={stage}
+      issues={issues}
     />
   );
 }

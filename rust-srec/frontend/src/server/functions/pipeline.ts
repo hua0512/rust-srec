@@ -33,8 +33,10 @@ import {
   DeleteInterruptedOutputResponseSchema,
   BatchDeleteInterruptedOutputsRequestSchema,
   ProcessorContractSchema,
+  StageListSchema,
+  ValidationIssueSchema,
 } from '../../api/schemas';
-import type { DagPipelineDefinition } from '../../api/schemas';
+import type { DagPipelineDefinition, Stage } from '../../api/schemas';
 import { z } from 'zod';
 
 const CreatePipelineJobRequestSchema = z.object({
@@ -151,15 +153,21 @@ export const retryAllFailedPipelines = createServerFn({
     .parse(json);
 });
 
+export interface ValidateDagInput {
+  dag: DagPipelineDefinition;
+  /** Stage the DAG runs at; without one only stage-independent rules run. */
+  stage?: Stage | null;
+}
+
 // Type-only validator, deliberately not `DagPipelineDefinitionSchema.parse`:
 // this endpoint exists to have the backend explain what is wrong with a DAG,
 // so rejecting the payload here would swallow the report the caller wants.
 export const validateDagDefinition = createServerFn({ method: 'POST' })
-  .validator((dag: DagPipelineDefinition) => dag)
-  .handler(async ({ data: dag }) => {
+  .validator((input: ValidateDagInput) => input)
+  .handler(async ({ data: { dag, stage } }) => {
     const json = await fetchBackend('/pipeline/validate', {
       method: 'POST',
-      body: JSON.stringify({ dag }),
+      body: JSON.stringify({ dag, stage: stage ?? null }),
     });
     return z
       .object({
@@ -169,6 +177,9 @@ export const validateDagDefinition = createServerFn({ method: 'POST' })
         root_steps: z.array(z.string()),
         leaf_steps: z.array(z.string()),
         max_depth: z.number(),
+        // Coded findings; older backends send only `warnings`.
+        issues: z.array(ValidationIssueSchema).default([]),
+        compatible_stages: StageListSchema.optional(),
       })
       .parse(json);
   });

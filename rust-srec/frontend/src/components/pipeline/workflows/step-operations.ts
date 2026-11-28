@@ -128,3 +128,18 @@ export function appendStep(
     : dagStep.id;
   return [...steps, { ...dagStep, id, depends_on: leaf ? [leaf] : [] }];
 }
+
+/**
+ * Moves step `id` from one stage's steps to another's. Steps that ran after it in the source
+ * stage now run after its own dependencies, and it joins the target as `appendStep` places it.
+ * Returns null when the source has no such step.
+ */
+export function moveStepBetween(
+  from: DagStepDefinition[],
+  to: DagStepDefinition[],
+  id: string,
+): { from: DagStepDefinition[]; to: DagStepDefinition[] } | null {
+  const moved = from.find((step) => step.id === id);
+  if (!moved) return null;
+  return { from: removeStep(from, id), to: appendStep(to, moved) };
+}

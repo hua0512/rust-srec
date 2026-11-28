@@ -1,6 +1,9 @@
 import { ReactNode, Suspense, useCallback, useMemo, useState } from 'react';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { Trans } from '@lingui/react/macro';
+import { msg } from '@lingui/core/macro';
+import { useLingui } from '@lingui/react';
+import { toast } from 'sonner';
 import { Clock, Combine, Layers } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -20,9 +23,17 @@ import {
 import {
   appendStep,
   createStepId,
+  getStepName,
+  moveStepBetween,
 } from '@/components/pipeline/workflows/step-operations';
+import { STAGE_TITLES } from '@/components/pipeline/stage-fit';
 import { DanmuUnsupportedAlert } from './danmu-unsupported-alert';
-import { readSlotSteps, writeSlotSteps } from './pipeline-slot-value';
+import { setConfigValue } from './form-path';
+import {
+  readSlotSteps,
+  writeSlotSteps,
+  type SlotStorage,
+} from './pipeline-slot-value';
 
 // The step editor pulls in the flow-graph library, which is far larger than the rest of a config
 // page, so it only loads once the pipeline tab is opened.
@@ -92,6 +103,7 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
   // as "leave unchanged", so emptying a pipeline there has to send an empty DAG. Override fields
   // clear to `null`, which is how they express "inherit".
   const emptyValue = dagNames ? 'dag' : 'null';
+  const { i18n } = useLingui();
   const [tab, setTab] = useState<StageTab>(STAGE_TABS.segment);
 
   const fieldFor = useCallback(
@@ -132,8 +144,51 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
         });
         setTab(STAGE_TABS[stage]);
       },
+      moveStep: (from, stepId, to) => {
+        const fromName = fieldFor(from);
+        const toName = fieldFor(to);
+        if (!fromName || !toName) return;
+        const previousFrom: unknown = form.getValues(fromName);
+        const previousTo: unknown = form.getValues(toName);
+        const fromSteps = readSlotSteps(previousFrom);
+        const moved = moveStepBetween(
+          fromSteps,
+          readSlotSteps(previousTo),
+          stepId,
+        );
+        if (!moved) return;
+
+        const storage = (stage: Stage): SlotStorage => ({
+          mode,
+          dagName: dagNameFor(stage),
+          emptyValue,
+        });
+        writeSlotSteps(form, fromName, moved.from, storage(from));
+        writeSlotSteps(form, toName, moved.to, storage(to));
+        setTab(STAGE_TABS[to]);
+
+        const step = fromSteps.find((candidate) => candidate.id === stepId);
+        const stepLabel = step ? getStepName(step.step) : stepId;
+        const target = i18n._(STAGE_TITLES[to]);
+        toast(i18n._(msg`Moved “${stepLabel}” to “${target}”`), {
+          description: i18n._(
+            msg`It runs there once you save, which can start work it never did before.`,
+          ),
+          duration: 8000,
+          action: {
+            label: i18n._(msg`Undo`),
+            onClick: () => {
+              // The raw values, so an inherited stage goes back to inheriting.
+              const options = { shouldDirty: true, shouldValidate: true };
+              setConfigValue(form, fromName, previousFrom, options);
+              setConfigValue(form, toName, previousTo, options);
+              setTab(STAGE_TABS[from]);
+            },
+          },
+        });
+      },
     }),
-    [dagNameFor, emptyValue, fieldFor, form, mode],
+    [dagNameFor, emptyValue, fieldFor, form, i18n, mode],
   );
 
   return (
