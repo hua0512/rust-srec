@@ -24,7 +24,7 @@ export interface MisplacedItem {
   onAddHere: () => void;
   /** Absent when the suggested stage cannot be edited from here. */
   onAddThere?: () => void;
-  /** The suggested stage inherits its steps, which stop applying once this is added there. */
+  /** The suggested stage has no steps of its own here; adding this there stops it inheriting. */
   addThereReplacesInherited?: boolean;
 }
 
@@ -105,9 +105,9 @@ export function MisplacedStepsGroup({
                       </TooltipTrigger>
                       <TooltipContent className="max-w-xs">
                         <Trans>
-                          “{stageTitle}” inherits its steps. Adding this there
-                          gives it only the steps set here, so the inherited
-                          ones no longer apply.
+                          “{stageTitle}” has no steps of its own here. Adding
+                          this there makes it use its own steps instead of
+                          inheriting.
                         </Trans>
                       </TooltipContent>
                     </Tooltip>

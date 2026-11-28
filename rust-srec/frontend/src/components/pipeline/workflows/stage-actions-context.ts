@@ -10,8 +10,8 @@ export interface StageActions {
   /** Whether `stage` has a field in this form. */
   canEdit: (stage: Stage) => boolean;
   /**
-   * Whether `stage` inherits its steps from a wider scope. Adding or moving a step there gives it
-   * steps of its own, so the inherited ones stop applying.
+   * Whether `stage` has no steps of its own here and so inherits from a wider scope, which may
+   * itself set none. Adding or moving a step there gives it its own steps instead.
    */
   inherits: (stage: Stage) => boolean;
   /** Appends a new step to `stage` and shows that stage. */

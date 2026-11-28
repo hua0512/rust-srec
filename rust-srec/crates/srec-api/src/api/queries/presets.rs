@@ -53,6 +53,8 @@ pub struct StoredPipeline {
     pub scope_id: String,
     pub scope_name: String,
     pub stage: Option<Stage>,
+    /// The platform of a template's per-platform override pipeline.
+    pub platform: Option<String>,
     pub dag: DagPipelineDefinition,
 }
 
@@ -76,6 +78,8 @@ fn pipeline_with_steps(value: serde_json::Value) -> Option<DagPipelineDefinition
 struct StoredPipelines<'a> {
     pipelines: &'a mut Vec<StoredPipeline>,
     id: &'a str,
+    /// Set while collecting a template's override for this platform.
+    platform: Option<&'a str>,
 }
 
 impl StoredPipelines<'_> {
@@ -92,6 +96,7 @@ impl StoredPipelines<'_> {
                 scope_id: self.id.to_owned(),
                 scope_name,
                 stage,
+                platform: self.platform.map(str::to_owned),
                 dag,
             });
         }
@@ -249,6 +254,7 @@ impl ApiQueries {
             let mut stored = StoredPipelines {
                 pipelines: &mut pipelines,
                 id: &id,
+                platform: None,
             };
             match kind.as_str() {
                 "workflow" => {
@@ -276,7 +282,16 @@ impl ApiQueries {
                     if let Some(serde_json::Value::Object(platforms)) = parse(nested) {
                         for (platform, config) in &platforms {
                             let scope_name = format!("{name} ({platform})");
-                            stored.push_fields(scope_kind, &scope_name, config);
+                            StoredPipelines {
+                                pipelines: &mut *stored.pipelines,
+                                id: &id,
+                                platform: Some(platform),
+                            }
+                            .push_fields(
+                                scope_kind,
+                                &scope_name,
+                                config,
+                            );
                         }
                     }
                 }

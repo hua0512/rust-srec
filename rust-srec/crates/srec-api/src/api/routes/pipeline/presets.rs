@@ -333,6 +333,7 @@ pub async fn get_lint_report(
                 scope_id: stored.scope_id,
                 scope_name: stored.scope_name,
                 stage: stored.stage,
+                platform: stored.platform,
                 issues,
             });
         }

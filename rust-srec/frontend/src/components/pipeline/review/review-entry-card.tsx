@@ -12,7 +12,7 @@ import { formatPlatformName } from '@/lib/platform';
 
 /**
  * Opens the editor of the setup an entry describes; a configuration opens on its post-processing
- * tab at the entry's stage.
+ * tab at the entry's stage, and a template's per-platform override on its platform overrides.
  */
 function OpenButton({ entry }: { entry: LintReportEntry }) {
   const search = entry.stage ? { stage: entry.stage } : {};
@@ -48,7 +48,7 @@ function OpenButton({ entry }: { entry: LintReportEntry }) {
           <Link
             to="/config/templates/$templateId"
             params={{ templateId: entry.scope_id }}
-            search={search}
+            search={entry.platform ? { platform: entry.platform } : search}
           >
             {icon}
             {label}

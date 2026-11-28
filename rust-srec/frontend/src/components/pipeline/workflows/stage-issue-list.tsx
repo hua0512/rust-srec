@@ -113,9 +113,9 @@ export function StageIssueList({
                     <TooltipTrigger asChild>{moveButton(move)}</TooltipTrigger>
                     <TooltipContent className="max-w-xs">
                       <Trans>
-                        “{targetTitle}” inherits its steps. Moving this step
-                        there gives it only the steps set here, so the inherited
-                        ones no longer apply.
+                        “{targetTitle}” has no steps of its own here. Moving
+                        this step there makes it use its own steps instead of
+                        inheriting.
                       </Trans>
                     </TooltipContent>
                   </Tooltip>

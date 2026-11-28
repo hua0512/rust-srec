@@ -961,7 +961,8 @@ async fn the_lint_report_lists_each_stored_pipeline_with_warnings_at_its_stage()
     let token = app.admin_token().await;
 
     // Template pipelines are stored as JSON text.
-    let burn = definition("burn", vec![inline("burn", "ass_burnin", json!({}), &[])]).to_string();
+    let burn_dag = definition("burn", vec![inline("burn", "ass_burnin", json!({}), &[])]);
+    let burn = burn_dag.to_string();
     // The same step is fine once the chat has arrived.
     let template = app
         .post(
@@ -971,6 +972,7 @@ async fn the_lint_report_lists_each_stored_pipeline_with_warnings_at_its_stage()
                 "name": "Burn every part",
                 "pipeline": burn,
                 "paired_segment_pipeline": burn,
+                "platform_overrides": { "huya": { "pipeline": burn_dag } },
             }),
         )
         .await
@@ -1028,11 +1030,18 @@ async fn the_lint_report_lists_each_stored_pipeline_with_warnings_at_its_stage()
     };
 
     let template_entries = of(&template_id);
-    assert_eq!(template_entries.len(), 1, "{report}");
+    assert_eq!(template_entries.len(), 2, "{report}");
     let entry = template_entries[0];
     assert_eq!(entry["scope_kind"], "template");
     assert_eq!(entry["scope_name"], "Burn every part");
     assert_eq!(entry["stage"], "segment");
+    assert!(entry.get("platform").is_none(), "{entry}");
+    // A per-platform override names its platform, so Review setups can tell
+    // it apart from the template's own pipeline.
+    let platform_entry = template_entries[1];
+    assert_eq!(platform_entry["scope_name"], "Burn every part (huya)");
+    assert_eq!(platform_entry["stage"], "segment");
+    assert_eq!(platform_entry["platform"], "huya");
     let codes = |entry: &Value| -> Vec<(Value, Value)> {
         entry["issues"]
             .as_array()

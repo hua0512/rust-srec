@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { getRouteApi } from '@tanstack/react-router';
 import { useFormContext } from 'react-hook-form';
 import { Trans } from '@lingui/react/macro';
 import { Layers } from 'lucide-react';
@@ -8,8 +9,11 @@ import { PipelineTabsSection } from '../shared/pipeline-tabs-section';
 /** The global value is the last layer, so it inherits from nothing. */
 const GLOBAL_RECORD_DANMU = { field: 'record_danmu', inherits: [] } as const;
 
+const globalRoute = getRouteApi('/_authed/_dashboard/config/global');
+
 export const PipelineConfigCard = memo(() => {
   const form = useFormContext();
+  const { stage } = globalRoute.useSearch();
 
   return (
     <div className="space-y-6">
@@ -39,6 +43,7 @@ export const PipelineConfigCard = memo(() => {
               session: 'global_session_pipeline',
             }}
             recordDanmu={GLOBAL_RECORD_DANMU}
+            initialStage={stage}
           />
         </div>
       </SettingsCard>

@@ -1,8 +1,8 @@
 import { motion } from 'motion/react';
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { EngineConfig } from '@/api/schemas';
+import type { EngineConfig, Stage } from '@/api/schemas';
 import { Trans } from '@lingui/react/macro';
 import {
   Filter,
@@ -19,7 +19,6 @@ import { RecordDanmuCard } from './shared/record-danmu-card';
 import { DanmuStatisticsCard } from './shared/danmu-statistics-card';
 import { OfflineCheckCard } from './shared/offline-check-card';
 import { PipelineTabsSection } from './shared/pipeline-tabs-section';
-import { useLinkedPipelineStage } from './shared/pipeline-stage-search';
 import { NetworkSettingsCard } from './shared/network-settings-card';
 import {
   ProxyRouteCard,
@@ -95,6 +94,11 @@ export interface SharedConfigEditorProps<T extends FieldValues> {
    * pipeline tab warn when "Part + chat ready" has steps but chat is never recorded.
    */
   recordDanmuInherits?: readonly RecordDanmuLayer[];
+  /**
+   * Opens the post-processing tab at this stage, as a link asked for. Only a page's top-level
+   * editor passes it.
+   */
+  pipelineStage?: Stage;
 }
 
 const tabContentVariants = {
@@ -132,9 +136,12 @@ export function SharedConfigEditor<T extends FieldValues>({
   credentialPlatform,
   danmuUnsupported,
   recordDanmuInherits,
+  pipelineStage,
 }: SharedConfigEditorProps<T>) {
-  // A link to a stage, such as from Review setups, opens the post-processing tab.
-  const linkedStage = useLinkedPipelineStage();
+  // Held here because the tab content remounts on re-entry: once shown, a linked stage is not
+  // applied again.
+  const [linkedStage, setLinkedStage] = useState(pipelineStage);
+  const clearLinkedStage = useCallback(() => setLinkedStage(undefined), []);
   const showTab = (tab: ConfigTabType) =>
     availableTabs.includes(tab) &&
     (tab !== 'proxy' || paths.proxyRoute !== undefined);
@@ -161,7 +168,7 @@ export function SharedConfigEditor<T extends FieldValues>({
   return (
     <Tabs
       defaultValue={
-        linkedStage && showTab('pipeline') ? 'pipeline' : defaultTab
+        pipelineStage && showTab('pipeline') ? 'pipeline' : defaultTab
       }
       className="w-full"
     >
@@ -420,6 +427,8 @@ export function SharedConfigEditor<T extends FieldValues>({
                 mode={configMode}
                 danmuUnsupported={danmuUnsupported}
                 recordDanmu={recordDanmu}
+                initialStage={linkedStage}
+                onInitialStageShown={clearLinkedStage}
               />
             </motion.div>
           </TabsContent>

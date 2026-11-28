@@ -1,3 +1,4 @@
+import type { Stage } from '@/api/schemas';
 import { useEffect, useMemo, useRef } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -103,6 +104,10 @@ interface TemplateEditorProps {
   ) => void;
   isSubmitting: boolean;
   mode: 'create' | 'edit';
+  /** See `SharedConfigEditorProps.pipelineStage`. */
+  pipelineStage?: Stage;
+  /** Opens the per-platform overrides instead, where that platform's pipelines live. */
+  openPlatformOverrides?: boolean;
 }
 
 export function TemplateEditor({
@@ -110,6 +115,8 @@ export function TemplateEditor({
   onSubmit,
   isSubmitting,
   mode,
+  pipelineStage,
+  openPlatformOverrides,
 }: TemplateEditorProps) {
   const { i18n } = useLingui();
   const goBack = useGoBack('/config/templates');
@@ -236,6 +243,7 @@ export function TemplateEditor({
           </div>
           <SharedConfigEditor
             form={form}
+            pipelineStage={openPlatformOverrides ? undefined : pipelineStage}
             paths={{
               streamSelection: 'stream_selection_config',
               proxyRoute: 'proxy_route',
@@ -287,7 +295,9 @@ export function TemplateEditor({
                 ),
               },
             ]}
-            defaultTab="general"
+            defaultTab={
+              openPlatformOverrides ? 'platform-overrides' : 'general'
+            }
             availableTabs={[
               'filters',
               'output',

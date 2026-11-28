@@ -1,3 +1,4 @@
+import type { Stage } from '@/api/schemas';
 import { ReactNode, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { Trans } from '@lingui/react/macro';
@@ -38,7 +39,6 @@ import { StreamerIdentityFields } from './config/streamer-identity-fields';
 import { StreamerGeneralSettings } from './config/streamer-general-settings';
 import { StreamerConfiguration } from './config/streamer-configuration';
 import { StreamerTabs, StreamerTab } from './config/streamer-tabs';
-import { useLinkedPipelineStage } from '@/components/config/shared/pipeline-stage-search';
 import { SaveFab } from '@/components/shared/save-fab';
 import { BigoPollingNotice } from '@/components/shared/bigo-notifications';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
@@ -58,6 +58,8 @@ interface StreamerEditorProps {
   sidebar?: ReactNode;
   /** Appended after General and Advanced, e.g. the Filters tab. */
   extraTabs?: StreamerTab[];
+  /** Opens Advanced on its post-processing tab at this stage, as a link asked for. */
+  pipelineStage?: Stage;
 }
 
 /**
@@ -75,6 +77,7 @@ export function StreamerEditor({
   header,
   sidebar,
   extraTabs = [],
+  pipelineStage,
 }: StreamerEditorProps) {
   const { i18n } = useLingui();
   const goBack = useGoBack('/streamers');
@@ -150,7 +153,6 @@ export function StreamerEditor({
     }
   };
 
-  const linkedStage = useLinkedPipelineStage();
   const tabs: StreamerTab[] = [
     {
       value: 'general',
@@ -191,6 +193,7 @@ export function StreamerEditor({
             engines={engines}
             streamerId={streamer?.id}
             credentialPlatform={credentialPlatform}
+            pipelineStage={pipelineStage}
           />
         </TabCard>
       ),
@@ -311,7 +314,7 @@ export function StreamerEditor({
                   <StreamerTabs
                     tabs={tabs}
                     // A link to a pipeline stage opens the tab holding post-processing.
-                    defaultValue={linkedStage ? 'advanced' : undefined}
+                    defaultValue={pipelineStage ? 'advanced' : undefined}
                   />
                 </motion.div>
               </form>

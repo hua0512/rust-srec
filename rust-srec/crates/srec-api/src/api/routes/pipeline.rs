@@ -811,6 +811,10 @@ pub struct LintReportEntry {
     /// The stage the pipeline runs at; null for a workflow.
     #[schema(value_type = Option<crate::api::schemas::Stage>)]
     pub stage: Option<Stage>,
+    /// The platform of a template's per-platform override pipeline; omitted
+    /// for the template's own pipelines and every other scope.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub platform: Option<String>,
     /// The pipeline's warnings, never empty.
     #[schema(value_type = Vec<crate::api::schemas::ValidationIssue>)]
     pub issues: Vec<crate::pipeline::ValidationIssue>,

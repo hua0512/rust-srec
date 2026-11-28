@@ -23,6 +23,7 @@ export const Route = createLazyFileRoute(
 
 function EditTemplatePage() {
   const { templateId } = Route.useParams();
+  const { stage, platform } = Route.useSearch();
   const queryClient = useQueryClient();
   const { i18n } = useLingui();
 
@@ -81,6 +82,8 @@ function EditTemplatePage() {
   return (
     <TemplateEditor
       template={template}
+      pipelineStage={stage}
+      openPlatformOverrides={platform !== undefined}
       onSubmit={(data, onSaved) =>
         updateMutation.mutate(data, { onSuccess: onSaved })
       }

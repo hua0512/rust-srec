@@ -1,3 +1,4 @@
+import type { Stage } from '@/api/schemas';
 import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -98,12 +99,15 @@ interface PlatformEditorProps {
     onSaved?: (saved: z.infer<typeof PlatformConfigSchema>) => void,
   ) => void;
   isUpdating: boolean;
+  /** See `SharedConfigEditorProps.pipelineStage`. */
+  pipelineStage?: Stage;
 }
 
 export function PlatformEditor({
   platform,
   onSubmit,
   isUpdating,
+  pipelineStage,
 }: PlatformEditorProps) {
   const goBack = useGoBack('/config/platforms');
   const { data: engines = [] } = useQuery(enginesQueryOptions);
@@ -215,6 +219,7 @@ export function PlatformEditor({
           {/* Tabs Section */}
           <SharedConfigEditor
             form={form}
+            pipelineStage={pipelineStage}
             paths={{
               streamSelection: 'stream_selection_config',
               credentialSelection: 'credential_selection',

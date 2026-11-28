@@ -52,7 +52,6 @@ import {
   type RecordDanmuSource,
 } from './use-effective-record-danmu';
 import { setConfigValue } from './form-path';
-import { useLinkedPipelineStage } from './pipeline-stage-search';
 import {
   planStepMove,
   readSlotSteps,
@@ -96,6 +95,13 @@ interface PipelineTabsSectionProps<TFieldValues extends FieldValues> {
    * chat ready" stage that has steps but will never run is dimmed and explained.
    */
   recordDanmu?: RecordDanmuSource<TFieldValues>;
+  /** Stage to open at and scroll to, such as one a link asked for; the first stage otherwise. */
+  initialStage?: Stage;
+  /**
+   * Called once `initialStage` has been shown. An owner whose tabs remount this section clears
+   * `initialStage` here, so re-entering the tab neither resets the stage nor scrolls again.
+   */
+  onInitialStageShown?: () => void;
 }
 
 const STAGE_TABS = {
@@ -131,6 +137,8 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
   mode = 'object',
   danmuUnsupported,
   recordDanmu,
+  initialStage,
+  onInitialStageShown,
 }: PipelineTabsSectionProps<TFieldValues>) {
   // Only the global settings page names its DAGs, and its update request treats a `null` field
   // as "leave unchanged", so emptying a pipeline there has to send an empty DAG. Override fields
@@ -149,15 +157,20 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
   const recordDanmuOff = pairedHasSteps && recordDanmuOn === false;
   // Steps that wait for chat which never comes: the tab is dimmed until that changes.
   const pairedIdle = recordDanmuOff || (pairedHasSteps && !!danmuUnsupported);
-  const linkedStage = useLinkedPipelineStage();
   const [tab, setTab] = useState<StageTab>(
-    STAGE_TABS[linkedStage ?? 'segment'],
+    STAGE_TABS[initialStage ?? 'segment'],
   );
-  // A linked stage may sit below the fold, as on the global settings page.
+  // A linked stage may sit below the fold, as on the global settings page. Only the stage this
+  // section mounted with is scrolled to.
   const tabsRef = useRef<HTMLDivElement>(null);
+  const mountStage = useRef(initialStage);
+  const shownRef = useRef(onInitialStageShown);
+  shownRef.current = onInitialStageShown;
   useEffect(() => {
-    if (linkedStage) tabsRef.current?.scrollIntoView({ block: 'start' });
-  }, [linkedStage]);
+    if (!mountStage.current) return;
+    tabsRef.current?.scrollIntoView({ block: 'start' });
+    shownRef.current?.();
+  }, []);
 
   const fieldFor = useCallback(
     (stage: Stage) =>
@@ -198,7 +211,7 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
     const inheritedNotice = (stage: Stage) => {
       const target = i18n._(STAGE_TITLES[stage]);
       return i18n._(
-        msg`“${target}” now uses only the steps set here; inherited steps no longer apply here.`,
+        msg`“${target}” now uses its own steps here instead of inheriting.`,
       );
     };
     const watched: Record<Stage, unknown> = {

@@ -42,6 +42,7 @@ export const Route = createLazyFileRoute(
 
 function EditStreamerPage() {
   const { id } = Route.useParams();
+  const { stage } = Route.useSearch();
   const { i18n } = useLingui();
   const goBack = useGoBack('/streamers');
   const queryClient = useQueryClient();
@@ -107,6 +108,7 @@ function EditStreamerPage() {
   return (
     <StreamerEditor
       mode="edit"
+      pipelineStage={stage}
       streamer={streamer}
       onSubmit={(payload) =>
         updateMutation.mutate(payload, {

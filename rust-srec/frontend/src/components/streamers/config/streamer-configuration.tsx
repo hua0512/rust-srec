@@ -1,3 +1,4 @@
+import type { Stage } from '@/api/schemas';
 import { useMemo } from 'react';
 import { useWatch } from 'react-hook-form';
 import type { UseFormReturn } from 'react-hook-form';
@@ -20,6 +21,8 @@ interface StreamerConfigurationProps {
   streamerId?: string;
   /** The saved streamer's platform, whose accounts it selects from; keep it memoized. */
   credentialPlatform?: CredentialPlatform;
+  /** See `SharedConfigEditorProps.pipelineStage`. */
+  pipelineStage?: Stage;
 }
 
 export function StreamerConfiguration({
@@ -27,6 +30,7 @@ export function StreamerConfiguration({
   engines,
   streamerId,
   credentialPlatform,
+  pipelineStage,
 }: StreamerConfigurationProps) {
   // `streamer_specific_config` is a nested object in the form state; every path below hangs off it.
   const basePath = 'streamer_specific_config';
@@ -78,6 +82,7 @@ export function StreamerConfiguration({
   return (
     <SharedConfigEditor
       form={form}
+      pipelineStage={pipelineStage}
       engines={engines}
       paths={{
         streamSelection: `${basePath}.stream_selection_config`,
