@@ -3,14 +3,14 @@
 //! opens its own provider connection otherwise. Nothing is recorded.
 
 use std::collections::VecDeque;
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::ws::{CloseFrame, Message, WebSocket};
 use bytes::Bytes;
 use futures::{SinkExt, StreamExt};
 use parking_lot::Mutex;
-use platforms_parser::danmaku::{DanmuItem, DanmuMessage, DanmuType, ProviderRegistry};
+use platforms_parser::danmaku::{DanmuItem, DanmuMessage, DanmuType};
 use platforms_parser::media::MediaInfo;
 use serde::Serialize;
 use tokio::sync::{Semaphore, SemaphorePermit, broadcast};
@@ -18,7 +18,7 @@ use tokio_util::sync::CancellationToken;
 use tracing::{debug, warn};
 
 use crate::danmu::DanmuTaps;
-use crate::danmu::room::{DanmuRoom, resolve_room};
+use crate::danmu::room::{DanmuRoom, builtin_providers, resolve_room};
 use crate::danmu::runner::reconnect_delay;
 use crate::proxies::{ResolvedRoute, SystemProxy, danmu_proxy_for_route};
 
@@ -30,10 +30,6 @@ const MAX_BATCH_ITEMS: usize = 100;
 const FLUSH_INTERVAL: Duration = Duration::from_millis(200);
 const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(30);
 
-/// Resolves rooms when a parse issues a handle, before any service state is
-/// involved. Providers keep no state between connections, so this registry
-/// resolves the same rooms, and room keys, as the recorder's.
-static PROVIDERS: LazyLock<ProviderRegistry> = LazyLock::new(ProviderRegistry::with_defaults);
 static SOCKETS: Semaphore = Semaphore::const_new(MAX_SOCKETS);
 
 /// Close codes the player distinguishes.
@@ -96,7 +92,7 @@ impl LiveDanmuTarget {
             .extras
             .as_ref()
             .map(|extras| extras.iter().map(|(k, v)| (k.clone(), v.clone())).collect());
-        match resolve_room(&PROVIDERS, url, cookies, extras, None) {
+        match resolve_room(builtin_providers(), url, cookies, extras, None) {
             Ok(room) => Some(Self {
                 room,
                 playback_handle: None,

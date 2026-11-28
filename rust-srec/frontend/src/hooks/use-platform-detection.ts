@@ -42,6 +42,11 @@ export function usePlatformDetection(url: string | undefined) {
   return {
     /** Detected platform name, e.g. `Bilibili`. Null while pending or unsupported. */
     platform: data?.platform ?? null,
+    /**
+     * Whether danmu can be collected for the URL. Null while pending or when no platform claims
+     * the URL.
+     */
+    danmuSupported: data?.platform ? (data.danmu_supported ?? null) : null,
     isDetecting: isPending,
     /** The URL parses but no platform claims it, so saving would be rejected. */
     isUnsupported: enabled && !isPending && (isError || !data?.platform),

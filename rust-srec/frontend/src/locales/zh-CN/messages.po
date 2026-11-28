@@ -53,6 +53,10 @@ msgstr "以下设置仍在使用“{name}”，暂时无法删除。请先在这
 msgid "\"{name}\" cannot be renamed while these pipelines use it, because they refer to it by name. Remove it from each of them first, or keep the current name."
 msgstr "以下处理管道按名称引用“{name}”，因此无法重命名。请先从这些处理管道中移除它，或保留当前名称。"
 
+#: src/components/config/shared/danmu-unsupported-alert.tsx:18
+msgid "\"Record Danmu\" collects nothing here, and the \"Paired Segment Pipeline\" never runs because it needs danmu."
+msgstr "在这里“录制弹幕”采集不到任何内容，“配对分段处理管道”也因为缺少弹幕而永远不会运行。"
+
 #: src/components/logging/log-viewer.tsx:452
 msgid "(+{pausedCount} paused)"
 msgstr "（+{pausedCount} 条已暂停）"
@@ -1916,11 +1920,11 @@ msgstr "已取消"
 msgid "Caps overall transfer bandwidth (rclone --bwlimit)."
 msgstr "限制整体传输带宽（rclone --bwlimit）。"
 
-#: src/components/config/shared/record-danmu-card.tsx:67
+#: src/components/config/shared/record-danmu-card.tsx:72
 msgid "Capture Mode"
 msgstr "采集模式"
 
-#: src/components/config/shared/record-danmu-card.tsx:52
+#: src/components/config/shared/record-danmu-card.tsx:56
 msgid "Capture real-time comments and chat messages if available."
 msgstr "如果可用，采集实时评论和聊天消息。"
 
@@ -3139,7 +3143,7 @@ msgid "Danmaku to ASS Subtitles"
 msgstr "弹幕转 ASS 字幕"
 
 #: src/components/config/platforms/platform-card.tsx:69
-#: src/components/config/shared-config-editor.tsx:201
+#: src/components/config/shared-config-editor.tsx:207
 msgid "Danmu"
 msgstr "弹幕"
 
@@ -3147,6 +3151,10 @@ msgstr "弹幕"
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:116
 msgid "Danmu Control"
 msgstr "弹幕控制"
+
+#: src/components/config/shared/danmu-unsupported-alert.tsx:15
+msgid "Danmu is not available on this platform"
+msgstr "此平台不支持弹幕"
 
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:356
 msgid "Danmu Service"
@@ -3700,7 +3708,7 @@ msgstr "禁用所选"
 
 #: src/components/config/engines/forms/setting-fields.tsx:128
 #: src/components/config/engines/forms/setting-fields.tsx:1235
-#: src/components/config/shared/record-danmu-card.tsx:102
+#: src/components/config/shared/record-danmu-card.tsx:107
 #: src/components/credentials/account-row.tsx:92
 #: src/components/credentials/account-selection-section.tsx:157
 #: src/components/credentials/credential-selection-editor.tsx:107
@@ -4116,7 +4124,7 @@ msgstr "启用弹幕/聊天消息与视频一起录制。"
 msgid "Enable selected"
 msgstr "启用所选"
 
-#: src/components/config/shared/record-danmu-card.tsx:99
+#: src/components/config/shared/record-danmu-card.tsx:104
 #: src/components/notifications/desktop-channel-dialog.tsx:97
 #: src/components/notifications/desktop-channel-dialog.tsx:107
 #: src/components/notifications/forms/channel-delivery-fields.tsx:214
@@ -5142,7 +5150,7 @@ msgstr "已过滤"
 msgid "Filtered:"
 msgstr "过滤原因："
 
-#: src/components/config/shared-config-editor.tsx:157
+#: src/components/config/shared-config-editor.tsx:163
 #: src/components/config/templates/template-card.tsx:136
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:429
 msgid "Filters"
@@ -5477,7 +5485,7 @@ msgstr "全局"
 #: src/components/config/shared/limits-card.tsx:91
 #: src/components/config/shared/limits-card.tsx:118
 #: src/components/config/shared/output-settings-card.tsx:144
-#: src/components/config/shared/record-danmu-card.tsx:96
+#: src/components/config/shared/record-danmu-card.tsx:101
 msgid "Global Default"
 msgstr "全局默认"
 
@@ -6476,7 +6484,7 @@ msgstr "直播录制起点"
 msgid "Loading Danmu"
 msgstr "正在加载弹幕"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:55
+#: src/components/config/shared/pipeline-tabs-section.tsx:58
 msgid "Loading editor components..."
 msgstr "正在加载编辑器组件..."
 
@@ -7232,7 +7240,7 @@ msgstr "需要刷新"
 msgid "Netdisk folder path. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d."
 msgstr "网盘文件夹路径。支持占位符：{PLACEHOLDER_TOKENS}，以及 %Y/%m/%d 等时间标记。"
 
-#: src/components/config/shared-config-editor.tsx:179
+#: src/components/config/shared-config-editor.tsx:185
 msgid "Network"
 msgstr "网络"
 
@@ -8100,7 +8108,7 @@ msgid "Out: {outputSize}"
 msgstr "输出：{outputSize}"
 
 #: src/components/config/platforms/platform-card.tsx:119
-#: src/components/config/shared-config-editor.tsx:168
+#: src/components/config/shared-config-editor.tsx:174
 #: src/components/config/templates/template-card.tsx:216
 msgid "Output"
 msgstr "输出"
@@ -8191,7 +8199,7 @@ msgstr "整体系统状态"
 msgid "Override filename template."
 msgstr "覆盖文件名模板。"
 
-#: src/components/config/shared/record-danmu-card.tsx:70
+#: src/components/config/shared/record-danmu-card.tsx:75
 msgid "Override global default."
 msgstr "覆盖全局默认值。"
 
@@ -8258,20 +8266,20 @@ msgstr "页码"
 msgid "pagination"
 msgstr "分页"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:121
+#: src/components/config/shared/pipeline-tabs-section.tsx:125
 msgid "Paired"
 msgstr "已配对"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:241
+#: src/components/config/shared/pipeline-tabs-section.tsx:246
 msgid "Paired pipeline is not supported for this entity."
 msgstr "该实体不支持配对分段处理管道。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:118
+#: src/components/config/shared/pipeline-tabs-section.tsx:122
 msgid "Paired Segment"
 msgstr "配对分段"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:132
-#: src/components/config/shared/pipeline-tabs-section.tsx:218
+#: src/components/config/shared/pipeline-tabs-section.tsx:136
+#: src/components/config/shared/pipeline-tabs-section.tsx:222
 msgid "Paired Segment Pipeline"
 msgstr "配对分段处理管道"
 
@@ -8481,12 +8489,12 @@ msgstr "单文件带宽限制帮助"
 msgid "Per-file cap (rclone --bwlimit-file). Same syntax as Bandwidth Limit; composes with it."
 msgstr "单文件上限（rclone --bwlimit-file）。语法与带宽限制相同，并与之叠加生效。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:84
+#: src/components/config/shared/pipeline-tabs-section.tsx:88
 msgid "Per-segment"
 msgstr "逐段"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:98
-#: src/components/config/shared/pipeline-tabs-section.tsx:194
+#: src/components/config/shared/pipeline-tabs-section.tsx:102
+#: src/components/config/shared/pipeline-tabs-section.tsx:198
 msgid "Per-segment Pipeline"
 msgstr "逐段处理管道"
 
@@ -8512,7 +8520,7 @@ msgstr "需要权限"
 msgid "Pick a preset theme or import a custom one."
 msgstr "选择预设主题或导入自定义主题。"
 
-#: src/components/config/shared-config-editor.tsx:212
+#: src/components/config/shared-config-editor.tsx:218
 #: src/components/layout/site-header.tsx:60
 #: src/lib/menu-list.ts:70
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:404
@@ -9101,7 +9109,7 @@ msgid "Proxies"
 msgstr "代理"
 
 #: src/components/config/global/network-system-card.tsx:158
-#: src/components/config/shared-config-editor.tsx:190
+#: src/components/config/shared-config-editor.tsx:196
 #: src/components/config/shared/proxy-route-picker.tsx:454
 #: src/components/credentials/account-usage.tsx:420
 #: src/components/credentials/profile-editor-dialog.tsx:373
@@ -9312,7 +9320,7 @@ msgid "Record at least one of video and audio"
 msgstr "视频和音频至少录制一项"
 
 #: src/components/config/global/file-config-card.tsx:30
-#: src/components/config/shared/record-danmu-card.tsx:49
+#: src/components/config/shared/record-danmu-card.tsx:53
 msgid "Record Danmu"
 msgstr "录制弹幕"
 
@@ -9734,8 +9742,8 @@ msgstr "必填"
 msgid "Required if the stream is password-protected by the broadcaster."
 msgstr "如果直播间被主播设置了密码保护，则为必填。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:145
-#: src/components/config/shared/pipeline-tabs-section.tsx:227
+#: src/components/config/shared/pipeline-tabs-section.tsx:149
+#: src/components/config/shared/pipeline-tabs-section.tsx:231
 msgid "Requires \"Record Danmu\" to be enabled."
 msgstr "需要启用“录制弹幕”。"
 
@@ -9973,7 +9981,7 @@ msgstr "运行中"
 msgid "Running for {elapsed}"
 msgstr "已运行 {elapsed}"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:197
+#: src/components/config/shared/pipeline-tabs-section.tsx:201
 msgid "Runs for each recorded segment immediately after it's finished."
 msgstr "在每个录制分段完成后立即运行。"
 
@@ -9981,19 +9989,19 @@ msgstr "在每个录制分段完成后立即运行。"
 msgid "Runs in the server's shell. With placeholders, use a fixed command name and ordinary arguments or file redirects. Shell expansions, command groups and nested shells are unsupported. Windows servers also reject pipes, multiline templates, batch scripts and builtins with placeholders, such as echo."
 msgstr "在服务器的 shell 中运行。使用占位符时，请使用固定命令名称、普通参数或文件重定向。不支持 shell 展开、命令分组和嵌套 shell。Windows 服务器还会拒绝管道、多行模板、批处理脚本，以及 echo 等带占位符的内置命令。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:255
+#: src/components/config/shared/pipeline-tabs-section.tsx:260
 msgid "Runs once after the entire session ends and all segment pipelines have completed."
 msgstr "在整个会话结束且所有分段管道均已完成后运行一次。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:177
+#: src/components/config/shared/pipeline-tabs-section.tsx:181
 msgid "Runs once after the recording session concludes and all individual segment pipelines have finished. Ideal for session-wide actions like merging all segments, final notifications, or cleanup."
 msgstr "在录制会话结束且所有单个分段管道均已完成后运行一次。适用于合并所有分段、最终通知或清理等全局操作。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:139
+#: src/components/config/shared/pipeline-tabs-section.tsx:143
 msgid "Runs when both the video segment and its corresponding danmu segment are available."
 msgstr "当视频分段及其对应的弹幕分段都可用时运行。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:222
+#: src/components/config/shared/pipeline-tabs-section.tsx:226
 msgid "Runs when both video and danmu segments are available."
 msgstr "当视频和弹幕分段都可用时运行。"
 
@@ -10314,7 +10322,7 @@ msgstr "秒"
 msgid "Security & Identity"
 msgstr "安全与身份"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:87
+#: src/components/config/shared/pipeline-tabs-section.tsx:91
 msgid "Segment"
 msgstr "分段"
 
@@ -10412,7 +10420,7 @@ msgstr "选择 API 模式"
 msgid "Select at least one day."
 msgstr "请至少选择一天。"
 
-#: src/components/config/shared/record-danmu-card.tsx:91
+#: src/components/config/shared/record-danmu-card.tsx:96
 msgid "Select behavior"
 msgstr "选择行为"
 
@@ -10575,7 +10583,7 @@ msgstr "服务端注册"
 msgid "Server URL"
 msgstr "服务器地址"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:160
+#: src/components/config/shared/pipeline-tabs-section.tsx:164
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:273
 msgid "Session"
 msgstr "会话"
@@ -10584,16 +10592,16 @@ msgstr "会话"
 msgid "Session {sessionLabel}"
 msgstr "会话 {sessionLabel}"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:157
+#: src/components/config/shared/pipeline-tabs-section.tsx:161
 msgid "Session Complete"
 msgstr "会话完成"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:171
-#: src/components/config/shared/pipeline-tabs-section.tsx:252
+#: src/components/config/shared/pipeline-tabs-section.tsx:175
+#: src/components/config/shared/pipeline-tabs-section.tsx:257
 msgid "Session Complete Pipeline"
 msgstr "会话完成处理管道"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:271
+#: src/components/config/shared/pipeline-tabs-section.tsx:276
 msgid "Session complete pipeline is not supported for this entity."
 msgstr "该实体不支持会话完成处理管道。"
 
@@ -11838,7 +11846,7 @@ msgstr "浏览器不支持此媒体格式。请选择其他格式或使用其他
 msgid "This permanently removes the job and its logs. This cannot be undone."
 msgstr "这将永久删除此任务及其日志，且无法撤销。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:102
+#: src/components/config/shared/pipeline-tabs-section.tsx:106
 msgid "This pipeline runs immediately after a recording segment is finished. Use it for tasks that only require the individual video segment, such as remuxing, thumbnail generation, or per-segment uploads."
 msgstr "此处理管道在录制分段完成后立即运行。适用于仅需要单个视频分段的任务，例如重封装、缩略图生成或逐段上传。"
 
@@ -12209,11 +12217,11 @@ msgstr "将互动玩法直播视为离线。"
 msgid "Treat interactive games as offline platforms during extraction checks."
 msgstr "在提取检查期间，将互动玩法视为离线平台。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:99
+#: src/components/config/shared/pipeline-tabs-section.tsx:103
 msgid "Triggered after each segment recording"
 msgstr "每个分段录制后触发"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:173
+#: src/components/config/shared/pipeline-tabs-section.tsx:177
 msgid "Triggered after the entire session ends"
 msgstr "整个会话结束后触发"
 
@@ -12269,7 +12277,7 @@ msgstr "应用关闭时触发。"
 msgid "Triggered when the application starts up."
 msgstr "应用启动时触发。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:134
+#: src/components/config/shared/pipeline-tabs-section.tsx:138
 msgid "Triggered when video and danmu are available"
 msgstr "当视频和弹幕可用时触发"
 

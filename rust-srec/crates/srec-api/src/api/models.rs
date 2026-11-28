@@ -515,10 +515,17 @@ pub struct PlatformConfigResponse {
     pub offline_check_count: Option<u32>,
     /// Override for the global `offline_check_delay_ms`. NULL inherits.
     pub offline_check_delay_ms: Option<u64>,
+    /// Whether danmu can be collected on this platform. Without it, recording
+    /// danmu collects nothing and the paired segment pipeline never runs.
+    /// Ignored in a request.
+    #[serde(default, skip_deserializing)]
+    #[schema(read_only)]
+    pub danmu_supported: bool,
 }
 
 impl From<crate::database::models::PlatformConfigDbModel> for PlatformConfigResponse {
     fn from(config: crate::database::models::PlatformConfigDbModel) -> Self {
+        let danmu_supported = crate::danmu::room::has_provider_for_platform(&config.platform_name);
         PlatformConfigResponse {
             id: config.id,
             name: config.platform_name,
@@ -546,6 +553,7 @@ impl From<crate::database::models::PlatformConfigDbModel> for PlatformConfigResp
             paired_segment_pipeline: config.paired_segment_pipeline,
             offline_check_count: config.offline_check_count.map(|v| v as u32),
             offline_check_delay_ms: config.offline_check_delay_ms.map(|v| v as u64),
+            danmu_supported,
         }
     }
 }
@@ -1310,6 +1318,9 @@ pub struct ExtractMetadataResponse {
     pub valid_platform_configs: Vec<PlatformConfigResponse>,
     /// Detected channel ID (if available)
     pub channel_id: Option<String>,
+    /// Whether danmu can be collected for this URL. Without it, recording
+    /// danmu collects nothing and the paired segment pipeline never runs.
+    pub danmu_supported: bool,
 }
 
 /// Request to parse a URL and extract media info.

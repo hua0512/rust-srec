@@ -256,6 +256,7 @@ export function PlatformEditor({
             ]}
             defaultTab="general"
             proxyInherit={GLOBAL_ROUTE}
+            danmuUnsupported={platform.danmu_supported === false}
             configMode="object"
             availableTabs={[
               'filters',

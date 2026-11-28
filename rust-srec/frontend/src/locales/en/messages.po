@@ -53,6 +53,10 @@ msgstr "\"{name}\" cannot be deleted while these settings use it. Choose another
 msgid "\"{name}\" cannot be renamed while these pipelines use it, because they refer to it by name. Remove it from each of them first, or keep the current name."
 msgstr "\"{name}\" cannot be renamed while these pipelines use it, because they refer to it by name. Remove it from each of them first, or keep the current name."
 
+#: src/components/config/shared/danmu-unsupported-alert.tsx:18
+msgid "\"Record Danmu\" collects nothing here, and the \"Paired Segment Pipeline\" never runs because it needs danmu."
+msgstr "\"Record Danmu\" collects nothing here, and the \"Paired Segment Pipeline\" never runs because it needs danmu."
+
 #: src/components/logging/log-viewer.tsx:452
 msgid "(+{pausedCount} paused)"
 msgstr "(+{pausedCount} paused)"
@@ -1916,11 +1920,11 @@ msgstr "Cancelled"
 msgid "Caps overall transfer bandwidth (rclone --bwlimit)."
 msgstr "Caps overall transfer bandwidth (rclone --bwlimit)."
 
-#: src/components/config/shared/record-danmu-card.tsx:67
+#: src/components/config/shared/record-danmu-card.tsx:72
 msgid "Capture Mode"
 msgstr "Capture Mode"
 
-#: src/components/config/shared/record-danmu-card.tsx:52
+#: src/components/config/shared/record-danmu-card.tsx:56
 msgid "Capture real-time comments and chat messages if available."
 msgstr "Capture real-time comments and chat messages if available."
 
@@ -3139,7 +3143,7 @@ msgid "Danmaku to ASS Subtitles"
 msgstr "Danmaku to ASS Subtitles"
 
 #: src/components/config/platforms/platform-card.tsx:69
-#: src/components/config/shared-config-editor.tsx:201
+#: src/components/config/shared-config-editor.tsx:207
 msgid "Danmu"
 msgstr "Danmu"
 
@@ -3147,6 +3151,10 @@ msgstr "Danmu"
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:116
 msgid "Danmu Control"
 msgstr "Danmu Control"
+
+#: src/components/config/shared/danmu-unsupported-alert.tsx:15
+msgid "Danmu is not available on this platform"
+msgstr "Danmu is not available on this platform"
 
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:356
 msgid "Danmu Service"
@@ -3700,7 +3708,7 @@ msgstr "Disable selected"
 
 #: src/components/config/engines/forms/setting-fields.tsx:128
 #: src/components/config/engines/forms/setting-fields.tsx:1235
-#: src/components/config/shared/record-danmu-card.tsx:102
+#: src/components/config/shared/record-danmu-card.tsx:107
 #: src/components/credentials/account-row.tsx:92
 #: src/components/credentials/account-selection-section.tsx:157
 #: src/components/credentials/credential-selection-editor.tsx:107
@@ -4116,7 +4124,7 @@ msgstr "Enable recording of danmu/chat messages along with the video."
 msgid "Enable selected"
 msgstr "Enable selected"
 
-#: src/components/config/shared/record-danmu-card.tsx:99
+#: src/components/config/shared/record-danmu-card.tsx:104
 #: src/components/notifications/desktop-channel-dialog.tsx:97
 #: src/components/notifications/desktop-channel-dialog.tsx:107
 #: src/components/notifications/forms/channel-delivery-fields.tsx:214
@@ -5142,7 +5150,7 @@ msgstr "Filtered"
 msgid "Filtered:"
 msgstr "Filtered:"
 
-#: src/components/config/shared-config-editor.tsx:157
+#: src/components/config/shared-config-editor.tsx:163
 #: src/components/config/templates/template-card.tsx:136
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:429
 msgid "Filters"
@@ -5477,7 +5485,7 @@ msgstr "Global"
 #: src/components/config/shared/limits-card.tsx:91
 #: src/components/config/shared/limits-card.tsx:118
 #: src/components/config/shared/output-settings-card.tsx:144
-#: src/components/config/shared/record-danmu-card.tsx:96
+#: src/components/config/shared/record-danmu-card.tsx:101
 msgid "Global Default"
 msgstr "Global Default"
 
@@ -6476,7 +6484,7 @@ msgstr "Live Start Position"
 msgid "Loading Danmu"
 msgstr "Loading Danmu"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:55
+#: src/components/config/shared/pipeline-tabs-section.tsx:58
 msgid "Loading editor components..."
 msgstr "Loading editor components..."
 
@@ -7232,7 +7240,7 @@ msgstr "Needs refresh"
 msgid "Netdisk folder path. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d."
 msgstr "Netdisk folder path. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d."
 
-#: src/components/config/shared-config-editor.tsx:179
+#: src/components/config/shared-config-editor.tsx:185
 msgid "Network"
 msgstr "Network"
 
@@ -8100,7 +8108,7 @@ msgid "Out: {outputSize}"
 msgstr "Out: {outputSize}"
 
 #: src/components/config/platforms/platform-card.tsx:119
-#: src/components/config/shared-config-editor.tsx:168
+#: src/components/config/shared-config-editor.tsx:174
 #: src/components/config/templates/template-card.tsx:216
 msgid "Output"
 msgstr "Output"
@@ -8191,7 +8199,7 @@ msgstr "Overall system status"
 msgid "Override filename template."
 msgstr "Override filename template."
 
-#: src/components/config/shared/record-danmu-card.tsx:70
+#: src/components/config/shared/record-danmu-card.tsx:75
 msgid "Override global default."
 msgstr "Override global default."
 
@@ -8258,20 +8266,20 @@ msgstr "Page"
 msgid "pagination"
 msgstr "pagination"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:121
+#: src/components/config/shared/pipeline-tabs-section.tsx:125
 msgid "Paired"
 msgstr "Paired"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:241
+#: src/components/config/shared/pipeline-tabs-section.tsx:246
 msgid "Paired pipeline is not supported for this entity."
 msgstr "Paired pipeline is not supported for this entity."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:118
+#: src/components/config/shared/pipeline-tabs-section.tsx:122
 msgid "Paired Segment"
 msgstr "Paired Segment"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:132
-#: src/components/config/shared/pipeline-tabs-section.tsx:218
+#: src/components/config/shared/pipeline-tabs-section.tsx:136
+#: src/components/config/shared/pipeline-tabs-section.tsx:222
 msgid "Paired Segment Pipeline"
 msgstr "Paired Segment Pipeline"
 
@@ -8481,12 +8489,12 @@ msgstr "Per-File Bandwidth Limit help"
 msgid "Per-file cap (rclone --bwlimit-file). Same syntax as Bandwidth Limit; composes with it."
 msgstr "Per-file cap (rclone --bwlimit-file). Same syntax as Bandwidth Limit; composes with it."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:84
+#: src/components/config/shared/pipeline-tabs-section.tsx:88
 msgid "Per-segment"
 msgstr "Per-segment"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:98
-#: src/components/config/shared/pipeline-tabs-section.tsx:194
+#: src/components/config/shared/pipeline-tabs-section.tsx:102
+#: src/components/config/shared/pipeline-tabs-section.tsx:198
 msgid "Per-segment Pipeline"
 msgstr "Per-segment Pipeline"
 
@@ -8512,7 +8520,7 @@ msgstr "Permission required"
 msgid "Pick a preset theme or import a custom one."
 msgstr "Pick a preset theme or import a custom one."
 
-#: src/components/config/shared-config-editor.tsx:212
+#: src/components/config/shared-config-editor.tsx:218
 #: src/components/layout/site-header.tsx:60
 #: src/lib/menu-list.ts:70
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:404
@@ -9101,7 +9109,7 @@ msgid "Proxies"
 msgstr "Proxies"
 
 #: src/components/config/global/network-system-card.tsx:158
-#: src/components/config/shared-config-editor.tsx:190
+#: src/components/config/shared-config-editor.tsx:196
 #: src/components/config/shared/proxy-route-picker.tsx:454
 #: src/components/credentials/account-usage.tsx:420
 #: src/components/credentials/profile-editor-dialog.tsx:373
@@ -9312,7 +9320,7 @@ msgid "Record at least one of video and audio"
 msgstr "Record at least one of video and audio"
 
 #: src/components/config/global/file-config-card.tsx:30
-#: src/components/config/shared/record-danmu-card.tsx:49
+#: src/components/config/shared/record-danmu-card.tsx:53
 msgid "Record Danmu"
 msgstr "Record Danmu"
 
@@ -9734,8 +9742,8 @@ msgstr "Required"
 msgid "Required if the stream is password-protected by the broadcaster."
 msgstr "Required if the stream is password-protected by the broadcaster."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:145
-#: src/components/config/shared/pipeline-tabs-section.tsx:227
+#: src/components/config/shared/pipeline-tabs-section.tsx:149
+#: src/components/config/shared/pipeline-tabs-section.tsx:231
 msgid "Requires \"Record Danmu\" to be enabled."
 msgstr "Requires \"Record Danmu\" to be enabled."
 
@@ -9973,7 +9981,7 @@ msgstr "Running"
 msgid "Running for {elapsed}"
 msgstr "Running for {elapsed}"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:197
+#: src/components/config/shared/pipeline-tabs-section.tsx:201
 msgid "Runs for each recorded segment immediately after it's finished."
 msgstr "Runs for each recorded segment immediately after it's finished."
 
@@ -9981,19 +9989,19 @@ msgstr "Runs for each recorded segment immediately after it's finished."
 msgid "Runs in the server's shell. With placeholders, use a fixed command name and ordinary arguments or file redirects. Shell expansions, command groups and nested shells are unsupported. Windows servers also reject pipes, multiline templates, batch scripts and builtins with placeholders, such as echo."
 msgstr "Runs in the server's shell. With placeholders, use a fixed command name and ordinary arguments or file redirects. Shell expansions, command groups and nested shells are unsupported. Windows servers also reject pipes, multiline templates, batch scripts and builtins with placeholders, such as echo."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:255
+#: src/components/config/shared/pipeline-tabs-section.tsx:260
 msgid "Runs once after the entire session ends and all segment pipelines have completed."
 msgstr "Runs once after the entire session ends and all segment pipelines have completed."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:177
+#: src/components/config/shared/pipeline-tabs-section.tsx:181
 msgid "Runs once after the recording session concludes and all individual segment pipelines have finished. Ideal for session-wide actions like merging all segments, final notifications, or cleanup."
 msgstr "Runs once after the recording session concludes and all individual segment pipelines have finished. Ideal for session-wide actions like merging all segments, final notifications, or cleanup."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:139
+#: src/components/config/shared/pipeline-tabs-section.tsx:143
 msgid "Runs when both the video segment and its corresponding danmu segment are available."
 msgstr "Runs when both the video segment and its corresponding danmu segment are available."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:222
+#: src/components/config/shared/pipeline-tabs-section.tsx:226
 msgid "Runs when both video and danmu segments are available."
 msgstr "Runs when both video and danmu segments are available."
 
@@ -10314,7 +10322,7 @@ msgstr "Secs"
 msgid "Security & Identity"
 msgstr "Security & Identity"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:87
+#: src/components/config/shared/pipeline-tabs-section.tsx:91
 msgid "Segment"
 msgstr "Segment"
 
@@ -10412,7 +10420,7 @@ msgstr "Select API Mode"
 msgid "Select at least one day."
 msgstr "Select at least one day."
 
-#: src/components/config/shared/record-danmu-card.tsx:91
+#: src/components/config/shared/record-danmu-card.tsx:96
 msgid "Select behavior"
 msgstr "Select behavior"
 
@@ -10575,7 +10583,7 @@ msgstr "Server registration"
 msgid "Server URL"
 msgstr "Server URL"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:160
+#: src/components/config/shared/pipeline-tabs-section.tsx:164
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:273
 msgid "Session"
 msgstr "Session"
@@ -10584,16 +10592,16 @@ msgstr "Session"
 msgid "Session {sessionLabel}"
 msgstr "Session {sessionLabel}"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:157
+#: src/components/config/shared/pipeline-tabs-section.tsx:161
 msgid "Session Complete"
 msgstr "Session Complete"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:171
-#: src/components/config/shared/pipeline-tabs-section.tsx:252
+#: src/components/config/shared/pipeline-tabs-section.tsx:175
+#: src/components/config/shared/pipeline-tabs-section.tsx:257
 msgid "Session Complete Pipeline"
 msgstr "Session Complete Pipeline"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:271
+#: src/components/config/shared/pipeline-tabs-section.tsx:276
 msgid "Session complete pipeline is not supported for this entity."
 msgstr "Session complete pipeline is not supported for this entity."
 
@@ -11838,7 +11846,7 @@ msgstr "This media format is not supported by your browser. Choose another forma
 msgid "This permanently removes the job and its logs. This cannot be undone."
 msgstr "This permanently removes the job and its logs. This cannot be undone."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:102
+#: src/components/config/shared/pipeline-tabs-section.tsx:106
 msgid "This pipeline runs immediately after a recording segment is finished. Use it for tasks that only require the individual video segment, such as remuxing, thumbnail generation, or per-segment uploads."
 msgstr "This pipeline runs immediately after a recording segment is finished. Use it for tasks that only require the individual video segment, such as remuxing, thumbnail generation, or per-segment uploads."
 
@@ -12209,11 +12217,11 @@ msgstr "Treat interactive game streams (互动玩法) as offline."
 msgid "Treat interactive games as offline platforms during extraction checks."
 msgstr "Treat interactive games as offline platforms during extraction checks."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:99
+#: src/components/config/shared/pipeline-tabs-section.tsx:103
 msgid "Triggered after each segment recording"
 msgstr "Triggered after each segment recording"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:173
+#: src/components/config/shared/pipeline-tabs-section.tsx:177
 msgid "Triggered after the entire session ends"
 msgstr "Triggered after the entire session ends"
 
@@ -12269,7 +12277,7 @@ msgstr "Triggered when the application shuts down."
 msgid "Triggered when the application starts up."
 msgstr "Triggered when the application starts up."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:134
+#: src/components/config/shared/pipeline-tabs-section.tsx:138
 msgid "Triggered when video and danmu are available"
 msgstr "Triggered when video and danmu are available"
 

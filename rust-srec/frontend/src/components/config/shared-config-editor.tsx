@@ -83,6 +83,11 @@ export interface SharedConfigEditorProps<T extends FieldValues> {
   credentialScope?: CredentialOwner;
   /** The platform the credential selection applies to; keep it memoized. */
   credentialPlatform?: CredentialPlatform;
+  /**
+   * The platform is known to have no danmu support. Leave unset where the platform is unknown
+   * (templates, or a streamer URL still being detected).
+   */
+  danmuUnsupported?: boolean;
 }
 
 const tabContentVariants = {
@@ -118,6 +123,7 @@ export function SharedConfigEditor<T extends FieldValues>({
   configMode = 'object',
   credentialScope,
   credentialPlatform,
+  danmuUnsupported,
 }: SharedConfigEditorProps<T>) {
   const showTab = (tab: ConfigTabType) =>
     availableTabs.includes(tab) &&
@@ -352,6 +358,7 @@ export function SharedConfigEditor<T extends FieldValues>({
               <RecordDanmuCard
                 form={form}
                 basePath={paths.danmu === '' ? undefined : paths.danmu}
+                danmuUnsupported={danmuUnsupported}
               />
               {paths.danmuStatistics !== undefined && (
                 <DanmuStatisticsCard
@@ -387,6 +394,7 @@ export function SharedConfigEditor<T extends FieldValues>({
                   session: paths.sessionCompletePipeline,
                 }}
                 mode={configMode}
+                danmuUnsupported={danmuUnsupported}
               />
             </motion.div>
           </TabsContent>
