@@ -7,6 +7,7 @@
 use serde::{Deserialize, Serialize};
 use sqlx::FromRow;
 
+use srec_core::domain::processor::{JobOutcome, SkipReason};
 use srec_core::utils::json::{self, JsonContext};
 
 use super::job::{DagExecutionStatus, DagPipelineDefinition, DagStepStatus};
@@ -162,6 +163,8 @@ pub struct DagExecutionListSummary {
     pub total_steps: i32,
     pub completed_steps: i32,
     pub failed_steps: i32,
+    /// Steps whose outcome is `nothing_to_do`.
+    pub steps_nothing_to_do: i32,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -232,6 +235,10 @@ pub struct DagStepExecutionDbModel {
     pub created_at: i64,
     /// Unix epoch milliseconds (UTC) when the step was last updated.
     pub updated_at: i64,
+    /// For a COMPLETED step, `nothing_to_do` or `partially_skipped` (see
+    /// `JobOutcome`); NULL when it processed its inputs or has not completed.
+    #[serde(default)]
+    pub outcome: Option<String>,
 }
 
 impl DagStepExecutionDbModel {
@@ -265,7 +272,22 @@ impl DagStepExecutionDbModel {
             outputs: None,
             created_at: now,
             updated_at: now,
+            outcome: None,
         }
+    }
+
+    /// The recorded outcome of a completed step.
+    pub fn get_outcome(&self) -> Option<JobOutcome> {
+        self.outcome.as_deref().and_then(JobOutcome::parse)
+    }
+
+    /// Why a completed step had nothing to do when no job ran for it: it
+    /// received no files from the steps before it.
+    pub fn skip_reason(&self) -> Option<SkipReason> {
+        (self.get_status() == Some(DagStepStatus::Completed)
+            && self.job_id.is_none()
+            && self.get_outcome() == Some(JobOutcome::NothingToDo))
+        .then_some(SkipReason::NoInputs)
     }
 
     /// Get the step status as an enum.

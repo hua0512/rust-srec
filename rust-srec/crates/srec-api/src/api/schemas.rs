@@ -476,6 +476,47 @@ pub struct ValidationIssue {
     pub message: String,
 }
 
+/// Why a processor left an input alone.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SkipReason {
+    WrongKind,
+    AlreadyImage,
+    NoVideoFrames,
+    NoAudioStream,
+    NoMatchingSubtitle,
+    SubtitleMissing,
+    SubtitleAlreadyUsed,
+    NoOutputProduced,
+    ExcludedByFilter,
+    UnchangedOnRemote,
+    FileNotFound,
+    NoInputs,
+}
+
+/// An input a job skipped, and whether it still went to the next steps.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+pub struct SkippedInput {
+    pub path: String,
+    pub reason: SkipReason,
+    /// More about the reason, such as the kind of file received for
+    /// `wrong_kind`.
+    #[serde(default)]
+    pub detail: Option<String>,
+    /// Whether the input was handed on unchanged.
+    #[serde(default)]
+    pub passed_on: bool,
+}
+
+/// What a completed job did with its inputs.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum JobOutcome {
+    Processed,
+    NothingToDo,
+    PartiallySkipped,
+}
+
 // ============================================================================
 // Proxies
 // ============================================================================

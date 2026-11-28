@@ -222,7 +222,14 @@ impl JobQueue {
             .execution_info
             .as_deref()
             .is_some_and(|raw| raw.contains("confirmed_uploads"));
-        if !new_logs.is_empty() || has_sizes || has_confirmed_uploads {
+        // An earlier attempt's skipped inputs must not outlive a retry that
+        // processed them.
+        let has_skipped_inputs = !result.skipped_inputs.is_empty()
+            || db_job
+                .execution_info
+                .as_deref()
+                .is_some_and(|raw| raw.contains("skipped_inputs"));
+        if !new_logs.is_empty() || has_sizes || has_confirmed_uploads || has_skipped_inputs {
             let mut exec_info: JobExecutionInfo = json::parse_optional_or_default(
                 db_job.execution_info.as_deref(),
                 JsonContext::JobField {
@@ -240,6 +247,7 @@ impl JobQueue {
                 exec_info.output_size_bytes = result.output_size_bytes;
             }
             exec_info.confirmed_uploads.clear();
+            exec_info.skipped_inputs = result.skipped_inputs;
             match serde_json::to_string(&exec_info) {
                 Ok(execution_info) => {
                     if let Err(error) = repo

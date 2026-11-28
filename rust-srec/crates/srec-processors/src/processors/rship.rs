@@ -15,7 +15,8 @@ use dashmap::DashMap;
 use serde::{Deserialize, Serialize};
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    JobLogEntry, LogLevel, Needs, ProcessorContract, Produces, ProgressKind, Tool,
+    JobLogEntry, LogLevel, Needs, ProcessorContract, Produces, ProgressKind, SkipReason,
+    SkippedInput, Tool,
 };
 use srec_core::domain::proxy::{
     OutputScrubber, ProxyEndpoint, ProxyRoute, ProxyRouteResolver, ProxyTarget,
@@ -1356,7 +1357,11 @@ impl RshipProcessor {
                 vec![]
             },
             skipped_inputs: if item_status == UploadItemStatus::Skipped {
-                vec![(input_path.to_string(), "unchanged on remote".to_string())]
+                vec![SkippedInput::new(
+                    input_path,
+                    SkipReason::UnchangedOnRemote,
+                    !matches!(*operation, RshipOperation::Move),
+                )]
             } else {
                 vec![]
             },
@@ -1558,7 +1563,11 @@ impl RshipProcessor {
                         succeeded_inputs.push(input.clone());
                         UploadItemStatus::Completed
                     } else {
-                        skipped_inputs.push((input.clone(), "unchanged on remote".to_string()));
+                        skipped_inputs.push(SkippedInput::new(
+                            input.as_str(),
+                            SkipReason::UnchangedOnRemote,
+                            true,
+                        ));
                         UploadItemStatus::Skipped
                     };
                     uploads.push(UploadResultItem {
@@ -1912,7 +1921,12 @@ impl RshipProcessor {
                         error: None,
                     });
                 } else if skipped_set.contains(input) {
-                    skipped_inputs.push((input.clone(), "unchanged on remote".to_string()));
+                    // The job fails, so nothing goes on to the next steps.
+                    skipped_inputs.push(SkippedInput::new(
+                        input.as_str(),
+                        SkipReason::UnchangedOnRemote,
+                        false,
+                    ));
                     uploads.push(UploadResultItem {
                         local_path: input.clone(),
                         remote_path: Self::batch_remote_path(&base_dir, remote_destination, input),

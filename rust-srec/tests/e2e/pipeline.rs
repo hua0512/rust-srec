@@ -3305,6 +3305,50 @@ async fn workflow_steps_expand_under_their_own_ids_and_hand_on_their_leaves_in_o
     app.shutdown().await;
 }
 
+#[tokio::test]
+async fn a_job_that_skips_its_only_input_completes_with_nothing_to_do_and_says_why() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    // Remux leaves a danmu file alone before it would run ffmpeg.
+    let chat = app.write_output_file("chat-only/part.xml", "<i></i>");
+
+    let (dag_id, settled) = run_pipeline(
+        &app,
+        &token,
+        std::slice::from_ref(&chat),
+        definition("convert", vec![inline("remux", "remux", json!({}), &[])]),
+    )
+    .await;
+    assert_eq!(settled["status"], "COMPLETED", "{settled}");
+    let remux = job(&app, &token, &step_job_id(&settled, "remux")).await;
+    assert_eq!(remux["status"], "COMPLETED");
+    assert_eq!(remux["outcome"], "nothing_to_do", "{remux}");
+    assert_eq!(
+        remux["execution_info"]["skipped_inputs"],
+        json!([{ "path": chat, "reason": "wrong_kind", "detail": "chat", "passed_on": true }])
+    );
+    assert_eq!(step(&settled, "remux")["outcome"], "nothing_to_do");
+    assert_eq!(step(&settled, "remux")["skip_reason"], Value::Null);
+    assert_eq!(settled["steps_nothing_to_do"], 1);
+    assert_eq!(settled["outcome"], "nothing_to_do");
+
+    let listed = app.get_ok("/api/pipeline/dags", &token).await;
+    let listed = listed["dags"]
+        .as_array()
+        .expect("dags")
+        .iter()
+        .find(|dag| dag["id"] == dag_id.as_str())
+        .unwrap_or_else(|| panic!("{listed}"));
+    assert_eq!(listed["steps_nothing_to_do"], 1);
+    assert_eq!(listed["outcome"], "nothing_to_do");
+    let graph = app
+        .get_ok(&format!("/api/pipeline/dag/{dag_id}/graph"), &token)
+        .await;
+    assert_eq!(graph["nodes"][0]["outcome"], "nothing_to_do", "{graph}");
+
+    app.shutdown().await;
+}
+
 /// A step whose dependencies left it no files settles without a job, so a
 /// delete after a delete does not fail the workflow; an execute step runs
 /// even with no files, since its command may not need any. Such a step can
@@ -3347,6 +3391,16 @@ async fn a_step_left_without_inputs_settles_without_a_job_on_completion_and_on_r
     assert_eq!(sweep["status"], "COMPLETED");
     assert_eq!(sweep["job_id"], Value::Null);
     assert_eq!(sweep["outputs"], json!([]));
+    // It had nothing to do, and says why; the steps that ran jobs did work.
+    assert_eq!(sweep["outcome"], "nothing_to_do");
+    assert_eq!(sweep["skip_reason"], "no_inputs");
+    for ran in ["copy", "tidy", "notify"] {
+        let ran = step(&settled, ran);
+        assert_eq!(ran["outcome"], Value::Null, "{ran}");
+        assert_eq!(ran["skip_reason"], Value::Null, "{ran}");
+    }
+    assert_eq!(settled["steps_nothing_to_do"], 1);
+    assert_eq!(settled["outcome"], Value::Null);
     let jobs = app
         .get_ok(&format!("/api/pipeline/jobs?pipeline_id={dag_id}"), &token)
         .await;

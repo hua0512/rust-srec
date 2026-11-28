@@ -157,7 +157,8 @@
       "job_id",
       "status",
       "depends_on_step_ids",
-      "outputs"
+      "outputs",
+      "outcome"
     ]
   },
   "danmu_aggregator_state": {

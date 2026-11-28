@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use axum::{Json, extract::State};
+use srec_core::domain::processor::JobOutcome;
 
 use crate::api::error::{ApiError, ApiResult};
 use crate::api::extract::{ApiJson, ApiPath, ApiQuery};
@@ -18,7 +19,7 @@ use super::{
     DagFilterParams, DagGraphEdge, DagGraphNode, DagGraphResponse, DagListItem, DagListResponse,
     DagListStatsResponse, DagRetryResponse, DagStatsResponse, DagStatusResponse,
     DagStepStatusResponse, PipelineRouteState, ProcessorContractResponse, ValidateDagRequest,
-    ValidateDagResponse,
+    ValidateDagResponse, dag_outcome,
 };
 
 impl PipelineRouteState {
@@ -138,6 +139,8 @@ pub async fn get_dag_status(
                 depends_on: step.get_depends_on(),
                 outputs: step.get_outputs(),
                 processor,
+                outcome: step.get_outcome(),
+                skip_reason: step.skip_reason(),
             }
         })
         .collect();
@@ -157,7 +160,14 @@ pub async fn get_dag_status(
             .filter_map(|step| step.progress.as_ref()?.percent),
     );
 
+    let steps_nothing_to_do = step_responses
+        .iter()
+        .filter(|step| step.outcome == Some(JobOutcome::NothingToDo))
+        .count() as u32;
+    let outcome = dag_outcome(display_status, dag.total_steps, steps_nothing_to_do);
     Ok(Json(DagStatusResponse {
+        steps_nothing_to_do,
+        outcome,
         id: dag.id,
         name,
         status: display_status.as_str().to_string(),
@@ -238,6 +248,8 @@ pub async fn get_dag_graph(
                 status: step.status.clone(),
                 processor,
                 job_id: step.job_id.clone(),
+                outcome: step.get_outcome(),
+                skip_reason: step.skip_reason(),
             }
         })
         .collect();
@@ -402,7 +414,10 @@ pub async fn list_dags(
                 .as_ref()
                 .and_then(|id| streamer_names.get(id).cloned());
 
+            let steps_nothing_to_do = u32::try_from(dag.steps_nothing_to_do).unwrap_or(0);
             DagListItem {
+                steps_nothing_to_do,
+                outcome: dag_outcome(dag.display_status, dag.total_steps, steps_nothing_to_do),
                 id: dag.id,
                 name: dag.name.unwrap_or_else(|| "Unknown".to_string()),
                 status: dag.display_status.as_str().to_string(),

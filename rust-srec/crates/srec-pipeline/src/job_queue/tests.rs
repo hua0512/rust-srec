@@ -368,6 +368,7 @@ async fn test_complete_persists_upload_records_for_upload_jobs() {
         .complete(
             &rclone_id,
             JobResult {
+                skipped_inputs: Vec::new(),
                 outputs: vec![],
                 duration_secs: 1.0,
                 metadata: None,
@@ -394,6 +395,7 @@ async fn test_complete_persists_upload_records_for_upload_jobs() {
         .complete(
             &remux_id,
             JobResult {
+                skipped_inputs: Vec::new(),
                 outputs: vec![],
                 duration_secs: 1.0,
                 metadata: None,
@@ -663,6 +665,7 @@ async fn terminal_transitions_drop_progress_and_late_reports_stay_dropped() {
         .complete(
             completed,
             JobResult {
+                skipped_inputs: Vec::new(),
                 outputs: vec![],
                 duration_secs: 1.0,
                 metadata: None,
@@ -796,6 +799,7 @@ async fn superseded_attempt_cannot_settle_its_successor() {
     let (_, current) = queue.dequeue(None).await.unwrap().unwrap();
 
     let result = || JobResult {
+        skipped_inputs: Vec::new(),
         outputs: vec!["/out.mp4".into()],
         duration_secs: 1.0,
         metadata: None,
@@ -1410,6 +1414,7 @@ async fn retried_job_queue_wait_uses_reenqueue_timestamp_in_sqlite() {
         .complete(
             &job_id,
             JobResult {
+                skipped_inputs: Vec::new(),
                 outputs: vec![],
                 duration_secs: 1.0,
                 metadata: None,

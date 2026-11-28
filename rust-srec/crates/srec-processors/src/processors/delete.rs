@@ -13,7 +13,9 @@ use tracing::{debug, error, info, warn};
 use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
 use super::utils::parse_config_or_default;
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::{JobLogEntry, Needs, ProcessorContract, Produces};
+use srec_core::domain::processor::{
+    JobLogEntry, Needs, ProcessorContract, Produces, SkipReason, SkippedInput,
+};
 
 /// Default maximum retry attempts for locked files.
 fn default_max_retries() -> u32 {
@@ -205,6 +207,11 @@ impl Processor for DeleteProcessor {
                         .to_string(),
                     ),
                     succeeded_inputs: vec![file_path.clone()],
+                    skipped_inputs: vec![SkippedInput::new(
+                        file_path.as_str(),
+                        SkipReason::FileNotFound,
+                        false,
+                    )],
                     logs,
                     ..Default::default()
                 });
@@ -263,7 +270,7 @@ impl Processor for DeleteProcessor {
         logs.push(JobLogEntry::info(start_msg));
 
         let mut succeeded = 0usize;
-        let mut skipped_missing = 0usize;
+        let mut missing: Vec<SkippedInput> = Vec::new();
         let mut failed: Vec<(String, String)> = Vec::new();
         let mut total_input_size: u64 = 0;
 
@@ -284,7 +291,11 @@ impl Processor for DeleteProcessor {
                 }
             };
             if !exists {
-                skipped_missing = skipped_missing.saturating_add(1);
+                missing.push(SkippedInput::new(
+                    file_path.as_str(),
+                    SkipReason::FileNotFound,
+                    false,
+                ));
                 let msg = format!("File does not exist, skipping: {}", file_path);
                 warn!("{}", msg);
                 logs.push(JobLogEntry::warn(msg));
@@ -310,7 +321,7 @@ impl Processor for DeleteProcessor {
             "status": if failed.is_empty() { "deleted" } else { "failed" },
             "total": input.inputs.len(),
             "deleted": succeeded,
-            "skipped_missing": skipped_missing,
+            "skipped_missing": missing.len(),
             "failed": failed.len(),
         });
 
@@ -321,6 +332,7 @@ impl Processor for DeleteProcessor {
                 input_size_bytes: Some(total_input_size),
                 output_size_bytes: Some(0),
                 succeeded_inputs: input.inputs.clone(),
+                skipped_inputs: missing,
                 logs,
                 ..Default::default()
             })
@@ -330,7 +342,7 @@ impl Processor for DeleteProcessor {
                 failed.len(),
                 input.inputs.len(),
                 succeeded,
-                skipped_missing
+                missing.len()
             );
             // Include a small number of examples for debuggability without exploding the error string.
             const MAX_EXAMPLES: usize = 5;

@@ -13,7 +13,7 @@ use super::traits::{
 use super::utils::{get_extension, is_media, parse_config_or_default};
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    FileKind, JobLogEntry, Needs, ProcessorContract, Produces, Tool,
+    FileKind, JobLogEntry, Needs, ProcessorContract, Produces, SkipReason, Tool,
 };
 
 use super::paths::{remux_command_path as make_absolute, remux_comparison_key as comparison_key};
@@ -632,7 +632,7 @@ impl RemuxProcessor {
             ));
             return Ok(ProcessorOutput::skipped_file(
                 input_path,
-                "not a supported media format for remuxing",
+                SkipReason::WrongKind,
                 "unsupported_media_format",
                 duration,
                 Vec::new(),

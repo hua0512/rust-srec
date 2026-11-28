@@ -18,6 +18,8 @@
 //! - [`FileKind`], [`Stage`], [`Needs`], [`Produces`], [`Tool`],
 //!   [`ProcessorContract`] — what each processor accepts and hands on, so a
 //!   pipeline can be checked against the stage it runs at.
+//! - [`SkipReason`], [`SkippedInput`], [`JobOutcome`] — what a job skipped
+//!   and whether it had anything to do.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -880,9 +882,157 @@ impl ProcessorContract {
     }
 }
 
+// ============================================================================
+// Skipped inputs and job outcomes
+// ============================================================================
+
+/// Why a processor left an input alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SkipReason {
+    /// The processor does not work on this kind of file; the detail names
+    /// the kind it received.
+    WrongKind,
+    /// The input already is an image.
+    AlreadyImage,
+    /// The video has no frames to take a thumbnail from.
+    NoVideoFrames,
+    /// The input has no audio stream.
+    NoAudioStream,
+    /// No subtitle matched the video.
+    NoMatchingSubtitle,
+    /// The subtitle that matched the video is gone.
+    SubtitleMissing,
+    /// The matched subtitle was already burned into an earlier video.
+    SubtitleAlreadyUsed,
+    /// The tool ran but wrote nothing, as for danmu with no messages.
+    NoOutputProduced,
+    /// The step's exclude patterns matched the input.
+    ExcludedByFilter,
+    /// The remote already has the same file.
+    UnchangedOnRemote,
+    /// The file was already gone.
+    FileNotFound,
+    /// The step received no files from the steps before it.
+    NoInputs,
+}
+
+/// An input a job skipped, and whether it still went to the next steps.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SkippedInput {
+    pub path: String,
+    pub reason: SkipReason,
+    /// More about the reason, such as the kind of file received for
+    /// [`SkipReason::WrongKind`].
+    #[serde(default)]
+    pub detail: Option<String>,
+    /// Whether the input was handed on unchanged.
+    #[serde(default)]
+    pub passed_on: bool,
+}
+
+impl SkippedInput {
+    /// `path` skipped for `reason`, with the received kind as the detail of
+    /// [`SkipReason::WrongKind`].
+    pub fn new(path: impl Into<String>, reason: SkipReason, passed_on: bool) -> Self {
+        let path = path.into();
+        let detail =
+            (reason == SkipReason::WrongKind).then(|| FileKind::of_path(&path).as_str().to_owned());
+        Self {
+            path,
+            reason,
+            detail,
+            passed_on,
+        }
+    }
+
+    /// Set the detail.
+    pub fn with_detail(mut self, detail: impl Into<String>) -> Self {
+        self.detail = Some(detail.into());
+        self
+    }
+}
+
+/// What a completed job did with its inputs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum JobOutcome {
+    /// It worked on its inputs. Jobs that ran before skipped inputs were
+    /// recorded also read as processed.
+    Processed,
+    /// It skipped every input.
+    NothingToDo,
+    /// It skipped some inputs.
+    PartiallySkipped,
+}
+
+impl JobOutcome {
+    /// The outcome of a completed job given its `inputs` and what it skipped.
+    /// Paths are counted rather than matched, because a processor may report
+    /// an input under its absolute path.
+    pub fn of_completed(inputs: &[String], skipped: &[SkippedInput]) -> Self {
+        if skipped.is_empty() {
+            return Self::Processed;
+        }
+        let skipped: HashSet<&str> = skipped.iter().map(|input| input.path.as_str()).collect();
+        let inputs: HashSet<&str> = inputs.iter().map(String::as_str).collect();
+        if skipped.len() >= inputs.len() {
+            Self::NothingToDo
+        } else {
+            Self::PartiallySkipped
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Processed => "processed",
+            Self::NothingToDo => "nothing_to_do",
+            Self::PartiallySkipped => "partially_skipped",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "processed" => Some(Self::Processed),
+            "nothing_to_do" => Some(Self::NothingToDo),
+            "partially_skipped" => Some(Self::PartiallySkipped),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_job_has_nothing_to_do_only_when_it_skipped_as_many_inputs_as_it_had() {
+        let inputs = ["a.flv".to_owned(), "b.xml".to_owned()];
+        let skipped = |paths: &[&str]| -> Vec<SkippedInput> {
+            paths
+                .iter()
+                .map(|path| SkippedInput::new(*path, SkipReason::WrongKind, true))
+                .collect()
+        };
+        assert_eq!(
+            JobOutcome::of_completed(&inputs, &[]),
+            JobOutcome::Processed
+        );
+        assert_eq!(
+            JobOutcome::of_completed(&inputs, &skipped(&["b.xml"])),
+            JobOutcome::PartiallySkipped
+        );
+        // A path reported twice still counts once.
+        assert_eq!(
+            JobOutcome::of_completed(&inputs, &skipped(&["b.xml", "b.xml"])),
+            JobOutcome::PartiallySkipped
+        );
+        // A processor may report the absolute path of a relative input.
+        assert_eq!(
+            JobOutcome::of_completed(&inputs, &skipped(&["/rec/a.flv", "/rec/b.xml"])),
+            JobOutcome::NothingToDo
+        );
+    }
 
     fn manifest() -> PipelineInputManifest {
         PipelineInputManifest::new(

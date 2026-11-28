@@ -3,7 +3,9 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::{SqlxDagRepository, StepCompletion, writes};
+use crate::job_queue::job_inputs;
 use srec_core::CoreError;
+use srec_core::domain::processor::{JobOutcome, SkippedInput};
 use srec_sqlite::begin_immediate;
 use srec_sqlite::models::{
     DagExecutionDbModel, DagExecutionStatus, DagStepExecutionDbModel, DagStepStatus, JobDbModel,
@@ -20,6 +22,36 @@ pub(super) enum CompletionGuard {
     /// A ready step completed without a job: BLOCKED or PENDING with `job_id` NULL
     /// in a non-terminal DAG.
     NoJob,
+}
+
+/// The step outcome of the completed job attached to `step_id`, from the
+/// inputs it skipped; `None` when it processed them, so only steps with
+/// something to show store an outcome.
+async fn attached_job_outcome(
+    conn: &mut sqlx::SqliteConnection,
+    step_id: &str,
+) -> Result<Option<JobOutcome>> {
+    #[derive(serde::Deserialize, Default)]
+    struct Skipped {
+        #[serde(default)]
+        skipped_inputs: Vec<SkippedInput>,
+    }
+    let row: Option<(Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT j.input, j.execution_info FROM dag_step_execution s \
+         JOIN job j ON j.id = s.job_id WHERE s.id = ? AND j.status = 'COMPLETED'",
+    )
+    .bind(step_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((input, execution_info)) = row else {
+        return Ok(None);
+    };
+    let skipped = execution_info
+        .and_then(|info| serde_json::from_str::<Skipped>(&info).ok())
+        .unwrap_or_default()
+        .skipped_inputs;
+    let outcome = JobOutcome::of_completed(&job_inputs(input.as_deref()), &skipped);
+    Ok((outcome != JobOutcome::Processed).then_some(outcome))
 }
 
 impl SqlxDagRepository {
@@ -145,12 +177,18 @@ impl SqlxDagRepository {
             let now = srec_sqlite::time::now_ms();
             let outputs_json = serde_json::to_string(outputs)?;
 
+            let outcome = match guard {
+                CompletionGuard::AttachedJob => attached_job_outcome(&mut tx, step_id).await?,
+                // A step left without inputs ran no job: it had nothing to do.
+                CompletionGuard::NoJob => outputs.is_empty().then_some(JobOutcome::NothingToDo),
+            };
+
             // The conditional transition fences duplicate notifications and cancelled steps.
             let transition = match guard {
                 CompletionGuard::AttachedJob => {
                     r#"
                     UPDATE dag_step_execution
-                    SET status = 'COMPLETED', outputs = ?, updated_at = ?
+                    SET status = 'COMPLETED', outputs = ?, outcome = ?, updated_at = ?
                     WHERE id = ?
                       AND status IN ('PENDING', 'PROCESSING')
                     RETURNING *
@@ -159,7 +197,7 @@ impl SqlxDagRepository {
                 CompletionGuard::NoJob => {
                     r#"
                     UPDATE dag_step_execution
-                    SET status = 'COMPLETED', outputs = ?, updated_at = ?
+                    SET status = 'COMPLETED', outputs = ?, outcome = ?, updated_at = ?
                     WHERE id = ?
                       AND status IN ('BLOCKED', 'PENDING')
                       AND job_id IS NULL
@@ -174,6 +212,7 @@ impl SqlxDagRepository {
             };
             let completed = sqlx::query_as::<_, DagStepExecutionDbModel>(transition)
                 .bind(&outputs_json)
+                .bind(outcome.map(JobOutcome::as_str))
                 .bind(now)
                 .bind(step_id)
                 .fetch_optional(&mut *tx)

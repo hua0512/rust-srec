@@ -15,7 +15,9 @@ use super::outputs::{OutputBatch, output_size};
 use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
 use super::utils::{get_extension, is_image, is_media, parse_config_or_default};
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::{FileKind, Needs, ProcessorContract, Produces, Tool};
+use srec_core::domain::processor::{
+    FileKind, Needs, ProcessorContract, Produces, SkipReason, Tool,
+};
 
 /// Audio output format options.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -299,7 +301,7 @@ impl AudioExtractProcessor {
             ctx.info(format!("Input is an image, passing through: {input_path}"));
             return Ok(ProcessorOutput::skipped_file(
                 input_path,
-                "input is an image, no audio to extract",
+                SkipReason::AlreadyImage,
                 "already_image",
                 duration,
                 Vec::new(),
@@ -314,7 +316,7 @@ impl AudioExtractProcessor {
             ));
             return Ok(ProcessorOutput::skipped_file(
                 input_path,
-                "not a supported media format for audio extraction",
+                SkipReason::WrongKind,
                 "unsupported_media_format",
                 duration,
                 Vec::new(),
@@ -332,7 +334,7 @@ impl AudioExtractProcessor {
                 ));
                 return Ok(ProcessorOutput::skipped_file(
                     input_path,
-                    "input file contains no audio stream",
+                    SkipReason::NoAudioStream,
                     "no_audio_stream",
                     duration,
                     Vec::new(),
@@ -396,7 +398,7 @@ impl AudioExtractProcessor {
                 ));
                 return Ok(ProcessorOutput::skipped_file(
                     input_path,
-                    "input file contains no audio stream",
+                    SkipReason::NoAudioStream,
                     "no_audio_stream",
                     command_output.duration,
                     command_output.logs,

@@ -771,6 +771,12 @@ pub struct JobResponse {
     /// counting the first run. Only `GET /api/pipeline/jobs/{id}` fills it;
     /// `null` elsewhere and for a job without a retry policy.
     pub max_attempts: Option<u32>,
+    /// What a completed job did with its inputs: `nothing_to_do` when it
+    /// skipped every input, `partially_skipped` when it skipped some, and
+    /// `processed` otherwise, including for jobs that have not completed and
+    /// jobs that completed before skipped inputs were recorded.
+    #[schema(value_type = crate::api::schemas::JobOutcome)]
+    pub outcome: srec_core::domain::processor::JobOutcome,
 }
 
 /// Execution details for a job.
@@ -792,6 +798,10 @@ pub struct JobExecutionInfo {
     pub log_warn_count: u64,
     /// Number of ERROR lines captured.
     pub log_error_count: u64,
+    /// Inputs the completed job skipped, with why and whether each still went
+    /// to the next steps.
+    #[schema(value_type = Vec<crate::api::schemas::SkippedInput>)]
+    pub skipped_inputs: Vec<srec_core::domain::processor::SkippedInput>,
 }
 
 /// Log entry for job execution.

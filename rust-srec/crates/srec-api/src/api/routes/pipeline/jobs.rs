@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use axum::{Json, extract::State, http::StatusCode};
+use srec_core::domain::processor::JobOutcome;
 use tracing::debug;
 
 use crate::api::error::{ApiError, ApiResult};
@@ -12,7 +13,7 @@ use crate::api::models::{
     StalledOperationResponse, UploadRecordListResponse, UploadRecordResponse,
 };
 use crate::api::queries::{JobFilters, OutputFilters};
-use crate::database::models::Pagination;
+use crate::database::models::{JobStatus, Pagination};
 use crate::database::time::ms_to_datetime;
 use crate::pipeline::db_model_to_job;
 use crate::pipeline::{Job, JobProgressSnapshot, StalledOperation, WorkerType};
@@ -1008,6 +1009,12 @@ fn job_filters(filters: JobFilterParams) -> JobFilters {
 /// the response can move the id/path/log strings instead of cloning them
 /// (list endpoints convert up to 100 jobs per request).
 fn job_to_response(job: Job, streamer_name: Option<String>) -> JobResponse {
+    let outcome = match (&job.status, &job.execution_info) {
+        (JobStatus::Completed, Some(info)) => {
+            JobOutcome::of_completed(&job.inputs, &info.skipped_inputs)
+        }
+        _ => JobOutcome::Processed,
+    };
     let execution_info = job.execution_info.map(|info| ApiJobExecutionInfo {
         current_processor: info.current_processor,
         items_produced: info.items_produced,
@@ -1017,6 +1024,7 @@ fn job_to_response(job: Job, streamer_name: Option<String>) -> JobResponse {
         log_lines_total: info.log_lines_total,
         log_warn_count: info.log_warn_count,
         log_error_count: info.log_error_count,
+        skipped_inputs: info.skipped_inputs,
     });
 
     JobResponse {
@@ -1044,6 +1052,7 @@ fn job_to_response(job: Job, streamer_name: Option<String>) -> JobResponse {
         execution_info,
         duration_secs: job.duration_secs,
         queue_wait_secs: job.queue_wait_secs,
+        outcome,
     }
 }
 

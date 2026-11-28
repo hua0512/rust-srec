@@ -317,6 +317,7 @@ async fn insert_dag_job(database: &TestDatabase, fixture: DagJobFixture<'_>) {
         outputs: None,
         created_at: dag_updated_at,
         updated_at: dag_updated_at,
+        outcome: None,
     };
     database
         .dag_repository

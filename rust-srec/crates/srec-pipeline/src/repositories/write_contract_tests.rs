@@ -80,6 +80,7 @@ fn step(id: &str, dag_id: &str) -> DagStepExecutionDbModel {
         outputs: Some(r#"["persisted/output.flv"]"#.into()),
         created_at: 1_710_000_001_123,
         updated_at: 1_710_000_001_456,
+        outcome: None,
     }
 }
 

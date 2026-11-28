@@ -14,7 +14,9 @@ use tracing::debug;
 use super::outputs::{OutputBatch, output_size};
 use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::{FileKind, Needs, ProcessorContract, Produces, Tool};
+use srec_core::domain::processor::{
+    FileKind, Needs, ProcessorContract, Produces, SkipReason, Tool,
+};
 
 /// Configuration for metadata embedding operations.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -227,7 +229,7 @@ impl MetadataProcessor {
             ));
             return Ok(ProcessorOutput::skipped_file(
                 input_path,
-                "format does not support metadata embedding",
+                SkipReason::WrongKind,
                 "unsupported_format",
                 duration,
                 Vec::new(),

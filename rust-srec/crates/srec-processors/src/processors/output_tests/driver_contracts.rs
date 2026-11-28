@@ -1,5 +1,6 @@
 use super::*;
 use crate::processors::{CompressionProcessor, DanmakuFactoryProcessor, RemuxProcessor};
+use srec_core::domain::processor::{SkipReason, SkippedInput};
 
 fn script(dir: &Path, name: &str, windows: &str, unix: &str) -> String {
     #[cfg(windows)]
@@ -20,7 +21,7 @@ fn script(dir: &Path, name: &str, windows: &str, unix: &str) -> String {
 async fn assert_skip(
     processor: &dyn Processor,
     path: &Path,
-    reason: &str,
+    reason: SkipReason,
     json_reason: &str,
     command_logs: bool,
 ) {
@@ -37,7 +38,10 @@ async fn assert_skip(
         .await
         .unwrap();
     assert_eq!(result.outputs.as_slice(), std::slice::from_ref(&input));
-    assert_eq!(result.skipped_inputs, [(input.clone(), reason.to_owned())]);
+    assert_eq!(
+        result.skipped_inputs,
+        [SkippedInput::new(input.as_str(), reason, true)]
+    );
     assert_eq!(
         serde_json::from_str::<serde_json::Value>(result.metadata.as_deref().unwrap()).unwrap(),
         serde_json::json!({"status":"skipped","reason":json_reason,"input":input})
@@ -69,7 +73,7 @@ async fn processor_driver_child() {
                 assert_skip(
                     &audio,
                     &dir.path().join("image.png"),
-                    "input is an image, no audio to extract",
+                    SkipReason::AlreadyImage,
                     "already_image",
                     false,
                 )
@@ -77,7 +81,7 @@ async fn processor_driver_child() {
                 assert_skip(
                     &audio,
                     &dir.path().join("text.txt"),
-                    "not a supported media format for audio extraction",
+                    SkipReason::WrongKind,
                     "unsupported_media_format",
                     false,
                 )
@@ -85,7 +89,7 @@ async fn processor_driver_child() {
                 assert_skip(
                     &audio,
                     &dir.path().join("silent.mp4"),
-                    "input file contains no audio stream",
+                    SkipReason::NoAudioStream,
                     "no_audio_stream",
                     false,
                 )
@@ -94,7 +98,7 @@ async fn processor_driver_child() {
                 assert_skip(
                     &thumbnail,
                     &dir.path().join("photo.jpg"),
-                    "input is already an image",
+                    SkipReason::AlreadyImage,
                     "already_image",
                     false,
                 )
@@ -102,7 +106,7 @@ async fn processor_driver_child() {
                 assert_skip(
                     &thumbnail,
                     &dir.path().join("plain.txt"),
-                    "not a supported video format for thumbnail extraction",
+                    SkipReason::WrongKind,
                     "unsupported_video_format",
                     false,
                 )
@@ -110,7 +114,7 @@ async fn processor_driver_child() {
                 assert_skip(
                     &MetadataProcessor::with_ffmpeg_path(&error_binary),
                     &dir.path().join("meta.txt"),
-                    "format does not support metadata embedding",
+                    SkipReason::WrongKind,
                     "unsupported_format",
                     false,
                 )
@@ -118,7 +122,7 @@ async fn processor_driver_child() {
                 assert_skip(
                     &RemuxProcessor::with_ffmpeg_path(&error_binary),
                     &dir.path().join("remux.txt"),
-                    "not a supported media format for remuxing",
+                    SkipReason::WrongKind,
                     "unsupported_media_format",
                     false,
                 )
@@ -128,7 +132,7 @@ async fn processor_driver_child() {
                 assert_skip(
                     &AudioExtractProcessor::with_ffmpeg_path(&error_binary),
                     &dir.path().join("audio.mp4"),
-                    "input file contains no audio stream",
+                    SkipReason::NoAudioStream,
                     "no_audio_stream",
                     true,
                 )
@@ -136,7 +140,7 @@ async fn processor_driver_child() {
                 assert_skip(
                     &ThumbnailProcessor::with_ffmpeg_path(&error_binary),
                     &dir.path().join("video.mp4"),
-                    "no extractable video frames",
+                    SkipReason::NoVideoFrames,
                     "no_video_frames",
                     true,
                 )
@@ -182,7 +186,7 @@ async fn processor_driver_child() {
                             fixture.input.inputs[2].clone()
                         ]
                     );
-                    assert_eq!(result.skipped_inputs[0].0, skipped);
+                    assert_eq!(result.skipped_inputs[0].path, skipped);
                     assert!(Path::new(&skipped).exists());
                     assert!(!Path::new(&fixture.input.outputs[1]).exists());
                     // Batch metrics total the processed items; the skipped input adds nothing.
@@ -534,6 +538,13 @@ async fn zero_selected_inputs_passthrough_before_output_count_validation() {
             metadata,
             serde_json::json!({"status":"skipped","reason":if xml {"no_danmu_xml_inputs"} else {"no_video_inputs"}})
         );
-        assert!(result.skipped_inputs.is_empty());
+        // Each input is recorded, so the job reads as having nothing to do.
+        assert_eq!(
+            result.skipped_inputs,
+            [
+                SkippedInput::new("notes.txt", SkipReason::WrongKind, true),
+                SkippedInput::new("picture.png", SkipReason::WrongKind, true),
+            ]
+        );
     }
 }

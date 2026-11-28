@@ -1002,6 +1002,7 @@ async fn late_failures_preserve_terminal_jobs_and_do_not_emit_events() {
                     .complete(
                         &job.id,
                         JobResult {
+                            skipped_inputs: Vec::new(),
                             outputs: vec!["output.mp4".into()],
                             duration_secs: 1.0,
                             metadata: None,

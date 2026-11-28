@@ -147,6 +147,7 @@ struct DagSummaryRow {
     total_steps: i32,
     completed_steps: i32,
     failed_steps: i32,
+    steps_nothing_to_do: i32,
     created_at: i64,
     updated_at: i64,
 }
@@ -203,7 +204,9 @@ impl SqlxDagRepository {
         let mut query = QueryBuilder::new(format!(
             "SELECT dag.id, dag.dag_definition, {DAG_DISPLAY_STATUS_SQL} AS display_status, \
              dag.streamer_id, dag.session_id, dag.total_steps, dag.completed_steps, \
-             dag.failed_steps, dag.created_at, dag.updated_at \
+             dag.failed_steps, dag.created_at, dag.updated_at, \
+             (SELECT COUNT(*) FROM dag_step_execution AS step \
+              WHERE step.dag_id = dag.id AND step.outcome = 'nothing_to_do') AS steps_nothing_to_do \
              FROM dag_execution AS dag"
         ));
         push_dag_list_filter(&mut query, filter);
@@ -229,6 +232,7 @@ impl SqlxDagRepository {
                     total_steps: row.total_steps,
                     completed_steps: row.completed_steps,
                     failed_steps: row.failed_steps,
+                    steps_nothing_to_do: row.steps_nothing_to_do,
                     created_at: row.created_at,
                     updated_at: row.updated_at,
                 })

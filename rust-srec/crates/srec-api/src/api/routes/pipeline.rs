@@ -106,7 +106,9 @@ use axum::{
 };
 use std::sync::Arc;
 
-use srec_core::domain::processor::{FileKind, Needs, Produces, Stage, Tool};
+use srec_core::domain::processor::{
+    FileKind, JobOutcome, Needs, Produces, SkipReason, Stage, Tool,
+};
 
 use crate::api::models::JobResponse;
 use crate::api::server::AppState;
@@ -534,6 +536,12 @@ pub struct DagStatusResponse {
     pub updated_at: i64,
     /// When the DAG completed (if finished).
     pub completed_at: Option<i64>,
+    /// Steps that completed with nothing to do.
+    pub steps_nothing_to_do: u32,
+    /// `nothing_to_do` when the DAG completed and every step had nothing to
+    /// do; null otherwise.
+    #[schema(value_type = Option<crate::api::schemas::JobOutcome>)]
+    pub outcome: Option<JobOutcome>,
 }
 
 /// Response for a single DAG step status.
@@ -567,6 +575,15 @@ pub struct DagStepStatusResponse {
     pub outputs: Vec<String>,
     /// The processor type for this step.
     pub processor: Option<String>,
+    /// For a completed step, `nothing_to_do` or `partially_skipped`; null
+    /// when it processed its inputs or has not completed.
+    #[schema(value_type = Option<crate::api::schemas::JobOutcome>)]
+    pub outcome: Option<JobOutcome>,
+    /// `no_inputs` for a step that completed without a job because it
+    /// received no files from the steps before it; null otherwise. The
+    /// reasons of a step with a job are on the job.
+    #[schema(value_type = Option<crate::api::schemas::SkipReason>)]
+    pub skip_reason: Option<SkipReason>,
 }
 
 /// Response for DAG graph visualization.
@@ -595,6 +612,12 @@ pub struct DagGraphNode {
     pub processor: Option<String>,
     /// Associated job ID.
     pub job_id: Option<String>,
+    /// As on the step status.
+    #[schema(value_type = Option<crate::api::schemas::JobOutcome>)]
+    pub outcome: Option<JobOutcome>,
+    /// As on the step status.
+    #[schema(value_type = Option<crate::api::schemas::SkipReason>)]
+    pub skip_reason: Option<SkipReason>,
 }
 
 /// An edge in the DAG graph (dependency relationship).
@@ -631,6 +654,19 @@ pub struct ValidateDagRequest {
     #[serde(default)]
     #[schema(value_type = Option<crate::api::schemas::Stage>)]
     pub stage: Option<Stage>,
+}
+
+/// `nothing_to_do` for a completed DAG whose `total_steps` steps all had
+/// nothing to do (`nothing_to_do` of them did); `None` otherwise.
+pub(crate) fn dag_outcome(
+    status: crate::database::models::DagExecutionStatus,
+    total_steps: i32,
+    nothing_to_do: u32,
+) -> Option<JobOutcome> {
+    (status == crate::database::models::DagExecutionStatus::Completed
+        && total_steps > 0
+        && i64::from(nothing_to_do) >= i64::from(total_steps))
+    .then_some(JobOutcome::NothingToDo)
 }
 
 /// Response for DAG validation.
@@ -850,6 +886,12 @@ pub struct DagListItem {
     pub created_at: i64,
     /// When the DAG was last updated.
     pub updated_at: i64,
+    /// Steps that completed with nothing to do.
+    pub steps_nothing_to_do: u32,
+    /// `nothing_to_do` when the DAG completed and every step had nothing to
+    /// do; null otherwise.
+    #[schema(value_type = Option<crate::api::schemas::JobOutcome>)]
+    pub outcome: Option<JobOutcome>,
 }
 
 /// Response for DAG cancellation.
