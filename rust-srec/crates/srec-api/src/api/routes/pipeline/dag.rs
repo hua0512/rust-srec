@@ -740,6 +740,8 @@ pub async fn validate_dag(
             valid: false,
             errors,
             warnings,
+            issues: vec![],
+            compatible_stages: vec![],
             root_steps: vec![],
             leaf_steps: vec![],
             max_depth: 0,
@@ -757,6 +759,8 @@ pub async fn validate_dag(
             valid: false,
             errors,
             warnings,
+            issues: vec![],
+            compatible_stages: vec![],
             root_steps: vec![],
             leaf_steps: vec![],
             max_depth: 0,
@@ -892,19 +896,25 @@ pub async fn validate_dag(
     // With the graph itself sound, check what creation would check: presets
     // and workflows resolve, processors exist, and no step removes files a
     // sibling still reads.
+    let mut issues = Vec::new();
+    let mut compatible_stages = Vec::new();
     if errors.is_empty() {
         let analysis = state
             .pipeline_manager
-            .analyze_dag_definition(dag.clone())
+            .analyze_dag_definition(dag.clone(), request.stage)
             .await?;
         errors.extend(analysis.errors);
         warnings.extend(analysis.warnings);
+        issues = analysis.issues;
+        compatible_stages = analysis.compatible_stages;
     }
 
     Ok(Json(ValidateDagResponse {
         valid: errors.is_empty(),
         errors,
         warnings,
+        issues,
+        compatible_stages,
         root_steps,
         leaf_steps,
         max_depth,

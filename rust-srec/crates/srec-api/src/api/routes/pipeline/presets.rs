@@ -40,10 +40,11 @@ pub async fn list_pipeline_presets(
         .list_pipeline_presets_filtered(&db_filters, &db_pagination)
         .await?;
 
-    let response_presets: Vec<PipelinePresetResponse> = presets
-        .into_iter()
-        .map(PipelinePresetResponse::from)
-        .collect();
+    let mut response_presets = Vec::with_capacity(presets.len());
+    for preset in presets {
+        response_presets
+            .push(PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await?);
+    }
 
     Ok(Json(PipelinePresetListResponse {
         presets: response_presets,
@@ -75,7 +76,9 @@ pub async fn get_pipeline_preset_by_id(
         .await?
         .ok_or_else(|| ApiError::not_found(format!("Pipeline preset {} not found", id)))?;
 
-    Ok(Json(PipelinePresetResponse::from(preset)))
+    Ok(Json(
+        PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await?,
+    ))
 }
 
 #[utoipa::path(
@@ -113,7 +116,7 @@ pub async fn create_pipeline_preset(
 
     Ok((
         StatusCode::CREATED,
-        Json(PipelinePresetResponse::from(preset)),
+        Json(PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await?),
     ))
 }
 
@@ -166,7 +169,9 @@ pub async fn update_pipeline_preset(
 
     preset_repo.update_pipeline_preset(&preset).await?;
 
-    Ok(Json(PipelinePresetResponse::from(preset)))
+    Ok(Json(
+        PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await?,
+    ))
 }
 
 /// Refuse to store a workflow that DAG creation would refuse to run: a
@@ -179,7 +184,9 @@ async fn reject_unrunnable_definition(
     pipeline_manager: &crate::pipeline::PipelineManager,
     dag: &crate::database::models::job::DagPipelineDefinition,
 ) -> ApiResult<()> {
-    let analysis = pipeline_manager.analyze_dag_definition(dag.clone()).await?;
+    let analysis = pipeline_manager
+        .analyze_dag_definition(dag.clone(), None)
+        .await?;
     if analysis.errors.is_empty() {
         return Ok(());
     }

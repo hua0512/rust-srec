@@ -39,7 +39,7 @@ use crate::PipelineResult as Result;
 use crate::repositories::{
     DagRepository, JobRepository, StagedOutputRepository, UploadRecordRepository,
 };
-use srec_core::domain::processor::ProcessorContract;
+use srec_core::domain::processor::{ProcessorContract, Stage};
 use srec_core::domain::proxy::ProxyRouteResolver;
 use srec_sqlite::models::JobStatus;
 use srec_sqlite::models::job::{DagExecutionStatus, DagPipelineDefinition, DagStep, PipelineStep};
@@ -51,10 +51,12 @@ mod drain;
 mod events;
 mod inputs;
 mod jobs;
+mod lint;
 mod recovery;
 mod runtime;
 
 pub use drain::{SessionDrain, SessionPipelineOutstanding, StreamerDrain};
+pub use lint::{IssueSeverity, ValidationIssue, ValidationIssueCode, ValidationIssueParams};
 pub use recovery::RecoveryReport;
 
 #[derive(Debug, Clone)]
@@ -582,9 +584,15 @@ pub struct DagAnalysis {
     /// Problems creation would refuse: an unknown workflow or processor, a
     /// structural fault, or a step that removes files a sibling still reads.
     pub errors: Vec<String>,
-    /// Hazards creation tolerates and logs: a step that deletes its sources
-    /// through a processor option while a sibling still reads them.
+    /// The `message` of every warning in `issues`, in the same order.
     pub warnings: Vec<String>,
+    /// What creation tolerates: a step that deletes its sources through a
+    /// processor option while a sibling still reads them (also logged when a
+    /// DAG is created), and the stage-fit and data-routing findings. Empty
+    /// when there are errors.
+    pub issues: Vec<ValidationIssue>,
+    /// The stages every checked step fits; empty when there are errors.
+    pub compatible_stages: Vec<Stage>,
 }
 
 /// A processor the pipeline can run, as the processor list reports it.

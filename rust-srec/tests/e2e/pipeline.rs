@@ -273,6 +273,8 @@ async fn validate_rejects_malformed_graphs_with_the_messages_the_editor_shows() 
             "valid": false,
             "errors": [error],
             "warnings": [],
+            "issues": [],
+            "compatible_stages": [],
             "root_steps": [],
             "leaf_steps": [],
             "max_depth": 0,
@@ -357,6 +359,8 @@ async fn validate_reports_roots_leaves_and_depth_for_chains_fan_out_and_fan_in()
             "valid": true,
             "errors": [],
             "warnings": warnings,
+            "issues": [],
+            "compatible_stages": ["segment", "paired", "session"],
             "root_steps": roots,
             "leaf_steps": leaves,
             "max_depth": max_depth,
@@ -580,11 +584,19 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
         let report = validate(&app, &token, definition("warned", steps)).await;
         assert_eq!(report["valid"], true, "{report}");
         assert_eq!(report["errors"], json!([]), "{report}");
+        let message = format!(
+            "Step 'consumer' deletes the outputs of 'remux' once it succeeds ({option}) while 'thumbnail' still read them; whichever finishes first decides whether the other finds its files. Make 'consumer' depend on that step or turn the option off"
+        );
+        assert_eq!(report["warnings"], json!([message]), "{report}");
         assert_eq!(
-            report["warnings"],
-            json!([format!(
-                "Step 'consumer' deletes the outputs of 'remux' once it succeeds ({option}) while 'thumbnail' still read them; whichever finishes first decides whether the other finds its files. Make 'consumer' depend on that step or turn the option off"
-            )]),
+            report["issues"],
+            json!([{
+                "code": "deletes_while_read",
+                "severity": "warning",
+                "step_id": "consumer",
+                "params": {},
+                "message": message,
+            }]),
             "{report}"
         );
     }
@@ -703,6 +715,185 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
     app.shutdown().await;
 }
 
+async fn validate_at(app: &TestApp, token: &str, dag: Value, stage: Option<&str>) -> Value {
+    let body = json!({ "dag": dag, "stage": stage });
+    app.post("/api/pipeline/validate", token, &body).await.ok()
+}
+
+#[tokio::test]
+async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_file_they_use() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    let burn = || vec![inline("burn", "ass_burnin", json!({}), &[])];
+    let no_passthrough = json!({ "passthrough_inputs": false });
+    /// An issue as `(code, step_id, params)`.
+    type Issue = (&'static str, &'static str, Value);
+    // (stage, steps, issues)
+    let cases: Vec<(Option<&str>, Vec<Value>, Vec<Issue>)> = vec![
+        (
+            Some("segment"),
+            burn(),
+            vec![(
+                "stage_mismatch",
+                "burn",
+                json!({ "suggested_stage": "paired", "kinds": ["video"] }),
+            )],
+        ),
+        (Some("paired"), burn(), vec![]),
+        // Without a stage only the stage-independent checks run.
+        (None, burn(), vec![]),
+        (
+            Some("session"),
+            vec![
+                inline("subs", "danmaku_factory", no_passthrough.clone(), &[]),
+                inline("thumb", "thumbnail", json!({}), &["subs"]),
+            ],
+            vec![(
+                "input_kind_unavailable",
+                "thumb",
+                json!({ "kinds": ["video"], "upstream": ["subs"] }),
+            )],
+        ),
+        // Burn-in finds the subtitle through the chat it arrives with, and
+        // the subtitle step hands its inputs on by default.
+        (
+            Some("paired"),
+            vec![
+                inline("subs", "danmaku_factory", json!({}), &[]),
+                inline("burn", "ass_burnin", json!({}), &["subs"]),
+            ],
+            vec![],
+        ),
+        (
+            Some("paired"),
+            vec![
+                inline("thumb", "thumbnail", json!({}), &[]),
+                inline("up", "rclone", json!({}), &["thumb"]),
+            ],
+            vec![(
+                "upload_receives_derivative_only",
+                "up",
+                json!({ "kinds": ["image"], "upstream": ["thumb"] }),
+            )],
+        ),
+        (
+            None,
+            vec![
+                inline("up", "rclone", json!({ "operation": "move" }), &[]),
+                inline("thumb", "thumbnail", json!({}), &["up"]),
+            ],
+            vec![("receives_nothing", "thumb", json!({ "upstream": ["up"] }))],
+        ),
+        // Nothing after a command is checked: it may write anything.
+        (
+            None,
+            vec![
+                execute("cmd", "exit 0", &[]),
+                inline("up", "rclone", json!({ "operation": "move" }), &["cmd"]),
+                inline("thumb", "thumbnail", json!({}), &["up"]),
+            ],
+            vec![],
+        ),
+        (
+            Some("segment"),
+            vec![
+                inline("remux", "remux", json!({}), &[]),
+                inline("thumb", "thumbnail", json!({}), &["remux"]),
+            ],
+            vec![("skips_other_kind", "remux", json!({ "kinds": ["chat"] }))],
+        ),
+    ];
+    for (stage, steps, expected) in cases {
+        let report = validate_at(&app, &token, definition("lint", steps), stage).await;
+        // Nothing found here stops a definition from being saved or run.
+        assert_eq!(report["valid"], true, "{report}");
+        let issues = report["issues"].as_array().expect("issues");
+        let found: Vec<(&str, &str, Value)> = issues
+            .iter()
+            .map(|issue| {
+                (
+                    issue["code"].as_str().expect("code"),
+                    issue["step_id"].as_str().expect("step_id"),
+                    issue["params"].clone(),
+                )
+            })
+            .collect();
+        assert_eq!(found, expected, "{stage:?}: {report}");
+        let warnings: Vec<Value> = issues
+            .iter()
+            .filter(|issue| issue["severity"] == "warning")
+            .map(|issue| issue["message"].clone())
+            .collect();
+        // After the general warnings, such as the one for a single step.
+        let all = report["warnings"].as_array().expect("warnings");
+        assert_eq!(all[all.len() - warnings.len()..], warnings[..], "{report}");
+        for issue in issues {
+            let severity = if issue["code"] == "skips_other_kind" {
+                "info"
+            } else {
+                "warning"
+            };
+            assert_eq!(issue["severity"], severity, "{issue}");
+        }
+    }
+
+    // A workflow reports the stages it fits, and a step it embeds is reported
+    // as the step that embeds it.
+    let inner = definition(
+        "E2E Burn Flow",
+        vec![
+            inline("subs", "danmaku_factory", no_passthrough, &[]),
+            inline("thumb", "thumbnail", json!({}), &["subs"]),
+            inline("burn", "ass_burnin", json!({}), &[]),
+        ],
+    );
+    let saved = save_preset(&app, &token, "E2E Burn Flow", inner)
+        .await
+        .expect_status(StatusCode::CREATED);
+    assert_eq!(
+        saved.body["compatible_stages"],
+        json!(["paired", "session"])
+    );
+    let id = id_of(&saved.body);
+    let fetched = app
+        .get_ok(&format!("/api/pipeline/presets/{id}"), &token)
+        .await;
+    assert_eq!(fetched["compatible_stages"], json!(["paired", "session"]));
+    let listed = app.get_ok("/api/pipeline/presets", &token).await;
+    let listed = listed["presets"]
+        .as_array()
+        .expect("presets")
+        .iter()
+        .find(|preset| preset["id"] == id.as_str())
+        .unwrap_or_else(|| panic!("{listed}"));
+    assert_eq!(listed["compatible_stages"], json!(["paired", "session"]));
+
+    let embedding = definition(
+        "embedding",
+        vec![json!({ "id": "flow", "step": { "type": "workflow", "name": "E2E Burn Flow" } })],
+    );
+    let report = validate_at(&app, &token, embedding, Some("segment")).await;
+    let codes: Vec<(&Value, &Value)> = report["issues"]
+        .as_array()
+        .expect("issues")
+        .iter()
+        .map(|issue| (&issue["code"], &issue["step_id"]))
+        .collect();
+    assert_eq!(
+        codes,
+        [
+            (&json!("skips_other_kind"), &json!("flow")),
+            (&json!("stage_mismatch"), &json!("flow")),
+            (&json!("input_kind_unavailable"), &json!("flow")),
+        ],
+        "{report}"
+    );
+    assert_eq!(report["compatible_stages"], json!(["paired", "session"]));
+
+    app.shutdown().await;
+}
+
 #[tokio::test]
 async fn the_processor_list_declares_what_each_processor_accepts_and_the_stages_it_fits() {
     let app = TestApp::start().await;
@@ -817,6 +1008,7 @@ async fn pipeline_presets_round_trip_and_keep_created_at_across_updates() {
     assert_eq!(
         sorted_keys(&created),
         [
+            "compatible_stages",
             "created_at",
             "dag",
             "description",

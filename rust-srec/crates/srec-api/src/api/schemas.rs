@@ -423,6 +423,59 @@ pub enum Tool {
     DanmakuFactory,
 }
 
+/// What a validation issue is about. Clients key their own text on it and
+/// fall back to `message` for codes they do not know.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ValidationIssueCode {
+    StageMismatch,
+    InputKindUnavailable,
+    UploadReceivesDerivativeOnly,
+    ReceivesNothing,
+    SkipsOtherKind,
+    ToolNotFound,
+    DeletesWhileRead,
+}
+
+/// `info` issues are muted notes and do not count as warnings.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum IssueSeverity {
+    Warning,
+    Info,
+}
+
+/// The values a client needs to describe or fix an issue; empty fields are
+/// left out.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+pub struct ValidationIssueParams {
+    /// Where to move a step that does not fit its stage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suggested_stage: Option<Stage>,
+    /// The file kinds the issue is about.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub kinds: Vec<FileKind>,
+    /// The missing program.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool: Option<Tool>,
+    /// The steps whose outputs the step receives.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub upstream: Vec<String>,
+}
+
+/// A problem in a workflow definition that does not stop it from running.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+pub struct ValidationIssue {
+    pub code: ValidationIssueCode,
+    pub severity: IssueSeverity,
+    /// The submitted step the issue is about; a step inside an embedded
+    /// workflow is reported as the workflow step.
+    pub step_id: Option<String>,
+    pub params: ValidationIssueParams,
+    /// English description.
+    pub message: String,
+}
+
 // ============================================================================
 // Proxies
 // ============================================================================

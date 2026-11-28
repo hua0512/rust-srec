@@ -1,3 +1,4 @@
+use super::lint;
 use super::*;
 use crate::manifest::ManifestScope;
 use jiff::Timestamp;
@@ -777,9 +778,16 @@ impl PipelineManager {
     /// structural, processor and sibling checks run on the result. Whatever
     /// creation would refuse is an error; option-driven deletion beside a
     /// reader is a warning. A repository failure is returned as `Err`.
+    ///
+    /// Once the definition resolves, it is also checked against `stage` for
+    /// steps that do not fit it or that no file of a kind they use can reach;
+    /// without a stage every kind of file is assumed to arrive. Those findings
+    /// are only issues: creation runs such a definition and leaves its steps
+    /// to skip what they cannot use.
     pub async fn analyze_dag_definition(
         &self,
         dag_definition: DagPipelineDefinition,
+        stage: Option<Stage>,
     ) -> Result<DagAnalysis> {
         fn record(result: Result<()>, errors: &mut Vec<String>) -> Result<()> {
             match result {
@@ -793,6 +801,7 @@ impl PipelineManager {
         }
 
         let mut analysis = DagAnalysis::default();
+        let ids = lint::SubmittedIds::new(&dag_definition);
         let mut resolved = match self.expand_workflows_in_dag(dag_definition).await {
             Ok(expanded) => expanded,
             Err(crate::PipelineError::Core(CoreError::Validation(message))) => {
@@ -822,7 +831,28 @@ impl PipelineManager {
             &mut analysis.errors,
         )?;
         record(validate_consuming_steps(&resolved), &mut analysis.errors)?;
-        analysis.warnings = consuming_step_warnings(&resolved);
+        if !analysis.errors.is_empty() {
+            return Ok(analysis);
+        }
+        for (consumer, message) in consuming_step_warnings(&resolved) {
+            analysis.issues.push(lint::ValidationIssue::warning(
+                lint::ValidationIssueCode::DeletesWhileRead,
+                &ids.of(consumer),
+                lint::ValidationIssueParams::default(),
+                message,
+            ));
+        }
+        let lookup = |job_type: &str| self.step_processor(job_type);
+        analysis
+            .issues
+            .extend(lint::lint(&resolved, stage, &lookup, &ids));
+        analysis.compatible_stages = lint::compatible_stages(&resolved, &lookup);
+        analysis.warnings = analysis
+            .issues
+            .iter()
+            .filter(|issue| issue.severity == lint::IssueSeverity::Warning)
+            .map(|issue| issue.message.clone())
+            .collect();
         Ok(analysis)
     }
 
@@ -852,7 +882,7 @@ impl PipelineManager {
         }
         self.validate_step_processors(&resolved_dag)?;
         validate_consuming_steps(&resolved_dag)?;
-        for warning in consuming_step_warnings(&resolved_dag) {
+        for (_, warning) in consuming_step_warnings(&resolved_dag) {
             warn!(session_id = %session_id, streamer_id = %streamer_id, "{warning}");
         }
 
@@ -1133,6 +1163,17 @@ impl PipelineManager {
             .collect()
     }
 
+    /// The processor that runs `job_type`, as the definition checks need it.
+    fn step_processor(&self, job_type: &str) -> Option<lint::StepProcessor> {
+        self.processors
+            .iter()
+            .find(|processor| processor.can_process(job_type))
+            .map(|processor| lint::StepProcessor {
+                contract: processor.contract(),
+                uploads: processor.processor_type() == ProcessorType::Upload,
+            })
+    }
+
     /// Reject a resolved DAG definition that names a processor no pool can run.
     ///
     /// Such a step's job would be enqueued and never claimed, holding its step in PROCESSING
@@ -1309,14 +1350,15 @@ fn validate_consuming_steps(dag: &DagPipelineDefinition) -> Result<()> {
 /// not rejected: the files go only after the step itself has succeeded, so a
 /// sibling that finishes first is unaffected and the outcome depends on
 /// scheduling rather than being wrong every time.
-fn consuming_step_warnings(dag: &DagPipelineDefinition) -> Vec<String> {
+/// Each warning comes with the id of the step it is about.
+fn consuming_step_warnings(dag: &DagPipelineDefinition) -> Vec<(&str, String)> {
     dag.steps
         .iter()
         .filter_map(|consumer| {
             let option = removes_inputs_on_success(&consumer.step)?;
             let readers = concurrent_readers(dag, consumer);
             (!readers.is_empty()).then(|| {
-                format!(
+                let message = format!(
                     "Step '{}' deletes {} once it succeeds ({}) while {} still read them; whichever finishes first decides whether the other finds its files. Make '{}' depend on {} or turn the option off",
                     consumer.id,
                     shared_files_description(consumer),
@@ -1324,7 +1366,8 @@ fn consuming_step_warnings(dag: &DagPipelineDefinition) -> Vec<String> {
                     quoted_list(&readers),
                     consumer.id,
                     those_steps(readers.len())
-                )
+                );
+                (consumer.id.as_str(), message)
             })
         })
         .collect()

@@ -414,24 +414,37 @@ pub struct PipelinePresetResponse {
     /// DAG definition.
     #[schema(value_type = crate::api::schemas::DagPipelineDefinition)]
     pub dag: DagPipelineDefinition,
+    /// The stages every step of the workflow fits. Empty when it fits none or
+    /// could not be resolved.
+    #[schema(value_type = Vec<crate::api::schemas::Stage>)]
+    pub compatible_stages: Vec<Stage>,
     pub created_at: jiff::Timestamp,
     pub updated_at: jiff::Timestamp,
 }
 
-impl From<crate::database::models::PipelinePreset> for PipelinePresetResponse {
-    fn from(preset: crate::database::models::PipelinePreset) -> Self {
+impl PipelinePresetResponse {
+    /// The response for `preset`, with the stages its workflow fits.
+    pub(crate) async fn with_stages(
+        preset: crate::database::models::PipelinePreset,
+        pipeline_manager: &crate::pipeline::PipelineManager,
+    ) -> crate::api::error::ApiResult<Self> {
         let dag = preset.get_dag_definition().unwrap_or_else(|| {
             // Default to empty DAG if missing
             DagPipelineDefinition::new(&preset.name, vec![])
         });
-        Self {
+        let compatible_stages = pipeline_manager
+            .analyze_dag_definition(dag.clone(), None)
+            .await?
+            .compatible_stages;
+        Ok(Self {
             id: preset.id,
             name: preset.name,
             description: preset.description,
             dag,
+            compatible_stages,
             created_at: preset.created_at,
             updated_at: preset.updated_at,
-        }
+        })
     }
 }
 
@@ -609,6 +622,12 @@ pub struct ValidateDagRequest {
     /// DAG definition to validate.
     #[schema(value_type = crate::api::schemas::DagPipelineDefinition)]
     pub dag: DagPipelineDefinition,
+    /// The stage the definition runs at. Without one, only the checks that do
+    /// not depend on the stage run, and every kind of file is assumed to
+    /// arrive.
+    #[serde(default)]
+    #[schema(value_type = Option<crate::api::schemas::Stage>)]
+    pub stage: Option<Stage>,
 }
 
 /// Response for DAG validation.
@@ -618,8 +637,17 @@ pub struct ValidateDagResponse {
     pub valid: bool,
     /// Validation errors (if any).
     pub errors: Vec<String>,
-    /// Validation warnings (if any).
+    /// Validation warnings (if any): the general ones first, then the
+    /// `message` of every warning in `issues`.
     pub warnings: Vec<String>,
+    /// Findings that do not stop the definition from running, with a code
+    /// and parameters a client can describe in its own words. Empty when
+    /// there are errors.
+    #[schema(value_type = Vec<crate::api::schemas::ValidationIssue>)]
+    pub issues: Vec<crate::pipeline::ValidationIssue>,
+    /// The stages every step fits; empty when there are errors.
+    #[schema(value_type = Vec<crate::api::schemas::Stage>)]
+    pub compatible_stages: Vec<Stage>,
     /// Detected root steps (no dependencies).
     pub root_steps: Vec<String>,
     /// Detected leaf steps (no dependents).
