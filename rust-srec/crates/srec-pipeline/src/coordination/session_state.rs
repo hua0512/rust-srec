@@ -30,6 +30,10 @@ pub struct SessionPipelineState {
     /// the dispatch and its configuration for another attempt.
     pub(super) session_complete_settled: bool,
     pub(super) pending_session_complete_start: bool,
+    /// Set once `try_finalize` has reported segments whose paired DAG never
+    /// ran. Finalization is retried after a failed session-complete
+    /// publication, and the report is meant once per session.
+    pub(super) paired_skip_reported: bool,
     /// First monotonic observation by the reducer. Finalization copies this
     /// into the dispatch snapshot alongside its last-activity time.
     pub(super) created_at: Instant,
@@ -87,6 +91,7 @@ impl SessionPipelineState {
             session_complete_triggered: false,
             session_complete_settled: false,
             pending_session_complete_start: false,
+            paired_skip_reported: false,
             created_at: now,
             last_activity: now,
             segment_pipeline: None,
@@ -499,6 +504,7 @@ impl SessionPipelineState {
             self.log_not_ready();
             return Vec::new();
         }
+        self.report_skipped_paired_segments();
 
         let Some(pipeline) = self.session_complete_pipeline.clone() else {
             warn!(
@@ -519,6 +525,62 @@ impl SessionPipelineState {
             "Session ready for session-complete pipeline"
         );
         vec![PipelineCommand::CreateSessionCompleteDag { outputs, pipeline }]
+    }
+
+    /// Logs the segments with video output that never got a paired DAG
+    /// because they had no danmu output.
+    ///
+    /// Called only once the session is ready to finalize: every segment and
+    /// paired DAG has drained by then, so the set of untriggered segments is
+    /// final. A platform without a danmu provider never collects danmu, so a
+    /// configured paired pipeline would otherwise be skipped without a trace.
+    fn report_skipped_paired_segments(&mut self) {
+        if self.paired_skip_reported {
+            return;
+        }
+        self.paired_skip_reported = true;
+        if !self
+            .paired_segment_pipeline
+            .as_ref()
+            .is_some_and(|pipeline| !pipeline.is_empty())
+        {
+            return;
+        }
+
+        const MAX_LOGGED_INDICES: usize = 20;
+        let skipped: Vec<u32> = self
+            .segments
+            .iter()
+            .filter(|(index, segment)| {
+                !segment.video.final_outputs.is_empty()
+                    && !self.triggered_paired_segments.contains(index)
+            })
+            .map(|(index, _)| *index)
+            .collect();
+        if skipped.is_empty() {
+            return;
+        }
+
+        // `danmu_observed` only says the collector connected, so the reason is
+        // taken from the segments' own danmu outputs.
+        let any_danmu = self
+            .segments
+            .values()
+            .any(|segment| !segment.danmu.final_outputs.is_empty());
+        let reason = if any_danmu {
+            "some segments had no danmu"
+        } else {
+            "no danmu was collected for this session"
+        };
+        warn!(
+            session_id = %self.session_id,
+            streamer_id = %self.streamer_id,
+            skipped_segments = skipped.len(),
+            skipped_segment_indices = ?&skipped[..skipped.len().min(MAX_LOGGED_INDICES)],
+            danmu_observed = self.danmu_observed,
+            reason,
+            "Paired segment pipeline skipped for segments without danmu"
+        );
     }
 
     fn is_ready(&self) -> bool {

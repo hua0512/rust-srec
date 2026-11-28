@@ -1079,6 +1079,7 @@ pub async fn extract_metadata(
             .map(PlatformConfigResponse::from)
             .collect(),
         channel_id,
+        danmu_supported: crate::danmu::room::has_provider_for_url(url.as_str()),
     }))
 }
 

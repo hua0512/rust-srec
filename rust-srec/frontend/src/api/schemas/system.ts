@@ -237,6 +237,7 @@ export const ExtractMetadataResponseSchema = z.object({
     z.object({ id: z.string(), name: z.string() }),
   ),
   channel_id: z.string().nullable().optional(),
+  danmu_supported: z.boolean().optional(),
 });
 export type ExtractMetadataResponse = z.infer<
   typeof ExtractMetadataResponseSchema

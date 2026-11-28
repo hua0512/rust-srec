@@ -33,7 +33,7 @@ export function StreamerConfiguration({
   // The platform-options fields are per-platform, so they follow whatever the URL currently
   // resolves to rather than the streamer's stored platform.
   const url = useWatch({ control: form.control, name: 'url' });
-  const { platform } = usePlatformDetection(url);
+  const { platform, danmuSupported } = usePlatformDetection(url);
 
   // Inheriting takes the template's route on the streamer's platform, or the
   // platform's when there is no template. Until the streamer is saved its
@@ -104,6 +104,7 @@ export function StreamerConfiguration({
       proxyInherit={proxyInherit}
       credentialScope={credentialScope}
       credentialPlatform={credentialPlatform}
+      danmuUnsupported={danmuSupported === false}
     />
   );
 }

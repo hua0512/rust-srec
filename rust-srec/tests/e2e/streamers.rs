@@ -141,6 +141,28 @@ async fn create_derives_the_platform_from_the_url_and_rejects_malformed_urls() {
         .map(|config| config["id"].as_str().expect("config id"))
         .collect();
     assert_eq!(configs, ["platform-bilibili"]);
+    assert_eq!(metadata["danmu_supported"], true);
+    assert_eq!(
+        metadata["valid_platform_configs"][0]["danmu_supported"],
+        true
+    );
+
+    // Weibo has no danmu provider, so the editors warn that danmu and the
+    // paired segment pipeline will not run.
+    let metadata = app
+        .post(
+            "/api/streamers/extract-metadata",
+            &token,
+            &json!({ "url": "https://weibo.com/u/1234567890" }),
+        )
+        .await
+        .ok();
+    assert_eq!(metadata["platform"], "Weibo");
+    assert_eq!(metadata["danmu_supported"], false);
+    assert_eq!(
+        metadata["valid_platform_configs"][0]["danmu_supported"],
+        false
+    );
 
     let response = app
         .post(

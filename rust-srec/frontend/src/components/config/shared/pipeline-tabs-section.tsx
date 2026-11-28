@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/tooltip';
 import { StatusInfoTooltip } from '@/components/shared/status-info-tooltip';
 import { genericLazy } from '@/lib/generic-component';
+import { DanmuUnsupportedAlert } from './danmu-unsupported-alert';
 
 // The step editor pulls in the flow-graph library, which is far larger than the rest of a config
 // page, so it only loads once the pipeline tab is opened.
@@ -40,6 +41,8 @@ interface PipelineTabsSectionProps<TFieldValues extends FieldValues> {
    */
   dagNames?: { perSegment?: string; paired?: string; session?: string };
   mode?: 'json' | 'object';
+  /** The platform is known to have no danmu support, so the paired pipeline never runs. */
+  danmuUnsupported?: boolean;
 }
 
 const TRIGGER_CLASS =
@@ -66,6 +69,7 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
   names,
   dagNames,
   mode = 'object',
+  danmuUnsupported,
 }: PipelineTabsSectionProps<TFieldValues>) {
   // Only the global settings page names its DAGs, and its update request treats a `null` field
   // as "leave unchanged", so emptying a pipeline there has to send an empty DAG. Override fields
@@ -228,6 +232,7 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
                 </p>
               </AlertDescription>
             </Alert>
+            {danmuUnsupported && <DanmuUnsupportedAlert />}
             {names.paired ? (
               <PipelineEditor
                 form={form}

@@ -58,6 +58,7 @@
 - Prevented workflow steps with automatic retries remaining from sending **Pipeline failed** notifications or showing a failed upload alert in the top bar for intermediate failures; a failure notification is sent only once all attempts are spent or when a non-retryable error occurs. Non-retryable failures—such as invalid configuration, missing paths, revoked credentials or files permanently rejected by Baidu Netdisk—now fail immediately instead of wasting remaining retry attempts.
 - Prevented deleting or renaming a job preset or workflow still used by a pipeline, which previously caused those pipelines to fail at runtime. Such changes are now blocked with a dialog listing every place it is used (with links to each). Importing a configuration in **Replace** mode also keeps omitted presets and workflows that imported pipelines still need, listing them as warnings.
 - Prevented deleting a recording session on **Sessions** while it is still live or still has processing jobs waiting or running.
+- Platform and streamer settings now warn when the platform has no danmu support: **Record Danmu** collects nothing there, and the **Paired Segment Pipeline** never runs.
 
 ## Configuration
 

@@ -26,15 +26,19 @@ import {
 import { configPath } from './form-path';
 import { genericMemo } from '@/lib/generic-component';
 import { cn } from '@/lib/utils';
+import { DanmuUnsupportedAlert } from './danmu-unsupported-alert';
 
 interface RecordDanmuCardProps<TFieldValues extends FieldValues> {
   form: UseFormReturn<TFieldValues>;
   basePath?: string;
+  /** The platform is known to have no danmu support. */
+  danmuUnsupported?: boolean;
 }
 
 function RecordDanmuCardImpl<TFieldValues extends FieldValues>({
   form,
   basePath,
+  danmuUnsupported,
 }: RecordDanmuCardProps<TFieldValues>) {
   const { i18n } = useLingui();
   return (
@@ -56,7 +60,8 @@ function RecordDanmuCardImpl<TFieldValues extends FieldValues>({
           </div>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        {danmuUnsupported && <DanmuUnsupportedAlert />}
         <FormField
           control={form.control}
           name={configPath<TFieldValues>(basePath, 'record_danmu')}

@@ -71,6 +71,9 @@ export const PlatformConfigSchema = z.object({
   // `HysteresisConfig::from_scheduler` clamping.
   offline_check_count: z.number().int().min(1).nullable().optional(),
   offline_check_delay_ms: z.number().int().min(1000).nullable().optional(),
+
+  /** Read-only: whether danmu can be collected on this platform. */
+  danmu_supported: z.boolean().optional(),
 });
 
 // Schema for Forms (expects objects, not JSON strings)
@@ -84,4 +87,4 @@ export const PlatformConfigFormSchema = PlatformConfigSchema.extend({
   pipeline: DagPipelineDefinitionSchema.nullable().optional(),
   session_complete_pipeline: DagPipelineDefinitionSchema.nullable().optional(),
   paired_segment_pipeline: DagPipelineDefinitionSchema.nullable().optional(),
-});
+}).omit({ danmu_supported: true });
