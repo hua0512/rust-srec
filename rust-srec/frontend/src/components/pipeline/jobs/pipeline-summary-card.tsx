@@ -28,6 +28,7 @@ import {
   ExternalLink,
   Layers,
   Trash2,
+  CircleDashed,
 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { t, plural } from '@lingui/core/macro';
@@ -46,6 +47,7 @@ import { formatRelativeTime } from '@/lib/datetime';
 import {
   getStatusConfig,
   getStatusLabel,
+  withOutcome,
 } from '@/components/pipeline/status-config';
 
 interface PipelineSummaryCardProps {
@@ -71,6 +73,8 @@ function arePropsEqual(
   return (
     prevPipeline.id === nextPipeline.id &&
     prevPipeline.status === nextPipeline.status &&
+    prevPipeline.outcome === nextPipeline.outcome &&
+    prevPipeline.steps_nothing_to_do === nextPipeline.steps_nothing_to_do &&
     prevPipeline.progress_percent === nextPipeline.progress_percent &&
     prevPipeline.completed_steps === nextPipeline.completed_steps &&
     prevPipeline.failed_steps === nextPipeline.failed_steps &&
@@ -101,7 +105,9 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
     setMounted(true);
   }, []);
   const statusKey = pipeline.status;
-  const statusConfig = getStatusConfig(statusKey);
+  const displayStatus = withOutcome(statusKey, pipeline.outcome);
+  const statusConfig = getStatusConfig(displayStatus);
+  const nothingToDo = pipeline.steps_nothing_to_do ?? 0;
 
   const isCompleted = statusKey === 'COMPLETED';
   const isFailed = statusKey === 'FAILED';
@@ -109,7 +115,7 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
   const isPending = statusKey === 'PENDING';
   const isProcessing = statusKey === 'PROCESSING';
   const canCancel = isPending || isProcessing;
-  const statusLabel = getStatusLabel(i18n, statusKey);
+  const statusLabel = getStatusLabel(i18n, displayStatus);
 
   // In selection mode the card toggles its own selection instead of navigating,
   // and `[&_a]:pointer-events-none` stops the title Link from swallowing the click.
@@ -325,6 +331,16 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
                 {t(
                   i18n,
                 )`${plural(pipeline.completed_steps, { one: '# done', other: '# done' })}`}
+              </span>
+            </div>
+          )}
+          {nothingToDo > 0 && (
+            <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted border border-border">
+              <CircleDashed className="h-3 w-3 text-muted-foreground" />
+              <span className="text-[10px] font-medium text-muted-foreground">
+                {t(
+                  i18n,
+                )`${plural(nothingToDo, { one: '# had nothing to do', other: '# had nothing to do' })}`}
               </span>
             </div>
           )}

@@ -14,7 +14,7 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. placeholder {0}: pipeline.session_id.substring(0, 8)
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:307
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:313
 msgid " - Session: {0}"
 msgstr " - 会话：{0}"
 
@@ -52,6 +52,18 @@ msgstr "以下设置仍在使用“{name}”，暂时无法删除。请先在这
 #: src/components/pipeline/step-in-use-dialog.tsx:137
 msgid "\"{name}\" cannot be renamed while these pipelines use it, because they refer to it by name. Remove it from each of them first, or keep the current name."
 msgstr "以下处理管道按名称引用“{name}”，因此无法重命名。请先从这些处理管道中移除它，或保留当前名称。"
+
+#: src/components/sessions/session-pipeline-notes.tsx:28
+msgid "“{stage}” did not run for {count, plural, one {# part} other {# parts}} because no chat was collected."
+msgstr "“{stage}”有 {count, plural, other {# 个分段}}没有运行，因为没有收集到弹幕。"
+
+#: src/components/sessions/session-pipeline-notes.tsx:24
+msgid "“{stage}” did not run for {count, plural, one {# part} other {# parts}} because Record Danmu is off."
+msgstr "“{stage}”有 {count, plural, other {# 个分段}}没有运行，因为“录制弹幕”已关闭。"
+
+#: src/components/sessions/session-pipeline-notes.tsx:31
+msgid "“{stage}” did not run for {count, plural, one {# part} other {# parts}} because they had no chat."
+msgstr "“{stage}”有 {count, plural, other {# 个分段}}没有运行，因为这些分段没有弹幕。"
 
 #: src/components/config/shared/danmu-unsupported-alert.tsx:18
 msgid "\"Record Danmu\" collects nothing here, and \"When a part's chat is ready\" never runs because it needs chat."
@@ -99,7 +111,7 @@ msgid "{0, plural, one {# available} other {# available}}"
 msgstr "{0, plural, other {# 项可选}}"
 
 #. placeholder {0}: pipeline.completed_steps
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:325
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:331
 msgid "{0, plural, one {# done} other {# done}}"
 msgstr "{0, plural, other {# 已完成}}"
 
@@ -114,7 +126,7 @@ msgid "{0, plural, one {# failed upload} other {# failed uploads}}"
 msgstr "{0, plural, other {# 个上传失败}}"
 
 #. placeholder {0}: pipeline.failed_steps
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:335
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:351
 msgid "{0, plural, one {# failed} other {# failed}}"
 msgstr "{0, plural, other {# 失败}}"
 
@@ -156,8 +168,8 @@ msgstr "{0, plural, other {已选 # 项}}"
 
 #. placeholder {0}: pipeline.total_steps
 #. placeholder {0}: steps.length
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:316
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:363
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:322
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:379
 #: src/components/pipeline/workflows/workflow-card.tsx:68
 msgid "{0, plural, one {# step} other {# steps}}"
 msgstr "{0, plural, other {# 步}}"
@@ -168,7 +180,7 @@ msgid "{0, plural, one {# Warning} other {# Warnings}}"
 msgstr "{0, plural, other {# 个警告}}"
 
 #. placeholder {0}: result.cancelled_steps
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:101
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:103
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:205
 msgid "{0, plural, one {Cancelled # step in pipeline} other {Cancelled # steps in pipeline}}"
 msgstr "{0, plural, other {已取消处理管道中的 # 个步骤}}"
@@ -189,7 +201,7 @@ msgid "{0, plural, one {Deleted # session} other {Deleted # sessions}}"
 msgstr "{0, plural, other {已删除 # 个会话}}"
 
 #. placeholder {0}: step.outputs.length
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:430
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:446
 msgid "{0, plural, one {file} other {files}}"
 msgstr "{0, plural, other {个文件}}"
 
@@ -232,7 +244,7 @@ msgstr "成功添加 {0} 个流"
 
 #. placeholder {0}: dag.completed_steps
 #. placeholder {1}: dag.total_steps
-#: src/components/sessions/jobs-tab.tsx:83
+#: src/components/sessions/jobs-tab.tsx:86
 msgid "{0}/{1, plural, one {# step} other {# steps}}"
 msgstr "{0}/{1, plural, other {# 个步骤}}"
 
@@ -348,6 +360,15 @@ msgstr "{linesTotal, plural, other {# 行}}"
 #: src/components/config/engines/forms/mesio-form.tsx:37
 msgid "{name} fixing is off, so these settings have no effect."
 msgstr "{name} 修复已关闭，这些设置不会生效。"
+
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:341
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:277
+msgid "{nothingToDo, plural, one {# had nothing to do} other {# had nothing to do}}"
+msgstr "{nothingToDo, plural, other {# 个无事可做}}"
+
+#: src/components/sessions/jobs-tab.tsx:96
+msgid "{nothingToDo, plural, one {# step had nothing to do} other {# steps had nothing to do}}"
+msgstr "{nothingToDo, plural, other {# 个步骤无事可做}}"
 
 #: src/components/streamers/edit/status-check-history.tsx:181
 msgid "{outcome} (batch detection) at {time}"
@@ -1303,11 +1324,11 @@ msgstr "至少需要一个输入路径"
 msgid "At least one step is required"
 msgstr "至少需要一个步骤"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:676
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:681
 msgid "Attempt {attempt}"
 msgstr "第 {attempt} 次尝试"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:672
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:677
 msgid "Attempt {attempt} of {maxAttempts}"
 msgstr "第 {attempt} 次尝试，共 {maxAttempts} 次"
 
@@ -1483,8 +1504,8 @@ msgstr "返回"
 msgid "Back to engines"
 msgstr "返回引擎列表"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:212
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:240
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:214
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:241
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:154
 msgid "Back to Jobs"
 msgstr "返回处理任务列表"
@@ -1493,8 +1514,8 @@ msgstr "返回处理任务列表"
 msgid "Back to link"
 msgstr "返回链接"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:143
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:164
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:145
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:167
 msgid "Back to Pipeline Jobs"
 msgstr "返回处理任务列表"
 
@@ -1508,7 +1529,7 @@ msgid "Back to presets"
 msgstr "返回预设列表"
 
 #: src/components/sessions/session-header.tsx:44
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:358
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:359
 msgid "Back to Sessions"
 msgstr "返回录制会话"
 
@@ -1743,7 +1764,7 @@ msgctxt "danmu blocklist"
 msgid "Block"
 msgstr "屏蔽"
 
-#: src/components/pipeline/status-config.ts:140
+#: src/components/pipeline/status-config.ts:169
 msgid "Blocked"
 msgstr "已阻止"
 
@@ -1905,9 +1926,9 @@ msgstr "缓存与进度"
 #: src/components/pipeline/interrupted-output-list.tsx:259
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:118
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:176
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:217
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:240
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:281
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:223
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:246
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:287
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:97
 #: src/components/pipeline/presets/editor/preset-config-form.tsx:145
 #: src/components/pipeline/presets/preset-card.tsx:132
@@ -1926,15 +1947,15 @@ msgstr "缓存与进度"
 msgid "Cancel"
 msgstr "取消"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:344
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:345
 msgid "Cancel Execution"
 msgstr "取消执行"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:225
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:228
 msgid "Cancel Pipeline"
 msgstr "取消处理管道"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:223
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:229
 msgid "Cancel Pipeline?"
 msgstr "取消处理管道？"
 
@@ -1951,7 +1972,7 @@ msgstr "取消此上传？"
 msgid "Cancel upload"
 msgstr "取消上传"
 
-#: src/components/pipeline/status-config.ts:156
+#: src/components/pipeline/status-config.ts:185
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:99
 msgid "Cancelled"
 msgstr "已取消"
@@ -2425,10 +2446,10 @@ msgstr "按哈希值而非文件大小和修改时间比较已有文件（--chec
 msgid "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 msgstr "完整流程：重封装、生成缩略图、添加元数据并上传。"
 
-#: src/components/pipeline/status-config.ts:150
+#: src/components/pipeline/status-config.ts:179
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:327
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:269
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:571
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:272
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:576
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:93
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:429
 msgid "Completed"
@@ -2688,7 +2709,7 @@ msgstr "连续失败"
 msgid "Container"
 msgstr "容器"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:386
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:387
 msgid "Context"
 msgstr "上下文"
 
@@ -2854,7 +2875,7 @@ msgstr "无法加载预设：{0}"
 msgid "Could not load the preset <0>{presetName}</0>. Check that the server is reachable and try again."
 msgstr "无法加载预设 <0>{presetName}</0>。请确认服务器可访问后重试。"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:325
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:326
 msgid "Could not open the file: {message}"
 msgstr "无法打开该文件：{message}"
 
@@ -2866,7 +2887,7 @@ msgstr "无法读取存储容量。"
 msgid "Could not request lossless cutting. Refresh the recording status and try again."
 msgstr "无法请求无损分段。请刷新录制状态后重试。"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:269
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:270
 msgid "Could not show the file: {message}"
 msgstr "无法显示该文件：{message}"
 
@@ -3000,9 +3021,9 @@ msgid "Create your first workflow to define a sequence of processing steps for y
 msgstr "创建你的第一个工作流，用于定义录制内容的处理步骤序列。"
 
 #: src/components/config/global/backup-restore-card.tsx:95
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:302
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:275
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:553
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:308
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:285
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:558
 msgid "Created"
 msgstr "已创建"
 
@@ -3187,7 +3208,7 @@ msgstr "阈值"
 msgid "DAG Configuration"
 msgstr "DAG 配置"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:292
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:302
 msgid "DAG Graph"
 msgstr "DAG 图"
 
@@ -3395,8 +3416,8 @@ msgstr "用于确认主播确实已下播的复查之间的间隔。"
 #: src/components/pipeline/constants.tsx:48
 #: src/components/pipeline/interrupted-output-list.tsx:200
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:182
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:261
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:287
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:267
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:293
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:106
 #: src/components/pipeline/outputs/output-batch-action-bar.tsx:62
 #: src/components/pipeline/outputs/output-card.tsx:239
@@ -3448,7 +3469,7 @@ msgstr "删除所有残留文件？"
 msgid "Delete filter"
 msgstr "删除过滤器"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:354
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:355
 msgid "Delete Job"
 msgstr "删除处理任务"
 
@@ -3464,7 +3485,7 @@ msgstr "成功重封装后删除原始文件"
 msgid "Delete outputs?"
 msgstr "删除产物？"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:269
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:275
 msgid "Delete Pipeline?"
 msgstr "删除处理管道？"
 
@@ -3547,7 +3568,7 @@ msgstr "删除转码后的结果文件？"
 msgid "Delete this engine?"
 msgstr "确定删除该引擎吗？"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:360
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:361
 msgid "Delete this job?"
 msgstr "删除此任务？"
 
@@ -3819,6 +3840,10 @@ msgstr "杜比视界 (30000)"
 msgid "Done"
 msgstr "已完成"
 
+#: src/components/pipeline/status-config.ts:187
+msgid "Done — nothing to do"
+msgstr "完成 · 无事可做"
+
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:465
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:489
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:462
@@ -3883,7 +3908,7 @@ msgid "Download engine (mesio)"
 msgstr "下载引擎（mesio）"
 
 #. placeholder {0}: error.message
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:314
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:315
 msgid "Download failed: {0}"
 msgstr "下载失败：{0}"
 
@@ -3900,8 +3925,8 @@ msgstr "下载新版本"
 msgid "Download Retry Policy"
 msgstr "录制重试策略"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:294
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:312
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:295
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:313
 msgid "Download started"
 msgstr "下载已开始"
 
@@ -4381,7 +4406,7 @@ msgstr "错误"
 
 #: src/components/streamers/card/use-streamer-status.tsx:275
 #: src/components/streamers/card/use-streamer-status.tsx:315
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:604
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:609
 msgid "Error Details"
 msgstr "错误详情"
 
@@ -4389,11 +4414,11 @@ msgstr "错误详情"
 msgid "Error loading engine"
 msgstr "加载引擎失败"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:209
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:211
 msgid "Error Loading Job"
 msgstr "加载处理任务失败"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:138
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:140
 msgid "Error Loading Pipeline"
 msgstr "加载处理管道失败"
 
@@ -4405,7 +4430,7 @@ msgstr "加载平台失败"
 msgid "Error loading preset"
 msgstr "加载预设失败"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:355
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:356
 msgid "Error Loading Session"
 msgstr "加载录制会话失败"
 
@@ -4630,7 +4655,7 @@ msgid "F"
 msgstr "五"
 
 #: src/components/pipeline/jobs/job-uploads-card.tsx:52
-#: src/components/pipeline/status-config.ts:152
+#: src/components/pipeline/status-config.ts:181
 #: src/components/upload-status-indicator.tsx:413
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:338
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:96
@@ -4647,7 +4672,7 @@ msgstr "下载失败"
 msgid "Failed manifest refreshes in a row before the recording fails."
 msgstr "清单连续刷新失败多少次后录制失败。"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:88
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:90
 msgid "Failed steps retry initiated"
 msgstr "已开始重试失败的步骤"
 
@@ -4659,7 +4684,7 @@ msgstr "自动填充名称失败"
 msgid "Failed to cancel job"
 msgstr "取消处理任务失败"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:114
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:116
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:227
 msgid "Failed to cancel pipeline"
 msgstr "取消处理管道失败"
@@ -4911,7 +4936,7 @@ msgstr "无法打开文件夹"
 msgid "Failed to open path picker"
 msgstr "无法打开路径选择器"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:286
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:287
 msgid "Failed to open the download link"
 msgstr "无法打开下载链接"
 
@@ -4956,7 +4981,7 @@ msgstr "重试所有失败的处理任务失败"
 msgid "Failed to retry job"
 msgstr "重试处理任务失败"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:93
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:95
 msgid "Failed to retry steps"
 msgstr "无法重试步骤"
 
@@ -5184,6 +5209,10 @@ msgstr "文件"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:456
 msgid "Files smaller than this stay single-threaded. Examples: <0>250M</0>, <1>1G</1>."
 msgstr "小于此值的文件仍以单线程传输。示例：<0>250M</0>、<1>1G</1>。"
+
+#: src/components/pipeline/jobs/job-skipped-inputs-card.tsx:35
+msgid "Files this step had nothing to do with, and why."
+msgstr "这个步骤没有处理的文件及原因。"
 
 #: src/components/danmu/danmu-viewer.tsx:54
 msgid "Filter"
@@ -5972,7 +6001,7 @@ msgstr "ID"
 msgid "ID is required"
 msgstr "必须填写 ID"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:286
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:287
 msgid "ID: {jobId}"
 msgstr "ID：{jobId}"
 
@@ -6067,7 +6096,7 @@ msgstr "在桌面应用中，操作系统的代理设置只对部分请求生效
 msgid "In use by the active recording"
 msgstr "当前录制正在使用"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:424
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:425
 msgid "In: {inputSize}"
 msgstr "输入：{inputSize}"
 
@@ -6160,7 +6189,7 @@ msgstr "输入参数"
 msgid "Input Options (-i flags)"
 msgstr "输入选项（-i 参数）"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:451
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:452
 msgid "Input Path"
 msgstr "输入路径"
 
@@ -6206,7 +6235,7 @@ msgstr "检查间隔。"
 msgid "Interval between offline checks."
 msgstr "离线检查之间的间隔。"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:276
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:277
 msgid "Invalid download URL"
 msgstr "下载链接无效"
 
@@ -6239,6 +6268,22 @@ msgstr "它成功后会删除输入文件，而 {upstream} 仍在读取这些文
 msgid "It does not receive the video."
 msgstr "它拿不到视频。"
 
+#: src/components/pipeline/skip-reasons.ts:10
+msgid "It has no audio to extract."
+msgstr "没有可提取的音频。"
+
+#: src/components/pipeline/skip-reasons.ts:9
+msgid "It has no video frames to take a picture from."
+msgstr "没有可截图的视频画面。"
+
+#: src/components/pipeline/skip-reasons.ts:8
+msgid "It is already an image."
+msgstr "它已经是图片了。"
+
+#: src/components/pipeline/skip-reasons.ts:16
+msgid "It is already on the remote, unchanged."
+msgstr "远端已有相同的文件，未作改动。"
+
 #: src/components/pipeline/workflows/issue-text.ts:42
 msgid "It only receives {kinds} files, not the video."
 msgstr "它只会收到{kinds}文件，拿不到视频。"
@@ -6246,6 +6291,14 @@ msgstr "它只会收到{kinds}文件，拿不到视频。"
 #: src/components/config/shared/pipeline-tabs-section.tsx:175
 msgid "It runs there once you save, which can start work it never did before."
 msgstr "保存后它会在那里运行，可能会开始以前从未做过的处理。"
+
+#: src/components/pipeline/skip-reasons.ts:12
+msgid "Its subtitle file is missing."
+msgstr "缺少对应的字幕文件。"
+
+#: src/components/pipeline/skip-reasons.ts:13
+msgid "Its subtitle was already burnt into another video."
+msgstr "它的字幕已经压制进另一个视频了。"
 
 #: src/components/config/shared/retry-policy-form.tsx:131
 msgid "Jitter"
@@ -6279,11 +6332,11 @@ msgstr "任务创建时间（默认）"
 msgid "Job deleted"
 msgstr "处理任务已删除"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:260
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:261
 msgid "Job Details"
 msgstr "处理任务详情"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:211
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:213
 msgid "Job not found"
 msgstr "未找到处理任务"
 
@@ -6297,7 +6350,7 @@ msgstr "任务超时"
 
 #: src/components/layout/site-header.tsx:73
 #: src/lib/menu-list.ts:85
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:408
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:410
 msgid "Jobs"
 msgstr "处理任务"
 
@@ -6341,7 +6394,7 @@ msgstr "保留目录结构"
 msgid "Keep recording in the background when you close the main window instead of quitting."
 msgstr "点击主窗口关闭按钮时隐藏到后台继续录制，而不是直接退出。"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:234
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:240
 msgid "Keep Running"
 msgstr "保持运行"
 
@@ -7017,7 +7070,7 @@ msgstr "媒体文件"
 msgid "Media outputs will appear here when pipeline jobs complete."
 msgstr "处理任务完成后，媒体文件将显示在此处。"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:481
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:483
 msgid "Media Player"
 msgstr "媒体播放器"
 
@@ -7529,7 +7582,7 @@ msgstr "暂无过滤器"
 msgid "No gift data"
 msgstr "暂无礼物数据"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:473
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:474
 msgid "No input paths"
 msgstr "没有输入路径"
 
@@ -7598,7 +7651,7 @@ msgstr "未选择通知账号"
 msgid "No other steps available to depend on."
 msgstr "没有其他可依赖的步骤。"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:508
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:509
 msgid "No output generated"
 msgstr "未生成输出"
 
@@ -7610,7 +7663,7 @@ msgstr "未找到媒体文件"
 msgid "No overrides configured"
 msgstr "未配置覆盖项"
 
-#: src/components/sessions/jobs-tab.tsx:48
+#: src/components/sessions/jobs-tab.tsx:49
 msgid "No pipeline DAGs found."
 msgstr "未发现处理管道 DAG。"
 
@@ -7732,6 +7785,10 @@ msgstr "无主播"
 msgid "No streamers found"
 msgstr "未找到主播"
 
+#: src/components/pipeline/skip-reasons.ts:11
+msgid "No subtitle file matches this video."
+msgstr "没有与这个视频匹配的字幕文件。"
+
 #: src/components/proxies/proxies-panel.tsx:106
 msgid "No system proxy detected"
 msgstr "未检测到系统代理"
@@ -7777,6 +7834,10 @@ msgstr "未找到工作流"
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:224
 msgid "No workflows yet"
 msgstr "暂无工作流"
+
+#: src/components/pipeline/skip-reasons.ts:14
+msgid "Nobody chatted during this part, so there was nothing to turn into subtitles."
+msgstr "这个分段里没有人发弹幕，所以没有可转成字幕的内容。"
 
 #: src/components/config/engines/forms/ffmpeg-form.tsx:35
 #: src/components/config/engines/forms/setting-fields.tsx:947
@@ -8236,7 +8297,7 @@ msgstr "空间不足"
 msgid "Out of Space"
 msgstr "空间不足"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:429
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:430
 msgid "Out: {outputSize}"
 msgstr "输出：{outputSize}"
 
@@ -8292,7 +8353,7 @@ msgstr "输出指标"
 msgid "Output Options"
 msgstr "输出选项"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:486
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:487
 msgid "Output Path"
 msgstr "输出路径"
 
@@ -8312,7 +8373,7 @@ msgstr "输出设置"
 #: src/components/layout/site-header.tsx:74
 #: src/components/sessions/overview-tab.tsx:162
 #: src/lib/menu-list.ts:90
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:422
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:438
 msgid "Outputs"
 msgstr "输出"
 
@@ -8352,7 +8413,7 @@ msgstr "覆盖输出文件夹。"
 msgid "Override pipelines and platform options for specific platforms."
 msgstr "为特定平台覆盖处理管道和平台选项。"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:377
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:379
 msgid "Overview"
 msgstr "概览"
 
@@ -8458,6 +8519,14 @@ msgstr "分片并发数"
 #: src/components/pipeline/interrupted-output-list.tsx:89
 msgid "Partial file deleted"
 msgstr "残留文件已删除"
+
+#: src/components/pipeline/status-config.ts:189
+msgid "Partially skipped"
+msgstr "部分跳过"
+
+#: src/components/pipeline/jobs/job-skipped-inputs-card.tsx:57
+msgid "Passed on unchanged to the next steps."
+msgstr "已原样传给后续步骤。"
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:124
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:106
@@ -8585,7 +8654,7 @@ msgstr "暂停至"
 msgid "Peak / min"
 msgstr "峰值/分钟"
 
-#: src/components/pipeline/status-config.ts:142
+#: src/components/pipeline/status-config.ts:171
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:85
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:416
 msgid "Pending"
@@ -8625,7 +8694,7 @@ msgstr "按主播"
 
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:679
 #: src/components/sessions/overview-tab.tsx:260
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:541
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:546
 msgid "Performance"
 msgstr "性能"
 
@@ -8644,7 +8713,7 @@ msgstr "选择预设主题或导入自定义主题。"
 #: src/components/config/shared-config-editor.tsx:218
 #: src/components/layout/site-header.tsx:60
 #: src/lib/menu-list.ts:70
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:404
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
 msgid "Pipeline"
 msgstr "处理管道"
 
@@ -8656,7 +8725,7 @@ msgstr "管道已取消"
 msgid "Pipeline deleted successfully"
 msgstr "处理管道已删除"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:191
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:194
 msgid "Pipeline Execution"
 msgstr "处理管道执行"
 
@@ -8668,7 +8737,7 @@ msgstr "管道失败"
 msgid "Pipeline finished"
 msgstr "管道完成"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:355
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:371
 msgid "Pipeline has failed jobs. Click to view details."
 msgstr "处理管道中有失败的处理任务。点击查看详情。"
 
@@ -8693,7 +8762,7 @@ msgstr "管道有效，但有警告"
 msgid "Pipeline job created successfully"
 msgstr "处理任务创建成功"
 
-#: src/components/sessions/jobs-tab.tsx:37
+#: src/components/sessions/jobs-tab.tsx:38
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:362
 msgid "Pipeline Jobs"
 msgstr "处理任务"
@@ -8714,7 +8783,7 @@ msgstr "处理管道名称"
 msgid "Pipeline name is required"
 msgstr "处理管道名称是必填项"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:140
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:142
 msgid "Pipeline not found"
 msgstr "未找到该处理管道"
 
@@ -8995,7 +9064,7 @@ msgstr "首选视频编码"
 msgid "Premium"
 msgstr "Premium"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:311
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:312
 msgid "Preparing download..."
 msgstr "正在准备下载……"
 
@@ -9155,7 +9224,7 @@ msgstr "已处理缓冲倍数"
 msgid "Processed Segment TTL (ms)"
 msgstr "已处理分段 TTL（毫秒）"
 
-#: src/components/pipeline/status-config.ts:144
+#: src/components/pipeline/status-config.ts:173
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:316
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:88
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:422
@@ -9200,7 +9269,7 @@ msgid "Programs"
 msgstr "程序"
 
 #: src/components/pipeline/jobs/job-progress-panel.tsx:129
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:257
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:260
 msgid "Progress"
 msgstr "进度"
 
@@ -9212,7 +9281,7 @@ msgstr "进度更新字节数"
 msgid "Progress Update Interval (ms)"
 msgstr "进度更新间隔（毫秒）"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:346
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:362
 msgid "Progress:"
 msgstr "进度："
 
@@ -9279,7 +9348,7 @@ msgstr "查询参数"
 msgid "Queue"
 msgstr "队列"
 
-#: src/components/pipeline/status-config.ts:146
+#: src/components/pipeline/status-config.ts:175
 #: src/components/streamers/card/use-streamer-status.tsx:367
 msgid "Queued"
 msgstr "排队中"
@@ -9410,6 +9479,10 @@ msgstr "当直播结束时接收通知。"
 msgid "Receive a notification when a streamer goes live."
 msgstr "当主播开播时接收通知。"
 
+#: src/components/pipeline/skip-reasons.ts:18
+msgid "Received no files from earlier steps."
+msgstr "没有从前面的步骤收到文件。"
+
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:271
 msgid "Recent notification events persisted by the backend"
 msgstr "后端持久化的最近通知事件"
@@ -9526,7 +9599,7 @@ msgstr "录制将使用临时分块"
 msgid "Recording will start when schedule allows"
 msgstr "录制将在计划允许时开始"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:396
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:398
 msgid "Recordings"
 msgstr "录制内容"
 
@@ -9878,7 +9951,7 @@ msgstr "恢复默认"
 msgid "Reset to defaults"
 msgstr "恢复默认值"
 
-#: src/components/pipeline/dag-graph-view.tsx:161
+#: src/components/pipeline/dag-graph-view.tsx:162
 msgid "Reset view"
 msgstr "重置视图"
 
@@ -9903,7 +9976,7 @@ msgstr "解析直播中"
 msgid "Resource Limits"
 msgstr "资源限制"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:418
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:419
 msgid "Resources"
 msgstr "资源"
 
@@ -9986,11 +10059,11 @@ msgstr "重试退避（秒）"
 msgid "Retry Delay (ms)"
 msgstr "重试延迟（ms）"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:333
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:334
 msgid "Retry Job"
 msgstr "重试处理任务"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:241
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:244
 msgid "Retry Pipeline"
 msgstr "重试处理管道"
 
@@ -10004,11 +10077,11 @@ msgstr "重试策略"
 msgid "Retry selected"
 msgstr "重试所选"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:319
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:320
 msgid "Retry Workflow"
 msgstr "重试工作流"
 
-#: src/components/pipeline/status-config.ts:154
+#: src/components/pipeline/status-config.ts:183
 msgid "Retrying"
 msgstr "等待重试"
 
@@ -10086,7 +10159,7 @@ msgstr "运行命令"
 msgid "Run the embedded Rust-Srec backend locally on this computer."
 msgstr "在本机直接运行内置的 Rust-Srec 后端。"
 
-#: src/components/pipeline/status-config.ts:148
+#: src/components/pipeline/status-config.ts:177
 msgid "Running"
 msgstr "运行中"
 
@@ -10746,7 +10819,7 @@ msgid "Session entered pending confirmation. Additional details are unavailable.
 msgstr "会话已进入待确认状态。其他详细信息不可用。"
 
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:322
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:391
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:392
 msgid "Session ID"
 msgstr "录制会话 ID"
 
@@ -10758,7 +10831,7 @@ msgstr "会话 ID 是必需的"
 msgid "Session Menu"
 msgstr "会话菜单"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:357
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:358
 msgid "Session not found"
 msgstr "未找到录制会话"
 
@@ -11012,6 +11085,10 @@ msgstr "已跳过"
 msgid "Skipped {skippedCount} duplicate stream(s)"
 msgstr "跳过了 {skippedCount} 个重复的流"
 
+#: src/components/pipeline/jobs/job-skipped-inputs-card.tsx:32
+msgid "Skipped files"
+msgstr "跳过的文件"
+
 #. placeholder {0}: formatKinds(i18n, skips)
 #. placeholder {0}: formatKinds(i18n, skipsAtSegment)
 #: src/components/pipeline/stage-chips.tsx:34
@@ -11151,7 +11228,7 @@ msgid "Start Time"
 msgstr "开始时间"
 
 #: src/components/sessions/overview-tab.tsx:283
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:560
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:565
 msgid "Started"
 msgstr "已开始"
 
@@ -11182,7 +11259,7 @@ msgstr "状态目录（可选）"
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:191
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:518
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:296
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:402
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:418
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:153
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:230
 msgid "Status"
@@ -11229,7 +11306,7 @@ msgstr "步骤标识符（唯一）"
 msgid "Step Library"
 msgstr "步骤库"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:298
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:308
 msgid "Steps List"
 msgstr "步骤列表"
 
@@ -11394,7 +11471,7 @@ msgid "Streamer deleted"
 msgstr "主播已删除"
 
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:315
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:397
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:398
 msgid "Streamer ID"
 msgstr "主播 ID"
 
@@ -11798,6 +11875,10 @@ msgstr "录制可使用的下载工具。每个工具都会在服务器上检查
 msgid "The file is split at the next safe boundary."
 msgstr "文件将在下一个安全分割点分割。"
 
+#: src/components/pipeline/skip-reasons.ts:17
+msgid "The file was already gone."
+msgstr "文件已经不存在了。"
+
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:477
 msgid "The full event payload as JSON."
 msgstr "以 JSON 格式显示的完整事件数据。"
@@ -11869,6 +11950,10 @@ msgstr "服务器拒绝了此直播源。请检查地址；如果是本地源，
 #: src/components/config/engines/forms/mesio-sections.tsx:681
 msgid "The smallest picture is used when none fits."
 msgstr "没有符合的画面时使用最小的画面。"
+
+#: src/components/pipeline/skip-reasons.ts:15
+msgid "The step's file filter leaves it out."
+msgstr "被这个步骤的文件筛选排除了。"
 
 #: src/components/player/playback-state.ts:30
 msgid "The stream could not be loaded. Check the connection, retry, or try the server proxy when using Direct."
@@ -11948,6 +12033,14 @@ msgstr "该账号正在使用中"
 msgid "This account needs a new login. Log in again or replace its cookies."
 msgstr "该账号需要重新登录。请重新登录，或替换其 Cookie。"
 
+#: src/components/pipeline/skip-reasons.ts:29
+msgid "This action does not work on {kind} files."
+msgstr "这个动作不处理{kind}文件。"
+
+#: src/components/pipeline/skip-reasons.ts:7
+msgid "This action does not work on this kind of file."
+msgstr "这个动作不处理这类文件。"
+
 #: src/components/config/desktop/backend-security-card.tsx:468
 msgid "This address uses http://, so your password and sign-in tokens are sent unencrypted."
 msgstr "该地址使用 http://，你的密码和登录令牌会以未加密的方式传输。"
@@ -11989,7 +12082,7 @@ msgstr "这是默认预设，描述无法修改。"
 msgid "This job has ended, but a file operation it started has not returned. The disk or network share it uses stopped responding, and the worker stays reserved until it answers. Check that the destination is reachable."
 msgstr "此任务已经结束，但它发起的文件操作还没有返回。所用的磁盘或网络共享没有响应，在其恢复之前，这个工作线程会一直被占用。请检查目标位置是否可以访问。"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:310
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:311
 msgid "This job is a workflow step, so it restarts together with the rest of the workflow."
 msgstr "此处理任务是工作流中的一个步骤，将与工作流的其余部分一同重新开始。"
 
@@ -11997,7 +12090,7 @@ msgstr "此处理任务是工作流中的一个步骤，将与工作流的其余
 msgid "This media format is not supported by your browser. Choose another format or browser."
 msgstr "浏览器不支持此媒体格式。请选择其他格式或使用其他浏览器。"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:362
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:363
 msgid "This permanently removes the job and its logs. This cannot be undone."
 msgstr "这将永久删除此任务及其日志，且无法撤销。"
 
@@ -12081,7 +12174,7 @@ msgstr "该主播只使用已禁用的账号。"
 msgid "This tool was not found on the server."
 msgstr "服务器上未找到该工具。"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:226
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:232
 msgid "This will cancel all pending and processing jobs in this pipeline."
 msgstr "这将取消此处理管道中所有待处理和处理中的任务。"
 
@@ -12094,7 +12187,7 @@ msgstr "这将永久删除 {selectedCount} 个主播。此操作无法撤销。"
 msgid "This will permanently delete the notification channel \"{0}\"."
 msgstr "这将永久删除通知渠道“{0}”。"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:272
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:278
 msgid "This will permanently delete the pipeline and all its associated jobs and logs. This action cannot be undone."
 msgstr "这将永久删除处理管道及其关联的所有任务和日志。此操作无法撤销。"
 
@@ -12154,7 +12247,7 @@ msgid "time-of-day timetable"
 msgstr "按时间段调度"
 
 #: src/components/sessions/danmu-stats-panel.tsx:491
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:383
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:385
 msgid "Timeline"
 msgstr "时间线"
 
@@ -12304,7 +12397,7 @@ msgstr "总大小"
 msgid "Total size:"
 msgstr "总大小："
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:263
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:266
 msgid "Total Steps"
 msgstr "总步骤数"
 
@@ -12994,7 +13087,7 @@ msgstr "视频质量"
 msgid "Video Settings"
 msgstr "视频设置"
 
-#: src/components/pipeline/dag-graph-view.tsx:292
+#: src/components/pipeline/dag-graph-view.tsx:293
 msgid "View"
 msgstr "查看"
 
@@ -13010,11 +13103,11 @@ msgstr "实时查看应用日志。日志最多保留最近 {MAX_LOG_ENTRIES, pl
 msgid "View Danmu"
 msgstr "查看弹幕"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:443
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:459
 msgid "View Detailed Logs & Outputs"
 msgstr "查看详细日志与输出"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:204
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:210
 #: src/components/sessions/session-card.tsx:283
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:180
 msgid "View Details"
@@ -13313,10 +13406,10 @@ msgstr "YYYY-MM-DD"
 msgid "ZIP Archive"
 msgstr "ZIP 归档"
 
-#: src/components/pipeline/dag-graph-view.tsx:143
+#: src/components/pipeline/dag-graph-view.tsx:144
 msgid "Zoom in"
 msgstr "放大"
 
-#: src/components/pipeline/dag-graph-view.tsx:152
+#: src/components/pipeline/dag-graph-view.tsx:153
 msgid "Zoom out"
 msgstr "缩小"

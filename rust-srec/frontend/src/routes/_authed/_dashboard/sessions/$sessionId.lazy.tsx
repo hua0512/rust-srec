@@ -49,6 +49,7 @@ import { SessionHeader } from '@/components/sessions/session-header';
 import { OverviewTab } from '@/components/sessions/overview-tab';
 import { RecordingsTab } from '@/components/sessions/recordings-tab';
 import { JobsTab } from '@/components/sessions/jobs-tab';
+import { SessionPipelineNotes } from '@/components/sessions/session-pipeline-notes';
 import { DanmuViewer } from '@/components/danmu/danmu-viewer';
 
 import { TimelineTab } from '@/components/sessions/timeline-tab';
@@ -366,6 +367,7 @@ function SessionDetailPage() {
 
       <div className="relative z-10 w-full px-4 py-6 pb-32 md:px-12 lg:px-16 xl:px-24">
         <SessionHeader session={session} />
+        <SessionPipelineNotes notes={session.pipeline_notes} />
 
         <Tabs defaultValue="overview" className="space-y-6 md:space-y-8">
           <div className="flex items-center justify-between -mx-4 px-4 md:mx-0 md:px-0 overflow-x-auto scrollbar-hide">

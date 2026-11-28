@@ -29,6 +29,13 @@ const KIND_LABELS: Record<FileKind, MessageDescriptor> = {
   other: msg({ message: 'other', context: 'file kind' }),
 };
 
+/** A file kind's localised name; a value this build does not know is shown as sent. */
+export function kindLabel(i18n: I18n, kind: string): string {
+  return Object.hasOwn(KIND_LABELS, kind)
+    ? i18n._(KIND_LABELS[kind as FileKind])
+    : kind;
+}
+
 /** `kinds` as a localised list, such as "video and audio". */
 export function formatKinds(i18n: I18n, kinds: readonly FileKind[]): string {
   return new Intl.ListFormat(i18n.locale).format(

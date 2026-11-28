@@ -12,6 +12,7 @@ import { ListPanelEmpty } from '@/components/shared/list-panel';
 import {
   getStatusConfig,
   getStatusLabel,
+  withOutcome,
 } from '@/components/pipeline/status-config';
 import type { DagSummary } from '@/api/schemas';
 import { formatDate } from '@/lib/datetime';
@@ -58,7 +59,9 @@ export function JobsTab({ isLoading, dags }: JobsTabProps) {
                     transition={{ delay: index * 0.05 }}
                   >
                     {(() => {
-                      const statusConfig = getStatusConfig(dag.status);
+                      const status = withOutcome(dag.status, dag.outcome);
+                      const statusConfig = getStatusConfig(status);
+                      const nothingToDo = dag.steps_nothing_to_do ?? 0;
 
                       return (
                         <Link
@@ -70,11 +73,11 @@ export function JobsTab({ isLoading, dags }: JobsTabProps) {
                             <Badge
                               variant={statusConfig.badgeVariant}
                               className={cn(
-                                'w-24 justify-center',
+                                'min-w-24 justify-center',
                                 statusConfig.bgColor,
                               )}
                             >
-                              {getStatusLabel(i18n, dag.status)}
+                              {getStatusLabel(i18n, status)}
                             </Badge>
                             <div>
                               <p className="font-medium text-sm group-hover:text-primary transition-colors">
@@ -88,6 +91,13 @@ export function JobsTab({ isLoading, dags }: JobsTabProps) {
                               <p className="text-xs text-muted-foreground font-mono mt-0.5">
                                 ID: {dag.id}
                               </p>
+                              {nothingToDo > 0 && (
+                                <p className="text-xs text-muted-foreground mt-0.5">
+                                  {t(
+                                    i18n,
+                                  )`${plural(nothingToDo, { one: '# step had nothing to do', other: '# steps had nothing to do' })}`}
+                                </p>
+                              )}
                             </div>
                           </div>
                           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs md:text-sm text-muted-foreground sm:justify-end">

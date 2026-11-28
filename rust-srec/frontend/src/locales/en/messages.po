@@ -14,7 +14,7 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. placeholder {0}: pipeline.session_id.substring(0, 8)
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:307
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:313
 msgid " - Session: {0}"
 msgstr " - Session: {0}"
 
@@ -52,6 +52,18 @@ msgstr "\"{name}\" cannot be deleted while these settings use it. Choose another
 #: src/components/pipeline/step-in-use-dialog.tsx:137
 msgid "\"{name}\" cannot be renamed while these pipelines use it, because they refer to it by name. Remove it from each of them first, or keep the current name."
 msgstr "\"{name}\" cannot be renamed while these pipelines use it, because they refer to it by name. Remove it from each of them first, or keep the current name."
+
+#: src/components/sessions/session-pipeline-notes.tsx:28
+msgid "“{stage}” did not run for {count, plural, one {# part} other {# parts}} because no chat was collected."
+msgstr "“{stage}” did not run for {count, plural, one {# part} other {# parts}} because no chat was collected."
+
+#: src/components/sessions/session-pipeline-notes.tsx:24
+msgid "“{stage}” did not run for {count, plural, one {# part} other {# parts}} because Record Danmu is off."
+msgstr "“{stage}” did not run for {count, plural, one {# part} other {# parts}} because Record Danmu is off."
+
+#: src/components/sessions/session-pipeline-notes.tsx:31
+msgid "“{stage}” did not run for {count, plural, one {# part} other {# parts}} because they had no chat."
+msgstr "“{stage}” did not run for {count, plural, one {# part} other {# parts}} because they had no chat."
 
 #: src/components/config/shared/danmu-unsupported-alert.tsx:18
 msgid "\"Record Danmu\" collects nothing here, and \"When a part's chat is ready\" never runs because it needs chat."
@@ -99,7 +111,7 @@ msgid "{0, plural, one {# available} other {# available}}"
 msgstr "{0, plural, one {# available} other {# available}}"
 
 #. placeholder {0}: pipeline.completed_steps
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:325
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:331
 msgid "{0, plural, one {# done} other {# done}}"
 msgstr "{0, plural, one {# done} other {# done}}"
 
@@ -114,7 +126,7 @@ msgid "{0, plural, one {# failed upload} other {# failed uploads}}"
 msgstr "{0, plural, one {# failed upload} other {# failed uploads}}"
 
 #. placeholder {0}: pipeline.failed_steps
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:335
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:351
 msgid "{0, plural, one {# failed} other {# failed}}"
 msgstr "{0, plural, one {# failed} other {# failed}}"
 
@@ -156,8 +168,8 @@ msgstr "{0, plural, one {# selected} other {# selected}}"
 
 #. placeholder {0}: pipeline.total_steps
 #. placeholder {0}: steps.length
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:316
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:363
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:322
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:379
 #: src/components/pipeline/workflows/workflow-card.tsx:68
 msgid "{0, plural, one {# step} other {# steps}}"
 msgstr "{0, plural, one {# step} other {# steps}}"
@@ -168,7 +180,7 @@ msgid "{0, plural, one {# Warning} other {# Warnings}}"
 msgstr "{0, plural, one {# Warning} other {# Warnings}}"
 
 #. placeholder {0}: result.cancelled_steps
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:101
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:103
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:205
 msgid "{0, plural, one {Cancelled # step in pipeline} other {Cancelled # steps in pipeline}}"
 msgstr "{0, plural, one {Cancelled # step in pipeline} other {Cancelled # steps in pipeline}}"
@@ -189,7 +201,7 @@ msgid "{0, plural, one {Deleted # session} other {Deleted # sessions}}"
 msgstr "{0, plural, one {Deleted # session} other {Deleted # sessions}}"
 
 #. placeholder {0}: step.outputs.length
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:430
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:446
 msgid "{0, plural, one {file} other {files}}"
 msgstr "{0, plural, one {file} other {files}}"
 
@@ -232,7 +244,7 @@ msgstr "{0} stream(s) added successfully"
 
 #. placeholder {0}: dag.completed_steps
 #. placeholder {1}: dag.total_steps
-#: src/components/sessions/jobs-tab.tsx:83
+#: src/components/sessions/jobs-tab.tsx:86
 msgid "{0}/{1, plural, one {# step} other {# steps}}"
 msgstr "{0}/{1, plural, one {# step} other {# steps}}"
 
@@ -348,6 +360,15 @@ msgstr "{linesTotal, plural, one {# Line} other {# Lines}}"
 #: src/components/config/engines/forms/mesio-form.tsx:37
 msgid "{name} fixing is off, so these settings have no effect."
 msgstr "{name} fixing is off, so these settings have no effect."
+
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:341
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:277
+msgid "{nothingToDo, plural, one {# had nothing to do} other {# had nothing to do}}"
+msgstr "{nothingToDo, plural, one {# had nothing to do} other {# had nothing to do}}"
+
+#: src/components/sessions/jobs-tab.tsx:96
+msgid "{nothingToDo, plural, one {# step had nothing to do} other {# steps had nothing to do}}"
+msgstr "{nothingToDo, plural, one {# step had nothing to do} other {# steps had nothing to do}}"
 
 #: src/components/streamers/edit/status-check-history.tsx:181
 msgid "{outcome} (batch detection) at {time}"
@@ -1303,11 +1324,11 @@ msgstr "At least one input path is required"
 msgid "At least one step is required"
 msgstr "At least one step is required"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:676
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:681
 msgid "Attempt {attempt}"
 msgstr "Attempt {attempt}"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:672
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:677
 msgid "Attempt {attempt} of {maxAttempts}"
 msgstr "Attempt {attempt} of {maxAttempts}"
 
@@ -1483,8 +1504,8 @@ msgstr "Back"
 msgid "Back to engines"
 msgstr "Back to engines"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:212
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:240
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:214
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:241
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:154
 msgid "Back to Jobs"
 msgstr "Back to Jobs"
@@ -1493,8 +1514,8 @@ msgstr "Back to Jobs"
 msgid "Back to link"
 msgstr "Back to link"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:143
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:164
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:145
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:167
 msgid "Back to Pipeline Jobs"
 msgstr "Back to Pipeline Jobs"
 
@@ -1508,7 +1529,7 @@ msgid "Back to presets"
 msgstr "Back to presets"
 
 #: src/components/sessions/session-header.tsx:44
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:358
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:359
 msgid "Back to Sessions"
 msgstr "Back to Sessions"
 
@@ -1743,7 +1764,7 @@ msgctxt "danmu blocklist"
 msgid "Block"
 msgstr "Block"
 
-#: src/components/pipeline/status-config.ts:140
+#: src/components/pipeline/status-config.ts:169
 msgid "Blocked"
 msgstr "Blocked"
 
@@ -1905,9 +1926,9 @@ msgstr "Caching and progress"
 #: src/components/pipeline/interrupted-output-list.tsx:259
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:118
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:176
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:217
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:240
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:281
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:223
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:246
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:287
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:97
 #: src/components/pipeline/presets/editor/preset-config-form.tsx:145
 #: src/components/pipeline/presets/preset-card.tsx:132
@@ -1926,15 +1947,15 @@ msgstr "Caching and progress"
 msgid "Cancel"
 msgstr "Cancel"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:344
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:345
 msgid "Cancel Execution"
 msgstr "Cancel Execution"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:225
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:228
 msgid "Cancel Pipeline"
 msgstr "Cancel Pipeline"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:223
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:229
 msgid "Cancel Pipeline?"
 msgstr "Cancel Pipeline?"
 
@@ -1951,7 +1972,7 @@ msgstr "Cancel this upload?"
 msgid "Cancel upload"
 msgstr "Cancel upload"
 
-#: src/components/pipeline/status-config.ts:156
+#: src/components/pipeline/status-config.ts:185
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:99
 msgid "Cancelled"
 msgstr "Cancelled"
@@ -2425,10 +2446,10 @@ msgstr "Compare existing files by hash instead of size and modification time (--
 msgid "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 msgstr "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 
-#: src/components/pipeline/status-config.ts:150
+#: src/components/pipeline/status-config.ts:179
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:327
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:269
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:571
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:272
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:576
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:93
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:429
 msgid "Completed"
@@ -2688,7 +2709,7 @@ msgstr "Consecutive Failures"
 msgid "Container"
 msgstr "Container"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:386
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:387
 msgid "Context"
 msgstr "Context"
 
@@ -2854,7 +2875,7 @@ msgstr "Could not load presets: {0}"
 msgid "Could not load the preset <0>{presetName}</0>. Check that the server is reachable and try again."
 msgstr "Could not load the preset <0>{presetName}</0>. Check that the server is reachable and try again."
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:325
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:326
 msgid "Could not open the file: {message}"
 msgstr "Could not open the file: {message}"
 
@@ -2866,7 +2887,7 @@ msgstr "Could not read the storage quota."
 msgid "Could not request lossless cutting. Refresh the recording status and try again."
 msgstr "Could not request lossless cutting. Refresh the recording status and try again."
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:269
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:270
 msgid "Could not show the file: {message}"
 msgstr "Could not show the file: {message}"
 
@@ -3000,9 +3021,9 @@ msgid "Create your first workflow to define a sequence of processing steps for y
 msgstr "Create your first workflow to define a sequence of processing steps for your recordings."
 
 #: src/components/config/global/backup-restore-card.tsx:95
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:302
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:275
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:553
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:308
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:285
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:558
 msgid "Created"
 msgstr "Created"
 
@@ -3187,7 +3208,7 @@ msgstr "Cutoff"
 msgid "DAG Configuration"
 msgstr "DAG Configuration"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:292
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:302
 msgid "DAG Graph"
 msgstr "DAG Graph"
 
@@ -3395,8 +3416,8 @@ msgstr "Delay between the re-checks used to confirm a streamer has really gone o
 #: src/components/pipeline/constants.tsx:48
 #: src/components/pipeline/interrupted-output-list.tsx:200
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:182
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:261
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:287
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:267
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:293
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:106
 #: src/components/pipeline/outputs/output-batch-action-bar.tsx:62
 #: src/components/pipeline/outputs/output-card.tsx:239
@@ -3448,7 +3469,7 @@ msgstr "Delete every partial file?"
 msgid "Delete filter"
 msgstr "Delete filter"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:354
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:355
 msgid "Delete Job"
 msgstr "Delete Job"
 
@@ -3464,7 +3485,7 @@ msgstr "Delete original file after successful remux"
 msgid "Delete outputs?"
 msgstr "Delete outputs?"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:269
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:275
 msgid "Delete Pipeline?"
 msgstr "Delete Pipeline?"
 
@@ -3547,7 +3568,7 @@ msgstr "Delete the converted result?"
 msgid "Delete this engine?"
 msgstr "Delete this engine?"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:360
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:361
 msgid "Delete this job?"
 msgstr "Delete this job?"
 
@@ -3819,6 +3840,10 @@ msgstr "Dolby Vision (30000)"
 msgid "Done"
 msgstr "Done"
 
+#: src/components/pipeline/status-config.ts:187
+msgid "Done — nothing to do"
+msgstr "Done — nothing to do"
+
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:465
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:489
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:462
@@ -3883,7 +3908,7 @@ msgid "Download engine (mesio)"
 msgstr "Download engine (mesio)"
 
 #. placeholder {0}: error.message
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:314
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:315
 msgid "Download failed: {0}"
 msgstr "Download failed: {0}"
 
@@ -3900,8 +3925,8 @@ msgstr "Download release"
 msgid "Download Retry Policy"
 msgstr "Download Retry Policy"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:294
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:312
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:295
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:313
 msgid "Download started"
 msgstr "Download started"
 
@@ -4381,7 +4406,7 @@ msgstr "Error"
 
 #: src/components/streamers/card/use-streamer-status.tsx:275
 #: src/components/streamers/card/use-streamer-status.tsx:315
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:604
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:609
 msgid "Error Details"
 msgstr "Error Details"
 
@@ -4389,11 +4414,11 @@ msgstr "Error Details"
 msgid "Error loading engine"
 msgstr "Error loading engine"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:209
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:211
 msgid "Error Loading Job"
 msgstr "Error Loading Job"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:138
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:140
 msgid "Error Loading Pipeline"
 msgstr "Error Loading Pipeline"
 
@@ -4405,7 +4430,7 @@ msgstr "Error loading platform"
 msgid "Error loading preset"
 msgstr "Error loading preset"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:355
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:356
 msgid "Error Loading Session"
 msgstr "Error Loading Session"
 
@@ -4630,7 +4655,7 @@ msgid "F"
 msgstr "F"
 
 #: src/components/pipeline/jobs/job-uploads-card.tsx:52
-#: src/components/pipeline/status-config.ts:152
+#: src/components/pipeline/status-config.ts:181
 #: src/components/upload-status-indicator.tsx:413
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:338
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:96
@@ -4647,7 +4672,7 @@ msgstr "Failed"
 msgid "Failed manifest refreshes in a row before the recording fails."
 msgstr "Failed manifest refreshes in a row before the recording fails."
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:88
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:90
 msgid "Failed steps retry initiated"
 msgstr "Failed steps retry initiated"
 
@@ -4659,7 +4684,7 @@ msgstr "Failed to autofill name"
 msgid "Failed to cancel job"
 msgstr "Failed to cancel job"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:114
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:116
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:227
 msgid "Failed to cancel pipeline"
 msgstr "Failed to cancel pipeline"
@@ -4911,7 +4936,7 @@ msgstr "Failed to open folder"
 msgid "Failed to open path picker"
 msgstr "Failed to open path picker"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:286
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:287
 msgid "Failed to open the download link"
 msgstr "Failed to open the download link"
 
@@ -4956,7 +4981,7 @@ msgstr "Failed to retry all failed pipelines"
 msgid "Failed to retry job"
 msgstr "Failed to retry job"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:93
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:95
 msgid "Failed to retry steps"
 msgstr "Failed to retry steps"
 
@@ -5184,6 +5209,10 @@ msgstr "files"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:456
 msgid "Files smaller than this stay single-threaded. Examples: <0>250M</0>, <1>1G</1>."
 msgstr "Files smaller than this stay single-threaded. Examples: <0>250M</0>, <1>1G</1>."
+
+#: src/components/pipeline/jobs/job-skipped-inputs-card.tsx:35
+msgid "Files this step had nothing to do with, and why."
+msgstr "Files this step had nothing to do with, and why."
 
 #: src/components/danmu/danmu-viewer.tsx:54
 msgid "Filter"
@@ -5972,7 +6001,7 @@ msgstr "ID"
 msgid "ID is required"
 msgstr "ID is required"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:286
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:287
 msgid "ID: {jobId}"
 msgstr "ID: {jobId}"
 
@@ -6067,7 +6096,7 @@ msgstr "In the desktop app, the operating system's proxy setting reaches only so
 msgid "In use by the active recording"
 msgstr "In use by the active recording"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:424
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:425
 msgid "In: {inputSize}"
 msgstr "In: {inputSize}"
 
@@ -6160,7 +6189,7 @@ msgstr "Input Arguments"
 msgid "Input Options (-i flags)"
 msgstr "Input Options (-i flags)"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:451
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:452
 msgid "Input Path"
 msgstr "Input Path"
 
@@ -6206,7 +6235,7 @@ msgstr "Interval between checks."
 msgid "Interval between offline checks."
 msgstr "Interval between offline checks."
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:276
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:277
 msgid "Invalid download URL"
 msgstr "Invalid download URL"
 
@@ -6239,6 +6268,22 @@ msgstr "It deletes its input files once it succeeds while {upstream} still read 
 msgid "It does not receive the video."
 msgstr "It does not receive the video."
 
+#: src/components/pipeline/skip-reasons.ts:10
+msgid "It has no audio to extract."
+msgstr "It has no audio to extract."
+
+#: src/components/pipeline/skip-reasons.ts:9
+msgid "It has no video frames to take a picture from."
+msgstr "It has no video frames to take a picture from."
+
+#: src/components/pipeline/skip-reasons.ts:8
+msgid "It is already an image."
+msgstr "It is already an image."
+
+#: src/components/pipeline/skip-reasons.ts:16
+msgid "It is already on the remote, unchanged."
+msgstr "It is already on the remote, unchanged."
+
 #: src/components/pipeline/workflows/issue-text.ts:42
 msgid "It only receives {kinds} files, not the video."
 msgstr "It only receives {kinds} files, not the video."
@@ -6246,6 +6291,14 @@ msgstr "It only receives {kinds} files, not the video."
 #: src/components/config/shared/pipeline-tabs-section.tsx:175
 msgid "It runs there once you save, which can start work it never did before."
 msgstr "It runs there once you save, which can start work it never did before."
+
+#: src/components/pipeline/skip-reasons.ts:12
+msgid "Its subtitle file is missing."
+msgstr "Its subtitle file is missing."
+
+#: src/components/pipeline/skip-reasons.ts:13
+msgid "Its subtitle was already burnt into another video."
+msgstr "Its subtitle was already burnt into another video."
 
 #: src/components/config/shared/retry-policy-form.tsx:131
 msgid "Jitter"
@@ -6279,11 +6332,11 @@ msgstr "Job creation time (default)"
 msgid "Job deleted"
 msgstr "Job deleted"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:260
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:261
 msgid "Job Details"
 msgstr "Job Details"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:211
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:213
 msgid "Job not found"
 msgstr "Job not found"
 
@@ -6297,7 +6350,7 @@ msgstr "Job Timeouts"
 
 #: src/components/layout/site-header.tsx:73
 #: src/lib/menu-list.ts:85
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:408
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:410
 msgid "Jobs"
 msgstr "Jobs"
 
@@ -6341,7 +6394,7 @@ msgstr "Keep directory structure"
 msgid "Keep recording in the background when you close the main window instead of quitting."
 msgstr "Keep recording in the background when you close the main window instead of quitting."
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:234
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:240
 msgid "Keep Running"
 msgstr "Keep Running"
 
@@ -7017,7 +7070,7 @@ msgstr "Media Outputs"
 msgid "Media outputs will appear here when pipeline jobs complete."
 msgstr "Media outputs will appear here when pipeline jobs complete."
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:481
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:483
 msgid "Media Player"
 msgstr "Media Player"
 
@@ -7529,7 +7582,7 @@ msgstr "No filters yet"
 msgid "No gift data"
 msgstr "No gift data"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:473
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:474
 msgid "No input paths"
 msgstr "No input paths"
 
@@ -7598,7 +7651,7 @@ msgstr "No notification account is chosen"
 msgid "No other steps available to depend on."
 msgstr "No other steps available to depend on."
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:508
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:509
 msgid "No output generated"
 msgstr "No output generated"
 
@@ -7610,7 +7663,7 @@ msgstr "No outputs found"
 msgid "No overrides configured"
 msgstr "No overrides configured"
 
-#: src/components/sessions/jobs-tab.tsx:48
+#: src/components/sessions/jobs-tab.tsx:49
 msgid "No pipeline DAGs found."
 msgstr "No pipeline DAGs found."
 
@@ -7732,6 +7785,10 @@ msgstr "No streamers"
 msgid "No streamers found"
 msgstr "No streamers found"
 
+#: src/components/pipeline/skip-reasons.ts:11
+msgid "No subtitle file matches this video."
+msgstr "No subtitle file matches this video."
+
 #: src/components/proxies/proxies-panel.tsx:106
 msgid "No system proxy detected"
 msgstr "No system proxy detected"
@@ -7777,6 +7834,10 @@ msgstr "No workflows found"
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:224
 msgid "No workflows yet"
 msgstr "No workflows yet"
+
+#: src/components/pipeline/skip-reasons.ts:14
+msgid "Nobody chatted during this part, so there was nothing to turn into subtitles."
+msgstr "Nobody chatted during this part, so there was nothing to turn into subtitles."
 
 #: src/components/config/engines/forms/ffmpeg-form.tsx:35
 #: src/components/config/engines/forms/setting-fields.tsx:947
@@ -8236,7 +8297,7 @@ msgstr "Out of space"
 msgid "Out of Space"
 msgstr "Out of Space"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:429
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:430
 msgid "Out: {outputSize}"
 msgstr "Out: {outputSize}"
 
@@ -8292,7 +8353,7 @@ msgstr "Output Metrics"
 msgid "Output Options"
 msgstr "Output Options"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:486
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:487
 msgid "Output Path"
 msgstr "Output Path"
 
@@ -8312,7 +8373,7 @@ msgstr "Output Settings"
 #: src/components/layout/site-header.tsx:74
 #: src/components/sessions/overview-tab.tsx:162
 #: src/lib/menu-list.ts:90
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:422
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:438
 msgid "Outputs"
 msgstr "Outputs"
 
@@ -8352,7 +8413,7 @@ msgstr "Override output folder."
 msgid "Override pipelines and platform options for specific platforms."
 msgstr "Override pipelines and platform options for specific platforms."
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:377
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:379
 msgid "Overview"
 msgstr "Overview"
 
@@ -8458,6 +8519,14 @@ msgstr "Part Concurrency"
 #: src/components/pipeline/interrupted-output-list.tsx:89
 msgid "Partial file deleted"
 msgstr "Partial file deleted"
+
+#: src/components/pipeline/status-config.ts:189
+msgid "Partially skipped"
+msgstr "Partially skipped"
+
+#: src/components/pipeline/jobs/job-skipped-inputs-card.tsx:57
+msgid "Passed on unchanged to the next steps."
+msgstr "Passed on unchanged to the next steps."
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:124
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:106
@@ -8585,7 +8654,7 @@ msgstr "Paused until"
 msgid "Peak / min"
 msgstr "Peak / min"
 
-#: src/components/pipeline/status-config.ts:142
+#: src/components/pipeline/status-config.ts:171
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:85
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:416
 msgid "Pending"
@@ -8625,7 +8694,7 @@ msgstr "Per-Streamer"
 
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:679
 #: src/components/sessions/overview-tab.tsx:260
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:541
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:546
 msgid "Performance"
 msgstr "Performance"
 
@@ -8644,7 +8713,7 @@ msgstr "Pick a preset theme or import a custom one."
 #: src/components/config/shared-config-editor.tsx:218
 #: src/components/layout/site-header.tsx:60
 #: src/lib/menu-list.ts:70
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:404
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
 msgid "Pipeline"
 msgstr "Pipeline"
 
@@ -8656,7 +8725,7 @@ msgstr "Pipeline cancelled"
 msgid "Pipeline deleted successfully"
 msgstr "Pipeline deleted successfully"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:191
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:194
 msgid "Pipeline Execution"
 msgstr "Pipeline Execution"
 
@@ -8668,7 +8737,7 @@ msgstr "Pipeline failed"
 msgid "Pipeline finished"
 msgstr "Pipeline finished"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:355
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:371
 msgid "Pipeline has failed jobs. Click to view details."
 msgstr "Pipeline has failed jobs. Click to view details."
 
@@ -8693,7 +8762,7 @@ msgstr "Pipeline is valid, with warnings"
 msgid "Pipeline job created successfully"
 msgstr "Pipeline job created successfully"
 
-#: src/components/sessions/jobs-tab.tsx:37
+#: src/components/sessions/jobs-tab.tsx:38
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:362
 msgid "Pipeline Jobs"
 msgstr "Pipeline Jobs"
@@ -8714,7 +8783,7 @@ msgstr "Pipeline Name"
 msgid "Pipeline name is required"
 msgstr "Pipeline name is required"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:140
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:142
 msgid "Pipeline not found"
 msgstr "Pipeline not found"
 
@@ -8995,7 +9064,7 @@ msgstr "Preferred Video Codec"
 msgid "Premium"
 msgstr "Premium"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:311
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:312
 msgid "Preparing download..."
 msgstr "Preparing download..."
 
@@ -9155,7 +9224,7 @@ msgstr "Processed Buffer Multiplier"
 msgid "Processed Segment TTL (ms)"
 msgstr "Processed Segment TTL (ms)"
 
-#: src/components/pipeline/status-config.ts:144
+#: src/components/pipeline/status-config.ts:173
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:316
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:88
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:422
@@ -9200,7 +9269,7 @@ msgid "Programs"
 msgstr "Programs"
 
 #: src/components/pipeline/jobs/job-progress-panel.tsx:129
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:257
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:260
 msgid "Progress"
 msgstr "Progress"
 
@@ -9212,7 +9281,7 @@ msgstr "Progress Update Bytes"
 msgid "Progress Update Interval (ms)"
 msgstr "Progress Update Interval (ms)"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:346
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:362
 msgid "Progress:"
 msgstr "Progress:"
 
@@ -9279,7 +9348,7 @@ msgstr "Query Parameters"
 msgid "Queue"
 msgstr "Queue"
 
-#: src/components/pipeline/status-config.ts:146
+#: src/components/pipeline/status-config.ts:175
 #: src/components/streamers/card/use-streamer-status.tsx:367
 msgid "Queued"
 msgstr "Queued"
@@ -9410,6 +9479,10 @@ msgstr "Receive a notification when a stream ends."
 msgid "Receive a notification when a streamer goes live."
 msgstr "Receive a notification when a streamer goes live."
 
+#: src/components/pipeline/skip-reasons.ts:18
+msgid "Received no files from earlier steps."
+msgstr "Received no files from earlier steps."
+
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:271
 msgid "Recent notification events persisted by the backend"
 msgstr "Recent notification events persisted by the backend"
@@ -9526,7 +9599,7 @@ msgstr "Recording uses temporary chunks"
 msgid "Recording will start when schedule allows"
 msgstr "Recording will start when schedule allows"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:396
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:398
 msgid "Recordings"
 msgstr "Recordings"
 
@@ -9878,7 +9951,7 @@ msgstr "Reset"
 msgid "Reset to defaults"
 msgstr "Reset to defaults"
 
-#: src/components/pipeline/dag-graph-view.tsx:161
+#: src/components/pipeline/dag-graph-view.tsx:162
 msgid "Reset view"
 msgstr "Reset view"
 
@@ -9903,7 +9976,7 @@ msgstr "Resolving stream"
 msgid "Resource Limits"
 msgstr "Resource Limits"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:418
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:419
 msgid "Resources"
 msgstr "Resources"
 
@@ -9986,11 +10059,11 @@ msgstr "Retry backoff (seconds)"
 msgid "Retry Delay (ms)"
 msgstr "Retry Delay (ms)"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:333
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:334
 msgid "Retry Job"
 msgstr "Retry Job"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:241
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:244
 msgid "Retry Pipeline"
 msgstr "Retry Pipeline"
 
@@ -10004,11 +10077,11 @@ msgstr "Retry Policy"
 msgid "Retry selected"
 msgstr "Retry selected"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:319
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:320
 msgid "Retry Workflow"
 msgstr "Retry Workflow"
 
-#: src/components/pipeline/status-config.ts:154
+#: src/components/pipeline/status-config.ts:183
 msgid "Retrying"
 msgstr "Retrying"
 
@@ -10086,7 +10159,7 @@ msgstr "Run command"
 msgid "Run the embedded Rust-Srec backend locally on this computer."
 msgstr "Run the embedded Rust-Srec backend locally on this computer."
 
-#: src/components/pipeline/status-config.ts:148
+#: src/components/pipeline/status-config.ts:177
 msgid "Running"
 msgstr "Running"
 
@@ -10746,7 +10819,7 @@ msgid "Session entered pending confirmation. Additional details are unavailable.
 msgstr "Session entered pending confirmation. Additional details are unavailable."
 
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:322
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:391
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:392
 msgid "Session ID"
 msgstr "Session ID"
 
@@ -10758,7 +10831,7 @@ msgstr "Session ID is required"
 msgid "Session Menu"
 msgstr "Session Menu"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:357
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:358
 msgid "Session not found"
 msgstr "Session not found"
 
@@ -11012,6 +11085,10 @@ msgstr "Skipped"
 msgid "Skipped {skippedCount} duplicate stream(s)"
 msgstr "Skipped {skippedCount} duplicate stream(s)"
 
+#: src/components/pipeline/jobs/job-skipped-inputs-card.tsx:32
+msgid "Skipped files"
+msgstr "Skipped files"
+
 #. placeholder {0}: formatKinds(i18n, skips)
 #. placeholder {0}: formatKinds(i18n, skipsAtSegment)
 #: src/components/pipeline/stage-chips.tsx:34
@@ -11151,7 +11228,7 @@ msgid "Start Time"
 msgstr "Start Time"
 
 #: src/components/sessions/overview-tab.tsx:283
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:560
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:565
 msgid "Started"
 msgstr "Started"
 
@@ -11182,7 +11259,7 @@ msgstr "State Directory (Optional)"
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:191
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:518
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:296
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:402
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:418
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:153
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:230
 msgid "Status"
@@ -11229,7 +11306,7 @@ msgstr "Step Identifier (Unique)"
 msgid "Step Library"
 msgstr "Step Library"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:298
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:308
 msgid "Steps List"
 msgstr "Steps List"
 
@@ -11394,7 +11471,7 @@ msgid "Streamer deleted"
 msgstr "Streamer deleted"
 
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:315
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:397
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:398
 msgid "Streamer ID"
 msgstr "Streamer ID"
 
@@ -11798,6 +11875,10 @@ msgstr "The download tools recordings can use. Each one is checked on the server
 msgid "The file is split at the next safe boundary."
 msgstr "The file is split at the next safe boundary."
 
+#: src/components/pipeline/skip-reasons.ts:17
+msgid "The file was already gone."
+msgstr "The file was already gone."
+
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:477
 msgid "The full event payload as JSON."
 msgstr "The full event payload as JSON."
@@ -11869,6 +11950,10 @@ msgstr "The server rejected this source. Check the URL and, for local sources, t
 #: src/components/config/engines/forms/mesio-sections.tsx:681
 msgid "The smallest picture is used when none fits."
 msgstr "The smallest picture is used when none fits."
+
+#: src/components/pipeline/skip-reasons.ts:15
+msgid "The step's file filter leaves it out."
+msgstr "The step's file filter leaves it out."
 
 #: src/components/player/playback-state.ts:30
 msgid "The stream could not be loaded. Check the connection, retry, or try the server proxy when using Direct."
@@ -11948,6 +12033,14 @@ msgstr "This account is in use"
 msgid "This account needs a new login. Log in again or replace its cookies."
 msgstr "This account needs a new login. Log in again or replace its cookies."
 
+#: src/components/pipeline/skip-reasons.ts:29
+msgid "This action does not work on {kind} files."
+msgstr "This action does not work on {kind} files."
+
+#: src/components/pipeline/skip-reasons.ts:7
+msgid "This action does not work on this kind of file."
+msgstr "This action does not work on this kind of file."
+
 #: src/components/config/desktop/backend-security-card.tsx:468
 msgid "This address uses http://, so your password and sign-in tokens are sent unencrypted."
 msgstr "This address uses http://, so your password and sign-in tokens are sent unencrypted."
@@ -11989,7 +12082,7 @@ msgstr "This is a default preset. Description cannot be modified."
 msgid "This job has ended, but a file operation it started has not returned. The disk or network share it uses stopped responding, and the worker stays reserved until it answers. Check that the destination is reachable."
 msgstr "This job has ended, but a file operation it started has not returned. The disk or network share it uses stopped responding, and the worker stays reserved until it answers. Check that the destination is reachable."
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:310
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:311
 msgid "This job is a workflow step, so it restarts together with the rest of the workflow."
 msgstr "This job is a workflow step, so it restarts together with the rest of the workflow."
 
@@ -11997,7 +12090,7 @@ msgstr "This job is a workflow step, so it restarts together with the rest of th
 msgid "This media format is not supported by your browser. Choose another format or browser."
 msgstr "This media format is not supported by your browser. Choose another format or browser."
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:362
+#: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:363
 msgid "This permanently removes the job and its logs. This cannot be undone."
 msgstr "This permanently removes the job and its logs. This cannot be undone."
 
@@ -12081,7 +12174,7 @@ msgstr "This streamer only uses disabled accounts."
 msgid "This tool was not found on the server."
 msgstr "This tool was not found on the server."
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:226
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:232
 msgid "This will cancel all pending and processing jobs in this pipeline."
 msgstr "This will cancel all pending and processing jobs in this pipeline."
 
@@ -12094,7 +12187,7 @@ msgstr "This will permanently delete {selectedCount} streamers. This action cann
 msgid "This will permanently delete the notification channel \"{0}\"."
 msgstr "This will permanently delete the notification channel \"{0}\"."
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:272
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:278
 msgid "This will permanently delete the pipeline and all its associated jobs and logs. This action cannot be undone."
 msgstr "This will permanently delete the pipeline and all its associated jobs and logs. This action cannot be undone."
 
@@ -12154,7 +12247,7 @@ msgid "time-of-day timetable"
 msgstr "time-of-day timetable"
 
 #: src/components/sessions/danmu-stats-panel.tsx:491
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:383
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:385
 msgid "Timeline"
 msgstr "Timeline"
 
@@ -12304,7 +12397,7 @@ msgstr "Total Size"
 msgid "Total size:"
 msgstr "Total size:"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:263
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:266
 msgid "Total Steps"
 msgstr "Total Steps"
 
@@ -12994,7 +13087,7 @@ msgstr "Video Quality"
 msgid "Video Settings"
 msgstr "Video Settings"
 
-#: src/components/pipeline/dag-graph-view.tsx:292
+#: src/components/pipeline/dag-graph-view.tsx:293
 msgid "View"
 msgstr "View"
 
@@ -13010,11 +13103,11 @@ msgstr "View application logs in real-time. Logs are limited to the last {MAX_LO
 msgid "View Danmu"
 msgstr "View Danmu"
 
-#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:443
+#: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:459
 msgid "View Detailed Logs & Outputs"
 msgstr "View Detailed Logs & Outputs"
 
-#: src/components/pipeline/jobs/pipeline-summary-card.tsx:204
+#: src/components/pipeline/jobs/pipeline-summary-card.tsx:210
 #: src/components/sessions/session-card.tsx:283
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:180
 msgid "View Details"
@@ -13313,10 +13406,10 @@ msgstr "YYYY-MM-DD"
 msgid "ZIP Archive"
 msgstr "ZIP Archive"
 
-#: src/components/pipeline/dag-graph-view.tsx:143
+#: src/components/pipeline/dag-graph-view.tsx:144
 msgid "Zoom in"
 msgstr "Zoom in"
 
-#: src/components/pipeline/dag-graph-view.tsx:152
+#: src/components/pipeline/dag-graph-view.tsx:153
 msgid "Zoom out"
 msgstr "Zoom out"

@@ -43,6 +43,27 @@ export const JobLogEntrySchema = z.object({
   message: z.string(),
 });
 
+/**
+ * Why a processor passed over an input. Kept as a string so a reason added by a newer backend
+ * still parses; `components/pipeline/skip-reasons.ts` localises the known ones.
+ */
+export const SkipReasonSchema = z.string();
+
+export const SkippedInputSchema = z.object({
+  path: z.string(),
+  reason: SkipReasonSchema,
+  detail: z.string().nullish(),
+  /** The input still went on to later steps unchanged. */
+  passed_on: z.boolean().default(false),
+});
+export type SkippedInput = z.infer<typeof SkippedInputSchema>;
+
+/** Unknown outcome values read as unset, which shows the plain status. */
+const StepOutcomeSchema = z
+  .enum(['nothing_to_do', 'partially_skipped'])
+  .nullish()
+  .catch(null);
+
 export const JobExecutionInfoSchema = z.object({
   current_processor: z.string().nullable().optional(),
   items_produced: z.array(z.string()),
@@ -52,6 +73,8 @@ export const JobExecutionInfoSchema = z.object({
   log_lines_total: z.number().default(0),
   log_warn_count: z.number().default(0),
   log_error_count: z.number().default(0),
+  // Absent for runs recorded before skipped inputs were stored.
+  skipped_inputs: z.array(SkippedInputSchema).default([]),
 });
 
 export const JobStatusSchema = z.enum([
@@ -87,6 +110,11 @@ export const JobSchema = z.object({
   retry_count: z.number().default(0),
   // The step's attempt budget; only the job detail endpoint fills it.
   max_attempts: z.number().nullable().optional(),
+  // `processed` or absent shows the plain status.
+  outcome: z
+    .enum(['processed', 'nothing_to_do', 'partially_skipped'])
+    .nullish()
+    .catch(null),
 });
 export type Job = z.infer<typeof JobSchema>;
 
@@ -212,8 +240,17 @@ export const DagStepSchema = z.object({
   depends_on: z.array(z.string()),
   outputs: z.array(z.string()),
   processor: z.string().nullish(),
+  outcome: StepOutcomeSchema,
+  // Set for a step that completed without a job, such as one that received no files.
+  skip_reason: SkipReasonSchema.nullish(),
 });
 export type DagStep = z.infer<typeof DagStepSchema>;
+
+/** DAG-level outcome: every step had nothing to do. */
+const DagOutcomeFields = {
+  steps_nothing_to_do: z.number().nullish(),
+  outcome: z.enum(['nothing_to_do']).nullish().catch(null),
+};
 
 export const DagExecutionSchema = z.object({
   id: z.string(),
@@ -230,6 +267,7 @@ export const DagExecutionSchema = z.object({
   created_at: TimestampMsSchema,
   updated_at: TimestampMsSchema,
   completed_at: TimestampMsSchema.nullable().optional(),
+  ...DagOutcomeFields,
 });
 
 export const DagSummarySchema = z.object({
@@ -245,6 +283,7 @@ export const DagSummarySchema = z.object({
   progress_percent: z.number(),
   created_at: TimestampMsSchema,
   updated_at: TimestampMsSchema,
+  ...DagOutcomeFields,
 });
 export type DagSummary = z.infer<typeof DagSummarySchema>;
 
