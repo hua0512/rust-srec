@@ -234,7 +234,7 @@ export const StepsList = memo(
                 <Trans>No Steps Added</Trans>
               </h3>
               <p className="text-sm text-muted-foreground">
-                <Trans>Pipeline is empty.</Trans>
+                <Trans>Add an action to run it here.</Trans>
               </p>
             </div>
           </div>

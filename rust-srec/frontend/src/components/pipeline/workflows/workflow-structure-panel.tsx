@@ -100,7 +100,7 @@ export function WorkflowStructurePanel({
                 : 'font-semibold tracking-tight'
             }
           >
-            <Trans>Pipeline Structure</Trans>
+            <Trans>Post-processing steps</Trans>
           </h3>
         </div>
         <div

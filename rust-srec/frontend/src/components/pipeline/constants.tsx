@@ -34,25 +34,25 @@ import { msg } from '@lingui/core/macro';
 import type { MessageDescriptor } from '@lingui/core';
 
 /**
- * Display name and icon of each processor the backend runs, in the order the preset editor
- * lists them. The processor registry and the step icons read from here so every page names a
+ * Display name (the action name users see) and icon of each processor the backend runs, in the
+ * order the preset editor lists them. The processor registry and the step icons read from here so every page names a
  * processor the same way. This module must not import the registry: the app shell names jobs
  * through it, and the registry would bring the config forms into every page.
  */
 export const PROCESSOR_META = {
-  remux: { label: msg`Remux / Transcode`, icon: FileVideo },
-  thumbnail: { label: msg`Thumbnail Generator`, icon: ImageIcon },
-  audio_extract: { label: msg`Audio Extraction`, icon: Scissors },
-  compression: { label: msg`Compression / Archive`, icon: Archive },
-  copy_move: { label: msg`Copy / Move`, icon: Copy },
-  delete: { label: msg`Delete File`, icon: Trash },
-  metadata: { label: msg`Metadata Editor`, icon: Tag },
-  rclone: { label: msg`Rclone Transfer`, icon: Cloud },
-  rship: { label: msg`Rship Transfer`, icon: Ship },
-  baidupcs: { label: msg`Baidu Netdisk Upload`, icon: CloudUpload },
-  execute: { label: msg`Execute Command`, icon: Terminal },
-  danmaku_factory: { label: msg`Danmaku to ASS`, icon: Type },
-  ass_burnin: { label: msg`ASS Burn-in`, icon: Flame },
+  remux: { label: msg`Convert`, icon: FileVideo },
+  thumbnail: { label: msg`Thumbnail`, icon: ImageIcon },
+  audio_extract: { label: msg`Extract audio`, icon: Scissors },
+  compression: { label: msg`Archive`, icon: Archive },
+  copy_move: { label: msg`Copy or move`, icon: Copy },
+  delete: { label: msg`Delete`, icon: Trash },
+  metadata: { label: msg`Embed metadata`, icon: Tag },
+  rclone: { label: msg`Upload (rclone)`, icon: Cloud },
+  rship: { label: msg`Upload (Rship)`, icon: Ship },
+  baidupcs: { label: msg`Upload (Baidu Netdisk)`, icon: CloudUpload },
+  execute: { label: msg`Run command`, icon: Terminal },
+  danmaku_factory: { label: msg`Chat to subtitles`, icon: Type },
+  ass_burnin: { label: msg`Burn chat in`, icon: Flame },
 } satisfies Record<
   string,
   { label: MessageDescriptor; icon: React.ElementType }

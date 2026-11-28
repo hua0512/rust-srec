@@ -85,10 +85,10 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
               <TabsTrigger value="per-segment" className={TRIGGER_CLASS}>
                 <Layers className="w-4 h-4" />
                 <span className="hidden sm:inline">
-                  <Trans>Per-segment</Trans>
+                  <Trans>Every part</Trans>
                 </span>
                 <span className="sm:hidden text-xs">
-                  <Trans>Segment</Trans>
+                  <Trans context="post-processing stage">Part</Trans>
                 </span>
               </TabsTrigger>
             </TooltipTrigger>
@@ -99,15 +99,18 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
               <StatusInfoTooltip
                 theme="blue"
                 icon={<Layers className="w-4 h-4" />}
-                title={<Trans>Per-segment Pipeline</Trans>}
-                subtitle={<Trans>Triggered after each segment recording</Trans>}
+                title={<Trans>While recording · every part</Trans>}
+                subtitle={
+                  <Trans>Runs for each finished video or chat file</Trans>
+                }
               >
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   <Trans>
-                    This pipeline runs immediately after a recording segment is
-                    finished. Use it for tasks that only require the individual
-                    video segment, such as remuxing, thumbnail generation, or
-                    per-segment uploads.
+                    Runs as soon as a part of the recording finishes, once for
+                    each finished video or chat file. Use it for work on a
+                    single file, such as converting, thumbnails, or uploading
+                    each part. Actions that only work on videos skip chat files,
+                    and the other way round.
                   </Trans>
                 </p>
               </StatusInfoTooltip>
@@ -119,10 +122,10 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
               <TabsTrigger value="paired" className={TRIGGER_CLASS}>
                 <Combine className="w-4 h-4" />
                 <span className="hidden sm:inline">
-                  <Trans>Paired Segment</Trans>
+                  <Trans>Part + chat ready</Trans>
                 </span>
                 <span className="sm:hidden text-xs">
-                  <Trans>Paired</Trans>
+                  <Trans>Part + chat</Trans>
                 </span>
               </TabsTrigger>
             </TooltipTrigger>
@@ -133,16 +136,17 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
               <StatusInfoTooltip
                 theme="orange"
                 icon={<Combine className="w-4 h-4" />}
-                title={<Trans>Paired Segment Pipeline</Trans>}
+                title={<Trans>When a part's chat is ready</Trans>}
                 subtitle={
-                  <Trans>Triggered when video and danmu are available</Trans>
+                  <Trans>Runs when a part's video and its chat are ready</Trans>
                 }
               >
                 <div className="space-y-2">
                   <p className="text-xs text-muted-foreground leading-relaxed">
                     <Trans>
-                      Runs when both the video segment and its corresponding
-                      danmu segment are available.
+                      Runs once both the video of a part and its chat file are
+                      finished, so actions that need both, such as burning chat
+                      into the video, can use them together.
                     </Trans>
                   </p>
                   <p className="text-xs font-medium text-orange-500/80">
@@ -158,10 +162,10 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
               <TabsTrigger value="session" className={TRIGGER_CLASS}>
                 <Clock className="w-4 h-4" />
                 <span className="hidden sm:inline">
-                  <Trans>Session Complete</Trans>
+                  <Trans>Stream ended</Trans>
                 </span>
                 <span className="sm:hidden text-xs">
-                  <Trans>Session</Trans>
+                  <Trans context="post-processing stage">Ended</Trans>
                 </span>
               </TabsTrigger>
             </TooltipTrigger>
@@ -172,17 +176,14 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
               <StatusInfoTooltip
                 theme="violet"
                 icon={<Clock className="w-4 h-4" />}
-                title={<Trans>Session Complete Pipeline</Trans>}
-                subtitle={
-                  <Trans>Triggered after the entire session ends</Trans>
-                }
+                title={<Trans>When the stream ends</Trans>}
+                subtitle={<Trans>Runs once after the stream ends</Trans>}
               >
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   <Trans>
-                    Runs once after the recording session concludes and all
-                    individual segment pipelines have finished. Ideal for
-                    session-wide actions like merging all segments, final
-                    notifications, or cleanup.
+                    Runs once after the stream ends and the post-processing of
+                    every part has finished. Use it for work on the whole
+                    stream, such as a final upload, notifications, or cleanup.
                   </Trans>
                 </p>
               </StatusInfoTooltip>
@@ -195,12 +196,11 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
             <Alert className="bg-blue-500/5 border-blue-500/20 text-blue-600 dark:text-blue-400">
               <Layers className="h-4 w-4" />
               <AlertTitle>
-                <Trans>Per-segment Pipeline</Trans>
+                <Trans>While recording · every part</Trans>
               </AlertTitle>
               <AlertDescription className="text-xs">
                 <Trans>
-                  Runs for each recorded segment immediately after it's
-                  finished.
+                  Runs for each video or chat file as soon as it is finished.
                 </Trans>
               </AlertDescription>
             </Alert>
@@ -219,12 +219,12 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
             <Alert className="bg-orange-500/5 border-orange-500/20 text-orange-600 dark:text-orange-400">
               <Combine className="h-4 w-4" />
               <AlertTitle>
-                <Trans>Paired Segment Pipeline</Trans>
+                <Trans>When a part's chat is ready</Trans>
               </AlertTitle>
               <AlertDescription className="text-xs space-y-1">
                 <p>
                   <Trans>
-                    Runs when both video and danmu segments are available.
+                    Runs when a part's video and its chat are ready.
                   </Trans>
                 </p>
                 <p className="font-semibold">
@@ -243,7 +243,10 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
               />
             ) : (
               <UnsupportedPipeline>
-                <Trans>Paired pipeline is not supported for this entity.</Trans>
+                <Trans>
+                  Post-processing when a part's chat is ready is not available
+                  here.
+                </Trans>
               </UnsupportedPipeline>
             )}
           </div>
@@ -254,12 +257,12 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
             <Alert className="bg-indigo-500/5 border-indigo-500/20 text-indigo-600 dark:text-indigo-400">
               <Clock className="h-4 w-4" />
               <AlertTitle>
-                <Trans>Session Complete Pipeline</Trans>
+                <Trans>When the stream ends</Trans>
               </AlertTitle>
               <AlertDescription className="text-xs">
                 <Trans>
-                  Runs once after the entire session ends and all segment
-                  pipelines have completed.
+                  Runs once after the stream ends and every part has finished
+                  its post-processing.
                 </Trans>
               </AlertDescription>
             </Alert>
@@ -274,7 +277,7 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
             ) : (
               <UnsupportedPipeline>
                 <Trans>
-                  Session complete pipeline is not supported for this entity.
+                  Post-processing when the stream ends is not available here.
                 </Trans>
               </UnsupportedPipeline>
             )}

@@ -11,11 +11,11 @@ export const PipelineConfigCard = memo(() => {
   return (
     <div className="space-y-6">
       <SettingsCard
-        title={<Trans>Pipeline Configuration</Trans>}
+        title={<Trans>Post-processing</Trans>}
         description={
           <Trans>
-            Default pipeline flow. Configure the sequence of processors for new
-            jobs.
+            Default post-processing for every recording. Choose the actions to
+            run at each stage.
           </Trans>
         }
         icon={Layers}

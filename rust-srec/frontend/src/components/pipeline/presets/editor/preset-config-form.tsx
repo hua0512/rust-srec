@@ -81,7 +81,7 @@ export function PresetConfigForm({
                 <Trans>Configuration</Trans>
               </CardTitle>
               <CardDescription className="text-xs font-normal text-muted-foreground/80">
-                <Trans>Detailed processor settings</Trans>
+                <Trans>Detailed action settings</Trans>
               </CardDescription>
             </div>
             {defaults && (

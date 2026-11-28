@@ -72,7 +72,7 @@ export function SiteHeader() {
     executions: <Trans>Executions</Trans>,
     jobs: <Trans>Jobs</Trans>,
     outputs: <Trans>Outputs</Trans>,
-    presets: <Trans>Presets</Trans>,
+    presets: <Trans>Action presets</Trans>,
     workflows: <Trans>Workflows</Trans>,
     health: <Trans>Health</Trans>,
     new: <Trans>New</Trans>,

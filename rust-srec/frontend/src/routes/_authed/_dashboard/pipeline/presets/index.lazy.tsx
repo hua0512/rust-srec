@@ -206,9 +206,9 @@ function PresetsPage() {
       {/* Header */}
       <DashboardHeader
         icon={Settings2}
-        title={<Trans>Presets</Trans>}
+        title={<Trans>Action presets</Trans>}
         subtitle={
-          <Trans>Reusable processor configurations for pipeline steps</Trans>
+          <Trans>Saved action settings to reuse in post-processing steps</Trans>
         }
         actions={
           <>
@@ -330,8 +330,8 @@ function PresetsPage() {
                   <Trans>Try adjusting your search or filters.</Trans>
                 ) : (
                   <Trans>
-                    Create your first job preset to define reusable processor
-                    configurations for your pipelines.
+                    Create your first action preset to save action settings you
+                    can reuse in post-processing.
                   </Trans>
                 )
               }

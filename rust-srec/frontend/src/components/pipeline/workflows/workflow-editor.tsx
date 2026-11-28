@@ -138,7 +138,7 @@ export function WorkflowEditor({
                   {title}
                 </h1>
                 <p className="text-xs text-muted-foreground mr-6">
-                  <Trans>Design your automation pipeline step by step</Trans>
+                  <Trans>Build reusable post-processing steps</Trans>
                 </p>
               </div>
             </div>

@@ -161,7 +161,7 @@ export function ProxyReferencesList({
     });
   if (presets.length)
     rows.push({
-      term: <Trans>Job presets</Trans>,
+      term: <Trans>Action presets</Trans>,
       value: (
         <NameList
           items={presets}

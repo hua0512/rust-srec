@@ -226,8 +226,7 @@ export const StepLibrary = memo(function StepLibrary({
               </div>
               <div className="text-sm text-muted-foreground leading-relaxed">
                 <Trans>
-                  Explore matching automation steps to enhance your pipeline
-                  workflow.
+                  Browse action presets and workflows to add as steps.
                 </Trans>
               </div>
               <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground/70 pt-1">
@@ -235,7 +234,7 @@ export const StepLibrary = memo(function StepLibrary({
                 <span>
                   {t(
                     i18n,
-                  )`${plural(presetsData?.pages[0]?.total ?? 0, { one: '# Preset Available', other: '# Presets Available' })}`}
+                  )`${plural(presetsData?.pages[0]?.total ?? 0, { one: '# Action Preset Available', other: '# Action Presets Available' })}`}
                 </span>
               </div>
             </div>
@@ -255,19 +254,19 @@ export const StepLibrary = memo(function StepLibrary({
             <div className="space-y-1">
               <SheetTitle className="text-2xl font-bold tracking-tight">
                 {selectionMode === 'replace' ? (
-                  <Trans>Replace Pipeline Step</Trans>
+                  <Trans>Replace Step</Trans>
                 ) : (
-                  <Trans>Add Pipeline Step</Trans>
+                  <Trans>Add Step</Trans>
                 )}
               </SheetTitle>
               <SheetDescription className="text-base">
                 {selectionMode === 'replace' ? (
                   <Trans>
-                    Select a processing job or workflow to use in this node.
+                    Choose an action preset or workflow to use for this step.
                   </Trans>
                 ) : (
                   <Trans>
-                    Select a processing job or workflow to add to your pipeline.
+                    Choose an action preset or workflow to add as a step.
                   </Trans>
                 )}
               </SheetDescription>
@@ -275,7 +274,7 @@ export const StepLibrary = memo(function StepLibrary({
 
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="presets">
-                <Trans>Job Presets</Trans>
+                <Trans>Action presets</Trans>
               </TabsTrigger>
               <TabsTrigger value="workflows">
                 <Trans>Workflows</Trans>
