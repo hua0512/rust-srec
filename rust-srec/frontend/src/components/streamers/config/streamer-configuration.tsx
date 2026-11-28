@@ -12,6 +12,7 @@ import { SharedConfigEditor } from '../../config/shared-config-editor';
 import type { ProxyRouteInherit } from '../../config/shared/proxy-route-picker';
 import { PlatformSpecificTab } from '../../config/platforms/tabs/platform-specific-tab';
 import { usePlatformDetection } from '@/hooks/use-platform-detection';
+import type { RecordDanmuLayer } from '../../config/shared/use-effective-record-danmu';
 
 interface StreamerConfigurationProps {
   form: UseFormReturn<StreamerFormValues>;
@@ -55,6 +56,16 @@ export function StreamerConfiguration({
       kind: 'scope',
       query: { scope_type: 'platform', scope_id: platformId },
     };
+  }, [platformId, templateId]);
+
+  // Record Danmu resolves streamer, then template, then platform, then global. A streamer that
+  // is not saved yet has no known platform, so its inherited value stays unknown.
+  const recordDanmuInherits = useMemo((): RecordDanmuLayer[] => {
+    const layers: RecordDanmuLayer[] = [];
+    if (templateId && templateId !== 'none')
+      layers.push({ kind: 'template', id: templateId });
+    layers.push({ kind: 'platform', id: platformId }, { kind: 'global' });
+    return layers;
   }, [platformId, templateId]);
 
   // Memoized because the shared editor forwards it to a memoized card.
@@ -105,6 +116,7 @@ export function StreamerConfiguration({
       credentialScope={credentialScope}
       credentialPlatform={credentialPlatform}
       danmuUnsupported={danmuSupported === false}
+      recordDanmuInherits={recordDanmuInherits}
     />
   );
 }

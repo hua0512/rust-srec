@@ -25,6 +25,7 @@ import { PlatformOverridesTab } from './tabs/platform-overrides-tab';
 import { cn } from '@/lib/utils';
 import { danmuStatisticsFormValue } from '../shared/danmu-statistics-value';
 import { SharedConfigEditor } from '../shared-config-editor';
+import type { RecordDanmuLayer } from '../shared/use-effective-record-danmu';
 import type { ProxyRouteInherit } from '../shared/proxy-route-picker';
 import { INHERIT_ROUTE } from '@/api/schemas/proxies';
 import { enginesQueryOptions } from '@/api/engines';
@@ -36,6 +37,11 @@ export type TemplateFormValues = z.input<typeof UpdateTemplateRequestSchema>;
 
 /** A template that inherits leaves each streamer on its own platform's route. */
 const PER_PLATFORM: ProxyRouteInherit = { kind: 'per-platform' };
+/**
+ * A template that leaves Record Danmu unset takes each streamer's platform value, which differs
+ * per streamer, so only the template's own value decides the warning.
+ */
+const RECORD_DANMU_PER_PLATFORM: readonly RecordDanmuLayer[] = [];
 
 function toTemplateFormValues(
   template?: z.infer<typeof TemplateSchema>,
@@ -245,6 +251,7 @@ export function TemplateEditor({
             }}
             engines={engines}
             proxyInherit={PER_PLATFORM}
+            recordDanmuInherits={RECORD_DANMU_PER_PLATFORM}
             configMode="object"
             extraTabs={[
               {

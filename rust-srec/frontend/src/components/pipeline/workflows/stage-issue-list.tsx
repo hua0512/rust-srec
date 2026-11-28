@@ -26,11 +26,14 @@ export function StageIssueList({
   const { i18n } = useLingui();
   const stageActions = useStageActions();
   const reducedMotion = usePrefersReducedMotion();
-  if (issues.length === 0) return null;
+  // Missing tools concern the whole stage, so the stage's readiness banner lists them instead;
+  // the step rows still mark each step that needs one.
+  const listed = issues.filter((issue) => issue.code !== 'tool_not_found');
+  if (listed.length === 0) return null;
 
   const ordered = [
-    ...issues.filter((issue) => issue.severity === 'warning'),
-    ...issues.filter((issue) => issue.severity !== 'warning'),
+    ...listed.filter((issue) => issue.severity === 'warning'),
+    ...listed.filter((issue) => issue.severity !== 'warning'),
   ];
 
   return (

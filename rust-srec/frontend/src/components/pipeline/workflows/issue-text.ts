@@ -11,6 +11,11 @@ const TOOL_NAMES: Record<string, string> = {
   danmaku_factory: 'DanmakuFactory',
 };
 
+/** A tool's display name; an unknown one is shown as the backend sent it. */
+export function toolName(tool: string): string {
+  return TOOL_NAMES[tool] ?? tool;
+}
+
 /**
  * A validation issue as a localised sentence. Codes this build does not know, or known codes
  * missing the parameters their sentence needs, fall back to the backend's English `message`.
@@ -54,7 +59,7 @@ export function issueText(i18n: I18n, issue: ValidationIssue): string {
       return i18n._(msg`Skips ${kinds} files at this stage.`);
     case 'tool_not_found': {
       if (!params.tool) break;
-      const tool = TOOL_NAMES[params.tool] ?? params.tool;
+      const tool = toolName(params.tool);
       return i18n._(
         msg`${tool} was not found on the server, so this step will fail.`,
       );

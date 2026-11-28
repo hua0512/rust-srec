@@ -25,6 +25,7 @@ import {
   type ProxyRouteInherit,
 } from './shared/proxy-route-picker';
 import { configPath } from './shared/form-path';
+import type { RecordDanmuLayer } from './shared/use-effective-record-danmu';
 import type {
   CredentialOwner,
   CredentialPlatform,
@@ -88,6 +89,11 @@ export interface SharedConfigEditorProps<T extends FieldValues> {
    * (templates, or a streamer URL still being detected).
    */
   danmuUnsupported?: boolean;
+  /**
+   * Layers Record Danmu is inherited from, most specific first; keep it memoized. Lets the
+   * pipeline tab warn when "Part + chat ready" has steps but chat is never recorded.
+   */
+  recordDanmuInherits?: readonly RecordDanmuLayer[];
 }
 
 const tabContentVariants = {
@@ -124,10 +130,20 @@ export function SharedConfigEditor<T extends FieldValues>({
   credentialScope,
   credentialPlatform,
   danmuUnsupported,
+  recordDanmuInherits,
 }: SharedConfigEditorProps<T>) {
   const showTab = (tab: ConfigTabType) =>
     availableTabs.includes(tab) &&
     (tab !== 'proxy' || paths.proxyRoute !== undefined);
+
+  const recordDanmu = useMemo(
+    () =>
+      recordDanmuInherits && {
+        field: configPath<T>(paths.danmu, 'record_danmu'),
+        inherits: recordDanmuInherits,
+      },
+    [paths.danmu, recordDanmuInherits],
+  );
 
   // `NetworkSettingsCard` is memoized, so a fresh object here would re-render it on every
   // render of this editor.
@@ -395,6 +411,7 @@ export function SharedConfigEditor<T extends FieldValues>({
                 }}
                 mode={configMode}
                 danmuUnsupported={danmuUnsupported}
+                recordDanmu={recordDanmu}
               />
             </motion.div>
           </TabsContent>

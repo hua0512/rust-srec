@@ -1,10 +1,20 @@
 import { ReactNode, Suspense, useCallback, useMemo, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
+import { AnimatePresence, motion } from 'motion/react';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { toast } from 'sonner';
-import { Clock, Combine, Layers } from 'lucide-react';
+import {
+  Clock,
+  Combine,
+  Layers,
+  MessageSquareOff,
+  TriangleAlert,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Callout } from '@/components/shared/callout';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -15,6 +25,8 @@ import {
 } from '@/components/ui/tooltip';
 import { StatusInfoTooltip } from '@/components/shared/status-info-tooltip';
 import { genericLazy } from '@/lib/generic-component';
+import { cn } from '@/lib/utils';
+import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import type { PipelineStep, Stage } from '@/api/schemas';
 import {
   StageActionsContext,
@@ -28,6 +40,10 @@ import {
 } from '@/components/pipeline/workflows/step-operations';
 import { STAGE_TITLES } from '@/components/pipeline/stage-fit';
 import { DanmuUnsupportedAlert } from './danmu-unsupported-alert';
+import {
+  useEffectiveRecordDanmu,
+  type RecordDanmuSource,
+} from './use-effective-record-danmu';
 import { setConfigValue } from './form-path';
 import {
   readSlotSteps,
@@ -64,6 +80,11 @@ interface PipelineTabsSectionProps<TFieldValues extends FieldValues> {
   mode?: 'json' | 'object';
   /** The platform is known to have no danmu support, so the paired pipeline never runs. */
   danmuUnsupported?: boolean;
+  /**
+   * Where this config's Record Danmu value lives and what it inherits from. With it, a "Part +
+   * chat ready" stage that has steps but will never run is dimmed and explained.
+   */
+  recordDanmu?: RecordDanmuSource<TFieldValues>;
 }
 
 const STAGE_TABS = {
@@ -98,12 +119,25 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
   dagNames,
   mode = 'object',
   danmuUnsupported,
+  recordDanmu,
 }: PipelineTabsSectionProps<TFieldValues>) {
   // Only the global settings page names its DAGs, and its update request treats a `null` field
   // as "leave unchanged", so emptying a pipeline there has to send an empty DAG. Override fields
   // clear to `null`, which is how they express "inherit".
   const emptyValue = dagNames ? 'dag' : 'null';
   const { i18n } = useLingui();
+  const reducedMotion = usePrefersReducedMotion();
+  const recordDanmuOn = useEffectiveRecordDanmu(form, recordDanmu);
+  const pairedValue: unknown = useWatch({
+    control: form.control,
+    name: names.paired as Path<TFieldValues>,
+    disabled: !names.paired,
+  });
+  const pairedHasSteps =
+    names.paired !== undefined && readSlotSteps(pairedValue).length > 0;
+  const recordDanmuOff = pairedHasSteps && recordDanmuOn === false;
+  // Steps that wait for chat which never comes: the tab is dimmed until that changes.
+  const pairedIdle = recordDanmuOff || (pairedHasSteps && !!danmuUnsupported);
   const [tab, setTab] = useState<StageTab>(STAGE_TABS.segment);
 
   const fieldFor = useCallback(
@@ -239,7 +273,10 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
 
             <Tooltip>
               <TooltipTrigger asChild>
-                <TabsTrigger value="paired" className={TRIGGER_CLASS}>
+                <TabsTrigger
+                  value="paired"
+                  className={cn(TRIGGER_CLASS, pairedIdle && 'opacity-60')}
+                >
                   <Combine className="w-4 h-4" />
                   <span className="hidden sm:inline">
                     <Trans>Part + chat ready</Trans>
@@ -247,6 +284,26 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
                   <span className="sm:hidden text-xs">
                     <Trans>Part + chat</Trans>
                   </span>
+                  <AnimatePresence initial={false}>
+                    {pairedIdle && (
+                      <motion.span
+                        key="idle"
+                        initial={
+                          reducedMotion ? false : { opacity: 0, scale: 0.6 }
+                        }
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={
+                          reducedMotion
+                            ? { opacity: 0 }
+                            : { opacity: 0, scale: 0.6 }
+                        }
+                        transition={{ duration: 0.2 }}
+                        className="inline-flex"
+                      >
+                        <TriangleAlert className="h-3.5 w-3.5 text-amber-500" />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
                 </TabsTrigger>
               </TooltipTrigger>
               <TooltipContent
@@ -359,6 +416,33 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
                 </AlertDescription>
               </Alert>
               {danmuUnsupported && <DanmuUnsupportedAlert />}
+              {recordDanmu && recordDanmuOff && !danmuUnsupported && (
+                <Callout
+                  tone="warning"
+                  icon={MessageSquareOff}
+                  title={<Trans>These steps will not run</Trans>}
+                  action={
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="mt-2"
+                      onClick={() =>
+                        setConfigValue(form, recordDanmu.field, true, {
+                          shouldDirty: true,
+                          shouldTouch: true,
+                        })
+                      }
+                    >
+                      <Trans>Turn on Record Danmu</Trans>
+                    </Button>
+                  }
+                >
+                  <Trans>
+                    "Record Danmu" is off here, so no part ever has its chat
+                    ready.
+                  </Trans>
+                </Callout>
+              )}
               {names.paired ? (
                 <PipelineEditor
                   form={form}

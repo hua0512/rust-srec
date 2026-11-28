@@ -3,6 +3,7 @@ import { useWatch } from 'react-hook-form';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { PipelineWorkflowEditor } from '@/components/pipeline/workflows/pipeline-workflow-editor';
 import { useStageValidation } from '@/components/pipeline/workflows/use-stage-validation';
+import { MissingToolsBanner } from '@/components/pipeline/workflows/missing-tools-banner';
 import type { DagStepDefinition, Stage } from '@/api/schemas';
 import { genericMemo } from '@/lib/generic-component';
 import { readSlotSteps, writeSlotSteps } from './pipeline-slot-value';
@@ -77,12 +78,15 @@ function PipelineConfigAdapterImpl<TFieldValues extends FieldValues>({
   );
 
   return (
-    <PipelineWorkflowEditor
-      steps={steps}
-      onChange={handleChange}
-      stage={stage}
-      issues={issues}
-    />
+    <div className="space-y-4">
+      <MissingToolsBanner issues={issues} />
+      <PipelineWorkflowEditor
+        steps={steps}
+        onChange={handleChange}
+        stage={stage}
+        issues={issues}
+      />
+    </div>
   );
 }
 

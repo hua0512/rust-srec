@@ -23,6 +23,12 @@ import {
 } from '@/components/pipeline/constants';
 import { formatPlatformName } from '@/lib/platform';
 import { SharedConfigEditor } from '../shared-config-editor';
+import type { RecordDanmuLayer } from '../shared/use-effective-record-danmu';
+
+/** A platform that leaves Record Danmu unset takes the global value. */
+const RECORD_DANMU_FROM_GLOBAL: readonly RecordDanmuLayer[] = [
+  { kind: 'global' },
+];
 import type { ProxyRouteInherit } from '../shared/proxy-route-picker';
 import { danmuStatisticsFormValue } from '../shared/danmu-statistics-value';
 import { INHERIT_ROUTE } from '@/api/schemas/proxies';
@@ -257,6 +263,7 @@ export function PlatformEditor({
             defaultTab="general"
             proxyInherit={GLOBAL_ROUTE}
             danmuUnsupported={platform.danmu_supported === false}
+            recordDanmuInherits={RECORD_DANMU_FROM_GLOBAL}
             configMode="object"
             availableTabs={[
               'filters',

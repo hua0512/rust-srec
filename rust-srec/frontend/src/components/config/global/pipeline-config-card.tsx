@@ -5,6 +5,9 @@ import { Layers } from 'lucide-react';
 import { SettingsCard } from '../settings-card';
 import { PipelineTabsSection } from '../shared/pipeline-tabs-section';
 
+/** The global value is the last layer, so it inherits from nothing. */
+const GLOBAL_RECORD_DANMU = { field: 'record_danmu', inherits: [] } as const;
+
 export const PipelineConfigCard = memo(() => {
   const form = useFormContext();
 
@@ -35,6 +38,7 @@ export const PipelineConfigCard = memo(() => {
               paired: 'global_paired_pipeline',
               session: 'global_session_pipeline',
             }}
+            recordDanmu={GLOBAL_RECORD_DANMU}
           />
         </div>
       </SettingsCard>
