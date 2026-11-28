@@ -378,6 +378,13 @@ impl Processor for AssBurnInProcessor {
         }
     }
 
+    fn tool_command(&self, tool: Tool, config: Option<&str>) -> Option<String> {
+        let config: AssBurnInConfig = config
+            .and_then(|raw| serde_json::from_str(raw).ok())
+            .unwrap_or_default();
+        (tool == Tool::Ffmpeg).then(|| Self::resolve_ffmpeg_path(&config))
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }

@@ -266,6 +266,9 @@ pub struct PipelineManager {
     job_repository: Arc<dyn JobRepository>,
     /// DAG scheduler for orchestrating DAG pipeline execution.
     dag_scheduler: Option<Arc<DagScheduler>>,
+    /// Whether each tool command a validated step would run was found, and
+    /// when that was checked; see `TOOL_CHECK_TTL`.
+    tool_checks: DashMap<String, (std::time::Instant, bool)>,
 }
 
 /// Dependencies that every production pipeline runtime requires.
@@ -406,6 +409,7 @@ impl PipelineManager {
             dag_repository: None,
             job_repository,
             dag_scheduler: None,
+            tool_checks: DashMap::new(),
         }
     }
 

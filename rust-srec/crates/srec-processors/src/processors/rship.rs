@@ -864,6 +864,17 @@ impl RshipProcessor {
         }
     }
 
+    /// The `rship` binary a job with `config` runs: its `binary_path`, else
+    /// the processor's default.
+    fn binary_for<'a>(&'a self, config: &'a RshipConfig) -> &'a str {
+        config
+            .binary_path
+            .as_deref()
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
+            .unwrap_or(&self.rship_path)
+    }
+
     /// Resolves each step's proxy route through `routes`.
     pub fn with_routes(mut self, routes: Arc<dyn ProxyRouteResolver>) -> Self {
         self.routes = Some(routes);
@@ -2014,6 +2025,13 @@ impl Processor for RshipProcessor {
         }
     }
 
+    fn tool_command(&self, tool: Tool, config: Option<&str>) -> Option<String> {
+        let config: RshipConfig = config
+            .and_then(|raw| serde_json::from_str(raw).ok())
+            .unwrap_or_default();
+        (tool == Tool::Rship).then(|| self.binary_for(&config).to_owned())
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Upload
     }
@@ -2059,12 +2077,7 @@ impl Processor for RshipProcessor {
             ));
         }
 
-        let binary_path = config
-            .binary_path
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .unwrap_or(&self.rship_path);
+        let binary_path = self.binary_for(&config);
         let config_path = config
             .config_path
             .as_deref()

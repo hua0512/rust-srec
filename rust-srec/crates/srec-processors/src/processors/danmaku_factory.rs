@@ -228,6 +228,13 @@ impl Processor for DanmakuFactoryProcessor {
         }
     }
 
+    fn tool_command(&self, tool: Tool, config: Option<&str>) -> Option<String> {
+        let config: DanmakuFactoryConfig = config
+            .and_then(|raw| serde_json::from_str(raw).ok())
+            .unwrap_or_default();
+        (tool == Tool::DanmakuFactory).then(|| Self::resolve_binary_path(&config))
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }

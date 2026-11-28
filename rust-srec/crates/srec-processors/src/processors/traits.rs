@@ -10,7 +10,7 @@ use tokio_util::sync::CancellationToken;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
     JobLogEntry, PipelineInputManifest, ProcessorContract, ProgressReporter, StagedOutputTracker,
-    expand_placeholders_at,
+    Tool, expand_placeholders_at,
 };
 use srec_core::domain::proxy::OutputScrubber;
 
@@ -591,6 +591,15 @@ pub trait Processor: Send + Sync {
     /// definition against it before a recording reaches the step; every
     /// processor declares one so a new processor cannot skip those checks.
     fn contract(&self) -> ProcessorContract;
+
+    /// The command a job with `config` (the step's JSON config, if any) would
+    /// run for `tool`, resolved the way the job resolves it: the step's own
+    /// path option, then the tool's environment variable, then its name on
+    /// `PATH`. `None` for a tool the processor does not run.
+    fn tool_command(&self, tool: Tool, config: Option<&str>) -> Option<String> {
+        let _ = (tool, config);
+        None
+    }
 
     /// Whether retries of this processor consume prior per-file
     /// [`ConfirmedUpload`] state carried in [`ProcessorContext`].

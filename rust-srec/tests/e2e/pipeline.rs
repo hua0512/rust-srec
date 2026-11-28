@@ -72,9 +72,31 @@ async fn post_ok(app: &TestApp, token: &str, path: &str) -> Value {
 }
 
 async fn validate(app: &TestApp, token: &str, dag: Value) -> Value {
-    app.post("/api/pipeline/validate", token, &json!({ "dag": dag }))
-        .await
-        .ok()
+    validate_at(app, token, dag, None).await
+}
+
+/// The validation report for `dag` at `stage`, without `tool_not_found`
+/// issues and their warnings: which tools are installed depends on the
+/// machine, and `validate_names_a_step_whose_tool_is_not_installed` pins that
+/// check with paths it controls.
+async fn validate_at(app: &TestApp, token: &str, dag: Value, stage: Option<&str>) -> Value {
+    let body = json!({ "dag": dag, "stage": stage });
+    let mut report = app.post("/api/pipeline/validate", token, &body).await.ok();
+    let is_missing_tool = |issue: &Value| issue["code"] == "tool_not_found";
+    let messages: Vec<Value> = report["issues"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|issue| is_missing_tool(issue))
+        .map(|issue| issue["message"].clone())
+        .collect();
+    if let Some(issues) = report["issues"].as_array_mut() {
+        issues.retain(|issue| !is_missing_tool(issue));
+    }
+    if let Some(warnings) = report["warnings"].as_array_mut() {
+        warnings.retain(|warning| !messages.contains(warning));
+    }
+    report
 }
 
 async fn create_pipeline_as(
@@ -715,11 +737,6 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
     app.shutdown().await;
 }
 
-async fn validate_at(app: &TestApp, token: &str, dag: Value, stage: Option<&str>) -> Value {
-    let body = json!({ "dag": dag, "stage": stage });
-    app.post("/api/pipeline/validate", token, &body).await.ok()
-}
-
 #[tokio::test]
 async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_file_they_use() {
     let app = TestApp::start().await;
@@ -890,6 +907,50 @@ async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_f
         "{report}"
     );
     assert_eq!(report["compatible_stages"], json!(["paired", "session"]));
+
+    app.shutdown().await;
+}
+
+#[tokio::test]
+async fn validate_names_a_step_whose_tool_is_not_installed() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    let missing = joined(&app.output_dir().to_string_lossy(), "no-such-tool");
+    let present = std::env::current_exe()
+        .expect("test binary path")
+        .to_string_lossy()
+        .into_owned();
+    let dag = definition(
+        "tools",
+        vec![
+            inline("burn", "ass_burnin", json!({ "ffmpeg_path": missing }), &[]),
+            inline(
+                "subs",
+                "danmaku_factory",
+                json!({ "binary_path": present }),
+                &[],
+            ),
+        ],
+    );
+    let report = app
+        .post("/api/pipeline/validate", &token, &json!({ "dag": dag }))
+        .await
+        .ok();
+    assert_eq!(report["valid"], true, "{report}");
+    let message = format!("Step 'burn' runs ffmpeg, but '{missing}' was not found");
+    assert_eq!(
+        report["issues"],
+        json!([{
+            "code": "tool_not_found",
+            "severity": "warning",
+            "step_id": "burn",
+            "params": { "tool": "ffmpeg" },
+            "message": message,
+        }]),
+        "{report}"
+    );
+    assert_eq!(report["warnings"], json!([message]), "{report}");
 
     app.shutdown().await;
 }

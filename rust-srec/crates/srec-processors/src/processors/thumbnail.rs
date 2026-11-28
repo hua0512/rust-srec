@@ -388,6 +388,10 @@ impl Processor for ThumbnailProcessor {
         }
     }
 
+    fn tool_command(&self, tool: Tool, _config: Option<&str>) -> Option<String> {
+        (tool == Tool::Ffmpeg).then(|| self.ffmpeg_path.clone())
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }

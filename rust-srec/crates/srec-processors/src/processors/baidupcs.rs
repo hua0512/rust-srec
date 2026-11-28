@@ -313,6 +313,17 @@ impl BaiduPcsProcessor {
         }
     }
 
+    /// The BaiduPCS-Go binary a job with `config` runs: its `binary_path`,
+    /// else the processor's default.
+    fn binary_for<'a>(&'a self, config: &'a BaiduPcsConfig) -> &'a str {
+        config
+            .binary_path
+            .as_deref()
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
+            .unwrap_or(&self.binary_path)
+    }
+
     /// Resolves each step's proxy route through `routes`.
     pub fn with_routes(mut self, routes: Arc<dyn ProxyRouteResolver>) -> Self {
         self.routes = Some(routes);
@@ -571,6 +582,13 @@ impl Processor for BaiduPcsProcessor {
         }
     }
 
+    fn tool_command(&self, tool: Tool, config: Option<&str>) -> Option<String> {
+        let config: BaiduPcsConfig = config
+            .and_then(|raw| serde_json::from_str(raw).ok())
+            .unwrap_or_default();
+        (tool == Tool::BaiduPcs).then(|| self.binary_for(&config).to_owned())
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Upload
     }
@@ -613,13 +631,7 @@ impl Processor for BaiduPcsProcessor {
         let ctx = &ctx.scrubbing(&scrubber);
         let result = async {
 
-        let binary_path = config
-            .binary_path
-            .as_deref()
-            .map(str::trim)
-            .filter(|path| !path.is_empty())
-            .map(str::to_string)
-            .unwrap_or_else(|| self.binary_path.clone());
+        let binary_path = self.binary_for(&config).to_owned();
 
         // With remove_source_after_upload, a retried job may legitimately
         // reference sources deleted after an earlier attempt's upload.

@@ -846,6 +846,9 @@ impl PipelineManager {
         analysis
             .issues
             .extend(lint::lint(&resolved, stage, &lookup, &ids));
+        analysis
+            .issues
+            .extend(self.missing_tool_issues(&resolved, &ids).await);
         analysis.compatible_stages = lint::compatible_stages(&resolved, &lookup);
         analysis.warnings = analysis
             .issues
@@ -1163,6 +1166,88 @@ impl PipelineManager {
             .collect()
     }
 
+    /// A `tool_not_found` issue for each program a step of the resolved `dag`
+    /// would run that does not resolve. Each command's answer is kept for
+    /// [`TOOL_CHECK_TTL`], so an editor validating on every change does not
+    /// search `PATH` each time.
+    async fn missing_tool_issues(
+        &self,
+        dag: &DagPipelineDefinition,
+        ids: &lint::SubmittedIds,
+    ) -> Vec<lint::ValidationIssue> {
+        let mut wanted = Vec::new();
+        for step in &dag.steps {
+            let PipelineStep::Inline { processor, config } = &step.step else {
+                continue;
+            };
+            let Some(runner) = self.processors.iter().find(|p| p.can_process(processor)) else {
+                continue;
+            };
+            let config = (!config.is_null()).then(|| config.to_string());
+            for &tool in runner.contract().tools {
+                if let Some(command) = runner.tool_command(tool, config.as_deref()) {
+                    wanted.push((step.id.as_str(), tool, command));
+                }
+            }
+        }
+
+        let now = std::time::Instant::now();
+        let fresh = |command: &str| {
+            self.tool_checks
+                .get(command)
+                .filter(|entry| now.duration_since(entry.0) < TOOL_CHECK_TTL)
+                .map(|entry| entry.1)
+        };
+        let mut unchecked: Vec<String> = wanted
+            .iter()
+            .filter(|(_, _, command)| fresh(command).is_none())
+            .map(|(_, _, command)| command.clone())
+            .collect();
+        unchecked.sort_unstable();
+        unchecked.dedup();
+        if !unchecked.is_empty() {
+            let checked = tokio::task::spawn_blocking(move || {
+                unchecked
+                    .into_iter()
+                    .map(|command| {
+                        let found = srec_core::utils::tools::is_runnable(&command);
+                        (command, found)
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .await;
+            match checked {
+                Ok(checked) => {
+                    self.tool_checks
+                        .retain(|_, (at, _)| now.duration_since(*at) < TOOL_CHECK_TTL);
+                    for (command, found) in checked {
+                        self.tool_checks.insert(command, (now, found));
+                    }
+                }
+                Err(error) => warn!(%error, "Checking pipeline tool commands failed"),
+            }
+        }
+
+        wanted
+            .into_iter()
+            .filter(|(_, _, command)| fresh(command) == Some(false))
+            .map(|(step_id, tool, command)| {
+                lint::ValidationIssue::warning(
+                    lint::ValidationIssueCode::ToolNotFound,
+                    &ids.of(step_id),
+                    lint::ValidationIssueParams {
+                        tool: Some(tool),
+                        ..Default::default()
+                    },
+                    format!(
+                        "Step '{step_id}' runs {}, but '{command}' was not found",
+                        tool.as_str()
+                    ),
+                )
+            })
+            .collect()
+    }
+
     /// The processor that runs `job_type`, as the definition checks need it.
     fn step_processor(&self, job_type: &str) -> Option<lint::StepProcessor> {
         self.processors
@@ -1210,6 +1295,10 @@ impl PipelineManager {
         )))
     }
 }
+
+/// How long a tool command found or missing by validation is trusted before
+/// it is looked up again; installing a tool shows up within this time.
+const TOOL_CHECK_TTL: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// Whether a resolved step removes the files it receives: a `delete`, an rclone
 /// or copy/move step in `move` mode, or a Baidu Netdisk upload that deletes its

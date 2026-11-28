@@ -1625,6 +1625,10 @@ impl Processor for RcloneProcessor {
         }
     }
 
+    fn tool_command(&self, tool: Tool, _config: Option<&str>) -> Option<String> {
+        (tool == Tool::Rclone).then(|| self.rclone_path.clone())
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Upload
     }
