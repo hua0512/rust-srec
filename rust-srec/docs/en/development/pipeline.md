@@ -80,8 +80,11 @@ from `input_kind_unavailable`, `upload_receives_derivative_only` and
 
 `GET /api/pipeline/lint-report` runs the same analysis on every stored stage
 (global, platform, template, streamer) with its stage and on every workflow
-without one, and returns only entries with at least one warning. It is computed
-on request; nothing is stored.
+without one, and returns only entries with at least one warning. It skips the
+tool lookup, so `tool_not_found` never appears there (a missing tool would
+otherwise list every built-in workflow that uses it); those warnings stay on the
+validate response. An entry whose analysis fails with a repository error is
+logged and left out. It is computed on request; nothing is stored.
 
 ## Skip reasons and step outcomes {#skip-reasons}
 
@@ -95,6 +98,7 @@ its keys.
 | Code | Meaning |
 | --- | --- |
 | `wrong_kind` | The input is a kind the processor does not accept; `detail` holds the kind received |
+| `unsupported_format` | The processor accepts this kind of file but not its format, such as metadata on `.ts`; `detail` holds the extension |
 | `already_image` | The input is already an image |
 | `no_video_frames` | The input has no video stream to take a frame from |
 | `no_audio_stream` | The input has no audio stream |

@@ -94,7 +94,7 @@ While you edit a stage, rust-srec checks the steps against that stage and shows 
 You are warned when:
 
 - **A step is in the wrong stage**, such as **Burn chat in** under **Every part**. The warning names the stage that fits and offers **Move there**. Moving a step only takes effect when you save, and the confirmation offers **Undo**. Moving can change what happens: a burn-in that never ran will start re-encoding.
-- **A step never receives a kind of file it works on**, such as **Thumbnail** after **Chat to subtitles**, which outputs only subtitles.
+- **A step never receives a kind of file it works on**, such as **Remux** after **Thumbnail**, which outputs only the picture.
 - **An upload receives only thumbnails, subtitles or archives** although the stage has videos to upload.
 - **A step comes after one that leaves no files behind**, such as a step after **Delete** or after an upload that moves the files.
 - **A required tool is not installed**: FFmpeg, rclone, rship, BaiduPCS-Go or DanmakuFactory cannot be found using the step's own path setting, the tool's [path variable](../reference/environment.md#external-tools) or `PATH`.
@@ -105,7 +105,7 @@ When you add a step, the step library groups actions that suit another stage und
 
 ### Review setups {#review-setups}
 
-Existing setups are never changed automatically. When any global, platform, template or streamer stage, or any workflow, has warnings, the Pipeline pages show a notice with the number of affected setups. **Review setups** lists each one with its warnings and an **Open** button. Dismissing the notice hides it in that browser only.
+Existing setups are never changed automatically. When any global, platform, template or streamer stage, or any workflow, has warnings, the Pipeline pages show a notice with the number of affected setups. **Review setups** lists each one with its warnings and an **Open** button. Missing tools are not counted there; they are shown on the step and above the stage instead. Dismissing the notice hides it in that browser only.
 
 ### Readiness banners {#readiness-banners}
 
