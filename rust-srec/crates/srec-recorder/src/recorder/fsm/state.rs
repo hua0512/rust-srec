@@ -303,7 +303,8 @@ pub struct OpenSession {
     pub danmu: DanmuSessionState,
     /// Non-extending quiet-period backstop armed only on ambiguous engine terminals.
     pub quiet_period: Option<QuietPeriod>,
-    /// Per-session video/danmu segment discard and reverse-cleanup guard.
+    /// Per-session guard pairing each danmu segment with its video segment's
+    /// keep or discard decision.
     pub segment_guard: SessionSegmentGuard,
     /// The current attempt's video segment that has started and not completed.
     /// Danmu collection can come up after that segment started, when its

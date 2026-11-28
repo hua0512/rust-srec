@@ -102,7 +102,7 @@ impl CollectionHandle {
                 ))
             })?;
         // If the runner exited concurrently before replying, treat the close
-        // handshake as settled; shutdown finalization or discard reverse-cleanup
+        // handshake as settled; shutdown finalization or the recorder's discard cleanup
         // handles any resulting file state.
         let _ = ack_rx.await;
         Ok(())
