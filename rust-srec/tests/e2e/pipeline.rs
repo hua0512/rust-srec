@@ -956,6 +956,108 @@ async fn validate_names_a_step_whose_tool_is_not_installed() {
 }
 
 #[tokio::test]
+async fn the_lint_report_lists_each_stored_pipeline_with_warnings_at_its_stage() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    // Template pipelines are stored as JSON text.
+    let burn = definition("burn", vec![inline("burn", "ass_burnin", json!({}), &[])]).to_string();
+    // The same step is fine once the chat has arrived.
+    let template = app
+        .post(
+            "/api/templates",
+            &token,
+            &json!({
+                "name": "Burn every part",
+                "pipeline": burn,
+                "paired_segment_pipeline": burn,
+            }),
+        )
+        .await
+        .created();
+    let template_id = id_of(&template);
+    let workflow = save_preset(
+        &app,
+        &token,
+        "E2E Archive Thumbnail",
+        definition(
+            "E2E Archive Thumbnail",
+            vec![
+                inline("zip", "compression", json!({}), &[]),
+                inline("thumb", "thumbnail", json!({}), &["zip"]),
+            ],
+        ),
+    )
+    .await
+    .created();
+
+    let report = app.get_ok("/api/pipeline/lint-report", &token).await;
+    let entries = report["entries"].as_array().expect("entries");
+    // Whether a tool is installed depends on the machine.
+    let checked_issues = |entry: &Value| -> Vec<Value> {
+        entry["issues"]
+            .as_array()
+            .expect("issues")
+            .iter()
+            .filter(|issue| issue["code"] != "tool_not_found")
+            .cloned()
+            .collect()
+    };
+    for entry in entries {
+        let issues = entry["issues"].as_array().expect("issues");
+        assert!(!issues.is_empty(), "{entry}");
+        assert!(
+            issues.iter().all(|issue| issue["severity"] == "warning"),
+            "{entry}"
+        );
+    }
+    let of = |id: &str| -> Vec<&Value> {
+        entries
+            .iter()
+            .filter(|entry| entry["scope_id"] == id && !checked_issues(entry).is_empty())
+            .collect()
+    };
+
+    let template_entries = of(&template_id);
+    assert_eq!(template_entries.len(), 1, "{report}");
+    let entry = template_entries[0];
+    assert_eq!(entry["scope_kind"], "template");
+    assert_eq!(entry["scope_name"], "Burn every part");
+    assert_eq!(entry["stage"], "segment");
+    let codes = |entry: &Value| -> Vec<(Value, Value)> {
+        checked_issues(entry)
+            .iter()
+            .map(|issue| (issue["code"].clone(), issue["step_id"].clone()))
+            .collect()
+    };
+    assert_eq!(codes(entry), [(json!("stage_mismatch"), json!("burn"))]);
+
+    let workflow_entries = of(&id_of(&workflow));
+    assert_eq!(workflow_entries.len(), 1, "{report}");
+    let entry = workflow_entries[0];
+    assert_eq!(entry["scope_kind"], "workflow");
+    assert_eq!(entry["scope_name"], "E2E Archive Thumbnail");
+    assert_eq!(entry["stage"], Value::Null);
+    assert_eq!(
+        codes(entry),
+        [(json!("input_kind_unavailable"), json!("thumb"))]
+    );
+
+    // Nothing else stored on a fresh install has warnings of its own.
+    let others: Vec<&Value> = entries
+        .iter()
+        .filter(|entry| {
+            entry["scope_id"] != template_id.as_str()
+                && entry["scope_id"] != workflow["id"]
+                && !checked_issues(entry).is_empty()
+        })
+        .collect();
+    assert_eq!(others, Vec::<&Value>::new(), "{report}");
+
+    app.shutdown().await;
+}
+
+#[tokio::test]
 async fn the_processor_list_declares_what_each_processor_accepts_and_the_stages_it_fits() {
     let app = TestApp::start().await;
     let token = app.admin_token().await;

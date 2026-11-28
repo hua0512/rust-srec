@@ -32,6 +32,7 @@
 //! | POST | `/api/pipeline/create` | Create a new DAG pipeline |
 //! | POST | `/api/pipeline/validate` | Validate a DAG definition |
 //! | GET | `/api/pipeline/processors` | List processors with their input and output contracts |
+//! | GET | `/api/pipeline/lint-report` | List stored pipelines with post-processing warnings |
 //!
 //! ## DAG Status & Operations
 //!
@@ -88,7 +89,7 @@ use jobs::{
     list_jobs_page, list_outputs, list_stalled_operations, retry_job, summarize_outputs,
 };
 use presets::{
-    create_pipeline_preset, delete_pipeline_preset, get_pipeline_preset_by_id,
+    create_pipeline_preset, delete_pipeline_preset, get_lint_report, get_pipeline_preset_by_id,
     list_pipeline_presets, preview_pipeline_preset, update_pipeline_preset,
 };
 
@@ -225,6 +226,7 @@ impl FromRef<AppState> for UploadRouteState {
 /// - `POST /interrupted-outputs/batch-delete` - Delete or keep several partial files
 /// - `POST /validate` - Validate a DAG definition
 /// - `GET /processors` - List processors with their input and output contracts
+/// - `GET /lint-report` - List stored pipelines with post-processing warnings
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/jobs", get(list_jobs))
@@ -255,6 +257,7 @@ pub fn router() -> Router<AppState> {
         .route("/create", post(create_pipeline))
         .route("/validate", post(validate_dag))
         .route("/processors", get(list_processors))
+        .route("/lint-report", get(get_lint_report))
         .route(
             "/presets",
             get(list_pipeline_presets).post(create_pipeline_preset),
@@ -736,6 +739,31 @@ impl From<crate::pipeline::RegisteredProcessor> for ProcessorContractResponse {
             skips_at_segment: contract.skips_at_segment(),
         }
     }
+}
+
+/// Stored pipelines that have post-processing warnings.
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+pub struct LintReportResponse {
+    pub entries: Vec<LintReportEntry>,
+}
+
+/// One stored pipeline with its warnings.
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+pub struct LintReportEntry {
+    /// The kind of configuration that keeps the pipeline.
+    pub scope_kind: crate::api::queries::PipelineScopeKind,
+    /// ID of that configuration: a platform, template, streamer or workflow
+    /// ID, or the global config's ID.
+    pub scope_id: String,
+    /// Its display name; a template's per-platform pipeline is named
+    /// `template (platform)`.
+    pub scope_name: String,
+    /// The stage the pipeline runs at; null for a workflow.
+    #[schema(value_type = Option<crate::api::schemas::Stage>)]
+    pub stage: Option<Stage>,
+    /// The pipeline's warnings, never empty.
+    #[schema(value_type = Vec<crate::api::schemas::ValidationIssue>)]
+    pub issues: Vec<crate::pipeline::ValidationIssue>,
 }
 
 /// Response for pipeline preset preview.

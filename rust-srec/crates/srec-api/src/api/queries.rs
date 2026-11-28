@@ -16,7 +16,7 @@ use sqlx::SqlitePool;
 
 pub use jobs::JobFilters;
 pub use outputs::{MediaOutputTypeSummary, OutputFilters};
-pub use presets::{JobPresetFilters, PipelinePresetFilters};
+pub use presets::{JobPresetFilters, PipelinePresetFilters, PipelineScopeKind, StoredPipeline};
 pub use sessions::SessionFilters;
 
 /// Read-pool query facade shared by REST routes and MCP tools.

@@ -8,9 +8,9 @@ use crate::api::models::PaginationParams;
 use crate::database::models::{Pagination, PipelineStep};
 
 use super::{
-    CreatePipelinePresetRequest, PipelinePresetFilterParams, PipelinePresetListResponse,
-    PipelinePresetResponse, PresetPreviewJob, PresetPreviewResponse, PresetRouteState,
-    UpdatePipelinePresetRequest, topological_sort,
+    CreatePipelinePresetRequest, LintReportEntry, LintReportResponse, PipelinePresetFilterParams,
+    PipelinePresetListResponse, PipelinePresetResponse, PresetPreviewJob, PresetPreviewResponse,
+    PresetRouteState, UpdatePipelinePresetRequest, topological_sort,
 };
 
 #[utoipa::path(
@@ -287,3 +287,39 @@ pub async fn preview_pipeline_preset(
 // ============================================================================
 // DAG Status, Graph, Retry, and Validation Handlers
 // ============================================================================
+
+#[utoipa::path(
+    get,
+    path = "/api/pipeline/lint-report",
+    tag = "pipeline",
+    responses(
+        (status = 200, description = "Stored pipelines with post-processing warnings", body = LintReportResponse)
+    ),
+    security(("bearer_auth" = []))
+)]
+pub async fn get_lint_report(
+    State(state): State<PresetRouteState>,
+) -> ApiResult<Json<LintReportResponse>> {
+    let mut entries = Vec::new();
+    for stored in state.queries.list_stored_pipelines().await? {
+        let analysis = state
+            .pipeline_manager
+            .analyze_dag_definition(stored.dag, stored.stage)
+            .await?;
+        let issues: Vec<_> = analysis
+            .issues
+            .into_iter()
+            .filter(|issue| issue.severity == crate::pipeline::IssueSeverity::Warning)
+            .collect();
+        if !issues.is_empty() {
+            entries.push(LintReportEntry {
+                scope_kind: stored.scope_kind,
+                scope_id: stored.scope_id,
+                scope_name: stored.scope_name,
+                stage: stored.stage,
+                issues,
+            });
+        }
+    }
+    Ok(Json(LintReportResponse { entries }))
+}
