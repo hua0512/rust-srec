@@ -235,10 +235,12 @@ pub(super) fn dispatch_segment_started_effects(
 /// Dispatch effects produced by [`FsmInput::SegmentCompleted`] in strict receipt
 /// order:
 /// - For discarded segments: `CloseDanmuSegment(discard=true)` -> delete files ->
-///   reverse-clean any pre-persisted danmu row -> `ack(Ok(()))`.
+///   idempotently remove a danmu row released before the decision -> `ack(Ok(()))`.
 /// - For kept segments: `CloseDanmuSegment(discard=false)` -> `PersistVideoSegment`
-///   -> on `Err`, `ack(Err(...))` without notifying pipeline -> on `Ok`,
-///   `NotifyPipeline(VideoSegmentCompleted)` -> `ack(Ok(()))`.
+///   -> `PersistDanmuSegment` for a danmu segment that was held for it ->
+///   `NotifyPipeline` (`VideoSegmentCompleted`, then the held danmu's
+///   `DanmuSegmentCompleted`) -> `ack(Ok(()))`. A failed persist or
+///   notification acks `Err(...)` and skips the remaining steps.
 pub(super) fn dispatch_segment_completed_effects(
     streamer_id: &str,
     effects: Vec<FsmEffect>,
@@ -251,6 +253,7 @@ pub(super) fn dispatch_segment_completed_effects(
     let mut deletes = Vec::new();
     let mut remove_danmu = Vec::new();
     let mut persist_video = Vec::new();
+    let mut persist_danmu = Vec::new();
     let mut pipeline_notifs = Vec::new();
     let mut remaining = Vec::new();
 
@@ -266,6 +269,7 @@ pub(super) fn dispatch_segment_completed_effects(
                 danmu_path,
             } => remove_danmu.push((session_id, danmu_path)),
             FsmEffect::PersistVideoSegment(record) => persist_video.push(record),
+            FsmEffect::PersistDanmuSegment(record) => persist_danmu.push(record),
             FsmEffect::NotifyPipeline(notification) => pipeline_notifs.push(notification),
             other => remaining.push(other),
         }
@@ -295,6 +299,12 @@ pub(super) fn dispatch_segment_completed_effects(
         for record in persist_video {
             if let Err(error) = store.persist_video_segment(record).await {
                 let _ = ack.send(Err(format!("failed to persist video segment: {error}")));
+                return;
+            }
+        }
+        for record in persist_danmu {
+            if let Err(error) = store.persist_danmu_segment(record).await {
+                let _ = ack.send(Err(format!("failed to persist danmu segment: {error}")));
                 return;
             }
         }

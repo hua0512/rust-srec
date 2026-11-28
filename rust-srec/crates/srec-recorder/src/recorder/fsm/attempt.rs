@@ -326,14 +326,14 @@ impl StreamerFsm {
         effects: &mut Vec<FsmEffect>,
     ) {
         if self.detached_attempts.remove(&attempt_id).is_some() {
-            self.mark_guard_download_ended(&session_id);
+            self.mark_guard_download_ended(&session_id, effects);
             self.resume_held_attempt(ctx, effects);
             return;
         }
         let is_current = self.matches_current_attempt(&session_id, attempt_id);
         if matches!(self.monitor, MonitorPhase::Stopping(_)) {
             if is_current || self.stop_awaits_attempt(attempt_id) {
-                self.mark_guard_download_ended(&session_id);
+                self.mark_guard_download_ended(&session_id, effects);
                 self.settle_stop_download(ctx, &session_id, is_current, effects);
             }
             return;
@@ -341,7 +341,7 @@ impl StreamerFsm {
         if !is_current {
             return;
         }
-        self.mark_guard_download_ended(&session_id);
+        self.mark_guard_download_ended(&session_id, effects);
 
         match reason {
             AttemptStartFailure::Cancelled | AttemptStartFailure::StaleBinding => {
@@ -472,7 +472,7 @@ impl StreamerFsm {
         effects: &mut Vec<FsmEffect>,
     ) {
         let session_id = event.session_id().to_owned();
-        self.mark_guard_download_ended(&session_id);
+        self.mark_guard_download_ended(&session_id, effects);
         if self.detached_attempts.remove(&attempt_id).is_some() {
             self.resume_held_attempt(ctx, effects);
             return;

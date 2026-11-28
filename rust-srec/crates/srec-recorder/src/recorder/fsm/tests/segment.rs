@@ -117,7 +117,7 @@ fn discarded_segment_danmu_is_deleted_and_holds_the_stop_until_it_lands() {
 }
 
 #[test]
-fn reverse_danmu_cleanup_and_trailing_stale_attempt_segment_persistence() {
+fn early_danmu_waits_for_its_video_decision_and_stale_attempt_segments_persist() {
     let clock = TestClock::new();
     let mut cfg = base_config();
     cfg.record_danmu = true;
@@ -129,47 +129,66 @@ fn reverse_danmu_cleanup_and_trailing_stale_attempt_segment_persistence() {
             session_id: "sess-rev".into(),
         },
     );
-
-    let effects = fsm.step(
-        clock.ctx(),
-        FsmInput::DanmuSegmentCompleted {
-            session_id: "sess-rev".into(),
-            segment_index: 0,
-            output_path: "/rec/seg0.xml".into(),
-            message_count: 25,
-            size_bytes: 1200,
-        },
-    );
-    assert!(effects.iter().any(|e| matches!(
-        e,
-        FsmEffect::PersistDanmuSegment(rec) if rec.segment_index == 0
-    )));
-
-    let effects = fsm.step(
-        clock.ctx(),
-        FsmInput::SegmentCompleted {
+    let start = |segment_index: u32| FsmInput::SegmentStarted {
+        attempt_id,
+        session_id: "sess-rev".into(),
+        download_id: "dl-1".into(),
+        segment_index,
+        segment_path: format!("/rec/seg{segment_index}.flv"),
+        started_at: clock.wall,
+    };
+    let danmu_done = |segment_index: u32| FsmInput::DanmuSegmentCompleted {
+        session_id: "sess-rev".into(),
+        segment_index,
+        output_path: format!("/rec/seg{segment_index}.xml"),
+        message_count: 25,
+        size_bytes: 1200,
+    };
+    let video_done =
+        |attempt_id: u64, segment_index: u32, size_bytes: u64| FsmInput::SegmentCompleted {
             attempt_id,
             session_id: "sess-rev".into(),
             download_id: "dl-1".into(),
-            segment_index: 0,
-            segment_path: "/rec/seg0.flv".into(),
+            segment_index,
+            segment_path: format!("/rec/seg{segment_index}.flv"),
             started_at: Some(clock.wall),
             completed_at: clock.wall,
             duration_secs: 1.0,
-            size_bytes: 10_000,
-            effective_size_bytes: 10_000,
+            size_bytes,
+            effective_size_bytes: size_bytes,
             split_reason_code: None,
             split_reason_details_json: None,
             split_by_format_change: false,
-        },
+        };
+    // (persisted, notified) for danmu segment `index`.
+    let danmu_release = |effects: &[FsmEffect], index: u32| {
+        let persisted = effects.iter().any(|e| {
+            matches!(
+                e,
+                FsmEffect::PersistDanmuSegment(rec) if rec.segment_index == index
+            )
+        });
+        let notified = effects.iter().any(|e| {
+            matches!(
+                e,
+                FsmEffect::NotifyPipeline(PipelineNotification::DanmuSegmentCompleted {
+                    segment_index,
+                    ..
+                }) if *segment_index == index
+            )
+        });
+        (persisted, notified)
+    };
+
+    // Danmu finishing before its video is held, then deleted with the
+    // discarded video without ever reaching the database or the pipeline.
+    fsm.step(clock.ctx(), start(0));
+    assert_eq!(
+        danmu_release(&fsm.step(clock.ctx(), danmu_done(0)), 0),
+        (false, false)
     );
-    assert!(effects.iter().any(|e| matches!(
-        e,
-        FsmEffect::RemoveDanmuSegmentOutput {
-            session_id,
-            danmu_path,
-        } if session_id == "sess-rev" && danmu_path == "/rec/seg0.xml"
-    )));
+    let effects = fsm.step(clock.ctx(), video_done(attempt_id, 0, 10_000));
+    assert_eq!(danmu_release(&effects, 0), (false, false));
     assert!(effects.iter().any(|e| matches!(
         e,
         FsmEffect::DeleteDiscardedFiles {
@@ -178,37 +197,56 @@ fn reverse_danmu_cleanup_and_trailing_stale_attempt_segment_persistence() {
         } if v == "/rec/seg0.flv" && d == "/rec/seg0.xml"
     )));
 
+    // A held danmu segment is released after its kept video.
+    fsm.step(clock.ctx(), start(1));
+    fsm.step(clock.ctx(), danmu_done(1));
+    let effects = fsm.step(clock.ctx(), video_done(attempt_id, 1, 5_000_000));
+    assert_eq!(danmu_release(&effects, 1), (true, true));
+    // The held danmu reaches the pipeline after its video.
+    let notification_index = |pred: fn(&FsmEffect) -> bool| effects.iter().position(pred);
+    let video_notified = notification_index(|e| {
+        matches!(
+            e,
+            FsmEffect::NotifyPipeline(PipelineNotification::VideoSegmentCompleted { .. })
+        )
+    })
+    .expect("video notified");
+    let danmu_notified = notification_index(|e| {
+        matches!(
+            e,
+            FsmEffect::NotifyPipeline(PipelineNotification::DanmuSegmentCompleted { .. })
+        )
+    })
+    .expect("danmu notified");
+    assert!(video_notified < danmu_notified);
+
+    // A segment whose video never completes is released when the download ends.
+    fsm.step(clock.ctx(), start(2));
+    fsm.step(clock.ctx(), danmu_done(2));
+
     fsm.step(clock.ctx(), FsmInput::Disable);
     assert!(matches!(fsm.monitor, MonitorPhase::Stopping(_)));
-    let effects = fsm.step(
-        clock.ctx(),
-        FsmInput::SegmentCompleted {
-            attempt_id: attempt_id + 999,
-            session_id: "sess-rev".into(),
-            download_id: "dl-stale".into(),
-            segment_index: 2,
-            segment_path: "/rec/seg2.flv".into(),
-            started_at: Some(clock.wall),
-            completed_at: clock.wall,
-            duration_secs: 60.0,
-            size_bytes: 5_000_000,
-            effective_size_bytes: 5_000_000,
-            split_reason_code: None,
-            split_reason_details_json: None,
-            split_by_format_change: false,
-        },
-    );
+    let effects = fsm.step(clock.ctx(), video_done(attempt_id + 999, 3, 5_000_000));
     assert!(effects.iter().any(|e| matches!(
         e,
-        FsmEffect::PersistVideoSegment(rec) if rec.segment_index == 2 && rec.size_bytes == 5_000_000
+        FsmEffect::PersistVideoSegment(rec) if rec.segment_index == 3 && rec.size_bytes == 5_000_000
     )));
     assert!(effects.iter().any(|e| matches!(
         e,
         FsmEffect::NotifyPipeline(PipelineNotification::VideoSegmentCompleted {
-            segment_index: 2,
+            segment_index: 3,
             ..
         })
     )));
+
+    let effects = fsm.step(
+        clock.ctx(),
+        FsmInput::DownloadEnded {
+            attempt_id,
+            event: completed_event("sess-rev", EngineEndSignal::HlsEndlist),
+        },
+    );
+    assert_eq!(danmu_release(&effects, 2), (true, true));
 }
 
 #[test]

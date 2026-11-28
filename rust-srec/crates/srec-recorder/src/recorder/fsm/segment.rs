@@ -2,7 +2,7 @@
 //! synchronization, and FIFO `CollectionStopped` drain guards.
 
 use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use jiff::Timestamp;
 
@@ -65,13 +65,27 @@ pub struct SessionSegmentGuard {
     /// Video segment indices discarded because they were below `min_segment_size_bytes`,
     /// retained to suppress trailing `DanmuSegmentCompleted` events until `CollectionStopped`.
     pub discarded_segments: HashSet<u32>,
-    /// Danmu XML segment paths that finished and were persisted *before* their
-    /// paired video segment completed (e.g. on `StreamClosed` or transport error),
-    /// enabling reverse cleanup (`RemoveDanmuSegmentOutput` + file deletion) if
-    /// the video segment is later discarded.
-    pub danmu_persisted_segments: HashMap<u32, String>,
+    /// Video segments that started but have not completed, so whether they are
+    /// kept or discarded is not known yet.
+    pub undecided_video_segments: HashSet<u32>,
+    /// Danmu segments that finished before their paired video segment was
+    /// decided (e.g. on `StreamClosed` or a transport error). They are neither
+    /// persisted nor sent to the pipeline until the video side keeps them, so a
+    /// discarded video never leaves a pipeline running on its deleted XML.
+    pub held_danmu_segments: HashMap<u32, DanmuSegmentRecord>,
     pub download_ended: bool,
     pub danmu_stopped: bool,
+}
+
+/// What to do with a danmu segment that just finished.
+#[derive(Debug)]
+pub enum DanmuSegmentDisposition {
+    /// The paired video segment was discarded: delete the XML.
+    Discard(DanmuSegmentRecord),
+    /// The paired video segment is still recording; the guard holds the record.
+    Held,
+    /// Persist the record and notify the pipeline now.
+    Release(DanmuSegmentRecord),
 }
 
 impl SessionSegmentGuard {
@@ -80,35 +94,59 @@ impl SessionSegmentGuard {
     pub fn new(session_id: impl Into<String>) -> Self {
         Self {
             session_id: session_id.into(),
-            discarded_segments: HashSet::new(),
-            danmu_persisted_segments: HashMap::new(),
             download_ended: true,
             danmu_stopped: true,
+            ..Self::default()
         }
     }
 
-    /// Record a video-side discard decision. Returns the previously persisted
-    /// danmu path if danmu finished first and now needs reverse cleanup.
-    pub fn mark_video_discarded(&mut self, segment_index: u32) -> Option<String> {
+    /// Record that a video segment started recording.
+    pub fn mark_video_started(&mut self, segment_index: u32) {
+        self.undecided_video_segments.insert(segment_index);
+    }
+
+    /// Record a video-side discard decision. Returns the danmu segment held
+    /// for it, whose XML now needs deleting.
+    pub fn mark_video_discarded(&mut self, segment_index: u32) -> Option<DanmuSegmentRecord> {
         self.discarded_segments.insert(segment_index);
-        self.danmu_persisted_segments.remove(&segment_index)
+        self.undecided_video_segments.remove(&segment_index);
+        self.held_danmu_segments.remove(&segment_index)
     }
 
-    /// Record a video-side accepted segment; no reverse cleanup will be needed.
-    pub fn mark_video_kept(&mut self, segment_index: u32) {
-        self.danmu_persisted_segments.remove(&segment_index);
+    /// Record a video-side accepted segment. Returns the danmu segment held for
+    /// it, which can now be persisted and sent to the pipeline.
+    pub fn mark_video_kept(&mut self, segment_index: u32) -> Option<DanmuSegmentRecord> {
+        self.undecided_video_segments.remove(&segment_index);
+        self.held_danmu_segments.remove(&segment_index)
     }
 
-    /// Evaluate an incoming `DanmuSegmentCompleted`. Returns `true` when the
-    /// paired video segment was already discarded and this XML must be deleted
-    /// and suppressed from persistence/pipeline.
-    pub fn on_danmu_segment_completed(&mut self, segment_index: u32, output_path: &str) -> bool {
+    /// Decide what to do with a danmu segment that just finished.
+    pub fn on_danmu_segment_completed(
+        &mut self,
+        record: DanmuSegmentRecord,
+    ) -> DanmuSegmentDisposition {
+        let segment_index = record.segment_index;
         if self.discarded_segments.contains(&segment_index) {
-            return true;
+            return DanmuSegmentDisposition::Discard(record);
         }
-        self.danmu_persisted_segments
-            .insert(segment_index, output_path.to_owned());
-        false
+        if self.undecided_video_segments.contains(&segment_index) {
+            self.held_danmu_segments.insert(segment_index, record);
+            return DanmuSegmentDisposition::Held;
+        }
+        DanmuSegmentDisposition::Release(record)
+    }
+
+    /// Mark the download ended. Video segments that never completed will not
+    /// be decided any more, so their held danmu segments are returned (in
+    /// segment order) to be released.
+    pub fn end_download(&mut self) -> Vec<DanmuSegmentRecord> {
+        self.download_ended = true;
+        self.undecided_video_segments.clear();
+        let mut held: Vec<_> = std::mem::take(&mut self.held_danmu_segments)
+            .into_values()
+            .collect();
+        held.sort_by_key(|record| record.segment_index);
+        held
     }
 
     /// Whether the guard can be safely evicted (both download and danmu drained).
@@ -189,6 +227,10 @@ impl StreamerFsm {
             });
         }
 
+        if let Some(guard) = self.segment_guard_if_present_mut(&session_id) {
+            guard.mark_video_started(segment_index);
+        }
+
         let danmu_active = matches!(
             &self.session,
             SessionSlot::Open(open)
@@ -256,13 +298,9 @@ impl StreamerFsm {
             .is_some_and(|guard| !guard.danmu_stopped);
 
         if discard {
-            let mut guard_present = false;
-            let reverse_cleanup_danmu = self
+            let held_danmu = self
                 .segment_guard_if_present_mut(&input.session_id)
-                .and_then(|guard| {
-                    guard_present = true;
-                    guard.mark_video_discarded(input.segment_index)
-                });
+                .and_then(|guard| guard.mark_video_discarded(input.segment_index));
 
             if danmu_open_for_session {
                 effects.push(FsmEffect::CloseDanmuSegment(DanmuCloseSegmentSpec {
@@ -272,24 +310,20 @@ impl StreamerFsm {
                 }));
             }
 
-            let danmu_path = reverse_cleanup_danmu
-                .clone()
-                .unwrap_or_else(|| paired_danmu_path(&input.segment_path));
-
+            // A held danmu segment was never persisted or sent to the
+            // pipeline, so deleting its XML is enough. Otherwise its row may
+            // already exist, because it was released without waiting (the
+            // guard was evicted, the actor was replaced, or the download ended
+            // before this segment completed); the removal is idempotent.
+            let (danmu_path, remove_row) = match held_danmu {
+                Some(held) => (held.output_path, false),
+                None => (paired_danmu_path(&input.segment_path), true),
+            };
             effects.push(FsmEffect::DeleteDiscardedFiles {
                 video_path: Some(input.segment_path),
                 danmu_path: Some(danmu_path.clone()),
             });
-
-            // When the segment guard was already evicted (or this is a late
-            // discard after actor replacement), issue an idempotent DB removal
-            // for the paired danmu path so an XML-first row is never orphaned.
-            if let Some(persisted_danmu) = reverse_cleanup_danmu {
-                effects.push(FsmEffect::RemoveDanmuSegmentOutput {
-                    session_id: input.session_id,
-                    danmu_path: persisted_danmu,
-                });
-            } else if !guard_present {
+            if remove_row {
                 effects.push(FsmEffect::RemoveDanmuSegmentOutput {
                     session_id: input.session_id,
                     danmu_path,
@@ -302,9 +336,9 @@ impl StreamerFsm {
             self.network_failures.note_successful_segment();
         }
 
-        if let Some(guard) = self.segment_guard_if_present_mut(&input.session_id) {
-            guard.mark_video_kept(input.segment_index);
-        }
+        let held_danmu = self
+            .segment_guard_if_present_mut(&input.session_id)
+            .and_then(|guard| guard.mark_video_kept(input.segment_index));
 
         if danmu_open_for_session {
             effects.push(FsmEffect::CloseDanmuSegment(DanmuCloseSegmentSpec {
@@ -336,6 +370,10 @@ impl StreamerFsm {
                 auto_thumbnail_candidate: input.segment_index == 0,
             },
         ));
+
+        if let Some(held) = held_danmu {
+            self.release_danmu_segment(held, effects);
+        }
 
         if is_current
             && self.errors.has_transient_error_state()
@@ -431,36 +469,43 @@ impl StreamerFsm {
         size_bytes: u64,
         effects: &mut Vec<FsmEffect>,
     ) {
-        let suppressed = self
-            .segment_guard_if_present_mut(&session_id)
-            .is_some_and(|guard| guard.on_danmu_segment_completed(segment_index, &output_path));
-
-        if suppressed {
-            effects.push(FsmEffect::DeleteDiscardedFiles {
-                video_path: None,
-                danmu_path: Some(output_path),
-            });
-            return;
-        }
-
-        effects.push(FsmEffect::PersistDanmuSegment(DanmuSegmentRecord {
-            session_id: session_id.clone(),
+        let record = DanmuSegmentRecord {
+            session_id,
             streamer_id: self.streamer_id.clone(),
             segment_index,
-            output_path: output_path.clone(),
+            output_path,
             message_count,
             size_bytes,
-        }));
+        };
+        let disposition = match self.segment_guard_if_present_mut(&record.session_id) {
+            Some(guard) => guard.on_danmu_segment_completed(record),
+            None => DanmuSegmentDisposition::Release(record),
+        };
+        match disposition {
+            DanmuSegmentDisposition::Discard(record) => {
+                effects.push(FsmEffect::DeleteDiscardedFiles {
+                    video_path: None,
+                    danmu_path: Some(record.output_path),
+                });
+            }
+            DanmuSegmentDisposition::Held => {}
+            DanmuSegmentDisposition::Release(record) => {
+                self.release_danmu_segment(record, effects);
+            }
+        }
+    }
 
-        effects.push(FsmEffect::NotifyPipeline(
-            PipelineNotification::DanmuSegmentCompleted {
-                session_id,
-                streamer_id: self.streamer_id.clone(),
-                segment_index,
-                path: Path::new(&output_path).to_path_buf(),
-                message_count,
-            },
-        ));
+    /// Persist a finished danmu segment and send it to the pipeline.
+    fn release_danmu_segment(&self, record: DanmuSegmentRecord, effects: &mut Vec<FsmEffect>) {
+        let notification = PipelineNotification::DanmuSegmentCompleted {
+            session_id: record.session_id.clone(),
+            streamer_id: record.streamer_id.clone(),
+            segment_index: record.segment_index,
+            path: PathBuf::from(&record.output_path),
+            message_count: record.message_count,
+        };
+        effects.push(FsmEffect::PersistDanmuSegment(record));
+        effects.push(FsmEffect::NotifyPipeline(notification));
     }
 
     /// Handle `DanmuControl` (`RoomInfoChanged` title update or `StreamClosed`).
@@ -687,8 +732,11 @@ impl StreamerFsm {
             let sid = guard.session_id.clone();
             if let Some(existing) = self.draining_segment_guards.remove(&sid) {
                 guard.discarded_segments.extend(existing.discarded_segments);
-                for (idx, path) in existing.danmu_persisted_segments {
-                    guard.danmu_persisted_segments.entry(idx).or_insert(path);
+                guard
+                    .undecided_video_segments
+                    .extend(existing.undecided_video_segments);
+                for (idx, record) in existing.held_danmu_segments {
+                    guard.held_danmu_segments.entry(idx).or_insert(record);
                 }
                 guard.download_ended |= existing.download_ended;
                 guard.danmu_stopped |= existing.danmu_stopped;
@@ -699,19 +747,29 @@ impl StreamerFsm {
         }
     }
 
-    /// Mark download ended on a session's segment guard, evicting it if drained.
-    pub(super) fn mark_guard_download_ended(&mut self, session_id: &str) {
-        if let SessionSlot::Open(open) = &mut self.session
+    /// Mark download ended on a session's segment guard, releasing danmu
+    /// segments whose video segment never completed and evicting the guard
+    /// if drained.
+    pub(super) fn mark_guard_download_ended(
+        &mut self,
+        session_id: &str,
+        effects: &mut Vec<FsmEffect>,
+    ) {
+        let held = if let SessionSlot::Open(open) = &mut self.session
             && open.session_id == session_id
         {
-            open.segment_guard.download_ended = true;
-            return;
-        }
-        if let Some(guard) = self.draining_segment_guards.get_mut(session_id) {
-            guard.download_ended = true;
+            open.segment_guard.end_download()
+        } else if let Some(guard) = self.draining_segment_guards.get_mut(session_id) {
+            let held = guard.end_download();
             if guard.is_drained() {
                 self.draining_segment_guards.remove(session_id);
             }
+            held
+        } else {
+            Vec::new()
+        };
+        for record in held {
+            self.release_danmu_segment(record, effects);
         }
     }
 
