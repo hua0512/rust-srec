@@ -294,6 +294,7 @@ impl StreamerFsm {
                             danmu: DanmuSessionState::Off,
                             quiet_period: None,
                             segment_guard: SessionSegmentGuard::new(session_id),
+                            open_video_segment: None,
                             credentials_changed_retried: false,
                         })
                     }

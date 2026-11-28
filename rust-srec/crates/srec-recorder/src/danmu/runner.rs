@@ -117,6 +117,12 @@ pub(crate) struct CollectionRunner {
 
     // Current segment writer
     current_writer: Option<(String, XmlDanmuWriter)>,
+    /// Highest numeric segment id this collection has opened. Session segment
+    /// indices only grow, and the recorder may send a segment's start twice
+    /// (once with the video segment, once more when collection comes up), so a
+    /// start at or below this index is a repeat and must not reopen, and so
+    /// truncate, an XML file.
+    last_started_segment: Option<u64>,
 
     // Message buffer for sorting before writing
     message_buffer: Vec<DanmuMessage>,
@@ -180,6 +186,7 @@ impl CollectionRunner {
                 connection: stream.connection,
                 conn_config,
                 current_writer: None,
+                last_started_segment: None,
                 message_buffer: Vec::with_capacity(config::MAX_BUFFER_SIZE),
                 statistics,
                 reconnect_attempts: 0,
@@ -554,8 +561,16 @@ impl CollectionRunner {
                 output_path,
                 start_time,
             }) => {
-                self.start_segment(segment_id, output_path, start_time)
-                    .await?;
+                if self.is_repeated_start(&segment_id) {
+                    debug!(
+                        session_id = %self.session_id,
+                        %segment_id,
+                        "danmu: ignoring a repeated segment start"
+                    );
+                } else {
+                    self.start_segment(segment_id, output_path, start_time)
+                        .await?;
+                }
                 Ok(CommandResult::Continue)
             }
             Some(CollectionCommand::CloseSegment {
@@ -592,7 +607,9 @@ impl CollectionRunner {
         };
 
         match cmd {
-            Some(CollectionCommand::StartSegment { .. }) => true,
+            Some(CollectionCommand::StartSegment { segment_id, .. }) => {
+                !self.is_repeated_start(segment_id)
+            }
             Some(CollectionCommand::CloseSegment {
                 segment_id,
                 discard,
@@ -602,6 +619,14 @@ impl CollectionRunner {
             | Some(CollectionCommand::Stop(_))
             | None => false,
         }
+    }
+
+    /// Whether `segment_id` was already opened by this collection, or precedes
+    /// one that was. Non-numeric ids are never treated as repeats.
+    fn is_repeated_start(&self, segment_id: &str) -> bool {
+        self.last_started_segment
+            .zip(segment_id.parse::<u64>().ok())
+            .is_some_and(|(last, index)| index <= last)
     }
 
     /// Start a new segment, flushing and finalizing the old one if present.
@@ -642,6 +667,9 @@ impl CollectionRunner {
             output_path,
             start_time,
         });
+        if let Ok(index) = segment_id.parse::<u64>() {
+            self.last_started_segment = Some(index);
+        }
         self.current_writer = Some((segment_id, writer));
 
         Ok(())
@@ -859,6 +887,55 @@ mod tests {
         })
         .await
         .expect("first connect succeeds")
+    }
+
+    /// The recorder replays the open video segment's start when collection comes
+    /// up, so the runner can see a start it already acted on. Reopening would
+    /// truncate that segment's XML and announce it twice.
+    #[tokio::test]
+    async fn repeated_segment_starts_do_not_reopen_a_segment() {
+        let (_items_tx, items_rx) = mpsc::channel(8);
+        let provider = Arc::new(FakeProvider::new(vec![items_rx]));
+        let event_publisher = DanmuEventPublisher::new(64);
+        let mut events = event_publisher.subscribe();
+        let (runner, items) = runner_for(provider, event_publisher).await;
+
+        let (command_tx, command_rx) = mpsc::channel(8);
+        let first = temp_xml_path("repeat-seg-0");
+        let second = temp_xml_path("repeat-seg-1");
+        for (segment_id, path) in [("0", &first), ("0", &first), ("1", &second), ("0", &first)] {
+            command_tx
+                .send(CollectionCommand::StartSegment {
+                    segment_id: segment_id.to_string(),
+                    output_path: path.clone(),
+                    start_time: Timestamp::now(),
+                })
+                .await
+                .expect("send segment start");
+        }
+        command_tx
+            .send(CollectionCommand::Stop(CollectionStopReason::SessionEnded))
+            .await
+            .expect("send stop");
+
+        let outcome = tokio::time::timeout(
+            Duration::from_secs(5),
+            runner.run(command_rx, items, CancellationToken::new()),
+        )
+        .await
+        .expect("runner stops");
+        assert!(outcome.error.is_none());
+
+        let mut completed_segments = Vec::new();
+        while let Ok(event) = events.try_recv() {
+            if let DanmuEvent::SegmentCompleted { segment_id, .. } = event {
+                completed_segments.push(segment_id);
+            }
+        }
+        for path in [&first, &second] {
+            let _ = tokio::fs::remove_file(path).await;
+        }
+        assert_eq!(completed_segments, vec!["0".to_string(), "1".to_string()]);
     }
 
     /// While the chat link is down the runner must keep serving segment rotation,

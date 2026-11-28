@@ -330,3 +330,72 @@ fn danmu_control_title_stream_closed_and_reconnecting_timestamp_preservation() {
         }
     ));
 }
+
+/// Danmu collection connects after the download, so the first video segment's
+/// `StartDanmuSegment` can run before there is a collector to receive it.
+/// Collection start must replay the open segment so it still gets an XML file.
+#[test]
+fn danmu_collection_start_replays_the_open_video_segment() {
+    let clock = TestClock::new();
+    let mut cfg = base_config();
+    cfg.record_danmu = true;
+    let (mut fsm, attempt_id) = open_running_session(&clock, cfg, "sess-late", None);
+    fsm.step(
+        clock.ctx(),
+        FsmInput::SegmentStarted {
+            attempt_id,
+            session_id: "sess-late".into(),
+            download_id: "dl-1".into(),
+            segment_index: 0,
+            segment_path: "/rec/seg0.flv".into(),
+            started_at: clock.wall,
+        },
+    );
+
+    let effects = fsm.step(
+        clock.ctx(),
+        FsmInput::DanmuCollectionStarted {
+            session_id: "sess-late".into(),
+        },
+    );
+    assert!(effects.iter().any(|e| matches!(
+        e,
+        FsmEffect::StartDanmuSegment {
+            segment_index: 0,
+            video_segment_path,
+            started_at,
+            ..
+        } if video_segment_path == "/rec/seg0.flv" && *started_at == clock.wall
+    )));
+
+    // A completed segment is not replayed into a later collector.
+    fsm.step(
+        clock.ctx(),
+        FsmInput::SegmentCompleted {
+            attempt_id,
+            session_id: "sess-late".into(),
+            download_id: "dl-1".into(),
+            segment_index: 0,
+            segment_path: "/rec/seg0.flv".into(),
+            started_at: Some(clock.wall),
+            completed_at: clock.wall,
+            duration_secs: 2.0,
+            size_bytes: 50_000,
+            effective_size_bytes: 50_000,
+            split_reason_code: None,
+            split_reason_details_json: None,
+            split_by_format_change: false,
+        },
+    );
+    let effects = fsm.step(
+        clock.ctx(),
+        FsmInput::DanmuCollectionStarted {
+            session_id: "sess-late".into(),
+        },
+    );
+    assert!(
+        !effects
+            .iter()
+            .any(|e| matches!(e, FsmEffect::StartDanmuSegment { .. }))
+    );
+}
