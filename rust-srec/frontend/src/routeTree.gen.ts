@@ -62,6 +62,9 @@ const AuthedDashboardConfigThemeLazyRouteImport = createFileRoute(
 const AuthedDashboardNotificationsIndexLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/notifications/',
 )()
+const AuthedDashboardPipelineReviewLazyRouteImport = createFileRoute(
+  '/_authed/_dashboard/pipeline/review',
+)()
 const AuthedDashboardSessionsSessionIdLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/sessions/$sessionId',
 )()
@@ -283,6 +286,16 @@ const AuthedDashboardPipelineOutputsRoute =
     getParentRoute: () => AuthedDashboardRoute,
   } as any).lazy(() =>
     import('./routes/_authed/_dashboard/pipeline/outputs.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthedDashboardPipelineReviewLazyRoute =
+  AuthedDashboardPipelineReviewLazyRouteImport.update({
+    id: '/pipeline/review',
+    path: '/pipeline/review',
+    getParentRoute: () => AuthedDashboardRoute,
+  } as any).lazy(() =>
+    import('./routes/_authed/_dashboard/pipeline/review.lazy').then(
       (d) => d.Route,
     ),
   )
@@ -555,6 +568,7 @@ export interface FileRoutesByFullPath {
   '/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
   '/config/theme': typeof AuthedDashboardConfigThemeLazyRoute
+  '/pipeline/review': typeof AuthedDashboardPipelineReviewLazyRoute
   '/sessions/$sessionId': typeof AuthedDashboardSessionsSessionIdLazyRoute
   '/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
   '/system/health': typeof AuthedDashboardSystemHealthLazyRoute
@@ -601,6 +615,7 @@ export interface FileRoutesByTo {
   '/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
   '/config/theme': typeof AuthedDashboardConfigThemeLazyRoute
+  '/pipeline/review': typeof AuthedDashboardPipelineReviewLazyRoute
   '/sessions/$sessionId': typeof AuthedDashboardSessionsSessionIdLazyRoute
   '/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
   '/system/health': typeof AuthedDashboardSystemHealthLazyRoute
@@ -651,6 +666,7 @@ export interface FileRoutesById {
   '/_authed/_dashboard/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/_authed/_dashboard/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
   '/_authed/_dashboard/config/theme': typeof AuthedDashboardConfigThemeLazyRoute
+  '/_authed/_dashboard/pipeline/review': typeof AuthedDashboardPipelineReviewLazyRoute
   '/_authed/_dashboard/sessions/$sessionId': typeof AuthedDashboardSessionsSessionIdLazyRoute
   '/_authed/_dashboard/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
   '/_authed/_dashboard/system/health': typeof AuthedDashboardSystemHealthLazyRoute
@@ -699,6 +715,7 @@ export interface FileRouteTypes {
     | '/config/logging'
     | '/config/proxies'
     | '/config/theme'
+    | '/pipeline/review'
     | '/sessions/$sessionId'
     | '/streamers/new'
     | '/system/health'
@@ -745,6 +762,7 @@ export interface FileRouteTypes {
     | '/config/logging'
     | '/config/proxies'
     | '/config/theme'
+    | '/pipeline/review'
     | '/sessions/$sessionId'
     | '/streamers/new'
     | '/system/health'
@@ -794,6 +812,7 @@ export interface FileRouteTypes {
     | '/_authed/_dashboard/config/logging'
     | '/_authed/_dashboard/config/proxies'
     | '/_authed/_dashboard/config/theme'
+    | '/_authed/_dashboard/pipeline/review'
     | '/_authed/_dashboard/sessions/$sessionId'
     | '/_authed/_dashboard/streamers/new'
     | '/_authed/_dashboard/system/health'
@@ -985,6 +1004,13 @@ declare module '@tanstack/react-router' {
       path: '/pipeline/outputs'
       fullPath: '/pipeline/outputs'
       preLoaderRoute: typeof AuthedDashboardPipelineOutputsRouteImport
+      parentRoute: typeof AuthedDashboardRoute
+    }
+    '/_authed/_dashboard/pipeline/review': {
+      id: '/_authed/_dashboard/pipeline/review'
+      path: '/pipeline/review'
+      fullPath: '/pipeline/review'
+      preLoaderRoute: typeof AuthedDashboardPipelineReviewLazyRouteImport
       parentRoute: typeof AuthedDashboardRoute
     }
     '/_authed/_dashboard/player/': {
@@ -1227,6 +1253,7 @@ interface AuthedDashboardRouteChildren {
   AuthedDashboardDashboardRoute: typeof AuthedDashboardDashboardRoute
   AuthedDashboardNotificationsEventsRoute: typeof AuthedDashboardNotificationsEventsRoute
   AuthedDashboardPipelineOutputsRoute: typeof AuthedDashboardPipelineOutputsRoute
+  AuthedDashboardPipelineReviewLazyRoute: typeof AuthedDashboardPipelineReviewLazyRoute
   AuthedDashboardSessionsSessionIdLazyRoute: typeof AuthedDashboardSessionsSessionIdLazyRoute
   AuthedDashboardStreamersNewLazyRoute: typeof AuthedDashboardStreamersNewLazyRoute
   AuthedDashboardSystemHealthLazyRoute: typeof AuthedDashboardSystemHealthLazyRoute
@@ -1254,6 +1281,8 @@ const AuthedDashboardRouteChildren: AuthedDashboardRouteChildren = {
   AuthedDashboardNotificationsEventsRoute:
     AuthedDashboardNotificationsEventsRoute,
   AuthedDashboardPipelineOutputsRoute: AuthedDashboardPipelineOutputsRoute,
+  AuthedDashboardPipelineReviewLazyRoute:
+    AuthedDashboardPipelineReviewLazyRoute,
   AuthedDashboardSessionsSessionIdLazyRoute:
     AuthedDashboardSessionsSessionIdLazyRoute,
   AuthedDashboardStreamersNewLazyRoute: AuthedDashboardStreamersNewLazyRoute,

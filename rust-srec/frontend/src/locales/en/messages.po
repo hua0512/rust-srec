@@ -169,7 +169,7 @@ msgstr "{0, plural, one {# Warning} other {# Warnings}}"
 
 #. placeholder {0}: result.cancelled_steps
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:101
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:204
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:205
 msgid "{0, plural, one {Cancelled # step in pipeline} other {Cancelled # steps in pipeline}}"
 msgstr "{0, plural, one {Cancelled # step in pipeline} other {Cancelled # steps in pipeline}}"
 
@@ -194,7 +194,7 @@ msgid "{0, plural, one {file} other {files}}"
 msgstr "{0, plural, one {file} other {files}}"
 
 #. placeholder {0}: result.count
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:253
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:254
 msgid "{0, plural, one {Retried # pipeline} other {Retried # pipelines}}"
 msgstr "{0, plural, one {Retried # pipeline} other {Retried # pipelines}}"
 
@@ -293,6 +293,10 @@ msgstr "{count, plural, one {# parameter} other {# parameters}}"
 #: src/components/pipeline/interrupted-output-list.tsx:49
 msgid "{count, plural, one {# partial file from interrupted jobs} other {# partial files from interrupted jobs}}"
 msgstr "{count, plural, one {# partial file from interrupted jobs} other {# partial files from interrupted jobs}}"
+
+#: src/components/pipeline/review/review-setups-notice.tsx:51
+msgid "{count, plural, one {# setup has steps that never have anything to work with. Nothing has changed in how it runs.} other {# setups have steps that never have anything to work with. Nothing has changed in how they run.}}"
+msgstr "{count, plural, one {# setup has steps that never have anything to work with. Nothing has changed in how it runs.} other {# setups have steps that never have anything to work with. Nothing has changed in how they run.}}"
 
 #: src/components/config/engines/forms/setting-sections.tsx:180
 msgid "{count} changed"
@@ -413,11 +417,11 @@ msgstr "{succeeded, plural, one {Deleted # output} other {Deleted # outputs}}"
 msgid "{succeeded, plural, one {Deleted # output} other {Deleted # outputs}}; {failed} failed"
 msgstr "{succeeded, plural, one {Deleted # output} other {Deleted # outputs}}; {failed} failed"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:285
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:286
 msgid "{succeeded, plural, one {Processed # pipeline} other {Processed # pipelines}}"
 msgstr "{succeeded, plural, one {Processed # pipeline} other {Processed # pipelines}}"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:292
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:293
 msgid "{succeeded, plural, one {Processed # pipeline} other {Processed # pipelines}}; {failed} failed"
 msgstr "{succeeded, plural, one {Processed # pipeline} other {Processed # pipelines}}; {failed} failed"
 
@@ -437,7 +441,7 @@ msgstr "{tool} was not found on the server, so this step will fail."
 msgid "{totalOutputs, plural, one {# file} other {# files}}"
 msgstr "{totalOutputs, plural, one {# file} other {# files}}"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:381
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:382
 msgid "{totalPipelines, plural, one {# pipeline} other {# pipelines}}"
 msgstr "{totalPipelines, plural, one {# pipeline} other {# pipelines}}"
 
@@ -711,7 +715,7 @@ msgstr "Action is required"
 #: src/components/pipeline/workflows/step-library.tsx:342
 #: src/components/proxies/proxy-references.tsx:164
 #: src/lib/menu-list.ts:75
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:209
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:210
 msgid "Action presets"
 msgstr "Action presets"
 
@@ -1025,9 +1029,9 @@ msgstr "Alerts when disk space is running low."
 #: src/components/pipeline/workflows/step-library.tsx:369
 #: src/lib/priority.ts:48
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:171
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:83
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:84
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:286
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:242
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:243
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:163
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:94
 msgid "All"
@@ -1460,7 +1464,7 @@ msgstr "avg {averagePerMinute}"
 msgid "Avg / min"
 msgstr "Avg / min"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:442
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:443
 msgid "Avg. Duration"
 msgstr "Avg. Duration"
 
@@ -1918,7 +1922,7 @@ msgstr "Caching and progress"
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:499
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:236
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:175
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:389
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:391
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -1948,7 +1952,7 @@ msgid "Cancel upload"
 msgstr "Cancel upload"
 
 #: src/components/pipeline/status-config.ts:156
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:98
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:99
 msgid "Cancelled"
 msgstr "Cancelled"
 
@@ -2306,11 +2310,11 @@ msgstr "Client Type (ctype)"
 #: src/components/config/templates/template-card.tsx:152
 #: src/components/pipeline/presets/preset-card.tsx:106
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:245
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:398
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:400
 msgid "Clone"
 msgstr "Clone"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:363
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:365
 msgid "Clone Preset"
 msgstr "Clone Preset"
 
@@ -2319,7 +2323,7 @@ msgid "Clone Template"
 msgstr "Clone Template"
 
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:243
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:396
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:398
 msgid "Cloning..."
 msgstr "Cloning..."
 
@@ -2425,8 +2429,8 @@ msgstr "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:327
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:269
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:571
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:92
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:428
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:93
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:429
 msgid "Completed"
 msgstr "Completed"
 
@@ -2900,14 +2904,14 @@ msgstr "CQ (Constant Quality)"
 #: src/components/config/templates/template-editor.tsx:223
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:508
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:130
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:402
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:403
 msgid "Create"
 msgstr "Create"
 
 #. placeholder {0}: presetToClone?.name
 #. placeholder {0}: templateToClone?.name
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:216
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:366
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:368
 msgid "Create a copy of \"{0}\" with a new name."
 msgstr "Create a copy of \"{0}\" with a new name."
 
@@ -2964,12 +2968,12 @@ msgstr "Create New Preset"
 msgid "Create New Workflow"
 msgstr "Create New Workflow"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:399
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:400
 msgid "Create Pipeline"
 msgstr "Create Pipeline"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:342
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:405
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:344
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:407
 msgid "Create Preset"
 msgstr "Create Preset"
 
@@ -2982,16 +2986,16 @@ msgstr "Create streamer"
 msgid "Create Template"
 msgstr "Create Template"
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:239
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:256
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:241
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:258
 msgid "Create Workflow"
 msgstr "Create Workflow"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:332
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:334
 msgid "Create your first action preset to save action settings you can reuse in post-processing."
 msgstr "Create your first action preset to save action settings you can reuse in post-processing."
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:229
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:231
 msgid "Create your first workflow to define a sequence of processing steps for your recordings."
 msgstr "Create your first workflow to define a sequence of processing steps for your recordings."
 
@@ -3360,7 +3364,7 @@ msgstr "Define how this step identifies itself and connects to others."
 msgid "Define rules to automatically record or skip streams based on title, time, or language."
 msgstr "Define rules to automatically record or skip streams based on title, time, or language."
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:135
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:136
 msgid "Define sequences of processing steps for your recordings"
 msgstr "Define sequences of processing steps for your recordings"
 
@@ -3793,6 +3797,7 @@ msgstr "Disk"
 msgid "Disk Space"
 msgstr "Disk Space"
 
+#: src/components/pipeline/review/review-setups-notice.tsx:46
 #: src/components/upload-status-indicator.tsx:452
 msgid "Dismiss"
 msgstr "Dismiss"
@@ -4104,7 +4109,7 @@ msgstr "Earlier steps pass no files on, so it receives nothing to work on."
 #: src/components/config/templates/template-card.tsx:148
 #: src/components/credentials/account-row.tsx:222
 #: src/components/credentials/account-row.tsx:280
-#: src/components/layout/site-header.tsx:79
+#: src/components/layout/site-header.tsx:80
 #: src/components/notifications/channel-card.tsx:145
 #: src/components/pipeline/presets/preset-card.tsx:102
 #: src/components/pipeline/workflows/workflow-card.tsx:78
@@ -4311,7 +4316,7 @@ msgid "Enter a number"
 msgstr "Enter a number"
 
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:230
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:380
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:382
 msgid "Enter a unique name"
 msgstr "Enter a unique name"
 
@@ -4438,6 +4443,10 @@ msgstr "Every check asks BIGO whether the streamer is live. A stream start is no
 #: src/components/pipeline/stage-fit.ts:17
 msgid "Every part"
 msgstr "Every part"
+
+#: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:80
+msgid "Every step in your setups has something to work with."
+msgstr "Every step in your setups has something to work with."
 
 #: src/components/player/danmu-settings-panel.tsx:49
 msgid "Exact user name"
@@ -4624,8 +4633,8 @@ msgstr "F"
 #: src/components/pipeline/status-config.ts:152
 #: src/components/upload-status-indicator.tsx:413
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:338
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:95
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:435
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:96
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:436
 msgid "Failed"
 msgstr "Failed"
 
@@ -4651,7 +4660,7 @@ msgid "Failed to cancel job"
 msgstr "Failed to cancel job"
 
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:114
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:226
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:227
 msgid "Failed to cancel pipeline"
 msgstr "Failed to cancel pipeline"
 
@@ -4676,7 +4685,7 @@ msgid "Failed to check this link. Please try again."
 msgstr "Failed to check this link. Please try again."
 
 #. placeholder {0}: error.message
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:172
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:173
 msgid "Failed to clone preset: {0}"
 msgstr "Failed to clone preset: {0}"
 
@@ -4740,12 +4749,12 @@ msgstr "Failed to delete job"
 msgid "Failed to delete output"
 msgstr "Failed to delete output"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:242
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:243
 msgid "Failed to delete pipeline"
 msgstr "Failed to delete pipeline"
 
 #. placeholder {0}: error.message
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:145
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:146
 msgid "Failed to delete preset: {0}"
 msgstr "Failed to delete preset: {0}"
 
@@ -4771,7 +4780,7 @@ msgid "Failed to delete template: {0}"
 msgstr "Failed to delete template: {0}"
 
 #. placeholder {0}: error.message
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:104
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:105
 msgid "Failed to delete workflow: {0}"
 msgstr "Failed to delete workflow: {0}"
 
@@ -4836,7 +4845,7 @@ msgstr "Failed to load engines"
 msgid "Failed to load events"
 msgstr "Failed to load events"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:473
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:475
 msgid "Failed to load jobs"
 msgstr "Failed to load jobs"
 
@@ -4856,7 +4865,7 @@ msgstr "Failed to load pipeline statistics"
 msgid "Failed to load platforms"
 msgstr "Failed to load platforms"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:269
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:271
 msgid "Failed to load presets"
 msgstr "Failed to load presets"
 
@@ -4885,7 +4894,11 @@ msgstr "Failed to load system status"
 msgid "Failed to load templates"
 msgstr "Failed to load templates"
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:164
+#: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:66
+msgid "Failed to load the review"
+msgstr "Failed to load the review"
+
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:166
 msgid "Failed to load workflows"
 msgstr "Failed to load workflows"
 
@@ -4915,7 +4928,7 @@ msgstr "Failed to parse danmu file"
 msgid "Failed to parse URL"
 msgstr "Failed to parse URL"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:297
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:298
 msgid "Failed to process selected pipelines"
 msgstr "Failed to process selected pipelines"
 
@@ -4935,7 +4948,7 @@ msgstr "Failed to reconnect"
 msgid "Failed to restart Rust-Srec"
 msgstr "Failed to restart Rust-Srec"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:268
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:269
 msgid "Failed to retry all failed pipelines"
 msgstr "Failed to retry all failed pipelines"
 
@@ -5549,6 +5562,7 @@ msgstr "Gift items"
 
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:120
 #: src/components/layout/site-header.tsx:71
+#: src/components/pipeline/review/review-entry-card.tsx:77
 #: src/components/pipeline/step-in-use-dialog.tsx:98
 #: src/components/proxies/proxy-references.tsx:82
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:46
@@ -5676,7 +5690,7 @@ msgstr "Header received"
 msgid "Header Value"
 msgstr "Header Value"
 
-#: src/components/layout/site-header.tsx:77
+#: src/components/layout/site-header.tsx:78
 msgid "Health"
 msgstr "Health"
 
@@ -5802,7 +5816,7 @@ msgid "HLS stream fixing pipeline"
 msgstr "HLS stream fixing pipeline"
 
 #: src/components/default-catch-boundary.tsx:47
-#: src/components/layout/site-header.tsx:108
+#: src/components/layout/site-header.tsx:109
 msgid "Home"
 msgstr "Home"
 
@@ -6287,7 +6301,7 @@ msgstr "Job Timeouts"
 msgid "Jobs"
 msgstr "Jobs"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:517
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:519
 msgid "Jobs will appear here when recordings are processed."
 msgstr "Jobs will appear here when recordings are processed."
 
@@ -7115,7 +7129,7 @@ msgstr "Module Log Levels"
 msgid "Monday"
 msgstr "Monday"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:362
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:363
 msgid "Monitor and manage processing jobs"
 msgstr "Monitor and manage processing jobs"
 
@@ -7361,7 +7375,7 @@ msgctxt "an account never used or checked"
 msgid "Never"
 msgstr "Never"
 
-#: src/components/layout/site-header.tsx:78
+#: src/components/layout/site-header.tsx:79
 msgid "New"
 msgstr "New"
 
@@ -7379,7 +7393,7 @@ msgstr "New Password"
 msgid "New password (min 8 chars)"
 msgstr "New password (min 8 chars)"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:374
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:376
 msgid "New Preset Name"
 msgstr "New Preset Name"
 
@@ -7523,7 +7537,7 @@ msgstr "No input paths"
 msgid "No issues detected"
 msgstr "No issues detected"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:508
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:510
 msgid "No jobs found"
 msgstr "No jobs found"
 
@@ -7600,11 +7614,11 @@ msgstr "No overrides configured"
 msgid "No pipeline DAGs found."
 msgstr "No pipeline DAGs found."
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:510
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:512
 msgid "No pipeline jobs yet"
 msgstr "No pipeline jobs yet"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:249
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:250
 msgid "No pipelines were retried"
 msgstr "No pipelines were retried"
 
@@ -7642,11 +7656,11 @@ msgid "No preset named <0>{presetName}</0> is defined. If an action goes by that
 msgstr "No preset named <0>{presetName}</0> is defined. If an action goes by that name, this step runs it with its default settings; otherwise the post-processing fails to start. Point the step at an existing preset to see and edit its settings here."
 
 #: src/components/pipeline/workflows/step-library.tsx:516
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:323
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:325
 msgid "No presets found"
 msgstr "No presets found"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:325
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:327
 msgid "No presets yet"
 msgstr "No presets yet"
 
@@ -7756,11 +7770,11 @@ msgid "No word data"
 msgstr "No word data"
 
 #: src/components/pipeline/workflows/step-library.tsx:659
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:220
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:222
 msgid "No workflows found"
 msgstr "No workflows found"
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:222
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:224
 msgid "No workflows yet"
 msgstr "No workflows yet"
 
@@ -7895,6 +7909,10 @@ msgstr "Nothing blocked."
 #: src/components/credentials/account-selection-section.tsx:317
 msgid "Nothing it inherits from chooses an account"
 msgstr "Nothing it inherits from chooses an account"
+
+#: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:78
+msgid "Nothing to review"
+msgstr "Nothing to review"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:243
 msgid "Notification Account"
@@ -8115,6 +8133,11 @@ msgstr "Only supported for MP4/MOV/M4V"
 msgctxt "danmu"
 msgid "Opacity"
 msgstr "Opacity"
+
+#: src/components/pipeline/review/review-entry-card.tsx:15
+msgctxt "review setups"
+msgid "Open"
+msgstr "Open"
 
 #: src/components/config/shared/desktop-path-input.tsx:65
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:180
@@ -8563,8 +8586,8 @@ msgid "Peak / min"
 msgstr "Peak / min"
 
 #: src/components/pipeline/status-config.ts:142
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:84
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:415
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:85
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:416
 msgid "Pending"
 msgstr "Pending"
 
@@ -8629,7 +8652,7 @@ msgstr "Pipeline"
 msgid "Pipeline cancelled"
 msgstr "Pipeline cancelled"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:234
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:235
 msgid "Pipeline deleted successfully"
 msgstr "Pipeline deleted successfully"
 
@@ -8654,7 +8677,7 @@ msgstr "Pipeline has failed jobs. Click to view details."
 msgid "Pipeline History Retention"
 msgstr "Pipeline History Retention"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:221
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:222
 msgid "Pipeline is already completed or cancelled"
 msgstr "Pipeline is already completed or cancelled"
 
@@ -8671,7 +8694,7 @@ msgid "Pipeline job created successfully"
 msgstr "Pipeline job created successfully"
 
 #: src/components/sessions/jobs-tab.tsx:37
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:361
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:362
 msgid "Pipeline Jobs"
 msgstr "Pipeline Jobs"
 
@@ -8723,6 +8746,11 @@ msgstr "Pipeline upload steps"
 #: src/components/streamers/config/streamer-identity-fields.tsx:169
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:346
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:362
+msgid "Platform"
+msgstr "Platform"
+
+#: src/components/pipeline/review/review-entry-card.tsx:78
+msgctxt "setup kind"
 msgid "Platform"
 msgstr "Platform"
 
@@ -8986,7 +9014,7 @@ msgstr "Preserve Paths"
 msgid "preset"
 msgstr "preset"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:156
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:157
 msgid "Preset cloned successfully"
 msgstr "Preset cloned successfully"
 
@@ -8994,7 +9022,7 @@ msgstr "Preset cloned successfully"
 msgid "Preset created successfully"
 msgstr "Preset created successfully"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:135
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:136
 msgid "Preset deleted successfully"
 msgstr "Preset deleted successfully"
 
@@ -9014,7 +9042,7 @@ msgstr "Preset Step"
 msgid "Preset updated successfully"
 msgstr "Preset updated successfully"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:227
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:228
 msgid "presets"
 msgstr "presets"
 
@@ -9129,8 +9157,8 @@ msgstr "Processed Segment TTL (ms)"
 
 #: src/components/pipeline/status-config.ts:144
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:316
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:87
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:421
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:88
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:422
 msgid "Processing"
 msgstr "Processing"
 
@@ -9945,7 +9973,7 @@ msgstr "Retries for locked files"
 msgid "Retry"
 msgstr "Retry"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:562
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:564
 msgid "Retry All Failed"
 msgstr "Retry All Failed"
 
@@ -9999,6 +10027,12 @@ msgstr "Retrying..."
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:259
 msgid "Review recorded streams and manage archives"
 msgstr "Review recorded streams and manage archives"
+
+#: src/components/layout/site-header.tsx:77
+#: src/components/pipeline/review/review-setups-notice.tsx:42
+#: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:42
+msgid "Review setups"
+msgstr "Review setups"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:308
 msgid "Revoke"
@@ -10113,6 +10147,10 @@ msgstr "Rust-Srec"
 msgid "rust-srec keeps trying to reconnect. Meanwhile Bigo streamers are polled, so stream starts are noticed late."
 msgstr "rust-srec keeps trying to reconnect. Meanwhile Bigo streamers are polled, so stream starts are noticed late."
 
+#: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:58
+msgid "rust-srec now checks what each step can work with. Nothing has changed in how your setups run; fixing an item may start new work."
+msgstr "rust-srec now checks what each step can work with. Nothing has changed in how your setups run; fixing an item may start new work."
+
 #: src/components/danmu/danmu-viewer.tsx:373
 msgid "RUST-SREC PRO VIEWER"
 msgstr "RUST-SREC PRO VIEWER"
@@ -10212,7 +10250,7 @@ msgstr "Save with incomplete delete checks?"
 msgid "Save Workflow"
 msgstr "Save Workflow"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:211
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:212
 msgid "Saved action settings to reuse in post-processing steps"
 msgstr "Saved action settings to reuse in post-processing steps"
 
@@ -10356,7 +10394,7 @@ msgstr "Search events..."
 msgid "Search for a command to run..."
 msgstr "Search for a command to run..."
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:370
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:371
 msgid "Search jobs..."
 msgstr "Search jobs..."
 
@@ -10377,7 +10415,7 @@ msgstr "Search platform..."
 msgid "Search platforms..."
 msgstr "Search platforms..."
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:220
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:221
 msgid "Search presets..."
 msgstr "Search presets..."
 
@@ -10397,7 +10435,7 @@ msgstr "Search streamers..."
 msgid "Search templates..."
 msgstr "Search templates..."
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:146
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:147
 msgid "Search workflows..."
 msgstr "Search workflows..."
 
@@ -10564,7 +10602,7 @@ msgstr "Select outputs"
 msgid "Select parse mode"
 msgstr "Select parse mode"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:390
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:391
 msgid "Select pipelines"
 msgstr "Select pipelines"
 
@@ -11018,6 +11056,10 @@ msgstr "Some of its steps fit “{stageTitle}” better."
 msgid "Some referenced presets could not be resolved. This step may delete a converted result. Save anyway?"
 msgstr "Some referenced presets could not be resolved. This step may delete a converted result. Save anyway?"
 
+#: src/components/pipeline/review/review-setups-notice.tsx:37
+msgid "Some setups may be doing nothing"
+msgstr "Some setups may be doing nothing"
+
 #: src/components/default-catch-boundary.tsx:27
 msgid "Something went wrong!"
 msgstr "Something went wrong!"
@@ -11191,6 +11233,10 @@ msgstr "Step Library"
 msgid "Steps List"
 msgstr "Steps List"
 
+#: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:43
+msgid "Steps that never have anything to work with"
+msgstr "Steps that never have anything to work with"
+
 #: src/components/pipeline/jobs/stalled-operation-banner.tsx:40
 msgid "Still holding a worker"
 msgstr "Still holding a worker"
@@ -11306,6 +11352,11 @@ msgstr "Stream Variant"
 
 #: src/components/notifications/events/payload-preview.tsx:28
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:240
+msgid "Streamer"
+msgstr "Streamer"
+
+#: src/components/pipeline/review/review-entry-card.tsx:80
+msgctxt "setup kind"
 msgid "Streamer"
 msgstr "Streamer"
 
@@ -11593,6 +11644,11 @@ msgstr "TB"
 #: src/components/streamers/streamer-batch-action-bar.tsx:115
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:380
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:396
+msgid "Template"
+msgstr "Template"
+
+#: src/components/pipeline/review/review-entry-card.tsx:79
+msgctxt "setup kind"
 msgid "Template"
 msgstr "Template"
 
@@ -12179,7 +12235,7 @@ msgstr "To stop using it right away, disable it instead."
 msgid "Today"
 msgstr "Today"
 
-#: src/components/layout/site-header.tsx:96
+#: src/components/layout/site-header.tsx:97
 msgid "Toggle navigation menu"
 msgstr "Toggle navigation menu"
 
@@ -12386,15 +12442,15 @@ msgstr "Try adjusting your search or filters"
 msgid "Try adjusting your search or filters, or add a new streamer to start monitoring."
 msgstr "Try adjusting your search or filters, or add a new streamer to start monitoring."
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:515
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:517
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:389
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:330
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:332
 msgid "Try adjusting your search or filters."
 msgstr "Try adjusting your search or filters."
 
 #: src/routes/_authed/_dashboard/config/platforms/index.lazy.tsx:125
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:187
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:227
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:229
 msgid "Try adjusting your search."
 msgstr "Try adjusting your search."
 
@@ -13166,11 +13222,16 @@ msgstr "Word to hide"
 msgid "workflow"
 msgstr "workflow"
 
+#: src/components/pipeline/review/review-entry-card.tsx:81
+msgctxt "setup kind"
+msgid "Workflow"
+msgstr "Workflow"
+
 #: src/routes/_authed/_dashboard/pipeline/workflows/create.lazy.tsx:28
 msgid "Workflow created successfully"
 msgstr "Workflow created successfully"
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:94
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:95
 msgid "Workflow deleted successfully"
 msgstr "Workflow deleted successfully"
 
@@ -13190,7 +13251,7 @@ msgstr "Workflow Step"
 msgid "Workflow updated successfully"
 msgstr "Workflow updated successfully"
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:153
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:154
 msgid "workflows"
 msgstr "workflows"
 
@@ -13198,7 +13259,7 @@ msgstr "workflows"
 #: src/components/pipeline/step-in-use-dialog.tsx:102
 #: src/components/pipeline/workflows/step-library.tsx:345
 #: src/lib/menu-list.ts:80
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:133
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:134
 msgid "Workflows"
 msgstr "Workflows"
 

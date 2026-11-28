@@ -353,6 +353,32 @@ export const ValidationIssueSchema = z.object({
 });
 export type ValidationIssue = z.infer<typeof ValidationIssueSchema>;
 
+/** One stored stage or workflow with warnings, from `GET /pipeline/lint-report`. */
+export const LintReportEntrySchema = z.object({
+  scope_kind: z.enum([
+    'global',
+    'platform',
+    'template',
+    'streamer',
+    'workflow',
+  ]),
+  scope_id: z.string(),
+  scope_name: z.string(),
+  /** Null for a workflow, which is checked without a stage. */
+  stage: StageSchema.nullish().catch(null),
+  issues: z.array(ValidationIssueSchema),
+});
+export type LintReportEntry = z.infer<typeof LintReportEntrySchema>;
+
+export const LintReportSchema = z.object({
+  // An entry of a kind this build cannot open is dropped instead of failing the report.
+  entries: z
+    .array(LintReportEntrySchema.nullable().catch(null))
+    .transform((entries) =>
+      entries.filter((entry): entry is LintReportEntry => entry !== null),
+    ),
+});
+
 // --- Pipeline Presets (Workflows) ---
 
 import { PipelineStepSchema } from './common';

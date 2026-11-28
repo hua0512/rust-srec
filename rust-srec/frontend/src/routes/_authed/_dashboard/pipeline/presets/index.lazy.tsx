@@ -47,6 +47,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { DashboardHeader } from '@/components/shared/dashboard-header';
+import { ReviewSetupsNotice } from '@/components/pipeline/review/review-setups-notice';
 import { ListPagination } from '@/components/shared/list-pagination';
 import { PageEmptyState } from '@/components/shared/list-panel';
 import { CreateFab } from '@/components/shared/page-actions';
@@ -262,6 +263,7 @@ function PresetsPage() {
       </DashboardHeader>
 
       <div className="p-4 md:px-8 pb-20 w-full">
+        <ReviewSetupsNotice />
         <AnimatePresence mode="wait">
           {isError && !data ? (
             <QueryError

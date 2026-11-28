@@ -74,6 +74,7 @@ export function SiteHeader() {
     outputs: <Trans>Outputs</Trans>,
     presets: <Trans>Action presets</Trans>,
     workflows: <Trans>Workflows</Trans>,
+    review: <Trans>Review setups</Trans>,
     health: <Trans>Health</Trans>,
     new: <Trans>New</Trans>,
     edit: <Trans>Edit</Trans>,

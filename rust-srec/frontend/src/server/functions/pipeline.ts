@@ -32,6 +32,7 @@ import {
   InterruptedOutputListSchema,
   DeleteInterruptedOutputResponseSchema,
   BatchDeleteInterruptedOutputsRequestSchema,
+  LintReportSchema,
   ProcessorContractSchema,
   StageListSchema,
   ValidationIssueSchema,
@@ -189,6 +190,14 @@ export const getProcessorContracts = createServerFn({ method: 'GET' }).handler(
   async () => {
     const json = await fetchBackend('/pipeline/processors');
     return z.array(ProcessorContractSchema).parse(json);
+  },
+);
+
+/** Every stored stage and workflow whose steps have warnings, checked on request. */
+export const getLintReport = createServerFn({ method: 'GET' }).handler(
+  async () => {
+    const json = await fetchBackend('/pipeline/lint-report');
+    return LintReportSchema.parse(json).entries;
   },
 );
 

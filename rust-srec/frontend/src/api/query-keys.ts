@@ -73,6 +73,7 @@ const pipeline = {
   stats: () => [...pipelineAll, 'stats'] as const,
   stalledOperations: () => [...pipelineAll, 'stalled-operations'] as const,
   processorContracts: () => [...pipelineAll, 'processor-contracts'] as const,
+  lintReport: () => [...pipelineAll, 'lint-report'] as const,
   validation: (stage: string, steps: string) =>
     [...pipelineAll, 'validation', stage, steps] as const,
   jobs,
