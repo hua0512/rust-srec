@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
 import type { LintReportEntry } from '@/api/schemas';
 import { getLintReport } from '@/server/functions/pipeline';
@@ -9,7 +9,8 @@ const DISMISSED_KEY = 'rust-srec:review-setups-dismissed';
 
 /**
  * Identifies an entry by what it warns about, so a dismissed notice comes back when a setup gains
- * a new kind of warning but not when an existing one is merely re-reported.
+ * a new kind of warning but not when an existing one is merely re-reported. Includes `platform` so
+ * a template's per-platform overrides stay distinct from each other and from the template itself.
  */
 export function entryKey(entry: LintReportEntry): string {
   const codes = [
@@ -19,7 +20,25 @@ export function entryKey(entry: LintReportEntry): string {
         .map((issue) => issue.code),
     ),
   ].sort();
-  return `${entry.scope_kind}:${entry.scope_id}:${entry.stage ?? ''}:${codes.join(',')}`;
+  return `${entry.scope_kind}:${entry.scope_id}:${entry.platform ?? ''}:${entry.stage ?? ''}:${codes.join(',')}`;
+}
+
+/** Refetches the lint report after a saved config or workflow changes. */
+export function invalidateLintReport(client: QueryClient) {
+  return client.invalidateQueries({
+    queryKey: queryKeys.pipeline.lintReport(),
+  });
+}
+
+/**
+ * Refetches the lint report and cached stage/workflow validations after a shared preset, workflow
+ * or config import changes what steps resolve to.
+ */
+export function invalidatePipelineChecks(client: QueryClient) {
+  return Promise.all([
+    invalidateLintReport(client),
+    client.invalidateQueries({ queryKey: queryKeys.pipeline.validations() }),
+  ]);
 }
 
 function readDismissed(): Set<string> {

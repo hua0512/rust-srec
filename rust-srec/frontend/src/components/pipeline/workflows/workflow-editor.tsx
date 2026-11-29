@@ -37,6 +37,8 @@ import {
   WorkflowStepLibrary,
   WorkflowStructurePanel,
 } from './workflow-structure-panel';
+import { MissingToolsBanner } from './missing-tools-banner';
+import { useStageValidation } from './use-stage-validation';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
 import { zodError } from '@/lib/zod-i18n';
 
@@ -88,6 +90,7 @@ export function WorkflowEditor({
   );
 
   const controller = useWorkflowSteps({ steps, onChange: handleChange });
+  const issues = useStageValidation(steps);
 
   const handleValidate = async () => {
     const data = form.getValues();
@@ -242,11 +245,15 @@ export function WorkflowEditor({
             </div>
 
             {/* Right Column: Steps Visualizer */}
-            <WorkflowStructurePanel
-              controller={controller}
-              variant="standalone"
-              className="@3xl:col-span-8 min-w-0 flex flex-col h-full min-h-[600px] space-y-4"
-            />
+            <div className="@3xl:col-span-8 min-w-0 flex flex-col h-full min-h-[600px] space-y-4">
+              <MissingToolsBanner issues={issues} />
+              <WorkflowStructurePanel
+                controller={controller}
+                variant="standalone"
+                issues={issues}
+                className="flex flex-col flex-1 min-h-0 space-y-4"
+              />
+            </div>
           </form>
         </Form>
       </div>

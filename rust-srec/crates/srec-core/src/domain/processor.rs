@@ -978,9 +978,34 @@ pub enum JobOutcome {
 }
 
 impl JobOutcome {
-    /// The outcome of a completed job given its `inputs` and what it skipped.
-    /// Paths are counted rather than matched, because a processor may report
-    /// an input under its absolute path.
+    /// The outcome of a completed job given the inputs it actually processed
+    /// (`succeeded`) and the inputs it skipped (`skipped`).
+    ///
+    /// Selective multi-input processors such as `ass_burnin` and
+    /// `danmaku_factory` only work on a subset of the job's inputs (videos or
+    /// chat XMLs) and never list companion files in either slice, while
+    /// `delete` and `baidupcs` may include skipped paths in `succeeded`. A job
+    /// with skipped inputs therefore did work only when at least one
+    /// non-skipped path succeeded.
+    pub fn of_execution(succeeded: &[String], skipped: &[SkippedInput]) -> Self {
+        if skipped.is_empty() {
+            return Self::Processed;
+        }
+        let skipped: HashSet<&str> = skipped.iter().map(|input| input.path.as_str()).collect();
+        if succeeded
+            .iter()
+            .any(|path| !skipped.contains(path.as_str()))
+        {
+            Self::PartiallySkipped
+        } else {
+            Self::NothingToDo
+        }
+    }
+
+    /// Fallback outcome for a completed job whose `execution_info` recorded
+    /// `skipped_inputs` without a persisted `outcome`. Paths are counted
+    /// rather than matched, because a processor may report an input under its
+    /// absolute path.
     pub fn of_completed(inputs: &[String], skipped: &[SkippedInput]) -> Self {
         if skipped.is_empty() {
             return Self::Processed;
@@ -1042,6 +1067,20 @@ mod tests {
         assert_eq!(
             JobOutcome::of_completed(&inputs, &skipped(&["/rec/a.flv", "/rec/b.xml"])),
             JobOutcome::NothingToDo
+        );
+
+        // Processors that echo skipped paths into `succeeded_inputs` (`delete`,
+        // `baidupcs`) still classify by whether any non-skipped input succeeded.
+        assert_eq!(
+            JobOutcome::of_execution(&["a.flv".to_owned()], &skipped(&["a.flv"])),
+            JobOutcome::NothingToDo
+        );
+        assert_eq!(
+            JobOutcome::of_execution(
+                &["a.flv".to_owned(), "b.xml".to_owned()],
+                &skipped(&["b.xml"])
+            ),
+            JobOutcome::PartiallySkipped
         );
     }
 

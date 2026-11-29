@@ -2,6 +2,7 @@ import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'motion/react';
 import { queryKeys } from '@/api/query-keys';
+import { invalidateLintReport } from '@/components/pipeline/review/use-lint-report';
 import { cloneTemplate } from '@/server/functions';
 import { templatesQueryOptions } from '@/api/templates';
 import { Trans } from '@lingui/react/macro';
@@ -68,6 +69,7 @@ function TemplatesConfigPage() {
     onSuccess: (cloned) => {
       toast.success(i18n._(msg`Template cloned successfully`));
       void queryClient.invalidateQueries({ queryKey: queryKeys.templates.all });
+      void invalidateLintReport(queryClient);
       setCloneDialogOpen(false);
       setTemplateToClone(null);
       setCloneName('');

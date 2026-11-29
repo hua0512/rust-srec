@@ -1010,9 +1010,9 @@ fn job_filters(filters: JobFilterParams) -> JobFilters {
 /// (list endpoints convert up to 100 jobs per request).
 fn job_to_response(job: Job, streamer_name: Option<String>) -> JobResponse {
     let outcome = match (&job.status, &job.execution_info) {
-        (JobStatus::Completed, Some(info)) => {
-            JobOutcome::of_completed(&job.inputs, &info.skipped_inputs)
-        }
+        (JobStatus::Completed, Some(info)) => info
+            .outcome
+            .unwrap_or_else(|| JobOutcome::of_completed(&job.inputs, &info.skipped_inputs)),
         _ => JobOutcome::Processed,
     };
     let execution_info = job.execution_info.map(|info| ApiJobExecutionInfo {

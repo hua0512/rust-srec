@@ -45,7 +45,7 @@ export function StageIssueList({
   steps,
 }: {
   issues: ValidationIssue[];
-  stage: Stage;
+  stage?: Stage;
   steps: DagStepDefinition[];
 }) {
   const { i18n } = useLingui();
@@ -75,6 +75,7 @@ export function StageIssueList({
           const isWorkflow =
             steps.find((step) => step.id === stepId)?.step.type === 'workflow';
           const move =
+            stage &&
             issue.code === 'stage_mismatch' &&
             stepId &&
             !isWorkflow &&

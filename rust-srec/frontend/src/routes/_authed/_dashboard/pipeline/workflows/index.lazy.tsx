@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useCallback, useState } from 'react';
 import { queryKeys } from '@/api/query-keys';
 import { invalidateProxyQueries } from '@/api/proxies';
+import { invalidatePipelineChecks } from '@/components/pipeline/review/use-lint-report';
 import {
   listPipelinePresets,
   deletePipelinePreset,
@@ -98,6 +99,7 @@ function WorkflowsPage() {
       });
       // Saved proxies count the upload steps that choose them.
       void invalidateProxyQueries(queryClient);
+      void invalidatePipelineChecks(queryClient);
     },
     onError: (error, { data: id }) => {
       const users = stepUsersFromConflict(error);

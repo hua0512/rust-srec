@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { SaveFab } from '@/components/shared/save-fab';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
 import { danmuStatisticsFormValue } from '@/components/config/shared/danmu-statistics-value';
+import { invalidateLintReport } from '@/components/pipeline/review/use-lint-report';
 
 const FileConfigCard = lazy(() =>
   import('@/components/config/global/file-config-card').then((m) => ({
@@ -188,6 +189,7 @@ function GlobalConfigForm({ config }: { config: GlobalConfig }) {
     onSuccess: (saved) => {
       toast.success(i18n._(msg`Settings updated successfully`));
       queryClient.setQueryData(queryKeys.config.global(), saved);
+      void invalidateLintReport(queryClient);
       // Reset explicitly rather than through `values`: a save that leaves the stored config as it
       // was hands `values` an equal object, which react-hook-form ignores, and the form would stay
       // dirty after a successful save.

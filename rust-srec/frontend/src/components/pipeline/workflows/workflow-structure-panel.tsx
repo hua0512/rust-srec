@@ -173,7 +173,7 @@ export function WorkflowStructurePanel({
         </div>
       </div>
 
-      {stage && issues && (
+      {issues && issues.length > 0 && (
         <StageIssueList
           issues={issues}
           stage={stage}

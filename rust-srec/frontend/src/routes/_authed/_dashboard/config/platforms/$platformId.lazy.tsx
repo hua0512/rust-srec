@@ -2,6 +2,7 @@ import { createLazyFileRoute } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
 import { invalidateCredentialQueries } from '@/api/credential-profiles';
+import { invalidateLintReport } from '@/components/pipeline/review/use-lint-report';
 import { updatePlatformConfig } from '@/server/functions';
 import { platformConfigQueryOptions } from '@/api/platform-configs';
 import { toast } from 'sonner';
@@ -60,6 +61,7 @@ function EditPlatformPage() {
       // The form also saves the platform's account selection, which every
       // scope on the platform inherits.
       void invalidateCredentialQueries(queryClient, platformId);
+      void invalidateLintReport(queryClient);
     },
     onError: (error) =>
       toast.error(i18n._(msg`Failed to update platform: ${error.message}`)),

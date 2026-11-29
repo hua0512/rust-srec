@@ -873,11 +873,22 @@ impl PipelineManager {
         if !analysis.errors.is_empty() {
             return Ok(analysis);
         }
-        for (consumer, message) in consuming_step_warnings(&resolved) {
+        for (consumer, readers, message) in consuming_step_warnings(&resolved) {
+            let step_id = ids.of(consumer);
+            let mut upstream = Vec::new();
+            for reader in readers {
+                let id = ids.of(reader);
+                if id != step_id && !upstream.contains(&id) {
+                    upstream.push(id);
+                }
+            }
             analysis.issues.push(lint::ValidationIssue::warning(
                 lint::ValidationIssueCode::DeletesWhileRead,
-                &ids.of(consumer),
-                lint::ValidationIssueParams::default(),
+                &step_id,
+                lint::ValidationIssueParams {
+                    upstream,
+                    ..Default::default()
+                },
                 message,
             ));
         }
@@ -890,6 +901,20 @@ impl PipelineManager {
                 .issues
                 .extend(self.missing_tool_issues(&resolved, &ids).await);
         }
+        // Multiple steps inside one embedded workflow map back to the same
+        // workflow step id; collapse identical findings on that step.
+        let mut unique_issues: Vec<lint::ValidationIssue> =
+            Vec::with_capacity(analysis.issues.len());
+        for issue in analysis.issues {
+            if !unique_issues.iter().any(|existing| {
+                existing.code == issue.code
+                    && existing.step_id == issue.step_id
+                    && existing.params == issue.params
+            }) {
+                unique_issues.push(issue);
+            }
+        }
+        analysis.issues = unique_issues;
         analysis.compatible_stages = lint::compatible_stages(&resolved, &lookup);
         analysis.warnings = analysis
             .issues
@@ -926,7 +951,7 @@ impl PipelineManager {
         }
         self.validate_step_processors(&resolved_dag)?;
         validate_consuming_steps(&resolved_dag)?;
-        for (_, warning) in consuming_step_warnings(&resolved_dag) {
+        for (_, _, warning) in consuming_step_warnings(&resolved_dag) {
             warn!(session_id = %session_id, streamer_id = %streamer_id, "{warning}");
         }
 
@@ -1480,8 +1505,9 @@ fn validate_consuming_steps(dag: &DagPipelineDefinition) -> Result<()> {
 /// not rejected: the files go only after the step itself has succeeded, so a
 /// sibling that finishes first is unaffected and the outcome depends on
 /// scheduling rather than being wrong every time.
-/// Each warning comes with the id of the step it is about.
-fn consuming_step_warnings(dag: &DagPipelineDefinition) -> Vec<(&str, String)> {
+/// Each warning comes with the id of the consuming step and the ids of the
+/// concurrent readers.
+fn consuming_step_warnings(dag: &DagPipelineDefinition) -> Vec<(&str, Vec<&str>, String)> {
     dag.steps
         .iter()
         .filter_map(|consumer| {
@@ -1497,7 +1523,7 @@ fn consuming_step_warnings(dag: &DagPipelineDefinition) -> Vec<(&str, String)> {
                     consumer.id,
                     those_steps(readers.len())
                 );
-                (consumer.id.as_str(), message)
+                (consumer.id.as_str(), readers, message)
             })
         })
         .collect()

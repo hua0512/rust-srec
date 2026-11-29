@@ -8,13 +8,14 @@ const DEBOUNCE_MS = 400;
 const NO_ISSUES: ValidationIssue[] = [];
 
 /**
- * Coded issues for one stage's unsaved steps, re-checked 400 ms after the last edit. Errors are
- * left to the save flow; an unreachable or older backend yields no issues, so the editor looks
- * as it did without these warnings.
+ * Coded issues for unsaved steps, re-checked 400 ms after the last edit. When `stage` is omitted
+ * (the standalone workflow editor), only stage-independent checks run. Errors are left to the
+ * save flow; an unreachable or older backend yields no issues, so the editor looks as it did
+ * without these warnings.
  */
 export function useStageValidation(
   steps: DagStepDefinition[],
-  stage: Stage | undefined,
+  stage?: Stage,
 ): ValidationIssue[] {
   const serialized = JSON.stringify(steps);
   const [debounced, setDebounced] = useState(serialized);
@@ -23,14 +24,14 @@ export function useStageValidation(
     return () => clearTimeout(timer);
   }, [serialized]);
 
-  const enabled = stage !== undefined && steps.length > 0;
+  const enabled = steps.length > 0;
   const { data } = useQuery({
-    queryKey: queryKeys.pipeline.validation(stage ?? '', debounced),
+    queryKey: queryKeys.pipeline.validation(stage ?? 'workflow', debounced),
     queryFn: () =>
       validateDagDefinition({
         data: {
           dag: {
-            name: 'stage',
+            name: stage ?? 'workflow',
             steps: JSON.parse(debounced) as DagStepDefinition[],
           },
           stage,

@@ -1,5 +1,5 @@
 import type { Stage } from '@/api/schemas';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -106,8 +106,8 @@ interface TemplateEditorProps {
   mode: 'create' | 'edit';
   /** See `SharedConfigEditorProps.pipelineStage`. */
   pipelineStage?: Stage;
-  /** Opens the per-platform overrides instead, where that platform's pipelines live. */
-  openPlatformOverrides?: boolean;
+  /** Opens the per-platform overrides tab expanded on this platform, where its pipelines live. */
+  initialPlatform?: string;
 }
 
 export function TemplateEditor({
@@ -116,10 +116,17 @@ export function TemplateEditor({
   isSubmitting,
   mode,
   pipelineStage,
-  openPlatformOverrides,
+  initialPlatform,
 }: TemplateEditorProps) {
   const { i18n } = useLingui();
   const goBack = useGoBack('/config/templates');
+  // Held here because the Platforms tab remounts on re-entry: once shown, a linked platform
+  // override is not auto-expanded or scrolled again.
+  const [linkedPlatform, setLinkedPlatform] = useState(initialPlatform);
+  const clearLinkedPlatform = useCallback(
+    () => setLinkedPlatform(undefined),
+    [],
+  );
   const { data: engines = [] } = useQuery(enginesQueryOptions);
   // The resolver is created once; it reads the engines current at validation time.
   const enginesRef = useRef(engines);
@@ -243,7 +250,7 @@ export function TemplateEditor({
           </div>
           <SharedConfigEditor
             form={form}
-            pipelineStage={openPlatformOverrides ? undefined : pipelineStage}
+            pipelineStage={initialPlatform ? undefined : pipelineStage}
             paths={{
               streamSelection: 'stream_selection_config',
               proxyRoute: 'proxy_route',
@@ -291,13 +298,19 @@ export function TemplateEditor({
                 ),
                 icon: Settings,
                 content: (
-                  <PlatformOverridesTab form={form} templateId={template?.id} />
+                  <PlatformOverridesTab
+                    form={form}
+                    templateId={template?.id}
+                    initialPlatform={linkedPlatform}
+                    initialPlatformStage={
+                      linkedPlatform ? pipelineStage : undefined
+                    }
+                    onInitialPlatformShown={clearLinkedPlatform}
+                  />
                 ),
               },
             ]}
-            defaultTab={
-              openPlatformOverrides ? 'platform-overrides' : 'general'
-            }
+            defaultTab={initialPlatform ? 'platform-overrides' : 'general'}
             availableTabs={[
               'filters',
               'output',

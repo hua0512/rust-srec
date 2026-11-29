@@ -48,7 +48,9 @@ function OpenButton({ entry }: { entry: LintReportEntry }) {
           <Link
             to="/config/templates/$templateId"
             params={{ templateId: entry.scope_id }}
-            search={entry.platform ? { platform: entry.platform } : search}
+            search={
+              entry.platform ? { platform: entry.platform, ...search } : search
+            }
           >
             {icon}
             {label}

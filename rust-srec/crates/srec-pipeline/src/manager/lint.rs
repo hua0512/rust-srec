@@ -56,7 +56,8 @@ pub struct ValidationIssueParams {
     /// The missing program.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tool: Option<Tool>,
-    /// The steps whose outputs the step receives.
+    /// The steps whose outputs the step receives, or sibling steps reading the
+    /// same inputs concurrently for `deletes_while_read`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub upstream: Vec<String>,
 }

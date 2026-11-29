@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { useState, useMemo, useRef, useCallback } from 'react';
 import { queryKeys } from '@/api/query-keys';
 import { invalidateProxyQueries } from '@/api/proxies';
+import { invalidatePipelineChecks } from '@/components/pipeline/review/use-lint-report';
 import {
   listJobPresets,
   deleteJobPreset,
@@ -139,6 +140,7 @@ function PresetsPage() {
       });
       // Saved proxies count the upload steps that choose them.
       void invalidateProxyQueries(queryClient);
+      void invalidatePipelineChecks(queryClient);
     },
     onError: (error, { data: id }) => {
       const users = stepUsersFromConflict(error);
@@ -160,6 +162,7 @@ function PresetsPage() {
       });
       // Saved proxies count the upload steps that choose them.
       void invalidateProxyQueries(queryClient);
+      void invalidatePipelineChecks(queryClient);
       setCloneDialogOpen(false);
       setPresetToClone(null);
       setCloneName('');

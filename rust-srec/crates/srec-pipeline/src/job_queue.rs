@@ -196,8 +196,8 @@ pub enum QueueDepthStatus {
     Critical,
 }
 
-use srec_core::domain::processor::SkippedInput;
 pub use srec_core::domain::processor::{JobLogEntry, LogLevel};
+use srec_core::domain::processor::{JobOutcome, SkippedInput};
 
 /// Extended job information for observability.
 
@@ -232,6 +232,11 @@ pub struct JobExecutionInfo {
     /// these were recorded have none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub skipped_inputs: Vec<SkippedInput>,
+    /// What the completed job did when it skipped some or all of its inputs.
+    /// Absent for normal `processed` jobs and for rows written before outcomes
+    /// were stored.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<JobOutcome>,
     /// Preserve extension fields when artifact and terminal updates rewrite this document.
     #[serde(flatten)]
     pub extra_metadata: serde_json::Map<String, serde_json::Value>,
@@ -378,6 +383,9 @@ pub struct JobResult {
     pub input_size_bytes: Option<u64>,
     /// Output size from `ProcessorOutput`; recorded in the job's execution info when set.
     pub output_size_bytes: Option<u64>,
+    /// Inputs the processor worked on; used together with `skipped_inputs` to
+    /// distinguish `nothing_to_do` from `partially_skipped`.
+    pub succeeded_inputs: Vec<String>,
     /// Inputs the processor skipped; recorded in the job's execution info.
     pub skipped_inputs: Vec<SkippedInput>,
 }

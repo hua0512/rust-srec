@@ -86,7 +86,7 @@ function ReviewSetupsPage() {
           <div className="space-y-3">
             {entries.map((entry) => (
               <ReviewEntryCard
-                key={`${entry.scope_kind}:${entry.scope_id}:${entry.stage ?? ''}`}
+                key={`${entry.scope_kind}:${entry.scope_id}:${entry.platform ?? ''}:${entry.stage ?? ''}`}
                 entry={entry}
               />
             ))}

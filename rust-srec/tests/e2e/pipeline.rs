@@ -616,7 +616,7 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
                 "code": "deletes_while_read",
                 "severity": "warning",
                 "step_id": "consumer",
-                "params": {},
+                "params": { "upstream": ["thumbnail"] },
                 "message": message,
             }]),
             "{report}"
@@ -951,6 +951,61 @@ async fn validate_names_a_step_whose_tool_is_not_installed() {
         "{report}"
     );
     assert_eq!(report["warnings"], json!([message]), "{report}");
+
+    // Two inner steps inside one embedded workflow needing the same missing
+    // tool collapse to one issue on the workflow step.
+    save_preset(
+        &app,
+        &token,
+        "E2E Two Missing Ffmpeg",
+        definition(
+            "E2E Two Missing Ffmpeg",
+            vec![
+                inline(
+                    "burn_a",
+                    "ass_burnin",
+                    json!({ "ffmpeg_path": missing }),
+                    &[],
+                ),
+                inline(
+                    "burn_b",
+                    "ass_burnin",
+                    json!({ "ffmpeg_path": missing }),
+                    &["burn_a"],
+                ),
+            ],
+        ),
+    )
+    .await
+    .created();
+    let embedded = definition(
+        "embedded-tools",
+        vec![json!({
+            "id": "flow",
+            "step": { "type": "workflow", "name": "E2E Two Missing Ffmpeg" },
+            "depends_on": [],
+        })],
+    );
+    let report = app
+        .post(
+            "/api/pipeline/validate",
+            &token,
+            &json!({ "dag": embedded }),
+        )
+        .await
+        .ok();
+    let missing_tool_issues: Vec<&Value> = report["issues"]
+        .as_array()
+        .expect("issues")
+        .iter()
+        .filter(|issue| issue["code"] == "tool_not_found")
+        .collect();
+    assert_eq!(missing_tool_issues.len(), 1, "{report}");
+    assert_eq!(missing_tool_issues[0]["step_id"], "flow");
+    assert_eq!(
+        missing_tool_issues[0]["params"],
+        json!({ "tool": "ffmpeg" })
+    );
 
     app.shutdown().await;
 }
@@ -3348,7 +3403,7 @@ async fn a_job_that_skips_its_inputs_stores_nothing_to_do_or_partially_skipped_a
     let (_, settled) = run_pipeline(
         &app,
         &token,
-        &[video, chat.clone()],
+        &[video.clone(), chat.clone()],
         definition(
             "copy video",
             vec![inline(
@@ -3373,6 +3428,35 @@ async fn a_job_that_skips_its_inputs_stores_nothing_to_do_or_partially_skipped_a
     assert_eq!(
         copy["execution_info"]["skipped_inputs"][0]["reason"],
         "excluded_by_filter"
+    );
+
+    // A selective multi-input processor (`ass_burnin`) that skips every video
+    // still had nothing to do even though companion chat files were also in the
+    // job's inputs.
+    let (_, settled) = run_pipeline(
+        &app,
+        &token,
+        &[video, chat],
+        definition(
+            "burn",
+            vec![inline(
+                "burn",
+                "ass_burnin",
+                json!({ "require_ass": false }),
+                &[],
+            )],
+        ),
+    )
+    .await;
+    assert_eq!(settled["status"], "COMPLETED", "{settled}");
+    assert_eq!(step(&settled, "burn")["outcome"], "nothing_to_do");
+    assert_eq!(settled["steps_nothing_to_do"], 1);
+    assert_eq!(settled["outcome"], "nothing_to_do");
+    let burn = job(&app, &token, &step_job_id(&settled, "burn")).await;
+    assert_eq!(burn["outcome"], "nothing_to_do", "{burn}");
+    assert_eq!(
+        burn["execution_info"]["skipped_inputs"][0]["reason"],
+        "no_matching_subtitle"
     );
 
     app.shutdown().await;

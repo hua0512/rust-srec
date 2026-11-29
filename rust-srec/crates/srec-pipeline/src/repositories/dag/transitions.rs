@@ -34,7 +34,9 @@ async fn attached_job_outcome(
     step_id: &str,
 ) -> Result<Option<JobOutcome>> {
     #[derive(serde::Deserialize, Default)]
-    struct Skipped {
+    struct OutcomeInfo {
+        #[serde(default)]
+        outcome: Option<JobOutcome>,
         #[serde(default)]
         skipped_inputs: Vec<SkippedInput>,
     }
@@ -52,11 +54,12 @@ async fn attached_job_outcome(
     let Some((input, execution_info)) = row else {
         return Ok(None);
     };
-    let skipped = execution_info
-        .and_then(|info| serde_json::from_str::<Skipped>(&info).ok())
-        .unwrap_or_default()
-        .skipped_inputs;
-    let outcome = JobOutcome::of_completed(&job_inputs(input.as_deref()), &skipped);
+    let info = execution_info
+        .and_then(|info| serde_json::from_str::<OutcomeInfo>(&info).ok())
+        .unwrap_or_default();
+    let outcome = info.outcome.unwrap_or_else(|| {
+        JobOutcome::of_completed(&job_inputs(input.as_deref()), &info.skipped_inputs)
+    });
     Ok((outcome != JobOutcome::Processed).then_some(outcome))
 }
 
