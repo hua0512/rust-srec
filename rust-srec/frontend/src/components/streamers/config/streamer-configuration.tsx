@@ -14,6 +14,7 @@ import type { ProxyRouteInherit } from '../../config/shared/proxy-route-picker';
 import { PlatformSpecificTab } from '../../config/platforms/tabs/platform-specific-tab';
 import { usePlatformDetection } from '@/hooks/use-platform-detection';
 import type { RecordDanmuLayer } from '../../config/shared/use-effective-record-danmu';
+import type { PipelineInheritLayer } from '../../config/shared/use-effective-pipelines';
 
 interface StreamerConfigurationProps {
   form: UseFormReturn<StreamerFormValues>;
@@ -72,6 +73,26 @@ export function StreamerConfiguration({
     return layers;
   }, [platformId, templateId]);
 
+  const pipelineInherits = useMemo((): PipelineInheritLayer[] => {
+    const layers: PipelineInheritLayer[] = [];
+    const overridePlatform = credentialPlatform?.name ?? platform ?? undefined;
+    if (templateId && templateId !== 'none') {
+      if (overridePlatform) {
+        layers.push({
+          kind: 'template_override',
+          templateId,
+          platformName: overridePlatform,
+        });
+      }
+      layers.push({ kind: 'template', id: templateId });
+    }
+    layers.push(
+      { kind: 'platform', id: platformId, name: overridePlatform },
+      { kind: 'global' },
+    );
+    return layers;
+  }, [credentialPlatform?.name, platform, platformId, templateId]);
+
   // Memoized because the shared editor forwards it to a memoized card.
   const credentialScope = useMemo(
     (): CredentialOwner | undefined =>
@@ -122,6 +143,7 @@ export function StreamerConfiguration({
       credentialPlatform={credentialPlatform}
       danmuUnsupported={danmuSupported === false}
       recordDanmuInherits={recordDanmuInherits}
+      pipelineInherits={pipelineInherits}
     />
   );
 }

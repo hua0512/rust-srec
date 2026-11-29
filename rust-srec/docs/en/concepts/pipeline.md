@@ -8,7 +8,9 @@ In workflow JSON and the API, an action is still called a processor, an action p
 
 ## Post-processing stages {#pipeline-triggers}
 
-On the **Pipeline** tab, each stage has its own tab and runs automatically at a different moment of a recording. Size and duration limits split a recording into parts; a recording without limits has one part.
+On the **Pipeline** tab, the **Timeline** view shows all three stages side by side, each running automatically at a different moment of a recording. Size and duration limits split a recording into parts; a recording without limits has one part.
+
+Each stage column shows what arrives, lists inherited steps from a template, platform or global setting with **Override here** and **Inherit** buttons, and lets you drag actions to reorder them within a stage or move them between stages (highlighting whether the target stage fits, with **Undo**). Below the timeline, **You end up with** and **Removed locally** summarise the local files, cloud uploads and deletions across all three stages. Switch to **Stage editor** (or click **Graph** on any stage) to edit branching workflows in the graph view.
 
 ### 1. While recording · every part {#_1-segment-pipeline}
 - **Tab**: **Every part**.

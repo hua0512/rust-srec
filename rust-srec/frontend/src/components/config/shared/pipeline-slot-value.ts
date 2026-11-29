@@ -76,11 +76,13 @@ export function planStepMove(
   previous: SlotPair,
   stepId: string,
   storage: { from: SlotStorage; to: SlotStorage },
+  targetIndex?: number,
 ): (SlotPair & { replacesInherited: boolean }) | null {
   const moved = moveStepBetween(
     readSlotSteps(previous.from),
     readSlotSteps(previous.to),
     stepId,
+    targetIndex,
   );
   if (!moved) return null;
   return {
@@ -88,6 +90,11 @@ export function planStepMove(
     to: slotValue(moved.to, storage.to),
     replacesInherited: slotInherits(previous.to, storage.to),
   };
+}
+
+/** Structural equality for raw slot values (form writes clone objects). */
+export function sameSlotValue(a: unknown, b: unknown): boolean {
+  return a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 }
 
 /**
@@ -100,10 +107,8 @@ export function undoStepMove(
   moved: SlotPair,
   previous: SlotPair,
 ): SlotPair | null {
-  // The form clones object values on write, so compare by content.
-  const same = (a: unknown, b: unknown) =>
-    a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-  return same(current.from, moved.from) && same(current.to, moved.to)
+  return sameSlotValue(current.from, moved.from) &&
+    sameSlotValue(current.to, moved.to)
     ? previous
     : null;
 }

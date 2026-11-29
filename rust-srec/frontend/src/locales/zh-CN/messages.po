@@ -69,7 +69,7 @@ msgstr "“{stage}”有 {count, plural, other {# 个分段}}没有运行，因�
 msgid "“{stageTitle}” has no steps of its own here. Adding this there makes it use its own steps instead of inheriting."
 msgstr "“{stageTitle}”在这里还没有自己的步骤。添加过去后，它会改用自己的步骤，不再继承上层设置。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:214
+#: src/components/config/shared/pipeline-tabs-section.tsx:294
 msgid "“{target}” now uses its own steps here instead of inheriting."
 msgstr "“{target}”现在在这里使用自己的步骤，不再继承上层设置。"
 
@@ -81,7 +81,7 @@ msgstr "“{targetTitle}”在这里还没有自己的步骤。把此步骤移�
 msgid "\"Record Danmu\" collects nothing here, and \"When a part's chat is ready\" never runs because it needs chat."
 msgstr "在这里“录制弹幕”收集不到任何内容，而“分段弹幕就绪时”需要弹幕，所以永远不会运行。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:532
+#: src/components/config/shared/pipeline-tabs-section.tsx:422
 msgid "\"Record Danmu\" is off here, so no part ever has its chat ready."
 msgstr "这里关闭了“录制弹幕”，所以分段永远等不到弹幕就绪。"
 
@@ -117,7 +117,7 @@ msgid "(Update batch)"
 msgstr "（更新批次）"
 
 #. placeholder {0}: presetsData?.pages[0]?.total ?? 0
-#: src/components/pipeline/workflows/step-library.tsx:667
+#: src/components/pipeline/workflows/step-library.tsx:671
 msgid "{0, plural, one {# Action Preset Available} other {# Action Presets Available}}"
 msgstr "{0, plural, other {共 # 个操作预设}}"
 
@@ -189,6 +189,8 @@ msgstr "{0, plural, other {已选 # 项}}"
 
 #. placeholder {0}: pipeline.total_steps
 #. placeholder {0}: steps.length
+#. placeholder {0}: workflowInfo.dag.steps.length
+#: src/components/config/shared/pipeline-stage-card.tsx:272
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:322
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:379
 #: src/components/pipeline/workflows/workflow-card.tsx:69
@@ -726,7 +728,7 @@ msgstr "账号选择"
 msgid "Account unavailable"
 msgstr "账号不可用"
 
-#: src/components/config/templates/tabs/platform-override-card.tsx:90
+#: src/components/config/templates/tabs/platform-override-card.tsx:99
 #: src/components/credentials/credential-selection-editor.tsx:313
 #: src/components/credentials/platform-accounts-section.tsx:127
 #: src/components/credentials/read-only-accounts-section.tsx:25
@@ -773,7 +775,7 @@ msgid "Action is required"
 msgstr "请选择操作"
 
 #: src/components/layout/site-header.tsx:75
-#: src/components/pipeline/workflows/step-library.tsx:709
+#: src/components/pipeline/workflows/step-library.tsx:713
 #: src/components/proxies/proxy-references.tsx:164
 #: src/lib/menu-list.ts:75
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:213
@@ -849,6 +851,10 @@ msgstr "添加主播"
 #: src/components/credentials/profile-editor-dialog.tsx:199
 msgid "Add account"
 msgstr "添加账号"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:638
+msgid "Add action"
+msgstr "添加操作"
 
 #: src/components/pipeline/workflows/steps-list.tsx:266
 msgid "Add an action to run it here."
@@ -987,8 +993,8 @@ msgstr "添加 rclone 参数"
 msgid "Add rship argument"
 msgstr "添加 rship 参数"
 
-#: src/components/pipeline/workflows/pipeline-workflow-editor.tsx:37
-#: src/components/pipeline/workflows/step-library.tsx:691
+#: src/components/pipeline/workflows/pipeline-workflow-editor.tsx:46
+#: src/components/pipeline/workflows/step-library.tsx:695
 msgid "Add Step"
 msgstr "添加步骤"
 
@@ -1084,6 +1090,7 @@ msgid "Affects {summary}"
 msgstr "影响 {summary}"
 
 #. placeholder {0}: dagStep.depends_on.join(', ')
+#: src/components/config/shared/pipeline-stage-card.tsx:321
 #: src/components/pipeline/workflows/steps-list.tsx:191
 msgid "AFTER: {0}"
 msgstr "在: {0} 之后"
@@ -1127,6 +1134,10 @@ msgstr "所选账号均已禁用。请启用其中一个，或更改账号选择
 #: src/components/credentials/account-selection-section.tsx:45
 msgid "All selected accounts need a new login. Log in again to one of them or replace its cookies."
 msgstr "所选账号都需要重新登录。请重新登录其中一个，或替换其 Cookie。"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:106
+msgid "All stream files"
+msgstr "整场直播的全部文件"
 
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:402
 msgid "All Templates"
@@ -1302,6 +1313,11 @@ msgstr "归档"
 msgid "Archive"
 msgstr "归档"
 
+#. placeholder {0}: artifact.format
+#: src/components/pipeline/pipeline-outcome-bar.tsx:49
+msgid "Archive ({0})"
+msgstr "压缩包（{0}）"
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:29
 msgid "Archive Compression"
 msgstr "归档压缩"
@@ -1408,11 +1424,17 @@ msgctxt "io chip"
 msgid "audio"
 msgstr "音频"
 
+#: src/components/pipeline/pipeline-outcome-bar.tsx:43
 #: src/components/pipeline/presets/default-presets-i18n.ts:50
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:207
 #: src/lib/media-file-type.ts:41
 msgid "Audio"
 msgstr "音频"
+
+#. placeholder {0}: artifact.format
+#: src/components/pipeline/pipeline-outcome-bar.tsx:42
+msgid "Audio ({0})"
+msgstr "音频（{0}）"
 
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:559
 msgid "Audio Bitrate"
@@ -1556,7 +1578,7 @@ msgstr "平均时长"
 msgid "Awaiting first check"
 msgstr "等待首次检查"
 
-#: src/components/config/platforms/platform-editor.tsx:195
+#: src/components/config/platforms/platform-editor.tsx:199
 #: src/components/config/templates/template-editor.tsx:221
 #: src/components/config/templates/template-editor.tsx:224
 msgid "Back"
@@ -1643,6 +1665,10 @@ msgstr "备份与恢复"
 msgid "Backward Jump Threshold (ms)"
 msgstr "回跳阈值（毫秒）"
 
+#: src/components/pipeline/pipeline-outcome-bar.tsx:64
+msgid "Baidu Netdisk"
+msgstr "百度网盘"
+
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:121
 msgid "Baidu Netdisk Account"
 msgstr "百度网盘账号"
@@ -1668,6 +1694,11 @@ msgstr "百度网盘退出登录失败"
 #: src/lib/notification-event-types.ts:50
 msgid "Baidu Netdisk re-login failed"
 msgstr "百度网盘重新登录失败"
+
+#. placeholder {0}: dest.target
+#: src/components/pipeline/pipeline-outcome-bar.tsx:59
+msgid "Baidu Netdisk: {0}"
+msgstr "百度网盘：{0}"
 
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:157
 msgid "BAIDUID=...; BDUSS=...; STOKEN=...; ..."
@@ -1878,6 +1909,10 @@ msgstr "底部"
 msgid "Bottom Fixed"
 msgstr "底部固定"
 
+#: src/components/config/shared/pipeline-stage-column.tsx:460
+msgid "Branching flow"
+msgstr "分支流程"
+
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:256
 msgid "Brand Colors"
 msgstr "品牌颜色"
@@ -1894,7 +1929,7 @@ msgstr "中断"
 msgid "Browse"
 msgstr "浏览"
 
-#: src/components/pipeline/workflows/step-library.tsx:660
+#: src/components/pipeline/workflows/step-library.tsx:664
 msgid "Browse action presets and workflows to add as steps."
 msgstr "浏览操作预设和工作流，添加为步骤。"
 
@@ -2175,6 +2210,10 @@ msgctxt "step intent"
 msgid "Chat"
 msgstr "弹幕"
 
+#: src/components/pipeline/pipeline-outcome-bar.tsx:45
+msgid "Chat (.xml)"
+msgstr "弹幕（.xml）"
+
 #: src/components/config/shared/danmu-statistics-card.tsx:196
 msgid "Chat files are still recorded when this is off; only the per-session summary, which stores viewer names, is skipped."
 msgstr "关闭后仍会录制弹幕文件，只是不再计算和保存包含观众昵称的场次统计摘要。"
@@ -2277,6 +2316,10 @@ msgstr "校验数帮助"
 msgid "Checking"
 msgstr "检查中"
 
+#: src/components/config/shared/pipeline-stage-column.tsx:340
+msgid "Checking inherited steps…"
+msgstr "正在读取继承的步骤…"
+
 #: src/components/config/desktop/external-tools-card.tsx:126
 msgid "Checking installed tools…"
 msgstr "正在检测已安装的工具…"
@@ -2310,11 +2353,11 @@ msgstr "请选择单个平台以管理其账号。"
 msgid "Choose an account or raw cookies, not both"
 msgstr "请选择账号或手动 Cookie，不能同时使用"
 
-#: src/components/pipeline/workflows/step-library.tsx:700
+#: src/components/pipeline/workflows/step-library.tsx:704
 msgid "Choose an action preset or workflow to add as a step."
 msgstr "选择要添加为步骤的操作预设或工作流。"
 
-#: src/components/pipeline/workflows/step-library.tsx:696
+#: src/components/pipeline/workflows/step-library.tsx:700
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "选择这个步骤要使用的操作预设或工作流。"
 
@@ -2401,7 +2444,7 @@ msgstr "清除选择"
 msgid "Clear skipped version"
 msgstr "清除已跳过版本"
 
-#: src/components/pipeline/workflows/step-library.tsx:943
+#: src/components/pipeline/workflows/step-library.tsx:947
 msgid "Click to add. You can reorder steps in the editor."
 msgstr "点击添加。你可以在编辑器中重新排序步骤。"
 
@@ -2467,6 +2510,14 @@ msgstr "最接近目标码率"
 msgctxt "io chip"
 msgid "cloud"
 msgstr "云端"
+
+#: src/components/pipeline/pipeline-outcome-bar.tsx:68
+msgid "Cloud (Rclone)"
+msgstr "云端（Rclone）"
+
+#: src/components/pipeline/pipeline-outcome-bar.tsx:66
+msgid "Cloud (Rship)"
+msgstr "云端（Rship）"
 
 #: src/components/player/playback-details.tsx:56
 #: src/components/player/stream-info-card.tsx:33
@@ -2648,6 +2699,10 @@ msgstr "配置已成功导入"
 msgid "Configure"
 msgstr "配置"
 
+#: src/components/config/shared/pipeline-stage-card.tsx:336
+msgid "Configure {displayName}"
+msgstr "配置 {displayName}"
+
 #: src/components/config/engines/engines-panel.tsx:381
 msgid "Configure a download tool to record with."
 msgstr "配置一个用于录制的下载工具。"
@@ -2688,6 +2743,7 @@ msgstr "运行上传前请先在 rship 的 config.toml 中配置远端（例如�
 msgid "Configure Settings"
 msgstr "配置设置"
 
+#: src/components/config/shared/pipeline-stage-card.tsx:335
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:110
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:111
 #: src/components/pipeline/workflows/steps-list.tsx:226
@@ -2841,6 +2897,10 @@ msgstr "使用 DanmakuFactory 将弹幕 XML（Bilibili 格式）转换为 .ass �
 msgid "Convert only the danmu recorded for this session's segments"
 msgstr "只转换本次会话各分段录制的弹幕"
 
+#: src/components/pipeline/pipeline-outcome-bar.tsx:29
+msgid "Converted video"
+msgstr "转换后的视频"
+
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:148
 msgid "Cookie string"
 msgstr "Cookie 字符串"
@@ -2858,6 +2918,10 @@ msgstr "Cookie（推荐）"
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:492
 msgid "Copied"
 msgstr "已复制"
+
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:300
+msgid "Copied the inherited steps so you can edit them for this scope only."
+msgstr "已复制继承的步骤，之后可以仅针对当前范围进行修改。"
 
 #: src/components/pipeline/outputs/output-card.tsx:215
 msgid "Copied!"
@@ -3271,7 +3335,7 @@ msgstr "自定义"
 #: src/components/config/engines/forms/setting-fields.tsx:1216
 #: src/components/config/engines/forms/setting-fields.tsx:1238
 #: src/components/pipeline/presets/default-presets-i18n.ts:55
-#: src/components/pipeline/workflows/step-library.tsx:238
+#: src/components/pipeline/workflows/step-library.tsx:241
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:312
 msgid "Custom"
 msgstr "自定义"
@@ -3306,6 +3370,10 @@ msgstr "自定义 Header"
 msgid "Custom Headers"
 msgstr "自定义请求头"
 
+#: src/components/config/shared/pipeline-stage-column.tsx:381
+msgid "Custom here"
+msgstr "此处自定义"
+
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:237
 msgid "Custom imported theme is active."
 msgstr "自定义导入主题已激活。"
@@ -3329,6 +3397,10 @@ msgstr "自定义标签"
 #: src/components/config/engines/forms/ffmpeg-form.tsx:33
 msgid "Custom User-Agent string (Optional)"
 msgstr "自定义 User-Agent 字符串（可选）"
+
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:298
+msgid "Customising “{stageLabel}” here"
+msgstr "已在此自定义“{stageLabel}”"
 
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:83
 msgid "Customize specific engine settings for this template."
@@ -3360,7 +3432,7 @@ msgid "Danmaku to ASS Subtitles"
 msgstr "弹幕转 ASS 字幕"
 
 #: src/components/config/platforms/platform-card.tsx:69
-#: src/components/config/shared-config-editor.tsx:238
+#: src/components/config/shared-config-editor.tsx:245
 msgid "Danmu"
 msgstr "弹幕"
 
@@ -3853,6 +3925,10 @@ msgstr "已复制目标路径"
 msgid "Destination Directory"
 msgstr "目标文件夹"
 
+#: src/components/pipeline/pipeline-outcome-bar.tsx:55
+msgid "Destination folder"
+msgstr "目标文件夹"
+
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:316
 msgid "Destination Folder"
 msgstr "目标文件夹"
@@ -3886,6 +3962,10 @@ msgstr "详细操作设置"
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:216
 msgid "Detailed health checks for internal services and resources."
 msgstr "内部服务与资源的详细健康检查。"
+
+#: src/components/config/shared/pipeline-tabs-section.tsx:448
+msgid "Detailed per-stage list and graph editor for branching flows."
+msgstr "按阶段切换的详细列表与流程图编辑器，适合配置分支流程。"
 
 #. placeholder {0}: profile.label
 #. placeholder {0}: proxy.name
@@ -3973,6 +4053,10 @@ msgstr "已禁用"
 msgid "Disabled accounts are not used, checked or refreshed. You can still edit them or log in again."
 msgstr "已禁用的账号不会被使用、校验或刷新，但仍可编辑或重新登录。"
 
+#: src/components/config/shared/pipeline-stage-column.tsx:383
+msgid "Disabled here"
+msgstr "此处已禁用"
+
 #: src/components/shared/unsaved-changes-guard.tsx:26
 msgid "Discard unsaved changes?"
 msgstr "放弃未保存的更改？"
@@ -4003,6 +4087,10 @@ msgstr "忽略"
 #: src/components/player/danmu-settings-panel.tsx:261
 msgid "Display area"
 msgstr "显示区域"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:425
+msgid "Does not fit this stage — drop to move anyway"
+msgstr "不适合此阶段——松开仍会移动"
 
 #: src/components/pipeline/workflows/misplaced-steps-group.tsx:84
 msgid "Does not fit this stage."
@@ -4124,9 +4212,25 @@ msgstr "正在下载 {0}"
 msgid "Downloading..."
 msgstr "下载中..."
 
+#: src/components/config/shared/pipeline-tabs-section.tsx:444
+msgid "Drag actions to reorder or move them between stages."
+msgstr "拖动操作即可调整顺序，或在阶段之间移动。"
+
 #: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:330
 msgid "Drag from edge to link steps"
 msgstr "从边缘拖动以连接步骤"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:438
+msgid "Drop here to add as a new root step"
+msgstr "松开即可添加为新的起始步骤"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:440
+msgid "Drop here to move to this stage"
+msgstr "松开即可移动到此阶段"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:434
+msgid "Drop here to replace inherited steps with this action"
+msgstr "松开即可用此操作替换继承的步骤"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:106
 msgid "Drop Repeated Stream Headers"
@@ -4343,6 +4447,10 @@ msgstr "编辑引擎"
 msgid "Edit filter"
 msgstr "编辑过滤器"
 
+#: src/components/config/shared/pipeline-stage-column.tsx:470
+msgid "Edit in Graph"
+msgstr "在流程图中编辑"
+
 #. placeholder {0}: preset.name
 #: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:163
 msgid "Edit Preset: {0}"
@@ -4447,7 +4555,7 @@ msgstr "结束时间不能与开始时间相同。"
 msgid "Ended"
 msgstr "已结束"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:438
+#: src/components/config/shared/pipeline-tabs-section.tsx:585
 msgctxt "post-processing stage"
 msgid "Ended"
 msgstr "直播结束"
@@ -4649,7 +4757,7 @@ msgstr "事件"
 msgid "Every check asks BIGO whether the streamer is live. A stream start is noticed up to one check interval late, so short streams can be missed."
 msgstr "每次检查都会向 BIGO 询问该主播是否在直播。开播最多会晚一个检查间隔才被发现，因此短时直播可能被漏掉。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:333
+#: src/components/config/shared/pipeline-tabs-section.tsx:519
 #: src/components/pipeline/stage-fit.ts:17
 msgid "Every part"
 msgstr "每个分段"
@@ -5458,7 +5566,7 @@ msgstr "已过滤"
 msgid "Filtered:"
 msgstr "过滤原因："
 
-#: src/components/config/shared-config-editor.tsx:194
+#: src/components/config/shared-config-editor.tsx:201
 #: src/components/config/templates/template-card.tsx:138
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:429
 msgid "Filters"
@@ -5500,6 +5608,11 @@ msgstr "第一个输出文件路径"
 #: src/components/pipeline/workflows/misplaced-steps-group.tsx:100
 msgid "Fits “{stageTitle}” better."
 msgstr "更适合放在“{stageTitle}”。"
+
+#. placeholder {0}: i18n._(STAGE_LABELS[drag.fit.suggested])
+#: src/components/config/shared/pipeline-stage-column.tsx:420
+msgid "Fits {0} better — drop to move anyway"
+msgstr "更适合 {0}——松开仍会移动"
 
 #: src/components/pipeline/workflows/misplaced-steps-group.tsx:60
 msgid "Fits another stage better"
@@ -5668,6 +5781,15 @@ msgctxt "Comparison table column"
 msgid "From"
 msgstr "变更前"
 
+#. placeholder {0}: source.name
+#: src/components/config/shared/pipeline-stage-column.tsx:125
+msgid "From {0} ({platform})"
+msgstr "来自 {0}（{platform}）"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:136
+msgid "From {platform}"
+msgstr "来自 {platform}"
+
 #: src/components/notifications/forms/email-form.tsx:131
 msgid "From Address"
 msgstr "发件人地址"
@@ -5679,6 +5801,23 @@ msgstr "来自批量检测：平台一次返回了多位主播的状态，因此
 #: src/components/proxies/proxy-route-label.tsx:42
 msgid "from global settings"
 msgstr "来自全局设置"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:139
+msgid "From Global settings"
+msgstr "来自全局设置"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:131
+msgid "From template"
+msgstr "来自模板"
+
+#. placeholder {0}: source.name
+#: src/components/config/shared/pipeline-stage-column.tsx:130
+msgid "From template “{0}”"
+msgstr "来自模板“{0}”"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:126
+msgid "From template ({platform})"
+msgstr "来自模板（{platform}）"
 
 #: src/components/proxies/proxy-route-label.tsx:38
 msgid "from the account"
@@ -5745,7 +5884,7 @@ msgstr "缺口与停顿"
 msgid "GB"
 msgstr "GB"
 
-#: src/components/config/platforms/platform-editor.tsx:245
+#: src/components/config/platforms/platform-editor.tsx:249
 #: src/components/config/templates/template-editor.tsx:276
 #: src/components/pipeline/presets/processors/audio-extract-config-form.tsx:43
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:297
@@ -5884,7 +6023,8 @@ msgstr "GPU 加速后处理：NVENC H.264 编码和缩略图生成。"
 msgid "Graceful Stop Timeout"
 msgstr "优雅停止超时"
 
-#: src/components/pipeline/workflows/workflow-structure-panel.tsx:160
+#: src/components/config/shared/pipeline-stage-column.tsx:329
+#: src/components/pipeline/workflows/workflow-structure-panel.tsx:163
 msgid "Graph"
 msgstr "图表"
 
@@ -6334,6 +6474,11 @@ msgstr "在输出中包含原始文件"
 msgid "Include Recording Metadata"
 msgstr "包含录制元数据"
 
+#: src/components/pipeline/pipeline-outcome-bar.tsx:77
+msgid "Individual video parts"
+msgstr "各个原始视频分段"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:394
 #: src/components/config/shared/proxy-route-picker.tsx:125
 #: src/components/config/shared/proxy-route-picker.tsx:127
 #: src/components/credentials/credential-selection-editor.tsx:237
@@ -6373,6 +6518,14 @@ msgstr "继承"
 #: src/components/config/shared/output-settings-card.tsx:223
 msgid "Inherited / Default"
 msgstr "继承/默认"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:366
+msgid "Inherits (none configured)"
+msgstr "继承（暂未配置）"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:362
+msgid "Inherits from platform or global"
+msgstr "继承自平台或全局设置"
 
 #: src/components/sessions/timeline-tab.tsx:225
 msgid "INITIAL"
@@ -6501,7 +6654,7 @@ msgstr "远端已有相同的文件，未作改动。"
 msgid "It only receives {kinds} files, not the video."
 msgstr "它只会收到{kinds}文件，拿不到视频。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:272
+#: src/components/config/shared/pipeline-tabs-section.tsx:353
 msgid "It runs there once you save, which can start work it never did before."
 msgstr "保存后它会在那里运行，可能会开始以前从未做过的处理。"
 
@@ -6815,7 +6968,7 @@ msgstr "限制单个文件的传输速率，而非整体总量。"
 msgid "Link this step to the new preset"
 msgstr "将此步骤关联到新预设"
 
-#: src/components/pipeline/workflows/workflow-structure-panel.tsx:147
+#: src/components/pipeline/workflows/workflow-structure-panel.tsx:150
 msgid "List"
 msgstr "列表"
 
@@ -6887,7 +7040,7 @@ msgstr "直播录制起点"
 msgid "Loading Danmu"
 msgstr "正在加载弹幕"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:124
+#: src/components/config/shared/pipeline-tabs-section.tsx:135
 msgid "Loading editor components..."
 msgstr "正在加载编辑器组件..."
 
@@ -6899,8 +7052,8 @@ msgstr "正在加载日志..."
 msgid "Loading more logs..."
 msgstr "正在加载更多日志..."
 
-#: src/components/pipeline/workflows/step-library.tsx:801
-#: src/components/pipeline/workflows/step-library.tsx:931
+#: src/components/pipeline/workflows/step-library.tsx:805
+#: src/components/pipeline/workflows/step-library.tsx:935
 msgid "Loading more..."
 msgstr "正在加载更多..."
 
@@ -6913,11 +7066,11 @@ msgstr "正在加载预设详情..."
 msgid "Loading presets: {0}"
 msgstr "正在加载预设：{0}"
 
-#: src/components/pipeline/workflows/step-library.tsx:738
+#: src/components/pipeline/workflows/step-library.tsx:742
 msgid "Loading presets..."
 msgstr "正在加载预设..."
 
-#: src/components/pipeline/workflows/step-library.tsx:819
+#: src/components/pipeline/workflows/step-library.tsx:823
 msgid "Loading workflows..."
 msgstr "正在加载工作流..."
 
@@ -6929,6 +7082,10 @@ msgstr "加载中…"
 #: src/components/pipeline/presets/default-presets-i18n.ts:115
 msgid "Local Archive"
 msgstr "本地归档"
+
+#: src/components/pipeline/pipeline-outcome-bar.tsx:83
+msgid "Local copies after upload"
+msgstr "上传后的本地副本"
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:726
 msgid "Local Folders"
@@ -7358,6 +7515,15 @@ msgstr "合并分段"
 msgid "Merge repeated comments"
 msgstr "合并重复弹幕"
 
+#: src/components/pipeline/pipeline-outcome-bar.tsx:33
+msgid "Merged video"
+msgstr "合并后的视频"
+
+#. placeholder {0}: artifact.format
+#: src/components/pipeline/pipeline-outcome-bar.tsx:32
+msgid "Merged video ({0})"
+msgstr "合并后的视频（{0}）"
+
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:233
 msgid "Message"
 msgstr "消息"
@@ -7479,6 +7645,10 @@ msgstr "更多"
 msgid "More actions for {0}"
 msgstr "{0} 的更多操作"
 
+#: src/components/config/shared/pipeline-stage-card.tsx:347
+msgid "More actions for {displayName}"
+msgstr "{displayName} 的更多操作"
+
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:420
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:445
 msgid "More filters"
@@ -7513,6 +7683,10 @@ msgstr "下移账号"
 msgid "Move account up"
 msgstr "上移账号"
 
+#: src/components/config/shared/pipeline-stage-card.tsx:362
+msgid "Move down"
+msgstr "下移"
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:20
 msgid "Move File"
 msgstr "移动文件"
@@ -7529,9 +7703,29 @@ msgstr "将文件移动到其他位置，并移除原始文件。"
 msgid "Move there"
 msgstr "移到那里"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:274
+#. placeholder {0}: i18n._(STAGE_LABELS[targetStage])
+#: src/components/config/shared/pipeline-stage-card.tsx:384
+msgid "Move to {0}"
+msgstr "移到 {0}"
+
+#: src/components/config/shared/pipeline-stage-card.tsx:356
+msgid "Move up"
+msgstr "上移"
+
+#: src/components/config/shared/pipeline-tabs-section.tsx:355
 msgid "Moved “{stepLabel}” to “{target}”"
 msgstr "已将“{stepLabel}”移到“{target}”"
+
+#. placeholder {0}: toIndex + 1
+#. placeholder {1}: i18n._(STAGE_LABELS[stage])
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:251
+msgid "Moved {label} to position {0} in {1}."
+msgstr "已将 {label} 移至 {1} 中的第 {0} 位。"
+
+#. placeholder {0}: i18n._(STAGE_LABELS[to])
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:264
+msgid "Moved step to {0}."
+msgstr "已将步骤移至 {0}。"
 
 #: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:91
 msgid "MP"
@@ -7680,7 +7874,7 @@ msgstr "需要刷新"
 msgid "Netdisk folder path. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d."
 msgstr "网盘文件夹路径。支持占位符：{PLACEHOLDER_TOKENS}，以及 %Y/%m/%d 等时间标记。"
 
-#: src/components/config/shared-config-editor.tsx:216
+#: src/components/config/shared-config-editor.tsx:223
 msgid "Network"
 msgstr "网络"
 
@@ -7772,6 +7966,10 @@ msgstr "没有为 {host} 设置账号"
 #: src/components/credentials/account-list.tsx:17
 msgid "No accounts yet"
 msgstr "还没有账号"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:609
+msgid "No actions in this stage"
+msgstr "此阶段暂无操作"
 
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:410
 msgid "No active recordings"
@@ -7888,6 +8086,10 @@ msgstr "未设置关键字"
 msgid "No limit"
 msgstr "不限"
 
+#: src/components/pipeline/pipeline-outcome-bar.tsx:144
+msgid "No local copies left"
+msgstr "本地不保留副本"
+
 #: src/components/logging/log-file-browser.tsx:299
 msgid "No log files found"
 msgstr "未找到日志文件"
@@ -7985,11 +8187,15 @@ msgstr "响应中未找到可播放的流"
 msgid "No playable streams found"
 msgstr "未找到可播放的流"
 
+#: src/components/pipeline/pipeline-outcome-bar.tsx:115
+msgid "No post-processing configured yet — original recordings stay in your output folder untouched."
+msgstr "尚未配置后处理——原始录制文件会原样保留在输出文件夹中。"
+
 #: src/components/pipeline/workflows/step-config-dialog.tsx:541
 msgid "No preset named <0>{presetName}</0> is defined. If an action goes by that name, this step runs it with its default settings; otherwise the post-processing fails to start. Point the step at an existing preset to see and edit its settings here."
 msgstr "没有名为 <0>{presetName}</0> 的预设。如果有同名的操作，这个步骤会以默认设置运行它；否则后处理将无法启动。把步骤指向一个已有的预设，即可在这里查看和编辑它的设置。"
 
-#: src/components/pipeline/workflows/step-library.tsx:784
+#: src/components/pipeline/workflows/step-library.tsx:788
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:328
 msgid "No presets found"
 msgstr "未找到预设"
@@ -8063,6 +8269,10 @@ msgstr "未添加步骤"
 msgid "No steps defined"
 msgstr "未定义步骤"
 
+#: src/components/pipeline/pipeline-outcome-bar.tsx:110
+msgid "No steps defined here — recordings follow the platform or global post-processing settings."
+msgstr "此处未定义步骤——录制文件将沿用平台或全局的后处理设置。"
+
 #: src/components/config/templates/template-card.tsx:210
 msgid "No streamers"
 msgstr "无主播"
@@ -8112,7 +8322,7 @@ msgstr "此会话未记录任何标题变更或生命周期事件。"
 msgid "No word data"
 msgstr "暂无词频数据"
 
-#: src/components/pipeline/workflows/step-library.tsx:914
+#: src/components/pipeline/workflows/step-library.tsx:918
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:224
 msgid "No workflows found"
 msgstr "未找到工作流"
@@ -8187,6 +8397,10 @@ msgstr "普通+"
 msgid "Not available"
 msgstr "不可用"
 
+#: src/components/config/shared/pipeline-stage-column.tsx:478
+msgid "Not available for this configuration."
+msgstr "此配置不支持该阶段。"
+
 #: src/components/credentials/account-health.tsx:85
 msgid "Not checked"
 msgstr "未校验"
@@ -8237,9 +8451,13 @@ msgstr "未被任何配置选用"
 msgid "Not supported in this browser"
 msgstr "此浏览器不支持"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:293
+#: src/components/config/shared/pipeline-tabs-section.tsx:374
 msgid "Not undone: one of the stages was edited after the move."
 msgstr "未撤销：移动之后其中一个阶段已被修改。"
+
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:225
+msgid "Not undone: this stage was edited after the change."
+msgstr "未撤销：此阶段在改动后又被编辑过。"
 
 #: src/components/proxies/proxy-row.tsx:164
 msgid "not used"
@@ -8526,6 +8744,10 @@ msgstr "打开平台设置"
 msgid "Open quality options"
 msgstr "打开画质选项"
 
+#: src/components/config/shared/pipeline-stage-column.tsx:326
+msgid "Open step and graph editor for this stage"
+msgstr "打开此阶段的步骤与流程图编辑器"
+
 #: src/components/shared/bigo-notifications.tsx:182
 msgid "Open the Bigo settings"
 msgstr "打开 Bigo 设置"
@@ -8581,6 +8803,15 @@ msgstr "原画 (10000)"
 msgid "Original / Blu-ray"
 msgstr "原画 / 蓝光"
 
+#: src/components/pipeline/pipeline-outcome-bar.tsx:85
+msgid "Original local files after move"
+msgstr "移动后的本地原文件"
+
+#: src/components/pipeline/pipeline-outcome-bar.tsx:25
+#: src/components/pipeline/pipeline-outcome-bar.tsx:75
+msgid "Original video"
+msgstr "原始视频"
+
 #: src/components/pipeline/stage-fit.ts:29
 msgctxt "file kind"
 msgid "other"
@@ -8608,7 +8839,7 @@ msgid "Out: {outputSize}"
 msgstr "输出：{outputSize}"
 
 #: src/components/config/platforms/platform-card.tsx:119
-#: src/components/config/shared-config-editor.tsx:205
+#: src/components/config/shared-config-editor.tsx:212
 #: src/components/config/templates/template-card.tsx:218
 msgid "Output"
 msgstr "输出"
@@ -8717,6 +8948,10 @@ msgstr "覆盖全局默认值。"
 msgid "Override global defaults for this streamer."
 msgstr "为该主播覆盖全局默认设置。"
 
+#: src/components/config/shared/pipeline-stage-column.tsx:357
+msgid "Override here"
+msgstr "在此覆盖"
+
 #: src/components/config/shared/offline-check-card.tsx:49
 msgid "Override how aggressively the scheduler confirms a stream has ended."
 msgstr "覆盖调度器确认直播结束的激进程度。"
@@ -8728,6 +8963,10 @@ msgstr "覆盖输出文件夹。"
 #: src/components/config/templates/tabs/platform-overrides-tab.tsx:112
 msgid "Override pipelines and platform options for specific platforms."
 msgstr "为特定平台覆盖处理管道和平台选项。"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:627
+msgid "Override to customise"
+msgstr "覆盖以自定义"
 
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:379
 msgid "Overview"
@@ -8815,16 +9054,16 @@ msgstr "正在解析流..."
 msgid "Parsing..."
 msgstr "解析中..."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:336
+#: src/components/config/shared/pipeline-tabs-section.tsx:522
 msgctxt "post-processing stage"
 msgid "Part"
 msgstr "分段"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:376
+#: src/components/config/shared/pipeline-tabs-section.tsx:545
 msgid "Part + chat"
 msgstr "分段 + 弹幕"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:373
+#: src/components/config/shared/pipeline-tabs-section.tsx:542
 #: src/components/pipeline/stage-fit.ts:18
 msgid "Part + chat ready"
 msgstr "分段 + 弹幕"
@@ -9031,7 +9270,7 @@ msgstr "需要权限"
 msgid "Pick a preset theme or import a custom one."
 msgstr "选择预设主题或导入自定义主题。"
 
-#: src/components/config/shared-config-editor.tsx:249
+#: src/components/config/shared-config-editor.tsx:256
 #: src/components/layout/site-header.tsx:60
 #: src/lib/menu-list.ts:70
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
@@ -9132,6 +9371,10 @@ msgstr "流水线超时"
 msgid "Pipeline upload steps"
 msgstr "流水线上传步骤"
 
+#: src/components/config/shared/pipeline-stage-column.tsx:135
+msgid "platform"
+msgstr "平台"
+
 #: src/components/notifications/events/payload-preview.tsx:48
 #: src/components/streamers/config/streamer-identity-fields.tsx:169
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:346
@@ -9164,11 +9407,11 @@ msgstr "平台名称"
 msgid "Platform not found"
 msgstr "未找到平台"
 
-#: src/components/streamers/config/streamer-configuration.tsx:104
+#: src/components/streamers/config/streamer-configuration.tsx:125
 msgid "Platform options"
 msgstr "平台选项"
 
-#: src/components/config/templates/tabs/platform-override-card.tsx:157
+#: src/components/config/templates/tabs/platform-override-card.tsx:166
 msgid "Platform Override Settings"
 msgstr "平台覆盖设置"
 
@@ -9287,6 +9530,10 @@ msgstr "请选择一个 JSON 文件"
 msgid "Please wait while we resolve the stream URL."
 msgstr "正在解析流 URL，请稍候。"
 
+#: src/components/pipeline/pipeline-outcome-bar.tsx:168
+msgid "Plus custom command output"
+msgstr "另含自定义命令的输出"
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:110
 msgid "Podcast Extraction"
 msgstr "播客提取"
@@ -9317,7 +9564,11 @@ msgstr "位置"
 msgid "Post-processing"
 msgstr "后处理"
 
-#: src/components/pipeline/workflows/workflow-structure-panel.tsx:115
+#: src/components/config/shared/pipeline-tabs-section.tsx:455
+msgid "Post-processing editor view"
+msgstr "后处理编辑视图"
+
+#: src/components/pipeline/workflows/workflow-structure-panel.tsx:118
 msgid "Post-processing steps"
 msgstr "后处理步骤"
 
@@ -9325,11 +9576,11 @@ msgstr "后处理步骤"
 msgid "Post-processing warnings"
 msgstr "后处理警告"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:549
+#: src/components/config/shared/pipeline-tabs-section.tsx:663
 msgid "Post-processing when a part's chat is ready is not available here."
 msgstr "这里无法设置分段弹幕就绪时的后处理。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:583
+#: src/components/config/shared/pipeline-tabs-section.tsx:702
 msgid "Post-processing when the stream ends is not available here."
 msgstr "这里无法设置直播结束时的后处理。"
 
@@ -9474,6 +9725,10 @@ msgstr "上一页"
 msgctxt "pagination"
 msgid "Previous"
 msgstr "上一页"
+
+#: src/components/pipeline/pipeline-outcome-bar.tsx:87
+msgid "Previous step's outputs"
+msgstr "上一步骤产出的文件"
 
 #: src/components/sessions/timeline-tab.tsx:300
 msgid "Previous Title"
@@ -9627,7 +9882,7 @@ msgid "Proxies"
 msgstr "代理"
 
 #: src/components/config/global/network-system-card.tsx:158
-#: src/components/config/shared-config-editor.tsx:227
+#: src/components/config/shared-config-editor.tsx:234
 #: src/components/config/shared/proxy-route-picker.tsx:454
 #: src/components/credentials/account-usage.tsx:420
 #: src/components/credentials/profile-editor-dialog.tsx:373
@@ -10072,7 +10327,7 @@ msgstr "成功后移除输入"
 msgid "Remove login"
 msgstr "移除登录信息"
 
-#: src/components/config/templates/tabs/platform-override-card.tsx:176
+#: src/components/config/templates/tabs/platform-override-card.tsx:185
 msgid "Remove platform override"
 msgstr "移除平台覆盖项"
 
@@ -10085,6 +10340,7 @@ msgstr "移除播放器"
 msgid "Remove source on success"
 msgstr "成功后移除源文件"
 
+#: src/components/config/shared/pipeline-stage-card.tsx:400
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:124
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:125
 #: src/components/pipeline/workflows/steps-list.tsx:242
@@ -10096,6 +10352,15 @@ msgstr "移除步骤"
 msgid "Remove this filter from the streamer? This cannot be undone."
 msgstr "确定要从该主播移除此过滤器吗？此操作无法撤销。"
 
+#. placeholder {0}: getStepName(target.step)
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:282
+msgid "Removed “{0}”"
+msgstr "已移除“{0}”"
+
+#: src/components/pipeline/pipeline-outcome-bar.tsx:177
+msgid "Removed locally"
+msgstr "本地移除"
+
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:386
 msgid "Removes each local file once its upload (or skip) is confirmed. The local copy is gone afterwards — keep this off unless Netdisk is the final destination."
 msgstr "每个文件在确认上传成功（或已跳过）后删除本地副本，删除后本地将不再保留。除非网盘就是最终存储位置，否则请保持关闭。"
@@ -10103,6 +10368,10 @@ msgstr "每个文件在确认上传成功（或已跳过）后删除本地副本
 #: src/components/config/engines/forms/mesio-sections.tsx:114
 msgid "Removes footage a CDN replays after the source stalls."
 msgstr "移除源停顿后 CDN 重放的画面。"
+
+#: src/components/config/shared/pipeline-stage-card.tsx:261
+msgid "Removes local files"
+msgstr "会删除或移走本地文件"
 
 #: src/components/config/global/output-retention-fields.tsx:81
 msgid "Removes outputs from the library but keeps their files on disk. Once a record is removed, automatic cleanup can no longer delete its file, even if you change this setting later."
@@ -10157,6 +10426,10 @@ msgstr "待续期"
 msgid "renews {when}"
 msgstr "{when}续期"
 
+#: src/components/config/shared/pipeline-stage-card.tsx:225
+msgid "Reorder {displayName}. Use Up and Down arrows to move within this stage, or Alt+Left and Alt+Right to move between stages."
+msgstr "调整 {displayName} 的顺序。按上下方向键在当前阶段内移动，或按 Alt+左/右方向键跨阶段移动。"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:91
 msgid "Repair"
 msgstr "修复"
@@ -10195,7 +10468,7 @@ msgstr "若输出文件已存在则替换"
 
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:95
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:96
-#: src/components/pipeline/workflows/step-library.tsx:689
+#: src/components/pipeline/workflows/step-library.tsx:693
 #: src/components/pipeline/workflows/steps-list.tsx:210
 #: src/components/pipeline/workflows/steps-list.tsx:211
 msgid "Replace Step"
@@ -10254,8 +10527,8 @@ msgstr "必填"
 msgid "Required if the stream is password-protected by the broadcaster."
 msgstr "如果直播间被主播设置了密码保护，则为必填。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:423
-#: src/components/config/shared/pipeline-tabs-section.tsx:506
+#: src/components/config/shared/pipeline-tabs-section.tsx:179
+#: src/components/config/shared/pipeline-tabs-section.tsx:645
 msgid "Requires \"Record Danmu\" to be enabled."
 msgstr "需要启用“录制弹幕”。"
 
@@ -10273,6 +10546,10 @@ msgstr "重置"
 msgctxt "danmu"
 msgid "Reset"
 msgstr "恢复默认"
+
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:315
+msgid "Reset “{stageLabel}” to inherited"
+msgstr "已将“{stageLabel}”恢复为继承"
 
 #: src/components/pipeline/presets/editor/preset-config-form.tsx:110
 msgid "Reset to defaults"
@@ -10495,15 +10772,15 @@ msgstr "运行中"
 msgid "Running for {elapsed}"
 msgstr "已运行 {elapsed}"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:353
+#: src/components/config/shared/pipeline-tabs-section.tsx:151
 msgid "Runs as soon as a part of the recording finishes, once for each finished video or chat file. Use it for work on a single file, such as converting, thumbnails, or uploading each part. Actions that only work on videos skip chat files, and the other way round."
 msgstr "录制的每个分段一结束就运行，每个完成的视频或弹幕文件各运行一次。适合处理单个文件的工作，例如转换、生成缩略图或逐段上传。只处理视频的操作会跳过弹幕文件，反之亦然。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:349
+#: src/components/config/shared/pipeline-tabs-section.tsx:148
 msgid "Runs for each finished video or chat file"
 msgstr "每个完成的视频或弹幕文件各运行一次"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:476
+#: src/components/config/shared/pipeline-tabs-section.tsx:609
 msgid "Runs for each video or chat file as soon as it is finished."
 msgstr "每个视频或弹幕文件一完成就运行。"
 
@@ -10511,27 +10788,27 @@ msgstr "每个视频或弹幕文件一完成就运行。"
 msgid "Runs in the server's shell. With placeholders, use a fixed command name and ordinary arguments or file redirects. Shell expansions, command groups and nested shells are unsupported. Windows servers also reject pipes, multiline templates, batch scripts and builtins with placeholders, such as echo."
 msgstr "在服务器的 shell 中运行。使用占位符时，请使用固定命令名称、普通参数或文件重定向。不支持 shell 展开、命令分组和嵌套 shell。Windows 服务器还会拒绝管道、多行模板、批处理脚本，以及 echo 等带占位符的内置命令。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:450
+#: src/components/config/shared/pipeline-tabs-section.tsx:190
 msgid "Runs once after the stream ends"
 msgstr "直播结束后运行一次"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:566
+#: src/components/config/shared/pipeline-tabs-section.tsx:683
 msgid "Runs once after the stream ends and every part has finished its post-processing."
 msgstr "直播结束且每个分段的后处理都完成后运行一次。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:453
+#: src/components/config/shared/pipeline-tabs-section.tsx:193
 msgid "Runs once after the stream ends and the post-processing of every part has finished. Use it for work on the whole stream, such as merging parts, a final upload, notifications, or cleanup."
 msgstr "直播结束且所有分段的后处理都完成后运行一次。适合针对整场直播的操作，例如合并分段、统一上传、发送通知或清理。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:416
+#: src/components/config/shared/pipeline-tabs-section.tsx:172
 msgid "Runs once both the video of a part and its chat file are finished, so actions that need both, such as burning chat into the video, can use them together."
 msgstr "分段的视频和对应的弹幕文件都完成后运行，需要两者的操作（例如把弹幕压制进视频）可以同时使用它们。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:409
+#: src/components/config/shared/pipeline-tabs-section.tsx:167
 msgid "Runs when a part's video and its chat are ready"
 msgstr "分段的视频和弹幕都就绪时运行"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:501
+#: src/components/config/shared/pipeline-tabs-section.tsx:640
 msgid "Runs when a part's video and its chat are ready."
 msgstr "分段的视频和弹幕都就绪时运行。"
 
@@ -10633,7 +10910,7 @@ msgstr "另存为预设"
 msgid "Save changes"
 msgstr "保存更改"
 
-#: src/components/config/platforms/platform-editor.tsx:213
+#: src/components/config/platforms/platform-editor.tsx:217
 #: src/components/config/templates/template-editor.tsx:245
 #: src/components/notifications/subscription-manager.tsx:487
 #: src/components/pipeline/presets/editor/preset-save-fab.tsx:37
@@ -10732,7 +11009,7 @@ msgstr "在此保存更改会影响所有引用此工作流的处理管道。"
 msgid "Saving changes updates every pipeline below. Duplicate this built-in preset to customise your own copy without affecting them."
 msgstr "保存更改会同步更新下方的每一条处理管道。复制此内置预设即可自定义副本，而不影响它们。"
 
-#: src/components/config/platforms/platform-editor.tsx:211
+#: src/components/config/platforms/platform-editor.tsx:215
 #: src/components/config/templates/template-editor.tsx:241
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:152
 #: src/components/pipeline/workflows/workflow-editor.tsx:169
@@ -10815,7 +11092,7 @@ msgstr "滚动"
 msgid "SD / Low"
 msgstr "标清 / 低清"
 
-#: src/components/pipeline/workflows/step-library.tsx:719
+#: src/components/pipeline/workflows/step-library.tsx:723
 msgid "Search by name or description..."
 msgstr "按名称或描述搜索..."
 
@@ -11300,7 +11577,7 @@ msgstr "共享的处理管道工具"
 msgid "Shell command"
 msgstr "Shell 命令"
 
-#: src/components/pipeline/workflows/step-library.tsx:278
+#: src/components/pipeline/workflows/step-library.tsx:282
 msgid "Show {hiddenCount} more"
 msgstr "展开其余 {hiddenCount} 项"
 
@@ -11322,7 +11599,7 @@ msgstr "显示弹幕"
 msgid "Show download details"
 msgstr "显示录制下载详情"
 
-#: src/components/pipeline/workflows/step-library.tsx:273
+#: src/components/pipeline/workflows/step-library.tsx:277
 msgid "Show fewer"
 msgstr "收起"
 
@@ -11470,7 +11747,7 @@ msgstr "跳过的文件"
 #. placeholder {0}: formatKinds(i18n, action.skips)
 #. placeholder {0}: formatKinds(i18n, skipsAtSegment)
 #: src/components/pipeline/stage-chips.tsx:34
-#: src/components/pipeline/workflows/step-library.tsx:193
+#: src/components/pipeline/workflows/step-library.tsx:196
 msgid "Skips {0} files"
 msgstr "跳过{0}文件"
 
@@ -11523,12 +11800,20 @@ msgstr "发生错误！"
 msgid "Sort by"
 msgstr "排序方式"
 
+#: src/components/pipeline/pipeline-outcome-bar.tsx:79
+msgid "Source chat (.xml)"
+msgstr "原始弹幕（.xml）"
+
+#: src/components/pipeline/pipeline-outcome-bar.tsx:81
+msgid "Source subtitles (.ass)"
+msgstr "原始字幕（.ass）"
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:112
 msgid "Space Saver"
 msgstr "空间节省"
 
-#: src/components/config/platforms/platform-editor.tsx:255
-#: src/components/config/templates/tabs/platform-override-card.tsx:109
+#: src/components/config/platforms/platform-editor.tsx:259
+#: src/components/config/templates/tabs/platform-override-card.tsx:118
 msgid "Specific"
 msgstr "特定"
 
@@ -11568,6 +11853,10 @@ msgstr "将单个大文件拆分为 N 个并行分块，加快上传速度。"
 #: src/components/streamers/card/lossless-cut-action.tsx:171
 msgid "Splitting..."
 msgstr "正在分割…"
+
+#: src/components/config/shared/pipeline-tabs-section.tsx:487
+msgid "Stage editor"
+msgstr "阶段编辑器"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:107
 msgid "Standard"
@@ -11680,7 +11969,7 @@ msgstr "步骤 ID 必须唯一。"
 msgid "Step Identifier (Unique)"
 msgstr "步骤标识符（唯一）"
 
-#: src/components/pipeline/workflows/step-library.tsx:652
+#: src/components/pipeline/workflows/step-library.tsx:656
 msgid "Step Library"
 msgstr "步骤库"
 
@@ -11753,7 +12042,7 @@ msgstr "流复制"
 msgid "Stream Details"
 msgstr "流详情"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:435
+#: src/components/config/shared/pipeline-tabs-section.tsx:582
 #: src/components/pipeline/stage-fit.ts:19
 msgid "Stream ended"
 msgstr "直播结束"
@@ -11976,6 +12265,10 @@ msgstr "字幕"
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:79
 msgid "Subtitle Matching"
 msgstr "字幕匹配"
+
+#: src/components/pipeline/pipeline-outcome-bar.tsx:47
+msgid "Subtitles (ASS)"
+msgstr "字幕（ASS）"
 
 #: src/components/filters/filter-types.ts:114
 msgid "Sunday"
@@ -12416,7 +12709,7 @@ msgstr "这些任务已经结束，但它们使用的磁盘或网络共享没有
 msgid "These settings only apply to the desktop app. The server will still deliver channel notifications (Discord/Email/Webhook) normally."
 msgstr "这些设置仅适用于桌面应用。服务器仍将正常发送通道通知（Discord/电子邮件/Webhook）。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:515
+#: src/components/config/shared/pipeline-tabs-section.tsx:405
 msgid "These steps will not run"
 msgstr "这些步骤不会运行"
 
@@ -12452,6 +12745,7 @@ msgstr "这个操作不处理这类文件。"
 msgid "This address uses http://, so your password and sign-in tokens are sent unencrypted."
 msgstr "该地址使用 http://，你的密码和登录令牌会以未加密的方式传输。"
 
+#: src/components/config/shared/pipeline-stage-card.tsx:283
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:77
 #: src/components/pipeline/workflows/steps-list.tsx:155
 msgid "This Delete step deletes the converted result, not the original recording. Enable \"Remove Input on Success\" on the transcode step instead."
@@ -12628,6 +12922,10 @@ msgstr "吞吐量"
 msgid "Thumbnail"
 msgstr "缩略图"
 
+#: src/components/pipeline/pipeline-outcome-bar.tsx:39
+msgid "Thumbnail (JPG)"
+msgstr "缩略图（JPG）"
+
 #: src/components/filters/filter-types.ts:99
 msgid "Thursday"
 msgstr "星期四"
@@ -12657,6 +12955,7 @@ msgstr "等待 ffmpeg 完成文件写入的时间，超时后将强制终止进�
 msgid "time-of-day timetable"
 msgstr "按时间段调度"
 
+#: src/components/config/shared/pipeline-tabs-section.tsx:470
 #: src/components/sessions/danmu-stats-panel.tsx:491
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:385
 msgid "Timeline"
@@ -12937,8 +13236,8 @@ msgstr "尝试调整日期范围"
 msgid "Try adjusting your filters or limit"
 msgstr "尝试调整过滤器或限制"
 
-#: src/components/pipeline/workflows/step-library.tsx:787
-#: src/components/pipeline/workflows/step-library.tsx:917
+#: src/components/pipeline/workflows/step-library.tsx:791
+#: src/components/pipeline/workflows/step-library.tsx:921
 msgid "Try adjusting your search or filters"
 msgstr "尝试调整搜索或过滤器"
 
@@ -12976,7 +13275,7 @@ msgstr "TTWID 管理模式"
 msgid "Tuesday"
 msgstr "星期二"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:528
+#: src/components/config/shared/pipeline-tabs-section.tsx:418
 msgid "Turn on Record Danmu"
 msgstr "开启录制弹幕"
 
@@ -13041,7 +13340,8 @@ msgstr "不可用"
 msgid "Unblock {value}"
 msgstr "取消屏蔽 {value}"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:280
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:220
+#: src/components/config/shared/pipeline-tabs-section.tsx:361
 msgid "Undo"
 msgstr "撤销"
 
@@ -13490,10 +13790,19 @@ msgstr "视频"
 msgid "Video"
 msgstr "视频"
 
+#. placeholder {0}: artifact.format
+#: src/components/pipeline/pipeline-outcome-bar.tsx:28
+msgid "Video ({0})"
+msgstr "视频（{0}）"
+
 #: src/components/pipeline/preset-summary.ts:180
 msgctxt "io chip"
 msgid "video + chat"
 msgstr "视频 + 弹幕"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:99
+msgid "Video + chat pair"
+msgstr "视频与对应弹幕"
 
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:550
 msgid "Video Bitrate"
@@ -13512,6 +13821,10 @@ msgstr "视频编码变化"
 msgid "Video only"
 msgstr "仅视频"
 
+#: src/components/config/shared/pipeline-stage-column.tsx:92
+msgid "Video or chat file"
+msgstr "单个视频或弹幕文件"
+
 #: src/components/player/player-card.tsx:364
 msgid "Video Player"
 msgstr "视频播放器"
@@ -13523,6 +13836,15 @@ msgstr "视频质量"
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:343
 msgid "Video Settings"
 msgstr "视频设置"
+
+#: src/components/pipeline/pipeline-outcome-bar.tsx:37
+msgid "Video with chat"
+msgstr "带弹幕的视频"
+
+#. placeholder {0}: artifact.format
+#: src/components/pipeline/pipeline-outcome-bar.tsx:36
+msgid "Video with chat ({0})"
+msgstr "带弹幕的视频（{0}）"
 
 #: src/components/pipeline/preset-summary.ts:145
 msgctxt "io chip"
@@ -13693,8 +14015,8 @@ msgstr "欢迎回来"
 msgid "What happens when a segment is missing or the stream stops advancing."
 msgstr "分段缺失或流停止推进时的处理方式。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:407
-#: src/components/config/shared/pipeline-tabs-section.tsx:497
+#: src/components/config/shared/pipeline-tabs-section.tsx:165
+#: src/components/config/shared/pipeline-tabs-section.tsx:636
 #: src/components/pipeline/stage-fit.ts:11
 msgid "When a part's chat is ready"
 msgstr "分段弹幕就绪时"
@@ -13708,8 +14030,8 @@ msgstr "当一项录制在并发队列中等待时间超过该阈值时，rust-s
 msgid "When outputs expire"
 msgstr "输出过期时"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:449
-#: src/components/config/shared/pipeline-tabs-section.tsx:563
+#: src/components/config/shared/pipeline-tabs-section.tsx:189
+#: src/components/config/shared/pipeline-tabs-section.tsx:680
 #: src/components/pipeline/stage-fit.ts:12
 msgid "When the stream ends"
 msgstr "直播结束时"
@@ -13726,8 +14048,8 @@ msgstr "录制多版本流中的哪个版本。"
 msgid "Whichever history limit is reached first applies. 0 keeps no history."
 msgstr "以先达到的历史上限为准。0 表示不保留历史。"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:347
-#: src/components/config/shared/pipeline-tabs-section.tsx:473
+#: src/components/config/shared/pipeline-tabs-section.tsx:147
+#: src/components/config/shared/pipeline-tabs-section.tsx:606
 #: src/components/pipeline/stage-fit.ts:10
 msgid "While recording · every part"
 msgstr "录制中 · 每个分段"
@@ -13793,7 +14115,7 @@ msgstr "工作流"
 
 #: src/components/layout/site-header.tsx:76
 #: src/components/pipeline/step-in-use-dialog.tsx:102
-#: src/components/pipeline/workflows/step-library.tsx:712
+#: src/components/pipeline/workflows/step-library.tsx:716
 #: src/lib/menu-list.ts:80
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:136
 msgid "Workflows"
@@ -13828,6 +14150,10 @@ msgstr "你当前运行的是 v{0}。"
 #: src/components/config/desktop/updates-card.tsx:155
 msgid "You are up to date"
 msgstr "已是最新版本"
+
+#: src/components/pipeline/pipeline-outcome-bar.tsx:130
+msgid "You end up with"
+msgstr "最终得到"
 
 #: src/components/shared/unsaved-changes-guard.tsx:28
 msgid "You have unsaved changes. Leave without saving?"

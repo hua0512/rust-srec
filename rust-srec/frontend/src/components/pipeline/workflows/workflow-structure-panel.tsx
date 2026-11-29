@@ -50,6 +50,8 @@ interface WorkflowStructurePanelProps {
   stage?: Stage;
   /** Validation issues of the steps at `stage`. */
   issues?: ValidationIssue[];
+  /** Initial editor view (`list` or `graph`). */
+  defaultViewMode?: 'list' | 'graph';
 }
 
 /** Steps of a workflow as a list or a graph, with the step library and configuration dialog. */
@@ -60,8 +62,9 @@ export function WorkflowStructurePanel({
   libraryTrigger,
   stage,
   issues,
+  defaultViewMode = 'list',
 }: WorkflowStructurePanelProps) {
-  const [viewMode, setViewMode] = useState<'list' | 'graph'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'graph'>(defaultViewMode);
   const embedded = variant === 'embedded';
   const { closeEditor } = controller;
   const handleEditorOpenChange = useCallback(

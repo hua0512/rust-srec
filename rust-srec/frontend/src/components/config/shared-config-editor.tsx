@@ -26,6 +26,7 @@ import {
 } from './shared/proxy-route-picker';
 import { configPath } from './shared/form-path';
 import type { RecordDanmuLayer } from './shared/use-effective-record-danmu';
+import type { PipelineInheritLayer } from './shared/use-effective-pipelines';
 import type {
   CredentialOwner,
   CredentialPlatform,
@@ -95,6 +96,11 @@ export interface SharedConfigEditorProps<T extends FieldValues> {
    */
   recordDanmuInherits?: readonly RecordDanmuLayer[];
   /**
+   * Layers pipeline stages inherit from, most specific first; keep it memoized. Lets the
+   * lifecycle canvas show inherited steps and where they come from.
+   */
+  pipelineInherits?: readonly PipelineInheritLayer[];
+  /**
    * Opens the post-processing tab at this stage, as a link asked for. Only a page's top-level
    * editor passes it.
    */
@@ -136,6 +142,7 @@ export function SharedConfigEditor<T extends FieldValues>({
   credentialPlatform,
   danmuUnsupported,
   recordDanmuInherits,
+  pipelineInherits,
   pipelineStage,
 }: SharedConfigEditorProps<T>) {
   // Held here because the tab content remounts on re-entry: once shown, a linked stage is not
@@ -427,6 +434,7 @@ export function SharedConfigEditor<T extends FieldValues>({
                 mode={configMode}
                 danmuUnsupported={danmuUnsupported}
                 recordDanmu={recordDanmu}
+                pipelineInherits={pipelineInherits}
                 initialStage={linkedStage}
                 onInitialStageShown={clearLinkedStage}
               />
