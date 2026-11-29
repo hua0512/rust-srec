@@ -453,7 +453,8 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
                     <Trans>
                       Runs once after the stream ends and the post-processing of
                       every part has finished. Use it for work on the whole
-                      stream, such as a final upload, notifications, or cleanup.
+                      stream, such as merging parts, a final upload,
+                      notifications, or cleanup.
                     </Trans>
                   </p>
                 </StatusInfoTooltip>

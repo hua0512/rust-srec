@@ -9,6 +9,7 @@
 | 处理器 ID | 操作 | 功能 | 核心参数 |
 |----------|------|------|---------|
 | `remux` | **转换** | 更改容器格式，也可选择重新编码 | `format`, `video_codec`, `audio_codec`, `crf`, `preset`, `hwaccel`, `start_time`, `duration`, `end_time`, `include_recording_metadata`, `remove_input_on_success` |
+| `merge` | **合并** | 使用 FFmpeg `concat` 解复用器将同编码录制分段无损拼接为一个视频 | `format`, `output_path`, `faststart`, `overwrite`, `remove_input_on_success`, `passthrough_non_video`, `extra_args` |
 | `danmaku_factory` | **弹幕转字幕** | 使用 DanmakuFactory 将弹幕 XML 转换为 ASS 字幕 | `binary_path`, `args`, `extra_args`, `delete_source_xml_on_success` |
 | `ass_burnin` | **弹幕压制** | 将 ASS 字幕硬烧录进对应的视频 | `match_strategy`, `video_codec`, `crf`, `preset`, `fonts_dir`, `delete_source_videos_on_success` |
 | `thumbnail` | **缩略图** | 从视频中提取画面作为图片 | `timestamp_secs`, `width`, `quality`, `preserve_resolution` |
@@ -25,6 +26,24 @@
 基于 FFmpeg 的操作在设置了 `FFMPEG_PATH` 时使用该路径，调用外部工具的操作读取各自的[路径变量](./environment.md#外部工具)。
 
 当工作流步骤未单独配置自动重试时，`rclone`、`rship` 和 `baidupcs` 会在同一次任务运行中重试失败的上传；每次重试都会记入任务日志，任务进度和顶栏会显示当前是第几次尝试。当工作流步骤将 `retry.max_attempts` 设为大于 `1` 时，每次任务运行仅尝试一次，将重试交给工作流步骤的退避计划，以便在较长等待期间释放上传名额。`rclone` 和 `rship` 遇到限流或配额不足时也会立即停止本次运行内的剩余重试；遇到配置错误、凭据失效、同步冲突或路径不存在等永久性错误时会直接失败而不再重试。
+
+### 合并（`merge`） {#merge-merge}
+
+`merge` 处理器（别名：`concat`、`join`）使用 FFmpeg 的 `concat` 解复用器（`-c copy`，不重新编码）将同一场录制会话中的多个视频分段拼接为单个文件。它适用于 **直播结束** 阶段，以便同时拿到整场直播的所有分段。
+
+| 配置项 | 说明 | 默认值 |
+|--------|------|--------|
+| `format` | 输出封装格式扩展名（如 `mp4`、`mkv`、`flv`、`ts`）。留空时沿用首个视频分段的封装格式。 | 首个输入的扩展名 |
+| `output_path` | 可选输出路径模板，支持 `{streamer}`、`{title}`、`{platform}` 及时间占位符（如 `%Y%m%d`）。留空时在首个视频分段旁生成 `<首个文件名>_merged.<ext>`。不能与任何源视频路径相同。 | 自动推导 |
+| `faststart` | 输出 MP4、MOV 或 M4V 时传入 `-movflags +faststart`，便于边下载边播放。 | `true` |
+| `overwrite` | 目标路径已存在文件时覆盖写入；设为 `false` 时若目标已存在则步骤失败。 | `true` |
+| `remove_input_on_success` | 合并后的视频成功写入后，删除被合并的源视频分段。不会删除任何非视频附带文件。 | `false` |
+| `passthrough_non_video` | 将附带的非视频文件（如 `.xml` 弹幕、`.ass` 字幕或 `.jpg` 缩略图）连同合并后的视频一起传递给下游步骤。 | `true` |
+| `extra_args` | 附加在输出路径之前的额外 FFmpeg 参数。 | `[]` |
+
+视频会按会话清单中的录制分段顺序排序（经过重封装的文件会按文件名主干匹配对应分段），清单外的视频按原输入顺序排在后面。由于 `-c copy` 执行的是无损流复制，所有输入分段必须具有兼容的音视频编码与参数；如果直播中途切换了分辨率或编码，无法直接流复制拼接，需先统一重编码或保留为独立分段。
+
+如果整场会话只有一个视频分段，`merge` 不会启动 FFmpeg：任务会以 **已完成 · 无需处理**（`single_input`）结束，保留原文件不动（即使启用了 `remove_input_on_success` 也不会删除它），并将输入透传给后续步骤。
 
 ### 上传代理 {#upload-proxy}
 

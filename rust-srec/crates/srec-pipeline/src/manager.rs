@@ -25,8 +25,8 @@ use super::ports::{
 use super::processors::{
     AssBurnInProcessor, AudioExtractProcessor, BaiduPcsProcessor, CompressionProcessor,
     CopyMoveProcessor, DanmakuFactoryProcessor, DeleteProcessor, ExecuteCommandProcessor,
-    MetadataProcessor, Processor, ProcessorType, RcloneProcessor, RemuxProcessor, RshipProcessor,
-    ThumbnailProcessor,
+    MergeProcessor, MetadataProcessor, Processor, ProcessorType, RcloneProcessor, RemuxProcessor,
+    RshipProcessor, ThumbnailProcessor,
 };
 use super::progress::JobProgressSnapshot;
 use super::throttle::{DownloadLimitAdjuster, ThrottleConfig, ThrottleController, ThrottleEvent};
@@ -359,6 +359,7 @@ impl PipelineManager {
         }
         let processors: Vec<Arc<dyn Processor>> = vec![
             Arc::new(RemuxProcessor::new()),
+            Arc::new(MergeProcessor::new()),
             Arc::new(DanmakuFactoryProcessor::new()),
             Arc::new(AssBurnInProcessor::new()),
             Arc::new(rclone),

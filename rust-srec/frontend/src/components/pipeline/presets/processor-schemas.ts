@@ -92,6 +92,18 @@ export const RemuxConfigSchema = z.object({
   remove_input_on_success: z.boolean().default(false).optional(),
 });
 
+// --- Merge Processor ---
+// Mirrors `MergeConfig` in `rust-srec/crates/srec-processors/src/processors/merge.rs`.
+export const MergeConfigSchema = z.object({
+  format: z.string().optional(),
+  output_path: z.string().optional(),
+  faststart: z.boolean().default(true),
+  overwrite: z.boolean().default(true),
+  remove_input_on_success: z.boolean().default(false),
+  passthrough_non_video: z.boolean().default(true),
+  extra_args: z.array(z.string()).default([]),
+});
+
 // --- Rclone Processor ---
 const RcloneOperationSchema = z.enum(['copy', 'move', 'sync']);
 export const TimeAnchorSchema = z.enum(['job_created', 'session_start']);

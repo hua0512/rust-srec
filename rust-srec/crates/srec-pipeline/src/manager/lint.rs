@@ -8,7 +8,7 @@
 use std::collections::{BTreeSet, HashMap};
 
 use serde::{Deserialize, Serialize};
-use srec_core::domain::processor::{FileKind, ProcessorContract, Produces, Stage, Tool};
+use srec_core::domain::processor::{FileKind, Needs, ProcessorContract, Produces, Stage, Tool};
 use srec_sqlite::models::job::{DagPipelineDefinition, PipelineStep};
 
 /// What a validation issue is about. Clients key their localised text on it
@@ -108,11 +108,16 @@ pub(super) struct EffectiveProduces {
     /// Whether every file it received also goes downstream
     /// (`passthrough_inputs` of `danmaku_factory` and `ass_burnin`).
     pub passes_inputs: bool,
+    /// Whether unaccepted kinds pass through unchanged (`passthrough_non_video`
+    /// of `merge`, else `contract.passes_on_skipped`).
+    pub passes_on_skipped: bool,
 }
 
 /// `contract.produces` with the step's config applied: uploads in `move`
 /// mode and a Baidu Netdisk upload that removes its sources hand nothing on,
-/// and `passthrough_inputs` (on by default) hands the received files on.
+/// `passthrough_inputs` (on by default) hands the received files on, and
+/// `merge`'s `passthrough_non_video` controls whether non-video files continue
+/// downstream.
 pub(super) fn effective_produces(
     processor: &str,
     config: &serde_json::Value,
@@ -135,9 +140,14 @@ pub(super) fn effective_produces(
         | "burn_subtitles" => flag("passthrough_inputs").unwrap_or(true),
         _ => false,
     };
+    let passes_on_skipped = match processor {
+        "merge" | "concat" | "join" => flag("passthrough_non_video").unwrap_or(true),
+        _ => contract.passes_on_skipped,
+    };
     EffectiveProduces {
         produces,
         passes_inputs,
+        passes_on_skipped,
     }
 }
 
@@ -163,7 +173,7 @@ fn output_kinds(
             Produces::Unknown => out.extend(FileKind::ALL),
         }
     }
-    if contract.passes_on_skipped {
+    if effective.passes_on_skipped {
         out.extend(received.difference(&accepted));
     }
     if effective.passes_inputs {
@@ -315,6 +325,10 @@ pub(super) fn lint(
         if let Some(stage) = stage
             && let Some(suggested) = contract.suggested_stage(stage)
         {
+            let needs = match contract.needs {
+                Needs::AllParts => "all parts of the stream together",
+                _ => "a video together with its chat",
+            };
             issues.push(ValidationIssue::warning(
                 ValidationIssueCode::StageMismatch,
                 &step_id,
@@ -324,7 +338,7 @@ pub(super) fn lint(
                     ..Default::default()
                 },
                 format!(
-                    "Step '{}' needs a video together with its chat, which a {} pipeline never delivers; it can run in the {} pipeline",
+                    "Step '{}' needs {needs}, which a {} pipeline never delivers; it can run in the {} pipeline",
                     step.id,
                     stage.as_str(),
                     suggested.as_str()
@@ -463,12 +477,20 @@ mod tests {
             produces: Produces::Passthrough,
             ..PASSES_ON
         };
+        let merge = ProcessorContract {
+            accepts: &[FileKind::Video],
+            needs: Needs::AllParts,
+            produces: Produces::SameKind,
+            passes_on_skipped: true,
+            ..PASSES_ON
+        };
         let cases = [
             (
                 "rclone",
                 json!({ "operation": "Move" }),
                 &upload,
                 Produces::Nothing,
+                false,
                 false,
             ),
             // copy_move hands on the moved paths.
@@ -478,6 +500,7 @@ mod tests {
                 &upload,
                 Produces::Passthrough,
                 false,
+                false,
             ),
             (
                 "baidupcs",
@@ -485,22 +508,40 @@ mod tests {
                 &upload,
                 Produces::Nothing,
                 false,
+                false,
             ),
-            ("baidupcs", json!({}), &upload, Produces::Passthrough, false),
+            (
+                "baidupcs",
+                json!({}),
+                &upload,
+                Produces::Passthrough,
+                false,
+                false,
+            ),
             (
                 "burn_ass",
                 json!({ "passthrough_inputs": true }),
                 &PASSES_ON,
                 PASSES_ON.produces,
                 true,
+                false,
+            ),
+            (
+                "concat",
+                json!({ "passthrough_non_video": false }),
+                &merge,
+                Produces::SameKind,
+                false,
+                false,
             ),
         ];
-        for (processor, config, contract, produces, passes_inputs) in cases {
+        for (processor, config, contract, produces, passes_inputs, passes_on_skipped) in cases {
             assert_eq!(
                 effective_produces(processor, &config, contract),
                 EffectiveProduces {
                     produces,
-                    passes_inputs
+                    passes_inputs,
+                    passes_on_skipped,
                 },
                 "{processor} {config}"
             );

@@ -220,17 +220,20 @@ export const StepLibrary = memo(function StepLibrary({
     !!target && !!stageActions?.inherits(target);
 
   const misplacedPresets: MisplacedItem[] = presetGroups.misplaced.map(
-    ({ item: preset, suggested }) => ({
-      key: preset.id,
-      icon: getStepIcon(preset.processor),
-      name: getJobPresetName(preset, i18n),
-      suggested,
-      needsVideoWithChat:
-        findContract(contracts, preset.processor)?.needs === 'video_with_chat',
-      onAddHere: () => handleAddPreset(preset.name),
-      onAddThere: addThere(suggested, { type: 'preset', name: preset.name }),
-      addThereReplacesInherited: inheritsThere(suggested),
-    }),
+    ({ item: preset, suggested }) => {
+      const needs = findContract(contracts, preset.processor)?.needs;
+      return {
+        key: preset.id,
+        icon: getStepIcon(preset.processor),
+        name: getJobPresetName(preset, i18n),
+        suggested,
+        needsVideoWithChat: needs === 'video_with_chat',
+        needsAllParts: needs === 'all_parts',
+        onAddHere: () => handleAddPreset(preset.name),
+        onAddThere: addThere(suggested, { type: 'preset', name: preset.name }),
+        addThereReplacesInherited: inheritsThere(suggested),
+      };
+    },
   );
   const misplacedWorkflows: MisplacedItem[] = workflowGroups.misplaced.map(
     ({ item: workflow, suggested }) => ({

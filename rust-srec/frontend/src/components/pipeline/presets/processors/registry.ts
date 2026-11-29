@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { lazy, ComponentType } from 'react';
 import {
   RemuxConfigSchema,
+  MergeConfigSchema,
   RcloneConfigSchema,
   RshipConfigSchema,
   BaiduPcsConfigSchema,
@@ -42,6 +43,7 @@ const AssBurninConfigForm = lazy(() =>
   })),
 );
 // Smaller forms can be imported directly
+import { MergeConfigForm } from './merge-config-form';
 import { ThumbnailConfigForm } from './thumbnail-config-form';
 import { AudioExtractConfigForm } from './audio-extract-config-form';
 import { CompressionConfigForm } from './compression-config-form';
@@ -69,6 +71,11 @@ const PROCESSOR_REGISTRY: Record<ProcessorType, ProcessorDefinition> = {
     ...PROCESSOR_META.remux,
     schema: RemuxConfigSchema,
     component: RemuxConfigForm,
+  },
+  merge: {
+    ...PROCESSOR_META.merge,
+    schema: MergeConfigSchema,
+    component: MergeConfigForm,
   },
   thumbnail: {
     ...PROCESSOR_META.thumbnail,

@@ -784,6 +784,9 @@ pub enum Needs {
     /// A video together with its chat or subtitle, which a segment pipeline
     /// never delivers because it gets one file at a time.
     VideoWithChat,
+    /// All parts of the stream together, which only the session-complete
+    /// pipeline delivers.
+    AllParts,
 }
 
 /// What a processor hands to the steps after it, before config options apply
@@ -845,7 +848,11 @@ pub struct ProcessorContract {
 impl ProcessorContract {
     /// Whether a step with this contract can do its work at `stage`.
     pub fn fits(&self, stage: Stage) -> bool {
-        !(self.needs == Needs::VideoWithChat && stage == Stage::Segment)
+        match self.needs {
+            Needs::Single => true,
+            Needs::VideoWithChat => stage != Stage::Segment,
+            Needs::AllParts => stage == Stage::Session,
+        }
     }
 
     /// The stages this contract fits, in [`Stage::ALL`] order.
@@ -858,7 +865,14 @@ impl ProcessorContract {
 
     /// Where to move a step that does not fit `stage`.
     pub fn suggested_stage(&self, stage: Stage) -> Option<Stage> {
-        (!self.fits(stage)).then_some(Stage::Paired)
+        if self.fits(stage) {
+            return None;
+        }
+        match self.needs {
+            Needs::Single => None,
+            Needs::VideoWithChat => Some(Stage::Paired),
+            Needs::AllParts => Some(Stage::Session),
+        }
     }
 
     /// Whether this contract can use a file of `kind`.
@@ -918,6 +932,8 @@ pub enum SkipReason {
     FileNotFound,
     /// The step received no files from the steps before it.
     NoInputs,
+    /// Only one video part was recorded, so there was nothing to merge.
+    SingleInput,
 }
 
 /// An input a job skipped, and whether it still went to the next steps.

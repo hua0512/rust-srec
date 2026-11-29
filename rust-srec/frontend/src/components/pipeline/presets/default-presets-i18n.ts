@@ -4,6 +4,7 @@ import type { I18n, MessageDescriptor } from '@lingui/core';
 export const DEFAULT_JOB_PRESET_NAMES: Record<string, MessageDescriptor> = {
   'preset-default-remux': msg`Remux`,
   'preset-default-remux-mkv': msg`Remux to MKV`,
+  'preset-default-merge': msg`Merge Parts`,
   'preset-default-compress-fast': msg`Fast Compression`,
   'preset-default-compress-hq': msg`High Quality Compression`,
   'preset-default-thumbnail': msg`Thumbnail`,
@@ -63,6 +64,7 @@ export const DEFAULT_JOB_PRESET_DESCRIPTIONS: Record<
 > = {
   'preset-default-remux': msg`Remux to MP4 without re-encoding. Fast and lossless - just changes the container format.`,
   'preset-default-remux-mkv': msg`Remux to MKV without re-encoding. Matroska supports more codecs and features.`,
+  'preset-default-merge': msg`Concatenate multiple same-codec recording parts into a single video without re-encoding.`,
   'preset-default-compress-fast': msg`Fast H.264 compression (CRF 23). Good balance of speed, quality, and file size.`,
   'preset-default-compress-hq': msg`High quality H.265/HEVC compression (CRF 22). Smaller files but slower encoding.`,
   'preset-default-thumbnail': msg`Generate a thumbnail image from the video at 10 seconds (320px width).`,

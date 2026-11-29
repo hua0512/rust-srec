@@ -1,5 +1,6 @@
 import {
   FileVideo,
+  Combine,
   Upload,
   Image as ImageIcon,
   Cloud,
@@ -41,6 +42,7 @@ import type { MessageDescriptor } from '@lingui/core';
  */
 export const PROCESSOR_META = {
   remux: { label: msg`Convert`, icon: FileVideo },
+  merge: { label: msg`Merge`, icon: Combine },
   thumbnail: { label: msg`Thumbnail`, icon: ImageIcon },
   audio_extract: { label: msg`Extract audio`, icon: Scissors },
   compression: { label: msg`Archive`, icon: Archive },
@@ -68,6 +70,8 @@ export type ProcessorType = keyof typeof PROCESSOR_META;
 const PROCESSOR_ALIASES: Record<string, ProcessorType> = {
   transcode: 'remux',
   convert: 'remux',
+  concat: 'merge',
+  join: 'merge',
   upload: 'rclone',
   extract_audio: 'audio_extract',
   compress: 'compression',
@@ -130,6 +134,11 @@ export const STEP_COLORS: Record<string, StepColorVariants> = {
   remux: {
     gradient: 'from-blue-500/10 to-blue-500/5 text-blue-500 border-blue-500/20',
     badge: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
+  },
+  merge: {
+    gradient:
+      'from-violet-500/10 to-violet-500/5 text-violet-500 border-violet-500/20',
+    badge: 'bg-violet-500/10 text-violet-500 border-violet-500/20',
   },
   thumbnail: {
     gradient:

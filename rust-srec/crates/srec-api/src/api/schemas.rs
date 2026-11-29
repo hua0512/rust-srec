@@ -432,12 +432,14 @@ pub enum Stage {
 
 /// How many related files a processor needs in one job: `video_with_chat`
 /// needs a video together with its chat, which a segment pipeline never
-/// delivers.
+/// delivers; `all_parts` needs all parts of the stream together, which only
+/// the session-complete pipeline delivers.
 #[derive(Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Needs {
     Single,
     VideoWithChat,
+    AllParts,
 }
 
 /// An external program a processor runs.
@@ -522,6 +524,7 @@ pub enum SkipReason {
     UnchangedOnRemote,
     FileNotFound,
     NoInputs,
+    SingleInput,
 }
 
 /// An input a job skipped, and whether it still went to the next steps.

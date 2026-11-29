@@ -485,6 +485,7 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
     // relies on `compression`.
     for processor in [
         "remux",
+        "merge",
         "rclone",
         "rship",
         "baidupcs",
@@ -596,6 +597,7 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
     // Removal through a processor option only warns, naming the option.
     let warned = [
         ("remux", "remove_input_on_success"),
+        ("merge", "remove_input_on_success"),
         ("metadata", "remove_input_on_success"),
         ("ass_burnin", "delete_source_videos_on_success"),
         ("ass_burnin", "delete_source_ass_on_success"),
@@ -632,6 +634,7 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
         beside_reader("rship", json!({ "operation": "sync" })),
         beside_reader("baidupcs", json!({ "remove_source_after_upload": false })),
         beside_reader("remux", json!({ "remove_input_on_success": false })),
+        beside_reader("merge", json!({ "remove_input_on_success": false })),
         beside_reader("remux", json!({})),
         beside_reader("thumbnail", json!({})),
         vec![
@@ -760,6 +763,50 @@ async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_f
         (Some("paired"), burn(), vec![]),
         // Without a stage only the stage-independent checks run.
         (None, burn(), vec![]),
+        // Merge needs all parts together, so it fits only the session stage.
+        (
+            Some("segment"),
+            vec![inline("merge", "merge", json!({}), &[])],
+            vec![(
+                "stage_mismatch",
+                "merge",
+                json!({ "suggested_stage": "session", "kinds": ["video"] }),
+            )],
+        ),
+        (
+            Some("paired"),
+            vec![inline("merge", "merge", json!({}), &[])],
+            vec![(
+                "stage_mismatch",
+                "merge",
+                json!({ "suggested_stage": "session", "kinds": ["video"] }),
+            )],
+        ),
+        (
+            Some("session"),
+            vec![
+                inline("merge", "merge", json!({}), &[]),
+                inline("subs", "danmaku_factory", json!({}), &["merge"]),
+            ],
+            vec![],
+        ),
+        (
+            Some("session"),
+            vec![
+                inline(
+                    "merge",
+                    "merge",
+                    json!({ "passthrough_non_video": false }),
+                    &[],
+                ),
+                inline("subs", "danmaku_factory", json!({}), &["merge"]),
+            ],
+            vec![(
+                "input_kind_unavailable",
+                "subs",
+                json!({ "kinds": ["chat"], "upstream": ["merge"] }),
+            )],
+        ),
         (
             Some("session"),
             vec![
@@ -1155,6 +1202,7 @@ async fn the_processor_list_declares_what_each_processor_accepts_and_the_stages_
             "danmaku_factory",
             "delete",
             "execute",
+            "merge",
             "metadata",
             "rclone",
             "remux",
@@ -1173,6 +1221,20 @@ async fn the_processor_list_declares_what_each_processor_accepts_and_the_stages_
             "tools": ["ffmpeg"],
             "checked": true,
             "stages": ["paired", "session"],
+            "skips_at_segment": [],
+        })
+    );
+    assert_eq!(
+        *by_name["merge"],
+        json!({
+            "processor": "merge",
+            "aliases": ["concat", "join"],
+            "accepts": ["video"],
+            "needs": "all_parts",
+            "produces": { "type": "same_kind" },
+            "tools": ["ffmpeg"],
+            "checked": true,
+            "stages": ["session"],
             "skips_at_segment": [],
         })
     );
@@ -3436,7 +3498,7 @@ async fn a_job_that_skips_its_inputs_stores_nothing_to_do_or_partially_skipped_a
     let (_, settled) = run_pipeline(
         &app,
         &token,
-        &[video, chat],
+        &[video.clone(), chat.clone()],
         definition(
             "burn",
             vec![inline(
@@ -3457,6 +3519,39 @@ async fn a_job_that_skips_its_inputs_stores_nothing_to_do_or_partially_skipped_a
     assert_eq!(
         burn["execution_info"]["skipped_inputs"][0]["reason"],
         "no_matching_subtitle"
+    );
+
+    // Seeded `merge` preset skips when only one video part arrives and passes
+    // both the video and companion chat through unchanged.
+    let (_, settled) = run_pipeline(
+        &app,
+        &token,
+        &[video.clone(), chat.clone()],
+        definition(
+            "merge-single",
+            vec![json!({
+                "id": "merge",
+                "step": { "type": "preset", "name": "merge" },
+                "depends_on": [],
+            })],
+        ),
+    )
+    .await;
+    assert_eq!(settled["status"], "COMPLETED", "{settled}");
+    assert_eq!(step(&settled, "merge")["outcome"], "nothing_to_do");
+    assert_eq!(step(&settled, "merge")["outputs"], json!([video, chat]));
+    assert_eq!(settled["steps_nothing_to_do"], 1);
+    assert_eq!(settled["outcome"], "nothing_to_do");
+    let merged = job(&app, &token, &step_job_id(&settled, "merge")).await;
+    assert_eq!(merged["outcome"], "nothing_to_do", "{merged}");
+    assert_eq!(
+        merged["execution_info"]["skipped_inputs"],
+        json!([{
+            "path": video,
+            "reason": "single_input",
+            "detail": null,
+            "passed_on": true,
+        }])
     );
 
     app.shutdown().await;
