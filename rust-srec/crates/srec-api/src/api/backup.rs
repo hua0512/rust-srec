@@ -94,6 +94,9 @@ pub struct ConfigExport {
     /// All pipeline presets (workflow configurations).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pipeline_presets: Vec<PipelinePresetExport>,
+    /// All pipeline recipes (multi-stage outcome bundles).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pipeline_recipes: Vec<PipelineRecipeExport>,
     /// All users (authentication accounts).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub users: Vec<UserExport>,
@@ -377,6 +380,19 @@ pub struct PipelinePresetExport {
     pub pipeline_type: Option<String>,
 }
 
+/// Pipeline recipe configuration for export.
+#[allow(dead_code)]
+#[derive(serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
+pub struct PipelineRecipeExport {
+    pub name: String,
+    pub description: Option<String>,
+    pub segment_workflow: Option<String>,
+    pub paired_workflow: Option<String>,
+    pub session_workflow: Option<String>,
+    #[serde(default)]
+    pub requires_danmu: bool,
+}
+
 /// User account for export (uses username as identifier).
 #[allow(dead_code)]
 #[derive(serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
@@ -450,6 +466,9 @@ pub struct ImportStats {
     pub pipeline_presets_created: u32,
     pub pipeline_presets_updated: u32,
     pub pipeline_presets_deleted: u32,
+    pub pipeline_recipes_created: u32,
+    pub pipeline_recipes_updated: u32,
+    pub pipeline_recipes_deleted: u32,
     pub users_created: u32,
     pub users_updated: u32,
     pub users_deleted: u32,

@@ -81,6 +81,7 @@ fn import_config(global: &GlobalConfigDbModel) -> ConfigExport {
         notification_channels: Vec::new(),
         job_presets: Vec::new(),
         pipeline_presets: Vec::new(),
+        pipeline_recipes: Vec::new(),
         users: Vec::new(),
         credential_profiles: Vec::new(),
         proxies: Vec::new(),

@@ -24,6 +24,7 @@ export function formatUsageCounts(
   users: readonly StepUser[],
 ): string {
   const counts: Record<StepUser['kind'], number> = {
+    recipe: 0,
     workflow: 0,
     streamer: 0,
     template: 0,
@@ -35,6 +36,14 @@ export function formatUsageCounts(
   }
 
   const phrases: string[] = [];
+  if (counts.recipe > 0) {
+    phrases.push(
+      t(i18n)`${plural(counts.recipe, {
+        one: '# recipe',
+        other: '# recipes',
+      })}`,
+    );
+  }
   if (counts.workflow > 0) {
     phrases.push(
       t(i18n)`${plural(counts.workflow, {

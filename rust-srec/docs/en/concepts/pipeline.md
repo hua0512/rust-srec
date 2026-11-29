@@ -90,6 +90,15 @@ Burning in re-encodes the whole video and uses a lot of CPU; see the performance
 
 **Upload and Delete** moves the files, so nothing is left locally for **Part + chat ready** or **Stream ended** steps. If you also burn chat in, run the backup in a later stage than the burn-in.
 
+## Recipes and setup wizard {#recipes-and-wizard}
+
+Instead of wiring each stage by hand, you can start from **Recipes** or the **Setup wizard** right above the **Timeline** on any **Pipeline** tab, or browse and manage recipes under **Pipeline → Recipes**.
+
+- **Recipes gallery**: outcome-focused starting points (such as **Just MP4**, **Burn Chat into Video**, **Merge into One MP4** or **Back Up to Cloud & Clean Up**) that fill one or more stages at once. Each card shows which stages it uses, whether required tools and **Record Danmu** are ready, and a live preview of the files you end up with. You can apply a single recipe with **Use this**, or select several recipes and click **Combine & apply**.
+- **Linked recipes and Detach**: applying a single recipe links each stage to the recipe's workflows so future edits propagate, and **Recipes** shows where each recipe is used. Click **Detach** on the timeline (or **Detach (make local copy)** on a linked step) whenever you want to customise a scope locally without affecting other templates or streamers.
+- **Setup wizard**: answer a few visual questions (video format, chat handling, extras such as thumbnails or audio, where to keep files, and local cleanup). The live **Your plan** panel places every step in the right stage, turns on **Record Danmu** automatically when needed, and lets you apply the plan directly or click **Save as reusable recipe**. You can also save any custom timeline setup with **Save as recipe**.
+- **Backups**: configuration export and import include your custom recipes, while older backup files without recipes continue to import unchanged.
+
 ## Choosing and reusing presets {#presets-and-reuse}
 
 When you add a step, the **Step Library** groups actions by goal (**Convert**, **Create**, **Chat**, **Upload**, **Organise**, **Clean up** and **Custom**) and nests each action's presets underneath it. Every preset shows its input-to-output flow (such as `video → MP4` or `video + chat → MP4`) and a plain-language summary of its settings, with your own custom presets listed first.

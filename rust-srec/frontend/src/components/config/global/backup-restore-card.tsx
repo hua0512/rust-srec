@@ -55,6 +55,9 @@ interface ImportStats {
   channels_created: number;
   channels_updated: number;
   channels_deleted: number;
+  pipeline_recipes_created?: number;
+  pipeline_recipes_updated?: number;
+  pipeline_recipes_deleted?: number;
 }
 
 interface ImportResult {
@@ -185,6 +188,7 @@ export function BackupRestoreCard() {
         queryKeys.notifications.all,
         queryKeys.jobPresets.all,
         queryKeys.pipeline.workflows.all,
+        queryKeys.pipeline.recipes.all,
       ]) {
         void queryClient.invalidateQueries({ queryKey });
       }
@@ -433,6 +437,23 @@ export function BackupRestoreCard() {
                   <StatItem
                     label={i18n._(msg`Channels`)}
                     count={importResult.stats.channels_deleted}
+                    type="delete"
+                  />
+
+                  {/* Recipes */}
+                  <StatItem
+                    label={i18n._(msg`Recipes`)}
+                    count={importResult.stats.pipeline_recipes_created ?? 0}
+                    type="create"
+                  />
+                  <StatItem
+                    label={i18n._(msg`Recipes`)}
+                    count={importResult.stats.pipeline_recipes_updated ?? 0}
+                    type="update"
+                  />
+                  <StatItem
+                    label={i18n._(msg`Recipes`)}
+                    count={importResult.stats.pipeline_recipes_deleted ?? 0}
                     type="delete"
                   />
 

@@ -132,7 +132,7 @@ impl std::fmt::Display for PresetChange {
 }
 
 /// What kind of configuration owns a pipeline that names a step.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StepUserKind {
     Global,
@@ -140,6 +140,7 @@ pub enum StepUserKind {
     Template,
     Streamer,
     Workflow,
+    Recipe,
 }
 
 impl StepUserKind {
@@ -150,6 +151,7 @@ impl StepUserKind {
             Self::Template => "template",
             Self::Streamer => "streamer",
             Self::Workflow => "workflow",
+            Self::Recipe => "recipe",
         }
     }
 
@@ -160,6 +162,7 @@ impl StepUserKind {
             "template" => Some(Self::Template),
             "streamer" => Some(Self::Streamer),
             "workflow" => Some(Self::Workflow),
+            "recipe" => Some(Self::Recipe),
             _ => None,
         }
     }
@@ -186,6 +189,7 @@ impl std::fmt::Display for StepUser {
             StepUserKind::Template => "template",
             StepUserKind::Streamer => "streamer",
             StepUserKind::Workflow => "workflow",
+            StepUserKind::Recipe => "recipe",
         };
         write!(f, "{kind} '{}'", self.name)?;
         if self.removing {

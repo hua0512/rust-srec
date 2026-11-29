@@ -11,7 +11,7 @@ use srec_core::domain::step_routes::{
 
 use crate::Result;
 use crate::database::models::job::DagPipelineDefinition;
-use crate::database::models::{JobPreset, Pagination, PipelinePreset};
+use crate::database::models::{JobPreset, Pagination, PipelinePreset, PipelineRecipe};
 use crate::database::repositories::literal_substring_pattern;
 use crate::database::repositories::preset::{Owners, step_users, step_users_by_name};
 
@@ -34,6 +34,13 @@ pub struct JobPresetFilters {
 /// Filter parameters for pipeline presets.
 #[derive(Debug, Clone, Default)]
 pub struct PipelinePresetFilters {
+    /// Search query (matches name or description).
+    pub search: Option<String>,
+}
+
+/// Filter parameters for pipeline recipes.
+#[derive(Debug, Clone, Default)]
+pub struct PipelineRecipeFilters {
     /// Search query (matches name or description).
     pub search: Option<String>,
 }
@@ -220,6 +227,34 @@ impl ApiQueries {
             .await?;
 
         Ok((presets, total))
+    }
+
+    /// List pipeline recipes with filtering, searching, and pagination.
+    pub async fn list_pipeline_recipes_filtered(
+        &self,
+        filters: &PipelineRecipeFilters,
+        pagination: &Pagination,
+    ) -> Result<(Vec<PipelineRecipe>, u64)> {
+        let mut count_query = QueryBuilder::new("SELECT COUNT(*) FROM pipeline_recipes");
+        push_search_filter(&mut count_query, " WHERE ", filters.search.as_deref());
+        let total = count_query
+            .build_query_scalar::<i64>()
+            .fetch_one(&self.pool)
+            .await? as u64;
+
+        let mut data_query = QueryBuilder::new("SELECT * FROM pipeline_recipes");
+        push_search_filter(&mut data_query, " WHERE ", filters.search.as_deref());
+        data_query
+            .push(" ORDER BY name LIMIT ")
+            .push_bind(pagination.limit as i64)
+            .push(" OFFSET ")
+            .push_bind(pagination.offset as i64);
+        let recipes = data_query
+            .build_query_as::<PipelineRecipe>()
+            .fetch_all(&self.pool)
+            .await?;
+
+        Ok((recipes, total))
     }
 
     /// Stored pipeline owners referencing every preset or workflow name, in

@@ -23,6 +23,7 @@ INSERT INTO monitor_event_outbox (id, streamer_id, event_type, payload, created_
 INSERT INTO notification_dead_letter (id, channel_id, event_name, event_payload, error_message, first_attempt_at, last_attempt_at, created_at) VALUES ('timestamp-contract', 'timestamp-contract', 'test', '{}', 'test', 1788784496123, 1788784496123, 1788784496123);
 INSERT INTO notification_event_log (id, event_type, payload, created_at) VALUES ('timestamp-contract', 'test', '{}', 1788784496123);
 INSERT INTO pipeline_presets (id, name, created_at, updated_at) VALUES ('timestamp-contract', 'timestamp-contract', 1788784496123, 1788784496123);
+INSERT INTO pipeline_recipes (id, name, segment_workflow, created_at, updated_at) VALUES ('timestamp-contract', 'timestamp-contract', 'timestamp-contract', 1788784496123, 1788784496123);
 INSERT INTO session_events (id, session_id, streamer_id, kind, occurred_at) VALUES (9223372036854775800, 'timestamp-contract', 'timestamp-contract', 'session_started', 1788784496123);
 INSERT INTO session_segments (id, session_id, segment_index, file_path, duration_secs, size_bytes, created_at, completed_at, persisted_at) VALUES ('timestamp-contract', 'timestamp-contract', 0, 'test.flv', 1, 1, 1788784496123, 1788784496123, 1788784496123);
 INSERT INTO streamer_check_history (id, streamer_id, duration_ms, outcome, checked_at) VALUES (9223372036854775800, 'timestamp-contract', 1, 'offline', 1788784496123);

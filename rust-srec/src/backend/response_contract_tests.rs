@@ -189,6 +189,17 @@ async fn every_documented_creation_returns_201_and_its_resource_body() {
     .await;
     assert_eq!(preset["name"], "contract-pipeline");
 
+    let recipe = created(
+        &application,
+        "/api/pipeline/recipes",
+        "/api/pipeline/recipes",
+        json!({"name": "contract-recipe", "segment_workflow": "contract-pipeline"}),
+        &mut exercised,
+    )
+    .await;
+    assert_eq!(recipe["name"], "contract-recipe");
+    assert_eq!(recipe["segment_workflow"], "contract-pipeline");
+
     let proxy = created(
         &application,
         "/api/proxies",

@@ -12,6 +12,7 @@ import {
   Activity,
   Play,
   Bell,
+  BookOpen,
 } from 'lucide-react';
 import { msg } from '@lingui/core/macro';
 import { type I18n } from '@lingui/core';
@@ -70,6 +71,11 @@ export function getMenuList(_pathname: string, i18n: I18n): Group[] {
           label: i18n._(msg`Pipeline`),
           icon: Workflow,
           submenus: [
+            {
+              href: '/pipeline/recipes',
+              label: i18n._(msg`Recipes`),
+              icon: BookOpen,
+            },
             {
               href: '/pipeline/presets',
               label: i18n._(msg`Action presets`),

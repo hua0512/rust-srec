@@ -68,6 +68,11 @@ const workflows = {
   detail: (id: string) => [...workflows.all, 'detail', id] as const,
 };
 
+const recipes = {
+  all: [...pipelineAll, 'recipes'] as const,
+  list: (params: object) => [...recipes.all, 'list', params] as const,
+};
+
 const pipeline = {
   all: pipelineAll,
   stats: () => [...pipelineAll, 'stats'] as const,
@@ -81,6 +86,7 @@ const pipeline = {
   dags,
   outputs,
   workflows,
+  recipes,
 };
 
 const jobPresets = {

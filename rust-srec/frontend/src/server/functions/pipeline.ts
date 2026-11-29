@@ -22,9 +22,13 @@ import {
   DagListResponseSchema,
   PipelinePresetSchema,
   PipelinePresetListResponseSchema,
+  PipelineRecipeSchema,
+  PipelineRecipeListResponseSchema,
   DagPipelineDefinitionSchema,
   CreatePipelinePresetRequestSchema,
   UpdatePipelinePresetRequestSchema,
+  CreatePipelineRecipeRequestSchema,
+  UpdatePipelineRecipeRequestSchema,
   BatchResponseSchema,
   BatchDagRequestSchema,
   BatchDeleteOutputsRequestSchema,
@@ -456,6 +460,55 @@ export const deletePipelinePreset = createServerFn({ method: 'POST' })
   .validator(validateWith(PathIdSchema))
   .handler(async ({ data: id }) => {
     await fetchBackend(backendPath`/pipeline/presets/${id}`, {
+      method: 'DELETE',
+    });
+  });
+
+// --- Pipeline Recipes ---
+
+export const listPipelineRecipes = createServerFn({ method: 'GET' })
+  .validator(validateWith(PipelinePresetFiltersSchema.default({})))
+  .handler(async ({ data }) => {
+    const params = new URLSearchParams();
+    if (data.search) params.set('search', data.search);
+    setPagination(params, data);
+
+    const json = await fetchBackend(withQuery('/pipeline/recipes', params));
+    return PipelineRecipeListResponseSchema.parse(json);
+  });
+
+export const createPipelineRecipe = createServerFn({ method: 'POST' })
+  .validator(validateWith(CreatePipelineRecipeRequestSchema))
+  .handler(async ({ data }) => {
+    const json = await fetchBackend('/pipeline/recipes', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return PipelineRecipeSchema.parse(json);
+  });
+
+export const updatePipelineRecipe = createServerFn({ method: 'POST' })
+  .validator(
+    (d: {
+      id: string;
+      data: z.input<typeof UpdatePipelineRecipeRequestSchema>;
+    }) => ({
+      id: parseInput(PathIdSchema, d.id),
+      data: parseInput(UpdatePipelineRecipeRequestSchema, d.data),
+    }),
+  )
+  .handler(async ({ data: { id, data } }) => {
+    const json = await fetchBackend(backendPath`/pipeline/recipes/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    return PipelineRecipeSchema.parse(json);
+  });
+
+export const deletePipelineRecipe = createServerFn({ method: 'POST' })
+  .validator(validateWith(PathIdSchema))
+  .handler(async ({ data: id }) => {
+    await fetchBackend(backendPath`/pipeline/recipes/${id}`, {
       method: 'DELETE',
     });
   });

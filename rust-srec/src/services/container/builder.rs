@@ -15,7 +15,9 @@ use crate::database::repositories::{
     dag::SqlxDagRepository,
     filter::SqlxFilterRepository,
     job::SqlxJobRepository,
-    preset::{SqliteJobPresetRepository, SqlitePipelinePresetRepository},
+    preset::{
+        SqliteJobPresetRepository, SqlitePipelinePresetRepository, SqlitePipelineRecipeRepository,
+    },
     session::SqlxSessionRepository,
     streamer::SqlxStreamerRepository,
 };
@@ -286,6 +288,10 @@ impl ServiceContainer {
             pool.clone().into(),
             write_pool.clone().into(),
         ));
+        let pipeline_recipe_repo = Arc::new(SqlitePipelineRecipeRepository::new(
+            pool.clone().into(),
+            write_pool.clone().into(),
+        ));
         let upload_record_repo: Arc<dyn crate::database::repositories::UploadRecordRepository> =
             Arc::new(
                 crate::database::repositories::SqlxUploadRecordRepository::new(
@@ -520,6 +526,7 @@ impl ServiceContainer {
             streamer_repository: streamer_repo,
             job_preset_repository: preset_repo,
             pipeline_preset_repository: pipeline_preset_repo,
+            pipeline_recipe_repository: pipeline_recipe_repo,
             output_root_gate,
             gpu_health_monitor: std::sync::OnceLock::new(),
             pipeline_manager,

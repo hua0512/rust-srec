@@ -174,7 +174,14 @@ export const UploadRecordListSchema = z.object({
  * naming a job preset or workflow, or an upload step choosing a saved proxy.
  */
 export const StepUserSchema = z.object({
-  kind: z.enum(['global', 'platform', 'template', 'streamer', 'workflow']),
+  kind: z.enum([
+    'global',
+    'platform',
+    'template',
+    'streamer',
+    'workflow',
+    'recipe',
+  ]),
   id: z.string(),
   name: z.string(),
   removing: z.boolean(),
@@ -466,6 +473,47 @@ export const UpdatePipelinePresetRequestSchema =
 
 export const PipelinePresetListResponseSchema = z.object({
   presets: z.array(PipelinePresetSchema),
+  total: z.number(),
+  limit: z.number(),
+  offset: z.number(),
+});
+
+// --- Pipeline Recipes (multi-stage outcome bundles) ---
+
+export const PipelineRecipeSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable().optional(),
+  segment_workflow: z.string().nullable().optional(),
+  paired_workflow: z.string().nullable().optional(),
+  session_workflow: z.string().nullable().optional(),
+  segment_dag: DagPipelineDefinitionSchema.nullable().optional(),
+  paired_dag: DagPipelineDefinitionSchema.nullable().optional(),
+  session_dag: DagPipelineDefinitionSchema.nullable().optional(),
+  stages: StageListSchema.default([]),
+  requires_danmu: z.boolean().default(false),
+  required_tools: z.array(z.string()).default([]),
+  missing_tools: z.array(z.string()).default([]),
+  used_by: z.array(StepUserSchema).optional(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+export type PipelineRecipe = z.infer<typeof PipelineRecipeSchema>;
+
+export const CreatePipelineRecipeRequestSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().nullable().optional(),
+  segment_workflow: z.string().nullable().optional(),
+  paired_workflow: z.string().nullable().optional(),
+  session_workflow: z.string().nullable().optional(),
+  requires_danmu: z.boolean().optional(),
+});
+
+export const UpdatePipelineRecipeRequestSchema =
+  CreatePipelineRecipeRequestSchema;
+
+export const PipelineRecipeListResponseSchema = z.object({
+  recipes: z.array(PipelineRecipeSchema),
   total: z.number(),
   limit: z.number(),
   offset: z.number(),

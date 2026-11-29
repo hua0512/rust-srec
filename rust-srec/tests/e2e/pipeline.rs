@@ -4089,3 +4089,202 @@ async fn interrupted_outputs_settle_gone_unreachable_batched_and_linked_files() 
 
     app.shutdown().await;
 }
+
+#[tokio::test]
+async fn pipeline_recipes_crud_usage_and_workflow_protection() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    // 1. Seeded built-in recipes load with resolved stage DAGs, stages, tools, and danmu flag.
+    let listed = app.get_ok("/api/pipeline/recipes", &token).await;
+    let recipes = listed["recipes"].as_array().expect("recipes array");
+    let burn_and_cloud = recipes
+        .iter()
+        .find(|r| r["id"] == "recipe-burn-and-cloud")
+        .unwrap_or_else(|| panic!("missing recipe-burn-and-cloud in {listed}"));
+    assert_eq!(burn_and_cloud["stages"], json!(["paired", "session"]));
+    assert_eq!(burn_and_cloud["requires_danmu"], true);
+    assert!(burn_and_cloud["paired_dag"]["steps"].is_array());
+    assert!(burn_and_cloud["session_dag"]["steps"].is_array());
+    assert!(
+        burn_and_cloud["required_tools"]
+            .as_array()
+            .expect("required_tools")
+            .contains(&json!("ffmpeg"))
+    );
+
+    // 2. Create two custom workflows and bundle them into a custom recipe.
+    let wf_seg = save_preset(
+        &app,
+        &token,
+        "E2E Recipe Stage1",
+        definition(
+            "E2E Recipe Stage1",
+            vec![inline("remux", "remux", json!({"format": "mp4"}), &[])],
+        ),
+    )
+    .await
+    .created();
+    let wf_sess = save_preset(
+        &app,
+        &token,
+        "E2E Recipe Stage3",
+        definition(
+            "E2E Recipe Stage3",
+            vec![inline("merge", "merge", json!({"format": "mp4"}), &[])],
+        ),
+    )
+    .await
+    .created();
+
+    // Validation errors: empty stages and unknown workflow name are rejected with 422.
+    app.post(
+        "/api/pipeline/recipes",
+        &token,
+        &json!({ "name": "Empty Recipe" }),
+    )
+    .await
+    .assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+
+    app.post(
+        "/api/pipeline/recipes",
+        &token,
+        &json!({ "name": "Missing WF", "segment_workflow": "No Such Workflow" }),
+    )
+    .await
+    .assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+
+    let created = app
+        .post(
+            "/api/pipeline/recipes",
+            &token,
+            &json!({
+                "name": "E2E Custom Recipe",
+                "description": "Remux each part then merge at stream end",
+                "segment_workflow": "E2E Recipe Stage1",
+                "session_workflow": "E2E Recipe Stage3",
+            }),
+        )
+        .await
+        .created();
+    let recipe_id = id_of(&created).to_owned();
+    let recipe_path = format!("/api/pipeline/recipes/{recipe_id}");
+    assert_eq!(created["stages"], json!(["segment", "session"]));
+    assert_eq!(created["requires_danmu"], false);
+    assert_eq!(created["segment_dag"]["steps"][0]["id"], "remux");
+    assert_eq!(created["session_dag"]["steps"][0]["id"], "merge");
+
+    // Duplicate name is rejected with 409 Conflict.
+    app.post(
+        "/api/pipeline/recipes",
+        &token,
+        &json!({
+            "name": "E2E Custom Recipe",
+            "segment_workflow": "E2E Recipe Stage1",
+        }),
+    )
+    .await
+    .assert_error(StatusCode::CONFLICT, "CONFLICT");
+
+    // 3. A workflow referenced by a recipe cannot be deleted or renamed (`PRESET_IN_USE` naming the recipe).
+    let wf_seg_path = format!("/api/pipeline/presets/{}", id_of(&wf_seg));
+    let refused_delete = app.delete(&wf_seg_path, &token).await;
+    refused_delete.assert_error(StatusCode::CONFLICT, "PRESET_IN_USE");
+    assert!(
+        refused_delete.body["details"]["references"]
+            .as_array()
+            .expect("references")
+            .iter()
+            .any(|user| user["kind"] == "recipe" && user["name"] == "E2E Custom Recipe"),
+        "{}",
+        refused_delete.text
+    );
+    app.put(
+        &wf_seg_path,
+        &token,
+        &json!({
+            "name": "E2E Recipe Stage1 Renamed",
+            "dag": {
+                "name": "E2E Recipe Stage1 Renamed",
+                "steps": [{ "id": "remux", "step": { "type": "preset", "name": "remux" }, "depends_on": [] }]
+            }
+        }),
+    )
+    .await
+    .assert_error(StatusCode::CONFLICT, "PRESET_IN_USE");
+
+    // 4. Linking both stage workflows on one template surfaces that template once in `used_by`
+    // and never includes `workflow` or `recipe` references.
+    let linked_seg = json!({
+        "name": "pipeline",
+        "steps": [{ "id": "recipe_seg", "step": { "type": "workflow", "name": "E2E Recipe Stage1" }, "depends_on": [] }]
+    });
+    let linked_sess = json!({
+        "name": "session",
+        "steps": [{ "id": "recipe_sess", "step": { "type": "workflow", "name": "E2E Recipe Stage3" }, "depends_on": [] }]
+    });
+    let tpl = app
+        .post(
+            "/api/templates",
+            &token,
+            &json!({
+                "name": "E2E Recipe Adopter",
+                "pipeline": linked_seg.to_string(),
+                "session_complete_pipeline": linked_sess.to_string(),
+            }),
+        )
+        .await
+        .created();
+    let fetched = app.get_ok(&recipe_path, &token).await;
+    let used_by = fetched["used_by"].as_array().expect("used_by");
+    assert_eq!(used_by.len(), 1, "{fetched}");
+    assert_eq!(used_by[0]["kind"], "template");
+    assert_eq!(used_by[0]["name"], "E2E Recipe Adopter");
+
+    // 5. Updating forces `requires_danmu: true` whenever `paired_workflow` is set, persists
+    // `updated_at` matching a subsequent GET, and deleting unblocks deleting the workflow.
+    let updated = app
+        .put(
+            &recipe_path,
+            &token,
+            &json!({
+                "name": "E2E Custom Recipe Renamed",
+                "description": "Updated",
+                "paired_workflow": "E2E Recipe Stage3",
+                "requires_danmu": false,
+            }),
+        )
+        .await
+        .ok();
+    assert_eq!(updated["name"], "E2E Custom Recipe Renamed");
+    assert_eq!(updated["stages"], json!(["paired"]));
+    assert_eq!(updated["requires_danmu"], true);
+    let refetched = app.get_ok(&recipe_path, &token).await;
+    assert_eq!(updated["updated_at"], refetched["updated_at"]);
+
+    app.delete(&recipe_path, &token)
+        .await
+        .expect_status(StatusCode::OK);
+    app.delete(&recipe_path, &token)
+        .await
+        .assert_error(StatusCode::NOT_FOUND, "NOT_FOUND");
+    app.get(&recipe_path, &token)
+        .await
+        .assert_error(StatusCode::NOT_FOUND, "NOT_FOUND");
+
+    // Clean up template so both workflows are unreferenced and can be deleted cleanly.
+    app.delete(&format!("/api/templates/{}", id_of(&tpl)), &token)
+        .await
+        .expect_status(StatusCode::OK);
+    app.delete(
+        &format!("/api/pipeline/presets/{}", id_of(&wf_sess)),
+        &token,
+    )
+    .await
+    .expect_status(StatusCode::OK);
+    app.delete(&wf_seg_path, &token)
+        .await
+        .expect_status(StatusCode::OK);
+
+    app.shutdown().await;
+}

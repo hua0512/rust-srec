@@ -6,11 +6,11 @@ use super::{
     ConfigurationImportError, bundle_error, profiles, proxies, validation, validation_error,
 };
 use crate::config::backup::{
-    ConfigExport, ImportMode, NotificationChannelExport, PipelinePresetExport,
+    ConfigExport, ImportMode, NotificationChannelExport, PipelinePresetExport, PipelineRecipeExport,
 };
 use crate::database::models::{
     ChannelType, EngineConfigurationDbModel, EngineType, FilterDbModel, FilterType,
-    GlobalConfigDbModel, JobPreset, NotificationChannelDbModel, PipelinePreset,
+    GlobalConfigDbModel, JobPreset, NotificationChannelDbModel, PipelinePreset, PipelineRecipe,
     PlatformConfigDbModel, RetentionDays, StreamerDbModel, TemplateConfigDbModel,
 };
 use crate::domain::MAX_USERNAME_LENGTH;
@@ -31,6 +31,7 @@ pub(super) struct ImportSnapshot {
     pub(super) channels: HashMap<String, NotificationChannelDbModel>,
     pub(super) job_presets: HashMap<String, JobPreset>,
     pub(super) pipeline_presets: HashMap<String, PipelinePreset>,
+    pub(super) pipeline_recipes: HashMap<String, PipelineRecipe>,
 }
 
 impl ImportSnapshot {
@@ -115,6 +116,13 @@ impl ImportSnapshot {
                 .into_iter()
                 .map(|model| (model.name.clone(), model))
                 .collect();
+        let pipeline_recipes =
+            sqlx::query_as::<_, PipelineRecipe>("SELECT * FROM pipeline_recipes")
+                .fetch_all(&mut *tx)
+                .await?
+                .into_iter()
+                .map(|model| (model.name.clone(), model))
+                .collect();
 
         Ok(Self {
             global,
@@ -128,6 +136,7 @@ impl ImportSnapshot {
             channels,
             job_presets,
             pipeline_presets,
+            pipeline_recipes,
         })
     }
 
@@ -239,6 +248,32 @@ impl ImportSnapshot {
                     "A streamer with the URL '{}' is still being removed; try again shortly",
                     streamer.url
                 ));
+            }
+        }
+
+        let mut workflow_names: HashSet<&str> = config
+            .pipeline_presets
+            .iter()
+            .map(|item| item.name.as_str())
+            .collect();
+        if mode == ImportMode::Merge {
+            workflow_names.extend(self.pipeline_presets.keys().map(String::as_str));
+        }
+        for recipe in &config.pipeline_recipes {
+            for wf in [
+                recipe.segment_workflow.as_deref(),
+                recipe.paired_workflow.as_deref(),
+                recipe.session_workflow.as_deref(),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                if !workflow_names.contains(wf) {
+                    return validation(format!(
+                        "Unknown workflow '{wf}' referenced by pipeline recipe '{}'",
+                        recipe.name
+                    ));
+                }
             }
         }
 
@@ -491,6 +526,18 @@ pub(super) fn validate_import(
         validate_pipeline_preset(preset)?;
     }
 
+    validate_unique(
+        "pipeline recipe name",
+        config
+            .pipeline_recipes
+            .iter()
+            .map(|item| item.name.as_str()),
+        false,
+    )?;
+    for recipe in &config.pipeline_recipes {
+        validate_pipeline_recipe(recipe)?;
+    }
+
     if includes_imported_users(config) {
         validate_unique(
             "username",
@@ -602,6 +649,23 @@ fn validate_pipeline_preset(preset: &PipelinePresetExport) -> Result<(), Configu
         validation_error(format!(
             "Invalid pipeline preset '{}': {}",
             preset.name, error
+        ))
+    })
+}
+
+fn validate_pipeline_recipe(recipe: &PipelineRecipeExport) -> Result<(), ConfigurationImportError> {
+    let mut model = PipelineRecipe::new(
+        &recipe.name,
+        recipe.segment_workflow.clone(),
+        recipe.paired_workflow.clone(),
+        recipe.session_workflow.clone(),
+    );
+    model.description = recipe.description.clone();
+    model.requires_danmu = recipe.requires_danmu;
+    model.validate().map_err(|error| {
+        validation_error(format!(
+            "Invalid pipeline recipe '{}': {}",
+            recipe.name, error
         ))
     })
 }

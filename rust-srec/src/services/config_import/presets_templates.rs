@@ -6,12 +6,13 @@ use super::snapshot::ImportSnapshot;
 use super::{ConfigurationImportError, db_json, proxies, validation_error, write_error};
 use crate::config::backup::{ConfigExport, ImportStats, TemplateExport};
 use crate::credentials::CredentialOwner;
-use crate::database::models::{JobPreset, PipelinePreset, TemplateConfigDbModel};
+use crate::database::models::{JobPreset, PipelinePreset, PipelineRecipe, TemplateConfigDbModel};
 use crate::database::repositories::config::import_template as persist_template;
 use crate::database::repositories::config_retirement::{RetiredConfigKind, delete_or_defer};
 use crate::database::repositories::credential_selections;
 use crate::database::repositories::preset::{
     import_job_preset as persist_job_preset, import_pipeline_preset as persist_pipeline_preset,
+    import_pipeline_recipe as persist_pipeline_recipe,
 };
 use crate::database::repositories::proxies::RouteOwner;
 
@@ -215,6 +216,64 @@ pub(super) async fn apply_pipeline_presets(
             stats.pipeline_presets_updated += 1;
         } else {
             stats.pipeline_presets_created += 1;
+        }
+    }
+    Ok(())
+}
+
+pub(super) async fn apply_pipeline_recipes(
+    tx: &mut sqlx::SqliteConnection,
+    snapshot: &ImportSnapshot,
+    config: &ConfigExport,
+    stats: &mut ImportStats,
+) -> Result<(), ConfigurationImportError> {
+    for item in &config.pipeline_recipes {
+        let existing = snapshot.pipeline_recipes.get(&item.name);
+        let mut model = existing.cloned().unwrap_or_else(|| {
+            PipelineRecipe::new(
+                &item.name,
+                item.segment_workflow.clone(),
+                item.paired_workflow.clone(),
+                item.session_workflow.clone(),
+            )
+        });
+        model.name = item.name.clone();
+        model.description = item.description.clone();
+        model.segment_workflow = item.segment_workflow.clone();
+        model.paired_workflow = item.paired_workflow.clone();
+        model.session_workflow = item.session_workflow.clone();
+        model.requires_danmu = item.requires_danmu || item.paired_workflow.is_some();
+        model.updated_at = jiff::Timestamp::now();
+        persist_pipeline_recipe(tx, &model)
+            .await
+            .map_err(write_error)?;
+        if existing.is_some() {
+            stats.pipeline_recipes_updated += 1;
+        } else {
+            stats.pipeline_recipes_created += 1;
+        }
+    }
+    Ok(())
+}
+
+pub(super) async fn delete_omitted_recipes(
+    tx: &mut sqlx::SqliteConnection,
+    snapshot: &ImportSnapshot,
+    config: &ConfigExport,
+    stats: &mut ImportStats,
+) -> Result<(), ConfigurationImportError> {
+    let imported: HashSet<&str> = config
+        .pipeline_recipes
+        .iter()
+        .map(|item| item.name.as_str())
+        .collect();
+    for (name, existing) in &snapshot.pipeline_recipes {
+        if !imported.contains(name.as_str()) {
+            sqlx::query("DELETE FROM pipeline_recipes WHERE id = ?")
+                .bind(&existing.id)
+                .execute(&mut *tx)
+                .await?;
+            stats.pipeline_recipes_deleted += 1;
         }
     }
     Ok(())

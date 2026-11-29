@@ -160,6 +160,7 @@ export interface PipelineStageColumnProps {
   drag: StageColumnDragProps;
   onAddAction: () => void;
   onEditStep: (stepId: string) => void;
+  onDetachStep?: (stepId: string) => void;
   onRemoveStep: (stepId: string) => void;
   onReorderStep: (fromIndex: number, toIndex: number) => void;
   onMoveStepToStage: (stepId: string, target: Stage) => void;
@@ -186,6 +187,7 @@ export function PipelineStageColumn({
   drag,
   onAddAction,
   onEditStep,
+  onDetachStep,
   onRemoveStep,
   onReorderStep,
   onMoveStepToStage,
@@ -538,6 +540,13 @@ export function PipelineStageColumn({
                     showBeforeLine={showBefore}
                     showAfterLine={showAfter}
                     onEdit={() => onEditStep(dagStep.id)}
+                    onDetach={
+                      !isInheritedView &&
+                      dagStep.step.type === 'workflow' &&
+                      onDetachStep
+                        ? () => onDetachStep(dagStep.id)
+                        : undefined
+                    }
                     onRemove={() => onRemoveStep(dagStep.id)}
                     onMoveUp={
                       canShowInsertionLines && index > 0
