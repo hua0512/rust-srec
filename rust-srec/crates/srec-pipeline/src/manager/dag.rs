@@ -1391,8 +1391,8 @@ fn consumes_inputs(step: &PipelineStep) -> bool {
 }
 
 /// Whether a resolved step deletes its sources through a processor option once
-/// it has succeeded, and which option does it: `remux` and `metadata` with
-/// `remove_input_on_success`, `ass_burnin` deleting its source videos or
+/// it has succeeded, and which option does it: `remux`, `merge`, and `metadata`
+/// with `remove_input_on_success`, `ass_burnin` deleting its source videos or
 /// subtitles, `danmaku_factory` deleting its source XML.
 fn removes_inputs_on_success(step: &PipelineStep) -> Option<&'static str> {
     let PipelineStep::Inline { processor, config } = step else {
@@ -1402,7 +1402,7 @@ fn removes_inputs_on_success(step: &PipelineStep) -> Option<&'static str> {
         (config.get(key).and_then(serde_json::Value::as_bool) == Some(true)).then_some(key)
     };
     match processor.as_str() {
-        "remux" | "metadata" => flag("remove_input_on_success"),
+        "remux" | "merge" | "concat" | "join" | "metadata" => flag("remove_input_on_success"),
         "ass_burnin" => {
             flag("delete_source_videos_on_success").or_else(|| flag("delete_source_ass_on_success"))
         }

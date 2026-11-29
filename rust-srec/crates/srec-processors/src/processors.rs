@@ -10,6 +10,7 @@ mod delete;
 mod execute;
 mod inputs;
 mod media_driver;
+mod merge;
 mod metadata;
 #[cfg(test)]
 mod output_tests;
@@ -36,6 +37,7 @@ pub use copy_move::{CopyMoveConfig, CopyMoveOperation, CopyMoveProcessor};
 pub use danmaku_factory::{DanmakuFactoryConfig, DanmakuFactoryProcessor};
 pub use delete::DeleteProcessor;
 pub use execute::ExecuteCommandProcessor;
+pub use merge::{MergeConfig, MergeProcessor};
 pub use metadata::MetadataProcessor;
 pub use rclone::RcloneProcessor;
 pub use remux::RemuxProcessor;

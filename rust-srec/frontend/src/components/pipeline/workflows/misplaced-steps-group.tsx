@@ -20,6 +20,8 @@ export interface MisplacedItem {
   suggested: Stage | null;
   /** The action needs a video together with its chat, which explains the mismatch best. */
   needsVideoWithChat?: boolean;
+  /** The action needs all recorded parts together, which only the session stage provides. */
+  needsAllParts?: boolean;
   isWorkflow?: boolean;
   onAddHere: () => void;
   /** Absent when the suggested stage cannot be edited from here. */
@@ -83,6 +85,11 @@ export function MisplacedStepsGroup({
                     ) : item.needsVideoWithChat ? (
                       <Trans>
                         Needs a video and its chat together, which only “
+                        {stageTitle}” provides.
+                      </Trans>
+                    ) : item.needsAllParts ? (
+                      <Trans>
+                        Needs all parts of the stream together, which only “
                         {stageTitle}” provides.
                       </Trans>
                     ) : item.isWorkflow ? (

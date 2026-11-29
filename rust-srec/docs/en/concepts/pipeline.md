@@ -26,8 +26,8 @@ On the **Pipeline** tab, each stage has its own tab and runs automatically at a 
 ### 3. When the stream ends {#_3-session-complete-pipeline}
 - **Tab**: **Stream ended**.
 - **Runs**: Once, when the whole live session has ended, its final files are available and all earlier post-processing for that session has finished.
-- **Good for**: Uploading everything to cloud storage (for example with rclone to Google Drive or OneDrive), moving files to an archive folder, running a final script.
-- **Input**: The list of all final files of the session. The parts stay separate files; this stage does not join them into one video.
+- **Good for**: Merging a multi-part recording into one video, uploading everything to cloud storage (for example with rclone to Google Drive or OneDrive), moving files to an archive folder, running a final script.
+- **Input**: The list of all final files of the session. Parts stay separate files unless you add a **Merge** step to join them.
 
 ::: tip Reliability note
 If chat finishes before the final video file is ready, rust-srec waits before starting **When the stream ends**. This keeps final steps such as uploads or cleanup from running with missing video inputs.
@@ -44,11 +44,12 @@ If chat finishes before the final video file is ready, rust-srec waits before st
 | Turn chat into subtitles | **Every part** or **Part + chat ready** | **Chat to subtitles** (**Danmaku to ASS Subtitles**) |
 | Burn chat into the video | **Part + chat ready** | **Burn chat in** (**ASS Subtitle Burn-in**) |
 | Upload each part as soon as it is ready | **Every part** | **Upload** (**Upload (Rclone)**) |
+| Join a multi-part stream into one video | **Stream ended** | **Merge** (**Merge Parts**) |
 | Upload the whole stream, then free the disk | **Stream ended** | **Upload** (**Upload and Delete**) |
 | Move finished files to an archive folder | **Stream ended** | **Copy or move** (**Move File**) |
 | Run your own script | Any stage | **Run command** (**Execute Command**) |
 
-**Burn chat in** needs a video and its chat at the same time, which **Every part** never provides, so it belongs under **Part + chat ready** (or **When the stream ends**, which also pairs each video with its chat). Steps that remove local files, such as **Upload and Delete**, should run in the last stage that still needs those files: a later stage cannot work on files that are already gone.
+**Burn chat in** needs a video and its chat at the same time, which **Every part** never provides, so it belongs under **Part + chat ready** (or **When the stream ends**, which also pairs each video with its chat). **Merge** needs all parts of the stream together, so it belongs under **Stream ended**. Steps that remove local files, such as **Upload and Delete**, should run in the last stage that still needs those files: a later stage cannot work on files that are already gone.
 
 ## Example: MP4 recording and thumbnail {#example-mp4-recording-and-thumbnail}
 
@@ -125,6 +126,7 @@ A job that finishes without working on any of its files shows **Done — nothing
 - the video has no picture (for a thumbnail) or no audio track (for audio extraction), or the file is already an image;
 - there is no subtitle for the video, or its subtitle was already burned into another copy;
 - nobody chatted during that part, so there was nothing to turn into subtitles;
+- only one video part was recorded, so **Merge** had nothing to join;
 - the file was excluded by a filter, is already unchanged on the remote, or no longer exists;
 - the step received no files from earlier steps.
 
@@ -144,6 +146,7 @@ For a chain `A -> B -> C`, step `C` receives only the outputs reported by `B`. I
 What each action outputs also matters:
 
 - `remux` outputs the converted file; `compression` outputs the archive it wrote, not the files it archived.
+- `merge` outputs the single merged video (plus non-video companion files when **Pass Non-Video Files On** is enabled); when only one video part was recorded, it skips merging and passes its inputs through unchanged.
 - Derivative actions such as `thumbnail` and `audio_extract` output only the generated derivative, not their source file.
 - `rclone` and `rship` `copy` and `sync` pass their local input paths through; `move` produces no local outputs because it consumes the local files.
 - `baidupcs` passes its local input paths through, unless **Delete local files after upload** is enabled, in which case the consumed files are dropped from its outputs.
@@ -179,7 +182,7 @@ When a worker becomes free, a step that continues a workflow already in progress
 ## Automatic Cleanup {#automatic-cleanup}
 A `delete` step removes the files produced by the steps it depends on — not the original recording. This is safe after an `rclone` step in `copy` mode, which passes the uploaded files through as its output, so a `delete` that depends on that step implements "delete the local copy after a successful upload".
 
-Do **not** place a `delete` step after a `remux`/transcode step: it would delete the converted result, because that is what the transcode produced. To delete the original source after converting, enable **Remove Input on Success** (`remove_input_on_success`) on the transcode step instead.
+Do **not** place a `delete` step after a `remux`/transcode or `merge` step: it would delete the converted or merged result, because that is what the step produced. To delete the original source files after converting or merging, enable **Remove Input on Success** (`remove_input_on_success`) on that step instead.
 
 A step that removes its inputs (`delete`, an `rclone`, `rship`, or `copy_move` step in `move` mode, or a `baidupcs` step with **Delete local files after upload**) must not share a parent with another step that still reads the same files, because fan-out runs both at once. Such a workflow is rejected when it is saved or validated, with a message naming the steps involved; make the removing step depend on the other reader, directly or through other steps, so it runs after it. Root steps all read the stage's inputs and count as sharing one parent. Removal driven by an action option, such as **Remove Input on Success**, happens only after that step has succeeded, so beside a reader it is reported as a warning when the workflow is validated or saved and logged when it runs: whichever sibling finishes first decides whether the other still finds its file. Saving a workflow also checks that every action preset and workflow it names exists and that every action is available, instead of failing when the next recording finishes.
 

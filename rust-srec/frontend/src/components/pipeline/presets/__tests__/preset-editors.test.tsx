@@ -277,9 +277,10 @@ describe.each<Editor>(['preset', 'workflow'])('Execute %s editor', (editor) => {
 
 describe('Preset editor', () => {
   // A saved config holds only what was set: optional fields left blank are absent. The remux
-  // one also keeps Web Optimize on for a container it does not apply to.
+  // and merge ones also keep Web Optimize on for a container it does not apply to.
   it.each<[string, Record<string, unknown>]>([
     ['remux', { format: 'mkv', faststart: true }],
+    ['merge', { format: 'mkv', faststart: true }],
     ['rclone', {}],
     ['rship', {}],
     ['baidupcs', {}],

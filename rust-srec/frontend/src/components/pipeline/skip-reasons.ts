@@ -17,6 +17,7 @@ const SKIP_REASONS: Record<string, MessageDescriptor> = {
   unchanged_on_remote: msg`It is already on the remote, unchanged.`,
   file_not_found: msg`The file was already gone.`,
   no_inputs: msg`Received no files from earlier steps.`,
+  single_input: msg`Only one video part was recorded, so there was nothing to merge.`,
 };
 
 /** A skip reason as a localised sentence, falling back to the raw code for unknown reasons. */

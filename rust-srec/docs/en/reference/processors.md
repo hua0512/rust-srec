@@ -9,6 +9,7 @@ Each post-processing step runs one action:
 | Processor ID | Action | Function | Core Parameters |
 |--------------|--------|----------|-----------------|
 | `remux` | **Convert** | Changes container format, optionally re-encoding | `format`, `video_codec`, `audio_codec`, `crf`, `preset`, `hwaccel`, `start_time`, `duration`, `end_time`, `include_recording_metadata`, `remove_input_on_success` |
+| `merge` | **Merge** | Concatenates same-codec recording parts into one video without re-encoding (FFmpeg `concat` demuxer) | `format`, `output_path`, `faststart`, `overwrite`, `remove_input_on_success`, `passthrough_non_video`, `extra_args` |
 | `danmaku_factory` | **Chat to subtitles** | Converts danmaku XML to ASS subtitles with DanmakuFactory | `binary_path`, `args`, `extra_args`, `delete_source_xml_on_success` |
 | `ass_burnin` | **Burn chat in** | Hard-burns ASS subtitles into the matching video | `match_strategy`, `video_codec`, `crf`, `preset`, `fonts_dir`, `delete_source_videos_on_success` |
 | `thumbnail` | **Thumbnail** | Extracts a video frame as an image | `timestamp_secs`, `width`, `quality`, `preserve_resolution` |
@@ -25,6 +26,24 @@ Each post-processing step runs one action:
 FFmpeg-based actions use `FFMPEG_PATH` when it is set, and the external-tool actions read their own [path variables](./environment.md#external-tools).
 
 `rclone`, `rship`, and `baidupcs` retry a failed upload within the same job run when the workflow step does not configure its own retry budget; each retry is noted in the job log, and the job's progress and the top bar show which attempt is running. When the workflow step sets `retry.max_attempts` above `1`, each job run performs a single attempt and defers retries to the workflow step's backoff schedule so upload slots are not held during long waits. Rate-limit or quota errors in `rclone` and `rship` also stop further in-run retries immediately, and permanent errors (such as missing config sections, revoked credentials, sync conflicts, or missing paths) fail without retrying.
+
+### Merge (`merge`) {#merge-merge}
+
+The `merge` processor (aliases: `concat`, `join`) concatenates multiple video parts from a recording session into a single file using FFmpeg's `concat` demuxer (`-c copy`, no re-encoding). It belongs under the **Stream ended** stage so it receives all recorded parts together.
+
+| Key | Description | Default |
+|-----|-------------|---------|
+| `format` | Output container extension (such as `mp4`, `mkv`, `flv`, `ts`). When omitted, uses the first video part's container. | first input's extension |
+| `output_path` | Optional output file template supporting `{streamer}`, `{title}`, `{platform}` and time placeholders (such as `%Y%m%d`). When omitted, writes `<first_stem>_merged.<ext>` next to the first video part. Must not match any input video path. | derived |
+| `faststart` | Pass `-movflags +faststart` when writing MP4, MOV or M4V outputs so playback starts immediately. | `true` |
+| `overwrite` | Replace an existing output file at the destination. With `false`, the step fails if the target already exists. | `true` |
+| `remove_input_on_success` | Delete the merged source video parts after the merged video is committed. Non-video companion files are never deleted. | `false` |
+| `passthrough_non_video` | Forward non-video companion files (such as `.xml` chat, `.ass` subtitles or `.jpg` thumbnails) alongside the merged video to downstream steps. | `true` |
+| `extra_args` | Additional FFmpeg arguments appended before the output path. | `[]` |
+
+Videos are ordered by their recording segment order from the session manifest (matching remuxed copies by file stem when needed), with any additional videos following in input order. Because `-c copy` performs lossless stream copy, all input parts must share compatible video and audio codecs and parameters; recordings whose resolution or codec changed mid-stream cannot be stream-copied together and must be re-encoded first (or kept as separate parts).
+
+When a session has only one video part, `merge` does not launch FFmpeg: the job completes as **Done — nothing to do** (`single_input`), keeps the original file untouched (never deleting it even when `remove_input_on_success` is enabled), and passes the inputs through to downstream steps.
 
 ### Upload proxy {#upload-proxy}
 

@@ -9,6 +9,7 @@ use srec_core::utils::json::{self, JsonContext};
 /// Valid processor types for presets.
 pub const VALID_PROCESSORS: &[&str] = &[
     "remux",
+    "merge",
     "rclone",
     "rship",
     "baidupcs",
