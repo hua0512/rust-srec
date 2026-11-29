@@ -5,12 +5,23 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { msg } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
-import { Loader2, Unlink, AlertTriangle, Info } from 'lucide-react';
+import {
+  Loader2,
+  Unlink,
+  AlertTriangle,
+  Info,
+  BookmarkPlus,
+} from 'lucide-react';
 import { useMemo, useState, memo, Suspense } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { DagStepDefinition, PipelineStep } from '@/api/schemas';
+import { summarizePresetConfig } from '@/components/pipeline/preset-summary';
+import {
+  SaveAsPresetDialog,
+  type SaveAsPresetDraft,
+} from './save-as-preset-dialog';
 import {
   getProcessorDefinition,
   getProcessorFormValues,
@@ -138,6 +149,10 @@ export const StepConfigDialog = memo(function StepConfigDialog(
   );
 });
 
+type PendingSave =
+  | { kind: 'inline'; data: Record<string, unknown> }
+  | { kind: 'link'; presetName: string };
+
 function StepConfigDialogBody({
   open,
   onOpenChange,
@@ -154,20 +169,23 @@ function StepConfigDialogBody({
   const isWorkflow = step?.type === 'workflow';
   const workflowName = isWorkflow ? step.name : null;
   // Processor of the preset at the moment handleDetach ran. `isDetached` is derived from it, so
-  // once the user is editing a detached copy the form and performSave no longer depend on
+  // once the user is editing a detached copy the form and commitStep no longer depend on
   // `presetDetail` — a refetch that stops resolving the preset cannot swap the processor or turn
   // the save into a no-op.
   const [detachedProcessor, setDetachedProcessor] = useState<string | null>(
     null,
   );
   const isDetached = detachedProcessor !== null;
-  // Holds the validated form data while the delete-after-transform confirmation is shown, so
-  // "Add anyway" can complete the deferred save.
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [pendingData, setPendingData] = useState<Record<
-    string,
-    unknown
-  > | null>(null);
+  const activeInlineProcessor = isPreset
+    ? detachedProcessor
+    : step?.type === 'inline'
+      ? step.processor
+      : null;
+  // Non-null while the delete-after-transform confirmation dialog is open, so "Add anyway"
+  // completes the deferred inline save or preset link and closing always clears it.
+  const [pendingSave, setPendingSave] = useState<PendingSave | null>(null);
+  const [savePresetDraft, setSavePresetDraft] =
+    useState<SaveAsPresetDraft | null>(null);
 
   // The preset this step names. `presetDetail.processor` picks the form shown in the read-only
   // preview and the inline step that handleDetach/performSave write back, so it must be the
@@ -209,26 +227,8 @@ function StepConfigDialogBody({
     defaultValues,
   });
 
-  const performSave = (data: Record<string, unknown>) => {
+  const commitStep = (finalStepContent: PipelineStep) => {
     if (!dagStep || idError) return;
-
-    let finalStepContent: PipelineStep;
-
-    if (isPreset && detachedProcessor) {
-      finalStepContent = {
-        type: 'inline',
-        processor: detachedProcessor,
-        config: data,
-      };
-    } else if (step?.type === 'inline') {
-      finalStepContent = {
-        ...step,
-        config: data,
-      };
-    } else {
-      finalStepContent = step!;
-    }
-
     onSave({
       id: idValue,
       depends_on: dependsOn,
@@ -238,16 +238,43 @@ function StepConfigDialogBody({
     onOpenChange(false);
   };
 
-  const handleSubmit = (data: Record<string, unknown>) => {
-    if (idError) return;
-    // Block saving a delete step wired after a transform until the user confirms. The dialog
-    // alert and canvas badge explain why; "Add anyway" in the confirmation runs performSave.
-    if (transformDependencyIds.length > 0 || unresolvedDeleteRisk) {
-      setPendingData(data);
-      setConfirmOpen(true);
+  const executePendingSave = (pending: PendingSave) => {
+    if (pending.kind === 'link') {
+      commitStep({ type: 'preset', name: pending.presetName });
       return;
     }
-    performSave(data);
+
+    let finalStepContent: PipelineStep;
+    if (isPreset && detachedProcessor) {
+      finalStepContent = {
+        type: 'inline',
+        processor: detachedProcessor,
+        config: pending.data,
+      };
+    } else if (step?.type === 'inline') {
+      finalStepContent = {
+        ...step,
+        config: pending.data,
+      };
+    } else {
+      finalStepContent = step!;
+    }
+    commitStep(finalStepContent);
+  };
+
+  const commitOrConfirm = (pending: PendingSave) => {
+    if (!dagStep || idError) return;
+    // Block saving a delete step wired after a transform until the user confirms. The dialog
+    // alert and canvas badge explain why; "Add anyway" in the confirmation runs executePendingSave.
+    if (transformDependencyIds.length > 0 || unresolvedDeleteRisk) {
+      setPendingSave(pending);
+      return;
+    }
+    executePendingSave(pending);
+  };
+
+  const handleSubmit = (data: Record<string, unknown>) => {
+    commitOrConfirm({ kind: 'inline', data });
   };
 
   const handleInvalidSubmit = () => {
@@ -346,6 +373,17 @@ function StepConfigDialogBody({
 
     // Switch to "Edit" mode locally
     setDetachedProcessor(presetDetail.processor);
+  };
+
+  const handleOpenSaveAsPreset = (data: Record<string, unknown>) => {
+    if (!activeInlineProcessor) return;
+    setSavePresetDraft({
+      processor: activeInlineProcessor,
+      config: data,
+      defaultName: idValue.trim() || activeInlineProcessor,
+      defaultDescription:
+        summarizePresetConfig(i18n, activeInlineProcessor, data) ?? '',
+    });
   };
 
   return (
@@ -783,6 +821,21 @@ function StepConfigDialogBody({
               <Trans>Detach & Edit</Trans>
             </Button>
           )}
+          {activeInlineProcessor && processorDef && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!!idError}
+              onClick={form.handleSubmit(
+                handleOpenSaveAsPreset,
+                handleInvalidSubmit,
+              )}
+              className="gap-2"
+            >
+              <BookmarkPlus className="h-4 w-4" />
+              <Trans>Save as preset</Trans>
+            </Button>
+          )}
           <Button
             type="submit"
             disabled={!!idError}
@@ -792,7 +845,22 @@ function StepConfigDialogBody({
           </Button>
         </div>
       </div>
-      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+      <SaveAsPresetDialog
+        draft={savePresetDraft}
+        onClose={() => setSavePresetDraft(null)}
+        onSaved={(savedName, linkToStep) => {
+          setSavePresetDraft(null);
+          if (linkToStep) {
+            commitOrConfirm({ kind: 'link', presetName: savedName });
+          }
+        }}
+      />
+      <AlertDialog
+        open={pendingSave !== null}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setPendingSave(null);
+        }}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
@@ -828,8 +896,9 @@ function StepConfigDialogBody({
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
-                setConfirmOpen(false);
-                if (pendingData !== null) performSave(pendingData);
+                const pending = pendingSave;
+                setPendingSave(null);
+                if (pending) executePendingSave(pending);
               }}
             >
               <Trans>Add anyway</Trans>

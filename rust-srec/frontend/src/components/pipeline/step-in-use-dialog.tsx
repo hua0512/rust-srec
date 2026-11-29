@@ -93,7 +93,7 @@ export function UserName({ user }: { user: StepUser }) {
   return <OwnerLink owner={owner}>{name}</OwnerLink>;
 }
 
-function StepUsersList({ users }: { users: StepUser[] }) {
+export function StepUsersList({ users }: { users: StepUser[] }) {
   const groups: { kind: StepUser['kind']; term: ReactNode }[] = [
     { kind: 'global', term: <Trans>Global</Trans> },
     { kind: 'platform', term: <Trans>Platforms</Trans> },

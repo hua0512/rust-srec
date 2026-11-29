@@ -39,6 +39,7 @@ import {
 } from './workflow-structure-panel';
 import { MissingToolsBanner } from './missing-tools-banner';
 import { useStageValidation } from './use-stage-validation';
+import { StepUsageCallout } from '../step-usage';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
 import { zodError } from '@/lib/zod-i18n';
 
@@ -174,7 +175,10 @@ export function WorkflowEditor({
         </div>
       </div>
 
-      <div className="@container flex-1 max-w-[1600px] mx-auto w-full px-4 md:px-8 py-8">
+      <div className="@container flex-1 max-w-[1600px] mx-auto w-full px-4 md:px-8 py-8 space-y-6">
+        {initialData && (
+          <StepUsageCallout kind="workflow" users={initialData.used_by} />
+        )}
         <Form {...form}>
           <UnsavedChangesGuard when={form.formState.isDirty && !isUpdating} />
           <form

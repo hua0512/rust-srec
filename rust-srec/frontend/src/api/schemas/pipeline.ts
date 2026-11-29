@@ -169,6 +169,18 @@ export const UploadRecordListSchema = z.object({
   items: z.array(UploadRecordSchema),
 });
 
+/**
+ * A configuration or workflow whose stored pipeline has a matching step: one
+ * naming a job preset or workflow, or an upload step choosing a saved proxy.
+ */
+export const StepUserSchema = z.object({
+  kind: z.enum(['global', 'platform', 'template', 'streamer', 'workflow']),
+  id: z.string(),
+  name: z.string(),
+  removing: z.boolean(),
+});
+export type StepUser = z.infer<typeof StepUserSchema>;
+
 export const JobPresetSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -182,6 +194,8 @@ export const JobPresetSchema = z.object({
       return {};
     }
   }),
+  /** Stored pipelines referencing this preset by name; absent from older backends. */
+  used_by: z.array(StepUserSchema).optional(),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -436,6 +450,8 @@ export const PipelinePresetSchema = z.object({
    * it fits none or could not be resolved, and either way nothing is suggested.
    */
   compatible_stages: StageListSchema.optional(),
+  /** Stored pipelines referencing this workflow by name; absent from older backends. */
+  used_by: z.array(StepUserSchema).optional(),
 });
 export type PipelinePreset = z.infer<typeof PipelinePresetSchema>;
 
@@ -559,15 +575,3 @@ export const BatchDeleteInterruptedOutputsRequestSchema = withUniqueIds(
   }),
   'Interrupted output IDs must be unique',
 );
-
-/**
- * A configuration or workflow whose stored pipeline has a matching step: one
- * naming a job preset or workflow, or an upload step choosing a saved proxy.
- */
-export const StepUserSchema = z.object({
-  kind: z.enum(['global', 'platform', 'template', 'streamer', 'workflow']),
-  id: z.string(),
-  name: z.string(),
-  removing: z.boolean(),
-});
-export type StepUser = z.infer<typeof StepUserSchema>;

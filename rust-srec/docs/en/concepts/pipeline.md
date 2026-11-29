@@ -88,6 +88,16 @@ Burning in re-encodes the whole video and uses a lot of CPU; see the performance
 
 **Upload and Delete** moves the files, so nothing is left locally for **Part + chat ready** or **Stream ended** steps. If you also burn chat in, run the backup in a later stage than the burn-in.
 
+## Choosing and reusing presets {#presets-and-reuse}
+
+When you add a step, the **Step Library** groups actions by goal (**Convert**, **Create**, **Chat**, **Upload**, **Organise**, **Clean up** and **Custom**) and nests each action's presets underneath it. Every preset shows its input-to-output flow (such as `video → MP4` or `video + chat → MP4`) and a plain-language summary of its settings, with your own custom presets listed first.
+
+Action preset and workflow cards show where they are used, with links to every workflow, streamer, template, platform or global setting that relies on them. Opening a preset or workflow displays the same list at the top of the editor so you can see what a change will affect before saving.
+
+- **Built-in presets** are marked **Built-in** and offer **Duplicate to customise** so you can create your own variant without modifying the defaults.
+- **Customising a single step**: click a linked preset step and choose **Detach & Edit** to adjust its settings for that pipeline only.
+- **Reusing a custom step**: click **Save as preset** inside a step's editor to save its settings to your preset library, with the option to **Link this step to the new preset** so future edits apply automatically.
+
 ## Warnings while editing {#editing-warnings}
 
 While you edit a stage, rust-srec checks the steps against that stage and shows warnings on the affected steps and in a list above them. **Warnings never block saving or running**; they point out steps that will probably never have anything to work with. Errors that would make a workflow fail, such as an action preset that does not exist or a delete step that runs alongside another step still reading the same files, still block saving.

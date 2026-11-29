@@ -117,7 +117,7 @@ msgid "(Update batch)"
 msgstr "（更新批次）"
 
 #. placeholder {0}: presetsData?.pages[0]?.total ?? 0
-#: src/components/pipeline/workflows/step-library.tsx:308
+#: src/components/pipeline/workflows/step-library.tsx:667
 msgid "{0, plural, one {# Action Preset Available} other {# Action Presets Available}}"
 msgstr "{0, plural, other {共 # 个操作预设}}"
 
@@ -171,6 +171,11 @@ msgstr "{0, plural, other {# 条弹幕}}"
 msgid "{0, plural, one {# partial file could not be deleted} other {# partial files could not be deleted}}"
 msgstr "{0, plural, other {# 个残留文件删除失败}}"
 
+#. placeholder {0}: counts.platform
+#: src/components/pipeline/step-usage.tsx:64
+msgid "{0, plural, one {# platform} other {# platforms}}"
+msgstr "{0, plural, other {# 个平台}}"
+
 #. placeholder {0}: timelineGroups.length
 #. placeholder {1}: outputs.length
 #: src/components/sessions/recordings-tab.tsx:537
@@ -186,14 +191,29 @@ msgstr "{0, plural, other {已选 # 项}}"
 #. placeholder {0}: steps.length
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:322
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:379
-#: src/components/pipeline/workflows/workflow-card.tsx:68
+#: src/components/pipeline/workflows/workflow-card.tsx:69
 msgid "{0, plural, one {# step} other {# steps}}"
 msgstr "{0, plural, other {# 步}}"
+
+#. placeholder {0}: counts.streamer
+#: src/components/pipeline/step-usage.tsx:48
+msgid "{0, plural, one {# streamer} other {# streamers}}"
+msgstr "{0, plural, other {# 位主播}}"
+
+#. placeholder {0}: counts.template
+#: src/components/pipeline/step-usage.tsx:56
+msgid "{0, plural, one {# template} other {# templates}}"
+msgstr "{0, plural, other {# 个模板}}"
 
 #. placeholder {0}: warnCount ?? 0
 #: src/components/pipeline/jobs/job-log-viewer.tsx:161
 msgid "{0, plural, one {# Warning} other {# Warnings}}"
 msgstr "{0, plural, other {# 个警告}}"
+
+#. placeholder {0}: counts.workflow
+#: src/components/pipeline/step-usage.tsx:40
+msgid "{0, plural, one {# workflow} other {# workflows}}"
+msgstr "{0, plural, other {# 个工作流}}"
 
 #. placeholder {0}: result.cancelled_steps
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:103
@@ -494,6 +514,10 @@ msgstr "{usageCount, plural, other {# 个主播}}"
 msgid "{used} of {total} used ({percent}%)"
 msgstr "已用 {used} / {total}（{percent}%）"
 
+#: src/components/pipeline/preset-summary.ts:296
+msgid "{width}px wide"
+msgstr "宽 {width}px"
+
 #: src/components/filters/forms/CronFilterForm.tsx:35
 msgid "* * * * * *"
 msgstr "* * * * * *"
@@ -632,7 +656,7 @@ msgstr "模板无法关闭此项，请在引擎中关闭。"
 msgid "A unique and descriptive name for this configuration."
 msgstr "为此配置提供一个唯一且易于识别的名称。"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:609
+#: src/components/pipeline/workflows/step-config-dialog.tsx:647
 msgid "A unique ID used by other steps to reference this one."
 msgstr "一个唯一的 ID，用于供其他步骤引用此步骤。"
 
@@ -739,17 +763,17 @@ msgstr "账号均不可用"
 msgid "Accounts, in the order they are tried"
 msgstr "账号（按尝试顺序）"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:128
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:125
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:531
 msgid "Action"
 msgstr "操作"
 
-#: src/components/pipeline/presets/preset-editor.tsx:52
+#: src/components/pipeline/presets/preset-editor.tsx:58
 msgid "Action is required"
 msgstr "请选择操作"
 
 #: src/components/layout/site-header.tsx:75
-#: src/components/pipeline/workflows/step-library.tsx:350
+#: src/components/pipeline/workflows/step-library.tsx:709
 #: src/components/proxies/proxy-references.tsx:164
 #: src/lib/menu-list.ts:75
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:213
@@ -838,7 +862,7 @@ msgstr "添加覆盖项以自定义特定平台的行为。"
 msgid "Add an override to customize engine behavior for this template."
 msgstr "添加覆盖项以自定义此模板的引擎行为。"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:835
+#: src/components/pipeline/workflows/step-config-dialog.tsx:904
 msgid "Add anyway"
 msgstr "仍然添加"
 
@@ -964,7 +988,7 @@ msgid "Add rship argument"
 msgstr "添加 rship 参数"
 
 #: src/components/pipeline/workflows/pipeline-workflow-editor.tsx:37
-#: src/components/pipeline/workflows/step-library.tsx:332
+#: src/components/pipeline/workflows/step-library.tsx:691
 msgid "Add Step"
 msgstr "添加步骤"
 
@@ -1055,6 +1079,10 @@ msgstr "高级排程"
 msgid "Advanced Settings"
 msgstr "高级设置"
 
+#: src/components/pipeline/step-usage.tsx:226
+msgid "Affects {summary}"
+msgstr "影响 {summary}"
+
 #. placeholder {0}: dagStep.depends_on.join(', ')
 #: src/components/pipeline/workflows/steps-list.tsx:191
 msgid "AFTER: {0}"
@@ -1068,7 +1096,7 @@ msgstr "专辑"
 msgid "Alerts when disk space is running low."
 msgstr "磁盘空间不足时发出警报。"
 
-#: src/components/pipeline/workflows/step-library.tsx:377
+#: src/components/pipeline/workflows/step-library.tsx:136
 #: src/lib/priority.ts:48
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:171
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:84
@@ -1172,6 +1200,11 @@ msgstr "其他地址…"
 #: src/components/proxies/proxy-editor-dialog.tsx:173
 msgid "Another proxy is already named “{conflictName}”."
 msgstr "已有名为“{conflictName}”的代理。"
+
+#: src/components/pipeline/preset-summary.ts:215
+msgctxt "io chip"
+msgid "any"
+msgstr "任意文件"
 
 #: src/components/config/engines/forms/streamlink-form.tsx:31
 msgid "Any additional command line arguments to pass to Streamlink"
@@ -1337,11 +1370,15 @@ msgstr "ASS 字幕内嵌"
 msgid "Assign template"
 msgstr "分配模板"
 
+#: src/components/pipeline/preset-summary.ts:291
+msgid "at {ts}s"
+msgstr "第 {ts} 秒"
+
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:59
 msgid "At least one input path is required"
 msgstr "至少需要一个输入路径"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:50
+#: src/components/pipeline/workflows/workflow-editor.tsx:51
 msgid "At least one step is required"
 msgstr "至少需要一个步骤"
 
@@ -1353,7 +1390,7 @@ msgstr "第 {attempt} 次尝试"
 msgid "Attempt {attempt} of {maxAttempts}"
 msgstr "第 {attempt} 次尝试，共 {maxAttempts} 次"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:693
+#: src/components/pipeline/workflows/step-config-dialog.tsx:731
 msgid "Attempts (including the first run)"
 msgstr "尝试次数（含首次运行）"
 
@@ -1363,6 +1400,11 @@ msgstr "尝试通过替换音频流获取原画质量。如果失败，可能会
 
 #: src/components/pipeline/stage-fit.ts:24
 msgctxt "file kind"
+msgid "audio"
+msgstr "音频"
+
+#: src/components/pipeline/preset-summary.ts:172
+msgctxt "io chip"
 msgid "audio"
 msgstr "音频"
 
@@ -1544,8 +1586,8 @@ msgstr "返回处理任务列表"
 msgid "Back to platforms"
 msgstr "返回平台列表"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:103
-#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:111
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:100
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:153
 msgid "Back to presets"
 msgstr "返回预设列表"
 
@@ -1562,7 +1604,7 @@ msgstr "返回主播列表"
 msgid "Back to templates"
 msgstr "返回模板列表"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:128
+#: src/components/pipeline/workflows/workflow-editor.tsx:129
 #: src/routes/_authed/_dashboard/pipeline/workflows/$workflowId.lazy.tsx:115
 msgid "Back to workflows"
 msgstr "返回工作流列表"
@@ -1852,7 +1894,7 @@ msgstr "中断"
 msgid "Browse"
 msgstr "浏览"
 
-#: src/components/pipeline/workflows/step-library.tsx:301
+#: src/components/pipeline/workflows/step-library.tsx:660
 msgid "Browse action presets and workflows to add as steps."
 msgstr "浏览操作预设和工作流，添加为步骤。"
 
@@ -1902,9 +1944,14 @@ msgstr "缓冲中"
 msgid "Buffering presets are unavailable for this playback path."
 msgstr "当前播放方式不支持缓冲预设。"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:141
+#: src/components/pipeline/workflows/workflow-editor.tsx:142
 msgid "Build reusable post-processing steps"
 msgstr "搭建可复用的后处理步骤"
+
+#: src/components/pipeline/presets/preset-card.tsx:94
+#: src/components/pipeline/step-usage.tsx:220
+msgid "Built-in"
+msgstr "内置"
 
 #: src/components/config/desktop/backend-security-card.tsx:350
 msgid "Built-in local backend"
@@ -1952,11 +1999,12 @@ msgstr "缓存与进度"
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:287
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:97
 #: src/components/pipeline/presets/editor/preset-config-form.tsx:145
-#: src/components/pipeline/presets/preset-card.tsx:132
+#: src/components/pipeline/presets/preset-card.tsx:141
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:238
-#: src/components/pipeline/workflows/step-config-dialog.tsx:770
-#: src/components/pipeline/workflows/step-config-dialog.tsx:827
-#: src/components/pipeline/workflows/workflow-card.tsx:105
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:145
+#: src/components/pipeline/workflows/step-config-dialog.tsx:808
+#: src/components/pipeline/workflows/step-config-dialog.tsx:895
+#: src/components/pipeline/workflows/workflow-card.tsx:106
 #: src/components/proxies/delete-proxy-dialog.tsx:105
 #: src/components/proxies/proxy-editor-dialog.tsx:360
 #: src/components/shared/confirm-dialog.tsx:54
@@ -1964,6 +2012,7 @@ msgstr "缓存与进度"
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:499
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:238
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:175
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:206
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:394
 msgid "Cancel"
 msgstr "取消"
@@ -2028,7 +2077,7 @@ msgid "Case Insensitive"
 msgstr "不区分大小写"
 
 #: src/components/notifications/events/payload-preview.tsx:46
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:224
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:221
 msgid "Category"
 msgstr "分类"
 
@@ -2114,6 +2163,16 @@ msgstr "声道"
 #: src/components/pipeline/stage-fit.ts:25
 msgctxt "file kind"
 msgid "chat"
+msgstr "弹幕"
+
+#: src/components/pipeline/preset-summary.ts:146
+msgctxt "io chip"
+msgid "chat"
+msgstr "弹幕"
+
+#: src/components/pipeline/preset-summary.ts:26
+msgctxt "step intent"
+msgid "Chat"
 msgstr "弹幕"
 
 #: src/components/config/shared/danmu-statistics-card.tsx:196
@@ -2251,11 +2310,11 @@ msgstr "请选择单个平台以管理其账号。"
 msgid "Choose an account or raw cookies, not both"
 msgstr "请选择账号或手动 Cookie，不能同时使用"
 
-#: src/components/pipeline/workflows/step-library.tsx:341
+#: src/components/pipeline/workflows/step-library.tsx:700
 msgid "Choose an action preset or workflow to add as a step."
 msgstr "选择要添加为步骤的操作预设或工作流。"
 
-#: src/components/pipeline/workflows/step-library.tsx:337
+#: src/components/pipeline/workflows/step-library.tsx:696
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "选择这个步骤要使用的操作预设或工作流。"
 
@@ -2303,6 +2362,11 @@ msgstr "在首选语言的音频中选择。"
 msgid "Chunk Size"
 msgstr "分块大小"
 
+#: src/components/pipeline/preset-summary.ts:34
+msgctxt "step intent"
+msgid "Clean up"
+msgstr "清理"
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:53
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:136
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:115
@@ -2337,7 +2401,7 @@ msgstr "清除选择"
 msgid "Clear skipped version"
 msgstr "清除已跳过版本"
 
-#: src/components/pipeline/workflows/step-library.tsx:696
+#: src/components/pipeline/workflows/step-library.tsx:943
 msgid "Click to add. You can reorder steps in the editor."
 msgstr "点击添加。你可以在编辑器中重新排序步骤。"
 
@@ -2350,7 +2414,7 @@ msgid "Client Type (ctype)"
 msgstr "客户端类型 (ctype)"
 
 #: src/components/config/templates/template-card.tsx:154
-#: src/components/pipeline/presets/preset-card.tsx:106
+#: src/components/pipeline/presets/preset-card.tsx:114
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:247
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:403
 msgid "Clone"
@@ -2365,6 +2429,7 @@ msgid "Clone Template"
 msgstr "克隆模板"
 
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:245
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:213
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:401
 msgid "Cloning..."
 msgstr "正在克隆..."
@@ -2397,6 +2462,11 @@ msgstr "最接近目标带宽"
 #: src/components/config/engines/forms/mesio-sections.tsx:230
 msgid "Closest to bitrate"
 msgstr "最接近目标码率"
+
+#: src/components/pipeline/preset-summary.ts:196
+msgctxt "io chip"
+msgid "cloud"
+msgstr "云端"
 
 #: src/components/player/playback-details.tsx:56
 #: src/components/player/stream-info-card.tsx:33
@@ -2555,8 +2625,8 @@ msgstr "配置路径（可选）"
 
 #: src/components/notifications/channel-form.tsx:407
 #: src/components/pipeline/presets/editor/preset-config-form.tsx:81
-#: src/components/pipeline/workflows/step-config-dialog.tsx:455
-#: src/components/pipeline/workflows/workflow-editor.tsx:196
+#: src/components/pipeline/workflows/step-config-dialog.tsx:493
+#: src/components/pipeline/workflows/workflow-editor.tsx:200
 #: src/lib/menu-list.ts:114
 msgid "Configuration"
 msgstr "配置"
@@ -2574,7 +2644,7 @@ msgid "Configuration imported successfully"
 msgstr "配置已成功导入"
 
 #: src/components/config/engines/engines-panel.tsx:272
-#: src/components/pipeline/workflows/step-config-dialog.tsx:363
+#: src/components/pipeline/workflows/step-config-dialog.tsx:401
 msgid "Configure"
 msgstr "配置"
 
@@ -2758,6 +2828,11 @@ msgstr "控制各模块的日志详细程度。较低级别包含较高级别。
 msgid "Convert"
 msgstr "转换"
 
+#: src/components/pipeline/preset-summary.ts:24
+msgctxt "step intent"
+msgid "Convert"
+msgstr "转换"
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:95
 msgid "Convert danmu XML (Bilibili-style) into .ass subtitles using DanmakuFactory. Pairs per segment and is batch-safe."
 msgstr "使用 DanmakuFactory 将弹幕 XML（Bilibili 格式）转换为 .ass 字幕。按分段配对，支持批量处理。"
@@ -2792,6 +2867,14 @@ msgstr "已复制！"
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:50
 msgid "Copy"
 msgstr "复制"
+
+#: src/components/pipeline/preset-summary.ts:324
+msgid "copy (keeps local)"
+msgstr "复制（保留本地）"
+
+#: src/components/pipeline/preset-summary.ts:349
+msgid "copy (keeps original)"
+msgstr "复制（保留原文件）"
 
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:212
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:372
@@ -2896,7 +2979,7 @@ msgstr "残留文件删除失败"
 msgid "Could not load presets: {0}"
 msgstr "无法加载预设：{0}"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:486
+#: src/components/pipeline/workflows/step-config-dialog.tsx:524
 msgid "Could not load the preset <0>{presetName}</0>. Check that the server is reachable and try again."
 msgstr "无法加载预设 <0>{presetName}</0>。请确认服务器可访问后重试。"
 
@@ -2954,6 +3037,11 @@ msgstr "CQ (恒定质量)"
 msgid "Create"
 msgstr "创建"
 
+#: src/components/pipeline/preset-summary.ts:25
+msgctxt "step intent"
+msgid "Create"
+msgstr "创建"
+
 #. placeholder {0}: presetToClone?.name
 #. placeholder {0}: templateToClone?.name
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:218
@@ -2981,6 +3069,10 @@ msgstr "创建 API 密钥"
 #: src/components/notifications/channel-form.tsx:450
 msgid "Create channel"
 msgstr "创建渠道"
+
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:215
+msgid "Create copy"
+msgstr "创建副本"
 
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:96
 msgid "Create Directories"
@@ -3044,6 +3136,11 @@ msgstr "创建你的第一个操作预设，保存可在后处理中复用的操
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:233
 msgid "Create your first workflow to define a sequence of processing steps for your recordings."
 msgstr "创建你的第一个工作流，用于定义录制内容的处理步骤序列。"
+
+#. placeholder {0}: getJobPresetName(preset, i18n)
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:182
+msgid "Create your own editable copy of \"{0}\" without changing the built-in preset."
+msgstr "创建“{0}”的可编辑副本，不会改动内置预设。"
 
 #: src/components/config/global/backup-restore-card.tsx:96
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:308
@@ -3162,6 +3259,11 @@ msgstr "当前密码"
 msgid "Current password is required"
 msgstr "必须填写当前密码"
 
+#: src/components/pipeline/preset-summary.ts:216
+msgctxt "io chip"
+msgid "custom"
+msgstr "自定义"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:250
 #: src/components/config/engines/forms/setting-fields.tsx:520
 #: src/components/config/engines/forms/setting-fields.tsx:1070
@@ -3169,7 +3271,13 @@ msgstr "必须填写当前密码"
 #: src/components/config/engines/forms/setting-fields.tsx:1216
 #: src/components/config/engines/forms/setting-fields.tsx:1238
 #: src/components/pipeline/presets/default-presets-i18n.ts:55
+#: src/components/pipeline/workflows/step-library.tsx:238
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:312
+msgid "Custom"
+msgstr "自定义"
+
+#: src/components/pipeline/preset-summary.ts:36
+msgctxt "step intent"
 msgid "Custom"
 msgstr "自定义"
 
@@ -3234,7 +3342,7 @@ msgstr "自定义应用主题和侧边栏布局。"
 msgid "Cutoff"
 msgstr "阈值"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:563
+#: src/components/pipeline/workflows/step-config-dialog.tsx:601
 msgid "DAG Configuration"
 msgstr "DAG 配置"
 
@@ -3375,6 +3483,10 @@ msgstr "斗鱼默认画质"
 msgid "Default Engine"
 msgstr "默认引擎"
 
+#: src/components/pipeline/preset-summary.ts:335
+msgid "default folder"
+msgstr "默认文件夹"
+
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:398
 msgid "Default is 1 (no burst). Increase if the provider tolerates short bursts of activity."
 msgstr "默认值为 1（无突发）。当服务方容忍短时突发流量时可适当调高。"
@@ -3407,7 +3519,7 @@ msgstr "默认值：{value}"
 msgid "Default: Dolby Vision (30000)"
 msgstr "默认：杜比视界 (30000)"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:566
+#: src/components/pipeline/workflows/step-config-dialog.tsx:604
 msgid "Define how this step identifies itself and connects to others."
 msgstr "定义此步骤如何标识自身以及如何连接到其他步骤。"
 
@@ -3451,10 +3563,10 @@ msgstr "用于确认主播确实已下播的复查之间的间隔。"
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:106
 #: src/components/pipeline/outputs/output-batch-action-bar.tsx:62
 #: src/components/pipeline/outputs/output-card.tsx:239
-#: src/components/pipeline/presets/preset-card.tsx:115
-#: src/components/pipeline/presets/preset-card.tsx:138
-#: src/components/pipeline/workflows/workflow-card.tsx:86
-#: src/components/pipeline/workflows/workflow-card.tsx:111
+#: src/components/pipeline/presets/preset-card.tsx:124
+#: src/components/pipeline/presets/preset-card.tsx:147
+#: src/components/pipeline/workflows/workflow-card.tsx:87
+#: src/components/pipeline/workflows/workflow-card.tsx:112
 #: src/components/proxies/delete-proxy-dialog.tsx:112
 #: src/components/proxies/proxy-row.tsx:218
 #: src/components/sessions/session-batch-action-bar.tsx:62
@@ -3519,7 +3631,7 @@ msgstr "删除产物？"
 msgid "Delete Pipeline?"
 msgstr "删除处理管道？"
 
-#: src/components/pipeline/presets/preset-card.tsx:121
+#: src/components/pipeline/presets/preset-card.tsx:130
 msgid "Delete Preset?"
 msgstr "删除预设？"
 
@@ -3590,7 +3702,7 @@ msgstr "删除主播"
 msgid "Delete Template"
 msgstr "删除模板"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:802
+#: src/components/pipeline/workflows/step-config-dialog.tsx:870
 msgid "Delete the converted result?"
 msgstr "删除转码后的结果文件？"
 
@@ -3610,7 +3722,7 @@ msgstr "删除此任务？"
 msgid "Delete with files"
 msgstr "连同文件一起删除"
 
-#: src/components/pipeline/workflows/workflow-card.tsx:92
+#: src/components/pipeline/workflows/workflow-card.tsx:93
 msgid "Delete Workflow?"
 msgstr "删除工作流？"
 
@@ -3621,6 +3733,11 @@ msgstr "转换成功后删除 XML 文件"
 #: src/components/pipeline/workflows/preset-lookup-status.tsx:37
 msgid "Delete-after-transform checks are incomplete."
 msgstr "转换后删除检查尚未完成。"
+
+#: src/components/pipeline/preset-summary.ts:211
+msgctxt "io chip"
+msgid "deleted"
+msgstr "已删除"
 
 #: src/components/config/global/backup-restore-card.tsx:98
 msgid "Deleted"
@@ -3644,9 +3761,34 @@ msgstr "已删除；保留至使用它的录制结束"
 msgid "Deletes all existing configurations before importing. This action cannot be undone."
 msgstr "导入前删除所有现有配置。此操作无法撤销。"
 
+#: src/components/pipeline/preset-summary.ts:338
+msgid "deletes local"
+msgstr "删除本地文件"
+
+#: src/components/pipeline/preset-summary.ts:271
+#: src/components/pipeline/preset-summary.ts:387
+msgid "deletes original"
+msgstr "删除原文件"
+
+#: src/components/pipeline/preset-summary.ts:283
+msgid "deletes parts"
+msgstr "删除分段"
+
+#: src/components/pipeline/preset-summary.ts:374
+msgid "deletes source video"
+msgstr "删除源视频"
+
+#: src/components/pipeline/preset-summary.ts:359
+msgid "deletes source XML"
+msgstr "删除源 XML"
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:78
 msgid "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 msgstr "删除上一步骤产出的文件。在上传步骤之后使用是安全的。在转码/remux 之后，它删除的是转码结果而非原始文件——若要删除源文件，请改为在转码步骤上启用“成功后移除输入”。"
+
+#: src/components/pipeline/preset-summary.ts:394
+msgid "deletes the previous step's output"
+msgstr "删除上一步骤产出的文件"
 
 #: src/components/config/engines/engines-panel.tsx:255
 #: src/components/credentials/account-row.tsx:67
@@ -3658,20 +3800,21 @@ msgstr "正在删除…"
 msgid "Delivery Policy"
 msgstr "投递策略"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:617
+#: src/components/pipeline/workflows/step-config-dialog.tsx:655
 msgid "Depends On (Ancestors)"
 msgstr "依赖于（前辈节点）"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:231
+#: src/components/pipeline/workflows/workflow-editor.tsx:235
 msgid "Describe what this workflow does..."
 msgstr "描述此工作流的用途..."
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:264
-#: src/components/pipeline/workflows/workflow-editor.tsx:226
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:261
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:112
+#: src/components/pipeline/workflows/workflow-editor.tsx:230
 msgid "Description"
 msgstr "描述"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:273
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:270
 msgid "Description is managed by the system"
 msgstr "描述由系统管理"
 
@@ -3732,7 +3875,7 @@ msgstr "目标根目录"
 msgid "Destination Root help"
 msgstr "目标根目录帮助"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:783
+#: src/components/pipeline/workflows/step-config-dialog.tsx:821
 msgid "Detach & Edit"
 msgstr "分离并编辑"
 
@@ -4001,6 +4144,12 @@ msgstr "双格式输出"
 msgid "Due at its next use"
 msgstr "下次使用时续期"
 
+#: src/components/pipeline/presets/preset-card.tsx:112
+#: src/components/pipeline/step-usage.tsx:247
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:179
+msgid "Duplicate to customise"
+msgstr "复制以自定义"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:204
 #: src/components/config/engines/forms/mesio-sections.tsx:212
 #: src/components/notifications/events/payload-preview.tsx:82
@@ -4132,11 +4281,11 @@ msgstr "例如 mp4"
 msgid "e.g. My Favorite Streamer"
 msgstr "例如 我喜欢的主播"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:205
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:202
 msgid "e.g. Remux to H.264"
 msgstr "例如：重封装为 H.264"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:180
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:177
 msgid "e.g. remux-h264"
 msgstr "例如 remux-h264"
 
@@ -4144,11 +4293,11 @@ msgstr "例如 remux-h264"
 msgid "e.g. volume=0.5"
 msgstr "例如 volume=0.5"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:591
+#: src/components/pipeline/workflows/step-config-dialog.tsx:629
 msgid "e.g., process-video"
 msgstr "例如：process-video"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:210
+#: src/components/pipeline/workflows/workflow-editor.tsx:214
 msgid "e.g., Standard Processing"
 msgstr "例如：标准处理"
 
@@ -4170,8 +4319,8 @@ msgstr "前面的步骤不会把文件传下去，所以它拿不到任何可处
 #: src/components/credentials/account-row.tsx:280
 #: src/components/layout/site-header.tsx:80
 #: src/components/notifications/channel-card.tsx:145
-#: src/components/pipeline/presets/preset-card.tsx:102
-#: src/components/pipeline/workflows/workflow-card.tsx:78
+#: src/components/pipeline/presets/preset-card.tsx:106
+#: src/components/pipeline/workflows/workflow-card.tsx:79
 #: src/components/proxies/proxy-row.tsx:207
 #: src/components/streamers/card/stream-actions-menu.tsx:101
 msgid "Edit"
@@ -4195,7 +4344,7 @@ msgid "Edit filter"
 msgstr "编辑过滤器"
 
 #. placeholder {0}: preset.name
-#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:121
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:163
 msgid "Edit Preset: {0}"
 msgstr "编辑预设：{0}"
 
@@ -4374,7 +4523,9 @@ msgstr "英语（国际）"
 msgid "Enter a number"
 msgstr "请输入数字"
 
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:107
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:232
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:197
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:385
 msgid "Enter a unique name"
 msgstr "输入唯一名称"
@@ -4460,7 +4611,7 @@ msgstr "加载处理管道失败"
 msgid "Error loading platform"
 msgstr "加载平台失败"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:106
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:148
 msgid "Error loading preset"
 msgstr "加载预设失败"
 
@@ -4744,7 +4895,9 @@ msgstr "检查更新失败。"
 msgid "Failed to check this link. Please try again."
 msgstr "检查该链接失败，请重试。"
 
+#. placeholder {0}: err.message
 #. placeholder {0}: error.message
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:78
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:176
 msgid "Failed to clone preset: {0}"
 msgstr "克隆预设失败：{0}"
@@ -5032,6 +5185,11 @@ msgstr "吊销 API 密钥失败"
 msgid "Failed to save backend settings and restart"
 msgstr "保存后端设置并重启失败"
 
+#. placeholder {0}: error.message
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:61
+msgid "Failed to save preset: {0}"
+msgstr "保存预设失败：{0}"
+
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:126
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:392
 msgid "Failed to send test notification"
@@ -5075,7 +5233,7 @@ msgid "Failed to update platform: {0}"
 msgstr "更新平台失败：{0}"
 
 #. placeholder {0}: error.message
-#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:73
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:115
 msgid "Failed to update preset: {0}"
 msgstr "更新预设失败：{0}"
 
@@ -5241,6 +5399,11 @@ msgstr "文件名模板"
 msgid "files"
 msgstr "文件"
 
+#: src/components/pipeline/preset-summary.ts:147
+msgctxt "io chip"
+msgid "files"
+msgstr "文件"
+
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:456
 msgid "Files smaller than this stay single-threaded. Examples: <0>250M</0>, <1>1G</1>."
 msgstr "小于此值的文件仍以单线程传输。示例：<0>250M</0>、<1>1G</1>。"
@@ -5342,8 +5505,8 @@ msgstr "更适合放在“{stageTitle}”。"
 msgid "Fits another stage better"
 msgstr "更适合其他阶段"
 
-#: src/components/pipeline/presets/preset-editor.tsx:95
-#: src/components/pipeline/workflows/step-config-dialog.tsx:254
+#: src/components/pipeline/presets/preset-editor.tsx:101
+#: src/components/pipeline/workflows/step-config-dialog.tsx:281
 msgid "Fix configuration errors before saving"
 msgstr "保存前修复配置错误"
 
@@ -5379,7 +5542,7 @@ msgstr "固定兼容值"
 msgid "Floating"
 msgstr "悬浮"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:429
+#: src/components/pipeline/workflows/step-config-dialog.tsx:467
 msgid "Flow & Dependencies"
 msgstr "流程与依赖"
 
@@ -5390,6 +5553,11 @@ msgstr "FLV 解析器"
 #: src/routes/_authed/_dashboard/config/logging.lazy.tsx:62
 msgid "FLV stream fixing pipeline"
 msgstr "FLV 流修复管道"
+
+#: src/components/pipeline/preset-summary.ts:201
+msgctxt "io chip"
+msgid "folder"
+msgstr "文件夹"
 
 #: src/components/pipeline/interrupted-output-list.tsx:153
 msgid "Folder unavailable"
@@ -5561,6 +5729,10 @@ msgstr "全流程处理"
 msgid "Full Processing (Single Pass)"
 msgstr "全流程处理（单次封装）"
 
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:136
+msgid "Future edits to the preset will update this step automatically."
+msgstr "以后修改此预设时，该步骤会自动同步更新。"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:444
 msgid "Gap Check Interval (ms)"
 msgstr "缺口检查间隔（毫秒）"
@@ -5649,6 +5821,7 @@ msgid "Global Default"
 msgstr "全局默认"
 
 #: src/components/pipeline/step-in-use-dialog.tsx:115
+#: src/components/pipeline/step-usage.tsx:71
 #: src/components/proxies/proxy-references.tsx:85
 msgid "Global settings"
 msgstr "全局设置"
@@ -6033,11 +6206,11 @@ msgstr "https://twitch.tv/..."
 msgid "Icon"
 msgstr "图标"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:174
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:171
 msgid "ID"
 msgstr "ID"
 
-#: src/components/pipeline/presets/preset-editor.tsx:48
+#: src/components/pipeline/presets/preset-editor.tsx:54
 msgid "ID is required"
 msgstr "必须填写 ID"
 
@@ -6454,6 +6627,24 @@ msgstr "继续上传"
 msgid "Keeps decryption from stalling other downloads."
 msgstr "避免解密阻塞其他下载。"
 
+#: src/components/pipeline/preset-summary.ts:339
+msgid "keeps local"
+msgstr "保留本地文件"
+
+#: src/components/pipeline/preset-summary.ts:272
+#: src/components/pipeline/preset-summary.ts:375
+#: src/components/pipeline/preset-summary.ts:388
+msgid "keeps original"
+msgstr "保留原文件"
+
+#: src/components/pipeline/preset-summary.ts:284
+msgid "keeps parts"
+msgstr "保留分段"
+
+#: src/components/pipeline/preset-summary.ts:360
+msgid "keeps source XML"
+msgstr "保留源 XML"
+
 #: src/components/notifications/forms/webhook-form.tsx:395
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:114
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:115
@@ -6551,7 +6742,7 @@ msgctxt "unsaved-changes"
 msgid "Leave"
 msgstr "离开"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:744
+#: src/components/pipeline/workflows/step-config-dialog.tsx:782
 msgid "Leave attempts empty or at 1 for no automatic retry; the backoff doubles after each failed attempt and takes over retries from upload processors. Failure notifications are sent only once all attempts are spent or on a non-retryable error. Leave the timeout empty to use the worker pool default."
 msgstr "尝试次数留空或设为 1 表示不自动重试；每次失败后等待时间翻倍，并接管上传处理器自身的重试。仅在所有尝试用完或遇到不可重试错误时才会发送失败通知。超时留空则使用工作池默认值。"
 
@@ -6600,6 +6791,10 @@ msgstr "允许播放器代理位于私有或本地网络上的源。"
 msgid "Level"
 msgstr "级别"
 
+#: src/components/pipeline/preset-summary.ts:314
+msgid "level {level}"
+msgstr "级别 {level}"
+
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:137
 msgid "Light"
 msgstr "浅色"
@@ -6615,6 +6810,10 @@ msgstr "限制与校验"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:263
 msgid "Limits each individual file's transfer rate rather than the overall total."
 msgstr "限制单个文件的传输速率，而非整体总量。"
+
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:133
+msgid "Link this step to the new preset"
+msgstr "将此步骤关联到新预设"
 
 #: src/components/pipeline/workflows/workflow-structure-panel.tsx:147
 msgid "List"
@@ -6700,12 +6899,12 @@ msgstr "正在加载日志..."
 msgid "Loading more logs..."
 msgstr "正在加载更多日志..."
 
-#: src/components/pipeline/workflows/step-library.tsx:541
-#: src/components/pipeline/workflows/step-library.tsx:684
+#: src/components/pipeline/workflows/step-library.tsx:801
+#: src/components/pipeline/workflows/step-library.tsx:931
 msgid "Loading more..."
 msgstr "正在加载更多..."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:446
+#: src/components/pipeline/workflows/step-config-dialog.tsx:484
 msgid "Loading preset details..."
 msgstr "正在加载预设详情..."
 
@@ -6714,11 +6913,11 @@ msgstr "正在加载预设详情..."
 msgid "Loading presets: {0}"
 msgstr "正在加载预设：{0}"
 
-#: src/components/pipeline/workflows/step-library.tsx:407
+#: src/components/pipeline/workflows/step-library.tsx:738
 msgid "Loading presets..."
 msgstr "正在加载预设..."
 
-#: src/components/pipeline/workflows/step-library.tsx:559
+#: src/components/pipeline/workflows/step-library.tsx:819
 msgid "Loading workflows..."
 msgstr "正在加载工作流..."
 
@@ -7110,6 +7309,11 @@ msgstr "MB"
 msgid "Measured by player"
 msgstr "播放器实测"
 
+#: src/components/pipeline/preset-summary.ts:205
+msgctxt "io chip"
+msgid "media"
+msgstr "媒体"
+
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:242
 msgid "Media Outputs"
 msgstr "媒体文件"
@@ -7226,7 +7430,7 @@ msgstr "上传时 BaiduPCS-Go 会自动创建不存在的文件夹。"
 msgid "Missing presets: {0}"
 msgstr "缺失的预设：{0}"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:386
+#: src/components/pipeline/workflows/step-config-dialog.tsx:424
 msgid "Modify the parameters for this processing step."
 msgstr "修改此处理步骤的参数。"
 
@@ -7292,6 +7496,14 @@ msgstr "上午"
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:64
 msgid "Move"
 msgstr "移动"
+
+#: src/components/pipeline/preset-summary.ts:322
+msgid "move (deletes local)"
+msgstr "移动（删除本地）"
+
+#: src/components/pipeline/preset-summary.ts:348
+msgid "move (removes original)"
+msgstr "移动（移除原文件）"
 
 #: src/components/credentials/credential-selection-editor.tsx:349
 msgid "Move account down"
@@ -7391,8 +7603,8 @@ msgstr "我的模板"
 
 #: src/components/config/engines/forms/setting-fields.tsx:997
 #: src/components/notifications/channel-form.tsx:350
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:200
-#: src/components/pipeline/workflows/workflow-editor.tsx:206
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:197
+#: src/components/pipeline/workflows/workflow-editor.tsx:210
 #: src/components/proxies/proxy-editor-dialog.tsx:233
 #: src/components/streamers/config/streamer-identity-fields.tsx:97
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:182
@@ -7419,8 +7631,8 @@ msgstr "名称自动填充成功"
 #: src/api/schemas/streamer.ts:261
 #: src/api/schemas/streamer.ts:296
 #: src/api/schemas/template.ts:80
-#: src/components/pipeline/presets/preset-editor.tsx:49
-#: src/components/pipeline/workflows/workflow-editor.tsx:46
+#: src/components/pipeline/presets/preset-editor.tsx:55
+#: src/components/pipeline/workflows/workflow-editor.tsx:47
 msgid "Name is required"
 msgstr "必须填写名称"
 
@@ -7435,6 +7647,10 @@ msgstr "name@example.com"
 #: src/components/notifications/desktop-channel-dialog.tsx:103
 msgid "Native"
 msgstr "原生"
+
+#: src/components/pipeline/preset-summary.ts:293
+msgid "native resolution"
+msgstr "原始分辨率"
 
 #: src/components/pipeline/presets/processors/thumbnail-config-form.tsx:55
 msgid "Native resolution"
@@ -7506,6 +7722,7 @@ msgstr "新密码"
 msgid "New password (min 8 chars)"
 msgstr "新密码（至少 8 个字符）"
 
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:191
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:379
 msgid "New Preset Name"
 msgstr "新预设名称"
@@ -7580,17 +7797,17 @@ msgstr "不使用身份验证"
 msgid "No changes detected"
 msgstr "未检测到更改"
 
+#: src/components/pipeline/preset-summary.ts:314
+msgid "no compression"
+msgstr "不压缩"
+
 #: src/components/pipeline/presets/processors/processor-config-manager.tsx:23
 msgid "No configuration available for this action."
 msgstr "这个操作没有可配置的设置。"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:542
+#: src/components/pipeline/workflows/step-config-dialog.tsx:580
 msgid "No configuration form available for this action."
 msgstr "这个操作没有配置表单。"
-
-#: src/components/pipeline/presets/preset-card.tsx:170
-msgid "No configuration."
-msgstr "无配置。"
 
 #: src/components/notifications/forms/webhook-form.tsx:378
 msgid "No custom headers configured"
@@ -7600,9 +7817,13 @@ msgstr "未配置自定义请求头"
 msgid "No custom tags added"
 msgstr "未添加自定义标签"
 
-#: src/components/pipeline/presets/preset-card.tsx:152
+#: src/components/pipeline/presets/preset-card.tsx:160
 msgid "No description."
 msgstr "暂无描述。"
+
+#: src/components/pipeline/preset-summary.ts:328
+msgid "no destination set"
+msgstr "未设置目标路径"
 
 #: src/components/streamers/card/stream-avatar-info.tsx:100
 msgid "No detailed error message available"
@@ -7707,7 +7928,7 @@ msgstr "未在时限内收到新的媒体数据，未找到安全分割点，录
 msgid "No notification account is chosen"
 msgstr "未选择通知账号"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:670
+#: src/components/pipeline/workflows/step-config-dialog.tsx:708
 msgid "No other steps available to depend on."
 msgstr "没有其他可依赖的步骤。"
 
@@ -7764,11 +7985,11 @@ msgstr "响应中未找到可播放的流"
 msgid "No playable streams found"
 msgstr "未找到可播放的流"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:503
+#: src/components/pipeline/workflows/step-config-dialog.tsx:541
 msgid "No preset named <0>{presetName}</0> is defined. If an action goes by that name, this step runs it with its default settings; otherwise the post-processing fails to start. Point the step at an existing preset to see and edit its settings here."
 msgstr "没有名为 <0>{presetName}</0> 的预设。如果有同名的操作，这个步骤会以默认设置运行它；否则后处理将无法启动。把步骤指向一个已有的预设，即可在这里查看和编辑它的设置。"
 
-#: src/components/pipeline/workflows/step-library.tsx:524
+#: src/components/pipeline/workflows/step-library.tsx:784
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:328
 msgid "No presets found"
 msgstr "未找到预设"
@@ -7792,6 +8013,11 @@ msgstr "暂无代理"
 #: src/components/config/shared/proxy-route-picker.tsx:231
 msgid "No proxy"
 msgstr "不使用代理"
+
+#: src/components/pipeline/preset-summary.ts:257
+#: src/components/pipeline/preset-summary.ts:280
+msgid "no re-encode"
+msgstr "不重新编码"
 
 #: src/components/streamers/edit/recent-sessions-list.tsx:116
 msgid "No recent sessions found."
@@ -7833,7 +8059,7 @@ msgstr "此平台没有可用的专门选项。"
 msgid "No Steps Added"
 msgstr "未添加步骤"
 
-#: src/components/pipeline/workflows/workflow-card.tsx:162
+#: src/components/pipeline/workflows/workflow-card.tsx:163
 msgid "No steps defined"
 msgstr "未定义步骤"
 
@@ -7886,7 +8112,7 @@ msgstr "此会话未记录任何标题变更或生命周期事件。"
 msgid "No word data"
 msgstr "暂无词频数据"
 
-#: src/components/pipeline/workflows/step-library.tsx:667
+#: src/components/pipeline/workflows/step-library.tsx:914
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:224
 msgid "No workflows found"
 msgstr "未找到工作流"
@@ -8323,7 +8549,8 @@ msgstr "操作类型"
 msgid "Optional"
 msgstr "可选"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:274
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:271
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:118
 msgid "Optional description for this preset"
 msgstr "此预设的可选描述"
 
@@ -8340,6 +8567,11 @@ msgstr "选项"
 #: src/components/streamers/config/streamer-recording-fields.tsx:118
 msgid "Order this streamer is checked in."
 msgstr "该主播的检查优先顺序。"
+
+#: src/components/pipeline/preset-summary.ts:30
+msgctxt "step intent"
+msgid "Organise"
+msgstr "整理"
 
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:41
 msgid "Original (10000)"
@@ -8456,6 +8688,10 @@ msgstr "输出设置"
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:438
 msgid "Outputs"
 msgstr "输出"
+
+#: src/components/pipeline/preset-summary.ts:363
+msgid "outputs subtitles only"
+msgstr "仅输出字幕"
 
 #: src/components/streamers/card/use-streamer-status.tsx:466
 msgid "Outside Schedule"
@@ -8856,7 +9092,7 @@ msgstr "处理任务"
 msgid "Pipeline Manager"
 msgstr "处理管道管理器"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:98
+#: src/components/pipeline/workflows/workflow-editor.tsx:99
 msgid "Pipeline must have at least one step"
 msgstr "处理管道必须至少包含一个步骤"
 
@@ -9065,7 +9301,7 @@ msgctxt "monitoring method"
 msgid "Polling · inconsistent"
 msgstr "轮询 · 不可靠"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:738
+#: src/components/pipeline/workflows/step-config-dialog.tsx:776
 msgid "pool default"
 msgstr "池默认值"
 
@@ -9168,6 +9404,7 @@ msgstr "保留路径"
 msgid "preset"
 msgstr "预设"
 
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:67
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:159
 msgid "Preset cloned successfully"
 msgstr "预设克隆成功"
@@ -9180,19 +9417,23 @@ msgstr "预设创建成功"
 msgid "Preset deleted successfully"
 msgstr "预设删除成功"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:109
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:106
 msgid "Preset Details"
 msgstr "预设详情"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:108
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:101
+msgid "Preset Name"
+msgstr "预设名称"
+
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:150
 msgid "Preset not found"
 msgstr "未找到预设"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:359
+#: src/components/pipeline/workflows/step-config-dialog.tsx:397
 msgid "Preset Step"
 msgstr "预设步骤"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:49
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:97
 msgid "Preset updated successfully"
 msgstr "预设更新成功"
 
@@ -9954,7 +10195,7 @@ msgstr "若输出文件已存在则替换"
 
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:95
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:96
-#: src/components/pipeline/workflows/step-library.tsx:330
+#: src/components/pipeline/workflows/step-library.tsx:689
 #: src/components/pipeline/workflows/steps-list.tsx:210
 #: src/components/pipeline/workflows/steps-list.tsx:211
 msgid "Replace Step"
@@ -10115,7 +10356,7 @@ msgstr "将在…后恢复"
 msgid "Retention"
 msgstr "保留策略"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:685
+#: src/components/pipeline/workflows/step-config-dialog.tsx:723
 msgid "Retries and timeout"
 msgstr "重试与超时"
 
@@ -10136,7 +10377,7 @@ msgstr "重试"
 msgid "Retry All Failed"
 msgstr "重试所有失败任务"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:711
+#: src/components/pipeline/workflows/step-config-dialog.tsx:749
 msgid "Retry backoff (seconds)"
 msgstr "重试退避（秒）"
 
@@ -10337,6 +10578,10 @@ msgstr "日"
 msgid "Same as server"
 msgstr "与服务端一致"
 
+#: src/components/pipeline/preset-summary.ts:279
+msgid "same format"
+msgstr "保持原格式"
+
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:361
 msgid "Same-name policy"
 msgstr "同名文件策略"
@@ -10371,6 +10616,14 @@ msgstr "保存并重启"
 msgid "Save account"
 msgstr "保存账号"
 
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:89
+msgid "Save as action preset"
+msgstr "保存为操作预设"
+
+#: src/components/pipeline/workflows/step-config-dialog.tsx:836
+msgid "Save as preset"
+msgstr "另存为预设"
+
 #: src/components/config/engines/engine-editor.tsx:292
 #: src/components/filters/FilterDialog.tsx:299
 #: src/components/notifications/channel-form.tsx:448
@@ -10384,14 +10637,22 @@ msgstr "保存更改"
 #: src/components/config/templates/template-editor.tsx:245
 #: src/components/notifications/subscription-manager.tsx:487
 #: src/components/pipeline/presets/editor/preset-save-fab.tsx:37
-#: src/components/pipeline/workflows/step-config-dialog.tsx:791
+#: src/components/pipeline/workflows/step-config-dialog.tsx:844
 #: src/routes/_authed/_dashboard/config/logging.lazy.tsx:356
 msgid "Save Changes"
 msgstr "保存更改"
 
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:154
+msgid "Save preset"
+msgstr "保存预设"
+
 #: src/components/config/global/backup-restore-card.tsx:258
 msgid "Save settings to a JSON file"
 msgstr "将设置保存为 JSON 文件"
+
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:92
+msgid "Save these settings to your preset library so you can reuse them in other stages and workflows."
+msgstr "将这些设置保存到预设库，以便在其他阶段和工作流中复用。"
 
 #: src/components/credentials/account-selection-section.tsx:337
 msgid "Save this configuration to see what it inherits."
@@ -10401,13 +10662,18 @@ msgstr "保存此配置后即可查看其继承结果。"
 msgid "Save this template or streamer before choosing its accounts."
 msgstr "请先保存此模板或主播，再为其选择账号。"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:800
+#: src/components/pipeline/workflows/step-config-dialog.tsx:868
 msgid "Save with incomplete delete checks?"
 msgstr "删除检查尚未完成，仍要保存吗？"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:170
+#: src/components/pipeline/workflows/workflow-editor.tsx:171
 msgid "Save Workflow"
 msgstr "保存工作流"
+
+#. placeholder {0}: created.name
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:55
+msgid "Saved action preset “{0}”"
+msgstr "已保存操作预设“{0}”"
 
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:215
 msgid "Saved action settings to reuse in post-processing steps"
@@ -10454,9 +10720,22 @@ msgstr "随此配置一起保存。"
 msgid "Saving"
 msgstr "保存中"
 
+#: src/components/pipeline/step-usage.tsx:174
+msgid "Saving changes here applies to every pipeline referencing this preset."
+msgstr "在此保存更改会影响所有引用此预设的处理管道。"
+
+#: src/components/pipeline/step-usage.tsx:180
+msgid "Saving changes here applies to every pipeline referencing this workflow."
+msgstr "在此保存更改会影响所有引用此工作流的处理管道。"
+
+#: src/components/pipeline/step-usage.tsx:158
+msgid "Saving changes updates every pipeline below. Duplicate this built-in preset to customise your own copy without affecting them."
+msgstr "保存更改会同步更新下方的每一条处理管道。复制此内置预设即可自定义副本，而不影响它们。"
+
 #: src/components/config/platforms/platform-editor.tsx:211
 #: src/components/config/templates/template-editor.tsx:241
-#: src/components/pipeline/workflows/workflow-editor.tsx:168
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:152
+#: src/components/pipeline/workflows/workflow-editor.tsx:169
 #: src/routes/_authed/_dashboard/config/logging.lazy.tsx:355
 msgid "Saving..."
 msgstr "保存中..."
@@ -10505,6 +10784,11 @@ msgstr "扫码后即添加该账号，不会更改账号选择。"
 msgid "Scanning replaces this account's saved login. Account selections are not changed."
 msgstr "扫码会替换该账号已保存的登录信息，不会更改账号选择。"
 
+#. placeholder {0}: truncateText(scanDir, 24)
+#: src/components/pipeline/preset-summary.ts:402
+msgid "scans {0}"
+msgstr "扫描 {0}"
+
 #: src/components/filters/filter-types.ts:39
 msgid "Schedule recording times"
 msgstr "安排录制时间"
@@ -10531,7 +10815,7 @@ msgstr "滚动"
 msgid "SD / Low"
 msgstr "标清 / 低清"
 
-#: src/components/pipeline/workflows/step-library.tsx:360
+#: src/components/pipeline/workflows/step-library.tsx:719
 msgid "Search by name or description..."
 msgstr "按名称或描述搜索..."
 
@@ -10709,7 +10993,7 @@ msgstr "请至少选择一天。"
 msgid "Select behavior"
 msgstr "选择行为"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:239
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:236
 msgid "Select category"
 msgstr "选择类别"
 
@@ -10806,13 +11090,13 @@ msgstr "选择会为 <0>{0}</0> 触发通知的事件。"
 msgid "Select the highest quality level you want to attempt capturing."
 msgstr "选择你想要尝试采集的最高质量等级。"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:676
+#: src/components/pipeline/workflows/step-config-dialog.tsx:714
 msgid "Select the steps that must complete successfully before this step runs."
 msgstr "选择必须在此步骤运行前成功完成的步骤。"
 
 #: src/components/config/engines/engine-editor.tsx:252
 #: src/components/notifications/channel-form.tsx:381
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:146
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:143
 msgid "Select type"
 msgstr "选择类型"
 
@@ -11016,6 +11300,10 @@ msgstr "共享的处理管道工具"
 msgid "Shell command"
 msgstr "Shell 命令"
 
+#: src/components/pipeline/workflows/step-library.tsx:278
+msgid "Show {hiddenCount} more"
+msgstr "展开其余 {hiddenCount} 项"
+
 #: src/components/player/danmu-settings-panel.tsx:308
 msgid "Show activity above the progress bar"
 msgstr "在进度条上方显示弹幕热度"
@@ -11033,6 +11321,10 @@ msgstr "显示弹幕"
 #: src/components/streamers/progress-indicator.tsx:58
 msgid "Show download details"
 msgstr "显示录制下载详情"
+
+#: src/components/pipeline/workflows/step-library.tsx:273
+msgid "Show fewer"
+msgstr "收起"
 
 #: src/components/sessions/recordings-tab.tsx:191
 msgid "Show in folder"
@@ -11175,10 +11467,10 @@ msgstr "跳过了 {skippedCount} 个重复的流"
 msgid "Skipped files"
 msgstr "跳过的文件"
 
-#. placeholder {0}: formatKinds(i18n, skips)
+#. placeholder {0}: formatKinds(i18n, action.skips)
 #. placeholder {0}: formatKinds(i18n, skipsAtSegment)
 #: src/components/pipeline/stage-chips.tsx:34
-#: src/components/pipeline/workflows/step-library.tsx:487
+#: src/components/pipeline/workflows/step-library.tsx:193
 msgid "Skips {0} files"
 msgstr "跳过{0}文件"
 
@@ -11215,7 +11507,7 @@ msgstr "上传前为源文件创建快照"
 msgid "Some of its steps fit “{stageTitle}” better."
 msgstr "其中部分步骤更适合放在“{stageTitle}”。"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:807
+#: src/components/pipeline/workflows/step-config-dialog.tsx:875
 msgid "Some referenced presets could not be resolved. This step may delete a converted result. Save anyway?"
 msgstr "部分引用的预设无法解析。此步骤可能删除转换后的结果，仍要保存吗？"
 
@@ -11372,23 +11664,23 @@ msgstr "尽量接近直播最新位置，网络中断时可能更频繁地缓冲
 msgid "Stem (Filename Match)"
 msgstr "主文件名（文件名匹配）"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:422
+#: src/components/pipeline/workflows/step-config-dialog.tsx:460
 msgid "Step Configuration"
 msgstr "步骤配置"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:602
+#: src/components/pipeline/workflows/step-config-dialog.tsx:640
 msgid "Step ID is required."
 msgstr "步骤 ID 不能为空。"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:604
+#: src/components/pipeline/workflows/step-config-dialog.tsx:642
 msgid "Step ID must be unique."
 msgstr "步骤 ID 必须唯一。"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:577
+#: src/components/pipeline/workflows/step-config-dialog.tsx:615
 msgid "Step Identifier (Unique)"
 msgstr "步骤标识符（唯一）"
 
-#: src/components/pipeline/workflows/step-library.tsx:293
+#: src/components/pipeline/workflows/step-library.tsx:652
 msgid "Step Library"
 msgstr "步骤库"
 
@@ -11452,6 +11744,10 @@ msgstr "流与请求"
 #: src/components/pipeline/presets/default-presets-i18n.ts:119
 msgid "Stream Archive"
 msgstr "直播归档"
+
+#: src/components/pipeline/preset-summary.ts:303
+msgid "stream copy"
+msgstr "流复制"
 
 #: src/components/streamers/config/streamer-identity-fields.tsx:64
 msgid "Stream Details"
@@ -11730,6 +12026,10 @@ msgstr "切换模式会清除之前的命令，或程序和参数。"
 msgid "Switching to local backend..."
 msgstr "正在切换到本地后端…"
 
+#: src/components/pipeline/preset-summary.ts:323
+msgid "sync"
+msgstr "同步"
+
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:75
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:78
 msgid "Sync"
@@ -11780,6 +12080,11 @@ msgstr "四"
 msgctxt "Tuesday initial"
 msgid "T"
 msgstr "二"
+
+#: src/components/pipeline/preset-summary.ts:206
+msgctxt "io chip"
+msgid "tagged"
+msgstr "已加标签"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:123
 msgid "Takes effect while Loop Protection is on."
@@ -12152,11 +12457,11 @@ msgstr "该地址使用 http://，你的密码和登录令牌会以未加密的�
 msgid "This Delete step deletes the converted result, not the original recording. Enable \"Remove Input on Success\" on the transcode step instead."
 msgstr "此删除步骤删除的是转码后的结果文件，而不是原始录制文件。请改为在转码步骤上启用“成功后移除输入”。"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:812
+#: src/components/pipeline/workflows/step-config-dialog.tsx:880
 msgid "This Delete step depends on <0>{transformDepLabel}</0> and will delete the converted result, not your original recording. To delete the original after converting, enable \"Remove Input on Success\" on the transcode step. Add this Delete step anyway?"
 msgstr "此删除步骤依赖 <0>{transformDepLabel}</0>，将删除转码后的结果文件，而不是原始录制文件。若要在转码后删除原始文件，请在转码步骤上启用“成功后移除输入”。仍要添加此删除步骤吗？"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:398
+#: src/components/pipeline/workflows/step-config-dialog.tsx:436
 msgid "This Delete step will delete the files produced by <0>{transformDepLabel}</0> (the converted result), not your original recording. To delete the original source after converting, enable \"Remove Input on Success\" on the transcode step instead."
 msgstr "此删除步骤将删除 <0>{transformDepLabel}</0> 产出的文件（即转码结果），而不是原始录制文件。若要在转码后删除原始源文件，请改为在转码步骤上启用“成功后移除输入”。"
 
@@ -12176,7 +12481,11 @@ msgstr "此过滤器仅在时间线上突出显示的窗口期间激活。如果
 msgid "This filter's settings could not be read."
 msgstr "无法读取该过滤器的设置。"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:284
+#: src/components/pipeline/step-usage.tsx:166
+msgid "This is a built-in preset. Duplicate it to create your own variant while keeping the default settings intact."
+msgstr "这是内置预设。复制一份即可创建自己的变体，同时保持默认设置不变。"
+
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:281
 msgid "This is a default preset. Description cannot be modified."
 msgstr "这是默认预设，描述无法修改。"
 
@@ -12240,11 +12549,11 @@ msgstr "此来源需要请求头，因此无法使用直连。"
 msgid "This stage cannot give it what it needs. It fits “{stage}” better."
 msgstr "这个阶段提供不了它需要的文件，更适合放在“{stage}”。"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:376
+#: src/components/pipeline/workflows/step-config-dialog.tsx:414
 msgid "This step is a sub-workflow: <0>{workflowName}</0>."
 msgstr "此步骤是一个子工作流：<0>{workflowName}</0>。"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:381
+#: src/components/pipeline/workflows/step-config-dialog.tsx:419
 msgid "This step is linked to the preset <0>{presetName}</0>."
 msgstr "此步骤已关联到预设 <0>{presetName}</0>。"
 
@@ -12294,12 +12603,12 @@ msgid "This will permanently delete the pipeline and all its associated jobs and
 msgstr "这将永久删除处理管道及其关联的所有任务和日志。此操作无法撤销。"
 
 #. placeholder {0}: preset.name
-#: src/components/pipeline/presets/preset-card.tsx:124
+#: src/components/pipeline/presets/preset-card.tsx:133
 msgid "This will permanently delete the preset \"{0}\". Pipelines using this preset may fail if not updated."
 msgstr "这将永久删除预设“{0}”。若不更新，使用该预设的处理管道可能会失败。"
 
 #. placeholder {0}: workflow.name
-#: src/components/pipeline/workflows/workflow-card.tsx:95
+#: src/components/pipeline/workflows/workflow-card.tsx:96
 msgid "This will permanently delete the workflow \"{0}\". Streamers using this workflow will need to be updated."
 msgstr "这将永久删除工作流“{0}”。使用该工作流的主播需要更新。"
 
@@ -12362,7 +12671,7 @@ msgid "Timeout"
 msgstr "超时"
 
 #: src/components/notifications/forms/channel-delivery-fields.tsx:183
-#: src/components/pipeline/workflows/step-config-dialog.tsx:729
+#: src/components/pipeline/workflows/step-config-dialog.tsx:767
 msgid "Timeout (seconds)"
 msgstr "超时（秒）"
 
@@ -12628,8 +12937,8 @@ msgstr "尝试调整日期范围"
 msgid "Try adjusting your filters or limit"
 msgstr "尝试调整过滤器或限制"
 
-#: src/components/pipeline/workflows/step-library.tsx:527
-#: src/components/pipeline/workflows/step-library.tsx:670
+#: src/components/pipeline/workflows/step-library.tsx:787
+#: src/components/pipeline/workflows/step-library.tsx:917
 msgid "Try adjusting your search or filters"
 msgstr "尝试调整搜索或过滤器"
 
@@ -12849,6 +13158,11 @@ msgstr "上传"
 msgid "Upload"
 msgstr "上传"
 
+#: src/components/pipeline/preset-summary.ts:27
+msgctxt "step intent"
+msgid "Upload"
+msgstr "上传"
+
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:236
 msgid "upload : download (asymmetric)"
 msgstr "上传 : 下载（不对称）"
@@ -13016,6 +13330,12 @@ msgstr "{when}使用"
 msgid "Used by"
 msgstr "使用情况"
 
+#: src/components/pipeline/step-usage.tsx:133
+#: src/components/pipeline/step-usage.tsx:143
+#: src/components/pipeline/step-usage.tsx:228
+msgid "Used by {summary}"
+msgstr "正被 {summary} 使用"
+
 #: src/components/proxies/proxy-row.tsx:164
 msgid "used by {usage}"
 msgstr "被 {usage} 处使用"
@@ -13091,7 +13411,7 @@ msgid "Valid"
 msgstr "有效"
 
 #: src/components/credentials/account-row.tsx:258
-#: src/components/pipeline/workflows/workflow-editor.tsx:159
+#: src/components/pipeline/workflows/workflow-editor.tsx:160
 msgid "Validate"
 msgstr "校验"
 
@@ -13103,7 +13423,7 @@ msgstr "校验失败"
 msgid "Validation not supported"
 msgstr "不支持校验"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:111
+#: src/components/pipeline/workflows/workflow-editor.tsx:112
 msgid "Validation service unavailable"
 msgstr "校验服务不可用"
 
@@ -13160,10 +13480,20 @@ msgctxt "file kind"
 msgid "video"
 msgstr "视频"
 
+#: src/components/pipeline/preset-summary.ts:144
+msgctxt "io chip"
+msgid "video"
+msgstr "视频"
+
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:206
 #: src/lib/media-file-type.ts:36
 msgid "Video"
 msgstr "视频"
+
+#: src/components/pipeline/preset-summary.ts:180
+msgctxt "io chip"
+msgid "video + chat"
+msgstr "视频 + 弹幕"
 
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:550
 msgid "Video Bitrate"
@@ -13193,6 +13523,11 @@ msgstr "视频质量"
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:343
 msgid "Video Settings"
 msgstr "视频设置"
+
+#: src/components/pipeline/preset-summary.ts:145
+msgctxt "io chip"
+msgid "videos"
+msgstr "多段视频"
 
 #: src/components/pipeline/dag-graph-view.tsx:293
 msgid "View"
@@ -13444,7 +13779,7 @@ msgstr "未找到工作流"
 msgid "Workflow retry initiated"
 msgstr "已开始重试工作流"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:357
+#: src/components/pipeline/workflows/step-config-dialog.tsx:395
 msgid "Workflow Step"
 msgstr "工作流步骤"
 
@@ -13458,7 +13793,7 @@ msgstr "工作流"
 
 #: src/components/layout/site-header.tsx:76
 #: src/components/pipeline/step-in-use-dialog.tsx:102
-#: src/components/pipeline/workflows/step-library.tsx:353
+#: src/components/pipeline/workflows/step-library.tsx:712
 #: src/lib/menu-list.ts:80
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:136
 msgid "Workflows"

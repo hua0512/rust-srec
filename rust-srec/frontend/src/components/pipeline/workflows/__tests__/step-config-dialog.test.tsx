@@ -73,9 +73,30 @@ const listJobPresets = vi.fn(
   },
 );
 
+const createJobPreset = vi.fn(
+  async ({
+    data,
+  }: {
+    data: {
+      id: string;
+      name: string;
+      description?: string;
+      category?: string;
+      processor: string;
+      config: Record<string, unknown>;
+    };
+  }) => ({
+    ...data,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  }),
+);
+
 vi.mock('@/server/functions/job', () => ({
   listJobPresets: (args: Parameters<typeof listJobPresets>[0]) =>
     listJobPresets(args),
+  createJobPreset: (args: Parameters<typeof createJobPreset>[0]) =>
+    createJobPreset(args),
 }));
 
 function renderDialog(
@@ -98,6 +119,7 @@ function renderDialog(
 
 beforeEach(() => {
   listJobPresets.mockClear();
+  createJobPreset.mockClear();
   available = PRESETS;
 });
 
@@ -367,6 +389,142 @@ describe('StepConfigDialog preset steps', () => {
     expect(onSave.mock.calls[0][0].step).toEqual({
       type: 'preset',
       name: 'renamed_away',
+    });
+  });
+
+  it('saves an inline step as an action preset and links the step when checked', async () => {
+    const inlineStep: DagStepDefinition = {
+      id: 'thumb-custom',
+      depends_on: [],
+      step: {
+        type: 'inline',
+        processor: 'thumbnail',
+        config: { timestamp_secs: 25, width: 640 },
+      },
+    };
+    const { onSave } = renderDialog(inlineStep);
+
+    // Edit a processor field before opening the dialog to confirm live form values are saved.
+    const widthInput = await screen.findByRole('spinbutton', { name: 'Width' });
+    fireEvent.change(widthInput, { target: { value: '720' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /Save as preset/i }));
+    const nameInput = await screen.findByLabelText(/Preset Name/i);
+    const descriptionInput = screen.getByLabelText(/Description/i);
+    expect(descriptionInput).not.toHaveValue('');
+    fireEvent.change(nameInput, { target: { value: 'Wide preview' } });
+    fireEvent.change(descriptionInput, { target: { value: '720p cover' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Save preset$/i }));
+
+    await waitFor(() => expect(createJobPreset).toHaveBeenCalledTimes(1));
+    expect(createJobPreset.mock.calls[0][0].data).toMatchObject({
+      name: 'Wide preview',
+      description: '720p cover',
+      category: 'thumbnail',
+      processor: 'thumbnail',
+      config: expect.objectContaining({ timestamp_secs: 25, width: 720 }),
+    });
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0]).toMatchObject({
+      id: 'thumb-custom',
+      step: { type: 'preset', name: 'Wide preview' },
+    });
+  });
+
+  it('saves an inline step as a preset without linking when the checkbox is cleared', async () => {
+    const inlineStep: DagStepDefinition = {
+      id: 'thumb-custom',
+      depends_on: [],
+      step: {
+        type: 'inline',
+        processor: 'thumbnail',
+        config: { timestamp_secs: 15, width: 480 },
+      },
+    };
+    const { onSave } = renderDialog(inlineStep);
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Save as preset/i }),
+    );
+    fireEvent.change(await screen.findByLabelText(/Preset Name/i), {
+      target: { value: 'Reusable thumb' },
+    });
+    fireEvent.click(
+      screen.getByRole('checkbox', {
+        name: /Link this step to the new preset/i,
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Save preset$/i }));
+
+    // Wait for the mutation's onSuccess handler to close the nested dialog before checking onSave.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: /^Save preset$/i }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(createJobPreset).toHaveBeenCalledTimes(1);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('requires delete-after-transform confirmation when linking a new preset and clears pending state on cancel', async () => {
+    const inlineDelete: DagStepDefinition = {
+      id: 'cleanup',
+      depends_on: ['thumb'],
+      step: { type: 'inline', processor: 'delete', config: { max_retries: 2 } },
+    };
+    const { onSave } = renderDialog(inlineDelete, vi.fn(), [
+      transform,
+      inlineDelete,
+    ]);
+    await waitFor(() =>
+      expect(screen.queryByRole('status')).not.toBeInTheDocument(),
+    );
+
+    // Save as preset with linking enabled, then cancel the delete-after-transform confirmation.
+    fireEvent.click(screen.getByRole('button', { name: /Save as preset/i }));
+    fireEvent.change(await screen.findByLabelText(/Preset Name/i), {
+      target: { value: 'Safe cleanup' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Save preset$/i }));
+
+    await screen.findByRole('heading', {
+      name: 'Delete the converted result?',
+    });
+    expect(onSave).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /^Cancel$/i }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('heading', { name: 'Delete the converted result?' }),
+      ).not.toBeInTheDocument(),
+    );
+
+    // Saving the inline step afterward must save the inline step, not the cancelled preset link.
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/i }));
+    await screen.findByRole('heading', {
+      name: 'Delete the converted result?',
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Add anyway/i }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0].step).toMatchObject({
+      type: 'inline',
+      processor: 'delete',
+    });
+
+    // Confirming after a second Save-as-preset links the step to the newly created preset.
+    onSave.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: /Save as preset/i }));
+    fireEvent.change(await screen.findByLabelText(/Preset Name/i), {
+      target: { value: 'Confirmed cleanup' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Save preset$/i }));
+    await screen.findByRole('heading', {
+      name: 'Delete the converted result?',
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Add anyway/i }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0].step).toEqual({
+      type: 'preset',
+      name: 'Confirmed cleanup',
     });
   });
 });

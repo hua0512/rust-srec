@@ -1,15 +1,19 @@
 //! Filtered job preset and pipeline preset listing queries.
 
+use std::collections::HashMap;
+
 use sqlx::{QueryBuilder, Sqlite};
 use srec_core::domain::processor::Stage;
 use srec_core::domain::step_routes::{
-    PAIRED_SEGMENT_PIPELINE_FIELD, PIPELINE_FIELD, SESSION_COMPLETE_PIPELINE_FIELD,
+    PAIRED_SEGMENT_PIPELINE_FIELD, PIPELINE_FIELD, SESSION_COMPLETE_PIPELINE_FIELD, StepRef,
+    StepUser,
 };
 
 use crate::Result;
 use crate::database::models::job::DagPipelineDefinition;
 use crate::database::models::{JobPreset, Pagination, PipelinePreset};
 use crate::database::repositories::literal_substring_pattern;
+use crate::database::repositories::preset::{Owners, step_users, step_users_by_name};
 
 use super::ApiQueries;
 
@@ -216,6 +220,22 @@ impl ApiQueries {
             .await?;
 
         Ok((presets, total))
+    }
+
+    /// Stored pipeline owners referencing every preset or workflow name, in
+    /// one pass. Includes owners being removed, matching `PRESET_IN_USE`.
+    pub async fn step_users_by_name(
+        &self,
+        step: StepRef,
+    ) -> Result<HashMap<String, Vec<StepUser>>> {
+        let mut conn = self.pool.acquire().await?;
+        Ok(step_users_by_name(&mut conn, step, Owners::All).await?)
+    }
+
+    /// Stored pipeline owners referencing one preset or workflow.
+    pub async fn step_users(&self, step: StepRef, id: &str, name: &str) -> Result<Vec<StepUser>> {
+        let mut conn = self.pool.acquire().await?;
+        Ok(step_users(&mut conn, step, id, name, Owners::All).await?)
     }
 
     /// Every stored pipeline: the three pipeline slots of the global,

@@ -117,7 +117,7 @@ msgid "(Update batch)"
 msgstr "(Update batch)"
 
 #. placeholder {0}: presetsData?.pages[0]?.total ?? 0
-#: src/components/pipeline/workflows/step-library.tsx:308
+#: src/components/pipeline/workflows/step-library.tsx:667
 msgid "{0, plural, one {# Action Preset Available} other {# Action Presets Available}}"
 msgstr "{0, plural, one {# Action Preset Available} other {# Action Presets Available}}"
 
@@ -171,6 +171,11 @@ msgstr "{0, plural, one {# message} other {# messages}}"
 msgid "{0, plural, one {# partial file could not be deleted} other {# partial files could not be deleted}}"
 msgstr "{0, plural, one {# partial file could not be deleted} other {# partial files could not be deleted}}"
 
+#. placeholder {0}: counts.platform
+#: src/components/pipeline/step-usage.tsx:64
+msgid "{0, plural, one {# platform} other {# platforms}}"
+msgstr "{0, plural, one {# platform} other {# platforms}}"
+
 #. placeholder {0}: timelineGroups.length
 #. placeholder {1}: outputs.length
 #: src/components/sessions/recordings-tab.tsx:537
@@ -186,14 +191,29 @@ msgstr "{0, plural, one {# selected} other {# selected}}"
 #. placeholder {0}: steps.length
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:322
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:379
-#: src/components/pipeline/workflows/workflow-card.tsx:68
+#: src/components/pipeline/workflows/workflow-card.tsx:69
 msgid "{0, plural, one {# step} other {# steps}}"
 msgstr "{0, plural, one {# step} other {# steps}}"
+
+#. placeholder {0}: counts.streamer
+#: src/components/pipeline/step-usage.tsx:48
+msgid "{0, plural, one {# streamer} other {# streamers}}"
+msgstr "{0, plural, one {# streamer} other {# streamers}}"
+
+#. placeholder {0}: counts.template
+#: src/components/pipeline/step-usage.tsx:56
+msgid "{0, plural, one {# template} other {# templates}}"
+msgstr "{0, plural, one {# template} other {# templates}}"
 
 #. placeholder {0}: warnCount ?? 0
 #: src/components/pipeline/jobs/job-log-viewer.tsx:161
 msgid "{0, plural, one {# Warning} other {# Warnings}}"
 msgstr "{0, plural, one {# Warning} other {# Warnings}}"
+
+#. placeholder {0}: counts.workflow
+#: src/components/pipeline/step-usage.tsx:40
+msgid "{0, plural, one {# workflow} other {# workflows}}"
+msgstr "{0, plural, one {# workflow} other {# workflows}}"
 
 #. placeholder {0}: result.cancelled_steps
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:103
@@ -494,6 +514,10 @@ msgstr "{usageCount, plural, one {# streamer} other {# streamers}}"
 msgid "{used} of {total} used ({percent}%)"
 msgstr "{used} of {total} used ({percent}%)"
 
+#: src/components/pipeline/preset-summary.ts:296
+msgid "{width}px wide"
+msgstr "{width}px wide"
+
 #: src/components/filters/forms/CronFilterForm.tsx:35
 msgid "* * * * * *"
 msgstr "* * * * * *"
@@ -632,7 +656,7 @@ msgstr "A template can't turn this off; do that on the engine."
 msgid "A unique and descriptive name for this configuration."
 msgstr "A unique and descriptive name for this configuration."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:609
+#: src/components/pipeline/workflows/step-config-dialog.tsx:647
 msgid "A unique ID used by other steps to reference this one."
 msgstr "A unique ID used by other steps to reference this one."
 
@@ -739,17 +763,17 @@ msgstr "Accounts failing"
 msgid "Accounts, in the order they are tried"
 msgstr "Accounts, in the order they are tried"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:128
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:125
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:531
 msgid "Action"
 msgstr "Action"
 
-#: src/components/pipeline/presets/preset-editor.tsx:52
+#: src/components/pipeline/presets/preset-editor.tsx:58
 msgid "Action is required"
 msgstr "Action is required"
 
 #: src/components/layout/site-header.tsx:75
-#: src/components/pipeline/workflows/step-library.tsx:350
+#: src/components/pipeline/workflows/step-library.tsx:709
 #: src/components/proxies/proxy-references.tsx:164
 #: src/lib/menu-list.ts:75
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:213
@@ -838,7 +862,7 @@ msgstr "Add an override to customize behavior for specific platforms."
 msgid "Add an override to customize engine behavior for this template."
 msgstr "Add an override to customize engine behavior for this template."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:835
+#: src/components/pipeline/workflows/step-config-dialog.tsx:904
 msgid "Add anyway"
 msgstr "Add anyway"
 
@@ -964,7 +988,7 @@ msgid "Add rship argument"
 msgstr "Add rship argument"
 
 #: src/components/pipeline/workflows/pipeline-workflow-editor.tsx:37
-#: src/components/pipeline/workflows/step-library.tsx:332
+#: src/components/pipeline/workflows/step-library.tsx:691
 msgid "Add Step"
 msgstr "Add Step"
 
@@ -1055,6 +1079,10 @@ msgstr "Advanced scheduling"
 msgid "Advanced Settings"
 msgstr "Advanced Settings"
 
+#: src/components/pipeline/step-usage.tsx:226
+msgid "Affects {summary}"
+msgstr "Affects {summary}"
+
 #. placeholder {0}: dagStep.depends_on.join(', ')
 #: src/components/pipeline/workflows/steps-list.tsx:191
 msgid "AFTER: {0}"
@@ -1068,7 +1096,7 @@ msgstr "Album"
 msgid "Alerts when disk space is running low."
 msgstr "Alerts when disk space is running low."
 
-#: src/components/pipeline/workflows/step-library.tsx:377
+#: src/components/pipeline/workflows/step-library.tsx:136
 #: src/lib/priority.ts:48
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:171
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:84
@@ -1172,6 +1200,11 @@ msgstr "Another address…"
 #: src/components/proxies/proxy-editor-dialog.tsx:173
 msgid "Another proxy is already named “{conflictName}”."
 msgstr "Another proxy is already named “{conflictName}”."
+
+#: src/components/pipeline/preset-summary.ts:215
+msgctxt "io chip"
+msgid "any"
+msgstr "any"
 
 #: src/components/config/engines/forms/streamlink-form.tsx:31
 msgid "Any additional command line arguments to pass to Streamlink"
@@ -1337,11 +1370,15 @@ msgstr "ASS Subtitle Burn-in"
 msgid "Assign template"
 msgstr "Assign template"
 
+#: src/components/pipeline/preset-summary.ts:291
+msgid "at {ts}s"
+msgstr "at {ts}s"
+
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:59
 msgid "At least one input path is required"
 msgstr "At least one input path is required"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:50
+#: src/components/pipeline/workflows/workflow-editor.tsx:51
 msgid "At least one step is required"
 msgstr "At least one step is required"
 
@@ -1353,7 +1390,7 @@ msgstr "Attempt {attempt}"
 msgid "Attempt {attempt} of {maxAttempts}"
 msgstr "Attempt {attempt} of {maxAttempts}"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:693
+#: src/components/pipeline/workflows/step-config-dialog.tsx:731
 msgid "Attempts (including the first run)"
 msgstr "Attempts (including the first run)"
 
@@ -1363,6 +1400,11 @@ msgstr "Attempts to get origin quality by replacing the audio stream. May result
 
 #: src/components/pipeline/stage-fit.ts:24
 msgctxt "file kind"
+msgid "audio"
+msgstr "audio"
+
+#: src/components/pipeline/preset-summary.ts:172
+msgctxt "io chip"
 msgid "audio"
 msgstr "audio"
 
@@ -1544,8 +1586,8 @@ msgstr "Back to Pipeline Jobs"
 msgid "Back to platforms"
 msgstr "Back to platforms"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:103
-#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:111
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:100
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:153
 msgid "Back to presets"
 msgstr "Back to presets"
 
@@ -1562,7 +1604,7 @@ msgstr "Back to streamers"
 msgid "Back to templates"
 msgstr "Back to templates"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:128
+#: src/components/pipeline/workflows/workflow-editor.tsx:129
 #: src/routes/_authed/_dashboard/pipeline/workflows/$workflowId.lazy.tsx:115
 msgid "Back to workflows"
 msgstr "Back to workflows"
@@ -1852,7 +1894,7 @@ msgstr "Break"
 msgid "Browse"
 msgstr "Browse"
 
-#: src/components/pipeline/workflows/step-library.tsx:301
+#: src/components/pipeline/workflows/step-library.tsx:660
 msgid "Browse action presets and workflows to add as steps."
 msgstr "Browse action presets and workflows to add as steps."
 
@@ -1902,9 +1944,14 @@ msgstr "Buffering"
 msgid "Buffering presets are unavailable for this playback path."
 msgstr "Buffering presets are unavailable for this playback path."
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:141
+#: src/components/pipeline/workflows/workflow-editor.tsx:142
 msgid "Build reusable post-processing steps"
 msgstr "Build reusable post-processing steps"
+
+#: src/components/pipeline/presets/preset-card.tsx:94
+#: src/components/pipeline/step-usage.tsx:220
+msgid "Built-in"
+msgstr "Built-in"
 
 #: src/components/config/desktop/backend-security-card.tsx:350
 msgid "Built-in local backend"
@@ -1952,11 +1999,12 @@ msgstr "Caching and progress"
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:287
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:97
 #: src/components/pipeline/presets/editor/preset-config-form.tsx:145
-#: src/components/pipeline/presets/preset-card.tsx:132
+#: src/components/pipeline/presets/preset-card.tsx:141
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:238
-#: src/components/pipeline/workflows/step-config-dialog.tsx:770
-#: src/components/pipeline/workflows/step-config-dialog.tsx:827
-#: src/components/pipeline/workflows/workflow-card.tsx:105
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:145
+#: src/components/pipeline/workflows/step-config-dialog.tsx:808
+#: src/components/pipeline/workflows/step-config-dialog.tsx:895
+#: src/components/pipeline/workflows/workflow-card.tsx:106
 #: src/components/proxies/delete-proxy-dialog.tsx:105
 #: src/components/proxies/proxy-editor-dialog.tsx:360
 #: src/components/shared/confirm-dialog.tsx:54
@@ -1964,6 +2012,7 @@ msgstr "Caching and progress"
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:499
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:238
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:175
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:206
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:394
 msgid "Cancel"
 msgstr "Cancel"
@@ -2028,7 +2077,7 @@ msgid "Case Insensitive"
 msgstr "Case Insensitive"
 
 #: src/components/notifications/events/payload-preview.tsx:46
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:224
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:221
 msgid "Category"
 msgstr "Category"
 
@@ -2115,6 +2164,16 @@ msgstr "Channels"
 msgctxt "file kind"
 msgid "chat"
 msgstr "chat"
+
+#: src/components/pipeline/preset-summary.ts:146
+msgctxt "io chip"
+msgid "chat"
+msgstr "chat"
+
+#: src/components/pipeline/preset-summary.ts:26
+msgctxt "step intent"
+msgid "Chat"
+msgstr "Chat"
 
 #: src/components/config/shared/danmu-statistics-card.tsx:196
 msgid "Chat files are still recorded when this is off; only the per-session summary, which stores viewer names, is skipped."
@@ -2251,11 +2310,11 @@ msgstr "Choose a single platform to manage its accounts."
 msgid "Choose an account or raw cookies, not both"
 msgstr "Choose an account or raw cookies, not both"
 
-#: src/components/pipeline/workflows/step-library.tsx:341
+#: src/components/pipeline/workflows/step-library.tsx:700
 msgid "Choose an action preset or workflow to add as a step."
 msgstr "Choose an action preset or workflow to add as a step."
 
-#: src/components/pipeline/workflows/step-library.tsx:337
+#: src/components/pipeline/workflows/step-library.tsx:696
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "Choose an action preset or workflow to use for this step."
 
@@ -2303,6 +2362,11 @@ msgstr "Chosen among the audio in the preferred language."
 msgid "Chunk Size"
 msgstr "Chunk Size"
 
+#: src/components/pipeline/preset-summary.ts:34
+msgctxt "step intent"
+msgid "Clean up"
+msgstr "Clean up"
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:53
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:136
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:115
@@ -2337,7 +2401,7 @@ msgstr "Clear selection"
 msgid "Clear skipped version"
 msgstr "Clear skipped version"
 
-#: src/components/pipeline/workflows/step-library.tsx:696
+#: src/components/pipeline/workflows/step-library.tsx:943
 msgid "Click to add. You can reorder steps in the editor."
 msgstr "Click to add. You can reorder steps in the editor."
 
@@ -2350,7 +2414,7 @@ msgid "Client Type (ctype)"
 msgstr "Client Type (ctype)"
 
 #: src/components/config/templates/template-card.tsx:154
-#: src/components/pipeline/presets/preset-card.tsx:106
+#: src/components/pipeline/presets/preset-card.tsx:114
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:247
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:403
 msgid "Clone"
@@ -2365,6 +2429,7 @@ msgid "Clone Template"
 msgstr "Clone Template"
 
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:245
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:213
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:401
 msgid "Cloning..."
 msgstr "Cloning..."
@@ -2397,6 +2462,11 @@ msgstr "Closest to a bandwidth"
 #: src/components/config/engines/forms/mesio-sections.tsx:230
 msgid "Closest to bitrate"
 msgstr "Closest to bitrate"
+
+#: src/components/pipeline/preset-summary.ts:196
+msgctxt "io chip"
+msgid "cloud"
+msgstr "cloud"
 
 #: src/components/player/playback-details.tsx:56
 #: src/components/player/stream-info-card.tsx:33
@@ -2555,8 +2625,8 @@ msgstr "Config Path (Optional)"
 
 #: src/components/notifications/channel-form.tsx:407
 #: src/components/pipeline/presets/editor/preset-config-form.tsx:81
-#: src/components/pipeline/workflows/step-config-dialog.tsx:455
-#: src/components/pipeline/workflows/workflow-editor.tsx:196
+#: src/components/pipeline/workflows/step-config-dialog.tsx:493
+#: src/components/pipeline/workflows/workflow-editor.tsx:200
 #: src/lib/menu-list.ts:114
 msgid "Configuration"
 msgstr "Configuration"
@@ -2574,7 +2644,7 @@ msgid "Configuration imported successfully"
 msgstr "Configuration imported successfully"
 
 #: src/components/config/engines/engines-panel.tsx:272
-#: src/components/pipeline/workflows/step-config-dialog.tsx:363
+#: src/components/pipeline/workflows/step-config-dialog.tsx:401
 msgid "Configure"
 msgstr "Configure"
 
@@ -2758,6 +2828,11 @@ msgstr "Control verbosity for each module. Lower levels include higher ones."
 msgid "Convert"
 msgstr "Convert"
 
+#: src/components/pipeline/preset-summary.ts:24
+msgctxt "step intent"
+msgid "Convert"
+msgstr "Convert"
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:95
 msgid "Convert danmu XML (Bilibili-style) into .ass subtitles using DanmakuFactory. Pairs per segment and is batch-safe."
 msgstr "Convert danmu XML (Bilibili-style) into .ass subtitles using DanmakuFactory. Pairs per segment and is batch-safe."
@@ -2792,6 +2867,14 @@ msgstr "Copied!"
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:50
 msgid "Copy"
 msgstr "Copy"
+
+#: src/components/pipeline/preset-summary.ts:324
+msgid "copy (keeps local)"
+msgstr "copy (keeps local)"
+
+#: src/components/pipeline/preset-summary.ts:349
+msgid "copy (keeps original)"
+msgstr "copy (keeps original)"
 
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:212
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:372
@@ -2896,7 +2979,7 @@ msgstr "Could not delete the partial files"
 msgid "Could not load presets: {0}"
 msgstr "Could not load presets: {0}"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:486
+#: src/components/pipeline/workflows/step-config-dialog.tsx:524
 msgid "Could not load the preset <0>{presetName}</0>. Check that the server is reachable and try again."
 msgstr "Could not load the preset <0>{presetName}</0>. Check that the server is reachable and try again."
 
@@ -2954,6 +3037,11 @@ msgstr "CQ (Constant Quality)"
 msgid "Create"
 msgstr "Create"
 
+#: src/components/pipeline/preset-summary.ts:25
+msgctxt "step intent"
+msgid "Create"
+msgstr "Create"
+
 #. placeholder {0}: presetToClone?.name
 #. placeholder {0}: templateToClone?.name
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:218
@@ -2981,6 +3069,10 @@ msgstr "Create API key"
 #: src/components/notifications/channel-form.tsx:450
 msgid "Create channel"
 msgstr "Create channel"
+
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:215
+msgid "Create copy"
+msgstr "Create copy"
 
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:96
 msgid "Create Directories"
@@ -3044,6 +3136,11 @@ msgstr "Create your first action preset to save action settings you can reuse in
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:233
 msgid "Create your first workflow to define a sequence of processing steps for your recordings."
 msgstr "Create your first workflow to define a sequence of processing steps for your recordings."
+
+#. placeholder {0}: getJobPresetName(preset, i18n)
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:182
+msgid "Create your own editable copy of \"{0}\" without changing the built-in preset."
+msgstr "Create your own editable copy of \"{0}\" without changing the built-in preset."
 
 #: src/components/config/global/backup-restore-card.tsx:96
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:308
@@ -3162,6 +3259,11 @@ msgstr "Current Password"
 msgid "Current password is required"
 msgstr "Current password is required"
 
+#: src/components/pipeline/preset-summary.ts:216
+msgctxt "io chip"
+msgid "custom"
+msgstr "custom"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:250
 #: src/components/config/engines/forms/setting-fields.tsx:520
 #: src/components/config/engines/forms/setting-fields.tsx:1070
@@ -3169,7 +3271,13 @@ msgstr "Current password is required"
 #: src/components/config/engines/forms/setting-fields.tsx:1216
 #: src/components/config/engines/forms/setting-fields.tsx:1238
 #: src/components/pipeline/presets/default-presets-i18n.ts:55
+#: src/components/pipeline/workflows/step-library.tsx:238
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:312
+msgid "Custom"
+msgstr "Custom"
+
+#: src/components/pipeline/preset-summary.ts:36
+msgctxt "step intent"
 msgid "Custom"
 msgstr "Custom"
 
@@ -3234,7 +3342,7 @@ msgstr "Customize the application theme and sidebar layout."
 msgid "Cutoff"
 msgstr "Cutoff"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:563
+#: src/components/pipeline/workflows/step-config-dialog.tsx:601
 msgid "DAG Configuration"
 msgstr "DAG Configuration"
 
@@ -3375,6 +3483,10 @@ msgstr "Default Douyu quality"
 msgid "Default Engine"
 msgstr "Default Engine"
 
+#: src/components/pipeline/preset-summary.ts:335
+msgid "default folder"
+msgstr "default folder"
+
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:398
 msgid "Default is 1 (no burst). Increase if the provider tolerates short bursts of activity."
 msgstr "Default is 1 (no burst). Increase if the provider tolerates short bursts of activity."
@@ -3407,7 +3519,7 @@ msgstr "Default: {value}"
 msgid "Default: Dolby Vision (30000)"
 msgstr "Default: Dolby Vision (30000)"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:566
+#: src/components/pipeline/workflows/step-config-dialog.tsx:604
 msgid "Define how this step identifies itself and connects to others."
 msgstr "Define how this step identifies itself and connects to others."
 
@@ -3451,10 +3563,10 @@ msgstr "Delay between the re-checks used to confirm a streamer has really gone o
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:106
 #: src/components/pipeline/outputs/output-batch-action-bar.tsx:62
 #: src/components/pipeline/outputs/output-card.tsx:239
-#: src/components/pipeline/presets/preset-card.tsx:115
-#: src/components/pipeline/presets/preset-card.tsx:138
-#: src/components/pipeline/workflows/workflow-card.tsx:86
-#: src/components/pipeline/workflows/workflow-card.tsx:111
+#: src/components/pipeline/presets/preset-card.tsx:124
+#: src/components/pipeline/presets/preset-card.tsx:147
+#: src/components/pipeline/workflows/workflow-card.tsx:87
+#: src/components/pipeline/workflows/workflow-card.tsx:112
 #: src/components/proxies/delete-proxy-dialog.tsx:112
 #: src/components/proxies/proxy-row.tsx:218
 #: src/components/sessions/session-batch-action-bar.tsx:62
@@ -3519,7 +3631,7 @@ msgstr "Delete outputs?"
 msgid "Delete Pipeline?"
 msgstr "Delete Pipeline?"
 
-#: src/components/pipeline/presets/preset-card.tsx:121
+#: src/components/pipeline/presets/preset-card.tsx:130
 msgid "Delete Preset?"
 msgstr "Delete Preset?"
 
@@ -3590,7 +3702,7 @@ msgstr "Delete streamer"
 msgid "Delete Template"
 msgstr "Delete Template"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:802
+#: src/components/pipeline/workflows/step-config-dialog.tsx:870
 msgid "Delete the converted result?"
 msgstr "Delete the converted result?"
 
@@ -3610,7 +3722,7 @@ msgstr "Delete this job?"
 msgid "Delete with files"
 msgstr "Delete with files"
 
-#: src/components/pipeline/workflows/workflow-card.tsx:92
+#: src/components/pipeline/workflows/workflow-card.tsx:93
 msgid "Delete Workflow?"
 msgstr "Delete Workflow?"
 
@@ -3621,6 +3733,11 @@ msgstr "Delete XML files after successful conversion"
 #: src/components/pipeline/workflows/preset-lookup-status.tsx:37
 msgid "Delete-after-transform checks are incomplete."
 msgstr "Delete-after-transform checks are incomplete."
+
+#: src/components/pipeline/preset-summary.ts:211
+msgctxt "io chip"
+msgid "deleted"
+msgstr "deleted"
 
 #: src/components/config/global/backup-restore-card.tsx:98
 msgid "Deleted"
@@ -3644,9 +3761,34 @@ msgstr "Deleted; kept until the recordings using it finish"
 msgid "Deletes all existing configurations before importing. This action cannot be undone."
 msgstr "Deletes all existing configurations before importing. This action cannot be undone."
 
+#: src/components/pipeline/preset-summary.ts:338
+msgid "deletes local"
+msgstr "deletes local"
+
+#: src/components/pipeline/preset-summary.ts:271
+#: src/components/pipeline/preset-summary.ts:387
+msgid "deletes original"
+msgstr "deletes original"
+
+#: src/components/pipeline/preset-summary.ts:283
+msgid "deletes parts"
+msgstr "deletes parts"
+
+#: src/components/pipeline/preset-summary.ts:374
+msgid "deletes source video"
+msgstr "deletes source video"
+
+#: src/components/pipeline/preset-summary.ts:359
+msgid "deletes source XML"
+msgstr "deletes source XML"
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:78
 msgid "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 msgstr "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
+
+#: src/components/pipeline/preset-summary.ts:394
+msgid "deletes the previous step's output"
+msgstr "deletes the previous step's output"
 
 #: src/components/config/engines/engines-panel.tsx:255
 #: src/components/credentials/account-row.tsx:67
@@ -3658,20 +3800,21 @@ msgstr "Deleting…"
 msgid "Delivery Policy"
 msgstr "Delivery Policy"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:617
+#: src/components/pipeline/workflows/step-config-dialog.tsx:655
 msgid "Depends On (Ancestors)"
 msgstr "Depends On (Ancestors)"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:231
+#: src/components/pipeline/workflows/workflow-editor.tsx:235
 msgid "Describe what this workflow does..."
 msgstr "Describe what this workflow does..."
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:264
-#: src/components/pipeline/workflows/workflow-editor.tsx:226
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:261
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:112
+#: src/components/pipeline/workflows/workflow-editor.tsx:230
 msgid "Description"
 msgstr "Description"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:273
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:270
 msgid "Description is managed by the system"
 msgstr "Description is managed by the system"
 
@@ -3732,7 +3875,7 @@ msgstr "Destination Root"
 msgid "Destination Root help"
 msgstr "Destination Root help"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:783
+#: src/components/pipeline/workflows/step-config-dialog.tsx:821
 msgid "Detach & Edit"
 msgstr "Detach & Edit"
 
@@ -4001,6 +4144,12 @@ msgstr "Dual Format"
 msgid "Due at its next use"
 msgstr "Due at its next use"
 
+#: src/components/pipeline/presets/preset-card.tsx:112
+#: src/components/pipeline/step-usage.tsx:247
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:179
+msgid "Duplicate to customise"
+msgstr "Duplicate to customise"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:204
 #: src/components/config/engines/forms/mesio-sections.tsx:212
 #: src/components/notifications/events/payload-preview.tsx:82
@@ -4132,11 +4281,11 @@ msgstr "e.g. mp4"
 msgid "e.g. My Favorite Streamer"
 msgstr "e.g. My Favorite Streamer"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:205
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:202
 msgid "e.g. Remux to H.264"
 msgstr "e.g. Remux to H.264"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:180
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:177
 msgid "e.g. remux-h264"
 msgstr "e.g. remux-h264"
 
@@ -4144,11 +4293,11 @@ msgstr "e.g. remux-h264"
 msgid "e.g. volume=0.5"
 msgstr "e.g. volume=0.5"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:591
+#: src/components/pipeline/workflows/step-config-dialog.tsx:629
 msgid "e.g., process-video"
 msgstr "e.g., process-video"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:210
+#: src/components/pipeline/workflows/workflow-editor.tsx:214
 msgid "e.g., Standard Processing"
 msgstr "e.g., Standard Processing"
 
@@ -4170,8 +4319,8 @@ msgstr "Earlier steps pass no files on, so it receives nothing to work on."
 #: src/components/credentials/account-row.tsx:280
 #: src/components/layout/site-header.tsx:80
 #: src/components/notifications/channel-card.tsx:145
-#: src/components/pipeline/presets/preset-card.tsx:102
-#: src/components/pipeline/workflows/workflow-card.tsx:78
+#: src/components/pipeline/presets/preset-card.tsx:106
+#: src/components/pipeline/workflows/workflow-card.tsx:79
 #: src/components/proxies/proxy-row.tsx:207
 #: src/components/streamers/card/stream-actions-menu.tsx:101
 msgid "Edit"
@@ -4195,7 +4344,7 @@ msgid "Edit filter"
 msgstr "Edit filter"
 
 #. placeholder {0}: preset.name
-#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:121
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:163
 msgid "Edit Preset: {0}"
 msgstr "Edit Preset: {0}"
 
@@ -4374,7 +4523,9 @@ msgstr "English (International)"
 msgid "Enter a number"
 msgstr "Enter a number"
 
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:107
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:232
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:197
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:385
 msgid "Enter a unique name"
 msgstr "Enter a unique name"
@@ -4460,7 +4611,7 @@ msgstr "Error Loading Pipeline"
 msgid "Error loading platform"
 msgstr "Error loading platform"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:106
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:148
 msgid "Error loading preset"
 msgstr "Error loading preset"
 
@@ -4744,7 +4895,9 @@ msgstr "Failed to check for updates."
 msgid "Failed to check this link. Please try again."
 msgstr "Failed to check this link. Please try again."
 
+#. placeholder {0}: err.message
 #. placeholder {0}: error.message
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:78
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:176
 msgid "Failed to clone preset: {0}"
 msgstr "Failed to clone preset: {0}"
@@ -5032,6 +5185,11 @@ msgstr "Failed to revoke API key"
 msgid "Failed to save backend settings and restart"
 msgstr "Failed to save backend settings and restart"
 
+#. placeholder {0}: error.message
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:61
+msgid "Failed to save preset: {0}"
+msgstr "Failed to save preset: {0}"
+
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:126
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:392
 msgid "Failed to send test notification"
@@ -5075,7 +5233,7 @@ msgid "Failed to update platform: {0}"
 msgstr "Failed to update platform: {0}"
 
 #. placeholder {0}: error.message
-#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:73
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:115
 msgid "Failed to update preset: {0}"
 msgstr "Failed to update preset: {0}"
 
@@ -5241,6 +5399,11 @@ msgstr "Filename Template"
 msgid "files"
 msgstr "files"
 
+#: src/components/pipeline/preset-summary.ts:147
+msgctxt "io chip"
+msgid "files"
+msgstr "files"
+
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:456
 msgid "Files smaller than this stay single-threaded. Examples: <0>250M</0>, <1>1G</1>."
 msgstr "Files smaller than this stay single-threaded. Examples: <0>250M</0>, <1>1G</1>."
@@ -5342,8 +5505,8 @@ msgstr "Fits “{stageTitle}” better."
 msgid "Fits another stage better"
 msgstr "Fits another stage better"
 
-#: src/components/pipeline/presets/preset-editor.tsx:95
-#: src/components/pipeline/workflows/step-config-dialog.tsx:254
+#: src/components/pipeline/presets/preset-editor.tsx:101
+#: src/components/pipeline/workflows/step-config-dialog.tsx:281
 msgid "Fix configuration errors before saving"
 msgstr "Fix configuration errors before saving"
 
@@ -5379,7 +5542,7 @@ msgstr "Fixed fallback"
 msgid "Floating"
 msgstr "Floating"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:429
+#: src/components/pipeline/workflows/step-config-dialog.tsx:467
 msgid "Flow & Dependencies"
 msgstr "Flow & Dependencies"
 
@@ -5390,6 +5553,11 @@ msgstr "FLV parser"
 #: src/routes/_authed/_dashboard/config/logging.lazy.tsx:62
 msgid "FLV stream fixing pipeline"
 msgstr "FLV stream fixing pipeline"
+
+#: src/components/pipeline/preset-summary.ts:201
+msgctxt "io chip"
+msgid "folder"
+msgstr "folder"
 
 #: src/components/pipeline/interrupted-output-list.tsx:153
 msgid "Folder unavailable"
@@ -5561,6 +5729,10 @@ msgstr "Full Processing"
 msgid "Full Processing (Single Pass)"
 msgstr "Full Processing (Single Pass)"
 
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:136
+msgid "Future edits to the preset will update this step automatically."
+msgstr "Future edits to the preset will update this step automatically."
+
 #: src/components/config/engines/forms/mesio-sections.tsx:444
 msgid "Gap Check Interval (ms)"
 msgstr "Gap Check Interval (ms)"
@@ -5649,6 +5821,7 @@ msgid "Global Default"
 msgstr "Global Default"
 
 #: src/components/pipeline/step-in-use-dialog.tsx:115
+#: src/components/pipeline/step-usage.tsx:71
 #: src/components/proxies/proxy-references.tsx:85
 msgid "Global settings"
 msgstr "Global settings"
@@ -6033,11 +6206,11 @@ msgstr "https://twitch.tv/..."
 msgid "Icon"
 msgstr "Icon"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:174
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:171
 msgid "ID"
 msgstr "ID"
 
-#: src/components/pipeline/presets/preset-editor.tsx:48
+#: src/components/pipeline/presets/preset-editor.tsx:54
 msgid "ID is required"
 msgstr "ID is required"
 
@@ -6454,6 +6627,24 @@ msgstr "Keep uploading"
 msgid "Keeps decryption from stalling other downloads."
 msgstr "Keeps decryption from stalling other downloads."
 
+#: src/components/pipeline/preset-summary.ts:339
+msgid "keeps local"
+msgstr "keeps local"
+
+#: src/components/pipeline/preset-summary.ts:272
+#: src/components/pipeline/preset-summary.ts:375
+#: src/components/pipeline/preset-summary.ts:388
+msgid "keeps original"
+msgstr "keeps original"
+
+#: src/components/pipeline/preset-summary.ts:284
+msgid "keeps parts"
+msgstr "keeps parts"
+
+#: src/components/pipeline/preset-summary.ts:360
+msgid "keeps source XML"
+msgstr "keeps source XML"
+
 #: src/components/notifications/forms/webhook-form.tsx:395
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:114
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:115
@@ -6551,7 +6742,7 @@ msgctxt "unsaved-changes"
 msgid "Leave"
 msgstr "Leave"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:744
+#: src/components/pipeline/workflows/step-config-dialog.tsx:782
 msgid "Leave attempts empty or at 1 for no automatic retry; the backoff doubles after each failed attempt and takes over retries from upload processors. Failure notifications are sent only once all attempts are spent or on a non-retryable error. Leave the timeout empty to use the worker pool default."
 msgstr "Leave attempts empty or at 1 for no automatic retry; the backoff doubles after each failed attempt and takes over retries from upload processors. Failure notifications are sent only once all attempts are spent or on a non-retryable error. Leave the timeout empty to use the worker pool default."
 
@@ -6600,6 +6791,10 @@ msgstr "Let the player proxy sources on private or local networks."
 msgid "Level"
 msgstr "Level"
 
+#: src/components/pipeline/preset-summary.ts:314
+msgid "level {level}"
+msgstr "level {level}"
+
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:137
 msgid "Light"
 msgstr "Light"
@@ -6615,6 +6810,10 @@ msgstr "Limits & Validation"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:263
 msgid "Limits each individual file's transfer rate rather than the overall total."
 msgstr "Limits each individual file's transfer rate rather than the overall total."
+
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:133
+msgid "Link this step to the new preset"
+msgstr "Link this step to the new preset"
 
 #: src/components/pipeline/workflows/workflow-structure-panel.tsx:147
 msgid "List"
@@ -6700,12 +6899,12 @@ msgstr "Loading logs..."
 msgid "Loading more logs..."
 msgstr "Loading more logs..."
 
-#: src/components/pipeline/workflows/step-library.tsx:541
-#: src/components/pipeline/workflows/step-library.tsx:684
+#: src/components/pipeline/workflows/step-library.tsx:801
+#: src/components/pipeline/workflows/step-library.tsx:931
 msgid "Loading more..."
 msgstr "Loading more..."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:446
+#: src/components/pipeline/workflows/step-config-dialog.tsx:484
 msgid "Loading preset details..."
 msgstr "Loading preset details..."
 
@@ -6714,11 +6913,11 @@ msgstr "Loading preset details..."
 msgid "Loading presets: {0}"
 msgstr "Loading presets: {0}"
 
-#: src/components/pipeline/workflows/step-library.tsx:407
+#: src/components/pipeline/workflows/step-library.tsx:738
 msgid "Loading presets..."
 msgstr "Loading presets..."
 
-#: src/components/pipeline/workflows/step-library.tsx:559
+#: src/components/pipeline/workflows/step-library.tsx:819
 msgid "Loading workflows..."
 msgstr "Loading workflows..."
 
@@ -7110,6 +7309,11 @@ msgstr "MB"
 msgid "Measured by player"
 msgstr "Measured by player"
 
+#: src/components/pipeline/preset-summary.ts:205
+msgctxt "io chip"
+msgid "media"
+msgstr "media"
+
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:242
 msgid "Media Outputs"
 msgstr "Media Outputs"
@@ -7226,7 +7430,7 @@ msgstr "Missing folders are created by BaiduPCS-Go during upload."
 msgid "Missing presets: {0}"
 msgstr "Missing presets: {0}"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:386
+#: src/components/pipeline/workflows/step-config-dialog.tsx:424
 msgid "Modify the parameters for this processing step."
 msgstr "Modify the parameters for this processing step."
 
@@ -7292,6 +7496,14 @@ msgstr "Morning"
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:64
 msgid "Move"
 msgstr "Move"
+
+#: src/components/pipeline/preset-summary.ts:322
+msgid "move (deletes local)"
+msgstr "move (deletes local)"
+
+#: src/components/pipeline/preset-summary.ts:348
+msgid "move (removes original)"
+msgstr "move (removes original)"
 
 #: src/components/credentials/credential-selection-editor.tsx:349
 msgid "Move account down"
@@ -7391,8 +7603,8 @@ msgstr "My Template"
 
 #: src/components/config/engines/forms/setting-fields.tsx:997
 #: src/components/notifications/channel-form.tsx:350
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:200
-#: src/components/pipeline/workflows/workflow-editor.tsx:206
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:197
+#: src/components/pipeline/workflows/workflow-editor.tsx:210
 #: src/components/proxies/proxy-editor-dialog.tsx:233
 #: src/components/streamers/config/streamer-identity-fields.tsx:97
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:182
@@ -7419,8 +7631,8 @@ msgstr "Name autofilled successfully"
 #: src/api/schemas/streamer.ts:261
 #: src/api/schemas/streamer.ts:296
 #: src/api/schemas/template.ts:80
-#: src/components/pipeline/presets/preset-editor.tsx:49
-#: src/components/pipeline/workflows/workflow-editor.tsx:46
+#: src/components/pipeline/presets/preset-editor.tsx:55
+#: src/components/pipeline/workflows/workflow-editor.tsx:47
 msgid "Name is required"
 msgstr "Name is required"
 
@@ -7435,6 +7647,10 @@ msgstr "name@example.com"
 #: src/components/notifications/desktop-channel-dialog.tsx:103
 msgid "Native"
 msgstr "Native"
+
+#: src/components/pipeline/preset-summary.ts:293
+msgid "native resolution"
+msgstr "native resolution"
 
 #: src/components/pipeline/presets/processors/thumbnail-config-form.tsx:55
 msgid "Native resolution"
@@ -7506,6 +7722,7 @@ msgstr "New Password"
 msgid "New password (min 8 chars)"
 msgstr "New password (min 8 chars)"
 
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:191
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:379
 msgid "New Preset Name"
 msgstr "New Preset Name"
@@ -7580,17 +7797,17 @@ msgstr "No authentication"
 msgid "No changes detected"
 msgstr "No changes detected"
 
+#: src/components/pipeline/preset-summary.ts:314
+msgid "no compression"
+msgstr "no compression"
+
 #: src/components/pipeline/presets/processors/processor-config-manager.tsx:23
 msgid "No configuration available for this action."
 msgstr "No configuration available for this action."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:542
+#: src/components/pipeline/workflows/step-config-dialog.tsx:580
 msgid "No configuration form available for this action."
 msgstr "No configuration form available for this action."
-
-#: src/components/pipeline/presets/preset-card.tsx:170
-msgid "No configuration."
-msgstr "No configuration."
 
 #: src/components/notifications/forms/webhook-form.tsx:378
 msgid "No custom headers configured"
@@ -7600,9 +7817,13 @@ msgstr "No custom headers configured"
 msgid "No custom tags added"
 msgstr "No custom tags added"
 
-#: src/components/pipeline/presets/preset-card.tsx:152
+#: src/components/pipeline/presets/preset-card.tsx:160
 msgid "No description."
 msgstr "No description."
+
+#: src/components/pipeline/preset-summary.ts:328
+msgid "no destination set"
+msgstr "no destination set"
 
 #: src/components/streamers/card/stream-avatar-info.tsx:100
 msgid "No detailed error message available"
@@ -7707,7 +7928,7 @@ msgstr "No new media arrived in time, so no safe cut boundary was found. Recordi
 msgid "No notification account is chosen"
 msgstr "No notification account is chosen"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:670
+#: src/components/pipeline/workflows/step-config-dialog.tsx:708
 msgid "No other steps available to depend on."
 msgstr "No other steps available to depend on."
 
@@ -7764,11 +7985,11 @@ msgstr "No playable stream found in response"
 msgid "No playable streams found"
 msgstr "No playable streams found"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:503
+#: src/components/pipeline/workflows/step-config-dialog.tsx:541
 msgid "No preset named <0>{presetName}</0> is defined. If an action goes by that name, this step runs it with its default settings; otherwise the post-processing fails to start. Point the step at an existing preset to see and edit its settings here."
 msgstr "No preset named <0>{presetName}</0> is defined. If an action goes by that name, this step runs it with its default settings; otherwise the post-processing fails to start. Point the step at an existing preset to see and edit its settings here."
 
-#: src/components/pipeline/workflows/step-library.tsx:524
+#: src/components/pipeline/workflows/step-library.tsx:784
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:328
 msgid "No presets found"
 msgstr "No presets found"
@@ -7792,6 +8013,11 @@ msgstr "No proxies yet"
 #: src/components/config/shared/proxy-route-picker.tsx:231
 msgid "No proxy"
 msgstr "No proxy"
+
+#: src/components/pipeline/preset-summary.ts:257
+#: src/components/pipeline/preset-summary.ts:280
+msgid "no re-encode"
+msgstr "no re-encode"
 
 #: src/components/streamers/edit/recent-sessions-list.tsx:116
 msgid "No recent sessions found."
@@ -7833,7 +8059,7 @@ msgstr "No specialized options available for this platform."
 msgid "No Steps Added"
 msgstr "No Steps Added"
 
-#: src/components/pipeline/workflows/workflow-card.tsx:162
+#: src/components/pipeline/workflows/workflow-card.tsx:163
 msgid "No steps defined"
 msgstr "No steps defined"
 
@@ -7886,7 +8112,7 @@ msgstr "No title changes or lifecycle events were recorded for this session."
 msgid "No word data"
 msgstr "No word data"
 
-#: src/components/pipeline/workflows/step-library.tsx:667
+#: src/components/pipeline/workflows/step-library.tsx:914
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:224
 msgid "No workflows found"
 msgstr "No workflows found"
@@ -8323,7 +8549,8 @@ msgstr "Operation Type"
 msgid "Optional"
 msgstr "Optional"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:274
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:271
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:118
 msgid "Optional description for this preset"
 msgstr "Optional description for this preset"
 
@@ -8340,6 +8567,11 @@ msgstr "Options"
 #: src/components/streamers/config/streamer-recording-fields.tsx:118
 msgid "Order this streamer is checked in."
 msgstr "Order this streamer is checked in."
+
+#: src/components/pipeline/preset-summary.ts:30
+msgctxt "step intent"
+msgid "Organise"
+msgstr "Organise"
 
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:41
 msgid "Original (10000)"
@@ -8456,6 +8688,10 @@ msgstr "Output Settings"
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:438
 msgid "Outputs"
 msgstr "Outputs"
+
+#: src/components/pipeline/preset-summary.ts:363
+msgid "outputs subtitles only"
+msgstr "outputs subtitles only"
 
 #: src/components/streamers/card/use-streamer-status.tsx:466
 msgid "Outside Schedule"
@@ -8856,7 +9092,7 @@ msgstr "Pipeline Jobs"
 msgid "Pipeline Manager"
 msgstr "Pipeline Manager"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:98
+#: src/components/pipeline/workflows/workflow-editor.tsx:99
 msgid "Pipeline must have at least one step"
 msgstr "Pipeline must have at least one step"
 
@@ -9065,7 +9301,7 @@ msgctxt "monitoring method"
 msgid "Polling · inconsistent"
 msgstr "Polling · inconsistent"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:738
+#: src/components/pipeline/workflows/step-config-dialog.tsx:776
 msgid "pool default"
 msgstr "pool default"
 
@@ -9168,6 +9404,7 @@ msgstr "Preserve Paths"
 msgid "preset"
 msgstr "preset"
 
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:67
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:159
 msgid "Preset cloned successfully"
 msgstr "Preset cloned successfully"
@@ -9180,19 +9417,23 @@ msgstr "Preset created successfully"
 msgid "Preset deleted successfully"
 msgstr "Preset deleted successfully"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:109
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:106
 msgid "Preset Details"
 msgstr "Preset Details"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:108
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:101
+msgid "Preset Name"
+msgstr "Preset Name"
+
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:150
 msgid "Preset not found"
 msgstr "Preset not found"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:359
+#: src/components/pipeline/workflows/step-config-dialog.tsx:397
 msgid "Preset Step"
 msgstr "Preset Step"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:49
+#: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:97
 msgid "Preset updated successfully"
 msgstr "Preset updated successfully"
 
@@ -9954,7 +10195,7 @@ msgstr "Replace output files if they already exist"
 
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:95
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:96
-#: src/components/pipeline/workflows/step-library.tsx:330
+#: src/components/pipeline/workflows/step-library.tsx:689
 #: src/components/pipeline/workflows/steps-list.tsx:210
 #: src/components/pipeline/workflows/steps-list.tsx:211
 msgid "Replace Step"
@@ -10115,7 +10356,7 @@ msgstr "Resuming in"
 msgid "Retention"
 msgstr "Retention"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:685
+#: src/components/pipeline/workflows/step-config-dialog.tsx:723
 msgid "Retries and timeout"
 msgstr "Retries and timeout"
 
@@ -10136,7 +10377,7 @@ msgstr "Retry"
 msgid "Retry All Failed"
 msgstr "Retry All Failed"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:711
+#: src/components/pipeline/workflows/step-config-dialog.tsx:749
 msgid "Retry backoff (seconds)"
 msgstr "Retry backoff (seconds)"
 
@@ -10337,6 +10578,10 @@ msgstr "S"
 msgid "Same as server"
 msgstr "Same as server"
 
+#: src/components/pipeline/preset-summary.ts:279
+msgid "same format"
+msgstr "same format"
+
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:361
 msgid "Same-name policy"
 msgstr "Same-name policy"
@@ -10371,6 +10616,14 @@ msgstr "Save & Restart"
 msgid "Save account"
 msgstr "Save account"
 
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:89
+msgid "Save as action preset"
+msgstr "Save as action preset"
+
+#: src/components/pipeline/workflows/step-config-dialog.tsx:836
+msgid "Save as preset"
+msgstr "Save as preset"
+
 #: src/components/config/engines/engine-editor.tsx:292
 #: src/components/filters/FilterDialog.tsx:299
 #: src/components/notifications/channel-form.tsx:448
@@ -10384,14 +10637,22 @@ msgstr "Save changes"
 #: src/components/config/templates/template-editor.tsx:245
 #: src/components/notifications/subscription-manager.tsx:487
 #: src/components/pipeline/presets/editor/preset-save-fab.tsx:37
-#: src/components/pipeline/workflows/step-config-dialog.tsx:791
+#: src/components/pipeline/workflows/step-config-dialog.tsx:844
 #: src/routes/_authed/_dashboard/config/logging.lazy.tsx:356
 msgid "Save Changes"
 msgstr "Save Changes"
 
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:154
+msgid "Save preset"
+msgstr "Save preset"
+
 #: src/components/config/global/backup-restore-card.tsx:258
 msgid "Save settings to a JSON file"
 msgstr "Save settings to a JSON file"
+
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:92
+msgid "Save these settings to your preset library so you can reuse them in other stages and workflows."
+msgstr "Save these settings to your preset library so you can reuse them in other stages and workflows."
 
 #: src/components/credentials/account-selection-section.tsx:337
 msgid "Save this configuration to see what it inherits."
@@ -10401,13 +10662,18 @@ msgstr "Save this configuration to see what it inherits."
 msgid "Save this template or streamer before choosing its accounts."
 msgstr "Save this template or streamer before choosing its accounts."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:800
+#: src/components/pipeline/workflows/step-config-dialog.tsx:868
 msgid "Save with incomplete delete checks?"
 msgstr "Save with incomplete delete checks?"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:170
+#: src/components/pipeline/workflows/workflow-editor.tsx:171
 msgid "Save Workflow"
 msgstr "Save Workflow"
+
+#. placeholder {0}: created.name
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:55
+msgid "Saved action preset “{0}”"
+msgstr "Saved action preset “{0}”"
 
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:215
 msgid "Saved action settings to reuse in post-processing steps"
@@ -10454,9 +10720,22 @@ msgstr "Saved together with this configuration."
 msgid "Saving"
 msgstr "Saving"
 
+#: src/components/pipeline/step-usage.tsx:174
+msgid "Saving changes here applies to every pipeline referencing this preset."
+msgstr "Saving changes here applies to every pipeline referencing this preset."
+
+#: src/components/pipeline/step-usage.tsx:180
+msgid "Saving changes here applies to every pipeline referencing this workflow."
+msgstr "Saving changes here applies to every pipeline referencing this workflow."
+
+#: src/components/pipeline/step-usage.tsx:158
+msgid "Saving changes updates every pipeline below. Duplicate this built-in preset to customise your own copy without affecting them."
+msgstr "Saving changes updates every pipeline below. Duplicate this built-in preset to customise your own copy without affecting them."
+
 #: src/components/config/platforms/platform-editor.tsx:211
 #: src/components/config/templates/template-editor.tsx:241
-#: src/components/pipeline/workflows/workflow-editor.tsx:168
+#: src/components/pipeline/workflows/save-as-preset-dialog.tsx:152
+#: src/components/pipeline/workflows/workflow-editor.tsx:169
 #: src/routes/_authed/_dashboard/config/logging.lazy.tsx:355
 msgid "Saving..."
 msgstr "Saving..."
@@ -10505,6 +10784,11 @@ msgstr "Scanning adds the account. Account selections are not changed."
 msgid "Scanning replaces this account's saved login. Account selections are not changed."
 msgstr "Scanning replaces this account's saved login. Account selections are not changed."
 
+#. placeholder {0}: truncateText(scanDir, 24)
+#: src/components/pipeline/preset-summary.ts:402
+msgid "scans {0}"
+msgstr "scans {0}"
+
 #: src/components/filters/filter-types.ts:39
 msgid "Schedule recording times"
 msgstr "Schedule recording times"
@@ -10531,7 +10815,7 @@ msgstr "Scrolling"
 msgid "SD / Low"
 msgstr "SD / Low"
 
-#: src/components/pipeline/workflows/step-library.tsx:360
+#: src/components/pipeline/workflows/step-library.tsx:719
 msgid "Search by name or description..."
 msgstr "Search by name or description..."
 
@@ -10709,7 +10993,7 @@ msgstr "Select at least one day."
 msgid "Select behavior"
 msgstr "Select behavior"
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:239
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:236
 msgid "Select category"
 msgstr "Select category"
 
@@ -10806,13 +11090,13 @@ msgstr "Select the events that should trigger notifications for <0>{0}</0>."
 msgid "Select the highest quality level you want to attempt capturing."
 msgstr "Select the highest quality level you want to attempt capturing."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:676
+#: src/components/pipeline/workflows/step-config-dialog.tsx:714
 msgid "Select the steps that must complete successfully before this step runs."
 msgstr "Select the steps that must complete successfully before this step runs."
 
 #: src/components/config/engines/engine-editor.tsx:252
 #: src/components/notifications/channel-form.tsx:381
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:146
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:143
 msgid "Select type"
 msgstr "Select type"
 
@@ -11016,6 +11300,10 @@ msgstr "Shared pipeline utilities"
 msgid "Shell command"
 msgstr "Shell command"
 
+#: src/components/pipeline/workflows/step-library.tsx:278
+msgid "Show {hiddenCount} more"
+msgstr "Show {hiddenCount} more"
+
 #: src/components/player/danmu-settings-panel.tsx:308
 msgid "Show activity above the progress bar"
 msgstr "Show activity above the progress bar"
@@ -11033,6 +11321,10 @@ msgstr "Show danmu"
 #: src/components/streamers/progress-indicator.tsx:58
 msgid "Show download details"
 msgstr "Show download details"
+
+#: src/components/pipeline/workflows/step-library.tsx:273
+msgid "Show fewer"
+msgstr "Show fewer"
 
 #: src/components/sessions/recordings-tab.tsx:191
 msgid "Show in folder"
@@ -11175,10 +11467,10 @@ msgstr "Skipped {skippedCount} duplicate stream(s)"
 msgid "Skipped files"
 msgstr "Skipped files"
 
-#. placeholder {0}: formatKinds(i18n, skips)
+#. placeholder {0}: formatKinds(i18n, action.skips)
 #. placeholder {0}: formatKinds(i18n, skipsAtSegment)
 #: src/components/pipeline/stage-chips.tsx:34
-#: src/components/pipeline/workflows/step-library.tsx:487
+#: src/components/pipeline/workflows/step-library.tsx:193
 msgid "Skips {0} files"
 msgstr "Skips {0} files"
 
@@ -11215,7 +11507,7 @@ msgstr "Snapshot source files before upload"
 msgid "Some of its steps fit “{stageTitle}” better."
 msgstr "Some of its steps fit “{stageTitle}” better."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:807
+#: src/components/pipeline/workflows/step-config-dialog.tsx:875
 msgid "Some referenced presets could not be resolved. This step may delete a converted result. Save anyway?"
 msgstr "Some referenced presets could not be resolved. This step may delete a converted result. Save anyway?"
 
@@ -11372,23 +11664,23 @@ msgstr "Stay closer to live. Network interruptions may cause more buffering."
 msgid "Stem (Filename Match)"
 msgstr "Stem (Filename Match)"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:422
+#: src/components/pipeline/workflows/step-config-dialog.tsx:460
 msgid "Step Configuration"
 msgstr "Step Configuration"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:602
+#: src/components/pipeline/workflows/step-config-dialog.tsx:640
 msgid "Step ID is required."
 msgstr "Step ID is required."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:604
+#: src/components/pipeline/workflows/step-config-dialog.tsx:642
 msgid "Step ID must be unique."
 msgstr "Step ID must be unique."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:577
+#: src/components/pipeline/workflows/step-config-dialog.tsx:615
 msgid "Step Identifier (Unique)"
 msgstr "Step Identifier (Unique)"
 
-#: src/components/pipeline/workflows/step-library.tsx:293
+#: src/components/pipeline/workflows/step-library.tsx:652
 msgid "Step Library"
 msgstr "Step Library"
 
@@ -11452,6 +11744,10 @@ msgstr "Stream and requests"
 #: src/components/pipeline/presets/default-presets-i18n.ts:119
 msgid "Stream Archive"
 msgstr "Stream Archive"
+
+#: src/components/pipeline/preset-summary.ts:303
+msgid "stream copy"
+msgstr "stream copy"
 
 #: src/components/streamers/config/streamer-identity-fields.tsx:64
 msgid "Stream Details"
@@ -11730,6 +12026,10 @@ msgstr "Switching modes clears the previous command or program and arguments."
 msgid "Switching to local backend..."
 msgstr "Switching to local backend..."
 
+#: src/components/pipeline/preset-summary.ts:323
+msgid "sync"
+msgstr "sync"
+
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:75
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:78
 msgid "Sync"
@@ -11780,6 +12080,11 @@ msgstr "T"
 msgctxt "Tuesday initial"
 msgid "T"
 msgstr "T"
+
+#: src/components/pipeline/preset-summary.ts:206
+msgctxt "io chip"
+msgid "tagged"
+msgstr "tagged"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:123
 msgid "Takes effect while Loop Protection is on."
@@ -12152,11 +12457,11 @@ msgstr "This address uses http://, so your password and sign-in tokens are sent 
 msgid "This Delete step deletes the converted result, not the original recording. Enable \"Remove Input on Success\" on the transcode step instead."
 msgstr "This Delete step deletes the converted result, not the original recording. Enable \"Remove Input on Success\" on the transcode step instead."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:812
+#: src/components/pipeline/workflows/step-config-dialog.tsx:880
 msgid "This Delete step depends on <0>{transformDepLabel}</0> and will delete the converted result, not your original recording. To delete the original after converting, enable \"Remove Input on Success\" on the transcode step. Add this Delete step anyway?"
 msgstr "This Delete step depends on <0>{transformDepLabel}</0> and will delete the converted result, not your original recording. To delete the original after converting, enable \"Remove Input on Success\" on the transcode step. Add this Delete step anyway?"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:398
+#: src/components/pipeline/workflows/step-config-dialog.tsx:436
 msgid "This Delete step will delete the files produced by <0>{transformDepLabel}</0> (the converted result), not your original recording. To delete the original source after converting, enable \"Remove Input on Success\" on the transcode step instead."
 msgstr "This Delete step will delete the files produced by <0>{transformDepLabel}</0> (the converted result), not your original recording. To delete the original source after converting, enable \"Remove Input on Success\" on the transcode step instead."
 
@@ -12176,7 +12481,11 @@ msgstr "This filter activates only during the window highlighted on the timeline
 msgid "This filter's settings could not be read."
 msgstr "This filter's settings could not be read."
 
-#: src/components/pipeline/presets/editor/preset-meta-form.tsx:284
+#: src/components/pipeline/step-usage.tsx:166
+msgid "This is a built-in preset. Duplicate it to create your own variant while keeping the default settings intact."
+msgstr "This is a built-in preset. Duplicate it to create your own variant while keeping the default settings intact."
+
+#: src/components/pipeline/presets/editor/preset-meta-form.tsx:281
 msgid "This is a default preset. Description cannot be modified."
 msgstr "This is a default preset. Description cannot be modified."
 
@@ -12240,11 +12549,11 @@ msgstr "This source needs request headers, so Direct is unavailable."
 msgid "This stage cannot give it what it needs. It fits “{stage}” better."
 msgstr "This stage cannot give it what it needs. It fits “{stage}” better."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:376
+#: src/components/pipeline/workflows/step-config-dialog.tsx:414
 msgid "This step is a sub-workflow: <0>{workflowName}</0>."
 msgstr "This step is a sub-workflow: <0>{workflowName}</0>."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:381
+#: src/components/pipeline/workflows/step-config-dialog.tsx:419
 msgid "This step is linked to the preset <0>{presetName}</0>."
 msgstr "This step is linked to the preset <0>{presetName}</0>."
 
@@ -12294,12 +12603,12 @@ msgid "This will permanently delete the pipeline and all its associated jobs and
 msgstr "This will permanently delete the pipeline and all its associated jobs and logs. This action cannot be undone."
 
 #. placeholder {0}: preset.name
-#: src/components/pipeline/presets/preset-card.tsx:124
+#: src/components/pipeline/presets/preset-card.tsx:133
 msgid "This will permanently delete the preset \"{0}\". Pipelines using this preset may fail if not updated."
 msgstr "This will permanently delete the preset \"{0}\". Pipelines using this preset may fail if not updated."
 
 #. placeholder {0}: workflow.name
-#: src/components/pipeline/workflows/workflow-card.tsx:95
+#: src/components/pipeline/workflows/workflow-card.tsx:96
 msgid "This will permanently delete the workflow \"{0}\". Streamers using this workflow will need to be updated."
 msgstr "This will permanently delete the workflow \"{0}\". Streamers using this workflow will need to be updated."
 
@@ -12362,7 +12671,7 @@ msgid "Timeout"
 msgstr "Timeout"
 
 #: src/components/notifications/forms/channel-delivery-fields.tsx:183
-#: src/components/pipeline/workflows/step-config-dialog.tsx:729
+#: src/components/pipeline/workflows/step-config-dialog.tsx:767
 msgid "Timeout (seconds)"
 msgstr "Timeout (seconds)"
 
@@ -12628,8 +12937,8 @@ msgstr "Try adjusting the date range"
 msgid "Try adjusting your filters or limit"
 msgstr "Try adjusting your filters or limit"
 
-#: src/components/pipeline/workflows/step-library.tsx:527
-#: src/components/pipeline/workflows/step-library.tsx:670
+#: src/components/pipeline/workflows/step-library.tsx:787
+#: src/components/pipeline/workflows/step-library.tsx:917
 msgid "Try adjusting your search or filters"
 msgstr "Try adjusting your search or filters"
 
@@ -12849,6 +13158,11 @@ msgstr "upload"
 msgid "Upload"
 msgstr "Upload"
 
+#: src/components/pipeline/preset-summary.ts:27
+msgctxt "step intent"
+msgid "Upload"
+msgstr "Upload"
+
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:236
 msgid "upload : download (asymmetric)"
 msgstr "upload : download (asymmetric)"
@@ -13016,6 +13330,12 @@ msgstr "used {when}"
 msgid "Used by"
 msgstr "Used by"
 
+#: src/components/pipeline/step-usage.tsx:133
+#: src/components/pipeline/step-usage.tsx:143
+#: src/components/pipeline/step-usage.tsx:228
+msgid "Used by {summary}"
+msgstr "Used by {summary}"
+
 #: src/components/proxies/proxy-row.tsx:164
 msgid "used by {usage}"
 msgstr "used by {usage}"
@@ -13091,7 +13411,7 @@ msgid "Valid"
 msgstr "Valid"
 
 #: src/components/credentials/account-row.tsx:258
-#: src/components/pipeline/workflows/workflow-editor.tsx:159
+#: src/components/pipeline/workflows/workflow-editor.tsx:160
 msgid "Validate"
 msgstr "Validate"
 
@@ -13103,7 +13423,7 @@ msgstr "Validation Failed"
 msgid "Validation not supported"
 msgstr "Validation not supported"
 
-#: src/components/pipeline/workflows/workflow-editor.tsx:111
+#: src/components/pipeline/workflows/workflow-editor.tsx:112
 msgid "Validation service unavailable"
 msgstr "Validation service unavailable"
 
@@ -13160,10 +13480,20 @@ msgctxt "file kind"
 msgid "video"
 msgstr "video"
 
+#: src/components/pipeline/preset-summary.ts:144
+msgctxt "io chip"
+msgid "video"
+msgstr "video"
+
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:206
 #: src/lib/media-file-type.ts:36
 msgid "Video"
 msgstr "Video"
+
+#: src/components/pipeline/preset-summary.ts:180
+msgctxt "io chip"
+msgid "video + chat"
+msgstr "video + chat"
 
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:550
 msgid "Video Bitrate"
@@ -13193,6 +13523,11 @@ msgstr "Video Quality"
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:343
 msgid "Video Settings"
 msgstr "Video Settings"
+
+#: src/components/pipeline/preset-summary.ts:145
+msgctxt "io chip"
+msgid "videos"
+msgstr "videos"
 
 #: src/components/pipeline/dag-graph-view.tsx:293
 msgid "View"
@@ -13444,7 +13779,7 @@ msgstr "Workflow not found"
 msgid "Workflow retry initiated"
 msgstr "Workflow retry initiated"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:357
+#: src/components/pipeline/workflows/step-config-dialog.tsx:395
 msgid "Workflow Step"
 msgstr "Workflow Step"
 
@@ -13458,7 +13793,7 @@ msgstr "workflows"
 
 #: src/components/layout/site-header.tsx:76
 #: src/components/pipeline/step-in-use-dialog.tsx:102
-#: src/components/pipeline/workflows/step-library.tsx:353
+#: src/components/pipeline/workflows/step-library.tsx:712
 #: src/lib/menu-list.ts:80
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:136
 msgid "Workflows"

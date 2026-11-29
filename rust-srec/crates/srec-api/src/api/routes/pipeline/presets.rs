@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use axum::{Json, extract::State, http::StatusCode};
 
@@ -6,12 +6,24 @@ use crate::api::error::{ApiError, ApiResult};
 use crate::api::extract::{ApiJson, ApiPath, ApiQuery};
 use crate::api::models::PaginationParams;
 use crate::database::models::{Pagination, PipelineStep};
+use crate::database::repositories::preset::{StepRef, users_for_step};
 
 use super::{
     CreatePipelinePresetRequest, LintReportEntry, LintReportResponse, PipelinePresetFilterParams,
     PipelinePresetListResponse, PipelinePresetResponse, PresetPreviewJob, PresetPreviewResponse,
     PresetRouteState, UpdatePipelinePresetRequest, topological_sort,
 };
+
+async fn workflow_response(
+    state: &PresetRouteState,
+    preset: crate::database::models::PipelinePreset,
+) -> ApiResult<PipelinePresetResponse> {
+    let used_by = state
+        .queries
+        .step_users(StepRef::Workflow, &preset.id, &preset.name)
+        .await?;
+    Ok(PipelinePresetResponse::with_stages(preset, &state.pipeline_manager, used_by).await)
+}
 
 #[utoipa::path(
     get,
@@ -40,10 +52,18 @@ pub async fn list_pipeline_presets(
         .list_pipeline_presets_filtered(&db_filters, &db_pagination)
         .await?;
 
+    let users_by_name = if presets.is_empty() {
+        HashMap::new()
+    } else {
+        state.queries.step_users_by_name(StepRef::Workflow).await?
+    };
+
     let mut response_presets = Vec::with_capacity(presets.len());
     for preset in presets {
-        response_presets
-            .push(PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await);
+        let used_by = users_for_step(&users_by_name, StepRef::Workflow, &preset.id, &preset.name);
+        response_presets.push(
+            PipelinePresetResponse::with_stages(preset, &state.pipeline_manager, used_by).await,
+        );
     }
 
     Ok(Json(PipelinePresetListResponse {
@@ -76,9 +96,7 @@ pub async fn get_pipeline_preset_by_id(
         .await?
         .ok_or_else(|| ApiError::not_found(format!("Pipeline preset {} not found", id)))?;
 
-    Ok(Json(
-        PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await,
-    ))
+    Ok(Json(workflow_response(&state, preset).await?))
 }
 
 #[utoipa::path(
@@ -116,7 +134,7 @@ pub async fn create_pipeline_preset(
 
     Ok((
         StatusCode::CREATED,
-        Json(PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await),
+        Json(workflow_response(&state, preset).await?),
     ))
 }
 
@@ -169,9 +187,7 @@ pub async fn update_pipeline_preset(
 
     preset_repo.update_pipeline_preset(&preset).await?;
 
-    Ok(Json(
-        PipelinePresetResponse::with_stages(preset, &state.pipeline_manager).await,
-    ))
+    Ok(Json(workflow_response(&state, preset).await?))
 }
 
 /// Refuse to store a workflow that DAG creation would refuse to run: a
