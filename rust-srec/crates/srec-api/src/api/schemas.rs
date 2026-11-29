@@ -161,6 +161,35 @@ pub enum TerminalCauseDto {
     OutOfSchedule,
 }
 
+/// What a session's post-processing could not do.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+pub struct SessionPipelineNotes {
+    /// Segments the paired-segment pipeline never ran for.
+    #[serde(default)]
+    pub paired_skipped: Option<PairedSkipped>,
+}
+
+/// Recorded segments a configured paired-segment pipeline never ran for.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+pub struct PairedSkipped {
+    /// The first 20 skipped segment indices.
+    pub segments: Vec<u32>,
+    /// How many segments were skipped.
+    pub total: u32,
+    pub reason: PairedSkipReason,
+}
+
+/// `danmu_disabled`: danmu recording was off; `no_danmu_collected`: it was on
+/// but nothing was collected; `segments_without_danmu`: only some segments
+/// got danmu.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum PairedSkipReason {
+    DanmuDisabled,
+    NoDanmuCollected,
+    SegmentsWithoutDanmu,
+}
+
 // ============================================================================
 // Engines
 // ============================================================================
@@ -374,6 +403,148 @@ pub struct StepUser {
     /// The owner is being removed but still runs the pipelines owed to its
     /// last session.
     pub removing: bool,
+}
+
+/// What a file is to the pipeline, decided by its extension. `chat` is
+/// recorded danmu (`.xml`) and `subtitle` is danmu turned into `.ass`.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum FileKind {
+    Video,
+    Audio,
+    Chat,
+    Subtitle,
+    Image,
+    Archive,
+    Other,
+}
+
+/// The trigger a pipeline slot runs at: `segment` for each recorded file,
+/// `paired` for a segment's video once its danmu is ready, `session` once the
+/// session ends.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Stage {
+    Segment,
+    Paired,
+    Session,
+}
+
+/// How many related files a processor needs in one job: `video_with_chat`
+/// needs a video together with its chat, which a segment pipeline never
+/// delivers.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Needs {
+    Single,
+    VideoWithChat,
+}
+
+/// An external program a processor runs.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Tool {
+    Ffmpeg,
+    Rclone,
+    Rship,
+    #[serde(rename = "baidupcs")]
+    BaiduPcs,
+    DanmakuFactory,
+}
+
+/// What a validation issue is about. Clients key their own text on it and
+/// fall back to `message` for codes they do not know.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ValidationIssueCode {
+    StageMismatch,
+    InputKindUnavailable,
+    UploadReceivesDerivativeOnly,
+    ReceivesNothing,
+    SkipsOtherKind,
+    ToolNotFound,
+    DeletesWhileRead,
+}
+
+/// `info` issues are muted notes and do not count as warnings.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum IssueSeverity {
+    Warning,
+    Info,
+}
+
+/// The values a client needs to describe or fix an issue; empty fields are
+/// left out.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+pub struct ValidationIssueParams {
+    /// Where to move a step that does not fit its stage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suggested_stage: Option<Stage>,
+    /// The file kinds the issue is about.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub kinds: Vec<FileKind>,
+    /// The missing program.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool: Option<Tool>,
+    /// The steps whose outputs the step receives.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub upstream: Vec<String>,
+}
+
+/// A problem in a workflow definition that does not stop it from running.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+pub struct ValidationIssue {
+    pub code: ValidationIssueCode,
+    pub severity: IssueSeverity,
+    /// The submitted step the issue is about; a step inside an embedded
+    /// workflow is reported as the workflow step.
+    pub step_id: Option<String>,
+    pub params: ValidationIssueParams,
+    /// English description.
+    pub message: String,
+}
+
+/// Why a processor left an input alone.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SkipReason {
+    WrongKind,
+    UnsupportedFormat,
+    AlreadyImage,
+    NoVideoFrames,
+    NoAudioStream,
+    NoMatchingSubtitle,
+    SubtitleMissing,
+    SubtitleAlreadyUsed,
+    NoOutputProduced,
+    ExcludedByFilter,
+    UnchangedOnRemote,
+    FileNotFound,
+    NoInputs,
+}
+
+/// An input a job skipped, and whether it still went to the next steps.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+pub struct SkippedInput {
+    pub path: String,
+    pub reason: SkipReason,
+    /// More about the reason: the kind of file received for `wrong_kind`,
+    /// the extension for `unsupported_format`.
+    #[serde(default)]
+    pub detail: Option<String>,
+    /// Whether the input was handed on unchanged.
+    #[serde(default)]
+    pub passed_on: bool,
+}
+
+/// What a completed job did with its inputs.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum JobOutcome {
+    Processed,
+    NothingToDo,
+    PartiallySkipped,
 }
 
 // ============================================================================

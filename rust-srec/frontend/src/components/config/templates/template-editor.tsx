@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
+import type { Stage } from '@/api/schemas';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -25,6 +26,7 @@ import { PlatformOverridesTab } from './tabs/platform-overrides-tab';
 import { cn } from '@/lib/utils';
 import { danmuStatisticsFormValue } from '../shared/danmu-statistics-value';
 import { SharedConfigEditor } from '../shared-config-editor';
+import type { RecordDanmuLayer } from '../shared/use-effective-record-danmu';
 import type { ProxyRouteInherit } from '../shared/proxy-route-picker';
 import { INHERIT_ROUTE } from '@/api/schemas/proxies';
 import { enginesQueryOptions } from '@/api/engines';
@@ -36,6 +38,11 @@ export type TemplateFormValues = z.input<typeof UpdateTemplateRequestSchema>;
 
 /** A template that inherits leaves each streamer on its own platform's route. */
 const PER_PLATFORM: ProxyRouteInherit = { kind: 'per-platform' };
+/**
+ * A template that leaves Record Danmu unset takes each streamer's platform value, which differs
+ * per streamer, so only the template's own value decides the warning.
+ */
+const RECORD_DANMU_PER_PLATFORM: readonly RecordDanmuLayer[] = [];
 
 function toTemplateFormValues(
   template?: z.infer<typeof TemplateSchema>,
@@ -97,6 +104,10 @@ interface TemplateEditorProps {
   ) => void;
   isSubmitting: boolean;
   mode: 'create' | 'edit';
+  /** See `SharedConfigEditorProps.pipelineStage`. */
+  pipelineStage?: Stage;
+  /** Opens the per-platform overrides tab expanded on this platform, where its pipelines live. */
+  initialPlatform?: string;
 }
 
 export function TemplateEditor({
@@ -104,9 +115,18 @@ export function TemplateEditor({
   onSubmit,
   isSubmitting,
   mode,
+  pipelineStage,
+  initialPlatform,
 }: TemplateEditorProps) {
   const { i18n } = useLingui();
   const goBack = useGoBack('/config/templates');
+  // Held here because the Platforms tab remounts on re-entry: once shown, a linked platform
+  // override is not auto-expanded or scrolled again.
+  const [linkedPlatform, setLinkedPlatform] = useState(initialPlatform);
+  const clearLinkedPlatform = useCallback(
+    () => setLinkedPlatform(undefined),
+    [],
+  );
   const { data: engines = [] } = useQuery(enginesQueryOptions);
   // The resolver is created once; it reads the engines current at validation time.
   const enginesRef = useRef(engines);
@@ -230,6 +250,7 @@ export function TemplateEditor({
           </div>
           <SharedConfigEditor
             form={form}
+            pipelineStage={initialPlatform ? undefined : pipelineStage}
             paths={{
               streamSelection: 'stream_selection_config',
               proxyRoute: 'proxy_route',
@@ -245,6 +266,7 @@ export function TemplateEditor({
             }}
             engines={engines}
             proxyInherit={PER_PLATFORM}
+            recordDanmuInherits={RECORD_DANMU_PER_PLATFORM}
             configMode="object"
             extraTabs={[
               {
@@ -276,11 +298,19 @@ export function TemplateEditor({
                 ),
                 icon: Settings,
                 content: (
-                  <PlatformOverridesTab form={form} templateId={template?.id} />
+                  <PlatformOverridesTab
+                    form={form}
+                    templateId={template?.id}
+                    initialPlatform={linkedPlatform}
+                    initialPlatformStage={
+                      linkedPlatform ? pipelineStage : undefined
+                    }
+                    onInitialPlatformShown={clearLinkedPlatform}
+                  />
                 ),
               },
             ]}
-            defaultTab="general"
+            defaultTab={initialPlatform ? 'platform-overrides' : 'general'}
             availableTabs={[
               'filters',
               'output',

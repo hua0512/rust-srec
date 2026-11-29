@@ -72,9 +72,31 @@ async fn post_ok(app: &TestApp, token: &str, path: &str) -> Value {
 }
 
 async fn validate(app: &TestApp, token: &str, dag: Value) -> Value {
-    app.post("/api/pipeline/validate", token, &json!({ "dag": dag }))
-        .await
-        .ok()
+    validate_at(app, token, dag, None).await
+}
+
+/// The validation report for `dag` at `stage`, without `tool_not_found`
+/// issues and their warnings: which tools are installed depends on the
+/// machine, and `validate_names_a_step_whose_tool_is_not_installed` pins that
+/// check with paths it controls.
+async fn validate_at(app: &TestApp, token: &str, dag: Value, stage: Option<&str>) -> Value {
+    let body = json!({ "dag": dag, "stage": stage });
+    let mut report = app.post("/api/pipeline/validate", token, &body).await.ok();
+    let is_missing_tool = |issue: &Value| issue["code"] == "tool_not_found";
+    let messages: Vec<Value> = report["issues"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|issue| is_missing_tool(issue))
+        .map(|issue| issue["message"].clone())
+        .collect();
+    if let Some(issues) = report["issues"].as_array_mut() {
+        issues.retain(|issue| !is_missing_tool(issue));
+    }
+    if let Some(warnings) = report["warnings"].as_array_mut() {
+        warnings.retain(|warning| !messages.contains(warning));
+    }
+    report
 }
 
 async fn create_pipeline_as(
@@ -273,6 +295,8 @@ async fn validate_rejects_malformed_graphs_with_the_messages_the_editor_shows() 
             "valid": false,
             "errors": [error],
             "warnings": [],
+            "issues": [],
+            "compatible_stages": [],
             "root_steps": [],
             "leaf_steps": [],
             "max_depth": 0,
@@ -357,6 +381,8 @@ async fn validate_reports_roots_leaves_and_depth_for_chains_fan_out_and_fan_in()
             "valid": true,
             "errors": [],
             "warnings": warnings,
+            "issues": [],
+            "compatible_stages": ["segment", "paired", "session"],
             "root_steps": roots,
             "leaf_steps": leaves,
             "max_depth": max_depth,
@@ -580,11 +606,19 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
         let report = validate(&app, &token, definition("warned", steps)).await;
         assert_eq!(report["valid"], true, "{report}");
         assert_eq!(report["errors"], json!([]), "{report}");
+        let message = format!(
+            "Step 'consumer' deletes the outputs of 'remux' once it succeeds ({option}) while 'thumbnail' still read them; whichever finishes first decides whether the other finds its files. Make 'consumer' depend on that step or turn the option off"
+        );
+        assert_eq!(report["warnings"], json!([message]), "{report}");
         assert_eq!(
-            report["warnings"],
-            json!([format!(
-                "Step 'consumer' deletes the outputs of 'remux' once it succeeds ({option}) while 'thumbnail' still read them; whichever finishes first decides whether the other finds its files. Make 'consumer' depend on that step or turn the option off"
-            )]),
+            report["issues"],
+            json!([{
+                "code": "deletes_while_read",
+                "severity": "warning",
+                "step_id": "consumer",
+                "params": { "upstream": ["thumbnail"] },
+                "message": message,
+            }]),
             "{report}"
         );
     }
@@ -703,6 +737,452 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
     app.shutdown().await;
 }
 
+#[tokio::test]
+async fn validate_warns_about_steps_that_do_not_fit_their_stage_or_never_get_a_file_they_use() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    let burn = || vec![inline("burn", "ass_burnin", json!({}), &[])];
+    let no_passthrough = json!({ "passthrough_inputs": false });
+    /// An issue as `(code, step_id, params)`.
+    type Issue = (&'static str, &'static str, Value);
+    // (stage, steps, issues)
+    let cases: Vec<(Option<&str>, Vec<Value>, Vec<Issue>)> = vec![
+        (
+            Some("segment"),
+            burn(),
+            vec![(
+                "stage_mismatch",
+                "burn",
+                json!({ "suggested_stage": "paired", "kinds": ["video"] }),
+            )],
+        ),
+        (Some("paired"), burn(), vec![]),
+        // Without a stage only the stage-independent checks run.
+        (None, burn(), vec![]),
+        (
+            Some("session"),
+            vec![
+                inline("subs", "danmaku_factory", no_passthrough.clone(), &[]),
+                inline("thumb", "thumbnail", json!({}), &["subs"]),
+            ],
+            vec![(
+                "input_kind_unavailable",
+                "thumb",
+                json!({ "kinds": ["video"], "upstream": ["subs"] }),
+            )],
+        ),
+        // Burn-in finds the subtitle through the chat it arrives with, and
+        // the subtitle step hands its inputs on by default.
+        (
+            Some("paired"),
+            vec![
+                inline("subs", "danmaku_factory", json!({}), &[]),
+                inline("burn", "ass_burnin", json!({}), &["subs"]),
+            ],
+            vec![],
+        ),
+        (
+            Some("paired"),
+            vec![
+                inline("thumb", "thumbnail", json!({}), &[]),
+                inline("up", "rclone", json!({}), &["thumb"]),
+            ],
+            vec![(
+                "upload_receives_derivative_only",
+                "up",
+                json!({ "kinds": ["image"], "upstream": ["thumb"] }),
+            )],
+        ),
+        (
+            None,
+            vec![
+                inline("up", "rclone", json!({ "operation": "move" }), &[]),
+                inline("thumb", "thumbnail", json!({}), &["up"]),
+            ],
+            vec![("receives_nothing", "thumb", json!({ "upstream": ["up"] }))],
+        ),
+        // Nothing after a command is checked: it may write anything.
+        (
+            None,
+            vec![
+                execute("cmd", "exit 0", &[]),
+                inline("up", "rclone", json!({ "operation": "move" }), &["cmd"]),
+                inline("thumb", "thumbnail", json!({}), &["up"]),
+            ],
+            vec![],
+        ),
+        (
+            Some("segment"),
+            vec![
+                inline("remux", "remux", json!({}), &[]),
+                inline("thumb", "thumbnail", json!({}), &["remux"]),
+            ],
+            vec![("skips_other_kind", "remux", json!({ "kinds": ["chat"] }))],
+        ),
+    ];
+    for (stage, steps, expected) in cases {
+        let report = validate_at(&app, &token, definition("lint", steps), stage).await;
+        // Nothing found here stops a definition from being saved or run.
+        assert_eq!(report["valid"], true, "{report}");
+        let issues = report["issues"].as_array().expect("issues");
+        let found: Vec<(&str, &str, Value)> = issues
+            .iter()
+            .map(|issue| {
+                (
+                    issue["code"].as_str().expect("code"),
+                    issue["step_id"].as_str().expect("step_id"),
+                    issue["params"].clone(),
+                )
+            })
+            .collect();
+        assert_eq!(found, expected, "{stage:?}: {report}");
+        let warnings: Vec<Value> = issues
+            .iter()
+            .filter(|issue| issue["severity"] == "warning")
+            .map(|issue| issue["message"].clone())
+            .collect();
+        // After the general warnings, such as the one for a single step.
+        let all = report["warnings"].as_array().expect("warnings");
+        assert_eq!(all[all.len() - warnings.len()..], warnings[..], "{report}");
+        for issue in issues {
+            let severity = if issue["code"] == "skips_other_kind" {
+                "info"
+            } else {
+                "warning"
+            };
+            assert_eq!(issue["severity"], severity, "{issue}");
+        }
+    }
+
+    // A workflow reports the stages it fits, and a step it embeds is reported
+    // as the step that embeds it.
+    let inner = definition(
+        "E2E Burn Flow",
+        vec![
+            inline("subs", "danmaku_factory", no_passthrough, &[]),
+            inline("thumb", "thumbnail", json!({}), &["subs"]),
+            inline("burn", "ass_burnin", json!({}), &[]),
+        ],
+    );
+    let saved = save_preset(&app, &token, "E2E Burn Flow", inner)
+        .await
+        .expect_status(StatusCode::CREATED);
+    assert_eq!(
+        saved.body["compatible_stages"],
+        json!(["paired", "session"])
+    );
+    let id = id_of(&saved.body);
+    let fetched = app
+        .get_ok(&format!("/api/pipeline/presets/{id}"), &token)
+        .await;
+    assert_eq!(fetched["compatible_stages"], json!(["paired", "session"]));
+    let listed = app.get_ok("/api/pipeline/presets", &token).await;
+    let listed = listed["presets"]
+        .as_array()
+        .expect("presets")
+        .iter()
+        .find(|preset| preset["id"] == id.as_str())
+        .unwrap_or_else(|| panic!("{listed}"));
+    assert_eq!(listed["compatible_stages"], json!(["paired", "session"]));
+
+    let embedding = definition(
+        "embedding",
+        vec![json!({ "id": "flow", "step": { "type": "workflow", "name": "E2E Burn Flow" } })],
+    );
+    let report = validate_at(&app, &token, embedding, Some("segment")).await;
+    let codes: Vec<(&Value, &Value)> = report["issues"]
+        .as_array()
+        .expect("issues")
+        .iter()
+        .map(|issue| (&issue["code"], &issue["step_id"]))
+        .collect();
+    assert_eq!(
+        codes,
+        [
+            (&json!("skips_other_kind"), &json!("flow")),
+            (&json!("stage_mismatch"), &json!("flow")),
+            (&json!("input_kind_unavailable"), &json!("flow")),
+        ],
+        "{report}"
+    );
+    assert_eq!(report["compatible_stages"], json!(["paired", "session"]));
+
+    app.shutdown().await;
+}
+
+#[tokio::test]
+async fn validate_names_a_step_whose_tool_is_not_installed() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    let missing = joined(&app.output_dir().to_string_lossy(), "no-such-tool");
+    let present = std::env::current_exe()
+        .expect("test binary path")
+        .to_string_lossy()
+        .into_owned();
+    let dag = definition(
+        "tools",
+        vec![
+            inline("burn", "ass_burnin", json!({ "ffmpeg_path": missing }), &[]),
+            inline(
+                "subs",
+                "danmaku_factory",
+                json!({ "binary_path": present }),
+                &[],
+            ),
+        ],
+    );
+    let report = app
+        .post("/api/pipeline/validate", &token, &json!({ "dag": dag }))
+        .await
+        .ok();
+    assert_eq!(report["valid"], true, "{report}");
+    let message = format!("Step 'burn' runs ffmpeg, but '{missing}' was not found");
+    assert_eq!(
+        report["issues"],
+        json!([{
+            "code": "tool_not_found",
+            "severity": "warning",
+            "step_id": "burn",
+            "params": { "tool": "ffmpeg" },
+            "message": message,
+        }]),
+        "{report}"
+    );
+    assert_eq!(report["warnings"], json!([message]), "{report}");
+
+    // Two inner steps inside one embedded workflow needing the same missing
+    // tool collapse to one issue on the workflow step.
+    save_preset(
+        &app,
+        &token,
+        "E2E Two Missing Ffmpeg",
+        definition(
+            "E2E Two Missing Ffmpeg",
+            vec![
+                inline(
+                    "burn_a",
+                    "ass_burnin",
+                    json!({ "ffmpeg_path": missing }),
+                    &[],
+                ),
+                inline(
+                    "burn_b",
+                    "ass_burnin",
+                    json!({ "ffmpeg_path": missing }),
+                    &["burn_a"],
+                ),
+            ],
+        ),
+    )
+    .await
+    .created();
+    let embedded = definition(
+        "embedded-tools",
+        vec![json!({
+            "id": "flow",
+            "step": { "type": "workflow", "name": "E2E Two Missing Ffmpeg" },
+            "depends_on": [],
+        })],
+    );
+    let report = app
+        .post(
+            "/api/pipeline/validate",
+            &token,
+            &json!({ "dag": embedded }),
+        )
+        .await
+        .ok();
+    let missing_tool_issues: Vec<&Value> = report["issues"]
+        .as_array()
+        .expect("issues")
+        .iter()
+        .filter(|issue| issue["code"] == "tool_not_found")
+        .collect();
+    assert_eq!(missing_tool_issues.len(), 1, "{report}");
+    assert_eq!(missing_tool_issues[0]["step_id"], "flow");
+    assert_eq!(
+        missing_tool_issues[0]["params"],
+        json!({ "tool": "ffmpeg" })
+    );
+
+    app.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_lint_report_lists_each_stored_pipeline_with_warnings_at_its_stage() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    // Template pipelines are stored as JSON text.
+    let burn_dag = definition("burn", vec![inline("burn", "ass_burnin", json!({}), &[])]);
+    let burn = burn_dag.to_string();
+    // The same step is fine once the chat has arrived.
+    let template = app
+        .post(
+            "/api/templates",
+            &token,
+            &json!({
+                "name": "Burn every part",
+                "pipeline": burn,
+                "paired_segment_pipeline": burn,
+                "platform_overrides": { "huya": { "pipeline": burn_dag } },
+            }),
+        )
+        .await
+        .created();
+    let template_id = id_of(&template);
+    let workflow = save_preset(
+        &app,
+        &token,
+        "E2E Archive Thumbnail",
+        definition(
+            "E2E Archive Thumbnail",
+            vec![
+                inline("zip", "compression", json!({}), &[]),
+                inline("thumb", "thumbnail", json!({}), &["zip"]),
+            ],
+        ),
+    )
+    .await
+    .created();
+    // A missing tool is left to the editor, so a workflow whose only warning
+    // is one is not listed.
+    let missing = joined(&app.output_dir().to_string_lossy(), "no-such-tool");
+    save_preset(
+        &app,
+        &token,
+        "E2E Missing Tool",
+        definition(
+            "E2E Missing Tool",
+            vec![inline(
+                "burn",
+                "ass_burnin",
+                json!({ "ffmpeg_path": missing }),
+                &[],
+            )],
+        ),
+    )
+    .await
+    .created();
+
+    let report = app.get_ok("/api/pipeline/lint-report", &token).await;
+    let entries = report["entries"].as_array().expect("entries");
+    for entry in entries {
+        let issues = entry["issues"].as_array().expect("issues");
+        assert!(!issues.is_empty(), "{entry}");
+        assert!(
+            issues.iter().all(|issue| issue["severity"] == "warning"),
+            "{entry}"
+        );
+    }
+    let of = |id: &str| -> Vec<&Value> {
+        entries
+            .iter()
+            .filter(|entry| entry["scope_id"] == id)
+            .collect()
+    };
+
+    let template_entries = of(&template_id);
+    assert_eq!(template_entries.len(), 2, "{report}");
+    let entry = template_entries[0];
+    assert_eq!(entry["scope_kind"], "template");
+    assert_eq!(entry["scope_name"], "Burn every part");
+    assert_eq!(entry["stage"], "segment");
+    assert!(entry.get("platform").is_none(), "{entry}");
+    // A per-platform override names its platform, so Review setups can tell
+    // it apart from the template's own pipeline.
+    let platform_entry = template_entries[1];
+    assert_eq!(platform_entry["scope_name"], "Burn every part (huya)");
+    assert_eq!(platform_entry["stage"], "segment");
+    assert_eq!(platform_entry["platform"], "huya");
+    let codes = |entry: &Value| -> Vec<(Value, Value)> {
+        entry["issues"]
+            .as_array()
+            .expect("issues")
+            .iter()
+            .map(|issue| (issue["code"].clone(), issue["step_id"].clone()))
+            .collect()
+    };
+    assert_eq!(codes(entry), [(json!("stage_mismatch"), json!("burn"))]);
+
+    let workflow_entries = of(&id_of(&workflow));
+    assert_eq!(workflow_entries.len(), 1, "{report}");
+    let entry = workflow_entries[0];
+    assert_eq!(entry["scope_kind"], "workflow");
+    assert_eq!(entry["scope_name"], "E2E Archive Thumbnail");
+    assert_eq!(entry["stage"], Value::Null);
+    assert_eq!(
+        codes(entry),
+        [(json!("input_kind_unavailable"), json!("thumb"))]
+    );
+
+    // Nothing else stored on a fresh install has warnings, whichever tools
+    // the machine has.
+    let others: Vec<&Value> = entries
+        .iter()
+        .filter(|entry| {
+            entry["scope_id"] != template_id.as_str() && entry["scope_id"] != workflow["id"]
+        })
+        .collect();
+    assert_eq!(others, Vec::<&Value>::new(), "{report}");
+
+    app.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_processor_list_declares_what_each_processor_accepts_and_the_stages_it_fits() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    let listed = app.get_ok("/api/pipeline/processors", &token).await;
+    let by_name: std::collections::BTreeMap<&str, &Value> = listed
+        .as_array()
+        .unwrap_or_else(|| panic!("{listed}"))
+        .iter()
+        .map(|processor| (processor["processor"].as_str().expect("name"), processor))
+        .collect();
+    // Named as the workflow editor names them (`PROCESSOR_META`).
+    assert_eq!(
+        by_name.keys().copied().collect::<BTreeSet<_>>(),
+        BTreeSet::from([
+            "ass_burnin",
+            "audio_extract",
+            "baidupcs",
+            "compression",
+            "copy_move",
+            "danmaku_factory",
+            "delete",
+            "execute",
+            "metadata",
+            "rclone",
+            "remux",
+            "rship",
+            "thumbnail",
+        ])
+    );
+    assert_eq!(
+        *by_name["ass_burnin"],
+        json!({
+            "processor": "ass_burnin",
+            "aliases": ["burn_ass", "burn_subtitles"],
+            "accepts": ["video"],
+            "needs": "video_with_chat",
+            "produces": { "type": "same_kind" },
+            "tools": ["ffmpeg"],
+            "checked": true,
+            "stages": ["paired", "session"],
+            "skips_at_segment": [],
+        })
+    );
+    let execute = by_name["execute"];
+    assert_eq!(execute["produces"], json!({ "type": "unknown" }));
+    assert_eq!(execute["checked"], false);
+
+    app.shutdown().await;
+}
+
 // ---------------------------------------------------------------------------
 // Pipeline presets (workflows)
 // ---------------------------------------------------------------------------
@@ -743,6 +1223,7 @@ async fn pipeline_presets_round_trip_and_keep_created_at_across_updates() {
     assert_eq!(
         sorted_keys(&created),
         [
+            "compatible_stages",
             "created_at",
             "dag",
             "description",
@@ -2876,6 +3357,111 @@ async fn workflow_steps_expand_under_their_own_ids_and_hand_on_their_leaves_in_o
     app.shutdown().await;
 }
 
+#[tokio::test]
+async fn a_job_that_skips_its_inputs_stores_nothing_to_do_or_partially_skipped_and_says_why() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    // Remux leaves a danmu file alone before it would run ffmpeg.
+    let chat = app.write_output_file("chat-only/part.xml", "<i></i>");
+
+    let (dag_id, settled) = run_pipeline(
+        &app,
+        &token,
+        std::slice::from_ref(&chat),
+        definition("convert", vec![inline("remux", "remux", json!({}), &[])]),
+    )
+    .await;
+    assert_eq!(settled["status"], "COMPLETED", "{settled}");
+    let remux = job(&app, &token, &step_job_id(&settled, "remux")).await;
+    assert_eq!(remux["status"], "COMPLETED");
+    assert_eq!(remux["outcome"], "nothing_to_do", "{remux}");
+    assert_eq!(
+        remux["execution_info"]["skipped_inputs"],
+        json!([{ "path": chat, "reason": "wrong_kind", "detail": "chat", "passed_on": true }])
+    );
+    assert_eq!(step(&settled, "remux")["outcome"], "nothing_to_do");
+    assert_eq!(step(&settled, "remux")["skip_reason"], Value::Null);
+    assert_eq!(settled["steps_nothing_to_do"], 1);
+    assert_eq!(settled["outcome"], "nothing_to_do");
+
+    let listed = app.get_ok("/api/pipeline/dags", &token).await;
+    let listed = listed["dags"]
+        .as_array()
+        .expect("dags")
+        .iter()
+        .find(|dag| dag["id"] == dag_id.as_str())
+        .unwrap_or_else(|| panic!("{listed}"));
+    assert_eq!(listed["steps_nothing_to_do"], 1);
+    assert_eq!(listed["outcome"], "nothing_to_do");
+    let graph = app
+        .get_ok(&format!("/api/pipeline/dag/{dag_id}/graph"), &token)
+        .await;
+    assert_eq!(graph["nodes"][0]["outcome"], "nothing_to_do", "{graph}");
+
+    // A job that skips only some of its inputs stores that on its step.
+    let video = app.write_output_file("chat-only/part.flv", "video");
+    let (_, settled) = run_pipeline(
+        &app,
+        &token,
+        &[video.clone(), chat.clone()],
+        definition(
+            "copy video",
+            vec![inline(
+                "copy",
+                "copy_move",
+                json!({
+                    "destination": app.output_path("chat-only/copies"),
+                    "operation": "copy",
+                    "exclude_patterns": ["\\.xml$"],
+                }),
+                &[],
+            )],
+        ),
+    )
+    .await;
+    assert_eq!(settled["status"], "COMPLETED", "{settled}");
+    assert_eq!(step(&settled, "copy")["outcome"], "partially_skipped");
+    assert_eq!(settled["steps_nothing_to_do"], 0);
+    assert_eq!(settled["outcome"], Value::Null);
+    let copy = job(&app, &token, &step_job_id(&settled, "copy")).await;
+    assert_eq!(copy["outcome"], "partially_skipped", "{copy}");
+    assert_eq!(
+        copy["execution_info"]["skipped_inputs"][0]["reason"],
+        "excluded_by_filter"
+    );
+
+    // A selective multi-input processor (`ass_burnin`) that skips every video
+    // still had nothing to do even though companion chat files were also in the
+    // job's inputs.
+    let (_, settled) = run_pipeline(
+        &app,
+        &token,
+        &[video, chat],
+        definition(
+            "burn",
+            vec![inline(
+                "burn",
+                "ass_burnin",
+                json!({ "require_ass": false }),
+                &[],
+            )],
+        ),
+    )
+    .await;
+    assert_eq!(settled["status"], "COMPLETED", "{settled}");
+    assert_eq!(step(&settled, "burn")["outcome"], "nothing_to_do");
+    assert_eq!(settled["steps_nothing_to_do"], 1);
+    assert_eq!(settled["outcome"], "nothing_to_do");
+    let burn = job(&app, &token, &step_job_id(&settled, "burn")).await;
+    assert_eq!(burn["outcome"], "nothing_to_do", "{burn}");
+    assert_eq!(
+        burn["execution_info"]["skipped_inputs"][0]["reason"],
+        "no_matching_subtitle"
+    );
+
+    app.shutdown().await;
+}
+
 /// A step whose dependencies left it no files settles without a job, so a
 /// delete after a delete does not fail the workflow; an execute step runs
 /// even with no files, since its command may not need any. Such a step can
@@ -2918,6 +3504,16 @@ async fn a_step_left_without_inputs_settles_without_a_job_on_completion_and_on_r
     assert_eq!(sweep["status"], "COMPLETED");
     assert_eq!(sweep["job_id"], Value::Null);
     assert_eq!(sweep["outputs"], json!([]));
+    // It had nothing to do, and says why; the steps that ran jobs did work.
+    assert_eq!(sweep["outcome"], "nothing_to_do");
+    assert_eq!(sweep["skip_reason"], "no_inputs");
+    for ran in ["copy", "tidy", "notify"] {
+        let ran = step(&settled, ran);
+        assert_eq!(ran["outcome"], Value::Null, "{ran}");
+        assert_eq!(ran["skip_reason"], Value::Null, "{ran}");
+    }
+    assert_eq!(settled["steps_nothing_to_do"], 1);
+    assert_eq!(settled["outcome"], Value::Null);
     let jobs = app
         .get_ok(&format!("/api/pipeline/jobs?pipeline_id={dag_id}"), &token)
         .await;

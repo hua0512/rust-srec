@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use axum::{Json, extract::State};
+use srec_core::domain::processor::JobOutcome;
 
 use crate::api::error::{ApiError, ApiResult};
 use crate::api::extract::{ApiJson, ApiPath, ApiQuery};
@@ -17,7 +18,8 @@ use super::{
     BatchDagAction, BatchDagItemResult, BatchDagRequest, BatchDagResponse, DagCancelResponse,
     DagFilterParams, DagGraphEdge, DagGraphNode, DagGraphResponse, DagListItem, DagListResponse,
     DagListStatsResponse, DagRetryResponse, DagStatsResponse, DagStatusResponse,
-    DagStepStatusResponse, PipelineRouteState, ValidateDagRequest, ValidateDagResponse,
+    DagStepStatusResponse, PipelineRouteState, ProcessorContractResponse, ValidateDagRequest,
+    ValidateDagResponse, dag_outcome,
 };
 
 impl PipelineRouteState {
@@ -137,6 +139,8 @@ pub async fn get_dag_status(
                 depends_on: step.get_depends_on(),
                 outputs: step.get_outputs(),
                 processor,
+                outcome: step.get_outcome(),
+                skip_reason: step.skip_reason(),
             }
         })
         .collect();
@@ -156,7 +160,14 @@ pub async fn get_dag_status(
             .filter_map(|step| step.progress.as_ref()?.percent),
     );
 
+    let steps_nothing_to_do = step_responses
+        .iter()
+        .filter(|step| step.outcome == Some(JobOutcome::NothingToDo))
+        .count() as u32;
+    let outcome = dag_outcome(display_status, dag.total_steps, steps_nothing_to_do);
     Ok(Json(DagStatusResponse {
+        steps_nothing_to_do,
+        outcome,
         id: dag.id,
         name,
         status: display_status.as_str().to_string(),
@@ -237,6 +248,8 @@ pub async fn get_dag_graph(
                 status: step.status.clone(),
                 processor,
                 job_id: step.job_id.clone(),
+                outcome: step.get_outcome(),
+                skip_reason: step.skip_reason(),
             }
         })
         .collect();
@@ -401,7 +414,10 @@ pub async fn list_dags(
                 .as_ref()
                 .and_then(|id| streamer_names.get(id).cloned());
 
+            let steps_nothing_to_do = u32::try_from(dag.steps_nothing_to_do).unwrap_or(0);
             DagListItem {
+                steps_nothing_to_do,
+                outcome: dag_outcome(dag.display_status, dag.total_steps, steps_nothing_to_do),
                 id: dag.id,
                 name: dag.name.unwrap_or_else(|| "Unknown".to_string()),
                 status: dag.display_status.as_str().to_string(),
@@ -739,6 +755,8 @@ pub async fn validate_dag(
             valid: false,
             errors,
             warnings,
+            issues: vec![],
+            compatible_stages: vec![],
             root_steps: vec![],
             leaf_steps: vec![],
             max_depth: 0,
@@ -756,6 +774,8 @@ pub async fn validate_dag(
             valid: false,
             errors,
             warnings,
+            issues: vec![],
+            compatible_stages: vec![],
             root_steps: vec![],
             leaf_steps: vec![],
             max_depth: 0,
@@ -891,23 +911,51 @@ pub async fn validate_dag(
     // With the graph itself sound, check what creation would check: presets
     // and workflows resolve, processors exist, and no step removes files a
     // sibling still reads.
+    let mut issues = Vec::new();
+    let mut compatible_stages = Vec::new();
     if errors.is_empty() {
         let analysis = state
             .pipeline_manager
-            .analyze_dag_definition(dag.clone())
+            .analyze_dag_definition(dag.clone(), request.stage)
             .await?;
         errors.extend(analysis.errors);
         warnings.extend(analysis.warnings);
+        issues = analysis.issues;
+        compatible_stages = analysis.compatible_stages;
     }
 
     Ok(Json(ValidateDagResponse {
         valid: errors.is_empty(),
         errors,
         warnings,
+        issues,
+        compatible_stages,
         root_steps,
         leaf_steps,
         max_depth,
     }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/pipeline/processors",
+    tag = "pipeline",
+    responses(
+        (status = 200, description = "Every processor with what it accepts and hands on", body = Vec<ProcessorContractResponse>)
+    ),
+    security(("bearer_auth" = []))
+)]
+pub async fn list_processors(
+    State(state): State<PipelineRouteState>,
+) -> Json<Vec<ProcessorContractResponse>> {
+    Json(
+        state
+            .pipeline_manager
+            .registered_processors()
+            .into_iter()
+            .map(ProcessorContractResponse::from)
+            .collect(),
+    )
 }
 
 /// Topologically sort DAG steps using Kahn's algorithm with integer indexing.

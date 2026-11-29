@@ -17,8 +17,9 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Trans } from '@lingui/react/macro';
+import type { Stage } from '@/api/schemas';
 
 import { formatPlatformName } from '@/lib/platform';
 import { PlatformOverrideCard } from './platform-override-card';
@@ -36,14 +37,30 @@ import type { TemplateFormValues } from '../template-editor';
 interface PlatformOverridesTabProps {
   form: UseFormReturn<TemplateFormValues>;
   templateId?: string;
+  /** Platform override to expand on initial entry, as a link asked for. */
+  initialPlatform?: string;
+  /** Post-processing stage to open inside `initialPlatform`. */
+  initialPlatformStage?: Stage;
+  /** Called once the linked platform has been shown, so re-entering the tab does not re-apply it. */
+  onInitialPlatformShown?: () => void;
 }
 
 export function PlatformOverridesTab({
   form,
   templateId,
+  initialPlatform,
+  initialPlatformStage,
+  onInitialPlatformShown,
 }: PlatformOverridesTabProps) {
   const { i18n } = useLingui();
   const [open, setOpen] = useState(false);
+  const shownRef = useRef(onInitialPlatformShown);
+  shownRef.current = onInitialPlatformShown;
+  const linkedPlatformRef = useRef(initialPlatform);
+  useEffect(() => {
+    if (!linkedPlatformRef.current) return;
+    shownRef.current?.();
+  }, []);
 
   const { data: platforms = [] } = useQuery(platformConfigsQueryOptions);
 
@@ -66,15 +83,12 @@ export function PlatformOverridesTab({
   };
 
   // Overrides are keyed by platform name; the accounts their selection draws
-  // from need the platform's ID, so only a name naming exactly one platform
-  // resolves.
-  const credentialPlatformFor = (platformName: string) => {
+  // from and danmu-support check need a unique matching platform config.
+  const platformFor = (platformName: string) => {
     const matches = platforms.filter(
       (platform) => platform.name === platformName,
     );
-    return matches.length === 1
-      ? { id: matches[0].id, name: matches[0].name }
-      : undefined;
+    return matches.length === 1 ? matches[0] : undefined;
   };
 
   // Filter out already overridden platforms
@@ -149,16 +163,25 @@ export function PlatformOverridesTab({
             </p>
           </div>
         )}
-        {Object.keys(currentOverrides).map((platformName) => (
-          <PlatformOverrideCard
-            key={platformName}
-            platformName={platformName}
-            platform={credentialPlatformFor(platformName)}
-            templateId={templateId}
-            form={form}
-            onRemove={() => handleRemoveOverride(platformName)}
-          />
-        ))}
+        {Object.keys(currentOverrides).map((platformName) => {
+          const matched = platformFor(platformName);
+          const isLinked = platformName === initialPlatform;
+          return (
+            <PlatformOverrideCard
+              key={platformName}
+              platformName={platformName}
+              platform={
+                matched ? { id: matched.id, name: matched.name } : undefined
+              }
+              danmuUnsupported={matched?.danmu_supported === false}
+              defaultOpen={isLinked}
+              initialStage={isLinked ? initialPlatformStage : undefined}
+              templateId={templateId}
+              form={form}
+              onRemove={() => handleRemoveOverride(platformName)}
+            />
+          );
+        })}
       </CardContent>
     </Card>
   );

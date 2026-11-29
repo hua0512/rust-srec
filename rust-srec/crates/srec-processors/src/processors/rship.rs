@@ -14,7 +14,10 @@ use async_trait::async_trait;
 use dashmap::DashMap;
 use serde::{Deserialize, Serialize};
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::{JobLogEntry, LogLevel, ProgressKind};
+use srec_core::domain::processor::{
+    JobLogEntry, LogLevel, Needs, ProcessorContract, Produces, ProgressKind, SkipReason,
+    SkippedInput, Tool,
+};
 use srec_core::domain::proxy::{
     OutputScrubber, ProxyEndpoint, ProxyRoute, ProxyRouteResolver, ProxyTarget,
     set_tool_environment, upload_target,
@@ -862,6 +865,17 @@ impl RshipProcessor {
         }
     }
 
+    /// The `rship` binary a job with `config` runs: its `binary_path`, else
+    /// the processor's default.
+    fn binary_for<'a>(&'a self, config: &'a RshipConfig) -> &'a str {
+        config
+            .binary_path
+            .as_deref()
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
+            .unwrap_or(&self.rship_path)
+    }
+
     /// Resolves each step's proxy route through `routes`.
     pub fn with_routes(mut self, routes: Arc<dyn ProxyRouteResolver>) -> Self {
         self.routes = Some(routes);
@@ -1343,7 +1357,11 @@ impl RshipProcessor {
                 vec![]
             },
             skipped_inputs: if item_status == UploadItemStatus::Skipped {
-                vec![(input_path.to_string(), "unchanged on remote".to_string())]
+                vec![SkippedInput::new(
+                    input_path,
+                    SkipReason::UnchangedOnRemote,
+                    !matches!(*operation, RshipOperation::Move),
+                )]
             } else {
                 vec![]
             },
@@ -1545,7 +1563,11 @@ impl RshipProcessor {
                         succeeded_inputs.push(input.clone());
                         UploadItemStatus::Completed
                     } else {
-                        skipped_inputs.push((input.clone(), "unchanged on remote".to_string()));
+                        skipped_inputs.push(SkippedInput::new(
+                            input.as_str(),
+                            SkipReason::UnchangedOnRemote,
+                            true,
+                        ));
                         UploadItemStatus::Skipped
                     };
                     uploads.push(UploadResultItem {
@@ -1899,7 +1921,12 @@ impl RshipProcessor {
                         error: None,
                     });
                 } else if skipped_set.contains(input) {
-                    skipped_inputs.push((input.clone(), "unchanged on remote".to_string()));
+                    // The job fails, so nothing goes on to the next steps.
+                    skipped_inputs.push(SkippedInput::new(
+                        input.as_str(),
+                        SkipReason::UnchangedOnRemote,
+                        false,
+                    ));
                     uploads.push(UploadResultItem {
                         local_path: input.clone(),
                         remote_path: Self::batch_remote_path(&base_dir, remote_destination, input),
@@ -2000,6 +2027,25 @@ impl Default for RshipProcessor {
 
 #[async_trait]
 impl Processor for RshipProcessor {
+    fn contract(&self) -> ProcessorContract {
+        // `operation: move` hands nothing on.
+        ProcessorContract {
+            accepts: &[],
+            needs: Needs::Single,
+            produces: Produces::Passthrough,
+            passes_on_skipped: false,
+            tools: &[Tool::Rship],
+            checked: true,
+        }
+    }
+
+    fn tool_command(&self, tool: Tool, config: Option<&str>) -> Option<String> {
+        let config: RshipConfig = config
+            .and_then(|raw| serde_json::from_str(raw).ok())
+            .unwrap_or_default();
+        (tool == Tool::Rship).then(|| self.binary_for(&config).to_owned())
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Upload
     }
@@ -2045,12 +2091,7 @@ impl Processor for RshipProcessor {
             ));
         }
 
-        let binary_path = config
-            .binary_path
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .unwrap_or(&self.rship_path);
+        let binary_path = self.binary_for(&config);
         let config_path = config
             .config_path
             .as_deref()

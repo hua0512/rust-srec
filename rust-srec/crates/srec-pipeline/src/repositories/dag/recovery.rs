@@ -35,7 +35,8 @@ impl SqlxDagRepository {
                    step.depends_on_step_ids,
                    step.outputs,
                    step.created_at,
-                   step.updated_at
+                   step.updated_at,
+                   step.outcome
             FROM dag_step_execution AS step
             JOIN dag_execution AS dag ON dag.id = step.dag_id
             JOIN job ON job.id = COALESCE(

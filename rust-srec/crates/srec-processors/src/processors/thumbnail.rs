@@ -9,6 +9,9 @@ use super::outputs::{OutputBatch, output_size};
 use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
 use super::utils::{get_extension, is_image, is_video, parse_config_or_default};
 use srec_core::CoreResult as Result;
+use srec_core::domain::processor::{
+    FileKind, Needs, ProcessorContract, Produces, SkipReason, Tool,
+};
 
 /// Configuration for thumbnail extraction.
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -102,7 +105,7 @@ impl ThumbnailProcessor {
             ));
             return Ok(ProcessorOutput::skipped_file(
                 input_path,
-                "input is already an image",
+                SkipReason::AlreadyImage,
                 "already_image",
                 duration,
                 Vec::new(),
@@ -119,7 +122,7 @@ impl ThumbnailProcessor {
             ));
             return Ok(ProcessorOutput::skipped_file(
                 input_path,
-                "not a supported video format for thumbnail extraction",
+                SkipReason::WrongKind,
                 "unsupported_video_format",
                 duration,
                 Vec::new(),
@@ -211,7 +214,7 @@ impl ThumbnailProcessor {
                     ));
                     return Ok(ProcessorOutput::skipped_file(
                         input_path,
-                        "no extractable video frames",
+                        SkipReason::NoVideoFrames,
                         "no_video_frames",
                         total_duration,
                         logs,
@@ -243,7 +246,7 @@ impl ThumbnailProcessor {
             ));
             return Ok(ProcessorOutput::skipped_file(
                 input_path,
-                "no extractable video frames",
+                SkipReason::NoVideoFrames,
                 "no_video_frames",
                 total_duration,
                 logs,
@@ -376,6 +379,21 @@ impl Default for ThumbnailProcessor {
 
 #[async_trait]
 impl Processor for ThumbnailProcessor {
+    fn contract(&self) -> ProcessorContract {
+        ProcessorContract {
+            accepts: &[FileKind::Video],
+            needs: Needs::Single,
+            produces: Produces::Kinds(&[FileKind::Image]),
+            passes_on_skipped: true,
+            tools: &[Tool::Ffmpeg],
+            checked: true,
+        }
+    }
+
+    fn tool_command(&self, tool: Tool, _config: Option<&str>) -> Option<String> {
+        (tool == Tool::Ffmpeg).then(|| self.ffmpeg_path.clone())
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }
@@ -428,6 +446,7 @@ impl Processor for ThumbnailProcessor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use srec_core::domain::processor::SkippedInput;
     use std::fs;
     use tempfile::TempDir;
 
@@ -507,9 +526,10 @@ mod tests {
         assert_eq!(output.succeeded_inputs, vec![short.to_string_lossy()]);
         assert_eq!(
             output.skipped_inputs,
-            vec![(
-                never.to_string_lossy().into_owned(),
-                "no extractable video frames".to_string()
+            vec![SkippedInput::new(
+                never.to_string_lossy(),
+                SkipReason::NoVideoFrames,
+                true
             )]
         );
         assert!(!temp.path().join("never.jpg").exists());

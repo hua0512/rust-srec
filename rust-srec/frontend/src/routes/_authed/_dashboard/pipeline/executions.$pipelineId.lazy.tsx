@@ -45,7 +45,9 @@ import {
   getStatusConfig,
   getStatusLabel,
   stepDisplayStatus,
+  withOutcome,
 } from '@/components/pipeline/status-config';
+import { skipReasonText } from '@/components/pipeline/skip-reasons';
 
 export const Route = createLazyFileRoute(
   '/_authed/_dashboard/pipeline/executions/$pipelineId',
@@ -148,7 +150,8 @@ function PipelineExecutionPage() {
 
   const steps = dag.steps || [];
 
-  const overallStatus = dag?.status || 'PENDING';
+  const overallStatus = withOutcome(dag.status, dag.outcome);
+  const nothingToDo = dag.steps_nothing_to_do ?? 0;
   const statusConfig = getStatusConfig(overallStatus);
   const StatusIcon = statusConfig.icon;
 
@@ -268,6 +271,13 @@ function PipelineExecutionPage() {
             icon={<CheckCircle2 className="h-5 w-5 text-emerald-400" />}
             label={i18n._(msg`Completed`)}
             value={dag.completed_steps}
+            subtext={
+              nothingToDo > 0
+                ? i18n._(
+                    msg`${plural(nothingToDo, { one: '# had nothing to do', other: '# had nothing to do' })}`,
+                  )
+                : undefined
+            }
             delay={0.3}
           />
           <StatsCard
@@ -335,7 +345,8 @@ const StepCard = memo(function StepCard({ step }: { step: DagStep }) {
   const status = stepDisplayStatus(step);
   const jobConfig = getStatusConfig(status);
   const { percent } = stepProgress(step, i18n);
-  const isCompleted = step.status === 'COMPLETED';
+  // Only a run that did its work gets the check; a completed run that skipped stays muted.
+  const isCompleted = status === 'COMPLETED';
   const isFailed = step.status === 'FAILED';
 
   const StatusIcon = jobConfig.icon;
@@ -387,6 +398,11 @@ const StepCard = memo(function StepCard({ step }: { step: DagStep }) {
                 step={step}
                 className="mt-1 text-xs text-muted-foreground tabular-nums wrap-anywhere"
               />
+              {step.skip_reason && (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {skipReasonText(i18n, step.skip_reason)}
+                </p>
+              )}
               {step.job_id && (
                 <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground/60 font-mono">
                   <div className="w-1.5 h-1.5 rounded-full bg-current opacity-40" />

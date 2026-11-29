@@ -290,6 +290,21 @@ pub(crate) fn job_to_db_model(job: &Job) -> JobDbModel {
     }
 }
 
+/// The inputs stored in a job's `input` column: a JSON array, or a single
+/// path in rows written before inputs were arrays.
+pub(crate) fn job_inputs(raw: Option<&str>) -> Vec<String> {
+    let raw = raw.unwrap_or_default();
+    if raw.is_empty() {
+        return Vec::new();
+    }
+    if raw.starts_with('[')
+        && let Ok(inputs) = serde_json::from_str::<Vec<String>>(raw)
+    {
+        return inputs;
+    }
+    vec![raw.to_owned()]
+}
+
 /// Convert a JobDbModel to Job.
 pub fn db_model_to_job(db_job: &JobDbModel) -> Job {
     let status = db_job.get_status().unwrap_or(JobStatus::Pending);
@@ -300,22 +315,7 @@ pub fn db_model_to_job(db_job: &JobDbModel) -> Job {
 
     let completed_at = db_job.completed_at.map(srec_sqlite::time::ms_to_datetime);
 
-    // Parse inputs JSON array
-    // If it fails (legacy data), treat as single path wrapped in vec
-    let input_str = db_job.input.clone().unwrap_or_default();
-    let inputs = if input_str.starts_with('[') {
-        serde_json::from_str::<Vec<String>>(&input_str).unwrap_or_else(|_| {
-            if input_str.is_empty() {
-                vec![]
-            } else {
-                vec![input_str]
-            }
-        })
-    } else if input_str.is_empty() {
-        vec![]
-    } else {
-        vec![input_str]
-    };
+    let inputs = job_inputs(db_job.input.as_deref());
 
     // Parse outputs JSON array
     let output_str = db_job.outputs.clone().unwrap_or_default();

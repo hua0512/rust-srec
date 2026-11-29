@@ -86,6 +86,7 @@ async fn session_creation_and_end_modes_preserve_raw_values_defaults_and_idempot
         end_time: Some(9876),
         titles: Some(r#"[{"title":"raw","ts":42,"extra":true}]"#.into()),
         total_size_bytes: 77,
+        pipeline_notes: None,
     };
     repo.create_session(&raw).await.unwrap();
     assert_row(&repo.get_session(&raw.id).await.unwrap(), &raw);
@@ -126,6 +127,7 @@ async fn session_creation_and_end_modes_preserve_raw_values_defaults_and_idempot
             .unwrap(),
         ),
         total_size_bytes: 0,
+        pipeline_notes: None,
     };
     assert_row(&repo.get_session("live").await.unwrap(), &live);
     let ended = started + jiff::SignedDuration::from_millis(321);

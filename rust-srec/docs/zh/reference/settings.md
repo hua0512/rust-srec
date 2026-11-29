@@ -96,11 +96,13 @@
 
 **仅删除记录** 会保留磁盘上的文件。记录移除后，即使改为 **删除记录和文件**，也无法再自动删除这些失去记录的文件。此策略仅覆盖已登记的媒体输出，不包括任意文件、所有流水线派生文件、远程上传副本或会话分段历史。
 
-### 流水线配置 (Pipeline Configuration) {#流水线配置-pipeline-configuration}
-Rust-Srec 支持在不同阶段添加自定义流水线步骤（如：转码、通知、自定义脚本）：
-- **Per-segment（分段后，`pipeline`）**：在每个视频分段录制完成后立即运行。
-- **Paired Segment（合并对，`paired_segment_pipeline`）**：在视频和弹幕配对后运行。
-- **Session Complete（会话结束，`session_complete_pipeline`）**：在整个录制会话结束后运行。
+### 后处理 {#流水线配置-pipeline-configuration}
+Rust-Srec 会在三个阶段运行后处理步骤（如转换格式、上传、自定义脚本），在 **处理管道** 标签页中设置：
+- **录制中 · 每个分段**（`pipeline`，标签页 **每个分段**）：分段中的每个视频或弹幕文件完成后运行。
+- **分段弹幕就绪时**（`paired_segment_pipeline`，标签页 **分段 + 弹幕**）：同一分段的视频和弹幕文件都就绪后运行。
+- **直播结束时**（`session_complete_pipeline`，标签页 **直播结束**）：整个直播会话结束后运行一次。
+
+参见[什么任务放在哪个阶段](../concepts/pipeline.md#什么任务放在哪个阶段)。
 
 ::: info 目录组织
 将 `output_folder` 设置为 `{streamer}/%Y-%m-%d` 可按主播分类并按日期建立子文件夹。`output_filename_template` 则可使用 `%H-%M-%S_{title}` 作为文件名。

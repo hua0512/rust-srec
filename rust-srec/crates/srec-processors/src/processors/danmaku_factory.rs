@@ -19,7 +19,8 @@ use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput
 use super::utils::parse_config_or_default;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    JobLogEntry, JobProgressSnapshot, PipelineInputManifest, ProgressKind,
+    FileKind, JobLogEntry, JobProgressSnapshot, Needs, PipelineInputManifest, ProcessorContract,
+    Produces, ProgressKind, SkipReason, SkippedInput, Tool,
 };
 
 fn default_true() -> bool {
@@ -215,6 +216,25 @@ impl Default for DanmakuFactoryProcessor {
 
 #[async_trait]
 impl Processor for DanmakuFactoryProcessor {
+    fn contract(&self) -> ProcessorContract {
+        // `passthrough_inputs` (on by default) also hands the inputs on.
+        ProcessorContract {
+            accepts: &[FileKind::Chat],
+            needs: Needs::Single,
+            produces: Produces::Kinds(&[FileKind::Subtitle]),
+            passes_on_skipped: false,
+            tools: &[Tool::DanmakuFactory],
+            checked: true,
+        }
+    }
+
+    fn tool_command(&self, tool: Tool, config: Option<&str>) -> Option<String> {
+        let config: DanmakuFactoryConfig = config
+            .and_then(|raw| serde_json::from_str(raw).ok())
+            .unwrap_or_default();
+        (tool == Tool::DanmakuFactory).then(|| Self::resolve_binary_path(&config))
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }
@@ -262,13 +282,21 @@ impl Processor for DanmakuFactoryProcessor {
             logs.push(JobLogEntry::info(
                 "No danmu XML inputs found; passing through",
             ));
+            let outputs = Self::build_outputs_for_chaining(
+                &input.inputs,
+                &[],
+                config.passthrough_inputs,
+                &HashSet::new(),
+            );
+            let skipped_inputs = input
+                .inputs
+                .iter()
+                .map(|path| {
+                    SkippedInput::new(path.as_str(), SkipReason::WrongKind, outputs.contains(path))
+                })
+                .collect();
             return Ok(ProcessorOutput {
-                outputs: Self::build_outputs_for_chaining(
-                    &input.inputs,
-                    &[],
-                    config.passthrough_inputs,
-                    &HashSet::new(),
-                ),
+                outputs,
                 duration_secs: duration,
                 metadata: Some(
                     serde_json::json!({
@@ -277,6 +305,7 @@ impl Processor for DanmakuFactoryProcessor {
                     })
                     .to_string(),
                 ),
+                skipped_inputs,
                 ..Default::default()
             });
         }
@@ -309,7 +338,7 @@ impl Processor for DanmakuFactoryProcessor {
         let mut batch = OutputBatch::new(&input.inputs, ctx);
         let mut produced = Vec::new();
         let mut converted_xml = Vec::new();
-        let mut skipped_inputs = Vec::new();
+        let mut empty_xml = Vec::new();
 
         for (index, (xml_path, ass_path)) in xml_inputs.iter().zip(ass_outputs.iter()).enumerate() {
             // DanmakuFactory reports no progress of its own, so each file is
@@ -377,7 +406,7 @@ impl Processor for DanmakuFactoryProcessor {
                 warn!("{}", msg);
                 logs.push(JobLogEntry::warn(msg));
                 batch.discard(&temp_path);
-                skipped_inputs.push((xml_path.clone(), "produced no output".to_string()));
+                empty_xml.push(xml_path.clone());
                 continue;
             }
 
@@ -413,6 +442,13 @@ impl Processor for DanmakuFactoryProcessor {
             config.passthrough_inputs,
             &exclude_passthrough,
         );
+        let skipped_inputs = empty_xml
+            .into_iter()
+            .map(|xml| {
+                let passed_on = outputs.contains(&xml);
+                SkippedInput::new(xml, SkipReason::NoOutputProduced, passed_on)
+            })
+            .collect();
 
         Ok(ProcessorOutput {
             outputs,
@@ -625,9 +661,10 @@ mod tests {
         assert_eq!(output.succeeded_inputs, vec![good.to_string_lossy()]);
         assert_eq!(
             output.skipped_inputs,
-            vec![(
-                nothing.to_string_lossy().into_owned(),
-                "produced no output".to_string()
+            vec![SkippedInput::new(
+                nothing.to_string_lossy(),
+                SkipReason::NoOutputProduced,
+                true
             )]
         );
         assert_eq!(

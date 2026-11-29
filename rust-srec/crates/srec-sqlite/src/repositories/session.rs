@@ -59,6 +59,9 @@ pub trait SessionRepository: Send + Sync {
     /// Record that `session_id` no longer needs its session-complete pipeline dispatched.
     async fn mark_session_complete_dispatched(&self, session_id: &str) -> Result<()>;
 
+    /// Replace the session's `pipeline_notes` JSON.
+    async fn set_session_pipeline_notes(&self, session_id: &str, notes_json: &str) -> Result<()>;
+
     /// Sessions whose open recording or unfinished pipeline can still need the
     /// streamer's configuration. Completed history need not be polled by a reaper.
     async fn list_sessions_for_retirement(
@@ -790,6 +793,18 @@ impl SessionRepository for SqlxSessionRepository {
     async fn mark_session_complete_dispatched(&self, session_id: &str) -> Result<()> {
         retry_on_sqlite_busy("mark_session_complete_dispatched", || async {
             sqlx::query("UPDATE live_sessions SET session_complete_dispatched = 1 WHERE id = ?")
+                .bind(session_id)
+                .execute(&self.write_pool)
+                .await?;
+            Ok(())
+        })
+        .await
+    }
+
+    async fn set_session_pipeline_notes(&self, session_id: &str, notes_json: &str) -> Result<()> {
+        retry_on_sqlite_busy("set_session_pipeline_notes", || async {
+            sqlx::query("UPDATE live_sessions SET pipeline_notes = ? WHERE id = ?")
+                .bind(notes_json)
                 .bind(session_id)
                 .execute(&self.write_pool)
                 .await?;

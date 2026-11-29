@@ -14,6 +14,9 @@ use tracing::debug;
 use super::outputs::{OutputBatch, output_size};
 use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
 use srec_core::CoreResult as Result;
+use srec_core::domain::processor::{
+    FileKind, Needs, ProcessorContract, Produces, SkipReason, Tool,
+};
 
 /// Configuration for metadata embedding operations.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -224,9 +227,15 @@ impl MetadataProcessor {
                 "Input file format does not support metadata embedding, passing through: {}",
                 input_path
             ));
+            // Video and audio in a container ffmpeg cannot tag in place
+            // (`.ts`, `.3gp`) are the right kind in the wrong format.
+            let reason = match FileKind::of_path(input_path) {
+                FileKind::Video | FileKind::Audio => SkipReason::UnsupportedFormat,
+                _ => SkipReason::WrongKind,
+            };
             return Ok(ProcessorOutput::skipped_file(
                 input_path,
-                "format does not support metadata embedding",
+                reason,
                 "unsupported_format",
                 duration,
                 Vec::new(),
@@ -369,6 +378,21 @@ impl Default for MetadataProcessor {
 
 #[async_trait]
 impl Processor for MetadataProcessor {
+    fn contract(&self) -> ProcessorContract {
+        ProcessorContract {
+            accepts: &[FileKind::Video, FileKind::Audio],
+            needs: Needs::Single,
+            produces: Produces::SameKind,
+            passes_on_skipped: true,
+            tools: &[Tool::Ffmpeg],
+            checked: true,
+        }
+    }
+
+    fn tool_command(&self, tool: Tool, _config: Option<&str>) -> Option<String> {
+        (tool == Tool::Ffmpeg).then(|| self.ffmpeg_path.clone())
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }

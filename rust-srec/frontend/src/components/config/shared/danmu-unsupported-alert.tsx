@@ -16,8 +16,8 @@ export function DanmuUnsupportedAlert() {
       </AlertTitle>
       <AlertDescription className="text-xs">
         <Trans>
-          "Record Danmu" collects nothing here, and the "Paired Segment
-          Pipeline" never runs because it needs danmu.
+          "Record Danmu" collects nothing here, and "When a part's chat is
+          ready" never runs because it needs chat.
         </Trans>
       </AlertDescription>
     </Alert>

@@ -23,7 +23,8 @@ use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput
 use super::utils::parse_config_or_default;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    JobLogEntry, JobProgressSnapshot, ProgressKind, ProgressReporter, progress_file_name,
+    FileKind, JobLogEntry, JobProgressSnapshot, Needs, ProcessorContract, Produces, ProgressKind,
+    ProgressReporter, progress_file_name,
 };
 
 /// One bounded file entry streamed into a ZIP archive.
@@ -616,6 +617,17 @@ impl Default for CompressionProcessor {
 
 #[async_trait]
 impl Processor for CompressionProcessor {
+    fn contract(&self) -> ProcessorContract {
+        ProcessorContract {
+            accepts: &[],
+            needs: Needs::Single,
+            produces: Produces::Kinds(&[FileKind::Archive]),
+            passes_on_skipped: false,
+            tools: &[],
+            checked: true,
+        }
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }
@@ -624,7 +636,9 @@ impl Processor for CompressionProcessor {
         // "compression" is the name the preset editor writes (frontend VALID_PROCESSORS) and
         // the one the seeded `archive_zip` job preset carries, so it has to be claimable:
         // a job type outside this list is filtered out by every pool's dequeue and never runs.
-        vec!["compress", "archive", "compression"]
+        // It comes first because the processor list reports the first type as the
+        // processor's name and the others as aliases.
+        vec!["compression", "compress", "archive"]
     }
 
     fn name(&self) -> &'static str {

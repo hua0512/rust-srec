@@ -1,34 +1,34 @@
-# 处理器参考
+# 操作参考
 
-编辑工作流或任务预设时选择处理器。完整示例见[创建工作流](../concepts/pipeline.md)。
+编辑工作流或操作预设时选择操作。工作流 JSON 和 API 把操作称为处理器（processor），并以下表中的处理器 ID 标识。完整示例见[设置后处理](../concepts/pipeline.md)。
 
-## 内置处理器 (Processors) {#内置处理器-processors}
+## 内置操作 {#内置处理器-processors}
 
-每个管道步骤由一个专门的处理器执行：
+每个后处理步骤运行一个操作：
 
-| 处理器 ID | 功能 | 核心参数 |
-|----------|------|---------|
-| `remux` | 更改容器格式，也可选择重新编码 | `format`, `video_codec`, `audio_codec`, `crf`, `preset`, `hwaccel`, `start_time`, `duration`, `end_time`, `include_recording_metadata`, `remove_input_on_success` |
-| `danmaku_factory` | 使用 DanmakuFactory 将弹幕 XML 转换为 ASS 字幕 | `binary_path`, `args`, `extra_args`, `delete_source_xml_on_success` |
-| `ass_burnin` | 将 ASS 字幕硬烧录进对应的视频 | `match_strategy`, `video_codec`, `crf`, `preset`, `fonts_dir`, `delete_source_videos_on_success` |
-| `thumbnail` | 从视频中提取画面作为图片 | `timestamp_secs`, `width`, `quality`, `preserve_resolution` |
-| `audio_extract` | 提取音轨 | `format`, `bitrate`, `sample_rate`, `channels`, `output_path` |
-| `compression` | 将文件打包为 ZIP 或 tar.gz 归档 | `format`, `compression_level`, `output_path`, `overwrite`, `preserve_paths` |
-| `rclone` | 云端同步 | `destination_root`, `config_path`, `operation`, `time_anchor`, `max_retries`, `bwlimit`, `bwlimit_file`, `transfers`, `checkers`, `tpslimit`, `tpslimit_burst`, `multi_thread_streams`, `multi_thread_cutoff`, `args`, `proxy_route` |
-| `rship` | 通过 [rship](https://hua0512.github.io/rship/) 进行支持崩溃续传的多云传输 | `destination_root`, `binary_path`, `config_path`, `state_dir`, `operation`, `time_anchor`, `max_retries`, `bwlimit`, `transfers`, `adaptive`, `part_concurrency`, `chunk_size`, `max_buffer_mem`, `tpslimit`, `drive_stop_on_upload_limit`, `checksum`, `strict_source`, `args`, `proxy_route` |
-| `baidupcs` | 通过 BaiduPCS-Go 上传到百度网盘 | `destination_root`, `binary_path`, `config_dir`, `policy`, `norapid`, `max_retries`, `remove_source_after_upload`, `time_anchor`, `args`, `proxy_route` |
-| `copy_move` | 复制或移动本地文件 | `operation`, `destination`, `time_anchor`, `overwrite`, `exclude_patterns` |
-| `metadata` | 使用 FFmpeg 将元数据标签写入媒体文件 | `title`, `artist`, `date`, `album`, `comment`, `custom`, `remove_input_on_success` |
-| `delete` | 删除它收到的文件，即其所依赖步骤的输出 | `max_retries`, `retry_delay_ms` |
-| `execute` | 运行程序或自定义 Shell 命令 | `program`, `args` 或 `command`, `scan_output_dir`, `scan_extension` |
+| 处理器 ID | 操作 | 功能 | 核心参数 |
+|----------|------|------|---------|
+| `remux` | **转换** | 更改容器格式，也可选择重新编码 | `format`, `video_codec`, `audio_codec`, `crf`, `preset`, `hwaccel`, `start_time`, `duration`, `end_time`, `include_recording_metadata`, `remove_input_on_success` |
+| `danmaku_factory` | **弹幕转字幕** | 使用 DanmakuFactory 将弹幕 XML 转换为 ASS 字幕 | `binary_path`, `args`, `extra_args`, `delete_source_xml_on_success` |
+| `ass_burnin` | **弹幕压制** | 将 ASS 字幕硬烧录进对应的视频 | `match_strategy`, `video_codec`, `crf`, `preset`, `fonts_dir`, `delete_source_videos_on_success` |
+| `thumbnail` | **缩略图** | 从视频中提取画面作为图片 | `timestamp_secs`, `width`, `quality`, `preserve_resolution` |
+| `audio_extract` | **提取音频** | 提取音轨 | `format`, `bitrate`, `sample_rate`, `channels`, `output_path` |
+| `compression` | **归档** | 将文件打包为 ZIP 或 tar.gz 归档 | `format`, `compression_level`, `output_path`, `overwrite`, `preserve_paths` |
+| `rclone` | **上传** | 云端同步 | `destination_root`, `config_path`, `operation`, `time_anchor`, `max_retries`, `bwlimit`, `bwlimit_file`, `transfers`, `checkers`, `tpslimit`, `tpslimit_burst`, `multi_thread_streams`, `multi_thread_cutoff`, `args`, `proxy_route` |
+| `rship` | **上传** | 通过 [rship](https://hua0512.github.io/rship/) 进行支持崩溃续传的多云传输 | `destination_root`, `binary_path`, `config_path`, `state_dir`, `operation`, `time_anchor`, `max_retries`, `bwlimit`, `transfers`, `adaptive`, `part_concurrency`, `chunk_size`, `max_buffer_mem`, `tpslimit`, `drive_stop_on_upload_limit`, `checksum`, `strict_source`, `args`, `proxy_route` |
+| `baidupcs` | **上传** | 通过 BaiduPCS-Go 上传到百度网盘 | `destination_root`, `binary_path`, `config_dir`, `policy`, `norapid`, `max_retries`, `remove_source_after_upload`, `time_anchor`, `args`, `proxy_route` |
+| `copy_move` | **复制或移动** | 复制或移动本地文件 | `operation`, `destination`, `time_anchor`, `overwrite`, `exclude_patterns` |
+| `metadata` | **写入元数据** | 使用 FFmpeg 将元数据标签写入媒体文件 | `title`, `artist`, `date`, `album`, `comment`, `custom`, `remove_input_on_success` |
+| `delete` | **删除** | 删除它收到的文件，即其所依赖步骤的输出 | `max_retries`, `retry_delay_ms` |
+| `execute` | **运行命令** | 运行程序或自定义 Shell 命令 | `program`, `args` 或 `command`, `scan_output_dir`, `scan_extension` |
 
-基于 FFmpeg 的处理器在设置了 `FFMPEG_PATH` 时使用该路径，调用外部工具的处理器读取各自的[路径变量](./environment.md#外部工具)。
+基于 FFmpeg 的操作在设置了 `FFMPEG_PATH` 时使用该路径，调用外部工具的操作读取各自的[路径变量](./environment.md#外部工具)。
 
 当工作流步骤未单独配置自动重试时，`rclone`、`rship` 和 `baidupcs` 会在同一次任务运行中重试失败的上传；每次重试都会记入任务日志，任务进度和顶栏会显示当前是第几次尝试。当工作流步骤将 `retry.max_attempts` 设为大于 `1` 时，每次任务运行仅尝试一次，将重试交给工作流步骤的退避计划，以便在较长等待期间释放上传名额。`rclone` 和 `rship` 遇到限流或配额不足时也会立即停止本次运行内的剩余重试；遇到配置错误、凭据失效、同步冲突或路径不存在等永久性错误时会直接失败而不再重试。
 
 ### 上传代理 {#upload-proxy}
 
-每个 `rclone`、`rship` 和 `baidupcs` 步骤都可以在 **代理**（`proxy_route`）中选择连接方式：**继承**（默认）跟随全局 **默认代理**，也可以为该步骤选择 **直连**、**系统代理** 或某个[已保存的代理](../concepts/configuration.md#saved-proxies)。上传的目标是云存储而不是平台，因此平台、模板和主播的代理设置不适用于上传。这些工具从环境变量读取代理：**直连** 时启动它们不带任何代理变量，**系统代理** 时沿用服务器的变量，已保存的代理则以 `HTTP_PROXY` 和 `HTTPS_PROXY`（对 `rship` 同时设置 `RSHIP_PROXY`，含登录信息）传入。`http`、`https`、`socks5` 和 `socks5h` 代理均可使用。连接方式在任务开始时确定；所选的已保存代理被删除后，任务会失败而不会改为直连。仍被任务预设或流水线步骤选用的已保存代理不能删除，其密码在任务日志和工具输出中会被隐藏。BaiduPCS-Go 预设账号卡片上的登录和容量查询跟随默认代理，上传过程中的自动重新登录使用该步骤的代理；退出登录等只读取本地账号的命令不使用代理。
+每个 `rclone`、`rship` 和 `baidupcs` 步骤都可以在 **代理**（`proxy_route`）中选择连接方式：**继承**（默认）跟随全局 **默认代理**，也可以为该步骤选择 **直连**、**系统代理** 或某个[已保存的代理](../concepts/configuration.md#saved-proxies)。上传的目标是云存储而不是平台，因此平台、模板和主播的代理设置不适用于上传。这些工具从环境变量读取代理：**直连** 时启动它们不带任何代理变量，**系统代理** 时沿用服务器的变量，已保存的代理则以 `HTTP_PROXY` 和 `HTTPS_PROXY`（对 `rship` 同时设置 `RSHIP_PROXY`，含登录信息）传入。`http`、`https`、`socks5` 和 `socks5h` 代理均可使用。连接方式在任务开始时确定；所选的已保存代理被删除后，任务会失败而不会改为直连。仍被操作预设或后处理步骤选用的已保存代理不能删除，其密码在任务日志和工具输出中会被隐藏。BaiduPCS-Go 预设账号卡片上的登录和容量查询跟随默认代理，上传过程中的自动重新登录使用该步骤的代理；退出登录等只读取本地账号的命令不使用代理。
 
 选择 **系统代理** 以外的方式时，工具自身的代理设置不能覆盖它。rclone 会忽略环境变量 `RCLONE_HTTP_PROXY`，`rship` 也会忽略宿主机环境变量 `RSHIP_PROXY`；**额外参数** 中含有 `--http-proxy`（rclone）或 `--proxy`（rship）的步骤会失败。对 rclone 和 `rship` 而言，步骤的代理只用于通过 HTTP 连接的远程（例如大多数云存储）；SFTP、FTP 等不使用 HTTP 的远程以及本机上的远程不经由该代理（对 rclone 而言，这类远程使用 rclone 配置文件中该远程自己的代理选项）。BaiduPCS-Go 会优先使用其自身配置中设置的代理（`config set -proxy`），因此在清除该设置之前，步骤、登录或容量查询都会失败；账号卡片仍会显示已登录的账号以及无法读取容量的原因。
 
@@ -51,7 +51,7 @@
 
 工作流步骤不会收到输出路径，因此 `{output}`、`{outputN}` 和 `{outputs_json}` 在工作流中为空。请在参数里指定文件名，并设置 `scan_output_dir`（支持相同的占位符），新文件就会传递给下一步：命令开始前目录中不存在、且在命令开始后修改过的文件即为该步骤的输出。未设置扫描目录时，输入会原样传递。该步骤的文件大小指标和成功输入列表覆盖它收到的所有输入及检测到的所有输出；扫描目录无法读取时，步骤会失败，而不是报告没有输出。
 
-`program` 是 `PATH` 中的固定可执行程序名或可执行文件路径，不展开占位符。`args` 中每一项都是一个参数，空字符串也会保留。参数支持与 `command` 相同的文件、元数据、JSON 数组和时间占位符。在配对分段和会话完成管道中，`{manifest_json}` 展开为会话配对的 JSON（按分段记录每个视频对应的弹幕文件）；其他管道中展开为 `null`。插入的取值保持原样：引号、空格、Shell 运算符、环境变量引用及取值内的其他占位符都不会被解释。不要在参数外额外添加 Shell 引号。被调用的程序仍会按自身规则解释选项。
+`program` 是 `PATH` 中的固定可执行程序名或可执行文件路径，不展开占位符。`args` 中每一项都是一个参数，空字符串也会保留。参数支持与 `command` 相同的文件、元数据、JSON 数组和时间占位符。在 **分段 + 弹幕** 和 **直播结束** 阶段中，`{manifest_json}` 展开为会话配对的 JSON（按分段记录每个视频对应的弹幕文件）；其他阶段中展开为 `null`。插入的取值保持原样：引号、空格、Shell 运算符、环境变量引用及取值内的其他占位符都不会被解释。不要在参数外额外添加 Shell 引号。被调用的程序仍会按自身规则解释选项。
 
 省略 `args` 表示不传入参数。`program`（可带 `args`）与 `command` 只能选择一种，混用会使步骤失败。在 Windows 上，`program` 拒绝 `.bat` 和 `.cmd` 文件，因为 Windows 会隐式通过 Shell 运行它们；批处理脚本请使用 `command`。两种模式均保留输出目录扫描、管道输出处理、超时和进程清理行为。
 

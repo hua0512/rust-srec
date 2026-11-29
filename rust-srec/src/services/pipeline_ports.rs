@@ -19,6 +19,7 @@ use crate::pipeline::{
 };
 use crate::recorder::{PipelineDrainStatus, RecorderPipelinePort};
 use srec_core::CoreError;
+use srec_core::domain::session::SessionPipelineNotes;
 use srec_recorder::{RecorderError, RecorderResult};
 
 fn to_pipeline_error(error: RecorderError) -> PipelineError {
@@ -191,6 +192,18 @@ impl PipelineSessionPort for DatabasePipelineSessionPort {
         Ok(self
             .session_repo
             .mark_session_complete_dispatched(session_id)
+            .await?)
+    }
+
+    async fn record_session_pipeline_notes(
+        &self,
+        session_id: &str,
+        notes: &SessionPipelineNotes,
+    ) -> PipelineResult<()> {
+        let notes = serde_json::to_string(notes).map_err(CoreError::from)?;
+        Ok(self
+            .session_repo
+            .set_session_pipeline_notes(session_id, &notes)
             .await?)
     }
 

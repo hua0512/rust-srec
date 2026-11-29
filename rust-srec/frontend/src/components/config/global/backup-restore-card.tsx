@@ -33,6 +33,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { exportConfig, importConfig } from '@/server/functions';
 import { invalidateCredentialQueries } from '@/api/credential-profiles';
+import { invalidatePipelineChecks } from '@/components/pipeline/review/use-lint-report';
 import { invalidateProxyQueries } from '@/api/proxies';
 import {
   ImportModeRadioGroup,
@@ -189,6 +190,7 @@ export function BackupRestoreCard() {
       }
       void invalidateProxyQueries(queryClient);
       void invalidateCredentialQueries(queryClient);
+      void invalidatePipelineChecks(queryClient);
 
       toast.success(i18n._(msg`Configuration imported successfully`));
     },

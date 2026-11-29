@@ -81,8 +81,7 @@ impl PipelineManager {
                             streamer_id: streamer_id.clone(),
                             danmu_enabled,
                             segment_pipeline: pipeline_config,
-                            paired_segment_pipeline:
-                                paired_segment_pipeline.filter(|_| danmu_enabled),
+                            paired_segment_pipeline,
                             session_complete_pipeline,
                         },
                     ));
@@ -105,21 +104,16 @@ impl PipelineManager {
                 if let Some(config_port) = &self.config_port
                     && let Ok(config) = config_port.get_session_pipeline_config(&streamer_id).await
                 {
-                    commands.extend(
-                        self.pipeline_coordinator.apply_event(
-                            PipelineCoordinationEvent::ConfigureSession {
-                                session_id: session_id.clone(),
-                                streamer_id: streamer_id.clone(),
-                                danmu_enabled: config.record_danmu,
-                                segment_pipeline: config.segment_pipeline.clone(),
-                                paired_segment_pipeline: config
-                                    .paired_segment_pipeline
-                                    .clone()
-                                    .filter(|_| config.record_danmu),
-                                session_complete_pipeline: config.session_complete_pipeline.clone(),
-                            },
-                        ),
-                    );
+                    commands.extend(self.pipeline_coordinator.apply_event(
+                        PipelineCoordinationEvent::ConfigureSession {
+                            session_id: session_id.clone(),
+                            streamer_id: streamer_id.clone(),
+                            danmu_enabled: config.record_danmu,
+                            segment_pipeline: config.segment_pipeline.clone(),
+                            paired_segment_pipeline: config.paired_segment_pipeline.clone(),
+                            session_complete_pipeline: config.session_complete_pipeline.clone(),
+                        },
+                    ));
                 }
                 commands.extend(self.pipeline_coordinator.apply_event(
                     PipelineCoordinationEvent::DanmuCollectionStarted {
@@ -167,8 +161,7 @@ impl PipelineManager {
                             streamer_id: streamer_id.clone(),
                             danmu_enabled,
                             segment_pipeline: pipeline_config,
-                            paired_segment_pipeline:
-                                paired_segment_pipeline.filter(|_| danmu_enabled),
+                            paired_segment_pipeline,
                             session_complete_pipeline,
                         },
                     ));
@@ -233,23 +226,16 @@ impl PipelineManager {
                         None => None,
                     };
                     if let Some(config) = config {
-                        commands.extend(
-                            self.pipeline_coordinator.apply_event(
-                                PipelineCoordinationEvent::ConfigureSession {
-                                    session_id: session_id.clone(),
-                                    streamer_id: streamer_id.clone(),
-                                    danmu_enabled: config.record_danmu,
-                                    segment_pipeline: config.segment_pipeline.clone(),
-                                    paired_segment_pipeline: config
-                                        .paired_segment_pipeline
-                                        .clone()
-                                        .filter(|_| config.record_danmu),
-                                    session_complete_pipeline: config
-                                        .session_complete_pipeline
-                                        .clone(),
-                                },
-                            ),
-                        );
+                        commands.extend(self.pipeline_coordinator.apply_event(
+                            PipelineCoordinationEvent::ConfigureSession {
+                                session_id: session_id.clone(),
+                                streamer_id: streamer_id.clone(),
+                                danmu_enabled: config.record_danmu,
+                                segment_pipeline: config.segment_pipeline.clone(),
+                                paired_segment_pipeline: config.paired_segment_pipeline.clone(),
+                                session_complete_pipeline: config.session_complete_pipeline.clone(),
+                            },
+                        ));
                     }
                 }
 

@@ -30,7 +30,7 @@ use logs_progress::spawn_progress_aggregator;
 use logs_progress::*;
 pub use metadata::db_model_to_job;
 pub(super) use metadata::job_to_db_model;
-pub(crate) use metadata::{JobStateMeta, job_state_json, parse_job_state};
+pub(crate) use metadata::{JobStateMeta, job_inputs, job_state_json, parse_job_state};
 
 pub(super) fn is_thumbnail_job_type(job_type: &str) -> bool {
     // JobDbModel.job_type is a free-form string. In practice we use:
@@ -197,6 +197,7 @@ pub enum QueueDepthStatus {
 }
 
 pub use srec_core::domain::processor::{JobLogEntry, LogLevel};
+use srec_core::domain::processor::{JobOutcome, SkippedInput};
 
 /// Extended job information for observability.
 
@@ -227,6 +228,15 @@ pub struct JobExecutionInfo {
     /// `Processor::carries_forward_completed_uploads`.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub confirmed_uploads: HashMap<String, ConfirmedUpload>,
+    /// Inputs the completed job skipped, with why. Jobs that completed before
+    /// these were recorded have none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skipped_inputs: Vec<SkippedInput>,
+    /// What the completed job did when it skipped some or all of its inputs.
+    /// Absent for normal `processed` jobs and for rows written before outcomes
+    /// were stored.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<JobOutcome>,
     /// Preserve extension fields when artifact and terminal updates rewrite this document.
     #[serde(flatten)]
     pub extra_metadata: serde_json::Map<String, serde_json::Value>,
@@ -373,6 +383,11 @@ pub struct JobResult {
     pub input_size_bytes: Option<u64>,
     /// Output size from `ProcessorOutput`; recorded in the job's execution info when set.
     pub output_size_bytes: Option<u64>,
+    /// Inputs the processor worked on; used together with `skipped_inputs` to
+    /// distinguish `nothing_to_do` from `partially_skipped`.
+    pub succeeded_inputs: Vec<String>,
+    /// Inputs the processor skipped; recorded in the job's execution info.
+    pub skipped_inputs: Vec<SkippedInput>,
 }
 
 /// One in-flight job, as reported by [`JobQueue::list_active_jobs`]. Feeds

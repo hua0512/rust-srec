@@ -1,3 +1,4 @@
+import type { Stage } from '@/api/schemas';
 import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -23,6 +24,12 @@ import {
 } from '@/components/pipeline/constants';
 import { formatPlatformName } from '@/lib/platform';
 import { SharedConfigEditor } from '../shared-config-editor';
+import type { RecordDanmuLayer } from '../shared/use-effective-record-danmu';
+
+/** A platform that leaves Record Danmu unset takes the global value. */
+const RECORD_DANMU_FROM_GLOBAL: readonly RecordDanmuLayer[] = [
+  { kind: 'global' },
+];
 import type { ProxyRouteInherit } from '../shared/proxy-route-picker';
 import { danmuStatisticsFormValue } from '../shared/danmu-statistics-value';
 import { INHERIT_ROUTE } from '@/api/schemas/proxies';
@@ -92,12 +99,15 @@ interface PlatformEditorProps {
     onSaved?: (saved: z.infer<typeof PlatformConfigSchema>) => void,
   ) => void;
   isUpdating: boolean;
+  /** See `SharedConfigEditorProps.pipelineStage`. */
+  pipelineStage?: Stage;
 }
 
 export function PlatformEditor({
   platform,
   onSubmit,
   isUpdating,
+  pipelineStage,
 }: PlatformEditorProps) {
   const goBack = useGoBack('/config/platforms');
   const { data: engines = [] } = useQuery(enginesQueryOptions);
@@ -209,6 +219,7 @@ export function PlatformEditor({
           {/* Tabs Section */}
           <SharedConfigEditor
             form={form}
+            pipelineStage={pipelineStage}
             paths={{
               streamSelection: 'stream_selection_config',
               credentialSelection: 'credential_selection',
@@ -257,6 +268,7 @@ export function PlatformEditor({
             defaultTab="general"
             proxyInherit={GLOBAL_ROUTE}
             danmuUnsupported={platform.danmu_supported === false}
+            recordDanmuInherits={RECORD_DANMU_FROM_GLOBAL}
             configMode="object"
             availableTabs={[
               'filters',

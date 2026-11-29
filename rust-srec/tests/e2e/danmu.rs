@@ -228,6 +228,24 @@ async fn without_record_danmu_no_danmu_is_collected_and_no_paired_pipeline_runs(
     assert_eq!(dags["dags"], json!([]), "{dags}");
     assert_eq!(danmu.connections(), 0);
 
+    // The session says why its paired-segment pipeline never ran.
+    let notes = eventually(WAIT, "the session's pipeline notes", || async {
+        let session = app
+            .get_ok(&format!("/api/sessions/{session_id}"), &token)
+            .await;
+        let notes = session["pipeline_notes"].clone();
+        (!notes.is_null()).then_some(notes)
+    })
+    .await;
+    let skipped = &notes["paired_skipped"];
+    assert_eq!(skipped["reason"], "danmu_disabled", "{notes}");
+    assert_eq!(skipped["total"], 1, "{notes}");
+    assert_eq!(
+        skipped["segments"].as_array().map(Vec::len),
+        Some(1),
+        "{notes}"
+    );
+
     app.shutdown().await;
 }
 

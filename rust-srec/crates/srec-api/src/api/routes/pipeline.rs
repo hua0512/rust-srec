@@ -31,6 +31,8 @@
 //! | DELETE | `/api/pipeline/{pipeline_id}` | Cancel all jobs in a pipeline |
 //! | POST | `/api/pipeline/create` | Create a new DAG pipeline |
 //! | POST | `/api/pipeline/validate` | Validate a DAG definition |
+//! | GET | `/api/pipeline/processors` | List processors with their input and output contracts |
+//! | GET | `/api/pipeline/lint-report` | List stored pipelines with post-processing warnings |
 //!
 //! ## DAG Status & Operations
 //!
@@ -79,7 +81,7 @@ pub(crate) mod presets;
 // `presets` submodules directly, so no re-export is needed.
 use dag::{
     batch_dags, cancel_dag, delete_dag, get_dag_graph, get_dag_list_stats, get_dag_stats,
-    get_dag_status, list_dags, retry_all_failed_dags, retry_dag, validate_dag,
+    get_dag_status, list_dags, list_processors, retry_all_failed_dags, retry_dag, validate_dag,
 };
 use jobs::{
     batch_delete_outputs, cancel_job, cancel_pipeline, create_pipeline, delete_job, delete_output,
@@ -87,7 +89,7 @@ use jobs::{
     list_jobs_page, list_outputs, list_stalled_operations, retry_job, summarize_outputs,
 };
 use presets::{
-    create_pipeline_preset, delete_pipeline_preset, get_pipeline_preset_by_id,
+    create_pipeline_preset, delete_pipeline_preset, get_lint_report, get_pipeline_preset_by_id,
     list_pipeline_presets, preview_pipeline_preset, update_pipeline_preset,
 };
 
@@ -103,6 +105,10 @@ use axum::{
     routing::{delete, get, post},
 };
 use std::sync::Arc;
+
+use srec_core::domain::processor::{
+    FileKind, JobOutcome, Needs, Produces, SkipReason, Stage, Tool,
+};
 
 use crate::api::models::JobResponse;
 use crate::api::server::AppState;
@@ -221,6 +227,8 @@ impl FromRef<AppState> for UploadRouteState {
 /// - `DELETE /interrupted-outputs/{id}` - Delete or keep one partial file
 /// - `POST /interrupted-outputs/batch-delete` - Delete or keep several partial files
 /// - `POST /validate` - Validate a DAG definition
+/// - `GET /processors` - List processors with their input and output contracts
+/// - `GET /lint-report` - List stored pipelines with post-processing warnings
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/jobs", get(list_jobs))
@@ -250,6 +258,8 @@ pub fn router() -> Router<AppState> {
         .route("/stalled-operations", get(list_stalled_operations))
         .route("/create", post(create_pipeline))
         .route("/validate", post(validate_dag))
+        .route("/processors", get(list_processors))
+        .route("/lint-report", get(get_lint_report))
         .route(
             "/presets",
             get(list_pipeline_presets).post(create_pipeline_preset),
@@ -409,21 +419,47 @@ pub struct PipelinePresetResponse {
     /// DAG definition.
     #[schema(value_type = crate::api::schemas::DagPipelineDefinition)]
     pub dag: DagPipelineDefinition,
+    /// The stages every step of the workflow fits. Empty when it fits none or
+    /// could not be resolved.
+    #[schema(value_type = Vec<crate::api::schemas::Stage>)]
+    pub compatible_stages: Vec<Stage>,
     pub created_at: jiff::Timestamp,
     pub updated_at: jiff::Timestamp,
 }
 
-impl From<crate::database::models::PipelinePreset> for PipelinePresetResponse {
-    fn from(preset: crate::database::models::PipelinePreset) -> Self {
+impl PipelinePresetResponse {
+    /// The response for `preset`, with the stages its workflow fits. Tools
+    /// are not looked up, and a repository failure while resolving the
+    /// workflow is logged and leaves the stages empty, so a list or save
+    /// never fails over its badges.
+    pub(crate) async fn with_stages(
+        preset: crate::database::models::PipelinePreset,
+        pipeline_manager: &crate::pipeline::PipelineManager,
+    ) -> Self {
         let dag = preset.get_dag_definition().unwrap_or_else(|| {
             // Default to empty DAG if missing
             DagPipelineDefinition::new(&preset.name, vec![])
         });
+        let compatible_stages = match pipeline_manager
+            .analyze_dag_definition_without_tools(dag.clone(), None)
+            .await
+        {
+            Ok(analysis) => analysis.compatible_stages,
+            Err(error) => {
+                tracing::warn!(
+                    preset_id = %preset.id,
+                    error = %error,
+                    "Could not work out the stages a workflow fits"
+                );
+                Vec::new()
+            }
+        };
         Self {
             id: preset.id,
             name: preset.name,
             description: preset.description,
             dag,
+            compatible_stages,
             created_at: preset.created_at,
             updated_at: preset.updated_at,
         }
@@ -513,6 +549,12 @@ pub struct DagStatusResponse {
     pub updated_at: i64,
     /// When the DAG completed (if finished).
     pub completed_at: Option<i64>,
+    /// Steps that completed with nothing to do.
+    pub steps_nothing_to_do: u32,
+    /// `nothing_to_do` when the DAG completed and every step had nothing to
+    /// do; null otherwise.
+    #[schema(value_type = Option<crate::api::schemas::JobOutcome>)]
+    pub outcome: Option<JobOutcome>,
 }
 
 /// Response for a single DAG step status.
@@ -546,6 +588,15 @@ pub struct DagStepStatusResponse {
     pub outputs: Vec<String>,
     /// The processor type for this step.
     pub processor: Option<String>,
+    /// For a completed step, `nothing_to_do` or `partially_skipped`; null
+    /// when it processed its inputs or has not completed.
+    #[schema(value_type = Option<crate::api::schemas::JobOutcome>)]
+    pub outcome: Option<JobOutcome>,
+    /// `no_inputs` for a step that completed without a job because it
+    /// received no files from the steps before it; null otherwise. The
+    /// reasons of a step with a job are on the job.
+    #[schema(value_type = Option<crate::api::schemas::SkipReason>)]
+    pub skip_reason: Option<SkipReason>,
 }
 
 /// Response for DAG graph visualization.
@@ -574,6 +625,12 @@ pub struct DagGraphNode {
     pub processor: Option<String>,
     /// Associated job ID.
     pub job_id: Option<String>,
+    /// As on the step status.
+    #[schema(value_type = Option<crate::api::schemas::JobOutcome>)]
+    pub outcome: Option<JobOutcome>,
+    /// As on the step status.
+    #[schema(value_type = Option<crate::api::schemas::SkipReason>)]
+    pub skip_reason: Option<SkipReason>,
 }
 
 /// An edge in the DAG graph (dependency relationship).
@@ -604,6 +661,25 @@ pub struct ValidateDagRequest {
     /// DAG definition to validate.
     #[schema(value_type = crate::api::schemas::DagPipelineDefinition)]
     pub dag: DagPipelineDefinition,
+    /// The stage the definition runs at. Without one, only the checks that do
+    /// not depend on the stage run, and every kind of file is assumed to
+    /// arrive.
+    #[serde(default)]
+    #[schema(value_type = Option<crate::api::schemas::Stage>)]
+    pub stage: Option<Stage>,
+}
+
+/// `nothing_to_do` for a completed DAG whose `total_steps` steps all had
+/// nothing to do (`nothing_to_do` of them did); `None` otherwise.
+pub(crate) fn dag_outcome(
+    status: crate::database::models::DagExecutionStatus,
+    total_steps: i32,
+    nothing_to_do: u32,
+) -> Option<JobOutcome> {
+    (status == crate::database::models::DagExecutionStatus::Completed
+        && total_steps > 0
+        && i64::from(nothing_to_do) >= i64::from(total_steps))
+    .then_some(JobOutcome::NothingToDo)
 }
 
 /// Response for DAG validation.
@@ -613,14 +689,135 @@ pub struct ValidateDagResponse {
     pub valid: bool,
     /// Validation errors (if any).
     pub errors: Vec<String>,
-    /// Validation warnings (if any).
+    /// Validation warnings (if any): the general ones first, then the
+    /// `message` of every warning in `issues`.
     pub warnings: Vec<String>,
+    /// Findings that do not stop the definition from running, with a code
+    /// and parameters a client can describe in its own words. Empty when
+    /// there are errors.
+    #[schema(value_type = Vec<crate::api::schemas::ValidationIssue>)]
+    pub issues: Vec<crate::pipeline::ValidationIssue>,
+    /// The stages every step fits; empty when there are errors.
+    #[schema(value_type = Vec<crate::api::schemas::Stage>)]
+    pub compatible_stages: Vec<Stage>,
     /// Detected root steps (no dependencies).
     pub root_steps: Vec<String>,
     /// Detected leaf steps (no dependents).
     pub leaf_steps: Vec<String>,
     /// Maximum depth of the DAG.
     pub max_depth: usize,
+}
+
+/// What a processor accepts and hands on, and the stages it fits.
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+pub struct ProcessorContractResponse {
+    /// The job type workflow steps normally name the processor by.
+    pub processor: String,
+    /// Other job types that run the same processor.
+    pub aliases: Vec<String>,
+    /// File kinds the processor works on; empty means any.
+    #[schema(value_type = Vec<crate::api::schemas::FileKind>)]
+    pub accepts: Vec<FileKind>,
+    #[schema(value_type = crate::api::schemas::Needs)]
+    pub needs: Needs,
+    /// What it hands to the steps after it before config options apply:
+    /// rclone and Rship with `operation: move`, and Baidu Netdisk with
+    /// `remove_source_after_upload`, hand on nothing, and `danmaku_factory`
+    /// and `ass_burnin` also hand on their inputs unless
+    /// `passthrough_inputs` is false.
+    pub produces: ProducesResponse,
+    /// External programs it runs.
+    #[schema(value_type = Vec<crate::api::schemas::Tool>)]
+    pub tools: Vec<Tool>,
+    /// False when its behaviour cannot be declared (a user command); such
+    /// steps and the steps after them are never warned about.
+    pub checked: bool,
+    /// Stages the processor can do its work at.
+    #[schema(value_type = Vec<crate::api::schemas::Stage>)]
+    pub stages: Vec<Stage>,
+    /// Kinds a `segment` pipeline delivers that the processor passes over.
+    #[schema(value_type = Vec<crate::api::schemas::FileKind>)]
+    pub skips_at_segment: Vec<FileKind>,
+}
+
+/// What a processor hands to the steps after it.
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ProducesResponse {
+    /// A new file of the kind it read.
+    SameKind,
+    /// New files of these kinds only.
+    Kinds {
+        #[schema(value_type = Vec<crate::api::schemas::FileKind>)]
+        kinds: Vec<FileKind>,
+    },
+    /// The files it received.
+    Passthrough,
+    /// Nothing.
+    Nothing,
+    /// Cannot be known ahead.
+    Unknown,
+}
+
+impl From<Produces> for ProducesResponse {
+    fn from(produces: Produces) -> Self {
+        match produces {
+            Produces::SameKind => Self::SameKind,
+            Produces::Kinds(kinds) => Self::Kinds {
+                kinds: kinds.to_vec(),
+            },
+            Produces::Passthrough => Self::Passthrough,
+            Produces::Nothing => Self::Nothing,
+            Produces::Unknown => Self::Unknown,
+        }
+    }
+}
+
+impl From<crate::pipeline::RegisteredProcessor> for ProcessorContractResponse {
+    fn from(processor: crate::pipeline::RegisteredProcessor) -> Self {
+        let contract = processor.contract;
+        Self {
+            processor: processor.name.to_owned(),
+            aliases: processor.aliases.into_iter().map(str::to_owned).collect(),
+            accepts: contract.accepts.to_vec(),
+            needs: contract.needs,
+            produces: contract.produces.into(),
+            tools: contract.tools.to_vec(),
+            checked: contract.checked,
+            stages: contract.stages(),
+            skips_at_segment: contract.skips_at_segment(),
+        }
+    }
+}
+
+/// Stored pipelines that have post-processing warnings. Missing tools are
+/// not checked here, so `tool_not_found` never appears.
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+pub struct LintReportResponse {
+    pub entries: Vec<LintReportEntry>,
+}
+
+/// One stored pipeline with its warnings.
+#[derive(Debug, Clone, serde::Serialize, utoipa::ToSchema)]
+pub struct LintReportEntry {
+    /// The kind of configuration that keeps the pipeline.
+    pub scope_kind: crate::api::queries::PipelineScopeKind,
+    /// ID of that configuration: a platform, template, streamer or workflow
+    /// ID, or the global config's ID.
+    pub scope_id: String,
+    /// Its display name; a template's per-platform pipeline is named
+    /// `template (platform)`.
+    pub scope_name: String,
+    /// The stage the pipeline runs at; null for a workflow.
+    #[schema(value_type = Option<crate::api::schemas::Stage>)]
+    pub stage: Option<Stage>,
+    /// The platform of a template's per-platform override pipeline; omitted
+    /// for the template's own pipelines and every other scope.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub platform: Option<String>,
+    /// The pipeline's warnings, never empty.
+    #[schema(value_type = Vec<crate::api::schemas::ValidationIssue>)]
+    pub issues: Vec<crate::pipeline::ValidationIssue>,
 }
 
 /// Response for pipeline preset preview.
@@ -707,6 +904,12 @@ pub struct DagListItem {
     pub created_at: i64,
     /// When the DAG was last updated.
     pub updated_at: i64,
+    /// Steps that completed with nothing to do.
+    pub steps_nothing_to_do: u32,
+    /// `nothing_to_do` when the DAG completed and every step had nothing to
+    /// do; null otherwise.
+    #[schema(value_type = Option<crate::api::schemas::JobOutcome>)]
+    pub outcome: Option<JobOutcome>,
 }
 
 /// Response for DAG cancellation.

@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useCallback, useState } from 'react';
 import { queryKeys } from '@/api/query-keys';
 import { invalidateProxyQueries } from '@/api/proxies';
+import { invalidatePipelineChecks } from '@/components/pipeline/review/use-lint-report';
 import {
   listPipelinePresets,
   deletePipelinePreset,
@@ -32,6 +33,7 @@ import { useUpdateSearch } from '@/hooks/use-update-search';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { DashboardHeader } from '@/components/shared/dashboard-header';
+import { ReviewSetupsNotice } from '@/components/pipeline/review/review-setups-notice';
 import { containerVariants, itemVariants } from '@/lib/animation';
 import { ListPagination } from '@/components/shared/list-pagination';
 import { PageEmptyState } from '@/components/shared/list-panel';
@@ -97,6 +99,7 @@ function WorkflowsPage() {
       });
       // Saved proxies count the upload steps that choose them.
       void invalidateProxyQueries(queryClient);
+      void invalidatePipelineChecks(queryClient);
     },
     onError: (error, { data: id }) => {
       const users = stepUsersFromConflict(error);
@@ -157,6 +160,7 @@ function WorkflowsPage() {
       />
 
       <div className="p-4 md:px-8 pb-20 w-full">
+        <ReviewSetupsNotice />
         <AnimatePresence mode="wait">
           {isError && !data ? (
             <QueryError

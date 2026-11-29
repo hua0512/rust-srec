@@ -77,6 +77,7 @@ async fn output(database: &TestDatabase, id: &str) -> PathBuf {
             end_time: Some(OLD),
             titles: None,
             total_size_bytes: 0,
+            pipeline_notes: None,
         })
         .await
         .unwrap();

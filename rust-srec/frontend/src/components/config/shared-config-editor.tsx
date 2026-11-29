@@ -1,8 +1,8 @@
 import { motion } from 'motion/react';
-import { useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
-import { EngineConfig } from '@/api/schemas';
+import type { EngineConfig, Stage } from '@/api/schemas';
 import { Trans } from '@lingui/react/macro';
 import {
   Filter,
@@ -25,6 +25,7 @@ import {
   type ProxyRouteInherit,
 } from './shared/proxy-route-picker';
 import { configPath } from './shared/form-path';
+import type { RecordDanmuLayer } from './shared/use-effective-record-danmu';
 import type {
   CredentialOwner,
   CredentialPlatform,
@@ -88,6 +89,16 @@ export interface SharedConfigEditorProps<T extends FieldValues> {
    * (templates, or a streamer URL still being detected).
    */
   danmuUnsupported?: boolean;
+  /**
+   * Layers Record Danmu is inherited from, most specific first; keep it memoized. Lets the
+   * pipeline tab warn when "Part + chat ready" has steps but chat is never recorded.
+   */
+  recordDanmuInherits?: readonly RecordDanmuLayer[];
+  /**
+   * Opens the post-processing tab at this stage, as a link asked for. Only a page's top-level
+   * editor passes it.
+   */
+  pipelineStage?: Stage;
 }
 
 const tabContentVariants = {
@@ -124,10 +135,25 @@ export function SharedConfigEditor<T extends FieldValues>({
   credentialScope,
   credentialPlatform,
   danmuUnsupported,
+  recordDanmuInherits,
+  pipelineStage,
 }: SharedConfigEditorProps<T>) {
+  // Held here because the tab content remounts on re-entry: once shown, a linked stage is not
+  // applied again.
+  const [linkedStage, setLinkedStage] = useState(pipelineStage);
+  const clearLinkedStage = useCallback(() => setLinkedStage(undefined), []);
   const showTab = (tab: ConfigTabType) =>
     availableTabs.includes(tab) &&
     (tab !== 'proxy' || paths.proxyRoute !== undefined);
+
+  const recordDanmu = useMemo(
+    () =>
+      recordDanmuInherits && {
+        field: configPath<T>(paths.danmu, 'record_danmu'),
+        inherits: recordDanmuInherits,
+      },
+    [paths.danmu, recordDanmuInherits],
+  );
 
   // `NetworkSettingsCard` is memoized, so a fresh object here would re-render it on every
   // render of this editor.
@@ -140,7 +166,12 @@ export function SharedConfigEditor<T extends FieldValues>({
   );
 
   return (
-    <Tabs defaultValue={defaultTab} className="w-full">
+    <Tabs
+      defaultValue={
+        pipelineStage && showTab('pipeline') ? 'pipeline' : defaultTab
+      }
+      className="w-full"
+    >
       <div className="bg-muted/50 p-1 rounded-2xl backdrop-blur-sm border border-border/50 flex w-full relative group">
         <TabsList className="h-auto bg-transparent p-0 py-0.5 gap-1 flex w-full overflow-x-auto no-scrollbar justify-start scroll-smooth">
           {extraTabs.map((tab) => (
@@ -395,6 +426,9 @@ export function SharedConfigEditor<T extends FieldValues>({
                 }}
                 mode={configMode}
                 danmuUnsupported={danmuUnsupported}
+                recordDanmu={recordDanmu}
+                initialStage={linkedStage}
+                onInitialStageShown={clearLinkedStage}
               />
             </motion.div>
           </TabsContent>

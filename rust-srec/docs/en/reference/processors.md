@@ -1,34 +1,34 @@
-# Processor reference
+# Action reference
 
-Choose processors when editing a workflow or job preset. For a complete example, see [Create a workflow](../concepts/pipeline.md).
+Choose actions when editing a workflow or action preset. Workflow JSON and the API call actions processors and identify them by the processor ID below. For complete examples, see [Set up post-processing](../concepts/pipeline.md).
 
-## Built-in Processors {#built-in-processors}
+## Built-in actions {#built-in-processors}
 
-Each pipeline step is executed by a specialized processor:
+Each post-processing step runs one action:
 
-| Processor ID | Function | Core Parameters |
-|--------------|----------|-----------------|
-| `remux` | Changes container format, optionally re-encoding | `format`, `video_codec`, `audio_codec`, `crf`, `preset`, `hwaccel`, `start_time`, `duration`, `end_time`, `include_recording_metadata`, `remove_input_on_success` |
-| `danmaku_factory` | Converts danmaku XML to ASS subtitles with DanmakuFactory | `binary_path`, `args`, `extra_args`, `delete_source_xml_on_success` |
-| `ass_burnin` | Hard-burns ASS subtitles into the matching video | `match_strategy`, `video_codec`, `crf`, `preset`, `fonts_dir`, `delete_source_videos_on_success` |
-| `thumbnail` | Extracts a video frame as an image | `timestamp_secs`, `width`, `quality`, `preserve_resolution` |
-| `audio_extract` | Extracts an audio track | `format`, `bitrate`, `sample_rate`, `channels`, `output_path` |
-| `compression` | Bundles files into a ZIP or tar.gz archive | `format`, `compression_level`, `output_path`, `overwrite`, `preserve_paths` |
-| `rclone` | Cloud synchronization | `destination_root`, `config_path`, `operation`, `time_anchor`, `max_retries`, `bwlimit`, `bwlimit_file`, `transfers`, `checkers`, `tpslimit`, `tpslimit_burst`, `multi_thread_streams`, `multi_thread_cutoff`, `args`, `proxy_route` |
-| `rship` | Crash-resumable multi-cloud transfer via [rship](https://hua0512.github.io/rship/) | `destination_root`, `binary_path`, `config_path`, `state_dir`, `operation`, `time_anchor`, `max_retries`, `bwlimit`, `transfers`, `adaptive`, `part_concurrency`, `chunk_size`, `max_buffer_mem`, `tpslimit`, `drive_stop_on_upload_limit`, `checksum`, `strict_source`, `args`, `proxy_route` |
-| `baidupcs` | Baidu Netdisk upload via BaiduPCS-Go | `destination_root`, `binary_path`, `config_dir`, `policy`, `norapid`, `max_retries`, `remove_source_after_upload`, `time_anchor`, `args`, `proxy_route` |
-| `copy_move` | Copies or moves local files | `operation`, `destination`, `time_anchor`, `overwrite`, `exclude_patterns` |
-| `metadata` | Embeds metadata tags into the media file with FFmpeg | `title`, `artist`, `date`, `album`, `comment`, `custom`, `remove_input_on_success` |
-| `delete` | Deletes the files it receives, that is, the outputs of the steps it depends on | `max_retries`, `retry_delay_ms` |
-| `execute` | Runs a program or custom shell command | `program`, `args` or `command`, `scan_output_dir`, `scan_extension` |
+| Processor ID | Action | Function | Core Parameters |
+|--------------|--------|----------|-----------------|
+| `remux` | **Convert** | Changes container format, optionally re-encoding | `format`, `video_codec`, `audio_codec`, `crf`, `preset`, `hwaccel`, `start_time`, `duration`, `end_time`, `include_recording_metadata`, `remove_input_on_success` |
+| `danmaku_factory` | **Chat to subtitles** | Converts danmaku XML to ASS subtitles with DanmakuFactory | `binary_path`, `args`, `extra_args`, `delete_source_xml_on_success` |
+| `ass_burnin` | **Burn chat in** | Hard-burns ASS subtitles into the matching video | `match_strategy`, `video_codec`, `crf`, `preset`, `fonts_dir`, `delete_source_videos_on_success` |
+| `thumbnail` | **Thumbnail** | Extracts a video frame as an image | `timestamp_secs`, `width`, `quality`, `preserve_resolution` |
+| `audio_extract` | **Extract audio** | Extracts an audio track | `format`, `bitrate`, `sample_rate`, `channels`, `output_path` |
+| `compression` | **Archive** | Bundles files into a ZIP or tar.gz archive | `format`, `compression_level`, `output_path`, `overwrite`, `preserve_paths` |
+| `rclone` | **Upload** | Cloud synchronization | `destination_root`, `config_path`, `operation`, `time_anchor`, `max_retries`, `bwlimit`, `bwlimit_file`, `transfers`, `checkers`, `tpslimit`, `tpslimit_burst`, `multi_thread_streams`, `multi_thread_cutoff`, `args`, `proxy_route` |
+| `rship` | **Upload** | Crash-resumable multi-cloud transfer via [rship](https://hua0512.github.io/rship/) | `destination_root`, `binary_path`, `config_path`, `state_dir`, `operation`, `time_anchor`, `max_retries`, `bwlimit`, `transfers`, `adaptive`, `part_concurrency`, `chunk_size`, `max_buffer_mem`, `tpslimit`, `drive_stop_on_upload_limit`, `checksum`, `strict_source`, `args`, `proxy_route` |
+| `baidupcs` | **Upload** | Baidu Netdisk upload via BaiduPCS-Go | `destination_root`, `binary_path`, `config_dir`, `policy`, `norapid`, `max_retries`, `remove_source_after_upload`, `time_anchor`, `args`, `proxy_route` |
+| `copy_move` | **Copy or move** | Copies or moves local files | `operation`, `destination`, `time_anchor`, `overwrite`, `exclude_patterns` |
+| `metadata` | **Embed metadata** | Embeds metadata tags into the media file with FFmpeg | `title`, `artist`, `date`, `album`, `comment`, `custom`, `remove_input_on_success` |
+| `delete` | **Delete** | Deletes the files it receives, that is, the outputs of the steps it depends on | `max_retries`, `retry_delay_ms` |
+| `execute` | **Run command** | Runs a program or custom shell command | `program`, `args` or `command`, `scan_output_dir`, `scan_extension` |
 
-FFmpeg-based processors use `FFMPEG_PATH` when it is set, and the external-tool processors read their own [path variables](./environment.md#external-tools).
+FFmpeg-based actions use `FFMPEG_PATH` when it is set, and the external-tool actions read their own [path variables](./environment.md#external-tools).
 
 `rclone`, `rship`, and `baidupcs` retry a failed upload within the same job run when the workflow step does not configure its own retry budget; each retry is noted in the job log, and the job's progress and the top bar show which attempt is running. When the workflow step sets `retry.max_attempts` above `1`, each job run performs a single attempt and defers retries to the workflow step's backoff schedule so upload slots are not held during long waits. Rate-limit or quota errors in `rclone` and `rship` also stop further in-run retries immediately, and permanent errors (such as missing config sections, revoked credentials, sync conflicts, or missing paths) fail without retrying.
 
 ### Upload proxy {#upload-proxy}
 
-Each `rclone`, `rship` and `baidupcs` step chooses how it connects under **Proxy** (`proxy_route`): **Inherit** (the default) follows the global **Default proxy**, or the step uses **Direct**, **System proxy** or a [saved proxy](../concepts/configuration.md#saved-proxies). Uploads go to cloud storage rather than a platform, so platform, template and streamer proxy settings do not apply to them. The tools read the proxy from their environment: **Direct** starts them without any proxy variable, **System proxy** passes on the server's, and a saved proxy is passed as `HTTP_PROXY` and `HTTPS_PROXY` (plus `RSHIP_PROXY` for `rship`), login included. `http`, `https`, `socks5` and `socks5h` proxies all work. The route is resolved when the job starts; a job whose saved proxy has been deleted fails instead of connecting directly. A saved proxy cannot be deleted while a job preset or a pipeline step chooses it, and its password is hidden in job logs and tool output. Logins and the quota check on a BaiduPCS-Go preset's account card follow the Default proxy, and an automatic re-login during an upload uses the step's proxy; commands that only read the local account, such as logging out, use no proxy.
+Each `rclone`, `rship` and `baidupcs` step chooses how it connects under **Proxy** (`proxy_route`): **Inherit** (the default) follows the global **Default proxy**, or the step uses **Direct**, **System proxy** or a [saved proxy](../concepts/configuration.md#saved-proxies). Uploads go to cloud storage rather than a platform, so platform, template and streamer proxy settings do not apply to them. The tools read the proxy from their environment: **Direct** starts them without any proxy variable, **System proxy** passes on the server's, and a saved proxy is passed as `HTTP_PROXY` and `HTTPS_PROXY` (plus `RSHIP_PROXY` for `rship`), login included. `http`, `https`, `socks5` and `socks5h` proxies all work. The route is resolved when the job starts; a job whose saved proxy has been deleted fails instead of connecting directly. A saved proxy cannot be deleted while an action preset or a post-processing step chooses it, and its password is hidden in job logs and tool output. Logins and the quota check on a BaiduPCS-Go preset's account card follow the Default proxy, and an automatic re-login during an upload uses the step's proxy; commands that only read the local account, such as logging out, use no proxy.
 
 With any choice other than **System proxy**, the tools' own proxy settings must not override it. rclone ignores `RCLONE_HTTP_PROXY` and `rship` ignores `RSHIP_PROXY` from the host environment; a step whose **Extra Arguments** include `--http-proxy` (for rclone) or `--proxy` (for rship) fails. For rclone and `rship` the step's proxy applies to remotes that connect over HTTP, such as most cloud storage; SFTP, FTP and other remotes that do not use HTTP, and remotes on the local machine, are not routed through it (for rclone they use the proxy options of their remote in the rclone config file instead). BaiduPCS-Go prefers the proxy set in its own config (`config set -proxy`), so the step, login or quota check fails until that setting is cleared; the account card still shows the signed-in account and the reason the quota could not be read.
 
@@ -51,7 +51,7 @@ Use `program` and `args` to run an executable directly, without a shell:
 
 Workflow steps receive no output paths, so `{output}`, `{outputN}` and `{outputs_json}` are empty there. Name the file in the arguments and set `scan_output_dir` (which accepts the same placeholders) so the file is handed to the next step: files that were not in the directory before the command started and were modified after it started are the step's outputs. Without a scan directory the inputs pass through unchanged. The step's size metrics and its list of succeeded inputs cover every input it received and every output it detected, and a scan directory that cannot be read fails the step instead of reporting no outputs.
 
-`program` is a fixed executable name on `PATH` or an executable path; it does not expand placeholders. Each `args` entry is one argument, including an empty string. Arguments support the same file, metadata, JSON-array, and time placeholders as `command`. In paired-segment and session-complete pipelines, `{manifest_json}` expands to the JSON session pairing (which danmu file belongs to which video, per segment); elsewhere it expands to `null`. Inserted values stay literal: quotes, spaces, shell operators, environment-variable references, and further placeholder text are not interpreted. Do not add shell quotes around an argument. The called program still interprets its own options.
+`program` is a fixed executable name on `PATH` or an executable path; it does not expand placeholders. Each `args` entry is one argument, including an empty string. Arguments support the same file, metadata, JSON-array, and time placeholders as `command`. Under **Part + chat ready** and **Stream ended**, `{manifest_json}` expands to the JSON session pairing (which danmu file belongs to which video, per segment); elsewhere it expands to `null`. Inserted values stay literal: quotes, spaces, shell operators, environment-variable references, and further placeholder text are not interpreted. Do not add shell quotes around an argument. The called program still interprets its own options.
 
 Omitting `args` passes no arguments. Use either `program` with optional `args`, or `command`; combining them fails the step. On Windows, `program` rejects `.bat` and `.cmd` files because Windows would run them through a shell. Use `command` for batch scripts. Both modes retain output-directory scanning, pipeline output handling, timeouts, and process cleanup.
 

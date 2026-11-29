@@ -9,8 +9,8 @@ use tokio_util::sync::CancellationToken;
 
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    JobLogEntry, PipelineInputManifest, ProgressReporter, StagedOutputTracker,
-    expand_placeholders_at,
+    JobLogEntry, PipelineInputManifest, ProcessorContract, ProgressReporter, SkipReason,
+    SkippedInput, StagedOutputTracker, Tool, expand_placeholders_at,
 };
 use srec_core::domain::proxy::OutputScrubber;
 
@@ -462,10 +462,10 @@ pub struct ProcessorOutput {
     /// Input files that were successfully processed.
     /// Used for partial failure reporting in multi-input jobs.
     pub succeeded_inputs: Vec<String>,
-    /// Input files that were skipped (passed through) because the processor
-    /// doesn't support them. These files are included in outputs for chaining.
-    /// Each tuple contains (input_path, reason).
-    pub skipped_inputs: Vec<(String, String)>,
+    /// Input files the processor left alone, with why and whether each still
+    /// went to the next steps. A job that skips every input completed with
+    /// nothing to do.
+    pub skipped_inputs: Vec<SkippedInput>,
     /// Per-file upload results. Filled only by upload processors; the queue
     /// persists these to `upload_records` when the job completes.
     pub uploads: Vec<UploadResultItem>,
@@ -506,12 +506,15 @@ impl ProcessorOutput {
         for entry in &mut output.logs {
             entry.message = scrubber.scrub(&entry.message);
         }
-        for (_, message) in output
-            .failed_inputs
-            .iter_mut()
-            .chain(output.skipped_inputs.iter_mut())
-        {
+        for (_, message) in &mut output.failed_inputs {
             *message = scrubber.scrub(message);
+        }
+        for detail in output
+            .skipped_inputs
+            .iter_mut()
+            .filter_map(|skipped| skipped.detail.as_mut())
+        {
+            *detail = scrubber.scrub(detail);
         }
         for error in output
             .uploads
@@ -525,9 +528,10 @@ impl ProcessorOutput {
 
     /// A single skipped file remains available for downstream processors.
     /// Whole-job passthrough and processor-specific batch metadata are separate.
+    /// `json_reason` is the `reason` the metadata JSON has always carried.
     pub(super) fn skipped_file(
         input: &str,
-        reason: &str,
+        reason: SkipReason,
         json_reason: &str,
         duration_secs: f64,
         logs: Vec<JobLogEntry>,
@@ -539,7 +543,7 @@ impl ProcessorOutput {
                 serde_json::json!({ "status": "skipped", "reason": json_reason, "input": input })
                     .to_string(),
             ),
-            skipped_inputs: vec![(input.to_owned(), reason.to_owned())],
+            skipped_inputs: vec![SkippedInput::new(input, reason, true)],
             logs,
             ..Default::default()
         }
@@ -586,6 +590,20 @@ pub trait Processor: Send + Sync {
 
     /// Get the processor name.
     fn name(&self) -> &'static str;
+
+    /// What the processor accepts and hands on. The pipeline checks a
+    /// definition against it before a recording reaches the step; every
+    /// processor declares one so a new processor cannot skip those checks.
+    fn contract(&self) -> ProcessorContract;
+
+    /// The command a job with `config` (the step's JSON config, if any) would
+    /// run for `tool`, resolved the way the job resolves it: the step's own
+    /// path option, then the tool's environment variable, then its name on
+    /// `PATH`. `None` for a tool the processor does not run.
+    fn tool_command(&self, tool: Tool, config: Option<&str>) -> Option<String> {
+        let _ = (tool, config);
+        None
+    }
 
     /// Whether retries of this processor consume prior per-file
     /// [`ConfirmedUpload`] state carried in [`ProcessorContext`].

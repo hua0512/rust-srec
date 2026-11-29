@@ -19,6 +19,7 @@ import { msg } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { getProcessorDefinition } from './presets/processors/registry';
 import { StepActivity, stepProgress, stepTitle } from './step-activity';
+import { skipReasonText } from './skip-reasons';
 import {
   getStatusConfig,
   getStatusLabel,
@@ -330,7 +331,15 @@ const DagNode = memo(function DagNode({
             config.textColor,
           )}
         >
-          <span>{getStatusLabel(i18n, status)}</span>
+          <span
+            title={
+              step.skip_reason && !hasActivityTooltip
+                ? skipReasonText(i18n, step.skip_reason)
+                : undefined
+            }
+          >
+            {getStatusLabel(i18n, status)}
+          </span>
           {percent != null && (
             <span className="tabular-nums">{`${percent.toFixed(0)}%`}</span>
           )}

@@ -72,7 +72,7 @@ export function getMenuList(_pathname: string, i18n: I18n): Group[] {
           submenus: [
             {
               href: '/pipeline/presets',
-              label: i18n._(msg`Presets`),
+              label: i18n._(msg`Action presets`),
               icon: Settings2,
             },
             {

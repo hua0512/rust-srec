@@ -18,7 +18,10 @@ use super::paths::{CasePolicy, lexical_absolute, spelling_equal};
 use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
 use super::utils::{get_extension, is_video, parse_config_or_default};
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::{JobLogEntry, PipelineInputManifest};
+use srec_core::domain::processor::{
+    FileKind, JobLogEntry, Needs, PipelineInputManifest, ProcessorContract, Produces, SkipReason,
+    SkippedInput, Tool,
+};
 
 fn default_true() -> bool {
     true
@@ -362,6 +365,27 @@ impl Default for AssBurnInProcessor {
 
 #[async_trait]
 impl Processor for AssBurnInProcessor {
+    fn contract(&self) -> ProcessorContract {
+        // It finds each video's subtitle through the manifest or next to its
+        // danmu, so it needs the video and chat of one segment together.
+        // `passthrough_inputs` (on by default) also hands the inputs on.
+        ProcessorContract {
+            accepts: &[FileKind::Video],
+            needs: Needs::VideoWithChat,
+            produces: Produces::SameKind,
+            passes_on_skipped: false,
+            tools: &[Tool::Ffmpeg],
+            checked: true,
+        }
+    }
+
+    fn tool_command(&self, tool: Tool, config: Option<&str>) -> Option<String> {
+        let config: AssBurnInConfig = config
+            .and_then(|raw| serde_json::from_str(raw).ok())
+            .unwrap_or_default();
+        (tool == Tool::Ffmpeg).then(|| Self::resolve_ffmpeg_path(&config))
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }
@@ -407,16 +431,25 @@ impl Processor for AssBurnInProcessor {
         if video_inputs.is_empty() {
             let duration = start.elapsed().as_secs_f64();
             logs.push(JobLogEntry::info("No video inputs found; passing through"));
+            let outputs = if config.passthrough_inputs {
+                Self::build_passthrough_outputs(
+                    &input.inputs,
+                    config.exclude_ass_from_passthrough,
+                    &HashSet::new(),
+                )
+            } else {
+                vec![]
+            };
+            let skipped_inputs = input
+                .inputs
+                .iter()
+                .map(|path| {
+                    SkippedInput::new(path.as_str(), SkipReason::WrongKind, outputs.contains(path))
+                })
+                .collect();
             return Ok(ProcessorOutput {
-                outputs: if config.passthrough_inputs {
-                    Self::build_passthrough_outputs(
-                        &input.inputs,
-                        config.exclude_ass_from_passthrough,
-                        &HashSet::new(),
-                    )
-                } else {
-                    vec![]
-                },
+                outputs,
+                skipped_inputs,
                 duration_secs: duration,
                 metadata: Some(
                     serde_json::json!({
@@ -478,7 +511,11 @@ impl Processor for AssBurnInProcessor {
                         video_path
                     )));
                 }
-                skipped_inputs.push((video_path.clone(), "no matching .ass subtitle".to_string()));
+                skipped_inputs.push(SkippedInput::new(
+                    video_path.as_str(),
+                    SkipReason::NoMatchingSubtitle,
+                    true,
+                ));
                 continue;
             };
 
@@ -489,10 +526,10 @@ impl Processor for AssBurnInProcessor {
                         video_path, ass_path
                     )));
                 }
-                skipped_inputs.push((
-                    video_path.clone(),
-                    "matched .ass subtitle missing".to_string(),
-                ));
+                skipped_inputs.push(
+                    SkippedInput::new(video_path.as_str(), SkipReason::SubtitleMissing, true)
+                        .with_detail(ass_path),
+                );
                 continue;
             }
 
@@ -504,7 +541,10 @@ impl Processor for AssBurnInProcessor {
                 logs.push(JobLogEntry::warn(format!(
                     "Skipping {video_path}: {reason}"
                 )));
-                skipped_inputs.push((video_path.clone(), reason));
+                skipped_inputs.push(
+                    SkippedInput::new(video_path.as_str(), SkipReason::SubtitleAlreadyUsed, true)
+                        .with_detail(ass_path),
+                );
                 continue;
             }
 
@@ -621,7 +661,7 @@ impl Processor for AssBurnInProcessor {
                 &deleted_paths,
             ));
         } else {
-            outputs.extend(skipped_inputs.iter().map(|(video, _)| video.clone()));
+            outputs.extend(skipped_inputs.iter().map(|skipped| skipped.path.clone()));
         }
         // Append produced burn-in videos (dedup).
         let mut seen = outputs.iter().cloned().collect::<HashSet<_>>();
@@ -912,7 +952,10 @@ mod tests {
             output
                 .skipped_inputs
                 .iter()
-                .map(|(video, reason)| (video.clone(), reason.contains("already burned")))
+                .map(|skipped| (
+                    skipped.path.clone(),
+                    skipped.reason == SkipReason::SubtitleAlreadyUsed
+                ))
                 .collect::<Vec<_>>(),
             vec![
                 (lost_first.to_string_lossy().into_owned(), false),

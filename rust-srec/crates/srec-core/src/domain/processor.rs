@@ -15,6 +15,11 @@
 //!   tracking decoupled from SQLite persistence.
 //! - [`LoginMaterial`], [`BaiduPcsAuthenticator`] — stored BaiduPCS-Go
 //!   authentication contract.
+//! - [`FileKind`], [`Stage`], [`Needs`], [`Produces`], [`Tool`],
+//!   [`ProcessorContract`] — what each processor accepts and hands on, so a
+//!   pipeline can be checked against the stage it runs at.
+//! - [`SkipReason`], [`SkippedInput`], [`JobOutcome`] — what a job skipped
+//!   and whether it had anything to do.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -643,9 +648,441 @@ pub trait BaiduPcsAuthenticator: Send + Sync {
     ) -> crate::CoreResult<bool>;
 }
 
+// ============================================================================
+// Processor contracts
+// ============================================================================
+
+/// Video file extensions that processors treat as video.
+pub const VIDEO_EXTENSIONS: &[&str] = &[
+    "mp4", "mkv", "webm", "mov", "flv", "avi", "wmv", "m4v", "ts", "mts", "m2ts", "3gp", "ogv",
+    "m4s",
+];
+
+/// Audio file extensions.
+pub const AUDIO_EXTENSIONS: &[&str] = &["mp3", "aac", "m4a", "ogg", "opus", "flac", "wav"];
+
+/// Image file extensions, which media processors pass through untouched.
+pub const IMAGE_EXTENSIONS: &[&str] = &[
+    "jpg", "jpeg", "png", "gif", "bmp", "webp", "tiff", "tif", "ico", "avif",
+];
+
+/// Archive file extensions; `compression` writes `zip` and `tar.gz`.
+pub const ARCHIVE_EXTENSIONS: &[&str] =
+    &["zip", "tar", "gz", "tgz", "7z", "rar", "xz", "bz2", "zst"];
+
+/// What a file is to the pipeline, decided by its extension.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FileKind {
+    Video,
+    Audio,
+    /// Recorded danmu (`.xml`).
+    Chat,
+    /// Subtitles made from danmu (`.ass`).
+    Subtitle,
+    Image,
+    Archive,
+    Other,
+}
+
+impl FileKind {
+    /// Every kind, in declaration order.
+    pub const ALL: [FileKind; 7] = [
+        FileKind::Video,
+        FileKind::Audio,
+        FileKind::Chat,
+        FileKind::Subtitle,
+        FileKind::Image,
+        FileKind::Archive,
+        FileKind::Other,
+    ];
+
+    /// The kind of a file with the lowercase extension `ext`.
+    pub fn of_extension(ext: &str) -> Self {
+        if VIDEO_EXTENSIONS.contains(&ext) {
+            FileKind::Video
+        } else if AUDIO_EXTENSIONS.contains(&ext) {
+            FileKind::Audio
+        } else if ext == "xml" {
+            FileKind::Chat
+        } else if ext == "ass" {
+            FileKind::Subtitle
+        } else if IMAGE_EXTENSIONS.contains(&ext) {
+            FileKind::Image
+        } else if ARCHIVE_EXTENSIONS.contains(&ext) {
+            FileKind::Archive
+        } else {
+            FileKind::Other
+        }
+    }
+
+    /// The kind of the file at `path`, from its extension in any case.
+    pub fn of_path(path: &str) -> Self {
+        Path::new(path)
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .map_or(FileKind::Other, |ext| {
+                Self::of_extension(&ext.to_ascii_lowercase())
+            })
+    }
+
+    /// The serialised name, for log and API text.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            FileKind::Video => "video",
+            FileKind::Audio => "audio",
+            FileKind::Chat => "chat",
+            FileKind::Subtitle => "subtitle",
+            FileKind::Image => "image",
+            FileKind::Archive => "archive",
+            FileKind::Other => "other",
+        }
+    }
+}
+
+/// The trigger a pipeline slot runs at: `pipeline` (each recorded file),
+/// `paired_segment_pipeline` (a segment's video once its danmu is ready) and
+/// `session_complete_pipeline` (the session's files once it ends).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Stage {
+    Segment,
+    Paired,
+    Session,
+}
+
+impl Stage {
+    pub const ALL: [Stage; 3] = [Stage::Segment, Stage::Paired, Stage::Session];
+
+    /// The kinds the root steps of a pipeline at this stage can receive. A
+    /// segment pipeline gets one file at a time, a video or a danmu file; a
+    /// paired one gets a video with its danmu; a session one gets whatever
+    /// the session recorded and produced.
+    pub fn arrival_kinds(self) -> &'static [FileKind] {
+        match self {
+            Stage::Segment => &[FileKind::Video, FileKind::Chat],
+            Stage::Paired => &[FileKind::Video, FileKind::Chat],
+            Stage::Session => &FileKind::ALL,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Stage::Segment => "segment",
+            Stage::Paired => "paired",
+            Stage::Session => "session",
+        }
+    }
+}
+
+/// How many related files a processor needs in one job.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Needs {
+    /// Each input on its own.
+    Single,
+    /// A video together with its chat or subtitle, which a segment pipeline
+    /// never delivers because it gets one file at a time.
+    VideoWithChat,
+}
+
+/// What a processor hands to the steps after it, before config options apply
+/// (see `effective_produces` in the pipeline crate).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Produces {
+    /// A new file of the kind it read, such as a remuxed video.
+    SameKind,
+    /// New files of these kinds only.
+    Kinds(&'static [FileKind]),
+    /// The files it received, possibly at a new location.
+    Passthrough,
+    /// Nothing; the files are gone or remote.
+    Nothing,
+    /// Cannot be known ahead, as for a user command.
+    Unknown,
+}
+
+/// An external program a processor runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Tool {
+    Ffmpeg,
+    Rclone,
+    Rship,
+    #[serde(rename = "baidupcs")]
+    BaiduPcs,
+    DanmakuFactory,
+}
+
+impl Tool {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Tool::Ffmpeg => "ffmpeg",
+            Tool::Rclone => "rclone",
+            Tool::Rship => "rship",
+            Tool::BaiduPcs => "baidupcs",
+            Tool::DanmakuFactory => "danmaku_factory",
+        }
+    }
+}
+
+/// What a processor accepts and hands on, so a pipeline can be checked
+/// against the stage it runs at before any recording reaches it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProcessorContract {
+    /// Kinds the processor works on; empty means any.
+    pub accepts: &'static [FileKind],
+    pub needs: Needs,
+    pub produces: Produces,
+    /// Whether received files it does not accept still go downstream.
+    pub passes_on_skipped: bool,
+    pub tools: &'static [Tool],
+    /// False when the processor's behaviour cannot be declared (a user
+    /// command); such steps and everything after them are never warned about.
+    pub checked: bool,
+}
+
+impl ProcessorContract {
+    /// Whether a step with this contract can do its work at `stage`.
+    pub fn fits(&self, stage: Stage) -> bool {
+        !(self.needs == Needs::VideoWithChat && stage == Stage::Segment)
+    }
+
+    /// The stages this contract fits, in [`Stage::ALL`] order.
+    pub fn stages(&self) -> Vec<Stage> {
+        Stage::ALL
+            .into_iter()
+            .filter(|stage| self.fits(*stage))
+            .collect()
+    }
+
+    /// Where to move a step that does not fit `stage`.
+    pub fn suggested_stage(&self, stage: Stage) -> Option<Stage> {
+        (!self.fits(stage)).then_some(Stage::Paired)
+    }
+
+    /// Whether this contract can use a file of `kind`.
+    pub fn accepts_kind(&self, kind: FileKind) -> bool {
+        self.accepts.is_empty() || self.accepts.contains(&kind)
+    }
+
+    /// The kinds a segment pipeline delivers that this contract passes over,
+    /// such as danmu files for `remux`; empty when it takes anything or does
+    /// not fit the segment stage at all.
+    pub fn skips_at_segment(&self) -> Vec<FileKind> {
+        if self.accepts.is_empty() || !self.fits(Stage::Segment) {
+            return Vec::new();
+        }
+        Stage::Segment
+            .arrival_kinds()
+            .iter()
+            .copied()
+            .filter(|kind| !self.accepts_kind(*kind))
+            .collect()
+    }
+}
+
+// ============================================================================
+// Skipped inputs and job outcomes
+// ============================================================================
+
+/// Why a processor left an input alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SkipReason {
+    /// The processor does not work on this kind of file; the detail names
+    /// the kind it received.
+    WrongKind,
+    /// The processor works on this kind of file but not in this container
+    /// or format, as for metadata on `.ts`; the detail names the extension.
+    UnsupportedFormat,
+    /// The input already is an image.
+    AlreadyImage,
+    /// The video has no frames to take a thumbnail from.
+    NoVideoFrames,
+    /// The input has no audio stream.
+    NoAudioStream,
+    /// No subtitle matched the video.
+    NoMatchingSubtitle,
+    /// The subtitle that matched the video is gone.
+    SubtitleMissing,
+    /// The matched subtitle was already burned into an earlier video.
+    SubtitleAlreadyUsed,
+    /// The tool ran but wrote nothing, as for danmu with no messages.
+    NoOutputProduced,
+    /// The step's exclude patterns matched the input.
+    ExcludedByFilter,
+    /// The remote already has the same file.
+    UnchangedOnRemote,
+    /// The file was already gone.
+    FileNotFound,
+    /// The step received no files from the steps before it.
+    NoInputs,
+}
+
+/// An input a job skipped, and whether it still went to the next steps.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SkippedInput {
+    pub path: String,
+    pub reason: SkipReason,
+    /// More about the reason: the kind of file received for
+    /// [`SkipReason::WrongKind`], the extension for
+    /// [`SkipReason::UnsupportedFormat`].
+    #[serde(default)]
+    pub detail: Option<String>,
+    /// Whether the input was handed on unchanged.
+    #[serde(default)]
+    pub passed_on: bool,
+}
+
+impl SkippedInput {
+    /// `path` skipped for `reason`, with the received kind as the detail of
+    /// [`SkipReason::WrongKind`] and the lowercase extension as the detail of
+    /// [`SkipReason::UnsupportedFormat`].
+    pub fn new(path: impl Into<String>, reason: SkipReason, passed_on: bool) -> Self {
+        let path = path.into();
+        let detail = match reason {
+            SkipReason::WrongKind => Some(FileKind::of_path(&path).as_str().to_owned()),
+            SkipReason::UnsupportedFormat => Path::new(&path)
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .map(str::to_ascii_lowercase),
+            _ => None,
+        };
+        Self {
+            path,
+            reason,
+            detail,
+            passed_on,
+        }
+    }
+
+    /// Set the detail.
+    pub fn with_detail(mut self, detail: impl Into<String>) -> Self {
+        self.detail = Some(detail.into());
+        self
+    }
+}
+
+/// What a completed job did with its inputs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum JobOutcome {
+    /// It worked on its inputs. Jobs that ran before skipped inputs were
+    /// recorded also read as processed.
+    Processed,
+    /// It skipped every input.
+    NothingToDo,
+    /// It skipped some inputs.
+    PartiallySkipped,
+}
+
+impl JobOutcome {
+    /// The outcome of a completed job given the inputs it actually processed
+    /// (`succeeded`) and the inputs it skipped (`skipped`).
+    ///
+    /// Selective multi-input processors such as `ass_burnin` and
+    /// `danmaku_factory` only work on a subset of the job's inputs (videos or
+    /// chat XMLs) and never list companion files in either slice, while
+    /// `delete` and `baidupcs` may include skipped paths in `succeeded`. A job
+    /// with skipped inputs therefore did work only when at least one
+    /// non-skipped path succeeded.
+    pub fn of_execution(succeeded: &[String], skipped: &[SkippedInput]) -> Self {
+        if skipped.is_empty() {
+            return Self::Processed;
+        }
+        let skipped: HashSet<&str> = skipped.iter().map(|input| input.path.as_str()).collect();
+        if succeeded
+            .iter()
+            .any(|path| !skipped.contains(path.as_str()))
+        {
+            Self::PartiallySkipped
+        } else {
+            Self::NothingToDo
+        }
+    }
+
+    /// Fallback outcome for a completed job whose `execution_info` recorded
+    /// `skipped_inputs` without a persisted `outcome`. Paths are counted
+    /// rather than matched, because a processor may report an input under its
+    /// absolute path.
+    pub fn of_completed(inputs: &[String], skipped: &[SkippedInput]) -> Self {
+        if skipped.is_empty() {
+            return Self::Processed;
+        }
+        let skipped: HashSet<&str> = skipped.iter().map(|input| input.path.as_str()).collect();
+        let inputs: HashSet<&str> = inputs.iter().map(String::as_str).collect();
+        if skipped.len() >= inputs.len() {
+            Self::NothingToDo
+        } else {
+            Self::PartiallySkipped
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Processed => "processed",
+            Self::NothingToDo => "nothing_to_do",
+            Self::PartiallySkipped => "partially_skipped",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "processed" => Some(Self::Processed),
+            "nothing_to_do" => Some(Self::NothingToDo),
+            "partially_skipped" => Some(Self::PartiallySkipped),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_job_has_nothing_to_do_only_when_it_skipped_as_many_inputs_as_it_had() {
+        let inputs = ["a.flv".to_owned(), "b.xml".to_owned()];
+        let skipped = |paths: &[&str]| -> Vec<SkippedInput> {
+            paths
+                .iter()
+                .map(|path| SkippedInput::new(*path, SkipReason::WrongKind, true))
+                .collect()
+        };
+        assert_eq!(
+            JobOutcome::of_completed(&inputs, &[]),
+            JobOutcome::Processed
+        );
+        assert_eq!(
+            JobOutcome::of_completed(&inputs, &skipped(&["b.xml"])),
+            JobOutcome::PartiallySkipped
+        );
+        // A path reported twice still counts once.
+        assert_eq!(
+            JobOutcome::of_completed(&inputs, &skipped(&["b.xml", "b.xml"])),
+            JobOutcome::PartiallySkipped
+        );
+        // A processor may report the absolute path of a relative input.
+        assert_eq!(
+            JobOutcome::of_completed(&inputs, &skipped(&["/rec/a.flv", "/rec/b.xml"])),
+            JobOutcome::NothingToDo
+        );
+
+        // Processors that echo skipped paths into `succeeded_inputs` (`delete`,
+        // `baidupcs`) still classify by whether any non-skipped input succeeded.
+        assert_eq!(
+            JobOutcome::of_execution(&["a.flv".to_owned()], &skipped(&["a.flv"])),
+            JobOutcome::NothingToDo
+        );
+        assert_eq!(
+            JobOutcome::of_execution(
+                &["a.flv".to_owned(), "b.xml".to_owned()],
+                &skipped(&["b.xml"])
+            ),
+            JobOutcome::PartiallySkipped
+        );
+    }
 
     fn manifest() -> PipelineInputManifest {
         PipelineInputManifest::new(

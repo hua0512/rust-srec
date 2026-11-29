@@ -44,6 +44,7 @@ import { PipelineSummaryCard } from '@/components/pipeline/jobs/pipeline-summary
 import { PipelineBatchActionBar } from '@/components/pipeline/jobs/pipeline-batch-action-bar';
 import { SearchInput } from '@/components/shared/search-input';
 import { DashboardHeader } from '@/components/shared/dashboard-header';
+import { ReviewSetupsNotice } from '@/components/pipeline/review/review-setups-notice';
 import { useUpdateSearch } from '@/hooks/use-update-search';
 import {
   useBatchActionMutation,
@@ -466,6 +467,7 @@ function PipelineJobsPage() {
       </DashboardHeader>
 
       <div className="p-4 md:px-8 pb-20 w-full">
+        <ReviewSetupsNotice />
         <AnimatePresence mode="wait">
           {isError && !pipelinesData ? (
             <QueryError

@@ -21,8 +21,8 @@ const items = [
     link: '/zh/reference/configuration-overrides',
   },
   {
-    title: '处理器',
-    description: '转封装、转码、缩略图、rclone、rship、百度网盘、压缩归档及自定义命令处理器参数。',
+    title: '操作',
+    description: '转封装、转码、缩略图、rclone、rship、百度网盘、压缩归档及自定义命令的操作参数。',
     link: '/zh/reference/processors',
   },
   {

@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { queryKeys } from '@/api/query-keys';
+import { invalidateLintReport } from '@/components/pipeline/review/use-lint-report';
 import { createStreamer } from '@/server/functions';
 import { StreamerEditor } from '@/components/streamers/streamer-editor';
 import type { StreamerPayload } from '@/hooks/use-streamer-form';
@@ -22,6 +23,7 @@ function NewStreamerPage() {
     onSuccess: () => {
       toast.success(i18n._(msg`Streamer created successfully`));
       void queryClient.invalidateQueries({ queryKey: queryKeys.streamers.all });
+      void invalidateLintReport(queryClient);
       void navigate({ to: '/streamers' });
     },
     onError: (error) => {

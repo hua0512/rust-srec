@@ -6,10 +6,12 @@ import {
   AlertCircle,
   Hourglass,
   ListClock,
+  CircleDashed,
+  CircleDashedCheck,
 } from 'lucide-react';
 import type { I18n } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
-import type { DagStatus, DagStep, DagStepStatus } from '@/api/schemas';
+import type { DagStatus, DagStep, DagStepStatus, Job } from '@/api/schemas';
 
 export interface StatusConfigItem {
   icon: React.ElementType;
@@ -31,11 +33,38 @@ export type StepDisplayStatus =
   | DagStepStatus
   | 'QUEUED'
   | 'RUNNING'
-  | 'RETRYING';
+  | 'RETRYING'
+  | OutcomeStatus;
+
+/**
+ * A COMPLETED run told apart by what it did: every input was skipped, or some were. Not backend
+ * statuses; they come from the separate `outcome` field.
+ */
+export type OutcomeStatus = 'DONE_NOTHING_TO_DO' | 'PARTIALLY_SKIPPED';
 
 // The job page also shows RETRYING for a FAILED workflow step job whose
 // automatic retry is scheduled.
 const STATUS_CONFIG: Record<DagStatus | StepDisplayStatus, StatusConfigItem> = {
+  DONE_NOTHING_TO_DO: {
+    icon: CircleDashed,
+    textColor: 'text-muted-foreground',
+    bgColor: 'bg-muted text-muted-foreground border-border',
+    badgeVariant: 'secondary',
+    gradient: 'from-gray-500/20 to-gray-500/5',
+    borderColor: 'border-gray-500/20',
+    surfaceBg: 'bg-muted/10',
+    glow: 'shadow-transparent',
+  },
+  PARTIALLY_SKIPPED: {
+    icon: CircleDashedCheck,
+    textColor: 'text-emerald-600 dark:text-emerald-500',
+    bgColor: 'bg-emerald-500/5 text-emerald-600 border-emerald-500/20',
+    badgeVariant: 'secondary',
+    gradient: 'from-emerald-500/15 to-emerald-500/5',
+    borderColor: 'border-emerald-500/20',
+    surfaceBg: 'bg-emerald-500/5',
+    glow: 'shadow-transparent',
+  },
   PENDING: {
     icon: Clock,
     textColor: 'text-muted-foreground',
@@ -154,13 +183,42 @@ export function getStatusLabel(i18n: I18n, status: string): string {
       return i18n._(msg`Retrying`);
     case 'CANCELLED':
       return i18n._(msg`Cancelled`);
+    case 'DONE_NOTHING_TO_DO':
+      return i18n._(msg`Done — nothing to do`);
+    case 'PARTIALLY_SKIPPED':
+      return i18n._(msg`Partially skipped`);
     default:
       return status;
   }
 }
 
+/**
+ * `status` with a completed run's outcome applied. Runs recorded before outcomes existed have
+ * none and keep showing as completed.
+ */
+export function withOutcome<S extends string>(
+  status: S,
+  outcome: string | null | undefined,
+): S | OutcomeStatus {
+  if (status !== 'COMPLETED') return status;
+  if (outcome === 'nothing_to_do') return 'DONE_NOTHING_TO_DO';
+  if (outcome === 'partially_skipped') return 'PARTIALLY_SKIPPED';
+  return status;
+}
+
+/** A job's status as its pages show it. */
+export function jobDisplayStatus(
+  job: Pick<Job, 'status' | 'outcome' | 'retry_after'>,
+): Job['status'] | OutcomeStatus | 'RETRYING' {
+  // A failed workflow step waiting for its automatic retry is not finished.
+  if (job.status === 'FAILED' && job.retry_after) return 'RETRYING';
+  return withOutcome(job.status, job.outcome);
+}
+
 /** A workflow step's status as the workflow page shows it. */
 export function stepDisplayStatus(step: DagStep): StepDisplayStatus {
+  if (step.status === 'COMPLETED')
+    return withOutcome(step.status, step.outcome);
   if (step.status !== 'PROCESSING') return step.status;
   switch (step.job_status) {
     case 'FAILED':

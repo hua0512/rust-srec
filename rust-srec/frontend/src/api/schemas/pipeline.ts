@@ -43,6 +43,27 @@ export const JobLogEntrySchema = z.object({
   message: z.string(),
 });
 
+/**
+ * Why a processor passed over an input. Kept as a string so a reason added by a newer backend
+ * still parses; `components/pipeline/skip-reasons.ts` localises the known ones.
+ */
+export const SkipReasonSchema = z.string();
+
+export const SkippedInputSchema = z.object({
+  path: z.string(),
+  reason: SkipReasonSchema,
+  detail: z.string().nullish(),
+  /** The input still went on to later steps unchanged. */
+  passed_on: z.boolean().default(false),
+});
+export type SkippedInput = z.infer<typeof SkippedInputSchema>;
+
+/** Unknown outcome values read as unset, which shows the plain status. */
+const StepOutcomeSchema = z
+  .enum(['nothing_to_do', 'partially_skipped'])
+  .nullish()
+  .catch(null);
+
 export const JobExecutionInfoSchema = z.object({
   current_processor: z.string().nullable().optional(),
   items_produced: z.array(z.string()),
@@ -52,6 +73,8 @@ export const JobExecutionInfoSchema = z.object({
   log_lines_total: z.number().default(0),
   log_warn_count: z.number().default(0),
   log_error_count: z.number().default(0),
+  // Absent for runs recorded before skipped inputs were stored.
+  skipped_inputs: z.array(SkippedInputSchema).default([]),
 });
 
 export const JobStatusSchema = z.enum([
@@ -87,6 +110,11 @@ export const JobSchema = z.object({
   retry_count: z.number().default(0),
   // The step's attempt budget; only the job detail endpoint fills it.
   max_attempts: z.number().nullable().optional(),
+  // `processed` or absent shows the plain status.
+  outcome: z
+    .enum(['processed', 'nothing_to_do', 'partially_skipped'])
+    .nullish()
+    .catch(null),
 });
 export type Job = z.infer<typeof JobSchema>;
 
@@ -212,8 +240,17 @@ export const DagStepSchema = z.object({
   depends_on: z.array(z.string()),
   outputs: z.array(z.string()),
   processor: z.string().nullish(),
+  outcome: StepOutcomeSchema,
+  // Set for a step that completed without a job, such as one that received no files.
+  skip_reason: SkipReasonSchema.nullish(),
 });
 export type DagStep = z.infer<typeof DagStepSchema>;
+
+/** DAG-level outcome: every step had nothing to do. */
+const DagOutcomeFields = {
+  steps_nothing_to_do: z.number().nullish(),
+  outcome: z.enum(['nothing_to_do']).nullish().catch(null),
+};
 
 export const DagExecutionSchema = z.object({
   id: z.string(),
@@ -230,6 +267,7 @@ export const DagExecutionSchema = z.object({
   created_at: TimestampMsSchema,
   updated_at: TimestampMsSchema,
   completed_at: TimestampMsSchema.nullable().optional(),
+  ...DagOutcomeFields,
 });
 
 export const DagSummarySchema = z.object({
@@ -245,6 +283,7 @@ export const DagSummarySchema = z.object({
   progress_percent: z.number(),
   created_at: TimestampMsSchema,
   updated_at: TimestampMsSchema,
+  ...DagOutcomeFields,
 });
 export type DagSummary = z.infer<typeof DagSummarySchema>;
 
@@ -279,6 +318,108 @@ export const DagPipelineDefinitionSchema = z.object({
 });
 export type DagPipelineDefinition = z.infer<typeof DagPipelineDefinitionSchema>;
 
+// --- Processor contracts and stage fit ---
+
+/** A post-processing slot as the backend names it: every part, part + chat ready, stream ended. */
+export const STAGES = ['segment', 'paired', 'session'] as const;
+export const StageSchema = z.enum(STAGES);
+export type Stage = z.infer<typeof StageSchema>;
+
+/**
+ * Stage lists drop values this build does not know, so a stage added by a newer backend leaves
+ * the rest of the response readable.
+ */
+export const StageListSchema = z
+  .array(z.string())
+  .transform((values) =>
+    values.filter((value): value is Stage =>
+      (STAGES as readonly string[]).includes(value),
+    ),
+  );
+
+const FILE_KINDS = [
+  'video',
+  'audio',
+  'chat',
+  'subtitle',
+  'image',
+  'archive',
+  'other',
+] as const;
+/** Unknown kinds read as `other` for the same reason as stage lists. */
+export const FileKindSchema = z.enum(FILE_KINDS).catch('other');
+export type FileKind = z.infer<typeof FileKindSchema>;
+
+/** What a processor accepts and produces, from `GET /pipeline/processors`. */
+export const ProcessorContractSchema = z.object({
+  processor: z.string(),
+  aliases: z.array(z.string()).default([]),
+  /** Empty means any kind. */
+  accepts: z.array(FileKindSchema).default([]),
+  needs: z.string().optional(),
+  produces: z
+    .object({
+      type: z.string(),
+      kinds: z.array(FileKindSchema).optional(),
+    })
+    .optional(),
+  tools: z.array(z.string()).default([]),
+  checked: z.boolean().default(true),
+  /** Stages the processor fits. */
+  stages: StageListSchema.default([...STAGES]),
+  /** Kinds the processor skips when it runs for every part. */
+  skips_at_segment: z.array(FileKindSchema).default([]),
+});
+export type ProcessorContract = z.infer<typeof ProcessorContractSchema>;
+
+/**
+ * A coded finding from `POST /pipeline/validate` or the lint report. `message` is the backend's
+ * English text, used for codes this build has no translation for.
+ */
+export const ValidationIssueSchema = z.object({
+  code: z.string(),
+  severity: z.enum(['warning', 'info']).catch('warning'),
+  step_id: z.string().nullish(),
+  params: z
+    .object({
+      suggested_stage: StageSchema.nullish().catch(null),
+      kinds: z.array(FileKindSchema).nullish(),
+      tool: z.string().nullish(),
+      upstream: z.array(z.string()).nullish(),
+    })
+    .nullish(),
+  message: z.string(),
+});
+export type ValidationIssue = z.infer<typeof ValidationIssueSchema>;
+
+/** One stored stage or workflow with warnings, from `GET /pipeline/lint-report`. */
+export const LintReportEntrySchema = z.object({
+  scope_kind: z.enum([
+    'global',
+    'platform',
+    'template',
+    'streamer',
+    'workflow',
+  ]),
+  scope_id: z.string(),
+  scope_name: z.string(),
+  /** Set for a template's per-platform override pipeline. */
+  platform: z.string().optional(),
+  /** Null for a workflow, which is checked without a stage. */
+  stage: StageSchema.nullish().catch(null),
+  issues: z.array(ValidationIssueSchema),
+});
+export type LintReportEntry = z.infer<typeof LintReportEntrySchema>;
+
+export const LintReportSchema = z.object({
+  // An entry of a kind this build cannot open is dropped instead of failing the report.
+  entries: z
+    .array(LintReportEntrySchema.nullable().catch(null))
+    .transform((entries) =>
+      entries.filter((entry): entry is LintReportEntry => entry !== null),
+    ),
+});
+
 // --- Pipeline Presets (Workflows) ---
 
 import { PipelineStepSchema } from './common';
@@ -290,6 +431,11 @@ export const PipelinePresetSchema = z.object({
   dag: DagPipelineDefinitionSchema,
   created_at: z.string(),
   updated_at: z.string(),
+  /**
+   * Stages every step of the workflow fits. Absent from older backends; an empty list means
+   * it fits none or could not be resolved, and either way nothing is suggested.
+   */
+  compatible_stages: StageListSchema.optional(),
 });
 export type PipelinePreset = z.infer<typeof PipelinePresetSchema>;
 

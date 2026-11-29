@@ -123,7 +123,7 @@ docker exec rust-srec nvidia-smi
 
 The override requests the `gpu`, `compute`, `video`, and `utility` capabilities. `utility` provides `nvidia-smi`, which System Health uses to show the GPU. If you write your own override, keep all four. Docker 29.1 and later can use the toolkit's generated device specification (CDI) instead, which decides what the container receives and ignores this list.
 
-GPU access only enables compatible processors; select an NVENC processor in the pipeline and monitor the GPU component on **System Health**.
+GPU access only enables compatible actions; choose an NVENC action preset in post-processing and monitor the GPU component on **System Health**.
 
 ## Storage Cleanup
 

@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DagStepDefinition } from '@/api/schemas';
-import { createStepId, removeStep, updateStep } from '../step-operations';
+import {
+  appendStep,
+  createStepId,
+  moveStepBetween,
+  removeStep,
+  updateStep,
+} from '../step-operations';
 
 const steps: DagStepDefinition[] = [
   {
@@ -79,5 +85,41 @@ describe('pipeline DAG step operations', () => {
     expect(createStepId({ type: 'preset', name: 'upload' }, existing)).toBe(
       'upload-3',
     );
+  });
+
+  it('appends after the leaf of a linear chain and drops the moved step dependencies', () => {
+    const moved: DagStepDefinition = {
+      id: 'burn',
+      step: { type: 'preset', name: 'burn' },
+      depends_on: ['elsewhere'],
+      timeout_secs: 60,
+    };
+    const result = appendStep(steps, moved);
+    expect(result.at(-1)).toEqual({ ...moved, depends_on: ['upload-2'] });
+  });
+
+  it('appends as a root when the target branches', () => {
+    const branched = [
+      ...steps,
+      { ...steps[2], id: 'notify', depends_on: ['remux-1'] },
+    ];
+    const result = appendStep(branched, {
+      id: 'burn',
+      step: { type: 'preset', name: 'burn' },
+    });
+    expect(result.at(-1)?.depends_on).toEqual([]);
+  });
+
+  it('renames an appended step whose ID the target already uses', () => {
+    const result = appendStep(steps, {
+      id: 'remux-1',
+      step: { type: 'preset', name: 'remux' },
+    });
+    expect(new Set(result.map((step) => step.id)).size).toBe(result.length);
+    expect(result.at(-1)?.depends_on).toEqual(['upload-2']);
+  });
+
+  it('moves nothing when the source stage has no such step', () => {
+    expect(moveStepBetween(steps, [], 'missing')).toBeNull();
   });
 });

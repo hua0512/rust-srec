@@ -372,7 +372,11 @@ async fn single_copy_and_move_build_expected_argv_and_reconcile_json_report() {
     assert!(copy_out.succeeded_inputs.is_empty());
     assert_eq!(
         copy_out.skipped_inputs,
-        vec![(clip_str.clone(), "unchanged on remote".to_owned())]
+        vec![SkippedInput::new(
+            clip_str.clone(),
+            SkipReason::UnchangedOnRemote,
+            true
+        )]
     );
     assert_eq!(copy_out.uploads[0].status, UploadItemStatus::Skipped);
 
@@ -483,7 +487,11 @@ async fn batch_planning_skips_nfc_paths_and_multi_attempt_accumulation() {
     );
     assert_eq!(
         sync_out.skipped_inputs,
-        vec![(inputs[1].clone(), "unchanged on remote".to_owned())]
+        vec![SkippedInput::new(
+            inputs[1].clone(),
+            SkipReason::UnchangedOnRemote,
+            true
+        )]
     );
     assert!(
         sync_out
@@ -520,7 +528,11 @@ async fn batch_planning_skips_nfc_paths_and_multi_attempt_accumulation() {
     assert_eq!(copy_partial.succeeded_inputs, vec![inputs[0].clone()]);
     assert_eq!(
         copy_partial.skipped_inputs,
-        vec![(inputs[1].clone(), "unchanged on remote".to_owned())]
+        vec![SkippedInput::new(
+            inputs[1].clone(),
+            SkipReason::UnchangedOnRemote,
+            false
+        )]
     );
     assert_eq!(
         copy_partial.failed_inputs,

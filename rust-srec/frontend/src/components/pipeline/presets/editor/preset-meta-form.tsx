@@ -125,7 +125,7 @@ export function PresetMetaForm({
             render={({ field }) => (
               <FormItem>
                 <FormLabel className="text-xs uppercase tracking-wider text-muted-foreground font-medium ml-1">
-                  <Trans>Processor</Trans>
+                  <Trans>Action</Trans>
                 </FormLabel>
                 <Select
                   onValueChange={handleProcessorChange}

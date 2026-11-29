@@ -1,4 +1,5 @@
 import { queryKeys } from '@/api/query-keys';
+import { invalidateLintReport } from '@/components/pipeline/review/use-lint-report';
 import { CardContent } from '@/components/ui/card';
 import {
   DropdownMenu,
@@ -70,6 +71,7 @@ export function TemplateCard({ template, onEdit, onClone }: TemplateCardProps) {
     mutationFn: () => deleteTemplate({ data: template.id }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.templates.all });
+      void invalidateLintReport(queryClient);
       toast.success(i18n._(msg`Deleted template "${template.name}"`));
       setShowDeleteAlert(false);
     },

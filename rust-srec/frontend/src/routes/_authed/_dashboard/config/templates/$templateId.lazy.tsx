@@ -2,6 +2,7 @@ import { createLazyFileRoute } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
 import { invalidateCredentialQueries } from '@/api/credential-profiles';
+import { invalidateLintReport } from '@/components/pipeline/review/use-lint-report';
 import { getTemplate, updateTemplate } from '@/server/functions';
 import { toast } from 'sonner';
 import { msg } from '@lingui/core/macro';
@@ -23,6 +24,7 @@ export const Route = createLazyFileRoute(
 
 function EditTemplatePage() {
   const { templateId } = Route.useParams();
+  const { stage, platform } = Route.useSearch();
   const queryClient = useQueryClient();
   const { i18n } = useLingui();
 
@@ -44,6 +46,7 @@ function EditTemplatePage() {
       void queryClient.invalidateQueries({ queryKey: queryKeys.templates.all });
       // The form also saves an account selection per platform override.
       void invalidateCredentialQueries(queryClient);
+      void invalidateLintReport(queryClient);
     },
     onError: (error) =>
       toast.error(i18n._(msg`Failed to update template: ${error.message}`)),
@@ -81,6 +84,8 @@ function EditTemplatePage() {
   return (
     <TemplateEditor
       template={template}
+      pipelineStage={stage}
+      initialPlatform={platform}
       onSubmit={(data, onSaved) =>
         updateMutation.mutate(data, { onSuccess: onSaved })
       }

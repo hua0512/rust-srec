@@ -20,6 +20,7 @@ import { Route as AuthedDashboardRouteImport } from './routes/_authed/_dashboard
 import { Route as PublicLoginRouteImport } from './routes/_public/login'
 import { Route as AuthedDashboardConfigRouteRouteImport } from './routes/_authed/_dashboard/config/route'
 import { Route as AuthedDashboardDashboardRouteImport } from './routes/_authed/_dashboard/dashboard'
+import { Route as AuthedDashboardConfigGlobalRouteImport } from './routes/_authed/_dashboard/config/global'
 import { Route as AuthedDashboardNotificationsEventsRouteImport } from './routes/_authed/_dashboard/notifications/events'
 import { Route as AuthedDashboardPipelineIndexRouteImport } from './routes/_authed/_dashboard/pipeline/index'
 import { Route as AuthedDashboardPipelineOutputsRouteImport } from './routes/_authed/_dashboard/pipeline/outputs'
@@ -27,10 +28,13 @@ import { Route as AuthedDashboardPlayerIndexRouteImport } from './routes/_authed
 import { Route as AuthedDashboardSessionsIndexRouteImport } from './routes/_authed/_dashboard/sessions/index'
 import { Route as AuthedDashboardStreamersIndexRouteImport } from './routes/_authed/_dashboard/streamers/index'
 import { Route as AuthedDashboardConfigPlatformsIndexRouteImport } from './routes/_authed/_dashboard/config/platforms/index'
+import { Route as AuthedDashboardConfigPlatformsPlatformIdRouteImport } from './routes/_authed/_dashboard/config/platforms/$platformId'
 import { Route as AuthedDashboardConfigTemplatesIndexRouteImport } from './routes/_authed/_dashboard/config/templates/index'
+import { Route as AuthedDashboardConfigTemplatesTemplateIdRouteImport } from './routes/_authed/_dashboard/config/templates/$templateId'
 import { Route as AuthedDashboardPipelineJobsIndexRouteImport } from './routes/_authed/_dashboard/pipeline/jobs/index'
 import { Route as AuthedDashboardPipelinePresetsIndexRouteImport } from './routes/_authed/_dashboard/pipeline/presets/index'
 import { Route as AuthedDashboardPipelineWorkflowsIndexRouteImport } from './routes/_authed/_dashboard/pipeline/workflows/index'
+import { Route as AuthedDashboardStreamersIdEditRouteImport } from './routes/_authed/_dashboard/streamers/$id.edit'
 
 const AuthedChangePasswordLazyRouteImport = createFileRoute(
   '/_authed/change-password',
@@ -43,9 +47,6 @@ const AuthedDashboardConfigBackupLazyRouteImport = createFileRoute(
 )()
 const AuthedDashboardConfigDesktopLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/config/desktop',
-)()
-const AuthedDashboardConfigGlobalLazyRouteImport = createFileRoute(
-  '/_authed/_dashboard/config/global',
 )()
 const AuthedDashboardConfigLanguageLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/config/language',
@@ -61,6 +62,9 @@ const AuthedDashboardConfigThemeLazyRouteImport = createFileRoute(
 )()
 const AuthedDashboardNotificationsIndexLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/notifications/',
+)()
+const AuthedDashboardPipelineReviewLazyRouteImport = createFileRoute(
+  '/_authed/_dashboard/pipeline/review',
 )()
 const AuthedDashboardSessionsSessionIdLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/sessions/$sessionId',
@@ -79,12 +83,6 @@ const AuthedDashboardConfigEnginesEngineIdLazyRouteImport = createFileRoute(
 )()
 const AuthedDashboardConfigEnginesCreateLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/config/engines/create',
-)()
-const AuthedDashboardConfigPlatformsPlatformIdLazyRouteImport = createFileRoute(
-  '/_authed/_dashboard/config/platforms/$platformId',
-)()
-const AuthedDashboardConfigTemplatesTemplateIdLazyRouteImport = createFileRoute(
-  '/_authed/_dashboard/config/templates/$templateId',
 )()
 const AuthedDashboardConfigTemplatesCreateLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/config/templates/create',
@@ -107,9 +105,6 @@ const AuthedDashboardPipelineWorkflowsWorkflowIdLazyRouteImport =
   createFileRoute('/_authed/_dashboard/pipeline/workflows/$workflowId')()
 const AuthedDashboardPipelineWorkflowsCreateLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/pipeline/workflows/create',
-)()
-const AuthedDashboardStreamersIdEditLazyRouteImport = createFileRoute(
-  '/_authed/_dashboard/streamers/$id/edit',
 )()
 
 const IndexRoute = IndexRouteImport.update({
@@ -200,8 +195,8 @@ const AuthedDashboardConfigDesktopLazyRoute =
       (d) => d.Route,
     ),
   )
-const AuthedDashboardConfigGlobalLazyRoute =
-  AuthedDashboardConfigGlobalLazyRouteImport.update({
+const AuthedDashboardConfigGlobalRoute =
+  AuthedDashboardConfigGlobalRouteImport.update({
     id: '/global',
     path: '/global',
     getParentRoute: () => AuthedDashboardConfigRouteRoute,
@@ -283,6 +278,16 @@ const AuthedDashboardPipelineOutputsRoute =
     getParentRoute: () => AuthedDashboardRoute,
   } as any).lazy(() =>
     import('./routes/_authed/_dashboard/pipeline/outputs.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthedDashboardPipelineReviewLazyRoute =
+  AuthedDashboardPipelineReviewLazyRouteImport.update({
+    id: '/pipeline/review',
+    path: '/pipeline/review',
+    getParentRoute: () => AuthedDashboardRoute,
+  } as any).lazy(() =>
+    import('./routes/_authed/_dashboard/pipeline/review.lazy').then(
       (d) => d.Route,
     ),
   )
@@ -386,8 +391,8 @@ const AuthedDashboardConfigPlatformsIndexRoute =
       (d) => d.Route,
     ),
   )
-const AuthedDashboardConfigPlatformsPlatformIdLazyRoute =
-  AuthedDashboardConfigPlatformsPlatformIdLazyRouteImport.update({
+const AuthedDashboardConfigPlatformsPlatformIdRoute =
+  AuthedDashboardConfigPlatformsPlatformIdRouteImport.update({
     id: '/platforms/$platformId',
     path: '/platforms/$platformId',
     getParentRoute: () => AuthedDashboardConfigRouteRoute,
@@ -406,8 +411,8 @@ const AuthedDashboardConfigTemplatesIndexRoute =
       (d) => d.Route,
     ),
   )
-const AuthedDashboardConfigTemplatesTemplateIdLazyRoute =
-  AuthedDashboardConfigTemplatesTemplateIdLazyRouteImport.update({
+const AuthedDashboardConfigTemplatesTemplateIdRoute =
+  AuthedDashboardConfigTemplatesTemplateIdRouteImport.update({
     id: '/templates/$templateId',
     path: '/templates/$templateId',
     getParentRoute: () => AuthedDashboardConfigRouteRoute,
@@ -526,8 +531,8 @@ const AuthedDashboardPipelineWorkflowsCreateLazyRoute =
       (d) => d.Route,
     ),
   )
-const AuthedDashboardStreamersIdEditLazyRoute =
-  AuthedDashboardStreamersIdEditLazyRouteImport.update({
+const AuthedDashboardStreamersIdEditRoute =
+  AuthedDashboardStreamersIdEditRouteImport.update({
     id: '/streamers/$id/edit',
     path: '/streamers/$id/edit',
     getParentRoute: () => AuthedDashboardRoute,
@@ -545,16 +550,17 @@ export interface FileRoutesByFullPath {
   '/change-password': typeof AuthedChangePasswordLazyRoute
   '/config': typeof AuthedDashboardConfigRouteRouteWithChildren
   '/dashboard': typeof AuthedDashboardDashboardRoute
+  '/config/global': typeof AuthedDashboardConfigGlobalRoute
   '/notifications/events': typeof AuthedDashboardNotificationsEventsRoute
   '/pipeline/outputs': typeof AuthedDashboardPipelineOutputsRoute
   '/config/api-keys': typeof AuthedDashboardConfigApiKeysLazyRoute
   '/config/backup': typeof AuthedDashboardConfigBackupLazyRoute
   '/config/desktop': typeof AuthedDashboardConfigDesktopLazyRoute
-  '/config/global': typeof AuthedDashboardConfigGlobalLazyRoute
   '/config/language': typeof AuthedDashboardConfigLanguageLazyRoute
   '/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
   '/config/theme': typeof AuthedDashboardConfigThemeLazyRoute
+  '/pipeline/review': typeof AuthedDashboardPipelineReviewLazyRoute
   '/sessions/$sessionId': typeof AuthedDashboardSessionsSessionIdLazyRoute
   '/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
   '/system/health': typeof AuthedDashboardSystemHealthLazyRoute
@@ -563,10 +569,11 @@ export interface FileRoutesByFullPath {
   '/sessions/': typeof AuthedDashboardSessionsIndexRoute
   '/streamers/': typeof AuthedDashboardStreamersIndexRoute
   '/notifications/': typeof AuthedDashboardNotificationsIndexLazyRoute
+  '/config/platforms/$platformId': typeof AuthedDashboardConfigPlatformsPlatformIdRoute
+  '/config/templates/$templateId': typeof AuthedDashboardConfigTemplatesTemplateIdRoute
+  '/streamers/$id/edit': typeof AuthedDashboardStreamersIdEditRoute
   '/config/engines/$engineId': typeof AuthedDashboardConfigEnginesEngineIdLazyRoute
   '/config/engines/create': typeof AuthedDashboardConfigEnginesCreateLazyRoute
-  '/config/platforms/$platformId': typeof AuthedDashboardConfigPlatformsPlatformIdLazyRoute
-  '/config/templates/$templateId': typeof AuthedDashboardConfigTemplatesTemplateIdLazyRoute
   '/config/templates/create': typeof AuthedDashboardConfigTemplatesCreateLazyRoute
   '/pipeline/executions/$pipelineId': typeof AuthedDashboardPipelineExecutionsPipelineIdLazyRoute
   '/pipeline/jobs/$jobId': typeof AuthedDashboardPipelineJobsJobIdLazyRoute
@@ -575,7 +582,6 @@ export interface FileRoutesByFullPath {
   '/pipeline/presets/create': typeof AuthedDashboardPipelinePresetsCreateLazyRoute
   '/pipeline/workflows/$workflowId': typeof AuthedDashboardPipelineWorkflowsWorkflowIdLazyRoute
   '/pipeline/workflows/create': typeof AuthedDashboardPipelineWorkflowsCreateLazyRoute
-  '/streamers/$id/edit': typeof AuthedDashboardStreamersIdEditLazyRoute
   '/config/platforms/': typeof AuthedDashboardConfigPlatformsIndexRoute
   '/config/templates/': typeof AuthedDashboardConfigTemplatesIndexRoute
   '/pipeline/jobs/': typeof AuthedDashboardPipelineJobsIndexRoute
@@ -591,16 +597,17 @@ export interface FileRoutesByTo {
   '/change-password': typeof AuthedChangePasswordLazyRoute
   '/config': typeof AuthedDashboardConfigRouteRouteWithChildren
   '/dashboard': typeof AuthedDashboardDashboardRoute
+  '/config/global': typeof AuthedDashboardConfigGlobalRoute
   '/notifications/events': typeof AuthedDashboardNotificationsEventsRoute
   '/pipeline/outputs': typeof AuthedDashboardPipelineOutputsRoute
   '/config/api-keys': typeof AuthedDashboardConfigApiKeysLazyRoute
   '/config/backup': typeof AuthedDashboardConfigBackupLazyRoute
   '/config/desktop': typeof AuthedDashboardConfigDesktopLazyRoute
-  '/config/global': typeof AuthedDashboardConfigGlobalLazyRoute
   '/config/language': typeof AuthedDashboardConfigLanguageLazyRoute
   '/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
   '/config/theme': typeof AuthedDashboardConfigThemeLazyRoute
+  '/pipeline/review': typeof AuthedDashboardPipelineReviewLazyRoute
   '/sessions/$sessionId': typeof AuthedDashboardSessionsSessionIdLazyRoute
   '/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
   '/system/health': typeof AuthedDashboardSystemHealthLazyRoute
@@ -609,10 +616,11 @@ export interface FileRoutesByTo {
   '/sessions': typeof AuthedDashboardSessionsIndexRoute
   '/streamers': typeof AuthedDashboardStreamersIndexRoute
   '/notifications': typeof AuthedDashboardNotificationsIndexLazyRoute
+  '/config/platforms/$platformId': typeof AuthedDashboardConfigPlatformsPlatformIdRoute
+  '/config/templates/$templateId': typeof AuthedDashboardConfigTemplatesTemplateIdRoute
+  '/streamers/$id/edit': typeof AuthedDashboardStreamersIdEditRoute
   '/config/engines/$engineId': typeof AuthedDashboardConfigEnginesEngineIdLazyRoute
   '/config/engines/create': typeof AuthedDashboardConfigEnginesCreateLazyRoute
-  '/config/platforms/$platformId': typeof AuthedDashboardConfigPlatformsPlatformIdLazyRoute
-  '/config/templates/$templateId': typeof AuthedDashboardConfigTemplatesTemplateIdLazyRoute
   '/config/templates/create': typeof AuthedDashboardConfigTemplatesCreateLazyRoute
   '/pipeline/executions/$pipelineId': typeof AuthedDashboardPipelineExecutionsPipelineIdLazyRoute
   '/pipeline/jobs/$jobId': typeof AuthedDashboardPipelineJobsJobIdLazyRoute
@@ -621,7 +629,6 @@ export interface FileRoutesByTo {
   '/pipeline/presets/create': typeof AuthedDashboardPipelinePresetsCreateLazyRoute
   '/pipeline/workflows/$workflowId': typeof AuthedDashboardPipelineWorkflowsWorkflowIdLazyRoute
   '/pipeline/workflows/create': typeof AuthedDashboardPipelineWorkflowsCreateLazyRoute
-  '/streamers/$id/edit': typeof AuthedDashboardStreamersIdEditLazyRoute
   '/config/platforms': typeof AuthedDashboardConfigPlatformsIndexRoute
   '/config/templates': typeof AuthedDashboardConfigTemplatesIndexRoute
   '/pipeline/jobs': typeof AuthedDashboardPipelineJobsIndexRoute
@@ -641,16 +648,17 @@ export interface FileRoutesById {
   '/_authed/change-password': typeof AuthedChangePasswordLazyRoute
   '/_authed/_dashboard/config': typeof AuthedDashboardConfigRouteRouteWithChildren
   '/_authed/_dashboard/dashboard': typeof AuthedDashboardDashboardRoute
+  '/_authed/_dashboard/config/global': typeof AuthedDashboardConfigGlobalRoute
   '/_authed/_dashboard/notifications/events': typeof AuthedDashboardNotificationsEventsRoute
   '/_authed/_dashboard/pipeline/outputs': typeof AuthedDashboardPipelineOutputsRoute
   '/_authed/_dashboard/config/api-keys': typeof AuthedDashboardConfigApiKeysLazyRoute
   '/_authed/_dashboard/config/backup': typeof AuthedDashboardConfigBackupLazyRoute
   '/_authed/_dashboard/config/desktop': typeof AuthedDashboardConfigDesktopLazyRoute
-  '/_authed/_dashboard/config/global': typeof AuthedDashboardConfigGlobalLazyRoute
   '/_authed/_dashboard/config/language': typeof AuthedDashboardConfigLanguageLazyRoute
   '/_authed/_dashboard/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/_authed/_dashboard/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
   '/_authed/_dashboard/config/theme': typeof AuthedDashboardConfigThemeLazyRoute
+  '/_authed/_dashboard/pipeline/review': typeof AuthedDashboardPipelineReviewLazyRoute
   '/_authed/_dashboard/sessions/$sessionId': typeof AuthedDashboardSessionsSessionIdLazyRoute
   '/_authed/_dashboard/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
   '/_authed/_dashboard/system/health': typeof AuthedDashboardSystemHealthLazyRoute
@@ -659,10 +667,11 @@ export interface FileRoutesById {
   '/_authed/_dashboard/sessions/': typeof AuthedDashboardSessionsIndexRoute
   '/_authed/_dashboard/streamers/': typeof AuthedDashboardStreamersIndexRoute
   '/_authed/_dashboard/notifications/': typeof AuthedDashboardNotificationsIndexLazyRoute
+  '/_authed/_dashboard/config/platforms/$platformId': typeof AuthedDashboardConfigPlatformsPlatformIdRoute
+  '/_authed/_dashboard/config/templates/$templateId': typeof AuthedDashboardConfigTemplatesTemplateIdRoute
+  '/_authed/_dashboard/streamers/$id/edit': typeof AuthedDashboardStreamersIdEditRoute
   '/_authed/_dashboard/config/engines/$engineId': typeof AuthedDashboardConfigEnginesEngineIdLazyRoute
   '/_authed/_dashboard/config/engines/create': typeof AuthedDashboardConfigEnginesCreateLazyRoute
-  '/_authed/_dashboard/config/platforms/$platformId': typeof AuthedDashboardConfigPlatformsPlatformIdLazyRoute
-  '/_authed/_dashboard/config/templates/$templateId': typeof AuthedDashboardConfigTemplatesTemplateIdLazyRoute
   '/_authed/_dashboard/config/templates/create': typeof AuthedDashboardConfigTemplatesCreateLazyRoute
   '/_authed/_dashboard/pipeline/executions/$pipelineId': typeof AuthedDashboardPipelineExecutionsPipelineIdLazyRoute
   '/_authed/_dashboard/pipeline/jobs/$jobId': typeof AuthedDashboardPipelineJobsJobIdLazyRoute
@@ -671,7 +680,6 @@ export interface FileRoutesById {
   '/_authed/_dashboard/pipeline/presets/create': typeof AuthedDashboardPipelinePresetsCreateLazyRoute
   '/_authed/_dashboard/pipeline/workflows/$workflowId': typeof AuthedDashboardPipelineWorkflowsWorkflowIdLazyRoute
   '/_authed/_dashboard/pipeline/workflows/create': typeof AuthedDashboardPipelineWorkflowsCreateLazyRoute
-  '/_authed/_dashboard/streamers/$id/edit': typeof AuthedDashboardStreamersIdEditLazyRoute
   '/_authed/_dashboard/config/platforms/': typeof AuthedDashboardConfigPlatformsIndexRoute
   '/_authed/_dashboard/config/templates/': typeof AuthedDashboardConfigTemplatesIndexRoute
   '/_authed/_dashboard/pipeline/jobs/': typeof AuthedDashboardPipelineJobsIndexRoute
@@ -689,16 +697,17 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/config'
     | '/dashboard'
+    | '/config/global'
     | '/notifications/events'
     | '/pipeline/outputs'
     | '/config/api-keys'
     | '/config/backup'
     | '/config/desktop'
-    | '/config/global'
     | '/config/language'
     | '/config/logging'
     | '/config/proxies'
     | '/config/theme'
+    | '/pipeline/review'
     | '/sessions/$sessionId'
     | '/streamers/new'
     | '/system/health'
@@ -707,10 +716,11 @@ export interface FileRouteTypes {
     | '/sessions/'
     | '/streamers/'
     | '/notifications/'
-    | '/config/engines/$engineId'
-    | '/config/engines/create'
     | '/config/platforms/$platformId'
     | '/config/templates/$templateId'
+    | '/streamers/$id/edit'
+    | '/config/engines/$engineId'
+    | '/config/engines/create'
     | '/config/templates/create'
     | '/pipeline/executions/$pipelineId'
     | '/pipeline/jobs/$jobId'
@@ -719,7 +729,6 @@ export interface FileRouteTypes {
     | '/pipeline/presets/create'
     | '/pipeline/workflows/$workflowId'
     | '/pipeline/workflows/create'
-    | '/streamers/$id/edit'
     | '/config/platforms/'
     | '/config/templates/'
     | '/pipeline/jobs/'
@@ -735,16 +744,17 @@ export interface FileRouteTypes {
     | '/change-password'
     | '/config'
     | '/dashboard'
+    | '/config/global'
     | '/notifications/events'
     | '/pipeline/outputs'
     | '/config/api-keys'
     | '/config/backup'
     | '/config/desktop'
-    | '/config/global'
     | '/config/language'
     | '/config/logging'
     | '/config/proxies'
     | '/config/theme'
+    | '/pipeline/review'
     | '/sessions/$sessionId'
     | '/streamers/new'
     | '/system/health'
@@ -753,10 +763,11 @@ export interface FileRouteTypes {
     | '/sessions'
     | '/streamers'
     | '/notifications'
-    | '/config/engines/$engineId'
-    | '/config/engines/create'
     | '/config/platforms/$platformId'
     | '/config/templates/$templateId'
+    | '/streamers/$id/edit'
+    | '/config/engines/$engineId'
+    | '/config/engines/create'
     | '/config/templates/create'
     | '/pipeline/executions/$pipelineId'
     | '/pipeline/jobs/$jobId'
@@ -765,7 +776,6 @@ export interface FileRouteTypes {
     | '/pipeline/presets/create'
     | '/pipeline/workflows/$workflowId'
     | '/pipeline/workflows/create'
-    | '/streamers/$id/edit'
     | '/config/platforms'
     | '/config/templates'
     | '/pipeline/jobs'
@@ -784,16 +794,17 @@ export interface FileRouteTypes {
     | '/_authed/change-password'
     | '/_authed/_dashboard/config'
     | '/_authed/_dashboard/dashboard'
+    | '/_authed/_dashboard/config/global'
     | '/_authed/_dashboard/notifications/events'
     | '/_authed/_dashboard/pipeline/outputs'
     | '/_authed/_dashboard/config/api-keys'
     | '/_authed/_dashboard/config/backup'
     | '/_authed/_dashboard/config/desktop'
-    | '/_authed/_dashboard/config/global'
     | '/_authed/_dashboard/config/language'
     | '/_authed/_dashboard/config/logging'
     | '/_authed/_dashboard/config/proxies'
     | '/_authed/_dashboard/config/theme'
+    | '/_authed/_dashboard/pipeline/review'
     | '/_authed/_dashboard/sessions/$sessionId'
     | '/_authed/_dashboard/streamers/new'
     | '/_authed/_dashboard/system/health'
@@ -802,10 +813,11 @@ export interface FileRouteTypes {
     | '/_authed/_dashboard/sessions/'
     | '/_authed/_dashboard/streamers/'
     | '/_authed/_dashboard/notifications/'
-    | '/_authed/_dashboard/config/engines/$engineId'
-    | '/_authed/_dashboard/config/engines/create'
     | '/_authed/_dashboard/config/platforms/$platformId'
     | '/_authed/_dashboard/config/templates/$templateId'
+    | '/_authed/_dashboard/streamers/$id/edit'
+    | '/_authed/_dashboard/config/engines/$engineId'
+    | '/_authed/_dashboard/config/engines/create'
     | '/_authed/_dashboard/config/templates/create'
     | '/_authed/_dashboard/pipeline/executions/$pipelineId'
     | '/_authed/_dashboard/pipeline/jobs/$jobId'
@@ -814,7 +826,6 @@ export interface FileRouteTypes {
     | '/_authed/_dashboard/pipeline/presets/create'
     | '/_authed/_dashboard/pipeline/workflows/$workflowId'
     | '/_authed/_dashboard/pipeline/workflows/create'
-    | '/_authed/_dashboard/streamers/$id/edit'
     | '/_authed/_dashboard/config/platforms/'
     | '/_authed/_dashboard/config/templates/'
     | '/_authed/_dashboard/pipeline/jobs/'
@@ -928,7 +939,7 @@ declare module '@tanstack/react-router' {
       id: '/_authed/_dashboard/config/global'
       path: '/global'
       fullPath: '/config/global'
-      preLoaderRoute: typeof AuthedDashboardConfigGlobalLazyRouteImport
+      preLoaderRoute: typeof AuthedDashboardConfigGlobalRouteImport
       parentRoute: typeof AuthedDashboardConfigRouteRoute
     }
     '/_authed/_dashboard/config/language': {
@@ -985,6 +996,13 @@ declare module '@tanstack/react-router' {
       path: '/pipeline/outputs'
       fullPath: '/pipeline/outputs'
       preLoaderRoute: typeof AuthedDashboardPipelineOutputsRouteImport
+      parentRoute: typeof AuthedDashboardRoute
+    }
+    '/_authed/_dashboard/pipeline/review': {
+      id: '/_authed/_dashboard/pipeline/review'
+      path: '/pipeline/review'
+      fullPath: '/pipeline/review'
+      preLoaderRoute: typeof AuthedDashboardPipelineReviewLazyRouteImport
       parentRoute: typeof AuthedDashboardRoute
     }
     '/_authed/_dashboard/player/': {
@@ -1061,7 +1079,7 @@ declare module '@tanstack/react-router' {
       id: '/_authed/_dashboard/config/platforms/$platformId'
       path: '/platforms/$platformId'
       fullPath: '/config/platforms/$platformId'
-      preLoaderRoute: typeof AuthedDashboardConfigPlatformsPlatformIdLazyRouteImport
+      preLoaderRoute: typeof AuthedDashboardConfigPlatformsPlatformIdRouteImport
       parentRoute: typeof AuthedDashboardConfigRouteRoute
     }
     '/_authed/_dashboard/config/templates/': {
@@ -1075,7 +1093,7 @@ declare module '@tanstack/react-router' {
       id: '/_authed/_dashboard/config/templates/$templateId'
       path: '/templates/$templateId'
       fullPath: '/config/templates/$templateId'
-      preLoaderRoute: typeof AuthedDashboardConfigTemplatesTemplateIdLazyRouteImport
+      preLoaderRoute: typeof AuthedDashboardConfigTemplatesTemplateIdRouteImport
       parentRoute: typeof AuthedDashboardConfigRouteRoute
     }
     '/_authed/_dashboard/config/templates/create': {
@@ -1159,25 +1177,25 @@ declare module '@tanstack/react-router' {
       id: '/_authed/_dashboard/streamers/$id/edit'
       path: '/streamers/$id/edit'
       fullPath: '/streamers/$id/edit'
-      preLoaderRoute: typeof AuthedDashboardStreamersIdEditLazyRouteImport
+      preLoaderRoute: typeof AuthedDashboardStreamersIdEditRouteImport
       parentRoute: typeof AuthedDashboardRoute
     }
   }
 }
 
 interface AuthedDashboardConfigRouteRouteChildren {
+  AuthedDashboardConfigGlobalRoute: typeof AuthedDashboardConfigGlobalRoute
   AuthedDashboardConfigApiKeysLazyRoute: typeof AuthedDashboardConfigApiKeysLazyRoute
   AuthedDashboardConfigBackupLazyRoute: typeof AuthedDashboardConfigBackupLazyRoute
   AuthedDashboardConfigDesktopLazyRoute: typeof AuthedDashboardConfigDesktopLazyRoute
-  AuthedDashboardConfigGlobalLazyRoute: typeof AuthedDashboardConfigGlobalLazyRoute
   AuthedDashboardConfigLanguageLazyRoute: typeof AuthedDashboardConfigLanguageLazyRoute
   AuthedDashboardConfigLoggingLazyRoute: typeof AuthedDashboardConfigLoggingLazyRoute
   AuthedDashboardConfigProxiesLazyRoute: typeof AuthedDashboardConfigProxiesLazyRoute
   AuthedDashboardConfigThemeLazyRoute: typeof AuthedDashboardConfigThemeLazyRoute
+  AuthedDashboardConfigPlatformsPlatformIdRoute: typeof AuthedDashboardConfigPlatformsPlatformIdRoute
+  AuthedDashboardConfigTemplatesTemplateIdRoute: typeof AuthedDashboardConfigTemplatesTemplateIdRoute
   AuthedDashboardConfigEnginesEngineIdLazyRoute: typeof AuthedDashboardConfigEnginesEngineIdLazyRoute
   AuthedDashboardConfigEnginesCreateLazyRoute: typeof AuthedDashboardConfigEnginesCreateLazyRoute
-  AuthedDashboardConfigPlatformsPlatformIdLazyRoute: typeof AuthedDashboardConfigPlatformsPlatformIdLazyRoute
-  AuthedDashboardConfigTemplatesTemplateIdLazyRoute: typeof AuthedDashboardConfigTemplatesTemplateIdLazyRoute
   AuthedDashboardConfigTemplatesCreateLazyRoute: typeof AuthedDashboardConfigTemplatesCreateLazyRoute
   AuthedDashboardConfigPlatformsIndexRoute: typeof AuthedDashboardConfigPlatformsIndexRoute
   AuthedDashboardConfigTemplatesIndexRoute: typeof AuthedDashboardConfigTemplatesIndexRoute
@@ -1186,12 +1204,12 @@ interface AuthedDashboardConfigRouteRouteChildren {
 
 const AuthedDashboardConfigRouteRouteChildren: AuthedDashboardConfigRouteRouteChildren =
   {
+    AuthedDashboardConfigGlobalRoute: AuthedDashboardConfigGlobalRoute,
     AuthedDashboardConfigApiKeysLazyRoute:
       AuthedDashboardConfigApiKeysLazyRoute,
     AuthedDashboardConfigBackupLazyRoute: AuthedDashboardConfigBackupLazyRoute,
     AuthedDashboardConfigDesktopLazyRoute:
       AuthedDashboardConfigDesktopLazyRoute,
-    AuthedDashboardConfigGlobalLazyRoute: AuthedDashboardConfigGlobalLazyRoute,
     AuthedDashboardConfigLanguageLazyRoute:
       AuthedDashboardConfigLanguageLazyRoute,
     AuthedDashboardConfigLoggingLazyRoute:
@@ -1199,14 +1217,14 @@ const AuthedDashboardConfigRouteRouteChildren: AuthedDashboardConfigRouteRouteCh
     AuthedDashboardConfigProxiesLazyRoute:
       AuthedDashboardConfigProxiesLazyRoute,
     AuthedDashboardConfigThemeLazyRoute: AuthedDashboardConfigThemeLazyRoute,
+    AuthedDashboardConfigPlatformsPlatformIdRoute:
+      AuthedDashboardConfigPlatformsPlatformIdRoute,
+    AuthedDashboardConfigTemplatesTemplateIdRoute:
+      AuthedDashboardConfigTemplatesTemplateIdRoute,
     AuthedDashboardConfigEnginesEngineIdLazyRoute:
       AuthedDashboardConfigEnginesEngineIdLazyRoute,
     AuthedDashboardConfigEnginesCreateLazyRoute:
       AuthedDashboardConfigEnginesCreateLazyRoute,
-    AuthedDashboardConfigPlatformsPlatformIdLazyRoute:
-      AuthedDashboardConfigPlatformsPlatformIdLazyRoute,
-    AuthedDashboardConfigTemplatesTemplateIdLazyRoute:
-      AuthedDashboardConfigTemplatesTemplateIdLazyRoute,
     AuthedDashboardConfigTemplatesCreateLazyRoute:
       AuthedDashboardConfigTemplatesCreateLazyRoute,
     AuthedDashboardConfigPlatformsIndexRoute:
@@ -1227,6 +1245,7 @@ interface AuthedDashboardRouteChildren {
   AuthedDashboardDashboardRoute: typeof AuthedDashboardDashboardRoute
   AuthedDashboardNotificationsEventsRoute: typeof AuthedDashboardNotificationsEventsRoute
   AuthedDashboardPipelineOutputsRoute: typeof AuthedDashboardPipelineOutputsRoute
+  AuthedDashboardPipelineReviewLazyRoute: typeof AuthedDashboardPipelineReviewLazyRoute
   AuthedDashboardSessionsSessionIdLazyRoute: typeof AuthedDashboardSessionsSessionIdLazyRoute
   AuthedDashboardStreamersNewLazyRoute: typeof AuthedDashboardStreamersNewLazyRoute
   AuthedDashboardSystemHealthLazyRoute: typeof AuthedDashboardSystemHealthLazyRoute
@@ -1235,6 +1254,7 @@ interface AuthedDashboardRouteChildren {
   AuthedDashboardSessionsIndexRoute: typeof AuthedDashboardSessionsIndexRoute
   AuthedDashboardStreamersIndexRoute: typeof AuthedDashboardStreamersIndexRoute
   AuthedDashboardNotificationsIndexLazyRoute: typeof AuthedDashboardNotificationsIndexLazyRoute
+  AuthedDashboardStreamersIdEditRoute: typeof AuthedDashboardStreamersIdEditRoute
   AuthedDashboardPipelineExecutionsPipelineIdLazyRoute: typeof AuthedDashboardPipelineExecutionsPipelineIdLazyRoute
   AuthedDashboardPipelineJobsJobIdLazyRoute: typeof AuthedDashboardPipelineJobsJobIdLazyRoute
   AuthedDashboardPipelineJobsNewLazyRoute: typeof AuthedDashboardPipelineJobsNewLazyRoute
@@ -1242,7 +1262,6 @@ interface AuthedDashboardRouteChildren {
   AuthedDashboardPipelinePresetsCreateLazyRoute: typeof AuthedDashboardPipelinePresetsCreateLazyRoute
   AuthedDashboardPipelineWorkflowsWorkflowIdLazyRoute: typeof AuthedDashboardPipelineWorkflowsWorkflowIdLazyRoute
   AuthedDashboardPipelineWorkflowsCreateLazyRoute: typeof AuthedDashboardPipelineWorkflowsCreateLazyRoute
-  AuthedDashboardStreamersIdEditLazyRoute: typeof AuthedDashboardStreamersIdEditLazyRoute
   AuthedDashboardPipelineJobsIndexRoute: typeof AuthedDashboardPipelineJobsIndexRoute
   AuthedDashboardPipelinePresetsIndexRoute: typeof AuthedDashboardPipelinePresetsIndexRoute
   AuthedDashboardPipelineWorkflowsIndexRoute: typeof AuthedDashboardPipelineWorkflowsIndexRoute
@@ -1254,6 +1273,8 @@ const AuthedDashboardRouteChildren: AuthedDashboardRouteChildren = {
   AuthedDashboardNotificationsEventsRoute:
     AuthedDashboardNotificationsEventsRoute,
   AuthedDashboardPipelineOutputsRoute: AuthedDashboardPipelineOutputsRoute,
+  AuthedDashboardPipelineReviewLazyRoute:
+    AuthedDashboardPipelineReviewLazyRoute,
   AuthedDashboardSessionsSessionIdLazyRoute:
     AuthedDashboardSessionsSessionIdLazyRoute,
   AuthedDashboardStreamersNewLazyRoute: AuthedDashboardStreamersNewLazyRoute,
@@ -1264,6 +1285,7 @@ const AuthedDashboardRouteChildren: AuthedDashboardRouteChildren = {
   AuthedDashboardStreamersIndexRoute: AuthedDashboardStreamersIndexRoute,
   AuthedDashboardNotificationsIndexLazyRoute:
     AuthedDashboardNotificationsIndexLazyRoute,
+  AuthedDashboardStreamersIdEditRoute: AuthedDashboardStreamersIdEditRoute,
   AuthedDashboardPipelineExecutionsPipelineIdLazyRoute:
     AuthedDashboardPipelineExecutionsPipelineIdLazyRoute,
   AuthedDashboardPipelineJobsJobIdLazyRoute:
@@ -1278,8 +1300,6 @@ const AuthedDashboardRouteChildren: AuthedDashboardRouteChildren = {
     AuthedDashboardPipelineWorkflowsWorkflowIdLazyRoute,
   AuthedDashboardPipelineWorkflowsCreateLazyRoute:
     AuthedDashboardPipelineWorkflowsCreateLazyRoute,
-  AuthedDashboardStreamersIdEditLazyRoute:
-    AuthedDashboardStreamersIdEditLazyRoute,
   AuthedDashboardPipelineJobsIndexRoute: AuthedDashboardPipelineJobsIndexRoute,
   AuthedDashboardPipelinePresetsIndexRoute:
     AuthedDashboardPipelinePresetsIndexRoute,

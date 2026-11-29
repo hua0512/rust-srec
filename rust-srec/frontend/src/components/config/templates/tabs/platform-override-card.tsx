@@ -25,6 +25,7 @@ import {
 } from '../../shared-config-editor';
 import { configPath } from '../../shared/form-path';
 import type { TemplateFormValues } from '../template-editor';
+import type { Stage } from '@/api/schemas';
 import { CredentialSettingsField } from '@/components/credentials/credential-settings-field';
 import type { CredentialPlatform } from '@/api/schemas/credential-profiles';
 
@@ -32,6 +33,12 @@ interface PlatformOverrideCardProps {
   platformName: string;
   /** The platform `platformName` resolves to, once the platform list has loaded. */
   platform?: CredentialPlatform;
+  /** True when the matched platform does not support recording danmu. */
+  danmuUnsupported?: boolean;
+  /** Opens this card expanded when arriving from a link targeting this platform. */
+  defaultOpen?: boolean;
+  /** Opens the nested post-processing tab at this stage when arriving from a link. */
+  initialStage?: Stage;
   templateId?: string;
   form: UseFormReturn<TemplateFormValues>;
   onRemove: () => void;
@@ -40,11 +47,14 @@ interface PlatformOverrideCardProps {
 export function PlatformOverrideCard({
   platformName,
   platform,
+  danmuUnsupported,
+  defaultOpen,
+  initialStage,
   templateId,
   form,
   onRemove,
 }: PlatformOverrideCardProps) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(!!defaultOpen);
 
   // Dynamic base path for this override
   const basePath = `platform_overrides.${platformName}`;
@@ -176,6 +186,8 @@ export function PlatformOverrideCard({
               paths={paths}
               extraTabs={extraTabs}
               defaultTab="specific"
+              pipelineStage={initialStage}
+              danmuUnsupported={danmuUnsupported}
               // A recording takes only the extractor options, the account selection and the
               // pipelines from a template's per-platform override; anything else stored there
               // never reaches it.

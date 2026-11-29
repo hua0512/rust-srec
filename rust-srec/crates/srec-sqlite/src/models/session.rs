@@ -26,6 +26,9 @@ pub struct LiveSessionDbModel {
     pub titles: Option<String>,
     #[serde(default)]
     pub total_size_bytes: i64,
+    /// JSON `SessionPipelineNotes` about what post-processing skipped.
+    #[serde(default)]
+    pub pipeline_notes: Option<String>,
 }
 
 impl LiveSessionDbModel {
@@ -38,6 +41,7 @@ impl LiveSessionDbModel {
             end_time: None,
             titles: Some("[]".to_string()),
             total_size_bytes: 0,
+            pipeline_notes: None,
         }
     }
 

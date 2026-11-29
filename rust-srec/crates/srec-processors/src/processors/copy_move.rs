@@ -28,7 +28,8 @@ use super::traits::{
 };
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
-    JobLogEntry, JobProgressSnapshot, ProgressKind, ProgressReporter, progress_file_name,
+    JobLogEntry, JobProgressSnapshot, Needs, ProcessorContract, Produces, ProgressKind,
+    ProgressReporter, SkipReason, SkippedInput, progress_file_name,
 };
 use srec_core::utils::text::format_bytes;
 
@@ -315,6 +316,17 @@ impl Default for CopyMoveProcessor {
 
 #[async_trait]
 impl Processor for CopyMoveProcessor {
+    fn contract(&self) -> ProcessorContract {
+        ProcessorContract {
+            accepts: &[],
+            needs: Needs::Single,
+            produces: Produces::Passthrough,
+            passes_on_skipped: false,
+            tools: &[],
+            checked: true,
+        }
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Io
     }
@@ -449,7 +461,7 @@ impl Processor for CopyMoveProcessor {
         let mut items_produced = Vec::with_capacity(input.inputs.len());
         let mut succeeded_inputs = Vec::with_capacity(input.inputs.len());
         let mut failed_inputs: Vec<(String, String)> = Vec::new();
-        let mut skipped_inputs: Vec<(String, String)> = Vec::new();
+        let mut skipped_inputs: Vec<SkippedInput> = Vec::new();
         let mut total_input_size: u64 = 0;
         let mut total_output_size: u64 = 0;
         let mut passed_bytes: u64 = 0;
@@ -466,7 +478,11 @@ impl Processor for CopyMoveProcessor {
                 let msg = format!("Skipping excluded input: {}", source_path);
                 debug!("{}", msg);
                 logs.push(JobLogEntry::debug(msg));
-                skipped_inputs.push((source_path.clone(), "excluded".to_string()));
+                skipped_inputs.push(SkippedInput::new(
+                    source_path.as_str(),
+                    SkipReason::ExcludedByFilter,
+                    false,
+                ));
                 continue;
             }
 
@@ -487,7 +503,11 @@ impl Processor for CopyMoveProcessor {
                 let msg = format!("Skipping excluded input: {}", source_path);
                 debug!("{}", msg);
                 logs.push(JobLogEntry::debug(msg));
-                skipped_inputs.push((source_path.clone(), "excluded".to_string()));
+                skipped_inputs.push(SkippedInput::new(
+                    source_path.as_str(),
+                    SkipReason::ExcludedByFilter,
+                    false,
+                ));
                 continue;
             }
 
@@ -1103,9 +1123,10 @@ mod tests {
         );
         assert_eq!(
             output.skipped_inputs,
-            vec![(
-                skip_path.to_string_lossy().to_string(),
-                "excluded".to_string()
+            vec![SkippedInput::new(
+                skip_path.to_string_lossy(),
+                SkipReason::ExcludedByFilter,
+                false
             )]
         );
         // The excluded input's bytes and file are not part of the job's progress.

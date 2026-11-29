@@ -298,6 +298,7 @@ pub async fn list_sessions(
                 danmu_count: danmu_counts.get(&session.id).copied(),
                 thumbnail_url: thumbnail_urls.get(&session.id).cloned(),
                 streamer_avatar,
+                pipeline_notes: pipeline_notes(session),
             }
         })
         .collect();
@@ -437,7 +438,9 @@ pub async fn get_session(
         }
     };
 
+    let pipeline_notes = pipeline_notes(&session);
     let response = SessionResponse {
+        pipeline_notes,
         id: session.id.clone(),
         streamer_id: session.streamer_id,
         streamer_name,
@@ -456,6 +459,14 @@ pub async fn get_session(
     };
 
     Ok(Json(response))
+}
+
+/// The session's stored pipeline notes; a value that does not parse reads as
+/// none, since the notes only explain what post-processing skipped.
+fn pipeline_notes(
+    session: &crate::database::models::LiveSessionDbModel,
+) -> Option<srec_core::domain::session::SessionPipelineNotes> {
+    serde_json::from_str(session.pipeline_notes.as_deref()?).ok()
 }
 
 /// Map persisted session events to the wire-format `SessionEventResponse`.

@@ -30,7 +30,10 @@ use super::upload_runner::{
 };
 use super::utils::CommandOutput;
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::{BaiduPcsAuthenticator, JobLogEntry, ProgressKind};
+use srec_core::domain::processor::{
+    BaiduPcsAuthenticator, JobLogEntry, Needs, ProcessorContract, Produces, ProgressKind,
+    SkipReason, SkippedInput, Tool,
+};
 use srec_core::domain::proxy::{
     OutputScrubber, ProxyRoute, ProxyRouteResolver, ProxyTarget, upload_target,
 };
@@ -311,6 +314,42 @@ impl BaiduPcsProcessor {
         }
     }
 
+    /// The inputs BaiduPCS-Go left alone because the remote already had them,
+    /// in input order, with its own words as the detail. `passed_on` says
+    /// whether a path still goes to the next steps.
+    fn skipped_inputs(
+        input: &ProcessorInput,
+        skipped: &HashMap<String, String>,
+        passed_on: impl Fn(&str) -> bool,
+    ) -> Vec<SkippedInput> {
+        input
+            .inputs
+            .iter()
+            .filter_map(|path| {
+                let reason = skipped.get(path)?;
+                Some(
+                    SkippedInput::new(
+                        path.as_str(),
+                        SkipReason::UnchangedOnRemote,
+                        passed_on(path),
+                    )
+                    .with_detail(reason.as_str()),
+                )
+            })
+            .collect()
+    }
+
+    /// The BaiduPCS-Go binary a job with `config` runs: its `binary_path`,
+    /// else the processor's default.
+    fn binary_for<'a>(&'a self, config: &'a BaiduPcsConfig) -> &'a str {
+        config
+            .binary_path
+            .as_deref()
+            .map(str::trim)
+            .filter(|path| !path.is_empty())
+            .unwrap_or(&self.binary_path)
+    }
+
     /// Resolves each step's proxy route through `routes`.
     pub fn with_routes(mut self, routes: Arc<dyn ProxyRouteResolver>) -> Self {
         self.routes = Some(routes);
@@ -557,6 +596,25 @@ impl Default for BaiduPcsProcessor {
 
 #[async_trait]
 impl Processor for BaiduPcsProcessor {
+    fn contract(&self) -> ProcessorContract {
+        // `remove_source_after_upload` hands nothing on.
+        ProcessorContract {
+            accepts: &[],
+            needs: Needs::Single,
+            produces: Produces::Passthrough,
+            passes_on_skipped: false,
+            tools: &[Tool::BaiduPcs],
+            checked: true,
+        }
+    }
+
+    fn tool_command(&self, tool: Tool, config: Option<&str>) -> Option<String> {
+        let config: BaiduPcsConfig = config
+            .and_then(|raw| serde_json::from_str(raw).ok())
+            .unwrap_or_default();
+        (tool == Tool::BaiduPcs).then(|| self.binary_for(&config).to_owned())
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Upload
     }
@@ -599,13 +657,7 @@ impl Processor for BaiduPcsProcessor {
         let ctx = &ctx.scrubbing(&scrubber);
         let result = async {
 
-        let binary_path = config
-            .binary_path
-            .as_deref()
-            .map(str::trim)
-            .filter(|path| !path.is_empty())
-            .map(str::to_string)
-            .unwrap_or_else(|| self.binary_path.clone());
+        let binary_path = self.binary_for(&config).to_owned();
 
         // With remove_source_after_upload, a retried job may legitimately
         // reference sources deleted after an earlier attempt's upload.
@@ -1187,15 +1239,8 @@ impl Processor for BaiduPcsProcessor {
                     .filter(|path| completed.contains_key(*path))
                     .cloned()
                     .collect(),
-                skipped_inputs: input
-                    .inputs
-                    .iter()
-                    .filter_map(|path| {
-                        skipped
-                            .get(path)
-                            .map(|reason| (path.clone(), reason.clone()))
-                    })
-                    .collect(),
+                // The job fails, so nothing goes on to the next steps.
+                skipped_inputs: Self::skipped_inputs(input, &skipped, |_| false),
                 uploads,
                 confirmed_uploads,
                 logs,
@@ -1264,7 +1309,7 @@ impl Processor for BaiduPcsProcessor {
             output_size_bytes: None,
             failed_inputs: vec![],
             succeeded_inputs: input.inputs.clone(),
-            skipped_inputs: vec![],
+            skipped_inputs: Self::skipped_inputs(input, &skipped, |path| !removed.contains(path)),
             uploads,
             confirmed_uploads: HashMap::new(),
             logs,

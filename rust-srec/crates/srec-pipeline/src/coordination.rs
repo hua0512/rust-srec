@@ -9,6 +9,7 @@ use parking_lot::Mutex;
 use tracing::{info, trace, warn};
 
 use crate::manifest::ManifestSegment;
+use srec_core::domain::session::SessionPipelineNotes;
 use srec_sqlite::models::DagSegmentSource;
 use srec_sqlite::models::job::DagPipelineDefinition;
 
@@ -295,6 +296,12 @@ pub enum PipelineCommand {
     CreateSessionCompleteDag {
         outputs: SessionOutputs,
         pipeline: DagPipelineDefinition,
+    },
+    /// Store `notes` on the session, such as the segments its paired-segment
+    /// pipeline never ran for.
+    RecordSessionPipelineNotes {
+        session_id: String,
+        notes: SessionPipelineNotes,
     },
 }
 

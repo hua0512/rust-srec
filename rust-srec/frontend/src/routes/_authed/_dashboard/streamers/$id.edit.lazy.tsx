@@ -27,6 +27,7 @@ import { EditStreamerSkeleton } from '@/components/streamers/edit/edit-streamer-
 import type { StreamerPayload } from '@/hooks/use-streamer-form';
 import { useGoBack } from '@/hooks/use-go-back';
 import { invalidateCredentialQueries } from '@/api/credential-profiles';
+import { invalidateLintReport } from '@/components/pipeline/review/use-lint-report';
 
 const StreamerFiltersTab = lazy(() =>
   import('@/components/streamers/edit/streamer-filters-tab').then((m) => ({
@@ -42,6 +43,7 @@ export const Route = createLazyFileRoute(
 
 function EditStreamerPage() {
   const { id } = Route.useParams();
+  const { stage } = Route.useSearch();
   const { i18n } = useLingui();
   const goBack = useGoBack('/streamers');
   const queryClient = useQueryClient();
@@ -75,6 +77,7 @@ function EditStreamerPage() {
       // The form also saves the account selection, and a changed URL can
       // move the streamer to another platform.
       void invalidateCredentialQueries(queryClient);
+      void invalidateLintReport(queryClient);
     },
     onError: (error) => {
       toast.error(error.message || i18n._(msg`Failed to update streamer`));
@@ -107,6 +110,7 @@ function EditStreamerPage() {
   return (
     <StreamerEditor
       mode="edit"
+      pipelineStage={stage}
       streamer={streamer}
       onSubmit={(payload) =>
         updateMutation.mutate(payload, {

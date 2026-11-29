@@ -155,6 +155,8 @@ async fn retry_terminal_updates_preserve_history_and_extension_metadata() {
                 .complete(
                     &job_id,
                     JobResult {
+                        succeeded_inputs: Vec::new(),
+                        skipped_inputs: Vec::new(),
                         outputs: vec!["new.mp4".to_owned()],
                         duration_secs: 3.0,
                         metadata: None,
@@ -436,6 +438,8 @@ async fn completion_snapshot_does_not_replay_streamed_logs_after_ring_trimming()
         .complete(
             &job_id,
             JobResult {
+                succeeded_inputs: Vec::new(),
+                skipped_inputs: Vec::new(),
                 outputs: vec![],
                 duration_secs: 0.0,
                 metadata: None,

@@ -2,6 +2,7 @@ import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
 import { invalidateProxyQueries } from '@/api/proxies';
+import { invalidatePipelineChecks } from '@/components/pipeline/review/use-lint-report';
 import { createJobPreset } from '@/server/functions/job';
 import { toast } from 'sonner';
 import { msg } from '@lingui/core/macro';
@@ -32,6 +33,7 @@ function CreatePresetPage() {
       });
       // Saved proxies count the upload steps that choose them.
       void invalidateProxyQueries(queryClient);
+      void invalidatePipelineChecks(queryClient);
       void navigate({ to: '/pipeline/presets' });
     },
     onError: (error) =>

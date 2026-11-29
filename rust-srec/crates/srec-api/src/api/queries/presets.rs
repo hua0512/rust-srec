@@ -1,8 +1,13 @@
 //! Filtered job preset and pipeline preset listing queries.
 
 use sqlx::{QueryBuilder, Sqlite};
+use srec_core::domain::processor::Stage;
+use srec_core::domain::step_routes::{
+    PAIRED_SEGMENT_PIPELINE_FIELD, PIPELINE_FIELD, SESSION_COMPLETE_PIPELINE_FIELD,
+};
 
 use crate::Result;
+use crate::database::models::job::DagPipelineDefinition;
 use crate::database::models::{JobPreset, Pagination, PipelinePreset};
 use crate::database::repositories::literal_substring_pattern;
 
@@ -27,6 +32,95 @@ pub struct JobPresetFilters {
 pub struct PipelinePresetFilters {
     /// Search query (matches name or description).
     pub search: Option<String>,
+}
+
+/// The kind of stored configuration a pipeline belongs to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum PipelineScopeKind {
+    Global,
+    Platform,
+    Template,
+    Streamer,
+    Workflow,
+}
+
+/// One stored pipeline with where it is kept and the stage it runs at;
+/// `stage` is `None` for a workflow, which can run at any stage.
+#[derive(Debug, Clone)]
+pub struct StoredPipeline {
+    pub scope_kind: PipelineScopeKind,
+    pub scope_id: String,
+    pub scope_name: String,
+    pub stage: Option<Stage>,
+    /// The platform of a template's per-platform override pipeline.
+    pub platform: Option<String>,
+    pub dag: DagPipelineDefinition,
+}
+
+/// The stages of the pipeline keys of a streamer config or a template
+/// platform override, and of the matching configuration columns.
+const STAGE_FIELDS: [(&str, Stage); 3] = [
+    (PIPELINE_FIELD, Stage::Segment),
+    (PAIRED_SEGMENT_PIPELINE_FIELD, Stage::Paired),
+    (SESSION_COMPLETE_PIPELINE_FIELD, Stage::Session),
+];
+
+/// `value` as a pipeline with at least one step. Anything else, such as a
+/// malformed document, holds nothing to check.
+fn pipeline_with_steps(value: serde_json::Value) -> Option<DagPipelineDefinition> {
+    serde_json::from_value::<DagPipelineDefinition>(value)
+        .ok()
+        .filter(|dag| !dag.steps.is_empty())
+}
+
+/// Collects the pipelines of one stored configuration.
+struct StoredPipelines<'a> {
+    pipelines: &'a mut Vec<StoredPipeline>,
+    id: &'a str,
+    /// Set while collecting a template's override for this platform.
+    platform: Option<&'a str>,
+}
+
+impl StoredPipelines<'_> {
+    fn push(
+        &mut self,
+        scope_kind: PipelineScopeKind,
+        scope_name: String,
+        stage: Option<Stage>,
+        value: serde_json::Value,
+    ) {
+        if let Some(dag) = pipeline_with_steps(value) {
+            self.pipelines.push(StoredPipeline {
+                scope_kind,
+                scope_id: self.id.to_owned(),
+                scope_name,
+                stage,
+                platform: self.platform.map(str::to_owned),
+                dag,
+            });
+        }
+    }
+
+    /// The pipelines of a config keyed like a streamer's, under the stage
+    /// fields.
+    fn push_fields(
+        &mut self,
+        scope_kind: PipelineScopeKind,
+        scope_name: &str,
+        config: &serde_json::Value,
+    ) {
+        for (field, stage) in STAGE_FIELDS {
+            if let Some(value) = config.get(field) {
+                self.push(
+                    scope_kind,
+                    scope_name.to_owned(),
+                    Some(stage),
+                    value.clone(),
+                );
+            }
+        }
+    }
 }
 
 /// Append each optional job preset predicate with its bound value.
@@ -122,5 +216,87 @@ impl ApiQueries {
             .await?;
 
         Ok((presets, total))
+    }
+
+    /// Every stored pipeline: the three pipeline slots of the global,
+    /// platform and template configs, a template's per-platform overrides
+    /// (named `template (platform)`), a streamer's own slots, and every
+    /// workflow. Streamers, templates and workflows being removed are left
+    /// out, as are empty pipelines.
+    pub async fn list_stored_pipelines(&self) -> Result<Vec<StoredPipeline>> {
+        type Row = (
+            String,
+            String,
+            String,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+            Option<String>,
+        );
+        let rows: Vec<Row> = sqlx::query_as(
+            "SELECT 'global', id, 'Global', pipeline, paired_segment_pipeline, session_complete_pipeline, NULL FROM global_config \
+             UNION ALL SELECT 'platform', id, platform_name, pipeline, paired_segment_pipeline, session_complete_pipeline, NULL FROM platform_config \
+             UNION ALL SELECT 'template', id, name, pipeline, paired_segment_pipeline, session_complete_pipeline, platform_overrides FROM template_config \
+                 WHERE NOT EXISTS(SELECT 1 FROM retirement_config_deletions r WHERE r.kind = 'template' AND r.config_id = template_config.id) \
+             UNION ALL SELECT 'streamer', id, name, NULL, NULL, NULL, streamer_specific_config FROM streamers WHERE deleted_at IS NULL \
+             UNION ALL SELECT 'workflow', id, name, dag_definition, NULL, NULL, NULL FROM pipeline_presets \
+                 WHERE NOT EXISTS(SELECT 1 FROM retirement_config_deletions r WHERE r.kind = 'pipeline_preset' AND r.config_id = pipeline_presets.id) \
+             ORDER BY 1, 3, 2",
+        )
+        .fetch_all(&self.pool)
+        .await?;
+
+        let parse = |text: Option<String>| {
+            text.and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+        };
+        let mut pipelines = Vec::new();
+        for (kind, id, name, segment, paired, session, nested) in rows {
+            let mut stored = StoredPipelines {
+                pipelines: &mut pipelines,
+                id: &id,
+                platform: None,
+            };
+            match kind.as_str() {
+                "workflow" => {
+                    if let Some(value) = parse(segment) {
+                        stored.push(PipelineScopeKind::Workflow, name, None, value);
+                    }
+                }
+                "streamer" => {
+                    if let Some(config) = parse(nested) {
+                        stored.push_fields(PipelineScopeKind::Streamer, &name, &config);
+                    }
+                }
+                _ => {
+                    let scope_kind = match kind.as_str() {
+                        "global" => PipelineScopeKind::Global,
+                        "platform" => PipelineScopeKind::Platform,
+                        _ => PipelineScopeKind::Template,
+                    };
+                    let columns = [segment, paired, session];
+                    for ((_, stage), column) in STAGE_FIELDS.into_iter().zip(columns) {
+                        if let Some(value) = parse(column) {
+                            stored.push(scope_kind, name.clone(), Some(stage), value);
+                        }
+                    }
+                    if let Some(serde_json::Value::Object(platforms)) = parse(nested) {
+                        for (platform, config) in &platforms {
+                            let scope_name = format!("{name} ({platform})");
+                            StoredPipelines {
+                                pipelines: &mut *stored.pipelines,
+                                id: &id,
+                                platform: Some(platform),
+                            }
+                            .push_fields(
+                                scope_kind,
+                                &scope_name,
+                                config,
+                            );
+                        }
+                    }
+                }
+            }
+        }
+        Ok(pipelines)
     }
 }

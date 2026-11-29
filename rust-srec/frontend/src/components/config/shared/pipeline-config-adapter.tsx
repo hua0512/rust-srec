@@ -2,9 +2,11 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useWatch } from 'react-hook-form';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { PipelineWorkflowEditor } from '@/components/pipeline/workflows/pipeline-workflow-editor';
-import { DagStepDefinition, DagPipelineDefinition } from '@/api/schemas';
+import { useStageValidation } from '@/components/pipeline/workflows/use-stage-validation';
+import { MissingToolsBanner } from '@/components/pipeline/workflows/missing-tools-banner';
+import type { DagStepDefinition, Stage } from '@/api/schemas';
 import { genericMemo } from '@/lib/generic-component';
-import { setConfigValue } from './form-path';
+import { readSlotSteps, writeSlotSteps } from './pipeline-slot-value';
 
 interface PipelineConfigAdapterProps<TFieldValues extends FieldValues> {
   form: UseFormReturn<TFieldValues>;
@@ -19,27 +21,8 @@ interface PipelineConfigAdapterProps<TFieldValues extends FieldValues> {
    * empty DAG definition. See the note on the component.
    */
   emptyValue?: 'null' | 'dag';
-}
-
-/** Shared empty result so a field without steps keeps a stable identity across renders. */
-const NO_STEPS: DagStepDefinition[] = [];
-
-/** Reads a field holding either a DAG object or its serialized form. */
-function readSteps(value: unknown): DagStepDefinition[] {
-  if (!value) return NO_STEPS;
-
-  let parsed: unknown = value;
-  if (typeof value === 'string') {
-    try {
-      parsed = JSON.parse(value);
-    } catch (error) {
-      console.warn('Invalid Pipeline data', error);
-      return NO_STEPS;
-    }
-  }
-
-  const steps = (parsed as DagPipelineDefinition | null)?.steps;
-  return Array.isArray(steps) ? steps : NO_STEPS;
+  /** Stage the field configures, which lets the step library suggest a better fit. */
+  stage?: Stage;
 }
 
 /**
@@ -61,6 +44,7 @@ function PipelineConfigAdapterImpl<TFieldValues extends FieldValues>({
   mode = 'object',
   dagName = 'pipeline',
   emptyValue = 'null',
+  stage,
 }: PipelineConfigAdapterProps<TFieldValues>) {
   const fieldValue = useWatch({ control: form.control, name });
   const lastEmitted = useRef<{
@@ -69,7 +53,7 @@ function PipelineConfigAdapterImpl<TFieldValues extends FieldValues>({
   } | null>(null);
 
   const steps = useMemo(() => {
-    const nextSteps = readSteps(fieldValue);
+    const nextSteps = readSlotSteps(fieldValue);
     const emitted = lastEmitted.current;
     // A `json` field parses back into new objects on every edit, and an `object` field can be
     // rewritten with equal contents. Reusing the emitted array in those cases lets the editor
@@ -79,6 +63,8 @@ function PipelineConfigAdapterImpl<TFieldValues extends FieldValues>({
       : nextSteps;
   }, [fieldValue]);
 
+  const issues = useStageValidation(steps, stage);
+
   const handleChange = useCallback(
     (nextSteps: DagStepDefinition[]) => {
       lastEmitted.current = {
@@ -86,27 +72,22 @@ function PipelineConfigAdapterImpl<TFieldValues extends FieldValues>({
         steps: nextSteps,
       };
 
-      const dagConfig: DagPipelineDefinition = {
-        name: dagName,
-        steps: nextSteps,
-      };
-      const value =
-        nextSteps.length === 0 && emptyValue === 'null'
-          ? null
-          : mode === 'json'
-            ? JSON.stringify(dagConfig)
-            : dagConfig;
-
-      setConfigValue(form, name, value, {
-        shouldDirty: true,
-        shouldTouch: true,
-        shouldValidate: true,
-      });
+      writeSlotSteps(form, name, nextSteps, { mode, dagName, emptyValue });
     },
     [dagName, emptyValue, form, mode, name],
   );
 
-  return <PipelineWorkflowEditor steps={steps} onChange={handleChange} />;
+  return (
+    <div className="space-y-4">
+      <MissingToolsBanner issues={issues} />
+      <PipelineWorkflowEditor
+        steps={steps}
+        onChange={handleChange}
+        stage={stage}
+        issues={issues}
+      />
+    </div>
+  );
 }
 
 export const PipelineConfigAdapter = genericMemo(

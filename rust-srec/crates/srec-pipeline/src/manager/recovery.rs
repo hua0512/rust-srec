@@ -362,8 +362,7 @@ impl PipelineManager {
                         .and_then(|config| config.segment_pipeline.clone()),
                     paired_segment_pipeline: config
                         .as_ref()
-                        .and_then(|config| config.paired_segment_pipeline.clone())
-                        .filter(|_| danmu_enabled),
+                        .and_then(|config| config.paired_segment_pipeline.clone()),
                     session_complete_pipeline: config
                         .as_ref()
                         .and_then(|config| config.session_complete_pipeline.clone()),

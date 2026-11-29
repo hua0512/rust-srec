@@ -317,6 +317,7 @@ async fn insert_dag_job(database: &TestDatabase, fixture: DagJobFixture<'_>) {
         outputs: None,
         created_at: dag_updated_at,
         updated_at: dag_updated_at,
+        outcome: None,
     };
     database
         .dag_repository
@@ -510,6 +511,7 @@ async fn maintenance_prunes_bounded_history_and_preserves_live_data() {
                 end_time: Some(end_time),
                 titles: Some("[]".to_string()),
                 total_size_bytes: total_size,
+                pipeline_notes: None,
             })
             .await
             .expect("session");
@@ -642,6 +644,7 @@ async fn empty_session_cleanup_preserves_materialized_children_and_active_work()
                 end_time: Some(ended_at),
                 titles: Some("[]".to_string()),
                 total_size_bytes: 0,
+                pipeline_notes: None,
             })
             .await
             .expect("session");

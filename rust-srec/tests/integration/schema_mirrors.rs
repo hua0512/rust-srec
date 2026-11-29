@@ -21,6 +21,8 @@ const MIRRORED_FILES: &[(&str, &str)] = &[
     ),
     ("EngineType", "crates/srec-core/src/domain/engine_config.rs"),
     ("JobPhase", "crates/srec-core/src/domain/processor.rs"),
+    ("Stage", "crates/srec-core/src/domain/processor.rs"),
+    ("JobOutcome", "crates/srec-core/src/domain/processor.rs"),
 ];
 
 #[derive(Debug, PartialEq)]

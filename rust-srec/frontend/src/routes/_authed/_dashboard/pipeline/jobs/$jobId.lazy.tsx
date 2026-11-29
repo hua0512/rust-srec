@@ -17,6 +17,7 @@ import { useJobLogs } from '@/components/pipeline/jobs/use-job-logs';
 import { JobProgressPanel } from '@/components/pipeline/jobs/job-progress-panel';
 import { JobInterruptedOutputsCard } from '@/components/pipeline/jobs/job-interrupted-outputs-card';
 import { JobUploadsCard } from '@/components/pipeline/jobs/job-uploads-card';
+import { JobSkippedInputsCard } from '@/components/pipeline/jobs/job-skipped-inputs-card';
 import { JobLogViewer } from '@/components/pipeline/jobs/job-log-viewer';
 import { StalledOperationBanner } from '@/components/pipeline/jobs/stalled-operation-banner';
 import { RetryCountdown } from '@/components/pipeline/retry-countdown';
@@ -42,6 +43,7 @@ import { formatBytes } from '@/lib/format';
 import {
   getStatusConfig,
   getStatusLabel,
+  jobDisplayStatus,
 } from '@/components/pipeline/status-config';
 import {
   AlertCircle,
@@ -214,9 +216,8 @@ function JobDetailsPage() {
     );
   }
 
-  // A failed workflow step waiting for its automatic retry is not finished.
-  const retryScheduled = job.status === 'FAILED' && !!job.retry_after;
-  const displayStatus = retryScheduled ? 'RETRYING' : job.status;
+  const displayStatus = jobDisplayStatus(job);
+  const retryScheduled = displayStatus === 'RETRYING';
   const statusConfig = getStatusConfig(displayStatus);
   const StatusIcon = statusConfig.icon;
   // Workflow steps are retried through their workflow, so the job's own retry
@@ -515,6 +516,10 @@ function JobDetailsPage() {
                 </Card>
               </div>
             </motion.div>
+
+            <JobSkippedInputsCard
+              inputs={job.execution_info?.skipped_inputs ?? []}
+            />
 
             {uploadRecords.length > 0 && (
               <motion.div

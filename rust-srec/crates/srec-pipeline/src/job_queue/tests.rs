@@ -195,6 +195,13 @@ async fn test_resolve_job_metadata_persists_backfilled_state() {
         async fn mark_session_complete_dispatched(&self, _: &str) -> crate::PipelineResult<()> {
             Ok(())
         }
+        async fn record_session_pipeline_notes(
+            &self,
+            _: &str,
+            _: &srec_core::domain::session::SessionPipelineNotes,
+        ) -> crate::PipelineResult<()> {
+            Ok(())
+        }
         async fn session_pipeline_settled(&self, _: &str) -> crate::PipelineResult<bool> {
             Ok(false)
         }
@@ -368,6 +375,8 @@ async fn test_complete_persists_upload_records_for_upload_jobs() {
         .complete(
             &rclone_id,
             JobResult {
+                succeeded_inputs: Vec::new(),
+                skipped_inputs: Vec::new(),
                 outputs: vec![],
                 duration_secs: 1.0,
                 metadata: None,
@@ -394,6 +403,8 @@ async fn test_complete_persists_upload_records_for_upload_jobs() {
         .complete(
             &remux_id,
             JobResult {
+                succeeded_inputs: Vec::new(),
+                skipped_inputs: Vec::new(),
                 outputs: vec![],
                 duration_secs: 1.0,
                 metadata: None,
@@ -663,6 +674,8 @@ async fn terminal_transitions_drop_progress_and_late_reports_stay_dropped() {
         .complete(
             completed,
             JobResult {
+                succeeded_inputs: Vec::new(),
+                skipped_inputs: Vec::new(),
                 outputs: vec![],
                 duration_secs: 1.0,
                 metadata: None,
@@ -796,6 +809,8 @@ async fn superseded_attempt_cannot_settle_its_successor() {
     let (_, current) = queue.dequeue(None).await.unwrap().unwrap();
 
     let result = || JobResult {
+        succeeded_inputs: Vec::new(),
+        skipped_inputs: Vec::new(),
         outputs: vec!["/out.mp4".into()],
         duration_secs: 1.0,
         metadata: None,
@@ -1254,6 +1269,13 @@ async fn cancel_job_and_cancel_pipeline_serialize_with_in_flight_dequeue() {
         async fn mark_session_complete_dispatched(&self, _session_id: &str) -> Result<()> {
             unimplemented!()
         }
+        async fn record_session_pipeline_notes(
+            &self,
+            _session_id: &str,
+            _notes: &srec_core::domain::session::SessionPipelineNotes,
+        ) -> Result<()> {
+            unimplemented!()
+        }
         async fn session_pipeline_settled(&self, _session_id: &str) -> Result<bool> {
             unimplemented!()
         }
@@ -1410,6 +1432,8 @@ async fn retried_job_queue_wait_uses_reenqueue_timestamp_in_sqlite() {
         .complete(
             &job_id,
             JobResult {
+                succeeded_inputs: Vec::new(),
+                skipped_inputs: Vec::new(),
                 outputs: vec![],
                 duration_secs: 1.0,
                 metadata: None,

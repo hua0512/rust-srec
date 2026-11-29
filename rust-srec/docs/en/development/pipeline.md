@@ -37,6 +37,92 @@ leaves through their parents, and propagates I/O errors. Transfer processors sti
 capture sizes before sources can be consumed and treat only confirmed absence as
 an earlier completed transfer.
 
+## Processor contracts and stage checks {#processor-contracts}
+
+Every processor declares a static contract through `Processor::contract()`; the
+trait has no default, so a new processor cannot compile without one. A contract
+lists the file kinds it accepts (`video`, `audio`, `chat` for danmu XML,
+`subtitle` for ASS, `image`, `archive`, `other`; empty means any), whether it
+needs a single file or a video together with its chat (`video_with_chat`), what
+it produces (`same_kind`, a list of kinds, `passthrough`, `nothing` or
+`unknown`), whether skipped inputs are passed on, which external tools it runs,
+and whether it is checked at all. `execute` declares `checked: false`. Kinds are
+classified from file extensions by the same helper the processors use.
+Config-dependent outputs (`operation=move`, `remove_source_after_upload`,
+`passthrough_inputs`) are applied when a DAG is analysed, so contracts stay
+static. `GET /api/pipeline/processors` returns the contracts with the stages each
+processor fits (`segment`, `paired`, `session`) and the kinds it skips under
+`segment`.
+
+Stage fit is computed, never stored. A `video_with_chat` processor does not fit
+`segment`, which delivers one file at a time; every other contract fits every
+stage. A workflow's compatible stages are the intersection over its resolved,
+checked steps, and workflow responses report them as `compatible_stages`.
+
+`POST /api/pipeline/validate` accepts an optional `stage`. Without one, only the
+stage-independent rules run. The response adds `issues`, each with a `code`,
+`severity` (`warning` or `info`), optional `step_id`, `params` and an English
+`message`; every warning's `message` is also appended to `warnings` for older
+clients. Errors remain strings and still block saving; no issue code blocks
+saving or running. Unchecked steps and everything downstream of them are exempt
+from `input_kind_unavailable`, `upload_receives_derivative_only` and
+`receives_nothing`.
+
+| Code | Severity | Raised when |
+| --- | --- | --- |
+| `stage_mismatch` | warning | The step does not fit the requested stage; `params.suggested_stage` names one that does |
+| `input_kind_unavailable` | warning | No kind the step accepts can reach it. Root steps receive the stage's arrival kinds (`segment`: video or chat; `paired`: video and chat; `session` or no stage: all); other steps receive their parents' effective outputs, plus the parents' inputs when skipped inputs are passed on. Chat reaching `ass_burnin` counts, because it finds the ASS file through the session pairing |
+| `upload_receives_derivative_only` | warning | An `rclone`, `rship` or `baidupcs` step receives only images, subtitles or archives while the stage's roots include video |
+| `receives_nothing` | warning | Every parent of the step produces nothing, such as a step after an `rclone` move or `delete` |
+| `skips_other_kind` | info | Under `segment`, a root step accepts only some kinds and skips the rest |
+| `tool_not_found` | warning | A required tool does not resolve through the processor's own lookup (configured path, path variable, `PATH`); results are cached briefly |
+| `deletes_while_read` | warning | A step removes its inputs on success while a sibling still reads them |
+
+`GET /api/pipeline/lint-report` runs the same analysis on every stored stage
+(global, platform, template, streamer) with its stage and on every workflow
+without one, and returns only entries with at least one warning. It skips the
+tool lookup, so `tool_not_found` never appears there (a missing tool would
+otherwise list every built-in workflow that uses it); those warnings stay on the
+validate response. An entry whose analysis fails with a repository error is
+logged and left out. It is computed on request; nothing is stored.
+
+## Skip reasons and step outcomes {#skip-reasons}
+
+A processor reports each input it did not work on as a `SkippedInput` with a
+`SkipReason`, an optional `detail` (passed through the same secret scrubber as
+logs) and whether the file was passed on. Processors that skip a whole job,
+such as `ass_burnin` without video or `danmaku_factory` without XML, record one
+entry per input. The legacy `{"status":"skipped","reason":…}` job metadata keeps
+its keys.
+
+| Code | Meaning |
+| --- | --- |
+| `wrong_kind` | The input is a kind the processor does not accept; `detail` holds the kind received |
+| `unsupported_format` | The processor accepts this kind of file but not its format, such as metadata on `.ts`; `detail` holds the extension |
+| `already_image` | The input is already an image |
+| `no_video_frames` | The input has no video stream to take a frame from |
+| `no_audio_stream` | The input has no audio stream |
+| `no_matching_subtitle` | No subtitle matches the video |
+| `subtitle_missing` | The matched subtitle file does not exist |
+| `subtitle_already_used` | The subtitle was already burned into another copy of the recording in this job |
+| `no_output_produced` | The tool produced no output, such as DanmakuFactory on an empty chat file |
+| `excluded_by_filter` | An exclude pattern matched the input |
+| `unchanged_on_remote` | The remote already holds the same file |
+| `file_not_found` | The file to delete no longer exists |
+| `no_inputs` | A DAG step completed without a job because its dependencies produced nothing |
+
+Skipped inputs are stored in the job's execution info (JSON, so no migration).
+The job `outcome` is derived on read: `nothing_to_do` when a completed job
+skipped every input, `partially_skipped` when it skipped some, and `processed`
+otherwise, including for jobs recorded before skip reasons existed. Job status
+stays `COMPLETED`, so the status CHECK constraints, triggers and partial indexes
+are unaffected. `dag_step_execution.outcome` stores the step outcome when a step
+completes so list and summary queries can count it; a step completed without a
+job gets `nothing_to_do` and the reason `no_inputs`. DAG list and status
+responses add `steps_nothing_to_do` and an `outcome` of `nothing_to_do` when every
+step had nothing to do. No WebSocket message or notification event carries the
+outcome.
+
 ## Restart recovery of danmu segments {#restart-recovery-of-danmu-segments}
 
 Recovery associates a stored XML output with the stored video segment whose path

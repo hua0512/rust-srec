@@ -20,7 +20,7 @@ export function ProcessorConfigManager({
   if (!definition) {
     return (
       <div className="text-muted-foreground italic">
-        <Trans>No configuration available for this processor.</Trans>
+        <Trans>No configuration available for this action.</Trans>
       </div>
     );
   }

@@ -6,7 +6,7 @@ Use two backup layers. A configuration export is portable and convenient, while 
 
 | Backup | Includes | Does not include |
 |---|---|---|
-| **Settings > Backup & Restore** export | Global settings, templates, streamers and filters, engines, platform settings, notification channels/subscriptions, job and pipeline presets, users and password hashes, credential profiles and selection policies, saved proxies with their logins and each scope's proxy setting | Recording media, session/job history, logs, refresh-token sessions |
+| **Settings > Backup & Restore** export | Global settings, templates, streamers and filters, engines, platform settings, notification channels/subscriptions, action presets and workflows, users and password hashes, credential profiles and selection policies, saved proxies with their logins and each scope's proxy setting | Recording media, session/job history, logs, refresh-token sessions |
 | Filesystem backup | Whatever you copy from `DATA_DIR`, `CONFIG_DIR`, `OUTPUT_DIR`, and optionally `LOG_DIR` | External upload destinations and notification services |
 
 ::: warning Sensitive Export
@@ -22,7 +22,7 @@ If any streamer filter, notification subscription, or main configuration list ca
 Import supports two modes:
 
 - `merge` updates matching entities and keeps entities absent from the file.
-- `replace` removes existing managed configuration not present in the import. Treat this as destructive and test it on a disposable instance first. Job presets and workflows that a kept pipeline still names stay, and the import result lists them as warnings.
+- `replace` removes existing managed configuration not present in the import. Treat this as destructive and test it on a disposable instance first. Action presets and workflows that a kept post-processing stage still names stay, and the import result lists them as warnings.
 
 For exports using schema version `0.1.3` or later with a nonempty user list,
 users are matched by username. Email uniqueness is checked against the final

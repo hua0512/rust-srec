@@ -583,3 +583,42 @@ fn pipeline_coordinator_session_complete_waits_for_just_triggered_paired() {
         [PipelineCommand::CreateSessionCompleteDag { .. }]
     ));
 }
+
+#[test]
+fn the_paired_skip_note_says_whether_danmu_was_off_missing_or_only_partly_collected() {
+    use srec_core::domain::session::PairedSkipReason;
+
+    // (danmu recording on, segments that got danmu, expected reason)
+    let cases = [
+        (false, &[][..], PairedSkipReason::DanmuDisabled),
+        (true, &[][..], PairedSkipReason::NoDanmuCollected),
+        (true, &[0][..], PairedSkipReason::SegmentsWithoutDanmu),
+    ];
+    for (danmu_enabled, with_danmu, reason) in cases {
+        let mut session = SessionPipelineState::new("session".to_owned(), "streamer".to_owned());
+        session.configure(
+            "streamer".to_owned(),
+            danmu_enabled,
+            None,
+            Some(non_empty_pipeline("paired")),
+            None,
+        );
+        for index in 0..3 {
+            let segment = session.segment_mut(index);
+            segment.video.final_outputs = vec![PathBuf::from(format!("{index}.flv"))];
+            if with_danmu.contains(&index) {
+                segment.danmu.final_outputs = vec![PathBuf::from(format!("{index}.xml"))];
+                session.triggered_paired_segments.insert(index);
+            }
+        }
+        let skipped = session
+            .report_skipped_paired_segments()
+            .unwrap_or_else(|| panic!("{reason:?}: nothing reported"));
+        assert_eq!(skipped.reason, reason);
+        let expected: Vec<u32> = (0..3).filter(|i| !with_danmu.contains(i)).collect();
+        assert_eq!(skipped.segments, expected, "{reason:?}");
+        assert_eq!(skipped.total as usize, expected.len(), "{reason:?}");
+        // Reported once per session.
+        assert_eq!(session.report_skipped_paired_segments(), None);
+    }
+}

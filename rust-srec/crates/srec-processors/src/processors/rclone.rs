@@ -19,7 +19,9 @@ use super::traits::{
 };
 use super::utils::CommandOutput;
 use srec_core::CoreResult as Result;
-use srec_core::domain::processor::{LogLevel, ProgressKind};
+use srec_core::domain::processor::{
+    LogLevel, Needs, ProcessorContract, Produces, ProgressKind, Tool,
+};
 use srec_core::domain::proxy::{
     OutputScrubber, ProxyRoute, ProxyRouteResolver, ProxyTarget, set_tool_environment,
     upload_target,
@@ -1611,6 +1613,22 @@ impl Default for RcloneProcessor {
 
 #[async_trait]
 impl Processor for RcloneProcessor {
+    fn contract(&self) -> ProcessorContract {
+        // `operation: move` hands nothing on.
+        ProcessorContract {
+            accepts: &[],
+            needs: Needs::Single,
+            produces: Produces::Passthrough,
+            passes_on_skipped: false,
+            tools: &[Tool::Rclone],
+            checked: true,
+        }
+    }
+
+    fn tool_command(&self, tool: Tool, _config: Option<&str>) -> Option<String> {
+        (tool == Tool::Rclone).then(|| self.rclone_path.clone())
+    }
+
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Upload
     }

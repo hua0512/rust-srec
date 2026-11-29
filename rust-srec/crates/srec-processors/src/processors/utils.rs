@@ -20,6 +20,7 @@ use super::upload_runner::{
     BAIDUPCS_BAR_END, UploadTracker, consume_baidupcs_stream, consume_rclone_stderr,
     consume_rship_stderr, consume_rship_stdout,
 };
+pub use srec_core::domain::processor::{AUDIO_EXTENSIONS, IMAGE_EXTENSIONS, VIDEO_EXTENSIONS};
 use srec_core::domain::processor::{
     JobLogEntry, JobPhase, JobProgressSnapshot, LogLevel, ProgressKind, ProgressReporter,
 };
@@ -87,20 +88,6 @@ pub(super) async fn try_exists(path: &Path) -> srec_core::CoreResult<bool> {
 /// transfer. Generous enough for any real log or `--use-json-log` stats
 /// line (a few KiB even with a full `transferring` array).
 pub(super) const MAX_LINE_BYTES: usize = 64 * 1024;
-
-/// Video file extensions that support processing.
-pub const VIDEO_EXTENSIONS: &[&str] = &[
-    "mp4", "mkv", "webm", "mov", "flv", "avi", "wmv", "m4v", "ts", "mts", "m2ts", "3gp", "ogv",
-    "m4s",
-];
-
-/// Audio file extensions.
-pub const AUDIO_EXTENSIONS: &[&str] = &["mp3", "aac", "m4a", "ogg", "opus", "flac", "wav"];
-
-/// Image file extensions that should be passed through.
-pub const IMAGE_EXTENSIONS: &[&str] = &[
-    "jpg", "jpeg", "png", "gif", "bmp", "webp", "tiff", "tif", "ico", "avif",
-];
 
 pub fn parse_config_or_default<T: DeserializeOwned + Default>(
     raw: Option<&str>,

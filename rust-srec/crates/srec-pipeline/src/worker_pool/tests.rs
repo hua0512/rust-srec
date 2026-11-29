@@ -8,6 +8,17 @@ use crate::dag_scheduler::StepFailureKind;
 use crate::job_queue::{JobLogEntry, JobResult};
 use crate::processors::{ProcessorContext, ProcessorInput};
 use crate::{Job, JobFailureOutcome, JobStatus, ProcessorOutput, ProcessorType};
+use srec_core::domain::processor::{Needs, ProcessorContract, Produces};
+
+/// Contract of the test processors; the worker pool never reads it.
+const TEST_CONTRACT: ProcessorContract = ProcessorContract {
+    accepts: &[],
+    needs: Needs::Single,
+    produces: Produces::Unknown,
+    passes_on_skipped: false,
+    tools: &[],
+    checked: false,
+};
 
 #[test]
 fn latest_limit_wins_with_busy_and_independent_pools() {
@@ -85,6 +96,9 @@ struct GatedProcessor(tokio::sync::mpsc::UnboundedSender<tokio::sync::oneshot::S
 
 #[async_trait]
 impl Processor for GatedProcessor {
+    fn contract(&self) -> ProcessorContract {
+        TEST_CONTRACT
+    }
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }
@@ -128,6 +142,9 @@ struct GatedUploadProcessor {
 
 #[async_trait]
 impl Processor for GatedUploadProcessor {
+    fn contract(&self) -> ProcessorContract {
+        TEST_CONTRACT
+    }
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Upload
     }
@@ -352,6 +369,9 @@ struct NoopProcessor;
 
 #[async_trait]
 impl Processor for NoopProcessor {
+    fn contract(&self) -> ProcessorContract {
+        TEST_CONTRACT
+    }
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }
@@ -380,6 +400,9 @@ struct FailingProcessor;
 
 #[async_trait]
 impl Processor for FailingProcessor {
+    fn contract(&self) -> ProcessorContract {
+        TEST_CONTRACT
+    }
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }
@@ -417,6 +440,9 @@ struct ObservedProcessor {
 
 #[async_trait]
 impl Processor for ObservedProcessor {
+    fn contract(&self) -> ProcessorContract {
+        TEST_CONTRACT
+    }
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }
@@ -464,6 +490,9 @@ struct ContextHandoffProcessor(tokio::sync::mpsc::Sender<ProcessorContext>);
 
 #[async_trait]
 impl Processor for ContextHandoffProcessor {
+    fn contract(&self) -> ProcessorContract {
+        TEST_CONTRACT
+    }
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }
@@ -587,6 +616,9 @@ struct CompletingProcessor;
 
 #[async_trait]
 impl Processor for CompletingProcessor {
+    fn contract(&self) -> ProcessorContract {
+        TEST_CONTRACT
+    }
     fn processor_type(&self) -> ProcessorType {
         ProcessorType::Cpu
     }
@@ -784,6 +816,9 @@ async fn failed_status_writes_retry_without_rerunning_and_allow_cancel_or_shutdo
     struct CountedFailure(Arc<AtomicUsize>);
     #[async_trait]
     impl Processor for CountedFailure {
+        fn contract(&self) -> ProcessorContract {
+            TEST_CONTRACT
+        }
         fn processor_type(&self) -> ProcessorType {
             ProcessorType::Cpu
         }
@@ -967,6 +1002,8 @@ async fn late_failures_preserve_terminal_jobs_and_do_not_emit_events() {
                     .complete(
                         &job.id,
                         JobResult {
+                            succeeded_inputs: Vec::new(),
+                            skipped_inputs: Vec::new(),
                             outputs: vec!["output.mp4".into()],
                             duration_secs: 1.0,
                             metadata: None,
@@ -1322,6 +1359,9 @@ async fn non_retryable_step_failures_skip_dag_retry_and_notify_immediately() {
     }
     #[async_trait]
     impl Processor for FailingProcessor {
+        fn contract(&self) -> ProcessorContract {
+            TEST_CONTRACT
+        }
         fn processor_type(&self) -> ProcessorType {
             ProcessorType::Cpu
         }
@@ -1666,6 +1706,9 @@ async fn zero_backoff_retry_orders_retry_scheduled_before_reenqueue() {
 
     #[async_trait]
     impl Processor for FailOnceProcessor {
+        fn contract(&self) -> ProcessorContract {
+            TEST_CONTRACT
+        }
         fn processor_type(&self) -> ProcessorType {
             ProcessorType::Cpu
         }

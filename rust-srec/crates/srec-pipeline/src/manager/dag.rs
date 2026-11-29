@@ -1,7 +1,9 @@
+use super::lint;
 use super::*;
 use crate::manifest::ManifestScope;
 use jiff::Timestamp;
 use srec_core::CoreError;
+use srec_core::domain::session::SessionPipelineNotes;
 use std::collections::HashSet;
 
 /// The coordinator entity a finished DAG settles.
@@ -664,9 +666,24 @@ impl PipelineManager {
                 PipelineCommand::CreateSessionCompleteDag { outputs, pipeline } => {
                     complete &= self.run_session_complete_pipeline(outputs, pipeline).await;
                 }
+                PipelineCommand::RecordSessionPipelineNotes { session_id, notes } => {
+                    self.record_session_pipeline_notes(&session_id, &notes)
+                        .await;
+                }
             }
         }
         complete
+    }
+
+    /// Store `notes` on the session. They only explain what post-processing
+    /// skipped, so a failure is logged and nothing else waits on it.
+    async fn record_session_pipeline_notes(&self, session_id: &str, notes: &SessionPipelineNotes) {
+        let Some(port) = &self.session_port else {
+            return;
+        };
+        if let Err(error) = port.record_session_pipeline_notes(session_id, notes).await {
+            warn!(session_id = %session_id, %error, "Failed to store session pipeline notes");
+        }
     }
 
     #[cfg(test)]
@@ -777,9 +794,39 @@ impl PipelineManager {
     /// structural, processor and sibling checks run on the result. Whatever
     /// creation would refuse is an error; option-driven deletion beside a
     /// reader is a warning. A repository failure is returned as `Err`.
+    ///
+    /// Once the definition resolves, it is also checked against `stage` for
+    /// steps that do not fit it or that no file of a kind they use can reach;
+    /// without a stage every kind of file is assumed to arrive. Those findings
+    /// are only issues: creation runs such a definition and leaves its steps
+    /// to skip what they cannot use.
+    ///
+    /// Missing external tools are reported as `tool_not_found` issues.
     pub async fn analyze_dag_definition(
         &self,
         dag_definition: DagPipelineDefinition,
+        stage: Option<Stage>,
+    ) -> Result<DagAnalysis> {
+        self.analyze(dag_definition, stage, true).await
+    }
+
+    /// [`Self::analyze_dag_definition`] without looking for external tools, so
+    /// no `tool_not_found` issue is reported and no tool is searched on disk.
+    /// For callers that need only the errors, the stage-fit issues or the
+    /// compatible stages.
+    pub async fn analyze_dag_definition_without_tools(
+        &self,
+        dag_definition: DagPipelineDefinition,
+        stage: Option<Stage>,
+    ) -> Result<DagAnalysis> {
+        self.analyze(dag_definition, stage, false).await
+    }
+
+    async fn analyze(
+        &self,
+        dag_definition: DagPipelineDefinition,
+        stage: Option<Stage>,
+        check_tools: bool,
     ) -> Result<DagAnalysis> {
         fn record(result: Result<()>, errors: &mut Vec<String>) -> Result<()> {
             match result {
@@ -793,6 +840,7 @@ impl PipelineManager {
         }
 
         let mut analysis = DagAnalysis::default();
+        let ids = lint::SubmittedIds::new(&dag_definition);
         let mut resolved = match self.expand_workflows_in_dag(dag_definition).await {
             Ok(expanded) => expanded,
             Err(crate::PipelineError::Core(CoreError::Validation(message))) => {
@@ -822,7 +870,58 @@ impl PipelineManager {
             &mut analysis.errors,
         )?;
         record(validate_consuming_steps(&resolved), &mut analysis.errors)?;
-        analysis.warnings = consuming_step_warnings(&resolved);
+        if !analysis.errors.is_empty() {
+            return Ok(analysis);
+        }
+        for (consumer, readers, message) in consuming_step_warnings(&resolved) {
+            let step_id = ids.of(consumer);
+            let mut upstream = Vec::new();
+            for reader in readers {
+                let id = ids.of(reader);
+                if id != step_id && !upstream.contains(&id) {
+                    upstream.push(id);
+                }
+            }
+            analysis.issues.push(lint::ValidationIssue::warning(
+                lint::ValidationIssueCode::DeletesWhileRead,
+                &step_id,
+                lint::ValidationIssueParams {
+                    upstream,
+                    ..Default::default()
+                },
+                message,
+            ));
+        }
+        let lookup = |job_type: &str| self.step_processor(job_type);
+        analysis
+            .issues
+            .extend(lint::lint(&resolved, stage, &lookup, &ids));
+        if check_tools {
+            analysis
+                .issues
+                .extend(self.missing_tool_issues(&resolved, &ids).await);
+        }
+        // Multiple steps inside one embedded workflow map back to the same
+        // workflow step id; collapse identical findings on that step.
+        let mut unique_issues: Vec<lint::ValidationIssue> =
+            Vec::with_capacity(analysis.issues.len());
+        for issue in analysis.issues {
+            if !unique_issues.iter().any(|existing| {
+                existing.code == issue.code
+                    && existing.step_id == issue.step_id
+                    && existing.params == issue.params
+            }) {
+                unique_issues.push(issue);
+            }
+        }
+        analysis.issues = unique_issues;
+        analysis.compatible_stages = lint::compatible_stages(&resolved, &lookup);
+        analysis.warnings = analysis
+            .issues
+            .iter()
+            .filter(|issue| issue.severity == lint::IssueSeverity::Warning)
+            .map(|issue| issue.message.clone())
+            .collect();
         Ok(analysis)
     }
 
@@ -852,7 +951,7 @@ impl PipelineManager {
         }
         self.validate_step_processors(&resolved_dag)?;
         validate_consuming_steps(&resolved_dag)?;
-        for warning in consuming_step_warnings(&resolved_dag) {
+        for (_, _, warning) in consuming_step_warnings(&resolved_dag) {
             warn!(session_id = %session_id, streamer_id = %streamer_id, "{warning}");
         }
 
@@ -1116,6 +1215,116 @@ impl PipelineManager {
             .collect()
     }
 
+    /// Every registered processor with its contract, in registration order.
+    /// A processor's first job type is its name and the rest are aliases.
+    pub fn registered_processors(&self) -> Vec<RegisteredProcessor> {
+        self.processors
+            .iter()
+            .map(|processor| {
+                let mut job_types = processor.job_types().into_iter();
+                let name = job_types.next().unwrap_or_else(|| processor.name());
+                RegisteredProcessor {
+                    name,
+                    aliases: job_types.collect(),
+                    contract: processor.contract(),
+                }
+            })
+            .collect()
+    }
+
+    /// A `tool_not_found` issue for each program a step of the resolved `dag`
+    /// would run that does not resolve. Each command's answer is kept for
+    /// [`TOOL_CHECK_TTL`], so an editor validating on every change does not
+    /// search `PATH` each time.
+    async fn missing_tool_issues(
+        &self,
+        dag: &DagPipelineDefinition,
+        ids: &lint::SubmittedIds,
+    ) -> Vec<lint::ValidationIssue> {
+        let mut wanted = Vec::new();
+        for step in &dag.steps {
+            let PipelineStep::Inline { processor, config } = &step.step else {
+                continue;
+            };
+            let Some(runner) = self.processors.iter().find(|p| p.can_process(processor)) else {
+                continue;
+            };
+            let config = (!config.is_null()).then(|| config.to_string());
+            for &tool in runner.contract().tools {
+                if let Some(command) = runner.tool_command(tool, config.as_deref()) {
+                    wanted.push((step.id.as_str(), tool, command));
+                }
+            }
+        }
+
+        let now = std::time::Instant::now();
+        let fresh = |command: &str| {
+            self.tool_checks
+                .get(command)
+                .filter(|entry| now.duration_since(entry.0) < TOOL_CHECK_TTL)
+                .map(|entry| entry.1)
+        };
+        let mut unchecked: Vec<String> = wanted
+            .iter()
+            .filter(|(_, _, command)| fresh(command).is_none())
+            .map(|(_, _, command)| command.clone())
+            .collect();
+        unchecked.sort_unstable();
+        unchecked.dedup();
+        if !unchecked.is_empty() {
+            let checked = tokio::task::spawn_blocking(move || {
+                unchecked
+                    .into_iter()
+                    .map(|command| {
+                        let found = srec_core::utils::tools::is_runnable(&command);
+                        (command, found)
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .await;
+            match checked {
+                Ok(checked) => {
+                    self.tool_checks
+                        .retain(|_, (at, _)| now.duration_since(*at) < TOOL_CHECK_TTL);
+                    for (command, found) in checked {
+                        self.tool_checks.insert(command, (now, found));
+                    }
+                }
+                Err(error) => warn!(%error, "Checking pipeline tool commands failed"),
+            }
+        }
+
+        wanted
+            .into_iter()
+            .filter(|(_, _, command)| fresh(command) == Some(false))
+            .map(|(step_id, tool, command)| {
+                lint::ValidationIssue::warning(
+                    lint::ValidationIssueCode::ToolNotFound,
+                    &ids.of(step_id),
+                    lint::ValidationIssueParams {
+                        tool: Some(tool),
+                        ..Default::default()
+                    },
+                    format!(
+                        "Step '{step_id}' runs {}, but '{command}' was not found",
+                        tool.as_str()
+                    ),
+                )
+            })
+            .collect()
+    }
+
+    /// The processor that runs `job_type`, as the definition checks need it.
+    fn step_processor(&self, job_type: &str) -> Option<lint::StepProcessor> {
+        self.processors
+            .iter()
+            .find(|processor| processor.can_process(job_type))
+            .map(|processor| lint::StepProcessor {
+                contract: processor.contract(),
+                uploads: processor.processor_type() == ProcessorType::Upload,
+            })
+    }
+
     /// Reject a resolved DAG definition that names a processor no pool can run.
     ///
     /// Such a step's job would be enqueued and never claimed, holding its step in PROCESSING
@@ -1152,6 +1361,10 @@ impl PipelineManager {
         )))
     }
 }
+
+/// How long a tool command found or missing by validation is trusted before
+/// it is looked up again; installing a tool shows up within this time.
+const TOOL_CHECK_TTL: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// Whether a resolved step removes the files it receives: a `delete`, an rclone
 /// or copy/move step in `move` mode, or a Baidu Netdisk upload that deletes its
@@ -1292,14 +1505,16 @@ fn validate_consuming_steps(dag: &DagPipelineDefinition) -> Result<()> {
 /// not rejected: the files go only after the step itself has succeeded, so a
 /// sibling that finishes first is unaffected and the outcome depends on
 /// scheduling rather than being wrong every time.
-fn consuming_step_warnings(dag: &DagPipelineDefinition) -> Vec<String> {
+/// Each warning comes with the id of the consuming step and the ids of the
+/// concurrent readers.
+fn consuming_step_warnings(dag: &DagPipelineDefinition) -> Vec<(&str, Vec<&str>, String)> {
     dag.steps
         .iter()
         .filter_map(|consumer| {
             let option = removes_inputs_on_success(&consumer.step)?;
             let readers = concurrent_readers(dag, consumer);
             (!readers.is_empty()).then(|| {
-                format!(
+                let message = format!(
                     "Step '{}' deletes {} once it succeeds ({}) while {} still read them; whichever finishes first decides whether the other finds its files. Make '{}' depend on {} or turn the option off",
                     consumer.id,
                     shared_files_description(consumer),
@@ -1307,7 +1522,8 @@ fn consuming_step_warnings(dag: &DagPipelineDefinition) -> Vec<String> {
                     quoted_list(&readers),
                     consumer.id,
                     those_steps(readers.len())
-                )
+                );
+                (consumer.id.as_str(), readers, message)
             })
         })
         .collect()

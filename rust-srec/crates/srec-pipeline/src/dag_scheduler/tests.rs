@@ -37,15 +37,16 @@ async fn completion_reuses_atomic_snapshots_and_keeps_guarded_downstream_publica
         .unwrap();
     assert_eq!(update.new_job_ids.len(), 1);
     assert!(update.completion.is_none());
-    // One row fetch decides readiness inside the transaction; the only
-    // other read is the DAG reload for the completion check.
+    // One row fetch decides readiness inside the transaction, and one point
+    // read of the step's job decides its outcome; the only other read is the
+    // DAG reload for the completion check.
     let statements = trace.statements();
     assert_eq!(
         statements
             .iter()
             .filter(|sql| sql.starts_with("SELECT "))
             .count(),
-        2,
+        3,
         "{statements:?}"
     );
     assert_eq!(

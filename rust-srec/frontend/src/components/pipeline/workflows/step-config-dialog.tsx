@@ -505,10 +505,10 @@ function StepConfigDialogBody({
                         <strong className="text-foreground">
                           {presetName}
                         </strong>{' '}
-                        is defined. If a processor goes by that name, this step
+                        is defined. If an action goes by that name, this step
                         runs it with its default settings; otherwise the
-                        pipeline fails to start. Point the step at an existing
-                        preset to see and edit its settings here.
+                        post-processing fails to start. Point the step at an
+                        existing preset to see and edit its settings here.
                       </Trans>
                     </AlertDescription>
                   </Alert>
@@ -540,7 +540,7 @@ function StepConfigDialogBody({
                 ) : (
                   <div className="flex items-center justify-center text-muted-foreground p-6">
                     <Trans>
-                      No configuration form available for this processor.
+                      No configuration form available for this action.
                     </Trans>
                   </div>
                 )}

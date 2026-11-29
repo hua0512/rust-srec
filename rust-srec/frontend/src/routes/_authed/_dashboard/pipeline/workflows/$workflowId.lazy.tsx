@@ -2,6 +2,7 @@ import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
 import { invalidateProxyQueries } from '@/api/proxies';
+import { invalidatePipelineChecks } from '@/components/pipeline/review/use-lint-report';
 import {
   getPipelinePreset,
   updatePipelinePreset,
@@ -53,6 +54,7 @@ function EditWorkflowPage() {
       });
       // Saved proxies count the upload steps that choose them.
       void invalidateProxyQueries(queryClient);
+      void invalidatePipelineChecks(queryClient);
       void navigate({ to: '/pipeline/workflows' });
     },
     onError: (error) => {

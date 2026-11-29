@@ -40,6 +40,11 @@ vi.mock('@/components/pipeline/workflows/pipeline-workflow-editor', () => ({
   },
 }));
 
+// Stage validation calls the backend; these tests cover reading and writing the field.
+vi.mock('@/components/pipeline/workflows/use-stage-validation', () => ({
+  useStageValidation: () => [],
+}));
+
 import { PipelineConfigAdapter } from '../pipeline-config-adapter';
 
 function step(id: string): DagStepDefinition {

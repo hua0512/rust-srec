@@ -21,8 +21,8 @@ const items = [
     link: '/zh/concepts/engines',
   },
   {
-    title: '创建工作流',
-    description: '搭建可视化 DAG 后处理流水线，自动转封装、截封面、上传网盘并清理本地文件。',
+    title: '设置后处理',
+    description: '为每项任务选择合适的阶段，搭建可视化工作流，自动转换格式、生成封面、弹幕压制、上传网盘并清理本地文件。',
     link: '/zh/concepts/pipeline',
   },
   {

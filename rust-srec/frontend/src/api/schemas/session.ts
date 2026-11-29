@@ -89,6 +89,19 @@ export const SessionSchema = z.object({
   total_size_bytes: z.number(),
   danmu_count: z.number().nullable().optional(),
   thumbnail_url: z.string().nullable().optional(),
+  // Absent from older backends and for sessions with nothing to report.
+  pipeline_notes: z
+    .object({
+      paired_skipped: z
+        .object({
+          segments: z.array(z.number()).default([]),
+          total: z.number(),
+          reason: z.string(),
+        })
+        .nullish(),
+    })
+    .nullish()
+    .catch(null),
 });
 
 export const DanmuRatePointSchema = z.object({

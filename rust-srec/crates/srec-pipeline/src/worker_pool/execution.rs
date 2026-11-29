@@ -596,6 +596,8 @@ impl JobRunner {
             logs: output.logs,
             input_size_bytes: output.input_size_bytes,
             output_size_bytes: output.output_size_bytes,
+            succeeded_inputs: output.succeeded_inputs,
+            skipped_inputs: output.skipped_inputs,
         };
         let persisted = self
             .job_queue

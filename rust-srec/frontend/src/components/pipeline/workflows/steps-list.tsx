@@ -15,7 +15,7 @@ import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { getStepColor, getStepIcon } from '@/components/pipeline/constants';
-import { DagStepDefinition } from '@/api/schemas';
+import type { DagStepDefinition, ValidationIssue } from '@/api/schemas';
 import {
   getCategoryName,
   getJobPresetName,
@@ -26,6 +26,7 @@ import {
 } from './preset-lookup';
 import { getStepName } from './step-operations';
 import { PresetLookupStatus } from './preset-lookup-status';
+import { issueText } from './issue-text';
 
 interface StepsListProps {
   steps: DagStepDefinition[];
@@ -33,10 +34,19 @@ interface StepsListProps {
   onRemove?: (index: number) => void;
   onEdit?: (index: number) => void;
   onReplace?: (index: number) => void;
+  /** Validation issues, shown on the row of the step each one names. */
+  issues?: ValidationIssue[];
 }
 
 export const StepsList = memo(
-  ({ steps, onReorder, onRemove, onEdit, onReplace }: StepsListProps) => {
+  ({
+    steps,
+    onReorder,
+    onRemove,
+    onEdit,
+    onReplace,
+    issues,
+  }: StepsListProps) => {
     const { i18n } = useLingui();
     const { lookup, warnedStepIds } = useDeleteAfterTransformWarnings(steps);
     const { presets } = lookup;
@@ -61,6 +71,11 @@ export const StepsList = memo(
                     : null;
                 const Icon = getStepIcon(presetInfo?.processor ?? stepName);
                 const isInline = step.type === 'inline';
+                const stepWarnings =
+                  issues?.filter(
+                    (issue) =>
+                      issue.step_id === id && issue.severity === 'warning',
+                  ) ?? [];
                 // Use different color style for inline detached steps to distinguish them
                 let stepColorClass = presetInfo
                   ? getStepColor(
@@ -141,6 +156,20 @@ export const StepsList = memo(
                               )}
                             >
                               <AlertTriangle className="h-3.5 w-3.5 text-destructive" />
+                            </span>
+                          )}
+                          {stepWarnings.length > 0 && (
+                            <span
+                              className="inline-flex shrink-0"
+                              role="img"
+                              aria-label={stepWarnings
+                                .map((issue) => issueText(i18n, issue))
+                                .join(' ')}
+                              title={stepWarnings
+                                .map((issue) => issueText(i18n, issue))
+                                .join('\n')}
+                            >
+                              <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
                             </span>
                           )}
                         </div>
@@ -234,7 +263,7 @@ export const StepsList = memo(
                 <Trans>No Steps Added</Trans>
               </h3>
               <p className="text-sm text-muted-foreground">
-                <Trans>Pipeline is empty.</Trans>
+                <Trans>Add an action to run it here.</Trans>
               </p>
             </div>
           </div>

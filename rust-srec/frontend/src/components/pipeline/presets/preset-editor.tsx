@@ -49,7 +49,7 @@ export function PresetEditor({
         name: z.string().min(1, i18n._(msg`Name is required`)),
         description: z.string().optional(),
         category: z.string().optional(),
-        processor: z.string().min(1, i18n._(msg`Processor is required`)),
+        processor: z.string().min(1, i18n._(msg`Action is required`)),
         config: z.any(),
       }),
     [i18n],

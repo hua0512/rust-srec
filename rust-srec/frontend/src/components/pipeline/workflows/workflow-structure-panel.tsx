@@ -7,17 +7,21 @@ import { StepLibrary } from './step-library';
 import { StepsList } from './steps-list';
 import { StepConfigDialog } from './step-config-dialog';
 import { WorkflowFlowEditor } from './flow-editor/workflow-flow-editor';
+import type { Stage, ValidationIssue } from '@/api/schemas';
+import { StageIssueList } from './stage-issue-list';
 import type { WorkflowStepsController } from './use-workflow-steps';
 
 interface WorkflowStepLibraryProps {
   controller: WorkflowStepsController;
   trigger?: React.ReactNode;
+  stage?: Stage;
 }
 
 /** Step library bound to the editing state, used both inline and from an "Add Step" trigger. */
 export function WorkflowStepLibrary({
   controller,
   trigger,
+  stage,
 }: WorkflowStepLibraryProps) {
   return (
     <StepLibrary
@@ -27,6 +31,7 @@ export function WorkflowStepLibrary({
       onOpenChange={controller.setLibraryOpen}
       selectionMode={controller.selectionMode}
       trigger={trigger}
+      stage={stage}
     />
   );
 }
@@ -41,6 +46,10 @@ interface WorkflowStructurePanelProps {
   className?: string;
   /** Rendered next to the view tabs, in the `embedded` variant only. */
   libraryTrigger?: React.ReactNode;
+  /** Stage the steps run at; only config forms have one. */
+  stage?: Stage;
+  /** Validation issues of the steps at `stage`. */
+  issues?: ValidationIssue[];
 }
 
 /** Steps of a workflow as a list or a graph, with the step library and configuration dialog. */
@@ -49,6 +58,8 @@ export function WorkflowStructurePanel({
   variant,
   className,
   libraryTrigger,
+  stage,
+  issues,
 }: WorkflowStructurePanelProps) {
   const [viewMode, setViewMode] = useState<'list' | 'graph'>('list');
   const embedded = variant === 'embedded';
@@ -67,6 +78,7 @@ export function WorkflowStructurePanel({
       onRemove={controller.removeStepAt}
       onEdit={controller.editStep}
       onReplace={controller.replaceStepAt}
+      issues={issues}
     />
   );
 
@@ -100,7 +112,7 @@ export function WorkflowStructurePanel({
                 : 'font-semibold tracking-tight'
             }
           >
-            <Trans>Pipeline Structure</Trans>
+            <Trans>Post-processing steps</Trans>
           </h3>
         </div>
         <div
@@ -155,10 +167,19 @@ export function WorkflowStructurePanel({
             <WorkflowStepLibrary
               controller={controller}
               trigger={libraryTrigger}
+              stage={stage}
             />
           )}
         </div>
       </div>
+
+      {issues && issues.length > 0 && (
+        <StageIssueList
+          issues={issues}
+          stage={stage}
+          steps={controller.steps}
+        />
+      )}
 
       {embedded ? (
         <div className="h-[400px] sm:h-[500px] border rounded-lg overflow-hidden bg-background/50 relative">
