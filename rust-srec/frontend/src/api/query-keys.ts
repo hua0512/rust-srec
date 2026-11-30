@@ -82,6 +82,8 @@ const pipeline = {
   validations: () => [...pipelineAll, 'validation'] as const,
   validation: (stage: string, steps: string) =>
     [...pipelineAll, 'validation', stage, steps] as const,
+  preview: (streamerId: string, sessionId: string | null, draftKey: string) =>
+    [...pipelineAll, 'preview', streamerId, sessionId, draftKey] as const,
   jobs,
   dags,
   outputs,

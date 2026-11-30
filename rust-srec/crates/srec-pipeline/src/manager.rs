@@ -52,11 +52,17 @@ mod events;
 mod inputs;
 mod jobs;
 mod lint;
+mod preview;
 mod recovery;
 mod runtime;
 
 pub use drain::{SessionDrain, SessionPipelineOutstanding, StreamerDrain};
 pub use lint::{IssueSeverity, ValidationIssue, ValidationIssueCode, ValidationIssueParams};
+pub use preview::{
+    FileBucketSummary, PipelinePreview, PreviewContext, PreviewFile, PreviewSessionFiles,
+    PreviewStagesInput, StageDisabledReason, StagePreview, StepPreview, StepSkipSummary,
+    UploadPreviewSummary,
+};
 pub use recovery::RecoveryReport;
 
 #[derive(Debug, Clone)]

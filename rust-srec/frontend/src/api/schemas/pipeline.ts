@@ -623,3 +623,96 @@ export const BatchDeleteInterruptedOutputsRequestSchema = withUniqueIds(
   }),
   'Interrupted output IDs must be unique',
 );
+
+// --- Dry-run pipeline preview (`POST /api/pipeline/preview`) ---
+
+export const PreviewPipelineDraftSchema = z.object({
+  segment_pipeline: DagPipelineDefinitionSchema.nullable().optional(),
+  paired_pipeline: DagPipelineDefinitionSchema.nullable().optional(),
+  session_pipeline: DagPipelineDefinitionSchema.nullable().optional(),
+  record_danmu: z.boolean().nullable().optional(),
+});
+export type PreviewPipelineDraft = z.infer<typeof PreviewPipelineDraftSchema>;
+
+export const PreviewPipelineRequestSchema = z.object({
+  streamer_id: z.string().min(1),
+  session_id: z.string().min(1).nullable().optional(),
+  draft: PreviewPipelineDraftSchema.nullable().optional(),
+});
+export type PreviewPipelineRequest = z.infer<
+  typeof PreviewPipelineRequestSchema
+>;
+
+export const PreviewStageDisabledReasonSchema = z
+  .enum(['record_danmu_off', 'platform_unsupported', 'no_chat_files'])
+  .catch('no_chat_files');
+export type PreviewStageDisabledReason = z.infer<
+  typeof PreviewStageDisabledReasonSchema
+>;
+
+export const PreviewStepSkipSchema = z.object({
+  reason: SkipReasonSchema,
+  detail: z.string().nullish(),
+  count: z.number(),
+});
+export type PreviewStepSkip = z.infer<typeof PreviewStepSkipSchema>;
+
+export const PreviewStepSchema = z.object({
+  id: z.string(),
+  processor: z.string(),
+  preset_name: z.string().nullish(),
+  run_count: z.number(),
+  skip_count: z.number(),
+  skips: z.array(PreviewStepSkipSchema).default([]),
+  destination: z.string().nullish(),
+  removes_local: z.boolean(),
+  uncertain: z.boolean(),
+});
+export type PreviewStep = z.infer<typeof PreviewStepSchema>;
+
+export const PreviewStageSchema = z.object({
+  stage: StageSchema,
+  configured: z.boolean(),
+  invocations: z.number(),
+  disabled_reason: PreviewStageDisabledReasonSchema.nullish(),
+  steps: z.array(PreviewStepSchema).default([]),
+  issues: z.array(ValidationIssueSchema).default([]),
+  errors: z.array(z.string()).default([]),
+});
+export type PreviewStage = z.infer<typeof PreviewStageSchema>;
+
+export const PreviewFileBucketSchema = z.object({
+  kind: FileKindSchema,
+  format: z.string(),
+  count: z.number(),
+});
+export type PreviewFileBucket = z.infer<typeof PreviewFileBucketSchema>;
+
+export const PreviewUploadSummarySchema = z.object({
+  destination: z.string(),
+  count: z.number(),
+});
+export type PreviewUploadSummary = z.infer<typeof PreviewUploadSummarySchema>;
+
+export const PipelinePreviewResponseSchema = z.object({
+  streamer_id: z.string(),
+  streamer_name: z.string(),
+  session_id: z.string(),
+  session_start_time: z.number(),
+  session_title: z.string().nullish(),
+  segment_count: z.number(),
+  chat_count: z.number(),
+  paired_count: z.number(),
+  total_size_bytes: z.number(),
+  record_danmu: z.boolean(),
+  danmu_unsupported: z.boolean(),
+  stages: z.array(PreviewStageSchema),
+  kept_local: z.array(PreviewFileBucketSchema),
+  uploaded: z.array(PreviewUploadSummarySchema),
+  removed_local: z.array(PreviewFileBucketSchema),
+  missing_tools: z.array(z.string()).default([]),
+  has_uncertain_steps: z.boolean(),
+});
+export type PipelinePreviewResponse = z.infer<
+  typeof PipelinePreviewResponseSchema
+>;

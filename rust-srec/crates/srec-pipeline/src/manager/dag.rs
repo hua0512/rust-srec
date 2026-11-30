@@ -1365,7 +1365,7 @@ impl PipelineManager {
     }
 
     /// The processor that runs `job_type`, as the definition checks need it.
-    fn step_processor(&self, job_type: &str) -> Option<lint::StepProcessor> {
+    pub(super) fn step_processor(&self, job_type: &str) -> Option<lint::StepProcessor> {
         self.processors
             .iter()
             .find(|processor| processor.can_process(job_type))

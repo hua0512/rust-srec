@@ -23,7 +23,6 @@ import {
   STAGES,
   type JobPreset,
   type PipelineRecipe,
-  type PipelineStep,
   type Stage,
 } from '@/api/schemas';
 import { Badge } from '@/components/ui/badge';
@@ -31,10 +30,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { PROCESSOR_META } from '@/components/pipeline/constants';
 import { computePipelineOutcome } from '@/components/pipeline/pipeline-outcome';
 import { PipelineOutcomeBar } from '@/components/pipeline/pipeline-outcome-bar';
-import { getJobPresetName } from '@/components/pipeline/presets/default-presets-i18n';
+import { getPipelineStepDisplayName } from '@/components/pipeline/preset-summary';
 import { STAGE_LABELS } from '@/components/pipeline/stage-fit';
 import {
   buildWizardPlan,
@@ -83,7 +81,7 @@ function ChoiceCard({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'text-left rounded-xl border p-3 transition-all flex items-start gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'text-left rounded-xl border px-3 py-2 transition-all flex items-start gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         disabled && 'opacity-50 cursor-not-allowed',
         selected
           ? 'border-primary bg-primary/[0.06] ring-1 ring-primary/25'
@@ -141,32 +139,13 @@ export function SetupWizardPanel({
   const [answers, setAnswers] = useState<WizardAnswers>(DEFAULT_WIZARD_ANSWERS);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
 
-  const presetsByName = useMemo(
-    () => new Map(presets.map((preset) => [preset.name, preset])),
-    [presets],
-  );
-
-  const stepDisplayName = (step: PipelineStep): string => {
-    if (step.type === 'preset') {
-      const found = presetsByName.get(step.name);
-      return found ? getJobPresetName(found, i18n) : step.name;
-    }
-    if (step.type === 'inline') {
-      if (step.processor in PROCESSOR_META) {
-        return i18n._(
-          PROCESSOR_META[step.processor as keyof typeof PROCESSOR_META].label,
-        );
-      }
-      return step.processor;
-    }
-    return step.name;
-  };
-
   const plan = useMemo(() => buildWizardPlan(answers), [answers]);
 
+  // Reflect the user's explicit chat choice in the wizard preview so selecting
+  // "No chat processing" visibly differs from "Keep chat (.xml)".
   const effectiveDanmuForPreview = danmuUnsupported
     ? false
-    : plan.requiresDanmu || recordDanmuOn;
+    : answers.chat !== 'ignore';
 
   const outcome = useMemo(
     () =>
@@ -270,9 +249,9 @@ export function SetupWizardPanel({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] gap-5 items-start">
       {/* Left: Visual choice groups */}
-      <div className="space-y-5">
+      <div className="space-y-3.5">
         {/* 1. Video format */}
-        <section className="space-y-2">
+        <section className="space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <Film className="h-3.5 w-3.5 text-primary" />
             <Trans>1. Video format</Trans>
@@ -297,7 +276,7 @@ export function SetupWizardPanel({
         </section>
 
         {/* 2. Chat */}
-        <section className="space-y-2">
+        <section className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
               <MessageSquare className="h-3.5 w-3.5 text-primary" />
@@ -330,7 +309,7 @@ export function SetupWizardPanel({
         </section>
 
         {/* 3. Extras */}
-        <section className="space-y-2">
+        <section className="space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
             <Trans>3. Extras (optional)</Trans>
@@ -362,7 +341,7 @@ export function SetupWizardPanel({
         </section>
 
         {/* 4. Where to keep it */}
-        <section className="space-y-2.5">
+        <section className="space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
             {answers.storage === 'local' ? (
               <HardDrive className="h-3.5 w-3.5 text-primary" />
@@ -429,7 +408,7 @@ export function SetupWizardPanel({
 
         {/* 5. Clean up */}
         {(hasTransform || hasRemoteOrFolder) && (
-          <section className="space-y-2">
+          <section className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
               <Trash2 className="h-3.5 w-3.5 text-destructive" />
               <Trans>5. Clean up local files</Trans>
@@ -532,7 +511,7 @@ export function SetupWizardPanel({
                         {step.id === 'audio' && (
                           <Music className="h-2.5 w-2.5" />
                         )}
-                        {stepDisplayName(step.step)}
+                        {getPipelineStepDisplayName(step.step, i18n, presets)}
                       </Badge>
                     ))}
                   </div>

@@ -901,7 +901,7 @@ impl ProcessorContract {
 // ============================================================================
 
 /// Why a processor left an input alone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SkipReason {
     /// The processor does not work on this kind of file; the detail names

@@ -274,6 +274,7 @@ export function PlatformEditor({
             danmuUnsupported={platform.danmu_supported === false}
             recordDanmuInherits={RECORD_DANMU_FROM_GLOBAL}
             pipelineInherits={PIPELINE_FROM_GLOBAL}
+            pipelineScope="platform"
             configMode="object"
             availableTabs={[
               'filters',

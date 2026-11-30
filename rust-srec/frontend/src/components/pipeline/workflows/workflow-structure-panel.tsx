@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Layout, List, Share2 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 
@@ -9,6 +9,7 @@ import { StepConfigDialog } from './step-config-dialog';
 import { WorkflowFlowEditor } from './flow-editor/workflow-flow-editor';
 import type { Stage, ValidationIssue } from '@/api/schemas';
 import { StageIssueList } from './stage-issue-list';
+import { addStepDependency } from './step-operations';
 import type { WorkflowStepsController } from './use-workflow-steps';
 
 interface WorkflowStepLibraryProps {
@@ -66,13 +67,36 @@ export function WorkflowStructurePanel({
 }: WorkflowStructurePanelProps) {
   const [viewMode, setViewMode] = useState<'list' | 'graph'>(defaultViewMode);
   const embedded = variant === 'embedded';
-  const { closeEditor } = controller;
+  const { closeEditor, reorder, steps } = controller;
   const handleEditorOpenChange = useCallback(
     (open: boolean) => {
       if (!open) closeEditor();
     },
     [closeEditor],
   );
+  const handleAddDependency = useCallback(
+    (targetId: string, sourceId: string) => {
+      const next = addStepDependency(steps, targetId, sourceId);
+      if (next !== steps) reorder(next);
+    },
+    [reorder, steps],
+  );
+
+  // Step nodes in Graph view render their own inline warnings with one-click fixes;
+  // avoid repeating those exact warnings in a second banner above the canvas.
+  const bannerIssues = useMemo(() => {
+    if (!issues || issues.length === 0) return [];
+    if (viewMode !== 'graph') return issues;
+    const stepIds = new Set(steps.map((s) => s.id));
+    return issues.filter(
+      (issue) =>
+        !(
+          issue.severity === 'warning' &&
+          issue.step_id &&
+          stepIds.has(issue.step_id)
+        ),
+    );
+  }, [issues, steps, viewMode]);
 
   const stepsList = (
     <StepsList
@@ -92,6 +116,8 @@ export function WorkflowStructurePanel({
       onEditStep={controller.editStepById}
       onRemoveStep={controller.removeStepById}
       onReplaceStep={controller.replaceStepById}
+      stage={stage}
+      issues={issues}
     />
   );
 
@@ -176,16 +202,23 @@ export function WorkflowStructurePanel({
         </div>
       </div>
 
-      {issues && issues.length > 0 && (
+      {bannerIssues.length > 0 && (
         <StageIssueList
-          issues={issues}
+          issues={bannerIssues}
           stage={stage}
           steps={controller.steps}
+          onAddDependency={handleAddDependency}
         />
       )}
 
       {embedded ? (
-        <div className="h-[400px] sm:h-[500px] border rounded-lg overflow-hidden bg-background/50 relative">
+        <div
+          className={
+            viewMode === 'graph'
+              ? 'h-[440px] sm:h-[540px] border rounded-lg overflow-hidden bg-background/50 relative'
+              : 'h-[400px] sm:h-[500px] border rounded-lg overflow-hidden bg-background/50 relative'
+          }
+        >
           {viewMode === 'list' ? (
             <div className="h-full min-h-0 overflow-y-auto overscroll-contain p-4">
               {stepsList}

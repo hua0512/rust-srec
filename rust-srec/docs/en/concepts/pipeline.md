@@ -139,6 +139,23 @@ The **Pipeline** tab of global, platform, template and streamer settings shows a
 
 The banner reflects unsaved edits, so it disappears as soon as you fix the cause in the form.
 
+## File-flow graph {#file-flow-graph}
+
+Switching a stage to the **Graph** view shows how files move from step to step:
+
+- A **Start** node on the left shows what enters that stage (`1 video or 1 chat file`, `1 video + its chat file` or `All files from stream`).
+- Every arrow is labelled with what flows along it—for example `MP4`, `JPG`, `ASS`, `video / chat`, or `nothing` after a step that removes local files.
+- Steps that delete or move local files show a red trash badge and red arrows so destructive points stand out at a glance.
+- Nodes with warnings display them directly on the card alongside one-click fixes: **Move to …** for a misplaced stage, and **Also send MP4** (or **Also send video**) when an upload step is wired only after a derivative step such as **Thumbnail**.
+
+## Preview with last stream {#preview-with-last-stream}
+
+On a saved streamer's **Pipeline** tab, click **Preview with last stream** to dry-run your current setup—including unsaved edits and inherited stages—against a past recording without creating jobs or changing any files on disk.
+
+- Pick the most recent stream or switch to an earlier one from the **Preview stream** selector.
+- Each stage lists how many times each step would run or skip (with the skip reason), shows expanded upload destinations with placeholders filled in from that stream, and notes when **Part + chat ready** would not run or when required tools are missing.
+- The **Simulated outcome** summary at the bottom totals what would be **Kept locally**, **Uploaded / Copied** and **Removed locally**.
+
 ## Jobs with nothing to do {#nothing-to-do}
 
 A job that finishes without working on any of its files shows **Done — nothing to do** instead of **Completed**, and a job that skipped some of its files shows **Partially skipped**. Neither is a failure, and there is nothing to retry. The job page lists each skipped file, why it was skipped, and whether it was passed on unchanged to the next step. Common reasons are:

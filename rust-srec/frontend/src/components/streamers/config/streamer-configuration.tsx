@@ -20,6 +20,8 @@ interface StreamerConfigurationProps {
   form: UseFormReturn<StreamerFormValues>;
   engines?: EngineConfig[];
   streamerId?: string;
+  /** The saved streamer's platform config ID, available immediately before `credentialPlatform` resolves. */
+  platformConfigId?: string;
   /** The saved streamer's platform, whose accounts it selects from; keep it memoized. */
   credentialPlatform?: CredentialPlatform;
   /** See `SharedConfigEditorProps.pipelineStage`. */
@@ -30,6 +32,7 @@ export function StreamerConfiguration({
   form,
   engines,
   streamerId,
+  platformConfigId,
   credentialPlatform,
   pipelineStage,
 }: StreamerConfigurationProps) {
@@ -45,7 +48,7 @@ export function StreamerConfiguration({
   // platform's when there is no template. Until the streamer is saved its
   // platform is not known.
   const templateId = useWatch({ control: form.control, name: 'template_id' });
-  const platformId = credentialPlatform?.id;
+  const platformId = credentialPlatform?.id ?? platformConfigId;
   const proxyInherit = useMemo((): ProxyRouteInherit => {
     if (!platformId) return { kind: 'unknown' };
     if (templateId && templateId !== 'none')
@@ -144,6 +147,8 @@ export function StreamerConfiguration({
       danmuUnsupported={danmuSupported === false}
       recordDanmuInherits={recordDanmuInherits}
       pipelineInherits={pipelineInherits}
+      pipelineScope="streamer"
+      streamerId={streamerId}
     />
   );
 }

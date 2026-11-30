@@ -638,6 +638,8 @@ function StepConfigDialogBody({
                     >
                       {idError === 'empty' ? (
                         <Trans>Step ID is required.</Trans>
+                      ) : idError === 'reserved' ? (
+                        <Trans>This step ID is reserved.</Trans>
                       ) : (
                         <Trans>Step ID must be unique.</Trans>
                       )}

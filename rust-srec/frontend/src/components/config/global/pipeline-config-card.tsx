@@ -44,6 +44,7 @@ export const PipelineConfigCard = memo(() => {
             }}
             recordDanmu={GLOBAL_RECORD_DANMU}
             initialStage={stage}
+            scope="global"
           />
         </div>
       </SettingsCard>

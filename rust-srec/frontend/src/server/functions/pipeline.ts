@@ -37,6 +37,8 @@ import {
   DeleteInterruptedOutputResponseSchema,
   BatchDeleteInterruptedOutputsRequestSchema,
   LintReportSchema,
+  PipelinePreviewResponseSchema,
+  PreviewPipelineRequestSchema,
   ProcessorContractSchema,
   StageListSchema,
   ValidationIssueSchema,
@@ -511,4 +513,15 @@ export const deletePipelineRecipe = createServerFn({ method: 'POST' })
     await fetchBackend(backendPath`/pipeline/recipes/${id}`, {
       method: 'DELETE',
     });
+  });
+
+/** Dry-run effective or draft post-processing stages against a past session. */
+export const previewPipeline = createServerFn({ method: 'POST' })
+  .validator(validateWith(PreviewPipelineRequestSchema))
+  .handler(async ({ data }) => {
+    const json = await fetchBackend('/pipeline/preview', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return PipelinePreviewResponseSchema.parse(json);
   });

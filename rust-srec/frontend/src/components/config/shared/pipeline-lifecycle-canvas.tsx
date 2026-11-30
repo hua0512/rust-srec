@@ -13,6 +13,7 @@ import {
 } from '@/api/schemas';
 import { computePipelineOutcome } from '@/components/pipeline/pipeline-outcome';
 import { PipelineOutcomeBar } from '@/components/pipeline/pipeline-outcome-bar';
+import { PipelinePreviewDialog } from '@/components/pipeline/preview/pipeline-preview-dialog';
 import { getRecipeName } from '@/components/pipeline/presets/default-presets-i18n';
 import { ChoosePipelineDialog } from '@/components/pipeline/recipes/choose-pipeline-dialog';
 import {
@@ -44,6 +45,7 @@ import { useStageActions } from '@/components/pipeline/workflows/stage-actions-c
 import { StepConfigDialog } from '@/components/pipeline/workflows/step-config-dialog';
 import { StepLibrary } from '@/components/pipeline/workflows/step-library';
 import {
+  addStepDependency,
   getStepName,
   orderLinearChain,
   removeStep,
@@ -94,6 +96,8 @@ interface PipelineLifecycleCanvasProps<TFieldValues extends FieldValues> {
   pairedReadinessBanner?: ReactNode;
   stageTooltips: Record<Stage, ReactNode>;
   onOpenStageGraph: (stage: Stage) => void;
+  /** Saved streamer ID; enables dry-run "Preview with last stream". */
+  streamerId?: string;
 }
 
 /**
@@ -116,6 +120,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
   pairedReadinessBanner,
   stageTooltips,
   onOpenStageGraph,
+  streamerId,
 }: PipelineLifecycleCanvasProps<TFieldValues>) {
   const { i18n } = useLingui();
   const stageActions = useStageActions();
@@ -132,6 +137,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
     tab: 'recipes' | 'wizard';
   }>({ open: false, tab: 'recipes' });
   const [saveRecipeOpen, setSaveRecipeOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [editing, setEditing] = useState<{
     stage: Stage;
     stepId: string;
@@ -321,6 +327,18 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
       );
     },
     [fieldFor, form, i18n, storageFor, writeRawWithUndo],
+  );
+
+  const handleAddDependency = useCallback(
+    (stage: Stage, targetId: string, sourceId: string) => {
+      const name = fieldFor(stage);
+      if (!name) return;
+      const current = readSlotSteps(form.getValues(name));
+      const next = addStepDependency(current, targetId, sourceId);
+      if (next === current) return;
+      writeSlotSteps(form, name, next, storageFor(stage));
+    },
+    [fieldFor, form, storageFor],
   );
 
   const handleOverrideInherited = useCallback(
@@ -651,6 +669,17 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
   const hasUnknownInherited = STAGES.some(
     (stage) => effective[stage].unknownParent,
   );
+  const effectiveStagesReady = !STAGES.some(
+    (stage) => effective[stage].loading,
+  );
+  const previewStages = useMemo(
+    () => ({
+      segment: effective.segment.steps,
+      paired: effective.paired.steps,
+      session: effective.session.steps,
+    }),
+    [effective.paired.steps, effective.segment.steps, effective.session.steps],
+  );
 
   return (
     <div className="space-y-4">
@@ -671,70 +700,76 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
         onUseQuickRecipe={handleUseQuickRecipe}
         onDetachRecipe={handleDetachLinkedRecipe}
         onSaveAsRecipe={() => setSaveRecipeOpen(true)}
+        onOpenPreview={streamerId ? () => setPreviewOpen(true) : undefined}
       />
 
       <MissingToolsBanner issues={allIssues} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
-        {STAGES.map((stage) => {
-          const dragFit =
-            dragging && dragging.stage !== stage
-              ? dragging.processor
-                ? stageFit(findContract(contracts, dragging.processor), stage)
-                : workflowStageFit(dragging.workflowStages, stage)
-              : null;
+      <div className="@container">
+        <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-4 items-stretch">
+          {STAGES.map((stage) => {
+            const dragFit =
+              dragging && dragging.stage !== stage
+                ? dragging.processor
+                  ? stageFit(findContract(contracts, dragging.processor), stage)
+                  : workflowStageFit(dragging.workflowStages, stage)
+                : null;
 
-          return (
-            <PipelineStageColumn
-              key={stage}
-              stage={stage}
-              effective={effective[stage]}
-              canEdit={fieldFor(stage) !== undefined}
-              canInherit={canInherit}
-              isFocused={focusedStage === stage}
-              dimmed={stage === 'paired' && pairedIdle}
-              readinessBanner={
-                stage === 'paired' ? pairedReadinessBanner : undefined
-              }
-              tooltipContent={stageTooltips[stage]}
-              issues={issuesByStage[stage]}
-              warnedDeleteStepIds={warnedDeleteByStage[stage]}
-              presets={presets}
-              workflows={workflows}
-              contracts={contracts}
-              editableStages={editableStages}
-              drag={{
-                active: dragging,
-                fit: dragFit,
-                dropTarget,
-                onStartStep: setDragging,
-                onOverSlot: setDropTarget,
-                onLeaveColumn: () =>
-                  setDropTarget((prev) =>
-                    prev?.stage === stage ? null : prev,
-                  ),
-                onDropSlot: handleDropOnSlot,
-                onEndStep: () => {
-                  setDragging(null);
-                  setDropTarget(null);
-                },
-              }}
-              onAddAction={() => setLibraryStage(stage)}
-              onEditStep={(stepId) => setEditing({ stage, stepId })}
-              onDetachStep={(stepId) => handleDetachStep(stage, stepId)}
-              onRemoveStep={(stepId) => handleRemoveStep(stage, stepId)}
-              onReorderStep={(fromIndex, toIndex) =>
-                handleReorderStep(stage, fromIndex, toIndex)
-              }
-              onMoveStepToStage={(stepId, target) =>
-                handleMoveStepToStage(stage, stepId, target)
-              }
-              onOverrideInherited={() => handleOverrideInherited(stage)}
-              onResetToInherited={() => handleResetToInherited(stage)}
-              onOpenGraph={() => onOpenStageGraph(stage)}
-            />
-          );
-        })}
+            return (
+              <PipelineStageColumn
+                key={stage}
+                stage={stage}
+                effective={effective[stage]}
+                canEdit={fieldFor(stage) !== undefined}
+                canInherit={canInherit}
+                isFocused={focusedStage === stage}
+                dimmed={stage === 'paired' && pairedIdle}
+                readinessBanner={
+                  stage === 'paired' ? pairedReadinessBanner : undefined
+                }
+                tooltipContent={stageTooltips[stage]}
+                issues={issuesByStage[stage]}
+                warnedDeleteStepIds={warnedDeleteByStage[stage]}
+                presets={presets}
+                workflows={workflows}
+                contracts={contracts}
+                editableStages={editableStages}
+                drag={{
+                  active: dragging,
+                  fit: dragFit,
+                  dropTarget,
+                  onStartStep: setDragging,
+                  onOverSlot: setDropTarget,
+                  onLeaveColumn: () =>
+                    setDropTarget((prev) =>
+                      prev?.stage === stage ? null : prev,
+                    ),
+                  onDropSlot: handleDropOnSlot,
+                  onEndStep: () => {
+                    setDragging(null);
+                    setDropTarget(null);
+                  },
+                }}
+                onAddAction={() => setLibraryStage(stage)}
+                onEditStep={(stepId) => setEditing({ stage, stepId })}
+                onDetachStep={(stepId) => handleDetachStep(stage, stepId)}
+                onRemoveStep={(stepId) => handleRemoveStep(stage, stepId)}
+                onReorderStep={(fromIndex, toIndex) =>
+                  handleReorderStep(stage, fromIndex, toIndex)
+                }
+                onMoveStepToStage={(stepId, target) =>
+                  handleMoveStepToStage(stage, stepId, target)
+                }
+                onOverrideInherited={() => handleOverrideInherited(stage)}
+                onResetToInherited={() => handleResetToInherited(stage)}
+                onOpenGraph={() => onOpenStageGraph(stage)}
+                onAddDependency={(targetId, sourceId) =>
+                  handleAddDependency(stage, targetId, sourceId)
+                }
+              />
+            );
+          })}
+        </div>
       </div>
 
       <PipelineOutcomeBar
@@ -797,6 +832,18 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
           });
         }}
       />
+
+      {streamerId && (
+        <PipelinePreviewDialog
+          open={previewOpen}
+          onOpenChange={setPreviewOpen}
+          streamerId={streamerId}
+          stages={previewStages}
+          recordDanmu={recordDanmuOn}
+          draftReady={effectiveStagesReady}
+          useSavedConfig={hasUnknownInherited && !hasOwnSteps}
+        />
+      )}
     </div>
   );
 }

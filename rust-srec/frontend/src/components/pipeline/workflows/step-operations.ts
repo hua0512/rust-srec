@@ -30,12 +30,17 @@ export function replaceStep(
   );
 }
 
+/** Reserved synthetic node IDs used by the graph editor that steps cannot claim. */
+export const RESERVED_STEP_IDS = new Set(['__start__']);
+
 export function getStepIdError(
   steps: DagStepDefinition[],
   index: number,
   id: string,
-): 'empty' | 'duplicate' | null {
-  if (!id.trim()) return 'empty';
+): 'empty' | 'duplicate' | 'reserved' | null {
+  const trimmed = id.trim();
+  if (!trimmed) return 'empty';
+  if (RESERVED_STEP_IDS.has(trimmed)) return 'reserved';
   return steps.some(
     (step, candidateIndex) => candidateIndex !== index && step.id === id,
   )
@@ -65,6 +70,27 @@ export function updateStep(
       ),
     };
   });
+}
+
+export function addStepDependency(
+  steps: DagStepDefinition[],
+  targetId: string,
+  sourceId: string,
+): DagStepDefinition[] {
+  if (targetId === sourceId) return steps;
+  if (!steps.some((step) => step.id === sourceId)) return steps;
+  let changed = false;
+  const next = steps.map((step) => {
+    if (step.id !== targetId) return step;
+    const current = step.depends_on ?? [];
+    if (current.includes(sourceId)) return step;
+    changed = true;
+    return {
+      ...step,
+      depends_on: [...current, sourceId],
+    };
+  });
+  return changed ? next : steps;
 }
 
 export function removeStep(

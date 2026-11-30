@@ -267,6 +267,7 @@ export function TemplateEditor({
             engines={engines}
             proxyInherit={PER_PLATFORM}
             recordDanmuInherits={RECORD_DANMU_PER_PLATFORM}
+            pipelineScope="template"
             configMode="object"
             extraTabs={[
               {
