@@ -184,6 +184,20 @@ impl PlatformExtractor for FakeExtractor {
         }
         Ok(info)
     }
+
+    async fn get_url(&self, stream_info: &mut StreamInfo) -> Result<(), ExtractorError> {
+        if !stream_info.url.is_empty() {
+            return Ok(());
+        }
+        let response = self
+            .extractor
+            .get(&format!("{}/resolve", self.extractor.url))
+            .send()
+            .await?;
+        let _ = ExtractorError::check_response(response)?;
+        stream_info.url = format!("{}/live.flv", self.extractor.url);
+        Ok(())
+    }
 }
 
 fn text(value: &Value, key: &str) -> Option<String> {
@@ -219,10 +233,12 @@ fn media_info(page_url: &str, status: &Value) -> MediaInfo {
     MediaInfo::builder(
         page_url,
         text(status, "title").unwrap_or_default(),
-        page_url.rsplit('/').next().unwrap_or_default(),
+        text(status, "artist")
+            .unwrap_or_else(|| page_url.rsplit('/').next().unwrap_or_default().to_owned()),
     )
     .category_one_opt(text(status, "category"))
     .artist_url_opt(text(status, "avatar"))
+    .cover_url_opt(text(status, "cover"))
     .is_live(live)
     .streams(streams)
     .headers_opt(string_map(status.get("headers")))
@@ -394,7 +410,7 @@ impl FakePlatform {
         self.shared.batch_failing.store(true, Ordering::SeqCst);
     }
 
-    /// The requests for `room`'s `resource` (`status` or `live.flv`).
+    /// The requests for `room`'s `resource` (`status`, `resolve`, or `live.flv`).
     pub fn requests_to(&self, room: &FakeRoom, resource: &str) -> Vec<ReceivedRequest> {
         let path = format!("{}/{resource}", room.path);
         self.requests()
@@ -435,6 +451,7 @@ async fn serve(shared: &Shared, request: axum::extract::Request) -> Response {
         .push(request);
     match resource {
         Some((room, resource)) if resource == "status" => room.status_response(),
+        Some((_, resource)) if resource == "resolve" => StatusCode::OK.into_response(),
         Some((room, resource)) if resource == "live.flv" => room.open_media(),
         _ => StatusCode::NOT_FOUND.into_response(),
     }
@@ -624,6 +641,21 @@ impl Live {
 
     pub fn category(mut self, category: &str) -> Self {
         self.0.insert("category".to_owned(), json!(category));
+        self
+    }
+
+    pub fn artist(mut self, artist: &str) -> Self {
+        self.0.insert("artist".to_owned(), json!(artist));
+        self
+    }
+
+    pub fn avatar(mut self, avatar: &str) -> Self {
+        self.0.insert("avatar".to_owned(), json!(avatar));
+        self
+    }
+
+    pub fn cover(mut self, cover: &str) -> Self {
+        self.0.insert("cover".to_owned(), json!(cover));
         self
     }
 

@@ -2,6 +2,7 @@ import { fetchBackend, PLATFORM_BACKEND_TIMEOUT_MS } from '../api';
 import { createServerFn } from '@/server/createServerFn';
 import { validateWith } from '../validate';
 import {
+  ParseMetadataResponseSchema,
   ParseUrlRequestSchema,
   ParseUrlResponseSchema,
   ResolveUrlRequestSchema,
@@ -23,6 +24,21 @@ export const parseUrl = createServerFn({ method: 'POST' })
       body: JSON.stringify(data),
     });
     return ParseUrlResponseSchema.parse(json);
+  });
+
+/**
+ * Parse a single URL for safe display metadata without resolving streams or
+ * creating a playback context.
+ */
+export const parseUrlMetadata = createServerFn({ method: 'POST' })
+  .validator(validateWith(ParseUrlRequestSchema))
+  .handler(async ({ data }: { data: ParseUrlRequest }) => {
+    const json = await fetchBackend('/parse/metadata', {
+      method: 'POST',
+      timeoutMs: PLATFORM_BACKEND_TIMEOUT_MS,
+      body: JSON.stringify(data),
+    });
+    return ParseMetadataResponseSchema.parse(json);
   });
 
 export const renewPlayback = createServerFn({ method: 'POST' })

@@ -1381,6 +1381,60 @@ impl ParseUrlResponse {
     }
 }
 
+/// Safe display metadata extracted from a URL without resolving streams or
+/// registering playback or danmu handles.
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
+pub struct ParseMetadataResponse {
+    /// Whether extraction was successful
+    pub success: bool,
+    /// Whether the stream is currently live
+    pub is_live: bool,
+    /// Stream or room title, if available
+    pub title: Option<String>,
+    /// Streamer or channel display name, if available
+    pub artist: Option<String>,
+    /// Streamer avatar or profile image URL, if available
+    pub artist_url: Option<String>,
+    /// Stream cover image URL, if available
+    pub cover_url: Option<String>,
+    /// Error message if extraction failed
+    pub error: Option<String>,
+}
+
+impl ParseMetadataResponse {
+    /// Safe display metadata from an extractor's [`platforms_parser::media::MediaInfo`].
+    ///
+    /// Whitespace-only fields collapse to `None`; headers, cookies, extras
+    /// and streams are never included.
+    pub fn from_media_info(media: platforms_parser::media::MediaInfo) -> Self {
+        fn non_blank(value: String) -> Option<String> {
+            (!value.trim().is_empty()).then_some(value)
+        }
+        Self {
+            success: true,
+            is_live: media.is_live,
+            title: non_blank(media.title),
+            artist: non_blank(media.artist),
+            artist_url: media.artist_url.and_then(non_blank),
+            cover_url: media.cover_url.and_then(non_blank),
+            error: None,
+        }
+    }
+
+    /// A failed metadata parse carrying only `message`.
+    pub fn failure(message: impl Into<String>) -> Self {
+        Self {
+            success: false,
+            is_live: false,
+            title: None,
+            artist: None,
+            artist_url: None,
+            cover_url: None,
+            error: Some(message.into()),
+        }
+    }
+}
+
 /// Request to resolve the true URL for a stream.
 ///
 /// Managed sources resolve every stream during parse and never use this route.

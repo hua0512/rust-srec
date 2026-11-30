@@ -8,7 +8,8 @@ use axum::{
     routing::{get, post},
 };
 use platforms_parser::extractor::error::ExtractorError;
-use platforms_parser::extractor::factory::{ExtractorFactory, ExtractorSelection};
+use platforms_parser::extractor::factory::ExtractorSelection;
+use platforms_parser::media::MediaInfo;
 use srec_core::CoreError;
 use tracing::{debug, warn};
 
@@ -16,7 +17,7 @@ use crate::api::auth_service::AuthPrincipal;
 use crate::api::error::{ApiError, ApiResult};
 use crate::api::extract::{ApiJson, ApiQuery};
 use crate::api::live_danmu::{self as live, LiveDanmuTarget};
-use crate::api::models::{ParseUrlRequest, ParseUrlResponse};
+use crate::api::models::{ParseMetadataResponse, ParseUrlRequest, ParseUrlResponse};
 use crate::api::server::AppState;
 use crate::credentials::OperationDeadline;
 
@@ -58,6 +59,7 @@ impl FromRef<AppState> for ParseRouteState {
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", post(parse_url))
+        .route("/metadata", post(parse_metadata))
         .route("/batch", post(parse_url_batch))
         .route("/resolve", post(resolve_url))
         .route("/playback/renew", post(renew_playback))
@@ -236,46 +238,86 @@ pub async fn parse_url(
         .map(|response| (super::private_response_headers(), Json(response)))
 }
 
-async fn parse_one(
-    state: &ParseRouteState,
-    request: ParseUrlRequest,
-    principal: &str,
-) -> ApiResult<ParseUrlResponse> {
+#[utoipa::path(
+    post,
+    path = "/api/parse/metadata",
+    tag = "parse",
+    request_body = ParseUrlRequest,
+    responses(
+        (status = 200, description = "Room metadata parsed", body = ParseMetadataResponse)
+    ),
+    security(("bearer_auth" = []))
+)]
+pub async fn parse_metadata(
+    State(state): State<ParseRouteState>,
+    ApiJson(request): ApiJson<ParseUrlRequest>,
+) -> ApiResult<(HeaderMap, Json<ParseMetadataResponse>)> {
+    parse_metadata_one(&state, request)
+        .await
+        .map(|response| (super::private_response_headers(), Json(response)))
+}
+
+fn validate_parse_request(request: &ParseUrlRequest) -> ApiResult<()> {
     if request.cookies.is_some() && request.credential_id.is_some() {
         return Err(ApiError::validation(
             "credential_id and cookies are mutually exclusive",
         ));
     }
+    Ok(())
+}
+
+async fn resolve_managed_config(
+    state: &ParseRouteState,
+    request: &ParseUrlRequest,
+) -> ApiResult<Option<ManagedConfig>> {
+    if request.cookies.is_some() {
+        return Ok(None);
+    }
+    managed_config(state, &request.url, request.credential_id.as_deref()).await
+}
+
+async fn parse_one(
+    state: &ParseRouteState,
+    request: ParseUrlRequest,
+    principal: &str,
+) -> ApiResult<ParseUrlResponse> {
+    validate_parse_request(&request)?;
     let deadline = OperationDeadline::default();
     tokio::time::timeout_at(deadline.instant(), async {
-        if request.cookies.is_none()
-            && let Some(config) =
-                managed_config(state, &request.url, request.credential_id.as_deref()).await?
-        {
+        if let Some(config) = resolve_managed_config(state, &request).await? {
             return extract_managed(state, principal, config, None, deadline).await;
         }
-        let (extractor_config, route) =
-            resolve_url_config(state, &request.url, request.cookies.clone()).await?;
-        let extractor_factory = state
-            .extractor_runner
-            .extractor_factory_for_proxy(&route.target)?;
-        admit_parse(state, &extractor_config, &route, deadline).await?;
-        let platform_id = extractor_config.platform_id.clone();
-        let danmu_cookies = extractor_config.cookies.clone();
-        let response = process_parse_request(
-            &extractor_factory,
-            request.url,
-            extractor_config.cookies,
-            extractor_config.platform_extras,
-            extractor_config.extractor,
-            |error| observe_parse_error(state, platform_id.as_deref(), &route, error),
-            |url, media| {
-                LiveDanmuTarget::resolve(url, media, danmu_cookies, route.clone())
-                    .map(|target| state.playback.insert_danmu(principal, target))
-            },
-        )
-        .await;
-        Ok(response)
+        match extract_unmanaged(state, &request.url, request.cookies, deadline).await? {
+            Ok(extracted) => Ok(build_unmanaged_parse_response(
+                state,
+                principal,
+                &request.url,
+                extracted,
+            )),
+            Err(message) => Ok(ParseUrlResponse::failure(message)),
+        }
+    })
+    .await
+    .map_err(|_| parse_deadline_error())?
+}
+
+async fn parse_metadata_one(
+    state: &ParseRouteState,
+    request: ParseUrlRequest,
+) -> ApiResult<ParseMetadataResponse> {
+    validate_parse_request(&request)?;
+    let deadline = OperationDeadline::default();
+    tokio::time::timeout_at(deadline.instant(), async {
+        if let Some(config) = resolve_managed_config(state, &request).await? {
+            let extraction =
+                execute_managed_extract(state, &config, None, deadline, StreamResolution::Skip)
+                    .await?;
+            return Ok(ParseMetadataResponse::from_media_info(extraction.value));
+        }
+        match extract_unmanaged(state, &request.url, request.cookies, deadline).await? {
+            Ok(extracted) => Ok(ParseMetadataResponse::from_media_info(extracted.media)),
+            Err(message) => Ok(ParseMetadataResponse::failure(message)),
+        }
     })
     .await
     .map_err(|_| parse_deadline_error())?
@@ -448,13 +490,58 @@ async fn managed_config(
     }))
 }
 
-async fn extract_managed(
+/// Whether a managed extraction should resolve every candidate stream URL.
+#[derive(Copy, Clone)]
+enum StreamResolution {
+    /// Resolve all candidates so the playback proxy can serve any variant.
+    ResolveAll,
+    /// Keep only room metadata; skip per-stream resolution and playback limits.
+    Skip,
+}
+
+async fn resolve_managed_streams(
+    extractor: &dyn platforms_parser::extractor::platform_extractor::PlatformExtractor,
+    media: &mut MediaInfo,
+) -> Result<(), srec_recorder::RecorderError> {
+    if media.streams.len() > crate::api::playback_context::MAX_PLAYBACK_STREAMS {
+        return Err(srec_recorder::RecorderError::validation(
+            "Too many playback stream candidates",
+        ));
+    }
+    let mut resolved = Vec::new();
+    let mut last_error = None;
+    for mut stream in std::mem::take(&mut media.streams) {
+        match extractor.get_url(&mut stream).await {
+            Ok(()) => resolved.push(stream),
+            Err(
+                error
+                @ (ExtractorError::Authentication { .. } | ExtractorError::RateLimited { .. }),
+            ) => return Err(error.into()),
+            Err(ExtractorError::NoStreamsFound) => {
+                media.is_live = false;
+                resolved.clear();
+                break;
+            }
+            Err(error) => last_error = Some(error),
+        }
+    }
+    if media.is_live
+        && resolved.is_empty()
+        && let Some(error) = last_error
+    {
+        return Err(error.into());
+    }
+    media.streams = resolved;
+    Ok(())
+}
+
+async fn execute_managed_extract(
     state: &ParseRouteState,
-    principal: &str,
-    config: ManagedConfig,
+    config: &ManagedConfig,
     binding: Option<&crate::credentials::CredentialBinding>,
     deadline: OperationDeadline,
-) -> ApiResult<ParseUrlResponse> {
+    streams: StreamResolution,
+) -> ApiResult<crate::credentials::CredentialExecution<MediaInfo>> {
     let extraction = state
         .execution
         .execute(
@@ -487,35 +574,9 @@ async fn extract_managed(
                         .extract()
                         .await
                         .map_err(srec_recorder::RecorderError::from)?;
-                    if media.streams.len() > crate::api::playback_context::MAX_PLAYBACK_STREAMS {
-                        return Err(srec_recorder::RecorderError::validation(
-                            "Too many playback stream candidates",
-                        ));
+                    if matches!(streams, StreamResolution::ResolveAll) {
+                        resolve_managed_streams(extractor.as_ref(), &mut media).await?;
                     }
-                    let mut resolved = Vec::new();
-                    let mut last_error = None;
-                    for mut stream in std::mem::take(&mut media.streams) {
-                        match extractor.get_url(&mut stream).await {
-                            Ok(()) => resolved.push(stream),
-                            Err(
-                                error @ (ExtractorError::Authentication { .. }
-                                | ExtractorError::RateLimited { .. }),
-                            ) => return Err(error.into()),
-                            Err(ExtractorError::NoStreamsFound) => {
-                                media.is_live = false;
-                                resolved.clear();
-                                break;
-                            }
-                            Err(error) => last_error = Some(error),
-                        }
-                    }
-                    if media.is_live
-                        && resolved.is_empty()
-                        && let Some(error) = last_error
-                    {
-                        return Err(error.into());
-                    }
-                    media.streams = resolved;
                     // Only the provider's explicit login result replaces the
                     // account bundle. CDN cookies belong to their media variant.
                     let session_cookies = media
@@ -533,6 +594,24 @@ async fn extract_managed(
             },
         )
         .await?;
+    Ok(extraction)
+}
+
+async fn extract_managed(
+    state: &ParseRouteState,
+    principal: &str,
+    config: ManagedConfig,
+    binding: Option<&crate::credentials::CredentialBinding>,
+    deadline: OperationDeadline,
+) -> ApiResult<ParseUrlResponse> {
+    let extraction = execute_managed_extract(
+        state,
+        &config,
+        binding,
+        deadline,
+        StreamResolution::ResolveAll,
+    )
+    .await?;
     let is_live = extraction.value.is_live;
     let danmu = LiveDanmuTarget::resolve(
         &config.source.url,
@@ -834,101 +913,107 @@ async fn resolve_one(
     }
 }
 
-/// Helper to process a single parse request
-async fn process_parse_request(
-    extractor_factory: &ExtractorFactory,
-    url: String,
+struct UnmanagedExtraction {
+    media: MediaInfo,
     cookies: Option<String>,
-    platform_extras: Option<serde_json::Value>,
-    extractor_selection: ExtractorSelection,
-    on_extract_error: impl FnOnce(&ExtractorError),
-    danmu_handle: impl FnOnce(&str, &platforms_parser::media::MediaInfo) -> Option<String>,
-) -> ParseUrlResponse {
-    // Validate URL
-    if url.is_empty() {
-        return ParseUrlResponse::failure("URL cannot be empty");
+    route: crate::proxies::ResolvedRoute,
+}
+
+fn unmanaged_extract_error_message(error: &ExtractorError) -> String {
+    match error {
+        ExtractorError::StreamerNotFound => "Streamer not found".to_string(),
+        ExtractorError::StreamerBanned => "Streamer is banned".to_string(),
+        ExtractorError::AgeRestrictedContent => "Content is age-restricted".to_string(),
+        ExtractorError::RegionLockedContent => "Content is region-locked".to_string(),
+        ExtractorError::PrivateContent => "Content is private".to_string(),
+        ExtractorError::NoStreamsFound => "Streamer is offline (no streams found)".to_string(),
+        _ => format!("Extraction failed: {error}"),
     }
+}
+
+/// Resolve and extract media info for an unmanaged parse request.
+async fn extract_unmanaged(
+    state: &ParseRouteState,
+    url: &str,
+    explicit_cookies: Option<String>,
+    deadline: OperationDeadline,
+) -> ApiResult<Result<UnmanagedExtraction, String>> {
+    if url.is_empty() {
+        return Ok(Err("URL cannot be empty".to_string()));
+    }
+
+    let (extractor_config, route) = resolve_url_config(state, url, explicit_cookies).await?;
+    let extractor_factory = state
+        .extractor_runner
+        .extractor_factory_for_proxy(&route.target)?;
+    admit_parse(state, &extractor_config, &route, deadline).await?;
 
     debug!("Parsing URL: {}", url);
 
-    // Create extractor for the URL
     let extractor = match extractor_factory.create_extractor(
-        &url,
-        cookies.clone(),
-        platform_extras,
-        extractor_selection,
+        url,
+        extractor_config.cookies.clone(),
+        extractor_config.platform_extras,
+        extractor_config.extractor,
     ) {
         Ok(ext) => ext,
-        Err(platforms_parser::extractor::error::ExtractorError::UnsupportedExtractor) => {
+        Err(ExtractorError::UnsupportedExtractor) => {
             warn!("Unsupported platform for URL: {}", url);
-            return ParseUrlResponse::failure("Unsupported platform");
+            return Ok(Err("Unsupported platform".to_string()));
         }
         Err(e) => {
             warn!("Failed to create extractor for URL {}: {}", url, e);
-            return ParseUrlResponse::failure(format!("Failed to create extractor: {}", e));
+            return Ok(Err(format!("Failed to create extractor: {e}")));
         }
     };
 
-    // Extract media info
     match extractor.extract().await {
-        Ok(media_info) => {
+        Ok(media) => {
             debug!(
                 "Successfully extracted media info for {}: is_live={}, streams={}",
                 url,
-                media_info.is_live,
-                media_info.streams.len()
+                media.is_live,
+                media.streams.len()
             );
-
-            // Convert MediaInfo to serde_json::Value for serialization
-            let media_info_value = match media_info.to_value() {
-                Ok(v) => v,
-                Err(e) => {
-                    warn!("Failed to serialize media info: {}", e);
-                    return ParseUrlResponse::failure(format!(
-                        "Failed to serialize media info: {}",
-                        e
-                    ));
-                }
-            };
-
-            ParseUrlResponse {
-                playback: None,
-                success: true,
-                is_live: media_info.is_live,
-                media_info: Some(media_info_value),
-                error: None,
-                danmu_handle: danmu_handle(&url, &media_info),
-            }
+            Ok(Ok(UnmanagedExtraction {
+                media,
+                cookies: extractor_config.cookies,
+                route,
+            }))
         }
         Err(e) => {
             debug!("Failed to extract media info for {}: {}", url, e);
-            on_extract_error(&e);
-
-            // Check for specific error types
-            let error_message = match &e {
-                platforms_parser::extractor::error::ExtractorError::StreamerNotFound => {
-                    "Streamer not found".to_string()
-                }
-                platforms_parser::extractor::error::ExtractorError::StreamerBanned => {
-                    "Streamer is banned".to_string()
-                }
-                platforms_parser::extractor::error::ExtractorError::AgeRestrictedContent => {
-                    "Content is age-restricted".to_string()
-                }
-                platforms_parser::extractor::error::ExtractorError::RegionLockedContent => {
-                    "Content is region-locked".to_string()
-                }
-                platforms_parser::extractor::error::ExtractorError::PrivateContent => {
-                    "Content is private".to_string()
-                }
-                platforms_parser::extractor::error::ExtractorError::NoStreamsFound => {
-                    "Streamer is offline (no streams found)".to_string()
-                }
-                _ => format!("Extraction failed: {}", e),
-            };
-
-            ParseUrlResponse::failure(error_message)
+            observe_parse_error(state, extractor_config.platform_id.as_deref(), &route, &e);
+            Ok(Err(unmanaged_extract_error_message(&e)))
         }
+    }
+}
+
+fn build_unmanaged_parse_response(
+    state: &ParseRouteState,
+    principal: &str,
+    url: &str,
+    extracted: UnmanagedExtraction,
+) -> ParseUrlResponse {
+    let media_info_value = match extracted.media.to_value() {
+        Ok(v) => v,
+        Err(e) => {
+            warn!("Failed to serialize media info: {}", e);
+            return ParseUrlResponse::failure(format!("Failed to serialize media info: {e}"));
+        }
+    };
+
+    let danmu_handle =
+        LiveDanmuTarget::resolve(url, &extracted.media, extracted.cookies, extracted.route)
+            .map(|target| state.playback.insert_danmu(principal, target));
+
+    ParseUrlResponse {
+        playback: None,
+        success: true,
+        is_live: extracted.media.is_live,
+        media_info: Some(media_info_value),
+        error: None,
+        danmu_handle,
     }
 }
 

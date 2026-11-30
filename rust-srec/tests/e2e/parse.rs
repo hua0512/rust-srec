@@ -10,7 +10,7 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::support::fake_danmu::FakeDanmu;
 use crate::support::{
-    FakePlatform, FlvLoop, Response, Seed, Socket, TestApp, WAIT, eventually, with_query,
+    FakePlatform, FlvLoop, Response, Seed, Socket, TestApp, WAIT, eventually, id_of, with_query,
 };
 
 /// The caching and referrer headers every parse answer carries.
@@ -76,6 +76,25 @@ async fn parse_validates_its_input_and_answers_privately() {
     assert_eq!(
         parse(&app, &token, "/api/parse", json!({"url": ""})).await,
         json!({"success": false, "is_live": false, "media_info": null, "error": "URL cannot be empty", "danmu_handle": null})
+    );
+    app.post(
+        "/api/parse/metadata",
+        &token,
+        &json!({"url": BILIBILI, "cookies": "SESSDATA=1", "credential_id": "any"}),
+    )
+    .await
+    .assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+    assert_eq!(
+        parse(&app, &token, "/api/parse/metadata", json!({"url": ""})).await,
+        json!({
+            "success": false,
+            "is_live": false,
+            "title": null,
+            "artist": null,
+            "artist_url": null,
+            "cover_url": null,
+            "error": "URL cannot be empty",
+        })
     );
 
     if streamlink_available().await {
@@ -143,18 +162,18 @@ async fn parse_validates_its_input_and_answers_privately() {
         "{invalid}"
     );
 
-    // With every selected account disabled, the managed parse finds no
-    // usable account and stops before extracting.
+    // With every selected account disabled, both parse routes find no
+    // usable account and stop before extracting.
     app.select_disabled_account(&token, "platform-bilibili")
         .await;
-    let refused = app
-        .post("/api/parse", &token, &json!({"url": BILIBILI}))
-        .await;
-    refused.assert_error(StatusCode::SERVICE_UNAVAILABLE, "CREDENTIAL_UNAVAILABLE");
-    assert_eq!(
-        refused.body["details"],
-        json!({"reason": "profiles_disabled"})
-    );
+    for path in ["/api/parse", "/api/parse/metadata"] {
+        let refused = app.post(path, &token, &json!({"url": BILIBILI})).await;
+        refused.assert_error(StatusCode::SERVICE_UNAVAILABLE, "CREDENTIAL_UNAVAILABLE");
+        assert_eq!(
+            refused.body["details"],
+            json!({"reason": "profiles_disabled"})
+        );
+    }
     let effective = app
         .get(
             "/api/credentials/selection?scope_type=platform&scope_id=platform-bilibili&platform_id=platform-bilibili",
@@ -277,6 +296,156 @@ async fn parse_returns_streams_for_a_live_room() {
         "{requests:?}"
     );
     assert_eq!(app.dead_end().attempts(), []);
+
+    let metadata = parse(
+        &app,
+        &token,
+        "/api/parse/metadata",
+        json!({ "url": room.url() }),
+    )
+    .await;
+    assert_eq!(
+        metadata,
+        json!({
+            "success": true,
+            "is_live": true,
+            "title": "Parsed show",
+            "artist": "parsed",
+            "artist_url": null,
+            "cover_url": null,
+            "error": null,
+        })
+    );
+
+    app.shutdown().await;
+}
+
+#[tokio::test]
+async fn parse_metadata_uses_managed_account_without_resolving_streams() {
+    let fake = FakePlatform::start().await;
+    let room = fake.room("managed-meta");
+    let mut live = room
+        .live("   ")
+        .artist("Anchor Display Name")
+        .avatar("https://cdn.invalid/avatar.png")
+        .cover("https://cdn.invalid/cover.png")
+        .header("Authorization", "Bearer secret-upstream");
+    // 130 total streams (above MAX_PLAYBACK_STREAMS = 128), with 129 lazy
+    // variants whose empty URL would trigger `get_url` during full playback.
+    for index in 0..129 {
+        live = live.stream(json!({
+            "url": "",
+            "format": "flv",
+            "media": "flv",
+            "quality": format!("variant-{index}"),
+            "bitrate": 4_000,
+        }));
+    }
+    room.set_live(live);
+
+    let app = TestApp::start_with(Seed::live()).await;
+    let token = app.admin_token().await;
+    let profile = app
+        .post(
+            "/api/credentials/profiles",
+            &token,
+            &json!({
+                "platform_id": "platform-fake",
+                "label": "Metadata account",
+                "enabled": true,
+                "material": { "cookies": "session=managed-meta" },
+            }),
+        )
+        .await
+        .ok();
+    let mut platform = app
+        .get_ok("/api/config/platforms/platform-fake", &token)
+        .await;
+    platform["credential_selection"] =
+        json!(json!({ "mode": "fixed", "credential_id": id_of(&profile) }).to_string());
+    app.put("/api/config/platforms/platform-fake", &token, &platform)
+        .await
+        .expect_status(StatusCode::OK);
+
+    let metadata = parse(
+        &app,
+        &token,
+        "/api/parse/metadata",
+        json!({ "url": room.url() }),
+    )
+    .await;
+    assert_eq!(
+        metadata,
+        json!({
+            "success": true,
+            "is_live": true,
+            "title": null,
+            "artist": "Anchor Display Name",
+            "artist_url": "https://cdn.invalid/avatar.png",
+            "cover_url": "https://cdn.invalid/cover.png",
+            "error": null,
+        })
+    );
+    let status_requests = fake.requests_to(&room, "status");
+    assert_eq!(status_requests.len(), 1, "{status_requests:?}");
+    assert_eq!(
+        status_requests[0].header("cookie"),
+        Some("session=managed-meta")
+    );
+    assert!(
+        fake.requests_to(&room, "resolve").is_empty(),
+        "metadata parse must not resolve individual stream URLs"
+    );
+
+    // Full managed parse still enforces the stream-candidate cap and resolves
+    // lazy streams once the candidate count is within bounds.
+    app.post("/api/parse", &token, &json!({ "url": room.url() }))
+        .await
+        .assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+
+    room.set_live(
+        room.live("Live title")
+            .artist("Anchor Display Name")
+            .stream(json!({
+                "url": "",
+                "format": "flv",
+                "media": "flv",
+                "quality": "lazy",
+                "bitrate": 4_000,
+            })),
+    );
+    let playback = parse(&app, &token, "/api/parse", json!({ "url": room.url() })).await;
+    assert_eq!(playback["playback"]["artist"], "Anchor Display Name");
+    assert_eq!(playback["media_info"], Value::Null);
+    assert_eq!(playback["playback"]["streams"][1]["url"], room.flv_url());
+    let resolve_requests = fake.requests_to(&room, "resolve");
+    assert_eq!(resolve_requests.len(), 1, "{resolve_requests:?}");
+    assert_eq!(
+        resolve_requests[0].header("cookie"),
+        Some("session=managed-meta")
+    );
+
+    // Offline rooms still return safe metadata under a managed account.
+    room.set_offline();
+    let offline = parse(
+        &app,
+        &token,
+        "/api/parse/metadata",
+        json!({ "url": room.url() }),
+    )
+    .await;
+    assert_eq!(
+        offline,
+        json!({
+            "success": true,
+            "is_live": false,
+            "title": null,
+            "artist": "managed-meta",
+            "artist_url": null,
+            "cover_url": null,
+            "error": null,
+        })
+    );
 
     app.shutdown().await;
 }

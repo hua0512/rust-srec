@@ -13,10 +13,11 @@ use crate::api::models::{
     ComponentHealth, CreateFilterRequest, CreateStreamerRequest, CreateTemplateRequest,
     DanmuRatePoint, DanmuTopTalker, DanmuWordFrequency, ExtractMetadataRequest,
     ExtractMetadataResponse, FilterResponse, GlobalConfigResponse, HealthResponse, JobResponse,
-    PaginatedResponse, ParseUrlRequest, ParseUrlResponse, PipelineStatsResponse,
-    PlatformConfigResponse, ResolveUrlRequest, ResolveUrlResponse, SessionDanmuStatisticsResponse,
-    SessionResponse, StreamerResponse, TemplateResponse, UpdateFilterRequest,
-    UpdateGlobalConfigRequest, UpdatePriorityRequest, UpdateStreamerRequest, UpdateTemplateRequest,
+    PaginatedResponse, ParseMetadataResponse, ParseUrlRequest, ParseUrlResponse,
+    PipelineStatsResponse, PlatformConfigResponse, ResolveUrlRequest, ResolveUrlResponse,
+    SessionDanmuStatisticsResponse, SessionResponse, StreamerResponse, TemplateResponse,
+    UpdateFilterRequest, UpdateGlobalConfigRequest, UpdatePriorityRequest, UpdateStreamerRequest,
+    UpdateTemplateRequest,
 };
 use crate::api::routes::auth::{
     ApiKeyResponse, ChangePasswordRequest, CreateApiKeyRequest, CreateApiKeyResponse, LoginRequest,
@@ -211,6 +212,7 @@ pub struct MessageResponse {
         crate::api::routes::filters::delete_filter,
         // Parse endpoints
         crate::api::routes::parse::parse_url,
+        crate::api::routes::parse::parse_metadata,
         crate::api::routes::parse::parse_url_batch,
         crate::api::routes::parse::resolve_url,
         crate::api::routes::parse::renew_playback,
@@ -356,6 +358,7 @@ pub struct MessageResponse {
             // Parse schemas
             ParseUrlRequest,
             ParseUrlResponse,
+            ParseMetadataResponse,
             ResolveUrlRequest,
             ResolveUrlResponse,
             // Logging schemas
