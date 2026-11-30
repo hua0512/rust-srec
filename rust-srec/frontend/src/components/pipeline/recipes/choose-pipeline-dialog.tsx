@@ -296,7 +296,7 @@ export function ChoosePipelineDialog({
 }: ChoosePipelineDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl max-h-[88vh] flex flex-col p-0 overflow-hidden border-border/50">
+      <DialogContent className="sm:max-w-5xl max-h-[88vh] flex flex-col p-0 overflow-hidden border-border/50">
         {open && (
           <ChoosePipelineDialogBody
             initialTab={initialTab}

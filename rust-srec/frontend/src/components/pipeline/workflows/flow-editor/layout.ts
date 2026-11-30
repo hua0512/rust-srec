@@ -3,7 +3,10 @@ import { computeNodeLevels } from '../../graph-levels';
 
 const LEVEL_SPACING = 350;
 const NODE_SPACING = 200;
-const DETOUR_OFFSET = 180;
+const AUTO_LEVEL_SPACING = 320;
+const AUTO_START_LEVEL_SPACING = 295;
+const AUTO_NODE_SPACING = 176;
+const AUTO_DETOUR_OFFSET = 156;
 const PADDING = 50;
 
 type Adjacency = {
@@ -287,11 +290,11 @@ export function getLayoutedElements(nodes: Node[], edges: Edge[]) {
 
     const centerIndex = (levelNodes.length - 1) / 2;
     levelNodes.forEach((node, nodeIndex) => {
-      let y = (nodeIndex - centerIndex) * NODE_SPACING;
+      let y = (nodeIndex - centerIndex) * AUTO_NODE_SPACING;
 
       const detourLane = detourLanes.get(node.id);
       if (detourLane) {
-        y += detourLane.direction * detourLane.depth * DETOUR_OFFSET;
+        y += detourLane.direction * detourLane.depth * AUTO_DETOUR_OFFSET;
       }
 
       yByNodeId.set(node.id, y);
@@ -300,14 +303,20 @@ export function getLayoutedElements(nodes: Node[], edges: Edge[]) {
 
   const minY = Math.min(...yByNodeId.values(), 0);
   const yShift = PADDING - minY;
+  const startsWithCompactSource =
+    nodesByLevel[0]?.length === 1 && nodesByLevel[0][0]?.type === 'startNode';
 
   const layoutedNodes = nodes.map((node) => {
     const level = levels[node.id];
+    const x =
+      startsWithCompactSource && level > 0
+        ? PADDING + AUTO_START_LEVEL_SPACING + (level - 1) * AUTO_LEVEL_SPACING
+        : level * AUTO_LEVEL_SPACING + PADDING;
 
     return {
       ...node,
       position: {
-        x: level * LEVEL_SPACING + PADDING,
+        x,
         y: (yByNodeId.get(node.id) ?? 0) + yShift,
       },
     };

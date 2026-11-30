@@ -202,6 +202,73 @@ export function getRecipeDescription(
   return recipe.description || '';
 }
 
+/** Built-in job preset `name` -> canonical `id` map so name-only DAG step references still resolve localised labels. */
+const DEFAULT_JOB_PRESET_ID_BY_NAME: Record<string, string> = {
+  audio_mp3_hq: 'preset-audio-mp3-hq',
+  compress_archive: 'preset-compress-archive',
+  compress_hevc_max: 'preset-compress-hevc-max',
+  compress_ultrafast: 'preset-compress-ultrafast',
+  archive_zip: 'preset-default-archive-zip',
+  ass_burnin: 'preset-default-ass-burnin',
+  audio_aac: 'preset-default-audio-aac',
+  audio_mp3: 'preset-default-audio-mp3',
+  compress_fast: 'preset-default-compress-fast',
+  compress_hq: 'preset-default-compress-hq',
+  copy: 'preset-default-copy',
+  custom_ffmpeg: 'preset-default-custom-ffmpeg',
+  danmu_to_ass: 'preset-default-danmu-to-ass',
+  delete_source: 'preset-default-delete',
+  execute: 'preset-default-execute',
+  merge: 'preset-default-merge',
+  add_metadata: 'preset-default-metadata',
+  move: 'preset-default-move',
+  remux: 'preset-default-remux',
+  remux_mkv: 'preset-default-remux-mkv',
+  thumbnail: 'preset-default-thumbnail',
+  thumbnail_fullhd: 'preset-default-thumbnail-fullhd',
+  thumbnail_hd: 'preset-default-thumbnail-hd',
+  thumbnail_max: 'preset-default-thumbnail-max',
+  thumbnail_native: 'preset-default-thumbnail-native',
+  upload: 'preset-default-upload',
+  baidupcs_upload: 'preset-default-upload-baidupcs',
+  upload_and_delete: 'preset-default-upload-delete',
+  rship_upload: 'preset-default-upload-rship',
+  nvenc_av1_fast: 'preset-nvenc-av1-fast',
+  nvenc_av1_hq: 'preset-nvenc-av1-hq',
+  nvenc_h264_fast: 'preset-nvenc-h264-fast',
+  nvenc_h264_hq: 'preset-nvenc-h264-hq',
+  nvenc_h264_lowlatency: 'preset-nvenc-h264-ll',
+  nvenc_hevc_fast: 'preset-nvenc-hevc-fast',
+  nvenc_hevc_hq: 'preset-nvenc-hevc-hq',
+  remux_clean: 'preset-remux-clean',
+  remux_faststart: 'preset-remux-faststart',
+  thumbnail_preview: 'preset-thumbnail-preview',
+};
+
+/** Built-in workflow `name` -> canonical `id` map for name-only workflow step references. */
+const DEFAULT_PIPELINE_PRESET_ID_BY_NAME: Record<string, string> = {
+  'Archive to Cloud': 'pipeline-archive',
+  'Dual Format': 'pipeline-dual-format',
+  'Full Processing': 'pipeline-full',
+  'Full Processing (Single Pass)': 'pipeline-full-single-pass',
+  'High Quality Archive': 'pipeline-hq-archive',
+  'Local Archive': 'pipeline-local-archive',
+  'Multimedia Archive': 'pipeline-multimedia-archive',
+  'GPU HQ Archive': 'pipeline-nvenc-hq-archive',
+  'GPU Standard': 'pipeline-nvenc-standard',
+  'Podcast Extraction': 'pipeline-podcast',
+  'Preview Gallery': 'pipeline-preview-gallery',
+  'Quick Share': 'pipeline-quick-share',
+  'Burn Chat into Video': 'pipeline-recipe-burn-chat',
+  'Upload and Clean Up': 'pipeline-recipe-cloud-cleanup',
+  'Merge Parts': 'pipeline-recipe-merge-mp4',
+  'Remux and Clean': 'pipeline-recipe-remux-clean',
+  'Remux to MP4': 'pipeline-recipe-remux-mp4',
+  'Space Saver': 'pipeline-space-saver',
+  Standard: 'pipeline-standard',
+  'Stream Archive': 'pipeline-stream-archive',
+};
+
 /**
  * Get the translated name for a job preset.
  * @param preset
@@ -211,8 +278,11 @@ export function getJobPresetName(
   preset: { id: string; name: string },
   i18n: I18n,
 ): string {
-  if (DEFAULT_JOB_PRESET_NAMES[preset.id]) {
-    return i18n._(DEFAULT_JOB_PRESET_NAMES[preset.id]);
+  const canonicalId = DEFAULT_JOB_PRESET_NAMES[preset.id]
+    ? preset.id
+    : DEFAULT_JOB_PRESET_ID_BY_NAME[preset.name];
+  if (canonicalId && DEFAULT_JOB_PRESET_NAMES[canonicalId]) {
+    return i18n._(DEFAULT_JOB_PRESET_NAMES[canonicalId]);
   }
   return preset.name;
 }
@@ -241,8 +311,11 @@ export function getPipelinePresetName(
   workflow: { id: string; name: string },
   i18n: I18n,
 ): string {
-  if (DEFAULT_PIPELINE_PRESET_NAMES[workflow.id]) {
-    return i18n._(DEFAULT_PIPELINE_PRESET_NAMES[workflow.id]);
+  const canonicalId = DEFAULT_PIPELINE_PRESET_NAMES[workflow.id]
+    ? workflow.id
+    : DEFAULT_PIPELINE_PRESET_ID_BY_NAME[workflow.name];
+  if (canonicalId && DEFAULT_PIPELINE_PRESET_NAMES[canonicalId]) {
+    return i18n._(DEFAULT_PIPELINE_PRESET_NAMES[canonicalId]);
   }
   return workflow.name;
 }

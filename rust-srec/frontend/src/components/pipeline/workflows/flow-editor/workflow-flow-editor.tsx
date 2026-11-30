@@ -18,23 +18,66 @@ import {
   type NodeChangeset,
 } from '@xyflow/react';
 import reactFlowStylesheet from '@xyflow/react/dist/style.css?url';
+import { useLingui } from '@lingui/react';
+import { Trans } from '@lingui/react/macro';
+import { LayoutGrid } from 'lucide-react';
 
 import { GraphViewport } from '../../graph-shared';
-import { DagStepDefinition } from '@/api/schemas';
-import { StepNode } from './step-node';
+import type { DagStepDefinition, Stage, ValidationIssue } from '@/api/schemas';
+import { resolveStepDetails } from '@/components/pipeline/pipeline-outcome';
+import {
+  getPipelineStepDisplayName,
+  summarizePresetConfig,
+} from '@/components/pipeline/preset-summary';
 import { Button } from '@/components/ui/button';
-import { LayoutGrid } from 'lucide-react';
-import { getInitialNodePosition, getLayoutedElements } from './layout';
-import { Trans } from '@lingui/react/macro';
-import { removeStep } from '../step-operations';
-import { useDeleteAfterTransformWarnings } from '../preset-lookup';
+import { addStepDependency, removeStep } from '../step-operations';
+import { useReferencedPresets, useReferencedWorkflows } from '../preset-lookup';
+import {
+  buildPresetProcessorMap,
+  getDeleteAfterTransformStepIds,
+} from '../delete-warning';
 import { PresetLookupStatus } from '../preset-lookup-status';
+import { useStageActions } from '../stage-actions-context';
+import {
+  computeDagFileFlow,
+  formatEdgeFlowLabel,
+  START_NODE_ID,
+} from './file-flow';
+import { getInitialNodePosition, getLayoutedElements } from './layout';
+import { StartNode } from './start-node';
+import { StepNode } from './step-node';
 
 const nodeTypes = {
+  startNode: StartNode,
   stepNode: StepNode,
 };
 
 const edgeColor = 'rgba(59, 130, 246, 0.68)';
+const destructiveEdgeColor = 'rgba(239, 68, 68, 0.85)';
+
+const normalLabelStyle = {
+  fill: 'var(--foreground)',
+  fontSize: 11,
+  fontWeight: 600,
+};
+const normalLabelBgStyle = {
+  fill: 'var(--card)',
+  fillOpacity: 0.94,
+  stroke: 'var(--border)',
+  strokeWidth: 1,
+};
+
+const destructiveLabelStyle = {
+  fill: '#ef4444',
+  fontSize: 11,
+  fontWeight: 700,
+};
+const destructiveLabelBgStyle = {
+  fill: 'var(--card)',
+  fillOpacity: 0.95,
+  stroke: 'rgba(239, 68, 68, 0.45)',
+  strokeWidth: 1,
+};
 
 const defaultEdgeOptions: DefaultEdgeOptions & {
   pathOptions: { borderRadius: number; offset: number };
@@ -46,7 +89,98 @@ const defaultEdgeOptions: DefaultEdgeOptions & {
     type: MarkerType.ArrowClosed,
     color: edgeColor,
   },
+  labelBgPadding: [6, 3],
+  labelBgBorderRadius: 6,
 };
+
+function makeLabeledEdge({
+  id,
+  source,
+  target,
+  label,
+  redEnd,
+  dashed = false,
+  deletable,
+}: {
+  id: string;
+  source: string;
+  target: string;
+  label: string;
+  redEnd: boolean;
+  dashed?: boolean;
+  deletable?: boolean;
+}): Edge {
+  const stroke = redEnd ? destructiveEdgeColor : edgeColor;
+  return {
+    id,
+    source,
+    target,
+    ...(deletable === false ? { deletable: false } : {}),
+    ...defaultEdgeOptions,
+    label,
+    labelStyle: redEnd ? destructiveLabelStyle : normalLabelStyle,
+    labelBgStyle: redEnd ? destructiveLabelBgStyle : normalLabelBgStyle,
+    style: {
+      strokeWidth: 1.8,
+      stroke,
+      ...(dashed ? { strokeDasharray: '5 4' } : {}),
+    },
+    markerEnd: {
+      type: MarkerType.ArrowClosed,
+      color: stroke,
+    },
+  };
+}
+
+function buildFlowEdges({
+  steps,
+  fileFlow,
+  stage,
+  i18n,
+}: {
+  steps: readonly DagStepDefinition[];
+  fileFlow: ReturnType<typeof computeDagFileFlow>;
+  stage?: Stage;
+  i18n: ReturnType<typeof useLingui>['i18n'];
+}): Edge[] {
+  const startEdges = steps
+    .filter((s) => (s.depends_on ?? []).length === 0)
+    .map((root) =>
+      makeLabeledEdge({
+        id: `e-${START_NODE_ID}-${root.id}`,
+        source: START_NODE_ID,
+        target: root.id,
+        deletable: false,
+        redEnd: Boolean(fileFlow.byStepId.get(root.id)?.consumesInputsDirectly),
+        label: formatEdgeFlowLabel(fileFlow.startTokens, {
+          fromStart: true,
+          stage,
+          i18n,
+        }),
+      }),
+    );
+
+  const dependencyEdges = steps.flatMap((s) => {
+    const targetFlow = fileFlow.byStepId.get(s.id);
+    return (s.depends_on ?? []).map((depId) => {
+      const sourceFlow = fileFlow.byStepId.get(depId);
+      const consumesAll = Boolean(sourceFlow?.consumesAll);
+      return makeLabeledEdge({
+        id: `e-${depId}-${s.id}`,
+        source: depId,
+        target: s.id,
+        redEnd: consumesAll || Boolean(targetFlow?.consumesInputsDirectly),
+        dashed: consumesAll,
+        label: formatEdgeFlowLabel(sourceFlow?.outputs ?? [], {
+          consumesAll,
+          i18n,
+        }),
+      });
+    });
+  });
+
+  return [...startEdges, ...dependencyEdges];
+}
 
 interface WorkflowFlowEditorProps {
   steps: DagStepDefinition[];
@@ -54,6 +188,8 @@ interface WorkflowFlowEditorProps {
   onEditStep?: (id: string) => void;
   onRemoveStep?: (id: string) => void;
   onReplaceStep?: (id: string) => void;
+  stage?: Stage;
+  issues?: ValidationIssue[];
 }
 
 const WorkflowFlowEditorInner = memo(
@@ -63,7 +199,11 @@ const WorkflowFlowEditorInner = memo(
     onEditStep,
     onRemoveStep,
     onReplaceStep,
+    stage,
+    issues,
   }: WorkflowFlowEditorProps) => {
+    const { i18n } = useLingui();
+    const stageActions = useStageActions();
     const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
     const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
     const [hasLaidOut, setHasLaidOut] = useState(false);
@@ -84,7 +224,43 @@ const WorkflowFlowEditorInner = memo(
       [steps],
     );
 
-    const { lookup, warnedStepIds } = useDeleteAfterTransformWarnings(steps);
+    const workflows = useReferencedWorkflows(steps);
+    const allStepsWithInner = useMemo(
+      () => [...steps, ...workflows.flatMap((workflow) => workflow.dag.steps)],
+      [steps, workflows],
+    );
+    const lookup = useReferencedPresets(allStepsWithInner);
+
+    const warnedStepIds = useMemo(
+      () =>
+        getDeleteAfterTransformStepIds(
+          steps,
+          buildPresetProcessorMap(lookup.presets),
+        ),
+      [steps, lookup.presets],
+    );
+
+    const fileFlow = useMemo(
+      () =>
+        computeDagFileFlow({
+          steps,
+          stage,
+          presets: lookup.presets,
+          workflows,
+        }),
+      [steps, stage, lookup.presets, workflows],
+    );
+
+    const issuesByStepId = useMemo(() => {
+      const map = new Map<string, ValidationIssue[]>();
+      for (const issue of issues ?? []) {
+        if (!issue.step_id) continue;
+        const list = map.get(issue.step_id);
+        if (list) list.push(issue);
+        else map.set(issue.step_id, [issue]);
+      }
+      return map;
+    }, [issues]);
 
     // Memoized remove handler to avoid creating new functions on every render
     const handleRemoveStep = useCallback(
@@ -96,6 +272,29 @@ const WorkflowFlowEditorInner = memo(
         }
       },
       [steps, onUpdateSteps, onRemoveStep],
+    );
+
+    const handleAddDependency = useCallback(
+      (targetId: string, sourceId: string) => {
+        const next = addStepDependency(steps, targetId, sourceId);
+        if (next !== steps) {
+          onUpdateSteps(next);
+        }
+      },
+      [steps, onUpdateSteps],
+    );
+
+    const handleMoveToStage = useCallback(
+      (stepId: string, target: Stage) => {
+        if (!stage || !stageActions?.canEdit(target)) return;
+        stageActions.moveStep(stage, stepId, target);
+      },
+      [stage, stageActions],
+    );
+
+    const canMoveToStage = useCallback(
+      (target: Stage) => Boolean(stageActions?.canEdit(target)),
+      [stageActions],
     );
 
     const handleNodesChange = useCallback(
@@ -110,67 +309,124 @@ const WorkflowFlowEditorInner = memo(
 
     // Sync from props
     useEffect(() => {
-      // 1. Generate Edges from steps (Always fresh)
-      const newEdges = steps.flatMap((s) =>
-        (s.depends_on || []).map((depId) => ({
-          id: `e-${depId}-${s.id}`,
-          source: depId,
-          target: s.id,
-          ...defaultEdgeOptions,
-        })),
-      );
+      // 1. Generate virtual Start -> root edges and real dependency edges with file-flow labels.
+      const newEdges = buildFlowEdges({ steps, fileFlow, stage, i18n });
 
       // 2. Generate Nodes (Merge strategy)
       // We use a functional update to ensure we're working with the very latest node state
       // when calculating the merge, preventing stale closures.
       setNodes((currentNodes) => {
+        if (steps.length === 0) {
+          lastLayoutTopologyRef.current = null;
+          hasManualPositionsRef.current = false;
+          return [];
+        }
+
         const currentNodeMap = new Map(currentNodes.map((n) => [n.id, n]));
         const stepIds = new Set(steps.map((step) => step.id));
-        const layoutContext = currentNodes.filter((node) =>
-          stepIds.has(node.id),
+        const layoutContext = currentNodes.filter(
+          (node) => node.id === START_NODE_ID || stepIds.has(node.id),
         );
 
-        const nextNodes = steps.map((s) => {
-          const existing = currentNodeMap.get(s.id);
+        const existingStart = currentNodeMap.get(START_NODE_ID);
+        const startNode: Node = existingStart
+          ? {
+              ...existingStart,
+              deletable: false,
+              connectable: false,
+              draggable: false,
+              data: { stage },
+            }
+          : {
+              id: START_NODE_ID,
+              type: 'startNode',
+              deletable: false,
+              connectable: false,
+              draggable: false,
+              position: { x: 50, y: 50 },
+              data: { stage },
+            };
+        if (!existingStart) {
+          layoutContext.push(startNode);
+        }
 
-          // Common data payload
+        const nextStepNodes = steps.map((s) => {
+          const existing = currentNodeMap.get(s.id);
+          const flowInfo = fileFlow.byStepId.get(s.id);
+          const nodeIssues = issuesByStepId.get(s.id);
+          const displayName = getPipelineStepDisplayName(
+            s.step,
+            i18n,
+            lookup.presets,
+            workflows,
+          );
+          const details =
+            s.step.type === 'workflow'
+              ? null
+              : resolveStepDetails(s.step, lookup.presets);
+          const summary = details?.processor
+            ? summarizePresetConfig(i18n, details.processor, details.config)
+            : null;
+
           const nodeData = {
             step: s.step,
             id: s.id,
+            displayName,
+            summary,
             onEdit: onEditStep,
             onRemove: handleRemoveStep,
             onReplace: onReplaceStep,
             hasDeleteWarning: warnedStepIds.has(s.id),
+            isDestructive: flowInfo?.destructive ?? false,
+            issues: nodeIssues,
+            stage,
+            videoFixSource: flowInfo?.videoFixSource,
+            onAddDependency: handleAddDependency,
+            canMoveToStage: stageActions ? canMoveToStage : undefined,
+            onMoveToStage:
+              stage && stageActions ? handleMoveToStage : undefined,
           };
 
           if (existing) {
-            // Update existing node (preserve position/dimensions)
             return {
               ...existing,
               data: nodeData,
             };
           }
 
-          // New node
+          const deps = s.depends_on ?? [];
           const newNode: Node = {
             id: s.id,
             type: 'stepNode',
-            position: getInitialNodePosition(layoutContext, s.depends_on ?? []),
+            position: getInitialNodePosition(
+              layoutContext,
+              deps.length > 0 ? deps : [START_NODE_ID],
+            ),
             data: nodeData,
           };
           layoutContext.push(newNode);
           return newNode;
         });
 
-        return nextNodes;
+        return [startNode, ...nextStepNodes];
       });
 
       setEdges(newEdges);
     }, [
       steps,
+      stage,
+      fileFlow,
+      issuesByStepId,
+      lookup.presets,
+      workflows,
+      i18n,
       onEditStep,
       onReplaceStep,
       handleRemoveStep,
+      handleAddDependency,
+      handleMoveToStage,
+      canMoveToStage,
+      stageActions,
       setNodes,
       setEdges,
       warnedStepIds,
@@ -178,15 +434,21 @@ const WorkflowFlowEditorInner = memo(
 
     useEffect(() => {
       const expectedNodeIds = new Set(steps.map((step) => step.id));
-      const expectedEdgeIds = new Set(
-        steps.flatMap((step) =>
+      if (steps.length > 0) {
+        expectedNodeIds.add(START_NODE_ID);
+      }
+      const expectedEdgeIds = new Set([
+        ...steps
+          .filter((step) => (step.depends_on ?? []).length === 0)
+          .map((step) => `e-${START_NODE_ID}-${step.id}`),
+        ...steps.flatMap((step) =>
           (step.depends_on ?? []).map(
             (dependencyId) => `e-${dependencyId}-${step.id}`,
           ),
         ),
-      );
+      ]);
       const graphMatchesTopology =
-        nodes.length === steps.length &&
+        nodes.length === expectedNodeIds.size &&
         edges.length === expectedEdgeIds.size &&
         nodes.every((node) => expectedNodeIds.has(node.id)) &&
         edges.every((edge) => expectedEdgeIds.has(edge.id));
@@ -210,7 +472,7 @@ const WorkflowFlowEditorInner = memo(
         lastLayoutTopologyRef.current = topologyKey;
 
         window.requestAnimationFrame(() => {
-          void fitView({ padding: '20%', duration: 200 });
+          void fitView({ padding: 0.14, duration: 200 });
         });
       }
     }, [
@@ -226,42 +488,41 @@ const WorkflowFlowEditorInner = memo(
 
     const onConnect = useCallback(
       (params: Connection) => {
-        if (!params.source || !params.target) return;
+        if (
+          !params.source ||
+          !params.target ||
+          params.source === START_NODE_ID ||
+          params.target === START_NODE_ID
+        ) {
+          return;
+        }
 
         // Avoid duplicate edges
         if (
           edges.some(
             (e) => e.source === params.source && e.target === params.target,
           )
-        )
+        ) {
           return;
+        }
 
-        // Update parent state
-        const updatedSteps = steps.map((s) => {
-          if (s.id === params.target) {
-            return {
-              ...s,
-              depends_on: [
-                ...new Set([...(s.depends_on || []), params.source!]),
-              ],
-            };
-          }
-          return s;
-        });
-        onUpdateSteps(updatedSteps);
+        onUpdateSteps(addStepDependency(steps, params.target, params.source));
       },
       [edges, steps, onUpdateSteps],
     );
 
     const onEdgeDelete = useCallback(
       (edgesToDelete: Edge[]) => {
+        const realEdges = edgesToDelete.filter(
+          (e) => e.source !== START_NODE_ID,
+        );
+        if (realEdges.length === 0) return;
+
         const updatedSteps = steps.map((s) => ({
           ...s,
           depends_on: (s.depends_on || []).filter(
             (depId) =>
-              !edgesToDelete.some(
-                (e) => e.source === depId && e.target === s.id,
-              ),
+              !realEdges.some((e) => e.source === depId && e.target === s.id),
           ),
         }));
         onUpdateSteps(updatedSteps);
@@ -277,7 +538,7 @@ const WorkflowFlowEditorInner = memo(
       setEdges([...layoutedEdges]);
       lastLayoutTopologyRef.current = topologyKey;
       window.requestAnimationFrame(() => {
-        void fitView({ padding: '20%', duration: 200 });
+        void fitView({ padding: 0.14, duration: 200 });
       });
     }, [nodes, edges, setNodes, setEdges, topologyKey, fitView]);
 
@@ -295,7 +556,9 @@ const WorkflowFlowEditorInner = memo(
             nodeTypes={nodeTypes}
             defaultEdgeOptions={defaultEdgeOptions}
             connectionMode={ConnectionMode.Loose}
+            minZoom={0.25}
             fitView={!hasLaidOut} // Only fit view on initial load
+            fitViewOptions={{ padding: 0.14 }}
           >
             <Background
               variant={'dots' as any}

@@ -3,10 +3,8 @@ import { AnimatePresence } from 'motion/react';
 import {
   AlertTriangle,
   ArrowDownToLine,
-  Clock,
-  Combine,
+  ArrowUpRight,
   GitBranch,
-  Layers,
   Plus,
   RotateCcw,
   Settings,
@@ -41,10 +39,15 @@ import {
   STAGE_TITLES,
   type StageFit,
 } from '@/components/pipeline/stage-fit';
+import { STAGE_VISUALS } from '@/components/pipeline/stage-visuals';
 import { findPresetByName } from '@/components/pipeline/workflows/preset-lookup';
 import { StageIssueList } from '@/components/pipeline/workflows/stage-issue-list';
 import { orderLinearChain } from '@/components/pipeline/workflows/step-operations';
 import { StageStepCard } from './pipeline-stage-card';
+import {
+  navTargetFromSource,
+  PipelineSourceLink,
+} from './pipeline-scope-strip';
 import type {
   EffectiveStagePipeline,
   EffectiveStageSource,
@@ -74,38 +77,6 @@ export interface StageColumnDragProps {
   onDropSlot: (target: DropTarget) => void;
   onEndStep: () => void;
 }
-
-const STAGE_VISUALS: Record<
-  Stage,
-  {
-    number: number;
-    icon: typeof Layers;
-    badgeClass: string;
-    arrivesLabel: ReturnType<typeof msg>;
-  }
-> = {
-  segment: {
-    number: 1,
-    icon: Layers,
-    badgeClass:
-      'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-    arrivesLabel: msg`Video or chat file`,
-  },
-  paired: {
-    number: 2,
-    icon: Combine,
-    badgeClass:
-      'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20',
-    arrivesLabel: msg`Video + chat pair`,
-  },
-  session: {
-    number: 3,
-    icon: Clock,
-    badgeClass:
-      'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20',
-    arrivesLabel: msg`All stream files`,
-  },
-};
 
 const DRAG_MIME = 'application/x-srec-step';
 
@@ -167,6 +138,7 @@ export interface PipelineStageColumnProps {
   onOverrideInherited: () => void;
   onResetToInherited: () => void;
   onOpenGraph: () => void;
+  onAddDependency?: (targetId: string, sourceId: string) => void;
 }
 
 export function PipelineStageColumn({
@@ -194,6 +166,7 @@ export function PipelineStageColumn({
   onOverrideInherited,
   onResetToInherited,
   onOpenGraph,
+  onAddDependency,
 }: PipelineStageColumnProps) {
   const { i18n } = useLingui();
   const visual = STAGE_VISUALS[stage];
@@ -249,6 +222,10 @@ export function PipelineStageColumn({
     isInheritedView && effective.steps.length > 0
       ? sourceBadgeLabel(i18n, effective.source)
       : '';
+  const inheritedTarget =
+    isInheritedView && effective.steps.length > 0
+      ? navTargetFromSource(effective.source, stage)
+      : null;
 
   return (
     <section
@@ -344,12 +321,24 @@ export function PipelineStageColumn({
                 </span>
               ) : inheritedFrom ? (
                 <>
-                  <Badge
-                    variant="secondary"
-                    className="h-5 px-2 text-[10px] font-normal max-w-full truncate"
-                  >
-                    {inheritedFrom}
-                  </Badge>
+                  {inheritedTarget ? (
+                    <PipelineSourceLink
+                      target={inheritedTarget}
+                      title={i18n._(msg`${inheritedFrom} — open to edit`)}
+                      className="group/src inline-flex items-center gap-1 rounded-md border border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80 hover:border-border/60 h-5 px-2 text-[10px] font-normal max-w-full transition-colors"
+                    >
+                      <span className="truncate">{inheritedFrom}</span>
+                      <ArrowUpRight className="h-2.5 w-2.5 shrink-0 opacity-60 group-hover/src:opacity-100" />
+                    </PipelineSourceLink>
+                  ) : (
+                    <Badge
+                      variant="secondary"
+                      className="h-5 px-2 text-[10px] font-normal max-w-full justify-start"
+                      title={inheritedFrom}
+                    >
+                      <span className="truncate">{inheritedFrom}</span>
+                    </Badge>
+                  )}
                   <Button
                     type="button"
                     variant="link"
@@ -453,6 +442,9 @@ export function PipelineStageColumn({
             issues={issues}
             stage={isInheritedView ? undefined : stage}
             steps={effective.steps}
+            presets={presets}
+            workflows={workflows}
+            onAddDependency={isInheritedView ? undefined : onAddDependency}
           />
         )}
 

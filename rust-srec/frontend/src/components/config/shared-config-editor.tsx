@@ -27,6 +27,7 @@ import {
 import { configPath } from './shared/form-path';
 import type { RecordDanmuLayer } from './shared/use-effective-record-danmu';
 import type { PipelineInheritLayer } from './shared/use-effective-pipelines';
+import type { PipelineScopeKind } from './shared/pipeline-scope-strip';
 import type {
   CredentialOwner,
   CredentialPlatform,
@@ -105,6 +106,10 @@ export interface SharedConfigEditorProps<T extends FieldValues> {
    * editor passes it.
    */
   pipelineStage?: Stage;
+  /** Saved streamer ID; enables dry-run post-processing preview against past recordings. */
+  streamerId?: string;
+  /** Configuration layer being edited; shows precedence context in the Pipeline tab. */
+  pipelineScope?: PipelineScopeKind;
 }
 
 const tabContentVariants = {
@@ -144,6 +149,8 @@ export function SharedConfigEditor<T extends FieldValues>({
   recordDanmuInherits,
   pipelineInherits,
   pipelineStage,
+  streamerId,
+  pipelineScope,
 }: SharedConfigEditorProps<T>) {
   // Held here because the tab content remounts on re-entry: once shown, a linked stage is not
   // applied again.
@@ -437,6 +444,8 @@ export function SharedConfigEditor<T extends FieldValues>({
                 pipelineInherits={pipelineInherits}
                 initialStage={linkedStage}
                 onInitialStageShown={clearLinkedStage}
+                streamerId={streamerId}
+                scope={pipelineScope}
               />
             </motion.div>
           </TabsContent>

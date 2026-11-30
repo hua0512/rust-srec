@@ -69,11 +69,11 @@ msgstr "“{stage}” did not run for {count, plural, one {# part} other {# part
 msgid "“{stageTitle}” has no steps of its own here. Adding this there makes it use its own steps instead of inheriting."
 msgstr "“{stageTitle}” has no steps of its own here. Adding this there makes it use its own steps instead of inheriting."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:294
+#: src/components/config/shared/pipeline-tabs-section.tsx:304
 msgid "“{target}” now uses its own steps here instead of inheriting."
 msgstr "“{target}” now uses its own steps here instead of inheriting."
 
-#: src/components/pipeline/workflows/stage-issue-list.tsx:116
+#: src/components/pipeline/workflows/stage-issue-list.tsx:217
 msgid "“{targetTitle}” has no steps of its own here. Moving this step there makes it use its own steps instead of inheriting."
 msgstr "“{targetTitle}” has no steps of its own here. Moving this step there makes it use its own steps instead of inheriting."
 
@@ -81,7 +81,7 @@ msgstr "“{targetTitle}” has no steps of its own here. Moving this step there
 msgid "\"Record Danmu\" collects nothing here, and \"When a part's chat is ready\" never runs because it needs chat."
 msgstr "\"Record Danmu\" collects nothing here, and \"When a part's chat is ready\" never runs because it needs chat."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:422
+#: src/components/config/shared/pipeline-tabs-section.tsx:432
 msgid "\"Record Danmu\" is off here, so no part ever has its chat ready."
 msgstr "\"Record Danmu\" is off here, so no part ever has its chat ready."
 
@@ -126,6 +126,11 @@ msgstr "{0, plural, one {# Action Preset Available} other {# Action Presets Avai
 msgid "{0, plural, one {# available} other {# available}}"
 msgstr "{0, plural, one {# available} other {# available}}"
 
+#. placeholder {0}: preview.chat_count
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:386
+msgid "{0, plural, one {# chat file} other {# chat files}}"
+msgstr "{0, plural, one {# chat file} other {# chat files}}"
+
 #. placeholder {0}: pipeline.completed_steps
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:331
 msgid "{0, plural, one {# done} other {# done}}"
@@ -166,6 +171,11 @@ msgstr "{0, plural, one {# item} other {# items}}"
 msgid "{0, plural, one {# message} other {# messages}}"
 msgstr "{0, plural, one {# message} other {# messages}}"
 
+#. placeholder {0}: stage.invocations
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:591
+msgid "{0, plural, one {# pair} other {# pairs}}"
+msgstr "{0, plural, one {# pair} other {# pairs}}"
+
 #. placeholder {0}: result.failed
 #: src/components/pipeline/interrupted-output-list.tsx:109
 msgid "{0, plural, one {# partial file could not be deleted} other {# partial files could not be deleted}}"
@@ -180,6 +190,11 @@ msgstr "{0, plural, one {# platform} other {# platforms}}"
 #: src/components/pipeline/step-usage.tsx:41
 msgid "{0, plural, one {# recipe} other {# recipes}}"
 msgstr "{0, plural, one {# recipe} other {# recipes}}"
+
+#. placeholder {0}: stage.invocations
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:593
+msgid "{0, plural, one {# run} other {# runs}}"
+msgstr "{0, plural, one {# run} other {# runs}}"
 
 #. placeholder {0}: timelineGroups.length
 #. placeholder {1}: outputs.length
@@ -198,7 +213,7 @@ msgstr "{0, plural, one {# selected} other {# selected}}"
 #: src/components/config/shared/pipeline-stage-card.tsx:275
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:322
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:379
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:513
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:492
 #: src/components/pipeline/workflows/workflow-card.tsx:69
 msgid "{0, plural, one {# step} other {# steps}}"
 msgstr "{0, plural, one {# step} other {# steps}}"
@@ -212,6 +227,11 @@ msgstr "{0, plural, one {# streamer} other {# streamers}}"
 #: src/components/pipeline/step-usage.tsx:65
 msgid "{0, plural, one {# template} other {# templates}}"
 msgstr "{0, plural, one {# template} other {# templates}}"
+
+#. placeholder {0}: preview.segment_count
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:379
+msgid "{0, plural, one {# video part} other {# video parts}}"
+msgstr "{0, plural, one {# video part} other {# video parts}}"
 
 #. placeholder {0}: warnCount ?? 0
 #: src/components/pipeline/jobs/job-log-viewer.tsx:161
@@ -286,6 +306,11 @@ msgstr "{0} fps"
 msgid "{0} of {1} used"
 msgstr "{0} of {1} used"
 
+#. placeholder {0}: step.run_count
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:686
+msgid "{0} run"
+msgstr "{0} run"
+
 #. placeholder {0}: value.toFixed(1)
 #: src/components/player/playback-details.tsx:44
 msgid "{0} s"
@@ -295,6 +320,11 @@ msgstr "{0} s"
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:244
 msgid "{0} selected"
 msgstr "{0} selected"
+
+#. placeholder {0}: step.skip_count
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:690
+msgid "{0} skipped"
+msgstr "{0} skipped"
 
 #. placeholder {0}: newPlayers.length
 #: src/routes/_authed/_dashboard/player/index.lazy.tsx:192
@@ -403,6 +433,10 @@ msgstr "{first} and {others} more"
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:270
 msgid "{free} free"
 msgstr "{free} free"
+
+#: src/components/config/shared/pipeline-stage-column.tsx:327
+msgid "{inheritedFrom} — open to edit"
+msgstr "{inheritedFrom} — open to edit"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:266
 msgid "{label} (disabled)"
@@ -537,7 +571,7 @@ msgstr "{usageCount, plural, one {# streamer} other {# streamers}}"
 msgid "{used} of {total} used ({percent}%)"
 msgstr "{used} of {total} used ({percent}%)"
 
-#: src/components/pipeline/preset-summary.ts:296
+#: src/components/pipeline/preset-summary.ts:337
 msgid "{width}px wide"
 msgstr "{width}px wide"
 
@@ -595,11 +629,19 @@ msgstr "0, no timeout"
 msgid "1 (best) - 31 (worst)"
 msgstr "1 (best) - 31 (worst)"
 
+#: src/components/pipeline/workflows/flow-editor/start-node.tsx:49
+msgid "1 video + its chat file"
+msgstr "1 video + its chat file"
+
+#: src/components/pipeline/workflows/flow-editor/start-node.tsx:47
+msgid "1 video or 1 chat file"
+msgstr "1 video or 1 chat file"
+
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:491
 msgid "1 year"
 msgstr "1 year"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:278
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:257
 msgid "1. Video format"
 msgstr "1. Video format"
 
@@ -613,7 +655,7 @@ msgctxt "danmu area"
 msgid "1/4"
 msgstr "1/4"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:304
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:283
 msgid "2. Chat (Danmu)"
 msgstr "2. Chat (Danmu)"
 
@@ -621,7 +663,7 @@ msgstr "2. Chat (Danmu)"
 msgid "24-hour timeline"
 msgstr "24-hour timeline"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:336
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:315
 msgid "3. Extras (optional)"
 msgstr "3. Extras (optional)"
 
@@ -634,7 +676,7 @@ msgstr "3/4"
 msgid "30 days"
 msgstr "30 days"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:374
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:353
 msgid "4. Where to keep it"
 msgstr "4. Where to keep it"
 
@@ -646,7 +688,7 @@ msgstr "404"
 msgid "4K (20000)"
 msgstr "4K (20000)"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:435
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:414
 msgid "5. Clean up local files"
 msgstr "5. Clean up local files"
 
@@ -699,7 +741,7 @@ msgstr "A template can't turn this off; do that on the engine."
 msgid "A unique and descriptive name for this configuration."
 msgstr "A unique and descriptive name for this configuration."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:647
+#: src/components/pipeline/workflows/step-config-dialog.tsx:649
 msgid "A unique ID used by other steps to reference this one."
 msgstr "A unique ID used by other steps to reference this one."
 
@@ -882,7 +924,7 @@ msgstr "Add a signed-in BIGO account on the Network tab first."
 msgid "Add a stream to start your viewing session."
 msgstr "Add a stream to start your viewing session."
 
-#: src/components/streamers/streamer-editor.tsx:223
+#: src/components/streamers/streamer-editor.tsx:224
 msgid "Add a streamer"
 msgstr "Add a streamer"
 
@@ -893,7 +935,7 @@ msgstr "Add a streamer"
 msgid "Add account"
 msgstr "Add account"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:648
+#: src/components/config/shared/pipeline-stage-column.tsx:640
 msgid "Add action"
 msgstr "Add action"
 
@@ -909,7 +951,7 @@ msgstr "Add an override to customize behavior for specific platforms."
 msgid "Add an override to customize engine behavior for this template."
 msgstr "Add an override to customize engine behavior for this template."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:904
+#: src/components/pipeline/workflows/step-config-dialog.tsx:906
 msgid "Add anyway"
 msgstr "Add anyway"
 
@@ -1160,6 +1202,16 @@ msgctxt "day-of-week preset"
 msgid "All"
 msgstr "All"
 
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:466
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:489
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:492
+msgid "all files"
+msgstr "all files"
+
+#: src/components/pipeline/workflows/flow-editor/start-node.tsx:51
+msgid "All files from stream"
+msgstr "All files from stream"
+
 #: src/components/logging/log-viewer.tsx:395
 msgid "All Levels"
 msgstr "All Levels"
@@ -1176,7 +1228,7 @@ msgstr "All selected accounts are disabled. Enable one or change the selection."
 msgid "All selected accounts need a new login. Log in again to one of them or replace its cookies."
 msgstr "All selected accounts need a new login. Log in again to one of them or replace its cookies."
 
-#: src/components/config/shared/pipeline-stage-column.tsx:106
+#: src/components/pipeline/stage-visuals.ts:46
 msgid "All stream files"
 msgstr "All stream files"
 
@@ -1221,8 +1273,19 @@ msgstr "Also delete files from disk"
 msgid "Also removes replays whose timestamps were shifted."
 msgstr "Also removes replays whose timestamps were shifted."
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:567
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:778
+#. placeholder {0}: videoFixSource.format
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:302
+#: src/components/pipeline/workflows/stage-issue-list.tsx:206
+msgid "Also send {0}"
+msgstr "Also send {0}"
+
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:304
+#: src/components/pipeline/workflows/stage-issue-list.tsx:208
+msgid "Also send video"
+msgstr "Also send video"
+
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:586
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:814
 msgid "Also turned on Record Danmu so chat steps can run."
 msgstr "Also turned on Record Danmu so chat steps can run."
 
@@ -1254,7 +1317,7 @@ msgstr "Anonymized Metadata • UTF-8 Format"
 msgid "Another address…"
 msgstr "Another address…"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:254
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:233
 msgid "Another folder"
 msgstr "Another folder"
 
@@ -1262,7 +1325,7 @@ msgstr "Another folder"
 msgid "Another proxy is already named “{conflictName}”."
 msgstr "Another proxy is already named “{conflictName}”."
 
-#: src/components/pipeline/preset-summary.ts:215
+#: src/components/pipeline/preset-summary.ts:256
 msgctxt "io chip"
 msgid "any"
 msgstr "any"
@@ -1341,8 +1404,8 @@ msgstr "Appearance & style"
 msgid "Appended before output filename"
 msgstr "Appended before output filename"
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:565
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:776
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:584
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:812
 msgid "Applied “{label}”"
 msgstr "Applied “{label}”"
 
@@ -1362,11 +1425,11 @@ msgstr "Apply recipe"
 msgid "Apply template settings."
 msgstr "Apply template settings."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:571
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:550
 msgid "Apply to this configuration"
 msgstr "Apply to this configuration"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:549
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:528
 msgid "Applying this plan will also turn on <0>Record Danmu</0> here so chat files are recorded."
 msgstr "Applying this plan will also turn on <0>Record Danmu</0> here so chat files are recorded."
 
@@ -1453,7 +1516,7 @@ msgstr "ASS Subtitle Burn-in"
 msgid "Assign template"
 msgstr "Assign template"
 
-#: src/components/pipeline/preset-summary.ts:291
+#: src/components/pipeline/preset-summary.ts:332
 msgid "at {ts}s"
 msgstr "at {ts}s"
 
@@ -1473,7 +1536,7 @@ msgstr "Attempt {attempt}"
 msgid "Attempt {attempt} of {maxAttempts}"
 msgstr "Attempt {attempt} of {maxAttempts}"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:731
+#: src/components/pipeline/workflows/step-config-dialog.tsx:733
 msgid "Attempts (including the first run)"
 msgstr "Attempts (including the first run)"
 
@@ -1486,7 +1549,7 @@ msgctxt "file kind"
 msgid "audio"
 msgstr "audio"
 
-#: src/components/pipeline/preset-summary.ts:172
+#: src/components/pipeline/preset-summary.ts:213
 msgctxt "io chip"
 msgid "audio"
 msgstr "audio"
@@ -1564,7 +1627,7 @@ msgstr "Authentication"
 msgid "Auto"
 msgstr "Auto"
 
-#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:320
+#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:583
 msgid "Auto Layout"
 msgstr "Auto Layout"
 
@@ -1662,7 +1725,7 @@ msgstr "Back to engines"
 msgid "Back to Jobs"
 msgstr "Back to Jobs"
 
-#: src/components/streamers/streamer-editor.tsx:294
+#: src/components/streamers/streamer-editor.tsx:295
 msgid "Back to link"
 msgstr "Back to link"
 
@@ -1737,7 +1800,7 @@ msgid "Backward Jump Threshold (ms)"
 msgstr "Backward Jump Threshold (ms)"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:64
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:249
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:228
 msgid "Baidu Netdisk"
 msgstr "Baidu Netdisk"
 
@@ -1802,6 +1865,10 @@ msgstr "Bandwidth Limit"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:219
 msgid "Bandwidth Limit help"
 msgstr "Bandwidth Limit help"
+
+#: src/components/config/shared/pipeline-scope-strip.tsx:162
+msgid "Base default for platforms, templates, and streamers without overrides."
+msgstr "Base default for platforms, templates, and streamers without overrides."
 
 #: src/components/pipeline/presets/processors/delete-config-form.tsx:45
 msgid "Base delay between retries"
@@ -1981,7 +2048,7 @@ msgstr "Bottom"
 msgid "Bottom Fixed"
 msgstr "Bottom Fixed"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:463
+#: src/components/config/shared/pipeline-stage-column.tsx:455
 msgid "Branching flow"
 msgstr "Branching flow"
 
@@ -2089,7 +2156,7 @@ msgstr "Burn Chat & Back Up to Cloud"
 msgid "Burn chat in"
 msgstr "Burn chat in"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:225
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:204
 msgid "Burn chat into video"
 msgstr "Burn chat into video"
 
@@ -2141,13 +2208,13 @@ msgstr "Caching and progress"
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:262
 #: src/components/pipeline/recipes/save-as-recipe-dialog.tsx:141
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:145
-#: src/components/pipeline/workflows/step-config-dialog.tsx:808
-#: src/components/pipeline/workflows/step-config-dialog.tsx:895
+#: src/components/pipeline/workflows/step-config-dialog.tsx:810
+#: src/components/pipeline/workflows/step-config-dialog.tsx:897
 #: src/components/pipeline/workflows/workflow-card.tsx:106
 #: src/components/proxies/delete-proxy-dialog.tsx:105
 #: src/components/proxies/proxy-editor-dialog.tsx:360
 #: src/components/shared/confirm-dialog.tsx:54
-#: src/components/streamers/streamer-editor.tsx:251
+#: src/components/streamers/streamer-editor.tsx:252
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:499
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:238
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:175
@@ -2305,12 +2372,12 @@ msgctxt "file kind"
 msgid "chat"
 msgstr "chat"
 
-#: src/components/pipeline/preset-summary.ts:146
+#: src/components/pipeline/preset-summary.ts:187
 msgctxt "io chip"
 msgid "chat"
 msgstr "chat"
 
-#: src/components/pipeline/preset-summary.ts:26
+#: src/components/pipeline/preset-summary.ts:35
 msgctxt "step intent"
 msgid "Chat"
 msgstr "Chat"
@@ -2319,7 +2386,7 @@ msgstr "Chat"
 msgid "Chat (.xml)"
 msgstr "Chat (.xml)"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:314
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:293
 msgid "Chat (Danmu)"
 msgstr "Chat (Danmu)"
 
@@ -2425,7 +2492,7 @@ msgstr "Checkers help"
 msgid "Checking"
 msgstr "Checking"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:343
+#: src/components/config/shared/pipeline-stage-column.tsx:320
 msgid "Checking inherited steps…"
 msgstr "Checking inherited steps…"
 
@@ -2433,7 +2500,7 @@ msgstr "Checking inherited steps…"
 msgid "Checking installed tools…"
 msgstr "Checking installed tools…"
 
-#: src/components/streamers/streamer-editor.tsx:262
+#: src/components/streamers/streamer-editor.tsx:263
 msgid "Checking link"
 msgstr "Checking link"
 
@@ -2518,7 +2585,7 @@ msgstr "Chosen among the audio in the preferred language."
 msgid "Chunk Size"
 msgstr "Chunk Size"
 
-#: src/components/pipeline/preset-summary.ts:34
+#: src/components/pipeline/preset-summary.ts:43
 msgctxt "step intent"
 msgid "Clean up"
 msgstr "Clean up"
@@ -2596,6 +2663,7 @@ msgstr "Cloning..."
 #: src/components/credentials/delete-profile-dialog.tsx:123
 #: src/components/notifications/browser-channel-dialog.tsx:206
 #: src/components/notifications/desktop-channel-dialog.tsx:231
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:351
 #: src/components/pipeline/step-in-use-dialog.tsx:213
 #: src/components/proxies/delete-proxy-dialog.tsx:82
 #: src/components/ui/dialog.tsx:77
@@ -2620,12 +2688,12 @@ msgstr "Closest to a bandwidth"
 msgid "Closest to bitrate"
 msgstr "Closest to bitrate"
 
-#: src/components/pipeline/preset-summary.ts:196
+#: src/components/pipeline/preset-summary.ts:237
 msgctxt "io chip"
 msgid "cloud"
 msgstr "cloud"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:239
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:218
 msgid "Cloud (rclone)"
 msgstr "Cloud (rclone)"
 
@@ -2634,7 +2702,7 @@ msgid "Cloud (Rclone)"
 msgstr "Cloud (Rclone)"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:66
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:244
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:223
 msgid "Cloud (Rship)"
 msgstr "Cloud (Rship)"
 
@@ -2821,6 +2889,10 @@ msgstr "Configuration exported successfully"
 msgid "Configuration imported successfully"
 msgstr "Configuration imported successfully"
 
+#: src/components/config/shared/pipeline-scope-strip.tsx:310
+msgid "Configuration precedence"
+msgstr "Configuration precedence"
+
 #: src/components/config/engines/engines-panel.tsx:272
 #: src/components/pipeline/workflows/step-config-dialog.tsx:401
 msgid "Configure"
@@ -2871,8 +2943,8 @@ msgid "Configure Settings"
 msgstr "Configure Settings"
 
 #: src/components/config/shared/pipeline-stage-card.tsx:338
-#: src/components/pipeline/workflows/flow-editor/step-node.tsx:110
-#: src/components/pipeline/workflows/flow-editor/step-node.tsx:111
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:160
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:161
 #: src/components/pipeline/workflows/steps-list.tsx:226
 #: src/components/pipeline/workflows/steps-list.tsx:227
 msgid "Configure Step"
@@ -2991,7 +3063,7 @@ msgstr "Container"
 msgid "Context"
 msgstr "Context"
 
-#: src/components/streamers/streamer-editor.tsx:266
+#: src/components/streamers/streamer-editor.tsx:267
 msgid "Continue"
 msgstr "Continue"
 
@@ -3011,12 +3083,12 @@ msgstr "Control verbosity for each module. Lower levels include higher ones."
 msgid "Convert"
 msgstr "Convert"
 
-#: src/components/pipeline/preset-summary.ts:24
+#: src/components/pipeline/preset-summary.ts:33
 msgctxt "step intent"
 msgid "Convert"
 msgstr "Convert"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:220
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:199
 msgid "Convert chat into playable ASS subtitle files"
 msgstr "Convert chat into playable ASS subtitle files"
 
@@ -3074,7 +3146,7 @@ msgstr "Cookies (recommended)"
 msgid "Copied"
 msgstr "Copied"
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:338
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:356
 msgid "Copied the inherited steps so you can edit them for this scope only."
 msgstr "Copied the inherited steps so you can edit them for this scope only."
 
@@ -3087,11 +3159,11 @@ msgstr "Copied!"
 msgid "Copy"
 msgstr "Copy"
 
-#: src/components/pipeline/preset-summary.ts:324
+#: src/components/pipeline/preset-summary.ts:365
 msgid "copy (keeps local)"
 msgstr "copy (keeps local)"
 
-#: src/components/pipeline/preset-summary.ts:349
+#: src/components/pipeline/preset-summary.ts:390
 msgid "copy (keeps original)"
 msgstr "copy (keeps original)"
 
@@ -3149,7 +3221,7 @@ msgstr "Copy MCP configuration"
 msgid "Copy or move"
 msgstr "Copy or move"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:255
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:234
 msgid "Copy or move finished files to another directory"
 msgstr "Copy or move finished files to another directory"
 
@@ -3197,13 +3269,17 @@ msgstr "Could not delete the partial file"
 msgid "Could not delete the partial files"
 msgstr "Could not delete the partial files"
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:625
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:644
 msgid "Could not detach this recipe because its stage workflows have not loaded yet."
 msgstr "Could not detach this recipe because its stage workflows have not loaded yet."
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:589
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:608
 msgid "Could not detach this workflow because its definition has not loaded yet."
 msgstr "Could not detach this workflow because its definition has not loaded yet."
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:269
+msgid "Could not load past streams"
+msgstr "Could not load past streams"
 
 #. placeholder {0}: failed.join(', ')
 #: src/components/pipeline/workflows/preset-lookup-status.tsx:28
@@ -3229,6 +3305,10 @@ msgstr "Could not request lossless cutting. Refresh the recording status and try
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:270
 msgid "Could not show the file: {message}"
 msgstr "Could not show the file: {message}"
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:339
+msgid "Could not simulate this stream."
+msgstr "Could not simulate this stream."
 
 #: src/components/config/engines/forms/mesio-sections.tsx:198
 #: src/components/config/engines/forms/mesio-sections.tsx:211
@@ -3268,7 +3348,7 @@ msgstr "CQ (Constant Quality)"
 msgid "Create"
 msgstr "Create"
 
-#: src/components/pipeline/preset-summary.ts:25
+#: src/components/pipeline/preset-summary.ts:34
 msgctxt "step intent"
 msgid "Create"
 msgstr "Create"
@@ -3284,7 +3364,7 @@ msgstr "Create a copy of \"{0}\" with a new name."
 msgid "Create a filter to control when this streamer is recorded. You can filter by time, keywords, categories, and more."
 msgstr "Create a filter to control when this streamer is recorded. You can filter by time, keywords, categories, and more."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:358
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:337
 msgid "Create a standalone MP3 audio file alongside video"
 msgstr "Create a standalone MP3 audio file alongside video"
 
@@ -3360,7 +3440,7 @@ msgstr "Create recipe"
 msgid "Create Recipe"
 msgstr "Create Recipe"
 
-#: src/components/streamers/streamer-editor.tsx:341
+#: src/components/streamers/streamer-editor.tsx:342
 msgid "Create streamer"
 msgstr "Create streamer"
 
@@ -3509,7 +3589,7 @@ msgstr "Current Password"
 msgid "Current password is required"
 msgstr "Current password is required"
 
-#: src/components/pipeline/preset-summary.ts:216
+#: src/components/pipeline/preset-summary.ts:257
 msgctxt "io chip"
 msgid "custom"
 msgstr "custom"
@@ -3526,14 +3606,23 @@ msgstr "custom"
 msgid "Custom"
 msgstr "Custom"
 
-#: src/components/pipeline/preset-summary.ts:36
+#: src/components/pipeline/preset-summary.ts:45
 msgctxt "step intent"
 msgid "Custom"
 msgstr "Custom"
 
-#: src/components/config/shared/pipeline-recipe-bar.tsx:107
+#: src/components/config/shared/pipeline-recipe-bar.tsx:111
 msgid "Custom (no recipe)"
 msgstr "Custom (no recipe)"
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:666
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:668
+msgid "Custom command output is uncertain"
+msgstr "Custom command output is uncertain"
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:482
+msgid "Custom command steps are simulated as pass-through because their outputs cannot be predicted without running them."
+msgstr "Custom command steps are simulated as pass-through because their outputs cannot be predicted without running them."
 
 #: src/components/pipeline/workflows/steps-list.tsx:124
 msgid "Custom Config"
@@ -3560,7 +3649,7 @@ msgstr "Custom Header"
 msgid "Custom Headers"
 msgstr "Custom Headers"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:384
+#: src/components/config/shared/pipeline-stage-column.tsx:373
 msgid "Custom here"
 msgstr "Custom here"
 
@@ -3588,7 +3677,7 @@ msgstr "Custom Tags"
 msgid "Custom User-Agent string (Optional)"
 msgstr "Custom User-Agent string (Optional)"
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:336
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:354
 msgid "Customising “{stageLabel}” here"
 msgstr "Customising “{stageLabel}” here"
 
@@ -3622,7 +3711,7 @@ msgid "Danmaku to ASS Subtitles"
 msgstr "Danmaku to ASS Subtitles"
 
 #: src/components/config/platforms/platform-card.tsx:69
-#: src/components/config/shared-config-editor.tsx:245
+#: src/components/config/shared-config-editor.tsx:252
 msgid "Danmu"
 msgstr "Danmu"
 
@@ -3745,7 +3834,7 @@ msgstr "Default Douyu quality"
 msgid "Default Engine"
 msgstr "Default Engine"
 
-#: src/components/pipeline/preset-summary.ts:335
+#: src/components/pipeline/preset-summary.ts:376
 msgid "default folder"
 msgstr "default folder"
 
@@ -3882,7 +3971,7 @@ msgstr "Delete filter"
 msgid "Delete Job"
 msgstr "Delete Job"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:467
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:446
 msgid "Delete local copy after upload"
 msgstr "Delete local copy after upload"
 
@@ -3894,7 +3983,7 @@ msgstr "Delete local files after upload"
 msgid "Delete original file after successful remux"
 msgstr "Delete original file after successful remux"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:448
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:427
 msgid "Delete originals after converting"
 msgstr "Delete originals after converting"
 
@@ -3981,7 +4070,7 @@ msgstr "Delete streamer"
 msgid "Delete Template"
 msgstr "Delete Template"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:870
+#: src/components/pipeline/workflows/step-config-dialog.tsx:872
 msgid "Delete the converted result?"
 msgstr "Delete the converted result?"
 
@@ -4013,7 +4102,7 @@ msgstr "Delete XML files after successful conversion"
 msgid "Delete-after-transform checks are incomplete."
 msgstr "Delete-after-transform checks are incomplete."
 
-#: src/components/pipeline/preset-summary.ts:211
+#: src/components/pipeline/preset-summary.ts:252
 msgctxt "io chip"
 msgid "deleted"
 msgstr "deleted"
@@ -4040,24 +4129,24 @@ msgstr "Deleted; kept until the recordings using it finish"
 msgid "Deletes all existing configurations before importing. This action cannot be undone."
 msgstr "Deletes all existing configurations before importing. This action cannot be undone."
 
-#: src/components/pipeline/preset-summary.ts:338
+#: src/components/pipeline/preset-summary.ts:379
 msgid "deletes local"
 msgstr "deletes local"
 
-#: src/components/pipeline/preset-summary.ts:271
-#: src/components/pipeline/preset-summary.ts:387
+#: src/components/pipeline/preset-summary.ts:312
+#: src/components/pipeline/preset-summary.ts:428
 msgid "deletes original"
 msgstr "deletes original"
 
-#: src/components/pipeline/preset-summary.ts:283
+#: src/components/pipeline/preset-summary.ts:324
 msgid "deletes parts"
 msgstr "deletes parts"
 
-#: src/components/pipeline/preset-summary.ts:374
+#: src/components/pipeline/preset-summary.ts:415
 msgid "deletes source video"
 msgstr "deletes source video"
 
-#: src/components/pipeline/preset-summary.ts:359
+#: src/components/pipeline/preset-summary.ts:400
 msgid "deletes source XML"
 msgstr "deletes source XML"
 
@@ -4065,7 +4154,7 @@ msgstr "deletes source XML"
 msgid "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 msgstr "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 
-#: src/components/pipeline/preset-summary.ts:394
+#: src/components/pipeline/preset-summary.ts:435
 msgid "deletes the previous step's output"
 msgstr "deletes the previous step's output"
 
@@ -4079,7 +4168,7 @@ msgstr "Deleting…"
 msgid "Delivery Policy"
 msgstr "Delivery Policy"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:655
+#: src/components/pipeline/workflows/step-config-dialog.tsx:657
 msgid "Depends On (Ancestors)"
 msgstr "Depends On (Ancestors)"
 
@@ -4145,7 +4234,7 @@ msgstr "Destination folder"
 msgid "Destination Folder"
 msgstr "Destination Folder"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:403
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:382
 msgid "Destination folder (optional)"
 msgstr "Destination folder (optional)"
 
@@ -4167,7 +4256,7 @@ msgstr "Destination Root"
 msgid "Destination Root help"
 msgstr "Destination Root help"
 
-#: src/components/config/shared/pipeline-recipe-bar.tsx:101
+#: src/components/config/shared/pipeline-recipe-bar.tsx:105
 msgid "Detach"
 msgstr "Detach"
 
@@ -4175,15 +4264,15 @@ msgstr "Detach"
 msgid "Detach (make local copy)"
 msgstr "Detach (make local copy)"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:821
+#: src/components/pipeline/workflows/step-config-dialog.tsx:823
 msgid "Detach & Edit"
 msgstr "Detach & Edit"
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:636
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:655
 msgid "Detached “{label}”"
 msgstr "Detached “{label}”"
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:598
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:617
 msgid "Detached workflow into local steps"
 msgstr "Detached workflow into local steps"
 
@@ -4195,7 +4284,7 @@ msgstr "Detailed action settings"
 msgid "Detailed health checks for internal services and resources."
 msgstr "Detailed health checks for internal services and resources."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:448
+#: src/components/config/shared/pipeline-tabs-section.tsx:466
 msgid "Detailed per-stage list and graph editor for branching flows."
 msgstr "Detailed per-stage list and graph editor for branching flows."
 
@@ -4285,7 +4374,7 @@ msgstr "Disabled"
 msgid "Disabled accounts are not used, checked or refreshed. You can still edit them or log in again."
 msgstr "Disabled accounts are not used, checked or refreshed. You can still edit them or log in again."
 
-#: src/components/config/shared/pipeline-stage-column.tsx:386
+#: src/components/config/shared/pipeline-stage-column.tsx:375
 msgid "Disabled here"
 msgstr "Disabled here"
 
@@ -4320,11 +4409,11 @@ msgstr "Dismiss"
 msgid "Display area"
 msgstr "Display area"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:209
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:188
 msgid "Do not process chat files"
 msgstr "Do not process chat files"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:428
+#: src/components/config/shared/pipeline-stage-column.tsx:417
 msgid "Does not fit this stage — drop to move anyway"
 msgstr "Does not fit this stage — drop to move anyway"
 
@@ -4448,23 +4537,23 @@ msgstr "Downloading {0}"
 msgid "Downloading..."
 msgstr "Downloading..."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:444
+#: src/components/config/shared/pipeline-tabs-section.tsx:462
 msgid "Drag actions to reorder or move them between stages."
 msgstr "Drag actions to reorder or move them between stages."
 
-#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:330
+#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:593
 msgid "Drag from edge to link steps"
 msgstr "Drag from edge to link steps"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:441
+#: src/components/config/shared/pipeline-stage-column.tsx:430
 msgid "Drop here to add as a new root step"
 msgstr "Drop here to add as a new root step"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:443
+#: src/components/config/shared/pipeline-stage-column.tsx:432
 msgid "Drop here to move to this stage"
 msgstr "Drop here to move to this stage"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:437
+#: src/components/config/shared/pipeline-stage-column.tsx:426
 msgid "Drop here to replace inherited steps with this action"
 msgstr "Drop here to replace inherited steps with this action"
 
@@ -4475,6 +4564,10 @@ msgstr "Drop Repeated Stream Headers"
 #: src/components/player/playback-details.tsx:87
 msgid "Dropped frames"
 msgstr "Dropped frames"
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:248
+msgid "Dry run · nothing will be changed"
+msgstr "Dry run · nothing will be changed"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:118
 msgid "Dual Format"
@@ -4701,7 +4794,7 @@ msgstr "Edit Engine"
 msgid "Edit filter"
 msgstr "Edit filter"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:473
+#: src/components/config/shared/pipeline-stage-column.tsx:465
 msgid "Edit in Graph"
 msgstr "Edit in Graph"
 
@@ -4727,7 +4820,7 @@ msgstr "Edit Workflow: {0}"
 msgid "Editing Mode"
 msgstr "Editing Mode"
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:599
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:618
 msgid "Edits here will no longer affect other streamers."
 msgstr "Edits here will no longer affect other streamers."
 
@@ -4817,7 +4910,7 @@ msgstr "End time must differ from start time."
 msgid "Ended"
 msgstr "Ended"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:586
+#: src/components/config/shared/pipeline-tabs-section.tsx:605
 msgctxt "post-processing stage"
 msgid "Ended"
 msgstr "Ended"
@@ -4879,7 +4972,7 @@ msgstr "Engine used for downloads when not specified by platform/streamer."
 #: src/components/config/global/backup-restore-card.tsx:404
 #: src/components/config/global/backup-restore-card.tsx:409
 #: src/components/config/global/backup-restore-card.tsx:414
-#: src/components/config/templates/template-editor.tsx:286
+#: src/components/config/templates/template-editor.tsx:287
 #: src/components/layout/site-header.tsx:66
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:74
 msgid "Engines"
@@ -5019,7 +5112,7 @@ msgstr "Events"
 msgid "Every check asks BIGO whether the streamer is live. A stream start is noticed up to one check interval late, so short streams can be missed."
 msgstr "Every check asks BIGO whether the streamer is live. A stream start is noticed up to one check interval late, so short streams can be missed."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:520
+#: src/components/config/shared/pipeline-tabs-section.tsx:539
 #: src/components/pipeline/stage-fit.ts:17
 msgid "Every part"
 msgstr "Every part"
@@ -5193,7 +5286,7 @@ msgstr "Extract high-quality audio for podcast distribution and upload."
 msgid "Extract MP3"
 msgstr "Extract MP3"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:356
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:335
 msgid "Extract MP3 audio"
 msgstr "Extract MP3 audio"
 
@@ -5634,7 +5727,7 @@ msgstr "Failed to update preset: {0}"
 msgid "Failed to update priority"
 msgstr "Failed to update priority"
 
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:199
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:203
 msgid "Failed to update settings"
 msgstr "Failed to update settings"
 
@@ -5754,6 +5847,10 @@ msgstr "FFmpeg used to remux Streamlink output. Enter a path on the backend serv
 msgid "FFmpeg Video Filter"
 msgstr "FFmpeg Video Filter"
 
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:468
+msgid "file"
+msgstr "file"
+
 #: src/lib/job-progress.ts:159
 msgid "File {index} of {total}"
 msgstr "File {index} of {total}"
@@ -5792,7 +5889,7 @@ msgstr "Filename Template"
 msgid "files"
 msgstr "files"
 
-#: src/components/pipeline/preset-summary.ts:147
+#: src/components/pipeline/preset-summary.ts:188
 msgctxt "io chip"
 msgid "files"
 msgstr "files"
@@ -5851,7 +5948,7 @@ msgstr "Filtered"
 msgid "Filtered:"
 msgstr "Filtered:"
 
-#: src/components/config/shared-config-editor.tsx:201
+#: src/components/config/shared-config-editor.tsx:208
 #: src/components/config/templates/template-card.tsx:138
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:429
 msgid "Filters"
@@ -5895,7 +5992,7 @@ msgid "Fits “{stageTitle}” better."
 msgstr "Fits “{stageTitle}” better."
 
 #. placeholder {0}: i18n._(STAGE_LABELS[mismatchFit.suggested])
-#: src/components/config/shared/pipeline-stage-column.tsx:423
+#: src/components/config/shared/pipeline-stage-column.tsx:412
 msgid "Fits {0} better — drop to move anyway"
 msgstr "Fits {0} better — drop to move anyway"
 
@@ -5952,7 +6049,7 @@ msgstr "FLV parser"
 msgid "FLV stream fixing pipeline"
 msgstr "FLV stream fixing pipeline"
 
-#: src/components/pipeline/preset-summary.ts:201
+#: src/components/pipeline/preset-summary.ts:242
 msgctxt "io chip"
 msgid "folder"
 msgstr "folder"
@@ -6044,11 +6141,11 @@ msgstr "Frame rate"
 msgid "Framerate (FPS)"
 msgstr "Framerate (FPS)"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:450
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:429
 msgid "Free disk space once the new file succeeds"
 msgstr "Free disk space once the new file succeeds"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:472
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:451
 msgid "Free local disk after cloud upload finishes"
 msgstr "Free local disk after cloud upload finishes"
 
@@ -6075,11 +6172,11 @@ msgid "From"
 msgstr "From"
 
 #. placeholder {0}: source.name
-#: src/components/config/shared/pipeline-stage-column.tsx:125
+#: src/components/config/shared/pipeline-stage-column.tsx:96
 msgid "From {0} ({platform})"
 msgstr "From {0} ({platform})"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:136
+#: src/components/config/shared/pipeline-stage-column.tsx:107
 msgid "From {platform}"
 msgstr "From {platform}"
 
@@ -6095,20 +6192,20 @@ msgstr "From batch detection: one request reported many streamers at once, so th
 msgid "from global settings"
 msgstr "from global settings"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:139
+#: src/components/config/shared/pipeline-stage-column.tsx:110
 msgid "From Global settings"
 msgstr "From Global settings"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:131
+#: src/components/config/shared/pipeline-stage-column.tsx:102
 msgid "From template"
 msgstr "From template"
 
 #. placeholder {0}: source.name
-#: src/components/config/shared/pipeline-stage-column.tsx:130
+#: src/components/config/shared/pipeline-stage-column.tsx:101
 msgid "From template “{0}”"
 msgstr "From template “{0}”"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:126
+#: src/components/config/shared/pipeline-stage-column.tsx:97
 msgid "From template ({platform})"
 msgstr "From template ({platform})"
 
@@ -6165,7 +6262,7 @@ msgstr "Full Processing (Single Pass)"
 msgid "Future edits to the preset will update this step automatically."
 msgstr "Future edits to the preset will update this step automatically."
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:794
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:830
 msgid "Future edits to this recipe's workflows will update this configuration."
 msgstr "Future edits to this recipe's workflows will update this configuration."
 
@@ -6182,7 +6279,7 @@ msgid "GB"
 msgstr "GB"
 
 #: src/components/config/platforms/platform-editor.tsx:249
-#: src/components/config/templates/template-editor.tsx:276
+#: src/components/config/templates/template-editor.tsx:277
 #: src/components/pipeline/presets/processors/audio-extract-config-form.tsx:43
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:297
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:99
@@ -6245,6 +6342,10 @@ msgstr "Gift items"
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:46
 msgid "Global"
 msgstr "Global"
+
+#: src/components/config/shared/pipeline-scope-strip.tsx:232
+msgid "Global default"
+msgstr "Global default"
 
 #: src/components/config/platforms/tabs/general-tab.tsx:67
 #: src/components/config/platforms/tabs/general-tab.tsx:97
@@ -6320,8 +6421,8 @@ msgstr "GPU-accelerated post-processing: NVENC H.264 encoding and thumbnail gene
 msgid "Graceful Stop Timeout"
 msgstr "Graceful Stop Timeout"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:332
-#: src/components/pipeline/workflows/workflow-structure-panel.tsx:163
+#: src/components/config/shared/pipeline-stage-column.tsx:309
+#: src/components/pipeline/workflows/workflow-structure-panel.tsx:189
 msgid "Graph"
 msgstr "Graph"
 
@@ -6469,6 +6570,10 @@ msgstr "Highest bandwidth"
 #: src/components/config/engines/forms/mesio-sections.tsx:220
 msgid "Highest bitrate"
 msgstr "Highest bitrate"
+
+#: src/components/config/shared/pipeline-scope-strip.tsx:189
+msgid "Highest priority; empty stages inherit from template, platform, or Global."
+msgstr "Highest priority; empty stages inherit from template, platform, or Global."
 
 #: src/components/config/engines/forms/mesio-sections.tsx:674
 msgid "Highest up to a height"
@@ -6771,11 +6876,15 @@ msgstr "Include original files in outputs"
 msgid "Include Recording Metadata"
 msgstr "Include Recording Metadata"
 
+#: src/components/pipeline/workflows/flow-editor/start-node.tsx:53
+msgid "Incoming files"
+msgstr "Incoming files"
+
 #: src/components/pipeline/pipeline-outcome-bar.tsx:77
 msgid "Individual video parts"
 msgstr "Individual video parts"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:397
+#: src/components/config/shared/pipeline-stage-column.tsx:386
 #: src/components/config/shared/proxy-route-picker.tsx:125
 #: src/components/config/shared/proxy-route-picker.tsx:127
 #: src/components/credentials/credential-selection-editor.tsx:237
@@ -6816,11 +6925,11 @@ msgstr "Inherited"
 msgid "Inherited / Default"
 msgstr "Inherited / Default"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:369
+#: src/components/config/shared/pipeline-stage-column.tsx:358
 msgid "Inherits (none configured)"
 msgstr "Inherits (none configured)"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:365
+#: src/components/config/shared/pipeline-stage-column.tsx:354
 msgid "Inherits from platform or global"
 msgstr "Inherits from platform or global"
 
@@ -6832,7 +6941,7 @@ msgstr "INITIAL"
 msgid "Initial Delay (ms)"
 msgstr "Initial Delay (ms)"
 
-#: src/components/pipeline/workflows/flow-editor/step-node.tsx:159
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:208
 msgid "inline"
 msgstr "inline"
 
@@ -6951,7 +7060,7 @@ msgstr "It is already on the remote, unchanged."
 msgid "It only receives {kinds} files, not the video."
 msgstr "It only receives {kinds} files, not the video."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:353
+#: src/components/config/shared/pipeline-tabs-section.tsx:363
 msgid "It runs there once you save, which can start work it never did before."
 msgstr "It runs there once you save, which can start work it never did before."
 
@@ -7021,7 +7130,7 @@ msgstr "Jobs"
 msgid "Jobs will appear here when recordings are processed."
 msgstr "Jobs will appear here when recordings are processed."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:201
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:180
 msgid "Join all parts into one MP4 when the stream ends"
 msgstr "Join all parts into one MP4 when the stream ends"
 
@@ -7057,7 +7166,7 @@ msgstr "KB"
 msgid "Keep"
 msgstr "Keep"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:213
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:192
 msgid "Keep chat (.xml)"
 msgstr "Keep chat (.xml)"
 
@@ -7069,11 +7178,11 @@ msgstr "Keep date and time tokens in your filename template when multiple sessio
 msgid "Keep directory structure"
 msgstr "Keep directory structure"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:234
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:213
 msgid "Keep on this disk"
 msgstr "Keep on this disk"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:185
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:164
 msgid "Keep original"
 msgstr "Keep original"
 
@@ -7101,23 +7210,27 @@ msgstr "Keep uploading"
 msgid "Keeps decryption from stalling other downloads."
 msgstr "Keeps decryption from stalling other downloads."
 
-#: src/components/pipeline/preset-summary.ts:339
+#: src/components/pipeline/preset-summary.ts:380
 msgid "keeps local"
 msgstr "keeps local"
 
-#: src/components/pipeline/preset-summary.ts:272
-#: src/components/pipeline/preset-summary.ts:375
-#: src/components/pipeline/preset-summary.ts:388
+#: src/components/pipeline/preset-summary.ts:313
+#: src/components/pipeline/preset-summary.ts:416
+#: src/components/pipeline/preset-summary.ts:429
 msgid "keeps original"
 msgstr "keeps original"
 
-#: src/components/pipeline/preset-summary.ts:284
+#: src/components/pipeline/preset-summary.ts:325
 msgid "keeps parts"
 msgstr "keeps parts"
 
-#: src/components/pipeline/preset-summary.ts:360
+#: src/components/pipeline/preset-summary.ts:401
 msgid "keeps source XML"
 msgstr "keeps source XML"
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:431
+msgid "Kept locally"
+msgstr "Kept locally"
 
 #: src/components/notifications/forms/webhook-form.tsx:395
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:114
@@ -7216,7 +7329,7 @@ msgctxt "unsaved-changes"
 msgid "Leave"
 msgstr "Leave"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:782
+#: src/components/pipeline/workflows/step-config-dialog.tsx:784
 msgid "Leave attempts empty or at 1 for no automatic retry; the backoff doubles after each failed attempt and takes over retries from upload processors. Failure notifications are sent only once all attempts are spent or on a non-retryable error. Leave the timeout empty to use the worker pool default."
 msgstr "Leave attempts empty or at 1 for no automatic retry; the backoff doubles after each failed attempt and takes over retries from upload processors. Failure notifications are sent only once all attempts are spent or on a non-retryable error. Leave the timeout empty to use the worker pool default."
 
@@ -7241,7 +7354,7 @@ msgstr "Leave empty to keep the first video part's container format."
 msgid "Leave empty to use the saved account selection."
 msgstr "Leave empty to use the saved account selection."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:235
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:214
 msgid "Leave finished files in your output folder"
 msgstr "Leave finished files in your output folder"
 
@@ -7253,7 +7366,7 @@ msgstr "Leave off to keep the stored credentials."
 msgid "Leave out any path: only scheme://host:port."
 msgstr "Leave out any path: only scheme://host:port."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:186
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:165
 msgid "Leave recordings in their original format (FLV / TS)"
 msgstr "Leave recordings in their original format (FLV / TS)"
 
@@ -7273,7 +7386,7 @@ msgstr "Let the player proxy sources on private or local networks."
 msgid "Level"
 msgstr "Level"
 
-#: src/components/pipeline/preset-summary.ts:314
+#: src/components/pipeline/preset-summary.ts:355
 msgid "level {level}"
 msgstr "level {level}"
 
@@ -7302,11 +7415,11 @@ msgid "Link up to three stage workflows under one outcome-focused name."
 msgstr "Link up to three stage workflows under one outcome-focused name."
 
 #. placeholder {0}: created.name
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:792
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:828
 msgid "Linked recipe “{0}”"
 msgstr "Linked recipe “{0}”"
 
-#: src/components/pipeline/workflows/workflow-structure-panel.tsx:150
+#: src/components/pipeline/workflows/workflow-structure-panel.tsx:176
 msgid "List"
 msgstr "List"
 
@@ -7378,7 +7491,7 @@ msgstr "Live Start Position"
 msgid "Loading Danmu"
 msgstr "Loading Danmu"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:135
+#: src/components/config/shared/pipeline-tabs-section.tsx:143
 msgid "Loading editor components..."
 msgstr "Loading editor components..."
 
@@ -7394,6 +7507,10 @@ msgstr "Loading more logs..."
 #: src/components/pipeline/workflows/step-library.tsx:935
 msgid "Loading more..."
 msgstr "Loading more..."
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:263
+msgid "Loading past streams…"
+msgstr "Loading past streams…"
 
 #: src/components/pipeline/workflows/step-config-dialog.tsx:484
 msgid "Loading preset details..."
@@ -7804,7 +7921,7 @@ msgstr "MB"
 msgid "Measured by player"
 msgstr "Measured by player"
 
-#: src/components/pipeline/preset-summary.ts:205
+#: src/components/pipeline/preset-summary.ts:246
 msgctxt "io chip"
 msgid "media"
 msgstr "media"
@@ -7939,6 +8056,10 @@ msgstr "Missing folders are created by BaiduPCS-Go during upload."
 msgid "Missing presets: {0}"
 msgstr "Missing presets: {0}"
 
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:404
+msgid "Missing tools on server"
+msgstr "Missing tools on server"
+
 #: src/components/pipeline/workflows/step-config-dialog.tsx:424
 msgid "Modify the parameters for this processing step."
 msgstr "Modify the parameters for this processing step."
@@ -8010,11 +8131,11 @@ msgstr "Morning"
 msgid "Move"
 msgstr "Move"
 
-#: src/components/pipeline/preset-summary.ts:322
+#: src/components/pipeline/preset-summary.ts:363
 msgid "move (deletes local)"
 msgstr "move (deletes local)"
 
-#: src/components/pipeline/preset-summary.ts:348
+#: src/components/pipeline/preset-summary.ts:389
 msgid "move (removes original)"
 msgstr "move (removes original)"
 
@@ -8038,7 +8159,7 @@ msgstr "Move File"
 msgid "Move Files"
 msgstr "Move Files"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:466
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:445
 msgid "Move instead of copy"
 msgstr "Move instead of copy"
 
@@ -8046,12 +8167,14 @@ msgstr "Move instead of copy"
 msgid "Move the file to another location. Removes the original file."
 msgstr "Move the file to another location. Removes the original file."
 
-#: src/components/pipeline/workflows/stage-issue-list.tsx:31
+#: src/components/pipeline/workflows/stage-issue-list.tsx:46
 msgid "Move there"
 msgstr "Move there"
 
+#. placeholder {0}: i18n._(STAGE_LABELS[suggestedStage])
 #. placeholder {0}: i18n._(STAGE_LABELS[targetStage])
 #: src/components/config/shared/pipeline-stage-card.tsx:387
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:320
 msgid "Move to {0}"
 msgstr "Move to {0}"
 
@@ -8059,18 +8182,18 @@ msgstr "Move to {0}"
 msgid "Move up"
 msgstr "Move up"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:355
+#: src/components/config/shared/pipeline-tabs-section.tsx:365
 msgid "Moved “{stepLabel}” to “{target}”"
 msgstr "Moved “{stepLabel}” to “{target}”"
 
 #. placeholder {0}: toIndex + 1
 #. placeholder {1}: i18n._(STAGE_LABELS[stage])
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:289
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:295
 msgid "Moved {label} to position {0} in {1}."
 msgstr "Moved {label} to position {0} in {1}."
 
 #. placeholder {0}: i18n._(STAGE_LABELS[to])
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:302
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:308
 msgid "Moved step to {0}."
 msgstr "Moved step to {0}."
 
@@ -8078,7 +8201,7 @@ msgstr "Moved step to {0}."
 msgid "MP"
 msgstr "MP"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:190
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:169
 msgid "MP4 (fast)"
 msgstr "MP4 (fast)"
 
@@ -8198,7 +8321,7 @@ msgstr "name@example.com"
 msgid "Native"
 msgstr "Native"
 
-#: src/components/pipeline/preset-summary.ts:293
+#: src/components/pipeline/preset-summary.ts:334
 msgid "native resolution"
 msgstr "native resolution"
 
@@ -8230,7 +8353,7 @@ msgstr "Needs refresh"
 msgid "Netdisk folder path. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d."
 msgstr "Netdisk folder path. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d."
 
-#: src/components/config/shared-config-editor.tsx:223
+#: src/components/config/shared-config-editor.tsx:230
 msgid "Network"
 msgstr "Network"
 
@@ -8323,11 +8446,12 @@ msgstr "No account is set up for {host}"
 msgid "No accounts yet"
 msgstr "No accounts yet"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:511
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:578
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:490
 msgid "No actions"
 msgstr "No actions"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:619
+#: src/components/config/shared/pipeline-stage-column.tsx:611
 msgid "No actions in this stage"
 msgstr "No actions in this stage"
 
@@ -8359,11 +8483,11 @@ msgstr "No changes detected"
 msgid "No chat on this platform"
 msgstr "No chat on this platform"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:208
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:187
 msgid "No chat processing"
 msgstr "No chat processing"
 
-#: src/components/pipeline/preset-summary.ts:314
+#: src/components/pipeline/preset-summary.ts:355
 msgid "no compression"
 msgstr "no compression"
 
@@ -8387,7 +8511,7 @@ msgstr "No custom tags added"
 msgid "No description."
 msgstr "No description."
 
-#: src/components/pipeline/preset-summary.ts:328
+#: src/components/pipeline/preset-summary.ts:369
 msgid "no destination set"
 msgstr "no destination set"
 
@@ -8502,7 +8626,7 @@ msgstr "No new media arrived in time, so no safe cut boundary was found. Recordi
 msgid "No notification account is chosen"
 msgstr "No notification account is chosen"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:708
+#: src/components/pipeline/workflows/step-config-dialog.tsx:710
 msgid "No other steps available to depend on."
 msgstr "No other steps available to depend on."
 
@@ -8517,6 +8641,10 @@ msgstr "No outputs found"
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:132
 msgid "No overrides configured"
 msgstr "No overrides configured"
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:281
+msgid "No past streams recorded yet"
+msgstr "No past streams recorded yet"
 
 #: src/components/sessions/jobs-tab.tsx:49
 msgid "No pipeline DAGs found."
@@ -8592,8 +8720,8 @@ msgstr "No proxies yet"
 msgid "No proxy"
 msgstr "No proxy"
 
-#: src/components/pipeline/preset-summary.ts:257
-#: src/components/pipeline/preset-summary.ts:280
+#: src/components/pipeline/preset-summary.ts:298
+#: src/components/pipeline/preset-summary.ts:321
 msgid "no re-encode"
 msgstr "no re-encode"
 
@@ -8698,6 +8826,10 @@ msgstr "No Timeline Events"
 msgid "No title changes or lifecycle events were recorded for this session."
 msgstr "No title changes or lifecycle events were recorded for this session."
 
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:464
+msgid "No uploads or copies"
+msgstr "No uploads or copies"
+
 #: src/components/sessions/danmu-stats-panel.tsx:607
 msgid "No word data"
 msgstr "No word data"
@@ -8781,7 +8913,7 @@ msgstr "Normal+"
 msgid "Not available"
 msgstr "Not available"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:481
+#: src/components/config/shared/pipeline-stage-column.tsx:473
 msgid "Not available for this configuration."
 msgstr "Not available for this configuration."
 
@@ -8835,19 +8967,19 @@ msgstr "Not selected anywhere"
 msgid "Not supported in this browser"
 msgstr "Not supported in this browser"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:308
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:287
 msgid "Not supported on this platform"
 msgstr "Not supported on this platform"
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:535
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:554
 msgid "Not undone: one of the stages was edited after the change."
 msgstr "Not undone: one of the stages was edited after the change."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:374
+#: src/components/config/shared/pipeline-tabs-section.tsx:384
 msgid "Not undone: one of the stages was edited after the move."
 msgstr "Not undone: one of the stages was edited after the move."
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:263
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:269
 msgid "Not undone: this stage was edited after the change."
 msgstr "Not undone: this stage was edited after the change."
 
@@ -8867,6 +8999,10 @@ msgstr "Not used at native resolution"
 msgid "Not used while disabled"
 msgstr "Not used while disabled"
 
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:484
+msgid "nothing"
+msgstr "nothing"
+
 #: src/components/player/danmu-settings-panel.tsx:355
 msgid "Nothing blocked."
 msgstr "Nothing blocked."
@@ -8874,6 +9010,14 @@ msgstr "Nothing blocked."
 #: src/components/credentials/account-selection-section.tsx:317
 msgid "Nothing it inherits from chooses an account"
 msgstr "Nothing it inherits from chooses an account"
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:432
+msgid "Nothing kept locally"
+msgstr "Nothing kept locally"
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:472
+msgid "Nothing removed"
+msgstr "Nothing removed"
 
 #: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:78
 msgid "Nothing to review"
@@ -9070,7 +9214,11 @@ msgctxt "inherited flag"
 msgid "On"
 msgstr "On"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:200
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:284
+msgid "Once this streamer has at least one recorded stream, you can simulate your post-processing steps against its real files here."
+msgstr "Once this streamer has at least one recorded stream, you can simulate your post-processing steps against its real files here."
+
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:179
 msgid "One merged MP4"
 msgstr "One merged MP4"
 
@@ -9118,6 +9266,10 @@ msgstr "Open"
 msgid "Open folder"
 msgstr "Open folder"
 
+#: src/components/config/shared/pipeline-scope-strip.tsx:236
+msgid "Open Global post-processing"
+msgstr "Open Global post-processing"
+
 #: src/components/sessions/recordings-tab.tsx:224
 msgid "Open in player"
 msgstr "Open in player"
@@ -9132,6 +9284,10 @@ msgstr "Open local directories used for recordings, data, and logs."
 msgid "Open menu"
 msgstr "Open menu"
 
+#: src/components/config/shared/pipeline-scope-strip.tsx:253
+msgid "Open platform post-processing"
+msgstr "Open platform post-processing"
+
 #: src/components/credentials/read-only-accounts-section.tsx:37
 msgid "Open platform settings"
 msgstr "Open platform settings"
@@ -9140,9 +9296,13 @@ msgstr "Open platform settings"
 msgid "Open quality options"
 msgstr "Open quality options"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:329
+#: src/components/config/shared/pipeline-stage-column.tsx:306
 msgid "Open step and graph editor for this stage"
 msgstr "Open step and graph editor for this stage"
+
+#: src/components/config/shared/pipeline-scope-strip.tsx:274
+msgid "Open template post-processing"
+msgstr "Open template post-processing"
 
 #: src/components/shared/bigo-notifications.tsx:182
 msgid "Open the Bigo settings"
@@ -9186,7 +9346,7 @@ msgstr "Options"
 msgid "Order this streamer is checked in."
 msgstr "Order this streamer is checked in."
 
-#: src/components/pipeline/preset-summary.ts:30
+#: src/components/pipeline/preset-summary.ts:39
 msgctxt "step intent"
 msgid "Organise"
 msgstr "Organise"
@@ -9235,7 +9395,7 @@ msgid "Out: {outputSize}"
 msgstr "Out: {outputSize}"
 
 #: src/components/config/platforms/platform-card.tsx:119
-#: src/components/config/shared-config-editor.tsx:212
+#: src/components/config/shared-config-editor.tsx:219
 #: src/components/config/templates/template-card.tsx:218
 msgid "Output"
 msgstr "Output"
@@ -9316,7 +9476,7 @@ msgstr "Output Settings"
 msgid "Outputs"
 msgstr "Outputs"
 
-#: src/components/pipeline/preset-summary.ts:363
+#: src/components/pipeline/preset-summary.ts:404
 msgid "outputs subtitles only"
 msgstr "outputs subtitles only"
 
@@ -9344,7 +9504,7 @@ msgstr "Override global default."
 msgid "Override global defaults for this streamer."
 msgstr "Override global defaults for this streamer."
 
-#: src/components/config/shared/pipeline-stage-column.tsx:360
+#: src/components/config/shared/pipeline-stage-column.tsx:349
 msgid "Override here"
 msgstr "Override here"
 
@@ -9360,9 +9520,21 @@ msgstr "Override output folder."
 msgid "Override pipelines and platform options for specific platforms."
 msgstr "Override pipelines and platform options for specific platforms."
 
-#: src/components/config/shared/pipeline-stage-column.tsx:637
+#: src/components/config/shared/pipeline-stage-column.tsx:629
 msgid "Override to customise"
 msgstr "Override to customise"
+
+#: src/components/config/shared/pipeline-scope-strip.tsx:169
+msgid "Overrides Global for this platform; empty stages inherit from Global."
+msgstr "Overrides Global for this platform; empty stages inherit from Global."
+
+#: src/components/config/shared/pipeline-scope-strip.tsx:175
+msgid "Overrides platform and Global; empty stages inherit per streamer's platform."
+msgstr "Overrides platform and Global; empty stages inherit per streamer's platform."
+
+#: src/components/config/shared/pipeline-scope-strip.tsx:182
+msgid "Overrides this template on one platform; empty stages fall back to the template."
+msgstr "Overrides this template on one platform; empty stages fall back to the template."
 
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:379
 msgid "Overview"
@@ -9450,16 +9622,16 @@ msgstr "Parsing Stream..."
 msgid "Parsing..."
 msgstr "Parsing..."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:523
+#: src/components/config/shared/pipeline-tabs-section.tsx:542
 msgctxt "post-processing stage"
 msgid "Part"
 msgstr "Part"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:546
+#: src/components/config/shared/pipeline-tabs-section.tsx:565
 msgid "Part + chat"
 msgstr "Part + chat"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:543
+#: src/components/config/shared/pipeline-tabs-section.tsx:562
 #: src/components/pipeline/stage-fit.ts:18
 msgid "Part + chat ready"
 msgstr "Part + chat ready"
@@ -9558,7 +9730,7 @@ msgstr "Passwords don't match"
 msgid "Past"
 msgstr "Past"
 
-#: src/components/streamers/streamer-editor.tsx:226
+#: src/components/streamers/streamer-editor.tsx:227
 msgid "Paste a channel link. Everything else can wait."
 msgstr "Paste a channel link. Everything else can wait."
 
@@ -9666,7 +9838,7 @@ msgstr "Permission required"
 msgid "Pick a preset theme or import a custom one."
 msgstr "Pick a preset theme or import a custom one."
 
-#: src/components/config/shared/pipeline-recipe-bar.tsx:161
+#: src/components/config/shared/pipeline-recipe-bar.tsx:177
 msgid "Pick an outcome to fill the right stages automatically, or open the wizard for custom choices."
 msgstr "Pick an outcome to fill the right stages automatically, or open the wizard for custom choices."
 
@@ -9674,7 +9846,7 @@ msgstr "Pick an outcome to fill the right stages automatically, or open the wiza
 msgid "Pick one or more ready-made recipes, or answer a few quick questions to build a tailored plan."
 msgstr "Pick one or more ready-made recipes, or answer a few quick questions to build a tailored plan."
 
-#: src/components/config/shared-config-editor.tsx:256
+#: src/components/config/shared-config-editor.tsx:263
 #: src/components/layout/site-header.tsx:60
 #: src/lib/menu-list.ts:71
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
@@ -9775,10 +9947,11 @@ msgstr "Pipeline Timeouts"
 msgid "Pipeline upload steps"
 msgstr "Pipeline upload steps"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:135
+#: src/components/config/shared/pipeline-stage-column.tsx:106
 msgid "platform"
 msgstr "platform"
 
+#: src/components/config/shared/pipeline-scope-strip.tsx:244
 #: src/components/notifications/events/payload-preview.tsx:48
 #: src/components/streamers/config/streamer-identity-fields.tsx:169
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:346
@@ -9811,9 +9984,13 @@ msgstr "Platform name"
 msgid "Platform not found"
 msgstr "Platform not found"
 
-#: src/components/streamers/config/streamer-configuration.tsx:125
+#: src/components/streamers/config/streamer-configuration.tsx:128
 msgid "Platform options"
 msgstr "Platform options"
+
+#: src/components/config/shared/pipeline-scope-strip.tsx:297
+msgid "Platform override"
+msgstr "Platform override"
 
 #: src/components/config/templates/tabs/platform-override-card.tsx:166
 msgid "Platform Override Settings"
@@ -9840,7 +10017,7 @@ msgid "platforms"
 msgstr "platforms"
 
 #: src/components/config/global/backup-restore-card.tsx:421
-#: src/components/config/templates/template-editor.tsx:296
+#: src/components/config/templates/template-editor.tsx:297
 #: src/components/layout/site-header.tsx:68
 #: src/components/pipeline/step-in-use-dialog.tsx:111
 #: src/components/proxies/proxy-references.tsx:91
@@ -9930,6 +10107,10 @@ msgstr "Please restart the system to ensure all configuration changes are fully 
 msgid "Please select a JSON file"
 msgstr "Please select a JSON file"
 
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:274
+msgid "Please try again."
+msgstr "Please try again."
+
 #: src/routes/_authed/_dashboard/player/index.lazy.tsx:418
 msgid "Please wait while we resolve the stream URL."
 msgstr "Please wait while we resolve the stream URL."
@@ -9952,7 +10133,7 @@ msgctxt "monitoring method"
 msgid "Polling · inconsistent"
 msgstr "Polling · inconsistent"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:776
+#: src/components/pipeline/workflows/step-config-dialog.tsx:778
 msgid "pool default"
 msgstr "pool default"
 
@@ -9968,23 +10149,23 @@ msgstr "Position"
 msgid "Post-processing"
 msgstr "Post-processing"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:455
+#: src/components/config/shared/pipeline-tabs-section.tsx:473
 msgid "Post-processing editor view"
 msgstr "Post-processing editor view"
 
-#: src/components/pipeline/workflows/workflow-structure-panel.tsx:118
+#: src/components/pipeline/workflows/workflow-structure-panel.tsx:144
 msgid "Post-processing steps"
 msgstr "Post-processing steps"
 
-#: src/components/pipeline/workflows/stage-issue-list.tsx:19
+#: src/components/pipeline/workflows/stage-issue-list.tsx:34
 msgid "Post-processing warnings"
 msgstr "Post-processing warnings"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:664
+#: src/components/config/shared/pipeline-tabs-section.tsx:683
 msgid "Post-processing when a part's chat is ready is not available here."
 msgstr "Post-processing when a part's chat is ready is not available here."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:703
+#: src/components/config/shared/pipeline-tabs-section.tsx:722
 msgid "Post-processing when the stream ends is not available here."
 msgstr "Post-processing when the stream ends is not available here."
 
@@ -10055,7 +10236,7 @@ msgstr "Preparing…"
 msgid "Preserve Paths"
 msgstr "Preserve Paths"
 
-#: src/components/pipeline/workflows/flow-editor/step-node.tsx:161
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:210
 msgid "preset"
 msgstr "preset"
 
@@ -10109,11 +10290,19 @@ msgstr "Press Enter to add recipient"
 msgid "Prevent system sleep while recording"
 msgstr "Prevent system sleep while recording"
 
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:334
+msgid "Preview failed"
+msgstr "Preview failed"
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:117
 msgid "Preview Gallery"
 msgstr "Preview Gallery"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:345
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:295
+msgid "Preview stream"
+msgstr "Preview stream"
+
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:324
 msgid "Preview thumbnail"
 msgstr "Preview thumbnail"
 
@@ -10124,6 +10313,11 @@ msgstr "Preview Thumbnail"
 #: src/components/sessions/overview-tab.tsx:231
 msgid "Preview Unavailable"
 msgstr "Preview Unavailable"
+
+#: src/components/config/shared/pipeline-recipe-bar.tsx:142
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:245
+msgid "Preview with last stream"
+msgstr "Preview with last stream"
 
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:439
 msgid "Previous"
@@ -10290,7 +10484,7 @@ msgid "Proxies"
 msgstr "Proxies"
 
 #: src/components/config/global/network-system-card.tsx:158
-#: src/components/config/shared-config-editor.tsx:234
+#: src/components/config/shared-config-editor.tsx:241
 #: src/components/config/shared/proxy-route-picker.tsx:454
 #: src/components/credentials/account-usage.tsx:420
 #: src/components/credentials/profile-editor-dialog.tsx:373
@@ -10355,7 +10549,7 @@ msgstr "Queued Refresh Threshold"
 msgid "Quick Share"
 msgstr "Quick Share"
 
-#: src/components/config/shared/pipeline-recipe-bar.tsx:158
+#: src/components/config/shared/pipeline-recipe-bar.tsx:174
 msgid "Quick-start recipes"
 msgstr "Quick-start recipes"
 
@@ -10410,11 +10604,11 @@ msgstr "Re-check"
 msgid "Re-encode each part to compact H.265 MP4 and remove the original file to save disk space."
 msgstr "Re-encode each part to compact H.265 MP4 and remove the original file to save disk space."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:196
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:175
 msgid "Re-encode for smaller files (uses more CPU)"
 msgstr "Re-encode for smaller files (uses more CPU)"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:191
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:170
 msgid "Re-wrap into MP4 with no quality loss"
 msgstr "Re-wrap into MP4 with no quality loss"
 
@@ -10513,7 +10707,7 @@ msgid "Recipe name"
 msgstr "Recipe name"
 
 #. placeholder {0}: getRecipeName(linkedRecipe, i18n)
-#: src/components/config/shared/pipeline-recipe-bar.tsx:91
+#: src/components/config/shared/pipeline-recipe-bar.tsx:95
 msgid "Recipe: {0}"
 msgstr "Recipe: {0}"
 
@@ -10524,7 +10718,7 @@ msgstr "recipes"
 #: src/components/config/global/backup-restore-card.tsx:445
 #: src/components/config/global/backup-restore-card.tsx:450
 #: src/components/config/global/backup-restore-card.tsx:455
-#: src/components/config/shared/pipeline-recipe-bar.tsx:137
+#: src/components/config/shared/pipeline-recipe-bar.tsx:153
 #: src/components/pipeline/step-in-use-dialog.tsx:115
 #: src/lib/menu-list.ts:76
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:108
@@ -10547,7 +10741,7 @@ msgstr "Reconnect now"
 msgid "Reconnect to request a cut."
 msgstr "Reconnect to request a cut."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:214
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:193
 msgid "Record and keep the raw chat file alongside video"
 msgstr "Record and keep the raw chat file alongside video"
 
@@ -10740,7 +10934,7 @@ msgstr "Reload Player"
 msgid "Remember for automatic re-login"
 msgstr "Remember for automatic re-login"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:405
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:384
 msgid "Remote destination root (optional)"
 msgstr "Remote destination root (optional)"
 
@@ -10782,7 +10976,7 @@ msgstr "Remove custom tag"
 msgid "Remove engine override"
 msgstr "Remove engine override"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:471
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:450
 msgid "Remove files from the recording folder"
 msgstr "Remove files from the recording folder"
 
@@ -10813,8 +11007,8 @@ msgid "Remove source on success"
 msgstr "Remove source on success"
 
 #: src/components/config/shared/pipeline-stage-card.tsx:412
-#: src/components/pipeline/workflows/flow-editor/step-node.tsx:124
-#: src/components/pipeline/workflows/flow-editor/step-node.tsx:125
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:174
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:175
 #: src/components/pipeline/workflows/steps-list.tsx:242
 #: src/components/pipeline/workflows/steps-list.tsx:243
 msgid "Remove Step"
@@ -10825,11 +11019,12 @@ msgid "Remove this filter from the streamer? This cannot be undone."
 msgstr "Remove this filter from the streamer? This cannot be undone."
 
 #. placeholder {0}: getStepName(target.step)
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:320
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:326
 msgid "Removed “{0}”"
 msgstr "Removed “{0}”"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:177
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:471
 msgid "Removed locally"
 msgstr "Removed locally"
 
@@ -10844,6 +11039,16 @@ msgstr "Removes footage a CDN replays after the source stalls."
 #: src/components/config/shared/pipeline-stage-card.tsx:264
 msgid "Removes local files"
 msgstr "Removes local files"
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:657
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:658
+msgid "Removes or moves local files"
+msgstr "Removes or moves local files"
+
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:117
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:118
+msgid "Removes or moves local files on success"
+msgstr "Removes or moves local files on success"
 
 #: src/components/config/global/output-retention-fields.tsx:81
 msgid "Removes outputs from the library but keeps their files on disk. Once a record is removed, automatic cleanup can no longer delete its file, even if you change this setting later."
@@ -10895,7 +11100,7 @@ msgstr "Remux to MP4 without re-encoding. Fast and lossless - just changes the c
 msgid "Remux with Faststart"
 msgstr "Remux with Faststart"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:226
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:205
 msgid "Render scrolling chat directly onto each video part"
 msgstr "Render scrolling chat directly onto each video part"
 
@@ -10947,15 +11152,15 @@ msgstr "Replace output files"
 msgid "Replace output files if they already exist"
 msgstr "Replace output files if they already exist"
 
-#: src/components/pipeline/workflows/flow-editor/step-node.tsx:95
-#: src/components/pipeline/workflows/flow-editor/step-node.tsx:96
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:145
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:146
 #: src/components/pipeline/workflows/step-library.tsx:693
 #: src/components/pipeline/workflows/steps-list.tsx:210
 #: src/components/pipeline/workflows/steps-list.tsx:211
 msgid "Replace Step"
 msgstr "Replace Step"
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:638
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:657
 msgid "Replaced the linked recipe with editable local steps for this scope only."
 msgstr "Replaced the linked recipe with editable local steps for this scope only."
 
@@ -11012,8 +11217,8 @@ msgstr "Required"
 msgid "Required if the stream is password-protected by the broadcaster."
 msgstr "Required if the stream is password-protected by the broadcaster."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:179
-#: src/components/config/shared/pipeline-tabs-section.tsx:646
+#: src/components/config/shared/pipeline-tabs-section.tsx:187
+#: src/components/config/shared/pipeline-tabs-section.tsx:665
 msgid "Requires \"Record Danmu\" to be enabled."
 msgstr "Requires \"Record Danmu\" to be enabled."
 
@@ -11036,7 +11241,7 @@ msgctxt "danmu"
 msgid "Reset"
 msgstr "Reset"
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:353
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:371
 msgid "Reset “{stageLabel}” to inherited"
 msgstr "Reset “{stageLabel}” to inherited"
 
@@ -11122,7 +11327,7 @@ msgstr "Resuming in"
 msgid "Retention"
 msgstr "Retention"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:723
+#: src/components/pipeline/workflows/step-config-dialog.tsx:725
 msgid "Retries and timeout"
 msgstr "Retries and timeout"
 
@@ -11143,7 +11348,7 @@ msgstr "Retry"
 msgid "Retry All Failed"
 msgstr "Retry All Failed"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:749
+#: src/components/pipeline/workflows/step-config-dialog.tsx:751
 msgid "Retry backoff (seconds)"
 msgstr "Retry backoff (seconds)"
 
@@ -11256,20 +11461,24 @@ msgstr "Run the embedded Rust-Srec backend locally on this computer."
 msgid "Running"
 msgstr "Running"
 
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:328
+msgid "Running dry-run simulation…"
+msgstr "Running dry-run simulation…"
+
 #: src/components/pipeline/step-activity.tsx:70
 #: src/components/processing-jobs-indicator.tsx:84
 msgid "Running for {elapsed}"
 msgstr "Running for {elapsed}"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:151
+#: src/components/config/shared/pipeline-tabs-section.tsx:159
 msgid "Runs as soon as a part of the recording finishes, once for each finished video or chat file. Use it for work on a single file, such as converting, thumbnails, or uploading each part. Actions that only work on videos skip chat files, and the other way round."
 msgstr "Runs as soon as a part of the recording finishes, once for each finished video or chat file. Use it for work on a single file, such as converting, thumbnails, or uploading each part. Actions that only work on videos skip chat files, and the other way round."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:148
+#: src/components/config/shared/pipeline-tabs-section.tsx:156
 msgid "Runs for each finished video or chat file"
 msgstr "Runs for each finished video or chat file"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:610
+#: src/components/config/shared/pipeline-tabs-section.tsx:629
 msgid "Runs for each video or chat file as soon as it is finished."
 msgstr "Runs for each video or chat file as soon as it is finished."
 
@@ -11277,27 +11486,27 @@ msgstr "Runs for each video or chat file as soon as it is finished."
 msgid "Runs in the server's shell. With placeholders, use a fixed command name and ordinary arguments or file redirects. Shell expansions, command groups and nested shells are unsupported. Windows servers also reject pipes, multiline templates, batch scripts and builtins with placeholders, such as echo."
 msgstr "Runs in the server's shell. With placeholders, use a fixed command name and ordinary arguments or file redirects. Shell expansions, command groups and nested shells are unsupported. Windows servers also reject pipes, multiline templates, batch scripts and builtins with placeholders, such as echo."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:190
+#: src/components/config/shared/pipeline-tabs-section.tsx:198
 msgid "Runs once after the stream ends"
 msgstr "Runs once after the stream ends"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:684
+#: src/components/config/shared/pipeline-tabs-section.tsx:703
 msgid "Runs once after the stream ends and every part has finished its post-processing."
 msgstr "Runs once after the stream ends and every part has finished its post-processing."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:193
+#: src/components/config/shared/pipeline-tabs-section.tsx:201
 msgid "Runs once after the stream ends and the post-processing of every part has finished. Use it for work on the whole stream, such as merging parts, a final upload, notifications, or cleanup."
 msgstr "Runs once after the stream ends and the post-processing of every part has finished. Use it for work on the whole stream, such as merging parts, a final upload, notifications, or cleanup."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:172
+#: src/components/config/shared/pipeline-tabs-section.tsx:180
 msgid "Runs once both the video of a part and its chat file are finished, so actions that need both, such as burning chat into the video, can use them together."
 msgstr "Runs once both the video of a part and its chat file are finished, so actions that need both, such as burning chat into the video, can use them together."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:167
+#: src/components/config/shared/pipeline-tabs-section.tsx:175
 msgid "Runs when a part's video and its chat are ready"
 msgstr "Runs when a part's video and its chat are ready"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:641
+#: src/components/config/shared/pipeline-tabs-section.tsx:660
 msgid "Runs when a part's video and its chat are ready."
 msgstr "Runs when a part's video and its chat are ready."
 
@@ -11344,7 +11553,7 @@ msgstr "S"
 msgid "Same as server"
 msgstr "Same as server"
 
-#: src/components/pipeline/preset-summary.ts:279
+#: src/components/pipeline/preset-summary.ts:320
 msgid "same format"
 msgstr "same format"
 
@@ -11378,7 +11587,7 @@ msgstr "Saturday"
 msgid "Save & Restart"
 msgstr "Save & Restart"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:347
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:326
 msgid "Save a JPG thumbnail image for each part"
 msgstr "Save a JPG thumbnail image for each part"
 
@@ -11390,16 +11599,16 @@ msgstr "Save account"
 msgid "Save as action preset"
 msgstr "Save as action preset"
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:836
+#: src/components/pipeline/workflows/step-config-dialog.tsx:838
 msgid "Save as preset"
 msgstr "Save as preset"
 
-#: src/components/config/shared/pipeline-recipe-bar.tsx:117
+#: src/components/config/shared/pipeline-recipe-bar.tsx:121
 #: src/components/pipeline/recipes/save-as-recipe-dialog.tsx:91
 msgid "Save as recipe"
 msgstr "Save as recipe"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:581
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:560
 msgid "Save as reusable recipe"
 msgstr "Save as reusable recipe"
 
@@ -11409,7 +11618,7 @@ msgstr "Save as reusable recipe"
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:272
 #: src/components/proxies/proxy-editor-dialog.tsx:363
 #: src/components/shared/save-fab.tsx:93
-#: src/components/streamers/streamer-editor.tsx:343
+#: src/components/streamers/streamer-editor.tsx:344
 msgid "Save changes"
 msgstr "Save changes"
 
@@ -11417,7 +11626,7 @@ msgstr "Save changes"
 #: src/components/config/templates/template-editor.tsx:245
 #: src/components/notifications/subscription-manager.tsx:487
 #: src/components/pipeline/presets/editor/preset-save-fab.tsx:37
-#: src/components/pipeline/workflows/step-config-dialog.tsx:844
+#: src/components/pipeline/workflows/step-config-dialog.tsx:846
 #: src/routes/_authed/_dashboard/config/logging.lazy.tsx:356
 msgid "Save Changes"
 msgstr "Save Changes"
@@ -11454,7 +11663,7 @@ msgstr "Save this configuration to see what it inherits."
 msgid "Save this template or streamer before choosing its accounts."
 msgstr "Save this template or streamer before choosing its accounts."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:868
+#: src/components/pipeline/workflows/step-config-dialog.tsx:870
 msgid "Save with incomplete delete checks?"
 msgstr "Save with incomplete delete checks?"
 
@@ -11582,7 +11791,7 @@ msgid "Scanning replaces this account's saved login. Account selections are not 
 msgstr "Scanning replaces this account's saved login. Account selections are not changed."
 
 #. placeholder {0}: truncateText(scanDir, 24)
-#: src/components/pipeline/preset-summary.ts:402
+#: src/components/pipeline/preset-summary.ts:443
 msgid "scans {0}"
 msgstr "scans {0}"
 
@@ -11708,7 +11917,7 @@ msgstr "Secs"
 msgid "Security & Identity"
 msgstr "Security & Identity"
 
-#: src/components/config/shared/pipeline-recipe-bar.tsx:174
+#: src/components/config/shared/pipeline-recipe-bar.tsx:190
 msgid "See all recipes"
 msgstr "See all recipes"
 
@@ -11771,6 +11980,10 @@ msgstr "Select a default engine"
 #: src/components/config/shared/output-settings-card.tsx:139
 msgid "Select a format"
 msgstr "Select a format"
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:303
+msgid "Select a past stream to preview"
+msgstr "Select a past stream to preview"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:203
 msgid "Select a preset or type a Douyu rate. Audio only requests AAC without video."
@@ -11903,7 +12116,7 @@ msgstr "Select the events that should trigger notifications for <0>{0}</0>."
 msgid "Select the highest quality level you want to attempt capturing."
 msgstr "Select the highest quality level you want to attempt capturing."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:714
+#: src/components/pipeline/workflows/step-config-dialog.tsx:716
 msgid "Select the steps that must complete successfully before this step runs."
 msgstr "Select the steps that must complete successfully before this step runs."
 
@@ -12097,11 +12310,11 @@ msgstr "Settings"
 msgid "Settings being removed let go of it once the recordings using them finish."
 msgstr "Settings being removed let go of it once the recordings using them finish."
 
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:190
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:194
 msgid "Settings updated successfully"
 msgstr "Settings updated successfully"
 
-#: src/components/config/shared/pipeline-recipe-bar.tsx:147
+#: src/components/config/shared/pipeline-recipe-bar.tsx:163
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:148
 msgid "Setup wizard"
 msgstr "Setup wizard"
@@ -12222,6 +12435,14 @@ msgstr "Signing in with this account kept failing. Check its status or log in ag
 msgid "Signing in..."
 msgstr "Signing in..."
 
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:425
+msgid "Simulated outcome"
+msgstr "Simulated outcome"
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:252
+msgid "Simulates your current steps (including unsaved edits) against a past recording to show what would run, skip, upload, or be removed."
+msgstr "Simulates your current steps (including unsaved edits) against a past recording to show what would run, skip, upload, or be removed."
+
 #. placeholder {0}: formatDate( i18n.locale, new Date(Date.now() - health.uptime_secs * 1000), { timeStyle: 'medium', }, )
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:170
 msgid "Since {0}"
@@ -12285,6 +12506,18 @@ msgstr "Skipped"
 msgid "Skipped {skippedCount} duplicate stream(s)"
 msgstr "Skipped {skippedCount} duplicate stream(s)"
 
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:113
+msgid "Skipped because “Record Danmu” is off for this configuration."
+msgstr "Skipped because “Record Danmu” is off for this configuration."
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:116
+msgid "Skipped because this platform does not provide chat."
+msgstr "Skipped because this platform does not provide chat."
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:118
+msgid "Skipped because this stream recorded no chat files."
+msgstr "Skipped because this stream recorded no chat files."
+
 #: src/components/pipeline/jobs/job-skipped-inputs-card.tsx:32
 msgid "Skipped files"
 msgstr "Skipped files"
@@ -12313,7 +12546,7 @@ msgstr "Slow"
 msgid "Smaller files are deleted unless they end because the resolution or codec changed."
 msgstr "Smaller files are deleted unless they end because the resolution or codec changed."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:195
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:174
 msgid "Smaller H.265"
 msgstr "Smaller H.265"
 
@@ -12333,7 +12566,7 @@ msgstr "Snapshot source files before upload"
 msgid "Some of its steps fit “{stageTitle}” better."
 msgstr "Some of its steps fit “{stageTitle}” better."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:875
+#: src/components/pipeline/workflows/step-config-dialog.tsx:877
 msgid "Some referenced presets could not be resolved. This step may delete a converted result. Save anyway?"
 msgstr "Some referenced presets could not be resolved. This step may delete a converted result. Save anyway?"
 
@@ -12415,7 +12648,7 @@ msgstr "Stage 2 · Part + chat ready"
 msgid "Stage 3 · Stream ended"
 msgstr "Stage 3 · Stream ended"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:487
+#: src/components/config/shared/pipeline-tabs-section.tsx:505
 msgid "Stage editor"
 msgstr "Stage editor"
 
@@ -12428,6 +12661,7 @@ msgid "Standard cron expression (sec min hour day mon dow)."
 msgstr "Standard cron expression (sec min hour day mon dow)."
 
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:325
+#: src/components/pipeline/workflows/flow-editor/start-node.tsx:43
 msgid "Start"
 msgstr "Start"
 
@@ -12439,7 +12673,7 @@ msgstr "Start a new file on incompatible stream changes in the merged output, an
 msgid "Start a new file when the codec, resolution or initialization data changes, and apply file size and duration limits. The settings below apply either way."
 msgstr "Start a new file when the codec, resolution or initialization data changes, and apply file size and duration limits. The settings below apply either way."
 
-#: src/components/config/shared/pipeline-recipe-bar.tsx:123
+#: src/components/config/shared/pipeline-recipe-bar.tsx:127
 msgid "Start from a recipe or build step by step below."
 msgstr "Start from a recipe or build step by step below."
 
@@ -12526,7 +12760,7 @@ msgstr "Step Configuration"
 msgid "Step ID is required."
 msgstr "Step ID is required."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:642
+#: src/components/pipeline/workflows/step-config-dialog.tsx:644
 msgid "Step ID must be unique."
 msgstr "Step ID must be unique."
 
@@ -12538,7 +12772,7 @@ msgstr "Step Identifier (Unique)"
 msgid "Step Library"
 msgstr "Step Library"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:488
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:467
 msgid "Steps are automatically placed in the right stages and ordered safely."
 msgstr "Steps are automatically placed in the right stages and ordered safely."
 
@@ -12603,7 +12837,7 @@ msgstr "Stream and requests"
 msgid "Stream Archive"
 msgstr "Stream Archive"
 
-#: src/components/pipeline/preset-summary.ts:303
+#: src/components/pipeline/preset-summary.ts:344
 msgid "stream copy"
 msgstr "stream copy"
 
@@ -12611,7 +12845,7 @@ msgstr "stream copy"
 msgid "Stream Details"
 msgstr "Stream Details"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:583
+#: src/components/config/shared/pipeline-tabs-section.tsx:602
 #: src/components/pipeline/stage-fit.ts:19
 msgid "Stream ended"
 msgstr "Stream ended"
@@ -12671,6 +12905,7 @@ msgstr "Stream URL"
 msgid "Stream Variant"
 msgstr "Stream Variant"
 
+#: src/components/config/shared/pipeline-scope-strip.tsx:280
 #: src/components/notifications/events/payload-preview.tsx:28
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:240
 msgid "Streamer"
@@ -12835,7 +13070,7 @@ msgstr "Subtitle"
 msgid "Subtitle Matching"
 msgstr "Subtitle Matching"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:219
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:198
 msgid "Subtitles (.ass)"
 msgstr "Subtitles (.ass)"
 
@@ -12892,7 +13127,7 @@ msgstr "Switching modes clears the previous command or program and arguments."
 msgid "Switching to local backend..."
 msgstr "Switching to local backend..."
 
-#: src/components/pipeline/preset-summary.ts:323
+#: src/components/pipeline/preset-summary.ts:364
 msgid "sync"
 msgstr "sync"
 
@@ -12947,7 +13182,7 @@ msgctxt "Tuesday initial"
 msgid "T"
 msgstr "T"
 
-#: src/components/pipeline/preset-summary.ts:206
+#: src/components/pipeline/preset-summary.ts:247
 msgctxt "io chip"
 msgid "tagged"
 msgstr "tagged"
@@ -12978,6 +13213,7 @@ msgstr "Target Configuration"
 msgid "TB"
 msgstr "TB"
 
+#: src/components/config/shared/pipeline-scope-strip.tsx:260
 #: src/components/streamers/config/streamer-recording-fields.tsx:59
 #: src/components/streamers/streamer-batch-action-bar.tsx:115
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:380
@@ -13282,7 +13518,15 @@ msgstr "These jobs have ended, but the disk or network share they were using sto
 msgid "These settings only apply to the desktop app. The server will still deliver channel notifications (Discord/Email/Webhook) normally."
 msgstr "These settings only apply to the desktop app. The server will still deliver channel notifications (Discord/Email/Webhook) normally."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:405
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:408
+msgid "These steps need {missingToolsLabel}, which was not found on the server."
+msgstr "These steps need {missingToolsLabel}, which was not found on the server."
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:413
+msgid "These steps need {missingToolsLabel}, which were not found on the server."
+msgstr "These steps need {missingToolsLabel}, which were not found on the server."
+
+#: src/components/config/shared/pipeline-tabs-section.tsx:415
 msgid "These steps will not run"
 msgstr "These steps will not run"
 
@@ -13319,12 +13563,12 @@ msgid "This address uses http://, so your password and sign-in tokens are sent u
 msgstr "This address uses http://, so your password and sign-in tokens are sent unencrypted."
 
 #: src/components/config/shared/pipeline-stage-card.tsx:286
-#: src/components/pipeline/workflows/flow-editor/step-node.tsx:77
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:127
 #: src/components/pipeline/workflows/steps-list.tsx:155
 msgid "This Delete step deletes the converted result, not the original recording. Enable \"Remove Input on Success\" on the transcode step instead."
 msgstr "This Delete step deletes the converted result, not the original recording. Enable \"Remove Input on Success\" on the transcode step instead."
 
-#: src/components/pipeline/workflows/step-config-dialog.tsx:880
+#: src/components/pipeline/workflows/step-config-dialog.tsx:882
 msgid "This Delete step depends on <0>{transformDepLabel}</0> and will delete the converted result, not your original recording. To delete the original after converting, enable \"Remove Input on Success\" on the transcode step. Add this Delete step anyway?"
 msgstr "This Delete step depends on <0>{transformDepLabel}</0> and will delete the converted result, not your original recording. To delete the original after converting, enable \"Remove Input on Success\" on the transcode step. Add this Delete step anyway?"
 
@@ -13420,6 +13664,10 @@ msgstr "This source needs request headers, so Direct is unavailable."
 #: src/components/pipeline/workflows/issue-text.ts:33
 msgid "This stage cannot give it what it needs. It fits “{stage}” better."
 msgstr "This stage cannot give it what it needs. It fits “{stage}” better."
+
+#: src/components/pipeline/workflows/step-config-dialog.tsx:642
+msgid "This step ID is reserved."
+msgstr "This step ID is reserved."
 
 #: src/components/pipeline/workflows/step-config-dialog.tsx:414
 msgid "This step is a sub-workflow: <0>{workflowName}</0>."
@@ -13533,7 +13781,7 @@ msgstr "Time to wait for ffmpeg to finalize the file before force-killing it"
 msgid "time-of-day timetable"
 msgstr "time-of-day timetable"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:470
+#: src/components/config/shared/pipeline-tabs-section.tsx:488
 #: src/components/sessions/danmu-stats-panel.tsx:491
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:385
 msgid "Timeline"
@@ -13548,7 +13796,7 @@ msgid "Timeout"
 msgstr "Timeout"
 
 #: src/components/notifications/forms/channel-delivery-fields.tsx:183
-#: src/components/pipeline/workflows/step-config-dialog.tsx:767
+#: src/components/pipeline/workflows/step-config-dialog.tsx:769
 msgid "Timeout (seconds)"
 msgstr "Timeout (seconds)"
 
@@ -13854,7 +14102,7 @@ msgstr "TTWID Management Mode"
 msgid "Tuesday"
 msgstr "Tuesday"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:418
+#: src/components/config/shared/pipeline-tabs-section.tsx:428
 msgid "Turn on Record Danmu"
 msgstr "Turn on Record Danmu"
 
@@ -13927,9 +14175,9 @@ msgstr "Unavailable"
 msgid "Unblock {value}"
 msgstr "Unblock {value}"
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:258
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:527
-#: src/components/config/shared/pipeline-tabs-section.tsx:361
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:264
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:546
+#: src/components/config/shared/pipeline-tabs-section.tsx:371
 msgid "Undo"
 msgstr "Undo"
 
@@ -14051,7 +14299,7 @@ msgstr "upload"
 msgid "Upload"
 msgstr "Upload"
 
-#: src/components/pipeline/preset-summary.ts:27
+#: src/components/pipeline/preset-summary.ts:36
 msgctxt "step intent"
 msgid "Upload"
 msgstr "Upload"
@@ -14127,15 +14375,15 @@ msgstr "Upload files to Baidu Netdisk using BaiduPCS-Go. Configure the account a
 msgid "Upload files to cloud storage using rship. Configure the remote and destination before use."
 msgstr "Upload files to cloud storage using rship. Configure the remote and destination before use."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:240
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:219
 msgid "Upload finished files to an rclone remote"
 msgstr "Upload finished files to an rclone remote"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:250
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:229
 msgid "Upload finished files via BaiduPCS-Go"
 msgstr "Upload finished files via BaiduPCS-Go"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:245
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:224
 msgid "Upload finished files via Rship"
 msgstr "Upload finished files via Rship"
 
@@ -14151,6 +14399,10 @@ msgstr "Upload skipped via {0}"
 #: src/components/pipeline/jobs/job-uploads-card.tsx:50
 msgid "Uploaded"
 msgstr "Uploaded"
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:441
+msgid "Uploaded / Copied"
+msgstr "Uploaded / Copied"
 
 #. placeholder {0}: upload.uploader
 #: src/components/pipeline/outputs/output-card.tsx:172
@@ -14397,7 +14649,7 @@ msgctxt "file kind"
 msgid "video"
 msgstr "video"
 
-#: src/components/pipeline/preset-summary.ts:144
+#: src/components/pipeline/preset-summary.ts:185
 msgctxt "io chip"
 msgid "video"
 msgstr "video"
@@ -14412,12 +14664,20 @@ msgstr "Video"
 msgid "Video ({0})"
 msgstr "Video ({0})"
 
-#: src/components/pipeline/preset-summary.ts:180
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:487
+msgid "video / chat"
+msgstr "video / chat"
+
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:488
+msgid "video + chat"
+msgstr "video + chat"
+
+#: src/components/pipeline/preset-summary.ts:221
 msgctxt "io chip"
 msgid "video + chat"
 msgstr "video + chat"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:99
+#: src/components/pipeline/stage-visuals.ts:37
 msgid "Video + chat pair"
 msgstr "Video + chat pair"
 
@@ -14434,7 +14694,7 @@ msgstr "Video Codec"
 msgid "Video codec change"
 msgstr "Video codec change"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:282
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:261
 msgid "Video format"
 msgstr "Video format"
 
@@ -14442,7 +14702,7 @@ msgstr "Video format"
 msgid "Video only"
 msgstr "Video only"
 
-#: src/components/config/shared/pipeline-stage-column.tsx:92
+#: src/components/pipeline/stage-visuals.ts:28
 msgid "Video or chat file"
 msgstr "Video or chat file"
 
@@ -14467,7 +14727,7 @@ msgstr "Video with chat"
 msgid "Video with chat ({0})"
 msgstr "Video with chat ({0})"
 
-#: src/components/pipeline/preset-summary.ts:145
+#: src/components/pipeline/preset-summary.ts:186
 msgctxt "io chip"
 msgid "videos"
 msgstr "videos"
@@ -14636,8 +14896,8 @@ msgstr "Welcome back"
 msgid "What happens when a segment is missing or the stream stops advancing."
 msgstr "What happens when a segment is missing or the stream stops advancing."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:165
-#: src/components/config/shared/pipeline-tabs-section.tsx:637
+#: src/components/config/shared/pipeline-tabs-section.tsx:173
+#: src/components/config/shared/pipeline-tabs-section.tsx:656
 #: src/components/pipeline/stage-fit.ts:11
 msgid "When a part's chat is ready"
 msgstr "When a part's chat is ready"
@@ -14651,13 +14911,13 @@ msgstr "When a recording has been waiting in the concurrency queue longer than t
 msgid "When outputs expire"
 msgstr "When outputs expire"
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:189
-#: src/components/config/shared/pipeline-tabs-section.tsx:681
+#: src/components/config/shared/pipeline-tabs-section.tsx:197
+#: src/components/config/shared/pipeline-tabs-section.tsx:700
 #: src/components/pipeline/stage-fit.ts:12
 msgid "When the stream ends"
 msgstr "When the stream ends"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:378
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:357
 msgid "Where to keep it"
 msgstr "Where to keep it"
 
@@ -14673,8 +14933,8 @@ msgstr "Which version of a multi-variant stream is recorded."
 msgid "Whichever history limit is reached first applies. 0 keeps no history."
 msgstr "Whichever history limit is reached first applies. 0 keeps no history."
 
-#: src/components/config/shared/pipeline-tabs-section.tsx:147
-#: src/components/config/shared/pipeline-tabs-section.tsx:607
+#: src/components/config/shared/pipeline-tabs-section.tsx:155
+#: src/components/config/shared/pipeline-tabs-section.tsx:626
 #: src/components/pipeline/stage-fit.ts:10
 msgid "While recording · every part"
 msgstr "While recording · every part"
@@ -14687,6 +14947,10 @@ msgstr "Width"
 #: src/components/pipeline/presets/processors/thumbnail-config-form.tsx:101
 msgid "Width in pixels (keeps aspect ratio)"
 msgstr "Width in pixels (keeps aspect ratio)"
+
+#: src/components/pipeline/preview/pipeline-preview-dialog.tsx:586
+msgid "Will not run"
+msgstr "Will not run"
 
 #: src/components/config/templates/template-editor.tsx:143
 msgid "With the engine's settings, this records neither video nor audio"
@@ -14701,7 +14965,7 @@ msgstr "Word"
 msgid "Word to hide"
 msgstr "Word to hide"
 
-#: src/components/pipeline/workflows/flow-editor/step-node.tsx:163
+#: src/components/pipeline/workflows/flow-editor/step-node.tsx:212
 msgid "workflow"
 msgstr "workflow"
 
@@ -14792,7 +15056,7 @@ msgstr "Your changes to this configuration will be lost."
 msgid "Your digital library is currently empty. Start recording to populate your sessions here."
 msgstr "Your digital library is currently empty. Start recording to populate your sessions here."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:485
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:464
 msgid "Your plan"
 msgstr "Your plan"
 

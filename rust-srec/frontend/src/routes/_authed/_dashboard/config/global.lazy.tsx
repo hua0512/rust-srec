@@ -83,25 +83,29 @@ const SECTIONS: {
 }[] = [
   { Card: FileConfigCard, skeletonRows: [5] },
   { Card: ResourceLimitsCard, skeletonRows: [3] },
+  {
+    Card: PipelineConfigCard,
+    wide: true,
+    skeletonRows: [],
+    // Precedence strip, recipe bar, three lifecycle stage columns, and outcome footer.
+    skeletonBody: (
+      <div className="space-y-4">
+        <Skeleton className="h-10 w-full rounded-xl" />
+        <Skeleton className="h-12 w-full rounded-xl" />
+        <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-4">
+          <Skeleton className="h-64 w-full rounded-2xl" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
+        </div>
+        <Skeleton className="h-12 w-full rounded-xl" />
+      </div>
+    ),
+  },
   { Card: ConcurrencyCard, skeletonRows: [3, 2, 1] },
   { Card: NetworkSystemCard, skeletonRows: [2, 2] },
   { Card: RetentionCard, skeletonRows: [2] },
   // One switch row, a 2x2 numeric grid, then the ignored-words textarea.
   { Card: GlobalDanmuStatisticsCard, skeletonRows: [1, 2, 2, 1] },
-  {
-    Card: PipelineConfigCard,
-    wide: true,
-    skeletonRows: [],
-    // Not a field list: a three-tab bar over an alert and the DAG editor, which reserves
-    // `min-h-[500px]` of its own.
-    skeletonBody: (
-      <div className="space-y-6">
-        <Skeleton className="h-11 w-full rounded-xl" />
-        <Skeleton className="h-20 w-full rounded-lg" />
-        <Skeleton className="h-[500px] w-full rounded-lg" />
-      </div>
-    ),
-  },
 ];
 
 /**

@@ -266,6 +266,18 @@ function topologicalOrder(
   return result;
 }
 
+const VIDEO_ARTIFACT_KINDS = new Set<LocalArtifact['kind']>([
+  'original_video',
+  'converted_video',
+  'merged_video',
+  'burned_video',
+]);
+
+function artifactKindFromKey(key: string): LocalArtifact['kind'] {
+  const idx = key.indexOf(':');
+  return (idx === -1 ? key : key.slice(0, idx)) as LocalArtifact['kind'];
+}
+
 export function artifactKey(artifact: LocalArtifact): string {
   return 'format' in artifact
     ? `${artifact.kind}:${artifact.format ?? ''}`
@@ -351,82 +363,173 @@ export function computePipelineOutcome({
     const processorById = new Map(
       expanded.map((step) => [step.id, step.processor]),
     );
+    const stageEntryKeys = new Set(localMap.keys());
+    const outputsById = new Map<string, Set<string>>();
 
-    for (const { processor, config, dependsOn } of expanded) {
+    for (const { id, processor, config, dependsOn } of expanded) {
+      const received =
+        dependsOn.length === 0
+          ? new Set(stageEntryKeys)
+          : new Set(
+              dependsOn.flatMap((depId) => [...(outputsById.get(depId) ?? [])]),
+            );
+      const hasVideo = [...received].some((key) =>
+        VIDEO_ARTIFACT_KINDS.has(artifactKindFromKey(key)),
+      );
+      const nonVideoKeys = [...received].filter(
+        (key) => !VIDEO_ARTIFACT_KINDS.has(artifactKindFromKey(key)),
+      );
+      const deleteReceivedFromLocal = () => {
+        for (const key of received) {
+          localMap.delete(key);
+        }
+      };
+
       switch (processor) {
         case 'remux': {
           const fmt = asString(config.format);
-          addLocal({
-            kind: 'converted_video',
-            format: fmt ? formatExt(fmt) : undefined,
-          });
-          if (asBool(config.remove_input_on_success)) {
-            removeLocalKind('original_video');
-            removedSet.add('original_video');
+          const out = new Set(nonVideoKeys);
+          if (hasVideo) {
+            const art: LocalArtifact = {
+              kind: 'converted_video',
+              format: fmt ? formatExt(fmt) : undefined,
+            };
+            addLocal(art);
+            out.add(artifactKey(art));
+            if (asBool(config.remove_input_on_success)) {
+              removeLocalKind('original_video');
+              removedSet.add('original_video');
+            }
           }
+          outputsById.set(id, out);
           break;
         }
         case 'merge': {
           // Merge only runs meaningfully in Stage ③; still summarise accurately wherever placed.
           const fmt = asString(config.format);
-          addLocal({
-            kind: 'merged_video',
-            format: fmt ? formatExt(fmt) : undefined,
-          });
-          if (asBool(config.remove_input_on_success)) {
-            removeLocalKind('original_video');
-            removeLocalKind('converted_video');
-            removedSet.add('source_parts');
+          const out = new Set(
+            asBool(config.passthrough_non_video) !== false ? nonVideoKeys : [],
+          );
+          if (hasVideo) {
+            const art: LocalArtifact = {
+              kind: 'merged_video',
+              format: fmt ? formatExt(fmt) : undefined,
+            };
+            addLocal(art);
+            out.add(artifactKey(art));
+            if (asBool(config.remove_input_on_success)) {
+              removeLocalKind('original_video');
+              removeLocalKind('converted_video');
+              removedSet.add('source_parts');
+            }
           }
+          outputsById.set(id, out);
           break;
         }
-        case 'thumbnail':
-          addLocal({ kind: 'thumbnail' });
+        case 'thumbnail': {
+          // Thumbnail emits JPG and passes non-video files on; it does not forward video downstream.
+          const out = new Set(nonVideoKeys);
+          if (hasVideo) {
+            const art: LocalArtifact = { kind: 'thumbnail' };
+            addLocal(art);
+            out.add(artifactKey(art));
+          }
+          outputsById.set(id, out);
           break;
+        }
         case 'audio_extract': {
           const fmt = asString(config.format);
-          addLocal({
-            kind: 'audio',
-            format: fmt ? formatExt(fmt) : undefined,
-          });
+          const hasMedia =
+            hasVideo ||
+            [...received].some((key) => artifactKindFromKey(key) === 'audio');
+          const out = new Set(
+            [...received].filter((key) => {
+              const kind = artifactKindFromKey(key);
+              return !VIDEO_ARTIFACT_KINDS.has(kind) && kind !== 'audio';
+            }),
+          );
+          if (hasMedia) {
+            const art: LocalArtifact = {
+              kind: 'audio',
+              format: fmt ? formatExt(fmt) : undefined,
+            };
+            addLocal(art);
+            out.add(artifactKey(art));
+          }
+          outputsById.set(id, out);
           break;
         }
         case 'danmaku_factory': {
-          if (chatAvailable) {
-            addLocal({ kind: 'subtitles_ass' });
-            if (asBool(config.delete_source_xml_on_success)) {
+          const out = new Set<string>();
+          const deletesXml =
+            asBool(config.delete_source_xml_on_success) === true;
+          if (chatAvailable && received.has('chat_xml')) {
+            const art: LocalArtifact = { kind: 'subtitles_ass' };
+            addLocal(art);
+            out.add(artifactKey(art));
+            if (deletesXml) {
               removeLocalKind('chat_xml');
               removedSet.add('source_chat_xml');
             }
           }
+          if (asBool(config.passthrough_inputs) !== false) {
+            for (const key of received) {
+              if (!(deletesXml && key === 'chat_xml')) out.add(key);
+            }
+          }
+          outputsById.set(id, out);
           break;
         }
         case 'ass_burnin': {
+          const out = new Set<string>();
+          const deletesVideo =
+            asBool(config.delete_source_videos_on_success) === true;
+          const deletesAss =
+            asBool(config.delete_source_ass_on_success) === true;
+          const excludesAss =
+            asBool(config.exclude_ass_from_passthrough) === true || deletesAss;
           // Burn-in only has video + chat pairs in paired or session stages.
-          if (stage !== 'segment' && chatAvailable) {
+          if (stage !== 'segment' && chatAvailable && hasVideo) {
             const ext = asString(config.output_extension);
-            addLocal({
+            const art: LocalArtifact = {
               kind: 'burned_video',
               format: ext ? formatExt(ext) : 'MP4',
-            });
-            if (asBool(config.delete_source_videos_on_success)) {
+            };
+            addLocal(art);
+            out.add(artifactKey(art));
+            if (deletesVideo) {
               removeLocalKind('original_video');
               removeLocalKind('converted_video');
               removedSet.add('original_video');
             }
-            if (asBool(config.delete_source_ass_on_success)) {
+            if (deletesAss) {
               removeLocalKind('subtitles_ass');
               removedSet.add('source_subtitles');
             }
           }
+          if (asBool(config.passthrough_inputs) !== false) {
+            for (const key of received) {
+              const kind = artifactKindFromKey(key);
+              if (excludesAss && kind === 'subtitles_ass') continue;
+              if (deletesVideo && VIDEO_ARTIFACT_KINDS.has(kind)) continue;
+              out.add(key);
+            }
+          }
+          outputsById.set(id, out);
           break;
         }
         case 'compression': {
           const fmt = asString(config.format)?.toLowerCase();
-          addLocal({
-            kind: 'archive',
-            format: fmt === 'targz' ? 'TAR.GZ' : 'ZIP',
-          });
+          if (received.size > 0) {
+            const art: LocalArtifact = {
+              kind: 'archive',
+              format: fmt === 'targz' ? 'TAR.GZ' : 'ZIP',
+            };
+            addLocal(art);
+            outputsById.set(id, new Set([artifactKey(art)]));
+          } else {
+            outputsById.set(id, new Set());
+          }
           break;
         }
         case 'rclone':
@@ -437,8 +540,11 @@ export function computePipelineOutcome({
             target: asString(config.destination_root),
           });
           if (isMoveOperation(config)) {
-            localMap.clear();
+            deleteReceivedFromLocal();
             removedSet.add('local_after_upload');
+            outputsById.set(id, new Set());
+          } else {
+            outputsById.set(id, new Set(received));
           }
           break;
         }
@@ -449,8 +555,11 @@ export function computePipelineOutcome({
             target: asString(config.destination_root),
           });
           if (asBool(config.remove_source_after_upload)) {
-            localMap.clear();
+            deleteReceivedFromLocal();
             removedSet.add('local_after_upload');
+            outputsById.set(id, new Set());
+          } else {
+            outputsById.set(id, new Set(received));
           }
           break;
         }
@@ -460,9 +569,10 @@ export function computePipelineOutcome({
             target: asString(config.destination),
           });
           if (isMoveOperation(config)) {
-            localMap.clear();
+            deleteReceivedFromLocal();
             removedSet.add('local_moved_to_folder');
           }
+          outputsById.set(id, new Set(received));
           break;
         }
         case 'delete': {
@@ -472,20 +582,23 @@ export function computePipelineOutcome({
               isUploadProcessor(processorById.get(depId)),
             );
           if (followsUpload) {
-            localMap.clear();
+            deleteReceivedFromLocal();
             removedSet.add('local_after_upload');
           } else {
             removedSet.add('previous_outputs');
           }
+          outputsById.set(id, new Set());
           break;
         }
         case 'execute':
           hasCustomCommand = true;
+          outputsById.set(id, new Set(received));
           break;
         case 'metadata':
           if (asBool(config.remove_input_on_success)) {
             removedSet.add('original_video');
           }
+          outputsById.set(id, new Set(received));
           break;
       }
     }

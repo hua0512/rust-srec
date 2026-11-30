@@ -4288,3 +4288,236 @@ async fn pipeline_recipes_crud_usage_and_workflow_protection() {
 
     app.shutdown().await;
 }
+
+#[tokio::test]
+async fn pipeline_dry_run_preview_resolves_effective_and_draft_stages_without_creating_jobs() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    // 1. Configure a template with all three stages (using linked workflows from built-in recipes)
+    //    plus `record_danmu = true`, and assign a Bilibili streamer to it.
+    let seg_dag = json!({
+        "name": "pipeline",
+        "steps": [{ "id": "remux", "step": { "type": "preset", "name": "remux" }, "depends_on": [] }]
+    });
+    let paired_dag = json!({
+        "name": "paired",
+        "steps": [{ "id": "burn_wf", "step": { "type": "workflow", "name": "Burn Chat into Video" }, "depends_on": [] }]
+    });
+    let session_dag = json!({
+        "name": "session",
+        "steps": [{
+            "id": "upload",
+            "step": {
+                "type": "inline",
+                "processor": "rclone",
+                "config": {
+                    "operation": "move",
+                    "destination_root": "gdrive:/rec/{platform}/{streamer}/%Y-%m"
+                }
+            },
+            "depends_on": []
+        }]
+    });
+    let tpl = app
+        .post(
+            "/api/templates",
+            &token,
+            &json!({
+                "name": "Preview Template",
+                "record_danmu": true,
+                "pipeline": seg_dag.to_string(),
+                "paired_segment_pipeline": paired_dag.to_string(),
+                "session_complete_pipeline": session_dag.to_string(),
+            }),
+        )
+        .await
+        .created();
+
+    let streamer = app
+        .post(
+            "/api/streamers",
+            &token,
+            &json!({
+                "name": "PreviewStreamer",
+                "url": "https://live.bilibili.com/777888",
+                "template_id": id_of(&tpl),
+                "enabled": false,
+            }),
+        )
+        .await
+        .created();
+    let streamer_id = id_of(&streamer).to_owned();
+
+    // 2. Seed a past session with 2 video segments and 2 matching danmu XML files.
+    let started: i64 = 1_764_277_440_000; // 2025-11-27T21:04:00Z
+    let ended: i64 = started + 3_600_000;
+    app.run_sql(&format!(
+        "INSERT INTO live_sessions (id, streamer_id, streamer_name, start_time, end_time, \
+             titles, total_size_bytes, session_complete_dispatched) \
+         VALUES ('sess-preview-1', '{streamer_id}', 'PreviewStreamer', {started}, {ended}, \
+             '[{{\"ts\":{started},\"title\":\"Opening\"}},{{\"ts\":{ended},\"title\":\"Night Show\"}}]', 4096, 1);\n\
+         INSERT INTO session_segments (id, session_id, segment_index, file_path, duration_secs, \
+             size_bytes, created_at, completed_at, persisted_at) \
+         VALUES \
+             ('seg-1', 'sess-preview-1', 0, '/rec/part_0.flv', 600.0, 2000, {started}, {ended}, {ended}), \
+             ('seg-2', 'sess-preview-1', 1, '/rec/part_1.flv', 600.0, 2000, {started}, {ended}, {ended});\n\
+         INSERT INTO media_outputs (id, session_id, file_path, file_type, size_bytes, created_at) \
+         VALUES \
+             ('danmu-1', 'sess-preview-1', '/rec/part_0.xml', 'DANMU_XML', 48, {ended}), \
+             ('danmu-2', 'sess-preview-1', '/rec/part_1.xml', 'DANMU_XML', 48, {ended});\n"
+    ))
+    .await;
+
+    // 3. Preview using the streamer's saved effective config and default (most recent) session.
+    let preview = app
+        .post(
+            "/api/pipeline/preview",
+            &token,
+            &json!({ "streamer_id": streamer_id }),
+        )
+        .await
+        .ok();
+    assert_eq!(preview["session_id"], "sess-preview-1");
+    assert_eq!(preview["session_title"], "Night Show");
+    assert_eq!(preview["segment_count"], 2);
+    assert_eq!(preview["chat_count"], 2);
+    assert_eq!(preview["paired_count"], 2);
+    assert_eq!(preview["record_danmu"], true);
+    assert_eq!(preview["danmu_unsupported"], false);
+
+    // Stage 1: remux runs on 2 videos and skips 2 chat files.
+    let seg_stage = &preview["stages"][0];
+    assert_eq!(seg_stage["stage"], "segment");
+    assert_eq!(seg_stage["invocations"], 4);
+    assert_eq!(seg_stage["steps"][0]["run_count"], 2);
+    assert_eq!(seg_stage["steps"][0]["skip_count"], 2);
+    assert_eq!(seg_stage["steps"][0]["skips"][0]["reason"], "wrong_kind");
+    assert_eq!(seg_stage["steps"][0]["skips"][0]["detail"], "chat");
+
+    // Stage 2: expands linked workflow "Burn Chat into Video" and runs both steps twice.
+    let paired_stage = &preview["stages"][1];
+    assert_eq!(paired_stage["stage"], "paired");
+    assert_eq!(paired_stage["invocations"], 2);
+    assert_eq!(paired_stage["steps"][0]["processor"], "danmaku_factory");
+    assert_eq!(paired_stage["steps"][0]["run_count"], 2);
+    assert_eq!(paired_stage["steps"][1]["processor"], "ass_burnin");
+    assert_eq!(paired_stage["steps"][1]["run_count"], 2);
+
+    // Stage 3: receives Stage 1's leaf outputs (2 remux mp4 + 2 xml = 4 files), matching
+    // `PipelineCoordinator`. The original 2 flv plus Stage 2's 2 ass and 2 burnin mp4 stay on disk.
+    let session_stage = &preview["stages"][2];
+    assert_eq!(session_stage["stage"], "session");
+    assert_eq!(session_stage["invocations"], 1);
+    assert_eq!(session_stage["steps"][0]["run_count"], 4);
+    assert_eq!(
+        session_stage["steps"][0]["destination"],
+        "gdrive:/rec/bilibili/PreviewStreamer/2025-11"
+    );
+    assert_eq!(session_stage["steps"][0]["removes_local"], true);
+    assert_eq!(
+        preview["uploaded"],
+        json!([{ "destination": "gdrive:/rec/bilibili/PreviewStreamer/2025-11", "count": 4 }])
+    );
+    assert_eq!(
+        preview["removed_local"],
+        json!([
+            { "kind": "video", "format": "mp4", "count": 2 },
+            { "kind": "chat", "format": "xml", "count": 2 },
+        ])
+    );
+    assert_eq!(
+        preview["kept_local"],
+        json!([
+            { "kind": "video", "format": "flv", "count": 2 },
+            { "kind": "video", "format": "mp4", "count": 2 },
+            { "kind": "subtitle", "format": "ass", "count": 2 },
+        ])
+    );
+
+    // Pure dry-run: zero DAGs/jobs created.
+    let dags = app.get_ok("/api/pipeline/dags", &token).await;
+    assert_eq!(dags["total"], 0, "{dags}");
+
+    // 4. Preview an unsaved draft with `record_danmu = false` and Stage 3 merge only.
+    let draft_preview = app
+        .post(
+            "/api/pipeline/preview",
+            &token,
+            &json!({
+                "streamer_id": streamer_id,
+                "session_id": "sess-preview-1",
+                "draft": {
+                    "segment_pipeline": null,
+                    "paired_pipeline": paired_dag,
+                    "session_pipeline": {
+                        "name": "session",
+                        "steps": [{
+                            "id": "merge",
+                            "step": { "type": "preset", "name": "merge" },
+                            "depends_on": []
+                        }]
+                    },
+                    "record_danmu": false,
+                }
+            }),
+        )
+        .await
+        .ok();
+    assert_eq!(draft_preview["stages"][0]["configured"], false);
+    assert_eq!(
+        draft_preview["stages"][1]["disabled_reason"],
+        "record_danmu_off"
+    );
+    assert_eq!(draft_preview["stages"][1]["invocations"], 0);
+    assert_eq!(draft_preview["stages"][2]["steps"][0]["processor"], "merge");
+    assert_eq!(draft_preview["stages"][2]["steps"][0]["run_count"], 2);
+
+    // 5. Unknown session, cross-streamer session access, and a streamer with no past sessions
+    //    all return 404 NOT_FOUND.
+    app.post(
+        "/api/pipeline/preview",
+        &token,
+        &json!({
+            "streamer_id": streamer_id,
+            "session_id": "does-not-exist",
+        }),
+    )
+    .await
+    .assert_error(StatusCode::NOT_FOUND, "NOT_FOUND");
+
+    let other_streamer = app
+        .post(
+            "/api/streamers",
+            &token,
+            &json!({
+                "name": "OtherPreviewStreamer",
+                "url": "https://live.bilibili.com/777889",
+                "enabled": false,
+            }),
+        )
+        .await
+        .created();
+    let other_id = id_of(&other_streamer).to_owned();
+
+    app.post(
+        "/api/pipeline/preview",
+        &token,
+        &json!({
+            "streamer_id": other_id,
+            "session_id": "sess-preview-1",
+        }),
+    )
+    .await
+    .assert_error(StatusCode::NOT_FOUND, "NOT_FOUND");
+
+    app.post(
+        "/api/pipeline/preview",
+        &token,
+        &json!({ "streamer_id": other_id }),
+    )
+    .await
+    .assert_error(StatusCode::NOT_FOUND, "NOT_FOUND");
+
+    app.shutdown().await;
+}

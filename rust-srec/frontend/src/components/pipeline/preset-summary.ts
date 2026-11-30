@@ -1,6 +1,15 @@
 import type { I18n, MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
-import { resolveProcessorType, type ProcessorType } from './constants';
+import type { JobPreset, PipelinePreset, PipelineStep } from '@/api/schemas';
+import {
+  PROCESSOR_META,
+  resolveProcessorType,
+  type ProcessorType,
+} from './constants';
+import {
+  getJobPresetName,
+  getPipelinePresetName,
+} from './presets/default-presets-i18n';
 
 export type IntentGroupId =
   | 'convert'
@@ -93,6 +102,38 @@ const PROCESSOR_DEFAULT_CATEGORY: Record<ProcessorType, string> = {
 export function getProcessorIntent(processor: string): IntentGroupId {
   const type = resolveProcessorType(processor);
   return type ? PROCESSOR_TO_INTENT[type] : 'custom';
+}
+
+/**
+ * Human-readable localised display name for any DAG step (`inline`, `preset`, or `workflow`).
+ * Uses loaded presets/workflows when provided and falls back to built-in i18n name lookups.
+ */
+export function getPipelineStepDisplayName(
+  step: PipelineStep,
+  i18n: I18n,
+  presets?: readonly Pick<JobPreset, 'id' | 'name'>[],
+  workflows?: readonly Pick<PipelinePreset, 'id' | 'name'>[],
+): string {
+  if (step.type === 'inline') {
+    const resolved = resolveProcessorType(step.processor);
+    return resolved ? i18n._(PROCESSOR_META[resolved].label) : step.processor;
+  }
+  if (step.type === 'preset') {
+    const found = presets?.find(
+      (preset) => preset.name === step.name || preset.id === step.name,
+    );
+    return getJobPresetName(found ?? { id: step.name, name: step.name }, i18n);
+  }
+  if (step.type === 'workflow') {
+    const found = workflows?.find(
+      (workflow) => workflow.name === step.name || workflow.id === step.name,
+    );
+    return getPipelinePresetName(
+      found ?? { id: step.name, name: step.name },
+      i18n,
+    );
+  }
+  return '';
 }
 
 /** Valid backend preset category matching a processor name or alias. */

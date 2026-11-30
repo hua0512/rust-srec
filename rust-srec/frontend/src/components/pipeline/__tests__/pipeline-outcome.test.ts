@@ -323,4 +323,89 @@ describe('pipeline-outcome', () => {
     expect(postUploadDelete.keptLocal).toEqual([]);
     expect(postUploadDelete.removedLocally).toEqual(['local_after_upload']);
   });
+
+  it('keeps local video when post-upload delete only receives derivative outputs, then clears it once bypassed', () => {
+    const presets = [
+      preset('remux_clean', 'remux', {
+        format: 'mp4',
+        remove_input_on_success: true,
+      }),
+      preset('thumb', 'thumbnail', { width: 320 }),
+      preset('upload_copy', 'rclone', {
+        operation: 'copy',
+        destination_root: 'gdrive:/clips',
+      }),
+      preset('del', 'delete', {}),
+    ];
+
+    const brokenChain = computePipelineOutcome({
+      stages: {
+        segment: [
+          {
+            id: 'remux',
+            step: { type: 'preset', name: 'remux_clean' },
+            depends_on: [],
+          },
+          {
+            id: 'thumb',
+            step: { type: 'preset', name: 'thumb' },
+            depends_on: ['remux'],
+          },
+          {
+            id: 'upload',
+            step: { type: 'preset', name: 'upload_copy' },
+            depends_on: ['thumb'],
+          },
+          {
+            id: 'cleanup',
+            step: { type: 'preset', name: 'del' },
+            depends_on: ['upload'],
+          },
+        ],
+        paired: [],
+        session: [],
+      },
+      recordDanmuOn: true,
+      presets,
+    });
+
+    // Thumbnail blocks MP4 from reaching upload/delete, so MP4 stays on disk.
+    expect(brokenChain.keptLocal).toEqual([
+      { kind: 'converted_video', format: 'MP4' },
+    ]);
+
+    // Wiring `remux` directly into `upload` sends MP4 to upload & delete too.
+    const fixedChain = computePipelineOutcome({
+      stages: {
+        segment: [
+          {
+            id: 'remux',
+            step: { type: 'preset', name: 'remux_clean' },
+            depends_on: [],
+          },
+          {
+            id: 'thumb',
+            step: { type: 'preset', name: 'thumb' },
+            depends_on: ['remux'],
+          },
+          {
+            id: 'upload',
+            step: { type: 'preset', name: 'upload_copy' },
+            depends_on: ['thumb', 'remux'],
+          },
+          {
+            id: 'cleanup',
+            step: { type: 'preset', name: 'del' },
+            depends_on: ['upload'],
+          },
+        ],
+        paired: [],
+        session: [],
+      },
+      recordDanmuOn: true,
+      presets,
+    });
+
+    expect(fixedChain.keptLocal).toEqual([]);
+  });
 });

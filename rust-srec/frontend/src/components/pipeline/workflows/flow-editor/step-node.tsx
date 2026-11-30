@@ -1,6 +1,6 @@
 import { Handle, Position, NodeProps, type Node } from '@xyflow/react';
 import { cn } from '@/lib/utils';
-import { DagStepDefinition } from '@/api/schemas';
+import type { DagStepDefinition, Stage, ValidationIssue } from '@/api/schemas';
 import {
   Settings2,
   Trash2,
@@ -9,32 +9,59 @@ import {
   Box,
   AlertTriangle,
   Replace,
+  ArrowRightLeft,
+  GitBranchPlus,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 import { GlassNode } from '../../graph-shared';
 import { useLingui } from '@lingui/react';
-import {
-  getJobPresetName,
-  getPipelinePresetName,
-} from '@/components/pipeline/presets/default-presets-i18n';
-import { getProcessorDefinition } from '../../presets/processors/registry';
+import { getPipelineStepDisplayName } from '@/components/pipeline/preset-summary';
+import { STAGE_LABELS } from '@/components/pipeline/stage-fit';
+import { issueText } from '../issue-text';
+import type { VideoFixSource } from './file-flow';
 import { msg } from '@lingui/core/macro';
+import { Trans } from '@lingui/react/macro';
 
 type StepNodeData = {
   step: DagStepDefinition['step'];
   id: string;
+  displayName?: string;
+  summary?: string | null;
   onEdit?: (id: string) => void;
   onRemove?: (id: string) => void;
   onReplace?: (id: string) => void;
   hasDeleteWarning?: boolean;
+  isDestructive?: boolean;
+  issues?: ValidationIssue[];
+  stage?: Stage;
+  videoFixSource?: VideoFixSource;
+  onAddDependency?: (targetId: string, sourceId: string) => void;
+  canMoveToStage?: (target: Stage) => boolean;
+  onMoveToStage?: (stepId: string, target: Stage) => void;
 };
 
 export type StepNode = Node<StepNodeData, 'stepNode'>;
 
 export function StepNode({ data }: NodeProps<StepNode>) {
   const { i18n } = useLingui();
-  const { step, id, onEdit, onRemove, onReplace, hasDeleteWarning } = data;
+  const {
+    step,
+    id,
+    displayName,
+    summary,
+    onEdit,
+    onRemove,
+    onReplace,
+    hasDeleteWarning,
+    isDestructive,
+    issues,
+    stage,
+    videoFixSource,
+    onAddDependency,
+    canMoveToStage,
+    onMoveToStage,
+  } = data;
 
   const isPreset = step.type === 'preset';
   const isWorkflow = step.type === 'workflow';
@@ -51,16 +78,30 @@ export function StepNode({ data }: NodeProps<StepNode>) {
       ? 'bg-purple-500/10'
       : 'bg-emerald-500/10';
 
+  const warnings = (issues ?? []).filter(
+    (issue) => issue.severity === 'warning',
+  );
+  const title = displayName ?? getPipelineStepDisplayName(step, i18n);
+
   return (
-    <GlassNode bg={bgClass} className="min-w-[200px]">
+    <GlassNode
+      bg={bgClass}
+      className={cn(
+        'w-[228px]',
+        isDestructive && 'border-destructive/45 hover:border-destructive/70',
+      )}
+    >
       {/* Input Handle */}
       <Handle
         type="target"
         position={Position.Left}
-        className="!w-2.5 !h-2.5 !bg-primary !border-2 !border-background !-left-1.5 shadow-lg"
+        className={cn(
+          '!w-2.5 !h-2.5 !border-2 !border-background !-left-1.5 shadow-lg',
+          isDestructive ? '!bg-destructive' : '!bg-primary',
+        )}
       />
 
-      <div className="flex items-start justify-between mb-4 relative z-10">
+      <div className="flex items-start justify-between mb-3 relative z-10">
         <div className="flex items-center gap-2">
           <div
             className={cn(
@@ -70,6 +111,15 @@ export function StepNode({ data }: NodeProps<StepNode>) {
           >
             <Icon className={cn('h-4 w-4', colorClass)} />
           </div>
+          {isDestructive && (
+            <span
+              className="inline-flex items-center justify-center h-6 w-6 rounded-lg bg-destructive/15 text-destructive ring-1 ring-destructive/25"
+              title={i18n._(msg`Removes or moves local files on success`)}
+              aria-label={i18n._(msg`Removes or moves local files on success`)}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </span>
+          )}
           {hasDeleteWarning && (
             <span
               className="inline-flex"
@@ -87,7 +137,7 @@ export function StepNode({ data }: NodeProps<StepNode>) {
               type="button"
               variant="ghost"
               size="icon"
-              className="h-7 w-7 hover:bg-muted/50 text-foreground/70 hover:text-foreground"
+              className="nodrag nopan h-7 w-7 hover:bg-muted/50 text-foreground/70 hover:text-foreground"
               onClick={(e) => {
                 e.stopPropagation();
                 onReplace(id);
@@ -102,7 +152,7 @@ export function StepNode({ data }: NodeProps<StepNode>) {
             type="button"
             variant="ghost"
             size="icon"
-            className="h-7 w-7 hover:bg-muted/50 text-foreground/70 hover:text-foreground"
+            className="nodrag nopan h-7 w-7 hover:bg-muted/50 text-foreground/70 hover:text-foreground"
             onClick={(e) => {
               e.stopPropagation();
               onEdit?.(id);
@@ -116,7 +166,7 @@ export function StepNode({ data }: NodeProps<StepNode>) {
             type="button"
             variant="ghost"
             size="icon"
-            className="h-7 w-7 hover:bg-red-500/20 text-red-500/50 hover:text-red-500"
+            className="nodrag nopan h-7 w-7 hover:bg-red-500/20 text-red-500/50 hover:text-red-500"
             onClick={(e) => {
               e.stopPropagation();
               onRemove?.(id);
@@ -130,28 +180,27 @@ export function StepNode({ data }: NodeProps<StepNode>) {
       </div>
 
       <div className="space-y-1 relative z-10">
-        <h4 className="text-[14px] font-bold text-foreground truncate tracking-tight uppercase">
-          {step.type === 'inline'
-            ? (() => {
-                const def = getProcessorDefinition(step.processor);
-                return def ? i18n._(def.label) : step.processor;
-              })()
-            : step.type === 'preset'
-              ? getJobPresetName({ id: step.name, name: step.name }, i18n)
-              : step.type === 'workflow'
-                ? getPipelinePresetName(
-                    { id: step.name, name: step.name },
-                    i18n,
-                  )
-                : 'Unknown'}
+        <h4
+          className="text-[13.5px] font-semibold text-foreground truncate tracking-tight leading-snug"
+          title={title}
+        >
+          {title}
         </h4>
-        <div className="flex items-center justify-between">
-          <span className="text-[9px] font-mono text-foreground/20 group-hover:text-foreground/40 transition-colors">
+        {summary && (
+          <p
+            className="text-[11px] text-muted-foreground truncate leading-snug"
+            title={summary}
+          >
+            {summary}
+          </p>
+        )}
+        <div className="flex items-center justify-between pt-0.5">
+          <span className="text-[9.5px] font-mono text-muted-foreground/55 group-hover:text-muted-foreground transition-colors">
             #{id.slice(0, 8)}
           </span>
           <span
             className={cn(
-              'text-[8px] font-black uppercase tracking-[0.15em]',
+              'text-[9px] font-bold uppercase tracking-[0.12em]',
               colorClass,
             )}
           >
@@ -166,6 +215,19 @@ export function StepNode({ data }: NodeProps<StepNode>) {
         </div>
       </div>
 
+      {warnings.length > 0 && (
+        <StepNodeWarnings
+          stepId={id}
+          warnings={warnings}
+          isWorkflow={isWorkflow}
+          stage={stage}
+          videoFixSource={videoFixSource}
+          onAddDependency={onAddDependency}
+          canMoveToStage={canMoveToStage}
+          onMoveToStage={onMoveToStage}
+        />
+      )}
+
       {/* Output Handle */}
       <Handle
         type="source"
@@ -173,5 +235,94 @@ export function StepNode({ data }: NodeProps<StepNode>) {
         className="!w-2.5 !h-2.5 !bg-primary !border-2 !border-background !-right-1.5 shadow-lg"
       />
     </GlassNode>
+  );
+}
+
+function StepNodeWarnings({
+  stepId,
+  warnings,
+  isWorkflow,
+  stage,
+  videoFixSource,
+  onAddDependency,
+  canMoveToStage,
+  onMoveToStage,
+}: {
+  stepId: string;
+  warnings: readonly ValidationIssue[];
+  isWorkflow: boolean;
+  stage?: Stage;
+  videoFixSource?: VideoFixSource;
+  onAddDependency?: (targetId: string, sourceId: string) => void;
+  canMoveToStage?: (target: Stage) => boolean;
+  onMoveToStage?: (stepId: string, target: Stage) => void;
+}) {
+  const { i18n } = useLingui();
+  return (
+    <div className="mt-3 pt-2.5 border-t border-amber-500/20 space-y-2 relative z-10">
+      {warnings.map((issue) => {
+        const suggestedStage = issue.params?.suggested_stage;
+        const canMove =
+          issue.code === 'stage_mismatch' &&
+          !isWorkflow &&
+          stage &&
+          suggestedStage &&
+          suggestedStage !== stage &&
+          onMoveToStage &&
+          (!canMoveToStage || canMoveToStage(suggestedStage));
+        const canFixVideo =
+          issue.code === 'upload_receives_derivative_only' &&
+          videoFixSource &&
+          onAddDependency;
+
+        return (
+          <div
+            key={`${issue.code}:${issue.message}`}
+            className="rounded-lg bg-amber-500/10 border border-amber-500/25 px-2.5 py-1.5 space-y-1.5 text-[11px] text-amber-700 dark:text-amber-300"
+          >
+            <div className="flex items-start gap-1.5 leading-snug">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+              <span className="min-w-0 break-words">
+                {issueText(i18n, issue)}
+              </span>
+            </div>
+            {canFixVideo && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="nodrag nopan h-6 px-2 text-[11px] gap-1 bg-background/80 border-amber-500/40 hover:bg-background text-foreground"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onAddDependency(stepId, videoFixSource.stepId);
+                }}
+              >
+                <GitBranchPlus className="h-3 w-3" />
+                {videoFixSource.format ? (
+                  <Trans>Also send {videoFixSource.format}</Trans>
+                ) : (
+                  <Trans>Also send video</Trans>
+                )}
+              </Button>
+            )}
+            {canMove && suggestedStage && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="nodrag nopan h-6 px-2 text-[11px] gap-1 bg-background/80 border-amber-500/40 hover:bg-background text-foreground"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onMoveToStage(stepId, suggestedStage);
+                }}
+              >
+                <ArrowRightLeft className="h-3 w-3" />
+                <Trans>Move to {i18n._(STAGE_LABELS[suggestedStage])}</Trans>
+              </Button>
+            )}
+          </div>
+        );
+      })}
+    </div>
   );
 }

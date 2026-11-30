@@ -31,6 +31,7 @@
 //! | DELETE | `/api/pipeline/{pipeline_id}` | Cancel all jobs in a pipeline |
 //! | POST | `/api/pipeline/create` | Create a new DAG pipeline |
 //! | POST | `/api/pipeline/validate` | Validate a DAG definition |
+//! | POST | `/api/pipeline/preview` | Dry-run post-processing against a past session |
 //! | GET | `/api/pipeline/processors` | List processors with their input and output contracts |
 //! | GET | `/api/pipeline/lint-report` | List stored pipelines with post-processing warnings |
 //!
@@ -85,6 +86,7 @@ pub(crate) mod dag;
 pub(crate) mod interrupted;
 pub(crate) mod jobs;
 pub(crate) mod presets;
+pub(crate) mod preview;
 pub(crate) mod recipes;
 
 // Handler imports feed `router()` below; external code (e.g.
@@ -103,6 +105,7 @@ use presets::{
     create_pipeline_preset, delete_pipeline_preset, get_lint_report, get_pipeline_preset_by_id,
     list_pipeline_presets, preview_pipeline_preset, update_pipeline_preset,
 };
+use preview::preview_pipeline;
 use recipes::{
     create_pipeline_recipe, delete_pipeline_recipe, get_pipeline_recipe_by_id,
     list_pipeline_recipes, update_pipeline_recipe,
@@ -196,6 +199,33 @@ impl FromRef<AppState> for RecipeRouteState {
     }
 }
 
+/// Dependencies of `preview::preview_pipeline` (dry-run simulation against a past session).
+#[derive(Clone)]
+pub struct PreviewRouteState {
+    queries: crate::api::queries::ApiQueries,
+    config_service: Arc<
+        crate::config::ConfigService<
+            crate::database::repositories::SqlxConfigRepository,
+            crate::database::repositories::SqlxStreamerRepository,
+        >,
+    >,
+    streamer_repository: Arc<dyn StreamerRepository>,
+    session_repository: Arc<dyn SessionRepository>,
+    pipeline_manager: Arc<crate::pipeline::PipelineManager>,
+}
+
+impl FromRef<AppState> for PreviewRouteState {
+    fn from_ref(state: &AppState) -> Self {
+        Self {
+            queries: state.queries.clone(),
+            config_service: state.config_service.clone(),
+            streamer_repository: state.streamer_repository.clone(),
+            session_repository: state.session_repository.clone(),
+            pipeline_manager: state.pipeline_manager.clone(),
+        }
+    }
+}
+
 /// Dependencies of `jobs::list_outputs`, which reads media outputs through
 /// `queries`, deletes via `session_repository`, and annotates each output with
 /// its upload results from `upload_record_repository`.
@@ -269,6 +299,7 @@ impl FromRef<AppState> for UploadRouteState {
 /// - `DELETE /interrupted-outputs/{id}` - Delete or keep one partial file
 /// - `POST /interrupted-outputs/batch-delete` - Delete or keep several partial files
 /// - `POST /validate` - Validate a DAG definition
+/// - `POST /preview` - Dry-run post-processing against a past session
 /// - `GET /processors` - List processors with their input and output contracts
 /// - `GET /lint-report` - List stored pipelines with post-processing warnings
 pub fn router() -> Router<AppState> {
@@ -300,6 +331,7 @@ pub fn router() -> Router<AppState> {
         .route("/stalled-operations", get(list_stalled_operations))
         .route("/create", post(create_pipeline))
         .route("/validate", post(validate_dag))
+        .route("/preview", post(preview_pipeline))
         .route("/processors", get(list_processors))
         .route("/lint-report", get(get_lint_report))
         .route(

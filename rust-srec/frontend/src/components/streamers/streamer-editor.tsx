@@ -192,6 +192,7 @@ export function StreamerEditor({
             form={form}
             engines={engines}
             streamerId={streamer?.id}
+            platformConfigId={platformConfigId}
             credentialPlatform={credentialPlatform}
             pipelineStage={pipelineStage}
           />

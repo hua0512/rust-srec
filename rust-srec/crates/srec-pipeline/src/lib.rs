@@ -40,10 +40,13 @@ pub use job_queue::{
 #[doc(hidden)]
 pub use manager::override_retry_sweep_interval;
 pub use manager::{
-    DagAnalysis, DagRetryResult, IssueSeverity, PipelineCreationResult, PipelineEvent,
-    PipelineManager, PipelineManagerConfig, PipelineRuntimeDependencies, PipelineStats,
-    RecoveryReport, RegisteredProcessor, SessionDrain, SessionPipelineOutstanding, StreamerDrain,
-    ValidationIssue, ValidationIssueCode, ValidationIssueParams,
+    DagAnalysis, DagRetryResult, FileBucketSummary, IssueSeverity, PipelineCreationResult,
+    PipelineEvent, PipelineManager, PipelineManagerConfig, PipelinePreview,
+    PipelineRuntimeDependencies, PipelineStats, PreviewContext, PreviewFile, PreviewSessionFiles,
+    PreviewStagesInput, RecoveryReport, RegisteredProcessor, SessionDrain,
+    SessionPipelineOutstanding, StageDisabledReason, StagePreview, StepPreview, StepSkipSummary,
+    StreamerDrain, UploadPreviewSummary, ValidationIssue, ValidationIssueCode,
+    ValidationIssueParams,
 };
 pub use manifest::{ManifestScope, ManifestSegment, PipelineInputManifest};
 pub use ports::{

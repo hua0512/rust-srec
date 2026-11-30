@@ -198,6 +198,7 @@ export function PlatformOverrideCard({
               pipelineStage={initialStage}
               danmuUnsupported={danmuUnsupported}
               pipelineInherits={pipelineInherits}
+              pipelineScope="template_override"
               // A recording takes only the extractor options, the account selection and the
               // pipelines from a template's per-platform override; anything else stored there
               // never reaches it.

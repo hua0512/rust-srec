@@ -66,6 +66,10 @@ import {
   type SlotStorage,
 } from './pipeline-slot-value';
 import { PipelineLifecycleCanvas } from './pipeline-lifecycle-canvas';
+import {
+  PipelineScopeStrip,
+  type PipelineScopeKind,
+} from './pipeline-scope-strip';
 
 // The step editor pulls in the flow-graph library, which is far larger than the rest of a config
 // page, so it only loads once the stage editor view is opened.
@@ -113,6 +117,10 @@ interface PipelineTabsSectionProps<TFieldValues extends FieldValues> {
    * `initialStage` here, so re-entering the tab neither resets the stage nor scrolls again.
    */
   onInitialStageShown?: () => void;
+  /** Saved streamer ID; enables dry-run preview against past recordings. */
+  streamerId?: string;
+  /** Which configuration layer is being edited; renders the 4-layer precedence strip. */
+  scope?: PipelineScopeKind;
 }
 
 const STAGE_TABS = {
@@ -217,6 +225,8 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
   pipelineInherits,
   initialStage,
   onInitialStageShown,
+  streamerId,
+  scope,
 }: PipelineTabsSectionProps<TFieldValues>) {
   // Only the global settings page names its DAGs, and its update request treats a `null` field
   // as "leave unchanged", so emptying a pipeline there has to send an empty DAG. Override fields
@@ -436,7 +446,15 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
   return (
     <StageActionsContext.Provider value={stageActions}>
       <TooltipProvider>
-        <div ref={sectionRef} className="w-full space-y-5">
+        <div ref={sectionRef} className="w-full space-y-4">
+          {scope && (
+            <PipelineScopeStrip
+              scope={scope}
+              inherits={pipelineInherits}
+              effective={effective}
+            />
+          )}
+
           {/* View Mode Switcher */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">
@@ -504,6 +522,7 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
               pairedReadinessBanner={pairedReadinessBanner}
               stageTooltips={stageTooltips}
               onOpenStageGraph={handleOpenStageGraph}
+              streamerId={streamerId}
             />
           ) : (
             <Tabs
