@@ -163,6 +163,11 @@ const aliyunPan = {
     [...aliyunPan.all, binaryPath, configDir] as const,
 };
 
+const ffmpeg = {
+  all: ['ffmpeg'] as const,
+  capabilities: () => [...ffmpeg.all, 'capabilities'] as const,
+};
+
 export const queryKeys = {
   session: ['session'] as const,
   health: ['health'] as const,
@@ -171,6 +176,7 @@ export const queryKeys = {
   platformDetection: (url: string) => ['platform-detection', url] as const,
   baiduPcs,
   aliyunPan,
+  ffmpeg,
   streamers,
   sessions,
   pipeline,

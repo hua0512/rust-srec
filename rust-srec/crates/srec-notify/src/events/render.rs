@@ -418,6 +418,10 @@ impl NotificationEvent {
                     "no_device" => "notification.gpu_unavailable.description.no_device",
                     "timed_out" => "notification.gpu_unavailable.description.timed_out",
                     "not_installed" => "notification.gpu_unavailable.description.not_installed",
+                    "dri_permission_denied" => {
+                        "notification.gpu_unavailable.description.dri_permission_denied"
+                    }
+                    "dri_unavailable" => "notification.gpu_unavailable.description.dri_unavailable",
                     _ => "notification.gpu_unavailable.description.other",
                 };
                 t_str_in!(

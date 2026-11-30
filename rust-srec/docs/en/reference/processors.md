@@ -8,10 +8,10 @@ Each post-processing step runs one action:
 
 | Processor ID | Action | Function | Core Parameters |
 |--------------|--------|----------|-----------------|
-| `remux` | **Convert** | Changes container format, optionally re-encoding | `format`, `video_codec`, `audio_codec`, `crf`, `preset`, `hwaccel`, `start_time`, `duration`, `end_time`, `include_recording_metadata`, `remove_input_on_success` |
+| `remux` | **Convert** | Changes container format, optionally re-encoding | `format`, `video_codec`, `audio_codec`, `crf`, `preset`, `hwaccel`, `hwaccel_device`, `start_time`, `duration`, `end_time`, `include_recording_metadata`, `remove_input_on_success` |
 | `merge` | **Merge** | Concatenates same-codec recording parts into one video without re-encoding (FFmpeg `concat` demuxer) | `format`, `output_path`, `faststart`, `overwrite`, `remove_input_on_success`, `passthrough_non_video`, `extra_args` |
 | `danmaku_factory` | **Chat to subtitles** | Converts danmaku XML to ASS subtitles with DanmakuFactory | `binary_path`, `args`, `extra_args`, `delete_source_xml_on_success` |
-| `ass_burnin` | **Burn chat in** | Hard-burns ASS subtitles into the matching video | `match_strategy`, `video_codec`, `crf`, `preset`, `fonts_dir`, `delete_source_videos_on_success` |
+| `ass_burnin` | **Burn chat in** | Hard-burns ASS subtitles into the matching video | `match_strategy`, `video_codec`, `video_bitrate`, `crf`, `preset`, `hwaccel`, `hwaccel_device`, `fonts_dir`, `output_options`, `delete_source_videos_on_success` |
 | `thumbnail` | **Thumbnail** | Extracts a video frame as an image | `timestamp_secs`, `width`, `quality`, `preserve_resolution` |
 | `audio_extract` | **Extract audio** | Extracts an audio track | `format`, `bitrate`, `sample_rate`, `channels`, `output_path` |
 | `compression` | **Archive** | Bundles files into a ZIP or tar.gz archive | `format`, `compression_level`, `output_path`, `overwrite`, `preserve_paths` |
@@ -25,6 +25,21 @@ Each post-processing step runs one action:
 | `execute` | **Run command** | Runs a program or custom shell command | `program`, `args` or `command`, `scan_output_dir`, `scan_extension` |
 
 FFmpeg-based actions use `FFMPEG_PATH` when it is set, and the external-tool actions read their own [path variables](./environment.md#external-tools).
+
+### Hardware-accelerated encoding {#hardware-encoding}
+
+Both **Convert** (`remux`) and **Burn chat in** (`ass_burnin`) support CPU software encoding (including `libx264`, `libx265`, `libvpx-vp9`, `libaom-av1` and `libsvtav1`) as well as hardware-accelerated video encoding across all major GPU platforms:
+
+| Accelerator (`hwaccel`) | Hardware encoders (`video_codec`) | Quality parameter | Notes |
+|-------------------------|-----------------------------------|-------------------|-------|
+| `cuda` (NVIDIA) | `h264nvenc`, `hevcnvenc`, `av1nvenc` (`*_nvenc` aliases accepted) | `-rc vbr -cq` (`-b:v 0` when no bitrate is set; 0–51, AV1 0–63, lower is better) | Uses `p1`–`p7` presets (legacy `ll`/`hq`/etc. saved presets auto-map to `p1`–`p7` + `-tune` for FFmpeg 8.x) and `scale_cuda` when scaling without CPU filters. |
+| `qsv` (Intel) | `h264_qsv`, `hevc_qsv`, `av1_qsv`, `vp9_qsv` | `-global_quality` (1–51, lower is better) | Supports `veryfast`–`veryslow` presets and `scale_qsv`. Optional Linux render node via `hwaccel_device`. |
+| `vaapi` (Linux Intel / AMD) | `h264_vaapi`, `hevc_vaapi`, `av1_vaapi`, `vp9_vaapi` | `-qp` (H.264/HEVC) or `-rc_mode CQP -global_quality` (AV1/VP9); switches to QVBR when `video_bitrate` is also set | Automatically initialises `/dev/dri/renderD128` (override with `hwaccel_device`), uploads CPU-filtered frames (`fps`, `subtitles`) with `format=nv12\|vaapi,hwupload`, and scales with `scale_vaapi`. |
+| `videotoolbox` (macOS) | `h264_videotoolbox`, `hevc_videotoolbox` | `-q:v` (1–100, **higher is better**) | Apple Silicon supports `-q:v`; on Intel Macs set `video_bitrate` instead (which suppresses `-q:v`). |
+| `d3d11va` / `amf` (AMD) | `h264_amf`, `hevc_amf`, `av1_amf` | `-rc cqp -qp_i/-qp_p` (switches to `-rc qvbr -qvbr_quality_level` when `video_bitrate` is also set) | Uses `-quality` (`speed`, `balanced`, `quality`; plus `high_quality` on `av1_amf`). |
+| `vulkan` (Cross-platform) | `h264_vulkan`, `hevc_vulkan`, `av1_vulkan` | `-rc_mode cqp -qp` | Initialises Vulkan device (`hwaccel_device`, e.g. `0`), uploads frames via `format=nv12\|vulkan,hwupload`, and scales with `scale_vulkan`. |
+
+Any other encoder supported by your FFmpeg build (such as `h264_v4l2m2m` or `libopenh264`) can be entered under **Custom FFmpeg encoder…**. When editing a **Convert** or **Burn chat in** step, the web interface automatically probes the host FFmpeg binary and marks working accelerators and encoders as **Available** (with a refresh button beside **Hardware Acceleration** to re-detect after driver or device changes). In **Burn chat in**, subtitles always render on the CPU before hardware upload so hardware encoding works cleanly with ASS subtitle rendering. For Docker GPU passthrough setup, see [NVIDIA GPU](../getting-started/docker.md#nvidia-gpu) and [Intel and AMD GPUs](../getting-started/docker.md#intel-and-amd-gpus).
 
 `rclone`, `rship`, `baidupcs`, and `aliyunpan` retry a failed upload within the same job run when the workflow step does not configure its own retry budget; each retry is noted in the job log, and the job's progress and the top bar show which attempt is running. When the workflow step sets `retry.max_attempts` above `1`, each job run performs a single attempt and defers retries to the workflow step's backoff schedule so upload slots are not held during long waits. Rate-limit or quota errors in `rclone` and `rship` also stop further in-run retries immediately, and permanent errors (such as missing config sections, revoked or expired credentials, sync conflicts, or missing paths) fail without retrying.
 

@@ -6,6 +6,9 @@ use std::path::Path;
 use tokio::process::Command;
 use tracing::{debug, info, warn};
 
+use super::hwaccel::{
+    append_preset_args, append_quality_args, non_empty_trimmed, plan_hw_pipeline,
+};
 use super::outputs::{OutputBatch, output_size};
 use super::traits::{
     Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType, TimeAnchor,
@@ -19,38 +22,131 @@ use srec_core::domain::processor::{
 use super::paths::{remux_command_path as make_absolute, remux_comparison_key as comparison_key};
 
 /// Video codec options.
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-#[serde(rename_all = "lowercase")]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum VideoCodec {
     /// Copy video stream without re-encoding.
     #[default]
     Copy,
-    /// H.264/AVC codec.
+    /// H.264/AVC software codec (`libx264`).
     H264,
-    /// H.265/HEVC codec.
-    #[serde(alias = "hevc")]
+    /// H.265/HEVC software codec (`libx265`).
     H265,
-    /// VP9 codec.
+    /// VP9 software codec (`libvpx-vp9`).
     Vp9,
-    /// AV1 codec.
+    /// AV1 software codec (`libaom-av1`).
     Av1,
+    /// AV1 software codec (`libsvtav1`).
+    SvtAv1,
     /// H.264 NVENC (NVIDIA hardware encoder).
-    #[serde(alias = "h264_nvenc")]
     H264Nvenc,
     /// H.265 NVENC (NVIDIA hardware encoder).
-    #[serde(alias = "hevc_nvenc")]
     HevcNvenc,
     /// AV1 NVENC (NVIDIA hardware encoder, requires RTX 4000+).
-    #[serde(alias = "av1_nvenc")]
     Av1Nvenc,
-    /// Custom codec string.
+    /// H.264 QSV (Intel Quick Sync Video).
+    H264Qsv,
+    /// H.265/HEVC QSV (Intel Quick Sync Video).
+    HevcQsv,
+    /// AV1 QSV (Intel Quick Sync Video, Arc / Core Ultra+).
+    Av1Qsv,
+    /// VP9 QSV (Intel Quick Sync Video).
+    Vp9Qsv,
+    /// H.264 VA-API (Linux Intel / AMD).
+    H264Vaapi,
+    /// H.265/HEVC VA-API (Linux Intel / AMD).
+    HevcVaapi,
+    /// AV1 VA-API (Linux Intel Arc / AMD RDNA 3+).
+    Av1Vaapi,
+    /// VP9 VA-API (Linux Intel / AMD).
+    Vp9Vaapi,
+    /// H.264 VideoToolbox (macOS).
+    H264Videotoolbox,
+    /// H.265/HEVC VideoToolbox (macOS).
+    HevcVideotoolbox,
+    /// H.264 AMF (AMD).
+    H264Amf,
+    /// H.265/HEVC AMF (AMD).
+    HevcAmf,
+    /// AV1 AMF (AMD RX 7000+ / RDNA 3+).
+    Av1Amf,
+    /// H.264 Vulkan Video.
+    H264Vulkan,
+    /// H.265/HEVC Vulkan Video.
+    HevcVulkan,
+    /// AV1 Vulkan Video.
+    Av1Vulkan,
+    /// Custom FFmpeg encoder name (e.g. `"h264_v4l2m2m"`).
     Custom(String),
 }
 
 impl VideoCodec {
-    fn ffmpeg_name(&self) -> &str {
+    fn from_wire_str(raw: &str) -> Self {
+        let trimmed = raw.trim();
+        match trimmed.to_ascii_lowercase().as_str() {
+            "copy" => Self::Copy,
+            "h264" | "libx264" => Self::H264,
+            "h265" | "hevc" | "libx265" => Self::H265,
+            "vp9" | "libvpx-vp9" => Self::Vp9,
+            "av1" | "libaom-av1" => Self::Av1,
+            "libsvtav1" | "svtav1" | "svt_av1" | "svt-av1" => Self::SvtAv1,
+            "h264nvenc" | "h264_nvenc" => Self::H264Nvenc,
+            "hevcnvenc" | "hevc_nvenc" | "h265nvenc" | "h265_nvenc" => Self::HevcNvenc,
+            "av1nvenc" | "av1_nvenc" => Self::Av1Nvenc,
+            "h264_qsv" | "h264qsv" => Self::H264Qsv,
+            "hevc_qsv" | "hevcqsv" | "h265_qsv" | "h265qsv" => Self::HevcQsv,
+            "av1_qsv" | "av1qsv" => Self::Av1Qsv,
+            "vp9_qsv" | "vp9qsv" => Self::Vp9Qsv,
+            "h264_vaapi" | "h264vaapi" => Self::H264Vaapi,
+            "hevc_vaapi" | "hevcvaapi" | "h265_vaapi" | "h265vaapi" => Self::HevcVaapi,
+            "av1_vaapi" | "av1vaapi" => Self::Av1Vaapi,
+            "vp9_vaapi" | "vp9vaapi" => Self::Vp9Vaapi,
+            "h264_videotoolbox" | "h264videotoolbox" => Self::H264Videotoolbox,
+            "hevc_videotoolbox" | "hevcvideotoolbox" | "h265_videotoolbox" | "h265videotoolbox" => {
+                Self::HevcVideotoolbox
+            }
+            "h264_amf" | "h264amf" => Self::H264Amf,
+            "hevc_amf" | "hevcamf" | "h265_amf" | "h265amf" => Self::HevcAmf,
+            "av1_amf" | "av1amf" => Self::Av1Amf,
+            "h264_vulkan" | "h264vulkan" => Self::H264Vulkan,
+            "hevc_vulkan" | "hevcvulkan" | "h265_vulkan" | "h265vulkan" => Self::HevcVulkan,
+            "av1_vulkan" | "av1vulkan" => Self::Av1Vulkan,
+            _ => Self::Custom(trimmed.to_string()),
+        }
+    }
+
+    fn wire_name(&self) -> &str {
         match self {
             Self::Copy => "copy",
+            Self::H264 => "h264",
+            Self::H265 => "h265",
+            Self::Vp9 => "vp9",
+            Self::Av1 => "av1",
+            Self::SvtAv1 => "libsvtav1",
+            Self::H264Nvenc => "h264nvenc",
+            Self::HevcNvenc => "hevcnvenc",
+            Self::Av1Nvenc => "av1nvenc",
+            Self::H264Qsv => "h264_qsv",
+            Self::HevcQsv => "hevc_qsv",
+            Self::Av1Qsv => "av1_qsv",
+            Self::Vp9Qsv => "vp9_qsv",
+            Self::H264Vaapi => "h264_vaapi",
+            Self::HevcVaapi => "hevc_vaapi",
+            Self::Av1Vaapi => "av1_vaapi",
+            Self::Vp9Vaapi => "vp9_vaapi",
+            Self::H264Videotoolbox => "h264_videotoolbox",
+            Self::HevcVideotoolbox => "hevc_videotoolbox",
+            Self::H264Amf => "h264_amf",
+            Self::HevcAmf => "hevc_amf",
+            Self::Av1Amf => "av1_amf",
+            Self::H264Vulkan => "h264_vulkan",
+            Self::HevcVulkan => "hevc_vulkan",
+            Self::Av1Vulkan => "av1_vulkan",
+            Self::Custom(codec) => codec,
+        }
+    }
+
+    fn ffmpeg_name(&self) -> &str {
+        match self {
             Self::H264 => "libx264",
             Self::H265 => "libx265",
             Self::Vp9 => "libvpx-vp9",
@@ -58,16 +154,62 @@ impl VideoCodec {
             Self::H264Nvenc => "h264_nvenc",
             Self::HevcNvenc => "hevc_nvenc",
             Self::Av1Nvenc => "av1_nvenc",
-            Self::Custom(codec) => codec,
+            _ => self.wire_name(),
         }
     }
 
     fn as_ffmpeg_args(&self) -> Vec<String> {
         vec!["-c:v".to_string(), self.ffmpeg_name().to_string()]
     }
+}
 
-    fn is_nvenc(&self) -> bool {
-        matches!(self, Self::H264Nvenc | Self::HevcNvenc | Self::Av1Nvenc)
+impl Serialize for VideoCodec {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.wire_name())
+    }
+}
+
+impl<'de> Deserialize<'de> for VideoCodec {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        struct Visitor;
+
+        impl<'de> serde::de::Visitor<'de> for Visitor {
+            type Value = VideoCodec;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a video codec string or legacy {\"custom\": \"...\"} map")
+            }
+
+            fn visit_str<E: serde::de::Error>(
+                self,
+                value: &str,
+            ) -> std::result::Result<Self::Value, E> {
+                Ok(VideoCodec::from_wire_str(value))
+            }
+
+            fn visit_map<A: serde::de::MapAccess<'de>>(
+                self,
+                mut map: A,
+            ) -> std::result::Result<Self::Value, A::Error> {
+                // Backwards compatibility for externally-tagged `{"custom": "..."}` configs.
+                let mut custom: Option<String> = None;
+                while let Some((key, val)) = map.next_entry::<String, String>()? {
+                    if key == "custom" {
+                        custom = Some(val);
+                    }
+                }
+                custom
+                    .map(|val| VideoCodec::from_wire_str(&val))
+                    .ok_or_else(|| serde::de::Error::missing_field("custom"))
+            }
+        }
+
+        deserializer.deserialize_any(Visitor)
     }
 }
 
@@ -114,8 +256,7 @@ impl AudioCodec {
 }
 
 /// Video quality preset (for encoding speed vs quality tradeoff).
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-#[serde(rename_all = "lowercase")]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Preset {
     Ultrafast,
     Superfast,
@@ -136,32 +277,67 @@ pub enum Preset {
     P6,
     P7,
     /// NVENC low-latency.
-    #[serde(alias = "ll")]
     Ll,
     /// NVENC high quality.
-    #[serde(alias = "hq")]
     Hq,
     /// NVENC high performance.
-    #[serde(alias = "hp")]
     Hp,
     /// NVENC Blu-ray disc.
-    #[serde(alias = "bd")]
     Bd,
     /// NVENC low-latency high quality.
-    #[serde(alias = "llhq")]
     Llhq,
     /// NVENC low-latency high performance.
-    #[serde(alias = "llhp")]
     Llhp,
     /// NVENC lossless.
     Lossless,
     /// NVENC lossless high performance.
-    #[serde(alias = "losslesshp")]
     Losslesshp,
+    // AMD AMF quality presets
+    Speed,
+    Balanced,
+    Quality,
+    HighQuality,
+    /// Custom preset value (e.g. SVT-AV1 numeric `"0"`–`"13"`).
+    Custom(String),
 }
 
 impl Preset {
-    fn as_str(&self) -> &'static str {
+    fn from_wire_str(raw: &str) -> Self {
+        let trimmed = raw.trim();
+        match trimmed.to_ascii_lowercase().as_str() {
+            "ultrafast" => Self::Ultrafast,
+            "superfast" => Self::Superfast,
+            "veryfast" => Self::Veryfast,
+            "faster" => Self::Faster,
+            "fast" => Self::Fast,
+            "medium" => Self::Medium,
+            "slow" => Self::Slow,
+            "slower" => Self::Slower,
+            "veryslow" => Self::Veryslow,
+            "p1" => Self::P1,
+            "p2" => Self::P2,
+            "p3" => Self::P3,
+            "p4" => Self::P4,
+            "p5" => Self::P5,
+            "p6" => Self::P6,
+            "p7" => Self::P7,
+            "ll" => Self::Ll,
+            "hq" => Self::Hq,
+            "hp" => Self::Hp,
+            "bd" => Self::Bd,
+            "llhq" => Self::Llhq,
+            "llhp" => Self::Llhp,
+            "lossless" => Self::Lossless,
+            "losslesshp" => Self::Losslesshp,
+            "speed" => Self::Speed,
+            "balanced" => Self::Balanced,
+            "quality" => Self::Quality,
+            "high_quality" | "highquality" => Self::HighQuality,
+            _ => Self::Custom(trimmed.to_string()),
+        }
+    }
+
+    fn as_str(&self) -> &str {
         match self {
             Self::Ultrafast => "ultrafast",
             Self::Superfast => "superfast",
@@ -187,7 +363,30 @@ impl Preset {
             Self::Llhp => "llhp",
             Self::Lossless => "lossless",
             Self::Losslesshp => "losslesshp",
+            Self::Speed => "speed",
+            Self::Balanced => "balanced",
+            Self::Quality => "quality",
+            Self::HighQuality => "high_quality",
+            Self::Custom(value) => value,
         }
+    }
+}
+
+impl Serialize for Preset {
+    fn serialize<S: serde::Serializer>(
+        &self,
+        serializer: S,
+    ) -> std::result::Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for Preset {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> std::result::Result<Self, D::Error> {
+        let raw = String::deserialize(deserializer)?;
+        Ok(Self::from_wire_str(&raw))
     }
 }
 
@@ -215,7 +414,8 @@ pub struct RemuxConfig {
     #[serde(default)]
     pub audio_bitrate: Option<String>,
 
-    /// Constant Rate Factor for quality-based encoding (0-51, lower is better).
+    /// Quality target for quality-based encoding (CRF for software, CQ for NVENC,
+    /// global quality for QSV, QP for VA-API/AMF/Vulkan, 1–100 `-q:v` for VideoToolbox).
     #[serde(default)]
     pub crf: Option<u8>,
 
@@ -251,9 +451,13 @@ pub struct RemuxConfig {
     #[serde(default)]
     pub audio_filter: Option<String>,
 
-    /// Hardware acceleration (e.g., "cuda", "vaapi", "qsv").
+    /// Hardware acceleration (e.g., "cuda", "qsv", "vaapi", "videotoolbox", "d3d11va", "vulkan").
     #[serde(default)]
     pub hwaccel: Option<String>,
+
+    /// Hardware acceleration device (e.g., "/dev/dri/renderD128" for VA-API/QSV, "0" for CUDA/Vulkan).
+    #[serde(default)]
+    pub hwaccel_device: Option<String>,
 
     /// Additional FFmpeg input options.
     #[serde(default)]
@@ -315,6 +519,7 @@ impl Default for RemuxConfig {
             video_filter: None,
             audio_filter: None,
             hwaccel: None,
+            hwaccel_device: None,
             input_options: Vec::new(),
             output_options: Vec::new(),
             faststart: true,
@@ -413,10 +618,24 @@ impl RemuxProcessor {
         args.extend(["-loglevel".to_string(), "info".to_string()]);
         args.extend(["-progress".to_string(), "pipe:1".to_string()]);
 
-        // Hardware acceleration
-        if let Some(ref hwaccel) = config.hwaccel {
-            args.extend(["-hwaccel".to_string(), hwaccel.clone()]);
-        }
+        let ffmpeg_vcodec = config.video_codec.ffmpeg_name();
+        let is_video_copy = matches!(config.video_codec, VideoCodec::Copy);
+        let resolution = (!is_video_copy)
+            .then(|| non_empty_trimmed(config.resolution.as_deref()))
+            .flatten();
+        let video_filter = non_empty_trimmed(config.video_filter.as_deref());
+        let has_cpu_filters = config.fps.is_some() || video_filter.is_some();
+        let hw_plan = plan_hw_pipeline(
+            ffmpeg_vcodec,
+            config.hwaccel.as_deref(),
+            config.hwaccel_device.as_deref(),
+            resolution.is_some(),
+            has_cpu_filters,
+            &config.input_options,
+        );
+
+        // Hardware acceleration and device initialization
+        args.extend(hw_plan.input_args.iter().cloned());
 
         // Input options
         for opt in &config.input_options {
@@ -449,53 +668,37 @@ impl RemuxProcessor {
         // Audio codec
         args.extend(config.audio_codec.as_ffmpeg_args());
 
-        // Video bitrate
-        if let Some(ref bitrate) = config.video_bitrate {
-            args.extend(["-b:v".to_string(), bitrate.clone()]);
+        // Video and audio bitrates
+        let video_bitrate = non_empty_trimmed(config.video_bitrate.as_deref());
+        if let Some(bitrate) = video_bitrate {
+            args.extend(["-b:v".to_string(), bitrate.to_string()]);
+        }
+        if let Some(bitrate) = non_empty_trimmed(config.audio_bitrate.as_deref()) {
+            args.extend(["-b:a".to_string(), bitrate.to_string()]);
         }
 
-        // Audio bitrate
-        if let Some(ref bitrate) = config.audio_bitrate {
-            args.extend(["-b:a".to_string(), bitrate.clone()]);
-        }
-
-        // Quality-based encoding: NVENC uses -cq, others use -crf
+        // Quality-based encoding (codec-family specific flags)
         if let Some(crf) = config.crf {
-            let flag = if config.video_codec.is_nvenc() {
-                "-cq"
-            } else {
-                "-crf"
-            };
-            args.extend([flag.to_string(), crf.to_string()]);
+            append_quality_args(&mut args, ffmpeg_vcodec, crf, video_bitrate.is_some());
         }
 
-        // Preset
+        // Preset (codec-family specific flag and validation)
         if let Some(ref preset) = config.preset {
-            args.extend(["-preset".to_string(), preset.as_str().to_string()]);
+            append_preset_args(&mut args, ffmpeg_vcodec, preset.as_str());
         }
 
-        // Video filters
-        let mut vf_parts = Vec::new();
-        let is_cuda = config
-            .hwaccel
-            .as_deref()
-            .is_some_and(|h| h.eq_ignore_ascii_case("cuda"));
-
-        if let Some(ref resolution) = config.resolution {
-            let scale_filter = if is_cuda { "scale_cuda" } else { "scale" };
-            vf_parts.push(format!("{}={}", scale_filter, resolution.replace('x', ":")));
-        }
-
-        if let Some(fps) = config.fps {
-            vf_parts.push(format!("fps={}", fps));
-        }
-
-        if let Some(ref filter) = config.video_filter {
-            vf_parts.push(filter.clone());
-        }
-
-        if !vf_parts.is_empty() {
-            args.extend(["-vf".to_string(), vf_parts.join(",")]);
+        // Video filters (never emitted for stream copy)
+        if !is_video_copy {
+            let mut cpu_filters = Vec::new();
+            if let Some(fps) = config.fps {
+                cpu_filters.push(format!("fps={fps}"));
+            }
+            if let Some(filter) = video_filter {
+                cpu_filters.push(filter.to_string());
+            }
+            if let Some(vf) = hw_plan.compose_video_filter(cpu_filters, resolution) {
+                args.extend(["-vf".to_string(), vf]);
+            }
         }
 
         // Audio filters
@@ -1152,6 +1355,306 @@ mod tests {
 
         let vf_idx = args.iter().position(|a| a == "-vf").unwrap();
         assert!(args[vf_idx + 1].starts_with("scale="));
+    }
+
+    #[test]
+    fn test_build_args_hardware_encoder_families() {
+        let processor = RemuxProcessor::new();
+        let flag_value = |args: &[String], flag: &str| -> Option<String> {
+            args.windows(2)
+                .find(|pair| pair[0] == flag)
+                .map(|pair| pair[1].clone())
+        };
+
+        // NVENC with CPU filter (fps) keeps frames on CPU so `fps` does not fail on CUDA surfaces.
+        let nvenc_cpu_vf = processor.build_args(
+            "/in.flv",
+            &RemuxConfig {
+                video_codec: VideoCodec::H264Nvenc,
+                crf: Some(23),
+                preset: Some(Preset::P4),
+                resolution: Some("1280x720".to_string()),
+                fps: Some(30.0),
+                hwaccel: Some("cuda".to_string()),
+                ..Default::default()
+            },
+            "/out.mp4",
+        );
+        assert_eq!(flag_value(&nvenc_cpu_vf, "-hwaccel_output_format"), None);
+        assert_eq!(
+            flag_value(&nvenc_cpu_vf, "-vf").as_deref(),
+            Some("scale=1280:720,fps=30")
+        );
+
+        // Intel QSV: device, global_quality, QSV preset, and scale_qsv on pure GPU pipeline.
+        let qsv = processor.build_args(
+            "/in.flv",
+            &RemuxConfig {
+                video_codec: VideoCodec::HevcQsv,
+                crf: Some(22),
+                preset: Some(Preset::Fast),
+                resolution: Some("1920x1080".to_string()),
+                hwaccel: Some("qsv".to_string()),
+                hwaccel_device: Some("/dev/dri/renderD129".to_string()),
+                ..Default::default()
+            },
+            "/out.mp4",
+        );
+        assert_eq!(
+            flag_value(&qsv, "-qsv_device").as_deref(),
+            Some("/dev/dri/renderD129")
+        );
+        assert_eq!(
+            flag_value(&qsv, "-hwaccel_output_format").as_deref(),
+            Some("qsv")
+        );
+        assert_eq!(flag_value(&qsv, "-c:v").as_deref(), Some("hevc_qsv"));
+        assert_eq!(flag_value(&qsv, "-global_quality").as_deref(), Some("22"));
+        assert_eq!(flag_value(&qsv, "-preset").as_deref(), Some("fast"));
+        assert_eq!(
+            flag_value(&qsv, "-vf").as_deref(),
+            Some("scale_qsv=1920:1080")
+        );
+
+        // Linux VA-API H.264 with CPU fps filter uploads after fps and scales on VA-API.
+        let vaapi_h264 = processor.build_args(
+            "/in.flv",
+            &RemuxConfig {
+                video_codec: VideoCodec::H264Vaapi,
+                crf: Some(23),
+                preset: Some(Preset::Medium),
+                resolution: Some("1280x720".to_string()),
+                fps: Some(30.0),
+                hwaccel: Some("vaapi".to_string()),
+                ..Default::default()
+            },
+            "/out.mp4",
+        );
+        assert_eq!(
+            flag_value(&vaapi_h264, "-vaapi_device").as_deref(),
+            Some("/dev/dri/renderD128")
+        );
+        assert_eq!(flag_value(&vaapi_h264, "-hwaccel_output_format"), None);
+        assert_eq!(flag_value(&vaapi_h264, "-qp").as_deref(), Some("23"));
+        assert!(!vaapi_h264.contains(&"-preset".to_string()));
+        assert_eq!(
+            flag_value(&vaapi_h264, "-vf").as_deref(),
+            Some("fps=30,format=nv12|vaapi,hwupload,scale_vaapi=1280:720")
+        );
+
+        // Linux VA-API AV1 uses `-rc_mode CQP -global_quality` (av1_vaapi has no `-qp`).
+        let vaapi_av1 = processor.build_args(
+            "/in.flv",
+            &RemuxConfig {
+                video_codec: VideoCodec::Av1Vaapi,
+                crf: Some(30),
+                hwaccel: Some("vaapi".to_string()),
+                ..Default::default()
+            },
+            "/out.mp4",
+        );
+        assert_eq!(flag_value(&vaapi_av1, "-rc_mode").as_deref(), Some("CQP"));
+        assert_eq!(
+            flag_value(&vaapi_av1, "-global_quality").as_deref(),
+            Some("30")
+        );
+        assert!(!vaapi_av1.contains(&"-qp".to_string()));
+        assert_eq!(
+            flag_value(&vaapi_av1, "-hwaccel_output_format").as_deref(),
+            Some("vaapi")
+        );
+
+        // macOS VideoToolbox: `-q:v` without `-preset`; `-b:v` suppresses `-q:v` for Intel Macs.
+        let vt = processor.build_args(
+            "/in.flv",
+            &RemuxConfig {
+                video_codec: VideoCodec::HevcVideotoolbox,
+                crf: Some(65),
+                preset: Some(Preset::Slow),
+                hwaccel: Some("videotoolbox".to_string()),
+                ..Default::default()
+            },
+            "/out.mp4",
+        );
+        assert_eq!(flag_value(&vt, "-q:v").as_deref(), Some("65"));
+        assert!(!vt.contains(&"-preset".to_string()));
+
+        let vt_bitrate = processor.build_args(
+            "/in.flv",
+            &RemuxConfig {
+                video_codec: VideoCodec::H264Videotoolbox,
+                crf: Some(65),
+                video_bitrate: Some("5000k".to_string()),
+                hwaccel: Some("videotoolbox".to_string()),
+                ..Default::default()
+            },
+            "/out.mp4",
+        );
+        assert_eq!(flag_value(&vt_bitrate, "-b:v").as_deref(), Some("5000k"));
+        assert!(!vt_bitrate.contains(&"-q:v".to_string()));
+
+        // AMD AMF: CQP without bitrate, QVBR with bitrate, and `-quality` preset.
+        // Non-AV1 AMF maps `high_quality` down to `quality`; `av1_amf` keeps
+        // `high_quality` and scales CQP-range (>51) values into QVBR's 0–51 range.
+        let amf = processor.build_args(
+            "/in.flv",
+            &RemuxConfig {
+                video_codec: VideoCodec::H264Amf,
+                crf: Some(23),
+                preset: Some(Preset::HighQuality),
+                hwaccel: Some("d3d11va".to_string()),
+                ..Default::default()
+            },
+            "/out.mp4",
+        );
+        assert_eq!(flag_value(&amf, "-hwaccel").as_deref(), Some("d3d11va"));
+        assert_eq!(flag_value(&amf, "-rc").as_deref(), Some("cqp"));
+        assert_eq!(flag_value(&amf, "-qp_i").as_deref(), Some("23"));
+        assert_eq!(flag_value(&amf, "-qp_p").as_deref(), Some("23"));
+        assert_eq!(flag_value(&amf, "-quality").as_deref(), Some("quality"));
+        assert!(!amf.contains(&"-preset".to_string()));
+
+        let amf_qvbr = processor.build_args(
+            "/in.flv",
+            &RemuxConfig {
+                video_codec: VideoCodec::Av1Amf,
+                crf: Some(100),
+                preset: Some(Preset::HighQuality),
+                video_bitrate: Some("4000k".to_string()),
+                hwaccel: Some("d3d11va".to_string()),
+                ..Default::default()
+            },
+            "/out.mp4",
+        );
+        assert_eq!(flag_value(&amf_qvbr, "-rc").as_deref(), Some("qvbr"));
+        assert_eq!(
+            flag_value(&amf_qvbr, "-qvbr_quality_level").as_deref(),
+            Some("20")
+        );
+        assert_eq!(
+            flag_value(&amf_qvbr, "-quality").as_deref(),
+            Some("high_quality")
+        );
+
+        // Vulkan Video: device init, filter device, CQP `-qp`, no `-preset`, and `scale_vulkan`.
+        let vk = processor.build_args(
+            "/in.flv",
+            &RemuxConfig {
+                video_codec: VideoCodec::H264Vulkan,
+                crf: Some(23),
+                preset: Some(Preset::Fast),
+                resolution: Some("1280x720".to_string()),
+                hwaccel: Some("vulkan".to_string()),
+                hwaccel_device: Some("0".to_string()),
+                ..Default::default()
+            },
+            "/out.mp4",
+        );
+        assert_eq!(
+            flag_value(&vk, "-init_hw_device").as_deref(),
+            Some("vulkan=vk:0")
+        );
+        assert_eq!(flag_value(&vk, "-filter_hw_device").as_deref(), Some("vk"));
+        assert_eq!(flag_value(&vk, "-rc_mode").as_deref(), Some("cqp"));
+        assert_eq!(flag_value(&vk, "-qp").as_deref(), Some("23"));
+        assert!(!vk.contains(&"-preset".to_string()));
+        assert_eq!(
+            flag_value(&vk, "-vf").as_deref(),
+            Some("format=nv12|vulkan,hwupload,scale_vulkan=1280:720")
+        );
+
+        // SVT-AV1 software: `-crf` and numeric `-preset`.
+        let svt = processor.build_args(
+            "/in.flv",
+            &RemuxConfig {
+                video_codec: VideoCodec::SvtAv1,
+                crf: Some(30),
+                preset: Some(Preset::Custom("6".to_string())),
+                hwaccel: Some("none".to_string()),
+                ..Default::default()
+            },
+            "/out.mp4",
+        );
+        assert!(!svt.contains(&"-hwaccel".to_string()));
+        assert_eq!(flag_value(&svt, "-c:v").as_deref(), Some("libsvtav1"));
+        assert_eq!(flag_value(&svt, "-crf").as_deref(), Some("30"));
+        assert_eq!(flag_value(&svt, "-preset").as_deref(), Some("6"));
+
+        // FFmpeg 8.x NVENC constant quality uses `-rc vbr -cq <val> -b:v 0`, and
+        // legacy presets removed in FFmpeg 8.x (`ll`, `hq`, ...) map to `p1..p7` + `-tune`.
+        let nvenc_legacy_ll = processor.build_args(
+            "/in.flv",
+            &RemuxConfig {
+                video_codec: VideoCodec::H264Nvenc,
+                crf: Some(23),
+                preset: Some(Preset::Ll),
+                hwaccel: Some("cuda".to_string()),
+                ..Default::default()
+            },
+            "/out.mp4",
+        );
+        assert_eq!(flag_value(&nvenc_legacy_ll, "-rc").as_deref(), Some("vbr"));
+        assert_eq!(flag_value(&nvenc_legacy_ll, "-cq").as_deref(), Some("23"));
+        assert_eq!(flag_value(&nvenc_legacy_ll, "-b:v").as_deref(), Some("0"));
+        assert_eq!(
+            flag_value(&nvenc_legacy_ll, "-preset").as_deref(),
+            Some("p4")
+        );
+        assert_eq!(flag_value(&nvenc_legacy_ll, "-tune").as_deref(), Some("ll"));
+
+        // VP9 constant quality requires `-b:v 0` alongside `-crf` to avoid a 200 kbps cap.
+        let vp9_cq = processor.build_args(
+            "/in.flv",
+            &RemuxConfig {
+                video_codec: VideoCodec::Vp9,
+                crf: Some(30),
+                ..Default::default()
+            },
+            "/out.webm",
+        );
+        assert_eq!(flag_value(&vp9_cq, "-crf").as_deref(), Some("30"));
+        assert_eq!(flag_value(&vp9_cq, "-b:v").as_deref(), Some("0"));
+
+        // FFmpeg 8.x `-hwaccel amf` with GPU scaling uses `vpp_amf`.
+        let amf_vpp = processor.build_args(
+            "/in.flv",
+            &RemuxConfig {
+                video_codec: VideoCodec::HevcAmf,
+                resolution: Some("1280x720".to_string()),
+                hwaccel: Some("amf".to_string()),
+                ..Default::default()
+            },
+            "/out.mp4",
+        );
+        assert_eq!(
+            flag_value(&amf_vpp, "-hwaccel_output_format").as_deref(),
+            Some("amf")
+        );
+        assert_eq!(
+            flag_value(&amf_vpp, "-vf").as_deref(),
+            Some("vpp_amf=1280:720")
+        );
+    }
+
+    #[test]
+    fn test_video_codec_deserializes_aliases_plain_custom_and_legacy_custom() {
+        let plain: RemuxConfig =
+            serde_json::from_str(r#"{"video_codec":"h264_v4l2m2m","preset":"6"}"#).unwrap();
+        assert_eq!(
+            plain.video_codec,
+            VideoCodec::Custom("h264_v4l2m2m".to_string())
+        );
+        assert_eq!(plain.preset, Some(Preset::Custom("6".to_string())));
+
+        let legacy: RemuxConfig =
+            serde_json::from_str(r#"{"video_codec":{"custom":"h264_vaapi"}}"#).unwrap();
+        assert_eq!(legacy.video_codec, VideoCodec::H264Vaapi);
+
+        let alias: RemuxConfig =
+            serde_json::from_str(r#"{"video_codec":"hevc_nvenc","preset":"high_quality"}"#)
+                .unwrap();
+        assert_eq!(alias.video_codec, VideoCodec::HevcNvenc);
+        assert_eq!(alias.preset, Some(Preset::HighQuality));
     }
 
     #[tokio::test]

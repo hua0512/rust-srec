@@ -294,6 +294,32 @@ async fn upload_tools_validate_requests_report_missing_binary_and_block_read_onl
         refused.assert_error(StatusCode::FORBIDDEN, "API_KEY_READ_ONLY");
     }
 
+    // FFmpeg capability discovery probes the local binary, so read-only keys
+    // are refused while full-access callers receive and reuse the cached probe.
+    let refused = app.get("/api/tools/ffmpeg/capabilities", &read_only).await;
+    refused.assert_error(StatusCode::FORBIDDEN, "API_KEY_READ_ONLY");
+
+    let caps = app
+        .get("/api/tools/ffmpeg/capabilities", &token)
+        .await
+        .expect_status(StatusCode::OK);
+    assert!(caps.body["ffmpeg_path"].is_string(), "{}", caps.text);
+    assert!(caps.body["available"].is_boolean(), "{}", caps.text);
+    assert!(caps.body["software_encoders"].is_array(), "{}", caps.text);
+    assert!(
+        caps.body["hardware_accelerators"].is_array(),
+        "{}",
+        caps.text
+    );
+    assert!(caps.body["hardware_encoders"].is_array(), "{}", caps.text);
+    assert!(caps.body["dri_devices"].is_array(), "{}", caps.text);
+
+    let cached_caps = app
+        .get("/api/tools/ffmpeg/capabilities", &token)
+        .await
+        .expect_status(StatusCode::OK);
+    assert_eq!(cached_caps.body, caps.body);
+
     app.shutdown().await;
 }
 

@@ -13,6 +13,9 @@ use std::path::Path;
 use tokio::process::Command;
 use tracing::{debug, info};
 
+use super::hwaccel::{
+    append_preset_args, append_quality_args, non_empty_trimmed, plan_hw_pipeline,
+};
 use super::outputs::{OutputBatch, output_size};
 use super::paths::{CasePolicy, lexical_absolute, spelling_equal};
 use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
@@ -98,13 +101,30 @@ pub struct AssBurnInConfig {
     #[serde(default)]
     pub audio_codec: Option<String>,
 
-    /// CRF for x264/x265-like encoders.
+    /// Target video bitrate (e.g., `"5000k"`).
+    #[serde(default)]
+    pub video_bitrate: Option<String>,
+
+    /// Quality value (CRF for software, CQ for NVENC, global quality for QSV,
+    /// QP for VA-API/AMF/Vulkan, 1–100 `-q:v` for VideoToolbox).
     #[serde(default = "default_crf")]
     pub crf: u8,
 
-    /// Encoder preset (for x264/x265-like encoders).
+    /// Encoder preset (for codec families that support presets).
     #[serde(default = "default_preset")]
     pub preset: String,
+
+    /// Hardware acceleration (e.g., `"cuda"`, `"qsv"`, `"vaapi"`, `"videotoolbox"`, `"d3d11va"`, `"vulkan"`).
+    #[serde(default)]
+    pub hwaccel: Option<String>,
+
+    /// Hardware acceleration device (e.g., `"/dev/dri/renderD128"`, `"0"`).
+    #[serde(default)]
+    pub hwaccel_device: Option<String>,
+
+    /// Additional FFmpeg output options appended before the output filename.
+    #[serde(default)]
+    pub output_options: Vec<String>,
 
     /// If true, overwrite existing outputs.
     #[serde(default = "default_true")]
@@ -134,8 +154,12 @@ impl Default for AssBurnInConfig {
             output_extension: None,
             video_codec: Some("libx264".to_string()),
             audio_codec: Some("copy".to_string()),
+            video_bitrate: None,
             crf: default_crf(),
             preset: default_preset(),
+            hwaccel: None,
+            hwaccel_device: None,
+            output_options: Vec::new(),
             overwrite: true,
             fonts_dir: None,
             delete_source_videos_on_success: false,
@@ -187,6 +211,66 @@ impl AssBurnInProcessor {
         } else {
             format!("subtitles=filename={}", filename)
         }
+    }
+
+    fn build_args(
+        video_path: &str,
+        ass_path: &str,
+        output_path: &str,
+        config: &AssBurnInConfig,
+    ) -> Vec<String> {
+        let vcodec = non_empty_trimmed(config.video_codec.as_deref()).unwrap_or("libx264");
+        let acodec = non_empty_trimmed(config.audio_codec.as_deref()).unwrap_or("copy");
+        // `subtitles` renders via libass on CPU frames, so decoded frames must
+        // remain in system memory before the filter and upload afterward when
+        // targeting VA-API or Vulkan encoders.
+        let hw_plan = plan_hw_pipeline(
+            vcodec,
+            config.hwaccel.as_deref(),
+            config.hwaccel_device.as_deref(),
+            false,
+            true,
+            &[],
+        );
+
+        let subtitles = Self::make_subtitles_filter(ass_path, config.fonts_dir.as_deref());
+        let filter = hw_plan
+            .compose_video_filter(vec![subtitles], None)
+            .unwrap_or_default();
+
+        let mut args: Vec<String> = Vec::new();
+        if config.overwrite {
+            args.push("-y".to_string());
+        }
+        args.extend([
+            "-hide_banner".to_string(),
+            "-nostats".to_string(),
+            "-loglevel".to_string(),
+            "info".to_string(),
+            "-progress".to_string(),
+            "pipe:1".to_string(),
+        ]);
+        args.extend(hw_plan.input_args);
+        args.extend([
+            "-i".to_string(),
+            video_path.to_string(),
+            "-vf".to_string(),
+            filter,
+            "-c:v".to_string(),
+            vcodec.to_string(),
+        ]);
+
+        let video_bitrate = non_empty_trimmed(config.video_bitrate.as_deref());
+        if let Some(bitrate) = video_bitrate {
+            args.extend(["-b:v".to_string(), bitrate.to_string()]);
+        }
+
+        append_quality_args(&mut args, vcodec, config.crf, video_bitrate.is_some());
+        append_preset_args(&mut args, vcodec, &config.preset);
+        args.extend(["-c:a".to_string(), acodec.to_string()]);
+        args.extend(config.output_options.iter().cloned());
+        args.push(output_path.to_string());
+        args
     }
 
     fn determine_output_path_for_video(
@@ -559,35 +643,8 @@ impl Processor for AssBurnInProcessor {
             let temp_path = batch
                 .stage(Path::new(output_path), config.overwrite)
                 .await?;
-            let filter = Self::make_subtitles_filter(&ass_path, config.fonts_dir.as_deref());
-
-            let mut args: Vec<String> = Vec::new();
-            if config.overwrite {
-                args.push("-y".to_string());
-            }
-            args.extend([
-                "-hide_banner".to_string(),
-                "-nostats".to_string(),
-                "-loglevel".to_string(),
-                "info".to_string(),
-                "-progress".to_string(),
-                "pipe:1".to_string(),
-                "-i".to_string(),
-                video_path.clone(),
-                "-vf".to_string(),
-                filter,
-            ]);
-
-            let vcodec = config.video_codec.as_deref().unwrap_or("libx264");
-            let acodec = config.audio_codec.as_deref().unwrap_or("copy");
-            args.extend(["-c:v".to_string(), vcodec.to_string()]);
-            if vcodec.contains("264") || vcodec.contains("265") {
-                args.extend(["-crf".to_string(), config.crf.to_string()]);
-                args.extend(["-preset".to_string(), config.preset.clone()]);
-            }
-            args.extend(["-c:a".to_string(), acodec.to_string()]);
-
-            args.push(temp_path.to_string_lossy().into_owned());
+            let temp_path_str = temp_path.to_string_lossy().into_owned();
+            let args = Self::build_args(video_path, &ass_path, &temp_path_str, &config);
 
             info!("Burning ASS into {} -> {}", video_path, output_path);
             debug!("FFmpeg args: {:?}", args);
@@ -978,5 +1035,109 @@ mod tests {
 
         let outputs = AssBurnInProcessor::build_passthrough_outputs(&inputs, true, &exclude);
         assert_eq!(outputs, vec!["video.xml"]);
+    }
+
+    #[test]
+    fn test_build_args_hardware_encoders_keep_subtitles_on_cpu_and_map_flags() {
+        let flag_value = |args: &[String], flag: &str| -> Option<String> {
+            args.windows(2)
+                .find(|pair| pair[0] == flag)
+                .map(|pair| pair[1].clone())
+        };
+
+        // VA-API: subtitles render on CPU, then upload to VA-API; no `-hwaccel_output_format` or `-preset`.
+        let vaapi = AssBurnInProcessor::build_args(
+            "/rec/v.mp4",
+            "/rec/v.ass",
+            "/rec/out.mp4",
+            &AssBurnInConfig {
+                video_codec: Some("h264_vaapi".to_string()),
+                hwaccel: Some("vaapi".to_string()),
+                crf: 23,
+                ..Default::default()
+            },
+        );
+        assert_eq!(
+            flag_value(&vaapi, "-vaapi_device").as_deref(),
+            Some("/dev/dri/renderD128")
+        );
+        assert_eq!(flag_value(&vaapi, "-hwaccel_output_format"), None);
+        assert_eq!(flag_value(&vaapi, "-qp").as_deref(), Some("23"));
+        assert!(!vaapi.contains(&"-crf".to_string()));
+        assert!(!vaapi.contains(&"-preset".to_string()));
+        assert!(
+            flag_value(&vaapi, "-vf")
+                .unwrap()
+                .ends_with(",format=nv12|vaapi,hwupload")
+        );
+
+        // NVENC: uses `-cq`, drops invalid software default preset `veryfast`, keeps valid `p4`.
+        let nvenc_default_preset = AssBurnInProcessor::build_args(
+            "/rec/v.mp4",
+            "/rec/v.ass",
+            "/rec/out.mp4",
+            &AssBurnInConfig {
+                video_codec: Some("h264_nvenc".to_string()),
+                hwaccel: Some("cuda".to_string()),
+                ..Default::default()
+            },
+        );
+        assert_eq!(
+            flag_value(&nvenc_default_preset, "-cq").as_deref(),
+            Some("23")
+        );
+        assert!(!nvenc_default_preset.contains(&"-crf".to_string()));
+        assert!(!nvenc_default_preset.contains(&"-preset".to_string()));
+
+        let nvenc_p4 = AssBurnInProcessor::build_args(
+            "/rec/v.mp4",
+            "/rec/v.ass",
+            "/rec/out.mp4",
+            &AssBurnInConfig {
+                video_codec: Some("hevc_nvenc".to_string()),
+                hwaccel: Some("cuda".to_string()),
+                preset: "p4".to_string(),
+                ..Default::default()
+            },
+        );
+        assert_eq!(flag_value(&nvenc_p4, "-preset").as_deref(), Some("p4"));
+
+        // VideoToolbox with bitrate (Intel Mac) skips `-q:v` and `-preset`.
+        let vt = AssBurnInProcessor::build_args(
+            "/rec/v.mp4",
+            "/rec/v.ass",
+            "/rec/out.mp4",
+            &AssBurnInConfig {
+                video_codec: Some("h264_videotoolbox".to_string()),
+                hwaccel: Some("videotoolbox".to_string()),
+                video_bitrate: Some("6000k".to_string()),
+                output_options: vec!["-tag:v".to_string(), "avc1".to_string()],
+                ..Default::default()
+            },
+        );
+        assert_eq!(flag_value(&vt, "-b:v").as_deref(), Some("6000k"));
+        assert!(!vt.contains(&"-q:v".to_string()));
+        assert!(!vt.contains(&"-preset".to_string()));
+        assert_eq!(flag_value(&vt, "-tag:v").as_deref(), Some("avc1"));
+
+        // QSV with CPU subtitles explicitly downloads decoded frames to `nv12`
+        // so `subtitles=` receives system-memory frames instead of `qsv` surfaces.
+        let qsv = AssBurnInProcessor::build_args(
+            "/rec/v.mp4",
+            "/rec/v.ass",
+            "/rec/out.mp4",
+            &AssBurnInConfig {
+                video_codec: Some("h264_qsv".to_string()),
+                hwaccel: Some("qsv".to_string()),
+                preset: "fast".to_string(),
+                ..Default::default()
+            },
+        );
+        assert_eq!(flag_value(&qsv, "-hwaccel").as_deref(), Some("qsv"));
+        assert_eq!(
+            flag_value(&qsv, "-hwaccel_output_format").as_deref(),
+            Some("nv12")
+        );
+        assert_eq!(flag_value(&qsv, "-global_quality").as_deref(), Some("23"));
     }
 }

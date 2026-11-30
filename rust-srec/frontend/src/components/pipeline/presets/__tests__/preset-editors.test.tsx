@@ -19,6 +19,11 @@ vi.mock('@/server/functions/job', () => ({
   listJobPresets: vi.fn(async () => ({ presets: [], total: 0 })),
   createJobPreset: vi.fn(),
 }));
+vi.mock('@/server/functions/ffmpeg', () => ({
+  getFfmpegCapabilities: vi.fn(async () => {
+    throw new Error('offline');
+  }),
+}));
 
 type Editor = 'preset' | 'workflow';
 

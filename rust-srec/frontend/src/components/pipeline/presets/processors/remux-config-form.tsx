@@ -3,12 +3,7 @@ import { msg } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { cn } from '@/lib/utils';
 import { memo, type ReactNode } from 'react';
-import {
-  useWatch,
-  useFormContext,
-  type FieldPath,
-  type FieldValues,
-} from 'react-hook-form';
+import { useWatch, type FieldPath, type FieldValues } from 'react-hook-form';
 import {
   FormField,
   FormItem,
@@ -18,22 +13,11 @@ import {
   FormDescription,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { SETTING_ROW_CLASS } from '@/components/ui/switch-card';
 import { FlagFormField } from '@/components/ui/flag-form-field';
 import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
-import {
-  CONFIG_SELECT_CONTENT,
-  CONFIG_SELECT_TRIGGER,
-  ConfigFieldLabel,
-} from '@/components/config/shared/config-field';
+import { ConfigFieldLabel } from '@/components/config/shared/config-field';
 import {
   ProcessorConfigFormProps,
   useProcessorFieldPath,
@@ -47,11 +31,13 @@ import {
   ProcessorTabTrigger,
   ProcessorTextField,
 } from './processor-form-layout';
+import { RemuxConfigSchema } from '../processor-schemas';
 import {
-  RemuxConfigSchema,
-  SOFTWARE_PRESETS,
-  type PresetOption,
-} from '../processor-schemas';
+  EncodingPresetField,
+  HwaccelFields,
+  VideoCodecField,
+  useVideoEncodingForm,
+} from './video-encoding-fields';
 import { z } from 'zod';
 import { InputWithUnit } from '@/components/ui/input-with-unit';
 import {
@@ -75,55 +61,6 @@ import { Slider } from '@/components/ui/slider';
 import { useRowKeys } from '@/hooks/use-row-keys';
 
 type RemuxConfig = z.infer<typeof RemuxConfigSchema>;
-
-const NVENC_CODECS = ['h264nvenc', 'hevcnvenc', 'av1nvenc'] as const;
-
-type CodecFamily = 'software' | 'nvenc' | 'av1nvenc';
-
-function getCodecFamily(codec: string | undefined): CodecFamily {
-  if (codec === 'av1nvenc') return 'av1nvenc';
-  if (NVENC_CODECS.includes(codec as (typeof NVENC_CODECS)[number]))
-    return 'nvenc';
-  return 'software';
-}
-
-const COMMON_NVENC_PRESETS: PresetOption[] = [
-  { value: 'fast', label: 'Fast' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'slow', label: 'Slow' },
-];
-
-const P_PRESETS: PresetOption[] = [
-  { value: 'p1', label: 'P1', hint: msg`Fastest` },
-  { value: 'p2', label: 'P2' },
-  { value: 'p3', label: 'P3' },
-  { value: 'p4', label: 'P4', hint: msg`Default` },
-  { value: 'p5', label: 'P5' },
-  { value: 'p6', label: 'P6' },
-  { value: 'p7', label: 'P7', hint: msg`Best quality` },
-];
-
-const NVENC_LEGACY_PRESETS: PresetOption[] = [
-  { value: 'hp', label: 'HP', hint: msg`High performance` },
-  { value: 'hq', label: 'HQ', hint: msg`High quality` },
-  { value: 'bd', label: 'BD', hint: msg`Blu-ray Disc` },
-  { value: 'll', label: 'LL', hint: msg`Low latency` },
-  { value: 'llhq', label: 'LLHQ', hint: msg`Low latency, high quality` },
-  { value: 'llhp', label: 'LLHP', hint: msg`Low latency, high performance` },
-  { value: 'lossless', label: 'Lossless' },
-  { value: 'losslesshp', label: 'Lossless HP' },
-];
-
-function getPresetsForCodecFamily(family: CodecFamily) {
-  switch (family) {
-    case 'av1nvenc':
-      return [...COMMON_NVENC_PRESETS, ...P_PRESETS];
-    case 'nvenc':
-      return [...COMMON_NVENC_PRESETS, ...NVENC_LEGACY_PRESETS, ...P_PRESETS];
-    case 'software':
-      return SOFTWARE_PRESETS;
-  }
-}
 
 function MetadataTagRows({
   value,
@@ -257,12 +194,6 @@ export const RemuxConfigForm = memo(function RemuxConfigForm({
 }: ProcessorConfigFormProps) {
   const { i18n } = useLingui();
   const fieldPath = useProcessorFieldPath<RemuxConfig>(pathPrefix);
-  const { setValue } = useFormContext();
-
-  const videoCodec = useWatch({
-    control,
-    name: fieldPath('video_codec'),
-  });
 
   const audioCodec = useWatch({
     control,
@@ -274,47 +205,25 @@ export const RemuxConfigForm = memo(function RemuxConfigForm({
     name: fieldPath('format'),
   });
 
-  const hwaccel = useWatch({
+  const encoding = useVideoEncodingForm({
     control,
-    name: fieldPath('hwaccel'),
+    mode: 'remux',
+    paths: {
+      hwaccel: fieldPath('hwaccel'),
+      hwaccelDevice: fieldPath('hwaccel_device'),
+      videoCodec: fieldPath('video_codec'),
+      preset: fieldPath('preset'),
+      crf: fieldPath('crf'),
+    },
   });
 
-  const isVideoCopy = !videoCodec || videoCodec === 'copy';
+  const { isVideoCopy, qualitySpec } = encoding;
   const isAudioCopy = !audioCodec || audioCodec === 'copy';
-  const codecFamily = getCodecFamily(videoCodec);
-  const isNvenc = codecFamily !== 'software';
-  const isCuda = hwaccel === 'cuda';
-  const cqMax = codecFamily === 'av1nvenc' ? 63 : 51;
-  const presetOptions = getPresetsForCodecFamily(codecFamily);
 
   // The backend adds `-movflags +faststart` only for these containers, so for any other format
   // the switch shows off and is locked while the stored choice is kept for a later switch back.
   const faststartSupported =
     !format || ['mp4', 'mov', 'm4v'].includes(format.toLowerCase());
-
-  // Runs only when the user picks a codec. Resetting the preset from an
-  // effect instead also fired when an editor loaded a saved config into an
-  // empty form, replacing a stored NVENC preset with 'medium'.
-  const handleVideoCodecChange = (newCodec: string) => {
-    const family = getCodecFamily(newCodec);
-    if (family !== codecFamily) {
-      // Presets differ per codec family; drop one the new family may reject.
-      setValue(fieldPath('preset'), 'medium');
-    }
-    if (family !== 'software' && hwaccel !== 'cuda') {
-      setValue(fieldPath('hwaccel'), 'cuda');
-    }
-    return newCodec;
-  };
-
-  // Handle hwaccel change: reset NVENC codec if cuda is deselected
-  const handleHwaccelChange = (newHwaccel: string) => {
-    if (newHwaccel !== 'cuda' && isNvenc) {
-      setValue(fieldPath('video_codec'), 'copy');
-      setValue(fieldPath('preset'), 'medium');
-    }
-    return newHwaccel;
-  };
 
   return (
     <ProcessorFormShell>
@@ -342,99 +251,14 @@ export const RemuxConfigForm = memo(function RemuxConfigForm({
                 iconClassName="text-purple-500"
                 title={<Trans>Video Settings</Trans>}
               >
-                <FormField
-                  control={control}
-                  name={fieldPath('video_codec')}
-                  render={({ field }) => (
-                    <FormItem>
-                      <ConfigFieldLabel>
-                        <Trans>Video Codec</Trans>
-                      </ConfigFieldLabel>
-                      <Select
-                        onValueChange={(v) => {
-                          // Radix can emit '' while a reset mounts the
-                          // options (see editor/preset-meta-form.tsx).
-                          if (!v) return;
-                          handleVideoCodecChange(v);
-                          field.onChange(v);
-                        }}
-                        value={field.value ?? ''}
-                      >
-                        <FormControl>
-                          <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
-                            <SelectValue
-                              placeholder={i18n._(msg`Select codec`)}
-                            />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent className={CONFIG_SELECT_CONTENT}>
-                          <SelectItem value="copy">
-                            <Trans>Copy (Passthrough)</Trans>
-                          </SelectItem>
-                          <SelectItem value="h264">H.264</SelectItem>
-                          <SelectItem value="h265">H.265 / HEVC</SelectItem>
-                          <SelectItem value="vp9">VP9</SelectItem>
-                          <SelectItem value="av1">AV1</SelectItem>
-                          {isCuda && (
-                            <>
-                              <SelectItem value="h264nvenc">
-                                H.264 NVENC (NVIDIA)
-                              </SelectItem>
-                              <SelectItem value="hevcnvenc">
-                                H.265 NVENC (NVIDIA)
-                              </SelectItem>
-                              <SelectItem value="av1nvenc">
-                                AV1 NVENC (NVIDIA RTX 4000+)
-                              </SelectItem>
-                            </>
-                          )}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
+                <HwaccelFields state={encoding} />
+                <VideoCodecField state={encoding} />
+                <EncodingPresetField
+                  state={encoding}
+                  label={<Trans>Encoding Preset</Trans>}
+                  placeholder={i18n._(msg`Select preset`)}
+                  showActiveBadge
                 />
-
-                {!isVideoCopy && (
-                  <FormField
-                    control={control}
-                    name={fieldPath('preset')}
-                    render={({ field }) => (
-                      <FormItem>
-                        <div className="flex justify-between items-center">
-                          <ConfigFieldLabel>
-                            <Trans>Encoding Preset</Trans>
-                          </ConfigFieldLabel>
-                          <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider">
-                            {field.value || 'medium'}
-                          </span>
-                        </div>
-                        <Select
-                          onValueChange={field.onChange}
-                          value={field.value || 'medium'}
-                        >
-                          <FormControl>
-                            <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
-                              <SelectValue
-                                placeholder={i18n._(msg`Select preset`)}
-                              />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent className={CONFIG_SELECT_CONTENT}>
-                            {presetOptions.map((p) => (
-                              <SelectItem key={p.value} value={p.value}>
-                                {p.hint
-                                  ? `${p.label} (${i18n._(p.hint)})`
-                                  : p.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                )}
               </ProcessorSection>
 
               <div className="space-y-4">
@@ -485,14 +309,10 @@ export const RemuxConfigForm = memo(function RemuxConfigForm({
                     <FormItem>
                       <div className="flex justify-between items-end mb-2">
                         <ConfigFieldLabel>
-                          {isNvenc ? (
-                            <Trans>CQ (Constant Quality)</Trans>
-                          ) : (
-                            <Trans>CRF (Constant Rate Factor)</Trans>
-                          )}
+                          {i18n._(qualitySpec.label)}
                         </ConfigFieldLabel>
                         <span className="font-mono text-sm font-medium bg-background px-2 py-0.5 rounded border border-border/50">
-                          {field.value ?? 23}
+                          {field.value ?? qualitySpec.defaultValue}
                         </span>
                       </div>
                       <div className="flex items-center gap-4">
@@ -500,19 +320,27 @@ export const RemuxConfigForm = memo(function RemuxConfigForm({
                           aria-hidden="true"
                           className="text-[10px] text-muted-foreground font-medium w-8 text-right"
                         >
-                          <Trans context="quality">Best</Trans>
+                          {qualitySpec.higherIsBetter ? (
+                            <Trans context="quality">Worst</Trans>
+                          ) : (
+                            <Trans context="quality">Best</Trans>
+                          )}
                         </span>
                         <FormControl>
                           <Slider
-                            aria-label={
-                              isNvenc
-                                ? i18n._(msg`CQ (Constant Quality)`)
-                                : i18n._(msg`CRF (Constant Rate Factor)`)
-                            }
-                            min={0}
-                            max={cqMax}
+                            aria-label={i18n._(qualitySpec.label)}
+                            min={qualitySpec.min}
+                            max={qualitySpec.max}
                             step={1}
-                            value={[field.value ?? 23]}
+                            value={[
+                              Math.min(
+                                qualitySpec.max,
+                                Math.max(
+                                  qualitySpec.min,
+                                  field.value ?? qualitySpec.defaultValue,
+                                ),
+                              ),
+                            ]}
                             onValueChange={(val: number[]) =>
                               field.onChange(val[0])
                             }
@@ -523,11 +351,15 @@ export const RemuxConfigForm = memo(function RemuxConfigForm({
                           aria-hidden="true"
                           className="text-[10px] text-muted-foreground font-medium w-8"
                         >
-                          <Trans context="quality">Worst</Trans>
+                          {qualitySpec.higherIsBetter ? (
+                            <Trans context="quality">Best</Trans>
+                          ) : (
+                            <Trans context="quality">Worst</Trans>
+                          )}
                         </span>
                       </div>
                       <FormDescription className="text-[11px] text-right pt-1">
-                        <Trans>Lower value = Higher Quality</Trans>
+                        {i18n._(qualitySpec.description)}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -672,101 +504,55 @@ export const RemuxConfigForm = memo(function RemuxConfigForm({
             className="space-y-6 focus-visible:outline-none focus-visible:ring-0"
           >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <ProcessorSection
-                  icon={Settings2}
-                  iconClassName="text-gray-500"
-                  title={<Trans>Performance</Trans>}
-                >
-                  <FormField
-                    control={control}
-                    name={fieldPath('hwaccel')}
-                    render={({ field }) => (
-                      <FormItem>
-                        <ConfigFieldLabel>
-                          <Trans>Hardware Acceleration</Trans>
-                        </ConfigFieldLabel>
-                        <Select
-                          onValueChange={(v) => {
-                            handleHwaccelChange(v);
-                            field.onChange(v);
-                          }}
-                          value={field.value ?? ''}
-                        >
-                          <FormControl>
-                            <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
-                              <SelectValue placeholder={i18n._(msg`None`)} />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent className={CONFIG_SELECT_CONTENT}>
-                            <SelectItem value="none">None</SelectItem>
-                            <SelectItem value="cuda">CUDA (NVIDIA)</SelectItem>
-                            <SelectItem value="vaapi">
-                              VAAPI (Intel/AMD)
-                            </SelectItem>
-                            <SelectItem value="qsv">QSV (Intel)</SelectItem>
-                            <SelectItem value="videotoolbox">
-                              VideoToolbox (Mac)
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </ProcessorSection>
-                <div className="space-y-3">
-                  <FormField
-                    control={control}
-                    name={fieldPath('faststart')}
-                    render={({ field }) => (
-                      <FormItem
-                        className={cn(
-                          SETTING_ROW_CLASS,
-                          !faststartSupported && 'opacity-50',
-                        )}
-                      >
-                        <div className="min-w-0 space-y-1">
-                          <FormLabel>
-                            <Trans>Web Optimize</Trans>
-                          </FormLabel>
-                          <FormDescription className="text-xs leading-relaxed">
-                            <Trans>
-                              Use <code>-movflags +faststart</code>
-                            </Trans>
-                            {!faststartSupported && (
-                              <span className="block text-destructive/70 mt-1">
-                                <Trans>Only supported for MP4/MOV/M4V</Trans>
-                              </span>
-                            )}
-                          </FormDescription>
-                        </div>
-                        <FormControl>
-                          <Switch
-                            className="shrink-0"
-                            checked={faststartSupported && field.value}
-                            onCheckedChange={field.onChange}
-                            disabled={!faststartSupported}
-                          />
-                        </FormControl>
-                      </FormItem>
-                    )}
-                  />
-                  <FlagFormField
-                    fieldName={fieldPath('overwrite')}
-                    title={<Trans>Overwrite Files</Trans>}
-                    description={
-                      <Trans>Force overwrite if output exists</Trans>
-                    }
-                  />
-                  <FlagFormField
-                    fieldName={fieldPath('remove_input_on_success')}
-                    title={<Trans>Remove Input on Success</Trans>}
-                    description={
-                      <Trans>Delete original file after successful remux</Trans>
-                    }
-                  />
-                </div>
+              <div className="space-y-3">
+                <FormField
+                  control={control}
+                  name={fieldPath('faststart')}
+                  render={({ field }) => (
+                    <FormItem
+                      className={cn(
+                        SETTING_ROW_CLASS,
+                        !faststartSupported && 'opacity-50',
+                      )}
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <FormLabel>
+                          <Trans>Web Optimize</Trans>
+                        </FormLabel>
+                        <FormDescription className="text-xs leading-relaxed">
+                          <Trans>
+                            Use <code>-movflags +faststart</code>
+                          </Trans>
+                          {!faststartSupported && (
+                            <span className="block text-destructive/70 mt-1">
+                              <Trans>Only supported for MP4/MOV/M4V</Trans>
+                            </span>
+                          )}
+                        </FormDescription>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          className="shrink-0"
+                          checked={faststartSupported && field.value}
+                          onCheckedChange={field.onChange}
+                          disabled={!faststartSupported}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FlagFormField
+                  fieldName={fieldPath('overwrite')}
+                  title={<Trans>Overwrite Files</Trans>}
+                  description={<Trans>Force overwrite if output exists</Trans>}
+                />
+                <FlagFormField
+                  fieldName={fieldPath('remove_input_on_success')}
+                  title={<Trans>Remove Input on Success</Trans>}
+                  description={
+                    <Trans>Delete original file after successful remux</Trans>
+                  }
+                />
               </div>
 
               <ProcessorSection

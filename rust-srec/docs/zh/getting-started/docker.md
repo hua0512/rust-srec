@@ -125,6 +125,17 @@ docker exec rust-srec nvidia-smi
 
 让容器能够访问 GPU 只是启用硬件加速的前提；你还需要在后处理工作流中选择支持 NVENC 的操作预设，并可在 **系统健康** 中查看 GPU 组件状态。
 
+### Intel 与 AMD 显卡（VA-API / QSV / Vulkan） {#intel-and-amd-gpus}
+
+后端 Docker 镜像基于 Debian 13（Trixie）构建，内置的 FFmpeg 已编入 VA-API、Intel QSV（仅限 `amd64`）和 Vulkan Video 支持，并预装了对应的用户态驱动（`mesa-va-drivers`、`mesa-vulkan-drivers`，以及 `amd64` 上的 `intel-media-va-driver-non-free`、`i965-va-driver-shaders` 和 `libmfx-gen1.2`）。下载 <a :href="withBase('/docker-compose.dri.yml')" download>docker-compose.dri.yml</a> 将 `/dev/dri` 传入容器后执行：
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dri.yml up -d
+docker exec rust-srec ls -l /dev/dri
+```
+
+随后在 **转换** 或 **弹幕压制** 步骤的 **硬件加速** 中选择 VA-API、QSV 或 Vulkan 编码器（或直接使用内置的 **VA-API** / **QSV** 预设）——界面会自动探测宿主机/容器内实际可用的硬件加速方式与编码器并标出 **可用** 徽标。Intel QSV 使用 oneVPL GPU 运行时（`libmfx-gen1.2`，支持 11 代 Tiger Lake 及更新的酷睿、Core Ultra 与 Arc 显卡）；较老的 6–10 代 Intel 核显请改用 **VA-API**。宿主机有多张显卡时，可在 **硬件设备** 中填写渲染节点（如 `/dev/dri/renderD129`）或 Vulkan 设备索引。**系统健康** 会同时监测 NVIDIA 显卡与 Linux `/dev/dri/renderD*` 渲染节点，在设备不可访问或权限丢失时发出 **GPU 不可用** 通知。
+
 ## 清理存储
 
 清理空间时，请只删除挂载输出目录内部的文件；容器运行期间切勿重命名、替换或移动作为绑定挂载源的宿主机目录本身。部分文件管理器在删除目录时会将其移入回收站，同样可能导致运行中的容器继续指向一个已孤立的旧目录。

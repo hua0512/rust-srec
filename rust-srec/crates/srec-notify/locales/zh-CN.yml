@@ -157,6 +157,16 @@ notification:
         启动时 `nvidia-smi` 在 PATH 中,但当前已不可执行,可能是驱动升级不完整或挂载卷被修改。
 
         探测详情:%{message}
+      dri_permission_denied: |-
+        因权限不足无法打开 `/dev/dri` 下的 Linux GPU 渲染节点。
+
+        如果以非 root 用户运行 Docker 容器，请在 `group_add` 中加入宿主机的 `video` 和 `render` 组 ID，或检查容器的 device cgroup 是否仍允许访问 `/dev/dri`。在权限恢复前，VA-API、QSV 和 Vulkan 硬件转码将会失败。
+
+        探测详情：%{message}
+      dri_unavailable: |-
+        `/dev/dri` 下的 Linux GPU 渲染节点已无法访问。请检查 `docker-compose.dri.yml` 中的 `/dev/dri` 设备挂载配置，并在宿主机查看 GPU 驱动日志（`dmesg`）。
+
+        探测详情：%{message}
       other: |-
         GPU 探测失败(kind=%{kind})。探测详情:%{message}
 

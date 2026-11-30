@@ -189,6 +189,9 @@ pub struct AppState {
     /// Origins [`Self::cors_policy`] allows while `auth_service` is `None`,
     /// resolved once from `API_CORS_ORIGINS`.
     unauthenticated_cors_origins: Arc<[axum::http::HeaderValue]>,
+    /// Lazy single-flight cache for `GET /api/tools/ffmpeg/capabilities`.
+    pub(crate) ffmpeg_capabilities_cache:
+        Arc<tokio::sync::Mutex<Option<srec_processors::FfmpegCapabilities>>>,
 }
 
 impl AppState {
@@ -209,6 +212,7 @@ impl AppState {
             services: Arc::new(services),
             cancel_token: CancellationToken::new(),
             unauthenticated_cors_origins: cors::allowed_origins_from_env(),
+            ffmpeg_capabilities_cache: Arc::new(tokio::sync::Mutex::new(None)),
         }
     }
 

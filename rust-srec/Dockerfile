@@ -6,7 +6,7 @@ ARG CARGO_PROFILE=release
 # =============================================================================
 # Stage 0: Chef - Rust toolchain + prebuilt cargo-chef (shared base)
 # =============================================================================
-FROM lukemathwalker/cargo-chef:latest-rust-${RUST_VERSION}-bookworm AS chef
+FROM lukemathwalker/cargo-chef:latest-rust-${RUST_VERSION}-trixie AS chef
 WORKDIR /app
 
 # =============================================================================
@@ -83,7 +83,7 @@ RUN cargo build --locked --profile "${CARGO_PROFILE}" --features tls-native-fall
 # =============================================================================
 # Optional target: tiny rust-srec-vapid image (`--target vapid`)
 # =============================================================================
-FROM debian:bookworm-slim AS vapid
+FROM debian:trixie-slim AS vapid
 
 WORKDIR /app
 
@@ -92,21 +92,36 @@ COPY --from=builder /out/rust-srec-vapid /app/rust-srec-vapid
 ENTRYPOINT ["./rust-srec-vapid"]
 
 # Runtime stage (last stage remains the default build target)
-FROM debian:bookworm-slim AS runtime
+FROM debian:trixie-slim AS runtime
 
-# Install runtime dependencies
-RUN apt-get update && apt-get install -y \
-    ca-certificates \
-    curl \
-    libssl3 \
-    locales \
-    python3 \
-    python3-pip \
-    unzip \
-    xz-utils \
-    && rm -rf /var/lib/apt/lists/* \
-    && sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen \
-    && locale-gen
+# Install runtime dependencies and userspace GPU drivers for VA-API / QSV / Vulkan.
+# FFmpeg (yt-dlp/FFmpeg-Builds) dynamically loads libva.so.2, libva-drm.so.2,
+# libvulkan.so.1, and the Intel oneVPL GPU runtime (libmfx-gen.so.1.2) via dlopen
+# when present.
+RUN set -eux; \
+    if [ -f /etc/apt/sources.list.d/debian.sources ]; then \
+        sed -i 's/^Components: main$/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources; \
+    elif [ -f /etc/apt/sources.list ]; then \
+        sed -i 's/ main$/ main contrib non-free non-free-firmware/' /etc/apt/sources.list; \
+    fi; \
+    apt-get update; \
+    GPU_PACKAGES="libva2 libva-drm2 mesa-va-drivers libvulkan1 mesa-vulkan-drivers"; \
+    if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
+        GPU_PACKAGES="$GPU_PACKAGES intel-media-va-driver-non-free i965-va-driver-shaders libmfx-gen1.2"; \
+    fi; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        libssl3t64 \
+        locales \
+        python3 \
+        python3-pip \
+        unzip \
+        xz-utils \
+        $GPU_PACKAGES; \
+    rm -rf /var/lib/apt/lists/*; \
+    sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen; \
+    locale-gen
 
 # Install ffmpeg with architecture check
 RUN ARCH=$(uname -m) && \

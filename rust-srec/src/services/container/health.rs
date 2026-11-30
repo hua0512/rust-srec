@@ -694,10 +694,10 @@ impl ServiceContainer {
         info!("Output-root startup probe complete");
     }
 
-    /// Detect the host GPU and install the [`crate::metrics::GpuHealthMonitor`] on the
-    /// container if `nvidia-smi` is available. Called from
-    /// [`Self::initialize`] **before** subscription wiring so the
-    /// config-event handler can capture a plain `Option<Arc<…>>` clone
+    /// Detect host GPUs (`nvidia-smi` or Linux `/dev/dri/renderD*`) and install
+    /// the [`crate::metrics::GpuHealthMonitor`] on the container when any are
+    /// present. Called from [`Self::initialize`] **before** subscription wiring
+    /// so the config-event handler can capture a plain `Option<Arc<…>>` clone
     /// of `gpu_health_monitor` for hot-reloading the probe interval.
     ///
     /// Idempotent: if the field is already populated (e.g. a future
@@ -721,7 +721,9 @@ impl ServiceContainer {
             Arc::downgrade(&self.notification_service),
             initial_interval,
         ) else {
-            debug!("GPU health monitor not registered: nvidia-smi not on PATH at startup");
+            debug!(
+                "GPU health monitor not registered: no NVIDIA (nvidia-smi) or Linux DRI (/dev/dri/renderD*) GPU found at startup"
+            );
             return;
         };
 

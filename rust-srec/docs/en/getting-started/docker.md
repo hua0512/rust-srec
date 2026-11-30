@@ -125,6 +125,17 @@ The override requests the `gpu`, `compute`, `video`, and `utility` capabilities.
 
 GPU access only enables compatible actions; choose an NVENC action preset in post-processing and monitor the GPU component on **System Health**.
 
+### Intel and AMD GPUs (VA-API / QSV / Vulkan) {#intel-and-amd-gpus}
+
+The backend Docker image is built on Debian 13 (Trixie) and ships FFmpeg with VA-API, Intel QSV (`amd64` only) and Vulkan Video support, together with the userspace drivers (`mesa-va-drivers`, `mesa-vulkan-drivers`, and on `amd64` `intel-media-va-driver-non-free`, `i965-va-driver-shaders` and `libmfx-gen1.2`). Download <a :href="withBase('/docker-compose.dri.yml')" download>docker-compose.dri.yml</a> to pass `/dev/dri` into the container and start with:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.dri.yml up -d
+docker exec rust-srec ls -l /dev/dri
+```
+
+Then choose a VA-API, QSV or Vulkan encoder under **Hardware Acceleration** in a **Convert** or **Burn chat in** step (or start from the built-in **VA-API** / **QSV** presets) — the interface automatically marks accelerators and encoders detected as working on the host with an **Available** badge. Intel QSV uses the oneVPL GPU runtime (`libmfx-gen1.2`, covering 11th Gen Tiger Lake and newer, Core Ultra, and Arc); on older 6th–10th Gen Intel integrated GPUs, use **VA-API** instead. If your host has multiple GPUs, set **Hardware Device** to the render node (such as `/dev/dri/renderD129`) or Vulkan device index. **System Health** monitors Linux `/dev/dri/renderD*` render nodes alongside NVIDIA GPUs and raises a **GPU unavailable** notification if device access or permissions are lost.
+
 ## Storage Cleanup
 
 Delete files inside the mounted output directory; do not rename, replace, or move the host directory that is itself bind-mounted while the container is running. File managers that implement deletion by moving the root to trash can leave the active container attached to an orphaned directory.

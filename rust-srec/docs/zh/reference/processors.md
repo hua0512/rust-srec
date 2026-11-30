@@ -8,10 +8,10 @@
 
 | 处理器 ID | 操作 | 功能 | 核心参数 |
 |----------|------|------|---------|
-| `remux` | **转换** | 更改容器格式，也可选择重新编码 | `format`, `video_codec`, `audio_codec`, `crf`, `preset`, `hwaccel`, `start_time`, `duration`, `end_time`, `include_recording_metadata`, `remove_input_on_success` |
+| `remux` | **转换** | 更改容器格式，也可选择重新编码 | `format`, `video_codec`, `audio_codec`, `crf`, `preset`, `hwaccel`, `hwaccel_device`, `start_time`, `duration`, `end_time`, `include_recording_metadata`, `remove_input_on_success` |
 | `merge` | **合并** | 使用 FFmpeg `concat` 解复用器将同编码录制分段无损拼接为一个视频 | `format`, `output_path`, `faststart`, `overwrite`, `remove_input_on_success`, `passthrough_non_video`, `extra_args` |
 | `danmaku_factory` | **弹幕转字幕** | 使用 DanmakuFactory 将弹幕 XML 转换为 ASS 字幕 | `binary_path`, `args`, `extra_args`, `delete_source_xml_on_success` |
-| `ass_burnin` | **弹幕压制** | 将 ASS 字幕硬烧录进对应的视频 | `match_strategy`, `video_codec`, `crf`, `preset`, `fonts_dir`, `delete_source_videos_on_success` |
+| `ass_burnin` | **弹幕压制** | 将 ASS 字幕硬烧录进对应的视频 | `match_strategy`, `video_codec`, `video_bitrate`, `crf`, `preset`, `hwaccel`, `hwaccel_device`, `fonts_dir`, `output_options`, `delete_source_videos_on_success` |
 | `thumbnail` | **缩略图** | 从视频中提取画面作为图片 | `timestamp_secs`, `width`, `quality`, `preserve_resolution` |
 | `audio_extract` | **提取音频** | 提取音轨 | `format`, `bitrate`, `sample_rate`, `channels`, `output_path` |
 | `compression` | **归档** | 将文件打包为 ZIP 或 tar.gz 归档 | `format`, `compression_level`, `output_path`, `overwrite`, `preserve_paths` |
@@ -25,6 +25,21 @@
 | `execute` | **运行命令** | 运行程序或自定义 Shell 命令 | `program`, `args` 或 `command`, `scan_output_dir`, `scan_extension` |
 
 基于 FFmpeg 的操作在设置了 `FFMPEG_PATH` 时使用该路径，调用外部工具的操作读取各自的[路径变量](./environment.md#外部工具)。
+
+### 硬件加速编码 {#hardware-encoding}
+
+**转换**（`remux`）和 **弹幕压制**（`ass_burnin`）均支持 CPU 软件编码（含 `libx264`、`libx265`、`libvpx-vp9`、`libaom-av1` 和 `libsvtav1`）以及各主流 GPU 平台的硬件加速编码：
+
+| 硬件加速（`hwaccel`） | 硬件编码器（`video_codec`） | 质量参数 | 说明 |
+|-----------------------|-----------------------------|----------|------|
+| `cuda`（NVIDIA） | `h264nvenc`、`hevcnvenc`、`av1nvenc`（兼容 `*_nvenc`） | `-rc vbr -cq`（未设码率时自动加 `-b:v 0`；0–51，AV1 为 0–63，越小越好） | 使用 `p1`–`p7` 预设（旧版 `ll`/`hq` 等预设会自动转换为 FFmpeg 8.x 的 `p1`–`p7` + `-tune`），无 CPU 滤镜缩放时使用 `scale_cuda`。 |
+| `qsv`（Intel） | `h264_qsv`、`hevc_qsv`、`av1_qsv`、`vp9_qsv` | `-global_quality`（1–51，越小越好） | 支持 `veryfast`–`veryslow` 预设与 `scale_qsv`，Linux 下可通过 `hwaccel_device` 指定渲染节点。 |
+| `vaapi`（Linux Intel / AMD） | `h264_vaapi`、`hevc_vaapi`、`av1_vaapi`、`vp9_vaapi` | H.264/HEVC 用 `-qp`，AV1/VP9 用 `-rc_mode CQP -global_quality`；同时设置了 `video_bitrate` 时自动切换为 QVBR | 自动初始化 `/dev/dri/renderD128`（可用 `hwaccel_device` 覆盖），遇到 `fps`、`subtitles` 等 CPU 滤镜后自动通过 `format=nv12\|vaapi,hwupload` 上传显存，并用 `scale_vaapi` 缩放。 |
+| `videotoolbox`（macOS） | `h264_videotoolbox`、`hevc_videotoolbox` | `-q:v`（1–100，**越大越好**） | Apple Silicon 支持 `-q:v`；Intel Mac 请改用 `video_bitrate`（设置码率后会自动省略 `-q:v`）。 |
+| `d3d11va` / `amf`（AMD） | `h264_amf`、`hevc_amf`、`av1_amf` | `-rc cqp -qp_i/-qp_p`（同时设置了 `video_bitrate` 时改用 `-rc qvbr -qvbr_quality_level`） | 使用 `-quality`（`speed`、`balanced`、`quality`，其中 `av1_amf` 另支持 `high_quality`）。 |
+| `vulkan`（跨平台） | `h264_vulkan`、`hevc_vulkan`、`av1_vulkan` | `-rc_mode cqp -qp` | 自动初始化 Vulkan 设备（`hwaccel_device`，如 `0`），通过 `format=nv12\|vulkan,hwupload` 上传显存，并用 `scale_vulkan` 缩放。 |
+
+如果你的 FFmpeg 支持其他编码器（例如 `h264_v4l2m2m` 或 `libopenh264`），也可在 **视频编码** 中选择 **自定义 FFmpeg 编码器…** 手动填写。编辑 **转换** 或 **弹幕压制** 步骤时，Web 界面会自动探测本机 FFmpeg 并为实际可用的硬件加速方式与编码器标出 **可用** 徽标（点击 **硬件加速** 旁的刷新按钮可在更换驱动或设备后重新检测）。在 **弹幕压制** 中，字幕始终在 CPU 上渲染完成后再按需上传至硬件编码器，确保各类显卡都能正常压制 ASS 弹幕。Docker 显卡直通配置参见 [NVIDIA GPU](../getting-started/docker.md#nvidia-gpu) 与 [Intel 与 AMD 显卡](../getting-started/docker.md#intel-and-amd-gpus)。
 
 当工作流步骤未单独配置自动重试时，`rclone`、`rship`、`baidupcs` 和 `aliyunpan` 会在同一次任务运行中重试失败的上传；每次重试都会记入任务日志，任务进度和顶栏会显示当前是第几次尝试。当工作流步骤将 `retry.max_attempts` 设为大于 `1` 时，每次任务运行仅尝试一次，将重试交给工作流步骤的退避计划，以便在较长等待期间释放上传名额。`rclone` 和 `rship` 遇到限流或配额不足时也会立即停止本次运行内的剩余重试；遇到配置错误、凭据失效或过期、同步冲突或路径不存在等永久性错误时会直接失败而不再重试。
 
