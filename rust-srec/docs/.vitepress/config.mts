@@ -15,6 +15,7 @@ export default defineConfig({
     /^http:\/\/localhost/,
     "/docker-compose.example.yml",
     "/docker-compose.gpu.yml",
+    "/docker-compose.dri.yml",
     "/env.example",
     "/env.zh.example",
   ],
