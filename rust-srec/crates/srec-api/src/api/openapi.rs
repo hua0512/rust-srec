@@ -180,6 +180,12 @@ pub struct MessageResponse {
         crate::api::routes::pipeline::presets::update_pipeline_preset,
         crate::api::routes::pipeline::presets::delete_pipeline_preset,
         crate::api::routes::pipeline::presets::preview_pipeline_preset,
+        // Recipe endpoints
+        crate::api::routes::pipeline::recipes::list_pipeline_recipes,
+        crate::api::routes::pipeline::recipes::get_pipeline_recipe_by_id,
+        crate::api::routes::pipeline::recipes::create_pipeline_recipe,
+        crate::api::routes::pipeline::recipes::update_pipeline_recipe,
+        crate::api::routes::pipeline::recipes::delete_pipeline_recipe,
         // DAG endpoints
         crate::api::routes::pipeline::dag::list_dags,
         crate::api::routes::pipeline::dag::get_dag_list_stats,
@@ -462,6 +468,10 @@ pub struct MessageResponse {
             UpdatePipelinePresetRequest,
             PipelinePresetListResponse,
             PipelinePresetResponse,
+            crate::api::routes::pipeline::recipes::CreatePipelineRecipeRequest,
+            crate::api::routes::pipeline::recipes::UpdatePipelineRecipeRequest,
+            crate::api::routes::pipeline::recipes::PipelineRecipeResponse,
+            crate::api::routes::pipeline::recipes::PipelineRecipeListResponse,
             PresetPreviewResponse,
             DagStatusResponse,
             DagGraphResponse,

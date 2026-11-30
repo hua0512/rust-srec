@@ -52,6 +52,7 @@ async fn fixture() -> (
         health_checker: container.health_checker.clone(),
         streamer_repository: container.streamer_repository.clone(),
         pipeline_preset_repository: container.pipeline_preset_repository.clone(),
+        pipeline_recipe_repository: container.pipeline_recipe_repository.clone(),
         notification_repository: container.notification_repository.clone(),
         notification_service: container.notification_service.clone(),
         logging_config: Arc::new(logging),

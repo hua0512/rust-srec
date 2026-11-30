@@ -34,6 +34,7 @@ export function invalidateLintReport(client: QueryClient) {
     }),
     client.invalidateQueries({ queryKey: queryKeys.jobPresets.all }),
     client.invalidateQueries({ queryKey: queryKeys.pipeline.workflows.all }),
+    client.invalidateQueries({ queryKey: queryKeys.pipeline.recipes.all }),
   ]);
 }
 

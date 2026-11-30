@@ -157,6 +157,7 @@ pub(crate) fn build_config_backup(
         container.notification_repository.clone(),
         container.job_preset_repository.clone(),
         container.pipeline_preset_repository.clone(),
+        container.pipeline_recipe_repository.clone(),
     );
     let import_service = ConfigurationImportService::new(
         container.write_pool.clone(),
@@ -201,6 +202,7 @@ pub(crate) fn build_api_runtime(
         health_checker: container.health_checker.clone(),
         streamer_repository: container.streamer_repository.clone(),
         pipeline_preset_repository: container.pipeline_preset_repository.clone(),
+        pipeline_recipe_repository: container.pipeline_recipe_repository.clone(),
         notification_repository: container.notification_repository.clone(),
         notification_service: container.notification_service.clone(),
         logging_config,

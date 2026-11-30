@@ -3,14 +3,27 @@ import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { toast } from 'sonner';
-import type {
-  DagStepDefinition,
-  PipelineStep,
-  Stage,
-  ValidationIssue,
+import {
+  STAGES,
+  type DagStepDefinition,
+  type PipelineRecipe,
+  type PipelineStep,
+  type Stage,
+  type ValidationIssue,
 } from '@/api/schemas';
 import { computePipelineOutcome } from '@/components/pipeline/pipeline-outcome';
 import { PipelineOutcomeBar } from '@/components/pipeline/pipeline-outcome-bar';
+import { getRecipeName } from '@/components/pipeline/presets/default-presets-i18n';
+import { ChoosePipelineDialog } from '@/components/pipeline/recipes/choose-pipeline-dialog';
+import {
+  detectLinkedRecipe,
+  detachWorkflowStep,
+  planRecipeApplication,
+  workflowsFromRecipes,
+  type StageStepsMap,
+} from '@/components/pipeline/recipes/recipe-plan';
+import { SaveAsRecipeDialog } from '@/components/pipeline/recipes/save-as-recipe-dialog';
+import { usePipelineRecipes } from '@/components/pipeline/recipes/use-recipes';
 import {
   findContract,
   STAGE_LABELS,
@@ -39,6 +52,7 @@ import {
 } from '@/components/pipeline/workflows/step-operations';
 import { useStageValidation } from '@/components/pipeline/workflows/use-stage-validation';
 import { setConfigValue } from './form-path';
+import { PipelineRecipeBar } from './pipeline-recipe-bar';
 import {
   readSlotSteps,
   sameSlotValue,
@@ -53,7 +67,18 @@ import {
 } from './pipeline-stage-column';
 import type { EffectivePipelines } from './use-effective-pipelines';
 
-const STAGES: readonly Stage[] = ['segment', 'paired', 'session'];
+function stepUsesDanmu(
+  step: PipelineStep,
+  presetProcessorMap: ReadonlyMap<string, string>,
+): boolean {
+  const processor =
+    step.type === 'inline'
+      ? step.processor
+      : step.type === 'preset'
+        ? presetProcessorMap.get(step.name)
+        : undefined;
+  return processor === 'danmaku_factory' || processor === 'ass_burnin';
+}
 
 interface PipelineLifecycleCanvasProps<TFieldValues extends FieldValues> {
   form: UseFormReturn<TFieldValues>;
@@ -62,6 +87,7 @@ interface PipelineLifecycleCanvasProps<TFieldValues extends FieldValues> {
   storageFor: (stage: Stage) => SlotStorage;
   canInherit: boolean;
   focusedStage?: Stage;
+  recordDanmuField?: Path<TFieldValues>;
   recordDanmuOn: boolean | undefined;
   danmuUnsupported?: boolean;
   pairedIdle: boolean;
@@ -73,7 +99,8 @@ interface PipelineLifecycleCanvasProps<TFieldValues extends FieldValues> {
 /**
  * Horizontal three-stage lifecycle canvas showing Every part, Part + chat ready,
  * and Stream ended together, with live inheritance resolution, within- and
- * cross-stage drag-and-drop, and the "You end up with / Removed locally" summary.
+ * cross-stage drag-and-drop, recipes / setup wizard integration, and the
+ * "You end up with / Removed locally" summary.
  */
 export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
   form,
@@ -82,6 +109,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
   storageFor,
   canInherit,
   focusedStage,
+  recordDanmuField,
   recordDanmuOn,
   danmuUnsupported,
   pairedIdle,
@@ -92,8 +120,18 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
   const { i18n } = useLingui();
   const stageActions = useStageActions();
   const contracts = useProcessorContracts(true);
+  const { data: recipesData } = usePipelineRecipes();
+  const recipes = useMemo(
+    () => recipesData?.recipes ?? [],
+    [recipesData?.recipes],
+  );
 
   const [libraryStage, setLibraryStage] = useState<Stage | null>(null);
+  const [chooseDialog, setChooseDialog] = useState<{
+    open: boolean;
+    tab: 'recipes' | 'wizard';
+  }>({ open: false, tab: 'recipes' });
+  const [saveRecipeOpen, setSaveRecipeOpen] = useState(false);
   const [editing, setEditing] = useState<{
     stage: Stage;
     stepId: string;
@@ -381,6 +419,228 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
     [editing, fieldFor, form, storageFor],
   );
 
+  const ownStages = useMemo<StageStepsMap>(
+    () => ({
+      segment: effective.segment.ownSteps,
+      paired: effective.paired.ownSteps,
+      session: effective.session.ownSteps,
+    }),
+    [
+      effective.paired.ownSteps,
+      effective.segment.ownSteps,
+      effective.session.ownSteps,
+    ],
+  );
+
+  const linkedRecipe = useMemo(
+    () => detectLinkedRecipe(ownStages, recipes),
+    [ownStages, recipes],
+  );
+
+  const hasOwnSteps = STAGES.some((stage) => ownStages[stage].length > 0);
+  const isAllEmpty =
+    STAGES.every(
+      (stage) =>
+        effective[stage].steps.length === 0 && !effective[stage].loading,
+    ) && editableStages.length > 0;
+
+  const ownStagesRequireDanmu = useMemo(() => {
+    if (ownStages.paired.length > 0) return true;
+    const workflowByName = new Map(workflows.map((wf) => [wf.name, wf.dag]));
+    return STAGES.some((stage) =>
+      ownStages[stage].some((dagStep) => {
+        if (stepUsesDanmu(dagStep.step, presetProcessorMap)) return true;
+        if (dagStep.step.type === 'workflow') {
+          const inner = workflowByName.get(dagStep.step.name);
+          return (
+            inner?.steps.some((s) =>
+              stepUsesDanmu(s.step, presetProcessorMap),
+            ) ?? false
+          );
+        }
+        return false;
+      }),
+    );
+  }, [ownStages, presetProcessorMap, workflows]);
+
+  const detachableWorkflows = useMemo(
+    () => [...workflows, ...workflowsFromRecipes(recipes)],
+    [recipes, workflows],
+  );
+
+  const applyStagesWithUndo = useCallback(
+    (
+      nextStages: StageStepsMap,
+      {
+        enableDanmu = false,
+        overrideInheritedEmpty = false,
+        toastTitle,
+        toastDescription,
+      }: {
+        enableDanmu?: boolean;
+        /** When true, stages left empty by a recipe/wizard that were inheriting parent steps write an explicit empty DAG to stop fallback instead of keeping the parent stage running. */
+        overrideInheritedEmpty?: boolean;
+        toastTitle: string;
+        toastDescription?: string;
+      },
+    ) => {
+      const options = {
+        shouldDirty: true,
+        shouldTouch: true,
+        shouldValidate: true,
+      };
+      const snapshots: {
+        name: Path<TFieldValues>;
+        previous: unknown;
+        next: unknown;
+      }[] = [];
+
+      for (const stage of STAGES) {
+        const name = fieldFor(stage);
+        if (!name) continue;
+        const previous: unknown = form.getValues(name);
+        const baseStorage = storageFor(stage);
+        const stopInherited =
+          overrideInheritedEmpty &&
+          nextStages[stage].length === 0 &&
+          effective[stage].inherits &&
+          effective[stage].steps.length > 0;
+        const next = slotValue(
+          nextStages[stage],
+          stopInherited ? { ...baseStorage, emptyValue: 'dag' } : baseStorage,
+        );
+        snapshots.push({ name, previous, next });
+        setConfigValue(form, name, next, options);
+      }
+
+      const danmuPrev =
+        enableDanmu && recordDanmuField
+          ? (form.getValues(recordDanmuField) as unknown)
+          : undefined;
+      if (enableDanmu && recordDanmuField) {
+        setConfigValue(form, recordDanmuField, true, options);
+      }
+
+      toast(toastTitle, {
+        description: toastDescription,
+        duration: 8000,
+        action: {
+          label: i18n._(msg`Undo`),
+          onClick: () => {
+            const unchanged = snapshots.every((entry) =>
+              sameSlotValue(form.getValues(entry.name), entry.next),
+            );
+            if (!unchanged) {
+              toast.error(
+                i18n._(
+                  msg`Not undone: one of the stages was edited after the change.`,
+                ),
+              );
+              return;
+            }
+            for (const entry of snapshots) {
+              setConfigValue(form, entry.name, entry.previous, options);
+            }
+            if (enableDanmu && recordDanmuField) {
+              setConfigValue(form, recordDanmuField, danmuPrev, options);
+            }
+          },
+        },
+      });
+    },
+    [effective, fieldFor, form, i18n, recordDanmuField, storageFor],
+  );
+
+  const handleUseQuickRecipe = useCallback(
+    (recipe: PipelineRecipe) => {
+      const plan = planRecipeApplication([recipe]);
+      const enableDanmu =
+        !danmuUnsupported &&
+        plan.requiresDanmu &&
+        recordDanmuOn === false &&
+        Boolean(recordDanmuField);
+      const label = getRecipeName(recipe, i18n);
+      applyStagesWithUndo(plan.stages, {
+        enableDanmu,
+        overrideInheritedEmpty: true,
+        toastTitle: i18n._(msg`Applied “${label}”`),
+        toastDescription: enableDanmu
+          ? i18n._(msg`Also turned on Record Danmu so chat steps can run.`)
+          : undefined,
+      });
+    },
+    [
+      applyStagesWithUndo,
+      danmuUnsupported,
+      i18n,
+      recordDanmuField,
+      recordDanmuOn,
+    ],
+  );
+
+  const handleDetachStep = useCallback(
+    (stage: Stage, stepId: string) => {
+      const name = fieldFor(stage);
+      if (!name) return;
+      const current = readSlotSteps(form.getValues(name));
+      const detached = detachWorkflowStep(current, stepId, detachableWorkflows);
+      if (!detached) {
+        toast.error(
+          i18n._(
+            msg`Could not detach this workflow because its definition has not loaded yet.`,
+          ),
+        );
+        return;
+      }
+      const nextRaw = slotValue(detached, storageFor(stage));
+      writeRawWithUndo(
+        stage,
+        nextRaw,
+        i18n._(msg`Detached workflow into local steps`),
+        i18n._(msg`Edits here will no longer affect other streamers.`),
+      );
+    },
+    [detachableWorkflows, fieldFor, form, i18n, storageFor, writeRawWithUndo],
+  );
+
+  const handleDetachLinkedRecipe = useCallback(() => {
+    if (!linkedRecipe) return;
+    const expanded: StageStepsMap = {
+      segment: [...ownStages.segment],
+      paired: [...ownStages.paired],
+      session: [...ownStages.session],
+    };
+    let workflowStageCount = 0;
+    for (const stage of STAGES) {
+      const only = ownStages[stage];
+      if (only.length === 1 && only[0].step.type === 'workflow') {
+        workflowStageCount += 1;
+        const detached = detachWorkflowStep(
+          only,
+          only[0].id,
+          detachableWorkflows,
+        );
+        if (!detached) {
+          toast.error(
+            i18n._(
+              msg`Could not detach this recipe because its stage workflows have not loaded yet.`,
+            ),
+          );
+          return;
+        }
+        expanded[stage] = detached;
+      }
+    }
+    if (workflowStageCount === 0) return;
+    const label = getRecipeName(linkedRecipe, i18n);
+    applyStagesWithUndo(expanded, {
+      toastTitle: i18n._(msg`Detached “${label}”`),
+      toastDescription: i18n._(
+        msg`Replaced the linked recipe with editable local steps for this scope only.`,
+      ),
+    });
+  }, [applyStagesWithUndo, detachableWorkflows, i18n, linkedRecipe, ownStages]);
+
   const libraryUsedNames = useMemo(() => {
     if (!libraryStage) return [];
     return effective[libraryStage].ownSteps.map((step) =>
@@ -397,6 +657,21 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveAnnouncement}
       </div>
+
+      <PipelineRecipeBar
+        recipes={recipes}
+        linkedRecipe={linkedRecipe}
+        hasOwnSteps={hasOwnSteps}
+        isAllEmpty={isAllEmpty}
+        recordDanmuOn={recordDanmuOn}
+        danmuUnsupported={danmuUnsupported}
+        canEnableDanmu={Boolean(recordDanmuField)}
+        onOpenGallery={() => setChooseDialog({ open: true, tab: 'recipes' })}
+        onOpenWizard={() => setChooseDialog({ open: true, tab: 'wizard' })}
+        onUseQuickRecipe={handleUseQuickRecipe}
+        onDetachRecipe={handleDetachLinkedRecipe}
+        onSaveAsRecipe={() => setSaveRecipeOpen(true)}
+      />
 
       <MissingToolsBanner issues={allIssues} />
 
@@ -446,6 +721,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
               }}
               onAddAction={() => setLibraryStage(stage)}
               onEditStep={(stepId) => setEditing({ stage, stepId })}
+              onDetachStep={(stepId) => handleDetachStep(stage, stepId)}
               onRemoveStep={(stepId) => handleRemoveStep(stage, stepId)}
               onReorderStep={(fromIndex, toIndex) =>
                 handleReorderStep(stage, fromIndex, toIndex)
@@ -485,6 +761,41 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
         onSave={handleSaveEditedStep}
         allSteps={editingSteps}
         currentStepIndex={editingIndex}
+      />
+
+      <ChoosePipelineDialog
+        open={chooseDialog.open}
+        initialTab={chooseDialog.tab}
+        onOpenChange={(open) => setChooseDialog((prev) => ({ ...prev, open }))}
+        recordDanmuOn={recordDanmuOn}
+        danmuUnsupported={danmuUnsupported}
+        canEnableDanmu={Boolean(recordDanmuField)}
+        onApply={({ stages, enableDanmu, label }) => {
+          applyStagesWithUndo(stages, {
+            enableDanmu,
+            overrideInheritedEmpty: true,
+            toastTitle: i18n._(msg`Applied “${label}”`),
+            toastDescription: enableDanmu
+              ? i18n._(msg`Also turned on Record Danmu so chat steps can run.`)
+              : undefined,
+          });
+        }}
+      />
+
+      <SaveAsRecipeDialog
+        open={saveRecipeOpen}
+        onOpenChange={setSaveRecipeOpen}
+        stages={ownStages}
+        requiresDanmu={ownStagesRequireDanmu}
+        onSaved={(created) => {
+          const linked = planRecipeApplication([created]);
+          applyStagesWithUndo(linked.stages, {
+            toastTitle: i18n._(msg`Linked recipe “${created.name}”`),
+            toastDescription: i18n._(
+              msg`Future edits to this recipe's workflows will update this configuration.`,
+            ),
+          });
+        }}
       />
     </div>
   );

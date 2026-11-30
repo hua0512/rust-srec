@@ -107,6 +107,42 @@ vi.mock('@/server/functions/pipeline', () => ({
     limit: 20,
     offset: 0,
   })),
+  listPipelineRecipes: vi.fn(async () => ({
+    recipes: [
+      {
+        id: 'recipe-just-mp4',
+        name: 'Just MP4',
+        description: 'Convert each recorded part to MP4',
+        segment_workflow: 'Remux to MP4',
+        paired_workflow: null,
+        session_workflow: null,
+        segment_dag: {
+          name: 'Remux to MP4',
+          steps: [
+            {
+              id: 'remux',
+              step: { type: 'preset', name: 'remux' },
+              depends_on: [],
+            },
+          ],
+        },
+        paired_dag: null,
+        session_dag: null,
+        stages: ['segment'],
+        requires_danmu: false,
+        required_tools: ['ffmpeg'],
+        missing_tools: [],
+        used_by: [],
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+      },
+    ],
+    total: 1,
+    limit: 100,
+    offset: 0,
+  })),
+  createPipelinePreset: vi.fn(),
+  createPipelineRecipe: vi.fn(),
   getProcessorContracts: vi.fn(async () => CONTRACTS),
   validateDagDefinition: vi.fn(async () => ({
     valid: true,
@@ -440,5 +476,85 @@ describe('PipelineLifecycleCanvas', () => {
     expect(await screen.findByTestId('stage-adapter')).toHaveTextContent(
       'session:graph',
     );
+  });
+
+  it('applies a quick-start recipe as a linked workflow and expands it into local steps on Detach', async () => {
+    const { getForm } = renderTimeline({}, [{ kind: 'global' }]);
+
+    // Empty canvas shows the quick-start recipe strip once parent layers resolve empty.
+    expect(await screen.findByText(/Quick-start recipes/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Use this$/i }));
+
+    // Applying a single recipe links its stage workflow rather than copying raw steps.
+    await waitFor(() =>
+      expect(getForm().getValues('pipeline')?.steps).toEqual([
+        {
+          id: 'recipe_remux_to_mp4',
+          step: { type: 'workflow', name: 'Remux to MP4' },
+          depends_on: [],
+        },
+      ]),
+    );
+    expect(await screen.findByText(/Recipe: Just MP4/i)).toBeInTheDocument();
+
+    // Detaching expands the linked recipe workflow into an editable local step copy.
+    fireEvent.click(screen.getByRole('button', { name: /^Detach$/i }));
+    await waitFor(() =>
+      expect(getForm().getValues('pipeline')?.steps).toEqual([
+        {
+          id: 'remux',
+          step: { type: 'preset', name: 'remux' },
+          depends_on: [],
+        },
+      ]),
+    );
+    expect(
+      await screen.findByRole('button', { name: /Save as recipe/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('stops inherited parent stages with an explicit empty DAG when applying a single-stage recipe', async () => {
+    templateData = {
+      id: 'tpl-inherited-session',
+      name: 'Cloud Archive Template',
+      pipeline: null,
+      paired_segment_pipeline: null,
+      session_complete_pipeline: {
+        name: 'session',
+        steps: [
+          {
+            id: 'remux-0',
+            step: { type: 'preset', name: 'remux' },
+            depends_on: [],
+          },
+        ],
+      },
+    };
+
+    const { getForm } = renderTimeline({}, [
+      { kind: 'template', id: 'tpl-inherited-session' },
+      { kind: 'global' },
+    ]);
+
+    const sessionColumn = await screen.findByRole('region', {
+      name: /When the stream ends/i,
+    });
+    expect(
+      await within(sessionColumn).findByText(
+        /From template “Cloud Archive Template”/i,
+      ),
+    ).toBeInTheDocument();
+
+    // Open Recipes gallery and apply single-stage "Just MP4".
+    fireEvent.click(screen.getByRole('button', { name: /^Recipes$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Use this$/i }));
+
+    // Stage 3 writes an explicit empty DAG (not `null`) so the template's session stage stops running.
+    await waitFor(() => {
+      const value = getForm().getValues('session_complete_pipeline');
+      expect(value).not.toBeNull();
+      expect(value?.steps).toEqual([]);
+    });
+    expect(await screen.findByText(/Recipe: Just MP4/i)).toBeInTheDocument();
   });
 });

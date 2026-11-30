@@ -426,6 +426,22 @@
       "pipeline_type"
     ]
   },
+  "pipeline_recipes": {
+    "required_epoch_ms": [
+      "created_at",
+      "updated_at"
+    ],
+    "nullable_epoch_ms": [],
+    "non_timestamp_columns": [
+      "id",
+      "name",
+      "description",
+      "segment_workflow",
+      "paired_workflow",
+      "session_workflow",
+      "requires_danmu"
+    ]
+  },
   "platform_config": {
     "required_epoch_ms": [],
     "nullable_epoch_ms": [],

@@ -497,6 +497,7 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
               storageFor={storageFor}
               canInherit={emptyValue === 'null'}
               focusedStage={mountStage.current}
+              recordDanmuField={recordDanmu?.field}
               recordDanmuOn={recordDanmuOn}
               danmuUnsupported={danmuUnsupported}
               pairedIdle={pairedIdle}

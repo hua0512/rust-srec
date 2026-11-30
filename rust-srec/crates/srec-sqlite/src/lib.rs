@@ -702,8 +702,17 @@ mod tests {
         const SAVED_DAG: &str = r#"{"name":"Customized Full Processing","steps":[{"id":"metadata","step":{"type":"inline","processor":"metadata","config":{"title":"{title}","artist":"Custom artist"}},"depends_on":[]}]}"#;
 
         // Every case starts from one image of the database migrated up to,
-        // excluding, the workflow migration.
-        let (prefix, full) = pool_migrated_before(MIGRATION_VERSION).await;
+        // excluding, the workflow migration, and then applies only through
+        // `MIGRATION_VERSION` so later migrations that seed additional built-in
+        // workflows do not pollute this migration's assertion.
+        let (prefix, mut target) = pool_migrated_before(MIGRATION_VERSION).await;
+        target.migrations = target
+            .migrations
+            .iter()
+            .filter(|migration| migration.version <= MIGRATION_VERSION)
+            .cloned()
+            .collect::<Vec<_>>()
+            .into();
         let image = prefix
             .acquire()
             .await
@@ -755,7 +764,7 @@ mod tests {
                     .await
                     .unwrap();
 
-            full.run(&pool).await.unwrap();
+            target.run(&pool).await.unwrap();
 
             let mut after: Vec<(String, String, Option<String>)> =
                 sqlx::query_as("SELECT id, name, dag_definition FROM pipeline_presets ORDER BY id")

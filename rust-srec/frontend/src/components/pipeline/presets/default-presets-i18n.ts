@@ -119,6 +119,11 @@ const DEFAULT_PIPELINE_PRESET_NAMES: Record<string, MessageDescriptor> = {
   'pipeline-stream-archive': msg`Stream Archive`,
   'pipeline-nvenc-standard': msg`GPU Standard`,
   'pipeline-nvenc-hq-archive': msg`GPU HQ Archive`,
+  'pipeline-recipe-remux-mp4': msg`Remux to MP4`,
+  'pipeline-recipe-remux-clean': msg`Remux and Clean`,
+  'pipeline-recipe-burn-chat': msg`Burn Chat into Video`,
+  'pipeline-recipe-merge-mp4': msg`Merge Parts`,
+  'pipeline-recipe-cloud-cleanup': msg`Upload and Clean Up`,
 };
 
 const DEFAULT_PIPELINE_PRESET_DESCRIPTIONS: Record<string, MessageDescriptor> =
@@ -138,13 +143,63 @@ const DEFAULT_PIPELINE_PRESET_DESCRIPTIONS: Record<string, MessageDescriptor> =
     'pipeline-stream-archive': msg`Default workflow: Remux to MP4 (deletes original), generate native-resolution thumbnail, upload both to cloud and delete local files.`,
     'pipeline-nvenc-standard': msg`GPU-accelerated post-processing: NVENC H.264 encoding and thumbnail generation.`,
     'pipeline-nvenc-hq-archive': msg`GPU-accelerated high quality archive: NVENC HEVC encoding, thumbnail, and cloud upload.`,
+    'pipeline-recipe-remux-mp4': msg`Convert each recorded file to MP4 without re-encoding, keeping the original.`,
+    'pipeline-recipe-remux-clean': msg`Convert each recorded file to MP4 without re-encoding and remove the original on success.`,
+    'pipeline-recipe-burn-chat': msg`Convert danmu XML to ASS subtitles and burn them into the paired video segment.`,
+    'pipeline-recipe-merge-mp4': msg`Concatenate all recorded parts of a stream into one MP4 once the stream ends.`,
+    'pipeline-recipe-cloud-cleanup': msg`Upload finished stream files to cloud storage via rclone and remove local copies after upload.`,
   };
+
+const DEFAULT_RECIPE_NAMES: Record<string, MessageDescriptor> = {
+  'recipe-just-mp4': msg`Just MP4`,
+  'recipe-standard-mp4': msg`MP4 + Thumbnail`,
+  'recipe-burn-chat': msg`Burn Chat into Video`,
+  'recipe-merge-stream': msg`Merge into One MP4`,
+  'recipe-cloud-backup': msg`Back Up to Cloud & Clean Up`,
+  'recipe-save-space': msg`Save Space (H.265)`,
+  'recipe-burn-and-cloud': msg`Burn Chat & Back Up to Cloud`,
+};
+
+const DEFAULT_RECIPE_DESCRIPTIONS: Record<string, MessageDescriptor> = {
+  'recipe-just-mp4': msg`Convert each recorded part to MP4 without re-encoding and keep the original file.`,
+  'recipe-standard-mp4': msg`Convert each recorded part to MP4 and generate a preview thumbnail.`,
+  'recipe-burn-chat': msg`Turn recorded chat into subtitles and burn them directly onto each part.`,
+  'recipe-merge-stream': msg`Join all recorded parts into a single MP4 once the stream finishes.`,
+  'recipe-cloud-backup': msg`Convert each part to MP4, then upload finished files to cloud storage and free local disk after the stream ends.`,
+  'recipe-save-space': msg`Re-encode each part to compact H.265 MP4 and remove the original file to save disk space.`,
+  'recipe-burn-and-cloud': msg`Burn chat onto each part as it finishes, then upload to cloud storage and remove local copies when the stream ends.`,
+};
 
 export function isDefaultPreset(id: string): boolean {
   return (
     id in DEFAULT_JOB_PRESET_DESCRIPTIONS ||
-    id in DEFAULT_PIPELINE_PRESET_DESCRIPTIONS
+    id in DEFAULT_PIPELINE_PRESET_DESCRIPTIONS ||
+    id in DEFAULT_RECIPE_DESCRIPTIONS
   );
+}
+
+export function isDefaultRecipe(id: string): boolean {
+  return id in DEFAULT_RECIPE_DESCRIPTIONS;
+}
+
+export function getRecipeName(
+  recipe: { id: string; name: string },
+  i18n: I18n,
+): string {
+  if (DEFAULT_RECIPE_NAMES[recipe.id]) {
+    return i18n._(DEFAULT_RECIPE_NAMES[recipe.id]);
+  }
+  return recipe.name;
+}
+
+export function getRecipeDescription(
+  recipe: { id: string; description?: string | null },
+  i18n: I18n,
+): string {
+  if (DEFAULT_RECIPE_DESCRIPTIONS[recipe.id]) {
+    return i18n._(DEFAULT_RECIPE_DESCRIPTIONS[recipe.id]);
+  }
+  return recipe.description || '';
 }
 
 /**

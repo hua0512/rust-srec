@@ -3,7 +3,7 @@ import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { Link } from '@tanstack/react-router';
-import { Workflow } from 'lucide-react';
+import { BookOpen, Workflow } from 'lucide-react';
 import { z } from 'zod';
 import { StepUserSchema, type StepUser } from '@/api/schemas/pipeline';
 import { referencesFromConflict } from '@/lib/api-error';
@@ -61,7 +61,12 @@ export function UserName({ user }: { user: StepUser }) {
   const { i18n } = useLingui();
   const name = displayName(user);
   if (user.removing) {
-    const Icon = user.kind === 'workflow' ? Workflow : OWNER_ICONS[user.kind];
+    const Icon =
+      user.kind === 'workflow'
+        ? Workflow
+        : user.kind === 'recipe'
+          ? BookOpen
+          : OWNER_ICONS[user.kind];
     return (
       <span
         className="min-w-0 truncate text-muted-foreground"
@@ -86,6 +91,13 @@ export function UserName({ user }: { user: StepUser }) {
         {name}
       </Link>
     );
+  if (user.kind === 'recipe')
+    return (
+      <Link to="/pipeline/recipes" className={NAME_LINK}>
+        <BookOpen className={NAME_ICON} />
+        {name}
+      </Link>
+    );
   const owner: OwnerTarget =
     user.kind === 'global'
       ? { type: 'global' }
@@ -100,6 +112,7 @@ export function StepUsersList({ users }: { users: StepUser[] }) {
     { kind: 'template', term: <Trans>Templates</Trans> },
     { kind: 'streamer', term: <Trans>Streamers</Trans> },
     { kind: 'workflow', term: <Trans>Workflows</Trans> },
+    { kind: 'recipe', term: <Trans>Recipes</Trans> },
   ];
   return (
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-xs">

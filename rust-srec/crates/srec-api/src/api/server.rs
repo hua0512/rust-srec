@@ -79,7 +79,7 @@ use crate::credentials::CredentialProviderRegistry;
 use crate::database::repositories::{
     config::SqlxConfigRepository,
     filter::FilterRepository,
-    preset::PipelinePresetRepository,
+    preset::{PipelinePresetRepository, PipelineRecipeRepository},
     session::SessionRepository,
     session_event::SessionEventRepository,
     streamer::{SqlxStreamerRepository, StreamerRepository},
@@ -134,6 +134,8 @@ pub struct ApiServices {
     pub streamer_repository: Arc<dyn StreamerRepository>,
     /// Pipeline preset repository for pipeline presets (workflow sequences)
     pub pipeline_preset_repository: Arc<dyn PipelinePresetRepository>,
+    /// Pipeline recipe repository for multi-stage outcome bundles
+    pub pipeline_recipe_repository: Arc<dyn PipelineRecipeRepository>,
     /// Notification repository for channel/subscription management
     pub notification_repository: Arc<dyn NotificationRepository>,
     /// Notification service for testing and reloading

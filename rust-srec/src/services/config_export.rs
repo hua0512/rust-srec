@@ -9,8 +9,8 @@ use crate::config::ConfigService;
 use crate::config::backup::{
     BackupRoute, ConfigExport, EXPORT_SCHEMA_VERSION, EngineExport, FilterExport,
     GlobalConfigExport, JobPresetExport, NotificationChannelExport, PipelinePresetExport,
-    PlatformExport, ProxyExport, StreamerExport, TemplateExport, UserExport, export_filter_config,
-    unwrap_json_value,
+    PipelineRecipeExport, PlatformExport, ProxyExport, StreamerExport, TemplateExport, UserExport,
+    export_filter_config, unwrap_json_value,
 };
 use crate::credentials::{CredentialOwner, CredentialSelection};
 use crate::database::models::{
@@ -20,8 +20,8 @@ use crate::database::models::{
 use crate::database::repositories::proxies::RouteOwner;
 use crate::database::repositories::{
     FilterRepository, JobPresetRepository, NotificationRepository, PipelinePresetRepository,
-    StoredSelection, StreamerRepository, config::SqlxConfigRepository, credential_selections,
-    streamer::SqlxStreamerRepository,
+    PipelineRecipeRepository, StoredSelection, StreamerRepository, config::SqlxConfigRepository,
+    credential_selections, streamer::SqlxStreamerRepository,
 };
 
 type RuntimeConfigService = ConfigService<SqlxConfigRepository, SqlxStreamerRepository>;
@@ -323,9 +323,11 @@ pub(crate) struct ConfigurationExportService {
     notification_repository: Arc<dyn NotificationRepository>,
     job_preset_repository: Arc<dyn JobPresetRepository>,
     pipeline_preset_repository: Arc<dyn PipelinePresetRepository>,
+    pipeline_recipe_repository: Arc<dyn PipelineRecipeRepository>,
 }
 
 impl ConfigurationExportService {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         write_pool: SqlitePool,
         config_service: Arc<RuntimeConfigService>,
@@ -334,6 +336,7 @@ impl ConfigurationExportService {
         notification_repository: Arc<dyn NotificationRepository>,
         job_preset_repository: Arc<dyn JobPresetRepository>,
         pipeline_preset_repository: Arc<dyn PipelinePresetRepository>,
+        pipeline_recipe_repository: Arc<dyn PipelineRecipeRepository>,
     ) -> Self {
         Self {
             write_pool,
@@ -343,6 +346,7 @@ impl ConfigurationExportService {
             notification_repository,
             job_preset_repository,
             pipeline_preset_repository,
+            pipeline_recipe_repository,
         }
     }
 
@@ -373,6 +377,8 @@ impl ConfigurationExportService {
             .pipeline_preset_repository
             .list_pipeline_presets()
             .await?;
+
+        let pipeline_recipes = self.pipeline_recipe_repository.list_recipes().await?;
 
         // Build platform ID to name map for streamer export
         let platform_map: HashMap<String, String> = platforms
@@ -508,6 +514,17 @@ impl ConfigurationExportService {
                     description: pp.description,
                     dag_definition: pp.dag_definition.map(parse_db_config),
                     pipeline_type: pp.pipeline_type,
+                })
+                .collect(),
+            pipeline_recipes: pipeline_recipes
+                .into_iter()
+                .map(|recipe| PipelineRecipeExport {
+                    name: recipe.name,
+                    description: recipe.description,
+                    segment_workflow: recipe.segment_workflow,
+                    paired_workflow: recipe.paired_workflow,
+                    session_workflow: recipe.session_workflow,
+                    requires_danmu: recipe.requires_danmu,
                 })
                 .collect(),
             users: user_exports,

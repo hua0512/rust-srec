@@ -57,6 +57,16 @@
 //! | PUT | `/api/pipeline/presets/{id}` | Update a pipeline preset |
 //! | DELETE | `/api/pipeline/presets/{id}` | Delete a pipeline preset |
 //!
+//! ## Recipes (Multi-Stage Outcome Bundles)
+//!
+//! | Method | Path | Description |
+//! |--------|------|-------------|
+//! | GET | `/api/pipeline/recipes` | List pipeline recipes with resolved DAGs and readiness checks |
+//! | GET | `/api/pipeline/recipes/{id}` | Get a pipeline recipe by ID |
+//! | POST | `/api/pipeline/recipes` | Create a pipeline recipe |
+//! | PUT | `/api/pipeline/recipes/{id}` | Update a pipeline recipe |
+//! | DELETE | `/api/pipeline/recipes/{id}` | Delete a pipeline recipe |
+//!
 //! ## Other
 //!
 //! | Method | Path | Description |
@@ -75,10 +85,11 @@ pub(crate) mod dag;
 pub(crate) mod interrupted;
 pub(crate) mod jobs;
 pub(crate) mod presets;
+pub(crate) mod recipes;
 
 // Handler imports feed `router()` below; external code (e.g.
 // `api::openapi::ApiDoc`) addresses handlers through the `dag`/`jobs`/
-// `presets` submodules directly, so no re-export is needed.
+// `presets`/`recipes` submodules directly, so no re-export is needed.
 use dag::{
     batch_dags, cancel_dag, delete_dag, get_dag_graph, get_dag_list_stats, get_dag_stats,
     get_dag_status, list_dags, list_processors, retry_all_failed_dags, retry_dag, validate_dag,
@@ -91,6 +102,10 @@ use jobs::{
 use presets::{
     create_pipeline_preset, delete_pipeline_preset, get_lint_report, get_pipeline_preset_by_id,
     list_pipeline_presets, preview_pipeline_preset, update_pipeline_preset,
+};
+use recipes::{
+    create_pipeline_recipe, delete_pipeline_recipe, get_pipeline_recipe_by_id,
+    list_pipeline_recipes, update_pipeline_recipe,
 };
 
 use interrupted::{
@@ -115,7 +130,8 @@ use crate::api::server::AppState;
 use crate::database::models::job::DagPipelineDefinition;
 use crate::database::repositories::preset::StepUser;
 use crate::database::repositories::{
-    PipelinePresetRepository, SessionRepository, StreamerRepository, UploadRecordRepository,
+    PipelinePresetRepository, PipelineRecipeRepository, SessionRepository, StreamerRepository,
+    UploadRecordRepository,
 };
 use crate::pipeline::JobProgressSnapshot;
 
@@ -155,6 +171,26 @@ impl FromRef<AppState> for PresetRouteState {
         Self {
             queries: state.queries.clone(),
             pipeline_preset_repository: state.pipeline_preset_repository.clone(),
+            pipeline_manager: state.pipeline_manager.clone(),
+        }
+    }
+}
+
+/// Dependencies of the pipeline-recipe endpoints in `recipes`.
+#[derive(Clone)]
+pub struct RecipeRouteState {
+    queries: crate::api::queries::ApiQueries,
+    pipeline_preset_repository: Arc<dyn PipelinePresetRepository>,
+    pipeline_recipe_repository: Arc<dyn PipelineRecipeRepository>,
+    pipeline_manager: Arc<crate::pipeline::PipelineManager>,
+}
+
+impl FromRef<AppState> for RecipeRouteState {
+    fn from_ref(state: &AppState) -> Self {
+        Self {
+            queries: state.queries.clone(),
+            pipeline_preset_repository: state.pipeline_preset_repository.clone(),
+            pipeline_recipe_repository: state.pipeline_recipe_repository.clone(),
             pipeline_manager: state.pipeline_manager.clone(),
         }
     }
@@ -215,6 +251,11 @@ impl FromRef<AppState> for UploadRouteState {
 /// - `PUT /presets/{id}` - Update a DAG pipeline preset
 /// - `DELETE /presets/{id}` - Delete a pipeline preset
 /// - `GET /presets/{id}/preview` - Preview jobs from a preset
+/// - `GET /recipes` - List pipeline recipes
+/// - `GET /recipes/{id}` - Get a pipeline recipe by ID
+/// - `POST /recipes` - Create a pipeline recipe
+/// - `PUT /recipes/{id}` - Update a pipeline recipe
+/// - `DELETE /recipes/{id}` - Delete a pipeline recipe
 /// - `GET /dags` - List all DAG executions with filtering and pagination
 /// - `GET /dag/{dag_id}` - Get full DAG status with all steps
 /// - `GET /dag/{dag_id}/graph` - Get DAG visualization data
@@ -272,6 +313,16 @@ pub fn router() -> Router<AppState> {
                 .delete(delete_pipeline_preset),
         )
         .route("/presets/{id}/preview", get(preview_pipeline_preset))
+        .route(
+            "/recipes",
+            get(list_pipeline_recipes).post(create_pipeline_recipe),
+        )
+        .route(
+            "/recipes/{id}",
+            get(get_pipeline_recipe_by_id)
+                .put(update_pipeline_recipe)
+                .delete(delete_pipeline_recipe),
+        )
         .route("/dags", get(list_dags))
         .route("/dags/stats", get(get_dag_list_stats))
         .route("/dags/retry_failed", post(retry_all_failed_dags))

@@ -390,6 +390,7 @@ pub enum StepUserKind {
     Template,
     Streamer,
     Workflow,
+    Recipe,
 }
 
 /// A stored pipeline owner that names a step definition.

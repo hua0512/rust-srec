@@ -1,7 +1,7 @@
 //! Job Preset repository.
 
 mod writes;
-pub use writes::{import_job_preset, import_pipeline_preset};
+pub use writes::{import_job_preset, import_pipeline_preset, import_pipeline_recipe};
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -41,6 +41,38 @@ fn referenced_step_name(step_value: &serde_json::Value, step: StepRef) -> Option
         .flatten()
 }
 
+async fn recipe_workflow_refs(
+    conn: &mut sqlx::SqliteConnection,
+) -> std::result::Result<Vec<(StepUser, [Option<String>; 3])>, sqlx::Error> {
+    type Row = (
+        String,
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+    );
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT id, name, segment_workflow, paired_workflow, session_workflow \
+         FROM pipeline_recipes ORDER BY name, id",
+    )
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|(id, name, seg, paired, session)| {
+            (
+                StepUser {
+                    kind: StepUserKind::Recipe,
+                    id,
+                    name,
+                    removing: false,
+                },
+                [seg, paired, session],
+            )
+        })
+        .collect())
+}
+
 /// The stored pipeline owners that name the `step` definition `id` called
 /// `name`. A workflow does not count as its own user.
 pub async fn step_users(
@@ -50,7 +82,7 @@ pub async fn step_users(
     name: &str,
     owners: Owners,
 ) -> std::result::Result<Vec<StepUser>, sqlx::Error> {
-    Ok(pipeline_owners(conn, owners)
+    let mut users: Vec<StepUser> = pipeline_owners(conn, owners)
         .await?
         .into_iter()
         .filter(|owner| !is_self_reference(step, id, &owner.user))
@@ -65,7 +97,15 @@ pub async fn step_users(
                 })
                 .then_some(owner.user)
         })
-        .collect())
+        .collect();
+    if matches!(step, StepRef::Workflow) {
+        for (user, stages) in recipe_workflow_refs(conn).await? {
+            if stages.iter().flatten().any(|wf| wf == name) {
+                users.push(user);
+            }
+        }
+    }
+    Ok(users)
 }
 
 /// Every referenced `step` name mapped to the stored pipeline owners that name
@@ -88,6 +128,14 @@ pub async fn step_users_by_name(
         }
         for name in names {
             by_name.entry(name).or_default().push(owner.user.clone());
+        }
+    }
+    if matches!(step, StepRef::Workflow) {
+        for (user, stages) in recipe_workflow_refs(conn).await? {
+            let names: HashSet<String> = stages.into_iter().flatten().collect();
+            for name in names {
+                by_name.entry(name).or_default().push(user.clone());
+            }
         }
     }
     Ok(by_name)
@@ -547,5 +595,137 @@ impl PipelinePresetRepository for SqlitePipelinePresetRepository {
 
     async fn delete_pipeline_preset(&self, id: &str) -> Result<()> {
         delete_unused(&self.write_pool, StepRef::Workflow, id).await
+    }
+}
+
+// ============================================================================
+// Pipeline Recipe Repository
+// ============================================================================
+
+use crate::models::PipelineRecipe;
+
+/// Deduplicated configuration owners (streamers, templates, platforms, global)
+/// referencing any of a recipe's stage workflows.
+pub fn users_for_recipe(
+    workflow_users_by_name: &HashMap<String, Vec<StepUser>>,
+    recipe: &PipelineRecipe,
+) -> Vec<StepUser> {
+    let mut seen: HashSet<(StepUserKind, String)> = HashSet::new();
+    let mut users = Vec::new();
+    for wf_name in recipe.workflow_names() {
+        if let Some(wf_users) = workflow_users_by_name.get(wf_name) {
+            for user in wf_users {
+                // Only configuration scopes count as recipe adopters; other workflows
+                // and recipes referencing a shared stage workflow do not.
+                if matches!(user.kind, StepUserKind::Workflow | StepUserKind::Recipe) {
+                    continue;
+                }
+                if seen.insert((user.kind, user.id.clone())) {
+                    users.push(user.clone());
+                }
+            }
+        }
+    }
+    users
+}
+
+/// Repository for managing pipeline recipes (multi-stage outcome bundles).
+#[async_trait]
+pub trait PipelineRecipeRepository: Send + Sync {
+    /// List all pipeline recipes ordered by name.
+    async fn list_recipes(&self) -> Result<Vec<PipelineRecipe>>;
+
+    /// Get a pipeline recipe by ID.
+    async fn get_recipe(&self, id: &str) -> Result<Option<PipelineRecipe>>;
+
+    /// Get a pipeline recipe by name.
+    async fn get_recipe_by_name(&self, name: &str) -> Result<Option<PipelineRecipe>>;
+
+    /// Create a new pipeline recipe.
+    async fn create_recipe(&self, recipe: &PipelineRecipe) -> Result<()>;
+
+    /// Update an existing pipeline recipe.
+    async fn update_recipe(&self, recipe: &PipelineRecipe) -> Result<()>;
+
+    /// Delete a pipeline recipe by ID.
+    async fn delete_recipe(&self, id: &str) -> Result<()>;
+}
+
+/// SQLite implementation of [`PipelineRecipeRepository`].
+pub struct SqlitePipelineRecipeRepository {
+    pool: Arc<SqlitePool>,
+    write_pool: Arc<SqlitePool>,
+}
+
+impl SqlitePipelineRecipeRepository {
+    /// Create a new `SqlitePipelineRecipeRepository`.
+    pub fn new(pool: Arc<SqlitePool>, write_pool: Arc<SqlitePool>) -> Self {
+        Self { pool, write_pool }
+    }
+}
+
+#[async_trait]
+impl PipelineRecipeRepository for SqlitePipelineRecipeRepository {
+    async fn list_recipes(&self) -> Result<Vec<PipelineRecipe>> {
+        let recipes =
+            sqlx::query_as::<_, PipelineRecipe>("SELECT * FROM pipeline_recipes ORDER BY name")
+                .fetch_all(&*self.pool)
+                .await?;
+        Ok(recipes)
+    }
+
+    async fn get_recipe(&self, id: &str) -> Result<Option<PipelineRecipe>> {
+        let recipe =
+            sqlx::query_as::<_, PipelineRecipe>("SELECT * FROM pipeline_recipes WHERE id = $1")
+                .bind(id)
+                .fetch_optional(&*self.pool)
+                .await?;
+        Ok(recipe)
+    }
+
+    async fn get_recipe_by_name(&self, name: &str) -> Result<Option<PipelineRecipe>> {
+        let recipe =
+            sqlx::query_as::<_, PipelineRecipe>("SELECT * FROM pipeline_recipes WHERE name = $1")
+                .bind(name)
+                .fetch_optional(&*self.pool)
+                .await?;
+        Ok(recipe)
+    }
+
+    async fn create_recipe(&self, recipe: &PipelineRecipe) -> Result<()> {
+        let mut tx = crate::begin_immediate(&self.write_pool).await?;
+        writes::write_pipeline_recipe(
+            &mut tx,
+            recipe,
+            super::row_write::WriteMode::Insert,
+            recipe.updated_at.as_millisecond(),
+        )
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
+    async fn update_recipe(&self, recipe: &PipelineRecipe) -> Result<()> {
+        let mut tx = crate::begin_immediate(&self.write_pool).await?;
+        writes::write_pipeline_recipe(
+            &mut tx,
+            recipe,
+            super::row_write::WriteMode::Update,
+            recipe.updated_at.as_millisecond(),
+        )
+        .await?;
+        tx.commit().await?;
+        Ok(())
+    }
+
+    async fn delete_recipe(&self, id: &str) -> Result<()> {
+        let result = sqlx::query("DELETE FROM pipeline_recipes WHERE id = $1")
+            .bind(id)
+            .execute(&*self.write_pool)
+            .await?;
+        if result.rows_affected() == 0 {
+            return Err(crate::DbError::not_found("Pipeline recipe", id));
+        }
+        Ok(())
     }
 }

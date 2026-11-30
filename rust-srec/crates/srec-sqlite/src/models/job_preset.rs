@@ -232,3 +232,112 @@ impl PipelinePreset {
         Ok(())
     }
 }
+
+/// Pipeline Recipe configuration.
+///
+/// Groups up to three stage workflows (`segment`, `paired`, `session`) under an
+/// outcome-focused name. Assigning a recipe to a configuration writes a
+/// `workflow` step per stage so edits to the recipe's workflows propagate while
+/// each stage stays independently overridable.
+#[derive(Debug, Clone, FromRow, Serialize, Deserialize)]
+pub struct PipelineRecipe {
+    /// Unique identifier (UUID or deterministic built-in ID).
+    pub id: String,
+    /// Unique display name (e.g., "Just MP4", "Burn Chat & Back Up to Cloud").
+    pub name: String,
+    /// Optional plain-language description of the outcome.
+    #[sqlx(default)]
+    pub description: Option<String>,
+    /// Workflow name in `pipeline_presets` for Stage 1 (every part).
+    #[sqlx(default)]
+    pub segment_workflow: Option<String>,
+    /// Workflow name in `pipeline_presets` for Stage 2 (part + chat ready).
+    #[sqlx(default)]
+    pub paired_workflow: Option<String>,
+    /// Workflow name in `pipeline_presets` for Stage 3 (stream ended).
+    #[sqlx(default)]
+    pub session_workflow: Option<String>,
+    /// Whether this recipe needs Record Danmu enabled to produce its full outcome.
+    #[sqlx(default)]
+    pub requires_danmu: bool,
+    /// Creation timestamp.
+    #[sqlx(try_from = "crate::time::EpochMillis")]
+    pub created_at: Timestamp,
+    /// Last update timestamp.
+    #[sqlx(try_from = "crate::time::EpochMillis")]
+    pub updated_at: Timestamp,
+}
+
+impl PipelineRecipe {
+    /// Create a new Pipeline Recipe.
+    pub fn new(
+        name: impl Into<String>,
+        segment_workflow: Option<String>,
+        paired_workflow: Option<String>,
+        session_workflow: Option<String>,
+    ) -> Self {
+        let requires_danmu = paired_workflow.is_some();
+        let now = crate::time::ms_to_datetime(crate::time::now_ms());
+        Self {
+            id: uuid::Uuid::new_v4().to_string(),
+            name: name.into(),
+            description: None,
+            segment_workflow,
+            paired_workflow,
+            session_workflow,
+            requires_danmu,
+            created_at: now,
+            updated_at: now,
+        }
+    }
+
+    /// Attach a description to this recipe.
+    pub fn with_description(mut self, description: impl Into<String>) -> Self {
+        self.description = Some(description.into());
+        self
+    }
+
+    /// Override whether this recipe requires danmu recording.
+    pub fn with_requires_danmu(mut self, requires_danmu: bool) -> Self {
+        self.requires_danmu = requires_danmu;
+        self
+    }
+
+    /// All non-empty stage workflow names referenced by this recipe.
+    pub fn workflow_names(&self) -> impl Iterator<Item = &str> {
+        [
+            self.segment_workflow.as_deref(),
+            self.paired_workflow.as_deref(),
+            self.session_workflow.as_deref(),
+        ]
+        .into_iter()
+        .flatten()
+    }
+
+    /// Validate recipe invariants (non-empty name, at least one stage workflow,
+    /// and no blank workflow names).
+    pub fn validate(&self) -> crate::DbResult<()> {
+        if self.name.trim().is_empty() {
+            return Err(crate::DbError::validation("Recipe name cannot be empty"));
+        }
+        for (stage, workflow) in [
+            ("segment_workflow", self.segment_workflow.as_deref()),
+            ("paired_workflow", self.paired_workflow.as_deref()),
+            ("session_workflow", self.session_workflow.as_deref()),
+        ] {
+            if let Some(name) = workflow
+                && name.trim().is_empty()
+            {
+                return Err(crate::DbError::validation(format!(
+                    "{stage} cannot be blank"
+                )));
+            }
+        }
+        if self.workflow_names().next().is_none() {
+            return Err(crate::DbError::validation(
+                "Recipe must link at least one stage workflow",
+            ));
+        }
+        Ok(())
+    }
+}

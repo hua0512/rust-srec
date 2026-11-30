@@ -132,6 +132,8 @@ pub struct ServiceContainer {
         Arc<crate::database::repositories::preset::SqliteJobPresetRepository>,
     pub(crate) pipeline_preset_repository:
         Arc<crate::database::repositories::preset::SqlitePipelinePresetRepository>,
+    pub(crate) pipeline_recipe_repository:
+        Arc<crate::database::repositories::preset::SqlitePipelineRecipeRepository>,
     /// Output-root write gate. Shared by the download manager for
     /// pre-start checks + runtime ENOSPC routing and by the health checker
     /// for aggregated `/health` reporting.

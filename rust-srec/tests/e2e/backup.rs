@@ -368,6 +368,7 @@ async fn the_export_carries_what_a_restore_needs_and_leaves_out_sessions_and_api
             "exported_at",
             "global_config",
             "notification_channels",
+            "pipeline_recipes",
             "platforms",
             "proxies",
             "streamers",
@@ -561,6 +562,7 @@ async fn a_backup_restores_into_a_fresh_install_and_exports_the_same_bundle() {
         "channels",
         "job_presets",
         "pipeline_presets",
+        "pipeline_recipes",
         "users",
     ] {
         for change in ["created", "updated", "deleted"] {
@@ -1720,6 +1722,119 @@ async fn a_merged_email_channel_never_keeps_a_proxy_route() {
     let channels = app.get_ok("/api/notifications/channels", &token).await;
     assert_eq!(channels[0]["channel_type"], "Email");
     assert_eq!(channels[0]["proxy_route"], json!({"kind": "inherit"}));
+
+    app.shutdown().await;
+}
+
+#[tokio::test]
+async fn backup_roundtrip_preserves_pipeline_recipes_and_imports_legacy_bundles() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    // Create a custom workflow and a custom recipe linking it.
+    app.post(
+        "/api/pipeline/presets",
+        &token,
+        &json!({
+            "name": "E2E Backup WF",
+            "dag": {
+                "name": "E2E Backup WF",
+                "steps": [{"id": "remux", "step": {"type": "inline", "processor": "remux", "config": {"format": "mp4"}}}]
+            }
+        }),
+    )
+    .await
+    .created();
+    let created = app
+        .post(
+            "/api/pipeline/recipes",
+            &token,
+            &json!({
+                "name": "E2E Backup Recipe",
+                "description": "Roundtrip test recipe",
+                "segment_workflow": "E2E Backup WF",
+                "requires_danmu": false,
+            }),
+        )
+        .await
+        .created();
+
+    let bundle = export(&app, &token).await;
+    assert!(
+        bundle["pipeline_recipes"]
+            .as_array()
+            .expect("pipeline_recipes")
+            .iter()
+            .any(|r| r["name"] == "E2E Backup Recipe" && r["segment_workflow"] == "E2E Backup WF"),
+        "{bundle}"
+    );
+
+    // Delete the custom recipe, then restore via Merge import.
+    app.delete(
+        &format!("/api/pipeline/recipes/{}", id_of(&created)),
+        &token,
+    )
+    .await
+    .expect_status(StatusCode::OK);
+    let merge_res = import(&app, &token, &bundle, "merge").await.ok();
+    assert_eq!(
+        merge_res["stats"]["pipeline_recipes_created"], 1,
+        "{merge_res}"
+    );
+
+    let token = app
+        .login_tokens(ADMIN_USERNAME, ADMIN_PASSWORD)
+        .await
+        .access;
+    let restored = app
+        .get_ok("/api/pipeline/recipes?search=E2E%20Backup%20Recipe", &token)
+        .await;
+    assert_eq!(restored["total"], 1, "{restored}");
+    assert_eq!(restored["recipes"][0]["segment_workflow"], "E2E Backup WF");
+
+    // A bundle whose recipe references a workflow missing from `pipeline_presets` is rejected in Replace mode.
+    let mut broken = bundle.clone();
+    broken["pipeline_presets"]
+        .as_array_mut()
+        .expect("pipeline_presets")
+        .retain(|wf| wf["name"] != "E2E Backup WF");
+    import(&app, &token, &broken, "replace")
+        .await
+        .expect_status(StatusCode::BAD_REQUEST);
+
+    // Legacy backups omitting `pipeline_recipes` AND omitting `"E2E Backup WF"` import
+    // cleanly in Replace mode because old recipes are deleted before omitted workflows.
+    let mut legacy = broken;
+    legacy
+        .as_object_mut()
+        .expect("bundle object")
+        .remove("pipeline_recipes");
+    let replace_res = import(&app, &token, &legacy, "replace").await.ok();
+    assert!(
+        replace_res["stats"]["pipeline_recipes_deleted"]
+            .as_u64()
+            .unwrap_or(0)
+            >= 1,
+        "{replace_res}"
+    );
+    assert!(
+        replace_res["stats"]["pipeline_presets_deleted"]
+            .as_u64()
+            .unwrap_or(0)
+            >= 1,
+        "{replace_res}"
+    );
+
+    let token = app
+        .login_tokens(ADMIN_USERNAME, ADMIN_PASSWORD)
+        .await
+        .access;
+    let after_legacy = app.get_ok("/api/pipeline/recipes", &token).await;
+    assert_eq!(after_legacy["total"], 0, "{after_legacy}");
+    let workflows_after = app
+        .get_ok("/api/pipeline/presets?search=E2E%20Backup%20WF", &token)
+        .await;
+    assert_eq!(workflows_after["total"], 0, "{workflows_after}");
 
     app.shutdown().await;
 }

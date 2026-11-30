@@ -18,8 +18,8 @@ mod tests;
 use self::global_platforms::{apply_engines, apply_platforms, global_model};
 use self::notifications_users::apply_notification_channels;
 use self::presets_templates::{
-    apply_job_presets, apply_pipeline_presets, apply_templates, delete_omitted_presets,
-    delete_unimported_templates,
+    apply_job_presets, apply_pipeline_presets, apply_pipeline_recipes, apply_templates,
+    delete_omitted_presets, delete_omitted_recipes, delete_unimported_templates,
 };
 pub(super) use self::profiles::export_profiles;
 use self::snapshot::{ImportSnapshot, includes_imported_users, validate_import, validate_unique};
@@ -477,7 +477,9 @@ async fn apply_import(
     .await?;
     apply_job_presets(tx, snapshot, config, &mut changes.stats).await?;
     apply_pipeline_presets(tx, snapshot, config, &mut changes.stats).await?;
+    apply_pipeline_recipes(tx, snapshot, config, &mut changes.stats).await?;
     let kept_presets = if replace {
+        delete_omitted_recipes(tx, snapshot, config, &mut changes.stats).await?;
         delete_omitted_presets(tx, snapshot, config, &mut changes.stats).await?
     } else {
         Vec::new()

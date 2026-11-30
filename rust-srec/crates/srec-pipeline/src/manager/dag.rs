@@ -1232,15 +1232,45 @@ impl PipelineManager {
             .collect()
     }
 
-    /// A `tool_not_found` issue for each program a step of the resolved `dag`
-    /// would run that does not resolve. Each command's answer is kept for
-    /// [`TOOL_CHECK_TTL`], so an editor validating on every change does not
-    /// search `PATH` each time.
-    async fn missing_tool_issues(
+    /// External tools required by `dag` and which of them are missing on this
+    /// machine, reusing the TTL-cached command probe used by DAG validation.
+    pub async fn inspect_dag_tools(
         &self,
-        dag: &DagPipelineDefinition,
-        ids: &lint::SubmittedIds,
-    ) -> Vec<lint::ValidationIssue> {
+        dag: DagPipelineDefinition,
+    ) -> Result<(
+        Vec<srec_core::domain::processor::Tool>,
+        Vec<srec_core::domain::processor::Tool>,
+    )> {
+        let mut resolved = self.expand_workflows_in_dag(dag).await?;
+        for dag_step in &mut resolved.steps {
+            dag_step.step = self.resolve_dag_step(&dag_step.step).await?;
+        }
+        let wanted = self.collect_dag_tool_commands(&resolved);
+        self.ensure_tool_commands_checked(wanted.iter().map(|(_, _, cmd)| cmd.clone()).collect())
+            .await;
+        let now = std::time::Instant::now();
+        let mut required = Vec::new();
+        let mut missing = Vec::new();
+        for (_, tool, command) in wanted {
+            if !required.contains(&tool) {
+                required.push(tool);
+            }
+            let found = self
+                .tool_checks
+                .get(&command)
+                .filter(|entry| now.duration_since(entry.0) < TOOL_CHECK_TTL)
+                .map(|entry| entry.1);
+            if found == Some(false) && !missing.contains(&tool) {
+                missing.push(tool);
+            }
+        }
+        Ok((required, missing))
+    }
+
+    fn collect_dag_tool_commands<'a>(
+        &self,
+        dag: &'a DagPipelineDefinition,
+    ) -> Vec<(&'a str, srec_core::domain::processor::Tool, String)> {
         let mut wanted = Vec::new();
         for step in &dag.steps {
             let PipelineStep::Inline { processor, config } = &step.step else {
@@ -1256,6 +1286,55 @@ impl PipelineManager {
                 }
             }
         }
+        wanted
+    }
+
+    async fn ensure_tool_commands_checked(&self, commands: Vec<String>) {
+        let now = std::time::Instant::now();
+        let mut unchecked: Vec<String> = commands
+            .into_iter()
+            .filter(|command| {
+                self.tool_checks
+                    .get(command)
+                    .filter(|entry| now.duration_since(entry.0) < TOOL_CHECK_TTL)
+                    .is_none()
+            })
+            .collect();
+        unchecked.sort_unstable();
+        unchecked.dedup();
+        if unchecked.is_empty() {
+            return;
+        }
+        let checked = tokio::task::spawn_blocking(move || {
+            unchecked
+                .into_iter()
+                .map(|command| {
+                    let found = srec_core::utils::tools::is_runnable(&command);
+                    (command, found)
+                })
+                .collect::<Vec<_>>()
+        })
+        .await;
+        match checked {
+            Ok(checked) => {
+                self.tool_checks
+                    .retain(|_, (at, _)| now.duration_since(*at) < TOOL_CHECK_TTL);
+                for (command, found) in checked {
+                    self.tool_checks.insert(command, (now, found));
+                }
+            }
+            Err(error) => warn!(%error, "Checking pipeline tool commands failed"),
+        }
+    }
+
+    async fn missing_tool_issues(
+        &self,
+        dag: &DagPipelineDefinition,
+        ids: &lint::SubmittedIds,
+    ) -> Vec<lint::ValidationIssue> {
+        let wanted = self.collect_dag_tool_commands(dag);
+        self.ensure_tool_commands_checked(wanted.iter().map(|(_, _, cmd)| cmd.clone()).collect())
+            .await;
 
         let now = std::time::Instant::now();
         let fresh = |command: &str| {
@@ -1264,35 +1343,6 @@ impl PipelineManager {
                 .filter(|entry| now.duration_since(entry.0) < TOOL_CHECK_TTL)
                 .map(|entry| entry.1)
         };
-        let mut unchecked: Vec<String> = wanted
-            .iter()
-            .filter(|(_, _, command)| fresh(command).is_none())
-            .map(|(_, _, command)| command.clone())
-            .collect();
-        unchecked.sort_unstable();
-        unchecked.dedup();
-        if !unchecked.is_empty() {
-            let checked = tokio::task::spawn_blocking(move || {
-                unchecked
-                    .into_iter()
-                    .map(|command| {
-                        let found = srec_core::utils::tools::is_runnable(&command);
-                        (command, found)
-                    })
-                    .collect::<Vec<_>>()
-            })
-            .await;
-            match checked {
-                Ok(checked) => {
-                    self.tool_checks
-                        .retain(|_, (at, _)| now.duration_since(*at) < TOOL_CHECK_TTL);
-                    for (command, found) in checked {
-                        self.tool_checks.insert(command, (now, found));
-                    }
-                }
-                Err(error) => warn!(%error, "Checking pipeline tool commands failed"),
-            }
-        }
 
         wanted
             .into_iter()

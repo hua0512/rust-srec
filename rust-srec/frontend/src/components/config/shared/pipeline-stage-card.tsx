@@ -9,6 +9,7 @@ import {
   MoreHorizontal,
   Settings,
   Trash2,
+  Unlink,
   Workflow,
   X,
 } from 'lucide-react';
@@ -76,6 +77,7 @@ export interface StageStepCardProps {
   showBeforeLine: boolean;
   showAfterLine: boolean;
   onEdit: () => void;
+  onDetach?: () => void;
   onRemove: () => void;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
@@ -109,6 +111,7 @@ export function StageStepCard({
   showBeforeLine,
   showAfterLine,
   onEdit,
+  onDetach,
   onRemove,
   onMoveUp,
   onMoveDown,
@@ -391,6 +394,15 @@ export function StageStepCard({
                         </DropdownMenuItem>
                       );
                     })}
+                    {onDetach && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={onDetach}>
+                          <Unlink className="mr-2 h-3.5 w-3.5" />
+                          <Trans>Detach (make local copy)</Trans>
+                        </DropdownMenuItem>
+                      </>
+                    )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       className="text-destructive focus:text-destructive"
