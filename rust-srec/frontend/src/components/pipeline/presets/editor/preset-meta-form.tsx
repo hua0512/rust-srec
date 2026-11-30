@@ -47,7 +47,6 @@ interface PresetMetaFormProps {
   /** The preset being edited; absent when creating one. */
   initialData?: JobPreset | null;
   title: React.ReactNode;
-  isUpdating: boolean;
 }
 
 const PROCESSOR_OPTIONS = Object.entries(PROCESSOR_META).map(([id, meta]) => ({
@@ -59,12 +58,10 @@ export function PresetMetaForm({
   form,
   initialData,
   title,
-  isUpdating,
 }: PresetMetaFormProps) {
   const { i18n } = useLingui();
   const currentProcessor = form.watch('processor');
-  const currentId = form.watch('id');
-  const isDefault = isUpdating && !!currentId && isDefaultPreset(currentId);
+  const isDefault = !!initialData && isDefaultPreset(initialData.id);
   // Find selected option to get label and icon safely
   const selectedOption = PROCESSOR_OPTIONS.find(
     (opt) => opt.id === currentProcessor,

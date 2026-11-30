@@ -23,11 +23,18 @@ export function entryKey(entry: LintReportEntry): string {
   return `${entry.scope_kind}:${entry.scope_id}:${entry.platform ?? ''}:${entry.stage ?? ''}:${codes.join(',')}`;
 }
 
-/** Refetches the lint report after a saved config or workflow changes. */
+/**
+ * Refetches the lint report and preset/workflow `used_by` lists after a saved
+ * config, streamer, template, platform, or workflow changes.
+ */
 export function invalidateLintReport(client: QueryClient) {
-  return client.invalidateQueries({
-    queryKey: queryKeys.pipeline.lintReport(),
-  });
+  return Promise.all([
+    client.invalidateQueries({
+      queryKey: queryKeys.pipeline.lintReport(),
+    }),
+    client.invalidateQueries({ queryKey: queryKeys.jobPresets.all }),
+    client.invalidateQueries({ queryKey: queryKeys.pipeline.workflows.all }),
+  ]);
 }
 
 /**

@@ -113,6 +113,7 @@ use srec_core::domain::processor::{
 use crate::api::models::JobResponse;
 use crate::api::server::AppState;
 use crate::database::models::job::DagPipelineDefinition;
+use crate::database::repositories::preset::StepUser;
 use crate::database::repositories::{
     PipelinePresetRepository, SessionRepository, StreamerRepository, UploadRecordRepository,
 };
@@ -423,18 +424,23 @@ pub struct PipelinePresetResponse {
     /// could not be resolved.
     #[schema(value_type = Vec<crate::api::schemas::Stage>)]
     pub compatible_stages: Vec<Stage>,
+    /// Stored pipelines (workflows, streamers, templates, platforms, global)
+    /// that currently reference this workflow by name.
+    #[schema(value_type = Vec<crate::api::schemas::StepUser>)]
+    pub used_by: Vec<StepUser>,
     pub created_at: jiff::Timestamp,
     pub updated_at: jiff::Timestamp,
 }
 
 impl PipelinePresetResponse {
-    /// The response for `preset`, with the stages its workflow fits. Tools
-    /// are not looked up, and a repository failure while resolving the
-    /// workflow is logged and leaves the stages empty, so a list or save
-    /// never fails over its badges.
+    /// The response for `preset`, with the stages its workflow fits and the
+    /// stored pipelines that name it. Tools are not looked up, and a
+    /// repository failure while resolving the workflow is logged and leaves
+    /// the stages empty, so a list or save never fails over its badges.
     pub(crate) async fn with_stages(
         preset: crate::database::models::PipelinePreset,
         pipeline_manager: &crate::pipeline::PipelineManager,
+        used_by: Vec<StepUser>,
     ) -> Self {
         let dag = preset.get_dag_definition().unwrap_or_else(|| {
             // Default to empty DAG if missing
@@ -460,6 +466,7 @@ impl PipelinePresetResponse {
             description: preset.description,
             dag,
             compatible_stages,
+            used_by,
             created_at: preset.created_at,
             updated_at: preset.updated_at,
         }

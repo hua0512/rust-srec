@@ -1291,9 +1291,11 @@ async fn pipeline_presets_round_trip_and_keep_created_at_across_updates() {
             "description",
             "id",
             "name",
-            "updated_at"
+            "updated_at",
+            "used_by"
         ]
     );
+    assert_eq!(created["used_by"], json!([]));
     assert_eq!(created["name"], "E2E Nightly Archive");
     assert_eq!(created["description"], "copy then tidy");
     assert_eq!(created["dag"], archive_definition("E2E Nightly Archive"));
@@ -1640,6 +1642,42 @@ async fn presets_a_stored_pipeline_names_cannot_be_deleted_or_renamed() {
         .created(),
     );
 
+    let expected_user = json!([{
+        "kind": "template",
+        "id": template,
+        "name": "Evening",
+        "removing": false,
+    }]);
+
+    // Both detail and list endpoints expose the same `used_by` references that
+    // guard deletion and renaming; unused presets report an empty list.
+    save_job_preset(&app, &token, "e2e-unused", "E2E Unused").await;
+    let unused_detail = app.get_ok("/api/job/presets/e2e-unused", &token).await;
+    assert_eq!(unused_detail["used_by"], json!([]), "{unused_detail}");
+
+    let archive_detail = app.get_ok("/api/job/presets/e2e-archive", &token).await;
+    assert_eq!(archive_detail["used_by"], expected_user, "{archive_detail}");
+    let archive_list = app
+        .get_ok("/api/job/presets?search=E2E%20Archive", &token)
+        .await;
+    assert_eq!(
+        archive_list["presets"][0]["used_by"], expected_user,
+        "{archive_list}"
+    );
+
+    let workflow_detail = app.get_ok(&workflow_path, &token).await;
+    assert_eq!(
+        workflow_detail["used_by"], expected_user,
+        "{workflow_detail}"
+    );
+    let workflow_list = app
+        .get_ok("/api/pipeline/presets?search=E2E%20Tidy", &token)
+        .await;
+    assert_eq!(
+        workflow_list["presets"][0]["used_by"], expected_user,
+        "{workflow_list}"
+    );
+
     for path in ["/api/job/presets/e2e-archive", workflow_path.as_str()] {
         let refused = app.delete(path, &token).await;
         refused.assert_error(StatusCode::CONFLICT, "PRESET_IN_USE");
@@ -1650,12 +1688,7 @@ async fn presets_a_stored_pipeline_names_cannot_be_deleted_or_renamed() {
             "{}",
             refused.text
         );
-        let users = &refused.body["details"]["references"];
-        assert_eq!(users.as_array().map(Vec::len), Some(1), "{users}");
-        assert_eq!(users[0]["kind"], "template");
-        assert_eq!(users[0]["id"], template.as_str());
-        assert_eq!(users[0]["name"], "Evening");
-        assert_eq!(users[0]["removing"], false);
+        assert_eq!(refused.body["details"]["references"], expected_user);
     }
     // Renaming would leave the template naming nothing.
     let renamed = app
@@ -1666,6 +1699,48 @@ async fn presets_a_stored_pipeline_names_cannot_be_deleted_or_renamed() {
         )
         .await;
     renamed.assert_error(StatusCode::CONFLICT, "PRESET_IN_USE");
+
+    // Adding a workflow that references the preset twice surfaces both owners once each
+    // across both detail and list endpoints.
+    let wrapper = id_of(
+        &save_preset(
+            &app,
+            &token,
+            "E2E Wrapper",
+            definition(
+                "E2E Wrapper",
+                vec![
+                    json!({ "id": "archive", "step": { "type": "preset", "name": "E2E Archive" } }),
+                    json!({ "id": "archive_again", "step": { "type": "preset", "name": "E2E Archive" }, "depends_on": ["archive"] }),
+                    json!({ "id": "tidy", "step": { "type": "workflow", "name": "E2E Tidy" }, "depends_on": ["archive_again"] }),
+                ],
+            ),
+        )
+        .await
+        .created(),
+    );
+    let expected_both = json!([
+        { "kind": "template", "id": template, "name": "Evening", "removing": false },
+        { "kind": "workflow", "id": wrapper, "name": "E2E Wrapper", "removing": false },
+    ]);
+    assert_eq!(
+        app.get_ok("/api/job/presets/e2e-archive", &token).await["used_by"],
+        expected_both
+    );
+    assert_eq!(
+        app.get_ok("/api/job/presets?search=E2E%20Archive", &token)
+            .await["presets"][0]["used_by"],
+        expected_both
+    );
+    assert_eq!(
+        app.get_ok(&workflow_path, &token).await["used_by"],
+        expected_both
+    );
+    assert_eq!(
+        app.get_ok("/api/pipeline/presets?search=E2E%20Tidy", &token)
+            .await["presets"][0]["used_by"],
+        expected_both
+    );
     app.shutdown().await;
 }
 

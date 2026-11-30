@@ -28,7 +28,8 @@ use crate::api::routes::baidupcs::{
 };
 use crate::api::routes::engines::{CreateEngineRequest, EngineTestResponse, UpdateEngineRequest};
 use crate::api::routes::job::{
-    ClonePresetRequest, CreatePresetRequest, PresetListResponse, UpdatePresetRequest,
+    ClonePresetRequest, CreatePresetRequest, JobPresetResponse, PresetListResponse,
+    UpdatePresetRequest,
 };
 use crate::api::routes::logging::{
     ArchiveTokenResponse, LogEntriesResponse, LogEntry, LogFileInfo, LogFilesResponse,
@@ -385,6 +386,7 @@ pub struct MessageResponse {
             CreatePresetRequest,
             UpdatePresetRequest,
             ClonePresetRequest,
+            JobPresetResponse,
             PresetListResponse,
             crate::api::schemas::JobPreset,
             // Export/Import schemas

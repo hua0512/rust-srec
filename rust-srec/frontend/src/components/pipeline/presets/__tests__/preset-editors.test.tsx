@@ -17,6 +17,7 @@ vi.mock('@/components/shared/unsaved-changes-guard', () => ({
 // connection or process execution.
 vi.mock('@/server/functions/job', () => ({
   listJobPresets: vi.fn(async () => ({ presets: [], total: 0 })),
+  createJobPreset: vi.fn(),
 }));
 
 type Editor = 'preset' | 'workflow';

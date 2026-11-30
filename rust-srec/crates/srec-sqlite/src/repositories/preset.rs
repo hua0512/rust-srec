@@ -3,6 +3,7 @@
 mod writes;
 pub use writes::{import_job_preset, import_pipeline_preset};
 
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use crate::DbResult as Result;
@@ -30,6 +31,16 @@ pub enum Owners {
     Kept,
 }
 
+fn is_self_reference(step: StepRef, id: &str, user: &StepUser) -> bool {
+    matches!(step, StepRef::Workflow) && user.kind == StepUserKind::Workflow && user.id == id
+}
+
+fn referenced_step_name(step_value: &serde_json::Value, step: StepRef) -> Option<&str> {
+    (step_value.get("type").and_then(serde_json::Value::as_str) == Some(step.tag()))
+        .then(|| step_value.get("name").and_then(serde_json::Value::as_str))
+        .flatten()
+}
+
 /// The stored pipeline owners that name the `step` definition `id` called
 /// `name`. A workflow does not count as its own user.
 pub async fn step_users(
@@ -39,18 +50,10 @@ pub async fn step_users(
     name: &str,
     owners: Owners,
 ) -> std::result::Result<Vec<StepUser>, sqlx::Error> {
-    let names_step = |step_value: &serde_json::Value| {
-        step_value.get("type").and_then(serde_json::Value::as_str) == Some(step.tag())
-            && step_value.get("name").and_then(serde_json::Value::as_str) == Some(name)
-    };
     Ok(pipeline_owners(conn, owners)
         .await?
         .into_iter()
-        .filter(|owner| {
-            !(matches!(step, StepRef::Workflow)
-                && owner.user.kind == StepUserKind::Workflow
-                && owner.user.id == id)
-        })
+        .filter(|owner| !is_self_reference(step, id, &owner.user))
         .filter_map(|mut owner| {
             owner
                 .documents
@@ -58,11 +61,56 @@ pub async fn step_users(
                 .any(|(layout, document)| {
                     pipeline_steps_mut(document, *layout)
                         .into_iter()
-                        .any(|step_value| names_step(step_value))
+                        .any(|step_value| referenced_step_name(step_value, step) == Some(name))
                 })
                 .then_some(owner.user)
         })
         .collect())
+}
+
+/// Every referenced `step` name mapped to the stored pipeline owners that name
+/// it, scanned in a single pass. Use [`users_for_step`] to read one entry with
+/// workflow self-references excluded.
+pub async fn step_users_by_name(
+    conn: &mut sqlx::SqliteConnection,
+    step: StepRef,
+    owners: Owners,
+) -> std::result::Result<HashMap<String, Vec<StepUser>>, sqlx::Error> {
+    let mut by_name: HashMap<String, Vec<StepUser>> = HashMap::new();
+    for mut owner in pipeline_owners(conn, owners).await? {
+        let mut names = HashSet::new();
+        for (layout, document) in &mut owner.documents {
+            for step_value in pipeline_steps_mut(document, *layout) {
+                if let Some(name) = referenced_step_name(step_value, step) {
+                    names.insert(name.to_owned());
+                }
+            }
+        }
+        for name in names {
+            by_name.entry(name).or_default().push(owner.user.clone());
+        }
+    }
+    Ok(by_name)
+}
+
+/// Look up the users of one `step` definition from a map built by
+/// [`step_users_by_name`], excluding a workflow from counting as its own user.
+pub fn users_for_step(
+    by_name: &HashMap<String, Vec<StepUser>>,
+    step: StepRef,
+    id: &str,
+    name: &str,
+) -> Vec<StepUser> {
+    by_name
+        .get(name)
+        .map(|users| {
+            users
+                .iter()
+                .filter(|user| !is_self_reference(step, id, user))
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// A stored configuration that keeps pipelines, with its documents that

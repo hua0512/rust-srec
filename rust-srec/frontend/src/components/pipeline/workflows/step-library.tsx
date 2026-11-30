@@ -1,4 +1,4 @@
-import { useState, useEffect, memo } from 'react';
+import { useState, useEffect, useMemo, memo } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import {
   Search,
@@ -9,6 +9,8 @@ import {
   Plus,
   Loader2,
   Workflow,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { msg, plural, t } from '@lingui/core/macro';
@@ -16,6 +18,7 @@ import { useLingui } from '@lingui/react';
 import { motion, AnimatePresence } from 'motion/react';
 import { queryKeys } from '@/api/query-keys';
 import { useInView } from '@/hooks/use-in-view';
+import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 
 import { Button } from '@/components/ui/button';
 import { SearchInput } from '@/components/shared/search-input';
@@ -30,10 +33,16 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { getStepIcon } from '@/components/pipeline/constants';
+import {
+  getStepBadgeColor,
+  getStepIcon,
+  PROCESSOR_META,
+  resolveProcessorType,
+  type ProcessorType,
+} from '@/components/pipeline/constants';
 import { listJobPresets } from '@/server/functions/job';
 import { listPipelinePresets } from '@/server/functions/pipeline';
-import type { PipelineStep, Stage } from '@/api/schemas';
+import type { FileKind, JobPreset, PipelineStep, Stage } from '@/api/schemas';
 import {
   findContract,
   formatKinds,
@@ -43,18 +52,29 @@ import {
   workflowStageFit,
 } from '@/components/pipeline/stage-fit';
 import {
+  getPresetIoFlow,
+  getProcessorIntent,
+  INTENT_GROUPS,
+  summarizePresetConfig,
+  type IntentGroup,
+  type IntentGroupId,
+} from '@/components/pipeline/preset-summary';
+import { IoFlowChip } from '@/components/pipeline/step-usage';
+import {
   MisplacedStepsGroup,
   type MisplacedItem,
 } from './misplaced-steps-group';
 import { useStageActions } from './stage-actions-context';
 import { cn } from '@/lib/utils';
 import {
-  getCategoryName,
   getJobPresetDescription,
   getJobPresetName,
   getPipelinePresetDescription,
   getPipelinePresetName,
+  isDefaultPreset,
 } from '@/components/pipeline/presets/default-presets-i18n';
+
+const INITIAL_VARIANTS_PER_ACTION = 4;
 
 interface StepLibraryProps {
   onAddStep: (step: PipelineStep) => void;
@@ -70,6 +90,204 @@ interface StepLibraryProps {
   stage?: Stage;
 }
 
+interface ActionPresetGroup {
+  processorKey: string;
+  actionLabel: string;
+  icon: React.ElementType;
+  badgeColor: string;
+  skips: FileKind[];
+  presets: JobPreset[];
+}
+
+interface IntentSection {
+  id: IntentGroupId;
+  label: string;
+  actions: ActionPresetGroup[];
+}
+
+function IntentFilterPills({
+  intents,
+  selected,
+  onSelect,
+}: {
+  intents: readonly IntentGroup[];
+  selected: IntentGroupId | null;
+  onSelect: (intent: IntentGroupId | null) => void;
+}) {
+  const { i18n } = useLingui();
+  const pillClass = (active: boolean) =>
+    cn(
+      'h-8 rounded-full px-4 text-xs font-medium transition-all shadow-sm shrink-0',
+      active
+        ? 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-md ring-2 ring-primary/20 ring-offset-1 ring-offset-background'
+        : 'bg-background border border-border/50 hover:bg-muted',
+    );
+
+  return (
+    <div className="-mx-6 px-6 overflow-hidden">
+      <div className="flex gap-2 pb-1 overflow-x-auto no-scrollbar mask-gradient-r py-1">
+        <Button
+          type="button"
+          variant={selected === null ? 'secondary' : 'ghost'}
+          size="sm"
+          onClick={() => onSelect(null)}
+          className={pillClass(selected === null)}
+        >
+          <Trans>All</Trans>
+        </Button>
+        {intents.map((intent) => (
+          <Button
+            type="button"
+            key={intent.id}
+            variant={selected === intent.id ? 'secondary' : 'ghost'}
+            size="sm"
+            onClick={() => onSelect(intent.id)}
+            className={pillClass(selected === intent.id)}
+          >
+            {i18n._(intent.label)}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ActionPresetCard({
+  action,
+  currentStepSet,
+  showAllVariants,
+  expanded,
+  onToggleExpand,
+  onAddPreset,
+}: {
+  action: ActionPresetGroup;
+  currentStepSet: ReadonlySet<string>;
+  showAllVariants: boolean;
+  expanded: boolean;
+  onToggleExpand: () => void;
+  onAddPreset: (name: string) => void;
+}) {
+  const { i18n } = useLingui();
+  const ActionIcon = action.icon;
+  const isExpanded = showAllVariants || expanded;
+  const visiblePresets = isExpanded
+    ? action.presets
+    : action.presets.slice(0, INITIAL_VARIANTS_PER_ACTION);
+  const hiddenCount = action.presets.length - visiblePresets.length;
+
+  return (
+    <div className="rounded-2xl border border-border/50 bg-card/80 overflow-hidden shadow-sm">
+      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border/40 bg-muted/20">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div
+            className={cn(
+              'p-1.5 rounded-lg border shrink-0',
+              action.badgeColor,
+            )}
+          >
+            <ActionIcon className="h-4 w-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-foreground truncate">
+              {action.actionLabel}
+            </div>
+            {action.skips.length > 0 && (
+              <p className="text-[11px] text-muted-foreground/80">
+                <Trans>Skips {formatKinds(i18n, action.skips)} files</Trans>
+              </p>
+            )}
+          </div>
+        </div>
+        <Badge
+          variant="secondary"
+          className="text-[10px] h-5 px-2 font-medium shrink-0"
+        >
+          {action.presets.length}
+        </Badge>
+      </div>
+
+      <div className="divide-y divide-border/30">
+        {visiblePresets.map((preset) => {
+          const isAdded = currentStepSet.has(preset.name);
+          const isCustom = !isDefaultPreset(preset.id);
+          const ioFlow = getPresetIoFlow(i18n, preset.processor, preset.config);
+          const summary = summarizePresetConfig(
+            i18n,
+            preset.processor,
+            preset.config,
+          );
+          const description = getJobPresetDescription(preset, i18n);
+
+          return (
+            <button
+              type="button"
+              key={preset.id}
+              onClick={() => onAddPreset(preset.name)}
+              className={cn(
+                'group w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/40',
+                isAdded && 'bg-green-50/40 dark:bg-green-950/15',
+              )}
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-sm font-medium text-foreground truncate">
+                    {getJobPresetName(preset, i18n)}
+                  </span>
+                  {isCustom && (
+                    <Badge
+                      variant="outline"
+                      className="h-4 px-1.5 text-[9px] font-medium"
+                    >
+                      <Trans>Custom</Trans>
+                    </Badge>
+                  )}
+                  <IoFlowChip flow={ioFlow} />
+                </div>
+                {(summary || description) && (
+                  <p className="text-xs text-muted-foreground/85 line-clamp-1">
+                    {summary || description}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {isAdded && (
+                  <span className="h-5 w-5 rounded-full bg-green-500 flex items-center justify-center text-white shadow-sm">
+                    <CheckCircle2 className="h-3 w-3" />
+                  </span>
+                )}
+                <span className="h-7 w-7 rounded-full border border-border/60 bg-background flex items-center justify-center text-muted-foreground group-hover:border-primary/40 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                  <Plus className="h-3.5 w-3.5" />
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {!showAllVariants &&
+        action.presets.length > INITIAL_VARIANTS_PER_ACTION && (
+          <button
+            type="button"
+            onClick={onToggleExpand}
+            className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/30 border-t border-border/30 transition-colors"
+          >
+            {isExpanded ? (
+              <>
+                <ChevronUp className="h-3.5 w-3.5" />
+                <Trans>Show fewer</Trans>
+              </>
+            ) : (
+              <>
+                <ChevronDown className="h-3.5 w-3.5" />
+                <Trans>Show {hiddenCount} more</Trans>
+              </>
+            )}
+          </button>
+        )}
+    </div>
+  );
+}
+
 export const StepLibrary = memo(function StepLibrary({
   onAddStep,
   currentSteps,
@@ -80,11 +298,17 @@ export const StepLibrary = memo(function StepLibrary({
   stage,
 }: StepLibraryProps) {
   const [search, setSearch] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedIntent, setSelectedIntent] = useState<IntentGroupId | null>(
+    null,
+  );
+  const [expandedActions, setExpandedActions] = useState<
+    Record<string, boolean>
+  >({});
   const [internalOpen, setInternalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('presets');
 
   const { i18n } = useLingui();
+  const reducedMotion = usePrefersReducedMotion();
   const isOpen = open ?? internalOpen;
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -95,7 +319,8 @@ export const StepLibrary = memo(function StepLibrary({
   const { ref: presetsRef, inView: presetsInView } = useInView();
   const { ref: workflowsRef, inView: workflowsInView } = useInView();
 
-  // Fetch Job Presets
+  // Fetch up to 100 presets per page so action groups stay intact without
+  // splitting built-in variants across pages; infinite scroll handles larger sets.
   const {
     data: presetsData,
     fetchNextPage: fetchNextPresets,
@@ -103,16 +328,11 @@ export const StepLibrary = memo(function StepLibrary({
     isFetchingNextPage: isFetchingNextPresets,
     isLoading: isLoadingPresets,
   } = useInfiniteQuery({
-    queryKey: queryKeys.jobPresets.infinite({
-      search,
-      category: selectedCategory,
-    }),
+    queryKey: queryKeys.jobPresets.infinite({ limit: 100 }),
     queryFn: ({ pageParam }) =>
       listJobPresets({
         data: {
-          search: search || undefined,
-          category: selectedCategory || undefined,
-          limit: 20,
+          limit: 100,
           offset: pageParam,
         },
       }),
@@ -149,19 +369,22 @@ export const StepLibrary = memo(function StepLibrary({
     enabled: activeTab === 'workflows',
   });
 
-  // Auto-fetch when in view
   useEffect(() => {
     if (
+      isOpen &&
       activeTab === 'presets' &&
-      presetsInView &&
+      (presetsInView || search.trim().length > 0 || selectedIntent !== null) &&
       hasNextPresets &&
       !isFetchingNextPresets
     ) {
       void fetchNextPresets();
     }
   }, [
+    isOpen,
     activeTab,
     presetsInView,
+    search,
+    selectedIntent,
     hasNextPresets,
     isFetchingNextPresets,
     fetchNextPresets,
@@ -184,10 +407,14 @@ export const StepLibrary = memo(function StepLibrary({
     fetchNextWorkflows,
   ]);
 
-  // Flatten pages
-  const presets = presetsData?.pages.flatMap((page) => page.presets) || [];
-  const workflows = workflowsData?.pages.flatMap((page) => page.presets) || [];
-  const categories = presetsData?.pages[0]?.categories || [];
+  const allPresets = useMemo(
+    () => presetsData?.pages.flatMap((page) => page.presets) ?? [],
+    [presetsData],
+  );
+  const workflows = useMemo(
+    () => workflowsData?.pages.flatMap((page) => page.presets) ?? [],
+    [workflowsData],
+  );
 
   const handleAddPreset = (name: string) => {
     onAddStep({ type: 'preset', name });
@@ -201,11 +428,157 @@ export const StepLibrary = memo(function StepLibrary({
   const stageActions = useStageActions();
   const replacing = selectionMode === 'replace';
 
-  const presetGroups = partitionByFit(presets, (preset) =>
-    stage ? stageFit(findContract(contracts, preset.processor), stage) : null,
+  // Client-side filtering matches raw names, translated preset/action names,
+  // descriptions, and plain config summaries so searching works in every locale.
+  const filteredPresets = useMemo(() => {
+    const needle = search.trim().toLowerCase();
+    return allPresets.filter((preset) => {
+      if (
+        selectedIntent &&
+        getProcessorIntent(preset.processor) !== selectedIntent
+      ) {
+        return false;
+      }
+      if (!needle) return true;
+      const type = resolveProcessorType(preset.processor);
+      const actionLabel = type
+        ? i18n._(PROCESSOR_META[type].label)
+        : preset.processor;
+      const summary = summarizePresetConfig(
+        i18n,
+        preset.processor,
+        preset.config,
+      );
+      const haystack = [
+        preset.name,
+        getJobPresetName(preset, i18n),
+        preset.description ?? '',
+        getJobPresetDescription(preset, i18n),
+        preset.processor,
+        actionLabel,
+        summary ?? '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(needle);
+    });
+  }, [allPresets, search, selectedIntent, i18n]);
+
+  const availableIntents = useMemo(() => {
+    const present = new Set(
+      allPresets.map((preset) => getProcessorIntent(preset.processor)),
+    );
+    return INTENT_GROUPS.filter((group) => present.has(group.id));
+  }, [allPresets]);
+
+  const presetGroups = useMemo(
+    () =>
+      partitionByFit(filteredPresets, (preset) =>
+        stage
+          ? stageFit(findContract(contracts, preset.processor), stage)
+          : null,
+      ),
+    [filteredPresets, contracts, stage],
   );
-  const workflowGroups = partitionByFit(workflows, (workflow) =>
-    stage ? workflowStageFit(workflow.compatible_stages, stage) : null,
+
+  const currentStepSet = useMemo(() => new Set(currentSteps), [currentSteps]);
+
+  // Nest fitting presets under their action, grouped by user intent.
+  // Custom presets and already-added presets appear first inside each action.
+  const intentSections: IntentSection[] = useMemo(() => {
+    const byProcessor = new Map<
+      string,
+      { skips: FileKind[]; presets: JobPreset[] }
+    >();
+    for (const { item: preset, skips } of presetGroups.fitting) {
+      const key = resolveProcessorType(preset.processor) ?? preset.processor;
+      const existing = byProcessor.get(key);
+      if (existing) {
+        existing.presets.push(preset);
+      } else {
+        byProcessor.set(key, { skips, presets: [preset] });
+      }
+    }
+
+    const sortPresets = (presets: JobPreset[]) =>
+      [...presets].sort((a, b) => {
+        const aCustom = !isDefaultPreset(a.id);
+        const bCustom = !isDefaultPreset(b.id);
+        if (aCustom !== bCustom) return aCustom ? -1 : 1;
+        const aAdded = currentStepSet.has(a.name);
+        const bAdded = currentStepSet.has(b.name);
+        if (aAdded !== bAdded) return aAdded ? -1 : 1;
+        return getJobPresetName(a, i18n).localeCompare(
+          getJobPresetName(b, i18n),
+        );
+      });
+
+    const sections: IntentSection[] = [];
+    const placedProcessors = new Set<string>();
+
+    for (const intent of INTENT_GROUPS) {
+      const actions: ActionPresetGroup[] = [];
+      for (const proc of intent.processors) {
+        const entry = byProcessor.get(proc);
+        if (!entry) continue;
+        placedProcessors.add(proc);
+        const meta = PROCESSOR_META[proc as ProcessorType];
+        actions.push({
+          processorKey: proc,
+          actionLabel: i18n._(meta.label),
+          icon: meta.icon,
+          badgeColor: getStepBadgeColor(proc),
+          skips: entry.skips,
+          presets: sortPresets(entry.presets),
+        });
+      }
+      if (actions.length > 0) {
+        sections.push({
+          id: intent.id,
+          label: i18n._(intent.label),
+          actions,
+        });
+      }
+    }
+
+    // Any unknown processor from a newer backend falls back to `custom`.
+    const extraActions: ActionPresetGroup[] = [];
+    for (const [proc, entry] of byProcessor.entries()) {
+      if (placedProcessors.has(proc)) continue;
+      extraActions.push({
+        processorKey: proc,
+        actionLabel: proc,
+        icon: getStepIcon(proc),
+        badgeColor: getStepBadgeColor(proc),
+        skips: entry.skips,
+        presets: sortPresets(entry.presets),
+      });
+    }
+    if (extraActions.length > 0) {
+      const customSection = sections.find((section) => section.id === 'custom');
+      if (customSection) {
+        customSection.actions.push(...extraActions);
+      } else {
+        const customMeta = INTENT_GROUPS.find(
+          (group) => group.id === 'custom',
+        )!;
+        sections.push({
+          id: 'custom',
+          label: i18n._(customMeta.label),
+          actions: extraActions,
+        });
+      }
+    }
+
+    return sections;
+  }, [presetGroups.fitting, currentStepSet, i18n]);
+
+  const workflowGroups = useMemo(
+    () =>
+      partitionByFit(workflows, (workflow) =>
+        stage ? workflowStageFit(workflow.compatible_stages, stage) : null,
+      ),
+    [workflows, stage],
   );
 
   const addThere = (target: Stage | null, step: PipelineStep) =>
@@ -251,29 +624,19 @@ export const StepLibrary = memo(function StepLibrary({
     }),
   );
 
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.05,
-      },
-    },
-  };
+  const showAllVariants = Boolean(search.trim()) || selectedIntent !== null;
 
-  const item = {
-    hidden: { opacity: 0, y: 10 },
-    show: {
-      opacity: 1,
-      y: 0,
-      transition: { type: 'spring', stiffness: 300, damping: 24 } as const,
-    },
-    exit: {
-      opacity: 0,
-      scale: 0.93,
-      transition: { duration: 0.2 },
-    },
-  };
+  const workflowItemMotion = reducedMotion
+    ? { initial: false as const, animate: { opacity: 1 } }
+    : {
+        initial: { opacity: 0, y: 10 },
+        animate: {
+          opacity: 1,
+          y: 0,
+          transition: { type: 'spring', stiffness: 300, damping: 24 } as const,
+        },
+        exit: { opacity: 0, scale: 0.93, transition: { duration: 0.15 } },
+      };
 
   return (
     <Sheet open={isOpen} onOpenChange={handleOpenChange}>
@@ -316,7 +679,7 @@ export const StepLibrary = memo(function StepLibrary({
       </SheetTrigger>
       <SheetContent
         side="left"
-        className="w-full sm:max-w-[600px] flex flex-col p-0 gap-0 border-r border-border/60 bg-background/95 backdrop-blur-2xl shadow-2xl"
+        className="w-full sm:max-w-[640px] flex flex-col p-0 gap-0 border-r border-border/60 bg-background/95 backdrop-blur-2xl shadow-2xl"
       >
         <Tabs
           value={activeTab}
@@ -360,46 +723,18 @@ export const StepLibrary = memo(function StepLibrary({
               placeholder={i18n._(msg`Search by name or description...`)}
             />
 
-            {activeTab === 'presets' && categories.length > 0 && (
-              <div className="-mx-6 px-6 overflow-hidden">
-                <div className="flex gap-2 pb-1 overflow-x-auto no-scrollbar mask-gradient-r py-1">
-                  <Button
-                    variant={selectedCategory === null ? 'secondary' : 'ghost'}
-                    size="sm"
-                    onClick={() => setSelectedCategory(null)}
-                    className={cn(
-                      'h-8 rounded-full px-4 text-xs font-medium transition-all shadow-sm',
-                      selectedCategory === null
-                        ? 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-md ring-2 ring-primary/20 ring-offset-1 ring-offset-background'
-                        : 'bg-background border border-border/50 hover:bg-muted',
-                    )}
-                  >
-                    <Trans>All</Trans>
-                  </Button>
-                  {categories.map((cat) => (
-                    <Button
-                      key={cat}
-                      variant={selectedCategory === cat ? 'secondary' : 'ghost'}
-                      size="sm"
-                      onClick={() => setSelectedCategory(cat)}
-                      className={cn(
-                        'h-8 rounded-full px-4 text-xs font-medium transition-all shadow-sm',
-                        selectedCategory === cat
-                          ? 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-md ring-2 ring-primary/20 ring-offset-1 ring-offset-background'
-                          : 'bg-background border border-border/50 hover:bg-muted',
-                      )}
-                    >
-                      {getCategoryName(cat, i18n)}
-                    </Button>
-                  ))}
-                </div>
-              </div>
+            {activeTab === 'presets' && availableIntents.length > 0 && (
+              <IntentFilterPills
+                intents={availableIntents}
+                selected={selectedIntent}
+                onSelect={setSelectedIntent}
+              />
             )}
           </SheetHeader>
 
           <TabsContent value="presets" className="flex-1 bg-muted/5 min-h-0">
             <ScrollArea className="h-full">
-              <div className="p-6">
+              <div className="p-6 space-y-6">
                 {isLoadingPresets ? (
                   <div className="flex flex-col items-center justify-center py-20 space-y-4">
                     <Loader2 className="h-8 w-8 text-primary animate-spin" />
@@ -409,114 +744,43 @@ export const StepLibrary = memo(function StepLibrary({
                   </div>
                 ) : (
                   <>
-                    <motion.div
-                      variants={container}
-                      initial="hidden"
-                      animate="show"
-                      className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-                    >
-                      <AnimatePresence mode="popLayout" initial={false}>
-                        {presetGroups.fitting.map(({ item: preset, skips }) => {
-                          const Icon = getStepIcon(preset.processor);
-                          const isAdded = currentSteps.includes(preset.name);
-
-                          return (
-                            <motion.button
-                              layout
-                              key={preset.id}
-                              variants={item}
-                              initial="hidden"
-                              animate="show"
-                              exit="exit"
-                              onClick={() => handleAddPreset(preset.name)}
-                              className={cn(
-                                'group flex flex-col text-left gap-4 p-5 rounded-2xl border bg-card hover:bg-accent/5 transition-all relative overflow-hidden',
-                                'border-border/50 hover:border-primary/30',
-                                'shadow-sm hover:shadow-md hover:shadow-primary/5',
-                                isAdded &&
-                                  'ring-1 ring-green-500/30 bg-green-50/50 dark:bg-green-950/10',
+                    {intentSections.map((section) => (
+                      <section key={section.id} className="space-y-3">
+                        {selectedIntent === null && (
+                          <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                            {section.label}
+                          </h4>
+                        )}
+                        <div className="space-y-3">
+                          {section.actions.map((action) => (
+                            <ActionPresetCard
+                              key={action.processorKey}
+                              action={action}
+                              currentStepSet={currentStepSet}
+                              showAllVariants={showAllVariants}
+                              expanded={Boolean(
+                                expandedActions[action.processorKey],
                               )}
-                            >
-                              <div className="flex items-start justify-between w-full relative z-10">
-                                <div
-                                  className={cn(
-                                    'p-2.5 rounded-xl border shadow-sm transition-transform group-hover:scale-110 duration-300',
-                                    'bg-gradient-to-br from-background to-muted',
-                                    isAdded
-                                      ? 'border-green-200 dark:border-green-800 text-green-600 dark:text-green-400'
-                                      : 'border-border/50 text-foreground/80',
-                                  )}
-                                >
-                                  <Icon className="h-5 w-5" />
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  {preset.category && (
-                                    <Badge
-                                      variant="secondary"
-                                      className="text-[10px] h-5 px-2 font-medium opacity-70 group-hover:opacity-100 transition-opacity bg-muted/50"
-                                    >
-                                      {preset.category}
-                                    </Badge>
-                                  )}
-                                  {isAdded && (
-                                    <motion.div
-                                      initial={{ scale: 0.93, opacity: 0 }}
-                                      animate={{ scale: 1, opacity: 1 }}
-                                      className="h-5 w-5 rounded-full bg-green-500 flex items-center justify-center text-white shadow-sm"
-                                    >
-                                      <CheckCircle2 className="h-3 w-3" />
-                                    </motion.div>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div className="space-y-1.5 relative z-10">
-                                <div className="font-semibold text-base tracking-tight text-foreground flex items-center justify-between">
-                                  {getJobPresetName(preset, i18n)}
-                                </div>
-                                {getJobPresetDescription(preset, i18n) && (
-                                  <p className="text-xs text-muted-foreground/80 line-clamp-2 leading-relaxed min-h-9">
-                                    {getJobPresetDescription(preset, i18n)}
-                                  </p>
-                                )}
-                                {!getJobPresetDescription(preset, i18n) && (
-                                  <div className="h-9" />
-                                )}
-                                {skips.length > 0 && (
-                                  <p className="text-[11px] text-muted-foreground/70">
-                                    <Trans>
-                                      Skips {formatKinds(i18n, skips)} files
-                                    </Trans>
-                                  </p>
-                                )}
-                              </div>
-
-                              {/* Hover Action */}
-                              <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-all transform group-hover:translate-x-0 translate-x-4">
-                                <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/20 text-primary-foreground">
-                                  <Plus className="h-4 w-4" />
-                                </div>
-                              </div>
-
-                              {/* Decorative Background */}
-                              <div
-                                className={cn(
-                                  'absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none',
-                                  'bg-gradient-to-br from-transparent via-transparent to-primary/5',
-                                )}
-                              />
-                            </motion.button>
-                          );
-                        })}
-                      </AnimatePresence>
-                    </motion.div>
+                              onToggleExpand={() =>
+                                setExpandedActions((prev) => ({
+                                  ...prev,
+                                  [action.processorKey]:
+                                    !prev[action.processorKey],
+                                }))
+                              }
+                              onAddPreset={handleAddPreset}
+                            />
+                          ))}
+                        </div>
+                      </section>
+                    ))}
 
                     <MisplacedStepsGroup
                       items={misplacedPresets}
                       replacing={replacing}
                     />
 
-                    {presets.length === 0 && !isLoadingPresets && (
+                    {filteredPresets.length === 0 && !isLoadingPresets && (
                       <div className="flex flex-col items-center justify-center py-20 text-center space-y-3 opacity-60">
                         <Search className="h-10 w-10 text-muted-foreground/40" />
                         <div className="space-y-1">
@@ -561,24 +825,17 @@ export const StepLibrary = memo(function StepLibrary({
                   </div>
                 ) : (
                   <>
-                    <motion.div
-                      variants={container}
-                      initial="hidden"
-                      animate="show"
-                      className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-                    >
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <AnimatePresence mode="popLayout" initial={false}>
                         {workflowGroups.fitting.map(({ item: workflow }) => {
-                          const isAdded = currentSteps.includes(workflow.name);
+                          const isAdded = currentStepSet.has(workflow.name);
 
                           return (
                             <motion.button
-                              layout
+                              type="button"
+                              layout={!reducedMotion}
                               key={workflow.id}
-                              variants={item}
-                              initial="hidden"
-                              animate="show"
-                              exit="exit"
+                              {...workflowItemMotion}
                               onClick={() => handleAddWorkflow(workflow.name)}
                               className={cn(
                                 'group flex flex-col text-left gap-4 p-5 rounded-2xl border bg-card hover:bg-accent/5 transition-all relative overflow-hidden',
@@ -602,13 +859,9 @@ export const StepLibrary = memo(function StepLibrary({
                                 </div>
                                 <div className="flex items-center gap-2">
                                   {isAdded && (
-                                    <motion.div
-                                      initial={{ scale: 0.93, opacity: 0 }}
-                                      animate={{ scale: 1, opacity: 1 }}
-                                      className="h-5 w-5 rounded-full bg-green-500 flex items-center justify-center text-white shadow-sm"
-                                    >
+                                    <div className="h-5 w-5 rounded-full bg-green-500 flex items-center justify-center text-white shadow-sm">
                                       <CheckCircle2 className="h-3 w-3" />
-                                    </motion.div>
+                                    </div>
                                   )}
                                 </div>
                               </div>
@@ -634,14 +887,12 @@ export const StepLibrary = memo(function StepLibrary({
                                 ) && <div className="h-9" />}
                               </div>
 
-                              {/* Hover Action */}
                               <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-all transform group-hover:translate-x-0 translate-x-4">
                                 <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/20 text-primary-foreground">
                                   <Plus className="h-4 w-4" />
                                 </div>
                               </div>
 
-                              {/* Decorative Background */}
                               <div
                                 className={cn(
                                   'absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none',
@@ -652,7 +903,7 @@ export const StepLibrary = memo(function StepLibrary({
                           );
                         })}
                       </AnimatePresence>
-                    </motion.div>
+                    </div>
 
                     <MisplacedStepsGroup
                       items={misplacedWorkflows}

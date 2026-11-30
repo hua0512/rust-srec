@@ -3,7 +3,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
 import { invalidateProxyQueries } from '@/api/proxies';
 import { invalidatePipelineChecks } from '@/components/pipeline/review/use-lint-report';
-import { getJobPreset, updateJobPreset } from '@/server/functions/job';
+import {
+  cloneJobPreset,
+  getJobPreset,
+  updateJobPreset,
+} from '@/server/functions/job';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -18,6 +22,18 @@ import {
   PresetEditor,
   type PresetFormValues,
 } from '@/components/pipeline/presets/preset-editor';
+import { getJobPresetName } from '@/components/pipeline/presets/default-presets-i18n';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DetailLoadError } from '@/components/shared/detail-page';
 
@@ -33,6 +49,8 @@ function EditPresetPage() {
   const queryClient = useQueryClient();
   const { i18n } = useLingui();
   const [inUse, setInUse] = useState<StepInUse>();
+  const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const [duplicateName, setDuplicateName] = useState('');
 
   const {
     data: preset,
@@ -43,18 +61,42 @@ function EditPresetPage() {
     queryFn: () => getJobPreset({ data: presetId }),
   });
 
+  const duplicateMutation = useMutation({
+    mutationFn: cloneJobPreset,
+    onSuccess: (cloned) => {
+      toast.success(i18n._(msg`Preset cloned successfully`));
+      void invalidateProxyQueries(queryClient);
+      void invalidatePipelineChecks(queryClient);
+      setDuplicateOpen(false);
+      setDuplicateName('');
+      void navigate({
+        to: '/pipeline/presets/$presetId',
+        params: { presetId: cloned.id },
+      });
+    },
+    onError: (err) =>
+      toast.error(i18n._(msg`Failed to clone preset: ${err.message}`)),
+  });
+
+  const handleOpenDuplicate = () => {
+    if (!preset) return;
+    setDuplicateName(`${preset.name}_custom`);
+    setDuplicateOpen(true);
+  };
+
+  const handleConfirmDuplicate = () => {
+    if (!preset || !duplicateName.trim()) return;
+    duplicateMutation.mutate({
+      data: { id: preset.id, new_name: duplicateName.trim() },
+    });
+  };
+
   const updateMutation = useMutation({
     mutationFn: updateJobPreset,
     onSuccess: () => {
       toast.success(i18n._(msg`Preset updated successfully`));
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.jobPresets.all,
-      });
       // Saved proxies count the upload steps that choose them.
       void invalidateProxyQueries(queryClient);
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.pipeline.workflows.all,
-      });
       void invalidatePipelineChecks(queryClient);
       void navigate({ to: '/pipeline/presets' });
     },
@@ -121,7 +163,62 @@ function EditPresetPage() {
         title={<Trans>Edit Preset: {preset.name}</Trans>}
         onSubmit={onSubmit}
         isUpdating={updateMutation.isPending}
+        onDuplicate={handleOpenDuplicate}
+        isDuplicating={duplicateMutation.isPending}
       />
+      <Dialog open={duplicateOpen} onOpenChange={setDuplicateOpen}>
+        <DialogContent>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleConfirmDuplicate();
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>
+                <Trans>Duplicate to customise</Trans>
+              </DialogTitle>
+              <DialogDescription>
+                <Trans>
+                  Create your own editable copy of "
+                  {getJobPresetName(preset, i18n)}" without changing the
+                  built-in preset.
+                </Trans>
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-2 py-4">
+              <Label htmlFor="duplicate-preset-name">
+                <Trans>New Preset Name</Trans>
+              </Label>
+              <Input
+                id="duplicate-preset-name"
+                value={duplicateName}
+                onChange={(event) => setDuplicateName(event.target.value)}
+                placeholder={i18n._(msg`Enter a unique name`)}
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDuplicateOpen(false)}
+              >
+                <Trans>Cancel</Trans>
+              </Button>
+              <Button
+                type="submit"
+                disabled={!duplicateName.trim() || duplicateMutation.isPending}
+              >
+                {duplicateMutation.isPending ? (
+                  <Trans>Cloning...</Trans>
+                ) : (
+                  <Trans>Create copy</Trans>
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       <StepInUseDialog refusal={inUse} onClose={() => setInUse(undefined)} />
     </>
   );

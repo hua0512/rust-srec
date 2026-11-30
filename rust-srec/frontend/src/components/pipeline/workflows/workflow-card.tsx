@@ -39,6 +39,7 @@ import {
 } from '../presets/default-presets-i18n';
 import { getStepName } from './step-operations';
 import { StageChips } from '../stage-chips';
+import { StepUsageBadge } from '../step-usage';
 
 interface WorkflowCardProps {
   workflow: PipelinePreset;
@@ -163,6 +164,11 @@ export function WorkflowCard({
             </span>
           )}
         </div>
+        {workflow.used_by && workflow.used_by.length > 0 && (
+          <div className="mt-3">
+            <StepUsageBadge users={workflow.used_by} />
+          </div>
+        )}
       </CardContent>
       <CardMetaFooter className="gap-2">
         <StageChips stages={workflow.compatible_stages} />
