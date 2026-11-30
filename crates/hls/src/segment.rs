@@ -1,8 +1,8 @@
 use bytes::Bytes;
-use m3u8_rs::MediaSegment;
 use media_types::split_reason::SplitReason;
 
 use crate::mp4::{M4sData, M4sInitSegmentData, M4sSegmentData};
+use crate::playlist::MediaSegment;
 use crate::profile::{SegmentType, StreamProfile, StreamProfileOptions};
 use crate::ts::{TsSegmentData, TsStreamInfo};
 use mp4::isobmff;

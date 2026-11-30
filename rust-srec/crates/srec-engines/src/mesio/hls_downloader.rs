@@ -641,7 +641,7 @@ mod tests {
     use super::*;
     use crate::traits::{DownloadConfig, EngineType};
     use bytes::Bytes;
-    use m3u8_rs::MediaSegment;
+    use hls::MediaSegment;
     use tokio::sync::mpsc;
     use tokio::time::{Duration, timeout};
 

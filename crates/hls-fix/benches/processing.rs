@@ -2,9 +2,9 @@ use std::{hint::black_box, sync::Arc, time::Duration};
 
 use bytes::Bytes;
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
+use hls::MediaSegment;
 use hls::{HlsData, StreamProfileOptions, TsSegmentData};
 use hls_fix::operators::{DefragmentOperator, SegmentSplitOperator};
-use m3u8_rs::MediaSegment;
 use pipeline_common::{Processor, StreamerContext};
 use tokio_util::sync::CancellationToken;
 

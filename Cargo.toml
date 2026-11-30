@@ -79,7 +79,7 @@ regex = { version = "1.13.1", default-features = false, features = ["std", "unic
 # needed; `tfidf`/`textrank` stay off since only segmentation is used.
 jieba-rs = "0.11.0"
 futures = "0.3.34"
-jiff = { version = "0.2.43", features = ["serde"] }
+jiff = { version = "1.0.3", features = ["serde"] }
 uuid = { version = "1.29.0", features = ["v4", "serde"] }
 prost = "0.14.4"
 prost-build = "0.14.4"
@@ -105,8 +105,8 @@ axum = { version = "0.8.9", features = ["ws"] }
 sqlx = { version = "0.9.0", features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "sqlite", "macros", "uuid", "json"] }
 utoipa = { version = "6", features = ["axum_extras", "jiff_0_2", "uuid"] }
 utoipa-swagger-ui = { version = "10", features = ["axum"] }
-rmcp = { version = "3.8.0", features = ["transport-streamable-http-server"] }
-schemars = { version = "1.2.3", features = ["jiff02"] }
+rmcp = { version = "3.12.0", default-features = false, features = ["base64", "macros", "server", "transport-streamable-http-server"] }
+schemars = "1.2.3"
 jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
 lettre = { version = "0.11.23", default-features = false, features = ["aws-lc-rs", "builder", "pool", "smtp-transport", "tokio1-rustls", "webpki-roots"] }
 mimalloc = "0.1.52"
@@ -119,7 +119,6 @@ dotenvy = "0.15.7"
 sysinfo = { version = "0.40.1", default-features = false, features = ["system", "disk"] }
 tracing-appender = "0.2.5"
 tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["connect"] }
-m3u8-rs = "6.0.1"
 md-5 = "0.11.0"
 base64 = "0.23.1"
 byteorder = "1.5"

@@ -331,7 +331,7 @@ impl Processor<HlsData> for SegmentSplitOperator {
 #[cfg(test)]
 mod tests {
     use bytes::Bytes;
-    use m3u8_rs::MediaSegment;
+    use hls::MediaSegment;
     use tokio_util::sync::CancellationToken;
 
     use super::*;

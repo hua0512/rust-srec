@@ -167,14 +167,14 @@ importers:
   .:
     devDependencies:
       mermaid:
-        specifier: ^12.3.0
-        version: 12.3.0
+        specifier: ^12.4.0
+        version: 12.4.0
       vitepress:
         specifier: 2.0.0-alpha.21
         version: 2.0.0-alpha.21(esbuild@0.28.2)(postcss@8.5.32)(sass@1.107.1)(typescript@7.0.2)
       vitepress-mermaid-renderer:
         specifier: ^1.2.3
-        version: 1.2.3(mermaid@12.3.0)(vue@3.5.44(typescript@7.0.2))
+        version: 1.2.3(mermaid@12.4.0)(vue@3.5.44(typescript@7.0.2))
 
 packages:
 
@@ -1359,8 +1359,8 @@ packages:
   mdast-util-to-hast@13.2.1:
     resolution: {integrity: sha512-cctsq2wp5vTsLIcaymblUriiTcZd0CwWtCbLvrOzYCDZoWyMNV8sZ7krj09FSnsiJi3WVsHLM4k6Dq/yaPyCXA==}
 
-  mermaid@12.3.0:
-    resolution: {integrity: sha512-4113TdXeLAsMruJ79OpFL5O8+LTFXhQqZ260rF3tgUmiNAtRm4Uume04I+65PRN6yZ69J4f8rVYWW8zRk65UYw==}
+  mermaid@12.4.0:
+    resolution: {integrity: sha512-j2gvsGUFeS/53WdYLl9H5G2YtMZX9G/PlCvV3E5Pf4j5XSnK19DwazU6wki7OTcKeYKed7+qujRDLhy8NV2zBg==}
     engines: {node: '>=22.12.0'}
 
   micromark-util-character@2.1.1:
@@ -2605,7 +2605,7 @@ snapshots:
       unist-util-visit: 5.2.0
       vfile: 6.0.3
 
-  mermaid@12.3.0:
+  mermaid@12.4.0:
     dependencies:
       '@braintree/sanitize-url': 7.1.2
       '@iconify/utils': 3.1.7
@@ -2847,9 +2847,9 @@ snapshots:
       fsevents: 2.3.3
       sass: 1.107.1
 
-  vitepress-mermaid-renderer@1.2.3(mermaid@12.3.0)(vue@3.5.44(typescript@7.0.2)):
+  vitepress-mermaid-renderer@1.2.3(mermaid@12.4.0)(vue@3.5.44(typescript@7.0.2)):
     dependencies:
-      mermaid: 12.3.0
+      mermaid: 12.4.0
       vue: 3.5.44(typescript@7.0.2)
 
   vitepress@2.0.0-alpha.21(esbuild@0.28.2)(postcss@8.5.32)(sass@1.107.1)(typescript@7.0.2):

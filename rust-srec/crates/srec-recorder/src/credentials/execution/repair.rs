@@ -176,14 +176,16 @@ impl CredentialExecutionService {
             return Ok(profile);
         }
         let today = jiff::Timestamp::now()
-            .to_zoned(jiff::tz::TimeZone::UTC)
+            .to_zoned_datetime(jiff::tz::TimeZone::UTC)
             .date();
         let status = if let Some(health) = health.as_ref().filter(|health| {
             health.validity == CredentialValidity::Invalid
                 || health
                     .last_check_at
                     .and_then(|ms| jiff::Timestamp::from_millisecond(ms).ok())
-                    .is_some_and(|time| time.to_zoned(jiff::tz::TimeZone::UTC).date() == today)
+                    .is_some_and(|time| {
+                        time.to_zoned_datetime(jiff::tz::TimeZone::UTC).date() == today
+                    })
         }) {
             match health.validity {
                 CredentialValidity::Valid => return Ok(profile),

@@ -371,7 +371,7 @@ impl LogStore {
         } else {
             std::borrow::Cow::Borrowed(bytes)
         };
-        let date = now.to_zoned(jiff::tz::TimeZone::UTC).date();
+        let date = now.to_zoned_datetime(jiff::tz::TimeZone::UTC).date();
         let current = files.iter().rev().find(|file| file.date == date);
         let append_path = current
             .filter(|file| file.bytes <= self.policy.max_file_bytes - record.len() as u64)

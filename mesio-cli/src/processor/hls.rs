@@ -204,8 +204,8 @@ pub async fn process_hls_stream(
 #[cfg(test)]
 mod tests {
     use bytes::Bytes;
+    use hls::MediaSegment;
     use hls_fix::HlsPipelineConfig;
-    use m3u8_rs::MediaSegment;
     use mp4::test_support::{make_box, make_full_box};
     use pipeline_common::{ManualSplitStatus, config::PipelineConfig};
 

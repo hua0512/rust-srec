@@ -27,6 +27,31 @@ use crate::database::models::MediaFileType;
 const DANMU_READ_DEFAULT_BYTES: u64 = 65_536;
 const DANMU_READ_MAX_BYTES: u64 = 262_144;
 
+/// Inline JSON Schema representation for `jiff::Timestamp` (`string` / `date-time`),
+/// matching `schemars`'s `jiff02` feature without pulling in `jiff 0.2`.
+struct TimestampSchema;
+
+impl schemars::JsonSchema for TimestampSchema {
+    fn inline_schema() -> bool {
+        true
+    }
+
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        std::borrow::Cow::Borrowed("Timestamp")
+    }
+
+    fn schema_id() -> std::borrow::Cow<'static, str> {
+        std::borrow::Cow::Borrowed("jiff::Timestamp")
+    }
+
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        schemars::json_schema!({
+            "type": "string",
+            "format": "date-time"
+        })
+    }
+}
+
 #[derive(serde::Deserialize, schemars::JsonSchema)]
 pub struct SessionListParams {
     /// Maximum number of items to return (default 20, max 100)
@@ -36,8 +61,10 @@ pub struct SessionListParams {
     /// Filter by streamer ID
     pub streamer_id: Option<String>,
     /// Only sessions started after this RFC 3339 timestamp (e.g. "2026-08-01T00:00:00Z")
+    #[schemars(with = "Option<TimestampSchema>")]
     pub from_date: Option<jiff::Timestamp>,
     /// Only sessions started before this RFC 3339 timestamp
+    #[schemars(with = "Option<TimestampSchema>")]
     pub to_date: Option<jiff::Timestamp>,
     /// Only sessions still recording (no end time)
     pub active_only: Option<bool>,

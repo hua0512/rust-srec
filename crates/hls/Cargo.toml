@@ -11,7 +11,8 @@ workspace = true
 
 [dependencies]
 bytes = { workspace = true }
-m3u8-rs = { workspace = true }
+jiff = { workspace = true }
+thiserror = { workspace = true }
 ts = { path = "../ts" }
 mp4 = { path = "../mp4" }
 h264 = { path = "../h264" }

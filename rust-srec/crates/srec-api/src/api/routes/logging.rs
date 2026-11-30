@@ -281,11 +281,11 @@ fn scan_log_files_matching(
         let date = crate::logging::store::managed_log_date(&filename)
             .or_else(|| {
                 let timestamp = jiff::Timestamp::try_from(meta.modified().ok()?).ok()?;
-                Some(timestamp.to_zoned(jiff::tz::TimeZone::UTC).date())
+                Some(timestamp.to_zoned_datetime(jiff::tz::TimeZone::UTC).date())
             })
             .unwrap_or_else(|| {
                 jiff::Timestamp::now()
-                    .to_zoned(jiff::tz::TimeZone::UTC)
+                    .to_zoned_datetime(jiff::tz::TimeZone::UTC)
                     .date()
             });
 

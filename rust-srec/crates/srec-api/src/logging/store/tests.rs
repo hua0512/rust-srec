@@ -148,7 +148,7 @@ fn policy_rejects_unbounded_invalid_and_extreme_settings() {
 
 #[test]
 fn filename_grammar_excludes_unrelated_suffixes() {
-    let date = instant(8).to_zoned(jiff::tz::TimeZone::UTC).date();
+    let date = instant(8).to_zoned_datetime(jiff::tz::TimeZone::UTC).date();
     assert_eq!(managed_log_date("rust-srec.log.2026-09-08"), Some(date));
     assert_eq!(parse_name(&filename(date, 42)), Some((date, 42)));
     for name in [
@@ -191,7 +191,12 @@ fn count_pressure_restart_and_clock_rollback_do_not_reuse_deleted_names() {
             .inventory()
             .unwrap()
             .into_iter()
-            .filter(|file| file.date == instant(day).to_zoned(jiff::tz::TimeZone::UTC).date())
+            .filter(|file| {
+                file.date
+                    == instant(day)
+                        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
+                        .date()
+            })
             .max_by_key(|file| file.index)
             .unwrap();
         assert!(seen.insert(current.path));
@@ -203,7 +208,7 @@ fn count_pressure_restart_and_clock_rollback_do_not_reuse_deleted_names() {
         .inventory()
         .unwrap()
         .into_iter()
-        .filter(|file| file.date == instant(8).to_zoned(jiff::tz::TimeZone::UTC).date())
+        .filter(|file| file.date == instant(8).to_zoned_datetime(jiff::tz::TimeZone::UTC).date())
         .max_by_key(|file| file.index)
         .unwrap();
     assert!(seen.insert(file.path));
@@ -218,7 +223,7 @@ fn reconciliation_removes_oversized_and_expired_logs_but_preserves_unrelated_pat
     let oversized = dir.path().join("rust-srec.log.2026-09-08");
     let unrelated = dir.path().join("rust-srec.log.2000-01-01.backup");
     let directory = dir.path().join(filename(
-        instant(8).to_zoned(jiff::tz::TimeZone::UTC).date(),
+        instant(8).to_zoned_datetime(jiff::tz::TimeZone::UTC).date(),
         1,
     ));
     std::fs::write(&old, b"old").unwrap();
@@ -241,7 +246,7 @@ fn reconciling_imported_oversized_segments_does_not_reuse_their_names() {
     let dir = tempfile::tempdir().unwrap();
     let store = store(&dir);
     let imported = dir.path().join(filename(
-        instant(8).to_zoned(jiff::tz::TimeZone::UTC).date(),
+        instant(8).to_zoned_datetime(jiff::tz::TimeZone::UTC).date(),
         42,
     ));
     std::fs::write(&imported, [b'x'; 256]).unwrap();
@@ -259,7 +264,7 @@ fn managed_looking_symlinks_are_never_followed_or_deleted() {
     let store = store(&dir);
     let target = dir.path().join("private");
     let link = dir.path().join(filename(
-        instant(8).to_zoned(jiff::tz::TimeZone::UTC).date(),
+        instant(8).to_zoned_datetime(jiff::tz::TimeZone::UTC).date(),
         1,
     ));
     std::fs::write(&target, b"unrelated").unwrap();

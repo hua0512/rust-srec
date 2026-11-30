@@ -1,6 +1,6 @@
 use std::future::Future;
 
-use m3u8_rs::{MasterPlaylist, Playlist, QuotedOrUnquoted, VariantStream};
+use hls::{MasterPlaylist, Playlist, VariantStream};
 use reqwest::Client;
 use serde::Serialize;
 use url::Url;
@@ -54,7 +54,7 @@ pub trait HlsExtractor: Sync {
             let response = ExtractorError::check_response(request.send().await?)?
                 .bytes()
                 .await?;
-            let playlist = m3u8_rs::parse_playlist_res(&response)
+            let playlist = hls::parse_playlist(&response)
                 .map_err(|e| ExtractorError::HlsPlaylistError(e.to_string()))?;
 
             let streams = match playlist {
@@ -90,10 +90,7 @@ pub trait HlsExtractor: Sync {
 /// of an `EXT-X-MEDIA` video group. The source rendition maps to `chunked`,
 /// the group id those playlists used for it, so it keeps the name "Source".
 fn ivs_variant_name(variant: &VariantStream) -> Option<String> {
-    let attributes = variant.other_attributes.as_ref()?;
-    let attribute = |name: &str| match attributes.get(name)? {
-        QuotedOrUnquoted::Quoted(value) | QuotedOrUnquoted::Unquoted(value) => Some(value.as_str()),
-    };
+    let attribute = |name: &str| variant.other_attributes.get(name).map(|v| v.as_str());
     if attribute("IVS-VARIANT-SOURCE").is_some_and(|source| source.eq_ignore_ascii_case("source")) {
         return Some("chunked".to_owned());
     }
@@ -148,8 +145,7 @@ mod tests {
     use super::*;
 
     fn qualities(playlist: &str) -> Vec<String> {
-        let Ok(Playlist::MasterPlaylist(playlist)) =
-            m3u8_rs::parse_playlist_res(playlist.as_bytes())
+        let Ok(Playlist::MasterPlaylist(playlist)) = hls::parse_playlist(playlist.as_bytes())
         else {
             panic!("not a master playlist");
         };

@@ -1,7 +1,6 @@
 use std::collections::HashMap;
 
-use m3u8_rs::DateRange;
-use m3u8_rs::{MediaPlaylist, MediaSegment};
+use hls::{DateRange, MediaPlaylist, MediaSegment};
 use tracing::debug;
 
 /// Backstop for playlists where pruning can't run (e.g. missing PDT); Twitch
@@ -39,7 +38,7 @@ fn is_prefetch_segment(segment: &MediaSegment) -> bool {
 /// survive the m3u8 parser and can be recognized downstream.
 pub(super) const PREFETCH_SEGMENT_TITLE: &str = "PREFETCH_SEGMENT";
 
-/// Transforms Twitch-specific tags into m3u8-rs compatible ones.
+/// Transforms Twitch-specific tags into standard HLS playlist syntax.
 ///
 /// - Keeps `#EXT-X-DATERANGE` tags so stitched ads stay detectable
 ///   (Streamlink logic in [`TwitchPlaylistProcessor`]).
@@ -84,10 +83,10 @@ fn is_ad_daterange(daterange: &DateRange) -> bool {
 #[inline]
 fn daterange_end_ms(daterange: &DateRange) -> Option<i64> {
     if let Some(end) = daterange.end_date {
-        return Some(end.timestamp_millis());
+        return Some(end.as_millisecond());
     }
 
-    let start_ms = daterange.start_date.timestamp_millis();
+    let start_ms = daterange.start_date.as_millisecond();
     if let Some(duration) = daterange.duration {
         return Some(start_ms.saturating_add((duration * 1000.0).ceil() as i64));
     }
@@ -133,12 +132,16 @@ impl TwitchPlaylistProcessor {
             None
         };
 
-        for segment in &playlist.segments {
-            if let Some(daterange) = &segment.daterange
-                && is_ad_daterange(daterange)
+        for daterange in playlist
+            .segments
+            .iter()
+            .flat_map(|segment| segment.dateranges.iter())
+            .chain(playlist.dateranges.iter())
+        {
+            if is_ad_daterange(daterange)
                 && let Some(end_ms) = daterange_end_ms(daterange)
             {
-                let start_ms = daterange.start_date.timestamp_millis();
+                let start_ms = daterange.start_date.as_millisecond();
                 let ad_range = AdDateRange { start_ms, end_ms };
                 let prev = self.ad_dateranges.insert(daterange.id.clone(), ad_range);
                 let is_new_or_changed =
@@ -159,7 +162,7 @@ impl TwitchPlaylistProcessor {
         let min_pdt_ms = playlist
             .segments
             .iter()
-            .filter_map(|s| s.program_date_time.map(|pdt| pdt.timestamp_millis()))
+            .filter_map(|s| s.program_date_time.map(|pdt| pdt.as_millisecond()))
             .min();
         if let Some(min_pdt_ms) = min_pdt_ms {
             self.ad_dateranges.retain(|_id, dr| dr.end_ms >= min_pdt_ms);
@@ -208,7 +211,7 @@ impl TwitchPlaylistProcessor {
             };
 
             let segment_date_ms = if let Some(pdt) = segment.program_date_time {
-                Some(pdt.timestamp_millis())
+                Some(pdt.as_millisecond())
             } else if is_prefetch {
                 last_date_ms.map(|ms| ms.saturating_add((last_duration_s * 1000.0).round() as i64))
             } else {
@@ -222,7 +225,7 @@ impl TwitchPlaylistProcessor {
             // - and/or segments fall into stitched-ad dateranges
             if is_ad_title(segment.title.as_deref()) {
                 is_ad = true;
-            } else if segment.daterange.as_ref().is_some_and(is_ad_daterange) {
+            } else if segment.dateranges.iter().any(is_ad_daterange) {
                 // Mark the segment which carries the stitched-ad daterange tag as an ad too.
                 is_ad = true;
             } else if let Some(ms) = segment_date_ms
@@ -297,13 +300,9 @@ impl TwitchPlaylistProcessor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use m3u8_rs::parse_playlist_res;
 
     fn parse_media_playlist(input: &str) -> MediaPlaylist {
-        match parse_playlist_res(input.as_bytes()).expect("playlist should parse") {
-            m3u8_rs::Playlist::MediaPlaylist(pl) => pl,
-            m3u8_rs::Playlist::MasterPlaylist(_) => panic!("expected media playlist"),
-        }
+        hls::parse_media_playlist(input.as_bytes()).expect("playlist should parse")
     }
 
     #[test]
@@ -316,14 +315,18 @@ mod tests {
 #EXT-X-PROGRAM-DATE-TIME:2026-01-01T00:00:00Z\n\
 #EXTINF:2.0,live\n\
 seg1.ts\n\
+#EXT-X-DATERANGE:ID=\"source-1\",CLASS=\"twitch-stream-source\",START-DATE=\"2026-01-01T00:00:02Z\"\n\
 #EXT-X-DATERANGE:ID=\"stitched-ad-1\",CLASS=\"twitch-stitched-ad\",START-DATE=\"2026-01-01T00:00:02Z\",DURATION=4.0\n\
 #EXT-X-PROGRAM-DATE-TIME:2026-01-01T00:00:02Z\n\
-#EXTINF:2.0,Amazon something\n\
+#EXTINF:2.0,live\n\
 ad1.ts\n\
 #EXT-X-PROGRAM-DATE-TIME:2026-01-01T00:00:04Z\n\
 #EXTINF:2.0,\n\
 ad2.ts\n\
 #EXT-X-PROGRAM-DATE-TIME:2026-01-01T00:00:06Z\n\
+#EXTINF:2.0,Amazon something\n\
+ad3.ts\n\
+#EXT-X-PROGRAM-DATE-TIME:2026-01-01T00:00:08Z\n\
 #EXTINF:2.0,live\n\
 seg2.ts\n",
         );
@@ -331,7 +334,23 @@ seg2.ts\n",
         let mut processor = TwitchPlaylistProcessor::new();
         let processed = processor.process_playlist(&playlist);
         let flags: Vec<bool> = processed.into_iter().map(|p| p.is_ad).collect();
-        assert_eq!(flags, vec![false, true, true, false]);
+        assert_eq!(flags, vec![false, true, true, true, false]);
+
+        // A trailing DATERANGE emitted after the final segment does not taint
+        // that segment, and still marks matching segments in the next snapshot.
+        let trailing_snapshot = parse_media_playlist(
+            "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:6\n\
+#EXT-X-PROGRAM-DATE-TIME:2026-01-01T00:00:10Z\n#EXTINF:2.0,live\nseg6.ts\n\
+#EXT-X-DATERANGE:ID=\"stitched-ad-2\",CLASS=\"twitch-stitched-ad\",START-DATE=\"2026-01-01T00:00:12Z\",DURATION=2.0\n",
+        );
+        let trailing_processed = processor.process_playlist(&trailing_snapshot);
+        assert!(!trailing_processed[0].is_ad);
+
+        let next = parse_media_playlist(
+            "#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:7\n\
+#EXT-X-PROGRAM-DATE-TIME:2026-01-01T00:00:12Z\n#EXTINF:2.0,\nad4.ts\n",
+        );
+        assert!(processor.process_playlist(&next)[0].is_ad);
     }
 
     #[test]

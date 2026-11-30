@@ -98,7 +98,7 @@ pub struct SegmentDescriptor {
 #[derive(Debug, Clone)]
 pub enum SegmentMeta {
     /// The parser-native HLS segment, used to build `HlsData` on output.
-    Hls(Arc<m3u8_rs::MediaSegment>),
+    Hls(Arc<hls::MediaSegment>),
     /// A DASH segment of one selected track.
     Dash(Arc<DashSegmentMeta>),
 }

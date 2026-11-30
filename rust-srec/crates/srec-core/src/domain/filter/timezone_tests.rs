@@ -199,6 +199,34 @@ fn cron_second_occurrence_opens_its_entire_matching_minute() {
 }
 
 #[test]
+fn cron_next_match_handles_hour_carryover_subsecond_cursors_and_leap_days() {
+    // 14:45 has no matching minute left in hour 14; search must advance to 15:30.
+    let carryover = CronFilter::new("0 30 14,15 * * *");
+    assert_eq!(
+        carryover.next_match_time(utc("2024-01-01T14:45:00Z")),
+        Some(utc("2024-01-01T15:30:00Z"))
+    );
+
+    // Sub-second cursor rounds up strictly past `now` without skipping the next second.
+    let subsec = CronFilter::new("0 30 14 * * *");
+    assert_eq!(
+        subsec.next_match_time(utc("2024-01-01T14:29:59.500Z")),
+        Some(utc("2024-01-01T14:30:00Z"))
+    );
+    assert_eq!(
+        subsec.next_match_time(utc("2024-01-01T14:30:00.500Z")),
+        Some(utc("2024-01-02T14:30:00Z"))
+    );
+
+    // Non-existent dates (Feb 29 in non-leap years) are skipped until the next leap year.
+    let leap = CronFilter::new("0 0 0 29 2 *");
+    assert_eq!(
+        leap.next_match_time(utc("2025-01-01T00:00:00Z")),
+        Some(utc("2028-02-29T00:00:00Z"))
+    );
+}
+
+#[test]
 fn omitted_defaults_are_utc_for_all_matching_and_wake_operations() {
     assert_eq!(super::FilterTimezone::parse(None).unwrap().0, TimeZone::UTC);
     let time = TimeBasedFilter::new(vec!["Monday".into()], "16:00", "17:00");

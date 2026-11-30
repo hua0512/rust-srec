@@ -7,7 +7,7 @@
 //! not on the platform, so any origin sending it is descrambled.
 
 use bytes::{Bytes, BytesMut};
-use m3u8_rs::MediaPlaylist;
+use hls::MediaPlaylist;
 use tracing::debug;
 
 const TAG: &str = "X-BIGO-WEB-PROTECTION";
@@ -18,8 +18,8 @@ const SCRAMBLED_BYTES: usize = 16;
 
 /// The `SEED` of the playlist's web-protection tag, if it has one that parses.
 ///
-/// m3u8-rs attaches an unknown tag to the segment that follows it rather than
-/// to the playlist, so both places are searched.
+/// Both playlist-level and segment-scoped unknown tags are searched so tags
+/// appearing before or between segments are handled uniformly.
 pub(crate) fn playlist_seed(playlist: &MediaPlaylist) -> Option<u32> {
     playlist
         .unknown_tags
@@ -121,11 +121,7 @@ mod tests {
         let input = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n\
             #EXT-X-MEDIA-SEQUENCE:7\n#EXT-X-BIGO-WEB-PROTECTION:VERSION=1,SEED=4058585590\n\
             #EXTINF:2.0,\n7.ts\n#EXTINF:2.0,\n8.ts\n";
-        let m3u8_rs::Playlist::MediaPlaylist(playlist) =
-            m3u8_rs::parse_playlist_res(input.as_bytes()).unwrap()
-        else {
-            panic!("expected media playlist");
-        };
+        let playlist = hls::parse_media_playlist(input.as_bytes()).unwrap();
         assert_eq!(playlist_seed(&playlist), Some(4_058_585_590));
     }
 }

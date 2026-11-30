@@ -850,13 +850,7 @@ async fn live_number_template_follows_the_clock_and_drains_when_static() {
         );
         assert!((segment.segment.duration - 1.0).abs() < 1e-3);
         let expected = ast() + jiff::SignedDuration::from_secs(number as i64 - 1);
-        assert_eq!(
-            segment
-                .segment
-                .program_date_time
-                .and_then(|time| time.to_rfc3339().parse::<Timestamp>().ok()),
-            Some(expected)
-        );
+        assert_eq!(segment.segment.program_date_time, Some(expected));
         assert!(!segment.segment.uri.contains("tok"), "URI is redacted");
     }
     let events = log.finish().await;
