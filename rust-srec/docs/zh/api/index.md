@@ -94,6 +94,7 @@ curl http://localhost:12555/api/streamers \
 | `/api/proxies` | 已保存的代理、连通性测试和生效的代理设置 | Bearer 令牌；API 密钥需 `full` 权限 |
 | `/api/parse` | URL 与元数据解析 | Bearer 令牌 |
 | `/api/tools/baidupcs` | BaiduPCS-Go 账号状态、登录与退出 | Bearer 令牌 |
+| `/api/tools/aliyunpan` | Aliyunpan 账号状态、两步 OAuth 登录、网盘切换与退出 | Bearer 令牌 |
 | `/api/mcp` | MCP 服务（Streamable HTTP） | Bearer 令牌；见 [API 密钥与 MCP](./api-keys-mcp.md) |
 | `/api/downloads`、`/api/logging`、`/api/media`、`/api/stream-proxy` | 实时或媒体访问 | 因路由而异；查看 Swagger |
 
@@ -118,7 +119,7 @@ curl http://localhost:12555/api/streamers \
 
 冲突返回 `409`，代码为 `PROXY_NAME_TAKEN`、`PROXY_DUPLICATE`（另一个代理的地址和用户名相同）、`PROXY_STALE_VERSION`，或删除仍在使用的代理时返回 `PROXY_REFERENCED`，并在 `details.references` 中列出使用者。地址或登录信息无效时返回 `422` `PROXY_INVALID`。
 
-全局、平台、模板、主播、账号、通知渠道（邮件除外）和上传步骤（`rclone`、`rship`、`baidupcs`）的写入请求用 [`proxy_route`](../reference/configuration-overrides.md#proxy-route-json) 对象选择代理。旧的 `proxy_config` 字段会以 `422` `PROXY_CONFIG_REPLACED` 被拒绝。
+全局、平台、模板、主播、账号、通知渠道（邮件除外）和上传步骤（`rclone`、`rship`、`baidupcs`、`aliyunpan`）的写入请求用 [`proxy_route`](../reference/configuration-overrides.md#proxy-route-json) 对象选择代理。旧的 `proxy_config` 字段会以 `422` `PROXY_CONFIG_REPLACED` 被拒绝。
 
 ## 创建响应与任务进度
 

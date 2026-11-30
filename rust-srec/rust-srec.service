@@ -113,6 +113,10 @@ Environment=OUTPUT_DIR=/var/lib/rust-srec/output
 # also makes `resolve_root` prefer it as the longest configured prefix. Keep it
 # in step with `output_folder`.
 Environment=RUST_SREC_OUTPUT_ROOTS=/var/lib/rust-srec/output
+# Upstream `aliyunpan` only uses `$XDG_CONFIG_HOME/aliyunpan` or `~/.aliyunpan`
+# when that directory already exists, otherwise falling back to its binary's
+# directory (read-only under ProtectSystem=strict). Pin it under StateDirectory=.
+Environment=ALIYUNPAN_CONFIG_DIR=/var/lib/rust-srec/aliyunpan
 Environment=API_BIND_ADDRESS=0.0.0.0
 Environment=API_PORT=12555
 # The supervisor's total shutdown budget. TimeoutStopSec= below must stay

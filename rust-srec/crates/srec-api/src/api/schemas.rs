@@ -323,6 +323,7 @@ pub enum ProgressKind {
     Rclone,
     Rship,
     BaiduPcs,
+    AliyunPan,
     Compression,
     Copy,
     Danmaku,
@@ -452,6 +453,8 @@ pub enum Tool {
     Rship,
     #[serde(rename = "baidupcs")]
     BaiduPcs,
+    #[serde(rename = "aliyunpan")]
+    AliyunPan,
     DanmakuFactory,
 }
 

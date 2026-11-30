@@ -102,6 +102,7 @@ Cookie、令牌和登录信息只保存在账号凭据配置中。刷新会把�
 - 账号凭据配置（Cookie、令牌和登录信息）及房间密码会出现在配置导出中；通知渠道可能包含 SMTP 密码、机器人令牌、Webhook 密钥和自定义请求头。
 - 百度网盘登录会话保存在 BaiduPCS-Go 的配置目录中（`BAIDUPCS_GO_CONFIG_DIR`，Docker 中为 `/app/config/BaiduPCS-Go`），请像保护 Cookie 一样保护并备份该目录。勾选“记住凭据以便自动重新登录”后，登录凭据还会以明文保存在应用数据库（`tool_credentials` 表）中，与平台 Cookie 相同；退出登录时会删除。手动与自动登录均通过标准输入传递凭据，不放入子进程参数或环境变量。私有临时配置目录会阻止 CLI 保存命令历史，只把成功登录的账号导入原配置，保留其他账号、设置和历史记录。临时目录仅属主可访问（Unix 权限 0700，Windows 使用受保护的属主专用 ACL），确认子进程清理后删除；若无法确认清理，则保留私有目录并锁定账号操作，直到后端重启。具有特权的主机访问以及所配置的可执行程序仍属于信任边界。
 - rship 的远程配置与凭据保存在 `config.toml`（`RSHIP_CONFIG`，Docker 中为 `/app/config/rship/config.toml`），OAuth 令牌与续传状态库保存在 `RSHIP_STATE_DIR`（Docker 中为 `/app/config/rship/state`）——请像保护凭据存储一样保护并备份这两个路径。
+- 阿里云盘 OAuth 令牌与上传状态保存在 `aliyunpan` 的配置目录中（`ALIYUNPAN_CONFIG_DIR`，Docker 中为 `/app/config/aliyunpan`）——请像保护凭据存储一样保护并备份该目录。浏览器 OAuth 交互登录会先在仅属主可访问的临时目录中完成，再将已认证的账号原子合并写入 `aliyunpan_config.json`，保留原有其他设置。
 - 分享日志或截图前，隐藏令牌、私有 URL、用户名、Cookie 和文件系统路径。
 - 容器不要挂载不必要的宿主机目录或设备；只有所选管道需要时才添加 GPU 设备。
 - 把 `execute`、上传、移动或删除源文件等管道步骤视为具有文件系统和网络权限的代码来审查。

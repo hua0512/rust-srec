@@ -1,10 +1,21 @@
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::path::Path;
 use std::sync::Mutex;
 
 use super::super::test_utils::{test_exit_status, utc_datetime};
+use super::super::traits::UploadItemStatus;
+use super::super::upload_fs::{
+    chunk_by_argument_budget, computed_remote_path, normalize_remote_dir,
+};
+use super::super::upload_runner::{
+    MARKER_QUEUED, MARKER_REMOTE_PATH, UploadCounts, UploadOutcomes, parse_netdisk_upload_outcomes,
+};
 use super::*;
-use srec_core::domain::processor::{JobPhase, ProgressReporter};
+use srec_core::domain::processor::{JobLogEntry, JobPhase, ProgressReporter};
+
+fn parse_upload_outcomes(logs: &[JobLogEntry], inputs: &[String]) -> UploadOutcomes {
+    parse_netdisk_upload_outcomes(NetdiskCliDialect::BaiduPcs, logs, inputs)
+}
 
 struct MockAttempt {
     exit_ok: bool,
@@ -320,8 +331,9 @@ fn tracker_prepares_until_a_bar_and_names_a_file_only_while_it_uploads_alone() {
     let inputs = ["/rec/a.flv".to_string(), "/rec/b.flv".to_string()];
     let sizes = HashMap::from([(inputs[0].clone(), 10), (inputs[1].clone(), 30)]);
     let tracker = UploadTracker::new(
+        NetdiskCliDialect::BaiduPcs,
         ProgressReporter::noop("prepare"),
-        UploadCounts::default(),
+        UploadCounts::empty(ProgressKind::BaiduPcs),
         &inputs,
         &sizes,
     );
@@ -773,26 +785,20 @@ async fn destination_placeholders_expand_with_time_anchor() {
 
 #[test]
 fn normalize_remote_dir_forces_absolute_forward_slash() {
-    assert_eq!(BaiduPcsProcessor::normalize_remote_dir(""), "/");
-    assert_eq!(BaiduPcsProcessor::normalize_remote_dir("/"), "/");
-    assert_eq!(BaiduPcsProcessor::normalize_remote_dir("rec/a/"), "/rec/a");
-    assert_eq!(
-        BaiduPcsProcessor::normalize_remote_dir("\\rec\\a"),
-        "/rec/a"
-    );
-    assert_eq!(BaiduPcsProcessor::normalize_remote_dir(" /rec "), "/rec");
+    assert_eq!(normalize_remote_dir(""), "/");
+    assert_eq!(normalize_remote_dir("/"), "/");
+    assert_eq!(normalize_remote_dir("rec/a/"), "/rec/a");
+    assert_eq!(normalize_remote_dir("\\rec\\a"), "/rec/a");
+    assert_eq!(normalize_remote_dir(" /rec "), "/rec");
 }
 
 #[test]
 fn computed_remote_path_joins_file_name() {
     assert_eq!(
-        BaiduPcsProcessor::computed_remote_path("/rec", "D:\\videos\\a.flv"),
+        computed_remote_path("/rec", "D:\\videos\\a.flv"),
         "/rec/a.flv"
     );
-    assert_eq!(
-        BaiduPcsProcessor::computed_remote_path("/", "/videos/a.flv"),
-        "/a.flv"
-    );
+    assert_eq!(computed_remote_path("/", "/videos/a.flv"), "/a.flv");
 }
 
 struct MockAuthenticator {

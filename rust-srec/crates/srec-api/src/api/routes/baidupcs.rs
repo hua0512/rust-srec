@@ -12,6 +12,7 @@
 use axum::{Json, Router, extract::State, routing::post};
 use std::time::Duration;
 
+use super::{first_non_empty_line, non_empty_trimmed, tool_account_proxy, tool_output_tail};
 use crate::api::error::{ApiError, ApiResult};
 use crate::api::extract::ApiJson;
 use crate::api::server::AppState;
@@ -21,9 +22,6 @@ use crate::baidupcs;
 const STATUS_PROBE_TIMEOUT: Duration = Duration::from_secs(10);
 /// `logout` only prompts for confirmation and rewrites the local session.
 const LOGOUT_TIMEOUT: Duration = Duration::from_secs(15);
-
-/// Longest CLI output tail relayed in responses.
-const MAX_DETAIL_CHARS: usize = 500;
 
 /// Create the BaiduPCS-Go tools router.
 pub fn router() -> Router<AppState> {
@@ -102,35 +100,6 @@ pub struct BaiduPcsLogoutResponse {
     pub message: String,
 }
 
-/// Last [`MAX_DETAIL_CHARS`] characters of trimmed CLI output — the CLI
-/// prints its verdict last, so the tail carries the diagnosis.
-fn output_tail(text: &str) -> String {
-    let trimmed = text.trim();
-    let char_count = trimmed.chars().count();
-    if char_count <= MAX_DETAIL_CHARS {
-        return trimmed.to_string();
-    }
-    trimmed
-        .chars()
-        .skip(char_count - MAX_DETAIL_CHARS)
-        .collect()
-}
-
-/// The connection of account commands from the tools page: they serve no
-/// upload step, so they follow the global route.
-async fn account_proxy(state: &AppState) -> crate::Result<crate::proxies::ProxyTarget> {
-    state
-        .proxies
-        .routes()
-        .target(&crate::proxies::ProxyRoute::Inherit)
-        .await
-        .map_err(crate::Error::from)
-}
-
-fn non_empty(value: Option<&str>) -> Option<&str> {
-    value.map(str::trim).filter(|v| !v.is_empty())
-}
-
 #[utoipa::path(
     post,
     path = "/api/tools/baidupcs/status",
@@ -146,7 +115,7 @@ pub async fn baidupcs_status(
     ApiJson(request): ApiJson<BaiduPcsToolRequest>,
 ) -> ApiResult<Json<BaiduPcsStatusResponse>> {
     let binary_path = baidupcs::resolve_binary_path(request.binary_path.as_deref());
-    let config_dir = non_empty(request.config_dir.as_deref());
+    let config_dir = non_empty_trimmed(request.config_dir.as_deref());
 
     let has_stored_credentials = match baidupcs::authenticator() {
         Some(authenticator) => authenticator.has_credentials(config_dir).await,
@@ -175,19 +144,14 @@ pub async fn baidupcs_status(
     match baidupcs::run_capture(version_cmd, None, STATUS_PROBE_TIMEOUT).await {
         Ok(output) if output.status.success() => {
             response.binary_ok = true;
-            response.version = output
-                .stdout
-                .lines()
-                .map(str::trim)
-                .find(|line| !line.is_empty())
-                .map(str::to_string);
+            response.version = first_non_empty_line(&output.stdout);
         }
         Ok(output) => {
-            response.detail = Some(output_tail(&output.combined()));
+            response.detail = Some(tool_output_tail(&output.combined()));
             return Ok(Json(response));
         }
         Err(e) => {
-            response.detail = Some(output_tail(&e.to_string()));
+            response.detail = Some(tool_output_tail(&e.to_string()));
             return Ok(Json(response));
         }
     }
@@ -203,18 +167,18 @@ pub async fn baidupcs_status(
             }
             Some(_) => {}
             None => {
-                response.detail = Some(output_tail(&output.combined()));
+                response.detail = Some(tool_output_tail(&output.combined()));
                 return Ok(Json(response));
             }
         },
         Err(e) => {
-            response.detail = Some(output_tail(&e.to_string()));
+            response.detail = Some(tool_output_tail(&e.to_string()));
             return Ok(Json(response));
         }
     }
 
     if response.logged_in {
-        let quota = match account_proxy(&state).await {
+        let quota = match tool_account_proxy(&state).await {
             Ok(proxy) => {
                 let scrubber = crate::proxies::OutputScrubber::for_target(&proxy);
                 let output = async {
@@ -237,7 +201,7 @@ pub async fn baidupcs_status(
                     response.quota_total_bytes = Some(quota.total_bytes);
                 }
                 None => {
-                    response.detail = Some(output_tail(&scrubber.scrub(&output.combined())));
+                    response.detail = Some(tool_output_tail(&scrubber.scrub(&output.combined())));
                 }
             },
             Err(message) => response.quota_error = Some(message),
@@ -265,16 +229,16 @@ pub async fn baidupcs_login(
     ApiJson(request): ApiJson<BaiduPcsLoginRequest>,
 ) -> ApiResult<Json<BaiduPcsLoginResponse>> {
     let binary_path = baidupcs::resolve_binary_path(request.binary_path.as_deref());
-    let config_dir = non_empty(request.config_dir.as_deref());
-    let proxy = account_proxy(&state).await?;
+    let config_dir = non_empty_trimmed(request.config_dir.as_deref());
+    let proxy = tool_account_proxy(&state).await?;
 
     // Credentials travel through private stdin/config staging and must never be
     // logged; this handler is skip_all-instrumented and `run_login` scrubs
     // any echo out of relayed output and errors.
     let material = baidupcs::LoginMaterial {
-        cookies: non_empty(request.cookies.as_deref()).map(str::to_string),
-        bduss: non_empty(request.bduss.as_deref()).map(str::to_string),
-        stoken: non_empty(request.stoken.as_deref()).map(str::to_string),
+        cookies: non_empty_trimmed(request.cookies.as_deref()).map(str::to_string),
+        bduss: non_empty_trimmed(request.bduss.as_deref()).map(str::to_string),
+        stoken: non_empty_trimmed(request.stoken.as_deref()).map(str::to_string),
     };
     if !material.is_usable() {
         return Err(ApiError::validation(
@@ -300,7 +264,7 @@ pub async fn baidupcs_login(
         lease.clone(),
     )
     .await?;
-    let mut message = output_tail(&outcome.message);
+    let mut message = tool_output_tail(&outcome.message);
 
     let mut credentials_stored = false;
     if outcome.success {
@@ -368,7 +332,7 @@ pub async fn baidupcs_logout(
     ApiJson(request): ApiJson<BaiduPcsToolRequest>,
 ) -> ApiResult<Json<BaiduPcsLogoutResponse>> {
     let binary_path = baidupcs::resolve_binary_path(request.binary_path.as_deref());
-    let config_dir = non_empty(request.config_dir.as_deref());
+    let config_dir = non_empty_trimmed(request.config_dir.as_deref());
 
     let Ok(_guard) = baidupcs::cli_lock().try_write() else {
         return Err(ApiError::conflict(
@@ -393,7 +357,7 @@ pub async fn baidupcs_logout(
     let output = baidupcs::run_capture(cmd, Some(b"y\n"), LOGOUT_TIMEOUT).await?;
 
     let combined = output.combined();
-    let mut message = output_tail(&combined);
+    let mut message = tool_output_tail(&combined);
     if let Some(note) = store_note {
         message = format!("{message}\n{note}");
     }

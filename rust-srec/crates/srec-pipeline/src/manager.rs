@@ -23,10 +23,10 @@ use super::ports::{
     PipelineNotification, PipelineSessionPort, PipelineSessionSummary, SessionPipelineConfigPort,
 };
 use super::processors::{
-    AssBurnInProcessor, AudioExtractProcessor, BaiduPcsProcessor, CompressionProcessor,
-    CopyMoveProcessor, DanmakuFactoryProcessor, DeleteProcessor, ExecuteCommandProcessor,
-    MergeProcessor, MetadataProcessor, Processor, ProcessorType, RcloneProcessor, RemuxProcessor,
-    RshipProcessor, ThumbnailProcessor,
+    AliyunPanProcessor, AssBurnInProcessor, AudioExtractProcessor, BaiduPcsProcessor,
+    CompressionProcessor, CopyMoveProcessor, DanmakuFactoryProcessor, DeleteProcessor,
+    ExecuteCommandProcessor, MergeProcessor, MetadataProcessor, Processor, ProcessorType,
+    RcloneProcessor, RemuxProcessor, RshipProcessor, ThumbnailProcessor,
 };
 use super::progress::JobProgressSnapshot;
 use super::throttle::{DownloadLimitAdjuster, ThrottleConfig, ThrottleController, ThrottleEvent};
@@ -358,10 +358,12 @@ impl PipelineManager {
         let mut rclone = RcloneProcessor::new();
         let mut rship = RshipProcessor::new();
         let mut baidupcs = BaiduPcsProcessor::new();
+        let mut aliyunpan = AliyunPanProcessor::new();
         if let Some(routes) = routes {
             rclone = rclone.with_routes(routes.clone());
             rship = rship.with_routes(routes.clone());
-            baidupcs = baidupcs.with_routes(routes);
+            baidupcs = baidupcs.with_routes(routes.clone());
+            aliyunpan = aliyunpan.with_routes(routes);
         }
         let processors: Vec<Arc<dyn Processor>> = vec![
             Arc::new(RemuxProcessor::new()),
@@ -371,6 +373,7 @@ impl PipelineManager {
             Arc::new(rclone),
             Arc::new(rship),
             Arc::new(baidupcs),
+            Arc::new(aliyunpan),
             Arc::new(ExecuteCommandProcessor::new().with_timeout(execute_timeout_secs)),
             Arc::new(ThumbnailProcessor::new()),
             Arc::new(CopyMoveProcessor::new()),

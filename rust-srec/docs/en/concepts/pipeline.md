@@ -119,7 +119,7 @@ You are warned when:
 - **A step never receives a kind of file it works on**, such as **Remux** after **Thumbnail**, which outputs only the picture.
 - **An upload receives only thumbnails, subtitles or archives** although the stage has videos to upload.
 - **A step comes after one that leaves no files behind**, such as a step after **Delete** or after an upload that moves the files.
-- **A required tool is not installed**: FFmpeg, rclone, rship, BaiduPCS-Go or DanmakuFactory cannot be found using the step's own path setting, the tool's [path variable](../reference/environment.md#external-tools) or `PATH`.
+- **A required tool is not installed**: FFmpeg, rclone, rship, BaiduPCS-Go, aliyunpan or DanmakuFactory cannot be found using the step's own path setting, the tool's [path variable](../reference/environment.md#external-tools) or `PATH`.
 
 Under **Every part**, actions that work on one kind of file show a muted note such as "skips chat files" instead of a warning, because skipping the other kind is expected there. **Run command** steps, and the steps after them, are not checked, because rust-srec cannot know which files a command produces.
 
@@ -187,7 +187,7 @@ What each action outputs also matters:
 - `merge` outputs the single merged video (plus non-video companion files when **Pass Non-Video Files On** is enabled); when only one video part was recorded, it skips merging and passes its inputs through unchanged.
 - Derivative actions such as `thumbnail` and `audio_extract` output only the generated derivative, not their source file.
 - `rclone` and `rship` `copy` and `sync` pass their local input paths through; `move` produces no local outputs because it consumes the local files.
-- `baidupcs` passes its local input paths through, unless **Delete local files after upload** is enabled, in which case the consumed files are dropped from its outputs.
+- `baidupcs` and `aliyunpan` pass their local input paths through, unless **Delete local files after upload** is enabled, in which case the consumed files are dropped from their outputs.
 - `ass_burnin` outputs the burned videos. With **Passthrough Inputs** enabled it also passes its inputs through; with it disabled, the videos it left untouched (no matching subtitle, or a second copy of a recording whose subtitle was already burned) stay in its outputs, while subtitles and burned sources are dropped.
 - `delete` produces no outputs.
 
@@ -222,7 +222,7 @@ A `delete` step removes the files produced by the steps it depends on — not th
 
 Do **not** place a `delete` step after a `remux`/transcode or `merge` step: it would delete the converted or merged result, because that is what the step produced. To delete the original source files after converting or merging, enable **Remove Input on Success** (`remove_input_on_success`) on that step instead.
 
-A step that removes its inputs (`delete`, an `rclone`, `rship`, or `copy_move` step in `move` mode, or a `baidupcs` step with **Delete local files after upload**) must not share a parent with another step that still reads the same files, because fan-out runs both at once. Such a workflow is rejected when it is saved or validated, with a message naming the steps involved; make the removing step depend on the other reader, directly or through other steps, so it runs after it. Root steps all read the stage's inputs and count as sharing one parent. Removal driven by an action option, such as **Remove Input on Success**, happens only after that step has succeeded, so beside a reader it is reported as a warning when the workflow is validated or saved and logged when it runs: whichever sibling finishes first decides whether the other still finds its file. Saving a workflow also checks that every action preset and workflow it names exists and that every action is available, instead of failing when the next recording finishes.
+A step that removes its inputs (`delete`, an `rclone`, `rship`, or `copy_move` step in `move` mode, or a `baidupcs` / `aliyunpan` step with **Delete local files after upload**) must not share a parent with another step that still reads the same files, because fan-out runs both at once. Such a workflow is rejected when it is saved or validated, with a message naming the steps involved; make the removing step depend on the other reader, directly or through other steps, so it runs after it. Root steps all read the stage's inputs and count as sharing one parent. Removal driven by an action option, such as **Remove Input on Success**, happens only after that step has succeeded, so beside a reader it is reported as a warning when the workflow is validated or saved and logged when it runs: whichever sibling finishes first decides whether the other still finds its file. Saving a workflow also checks that every action preset and workflow it names exists and that every action is available, instead of failing when the next recording finishes.
 
 ::: tip Performance Tip
 Re-encoding (such as `ass_burnin`) is CPU-intensive. Set a low **Max CPU Jobs** (`max_concurrent_cpu_jobs`) in global settings to avoid system load that could disrupt downloads.

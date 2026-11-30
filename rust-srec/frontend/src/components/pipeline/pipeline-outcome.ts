@@ -106,6 +106,7 @@ export function isDestructiveStep(
     case 'copy_move':
       return isMoveOperation(config);
     case 'baidupcs':
+    case 'aliyunpan':
       return asBool(config.remove_source_after_upload) === true;
     case 'remux':
     case 'merge':
@@ -135,7 +136,11 @@ export type LocalArtifact =
   | { kind: 'archive'; format: 'ZIP' | 'TAR.GZ' };
 
 export type OutputDestination =
-  | { kind: 'cloud'; service: 'rclone' | 'rship' | 'baidupcs'; target?: string }
+  | {
+      kind: 'cloud';
+      service: 'rclone' | 'rship' | 'baidupcs' | 'aliyunpan';
+      target?: string;
+    }
   | { kind: 'folder'; target?: string };
 
 export type RemovedItem =
@@ -356,7 +361,10 @@ export function computePipelineOutcome({
     : ['segment', 'paired', 'session'];
 
   const isUploadProcessor = (proc: ProcessorType | undefined) =>
-    proc === 'rclone' || proc === 'rship' || proc === 'baidupcs';
+    proc === 'rclone' ||
+    proc === 'rship' ||
+    proc === 'baidupcs' ||
+    proc === 'aliyunpan';
 
   for (const stage of activeStages) {
     const expanded = expandStageSteps(stages[stage], presets, workflows);
@@ -548,10 +556,11 @@ export function computePipelineOutcome({
           }
           break;
         }
-        case 'baidupcs': {
+        case 'baidupcs':
+        case 'aliyunpan': {
           addDest({
             kind: 'cloud',
-            service: 'baidupcs',
+            service: processor,
             target: asString(config.destination_root),
           });
           if (asBool(config.remove_source_after_upload)) {

@@ -157,6 +157,12 @@ const baiduPcs = {
     [...baiduPcs.all, binaryPath, configDir] as const,
 };
 
+const aliyunPan = {
+  all: ['aliyunpan-status'] as const,
+  status: (binaryPath: string, configDir: string) =>
+    [...aliyunPan.all, binaryPath, configDir] as const,
+};
+
 export const queryKeys = {
   session: ['session'] as const,
   health: ['health'] as const,
@@ -164,6 +170,7 @@ export const queryKeys = {
   webPushPublicKey: ['web-push', 'public-key'] as const,
   platformDetection: (url: string) => ['platform-detection', url] as const,
   baiduPcs,
+  aliyunPan,
   streamers,
   sessions,
   pipeline,

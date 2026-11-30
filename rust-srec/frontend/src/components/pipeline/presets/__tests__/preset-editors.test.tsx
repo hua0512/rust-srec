@@ -285,6 +285,7 @@ describe('Preset editor', () => {
     ['rclone', {}],
     ['rship', {}],
     ['baidupcs', {}],
+    ['aliyunpan', {}],
     ['thumbnail', {}],
     ['audio_extract', {}],
     ['compression', {}],
@@ -384,3 +385,59 @@ describe.each<Editor>(['preset', 'workflow'])('Rship %s editor', (editor) => {
     expect(onSave).not.toHaveBeenCalled();
   });
 });
+
+describe.each<Editor>(['preset', 'workflow'])(
+  'Aliyunpan %s editor',
+  (editor) => {
+    it('normalizes API null optionals and flags out-of-range parallel on the Advanced tab', async () => {
+      const { onSave } = renderEditor(
+        editor,
+        {
+          binary_path: null,
+          config_dir: null,
+          drive: 'backup',
+          drive_id: null,
+          destination_root: '/records',
+          parallel: 25,
+          block_size_kb: null,
+          timeout_secs: null,
+          proxy_route: null,
+        },
+        'aliyunpan',
+      );
+
+      await screen.findByRole('textbox', { name: 'Destination Folder' });
+      makePresetDirty(editor);
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+      const generalTab = screen.getByRole('tab', { name: 'General' });
+      const advancedTab = screen.getByRole('tab', { name: 'Advanced' });
+      await waitFor(() =>
+        expect(advancedTab).toHaveAttribute('aria-invalid', 'true'),
+      );
+      expect(generalTab).not.toHaveAttribute('aria-invalid', 'true');
+      expect(onSave).not.toHaveBeenCalled();
+
+      // Fix the invalid Advanced field and verify null optionals normalize cleanly on save.
+      fireEvent.mouseDown(advancedTab);
+      fireEvent.click(advancedTab);
+      const parallelInput = await screen.findByLabelText('Concurrent Workers');
+      fireEvent.change(parallelInput, { target: { value: '4' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+      await waitFor(() =>
+        expect(onSave).toHaveBeenCalledWith({
+          drive: 'backup',
+          destination_root: '/records',
+          time_anchor: 'job_created',
+          policy: 'skip',
+          norapid: false,
+          parallel: 4,
+          max_retries: 3,
+          args: [],
+          remove_source_after_upload: false,
+        }),
+      );
+    });
+  },
+);

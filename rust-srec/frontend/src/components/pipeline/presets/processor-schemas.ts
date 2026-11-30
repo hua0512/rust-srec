@@ -133,12 +133,9 @@ export const RcloneConfigSchema = z.object({
   proxy_route: ProxyRouteSchema.optional(),
 });
 
-// --- Rship Processor ---
-// Mirrors `RshipConfig` in `rust-srec/crates/srec-processors/src/processors/rship.rs`.
-// Optional fields accept `null` (from API/imported configs) and collapse blank
-// strings or `null` back to absent keys so unset options never shadow rship's
-// own defaults or environment variables.
-const optionalRshipString = z
+// Shared optional field normalizers for processor configs whose API/imported
+// payloads may emit `null` or whitespace-only strings for unset overrides.
+const optionalTrimmedString = z
   .string()
   .nullable()
   .optional()
@@ -147,7 +144,7 @@ const optionalRshipString = z
     return trimmed ? trimmed : undefined;
   });
 
-const optionalRshipPositiveInt = z
+const optionalPositiveInt = z
   .number()
   .int()
   .positive()
@@ -155,47 +152,51 @@ const optionalRshipPositiveInt = z
   .optional()
   .transform((value) => value ?? undefined);
 
-const optionalRshipNonNegativeNumber = z
+const optionalNonNegativeNumber = z
   .number()
   .nonnegative()
   .nullable()
   .optional()
   .transform((value) => value ?? undefined);
 
-const optionalRshipProxyRoute = ProxyRouteSchema.nullable()
+const optionalProxyRoute = ProxyRouteSchema.nullable()
   .optional()
   .transform((value) => value ?? undefined);
 
+function stripUndefinedKeys<T extends Record<string, unknown>>(config: T): T {
+  for (const key of Object.keys(config) as Array<keyof T>) {
+    if (config[key] === undefined) {
+      delete config[key];
+    }
+  }
+  return config;
+}
+
+// --- Rship Processor ---
+// Mirrors `RshipConfig` in `rust-srec/crates/srec-processors/src/processors/rship.rs`.
 export const RshipConfigSchema = z
   .object({
-    binary_path: optionalRshipString,
-    destination_root: optionalRshipString,
-    config_path: optionalRshipString,
-    state_dir: optionalRshipString,
+    binary_path: optionalTrimmedString,
+    destination_root: optionalTrimmedString,
+    config_path: optionalTrimmedString,
+    state_dir: optionalTrimmedString,
     operation: RcloneOperationSchema.default('copy'),
     time_anchor: TimeAnchorSchema.default('job_created'),
     max_retries: z.number().int().min(1).default(3),
     args: z.array(z.string()).default([]),
-    bwlimit: optionalRshipString,
-    transfers: optionalRshipPositiveInt,
+    bwlimit: optionalTrimmedString,
+    transfers: optionalPositiveInt,
     adaptive: z.boolean().default(false),
-    part_concurrency: optionalRshipPositiveInt,
-    chunk_size: optionalRshipString,
-    max_buffer_mem: optionalRshipString,
-    tpslimit: optionalRshipNonNegativeNumber,
+    part_concurrency: optionalPositiveInt,
+    chunk_size: optionalTrimmedString,
+    max_buffer_mem: optionalTrimmedString,
+    tpslimit: optionalNonNegativeNumber,
     drive_stop_on_upload_limit: z.boolean().default(false),
     checksum: z.boolean().default(false),
     strict_source: z.boolean().default(false),
-    proxy_route: optionalRshipProxyRoute,
+    proxy_route: optionalProxyRoute,
   })
-  .transform((config) => {
-    for (const key of Object.keys(config) as Array<keyof typeof config>) {
-      if (config[key] === undefined) {
-        delete config[key];
-      }
-    }
-    return config;
-  });
+  .transform(stripUndefinedKeys);
 
 // --- BaiduPCS-Go Processor ---
 const BaiduPcsPolicySchema = z.enum(['skip', 'overwrite', 'rsync']);
@@ -215,6 +216,38 @@ export const BaiduPcsConfigSchema = z.object({
   remove_source_after_upload: z.boolean().default(false),
   proxy_route: ProxyRouteSchema.optional(),
 });
+
+// --- Aliyunpan Processor ---
+const AliyunPanPolicySchema = z.enum(['skip', 'overwrite', 'auto_rename']);
+const AliyunPanDriveSchema = z.enum(['default', 'backup', 'resource']);
+
+// Mirrors `AliyunPanConfig` in `rust-srec/crates/srec-processors/src/processors/aliyunpan.rs`.
+export const AliyunPanConfigSchema = z
+  .object({
+    binary_path: optionalTrimmedString,
+    config_dir: optionalTrimmedString,
+    drive: AliyunPanDriveSchema.default('default'),
+    drive_id: optionalTrimmedString,
+    destination_root: optionalTrimmedString,
+    time_anchor: TimeAnchorSchema.default('job_created'),
+    policy: AliyunPanPolicySchema.default('skip'),
+    norapid: z.boolean().default(false),
+    parallel: z
+      .number()
+      .int()
+      .min(1)
+      .max(20)
+      .nullable()
+      .optional()
+      .transform((value) => value ?? undefined),
+    block_size_kb: optionalPositiveInt,
+    timeout_secs: optionalPositiveInt,
+    args: z.array(z.string()).default([]),
+    max_retries: z.number().int().min(1).max(10).default(3),
+    remove_source_after_upload: z.boolean().default(false),
+    proxy_route: optionalProxyRoute,
+  })
+  .transform(stripUndefinedKeys);
 
 // --- Thumbnail Processor ---
 // Mirrors `ThumbnailConfig` in `src/pipeline/processors/thumbnail.rs`. A field

@@ -11,5 +11,6 @@ export * from './streamers';
 export * from './system';
 export * from './notifications';
 export * from './baidupcs';
+export * from './aliyunpan';
 export * from './proxies';
 export * from './credential-profiles';

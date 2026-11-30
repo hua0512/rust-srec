@@ -229,6 +229,11 @@ export function SetupWizardPanel({
       description: msg`Upload finished files via BaiduPCS-Go`,
     },
     {
+      value: 'aliyunpan',
+      title: msg`Aliyun Drive`,
+      description: msg`Upload finished files via aliyunpan`,
+    },
+    {
       value: 'folder',
       title: msg`Another folder`,
       description: msg`Copy or move finished files to another directory`,
@@ -396,7 +401,8 @@ export function SetupWizardPanel({
                 placeholder={
                   answers.storage === 'folder'
                     ? '/archive/recordings'
-                    : answers.storage === 'baidupcs'
+                    : answers.storage === 'baidupcs' ||
+                        answers.storage === 'aliyunpan'
                       ? '/recordings'
                       : 'gdrive:/recordings'
                 }

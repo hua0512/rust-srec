@@ -274,7 +274,8 @@ function stepOutputTokens(
         consumesInputsDirectly: moves,
       });
     }
-    case 'baidupcs': {
+    case 'baidupcs':
+    case 'aliyunpan': {
       const removes = asBool(config.remove_source_after_upload) === true;
       return flowResult(removes ? [] : received, {
         consumesAll: removes,

@@ -72,7 +72,7 @@ from `input_kind_unavailable`, `upload_receives_derivative_only` and
 | --- | --- | --- |
 | `stage_mismatch` | warning | The step does not fit the requested stage; `params.suggested_stage` names one that does |
 | `input_kind_unavailable` | warning | No kind the step accepts can reach it. Root steps receive the stage's arrival kinds (`segment`: video or chat; `paired`: video and chat; `session` or no stage: all); other steps receive their parents' effective outputs, plus the parents' inputs when skipped inputs are passed on. Chat reaching `ass_burnin` counts, because it finds the ASS file through the session pairing |
-| `upload_receives_derivative_only` | warning | An `rclone`, `rship` or `baidupcs` step receives only images, subtitles or archives while the stage's roots include video |
+| `upload_receives_derivative_only` | warning | An `rclone`, `rship`, `baidupcs` or `aliyunpan` step receives only images, subtitles or archives while the stage's roots include video |
 | `receives_nothing` | warning | Every parent of the step produces nothing, such as a step after an `rclone` move or `delete` |
 | `skips_other_kind` | info | Under `segment`, a root step accepts only some kinds and skips the rest |
 | `tool_not_found` | warning | A required tool does not resolve through the processor's own lookup (configured path, path variable, `PATH`); results are cached briefly |

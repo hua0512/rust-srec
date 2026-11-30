@@ -327,6 +327,11 @@ fn test_upload_kind_for_job_type() {
         upload_kind_for_job_type("baidupcs_default"),
         Some("baidupcs")
     );
+    assert_eq!(upload_kind_for_job_type("aliyunpan"), Some("aliyunpan"));
+    assert_eq!(
+        upload_kind_for_job_type("aliyunpan_upload"),
+        Some("aliyunpan")
+    );
     assert_eq!(upload_kind_for_job_type("rship"), Some("rship"));
     assert_eq!(upload_kind_for_job_type("RSHIP"), Some("rship"));
     assert_eq!(upload_kind_for_job_type("rship_upload"), Some("rship"));

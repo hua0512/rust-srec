@@ -1,5 +1,6 @@
 //! Pipeline processors for post-processing tasks.
 
+mod aliyunpan;
 mod ass_burnin;
 mod audio_extract;
 mod baidupcs;
@@ -12,6 +13,7 @@ mod inputs;
 mod media_driver;
 mod merge;
 mod metadata;
+mod netdisk_driver;
 #[cfg(test)]
 mod output_tests;
 mod outputs;
@@ -24,9 +26,11 @@ mod rship;
 mod test_utils;
 mod thumbnail;
 mod traits;
+mod upload_fs;
 mod upload_runner;
 pub mod utils;
 
+pub use aliyunpan::{AliyunPanConfig, AliyunPanDrive, AliyunPanPolicy, AliyunPanProcessor};
 pub use ass_burnin::{AssBurnInConfig, AssBurnInProcessor, AssMatchStrategy};
 pub use audio_extract::AudioExtractProcessor;
 pub use baidupcs::{BaiduPcsConfig, BaiduPcsPolicy, BaiduPcsProcessor};

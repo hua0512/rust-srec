@@ -18,6 +18,7 @@
 | `rclone` | **上传** | 云端同步 | `destination_root`, `config_path`, `operation`, `time_anchor`, `max_retries`, `bwlimit`, `bwlimit_file`, `transfers`, `checkers`, `tpslimit`, `tpslimit_burst`, `multi_thread_streams`, `multi_thread_cutoff`, `args`, `proxy_route` |
 | `rship` | **上传** | 通过 [rship](https://hua0512.github.io/rship/) 进行支持崩溃续传的多云传输 | `destination_root`, `binary_path`, `config_path`, `state_dir`, `operation`, `time_anchor`, `max_retries`, `bwlimit`, `transfers`, `adaptive`, `part_concurrency`, `chunk_size`, `max_buffer_mem`, `tpslimit`, `drive_stop_on_upload_limit`, `checksum`, `strict_source`, `args`, `proxy_route` |
 | `baidupcs` | **上传** | 通过 BaiduPCS-Go 上传到百度网盘 | `destination_root`, `binary_path`, `config_dir`, `policy`, `norapid`, `max_retries`, `remove_source_after_upload`, `time_anchor`, `args`, `proxy_route` |
+| `aliyunpan` | **上传** | 通过 [aliyunpan](https://github.com/tickstep/aliyunpan) 上传到阿里云盘 | `drive`, `drive_id`, `destination_root`, `binary_path`, `config_dir`, `policy`, `norapid`, `parallel`, `block_size_kb`, `timeout_secs`, `max_retries`, `remove_source_after_upload`, `time_anchor`, `args`, `proxy_route` |
 | `copy_move` | **复制或移动** | 复制或移动本地文件 | `operation`, `destination`, `time_anchor`, `overwrite`, `exclude_patterns` |
 | `metadata` | **写入元数据** | 使用 FFmpeg 将元数据标签写入媒体文件 | `title`, `artist`, `date`, `album`, `comment`, `custom`, `remove_input_on_success` |
 | `delete` | **删除** | 删除它收到的文件，即其所依赖步骤的输出 | `max_retries`, `retry_delay_ms` |
@@ -25,7 +26,7 @@
 
 基于 FFmpeg 的操作在设置了 `FFMPEG_PATH` 时使用该路径，调用外部工具的操作读取各自的[路径变量](./environment.md#外部工具)。
 
-当工作流步骤未单独配置自动重试时，`rclone`、`rship` 和 `baidupcs` 会在同一次任务运行中重试失败的上传；每次重试都会记入任务日志，任务进度和顶栏会显示当前是第几次尝试。当工作流步骤将 `retry.max_attempts` 设为大于 `1` 时，每次任务运行仅尝试一次，将重试交给工作流步骤的退避计划，以便在较长等待期间释放上传名额。`rclone` 和 `rship` 遇到限流或配额不足时也会立即停止本次运行内的剩余重试；遇到配置错误、凭据失效、同步冲突或路径不存在等永久性错误时会直接失败而不再重试。
+当工作流步骤未单独配置自动重试时，`rclone`、`rship`、`baidupcs` 和 `aliyunpan` 会在同一次任务运行中重试失败的上传；每次重试都会记入任务日志，任务进度和顶栏会显示当前是第几次尝试。当工作流步骤将 `retry.max_attempts` 设为大于 `1` 时，每次任务运行仅尝试一次，将重试交给工作流步骤的退避计划，以便在较长等待期间释放上传名额。`rclone` 和 `rship` 遇到限流或配额不足时也会立即停止本次运行内的剩余重试；遇到配置错误、凭据失效或过期、同步冲突或路径不存在等永久性错误时会直接失败而不再重试。
 
 ### 合并（`merge`） {#merge-merge}
 
@@ -47,9 +48,9 @@
 
 ### 上传代理 {#upload-proxy}
 
-每个 `rclone`、`rship` 和 `baidupcs` 步骤都可以在 **代理**（`proxy_route`）中选择连接方式：**继承**（默认）跟随全局 **默认代理**，也可以为该步骤选择 **直连**、**系统代理** 或某个[已保存的代理](../concepts/configuration.md#saved-proxies)。上传的目标是云存储而不是平台，因此平台、模板和主播的代理设置不适用于上传。这些工具从环境变量读取代理：**直连** 时启动它们不带任何代理变量，**系统代理** 时沿用服务器的变量，已保存的代理则以 `HTTP_PROXY` 和 `HTTPS_PROXY`（对 `rship` 同时设置 `RSHIP_PROXY`，含登录信息）传入。`http`、`https`、`socks5` 和 `socks5h` 代理均可使用。连接方式在任务开始时确定；所选的已保存代理被删除后，任务会失败而不会改为直连。仍被操作预设或后处理步骤选用的已保存代理不能删除，其密码在任务日志和工具输出中会被隐藏。BaiduPCS-Go 预设账号卡片上的登录和容量查询跟随默认代理，上传过程中的自动重新登录使用该步骤的代理；退出登录等只读取本地账号的命令不使用代理。
+每个 `rclone`、`rship`、`baidupcs` 和 `aliyunpan` 步骤都可以在 **代理**（`proxy_route`）中选择连接方式：**继承**（默认）跟随全局 **默认代理**，也可以为该步骤选择 **直连**、**系统代理** 或某个[已保存的代理](../concepts/configuration.md#saved-proxies)。上传的目标是云存储而不是平台，因此平台、模板和主播的代理设置不适用于上传。这些工具从环境变量读取代理：**直连** 时启动它们不带任何代理变量，**系统代理** 时沿用服务器的变量，已保存的代理则以 `HTTP_PROXY` 和 `HTTPS_PROXY`（对 `rship` 同时设置 `RSHIP_PROXY`，含登录信息）传入。`http`、`https`、`socks5` 和 `socks5h` 代理均可使用。连接方式在任务开始时确定；所选的已保存代理被删除后，任务会失败而不会改为直连。仍被操作预设或后处理步骤选用的已保存代理不能删除，其密码在任务日志和工具输出中会被隐藏。BaiduPCS-Go 与 Aliyunpan 预设账号卡片上的登录、切换网盘和容量查询跟随默认代理，BaiduPCS-Go 上传过程中的自动重新登录使用该步骤的代理；退出登录等只修改本地状态的命令不使用代理。
 
-选择 **系统代理** 以外的方式时，工具自身的代理设置不能覆盖它。rclone 会忽略环境变量 `RCLONE_HTTP_PROXY`，`rship` 也会忽略宿主机环境变量 `RSHIP_PROXY`；**额外参数** 中含有 `--http-proxy`（rclone）或 `--proxy`（rship）的步骤会失败。对 rclone 和 `rship` 而言，步骤的代理只用于通过 HTTP 连接的远程（例如大多数云存储）；SFTP、FTP 等不使用 HTTP 的远程以及本机上的远程不经由该代理（对 rclone 而言，这类远程使用 rclone 配置文件中该远程自己的代理选项）。BaiduPCS-Go 会优先使用其自身配置中设置的代理（`config set -proxy`），因此在清除该设置之前，步骤、登录或容量查询都会失败；账号卡片仍会显示已登录的账号以及无法读取容量的原因。
+选择 **系统代理** 以外的方式时，工具自身的代理设置不能覆盖它。rclone 会忽略环境变量 `RCLONE_HTTP_PROXY`，`rship` 也会忽略宿主机环境变量 `RSHIP_PROXY`；**额外参数** 中含有 `--http-proxy`（rclone）或 `--proxy`（rship）的步骤会失败。对 rclone 和 `rship` 而言，步骤的代理只用于通过 HTTP 连接的远程（例如大多数云存储）；SFTP、FTP 等不使用 HTTP 的远程以及本机上的远程不经由该代理（对 rclone 而言，这类远程使用 rclone 配置文件中该远程自己的代理选项）。BaiduPCS-Go（`config set -proxy`）和 `aliyunpan`（`aliyunpan_config.json` 中的 `"proxy"` 字段）均会优先使用其自身配置中设置的代理，因此在清除该设置之前，步骤、登录或容量查询都会失败；账号卡片仍会显示已登录的账号以及无法读取容量的原因。
 
 ### 执行程序（`execute`） {#execute-execute}
 
@@ -129,3 +130,12 @@ ZIP 条目始终按 ZIP64 尺寸写入，因此单个超过 4 GiB 的录制文�
 - **限制**：单文件超过 128 GB 会被百度拒绝；传输中断后只能从头重传（BaiduPCS-Go v4 已不支持断点续传）。由于该工具的本地状态存储不支持并发写入，上传任务同一时间只运行一个 BaiduPCS-Go 进程；任务运行期间也请勿手动对同一配置目录执行 BaiduPCS-Go 命令。其余上传任务会排队等待当前上传完成，在顶栏中显示为排队中的上传，超时（步骤的 [`timeout_secs`](./workflows.md#按步骤设置重试与超时)，未设置时为 **IO 任务**超时）从任务开始运行时才计算。百度网盘上传与 rclone、rship 上传一起计入**最大上传数**，不计入**最大 IO 任务数**。发送文件前，BaiduPCS-Go 会读取整个文件以检查百度是否已有相同文件（开启**禁用秒传**时除外）；大型录制文件可能需要数分钟，期间任务显示**准备中…**。
 
 - **登录注意事项**：凭据通过标准输入传递而非命令行参数，也不会写入 BaiduPCS-Go 的命令历史；登录成功后仅更新 `pcs_config.json` 中的当前账号条目。登录期间请勿对同一配置目录并发运行外部 `BaiduPCS-Go` 命令——如果配置文件在此期间被外部修改，更新会被拒绝。自定义程序必须兼容 BaiduPCS-Go v4 的交互式标准输入命令接口和 `pcs_config.json` 格式。登录超时时间为 60 秒，粘贴的凭据不能包含换行或 NUL 字符。
+
+### 阿里云盘（`aliyunpan`） {#aliyun-drive-aliyunpan}
+
+`aliyunpan` 处理器通过外部 [tickstep/aliyunpan](https://github.com/tickstep/aliyunpan) 命令行工具将录像上传到阿里云盘（Docker 镜像已内置；裸机部署需自行安装，若不在 `PATH` 中可通过 `ALIYUNPAN_PATH` 指定路径）。
+
+- **OAuth 登录**：在网页端打开任意 `aliyunpan` 预设，在 **阿里云盘账号** 卡片上点击 **登录**。rust-srec 会在隔离的暂存目录中启动 `aliyunpan login`，展示有效期 5 分钟的阿里云盘 OAuth 授权链接（支持直接打开或复制）；在浏览器完成授权后点击 **完成登录**，即可将登录会话安全合并写入 `aliyunpan_config.json`。`aliyunpan` 会自行刷新 OAuth 令牌；当刷新令牌最终过期或被撤销时，上传步骤会以不可重试错误立即失败，你可在账号卡片上重新登录。
+- **目标网盘与路径**：可在预设中选择 **账号默认网盘**（`default`）、**备份盘**（`backup`）或 **资源库**（`resource`），也可以在 **高级** 标签页填写 **网盘 ID 覆盖**（`drive_id`），或在账号卡片上直接切换账号默认网盘。`destination_root` 支持 `{streamer}`、`{title}`、`{platform}` 及时间占位符，始终解析为阿里云盘绝对路径；不存在的文件夹会在上传时自动创建。
+- **重试与进度**：与 BaiduPCS-Go 类似，`aliyunpan` 的退出码不反映单文件成败，rust-srec 会解析其逐文件标记行和进度条。已确认上传的文件会绑定当前账号、目标网盘、规范化远端路径与本地文件指纹，在运行内重试、工作流重试及手动重试间沿用。默认的 **跳过** 策略（`-skip`）避免重试重复传输；也可选择 **覆盖**（`-ow`）或 **重名时自动重命名**。当工作流步骤配置了自动重试时，rust-srec 会传入 `-retry 0`（除非你的额外参数显式指定了 `-retry`），交由工作流调度重试。
+- **并发与限制**：`aliyunpan` 与 BaiduPCS-Go 各自独立串行执行（两者在 **最大上传数** 限制内可以同时运行，但同一时间只运行一个 `aliyunpan` 进程）。上传或登录期间请勿对同一 `ALIYUNPAN_CONFIG_DIR` 并发执行外部 `aliyunpan` 命令；上传进行中时，账号卡片会直接读取本地配置元数据并显示正忙状态，不会卡住界面。

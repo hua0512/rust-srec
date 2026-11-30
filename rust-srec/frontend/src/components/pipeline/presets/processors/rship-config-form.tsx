@@ -1,7 +1,6 @@
 import { type RshipConfigSchema } from '../processor-schemas';
 import { z } from 'zod';
-import { get, useFormState } from 'react-hook-form';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
 import { FlagFormField } from '@/components/ui/flag-form-field';
 import {
   Cloud,
@@ -23,6 +22,7 @@ import {
   useProcessorFieldPath,
 } from './common-props';
 import {
+  ErrorDotTabsTrigger,
   ProcessorListField,
   ProcessorNumberField,
   ProcessorSection,
@@ -31,6 +31,7 @@ import {
   ProcessorTextField,
   TimeAnchorField,
   UploadProxySection,
+  useTabValidationError,
 } from './processor-form-layout';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
@@ -116,43 +117,26 @@ export function RshipConfigForm({
 }: ProcessorConfigFormProps) {
   const { i18n } = useLingui();
   const fieldPath = useProcessorFieldPath<RshipConfig>(pathPrefix);
-  const { errors } = useFormState({ control });
-  const hasGeneralError = GENERAL_FIELDS.some((key) =>
-    Boolean(get(errors, fieldPath(key))),
+  const hasGeneralError = useTabValidationError<RshipConfig>(
+    control,
+    fieldPath,
+    GENERAL_FIELDS,
   );
-  const hasAdvancedError = ADVANCED_FIELDS.some((key) =>
-    Boolean(get(errors, fieldPath(key))),
+  const hasAdvancedError = useTabValidationError<RshipConfig>(
+    control,
+    fieldPath,
+    ADVANCED_FIELDS,
   );
 
   return (
     <Tabs defaultValue="general" className="w-full">
       <TabsList className="grid w-full grid-cols-2 mb-4 bg-muted/20 p-1">
-        <TabsTrigger
-          value="general"
-          aria-invalid={hasGeneralError || undefined}
-          className="data-[state=active]:bg-background data-[state=active]:shadow-sm"
-        >
+        <ErrorDotTabsTrigger value="general" hasError={hasGeneralError}>
           <Trans>General</Trans>
-          {hasGeneralError && (
-            <span
-              className="ml-1.5 size-2 rounded-full bg-destructive"
-              aria-hidden="true"
-            />
-          )}
-        </TabsTrigger>
-        <TabsTrigger
-          value="advanced"
-          aria-invalid={hasAdvancedError || undefined}
-          className="data-[state=active]:bg-background data-[state=active]:shadow-sm"
-        >
+        </ErrorDotTabsTrigger>
+        <ErrorDotTabsTrigger value="advanced" hasError={hasAdvancedError}>
           <Trans>Advanced</Trans>
-          {hasAdvancedError && (
-            <span
-              className="ml-1.5 size-2 rounded-full bg-destructive"
-              aria-hidden="true"
-            />
-          )}
-        </TabsTrigger>
+        </ErrorDotTabsTrigger>
       </TabsList>
 
       <TabsContent value="general" className="space-y-4">

@@ -53,7 +53,7 @@
 | --- | --- | --- |
 | `stage_mismatch` | warning | 步骤不适合请求的阶段；`params.suggested_stage` 给出适合的阶段 |
 | `input_kind_unavailable` | warning | 步骤接受的任何类型都无法到达它。根步骤收到阶段的到达类型（`segment`：视频或弹幕；`paired`：视频和弹幕；`session` 或未指定阶段：全部）；其他步骤收到上游的实际产物，若上游会传递跳过的输入，还包括上游的输入。弹幕到达 `ass_burnin` 也算满足，因为它会通过会话配对找到 ASS 文件 |
-| `upload_receives_derivative_only` | warning | `rclone`、`rship` 或 `baidupcs` 步骤只收到图片、字幕或归档文件，而该阶段的根输入包含视频 |
+| `upload_receives_derivative_only` | warning | `rclone`、`rship`、`baidupcs` 或 `aliyunpan` 步骤只收到图片、字幕或归档文件，而该阶段的根输入包含视频 |
 | `receives_nothing` | warning | 步骤的所有上游都不产生任何文件，例如 `rclone` 移动或 `delete` 之后的步骤 |
 | `skips_other_kind` | info | 在 `segment` 下，根步骤只接受部分类型并跳过其余类型 |
 | `tool_not_found` | warning | 按处理器自身的查找方式（配置路径、路径变量、`PATH`）找不到所需工具；结果会短暂缓存 |

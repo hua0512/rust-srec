@@ -17,7 +17,7 @@ Rust-Srec is a recording tool, not a source of rights to record or process a bro
 
 - Document the lawful basis and permission for each channel, including private, subscriber-only, or password-protected content.
 - Define retention separately for media, chat, session history, job history, notifications, and logs.
-- Identify every external destination used by webhooks, email, Telegram, Gotify, Discord, rclone, rship, Baidu Netdisk (BaiduPCS-Go), or custom pipeline commands.
+- Identify every external destination used by webhooks, email, Telegram, Gotify, Discord, rclone, rship, Baidu Netdisk (BaiduPCS-Go), Aliyun Drive (aliyunpan), or custom pipeline commands.
 - Limit access to people with a defined operational or editorial need.
 - Define how deletion, legal hold, subject requests, and incident response apply to source files, derived files, backups, and remote copies; see [Deletion Semantics](#deletion-semantics) for what in-app deletions cover.
 

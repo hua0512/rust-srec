@@ -1,6 +1,7 @@
 //! Worker pool implementation for pipeline processing.
 
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use tokio::sync::{Notify, broadcast};
@@ -189,11 +190,121 @@ pub(super) struct WorkerPermit {
     concurrency: Arc<WorkerConcurrency>,
 }
 
-/// The pool-wide turn for jobs of processors that run one job at a time.
+/// Per-processor turn for processors that run one job at a time (e.g.
+/// `baidupcs`, `aliyunpan`). Each serial processor owns an independent turn so
+/// two distinct serial processors can run concurrently while jobs for the same
+/// processor never overlap and waiting jobs never hold a worker slot.
+struct SerialGroup {
+    job_types: Vec<String>,
+    state: Arc<OneAtATime>,
+}
+
+/// Coordinates per-processor serialization across a [`WorkerPool`].
+struct SerialScheduler {
+    supported_job_types: Vec<String>,
+    other_job_types: Vec<String>,
+    groups: Vec<SerialGroup>,
+}
+
+impl SerialScheduler {
+    fn from_processors(processors: &[Arc<dyn Processor>]) -> Self {
+        let supported_job_types: Vec<String> = processors
+            .iter()
+            .flat_map(|p| p.job_types())
+            .map(str::to_string)
+            .collect();
+        let groups: Vec<SerialGroup> = processors
+            .iter()
+            .filter(|p| p.runs_one_at_a_time())
+            .map(|p| SerialGroup {
+                job_types: p.job_types().into_iter().map(str::to_string).collect(),
+                state: Arc::new(OneAtATime::default()),
+            })
+            .filter(|group| !group.job_types.is_empty())
+            .collect();
+        let other_job_types: Vec<String> = supported_job_types
+            .iter()
+            .filter(|t| !groups.iter().any(|g| g.job_types.contains(t)))
+            .cloned()
+            .collect();
+        Self {
+            supported_job_types,
+            other_job_types,
+            groups,
+        }
+    }
+
+    fn acquire_available<'a>(&'a self, notifier: &Arc<Notify>) -> HeldTurns<'a> {
+        let mut turns = Vec::with_capacity(self.groups.len());
+        for (idx, group) in self.groups.iter().enumerate() {
+            if let Some(turn) = OneAtATimeTurn::try_take(&group.state, notifier) {
+                turns.push((idx, turn));
+            }
+        }
+        HeldTurns {
+            scheduler: self,
+            turns,
+        }
+    }
+}
+
+/// Turns provisionally held by one worker while dequeuing its next job.
+struct HeldTurns<'a> {
+    scheduler: &'a SerialScheduler,
+    turns: Vec<(usize, OneAtATimeTurn)>,
+}
+
+impl HeldTurns<'_> {
+    /// Job types this worker is allowed to claim under its held turns.
+    fn filter_types(&self) -> Option<Cow<'_, [String]>> {
+        if self.scheduler.supported_job_types.is_empty() {
+            return None;
+        }
+        if self.turns.len() == self.scheduler.groups.len() {
+            Some(Cow::Borrowed(&self.scheduler.supported_job_types))
+        } else if self.turns.is_empty() {
+            Some(Cow::Borrowed(&self.scheduler.other_job_types))
+        } else {
+            let types = self
+                .scheduler
+                .other_job_types
+                .iter()
+                .chain(
+                    self.turns
+                        .iter()
+                        .flat_map(|(idx, _)| &self.scheduler.groups[*idx].job_types),
+                )
+                .cloned()
+                .collect();
+            Some(Cow::Owned(types))
+        }
+    }
+
+    /// Retain only the turn matching `job_type`, immediately passing on all
+    /// other turns so other workers can claim waiting serial jobs right away.
+    fn keep_for(self, job_type: &str) -> Option<OneAtATimeTurn> {
+        let mut kept = None;
+        for (idx, turn) in self.turns {
+            if kept.is_none()
+                && self.scheduler.groups[idx]
+                    .job_types
+                    .iter()
+                    .any(|t| t == job_type)
+            {
+                kept = Some(turn);
+            } else {
+                turn.pass_on();
+            }
+        }
+        kept
+    }
+}
+
+/// Turn state for one [`SerialGroup`].
 #[derive(Default)]
 struct OneAtATime {
     held: AtomicBool,
-    /// A worker found the turn held and claimed without those job types.
+    /// A worker found the turn held and claimed without this group's job types.
     missed: AtomicBool,
 }
 
@@ -338,34 +449,7 @@ impl WorkerPool {
             worker_type, self.config.max_workers
         );
 
-        // Collect supported job types for valid filtering
-        let supported_job_types: Vec<String> = processors
-            .iter()
-            .flat_map(|p| p.job_types())
-            .map(|s| s.to_string())
-            .collect();
-        let supported_job_types = Arc::new(supported_job_types);
-        // Job types of processors that run one job at a time. A worker may claim
-        // them only while it holds `one_at_a_time`; otherwise it claims from
-        // `other_job_types`. Claiming in one queue keeps those jobs in queue
-        // order with the rest of the pool's work, and a job waiting for its turn
-        // holds no worker.
-        let one_at_a_time_job_types: Arc<Vec<String>> = Arc::new(
-            processors
-                .iter()
-                .filter(|p| p.runs_one_at_a_time())
-                .flat_map(|p| p.job_types())
-                .map(str::to_string)
-                .collect(),
-        );
-        let other_job_types: Arc<Vec<String>> = Arc::new(
-            supported_job_types
-                .iter()
-                .filter(|t| !one_at_a_time_job_types.contains(t))
-                .cloned()
-                .collect(),
-        );
-        let one_at_a_time = Arc::new(OneAtATime::default());
+        let serial = Arc::new(SerialScheduler::from_processors(&processors));
 
         // Spawn worker tasks
         let mut tasks = self.tasks.lock();
@@ -376,10 +460,7 @@ impl WorkerPool {
                 let job_queue = job_queue.clone();
                 let processors = processors.clone();
                 let notifier = job_queue.notifier();
-                let supported_job_types = supported_job_types.clone();
-                let one_at_a_time_job_types = one_at_a_time_job_types.clone();
-                let other_job_types = other_job_types.clone();
-                let one_at_a_time = one_at_a_time.clone();
+                let serial = serial.clone();
                 let active_workers = active_workers.clone();
                 let dag_scheduler = dag_scheduler.clone();
                 let dag_notify_tx = dag_notify_tx.clone();
@@ -415,48 +496,32 @@ impl WorkerPool {
                         }
 
                         if let Some(permit) = concurrency.try_acquire() {
-                            let turn = if one_at_a_time_job_types.is_empty() {
-                                None
-                            } else {
-                                OneAtATimeTurn::try_take(&one_at_a_time, &notifier)
-                            };
-                            let filter_types = if supported_job_types.is_empty() {
-                                None
-                            } else if turn.is_some() {
-                                Some(supported_job_types.as_slice())
-                            } else {
-                                Some(other_job_types.as_slice())
-                            };
-                            let claimed = if filter_types.is_some_and(<[String]>::is_empty) {
-                                None
-                            } else {
-                                match job_queue.dequeue(filter_types).await {
-                                    Ok(claimed) => claimed,
-                                    Err(e) => {
-                                        error!("Error dequeuing job: {}", e);
-                                        None
+                            let held_turns = serial.acquire_available(&notifier);
+                            let filter_types = held_turns.filter_types();
+                            let claimed =
+                                if filter_types.as_deref().is_some_and(<[String]>::is_empty) {
+                                    None
+                                } else {
+                                    match job_queue.dequeue(filter_types.as_deref()).await {
+                                        Ok(claimed) => claimed,
+                                        Err(e) => {
+                                            error!("Error dequeuing job: {}", e);
+                                            None
+                                        }
                                     }
-                                }
-                            };
+                                };
 
                             if let Some((job, attempt)) = claimed {
-                                // Keep the turn only for the job that needs it.
-                                let turn = match turn {
-                                    Some(turn)
-                                        if !one_at_a_time_job_types.contains(&job.job_type) =>
-                                    {
-                                        turn.pass_on();
-                                        None
-                                    }
-                                    turn => turn,
-                                };
+                                let kept_turn = held_turns.keep_for(&job.job_type);
                                 current_poll_interval = poll_interval;
                                 debug!(
                                     "{} worker {} processing job {} ({})",
                                     worker_type, i, job.id, job.job_type
                                 );
                                 runner.run(job, attempt).await;
-                                drop(turn);
+                                if let Some(turn) = kept_turn {
+                                    turn.pass_on();
+                                }
                                 drop(permit);
                                 // A cache-backed queue and a short processor may both
                                 // finish without yielding. Keep other tasks responsive
@@ -464,6 +529,7 @@ impl WorkerPool {
                                 tokio::task::yield_now().await;
                                 continue;
                             }
+                            drop(held_turns);
                             let next_ms = (current_poll_interval.as_millis() as u64)
                                 .saturating_mul(2)
                                 .min(max_poll_interval.as_millis() as u64);

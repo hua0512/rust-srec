@@ -1,5 +1,11 @@
 import type { ComponentProps, ComponentType, ReactNode } from 'react';
-import type { Control, FieldPath, FieldValues } from 'react-hook-form';
+import {
+  get,
+  useFormState,
+  type Control,
+  type FieldPath,
+  type FieldValues,
+} from 'react-hook-form';
 import { motion } from 'motion/react';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
@@ -104,6 +110,43 @@ export function ProcessorTabTrigger({
     >
       <Icon className="w-4 h-4 shrink-0 transition-transform duration-300 group-data-[state=active]:scale-110" />
       <span className="text-xs font-medium hidden sm:inline">{children}</span>
+    </TabsTrigger>
+  );
+}
+
+/** True when any field in `fields` currently has a react-hook-form validation error. */
+export function useTabValidationError<T extends FieldValues>(
+  control: Control<FieldValues>,
+  fieldPath: (key: keyof T & string) => string,
+  fields: ReadonlyArray<keyof T & string>,
+): boolean {
+  const { errors } = useFormState({ control });
+  return fields.some((key) => Boolean(get(errors, fieldPath(key))));
+}
+
+/** Tab trigger that marks `aria-invalid` and renders a red dot when fields on that tab fail validation. */
+export function ErrorDotTabsTrigger({
+  value,
+  hasError,
+  children,
+}: {
+  value: string;
+  hasError: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <TabsTrigger
+      value={value}
+      aria-invalid={hasError || undefined}
+      className="data-[state=active]:bg-background data-[state=active]:shadow-sm"
+    >
+      {children}
+      {hasError && (
+        <span
+          className="ml-1.5 size-2 rounded-full bg-destructive"
+          aria-hidden="true"
+        />
+      )}
     </TabsTrigger>
   );
 }

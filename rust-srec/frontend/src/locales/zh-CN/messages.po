@@ -95,7 +95,7 @@ msgid "(being removed)"
 msgstr "（正在移除）"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:64
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:67
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:68
 msgid "(Delete source)"
 msgstr "（删除源文件）"
 
@@ -108,11 +108,11 @@ msgid "(Mirror source)"
 msgstr "（镜像源端）"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:50
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:53
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:54
 msgid "(Preserve source)"
 msgstr "（保留源文件）"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:81
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:82
 msgid "(Update batch)"
 msgstr "（更新批次）"
 
@@ -213,7 +213,7 @@ msgstr "{0, plural, other {已选 # 项}}"
 #: src/components/config/shared/pipeline-stage-card.tsx:275
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:322
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:379
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:492
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:498
 #: src/components/pipeline/workflows/workflow-card.tsx:69
 msgid "{0, plural, one {# step} other {# steps}}"
 msgstr "{0, plural, other {# 步}}"
@@ -302,7 +302,7 @@ msgstr "{0} 帧/秒"
 
 #. placeholder {0}: formatBytes(status.quota_used_bytes)
 #. placeholder {1}: formatBytes(status.quota_total_bytes)
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:205
+#: src/components/pipeline/presets/processors/netdisk-account-card.tsx:157
 msgid "{0} of {1} used"
 msgstr "已使用 {0} / {1}"
 
@@ -547,7 +547,7 @@ msgstr "{succeeded, plural, other {已处理 # 个主播}}"
 msgid "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}; {failed} failed"
 msgstr "{succeeded, plural, other {已处理 # 个主播}}；{failed} 个失败"
 
-#: src/components/pipeline/workflows/issue-text.ts:64
+#: src/components/pipeline/workflows/issue-text.ts:65
 msgid "{tool} was not found on the server, so this step will fail."
 msgstr "服务器上找不到 {tool}，这个步骤会失败。"
 
@@ -559,7 +559,7 @@ msgstr "{totalOutputs, plural, other {# 个文件}}"
 msgid "{totalPipelines, plural, one {# pipeline} other {# pipelines}}"
 msgstr "{totalPipelines, plural, other {# 个处理管道}}"
 
-#: src/components/pipeline/workflows/issue-text.ts:52
+#: src/components/pipeline/workflows/issue-text.ts:53
 msgid "{upstream} passes no files on, so it receives nothing to work on."
 msgstr "{upstream} 不会把文件传下去，所以它拿不到任何可处理的文件。"
 
@@ -571,7 +571,7 @@ msgstr "{usageCount, plural, other {# 个主播}}"
 msgid "{used} of {total} used ({percent}%)"
 msgstr "已用 {used} / {total}（{percent}%）"
 
-#: src/components/pipeline/preset-summary.ts:337
+#: src/components/pipeline/preset-summary.ts:340
 msgid "{width}px wide"
 msgstr "宽 {width}px"
 
@@ -609,7 +609,7 @@ msgid "0 (None) - 9 (Best)"
 msgstr "0（无）- 9（最佳）"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:383
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:448
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:432
 msgid "0 = unlimited"
 msgstr "0 = 不限"
 
@@ -641,7 +641,7 @@ msgstr "1 个视频或 1 个弹幕文件"
 msgid "1 year"
 msgstr "1 年"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:257
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:262
 msgid "1. Video format"
 msgstr "1. 视频格式"
 
@@ -655,7 +655,7 @@ msgctxt "danmu area"
 msgid "1/4"
 msgstr "1/4 屏"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:283
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:288
 msgid "2. Chat (Danmu)"
 msgstr "2. 弹幕处理"
 
@@ -663,7 +663,7 @@ msgstr "2. 弹幕处理"
 msgid "24-hour timeline"
 msgstr "24 小时时间线"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:315
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:320
 msgid "3. Extras (optional)"
 msgstr "3. 附加项（可选）"
 
@@ -676,7 +676,7 @@ msgstr "3/4 屏"
 msgid "30 days"
 msgstr "30 天"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:353
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:358
 msgid "4. Where to keep it"
 msgstr "4. 保存位置"
 
@@ -688,7 +688,7 @@ msgstr "404"
 msgid "4K (20000)"
 msgstr "4K (20000)"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:414
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:420
 msgid "5. Clean up local files"
 msgstr "5. 清理本地文件"
 
@@ -749,7 +749,7 @@ msgstr "一个唯一的 ID，用于供其他步骤引用此步骤。"
 msgid "A unique name for this configuration template."
 msgstr "为此配置模板提供一个唯一的名称。"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:323
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:307
 msgid "Abort immediately when Google Drive returns its 750 GiB daily upload limit so the upload slot is freed (--drive-stop-on-upload-limit)."
 msgstr "遇到 Google Drive 每日 750 GiB 上传配额上限时立即中止，以便释放上传名额 (--drive-stop-on-upload-limit)。"
 
@@ -789,6 +789,11 @@ msgstr "账号"
 #: src/components/credentials/profile-editor-dialog.tsx:383
 msgid "Account checks, refreshes, recordings, danmu and playback with this account go through this setting. Following the recording uses the proxy of whatever uses the account; checks then use the platform's."
 msgstr "使用此账号的账号检查、刷新、录制、弹幕和播放都按此设置连接。选择“跟随录制”时，使用账号的录制用什么代理就走什么代理，账号检查则使用平台的代理设置。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:66
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:225
+msgid "Account default drive"
+msgstr "账号默认网盘"
 
 #: src/components/player/url-input-form.tsx:228
 #: src/components/player/url-input-form.tsx:342
@@ -892,7 +897,7 @@ msgstr "正在录制"
 msgid "Activity resolution (seconds)"
 msgstr "活跃度精度（秒）"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:391
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:375
 msgid "Adaptive concurrency"
 msgstr "自适应并发"
 
@@ -939,6 +944,10 @@ msgstr "添加账号"
 msgid "Add action"
 msgstr "添加操作"
 
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:525
+msgid "Add aliyunpan argument"
+msgstr "添加 aliyunpan 参数"
+
 #: src/components/pipeline/workflows/steps-list.tsx:266
 msgid "Add an action to run it here."
 msgstr "添加一个操作，让它在这里运行。"
@@ -975,7 +984,7 @@ msgstr "至少添加一个步骤"
 msgid "Add at most {count, plural, one {# item} other {# items}}"
 msgstr "最多添加 {count} 项"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:466
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:363
 msgid "Add BaiduPCS-Go argument"
 msgstr "添加 BaiduPCS-Go 参数"
 
@@ -1020,11 +1029,11 @@ msgstr "添加项目"
 msgid "Add item..."
 msgstr "添加项目..."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:25
+#: src/components/pipeline/presets/default-presets-i18n.ts:26
 msgid "Add Metadata"
 msgstr "添加元数据"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:85
+#: src/components/pipeline/presets/default-presets-i18n.ts:87
 msgid "Add metadata tags (title, artist, date) to the video file."
 msgstr "为视频文件添加元数据标签（标题、艺术家、日期）。"
 
@@ -1072,7 +1081,7 @@ msgstr "为重试延迟添加随机性，避免“惊群”。"
 msgid "Add rclone argument"
 msgstr "添加 rclone 参数"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:463
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:447
 msgid "Add rship argument"
 msgstr "添加 rship 参数"
 
@@ -1116,6 +1125,10 @@ msgstr "附加到每个 HLS 请求，例如用于签名 URL 或 CDN 路由。"
 msgid "Additional arguments appended to the command."
 msgstr "附加到命令的额外参数。"
 
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:518
+msgid "Additional CLI Flags"
+msgstr "额外命令行参数"
+
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:174
 msgid "Additional FFmpeg arguments appended before the output."
 msgstr "附加在输出路径之前的额外 FFmpeg 参数。"
@@ -1142,11 +1155,12 @@ msgid "Adjust the roundness of UI elements."
 msgstr "调整 UI 元素的圆角程度。"
 
 #: src/components/config/engines/forms/setting-sections.tsx:553
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:287
 #: src/components/pipeline/presets/processors/audio-extract-config-form.tsx:46
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:303
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:200
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:105
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:208
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:148
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:138
 #: src/components/streamers/streamer-editor.tsx:182
 msgid "Advanced"
 msgstr "高级"
@@ -1172,6 +1186,10 @@ msgstr "高级设置"
 msgid "Affects {summary}"
 msgstr "影响 {summary}"
 
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:258
+msgid "After the browser confirms authorization succeeded, click <0>Complete login</0> below."
+msgstr "浏览器提示授权成功后，点击下方<0>完成登录</0>。"
+
 #. placeholder {0}: dagStep.depends_on.join(', ')
 #: src/components/config/shared/pipeline-stage-card.tsx:324
 #: src/components/pipeline/workflows/steps-list.tsx:191
@@ -1185,6 +1203,54 @@ msgstr "专辑"
 #: src/components/notifications/subscription-manager.tsx:176
 msgid "Alerts when disk space is running low."
 msgstr "磁盘空间不足时发出警报。"
+
+#: src/components/pipeline/pipeline-outcome-bar.tsx:70
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:233
+msgid "Aliyun Drive"
+msgstr "阿里云盘"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:171
+msgid "Aliyun Drive Account"
+msgstr "阿里云盘账号"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:317
+msgid "Aliyun Drive folder path. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d."
+msgstr "阿里云盘文件夹路径。支持占位符：{PLACEHOLDER_TOKENS} 以及 %Y/%m/%d 等时间占位符。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:330
+msgid "Aliyun Drive folder the files are uploaded into. Defaults to the drive root when empty."
+msgstr "文件上传到的阿里云盘文件夹。留空则上传至网盘根目录。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:216
+msgid "Aliyun Drive Login"
+msgstr "阿里云盘登录"
+
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:176
+msgid "Aliyun Drive login did not complete"
+msgstr "阿里云盘登录未完成"
+
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:187
+msgid "Aliyun Drive login failed"
+msgstr "阿里云盘登录失败"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:154
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:162
+msgid "Aliyun Drive logout failed"
+msgstr "阿里云盘退出登录失败"
+
+#. placeholder {0}: dest.target
+#: src/components/pipeline/pipeline-outcome-bar.tsx:62
+msgid "Aliyun Drive: {0}"
+msgstr "阿里云盘：{0}"
+
+#. placeholder {0}: status?.resolved_binary_path
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:185
+msgid "aliyunpan binary not available at <0>{0}</0>. Install it or set the binary path in the Advanced tab."
+msgstr "在 <0>{0}</0> 未找到可用的 aliyunpan 可执行文件。请先安装，或在“高级”标签页中设置路径。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:423
+msgid "Aliyunpan Executable (Optional)"
+msgstr "aliyunpan 可执行文件（可选）"
 
 #: src/components/pipeline/workflows/step-library.tsx:136
 #: src/lib/priority.ts:48
@@ -1202,9 +1268,9 @@ msgctxt "day-of-week preset"
 msgid "All"
 msgstr "全部"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:466
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:489
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:492
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:467
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:490
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:493
 msgid "all files"
 msgstr "所有文件"
 
@@ -1317,7 +1383,7 @@ msgstr "匿名元数据 • UTF-8 格式"
 msgid "Another address…"
 msgstr "其他地址…"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:233
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:238
 msgid "Another folder"
 msgstr "另一个文件夹"
 
@@ -1325,7 +1391,7 @@ msgstr "另一个文件夹"
 msgid "Another proxy is already named “{conflictName}”."
 msgstr "已有名为“{conflictName}”的代理。"
 
-#: src/components/pipeline/preset-summary.ts:256
+#: src/components/pipeline/preset-summary.ts:259
 msgctxt "io chip"
 msgid "any"
 msgstr "任意文件"
@@ -1425,11 +1491,11 @@ msgstr "应用配方"
 msgid "Apply template settings."
 msgstr "应用模板设置。"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:550
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:556
 msgid "Apply to this configuration"
 msgstr "应用到当前配置"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:528
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:534
 msgid "Applying this plan will also turn on <0>Record Danmu</0> here so chat files are recorded."
 msgstr "应用此方案还会同时在此处开启 <0>录制弹幕</0>，以便录制弹幕文件。"
 
@@ -1439,7 +1505,7 @@ msgid "archive"
 msgstr "归档"
 
 #: src/components/pipeline/constants.tsx:48
-#: src/components/pipeline/presets/default-presets-i18n.ts:51
+#: src/components/pipeline/presets/default-presets-i18n.ts:52
 msgid "Archive"
 msgstr "归档"
 
@@ -1448,7 +1514,7 @@ msgstr "归档"
 msgid "Archive ({0})"
 msgstr "压缩包（{0}）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:29
+#: src/components/pipeline/presets/default-presets-i18n.ts:30
 msgid "Archive Compression"
 msgstr "归档压缩"
 
@@ -1460,7 +1526,7 @@ msgstr "归档格式"
 msgid "Archive Settings"
 msgstr "归档设置"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:108
+#: src/components/pipeline/presets/default-presets-i18n.ts:110
 msgid "Archive to Cloud"
 msgstr "云端归档"
 
@@ -1494,7 +1560,7 @@ msgstr "参数 {number}"
 msgid "Arguments"
 msgstr "参数列表"
 
-#: src/components/pipeline/presets/processor-schemas.ts:316
+#: src/components/pipeline/presets/processor-schemas.ts:349
 msgid "Arguments require program mode"
 msgstr "只有程序模式才能设置参数"
 
@@ -1507,7 +1573,7 @@ msgstr "艺术家"
 msgid "Ask for confirmation before quitting when recordings are currently in progress."
 msgstr "当前有正在进行的录制时，退出前弹出确认提示。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:36
+#: src/components/pipeline/presets/default-presets-i18n.ts:37
 msgid "ASS Subtitle Burn-in"
 msgstr "ASS 字幕内嵌"
 
@@ -1516,7 +1582,7 @@ msgstr "ASS 字幕内嵌"
 msgid "Assign template"
 msgstr "分配模板"
 
-#: src/components/pipeline/preset-summary.ts:332
+#: src/components/pipeline/preset-summary.ts:335
 msgid "at {ts}s"
 msgstr "第 {ts} 秒"
 
@@ -1549,13 +1615,13 @@ msgctxt "file kind"
 msgid "audio"
 msgstr "音频"
 
-#: src/components/pipeline/preset-summary.ts:213
+#: src/components/pipeline/preset-summary.ts:215
 msgctxt "io chip"
 msgid "audio"
 msgstr "音频"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:43
-#: src/components/pipeline/presets/default-presets-i18n.ts:50
+#: src/components/pipeline/presets/default-presets-i18n.ts:51
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:207
 #: src/lib/media-file-type.ts:41
 msgid "Audio"
@@ -1621,6 +1687,18 @@ msgstr "认证类型"
 msgid "Authentication"
 msgstr "认证"
 
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:269
+msgid "Authorization link"
+msgstr "授权链接"
+
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:200
+msgid "Authorization link copied"
+msgstr "已复制授权链接"
+
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:219
+msgid "Authorize in your browser using the link below, then return here and confirm to save the OAuth session in aliyunpan's config directory on the server."
+msgstr "请使用下方链接在浏览器中完成授权，然后返回此处确认，登录会话将保存在服务器的 aliyunpan 配置目录中。"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:257
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:70
 #: src/components/player/player-card.tsx:285
@@ -1631,7 +1709,7 @@ msgstr "自动"
 msgid "Auto Layout"
 msgstr "自动布局"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:196
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:148
 msgid "Auto re-login"
 msgstr "自动重新登录"
 
@@ -1642,6 +1720,10 @@ msgstr "自动封面"
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:84
 msgid "Auto tries the signature-free Web API first and falls back to parsing the live page. The live page is more likely to hit bot checks."
 msgstr "自动模式优先使用无需签名的 Web API，失败时回退到解析直播页面。直播页面更容易触发风控检测。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:61
+msgid "Auto-rename on conflict"
+msgstr "重名时自动重命名"
 
 #: src/components/logging/log-viewer.tsx:411
 msgid "Auto-scroll disabled"
@@ -1761,7 +1843,7 @@ msgstr "返回模板列表"
 msgid "Back to workflows"
 msgstr "返回工作流列表"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:158
+#: src/components/pipeline/presets/default-presets-i18n.ts:160
 msgid "Back Up to Cloud & Clean Up"
 msgstr "云端备份并清理本地"
 
@@ -1795,20 +1877,24 @@ msgstr "备份"
 msgid "Backup & Restore"
 msgstr "备份与恢复"
 
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:67
+msgid "Backup drive"
+msgstr "备份盘"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:151
 msgid "Backward Jump Threshold (ms)"
 msgstr "回跳阈值（毫秒）"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:64
+#: src/components/pipeline/pipeline-outcome-bar.tsx:68
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:228
 msgid "Baidu Netdisk"
 msgstr "百度网盘"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:121
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:114
 msgid "Baidu Netdisk Account"
 msgstr "百度网盘账号"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:333
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:230
 msgid "Baidu Netdisk folder the files are uploaded into. Defaults to the netdisk root when empty."
 msgstr "文件将上传到的网盘文件夹。留空时上传到网盘根目录。"
 
@@ -1821,8 +1907,8 @@ msgstr "登录百度网盘"
 msgid "Baidu Netdisk login failed"
 msgstr "百度网盘登录失败"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:93
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:101
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:97
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:105
 msgid "Baidu Netdisk logout failed"
 msgstr "百度网盘退出登录失败"
 
@@ -1840,11 +1926,11 @@ msgid "BAIDUID=...; BDUSS=...; STOKEN=...; ..."
 msgstr "BAIDUID=...; BDUSS=...; STOKEN=...; ..."
 
 #. placeholder {0}: status?.resolved_binary_path
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:152
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:127
 msgid "BaiduPCS-Go binary not available at <0>{0}</0>. Install it or set the binary path in the Advanced tab."
 msgstr "未找到 BaiduPCS-Go 可执行文件（<0>{0}</0>）。请先安装，或在「高级」标签页中设置其路径。"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:426
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:323
 msgid "BaiduPCS-Go Executable (Optional)"
 msgstr "BaiduPCS-Go 可执行文件（可选）"
 
@@ -1853,12 +1939,12 @@ msgid "Balanced"
 msgstr "均衡"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:212
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:340
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:324
 msgid "Bandwidth"
 msgstr "带宽"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:217
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:345
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:329
 msgid "Bandwidth Limit"
 msgstr "带宽限制"
 
@@ -1866,7 +1952,7 @@ msgstr "带宽限制"
 msgid "Bandwidth Limit help"
 msgstr "带宽限制帮助"
 
-#: src/components/config/shared/pipeline-scope-strip.tsx:162
+#: src/components/config/shared/pipeline-scope-strip.tsx:167
 msgid "Base default for platforms, templates, and streamers without overrides."
 msgstr "兜底默认：对所有未单独覆盖的平台、模板与主播生效。"
 
@@ -1875,7 +1961,7 @@ msgid "Base delay between retries"
 msgstr "重试之间的基础延迟"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:153
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:206
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:190
 msgid "Base path for remote storage. Supports metadata and time placeholders."
 msgstr "远端存储的基础路径。支持元数据和时间占位符。"
 
@@ -1891,7 +1977,7 @@ msgstr "此配置模板的基本信息。"
 msgid "Basic Information"
 msgstr "基本信息"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:131
+#: src/components/pipeline/presets/default-presets-i18n.ts:133
 msgid "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview."
 msgstr "基础后处理：将 FLV 重封装为 MP4，并生成缩略图预览。"
 
@@ -2144,15 +2230,15 @@ msgstr "内置本地后端"
 msgid "Bundle stage workflows into reusable recipes you can apply to any template or streamer in one click."
 msgstr "将各阶段的工作流打包为可复用的配方，一键应用到任意模板或主播。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:96
+#: src/components/pipeline/presets/default-presets-i18n.ts:98
 msgid "Burn .ass subtitles into videos (produces *_burnin.mp4 by default). Pairs per segment and is batch-safe."
 msgstr "将 .ass 字幕内嵌到视频中（默认生成 *_burnin.mp4）。按分段配对，支持批量处理。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:160
+#: src/components/pipeline/presets/default-presets-i18n.ts:162
 msgid "Burn Chat & Back Up to Cloud"
 msgstr "压制弹幕并云端备份"
 
-#: src/components/pipeline/constants.tsx:57
+#: src/components/pipeline/constants.tsx:58
 msgid "Burn chat in"
 msgstr "弹幕压制"
 
@@ -2160,12 +2246,12 @@ msgstr "弹幕压制"
 msgid "Burn chat into video"
 msgstr "将弹幕压制进视频"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:124
-#: src/components/pipeline/presets/default-presets-i18n.ts:156
+#: src/components/pipeline/presets/default-presets-i18n.ts:126
+#: src/components/pipeline/presets/default-presets-i18n.ts:158
 msgid "Burn Chat into Video"
 msgstr "弹幕压制进视频"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:170
+#: src/components/pipeline/presets/default-presets-i18n.ts:172
 msgid "Burn chat onto each part as it finishes, then upload to cloud storage and remove local copies when the stream ends."
 msgstr "每个分段完成后将弹幕压制到视频中，直播结束后上传至云存储并清理本地副本。"
 
@@ -2204,6 +2290,7 @@ msgstr "缓存与进度"
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:97
 #: src/components/pipeline/presets/editor/preset-config-form.tsx:145
 #: src/components/pipeline/presets/preset-card.tsx:141
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:355
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:238
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:262
 #: src/components/pipeline/recipes/save-as-recipe-dialog.tsx:141
@@ -2372,7 +2459,7 @@ msgctxt "file kind"
 msgid "chat"
 msgstr "弹幕"
 
-#: src/components/pipeline/preset-summary.ts:187
+#: src/components/pipeline/preset-summary.ts:189
 msgctxt "io chip"
 msgid "chat"
 msgstr "弹幕"
@@ -2386,7 +2473,7 @@ msgstr "弹幕"
 msgid "Chat (.xml)"
 msgstr "弹幕（.xml）"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:293
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:298
 msgid "Chat (Danmu)"
 msgstr "弹幕处理"
 
@@ -2399,7 +2486,7 @@ msgstr "关闭后仍会录制弹幕文件，只是不再计算和保存包含观
 msgid "Chat ID"
 msgstr "聊天 ID"
 
-#: src/components/pipeline/constants.tsx:56
+#: src/components/pipeline/constants.tsx:57
 msgid "Chat to subtitles"
 msgstr "弹幕转字幕"
 
@@ -2537,7 +2624,7 @@ msgstr "选择要添加为步骤的操作预设或工作流。"
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "选择这个步骤要使用的操作预设或工作流。"
 
-#: src/components/pipeline/presets/processor-schemas.ts:309
+#: src/components/pipeline/presets/processor-schemas.ts:342
 msgid "Choose either a command or a program"
 msgstr "请选择命令或程序其中之一"
 
@@ -2545,7 +2632,7 @@ msgstr "请选择命令或程序其中之一"
 msgid "Choose how files are transferred to the remote."
 msgstr "选择将文件传输到远程的方式。"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:170
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:154
 msgid "Choose how files are transferred to the remote. Sync requires multiple batch inputs in a shared directory and updates those files on the remote; other remote files are left untouched."
 msgstr "选择将文件传输到远端的方式。同步模式要求同一目录下的多个批量输入文件，会将这些文件更新为与本地副本一致；批次之外的远端文件不会被改动。"
 
@@ -2573,6 +2660,10 @@ msgstr "选择运行内置本地后端，或连接到远程 Rust-Srec 服务器�
 msgid "Choose which accounts sign in to the platform."
 msgstr "选择用于登录平台的账号。"
 
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:303
+msgid "Choose which Aliyun Drive space receives uploaded files, or follow the account's default drive."
+msgstr "选择接收上传文件的阿里云盘空间，或跟随账号当前默认网盘。"
+
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:113
 msgid "Choose your display language"
 msgstr "选择你的显示语言"
@@ -2581,16 +2672,24 @@ msgstr "选择你的显示语言"
 msgid "Chosen among the audio in the preferred language."
 msgstr "在首选语言的音频中选择。"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:409
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:393
 msgid "Chunk Size"
 msgstr "分块大小"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:492
+msgid "Chunk Size (KB)"
+msgstr "分片大小（KB）"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:501
+msgid "Chunk Timeout (s)"
+msgstr "分片超时（秒）"
 
 #: src/components/pipeline/preset-summary.ts:43
 msgctxt "step intent"
 msgid "Clean up"
 msgstr "清理"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:53
+#: src/components/pipeline/presets/default-presets-i18n.ts:54
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:136
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:115
 msgid "Cleanup"
@@ -2624,6 +2723,11 @@ msgstr "清除选择"
 #: src/components/config/desktop/updates-card.tsx:242
 msgid "Clear skipped version"
 msgstr "清除已跳过版本"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:487
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:505
+msgid "CLI default"
+msgstr "CLI 默认"
 
 #: src/components/pipeline/workflows/step-library.tsx:947
 msgid "Click to add. You can reorder steps in the editor."
@@ -2688,7 +2792,7 @@ msgstr "最接近目标带宽"
 msgid "Closest to bitrate"
 msgstr "最接近目标码率"
 
-#: src/components/pipeline/preset-summary.ts:237
+#: src/components/pipeline/preset-summary.ts:240
 msgctxt "io chip"
 msgid "cloud"
 msgstr "云端"
@@ -2697,11 +2801,11 @@ msgstr "云端"
 msgid "Cloud (rclone)"
 msgstr "云存储（rclone）"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:68
+#: src/components/pipeline/pipeline-outcome-bar.tsx:74
 msgid "Cloud (Rclone)"
 msgstr "云端（Rclone）"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:66
+#: src/components/pipeline/pipeline-outcome-bar.tsx:72
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:223
 msgid "Cloud (Rship)"
 msgstr "云端（Rship）"
@@ -2767,15 +2871,19 @@ msgstr "命令模板参数。可使用 {INPUT_TOKEN} 和 {OUTPUT_TOKEN} 占位�
 msgid "Comment"
 msgstr "评论"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:227
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:211
 msgid "Compare by checksum"
 msgstr "按校验和比较"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:229
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:213
 msgid "Compare existing files by hash instead of size and modification time (--checksum)."
 msgstr "按哈希值而非文件大小和修改时间比较已有文件（--checksum）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:137
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:372
+msgid "Complete login"
+msgstr "完成登录"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:139
 msgid "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 msgstr "完整流程：重封装、生成缩略图、添加元数据并上传。"
 
@@ -2809,11 +2917,11 @@ msgstr "组件状态"
 msgid "Composes with Bandwidth Limit — useful to keep one big file from saturating the whole link while still allowing many small ones to run in parallel."
 msgstr "与带宽限制叠加生效——可避免单个大文件占满整条链路，同时仍允许多个小文件并行传输。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:132
+#: src/components/pipeline/presets/default-presets-i18n.ts:134
 msgid "Compress video for storage, upload to cloud, then delete local file to save space."
 msgstr "压缩视频用于存档，上传到云端，然后删除本地文件以节省空间。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:48
+#: src/components/pipeline/presets/default-presets-i18n.ts:49
 msgid "Compression"
 msgstr "压缩"
 
@@ -2821,17 +2929,17 @@ msgstr "压缩"
 msgid "Compression Level"
 msgstr "压缩级别"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:149
+#: src/components/pipeline/presets/default-presets-i18n.ts:151
 msgid "Concatenate all recorded parts of a stream into one MP4 once the stream ends."
 msgstr "直播结束后将整场直播的所有分段拼接为一个 MP4 文件。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:67
+#: src/components/pipeline/presets/default-presets-i18n.ts:68
 msgid "Concatenate multiple same-codec recording parts into a single video without re-encoding."
 msgstr "将同一场直播中编码相同的多个录制分段无损拼接为一个视频文件，无需重新编码。"
 
 #: src/components/config/global/concurrency-card.tsx:97
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:290
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:359
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:343
 msgid "Concurrency"
 msgstr "并发"
 
@@ -2848,24 +2956,30 @@ msgid "Concurrent checkers (--checkers)."
 msgstr "并发校验数（--checkers）。"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:314
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:367
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:351
 msgid "Concurrent file transfers (--transfers)."
 msgstr "并发文件传输数（--transfers）。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:482
+msgid "Concurrent Workers"
+msgstr "并发线程数"
 
 #: src/components/layout/site-header.tsx:56
 msgid "Config"
 msgstr "配置"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:439
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:436
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:336
 msgid "Config Directory (Optional)"
 msgstr "配置目录（可选）"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:441
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:438
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:338
 msgid "Config Directory help"
 msgstr "配置目录说明"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:174
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:273
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:257
 msgid "Config Path (Optional)"
 msgstr "配置路径（可选）"
 
@@ -2889,7 +3003,7 @@ msgstr "配置已成功导出"
 msgid "Configuration imported successfully"
 msgstr "配置已成功导入"
 
-#: src/components/config/shared/pipeline-scope-strip.tsx:310
+#: src/components/config/shared/pipeline-scope-strip.tsx:314
 msgid "Configuration precedence"
 msgstr "配置覆盖优先级"
 
@@ -2934,7 +3048,7 @@ msgstr "配置从所选备份文件导入数据的方式。"
 msgid "Configure native OS notifications for important events while running the desktop app."
 msgstr "在运行桌面应用时，配置重要事件的原生操作系统通知。"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:198
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:182
 msgid "Configure remotes in rship's config.toml before running uploads (for example via rship auth or rship config add)."
 msgstr "运行上传前请先在 rship 的 config.toml 中配置远端（例如通过 rship auth 或 rship config add）。"
 
@@ -3092,31 +3206,31 @@ msgstr "转换"
 msgid "Convert chat into playable ASS subtitle files"
 msgstr "将弹幕转换为可播放的 ASS 字幕文件"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:95
+#: src/components/pipeline/presets/default-presets-i18n.ts:97
 msgid "Convert danmu XML (Bilibili-style) into .ass subtitles using DanmakuFactory. Pairs per segment and is batch-safe."
 msgstr "使用 DanmakuFactory 将弹幕 XML（Bilibili 格式）转换为 .ass 字幕。按分段配对，支持批量处理。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:148
+#: src/components/pipeline/presets/default-presets-i18n.ts:150
 msgid "Convert danmu XML to ASS subtitles and burn them into the paired video segment."
 msgstr "将弹幕 XML 转换为 ASS 字幕并压制到对应的视频分段中。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:168
+#: src/components/pipeline/presets/default-presets-i18n.ts:170
 msgid "Convert each part to MP4, then upload finished files to cloud storage and free local disk after the stream ends."
 msgstr "将每个分段转为 MP4，并在直播结束后将成品上传至云存储、释放本地磁盘空间。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:147
+#: src/components/pipeline/presets/default-presets-i18n.ts:149
 msgid "Convert each recorded file to MP4 without re-encoding and remove the original on success."
 msgstr "将每个录制文件无损转封装为 MP4，成功后删除原文件。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:146
+#: src/components/pipeline/presets/default-presets-i18n.ts:148
 msgid "Convert each recorded file to MP4 without re-encoding, keeping the original."
 msgstr "将每个录制文件无损转封装为 MP4，并保留原文件。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:165
+#: src/components/pipeline/presets/default-presets-i18n.ts:167
 msgid "Convert each recorded part to MP4 and generate a preview thumbnail."
 msgstr "将每个录制分段转为 MP4 并生成预览缩略图。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:164
+#: src/components/pipeline/presets/default-presets-i18n.ts:166
 msgid "Convert each recorded part to MP4 without re-encoding and keep the original file."
 msgstr "将每个录制分段无损转为 MP4，同时保留原始文件。"
 
@@ -3155,15 +3269,15 @@ msgid "Copied!"
 msgstr "已复制！"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:47
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:50
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:51
 msgid "Copy"
 msgstr "复制"
 
-#: src/components/pipeline/preset-summary.ts:365
+#: src/components/pipeline/preset-summary.ts:368
 msgid "copy (keeps local)"
 msgstr "复制（保留本地）"
 
-#: src/components/pipeline/preset-summary.ts:390
+#: src/components/pipeline/preset-summary.ts:394
 msgid "copy (keeps original)"
 msgstr "复制（保留原文件）"
 
@@ -3183,6 +3297,10 @@ msgstr "复制地址"
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:398
 msgid "Copy API key"
 msgstr "复制 API 密钥"
+
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:296
+msgid "Copy authorization link"
+msgstr "复制授权链接"
 
 #: src/components/pipeline/jobs/job-uploads-card.tsx:143
 msgid "Copy destination path"
@@ -3221,7 +3339,7 @@ msgstr "复制 MCP 配置"
 msgid "Copy or move"
 msgstr "复制或移动"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:234
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:239
 msgid "Copy or move finished files to another directory"
 msgstr "将处理完成的文件复制或移动到其他目录"
 
@@ -3229,7 +3347,7 @@ msgstr "将处理完成的文件复制或移动到其他目录"
 msgid "Copy Path"
 msgstr "复制路径"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:79
+#: src/components/pipeline/presets/default-presets-i18n.ts:80
 msgid "Copy the file to another location. Keeps the original file."
 msgstr "将文件复制到其他位置，保留原始文件。"
 
@@ -3252,6 +3370,10 @@ msgstr "无法通过代理连接"
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:80
 msgid "Could not connect to the server. Please check your connection."
 msgstr "无法连接到服务器，请检查网络连接。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:207
+msgid "Could not copy authorization link"
+msgstr "无法复制授权链接"
 
 #: src/components/pipeline/jobs/job-log-viewer.tsx:108
 msgid "Could not copy the log, so it was downloaded"
@@ -3294,7 +3416,7 @@ msgstr "无法加载预设 <0>{presetName}</0>。请确认服务器可访问后�
 msgid "Could not open the file: {message}"
 msgstr "无法打开该文件：{message}"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:217
+#: src/components/pipeline/presets/processors/netdisk-account-card.tsx:169
 msgid "Could not read the storage quota."
 msgstr "无法读取存储容量。"
 
@@ -3364,7 +3486,7 @@ msgstr "创建“{0}”的副本并使用新名称。"
 msgid "Create a filter to control when this streamer is recorded. You can filter by time, keywords, categories, and more."
 msgstr "创建过滤器以控制何时录制该主播。你可以按时间、关键字、分类等进行过滤。"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:337
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:342
 msgid "Create a standalone MP3 audio file alongside video"
 msgstr "在视频之外额外提取一份独立的 MP3 音频文件"
 
@@ -3372,7 +3494,7 @@ msgstr "在视频之外额外提取一份独立的 MP3 音频文件"
 msgid "Create a template to define reusable download configurations."
 msgstr "创建模板以定义可复用的录制配置。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:77
+#: src/components/pipeline/presets/default-presets-i18n.ts:78
 msgid "Create a ZIP archive of the file. Good for bundling with metadata."
 msgstr "为文件创建 ZIP 压缩包，适合与元数据一起打包。"
 
@@ -3589,7 +3711,7 @@ msgstr "当前密码"
 msgid "Current password is required"
 msgstr "必须填写当前密码"
 
-#: src/components/pipeline/preset-summary.ts:257
+#: src/components/pipeline/preset-summary.ts:260
 msgctxt "io chip"
 msgid "custom"
 msgstr "自定义"
@@ -3600,7 +3722,7 @@ msgstr "自定义"
 #: src/components/config/engines/forms/setting-fields.tsx:1151
 #: src/components/config/engines/forms/setting-fields.tsx:1216
 #: src/components/config/engines/forms/setting-fields.tsx:1238
-#: src/components/pipeline/presets/default-presets-i18n.ts:55
+#: src/components/pipeline/presets/default-presets-i18n.ts:56
 #: src/components/pipeline/workflows/step-library.tsx:241
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:312
 msgid "Custom"
@@ -3628,7 +3750,7 @@ msgstr "自定义命令步骤按透传模拟，因为在不实际运行时无法
 msgid "Custom Config"
 msgstr "自定义配置"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:26
+#: src/components/pipeline/presets/default-presets-i18n.ts:27
 msgid "Custom FFmpeg"
 msgstr "自定义 FFmpeg"
 
@@ -3701,12 +3823,12 @@ msgstr "DAG 配置"
 msgid "DAG Graph"
 msgstr "DAG 图"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:57
+#: src/components/pipeline/presets/default-presets-i18n.ts:58
 #: src/lib/media-file-type.ts:51
 msgid "Danmaku"
 msgstr "弹幕"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:35
+#: src/components/pipeline/presets/default-presets-i18n.ts:36
 msgid "Danmaku to ASS Subtitles"
 msgstr "弹幕转 ASS 字幕"
 
@@ -3782,7 +3904,7 @@ msgstr "数据库查询"
 msgid "Date"
 msgstr "日期"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:340
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:383
 msgid "Date placeholder anchor"
 msgstr "日期占位符锚点"
 
@@ -3834,7 +3956,7 @@ msgstr "斗鱼默认画质"
 msgid "Default Engine"
 msgstr "默认引擎"
 
-#: src/components/pipeline/preset-summary.ts:376
+#: src/components/pipeline/preset-summary.ts:380
 msgid "default folder"
 msgstr "默认文件夹"
 
@@ -3858,7 +3980,7 @@ msgstr "每次录制默认的后处理。为每个阶段选择要运行的操作
 msgid "Default proxy"
 msgstr "默认代理"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:143
+#: src/components/pipeline/presets/default-presets-i18n.ts:145
 msgid "Default workflow: Remux to MP4 (deletes original), generate native-resolution thumbnail, upload both to cloud and delete local files."
 msgstr "默认工作流：重封装为 MP4（删除原始文件），生成原始分辨率缩略图，上传两者至云端并删除本地文件。"
 
@@ -3971,11 +4093,12 @@ msgstr "删除过滤器"
 msgid "Delete Job"
 msgstr "删除处理任务"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:446
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:452
 msgid "Delete local copy after upload"
 msgstr "上传后删除本地副本"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:383
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:380
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:280
 msgid "Delete local files after upload"
 msgstr "上传后删除本地文件"
 
@@ -3983,7 +4106,7 @@ msgstr "上传后删除本地文件"
 msgid "Delete original file after successful remux"
 msgstr "成功重封装后删除原始文件"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:427
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:433
 msgid "Delete originals after converting"
 msgstr "转换成功后删除原文件"
 
@@ -4102,7 +4225,7 @@ msgstr "转换成功后删除 XML 文件"
 msgid "Delete-after-transform checks are incomplete."
 msgstr "转换后删除检查尚未完成。"
 
-#: src/components/pipeline/preset-summary.ts:252
+#: src/components/pipeline/preset-summary.ts:255
 msgctxt "io chip"
 msgid "deleted"
 msgstr "已删除"
@@ -4129,32 +4252,32 @@ msgstr "已删除；保留至使用它的录制结束"
 msgid "Deletes all existing configurations before importing. This action cannot be undone."
 msgstr "导入前删除所有现有配置。此操作无法撤销。"
 
-#: src/components/pipeline/preset-summary.ts:379
+#: src/components/pipeline/preset-summary.ts:383
 msgid "deletes local"
 msgstr "删除本地文件"
 
-#: src/components/pipeline/preset-summary.ts:312
-#: src/components/pipeline/preset-summary.ts:428
+#: src/components/pipeline/preset-summary.ts:315
+#: src/components/pipeline/preset-summary.ts:432
 msgid "deletes original"
 msgstr "删除原文件"
 
-#: src/components/pipeline/preset-summary.ts:324
+#: src/components/pipeline/preset-summary.ts:327
 msgid "deletes parts"
 msgstr "删除分段"
 
-#: src/components/pipeline/preset-summary.ts:415
+#: src/components/pipeline/preset-summary.ts:419
 msgid "deletes source video"
 msgstr "删除源视频"
 
-#: src/components/pipeline/preset-summary.ts:400
+#: src/components/pipeline/preset-summary.ts:404
 msgid "deletes source XML"
 msgstr "删除源 XML"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:78
+#: src/components/pipeline/presets/default-presets-i18n.ts:79
 msgid "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 msgstr "删除上一步骤产出的文件。在上传步骤之后使用是安全的。在转码/remux 之后，它删除的是转码结果而非原始文件——若要删除源文件，请改为在转码步骤上启用“成功后移除输入”。"
 
-#: src/components/pipeline/preset-summary.ts:435
+#: src/components/pipeline/preset-summary.ts:439
 msgid "deletes the previous step's output"
 msgstr "删除上一步骤产出的文件"
 
@@ -4214,7 +4337,8 @@ msgstr "即使应用已最小化，操作系统仍会显示桌面通知。"
 msgid "Desktop preferences are only available in the Rust-Srec desktop app. Open Rust-Srec on your computer to configure tray, autostart, sleep protection, and local folder shortcuts."
 msgstr "桌面偏好设置仅在 Rust-Srec 桌面应用中可用。请在电脑上打开桌面应用以配置系统托盘、开机自启、防休眠和本地文件夹快捷入口。"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:311
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:295
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:208
 msgid "Destination"
 msgstr "上传目标"
 
@@ -4230,29 +4354,31 @@ msgstr "目标文件夹"
 msgid "Destination folder"
 msgstr "目标文件夹"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:316
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:313
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:213
 msgid "Destination Folder"
 msgstr "目标文件夹"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:382
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:387
 msgid "Destination folder (optional)"
 msgstr "目标文件夹（可选）"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:318
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:315
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:215
 msgid "Destination Folder help"
 msgstr "目标文件夹说明"
 
-#: src/components/pipeline/presets/processor-schemas.ts:258
+#: src/components/pipeline/presets/processor-schemas.ts:291
 msgid "Destination is required"
 msgstr "必须填写目标文件夹"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:135
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:188
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:172
 msgid "Destination Root"
 msgstr "目标根目录"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:137
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:190
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:174
 msgid "Destination Root help"
 msgstr "目标根目录帮助"
 
@@ -4325,11 +4451,15 @@ msgstr "尺寸与滤镜"
 msgid "Direct"
 msgstr "直连"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:288
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:272
 msgid "Directory for rship's SQLite WAL resume checkpoints and OAuth tokens (--state-dir). Uses RSHIP_STATE_DIR or rship's default location when empty."
 msgstr "用于存放 rship 的 SQLite WAL 断点续传检查点和 OAuth 令牌的目录（--state-dir）。留空时使用 RSHIP_STATE_DIR 或 rship 默认位置。"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:443
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:440
+msgid "Directory holding aliyunpan's OAuth session (ALIYUNPAN_CONFIG_DIR). Logging in via the account card above stores the session in the same directory configured here."
+msgstr "存放 aliyunpan OAuth 登录会话的目录（ALIYUNPAN_CONFIG_DIR）。通过上方账号卡片登录时，会话也会保存到这里配置的目录。"
+
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:340
 msgid "Directory holding BaiduPCS-Go's login session (BAIDUPCS_GO_CONFIG_DIR). Logging in via the account card above stores the session in the same directory configured here."
 msgstr "存放 BaiduPCS-Go 登录会话的目录（BAIDUPCS_GO_CONFIG_DIR）。通过上方账号卡片登录时，会话也会保存到这里配置的目录。"
 
@@ -4347,7 +4477,8 @@ msgstr "命令执行后扫描新文件的目录"
 msgid "Disable"
 msgstr "禁用"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:373
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:370
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:270
 msgid "Disable rapid upload"
 msgstr "禁用秒传"
 
@@ -4434,9 +4565,9 @@ msgstr "已完成"
 msgid "Done — nothing to do"
 msgstr "已完成 · 无需处理"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:465
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:362
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:489
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:462
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:446
 msgid "Double click to edit items."
 msgstr "双击以编辑项目。"
 
@@ -4545,6 +4676,10 @@ msgstr "拖动操作即可调整顺序，或在阶段之间移动。"
 msgid "Drag from edge to link steps"
 msgstr "从边缘拖动以连接步骤"
 
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:461
+msgid "Drive ID Override (Optional)"
+msgstr "网盘 ID 覆盖（可选）"
+
 #: src/components/config/shared/pipeline-stage-column.tsx:430
 msgid "Drop here to add as a new root step"
 msgstr "松开即可添加为新的起始步骤"
@@ -4569,7 +4704,7 @@ msgstr "丢帧数"
 msgid "Dry run · nothing will be changed"
 msgstr "模拟运行 · 不会改动任何内容"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:118
+#: src/components/pipeline/presets/default-presets-i18n.ts:120
 msgid "Dual Format"
 msgstr "双格式输出"
 
@@ -4606,7 +4741,7 @@ msgstr "时长"
 msgid "Duration limit"
 msgstr "时长限制"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:393
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:377
 msgid "Dynamically adjust concurrency across small and large file lanes based on throughput and throttling (--adaptive)."
 msgstr "根据吞吐量和限流情况动态调整大文件与小文件通道的并发数（--adaptive）。"
 
@@ -4614,7 +4749,11 @@ msgstr "根据吞吐量和限流情况动态调整大文件与小文件通道的
 msgid "e.g. 'best', 'worst', '720p', 'audio_only'"
 msgstr "例如 'best'、'worst'、'720p'、'audio_only'"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:452
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:455
+msgid "e.g. /app/config/aliyunpan"
+msgstr "例如 /app/config/aliyunpan"
+
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:349
 msgid "e.g. /app/config/BaiduPCS-Go"
 msgstr "例如 /app/config/BaiduPCS-Go"
 
@@ -4622,7 +4761,8 @@ msgstr "例如 /app/config/BaiduPCS-Go"
 msgid "e.g. /output/processed/"
 msgstr "例如 /output/processed/"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:338
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:335
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:235
 msgid "e.g. /rust-srec/{streamer}/%Y-%m"
 msgstr "例如 /rust-srec/{streamer}/%Y-%m"
 
@@ -4654,7 +4794,7 @@ msgstr "例如 192k"
 msgid "e.g. 1M"
 msgstr "例如 1M"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:352
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:336
 msgid "e.g. 20M"
 msgstr "例如 20M"
 
@@ -4662,7 +4802,7 @@ msgstr "例如 20M"
 msgid "e.g. 250M"
 msgstr "例如 250M"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:385
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:369
 msgid "e.g. 4"
 msgstr "例如 4"
 
@@ -4674,8 +4814,8 @@ msgstr "例如 5000k"
 msgid "e.g. 60"
 msgstr "例如 60"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:413
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:426
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:397
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:410
 msgid "e.g. 64M"
 msgstr "例如 64M"
 
@@ -4707,7 +4847,7 @@ msgstr "例如 flv, hls, dash"
 msgid "e.g. gdrive:/videos"
 msgstr "例如 gdrive:/videos"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:211
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:195
 msgid "e.g. gdrive:archive"
 msgstr "例如 gdrive:archive"
 
@@ -4759,7 +4899,7 @@ msgstr "每个输入框按顺序对应一个参数。空参数、空格、引号
 msgid "Earlier files are still being finalized, so the cut was not made. Recording continues."
 msgstr "之前的文件仍在收尾，本次未分段，录制仍在继续。"
 
-#: src/components/pipeline/workflows/issue-text.ts:55
+#: src/components/pipeline/workflows/issue-text.ts:56
 msgid "Earlier steps pass no files on, so it receives nothing to work on."
 msgstr "前面的步骤不会把文件传下去，所以它拿不到任何可处理的文件。"
 
@@ -5163,7 +5303,7 @@ msgstr "在内置列表之外，额外从高频词图表中排除的词。每行
 msgid "Execute"
 msgstr "执行"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:27
+#: src/components/pipeline/presets/default-presets-i18n.ts:28
 msgid "Execute Command"
 msgstr "执行命令"
 
@@ -5184,7 +5324,7 @@ msgstr "执行模式"
 msgid "Execution Settings"
 msgstr "执行设置"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:358
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:401
 msgid "Execution time (default)"
 msgstr "执行时间（默认）"
 
@@ -5225,9 +5365,18 @@ msgstr "已过期"
 msgid "Expires"
 msgstr "过期时间"
 
+#. placeholder {0}: formatCountdown(remainingMs)
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:280
+msgid "Expires in {0}"
+msgstr "剩余有效时间 {0}"
+
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:219
 msgid "Explain what files the user ends up with"
 msgstr "说明使用此配方最终会得到哪些文件"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:463
+msgid "Explicit drive ID passed via -driveId. Overrides the Target Drive selection in General when set."
+msgstr "通过 -driveId 传入的指定网盘 ID。填写后会覆盖“常规”标签页中的目标网盘选择。"
 
 #: src/components/sessions/session-card.tsx:244
 msgid "Explore"
@@ -5246,13 +5395,18 @@ msgid "External Tools"
 msgstr "外部工具"
 
 #: src/components/config/engines/forms/streamlink-form.tsx:30
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:460
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:513
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:357
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:70
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:172
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:484
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:457
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:441
 msgid "Extra Arguments"
 msgstr "额外参数"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:520
+msgid "Extra flags inserted before the local file paths on each upload invocation."
+msgstr "每次上传时插入在本地文件路径之前的额外参数。"
 
 #: src/components/config/engines/forms/lossless-cutting-field.tsx:69
 msgid "Extra Streamlink arguments are set. Remove them to record with lossless cutting; until then this engine records normally."
@@ -5266,19 +5420,19 @@ msgstr "提取 AAC"
 msgid "Extract audio"
 msgstr "提取音频"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:90
+#: src/components/pipeline/presets/default-presets-i18n.ts:92
 msgid "Extract audio to high-quality MP3 (320kbps) for podcast distribution."
 msgstr "提取高质量 MP3（320kbps）音频，用于播客分发。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:76
+#: src/components/pipeline/presets/default-presets-i18n.ts:77
 msgid "Extract audio track to AAC format (256kbps). High quality, widely compatible."
 msgstr "提取 AAC（256kbps）音频轨道，质量高且兼容性好。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:75
+#: src/components/pipeline/presets/default-presets-i18n.ts:76
 msgid "Extract audio track to MP3 format (192kbps). Good for podcasts and music."
 msgstr "提取 MP3（192kbps）音频轨道，适合播客与音乐。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:134
+#: src/components/pipeline/presets/default-presets-i18n.ts:136
 msgid "Extract high-quality audio for podcast distribution and upload."
 msgstr "提取高质量音频用于播客分发并上传。"
 
@@ -5286,7 +5440,7 @@ msgstr "提取高质量音频用于播客分发并上传。"
 msgid "Extract MP3"
 msgstr "提取 MP3"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:335
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:340
 msgid "Extract MP3 audio"
 msgstr "提取 MP3 音频"
 
@@ -5629,7 +5783,11 @@ msgstr "处理所选流水线失败"
 msgid "Failed to process selected streamers"
 msgstr "处理所选主播失败"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:146
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:183
+msgid "Failed to query aliyunpan status."
+msgstr "查询 aliyunpan 状态失败。"
+
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:125
 msgid "Failed to query BaiduPCS-Go status."
 msgstr "查询 BaiduPCS-Go 状态失败。"
 
@@ -5688,6 +5846,15 @@ msgstr "设置密码失败"
 #: src/desktop/desktop-update-listener.tsx:61
 msgid "Failed to skip this update version."
 msgstr "跳过此更新版本失败。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:128
+msgid "Failed to start Aliyun Drive login"
+msgstr "发起阿里云盘登录失败"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:134
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:143
+msgid "Failed to switch Aliyun Drive space"
+msgstr "切换阿里云盘空间失败"
 
 #: src/routes/_public/login.lazy.tsx:178
 msgid "Failed to switch to local backend"
@@ -5762,11 +5929,15 @@ msgstr "故障切换关闭"
 msgid "Failover on"
 msgstr "故障切换开启"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:428
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:425
+msgid "Falls back to the ALIYUNPAN_PATH environment variable, then PATH lookup."
+msgstr "未填写时依次回退至 ALIYUNPAN_PATH 环境变量和系统 PATH。"
+
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:325
 msgid "Falls back to the BAIDUPCS_PATH environment variable, then PATH lookup."
 msgstr "留空时依次使用 BAIDUPCS_PATH 环境变量和 PATH 查找。"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:262
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:246
 msgid "Falls back to the RSHIP_PATH environment variable, then PATH lookup."
 msgstr "留空时依次使用 RSHIP_PATH 环境变量和 PATH 查找。"
 
@@ -5779,23 +5950,23 @@ msgstr "较快"
 msgid "Fast Compression"
 msgstr "快速压缩"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:135
+#: src/components/pipeline/presets/default-presets-i18n.ts:137
 msgid "Fast encoding for quick sharing on social media or messaging."
 msgstr "快速编码，便于在社交媒体或聊天中快速分享。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:102
+#: src/components/pipeline/presets/default-presets-i18n.ts:104
 msgid "Fast GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 28). Requires RTX 4000+ series."
 msgstr "使用 NVIDIA NVENC 的快速 GPU 加速 AV1 编码（CQ 28）。需要 RTX 4000+ 系列显卡。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:97
+#: src/components/pipeline/presets/default-presets-i18n.ts:99
 msgid "Fast GPU-accelerated H.264 encoding using NVIDIA NVENC (CQ 23). Great speed-to-quality ratio."
 msgstr "使用 NVIDIA NVENC 的快速 GPU 加速 H.264 编码（CQ 23）。速度与画质的良好平衡。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:99
+#: src/components/pipeline/presets/default-presets-i18n.ts:101
 msgid "Fast GPU-accelerated HEVC/H.265 encoding using NVIDIA NVENC (CQ 24). Smaller files than H.264."
 msgstr "使用 NVIDIA NVENC 的快速 GPU 加速 HEVC/H.265 编码（CQ 24）。文件比 H.264 更小。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:68
+#: src/components/pipeline/presets/default-presets-i18n.ts:69
 msgid "Fast H.264 compression (CRF 23). Good balance of speed, quality, and file size."
 msgstr "快速 H.264 压缩（CRF 23）。在速度、画质与体积之间取得良好平衡。"
 
@@ -5847,7 +6018,7 @@ msgstr "用于重封装 Streamlink 输出的 FFmpeg。请输入后端服务器�
 msgid "FFmpeg Video Filter"
 msgstr "FFmpeg 视频滤镜"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:468
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:469
 msgid "file"
 msgstr "文件"
 
@@ -5867,7 +6038,7 @@ msgstr "文件扩展名过滤"
 msgid "File kept and removed from the list"
 msgstr "文件已保留，并已从列表移除"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:54
+#: src/components/pipeline/presets/default-presets-i18n.ts:55
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:224
 msgid "File Operations"
 msgstr "文件操作"
@@ -5889,7 +6060,7 @@ msgstr "文件名模板"
 msgid "files"
 msgstr "文件"
 
-#: src/components/pipeline/preset-summary.ts:188
+#: src/components/pipeline/preset-summary.ts:190
 msgctxt "io chip"
 msgid "files"
 msgstr "文件"
@@ -6049,7 +6220,7 @@ msgstr "FLV 解析器"
 msgid "FLV stream fixing pipeline"
 msgstr "FLV 流修复管道"
 
-#: src/components/pipeline/preset-summary.ts:242
+#: src/components/pipeline/preset-summary.ts:245
 msgctxt "io chip"
 msgid "folder"
 msgstr "文件夹"
@@ -6141,11 +6312,11 @@ msgstr "帧率"
 msgid "Framerate (FPS)"
 msgstr "帧率（FPS）"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:429
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:435
 msgid "Free disk space once the new file succeeds"
 msgstr "新文件生成成功后自动释放磁盘空间"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:451
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:457
 msgid "Free local disk after cloud upload finishes"
 msgstr "云端上传完成后自动释放本地磁盘"
 
@@ -6153,7 +6324,7 @@ msgstr "云端上传完成后自动释放本地磁盘"
 msgid "Free space on the disks recordings are written to."
 msgstr "录像写入的各磁盘的剩余空间。"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:240
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:224
 msgid "Freeze source files into temporary local snapshots so concurrent writes cannot mutate an upload in flight (--strict-source)."
 msgstr "将源文件冻结为本地临时快照，防止并发写入修改正在上传的文件（--strict-source）。"
 
@@ -6246,15 +6417,15 @@ msgstr "全天"
 msgid "Full HD Thumbnail"
 msgstr "全高清缩略图"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:140
+#: src/components/pipeline/presets/default-presets-i18n.ts:142
 msgid "Full multimedia processing: Remux video, extract audio and thumbnail in parallel, then upload all."
 msgstr "完整的多媒体处理：并行进行视频重封装、音频提取和缩略图生成，然后上传所有文件。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:113
+#: src/components/pipeline/presets/default-presets-i18n.ts:115
 msgid "Full Processing"
 msgstr "全流程处理"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:114
+#: src/components/pipeline/presets/default-presets-i18n.ts:116
 msgid "Full Processing (Single Pass)"
 msgstr "全流程处理（单次封装）"
 
@@ -6280,8 +6451,9 @@ msgstr "GB"
 
 #: src/components/config/platforms/platform-editor.tsx:249
 #: src/components/config/templates/template-editor.tsx:277
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:284
 #: src/components/pipeline/presets/processors/audio-extract-config-form.tsx:43
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:297
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:197
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:99
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:204
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:135
@@ -6293,37 +6465,45 @@ msgstr "常规"
 msgid "General Configuration"
 msgstr "常规配置"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:72
+#: src/components/pipeline/presets/default-presets-i18n.ts:73
 msgid "Generate a Full HD thumbnail (1280px width) for modern displays and video players."
 msgstr "生成全高清缩略图（宽 1280px），适用于现代显示器与播放器。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:71
+#: src/components/pipeline/presets/default-presets-i18n.ts:72
 msgid "Generate a high-resolution thumbnail (640px width) at 10 seconds."
 msgstr "在第 10 秒生成高清缩略图（宽 640px）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:73
+#: src/components/pipeline/presets/default-presets-i18n.ts:74
 msgid "Generate a maximum quality thumbnail (1920px width) preserving full 1080p detail."
 msgstr "生成最高质量缩略图（宽 1920px），保留完整 1080p 细节。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:91
+#: src/components/pipeline/presets/default-presets-i18n.ts:93
 msgid "Generate a thumbnail at 30 seconds with 480px width for previews."
 msgstr "在第 30 秒生成缩略图（宽 480px）用于预览。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:74
+#: src/components/pipeline/presets/default-presets-i18n.ts:75
 msgid "Generate a thumbnail at native stream resolution (no scaling). Best quality, largest file size."
 msgstr "以原始直播分辨率生成缩略图（不缩放）。质量最佳，但文件体积最大。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:70
+#: src/components/pipeline/presets/default-presets-i18n.ts:71
 msgid "Generate a thumbnail image from the video at 10 seconds (320px width)."
 msgstr "从视频第 10 秒生成缩略图（宽 320px）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:141
+#: src/components/pipeline/presets/default-presets-i18n.ts:143
 msgid "Generate multiple preview images at different timestamps for a gallery view."
 msgstr "在不同时间点生成多张预览图，用于图库展示。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:341
+msgid "Generate new link"
+msgstr "重新生成链接"
 
 #: src/components/credentials/credential-login-dialog.tsx:215
 msgid "Generate new QR code"
 msgstr "生成新二维码"
+
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:230
+msgid "Generating Aliyun Drive authorization link…"
+msgstr "正在生成阿里云盘授权链接…"
 
 #: src/components/credentials/credential-login-dialog.tsx:161
 msgid "Generating QR code..."
@@ -6343,7 +6523,7 @@ msgstr "礼物数"
 msgid "Global"
 msgstr "全局"
 
-#: src/components/config/shared/pipeline-scope-strip.tsx:232
+#: src/components/config/shared/pipeline-scope-strip.tsx:237
 msgid "Global default"
 msgstr "全局默认"
 
@@ -6396,11 +6576,11 @@ msgstr "GPU"
 msgid "GPU Health Probe Interval"
 msgstr "GPU 健康探测间隔"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:121
+#: src/components/pipeline/presets/default-presets-i18n.ts:123
 msgid "GPU HQ Archive"
 msgstr "GPU 高质量归档"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:120
+#: src/components/pipeline/presets/default-presets-i18n.ts:122
 msgid "GPU Standard"
 msgstr "GPU 标准"
 
@@ -6408,11 +6588,11 @@ msgstr "GPU 标准"
 msgid "GPU unavailable"
 msgstr "GPU 不可用"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:145
+#: src/components/pipeline/presets/default-presets-i18n.ts:147
 msgid "GPU-accelerated high quality archive: NVENC HEVC encoding, thumbnail, and cloud upload."
 msgstr "GPU 加速高质量归档：NVENC HEVC 编码、缩略图生成和云端上传。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:144
+#: src/components/pipeline/presets/default-presets-i18n.ts:146
 msgid "GPU-accelerated post-processing: NVENC H.264 encoding and thumbnail generation."
 msgstr "GPU 加速后处理：NVENC H.264 编码和缩略图生成。"
 
@@ -6434,11 +6614,11 @@ msgstr "保护正在进行的录制不被系统休眠或误退出中断。"
 msgid "H.264"
 msgstr "H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:89
+#: src/components/pipeline/presets/default-presets-i18n.ts:91
 msgid "H.264 medium compression (CRF 23) optimized for long-term storage."
 msgstr "面向长期存储优化的 H.264 中等压缩（CRF 23）。"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:421
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:405
 msgid "Hard cap on rship's transfer buffer pool (--max-buffer-mem)."
 msgstr "rship 传输缓冲池的内存硬上限（--max-buffer-mem）。"
 
@@ -6521,7 +6701,7 @@ msgstr "高性能"
 msgid "High quality"
 msgstr "高质量"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:109
+#: src/components/pipeline/presets/default-presets-i18n.ts:111
 msgid "High Quality Archive"
 msgstr "高质量归档"
 
@@ -6529,23 +6709,23 @@ msgstr "高质量归档"
 msgid "High Quality Compression"
 msgstr "高质量压缩"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:103
+#: src/components/pipeline/presets/default-presets-i18n.ts:105
 msgid "High quality GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 24). Best compression ratio, requires RTX 4000+."
 msgstr "使用 NVIDIA NVENC 的高质量 GPU 加速 AV1 编码（CQ 24）。最佳压缩比，需要 RTX 4000+ 系列显卡。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:98
+#: src/components/pipeline/presets/default-presets-i18n.ts:100
 msgid "High quality GPU-accelerated H.264 encoding using NVIDIA NVENC (CQ 20). Best NVENC quality."
 msgstr "使用 NVIDIA NVENC 的高质量 GPU 加速 H.264 编码（CQ 20）。最佳 NVENC 画质。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:100
+#: src/components/pipeline/presets/default-presets-i18n.ts:102
 msgid "High quality GPU-accelerated HEVC/H.265 encoding using NVIDIA NVENC (CQ 21). Best compression ratio with GPU."
 msgstr "使用 NVIDIA NVENC 的高质量 GPU 加速 HEVC/H.265 编码（CQ 21）。GPU 最佳压缩比。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:69
+#: src/components/pipeline/presets/default-presets-i18n.ts:70
 msgid "High quality H.265/HEVC compression (CRF 22). Smaller files but slower encoding."
 msgstr "高质量 H.265/HEVC 压缩（CRF 22）。文件更小，但编码更慢。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:30
+#: src/components/pipeline/presets/default-presets-i18n.ts:31
 msgid "High Quality MP3"
 msgstr "高质量 MP3"
 
@@ -6571,7 +6751,7 @@ msgstr "最高带宽"
 msgid "Highest bitrate"
 msgstr "最高码率"
 
-#: src/components/config/shared/pipeline-scope-strip.tsx:189
+#: src/components/config/shared/pipeline-scope-strip.tsx:194
 msgid "Highest priority; empty stages inherit from template, platform, or Global."
 msgstr "最高优先级；留空阶段依次继承模板、平台或全局默认。"
 
@@ -6628,9 +6808,13 @@ msgstr "此处的检查、录制、弹幕和播放的连接方式。设置了自
 msgid "How far playback trails the available stream, not the total broadcast delay."
 msgstr "播放进度落后于可用直播流的时长，而不是直播的总延迟。"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:364
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:261
 msgid "How files that already exist at the destination are handled (--policy). Skip also makes job retries cheap."
 msgstr "目标位置已有同名文件时的处理方式（--policy）。选择跳过还能让任务重试的开销更小。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:361
+msgid "How files that already exist at the destination are handled (-skip / -ow). Skip also makes job retries cheap."
+msgstr "目标路径已存在同名文件时的处理方式（-skip / -ow）。选择跳过也可避免任务重试时重复传输。"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:347
 msgid "How long a failing segment is retried before it is skipped, even with retries left. A retry that is already running finishes first."
@@ -6700,7 +6884,7 @@ msgstr "rust-srec 通过运行 nvidia-smi 来检测容器是否失去 GPU 访问
 msgid "How the stream address is found. Switch to Streamlink when a site stops working; it needs the Streamlink tool installed."
 msgstr "获取直播地址的方式。当某个站点失效时可切换为 Streamlink，该方式需要已安装 Streamlink 工具。"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:405
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:448
 msgid "How the upload connects. Platform and streamer proxies do not apply to uploads."
 msgstr "上传的连接方式。平台和主播的代理不适用于上传。"
 
@@ -6880,7 +7064,7 @@ msgstr "包含录制元数据"
 msgid "Incoming files"
 msgstr "传入文件"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:77
+#: src/components/pipeline/pipeline-outcome-bar.tsx:83
 msgid "Individual video parts"
 msgstr "各个原始视频分段"
 
@@ -7032,11 +7216,11 @@ msgstr "IO 任务超时"
 msgid "Isolation level for tracking identifiers. Global is usually best."
 msgstr "追踪标识符的隔离级别。全局通常是最佳选择。"
 
-#: src/components/pipeline/workflows/issue-text.ts:70
+#: src/components/pipeline/workflows/issue-text.ts:71
 msgid "It deletes its input files once it succeeds while {upstream} still read them. Make those steps run first, or turn the option off."
 msgstr "它成功后会删除输入文件，而 {upstream} 仍在读取这些文件。请让那些步骤先运行，或关闭这个选项。"
 
-#: src/components/pipeline/workflows/issue-text.ts:48
+#: src/components/pipeline/workflows/issue-text.ts:49
 msgid "It does not receive the video."
 msgstr "它拿不到视频。"
 
@@ -7056,7 +7240,7 @@ msgstr "它已经是图片了。"
 msgid "It is already on the remote, unchanged."
 msgstr "远端已有相同的文件，未作改动。"
 
-#: src/components/pipeline/workflows/issue-text.ts:47
+#: src/components/pipeline/workflows/issue-text.ts:48
 msgid "It only receives {kinds} files, not the video."
 msgstr "它只会收到{kinds}文件，拿不到视频。"
 
@@ -7092,11 +7276,11 @@ msgstr "处理任务配置"
 msgid "Job configurations"
 msgstr "任务配置"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:311
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:354
 msgid "Job creation time"
 msgstr "任务创建时间"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:364
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:407
 msgid "Job creation time (default)"
 msgstr "任务创建时间（默认）"
 
@@ -7134,7 +7318,7 @@ msgstr "处理录制内容后，处理任务将显示在此处。"
 msgid "Join all parts into one MP4 when the stream ends"
 msgstr "直播结束后将所有分段合并为一个 MP4"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:167
+#: src/components/pipeline/presets/default-presets-i18n.ts:169
 msgid "Join all recorded parts into a single MP4 once the stream finishes."
 msgstr "直播结束后将全部录制分段合并为单个 MP4 文件。"
 
@@ -7154,7 +7338,7 @@ msgstr "所有输出的 JSON 数组"
 msgid "JSON of the session pairing (video and danmu per segment), or null"
 msgstr "会话配对的 JSON（按分段列出视频和弹幕），否则为 null"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:154
+#: src/components/pipeline/presets/default-presets-i18n.ts:156
 msgid "Just MP4"
 msgstr "仅转为 MP4"
 
@@ -7210,21 +7394,21 @@ msgstr "继续上传"
 msgid "Keeps decryption from stalling other downloads."
 msgstr "避免解密阻塞其他下载。"
 
-#: src/components/pipeline/preset-summary.ts:380
+#: src/components/pipeline/preset-summary.ts:384
 msgid "keeps local"
 msgstr "保留本地文件"
 
-#: src/components/pipeline/preset-summary.ts:313
-#: src/components/pipeline/preset-summary.ts:416
-#: src/components/pipeline/preset-summary.ts:429
+#: src/components/pipeline/preset-summary.ts:316
+#: src/components/pipeline/preset-summary.ts:420
+#: src/components/pipeline/preset-summary.ts:433
 msgid "keeps original"
 msgstr "保留原文件"
 
-#: src/components/pipeline/preset-summary.ts:325
+#: src/components/pipeline/preset-summary.ts:328
 msgid "keeps parts"
 msgstr "保留分段"
 
-#: src/components/pipeline/preset-summary.ts:401
+#: src/components/pipeline/preset-summary.ts:405
 msgid "keeps source XML"
 msgstr "保留源 XML"
 
@@ -7349,6 +7533,10 @@ msgstr "留空则保留当前密码。"
 msgid "Leave empty to keep the first video part's container format."
 msgstr "留空则沿用首个视频分段的封装格式。"
 
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:450
+msgid "Leave empty to use ALIYUNPAN_CONFIG_DIR or aliyunpan's default location."
+msgstr "留空则使用 ALIYUNPAN_CONFIG_DIR 或 aliyunpan 的默认配置位置。"
+
 #: src/components/player/url-input-form.tsx:234
 #: src/components/player/url-input-form.tsx:348
 msgid "Leave empty to use the saved account selection."
@@ -7386,7 +7574,7 @@ msgstr "允许播放器代理位于私有或本地网络上的源。"
 msgid "Level"
 msgstr "级别"
 
-#: src/components/pipeline/preset-summary.ts:355
+#: src/components/pipeline/preset-summary.ts:358
 msgid "level {level}"
 msgstr "级别 {level}"
 
@@ -7405,6 +7593,10 @@ msgstr "限制与校验"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:263
 msgid "Limits each individual file's transfer rate rather than the overall total."
 msgstr "限制单个文件的传输速率，而非整体总量。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:278
+msgid "Link expired"
+msgstr "链接已过期"
 
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:133
 msgid "Link this step to the new preset"
@@ -7534,11 +7726,11 @@ msgstr "正在加载工作流..."
 msgid "Loading…"
 msgstr "加载中…"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:115
+#: src/components/pipeline/presets/default-presets-i18n.ts:117
 msgid "Local Archive"
 msgstr "本地归档"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:83
+#: src/components/pipeline/pipeline-outcome-bar.tsx:89
 msgid "Local copies after upload"
 msgstr "上传后的本地副本"
 
@@ -7555,8 +7747,8 @@ msgstr "本地生成"
 msgid "Log Files"
 msgstr "日志文件"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:254
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:247
+#: src/components/pipeline/presets/processors/netdisk-account-card.tsx:210
 msgid "Log in"
 msgstr "登录"
 
@@ -7588,17 +7780,26 @@ msgstr "{module} 的日志级别"
 msgid "Log levels & modules"
 msgstr "日志级别与模块"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:245
+#: src/components/pipeline/presets/processors/netdisk-account-card.tsx:199
 msgid "Log out"
 msgstr "退出登录"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:177
+#: src/components/pipeline/presets/processors/netdisk-account-card.tsx:141
 msgid "Logged in"
 msgstr "已登录"
 
 #: src/routes/_public/login.lazy.tsx:99
 msgid "Logged in successfully"
 msgstr "登录成功"
+
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:166
+msgid "Logged in to Aliyun Drive"
+msgstr "已登录阿里云盘"
+
+#. placeholder {0}: result.nickname
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:165
+msgid "Logged in to Aliyun Drive as {0}"
+msgstr "已登录阿里云盘：{0}"
 
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:78
 msgid "Logged in to Baidu Netdisk"
@@ -7609,7 +7810,11 @@ msgstr "已登录百度网盘"
 msgid "Logged in to Baidu Netdisk as {0}"
 msgstr "已以 {0} 登录百度网盘"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:91
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:152
+msgid "Logged out of Aliyun Drive"
+msgstr "已退出阿里云盘登录"
+
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:95
 msgid "Logged out of Baidu Netdisk"
 msgstr "已退出百度网盘"
 
@@ -7697,7 +7902,7 @@ msgstr "低延迟、高性能"
 msgid "Low latency, high quality"
 msgstr "低延迟、高质量"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:101
+#: src/components/pipeline/presets/default-presets-i18n.ts:103
 msgid "Low-latency GPU-accelerated H.264 encoding for real-time applications. Minimal encoding delay."
 msgstr "用于实时应用的低延迟 GPU 加速 H.264 编码。编码延迟极低。"
 
@@ -7799,11 +8004,12 @@ msgstr "匹配策略"
 msgid "Matching resolution"
 msgstr "匹配分辨率"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:441
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:425
 msgid "Max API requests per second (--tpslimit). Leave empty or set to 0 for unlimited."
 msgstr "每秒最大 API 请求数上限 (--tpslimit)。留空或设为 0 表示不限制。"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:396
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:393
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:293
 msgid "Max Attempts"
 msgstr "最大尝试次数"
 
@@ -7811,7 +8017,7 @@ msgstr "最大尝试次数"
 msgid "Max Bitrate (bps)"
 msgstr "最大比特率（bps）"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:419
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:403
 msgid "Max Buffer Memory"
 msgstr "最大缓冲内存"
 
@@ -7834,7 +8040,7 @@ msgstr "最大并发录制数"
 msgid "Max Duration"
 msgstr "最大时长"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:32
+#: src/components/pipeline/presets/default-presets-i18n.ts:33
 msgid "Max HEVC Compression"
 msgstr "最大 HEVC 压缩"
 
@@ -7863,7 +8069,7 @@ msgstr "最高质量缩略图"
 #: src/components/config/shared/retry-policy-form.tsx:53
 #: src/components/pipeline/presets/processors/delete-config-form.tsx:35
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:191
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:307
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:291
 msgid "Max Retries"
 msgstr "最大重试次数"
 
@@ -7893,7 +8099,7 @@ msgstr "最大尝试次数（1–10）"
 msgid "Maximum attempts for metadata and App playback requests."
 msgstr "元数据及 App 播放请求的最大尝试次数。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:136
+#: src/components/pipeline/presets/default-presets-i18n.ts:138
 msgid "Maximum compression to minimize storage usage, then delete original."
 msgstr "最大程度压缩以尽量降低存储占用，然后删除原始文件。"
 
@@ -7901,7 +8107,7 @@ msgstr "最大程度压缩以尽量降低存储占用，然后删除原始文件
 msgid "Maximum height"
 msgstr "最大高度"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:92
+#: src/components/pipeline/presets/default-presets-i18n.ts:94
 msgid "Maximum HEVC/H.265 compression (CRF 28) for minimal file size."
 msgstr "最大 HEVC/H.265 压缩（CRF 28），以获得最小文件体积。"
 
@@ -7909,7 +8115,7 @@ msgstr "最大 HEVC/H.265 压缩（CRF 28），以获得最小文件体积。"
 msgid "Maximum number of retry attempts."
 msgstr "最大重试尝试次数。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:133
+#: src/components/pipeline/presets/default-presets-i18n.ts:135
 msgid "Maximum quality compression with HEVC, then upload to cloud storage."
 msgstr "使用 HEVC 进行最高质量压缩，然后上传到云存储。"
 
@@ -7921,7 +8127,7 @@ msgstr "MB"
 msgid "Measured by player"
 msgstr "播放器实测"
 
-#: src/components/pipeline/preset-summary.ts:246
+#: src/components/pipeline/preset-summary.ts:249
 msgctxt "io chip"
 msgid "media"
 msgstr "媒体"
@@ -7942,7 +8148,7 @@ msgstr "媒体播放器"
 msgid "Media Timeline"
 msgstr "媒体时间线"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:403
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:387
 msgid "Memory & Chunking"
 msgstr "内存与分块"
 
@@ -7962,12 +8168,12 @@ msgstr "合并"
 msgid "Merge Changes"
 msgstr "合并更改"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:157
+#: src/components/pipeline/presets/default-presets-i18n.ts:159
 msgid "Merge into One MP4"
 msgstr "合并为单个 MP4"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:7
-#: src/components/pipeline/presets/default-presets-i18n.ts:125
+#: src/components/pipeline/presets/default-presets-i18n.ts:127
 msgid "Merge Parts"
 msgstr "合并分段"
 
@@ -7992,7 +8198,7 @@ msgstr "消息"
 msgid "Messages"
 msgstr "消息数"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:56
+#: src/components/pipeline/presets/default-presets-i18n.ts:57
 msgid "Metadata"
 msgstr "元数据"
 
@@ -8047,7 +8253,11 @@ msgstr "分 (00-59)"
 msgid "Missing"
 msgstr "未找到"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:326
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:323
+msgid "Missing folders are created by aliyunpan during upload."
+msgstr "不存在的文件夹会在上传时由 aliyunpan 自动创建。"
+
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:223
 msgid "Missing folders are created by BaiduPCS-Go during upload."
 msgstr "上传时 BaiduPCS-Go 会自动创建不存在的文件夹。"
 
@@ -8127,15 +8337,15 @@ msgid "Morning"
 msgstr "上午"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:61
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:64
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:65
 msgid "Move"
 msgstr "移动"
 
-#: src/components/pipeline/preset-summary.ts:363
+#: src/components/pipeline/preset-summary.ts:366
 msgid "move (deletes local)"
 msgstr "移动（删除本地）"
 
-#: src/components/pipeline/preset-summary.ts:389
+#: src/components/pipeline/preset-summary.ts:393
 msgid "move (removes original)"
 msgstr "移动（移除原文件）"
 
@@ -8159,11 +8369,11 @@ msgstr "移动文件"
 msgid "Move Files"
 msgstr "移动文件"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:445
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:451
 msgid "Move instead of copy"
 msgstr "移动而非复制"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:80
+#: src/components/pipeline/presets/default-presets-i18n.ts:81
 msgid "Move the file to another location. Removes the original file."
 msgstr "将文件移动到其他位置，并移除原始文件。"
 
@@ -8205,7 +8415,7 @@ msgstr "MP"
 msgid "MP4 (fast)"
 msgstr "MP4（快速无损）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:155
+#: src/components/pipeline/presets/default-presets-i18n.ts:157
 msgid "MP4 + Thumbnail"
 msgstr "MP4 + 缩略图"
 
@@ -8229,7 +8439,7 @@ msgstr "多线程流数帮助"
 msgid "Multi-thread upload only helps on large files; on small ones the splitting overhead outweighs the benefit."
 msgstr "多线程上传仅对大文件有效；对小文件而言，分块开销会超过其收益。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:116
+#: src/components/pipeline/presets/default-presets-i18n.ts:118
 msgid "Multimedia Archive"
 msgstr "多媒体归档"
 
@@ -8321,7 +8531,7 @@ msgstr "name@example.com"
 msgid "Native"
 msgstr "原生"
 
-#: src/components/pipeline/preset-summary.ts:334
+#: src/components/pipeline/preset-summary.ts:337
 msgid "native resolution"
 msgstr "原始分辨率"
 
@@ -8349,7 +8559,7 @@ msgstr "需要同时拿到本场直播的所有分段，只有“{stageTitle}”
 msgid "Needs refresh"
 msgstr "需要刷新"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:320
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:217
 msgid "Netdisk folder path. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d."
 msgstr "网盘文件夹路径。支持占位符：{PLACEHOLDER_TOKENS}，以及 %Y/%m/%d 等时间标记。"
 
@@ -8425,11 +8635,11 @@ msgstr "下次续期"
 msgid "Night"
 msgstr "夜间"
 
-#: src/components/pipeline/workflows/issue-text.ts:40
+#: src/components/pipeline/workflows/issue-text.ts:41
 msgid "No {kinds} file reaches it after {upstream}, so it will have nothing to do."
 msgstr "经过 {upstream} 后没有{kinds}文件传到这里，这一步不会处理任何文件。"
 
-#: src/components/pipeline/workflows/issue-text.ts:43
+#: src/components/pipeline/workflows/issue-text.ts:44
 msgid "No {kinds} file reaches it, so it will have nothing to do."
 msgstr "没有{kinds}文件传到这里，这一步不会处理任何文件。"
 
@@ -8447,7 +8657,7 @@ msgid "No accounts yet"
 msgstr "还没有账号"
 
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:578
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:490
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:496
 msgid "No actions"
 msgstr "无操作"
 
@@ -8487,7 +8697,7 @@ msgstr "此平台不支持弹幕"
 msgid "No chat processing"
 msgstr "不处理弹幕"
 
-#: src/components/pipeline/preset-summary.ts:355
+#: src/components/pipeline/preset-summary.ts:358
 msgid "no compression"
 msgstr "不压缩"
 
@@ -8511,7 +8721,7 @@ msgstr "未添加自定义标签"
 msgid "No description."
 msgstr "暂无描述。"
 
-#: src/components/pipeline/preset-summary.ts:369
+#: src/components/pipeline/preset-summary.ts:372
 msgid "no destination set"
 msgstr "未设置目标路径"
 
@@ -8578,7 +8788,7 @@ msgstr "未设置关键字"
 msgid "No limit"
 msgstr "不限"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:144
+#: src/components/pipeline/pipeline-outcome-bar.tsx:150
 msgid "No local copies left"
 msgstr "本地不保留副本"
 
@@ -8687,7 +8897,7 @@ msgstr "响应中未找到可播放的流"
 msgid "No playable streams found"
 msgstr "未找到可播放的流"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:115
+#: src/components/pipeline/pipeline-outcome-bar.tsx:121
 msgid "No post-processing configured yet — original recordings stay in your output folder untouched."
 msgstr "尚未配置后处理——原始录制文件会原样保留在输出文件夹中。"
 
@@ -8720,8 +8930,8 @@ msgstr "暂无代理"
 msgid "No proxy"
 msgstr "不使用代理"
 
-#: src/components/pipeline/preset-summary.ts:298
-#: src/components/pipeline/preset-summary.ts:321
+#: src/components/pipeline/preset-summary.ts:301
+#: src/components/pipeline/preset-summary.ts:324
 msgid "no re-encode"
 msgstr "不重新编码"
 
@@ -8777,7 +8987,7 @@ msgstr "未添加步骤"
 msgid "No steps defined"
 msgstr "未定义步骤"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:110
+#: src/components/pipeline/pipeline-outcome-bar.tsx:116
 msgid "No steps defined here — recordings follow the platform or global post-processing settings."
 msgstr "此处未定义步骤——录制文件将沿用平台或全局的后处理设置。"
 
@@ -8950,7 +9160,7 @@ msgstr "服务器上找不到：{list}"
 msgid "Not installed"
 msgstr "未安装"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:188
+#: src/components/pipeline/presets/processors/netdisk-account-card.tsx:147
 msgid "Not logged in"
 msgstr "未登录"
 
@@ -8967,7 +9177,7 @@ msgstr "未被任何配置选用"
 msgid "Not supported in this browser"
 msgstr "此浏览器不支持"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:287
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:292
 msgid "Not supported on this platform"
 msgstr "此平台不支持"
 
@@ -8999,7 +9209,7 @@ msgstr "原始分辨率下不使用"
 msgid "Not used while disabled"
 msgstr "已禁用，不会使用"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:484
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:485
 msgid "nothing"
 msgstr "无文件"
 
@@ -9079,7 +9289,7 @@ msgid "Nth output: {output0}, {output1}..."
 msgstr "第 N 个输出：{output0}, {output1}..."
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:193
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:309
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:293
 msgid "Number of attempts per job run before failing the upload. Ignored when the workflow step sets Attempts above 1."
 msgstr "单次任务运行中上传失败前的尝试次数。当工作流步骤将尝试次数设为大于 1 时，此项会被忽略。"
 
@@ -9100,31 +9310,31 @@ msgstr "保留通知事件日志的天数。设置为 0 可无限期保留事件
 msgid "Numeric Room IDs Only"
 msgstr "仅限数字房间 ID"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:42
+#: src/components/pipeline/presets/default-presets-i18n.ts:43
 msgid "NVENC AV1 Fast"
 msgstr "NVENC AV1 快速"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:43
+#: src/components/pipeline/presets/default-presets-i18n.ts:44
 msgid "NVENC AV1 High Quality"
 msgstr "NVENC AV1 高质量"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:37
+#: src/components/pipeline/presets/default-presets-i18n.ts:38
 msgid "NVENC H.264 Fast"
 msgstr "NVENC H.264 快速"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:38
+#: src/components/pipeline/presets/default-presets-i18n.ts:39
 msgid "NVENC H.264 High Quality"
 msgstr "NVENC H.264 高质量"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:41
+#: src/components/pipeline/presets/default-presets-i18n.ts:42
 msgid "NVENC H.264 Low Latency"
 msgstr "NVENC H.264 低延迟"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:39
+#: src/components/pipeline/presets/default-presets-i18n.ts:40
 msgid "NVENC HEVC Fast"
 msgstr "NVENC HEVC 快速"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:40
+#: src/components/pipeline/presets/default-presets-i18n.ts:41
 msgid "NVENC HEVC High Quality"
 msgstr "NVENC HEVC 高质量"
 
@@ -9261,12 +9471,16 @@ msgctxt "review setups"
 msgid "Open"
 msgstr "打开"
 
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:330
+msgid "Open authorization page"
+msgstr "打开授权页面"
+
 #: src/components/config/shared/desktop-path-input.tsx:65
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:180
 msgid "Open folder"
 msgstr "打开文件夹"
 
-#: src/components/config/shared/pipeline-scope-strip.tsx:236
+#: src/components/config/shared/pipeline-scope-strip.tsx:241
 msgid "Open Global post-processing"
 msgstr "前往编辑全局后处理"
 
@@ -9284,7 +9498,7 @@ msgstr "快速打开录制、数据和日志所在的本地目录。"
 msgid "Open menu"
 msgstr "打开菜单"
 
-#: src/components/config/shared/pipeline-scope-strip.tsx:253
+#: src/components/config/shared/pipeline-scope-strip.tsx:258
 msgid "Open platform post-processing"
 msgstr "前往编辑平台后处理"
 
@@ -9300,9 +9514,13 @@ msgstr "打开画质选项"
 msgid "Open step and graph editor for this stage"
 msgstr "打开此阶段的步骤与流程图编辑器"
 
-#: src/components/config/shared/pipeline-scope-strip.tsx:274
+#: src/components/config/shared/pipeline-scope-strip.tsx:278
 msgid "Open template post-processing"
 msgstr "前往编辑模板后处理"
+
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:252
+msgid "Open the authorization link and sign in with the Aliyun Drive app or web page."
+msgstr "打开授权链接，并使用阿里云盘 App 或网页版登录授权。"
 
 #: src/components/shared/bigo-notifications.tsx:182
 msgid "Open the Bigo settings"
@@ -9310,12 +9528,12 @@ msgstr "打开 Bigo 设置"
 
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:50
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:118
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:167
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:151
 msgid "Operation"
 msgstr "操作"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:113
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:162
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:146
 msgid "Operation Mode"
 msgstr "操作模式"
 
@@ -9331,6 +9549,10 @@ msgstr "可选"
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:118
 msgid "Optional description for this preset"
 msgstr "此预设的可选描述"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:468
+msgid "Optional explicit drive ID"
+msgstr "可选的指定网盘 ID"
 
 #: src/components/proxies/proxy-editor-dialog.tsx:299
 msgid "Optional."
@@ -9359,12 +9581,12 @@ msgstr "原画 (10000)"
 msgid "Original / Blu-ray"
 msgstr "原画 / 蓝光"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:85
+#: src/components/pipeline/pipeline-outcome-bar.tsx:91
 msgid "Original local files after move"
 msgstr "移动后的本地原文件"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:25
-#: src/components/pipeline/pipeline-outcome-bar.tsx:75
+#: src/components/pipeline/pipeline-outcome-bar.tsx:81
 msgid "Original video"
 msgstr "原始视频"
 
@@ -9476,7 +9698,7 @@ msgstr "输出设置"
 msgid "Outputs"
 msgstr "输出"
 
-#: src/components/pipeline/preset-summary.ts:404
+#: src/components/pipeline/preset-summary.ts:408
 msgid "outputs subtitles only"
 msgstr "仅输出字幕"
 
@@ -9524,15 +9746,15 @@ msgstr "为特定平台覆盖处理管道和平台选项。"
 msgid "Override to customise"
 msgstr "覆盖以自定义"
 
-#: src/components/config/shared/pipeline-scope-strip.tsx:169
+#: src/components/config/shared/pipeline-scope-strip.tsx:174
 msgid "Overrides Global for this platform; empty stages inherit from Global."
 msgstr "覆盖全局默认；留空阶段回退至全局设置。"
 
-#: src/components/config/shared/pipeline-scope-strip.tsx:175
+#: src/components/config/shared/pipeline-scope-strip.tsx:180
 msgid "Overrides platform and Global; empty stages inherit per streamer's platform."
 msgstr "覆盖平台与全局默认；留空阶段按主播所在平台回退。"
 
-#: src/components/config/shared/pipeline-scope-strip.tsx:182
+#: src/components/config/shared/pipeline-scope-strip.tsx:187
 msgid "Overrides this template on one platform; empty stages fall back to the template."
 msgstr "仅覆盖该模板在此平台的流程；留空则回退至模板默认。"
 
@@ -9553,7 +9775,8 @@ msgstr "覆盖已存在文件"
 msgid "Overwrite existing .ass files"
 msgstr "覆盖现有的 .ass 文件"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:52
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:58
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:40
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:229
 msgid "Overwrite existing files"
 msgstr "覆盖现有文件"
@@ -9564,7 +9787,7 @@ msgstr "覆盖现有文件"
 msgid "Overwrite Files"
 msgstr "覆盖文件"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:53
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:41
 msgid "Overwrite only when size changed"
 msgstr "仅在文件大小变化时覆盖"
 
@@ -9588,7 +9811,7 @@ msgstr "分页"
 msgid "Parallel integrity checks (e.g. comparing source / destination hashes)."
 msgstr "并行完整性校验（例如比较源/目标哈希值）。"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:378
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:362
 msgid "Parallel multipart streams per file on S3, Azure Blob and local storage (--part-concurrency)."
 msgstr "S3、Azure Blob 和本地存储上单文件的并行分片流数（--part-concurrency）。"
 
@@ -9636,9 +9859,13 @@ msgstr "分段 + 弹幕"
 msgid "Part + chat ready"
 msgstr "分段 + 弹幕"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:376
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:360
 msgid "Part Concurrency"
 msgstr "分片并发数"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:493
+msgid "Part size (-bs, default 10240)."
+msgstr "上传分片大小（-bs，默认 10240）。"
 
 #: src/components/pipeline/interrupted-output-list.tsx:89
 msgid "Partial file deleted"
@@ -9750,7 +9977,7 @@ msgstr "路径"
 msgid "Path to DanmakuFactory binary. If empty, uses environment variable or PATH."
 msgstr "DanmakuFactory 可执行文件路径。如果为空，则使用环境变量或 PATH。"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:275
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:259
 msgid "Path to rship's config.toml (--config). Uses RSHIP_CONFIG or rship's default location when empty."
 msgstr "rship 的 config.toml 路径（--config）。留空时使用 RSHIP_CONFIG 或 rship 默认位置。"
 
@@ -9803,6 +10030,10 @@ msgstr "待处理任务"
 #: src/components/shared/list-pagination.tsx:105
 msgid "Per page:"
 msgstr "每页："
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:502
+msgid "Per-chunk timeout (-timeout)."
+msgstr "单分片上传超时（-timeout）。"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:259
 msgid "Per-File Bandwidth Limit"
@@ -9951,7 +10182,7 @@ msgstr "流水线上传步骤"
 msgid "platform"
 msgstr "平台"
 
-#: src/components/config/shared/pipeline-scope-strip.tsx:244
+#: src/components/config/shared/pipeline-scope-strip.tsx:249
 #: src/components/notifications/events/payload-preview.tsx:48
 #: src/components/streamers/config/streamer-identity-fields.tsx:169
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:346
@@ -9988,7 +10219,7 @@ msgstr "未找到平台"
 msgid "Platform options"
 msgstr "平台选项"
 
-#: src/components/config/shared/pipeline-scope-strip.tsx:297
+#: src/components/config/shared/pipeline-scope-strip.tsx:301
 msgid "Platform override"
 msgstr "平台覆盖"
 
@@ -10115,11 +10346,11 @@ msgstr "请重试。"
 msgid "Please wait while we resolve the stream URL."
 msgstr "正在解析流 URL，请稍候。"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:168
+#: src/components/pipeline/pipeline-outcome-bar.tsx:174
 msgid "Plus custom command output"
 msgstr "另含自定义命令的输出"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:110
+#: src/components/pipeline/presets/default-presets-i18n.ts:112
 msgid "Podcast Extraction"
 msgstr "播客提取"
 
@@ -10294,7 +10525,7 @@ msgstr "录制期间阻止系统休眠"
 msgid "Preview failed"
 msgstr "预览失败"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:117
+#: src/components/pipeline/presets/default-presets-i18n.ts:119
 msgid "Preview Gallery"
 msgstr "预览图库"
 
@@ -10302,11 +10533,11 @@ msgstr "预览图库"
 msgid "Preview stream"
 msgstr "预览直播"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:324
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:329
 msgid "Preview thumbnail"
 msgstr "预览缩略图"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:31
+#: src/components/pipeline/presets/default-presets-i18n.ts:32
 msgid "Preview Thumbnail"
 msgstr "预览缩略图"
 
@@ -10328,7 +10559,7 @@ msgctxt "pagination"
 msgid "Previous"
 msgstr "上一页"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:87
+#: src/components/pipeline/pipeline-outcome-bar.tsx:93
 msgid "Previous step's outputs"
 msgstr "上一步骤产出的文件"
 
@@ -10391,11 +10622,11 @@ msgstr "私有网络访问"
 msgid "Problems"
 msgstr "问题"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:139
+#: src/components/pipeline/presets/default-presets-i18n.ts:141
 msgid "Process locally: Remux to MP4, generate thumbnail, move to archive folder."
 msgstr "本地处理：重封装为 MP4，生成缩略图，移动到归档文件夹。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:142
+#: src/components/pipeline/presets/default-presets-i18n.ts:144
 msgid "Process video and extract podcast audio in parallel, then upload both."
 msgstr "并行处理视频并提取播客音频，然后同时上传两者。"
 
@@ -10439,7 +10670,7 @@ msgstr "程序"
 msgid "Program and arguments"
 msgstr "程序和参数"
 
-#: src/components/pipeline/presets/processor-schemas.ts:293
+#: src/components/pipeline/presets/processor-schemas.ts:326
 msgid "Program is required"
 msgstr "必须填写程序"
 
@@ -10489,7 +10720,7 @@ msgstr "代理"
 #: src/components/credentials/account-usage.tsx:420
 #: src/components/credentials/profile-editor-dialog.tsx:373
 #: src/components/notifications/channel-form.tsx:418
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:392
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:435
 msgid "Proxy"
 msgstr "代理"
 
@@ -10545,7 +10776,7 @@ msgstr "等待下载"
 msgid "Queued Refresh Threshold"
 msgstr "排队刷新阈值"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:111
+#: src/components/pipeline/presets/default-presets-i18n.ts:113
 msgid "Quick Share"
 msgstr "快速分享"
 
@@ -10566,7 +10797,7 @@ msgid "Random model"
 msgstr "随机机型"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:351
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:434
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:418
 msgid "Rate Limiting"
 msgstr "速率限制"
 
@@ -10600,7 +10831,7 @@ msgstr "rclone 默认值：8"
 msgid "Re-check"
 msgstr "重新检测"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:169
+#: src/components/pipeline/presets/default-presets-i18n.ts:171
 msgid "Re-encode each part to compact H.265 MP4 and remove the original file to save disk space."
 msgstr "将每个分段重新编码为更小体积的 H.265 MP4，并删除原文件以节省磁盘空间。"
 
@@ -10887,7 +11118,7 @@ msgstr "刷新重试次数"
 msgid "Refresh Retry Delay (ms)"
 msgstr "刷新重试延迟（毫秒）"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:128
+#: src/components/pipeline/presets/processors/netdisk-account-card.tsx:98
 msgid "Refresh status"
 msgstr "刷新状态"
 
@@ -10934,7 +11165,7 @@ msgstr "重新加载播放器"
 msgid "Remember for automatic re-login"
 msgstr "记住凭据以便自动重新登录"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:384
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:389
 msgid "Remote destination root (optional)"
 msgstr "远程目标根目录（可选）"
 
@@ -10976,7 +11207,7 @@ msgstr "移除自定义标签"
 msgid "Remove engine override"
 msgstr "移除引擎覆盖项"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:450
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:456
 msgid "Remove files from the recording folder"
 msgstr "从录制输出目录中移走文件"
 
@@ -11023,12 +11254,16 @@ msgstr "确定要从该主播移除此过滤器吗？此操作无法撤销。"
 msgid "Removed “{0}”"
 msgstr "已移除“{0}”"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:177
+#: src/components/pipeline/pipeline-outcome-bar.tsx:183
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:471
 msgid "Removed locally"
 msgstr "本地移除"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:386
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:383
+msgid "Removes each local file once its upload (or skip) is confirmed. The local copy is gone afterwards — keep this off unless Aliyun Drive is the final destination."
+msgstr "在每个文件确认上传成功（或跳过）后删除本地源文件。删除后本地不再保留副本——除非阿里云盘是最终存放位置，否则请保持关闭。"
+
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:283
 msgid "Removes each local file once its upload (or skip) is confirmed. The local copy is gone afterwards — keep this off unless Netdisk is the final destination."
 msgstr "每个文件在确认上传成功（或已跳过）后删除本地副本，删除后本地将不再保留。除非网盘就是最终存储位置，否则请保持关闭。"
 
@@ -11059,12 +11294,12 @@ msgid "Removes redundant headers that can make players stutter."
 msgstr "移除可能导致播放器卡顿的冗余头部。"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:5
-#: src/components/pipeline/presets/default-presets-i18n.ts:47
+#: src/components/pipeline/presets/default-presets-i18n.ts:48
 msgid "Remux"
 msgstr "重封装"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:34
-#: src/components/pipeline/presets/default-presets-i18n.ts:123
+#: src/components/pipeline/presets/default-presets-i18n.ts:35
+#: src/components/pipeline/presets/default-presets-i18n.ts:125
 msgid "Remux and Clean"
 msgstr "重封装并清理"
 
@@ -11072,31 +11307,31 @@ msgstr "重封装并清理"
 msgid "Remux to MKV"
 msgstr "重封装为 MKV"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:66
+#: src/components/pipeline/presets/default-presets-i18n.ts:67
 msgid "Remux to MKV without re-encoding. Matroska supports more codecs and features."
 msgstr "无需重新编码，重封装为 MKV。Matroska 支持更多编码与特性。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:122
+#: src/components/pipeline/presets/default-presets-i18n.ts:124
 msgid "Remux to MP4"
 msgstr "转封装为 MP4"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:88
+#: src/components/pipeline/presets/default-presets-i18n.ts:90
 msgid "Remux to MP4 with faststart flag for web streaming optimization."
 msgstr "使用 faststart 标志重封装为 MP4，以优化网页播放。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:138
+#: src/components/pipeline/presets/default-presets-i18n.ts:140
 msgid "Remux to MP4 with recording title, streamer, and date, generate a thumbnail, and upload both without a separate metadata pass."
 msgstr "重封装为 MP4 时写入录制标题、主播和日期，生成缩略图并上传两者，无需单独写入元数据。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:94
+#: src/components/pipeline/presets/default-presets-i18n.ts:96
 msgid "Remux to MP4 without re-encoding and delete the original file on success. Saves disk space."
 msgstr "重封装为 MP4 且不重新编码，并在成功后删除原始文件。节省磁盘空间。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:65
+#: src/components/pipeline/presets/default-presets-i18n.ts:66
 msgid "Remux to MP4 without re-encoding. Fast and lossless - just changes the container format."
 msgstr "无需重新编码，重封装为 MP4。快速且无损——仅更改封装格式。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:28
+#: src/components/pipeline/presets/default-presets-i18n.ts:29
 msgid "Remux with Faststart"
 msgstr "重封装 (Faststart)"
 
@@ -11270,6 +11505,10 @@ msgstr "分辨率变化"
 msgid "Resolving stream"
 msgstr "解析直播中"
 
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:68
+msgid "Resource library"
+msgstr "资源库"
+
 #: src/components/config/global/resource-limits-card.tsx:21
 msgid "Resource Limits"
 msgstr "资源限制"
@@ -11367,7 +11606,7 @@ msgstr "重试处理管道"
 
 #: src/components/pipeline/presets/processors/delete-config-form.tsx:29
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:186
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:302
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:286
 msgid "Retry Policy"
 msgstr "重试策略"
 
@@ -11429,11 +11668,11 @@ msgstr "右侧"
 msgid "Round-robin pool"
 msgstr "轮询账号池"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:371
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:355
 msgid "rship default: 4"
 msgstr "rship 默认值：4"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:260
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:244
 msgid "rship Executable (Optional)"
 msgstr "rship 可执行文件（可选）"
 
@@ -11441,15 +11680,15 @@ msgstr "rship 可执行文件（可选）"
 msgid "Run"
 msgstr "运行"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:86
+#: src/components/pipeline/presets/default-presets-i18n.ts:88
 msgid "Run a custom FFmpeg command. Edit the args to customize."
 msgstr "运行自定义 FFmpeg 命令。编辑参数以自定义。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:87
+#: src/components/pipeline/presets/default-presets-i18n.ts:89
 msgid "Run a custom shell command with placeholders (e.g. {input}, {inputs_json}, {streamer}, %Y%m%d)."
 msgstr "运行带有占位符的自定义 Shell 命令（例如 {input}, {inputs_json}, {streamer}, %Y%m%d）。"
 
-#: src/components/pipeline/constants.tsx:55
+#: src/components/pipeline/constants.tsx:56
 msgid "Run command"
 msgstr "运行命令"
 
@@ -11553,11 +11792,12 @@ msgstr "日"
 msgid "Same as server"
 msgstr "与服务端一致"
 
-#: src/components/pipeline/preset-summary.ts:320
+#: src/components/pipeline/preset-summary.ts:323
 msgid "same format"
 msgstr "原格式"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:361
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:358
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:258
 msgid "Same-name policy"
 msgstr "同名文件策略"
 
@@ -11587,7 +11827,7 @@ msgstr "星期六"
 msgid "Save & Restart"
 msgstr "保存并重启"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:326
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:331
 msgid "Save a JPG thumbnail image for each part"
 msgstr "为每个分段保存一张 JPG 缩略图"
 
@@ -11608,7 +11848,7 @@ msgstr "另存为预设"
 msgid "Save as recipe"
 msgstr "另存为配方"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:560
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:566
 msgid "Save as reusable recipe"
 msgstr "另存为可复用配方"
 
@@ -11643,7 +11883,7 @@ msgstr "保存配方"
 msgid "Save settings to a JSON file"
 msgstr "将设置保存为 JSON 文件"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:159
+#: src/components/pipeline/presets/default-presets-i18n.ts:161
 msgid "Save Space (H.265)"
 msgstr "节省空间（H.265）"
 
@@ -11791,7 +12031,7 @@ msgid "Scanning replaces this account's saved login. Account selections are not 
 msgstr "扫码会替换该账号已保存的登录信息，不会更改账号选择。"
 
 #. placeholder {0}: truncateText(scanDir, 24)
-#: src/components/pipeline/preset-summary.ts:443
+#: src/components/pipeline/preset-summary.ts:447
 msgid "scans {0}"
 msgstr "扫描 {0}"
 
@@ -12037,13 +12277,17 @@ msgstr "选择编解码器"
 msgid "Select current page"
 msgstr "选择当前页"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:352
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:395
 msgid "Select date anchor"
 msgstr "选择日期锚点"
 
 #: src/components/logging/log-file-browser.tsx:191
 msgid "Select date range"
 msgstr "选择日期范围"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:301
+msgid "Select drive"
+msgstr "选择网盘"
 
 #: src/components/config/global/backup-restore-card.tsx:312
 msgid "Select File"
@@ -12055,7 +12299,7 @@ msgstr "选择格式"
 
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:57
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:119
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:168
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:152
 msgid "Select operation"
 msgstr "选择操作"
 
@@ -12075,7 +12319,8 @@ msgstr "选择解析模式"
 msgid "Select pipelines"
 msgstr "选择流水线"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:362
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:359
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:259
 msgid "Select policy"
 msgstr "选择策略"
 
@@ -12486,7 +12731,8 @@ msgstr "达到次数后跳过"
 msgid "Skip after duration"
 msgstr "达到时长后跳过"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:51
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:57
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:39
 msgid "Skip existing files (default)"
 msgstr "跳过已存在的文件（默认）"
 
@@ -12529,13 +12775,17 @@ msgstr "跳过的文件"
 msgid "Skips {0} files"
 msgstr "跳过{0}文件"
 
-#: src/components/pipeline/workflows/issue-text.ts:59
+#: src/components/pipeline/workflows/issue-text.ts:60
 msgid "Skips {kinds} files at this stage."
 msgstr "在这个阶段会跳过{kinds}文件。"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:375
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:272
 msgid "Skips the rapid-upload (秒传) hash check before transferring (--norapid)."
 msgstr "上传前跳过秒传哈希检测（--norapid）。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:372
+msgid "Skips the rapid-upload (秒传) hash check before transferring (-norapid)."
+msgstr "传输前跳过秒传校验（-norapid）。"
 
 #: src/components/player/danmu-settings-panel.tsx:41
 msgctxt "danmu speed"
@@ -12558,7 +12808,7 @@ msgstr "流畅"
 msgid "SMTP Host"
 msgstr "SMTP 主机"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:238
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:222
 msgid "Snapshot source files before upload"
 msgstr "上传前为源文件创建快照"
 
@@ -12582,15 +12832,15 @@ msgstr "发生错误！"
 msgid "Sort by"
 msgstr "排序方式"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:79
+#: src/components/pipeline/pipeline-outcome-bar.tsx:85
 msgid "Source chat (.xml)"
 msgstr "原始弹幕（.xml）"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:81
+#: src/components/pipeline/pipeline-outcome-bar.tsx:87
 msgid "Source subtitles (.ass)"
 msgstr "原始字幕（.ass）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:112
+#: src/components/pipeline/presets/default-presets-i18n.ts:114
 msgid "Space Saver"
 msgstr "空间节省"
 
@@ -12652,7 +12902,7 @@ msgstr "阶段 3 · 直播结束"
 msgid "Stage editor"
 msgstr "阶段编辑器"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:107
+#: src/components/pipeline/presets/default-presets-i18n.ts:109
 msgid "Standard"
 msgstr "标准"
 
@@ -12718,7 +12968,7 @@ msgstr "启动与窗口"
 msgid "State"
 msgstr "状态"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:286
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:270
 msgid "State Directory (Optional)"
 msgstr "状态目录（可选）"
 
@@ -12772,7 +13022,7 @@ msgstr "步骤标识符（唯一）"
 msgid "Step Library"
 msgstr "步骤库"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:467
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:473
 msgid "Steps are automatically placed in the right stages and ordered safely."
 msgstr "步骤会自动放进合适的阶段，并按安全顺序排列。"
 
@@ -12800,7 +13050,7 @@ msgstr "STOKEN（可选）"
 msgid "STOKEN comes from the same netdisk page cookies as BDUSS. Some features fail without it."
 msgstr "STOKEN 与 BDUSS 来自同一个网盘页面的 Cookie。缺少它时部分功能会失败。"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:321
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:305
 msgid "Stop on Google Drive daily upload limit"
 msgstr "达到 Google Drive 每日上传上限时停止"
 
@@ -12833,11 +13083,11 @@ msgstr "直播流"
 msgid "Stream and requests"
 msgstr "流与请求"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:119
+#: src/components/pipeline/presets/default-presets-i18n.ts:121
 msgid "Stream Archive"
 msgstr "直播归档"
 
-#: src/components/pipeline/preset-summary.ts:344
+#: src/components/pipeline/preset-summary.ts:347
 msgid "stream copy"
 msgstr "流复制"
 
@@ -12889,7 +13139,7 @@ msgstr "流播放器"
 msgid "Stream source"
 msgstr "直播源"
 
-#: src/components/pipeline/presets/processors/processor-form-layout.tsx:312
+#: src/components/pipeline/presets/processors/processor-form-layout.tsx:355
 msgid "Stream start time"
 msgstr "直播开始时间"
 
@@ -12905,7 +13155,7 @@ msgstr "直播链接"
 msgid "Stream Variant"
 msgstr "码流版本"
 
-#: src/components/config/shared/pipeline-scope-strip.tsx:280
+#: src/components/config/shared/pipeline-scope-strip.tsx:284
 #: src/components/notifications/events/payload-preview.tsx:28
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:240
 msgid "Streamer"
@@ -13062,7 +13312,7 @@ msgctxt "file kind"
 msgid "subtitle"
 msgstr "字幕"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:58
+#: src/components/pipeline/presets/default-presets-i18n.ts:59
 msgid "Subtitle"
 msgstr "字幕"
 
@@ -13089,13 +13339,17 @@ msgstr "醒目留言"
 
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:65
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:139
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:192
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:176
 msgid "Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d."
 msgstr "支持占位符：{PLACEHOLDER_TOKENS}，以及 %Y/%m/%d 等时间占位符。"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:347
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:331
 msgid "Sustained transfer bandwidth cap (--bwlimit), e.g. 20M, 500K, 1G."
 msgstr "持续传输带宽上限（--bwlimit），例如 20M、500K、1G。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:227
+msgid "Switch default drive"
+msgstr "切换默认网盘"
 
 #: src/components/language-switcher.tsx:52
 #: src/components/language-switcher.tsx:58
@@ -13115,6 +13369,15 @@ msgstr "切换到本地后端"
 msgid "Switch to the next account when one stops working"
 msgstr "账号失效时切换到下一个账号"
 
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:130
+msgid "Switched default Aliyun Drive space"
+msgstr "已切换默认阿里云盘空间"
+
+#. placeholder {0}: result.active_drive_name
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:129
+msgid "Switched default drive to {0}"
+msgstr "已将默认网盘切换为 {0}"
+
 #: src/components/config/desktop/backend-security-card.tsx:428
 msgid "Switching back to the built-in local backend requires restarting Rust-Srec."
 msgstr "切换回内置本地后端需要重启 Rust-Srec。"
@@ -13127,12 +13390,12 @@ msgstr "切换模式会清除之前的命令，或程序和参数。"
 msgid "Switching to local backend..."
 msgstr "正在切换到本地后端…"
 
-#: src/components/pipeline/preset-summary.ts:364
+#: src/components/pipeline/preset-summary.ts:367
 msgid "sync"
 msgstr "同步"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:75
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:78
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:79
 msgid "Sync"
 msgstr "同步"
 
@@ -13182,7 +13445,7 @@ msgctxt "Tuesday initial"
 msgid "T"
 msgstr "二"
 
-#: src/components/pipeline/preset-summary.ts:247
+#: src/components/pipeline/preset-summary.ts:250
 msgctxt "io chip"
 msgid "tagged"
 msgstr "已加标签"
@@ -13205,15 +13468,19 @@ msgid "Target Bitrate"
 msgstr "目标比特率"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:130
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:183
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:167
 msgid "Target Configuration"
 msgstr "目标配置"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:300
+msgid "Target Drive"
+msgstr "目标网盘"
 
 #: src/components/ui/input-with-unit.tsx:31
 msgid "TB"
 msgstr "TB"
 
-#: src/components/config/shared/pipeline-scope-strip.tsx:260
+#: src/components/config/shared/pipeline-scope-strip.tsx:264
 #: src/components/streamers/config/streamer-recording-fields.tsx:59
 #: src/components/streamers/streamer-batch-action-bar.tsx:115
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:380
@@ -13661,7 +13928,7 @@ msgstr "此直播源需要自定义请求头。请使用自动模式或服务器
 msgid "This source needs request headers, so Direct is unavailable."
 msgstr "此来源需要请求头，因此无法使用直连。"
 
-#: src/components/pipeline/workflows/issue-text.ts:33
+#: src/components/pipeline/workflows/issue-text.ts:34
 msgid "This stage cannot give it what it needs. It fits “{stage}” better."
 msgstr "这个阶段提供不了它需要的文件，更适合放在“{stage}”。"
 
@@ -13737,13 +14004,13 @@ msgid "This workflow is in use"
 msgstr "此工作流正在使用中"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:207
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:335
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:319
 msgid "Throughput"
 msgstr "吞吐量"
 
 #: src/components/pipeline/constants.tsx:46
 #: src/components/pipeline/presets/default-presets-i18n.ts:10
-#: src/components/pipeline/presets/default-presets-i18n.ts:49
+#: src/components/pipeline/presets/default-presets-i18n.ts:50
 #: src/lib/media-file-type.ts:46
 msgid "Thumbnail"
 msgstr "缩略图"
@@ -13878,8 +14145,9 @@ msgstr "切换侧边栏"
 msgid "Token"
 msgstr "令牌"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:421
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:255
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:418
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:318
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:239
 msgid "Tool Location"
 msgstr "工具位置"
 
@@ -13950,7 +14218,7 @@ msgid "TPS Burst help"
 msgstr "TPS 突发帮助"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:357
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:439
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:423
 msgid "TPS Limit"
 msgstr "TPS 限制"
 
@@ -13966,8 +14234,12 @@ msgstr "轨道信息"
 msgid "Tracks"
 msgstr "轨道"
 
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:476
+msgid "Transfer Tuning"
+msgstr "传输调优"
+
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:296
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:365
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:349
 msgid "Transfers"
 msgstr "传输数"
 
@@ -14084,6 +14356,10 @@ msgstr "尝试调整搜索或过滤器。"
 msgid "Try adjusting your search."
 msgstr "尝试调整搜索。"
 
+#: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:245
+msgid "Try again"
+msgstr "重试"
+
 #: src/components/config/templates/template-card.tsx:290
 #: src/components/default-catch-boundary.tsx:42
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:85
@@ -14106,7 +14382,7 @@ msgstr "星期二"
 msgid "Turn on Record Danmu"
 msgstr "开启录制弹幕"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:166
+#: src/components/pipeline/presets/default-presets-i18n.ts:168
 msgid "Turn recorded chat into subtitles and burn them directly onto each part."
 msgstr "将录制的弹幕转为字幕并直接压制到每个分段中。"
 
@@ -14146,11 +14422,11 @@ msgstr "超清 (250)"
 msgid "Ultra HD"
 msgstr "超清"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:33
+#: src/components/pipeline/presets/default-presets-i18n.ts:34
 msgid "Ultrafast Compression"
 msgstr "极速压缩"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:93
+#: src/components/pipeline/presets/default-presets-i18n.ts:95
 msgid "Ultrafast H.264 encoding (CRF 26) for quick sharing."
 msgstr "超快 H.264 编码（CRF 26），用于快速分享。"
 
@@ -14295,7 +14571,7 @@ msgstr "更新现有项目并创建新项目，不会删除任何内容。"
 msgid "upload"
 msgstr "上传"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:52
+#: src/components/pipeline/presets/default-presets-i18n.ts:53
 msgid "Upload"
 msgstr "上传"
 
@@ -14307,6 +14583,11 @@ msgstr "上传"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:236
 msgid "upload : download (asymmetric)"
 msgstr "上传 : 下载（不对称）"
+
+#: src/components/pipeline/constants.tsx:55
+#: src/components/pipeline/presets/default-presets-i18n.ts:24
+msgid "Upload (Aliyun Drive)"
+msgstr "上传 (阿里云盘)"
 
 #: src/components/pipeline/constants.tsx:54
 #: src/components/pipeline/presets/default-presets-i18n.ts:23
@@ -14326,11 +14607,11 @@ msgstr "上传 (Rclone)"
 msgid "Upload (Rship)"
 msgstr "上传 (Rship)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:126
+#: src/components/pipeline/presets/default-presets-i18n.ts:128
 msgid "Upload and Clean Up"
 msgstr "上传并清理本地"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:24
+#: src/components/pipeline/presets/default-presets-i18n.ts:25
 msgid "Upload and Delete"
 msgstr "上传并删除"
 
@@ -14338,11 +14619,13 @@ msgstr "上传并删除"
 msgid "Upload attempt {attempt} of {max}"
 msgstr "第 {attempt} 次上传尝试，共 {max} 次"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:398
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:395
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:295
 msgid "Upload attempts per job before failing. Retries only re-send files without a confirmed result. Ignored when the workflow step sets Attempts above 1."
 msgstr "单次任务失败前的上传尝试次数。重试仅重新发送未确认结果的文件。当工作流步骤将尝试次数设为大于 1 时，此项会被忽略。"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:356
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:353
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:253
 msgid "Upload Behavior"
 msgstr "上传行为"
 
@@ -14350,34 +14633,46 @@ msgstr "上传行为"
 msgid "Upload cancelled"
 msgstr "上传已取消"
 
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:411
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:395
 msgid "Upload chunk size override (--chunk-size)."
 msgstr "覆盖上传分块大小（--chunk-size）。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:483
+msgid "Upload concurrency (-p, 1–20)."
+msgstr "上传并发数（-p，1–20）。"
 
 #. placeholder {0}: upload.uploader
 #: src/components/pipeline/outputs/output-card.tsx:175
 msgid "Upload failed via {0}"
 msgstr "通过 {0} 上传失败"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:84
+#: src/components/pipeline/presets/default-presets-i18n.ts:86
 msgid "Upload file to cloud storage and delete local copy after successful upload."
 msgstr "将文件上传到云存储，上传成功后删除本地副本。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:81
+#: src/components/pipeline/presets/default-presets-i18n.ts:82
 msgid "Upload file to cloud storage using rclone. Configure remote in rclone config."
 msgstr "使用 rclone 将文件上传到云存储。在 rclone 配置中设置远端。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:83
+#: src/components/pipeline/presets/default-presets-i18n.ts:85
+msgid "Upload files to Aliyun Drive using aliyunpan. Sign in and configure the destination before use."
+msgstr "使用 aliyunpan 将文件上传到阿里云盘。使用前请先登录并配置目标路径。"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:84
 msgid "Upload files to Baidu Netdisk using BaiduPCS-Go. Configure the account and destination before use."
 msgstr "使用 BaiduPCS-Go 将文件上传到百度网盘。使用前请配置账号和目标目录。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:82
+#: src/components/pipeline/presets/default-presets-i18n.ts:83
 msgid "Upload files to cloud storage using rship. Configure the remote and destination before use."
 msgstr "使用 rship 将文件上传到云存储。使用前请先配置远程与目标路径。"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:219
 msgid "Upload finished files to an rclone remote"
 msgstr "将成品文件上传至 rclone 远程"
+
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:234
+msgid "Upload finished files via aliyunpan"
+msgstr "通过 aliyunpan 上传已完成的文件"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:229
 msgid "Upload finished files via BaiduPCS-Go"
@@ -14387,9 +14682,13 @@ msgstr "通过 BaiduPCS-Go 上传至百度网盘"
 msgid "Upload finished files via Rship"
 msgstr "通过 Rship 上传至云存储"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:150
+#: src/components/pipeline/presets/default-presets-i18n.ts:152
 msgid "Upload finished stream files to cloud storage via rclone and remove local copies after upload."
 msgstr "通过 rclone 将直播成品上传至云存储，并在上传成功后删除本地副本。"
+
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:212
+msgid "Upload or login in progress"
+msgstr "正在上传或登录中"
 
 #. placeholder {0}: upload.uploader
 #: src/components/pipeline/outputs/output-card.tsx:178
@@ -14469,9 +14768,10 @@ msgstr "仍然用在这里"
 msgid "Use mobile endpoint for extraction."
 msgstr "使用移动端端点进行提取。"
 
-#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:345
+#: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:342
+#: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:242
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:165
-#: src/components/pipeline/presets/processors/rship-config-form.tsx:218
+#: src/components/pipeline/presets/processors/rship-config-form.tsx:202
 msgid "Use stream start time to keep a midnight-crossing stream in one dated folder and group all segments of a session together."
 msgstr "使用直播开始时间可让跨午夜直播保存在同一个日期文件夹中，并将同一会话的所有分段归组到一起。"
 
@@ -14649,7 +14949,7 @@ msgctxt "file kind"
 msgid "video"
 msgstr "视频"
 
-#: src/components/pipeline/preset-summary.ts:185
+#: src/components/pipeline/preset-summary.ts:187
 msgctxt "io chip"
 msgid "video"
 msgstr "视频"
@@ -14664,15 +14964,15 @@ msgstr "视频"
 msgid "Video ({0})"
 msgstr "视频（{0}）"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:487
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:488
 msgid "video / chat"
 msgstr "视频 / 弹幕"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:488
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:489
 msgid "video + chat"
 msgstr "视频 + 弹幕"
 
-#: src/components/pipeline/preset-summary.ts:221
+#: src/components/pipeline/preset-summary.ts:223
 msgctxt "io chip"
 msgid "video + chat"
 msgstr "视频 + 弹幕"
@@ -14694,7 +14994,7 @@ msgstr "视频编码"
 msgid "Video codec change"
 msgstr "视频编码变化"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:261
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:266
 msgid "Video format"
 msgstr "视频格式"
 
@@ -14727,7 +15027,7 @@ msgstr "带弹幕的视频"
 msgid "Video with chat ({0})"
 msgstr "带弹幕的视频（{0}）"
 
-#: src/components/pipeline/preset-summary.ts:186
+#: src/components/pipeline/preset-summary.ts:188
 msgctxt "io chip"
 msgid "videos"
 msgstr "多段视频"
@@ -14917,7 +15217,7 @@ msgstr "输出过期时"
 msgid "When the stream ends"
 msgstr "直播结束时"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:357
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:362
 msgid "Where to keep it"
 msgstr "保存位置"
 
@@ -15040,7 +15340,7 @@ msgstr "你当前运行的是 v{0}。"
 msgid "You are up to date"
 msgstr "已是最新版本"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:130
+#: src/components/pipeline/pipeline-outcome-bar.tsx:136
 msgid "You end up with"
 msgstr "最终得到"
 
@@ -15056,7 +15356,7 @@ msgstr "你对此配置所做的更改将会丢失。"
 msgid "Your digital library is currently empty. Start recording to populate your sessions here."
 msgstr "你的数字库目前为空。开始录制以在此显示会话。"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:464
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:470
 msgid "Your plan"
 msgstr "你的方案"
 

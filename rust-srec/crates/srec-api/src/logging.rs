@@ -110,6 +110,7 @@ const LEGACY_MODULE_ALIASES: &[(&str, &[&str])] = &[
             "rust_srec::services::baidupcs_auth",
         ],
     ),
+    ("rust_srec::aliyunpan", &["srec_processors::aliyunpan"]),
     ("rust_srec::i18n", &["srec_notify::i18n"]),
     (
         "rust_srec::pipeline",

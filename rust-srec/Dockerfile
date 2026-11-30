@@ -135,7 +135,7 @@ ENV LC_ALL=en_US.UTF-8
 ENV NVIDIA_VISIBLE_DEVICES=all
 ENV NVIDIA_DRIVER_CAPABILITIES=compute,video,utility
 
-# Install Streamlink, ttvlol plugin, rclone, rship, DanmakuFactory, and BaiduPCS-Go
+# Install Streamlink, ttvlol plugin, rclone, rship, DanmakuFactory, BaiduPCS-Go, and aliyunpan
 RUN pip3 install --break-system-packages streamlink \
     && mkdir -p /root/.local/share/streamlink/plugins \
     && curl -L -o /root/.local/share/streamlink/plugins/twitch.py \
@@ -159,12 +159,18 @@ RUN pip3 install --break-system-packages streamlink \
     && unzip /tmp/baidupcs.zip -d /tmp/baidupcs \
     && mv /tmp/baidupcs/*/BaiduPCS-Go /usr/local/bin/BaiduPCS-Go \
     && chmod +x /usr/local/bin/BaiduPCS-Go \
-    && rm -rf /tmp/baidupcs.zip /tmp/baidupcs
+    && rm -rf /tmp/baidupcs.zip /tmp/baidupcs \
+    && curl -L -o /tmp/aliyunpan.zip "https://github.com/tickstep/aliyunpan/releases/download/v0.4.0/aliyunpan-v0.4.0-linux-${arch}.zip" \
+    && unzip /tmp/aliyunpan.zip -d /tmp/aliyunpan \
+    && mv "$(find /tmp/aliyunpan -type f -name aliyunpan | head -n 1)" /usr/local/bin/aliyunpan \
+    && chmod +x /usr/local/bin/aliyunpan \
+    && rm -rf /tmp/aliyunpan.zip /tmp/aliyunpan
 
 # Keep external uploader configs, OAuth tokens, and resume checkpoints inside
 # the mounted config volume; default locations under $HOME would be lost on
 # container recreation.
 ENV BAIDUPCS_GO_CONFIG_DIR=/app/config/BaiduPCS-Go
+ENV ALIYUNPAN_CONFIG_DIR=/app/config/aliyunpan
 ENV RSHIP_CONFIG=/app/config/rship/config.toml
 ENV RSHIP_STATE_DIR=/app/config/rship/state
 

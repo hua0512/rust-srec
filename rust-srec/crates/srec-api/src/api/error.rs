@@ -589,6 +589,7 @@ mod tests {
             include_str!("routes/stream_proxy/hls.rs"),
             include_str!("routes/stream_proxy/managed.rs"),
             include_str!("routes/baidupcs.rs"),
+            include_str!("routes/aliyunpan.rs"),
         ];
         for source in routes {
             for call in source.split("ApiError::internal(").skip(1) {
