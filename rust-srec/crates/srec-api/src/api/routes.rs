@@ -10,6 +10,7 @@ pub mod credential_profiles;
 pub mod downloads;
 pub mod engines;
 pub mod export_import;
+pub mod ffmpeg;
 pub mod filters;
 pub mod health;
 pub mod job;
@@ -134,6 +135,7 @@ pub fn create_router(state: AppState) -> Router {
         .nest("/api/parse", parse::router())
         .nest("/api/tools/baidupcs", baidupcs::router())
         .nest("/api/tools/aliyunpan", aliyunpan::router())
+        .nest("/api/tools/ffmpeg", ffmpeg::router())
         .nest("/api/auth", auth::protected_router());
 
     // Apply the auth layer to protected routes if authentication is enabled.

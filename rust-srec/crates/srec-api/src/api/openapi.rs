@@ -34,6 +34,7 @@ use crate::api::routes::baidupcs::{
     BaiduPcsToolRequest,
 };
 use crate::api::routes::engines::{CreateEngineRequest, EngineTestResponse, UpdateEngineRequest};
+use crate::api::routes::ffmpeg::FfmpegCapabilitiesResponse;
 use crate::api::routes::job::{
     ClonePresetRequest, CreatePresetRequest, JobPresetResponse, PresetListResponse,
     UpdatePresetRequest,
@@ -108,7 +109,7 @@ pub struct MessageResponse {
         ,
         (name = "credentials", description = "Account profile, selection and sign-in endpoints"),
         (name = "proxies", description = "Saved proxies that scope and account routes name"),
-        (name = "tools", description = "External tool integration endpoints (BaiduPCS-Go, Aliyunpan)")
+        (name = "tools", description = "External tool integration endpoints (BaiduPCS-Go, Aliyunpan, FFmpeg)")
     ),
     paths(
         crate::api::routes::downloads::request_manual_split,
@@ -297,6 +298,8 @@ pub struct MessageResponse {
         crate::api::routes::aliyunpan::aliyunpan_login_cancel,
         crate::api::routes::aliyunpan::aliyunpan_switch_drive,
         crate::api::routes::aliyunpan::aliyunpan_logout,
+        // FFmpeg tool endpoints
+        crate::api::routes::ffmpeg::ffmpeg_capabilities,
     ),
     components(
         schemas(
@@ -489,6 +492,8 @@ pub struct MessageResponse {
             AliyunPanSwitchDriveRequest,
             AliyunPanSwitchDriveResponse,
             AliyunPanLogoutResponse,
+            // FFmpeg tool schemas
+            FfmpegCapabilitiesResponse,
             // Pipeline DAG schemas
             CreatePipelineRequest,
             CreatePipelineResponse,

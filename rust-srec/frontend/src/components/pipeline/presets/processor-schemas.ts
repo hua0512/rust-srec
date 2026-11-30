@@ -1,70 +1,26 @@
 import { z } from 'zod';
 import { ProxyRouteSchema } from '@/api/schemas/proxies';
 import { msg } from '@lingui/core/macro';
-import type { MessageDescriptor } from '@lingui/core';
 import { zodError, zodText } from '@/lib/zod-i18n';
+export {
+  SOFTWARE_PRESETS,
+  type PresetOption,
+} from './processors/video-encoding';
 
 // --- Remux Processor ---
-const VideoCodecSchema = z.enum([
-  'copy',
-  'h264',
-  'h265',
-  'hevc',
-  'vp9',
-  'av1',
-  'h264nvenc',
-  'hevcnvenc',
-  'av1nvenc',
-]);
+const VideoCodecSchema = z.preprocess((value) => {
+  if (
+    value &&
+    typeof value === 'object' &&
+    'custom' in value &&
+    typeof (value as { custom: unknown }).custom === 'string'
+  ) {
+    return (value as { custom: string }).custom;
+  }
+  return value;
+}, z.string().trim().min(1));
 const AudioCodecSchema = z.enum(['copy', 'aac', 'mp3', 'opus', 'flac', 'none']);
-const PresetSchema = z.enum([
-  'ultrafast',
-  'superfast',
-  'veryfast',
-  'faster',
-  'fast',
-  'medium',
-  'slow',
-  'slower',
-  'veryslow',
-  'p1',
-  'p2',
-  'p3',
-  'p4',
-  'p5',
-  'p6',
-  'p7',
-  'hq',
-  'hp',
-  'bd',
-  'll',
-  'llhq',
-  'llhp',
-  'lossless',
-  'losslesshp',
-]);
-
-/**
- * Encoder presets. `label` is the encoder's own preset name, kept as is; `hint`
- * describes it in the interface language.
- */
-export interface PresetOption {
-  value: z.infer<typeof PresetSchema>;
-  label: string;
-  hint?: MessageDescriptor;
-}
-
-export const SOFTWARE_PRESETS: PresetOption[] = [
-  { value: 'ultrafast', label: 'Ultrafast' },
-  { value: 'superfast', label: 'Superfast' },
-  { value: 'veryfast', label: 'Veryfast' },
-  { value: 'faster', label: 'Faster' },
-  { value: 'fast', label: 'Fast' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'slow', label: 'Slow' },
-  { value: 'slower', label: 'Slower' },
-  { value: 'veryslow', label: 'Veryslow' },
-];
+const PresetSchema = z.string().trim().min(1);
 
 export const RemuxConfigSchema = z.object({
   video_codec: VideoCodecSchema.default('copy'),
@@ -72,7 +28,7 @@ export const RemuxConfigSchema = z.object({
   format: z.string().optional(),
   video_bitrate: z.string().optional(),
   audio_bitrate: z.string().optional(),
-  crf: z.number().min(0).max(63).optional(),
+  crf: z.number().min(0).max(255).optional(),
   preset: PresetSchema.optional(),
   resolution: z.string().optional(),
   fps: z.number().optional(),
@@ -82,6 +38,7 @@ export const RemuxConfigSchema = z.object({
   video_filter: z.string().optional(),
   audio_filter: z.string().optional(),
   hwaccel: z.string().optional(),
+  hwaccel_device: z.string().optional(),
   input_options: z.array(z.string()).default([]),
   output_options: z.array(z.string()).default([]),
   faststart: z.boolean().default(true),
@@ -381,10 +338,14 @@ export const AssBurninConfigSchema = z.object({
   passthrough_inputs: z.boolean().default(true),
   exclude_ass_from_passthrough: z.boolean().default(false),
   output_extension: z.string().optional(),
-  video_codec: z.string().default('libx264'),
+  video_codec: z.string().trim().min(1).default('libx264'),
   audio_codec: z.string().default('copy'),
-  crf: z.number().int().min(0).max(51).default(23),
+  video_bitrate: z.string().optional(),
+  crf: z.number().int().min(0).max(255).default(23),
   preset: PresetSchema.default('veryfast'),
+  hwaccel: z.string().optional(),
+  hwaccel_device: z.string().optional(),
+  output_options: z.array(z.string()).default([]),
   overwrite: z.boolean().default(true),
   fonts_dir: z.string().optional(),
   delete_source_videos_on_success: z.boolean().default(false),

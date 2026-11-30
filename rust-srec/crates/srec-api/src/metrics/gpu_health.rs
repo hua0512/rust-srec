@@ -1,9 +1,11 @@
 //! GPU health monitor.
 //!
-//! Background poller that probes `nvidia-smi` on a configurable cadence and
-//! exposes a single `gpu` [`ComponentHealth`] entry through the
-//! [`HealthChecker`](crate::metrics::HealthChecker). Designed to surface the
-//! well-known **NVIDIA Container
+//! Background poller that monitors NVIDIA GPUs (`nvidia-smi`) and Linux DRI
+//! render nodes (`/dev/dri/renderD*`, covering Intel and AMD GPUs) on a
+//! configurable cadence, exposing a single `gpu` [`ComponentHealth`] entry
+//! through [`HealthChecker`](crate::metrics::HealthChecker).
+//!
+//! For NVIDIA containers, this surfaces the well-known **NVIDIA Container
 //! Toolkit + cgroup-v2 reconciliation** failure pattern: the host's
 //! `systemd` reloads the device cgroup (often during a Docker daemon
 //! reload or `nvidia-ctk` reconfigure) and silently strips the running
@@ -11,6 +13,12 @@
 //! namespace, so the container *looks* fine, but the next `cuInit()` call
 //! returns `CUDA_ERROR_NO_DEVICE` and NVML reports
 //! `Failed to initialize NVML: Unknown Error`.
+//!
+//! For Linux Intel/AMD GPUs, each discovered `/dev/dri/renderD*` node is
+//! opened read-write on every tick (matching `libva-drm` / oneVPL / Vulkan),
+//! catching missing `video`/`render` group permissions, revoked device
+//! cgroups, or detached render nodes without requiring extra userspace CLI
+//! tools such as `vainfo`.
 //!
 //! The monitor mirrors the architecture of the output-root write gate
 //! ([`srec_recorder::downloader::OutputRootGate`]):
@@ -31,6 +39,7 @@
 //! `Healthy → Unhealthy` transition; recovery is silent.
 
 use std::ffi::OsString;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::Weak;
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
@@ -88,6 +97,12 @@ pub enum GpuErrorKind {
     /// `nvidia-smi` not found at exec time. Defensive: registration
     /// gates on a startup probe, but the binary could disappear later.
     NotInstalled,
+    /// Opening a Linux `/dev/dri/renderD*` node failed with `EACCES`/`EPERM`
+    /// (missing `video`/`render` group permissions or revoked device cgroup).
+    DriPermissionDenied,
+    /// A Linux `/dev/dri/renderD*` node is missing, detached, or returned an
+    /// open error.
+    DriUnavailable,
     /// Catch-all.
     Other,
 }
@@ -100,6 +115,8 @@ impl GpuErrorKind {
             Self::NoDevice => "no_device",
             Self::TimedOut => "timed_out",
             Self::NotInstalled => "not_installed",
+            Self::DriPermissionDenied => "dri_permission_denied",
+            Self::DriUnavailable => "dri_unavailable",
             Self::Other => "other",
         }
     }
@@ -171,6 +188,13 @@ impl GpuSnapshot {
     }
 }
 
+/// A discovered Linux Direct Rendering Infrastructure (DRI) render node.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DriNode {
+    path: PathBuf,
+    label: String,
+}
+
 /// Background poller. Construct via [`GpuHealthMonitor::detect`] and
 /// drive with [`GpuHealthMonitor::start`].
 pub struct GpuHealthMonitor {
@@ -178,40 +202,52 @@ pub struct GpuHealthMonitor {
     state: AtomicU8,
     snapshot: ArcSwap<GpuSnapshot>,
     notification_service: Weak<NotificationService>,
+    probe_nvidia: bool,
+    dri_nodes: Vec<DriNode>,
 }
 
 impl GpuHealthMonitor {
-    /// Returns `Some(monitor)` when `nvidia-smi` is on `$PATH`. Callers
-    /// should skip registration when this returns `None`.
+    /// Returns `Some(monitor)` when `nvidia-smi` is on `$PATH` or at least one
+    /// Linux DRI render node (`/dev/dri/renderD*`) is present. Callers should
+    /// skip registration when this returns `None`.
     ///
-    /// Presence is the only gate: whether the binary actually works is
-    /// left to the probe loop, which reports a failing or slow driver as
-    /// an `Unhealthy` component instead of hiding it. Health probes are
-    /// frozen when the checker starts, so a GPU rejected here can never
-    /// surface later; a cold NVML initialisation (persistence mode off,
-    /// idle GPU, container still starting) can take several seconds and
-    /// must not be mistaken for "no GPU".
+    /// Presence is the only gate: whether the driver or render node actually
+    /// opens is left to the probe loop, which reports a failing, slow, or
+    /// permission-denied device as an `Unhealthy` component instead of hiding
+    /// it. Health probes are frozen when the checker starts, so a GPU rejected
+    /// here can never surface later; a cold NVML initialisation (persistence
+    /// mode off, idle GPU, container still starting) can take several seconds
+    /// and must not be mistaken for "no GPU".
     ///
-    /// The check is a pure-`stat()` `$PATH` walk (~10 µs), so the no-GPU
-    /// majority never pays for a process spawn.
+    /// Detection performs only lightweight `$PATH` `stat()` calls and (on
+    /// Linux) a `/dev/dri` directory scan, so CPU-only hosts never pay for a
+    /// process spawn.
     pub fn detect(
         notification_service: Weak<NotificationService>,
         initial_interval_secs: u64,
     ) -> Option<Arc<Self>> {
-        if !binary_on_path("nvidia-smi") {
-            if nvidia_device_present() {
-                // Device nodes without the userspace tools is the
-                // signature of a container started with a GPU but without
-                // the `utility` driver capability (NVIDIA Container
-                // Toolkit legacy mode), which also omits NVML.
-                info!(
-                    "GpuHealthMonitor: /dev/nvidiactl exists but nvidia-smi is not on PATH; \
-                     GPU health is not monitored. In Docker, request the `utility` and \
-                     `compute` capabilities alongside `video`"
-                );
-            } else {
-                debug!("GpuHealthMonitor: nvidia-smi not on PATH, skipping registration");
-            }
+        let probe_nvidia = binary_on_path("nvidia-smi");
+        if !probe_nvidia && nvidia_device_present() {
+            // Device nodes without the userspace tools is the signature of a
+            // container started with an NVIDIA GPU but without the `utility`
+            // driver capability (NVIDIA Container Toolkit legacy mode), which
+            // also omits NVML.
+            info!(
+                "GpuHealthMonitor: /dev/nvidiactl exists but nvidia-smi is not on PATH; \
+                 NVIDIA GPU health is not monitored. In Docker, request the `utility` and \
+                 `compute` capabilities alongside `video`"
+            );
+        }
+
+        // Skip proprietary `nvidia-drm` DRI nodes when `nvidia-smi` is already
+        // monitoring NVIDIA GPUs so dual-GPU hosts (e.g. Intel iGPU + NVIDIA
+        // dGPU) report each GPU once.
+        let dri_nodes = discover_dri_nodes(probe_nvidia);
+
+        if !probe_nvidia && dri_nodes.is_empty() {
+            debug!(
+                "GpuHealthMonitor: no nvidia-smi on PATH and no Linux DRI render nodes found, skipping registration"
+            );
             return None;
         }
 
@@ -221,6 +257,8 @@ impl GpuHealthMonitor {
             state: AtomicU8::new(STATE_UNKNOWN),
             snapshot: ArcSwap::from_pointee(GpuSnapshot::unknown()),
             notification_service,
+            probe_nvidia,
+            dri_nodes,
         }))
     }
 
@@ -309,17 +347,28 @@ impl GpuHealthMonitor {
 
     async fn run_probe(&self, timeout: Duration) -> (u8, GpuSnapshot) {
         let started = std::time::Instant::now();
-        let exec = tokio::time::timeout(
-            timeout,
-            process_utils::tokio_command("nvidia-smi")
-                .args([
-                    "--query-gpu=name,driver_version,utilization.gpu,memory.used,memory.total,temperature.gpu",
-                    "--format=csv,noheader,nounits",
-                ])
-                .kill_on_drop(true)
-                .output(),
-        )
-        .await;
+        let mut healthy_summaries: Vec<String> = Vec::new();
+        let mut first_failure: Option<(GpuFailure, String)> = None;
+
+        if self.probe_nvidia {
+            match probe_nvidia_smi(timeout).await {
+                Ok(summary) => healthy_summaries.push(summary),
+                Err(failure) => {
+                    first_failure = Some(failure);
+                }
+            }
+        }
+
+        if !self.dri_nodes.is_empty() {
+            match probe_dri_nodes(&self.dri_nodes, timeout).await {
+                Ok(summaries) => healthy_summaries.extend(summaries),
+                Err(failure) => {
+                    if first_failure.is_none() {
+                        first_failure = Some(failure);
+                    }
+                }
+            }
+        }
 
         let now = Some(jiff::Timestamp::now().to_string());
         let dur_ms = Some(started.elapsed().as_millis() as u64);
@@ -333,86 +382,35 @@ impl GpuHealthMonitor {
             disk: None,
         };
 
-        match exec {
-            Err(_) => {
-                let kind = GpuErrorKind::TimedOut;
-                let detail = format!("GPU probe timed out after {}s", timeout.as_secs());
-                (
-                    STATE_UNHEALTHY,
-                    GpuSnapshot {
-                        health: build_health(
-                            HealthStatus::Unhealthy,
-                            format!("{detail} (kind={})", kind.as_str()),
-                        ),
-                        failure: Some(GpuFailure {
-                            kind,
-                            message: detail,
-                        }),
-                    },
-                )
+        if let Some((failure, mut detail)) = first_failure {
+            if !healthy_summaries.is_empty() {
+                detail.push_str("; healthy: ");
+                detail.push_str(&healthy_summaries.join("; "));
             }
-            Ok(Err(e)) => {
-                let kind = if e.kind() == std::io::ErrorKind::NotFound {
-                    GpuErrorKind::NotInstalled
-                } else {
-                    GpuErrorKind::Other
-                };
-                let detail = truncate(&e.to_string(), MAX_DIAG_CHARS);
-                (
-                    STATE_UNHEALTHY,
-                    GpuSnapshot {
-                        health: build_health(
-                            HealthStatus::Unhealthy,
-                            format!(
-                                "GPU probe failed to spawn (kind={}): {detail}",
-                                kind.as_str()
-                            ),
-                        ),
-                        failure: Some(GpuFailure {
-                            kind,
-                            message: detail,
-                        }),
-                    },
-                )
-            }
-            Ok(Ok(out)) if out.status.success() => {
-                let stdout = String::from_utf8_lossy(&out.stdout);
-                let summary = stdout
-                    .lines()
-                    .next()
-                    .map(|s| s.trim().to_string())
-                    .filter(|s| !s.is_empty())
-                    .unwrap_or_else(|| "GPU healthy (no devices reported)".to_string());
-                (
-                    STATE_HEALTHY,
-                    GpuSnapshot {
-                        health: build_health(
-                            HealthStatus::Healthy,
-                            truncate(&summary, MAX_DIAG_CHARS),
-                        ),
-                        failure: None,
-                    },
-                )
-            }
-            Ok(Ok(out)) => {
-                let stderr = String::from_utf8_lossy(&out.stderr);
-                let kind = GpuErrorKind::classify(&stderr);
-                let detail = truncate(&stderr, MAX_DIAG_CHARS);
-                (
-                    STATE_UNHEALTHY,
-                    GpuSnapshot {
-                        health: build_health(
-                            HealthStatus::Unhealthy,
-                            format!("GPU probe failed (kind={}): {detail}", kind.as_str()),
-                        ),
-                        failure: Some(GpuFailure {
-                            kind,
-                            message: detail,
-                        }),
-                    },
-                )
-            }
+            return (
+                STATE_UNHEALTHY,
+                GpuSnapshot {
+                    health: build_health(
+                        HealthStatus::Unhealthy,
+                        truncate(&detail, MAX_DIAG_CHARS),
+                    ),
+                    failure: Some(failure),
+                },
+            );
         }
+
+        let summary = if healthy_summaries.is_empty() {
+            "GPU healthy (no devices reported)".to_string()
+        } else {
+            healthy_summaries.join("; ")
+        };
+        (
+            STATE_HEALTHY,
+            GpuSnapshot {
+                health: build_health(HealthStatus::Healthy, truncate(&summary, MAX_DIAG_CHARS)),
+                failure: None,
+            },
+        )
     }
 
     fn spawn_notification(self: &Arc<Self>) {
@@ -448,6 +446,268 @@ impl GpuHealthMonitor {
                 );
             }
         });
+    }
+}
+
+/// Probe NVIDIA GPUs via `nvidia-smi`.
+async fn probe_nvidia_smi(timeout: Duration) -> Result<String, (GpuFailure, String)> {
+    let exec = tokio::time::timeout(
+        timeout,
+        process_utils::tokio_command("nvidia-smi")
+            .args([
+                "--query-gpu=name,driver_version,utilization.gpu,memory.used,memory.total,temperature.gpu",
+                "--format=csv,noheader,nounits",
+            ])
+            .kill_on_drop(true)
+            .output(),
+    )
+    .await;
+
+    match exec {
+        Err(_) => {
+            let kind = GpuErrorKind::TimedOut;
+            let detail = format!("GPU probe timed out after {}s", timeout.as_secs());
+            Err((
+                GpuFailure {
+                    kind,
+                    message: detail.clone(),
+                },
+                format!("{detail} (kind={})", kind.as_str()),
+            ))
+        }
+        Ok(Err(e)) => {
+            let kind = if e.kind() == std::io::ErrorKind::NotFound {
+                GpuErrorKind::NotInstalled
+            } else {
+                GpuErrorKind::Other
+            };
+            let detail = truncate(&e.to_string(), MAX_DIAG_CHARS);
+            Err((
+                GpuFailure {
+                    kind,
+                    message: detail.clone(),
+                },
+                format!(
+                    "GPU probe failed to spawn (kind={}): {detail}",
+                    kind.as_str()
+                ),
+            ))
+        }
+        Ok(Ok(out)) if out.status.success() => {
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            let summary = stdout
+                .lines()
+                .next()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| "GPU healthy (no devices reported)".to_string());
+            Ok(truncate(&summary, MAX_DIAG_CHARS))
+        }
+        Ok(Ok(out)) => {
+            let stderr = String::from_utf8_lossy(&out.stderr);
+            let kind = GpuErrorKind::classify(&stderr);
+            let detail = truncate(&stderr, MAX_DIAG_CHARS);
+            Err((
+                GpuFailure {
+                    kind,
+                    message: detail.clone(),
+                },
+                format!("GPU probe failed (kind={}): {detail}", kind.as_str()),
+            ))
+        }
+    }
+}
+
+/// Probe discovered Linux DRI render nodes by opening each node read-write on
+/// a blocking worker thread, bounded by `timeout`.
+async fn probe_dri_nodes(
+    nodes: &[DriNode],
+    timeout: Duration,
+) -> Result<Vec<String>, (GpuFailure, String)> {
+    let owned = nodes.to_vec();
+    match tokio::time::timeout(
+        timeout,
+        tokio::task::spawn_blocking(move || probe_dri_nodes_blocking(&owned)),
+    )
+    .await
+    {
+        Err(_) => {
+            let kind = GpuErrorKind::TimedOut;
+            let detail = format!("DRI GPU probe timed out after {}s", timeout.as_secs());
+            Err((
+                GpuFailure {
+                    kind,
+                    message: detail.clone(),
+                },
+                format!("{detail} (kind={})", kind.as_str()),
+            ))
+        }
+        Ok(Err(join_err)) => {
+            let kind = GpuErrorKind::Other;
+            let detail = truncate(&join_err.to_string(), MAX_DIAG_CHARS);
+            Err((
+                GpuFailure {
+                    kind,
+                    message: detail.clone(),
+                },
+                format!(
+                    "DRI GPU probe task failed (kind={}): {detail}",
+                    kind.as_str()
+                ),
+            ))
+        }
+        Ok(Ok(result)) => result,
+    }
+}
+
+fn probe_dri_nodes_blocking(nodes: &[DriNode]) -> Result<Vec<String>, (GpuFailure, String)> {
+    let mut healthy = Vec::with_capacity(nodes.len());
+    let mut failures: Vec<(GpuErrorKind, String)> = Vec::new();
+
+    for node in nodes {
+        match std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&node.path)
+        {
+            Ok(_file) => {
+                healthy.push(format!("{}: {}", node.label, node.path.display()));
+            }
+            Err(err) => {
+                let kind = if err.kind() == std::io::ErrorKind::PermissionDenied {
+                    GpuErrorKind::DriPermissionDenied
+                } else {
+                    GpuErrorKind::DriUnavailable
+                };
+                failures.push((
+                    kind,
+                    format!("{} ({}): {err}", node.path.display(), node.label),
+                ));
+            }
+        }
+    }
+
+    if failures.is_empty() {
+        return Ok(healthy);
+    }
+
+    // Prefer `DriPermissionDenied` if any node failed due to permissions so
+    // the notification includes the `video`/`render` group guidance.
+    let kind = failures
+        .iter()
+        .find(|(k, _)| *k == GpuErrorKind::DriPermissionDenied)
+        .map(|(k, _)| *k)
+        .unwrap_or(failures[0].0);
+    let detail = truncate(
+        &failures
+            .iter()
+            .map(|(_, msg)| msg.as_str())
+            .collect::<Vec<_>>()
+            .join("; "),
+        MAX_DIAG_CHARS,
+    );
+    let mut summary = format!("DRI GPU probe failed (kind={}): {detail}", kind.as_str());
+    if !healthy.is_empty() {
+        summary.push_str("; healthy: ");
+        summary.push_str(&healthy.join("; "));
+    }
+    Err((
+        GpuFailure {
+            kind,
+            message: detail,
+        },
+        summary,
+    ))
+}
+
+/// Discover Linux DRI render nodes under `/dev/dri/renderD*` with optional
+/// vendor/driver labels read from `/sys/class/drm/<node>/device/`.
+#[cfg(target_os = "linux")]
+fn discover_dri_nodes(exclude_nvidia_drm: bool) -> Vec<DriNode> {
+    discover_dri_nodes_in(
+        Path::new("/dev/dri"),
+        Path::new("/sys/class/drm"),
+        exclude_nvidia_drm,
+    )
+}
+
+#[cfg(not(target_os = "linux"))]
+fn discover_dri_nodes(_exclude_nvidia_drm: bool) -> Vec<DriNode> {
+    Vec::new()
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn discover_dri_nodes_in(
+    dev_dri_dir: &Path,
+    sys_drm_dir: &Path,
+    exclude_nvidia_drm: bool,
+) -> Vec<DriNode> {
+    let Ok(entries) = std::fs::read_dir(dev_dri_dir) else {
+        return Vec::new();
+    };
+
+    let mut names: Vec<String> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name().into_string().ok()?;
+            name.starts_with("renderD").then_some(name)
+        })
+        .collect();
+    names.sort();
+
+    let mut nodes = Vec::new();
+    for name in names {
+        let device_dir = sys_drm_dir.join(&name).join("device");
+        let vendor = std::fs::read_to_string(device_dir.join("vendor")).ok();
+        let uevent = std::fs::read_to_string(device_dir.join("uevent")).ok();
+        let driver = uevent.as_deref().and_then(parse_uevent_driver);
+
+        if exclude_nvidia_drm && is_nvidia_drm_node(vendor.as_deref(), driver) {
+            continue;
+        }
+
+        nodes.push(DriNode {
+            path: dev_dri_dir.join(&name),
+            label: format_dri_label(vendor.as_deref(), driver),
+        });
+    }
+    nodes
+}
+
+fn parse_uevent_driver(uevent: &str) -> Option<&str> {
+    uevent
+        .lines()
+        .find_map(|line| line.strip_prefix("DRIVER="))
+        .map(str::trim)
+        .filter(|driver| !driver.is_empty())
+}
+
+fn is_nvidia_drm_node(vendor: Option<&str>, driver: Option<&str>) -> bool {
+    if let Some(driver) = driver {
+        return matches!(driver, "nvidia" | "nvidia-drm");
+    }
+    vendor
+        .map(str::trim)
+        .is_some_and(|v| v.eq_ignore_ascii_case("0x10de"))
+}
+
+fn format_dri_label(vendor: Option<&str>, driver: Option<&str>) -> String {
+    let vendor_name = vendor.map(str::trim).and_then(|id| {
+        if id.eq_ignore_ascii_case("0x8086") {
+            Some("Intel")
+        } else if id.eq_ignore_ascii_case("0x1002") {
+            Some("AMD")
+        } else if id.eq_ignore_ascii_case("0x10de") {
+            Some("NVIDIA")
+        } else {
+            None
+        }
+    });
+    match (vendor_name, driver) {
+        (Some(v), Some(d)) => format!("{v} ({d})"),
+        (Some(v), None) => v.to_string(),
+        (None, Some(d)) => format!("DRM ({d})"),
+        (None, None) => "DRM".to_string(),
     }
 }
 
@@ -536,5 +796,85 @@ mod tests {
             binary_on_path("cargo"),
             "expected `cargo` to be discoverable on $PATH inside cargo test"
         );
+    }
+
+    #[test]
+    fn discover_dri_nodes_parses_vendors_and_skips_nvidia_drm_when_nvml_active() {
+        let dir = tempfile::tempdir().unwrap();
+        let dev = dir.path().join("dev");
+        let sys = dir.path().join("sys");
+        std::fs::create_dir_all(&dev).unwrap();
+
+        // Non-render entries are ignored; render nodes are returned sorted.
+        std::fs::write(dev.join("card0"), b"").unwrap();
+        for (name, vendor, uevent) in [
+            (
+                "renderD129",
+                "0x1002\n",
+                "DRIVER=amdgpu\nPCI_ID=1002:7550\n",
+            ),
+            ("renderD128", "0x8086\n", "DRIVER=i915\n"),
+            ("renderD130", "0x10de\n", "DRIVER=nvidia-drm\n"),
+            ("renderD131", "0x10de\n", "DRIVER=nouveau\n"),
+        ] {
+            std::fs::write(dev.join(name), b"").unwrap();
+            let dev_sys = sys.join(name).join("device");
+            std::fs::create_dir_all(&dev_sys).unwrap();
+            std::fs::write(dev_sys.join("vendor"), vendor).unwrap();
+            std::fs::write(dev_sys.join("uevent"), uevent).unwrap();
+        }
+
+        let with_nvml = discover_dri_nodes_in(&dev, &sys, true);
+        let labels: Vec<(&str, &str)> = with_nvml
+            .iter()
+            .map(|n| {
+                (
+                    n.path.file_name().unwrap().to_str().unwrap(),
+                    n.label.as_str(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            labels,
+            vec![
+                ("renderD128", "Intel (i915)"),
+                ("renderD129", "AMD (amdgpu)"),
+                ("renderD131", "NVIDIA (nouveau)"),
+            ]
+        );
+
+        // Without nvidia-smi, proprietary nvidia-drm is also kept.
+        let without_nvml = discover_dri_nodes_in(&dev, &sys, false);
+        assert_eq!(without_nvml.len(), 4);
+    }
+
+    #[test]
+    fn probe_dri_nodes_reports_healthy_and_missing_devices() {
+        let dir = tempfile::tempdir().unwrap();
+        let present = dir.path().join("renderD128");
+        std::fs::write(&present, b"").unwrap();
+
+        let ok = probe_dri_nodes_blocking(&[DriNode {
+            path: present.clone(),
+            label: "Intel (i915)".to_string(),
+        }])
+        .expect("readable/writable render node should probe healthy");
+        assert_eq!(ok, vec![format!("Intel (i915): {}", present.display())]);
+
+        let missing = dir.path().join("renderD129");
+        let (failure, detail) = probe_dri_nodes_blocking(&[
+            DriNode {
+                path: present,
+                label: "Intel (i915)".to_string(),
+            },
+            DriNode {
+                path: missing,
+                label: "AMD (amdgpu)".to_string(),
+            },
+        ])
+        .expect_err("missing render node must report unhealthy");
+        assert_eq!(failure.kind, GpuErrorKind::DriUnavailable);
+        assert!(detail.contains("kind=dri_unavailable"), "{detail}");
+        assert!(detail.contains("healthy: Intel (i915)"), "{detail}");
     }
 }

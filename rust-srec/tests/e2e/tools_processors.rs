@@ -413,3 +413,189 @@ async fn an_rclone_step_copies_a_session_to_a_local_destination_and_records_the_
 
     app.shutdown().await;
 }
+
+/// Probes host FFmpeg capabilities through the API and transcodes a 640x360
+/// sample through every verified hardware encoder the host exposes (plus an
+/// `ass_burnin` pass). On CPU-only hosts without a working hardware encoder,
+/// falls back to verifying `libx264` so CI's tool-gated job still pins the
+/// capability endpoint and transcode path.
+#[tokio::test]
+#[ignore = "requires ffmpeg and ffprobe"]
+async fn ffmpeg_capabilities_and_detected_hardware_encoders_transcode_end_to_end() {
+    const ASS: &str = "[Script Info]\nScriptType: v4.00+\nPlayResX: 640\nPlayResY: 360\n\n\
+        [V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, Alignment\n\
+        Style: Default,Sans,20,&H00FFFFFF,2\n\n\
+        [Events]\nFormat: Layer, Start, End, Style, Text\n\
+        Dialogue: 0,0:00:00.00,0:00:01.00,Default,hw-test\n";
+
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+
+    let caps = app.get_ok("/api/tools/ffmpeg/capabilities", &token).await;
+    assert_eq!(caps["available"], true, "{caps}");
+    assert!(
+        caps["version"].as_str().is_some_and(|v| !v.is_empty()),
+        "{caps}"
+    );
+    let sw_encoders: Vec<&str> = caps["software_encoders"]
+        .as_array()
+        .expect("software_encoders")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(sw_encoders.contains(&"libx264"), "{caps}");
+
+    let hw_encoders: Vec<String> = caps["hardware_encoders"]
+        .as_array()
+        .expect("hardware_encoders")
+        .iter()
+        .filter_map(Value::as_str)
+        .map(ToOwned::to_owned)
+        .collect();
+
+    // 640x360 satisfies minimum frame dimensions across NVENC, QSV, VA-API,
+    // VideoToolbox, AMF (including HEVC/AV1), and Vulkan Video.
+    let source = app.output_path("rec/hw_source.mp4");
+    std::fs::create_dir_all(Path::new(&source).parent().expect("parent dir"))
+        .expect("create output dir");
+    ffmpeg(&[
+        "-v",
+        "error",
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=640x360:rate=25:duration=1",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=1",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        &source,
+    ])
+    .await;
+
+    let targets: Vec<(&str, &str, &str, u8, &str, &str)> = if hw_encoders.is_empty() {
+        vec![("h264", "none", "veryfast", 23, "mp4", "h264")]
+    } else {
+        hw_encoders
+            .iter()
+            .filter_map(|enc| {
+                let (hwaccel, preset, crf) = if enc.ends_with("_nvenc") {
+                    ("cuda", "p4", 23)
+                } else if enc.ends_with("_qsv") {
+                    ("qsv", "fast", 23)
+                } else if enc.ends_with("_vaapi") {
+                    ("vaapi", "", 23)
+                } else if enc.ends_with("_videotoolbox") {
+                    ("videotoolbox", "", 65)
+                } else if enc.ends_with("_amf") {
+                    (
+                        "d3d11va",
+                        "balanced",
+                        if enc.starts_with("av1_") { 100 } else { 23 },
+                    )
+                } else if enc.ends_with("_vulkan") {
+                    ("vulkan", "", 23)
+                } else {
+                    return None;
+                };
+                let (format, expected_codec) = if enc.starts_with("h264_") {
+                    ("mp4", "h264")
+                } else if enc.starts_with("hevc_") {
+                    ("mp4", "hevc")
+                } else if enc.starts_with("av1_") {
+                    ("mp4", "av1")
+                } else if enc.starts_with("vp9_") {
+                    ("mkv", "vp9")
+                } else {
+                    return None;
+                };
+                Some((enc.as_str(), hwaccel, preset, crf, format, expected_codec))
+            })
+            .collect()
+    };
+
+    for (idx, (codec, hwaccel, preset, crf, format, expected_codec)) in targets.iter().enumerate() {
+        let input_copy = app.output_path(&format!("rec/hw_in_{idx}_{codec}.mp4"));
+        std::fs::copy(&source, &input_copy).expect("copy sample input");
+        let mut config = json!({
+            "video_codec": codec,
+            "audio_codec": "copy",
+            "hwaccel": hwaccel,
+            "crf": crf,
+            "format": format,
+            "overwrite": true,
+        });
+        if !preset.is_empty() {
+            config["preset"] = json!(preset);
+        }
+        let dag = run_workflow(
+            &app,
+            &token,
+            &[&input_copy],
+            vec![inline("transcode", "remux", config, &[])],
+        )
+        .await;
+        assert_eq!(dag["status"], "COMPLETED", "encoder {codec}: {dag}");
+        let output_path = step(&dag, "transcode")["outputs"][0]
+            .as_str()
+            .expect("remux output path");
+        let probed = probe(output_path).await;
+        assert!(
+            codecs(&probed).contains(expected_codec),
+            "encoder {codec} expected {expected_codec}, got {probed}"
+        );
+    }
+
+    // Verify `ass_burnin` on one representative encoder per detected hardware
+    // family (or `libx264` on CPU-only hosts).
+    let mut tested_families = std::collections::HashSet::new();
+    for (idx, (burn_codec, burn_hwaccel, burn_preset, burn_crf, _, burn_expected)) in
+        targets.iter().enumerate()
+    {
+        if !tested_families.insert(*burn_hwaccel) {
+            continue;
+        }
+        let burn_video = app.output_path(&format!("rec/hw_burn_{idx}.mp4"));
+        std::fs::copy(&source, &burn_video).expect("copy burn-in input");
+        let burn_sub = app.write_output_file(&format!("rec/hw_burn_{idx}.ass"), ASS);
+        let mut burn_config = json!({
+            "video_codec": if *burn_codec == "h264" { "libx264" } else { *burn_codec },
+            "hwaccel": burn_hwaccel,
+            "crf": burn_crf,
+            "overwrite": true,
+        });
+        if !burn_preset.is_empty() {
+            burn_config["preset"] = json!(burn_preset);
+        }
+        let burn_dag = run_workflow(
+            &app,
+            &token,
+            &[&burn_video, &burn_sub],
+            vec![inline("burn", "ass_burnin", burn_config, &[])],
+        )
+        .await;
+        assert_eq!(
+            burn_dag["status"], "COMPLETED",
+            "burnin {burn_codec}: {burn_dag}"
+        );
+        let burned = step(&burn_dag, "burn")["outputs"]
+            .as_array()
+            .and_then(|arr| arr.last())
+            .and_then(Value::as_str)
+            .expect("burnin output path");
+        let probed_burn = probe(burned).await;
+        assert!(
+            codecs(&probed_burn).contains(burn_expected),
+            "burnin {burn_codec} expected {burn_expected}, got {probed_burn}"
+        );
+    }
+
+    app.shutdown().await;
+}

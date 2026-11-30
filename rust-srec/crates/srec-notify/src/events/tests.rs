@@ -361,6 +361,8 @@ fn sample_events() -> Vec<NotificationEvent> {
             "no_device",
             "timed_out",
             "not_installed",
+            "dri_permission_denied",
+            "dri_unavailable",
             "other",
         ]
         .iter()

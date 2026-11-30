@@ -9,6 +9,7 @@ mod copy_move;
 mod danmaku_factory;
 mod delete;
 mod execute;
+mod hwaccel;
 mod inputs;
 mod media_driver;
 mod merge;
@@ -41,6 +42,9 @@ pub use copy_move::{CopyMoveConfig, CopyMoveOperation, CopyMoveProcessor};
 pub use danmaku_factory::{DanmakuFactoryConfig, DanmakuFactoryProcessor};
 pub use delete::DeleteProcessor;
 pub use execute::ExecuteCommandProcessor;
+pub use hwaccel::probe::{
+    FfmpegCapabilities, probe_ffmpeg_capabilities, probe_host_ffmpeg_capabilities,
+};
 pub use merge::{MergeConfig, MergeProcessor};
 pub use metadata::MetadataProcessor;
 pub use rclone::RcloneProcessor;

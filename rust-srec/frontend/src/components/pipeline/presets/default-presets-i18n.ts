@@ -42,6 +42,14 @@ export const DEFAULT_JOB_PRESET_NAMES: Record<string, MessageDescriptor> = {
   'preset-nvenc-h264-ll': msg`NVENC H.264 Low Latency`,
   'preset-nvenc-av1-fast': msg`NVENC AV1 Fast`,
   'preset-nvenc-av1-hq': msg`NVENC AV1 High Quality`,
+  'preset-qsv-h264-fast': msg`QSV H.264 Fast`,
+  'preset-qsv-hevc-hq': msg`QSV HEVC High Quality`,
+  'preset-vaapi-h264': msg`VA-API H.264`,
+  'preset-vaapi-hevc': msg`VA-API HEVC`,
+  'preset-vt-h264': msg`VideoToolbox H.264`,
+  'preset-vt-hevc': msg`VideoToolbox HEVC`,
+  'preset-amf-h264': msg`AMF H.264`,
+  'preset-amf-hevc': msg`AMF HEVC`,
 };
 
 export const PRESET_CATEGORY_NAMES: Record<string, MessageDescriptor> = {
@@ -103,6 +111,14 @@ export const DEFAULT_JOB_PRESET_DESCRIPTIONS: Record<
   'preset-nvenc-h264-ll': msg`Low-latency GPU-accelerated H.264 encoding for real-time applications. Minimal encoding delay.`,
   'preset-nvenc-av1-fast': msg`Fast GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 28). Requires RTX 4000+ series.`,
   'preset-nvenc-av1-hq': msg`High quality GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 24). Best compression ratio, requires RTX 4000+.`,
+  'preset-qsv-h264-fast': msg`Fast GPU-accelerated H.264 encoding using Intel Quick Sync Video (ICQ 23).`,
+  'preset-qsv-hevc-hq': msg`High quality GPU-accelerated HEVC/H.265 encoding using Intel Quick Sync Video (ICQ 22).`,
+  'preset-vaapi-h264': msg`GPU-accelerated H.264 encoding using Linux VA-API (QP 23). Works on Intel and AMD GPUs.`,
+  'preset-vaapi-hevc': msg`GPU-accelerated HEVC/H.265 encoding using Linux VA-API (QP 24). Works on Intel and AMD GPUs.`,
+  'preset-vt-h264': msg`Hardware-accelerated H.264 encoding using Apple VideoToolbox (quality 65). On Intel Macs, set a target video bitrate instead.`,
+  'preset-vt-hevc': msg`Hardware-accelerated HEVC/H.265 encoding using Apple VideoToolbox (quality 65). On Intel Macs, set a target video bitrate instead.`,
+  'preset-amf-h264': msg`GPU-accelerated H.264 encoding using AMD AMF (QP 23).`,
+  'preset-amf-hevc': msg`GPU-accelerated HEVC/H.265 encoding using AMD AMF (QP 24).`,
 };
 
 const DEFAULT_PIPELINE_PRESET_NAMES: Record<string, MessageDescriptor> = {
@@ -243,6 +259,14 @@ const DEFAULT_JOB_PRESET_ID_BY_NAME: Record<string, string> = {
   nvenc_h264_lowlatency: 'preset-nvenc-h264-ll',
   nvenc_hevc_fast: 'preset-nvenc-hevc-fast',
   nvenc_hevc_hq: 'preset-nvenc-hevc-hq',
+  qsv_h264_fast: 'preset-qsv-h264-fast',
+  qsv_hevc_hq: 'preset-qsv-hevc-hq',
+  vaapi_h264: 'preset-vaapi-h264',
+  vaapi_hevc: 'preset-vaapi-hevc',
+  videotoolbox_h264: 'preset-vt-h264',
+  videotoolbox_hevc: 'preset-vt-hevc',
+  amf_h264: 'preset-amf-h264',
+  amf_hevc: 'preset-amf-hevc',
   remux_clean: 'preset-remux-clean',
   remux_faststart: 'preset-remux-faststart',
   thumbnail_preview: 'preset-thumbnail-preview',

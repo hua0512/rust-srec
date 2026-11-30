@@ -13,5 +13,6 @@ export * from './notifications';
 export * from './logging';
 export * from './baidupcs';
 export * from './aliyunpan';
+export * from './ffmpeg';
 export * from './proxies';
 export * from './credential-profiles';

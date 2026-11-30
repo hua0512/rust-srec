@@ -157,6 +157,16 @@ notification:
         `nvidia-smi` was on PATH at startup but is no longer executable. Likely a partial driver upgrade or volume change.
 
         Probe details: %{message}
+      dri_permission_denied: |-
+        The Linux GPU render node under `/dev/dri` could not be opened due to a permission error.
+
+        If you run rust-srec in Docker as a non-root user, add the host's `video` and `render` group IDs under `group_add`, or verify the container's device cgroup still permits `/dev/dri` access. Hardware encoding via VA-API, QSV, or Vulkan will fail until permissions are restored.
+
+        Probe details: %{message}
+      dri_unavailable: |-
+        The Linux GPU render node under `/dev/dri` is no longer accessible. Verify `/dev/dri` device passthrough in your `docker-compose.dri.yml` and check the host GPU driver status (`dmesg`).
+
+        Probe details: %{message}
       other: |-
         GPU probe failed (kind=%{kind}). Probe details: %{message}
 

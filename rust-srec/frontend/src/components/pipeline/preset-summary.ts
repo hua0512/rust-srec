@@ -10,6 +10,10 @@ import {
   getJobPresetName,
   getPipelinePresetName,
 } from './presets/default-presets-i18n';
+import {
+  getQualityControlSpec,
+  getVideoCodecSummaryLabel,
+} from './presets/processors/video-encoding';
 
 export type IntentGroupId =
   | 'convert'
@@ -262,17 +266,6 @@ export function getPresetIoFlow(
   }
 }
 
-const VIDEO_CODEC_LABELS: Record<string, string> = {
-  h264: 'H.264',
-  h265: 'H.265',
-  hevc: 'H.265',
-  vp9: 'VP9',
-  av1: 'AV1',
-  h264nvenc: 'NVENC H.264',
-  hevcnvenc: 'NVENC HEVC',
-  av1nvenc: 'NVENC AV1',
-};
-
 function truncateText(text: string, maxLen: number): string {
   return text.length > maxLen ? `${text.slice(0, maxLen - 1)}…` : text;
 }
@@ -300,11 +293,11 @@ export function summarizePresetConfig(
       if (codec === 'copy') {
         parts.push(i18n._(msg`no re-encode`));
       } else {
-        const label = VIDEO_CODEC_LABELS[codec] ?? codec.toUpperCase();
+        const label = getVideoCodecSummaryLabel(codec);
         const crf = asNumber(config.crf);
         if (crf !== undefined) {
-          const isNvenc = codec.includes('nvenc');
-          parts.push(`${label} (${isNvenc ? `CQ ${crf}` : `CRF ${crf}`})`);
+          const { shortTag } = getQualityControlSpec(codec);
+          parts.push(`${label} (${shortTag} ${crf})`);
         } else {
           parts.push(label);
         }

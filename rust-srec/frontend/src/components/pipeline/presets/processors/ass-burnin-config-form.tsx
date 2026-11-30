@@ -8,12 +8,19 @@ import {
 } from './common-props';
 import {
   ProcessorFormShell,
+  ProcessorListField,
   ProcessorNumberField,
   ProcessorSection,
   ProcessorSelectField,
   ProcessorTextField,
 } from './processor-form-layout';
-import { AssBurninConfigSchema, SOFTWARE_PRESETS } from '../processor-schemas';
+import { AssBurninConfigSchema } from '../processor-schemas';
+import {
+  EncodingPresetField,
+  HwaccelFields,
+  VideoCodecField,
+  useVideoEncodingForm,
+} from './video-encoding-fields';
 import { z } from 'zod';
 import { Video, Type, Settings, Trash2 } from 'lucide-react';
 
@@ -31,6 +38,20 @@ export function AssBurninConfigForm({
   const { i18n } = useLingui();
   const fieldPath = useProcessorFieldPath<AssBurninConfig>(pathPrefix);
 
+  const encoding = useVideoEncodingForm({
+    control,
+    mode: 'burnin',
+    paths: {
+      hwaccel: fieldPath('hwaccel'),
+      hwaccelDevice: fieldPath('hwaccel_device'),
+      videoCodec: fieldPath('video_codec'),
+      preset: fieldPath('preset'),
+      crf: fieldPath('crf'),
+    },
+  });
+
+  const { qualitySpec } = encoding;
+
   return (
     <ProcessorFormShell>
       <div className="space-y-6">
@@ -40,13 +61,8 @@ export function AssBurninConfigForm({
           title={<Trans>Encoding Settings</Trans>}
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <ProcessorTextField
-              control={control}
-              name={fieldPath('video_codec')}
-              label={<Trans>Video Codec</Trans>}
-              placeholder="libx264"
-              className="font-mono text-sm"
-            />
+            <HwaccelFields state={encoding} />
+            <VideoCodecField state={encoding} />
             <ProcessorTextField
               control={control}
               name={fieldPath('audio_codec')}
@@ -57,18 +73,24 @@ export function AssBurninConfigForm({
             <ProcessorNumberField
               control={control}
               name={fieldPath('crf')}
-              label={<Trans>CRF (0-51)</Trans>}
-              min={0}
-              max={51}
+              label={`${i18n._(qualitySpec.label)} (${qualitySpec.min}-${qualitySpec.max})`}
+              description={i18n._(qualitySpec.description)}
+              min={qualitySpec.min}
+              max={qualitySpec.max}
               step={1}
-              placeholder="23"
+              placeholder={String(qualitySpec.defaultValue)}
             />
-            <ProcessorSelectField
+            <ProcessorTextField
               control={control}
-              name={fieldPath('preset')}
+              name={fieldPath('video_bitrate')}
+              label={<Trans>Video Bitrate</Trans>}
+              placeholder={i18n._(msg`e.g. 5000k`)}
+              className="font-mono text-sm"
+            />
+            <EncodingPresetField
+              state={encoding}
               label={<Trans>Encoder Preset</Trans>}
               placeholder="veryfast"
-              options={SOFTWARE_PRESETS}
             />
           </div>
         </ProcessorSection>
@@ -117,6 +139,14 @@ export function AssBurninConfigForm({
               className="font-mono text-sm"
             />
           </div>
+
+          <ProcessorListField
+            control={control}
+            name={fieldPath('output_options')}
+            label={<Trans>Output Options</Trans>}
+            description={<Trans>Appended before output filename</Trans>}
+            placeholder={i18n._(msg`--flag value`)}
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <FlagFormField
