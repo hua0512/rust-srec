@@ -1,21 +1,67 @@
+# Build outputs and VCS
 target/
+rust-srec/src-tauri/target/
+crates/mp4/fuzz/target/
 .git/
 .github/
+
+# Editor / IDE / agent config
 .idea/
 .vscode/
-.env
-.env.*
-*.log
-logs/
-**/*.swp
-**/*.bk
-node_modules/
-dist/
-.DS_Store
 .kiro/
 .roo/
 .roomodes/
 .zed/
+**/*.swp
+**/*.bk
+**/.DS_Store
+
+# Local env, logs, and dev SQLite databases
+**/.env
+**/.env.*
+**/*.log
+logs/
+rust-srec/logs/
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/*.db-journal
+
+# JS/web artifacts
+**/node_modules/
+**/dist/
+
 # Backend Docker images build from the repo root; frontend and docs have their own contexts.
 rust-srec/frontend/
 rust-srec/docs/
+
+# Non-build docs, plans, and container files (keep rust-srec/scripts/ for runtime).
+**/*.md
+**/Dockerfile*
+**/docker-compose*.yml
+rust-srec/rust-srec.service
+plans/
+rust-srec/plans/
+
+# Unrelated workspace members: keep only Cargo.toml so Cargo loads the workspace
+# manifest while edits to CLI/desktop sources never invalidate backend builds.
+mesio-cli/*
+!mesio-cli/Cargo.toml
+strev-cli/*
+!strev-cli/Cargo.toml
+rust-srec/src-tauri/*
+!rust-srec/src-tauri/Cargo.toml
+
+# Integration tests, examples, fuzzers, crate docs, and proto schemas (generated
+# Rust code is committed). Avoid `**/tests/` or `**/proto/` because unit-test
+# submodules and generated protobuf modules live under `src/`.
+rust-srec/tests/
+rust-srec/examples/
+rust-srec/proto/
+rust-srec/crates/*/tests/
+rust-srec/crates/*/examples/
+crates/*/tests/
+crates/*/examples/
+crates/*/proto/
+crates/*/docs/
+crates/mp4/fuzz/

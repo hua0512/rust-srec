@@ -1,26 +1,51 @@
-# add git-ignore syntax here of things you don't want copied into docker image
-
-.results
-scripts
-*Dockerfile*
+# Build outputs, caches, and dependencies
 node_modules
-.env
 .output
 .tanstack
 .nitro
 .nuxt
+.results
+.tmp-*
 dist
 dist-desktop
 
 # Local SQLite databases. A development database left anywhere in the build
-# context would otherwise be carried into the build stage by `COPY . .`.
+# context would otherwise be carried into the build stage.
 **/*.db
 **/*.db-wal
 **/*.db-shm
 **/*.db-journal
 
-# Local environment overrides. `pnpm run build` reads them and bakes any
-# VITE_* values they set, such as an API base URL, into the client bundle.
-.env.local
-.env.production
-.env.*.local
+# Local environment overrides and examples. `pnpm run build` reads .env* files
+# and bakes any VITE_* values they set, such as an API base URL, into the client bundle.
+.env
+.env.*
+
+# Non-build docs, metadata, editor configs, and container build files
+# (keep nginx.conf.template and entrypoint.sh for the runtime stage).
+*Dockerfile*
+README.md
+AGENTS.md
+opencode.json
+.cta.json
+.editorconfig
+.gitattributes
+.gitignore
+.oxfmtrc.jsonc
+buf.gen.yaml
+components.json
+scripts
+
+# Desktop-only entrypoints and config (web SSR Docker image never runs build:desktop)
+desktop-loading.html
+index.desktop.html
+vite.desktop.config.ts
+
+# Test suite and test runner config (keep test edits from busting production builds)
+vitest.config.ts
+src/test
+**/__tests__
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
