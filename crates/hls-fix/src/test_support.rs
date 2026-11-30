@@ -1,6 +1,5 @@
 use bytes::Bytes;
-use hls::HlsData;
-use m3u8_rs::MediaSegment;
+use hls::{HlsData, MediaSegment};
 
 pub(crate) const INIT: &[u8] = include_bytes!("../tests/fixtures/init.mp4");
 pub(crate) const OTHER_INIT: &[u8] = include_bytes!("../tests/fixtures/init-64x64.mp4");

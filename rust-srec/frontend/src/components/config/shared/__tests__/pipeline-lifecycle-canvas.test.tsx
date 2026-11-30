@@ -205,8 +205,7 @@ function renderTimeline(
       },
     });
     // Subscribe RHF's lazy formState proxy so tests can assert `isDirty`.
-    const { isDirty } = form.formState;
-    void isDirty;
+    const { isDirty: _isDirty } = form.formState;
     formRef = form;
     return (
       <PipelineTabsSection

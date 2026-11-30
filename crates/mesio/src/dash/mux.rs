@@ -1741,7 +1741,7 @@ impl MuxState {
             SegmentMeta::Dash(meta) => meta.duration_secs() as f32,
             SegmentMeta::Hls(segment) => segment.duration,
         };
-        let segment = m3u8_rs::MediaSegment {
+        let segment = hls::MediaSegment {
             uri: redact_url(&media.descriptor.parsed_url).to_string(),
             duration,
             ..Default::default()
@@ -2307,8 +2307,8 @@ fn epoch_change(output: &Output, leader: &TrackInit, follower: Option<&TrackInit
     )
 }
 
-fn init_media_segment(descriptor: &SegmentDescriptor) -> m3u8_rs::MediaSegment {
-    m3u8_rs::MediaSegment {
+fn init_media_segment(descriptor: &SegmentDescriptor) -> hls::MediaSegment {
+    hls::MediaSegment {
         uri: redact_url(&descriptor.parsed_url).to_string(),
         ..Default::default()
     }
@@ -2322,7 +2322,7 @@ fn media_segment(
     start: i128,
     end: i128,
     timescale: u32,
-) -> m3u8_rs::MediaSegment {
+) -> hls::MediaSegment {
     let duration = if timescale == 0 {
         0.0
     } else {
@@ -2331,9 +2331,8 @@ fn media_segment(
     let program_date_time = dash_meta(descriptor)
         .and_then(|meta| meta.availability_start_time.as_ref())
         .and_then(WallClockAnchor::get)
-        .and_then(|anchor| presentation_instant(anchor, start, timescale))
-        .and_then(|time| time.to_string().parse().ok());
-    m3u8_rs::MediaSegment {
+        .and_then(|anchor| presentation_instant(anchor, start, timescale));
+    hls::MediaSegment {
         uri: redact_url(&descriptor.parsed_url).to_string(),
         duration,
         program_date_time,

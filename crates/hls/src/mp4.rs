@@ -1,6 +1,6 @@
 use bytes::Bytes;
-use m3u8_rs::MediaSegment;
 
+use crate::playlist::MediaSegment;
 use crate::profile::SegmentType;
 pub use mp4::independent::IndependentFragmentCheck;
 

@@ -322,8 +322,7 @@ async fn real_media_manual_cut_native_pipelines_preserve_samples() {
             args.push(&playlist_argument);
             command(&binary, &args).await;
             let playlist =
-                m3u8_rs::parse_media_playlist_res(&tokio::fs::read(playlist_path).await.unwrap())
-                    .unwrap();
+                hls::parse_media_playlist(&tokio::fs::read(playlist_path).await.unwrap()).unwrap();
             let mut items = Vec::new();
             if format == "fmp4" {
                 items.push(hls::HlsData::mp4_init(

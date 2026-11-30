@@ -8,7 +8,7 @@ use crate::hls::config::{HlsConfig, HlsVariantSelectionPolicy};
 use crate::hls::twitch_processor::{TwitchPlaylistProcessor, preprocess_twitch_playlist};
 use crate::redact::Redacted;
 use crate::session::{DownloadEvent, EventSink, ResourceId};
-use m3u8_rs::{MasterPlaylist, MediaPlaylist, VariantStream, parse_playlist_res};
+use hls::{MasterPlaylist, MediaPlaylist, Playlist, VariantStream, parse_playlist};
 use std::borrow::Cow;
 use std::sync::Arc;
 use tracing::{debug, warn};
@@ -169,9 +169,9 @@ impl PlaylistEngine {
             Redacted(document_url),
             crate::redact::redact_url_for_log(&base_url)
         );
-        match parse_playlist_res(&playlist_bytes_to_parse) {
-            Ok(m3u8_rs::Playlist::MasterPlaylist(pl)) => Ok(InitialPlaylist::Master(pl, base_url)),
-            Ok(m3u8_rs::Playlist::MediaPlaylist(pl)) => Ok(InitialPlaylist::Media(pl, base_url)),
+        match parse_playlist(&playlist_bytes_to_parse) {
+            Ok(Playlist::MasterPlaylist(pl)) => Ok(InitialPlaylist::Master(pl, base_url)),
+            Ok(Playlist::MediaPlaylist(pl)) => Ok(InitialPlaylist::Media(pl, base_url)),
             Err(e) => Err(HlsDownloaderError::Playlist {
                 reason: format!("Failed to parse playlist: {e}"),
             }),
@@ -268,13 +268,13 @@ impl PlaylistEngine {
             document_base_url(&document_url).map_err(|e| HlsDownloaderError::Playlist {
                 reason: format!("Bad base URL for media playlist: {e}"),
             })?;
-        match parse_playlist_res(&playlist_bytes_to_parse) {
-            Ok(m3u8_rs::Playlist::MediaPlaylist(pl)) => Ok(MediaPlaylistDetails {
+        match parse_playlist(&playlist_bytes_to_parse) {
+            Ok(Playlist::MediaPlaylist(pl)) => Ok(MediaPlaylistDetails {
                 playlist: pl,
                 url: media_playlist_url.to_string(),
                 base_url: media_base_url,
             }),
-            Ok(m3u8_rs::Playlist::MasterPlaylist(_)) => Err(HlsDownloaderError::Playlist {
+            Ok(Playlist::MasterPlaylist(_)) => Err(HlsDownloaderError::Playlist {
                 reason: "Expected Media Playlist, got Master".to_string(),
             }),
             Err(e) => Err(HlsDownloaderError::Playlist {
@@ -315,7 +315,7 @@ fn select_variant<'a>(
         HlsVariantSelectionPolicy::MatchingResolution { width, height } => variants
             .find(|v| {
                 v.resolution
-                    .is_some_and(|r| r.width == u64::from(*width) && r.height == u64::from(*height))
+                    .is_some_and(|r| r.width == *width && r.height == *height)
             })
             .ok_or_else(|| no_variant(format!("No variant for resolution {width}x{height}"))),
         HlsVariantSelectionPolicy::Custom(name) => {
@@ -384,10 +384,8 @@ mod tests {
     use super::*;
 
     fn master(body: &str) -> MasterPlaylist {
-        match parse_playlist_res(format!("#EXTM3U\n{body}").as_bytes()) {
-            Ok(m3u8_rs::Playlist::MasterPlaylist(pl)) => pl,
-            other => panic!("expected master playlist, got {other:?}"),
-        }
+        hls::parse_master_playlist(format!("#EXTM3U\n{body}").as_bytes())
+            .expect("expected master playlist")
     }
 
     fn selected_uri(master: &MasterPlaylist, policy: HlsVariantSelectionPolicy) -> String {

@@ -940,7 +940,7 @@ mod tests {
             encryption: None,
             init_key,
             scramble_seed: None,
-            meta: SegmentMeta::Hls(Arc::new(m3u8_rs::MediaSegment {
+            meta: SegmentMeta::Hls(Arc::new(hls::MediaSegment {
                 uri: uri.to_string(),
                 ..Default::default()
             })),

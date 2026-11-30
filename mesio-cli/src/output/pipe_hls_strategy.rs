@@ -312,17 +312,11 @@ mod tests {
     fn create_test_ts_segment(discontinuity: bool, data: Vec<u8>) -> HlsData {
         // Use the HlsData::ts constructor which creates a proper MediaSegment internally
         HlsData::ts(
-            m3u8_rs::MediaSegment {
+            hls::MediaSegment {
                 uri: "test.ts".to_string(),
                 duration: 10.0,
-                title: None,
-                byte_range: None,
                 discontinuity,
-                key: None,
-                map: None,
-                program_date_time: None,
-                daterange: None,
-                unknown_tags: vec![],
+                ..Default::default()
             },
             Bytes::from(data),
         )
@@ -331,17 +325,11 @@ mod tests {
     /// Create a test M4S init segment
     fn create_test_m4s_init_segment(discontinuity: bool, data: Vec<u8>) -> HlsData {
         HlsData::mp4_init(
-            m3u8_rs::MediaSegment {
+            hls::MediaSegment {
                 uri: "init.mp4".to_string(),
                 duration: 0.0,
-                title: None,
-                byte_range: None,
                 discontinuity,
-                key: None,
-                map: None,
-                program_date_time: None,
-                daterange: None,
-                unknown_tags: vec![],
+                ..Default::default()
             },
             Bytes::from(data),
         )
@@ -350,17 +338,11 @@ mod tests {
     /// Create a test M4S media segment
     fn create_test_m4s_segment(discontinuity: bool, data: Vec<u8>) -> HlsData {
         HlsData::mp4_segment(
-            m3u8_rs::MediaSegment {
+            hls::MediaSegment {
                 uri: "segment.m4s".to_string(),
                 duration: 10.0,
-                title: None,
-                byte_range: None,
                 discontinuity,
-                key: None,
-                map: None,
-                program_date_time: None,
-                daterange: None,
-                unknown_tags: vec![],
+                ..Default::default()
             },
             Bytes::from(data),
         )

@@ -344,7 +344,7 @@ impl HlsAnalyzer {
 mod tests {
     use super::*;
     use bytes::Bytes;
-    use m3u8_rs::MediaSegment;
+    use hls::MediaSegment;
     use mp4::test_support::{make_init_with_video_sample_entry, make_media_segment_for_track};
 
     fn create_test_mp4_init_segment_with_av1(track_id: u32) -> HlsData {

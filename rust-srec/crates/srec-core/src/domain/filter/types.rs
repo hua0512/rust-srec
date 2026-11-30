@@ -381,17 +381,11 @@ fn next_cron_occurrence(
     use jiff_cron::TimeUnitSpec;
 
     let last_year = i16::try_from(schedule.years().iter().next_back()?).ok()?;
-    let next_at_offset = |cursor: Timestamp, offset: jiff::tz::Offset| {
-        schedule
-            .after(cursor.to_zoned(offset.to_time_zone()))
-            .next()
-            .map(|time| time.timestamp())
-    };
     let mut offset = timezone.to_offset(now);
     let mut cursor = now;
     for transition in timezone.following(now) {
         let at = transition.timestamp();
-        let next = next_at_offset(cursor, offset);
+        let next = next_cron_at_offset(schedule, cursor, offset);
         if next.is_some_and(|candidate| candidate < at) {
             return next;
         }
@@ -401,7 +395,76 @@ fn next_cron_occurrence(
             return None;
         }
     }
-    next_at_offset(cursor, offset)
+    next_cron_at_offset(schedule, cursor, offset)
+}
+
+/// Find the earliest matching schedule instant strictly after `cursor` under a
+/// constant UTC `offset`.
+///
+/// Evaluated directly against `jiff_cron::TimeUnitSpec` ordinals so the filter
+/// domain stays on `jiff 1` even while `jiff-cron` still links `jiff 0.2`.
+fn next_cron_at_offset(
+    schedule: &jiff_cron::Schedule,
+    cursor: Timestamp,
+    offset: jiff::tz::Offset,
+) -> Option<Timestamp> {
+    use jiff::civil::Date;
+    use jiff_cron::TimeUnitSpec;
+
+    let wall = offset.to_datetime(cursor);
+    let step = if wall.subsec_nanosecond() == 0 {
+        SignedDuration::from_secs(1)
+    } else {
+        SignedDuration::new(0, 1_000_000_000 - wall.subsec_nanosecond())
+    };
+    let min = offset.to_datetime(cursor.checked_add(step).ok()?);
+    let min_year = u32::try_from(min.year()).unwrap_or(0);
+
+    for year in schedule.years().iter().filter(|&y| y >= min_year) {
+        let year_i16 = i16::try_from(year).ok()?;
+        let same_year = year == min_year;
+        let min_month = if same_year { min.month() as u32 } else { 1 };
+        for month in schedule.months().iter().filter(|&m| m >= min_month) {
+            let month_i8 = month as i8;
+            let same_month = same_year && month == min_month;
+            let min_day = if same_month { min.day() as u32 } else { 1 };
+            for day in schedule.days_of_month().iter().filter(|&d| d >= min_day) {
+                let Ok(date) = Date::new(year_i16, month_i8, day as i8) else {
+                    continue;
+                };
+                if !schedule
+                    .days_of_week()
+                    .includes(date.weekday().to_sunday_one_offset() as u32)
+                {
+                    continue;
+                }
+                let same_day = same_month && day == min_day;
+                let min_hour = if same_day { min.hour() as u32 } else { 0 };
+                for hour in schedule.hours().iter().filter(|&h| h >= min_hour) {
+                    let same_hour = same_day && hour == min_hour;
+                    let min_minute = if same_hour { min.minute() as u32 } else { 0 };
+                    for minute in schedule.minutes().iter().filter(|&m| m >= min_minute) {
+                        let same_minute = same_hour && minute == min_minute;
+                        let min_second = if same_minute { min.second() as u32 } else { 0 };
+                        if let Some(second) = schedule.seconds().iter().find(|&s| s >= min_second) {
+                            let dt = DateTime::new(
+                                year_i16,
+                                month_i8,
+                                day as i8,
+                                hour as i8,
+                                minute as i8,
+                                second as i8,
+                                0,
+                            )
+                            .ok()?;
+                            return offset.to_timestamp(dt).ok();
+                        }
+                    }
+                }
+            }
+        }
+    }
+    None
 }
 
 /// Regex-based filter for stream title pattern matching.

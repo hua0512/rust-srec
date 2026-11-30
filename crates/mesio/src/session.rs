@@ -1180,7 +1180,7 @@ mod tests {
     }
 
     fn scripted_epoch_change() -> Vec<HlsData> {
-        let segment = m3u8_rs::MediaSegment::default;
+        let segment = hls::MediaSegment::default;
         let data = |tag: &'static [u8]| bytes::Bytes::from_static(tag);
         vec![
             HlsData::mp4_init(segment(), data(b"init0")),

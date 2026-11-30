@@ -167,7 +167,7 @@ impl Processor<HlsData> for SegmentLimiterOperator {
 mod tests {
     use super::*;
     use bytes::Bytes;
-    use m3u8_rs::MediaSegment;
+    use hls::MediaSegment;
     use pipeline_common::StreamerContext;
     use tokio_util::sync::CancellationToken;
 

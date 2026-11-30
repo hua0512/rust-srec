@@ -83,15 +83,15 @@ pub struct PlannerContext {
     byterange_chain: Option<ByteChain>,
     /// Last non-empty segment URI, for BYTERANGE entries that omit the URI.
     last_non_empty_segment_uri: Option<String>,
-    /// Active `EXT-X-KEY` scope. m3u8-rs attaches a key tag only to the
+    /// Active `EXT-X-KEY` scope. The parser attaches a key tag only to the
     /// segment immediately following it, but per RFC 8216 §4.3.2.4 a key
     /// applies to every later segment until the next key tag — including
     /// across refresh boundaries.
-    current_key: Option<m3u8_rs::Key>,
+    current_key: Option<hls::Key>,
     /// Active `EXT-X-MAP` scope, propagated for the same reason as
     /// `current_key`: a map applies to every following segment until the next
     /// map tag (RFC 8216 §4.3.2.5).
-    current_map: Option<m3u8_rs::Map>,
+    current_map: Option<hls::Map>,
     /// Stateful Twitch ad detection (stitched-ad dateranges span snapshots).
     twitch: Option<TwitchPlaylistProcessor>,
     /// When true, SOOP `preloading` placeholder segments are skipped at plan
@@ -178,7 +178,7 @@ impl SegmentPlanner for PlannerContext {
 
 /// One segment as the planner iterates it, after optional Twitch processing.
 struct ScanSegment<'a> {
-    segment: &'a m3u8_rs::MediaSegment,
+    segment: &'a hls::MediaSegment,
     is_ad: bool,
     discontinuity: bool,
 }
@@ -296,10 +296,6 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
             .collect(),
     };
 
-    let playlist_level_map = parse_playlist_level_map(playlist);
-    if playlist_level_map.is_some() {
-        ctx.current_map = playlist_level_map;
-    }
     // Emit an init descriptor whenever the active map key changes (URI plus
     // byte range — a same-URI different-range map rotation is a distinct
     // resource), including when a playlist rotates A -> B -> A.
@@ -324,12 +320,41 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
 
         // --- Encryption normalization (shared by init + media) ---
         // A key tag opens a scope covering every following segment until the
-        // next tag; the parser only attaches it to the first one. Speculative
-        // prefetch entries do not mutate cross-segment scopes.
-        if !is_prefetch && segment.key.is_some() {
-            ctx.current_key = segment.key.clone();
-        }
-        let scoped_key = segment.key.as_ref().or(ctx.current_key.as_ref());
+        // next tag with the same KEYFORMAT (RFC 8216 §4.3.2.4). Walk all key
+        // tags attached to this segment in playlist order so `METHOD=NONE`
+        // clears an active `identity` scope even when a DRM-only key follows on
+        // the same segment, while a non-identity DRM sidecar key never clobbers
+        // an active `identity` scope. Speculative prefetch entries do not
+        // mutate cross-segment scopes.
+        let segment_keys: &[hls::Key] = if !segment.keys.is_empty() {
+            &segment.keys
+        } else {
+            segment.key.as_slice()
+        };
+        let prefetch_key;
+        let scoped_key: Option<&hls::Key> = if segment_keys.is_empty() {
+            ctx.current_key.as_ref()
+        } else {
+            let mut working_key = ctx.current_key.clone();
+            for key in segment_keys {
+                if key.method == hls::KeyMethod::None {
+                    working_key = None;
+                } else if key.is_identity_format()
+                    || !working_key
+                        .as_ref()
+                        .is_some_and(|existing| existing.is_identity_format())
+                {
+                    working_key = Some(key.clone());
+                }
+            }
+            if !is_prefetch {
+                ctx.current_key = working_key;
+                ctx.current_key.as_ref()
+            } else {
+                prefetch_key = working_key;
+                prefetch_key.as_ref()
+            }
+        };
         let encryption = scoped_key
             .and_then(|key| normalize_encryption(key, msn, &base_url, &parent_params, &ctx.policy));
         let resolved_key = scoped_key.map(|key| {
@@ -528,7 +553,7 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
         let mut media_segment = segment.clone();
         media_segment.uri = final_uri;
         media_segment.key = resolved_key;
-        media_segment.byte_range = byte_range_key.map(|br| m3u8_rs::ByteRange {
+        media_segment.byte_range = byte_range_key.map(|br| hls::ByteRange {
             length: br.length,
             offset: Some(br.offset),
         });
@@ -559,11 +584,11 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
 
 fn build_init_descriptor(
     final_map_uri: &str,
-    map_info: &m3u8_rs::Map,
+    map_info: &hls::Map,
     msn: u64,
     discontinuity: bool,
     encryption: Option<EncryptionDescriptor>,
-    resolved_key: Option<m3u8_rs::Key>,
+    resolved_key: Option<hls::Key>,
     policy: &SegmentIdentityPolicy,
 ) -> Option<SegmentDescriptor> {
     let parsed_url = Url::parse(final_map_uri).ok()?;
@@ -574,10 +599,10 @@ fn build_init_descriptor(
         length: range.length,
         offset: range.offset.unwrap_or(0),
     });
-    let media_segment = m3u8_rs::MediaSegment {
+    let media_segment = hls::MediaSegment {
         uri: final_map_uri.to_string(),
         duration: 0.0,
-        byte_range: byte_range_key.map(|br| m3u8_rs::ByteRange {
+        byte_range: byte_range_key.map(|br| hls::ByteRange {
             length: br.length,
             offset: Some(br.offset),
         }),
@@ -625,7 +650,7 @@ fn init_map_encryption(encryption: Option<EncryptionDescriptor>) -> Option<Encry
 /// `KeyMethod::None` yields `None` (clear segment); anything the processor
 /// cannot decrypt maps to `Unsupported`, which terminalizes the segment.
 fn normalize_encryption(
-    key: &m3u8_rs::Key,
+    key: &hls::Key,
     msn: u64,
     base_url: &Option<Url>,
     parent_params: &[(String, String)],
@@ -643,8 +668,8 @@ fn normalize_encryption(
         || Arc::new(Url::parse("data:,unsupported").expect("static placeholder URL parses"));
 
     match &key.method {
-        m3u8_rs::KeyMethod::None => None,
-        m3u8_rs::KeyMethod::AES128 => {
+        hls::KeyMethod::None => None,
+        hls::KeyMethod::Aes128 => {
             let Some(uri) = key.uri.as_deref().filter(|u| !u.trim().is_empty()) else {
                 return Some(unsupported(
                     "AES-128 key tag without URI".to_string(),
@@ -673,9 +698,10 @@ fn normalize_encryption(
                 },
             };
 
-            let key_format = match key.keyformat.as_deref() {
-                None | Some("identity") => KeyFormat::Identity,
-                Some(other) => KeyFormat::Unsupported(Arc::from(other)),
+            let key_format = if key.is_identity_format() {
+                KeyFormat::Identity
+            } else {
+                KeyFormat::Unsupported(Arc::from(key.keyformat.as_deref().unwrap_or_default()))
             };
 
             let fetch_url = Arc::new(fetch_url);
@@ -687,12 +713,12 @@ fn normalize_encryption(
                 key_format,
             })
         }
-        m3u8_rs::KeyMethod::SampleAES => {
+        hls::KeyMethod::SampleAes => {
             // SAMPLE-AES needs NAL/container-aware partial decryption, not a
             // cipher swap; it stays Unsupported until that path exists.
             Some(unsupported("SAMPLE-AES".to_string(), placeholder()))
         }
-        m3u8_rs::KeyMethod::Other(name) => Some(unsupported(name.clone(), placeholder())),
+        hls::KeyMethod::Other(name) => Some(unsupported(name.clone(), placeholder())),
     }
 }
 
@@ -743,70 +769,6 @@ fn merge_params(parent_params: &[(String, String)], uri: &str) -> String {
     url.to_string()
 }
 
-/// m3u8-rs only attaches EXT-X-MAP to `MediaSegment.map` when it appears in
-/// the segment-scoped tag region; before the first segment it lands in
-/// `MediaPlaylist.unknown_tags` as an `ExtTag` ("X-MAP").
-fn parse_playlist_level_map(playlist: &m3u8_rs::MediaPlaylist) -> Option<m3u8_rs::Map> {
-    let ext = playlist
-        .unknown_tags
-        .iter()
-        .rev()
-        .find(|t| t.tag == "X-MAP")?;
-    let rest = ext.rest.as_deref()?;
-
-    let mut uri: Option<String> = None;
-    let mut byte_range: Option<m3u8_rs::ByteRange> = None;
-
-    // Split on commas, but keep quoted values intact.
-    let mut parts: Vec<&str> = Vec::new();
-    let mut in_quotes = false;
-    let mut start = 0usize;
-    for (idx, ch) in rest.char_indices() {
-        match ch {
-            '"' => in_quotes = !in_quotes,
-            ',' if !in_quotes => {
-                parts.push(rest[start..idx].trim());
-                start = idx + 1;
-            }
-            _ => {}
-        }
-    }
-    if start < rest.len() {
-        parts.push(rest[start..].trim());
-    }
-
-    for part in parts.into_iter().filter(|p| !p.is_empty()) {
-        let Some((k, v)) = part.split_once('=') else {
-            continue;
-        };
-        let key = k.trim();
-        let mut val = v.trim();
-        if let Some(stripped) = val.strip_prefix('"').and_then(|s| s.strip_suffix('"')) {
-            val = stripped;
-        }
-
-        if key.eq_ignore_ascii_case("URI") {
-            uri = Some(val.to_string());
-        } else if key.eq_ignore_ascii_case("BYTERANGE") {
-            let (len_str, offset_str) = val.split_once('@').unwrap_or((val, ""));
-            if let Ok(length) = len_str.trim().parse::<u64>() {
-                let offset = if offset_str.trim().is_empty() {
-                    None
-                } else {
-                    offset_str.trim().parse::<u64>().ok()
-                };
-                byte_range = Some(m3u8_rs::ByteRange { length, offset });
-            }
-        }
-    }
-
-    Some(m3u8_rs::Map {
-        uri: uri?,
-        byte_range,
-        other_attributes: Default::default(),
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -821,10 +783,7 @@ mod tests {
         input: &str,
         parent_query: Option<&str>,
     ) -> PlaylistSnapshot {
-        let playlist = match m3u8_rs::parse_playlist_res(input.as_bytes()).expect("parses") {
-            m3u8_rs::Playlist::MediaPlaylist(pl) => pl,
-            m3u8_rs::Playlist::MasterPlaylist(_) => panic!("expected media playlist"),
-        };
+        let playlist = hls::parse_media_playlist(input.as_bytes()).expect("parses");
         PlaylistSnapshot {
             generation,
             playlist: Arc::new(playlist),
@@ -1191,6 +1150,56 @@ mod tests {
         let media_enc = media.encryption.as_ref().expect("media marked encrypted");
         assert_eq!(media_enc.method, EncryptionMethod::Aes128Cbc);
         assert_eq!(media_enc.iv, EffectiveIv::MediaSequenceDerived(42));
+    }
+
+    #[test]
+    fn method_none_clears_encryption_and_drm_sidecar_keys_preserve_identity_scope() {
+        let body = "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:10\n\
+            #EXT-X-KEY:METHOD=AES-128,URI=\"key.bin\"\n\
+            #EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"skd://fairplay\",KEYFORMAT=\"com.apple.streamingkeydelivery\"\n\
+            #EXTINF:2.0,\nseg10.ts\n\
+            #EXT-X-KEY:METHOD=AES-128,URI=\"skd://fairplay-2\",KEYFORMAT=\"com.apple.streamingkeydelivery\"\n\
+            #EXTINF:2.0,\nseg11.ts\n\
+            #EXT-X-KEY:METHOD=NONE\n\
+            #EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"skd://fairplay-direct\",KEYFORMAT=\"com.apple.streamingkeydelivery\"\n\
+            #EXTINF:2.0,\nseg12.ts\n\
+            #EXTINF:2.0,\nseg13.ts\n\
+            #EXT-X-KEY:METHOD=NONE\n\
+            #EXTINF:2.0,\nseg14.ts\n\
+            #EXTINF:2.0,\nseg15.ts\n\
+            #EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"skd://fairplay-only\",KEYFORMAT=\"com.apple.streamingkeydelivery\"\n\
+            #EXTINF:2.0,\nseg16.ts\n";
+        let mut c = ctx();
+        let planned = plan(&snapshot(0, body), &mut c);
+        assert_eq!(planned.descriptors.len(), 7);
+        for desc in &planned.descriptors[..2] {
+            let enc = desc.encryption.as_ref().expect("identity key stays active");
+            assert_eq!(enc.method, EncryptionMethod::Aes128Cbc);
+            assert_eq!(enc.key_format, KeyFormat::Identity);
+            assert_eq!(
+                enc.key_fetch_url.as_str(),
+                "https://example.com/path/key.bin"
+            );
+        }
+        // Same-segment METHOD=NONE followed by DRM fails closed immediately and
+        // stays unsupported on the following untagged segment.
+        for desc in &planned.descriptors[2..4] {
+            assert!(matches!(
+                desc.encryption.as_ref().map(|e| &e.method),
+                Some(EncryptionMethod::Unsupported(_))
+            ));
+        }
+        // Standalone METHOD=NONE clears encryption for this and untagged
+        // successors, after which a DRM-only key still fails closed.
+        assert!(planned.descriptors[4].encryption.is_none());
+        assert!(planned.descriptors[5].encryption.is_none());
+        assert!(matches!(
+            planned.descriptors[6]
+                .encryption
+                .as_ref()
+                .map(|e| &e.method),
+            Some(EncryptionMethod::Unsupported(_))
+        ));
     }
 
     #[test]

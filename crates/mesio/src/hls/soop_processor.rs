@@ -1,4 +1,4 @@
-use m3u8_rs::MediaSegment;
+use hls::MediaSegment;
 use url::Url;
 
 /// SOOP CDN hosts live under `*.sooplive.co.kr` / `*.sooplive.com` (legacy

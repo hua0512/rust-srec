@@ -1,5 +1,4 @@
 use bytes::Bytes;
-use m3u8_rs::MediaSegment;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 #[cfg(test)]
@@ -10,6 +9,8 @@ use ts::descriptor::{
     TAG_ISO_639_LANGUAGE, TAG_REGISTRATION, parse_iso639_language, parse_registration_descriptor,
 };
 use ts::{PatRef, PesHeader, PmtRef, SpliceInfoSection, StreamType, TsPacketRef, TsParser};
+
+use crate::playlist::MediaSegment;
 
 use crate::profile::{SegmentType, StreamProfile, StreamProfileOptions};
 use crate::resolution::{Resolution, StreamingResolutionDetector};

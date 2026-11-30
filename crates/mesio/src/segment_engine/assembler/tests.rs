@@ -25,7 +25,7 @@ fn descriptor(uri: &str, msn: u64, kind: SegmentKind) -> Arc<SegmentDescriptor> 
         encryption: None,
         init_key: None,
         scramble_seed: None,
-        meta: SegmentMeta::Hls(Arc::new(m3u8_rs::MediaSegment {
+        meta: SegmentMeta::Hls(Arc::new(hls::MediaSegment {
             uri: uri.to_string(),
             duration: 2.0,
             ..Default::default()

@@ -12,7 +12,7 @@ pub enum HlsStreamEvent {
     },
     DiscontinuityTagEncountered {
         // Contextual info, e.g., sequence number before/after
-        // For example, if associated with a specific m3u8_rs::MediaSegment.
+        // For example, if associated with a specific hls::MediaSegment.
         // media_segment_uri: String,
     },
     /// `#EXT-X-ENDLIST` tag observed on the media playlist. Emitted by the

@@ -15,7 +15,7 @@ use std::borrow::Cow;
 use std::sync::Arc;
 use std::time::Duration;
 
-use m3u8_rs::MediaPlaylist;
+use hls::MediaPlaylist;
 use tokio::sync::watch;
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
@@ -375,13 +375,13 @@ impl PlaylistWatcher {
                 Cow::Borrowed(&playlist_bytes)
             };
 
-        match m3u8_rs::parse_playlist_res(&playlist_bytes_to_parse) {
-            Ok(m3u8_rs::Playlist::MediaPlaylist(new_mp)) => Ok(Some(RefreshedPlaylist {
+        match hls::parse_playlist(&playlist_bytes_to_parse) {
+            Ok(hls::Playlist::MediaPlaylist(new_mp)) => Ok(Some(RefreshedPlaylist {
                 playlist: new_mp,
                 bytes: playlist_bytes,
                 base_url,
             })),
-            Ok(m3u8_rs::Playlist::MasterPlaylist(_)) => Err(HlsDownloaderError::Playlist {
+            Ok(hls::Playlist::MasterPlaylist(_)) => Err(HlsDownloaderError::Playlist {
                 reason: format!(
                     "Expected media playlist, got master for {}",
                     Redacted(&self.playlist_url)
@@ -419,10 +419,7 @@ mod tests {
     use axum::response::Response;
 
     fn media_playlist(input: &str) -> MediaPlaylist {
-        match m3u8_rs::parse_playlist_res(input.as_bytes()).expect("playlist parses") {
-            m3u8_rs::Playlist::MediaPlaylist(pl) => pl,
-            m3u8_rs::Playlist::MasterPlaylist(_) => panic!("expected media playlist"),
-        }
+        hls::parse_media_playlist(input.as_bytes()).expect("playlist parses")
     }
 
     async fn frozen_playlist_handler(State(body): State<Arc<str>>, uri: Uri) -> Response {

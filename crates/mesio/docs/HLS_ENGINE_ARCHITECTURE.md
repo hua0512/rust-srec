@@ -604,7 +604,7 @@ pub struct SegmentDescriptor {
     /// assembler gates this media's emission on the init's arrival, so a
     /// rotated init cannot lose the race against the first media it covers.
     pub init_key: Option<SegmentKey>,
-    /// Protocol metadata, e.g. `SegmentMeta::Hls(Arc<m3u8_rs::MediaSegment>)`.
+    /// Protocol metadata, e.g. `SegmentMeta::Hls(Arc<hls::MediaSegment>)`.
     pub meta: SegmentMeta,
 }
 

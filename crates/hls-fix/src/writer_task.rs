@@ -330,7 +330,7 @@ impl ProtocolWriter for HlsWriter {
 mod tests {
     use std::sync::{Arc, Mutex};
 
-    use m3u8_rs::MediaSegment;
+    use hls::MediaSegment;
     use pipeline_common::{
         PipelineError, PipelineProvider, StreamerContext, config::PipelineConfig,
     };
