@@ -1,109 +1,39 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useData, withBase } from 'vitepress'
+import { useDocsLocale, type ShowcaseItemSlug } from '../locales'
 
-const { isDark, lang } = useData()
-const isZh = computed(() => lang.value.startsWith('zh'))
+const { isDark } = useData()
+const { t } = useDocsLocale()
 
-interface ShowcaseItem {
-  slug: string
-  tabEn: string
-  tabZh: string
-  captionEn: string
-  captionZh: string
-  altEn: string
-  altZh: string
+interface ShowcaseItemMeta {
+  slug: ShowcaseItemSlug
   urlPath: string
 }
 
-const items: ShowcaseItem[] = [
-  {
-    slug: 'dashboard',
-    tabEn: 'Dashboard',
-    tabZh: '仪表盘',
-    captionEn: 'Live recordings, system health, storage overview, and pipeline throughput at a glance.',
-    captionZh: '一览正在进行的录制、系统健康状态、存储占用与后处理吞吐量。',
-    altEn: 'Dashboard with live recordings and pipeline statistics',
-    altZh: '仪表盘：正在录制的直播与处理任务统计',
-    urlPath: '/dashboard',
-  },
-  {
-    slug: 'player',
-    tabEn: 'Danmu Player',
-    tabZh: '弹幕播放器',
-    captionEn: 'Watch recorded streams with synchronized Danmu and live chat scrolling over the video.',
-    captionZh: '内置播放器直接回放录像，弹幕与聊天记录同步叠加在画面上。',
-    altEn: 'Recording playing with chat scrolling over the video',
-    altZh: '回放录像，弹幕在画面上滚动',
-    urlPath: '/player',
-  },
-  {
-    slug: 'streamers',
-    tabEn: 'Streamers',
-    tabZh: '主播列表',
-    captionEn: 'Track every followed channel with live status, real-time download speed, and recorded size.',
-    captionZh: '统一管理所有关注频道，开播主播实时显示下载速度与文件大小。',
-    altEn: 'Streamer list showing active and offline channels',
-    altZh: '主播列表',
-    urlPath: '/streamers',
-  },
-  {
-    slug: 'session',
-    tabEn: 'Session Detail',
-    tabZh: '场次详情',
-    captionEn: 'Inspect each recorded broadcast with playable segment previews, metadata, and file actions.',
-    captionZh: '查看每场直播录制的分段预览、元数据以及快速操作。',
-    altEn: 'A recorded session page with playable preview',
-    altZh: '录制会话详情页',
-    urlPath: '/sessions/detail',
-  },
-  {
-    slug: 'danmu-stats',
-    tabEn: 'Danmu Stats',
-    tabZh: '弹幕统计',
-    captionEn: 'Review chat activity timelines, highlight peaks, top chatters, and top keywords per session.',
-    captionZh: '查看每场直播的弹幕走势曲线、高能时段、活跃观众与高频热词。',
-    altEn: 'Chat statistics for a recorded session',
-    altZh: '场次弹幕统计',
-    urlPath: '/sessions/danmu-stats',
-  },
-  {
-    slug: 'workflow',
-    tabEn: 'Workflow Graph',
-    tabZh: '工作流编排',
-    captionEn: 'Build multi-step post-processing DAGs visually: remux, thumbnails, cloud upload, and cleanup.',
-    captionZh: '可视化拖拽编排多步骤后处理工作流：封装、封面、云端上传与清理。',
-    altEn: 'Workflow editor in graph view',
-    altZh: '工作流编辑器（图视图）',
-    urlPath: '/workflows/editor',
-  },
-  {
-    slug: 'jobs',
-    tabEn: 'Pipeline Jobs',
-    tabZh: '任务队列',
-    captionEn: 'Follow every running, queued, completed, or retried processing job with live logs.',
-    captionZh: '实时追踪每个运行中、排队中、已完成或重试的后处理任务与日志。',
-    altEn: 'Pipeline jobs list',
-    altZh: '处理任务列表',
-    urlPath: '/pipeline/jobs',
-  },
-  {
-    slug: 'mobile',
-    tabEn: 'Mobile View',
-    tabZh: '移动端',
-    captionEn: 'Responsive web interface lets you check live recordings and jobs from your phone.',
-    captionZh: '自适应移动端界面，在手机浏览器里随时查看录制与任务状态。',
-    altEn: 'The web interface on a mobile phone',
-    altZh: '手机上的 Web 界面',
-    urlPath: '/mobile',
-  },
+const itemMeta: ShowcaseItemMeta[] = [
+  { slug: 'dashboard', urlPath: '/dashboard' },
+  { slug: 'player', urlPath: '/player' },
+  { slug: 'streamers', urlPath: '/streamers' },
+  { slug: 'session', urlPath: '/sessions/detail' },
+  { slug: 'danmu-stats', urlPath: '/sessions/danmu-stats' },
+  { slug: 'workflow', urlPath: '/workflows/editor' },
+  { slug: 'jobs', urlPath: '/pipeline/jobs' },
+  { slug: 'mobile', urlPath: '/mobile' },
 ]
+
+const items = computed(() =>
+  itemMeta.map((meta) => ({
+    ...meta,
+    ...t.value.homeShowcase.items[meta.slug],
+  })),
+)
 
 const activeIndex = ref(0)
 const lightboxOpen = ref(false)
 const previewTheme = ref<'auto' | 'light' | 'dark'>('auto')
 
-const currentItem = computed(() => items[activeIndex.value])
+const currentItem = computed(() => items.value[activeIndex.value])
 
 const effectiveTheme = computed<'light' | 'dark'>(() => {
   if (previewTheme.value === 'auto') {
@@ -112,10 +42,11 @@ const effectiveTheme = computed<'light' | 'dark'>(() => {
   return previewTheme.value
 })
 
-const currentSrc = computed(() => {
-  const localeDir = isZh.value ? 'zh-CN' : 'en'
-  return withBase(`/images/showcase/${localeDir}/${currentItem.value.slug}-${effectiveTheme.value}.webp`)
-})
+const currentSrc = computed(() =>
+  withBase(
+    `/images/showcase/${t.value.showcaseImageLocale}/${currentItem.value.slug}-${effectiveTheme.value}.webp`,
+  ),
+)
 
 function togglePreviewTheme() {
   previewTheme.value = effectiveTheme.value === 'dark' ? 'light' : 'dark'
@@ -126,11 +57,11 @@ function selectTab(index: number) {
 }
 
 function prev() {
-  activeIndex.value = (activeIndex.value - 1 + items.length) % items.length
+  activeIndex.value = (activeIndex.value - 1 + itemMeta.length) % itemMeta.length
 }
 
 function next() {
-  activeIndex.value = (activeIndex.value + 1) % items.length
+  activeIndex.value = (activeIndex.value + 1) % itemMeta.length
 }
 
 function onTabKeydown(event: KeyboardEvent) {
@@ -176,7 +107,7 @@ onUnmounted(() => {
     <div
       class="showcase-tabs"
       role="tablist"
-      :aria-label="isZh ? '界面预览切换' : 'Interface screenshots'"
+      :aria-label="t.homeShowcase.tabsAriaLabel"
       @keydown="onTabKeydown"
     >
       <button
@@ -189,7 +120,7 @@ onUnmounted(() => {
         :aria-selected="idx === activeIndex"
         @click="selectTab(idx)"
       >
-        {{ isZh ? item.tabZh : item.tabEn }}
+        {{ item.tab }}
       </button>
     </div>
 
@@ -209,21 +140,13 @@ onUnmounted(() => {
             class="chrome-btn chrome-theme-btn"
             :aria-label="
               effectiveTheme === 'dark'
-                ? isZh
-                  ? '切换为浅色界面截图预览'
-                  : 'Preview light UI screenshot'
-                : isZh
-                  ? '切换为深色界面截图预览'
-                  : 'Preview dark UI screenshot'
+                ? t.homeShowcase.themeToggle.previewLightAria
+                : t.homeShowcase.themeToggle.previewDarkAria
             "
             :title="
               effectiveTheme === 'dark'
-                ? isZh
-                  ? '切换浅色截图'
-                  : 'Switch to light preview'
-                : isZh
-                  ? '切换深色截图'
-                  : 'Switch to dark preview'
+                ? t.homeShowcase.themeToggle.switchToLight
+                : t.homeShowcase.themeToggle.switchToDark
             "
             @click="togglePreviewTheme"
           >
@@ -264,7 +187,11 @@ onUnmounted(() => {
               <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
             </svg>
             <span class="chrome-theme-label">
-              {{ effectiveTheme === 'dark' ? (isZh ? '深色' : 'Dark') : isZh ? '浅色' : 'Light' }}
+              {{
+                effectiveTheme === 'dark'
+                  ? t.homeShowcase.themeToggle.dark
+                  : t.homeShowcase.themeToggle.light
+              }}
             </span>
           </button>
 
@@ -273,7 +200,7 @@ onUnmounted(() => {
           <button
             type="button"
             class="chrome-btn"
-            :aria-label="isZh ? '上一张' : 'Previous screenshot'"
+            :aria-label="t.homeShowcase.prevScreenshotAria"
             @click="prev"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -284,7 +211,7 @@ onUnmounted(() => {
           <button
             type="button"
             class="chrome-btn"
-            :aria-label="isZh ? '下一张' : 'Next screenshot'"
+            :aria-label="t.homeShowcase.nextScreenshotAria"
             @click="next"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -294,7 +221,7 @@ onUnmounted(() => {
           <button
             type="button"
             class="chrome-btn"
-            :aria-label="isZh ? '放大查看' : 'Zoom screenshot'"
+            :aria-label="t.homeShowcase.zoomScreenshotAria"
             @click="openLightbox"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -311,14 +238,14 @@ onUnmounted(() => {
         <button
           type="button"
           class="showcase-image-trigger"
-          :aria-label="isZh ? '点击放大预览图片' : 'Click to expand screenshot'"
+          :aria-label="t.homeShowcase.expandScreenshotAria"
           @click="openLightbox"
         >
           <Transition name="showcase-fade" mode="out-in">
             <img
               :key="currentSrc"
               :src="currentSrc"
-              :alt="isZh ? currentItem.altZh : currentItem.altEn"
+              :alt="currentItem.alt"
               class="showcase-img"
               loading="lazy"
             />
@@ -328,13 +255,13 @@ onUnmounted(() => {
 
       <div class="showcase-caption-bar">
         <p class="showcase-caption">
-          {{ isZh ? currentItem.captionZh : currentItem.captionEn }}
+          {{ currentItem.caption }}
         </p>
         <div class="showcase-meta-right">
           <div
             class="showcase-pagination"
             role="group"
-            :aria-label="isZh ? '截图分页' : 'Screenshot pagination'"
+            :aria-label="t.homeShowcase.paginationAriaLabel"
           >
             <button
               v-for="(item, idx) in items"
@@ -342,13 +269,13 @@ onUnmounted(() => {
               type="button"
               class="pagination-dot"
               :class="{ 'is-active': idx === activeIndex }"
-              :aria-label="isZh ? `查看${item.tabZh}` : `View ${item.tabEn}`"
+              :aria-label="t.homeShowcase.viewItemAria(item.tab)"
               :aria-current="idx === activeIndex ? 'true' : undefined"
               @click="selectTab(idx)"
             />
           </div>
           <span class="showcase-hint">
-            {{ isZh ? '点击放大 · ← / → 切换' : 'Click to zoom · ← / → keys' }}
+            {{ t.homeShowcase.hint }}
           </span>
         </div>
       </div>
@@ -360,14 +287,14 @@ onUnmounted(() => {
         class="showcase-lightbox"
         role="dialog"
         aria-modal="true"
-        :aria-label="isZh ? currentItem.tabZh : currentItem.tabEn"
+        :aria-label="currentItem.tab"
         @click.self="closeLightbox"
       >
         <div class="lightbox-inner">
           <div class="lightbox-top">
             <div class="lightbox-title-group">
               <span class="lightbox-title">
-                {{ isZh ? currentItem.tabZh : currentItem.tabEn }}
+                {{ currentItem.tab }}
               </span>
               <span class="lightbox-badge">{{ activeIndex + 1 }} / {{ items.length }}</span>
             </div>
@@ -377,12 +304,8 @@ onUnmounted(() => {
                 class="lightbox-btn lightbox-theme-btn"
                 :aria-label="
                   effectiveTheme === 'dark'
-                    ? isZh
-                      ? '切换为浅色截图'
-                      : 'Switch to light preview'
-                    : isZh
-                      ? '切换为深色截图'
-                      : 'Switch to dark preview'
+                    ? t.homeShowcase.themeToggle.lightboxSwitchToLight
+                    : t.homeShowcase.themeToggle.lightboxSwitchToDark
                 "
                 @click="togglePreviewTheme"
               >
@@ -422,12 +345,18 @@ onUnmounted(() => {
                 >
                   <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
                 </svg>
-                <span>{{ effectiveTheme === 'dark' ? (isZh ? '深色' : 'Dark') : isZh ? '浅色' : 'Light' }}</span>
+                <span>
+                  {{
+                    effectiveTheme === 'dark'
+                      ? t.homeShowcase.themeToggle.dark
+                      : t.homeShowcase.themeToggle.light
+                  }}
+                </span>
               </button>
               <button
                 type="button"
                 class="lightbox-btn"
-                :aria-label="isZh ? '上一张' : 'Previous'"
+                :aria-label="t.homeShowcase.lightboxPrevAria"
                 @click="prev"
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -437,7 +366,7 @@ onUnmounted(() => {
               <button
                 type="button"
                 class="lightbox-btn"
-                :aria-label="isZh ? '下一张' : 'Next'"
+                :aria-label="t.homeShowcase.lightboxNextAria"
                 @click="next"
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -447,7 +376,7 @@ onUnmounted(() => {
               <button
                 type="button"
                 class="lightbox-btn"
-                :aria-label="isZh ? '关闭预览' : 'Close preview'"
+                :aria-label="t.homeShowcase.lightboxCloseAria"
                 @click="closeLightbox"
               >
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -463,7 +392,7 @@ onUnmounted(() => {
               <img
                 :key="currentSrc"
                 :src="currentSrc"
-                :alt="isZh ? currentItem.altZh : currentItem.altEn"
+                :alt="currentItem.alt"
                 class="lightbox-img"
               />
             </Transition>
@@ -471,16 +400,16 @@ onUnmounted(() => {
 
           <div class="lightbox-footer">
             <p class="lightbox-caption">
-              {{ isZh ? currentItem.captionZh : currentItem.captionEn }}
+              {{ currentItem.caption }}
             </p>
-            <div class="lightbox-dots" role="group" :aria-label="isZh ? '截图分页' : 'Screenshot pagination'">
+            <div class="lightbox-dots" role="group" :aria-label="t.homeShowcase.paginationAriaLabel">
               <button
                 v-for="(item, idx) in items"
                 :key="item.slug"
                 type="button"
                 class="lightbox-dot"
                 :class="{ 'is-active': idx === activeIndex }"
-                :aria-label="isZh ? `查看${item.tabZh}` : `View ${item.tabEn}`"
+                :aria-label="t.homeShowcase.viewItemAria(item.tab)"
                 @click="selectTab(idx)"
               />
             </div>

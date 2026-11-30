@@ -1,164 +1,34 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useData, withBase } from 'vitepress'
+import { useDocsLocale, type PlatformId } from '../locales'
 
-const { lang } = useData()
-const isZh = computed(() => lang.value.startsWith('zh'))
+const { t, localePath } = useDocsLocale()
 
 interface PlatformEntry {
-  id: string
-  nameEn: string
-  nameZh: string
+  id: PlatformId
   protocol: string
   danmu: boolean
   color: string
-  pathEn: string
-  pathZh: string
+  path: string
 }
 
 // Exact 14 built-in platforms; exactly 9 have built-in Danmu providers
 // (Bilibili, Douyin, Douyu, Huya, Twitch, SOOP, Bigo Live, TikTok, Twitcasting).
 const platforms: PlatformEntry[] = [
-  {
-    id: 'bilibili',
-    nameEn: 'Bilibili',
-    nameZh: 'Bilibili',
-    protocol: 'FLV / HLS',
-    danmu: true,
-    color: '#fb7299',
-    pathEn: '/en/platforms/bilibili',
-    pathZh: '/zh/platforms/bilibili',
-  },
-  {
-    id: 'douyin',
-    nameEn: 'Douyin',
-    nameZh: '抖音',
-    protocol: 'FLV / HLS',
-    danmu: true,
-    color: '#fe2c55',
-    pathEn: '/en/platforms/douyin',
-    pathZh: '/zh/platforms/douyin',
-  },
-  {
-    id: 'douyu',
-    nameEn: 'Douyu',
-    nameZh: '斗鱼',
-    protocol: 'FLV',
-    danmu: true,
-    color: '#ff6a00',
-    pathEn: '/en/platforms/douyu',
-    pathZh: '/zh/platforms/douyu',
-  },
-  {
-    id: 'huya',
-    nameEn: 'Huya',
-    nameZh: '虎牙',
-    protocol: 'FLV / HLS',
-    danmu: true,
-    color: '#f59e0b',
-    pathEn: '/en/platforms/huya',
-    pathZh: '/zh/platforms/huya',
-  },
-  {
-    id: 'twitch',
-    nameEn: 'Twitch',
-    nameZh: 'Twitch',
-    protocol: 'HLS',
-    danmu: true,
-    color: '#9146ff',
-    pathEn: '/en/platforms/twitch',
-    pathZh: '/zh/platforms/twitch',
-  },
-  {
-    id: 'soop',
-    nameEn: 'SOOP',
-    nameZh: 'SOOP',
-    protocol: 'HLS',
-    danmu: true,
-    color: '#3b82f6',
-    pathEn: '/en/platforms/soop',
-    pathZh: '/zh/platforms/soop',
-  },
-  {
-    id: 'bigo',
-    nameEn: 'Bigo Live',
-    nameZh: 'Bigo Live',
-    protocol: 'HLS',
-    danmu: true,
-    color: '#06b6d4',
-    pathEn: '/en/platforms/bigo',
-    pathZh: '/zh/platforms/bigo',
-  },
-  {
-    id: 'tiktok',
-    nameEn: 'TikTok',
-    nameZh: 'TikTok',
-    protocol: 'FLV / HLS',
-    danmu: true,
-    color: '#14b8a6',
-    pathEn: '/en/platforms/tiktok',
-    pathZh: '/zh/platforms/tiktok',
-  },
-  {
-    id: 'twitcasting',
-    nameEn: 'Twitcasting',
-    nameZh: 'Twitcasting',
-    protocol: 'HLS',
-    danmu: true,
-    color: '#2563eb',
-    pathEn: '/en/platforms/others#twitcasting',
-    pathZh: '/zh/platforms/others#twitcasting',
-  },
-  {
-    id: 'pandatv',
-    nameEn: 'PandaTV',
-    nameZh: 'PandaTV',
-    protocol: 'HLS',
-    danmu: false,
-    color: '#ec4899',
-    pathEn: '/en/platforms/others#pandatv',
-    pathZh: '/zh/platforms/others#pandatv',
-  },
-  {
-    id: 'picarto',
-    nameEn: 'Picarto',
-    nameZh: 'Picarto',
-    protocol: 'HLS / MP4',
-    danmu: false,
-    color: '#22c55e',
-    pathEn: '/en/platforms/others#picarto',
-    pathZh: '/zh/platforms/others#picarto',
-  },
-  {
-    id: 'redbook',
-    nameEn: 'Redbook',
-    nameZh: '小红书',
-    protocol: 'FLV / HLS',
-    danmu: false,
-    color: '#ff2442',
-    pathEn: '/en/platforms/others#redbook-小红书',
-    pathZh: '/zh/platforms/others#小红书',
-  },
-  {
-    id: 'weibo',
-    nameEn: 'Weibo',
-    nameZh: '微博',
-    protocol: 'FLV / HLS',
-    danmu: false,
-    color: '#eab308',
-    pathEn: '/en/platforms/others#weibo',
-    pathZh: '/zh/platforms/others#微博',
-  },
-  {
-    id: 'acfun',
-    nameEn: 'AcFun',
-    nameZh: 'AcFun',
-    protocol: 'FLV',
-    danmu: false,
-    color: '#fd4c5d',
-    pathEn: '/en/platforms/others#acfun',
-    pathZh: '/zh/platforms/others#acfun',
-  },
+  { id: 'bilibili', protocol: 'FLV / HLS', danmu: true, color: '#fb7299', path: '/platforms/bilibili' },
+  { id: 'douyin', protocol: 'FLV / HLS', danmu: true, color: '#fe2c55', path: '/platforms/douyin' },
+  { id: 'douyu', protocol: 'FLV', danmu: true, color: '#ff6a00', path: '/platforms/douyu' },
+  { id: 'huya', protocol: 'FLV / HLS', danmu: true, color: '#f59e0b', path: '/platforms/huya' },
+  { id: 'twitch', protocol: 'HLS', danmu: true, color: '#9146ff', path: '/platforms/twitch' },
+  { id: 'soop', protocol: 'HLS', danmu: true, color: '#3b82f6', path: '/platforms/soop' },
+  { id: 'bigo', protocol: 'HLS', danmu: true, color: '#06b6d4', path: '/platforms/bigo' },
+  { id: 'tiktok', protocol: 'FLV / HLS', danmu: true, color: '#14b8a6', path: '/platforms/tiktok' },
+  { id: 'twitcasting', protocol: 'HLS', danmu: true, color: '#2563eb', path: '/platforms/others#twitcasting' },
+  { id: 'pandatv', protocol: 'HLS', danmu: false, color: '#ec4899', path: '/platforms/others#pandatv' },
+  { id: 'picarto', protocol: 'HLS / MP4', danmu: false, color: '#22c55e', path: '/platforms/others#picarto' },
+  { id: 'redbook', protocol: 'FLV / HLS', danmu: false, color: '#ff2442', path: '/platforms/others#redbook' },
+  { id: 'weibo', protocol: 'FLV / HLS', danmu: false, color: '#eab308', path: '/platforms/others#weibo' },
+  { id: 'acfun', protocol: 'FLV', danmu: false, color: '#fd4c5d', path: '/platforms/others#acfun' },
 ]
 
 const rowOne = platforms.slice(0, 7)
@@ -170,15 +40,17 @@ const visiblePlatforms = computed(() =>
   viewMode.value === 'danmu' ? platforms.filter((p) => p.danmu) : platforms,
 )
 
-const overviewLink = computed(() =>
-  withBase(isZh.value ? '/zh/platforms/' : '/en/platforms/'),
-)
+const overviewLink = computed(() => localePath('/platforms/'))
+
+function platformHref(item: PlatformEntry): string {
+  return localePath(t.value.platformMarquee.platformPathOverrides?.[item.id] ?? item.path)
+}
 </script>
 
 <template>
   <div class="platform-marquee">
     <div class="platform-toolbar">
-      <div class="platform-filters" role="group" :aria-label="isZh ? '筛选与切换视图' : 'Filter and switch platform view'">
+      <div class="platform-filters" role="group" :aria-label="t.platformMarquee.filtersAriaLabel">
         <button
           type="button"
           class="filter-pill"
@@ -186,7 +58,7 @@ const overviewLink = computed(() =>
           :aria-pressed="viewMode === 'marquee'"
           @click="viewMode = 'marquee'"
         >
-          {{ isZh ? '跑马灯' : 'Showcase' }}
+          {{ t.platformMarquee.viewShowcase }}
         </button>
         <button
           type="button"
@@ -195,7 +67,7 @@ const overviewLink = computed(() =>
           :aria-pressed="viewMode === 'all'"
           @click="viewMode = 'all'"
         >
-          {{ isZh ? '全部网格 (14)' : 'All Grid (14)' }}
+          {{ t.platformMarquee.viewAll }}
         </button>
         <button
           type="button"
@@ -204,11 +76,11 @@ const overviewLink = computed(() =>
           :aria-pressed="viewMode === 'danmu'"
           @click="viewMode = 'danmu'"
         >
-          {{ isZh ? '支持弹幕 (9)' : 'With Danmu (9)' }}
+          {{ t.platformMarquee.viewDanmu }}
         </button>
       </div>
       <a class="platform-overview-link" :href="overviewLink">
-        <span>{{ isZh ? '查看所有平台配置与能力矩阵' : 'View full platform guide & matrix' }}</span>
+        <span>{{ t.platformMarquee.overviewLinkText }}</span>
         <span aria-hidden="true">→</span>
       </a>
     </div>
@@ -221,17 +93,17 @@ const overviewLink = computed(() =>
             <a
               v-for="item in rowOne"
               :key="item.id"
-              :href="withBase(isZh ? item.pathZh : item.pathEn)"
+              :href="platformHref(item)"
               class="platform-card platform-card-marquee"
               :style="{ '--platform-accent': item.color }"
             >
               <div class="platform-card-top">
                 <span class="platform-name-wrap">
                   <span class="platform-dot" aria-hidden="true" />
-                  <span class="platform-name">{{ isZh ? item.nameZh : item.nameEn }}</span>
+                  <span class="platform-name">{{ t.platformMarquee.platforms[item.id] }}</span>
                 </span>
                 <span v-if="item.danmu" class="danmu-badge">
-                  {{ isZh ? '弹幕' : 'Danmu' }}
+                  {{ t.platformMarquee.danmuBadge }}
                 </span>
               </div>
               <div class="platform-card-bottom">
@@ -245,7 +117,7 @@ const overviewLink = computed(() =>
             <a
               v-for="item in rowOne"
               :key="`dup-1-${item.id}`"
-              :href="withBase(isZh ? item.pathZh : item.pathEn)"
+              :href="platformHref(item)"
               tabindex="-1"
               class="platform-card platform-card-marquee"
               :style="{ '--platform-accent': item.color }"
@@ -253,10 +125,10 @@ const overviewLink = computed(() =>
               <div class="platform-card-top">
                 <span class="platform-name-wrap">
                   <span class="platform-dot" aria-hidden="true" />
-                  <span class="platform-name">{{ isZh ? item.nameZh : item.nameEn }}</span>
+                  <span class="platform-name">{{ t.platformMarquee.platforms[item.id] }}</span>
                 </span>
                 <span v-if="item.danmu" class="danmu-badge">
-                  {{ isZh ? '弹幕' : 'Danmu' }}
+                  {{ t.platformMarquee.danmuBadge }}
                 </span>
               </div>
               <div class="platform-card-bottom">
@@ -274,17 +146,17 @@ const overviewLink = computed(() =>
             <a
               v-for="item in rowTwo"
               :key="item.id"
-              :href="withBase(isZh ? item.pathZh : item.pathEn)"
+              :href="platformHref(item)"
               class="platform-card platform-card-marquee"
               :style="{ '--platform-accent': item.color }"
             >
               <div class="platform-card-top">
                 <span class="platform-name-wrap">
                   <span class="platform-dot" aria-hidden="true" />
-                  <span class="platform-name">{{ isZh ? item.nameZh : item.nameEn }}</span>
+                  <span class="platform-name">{{ t.platformMarquee.platforms[item.id] }}</span>
                 </span>
                 <span v-if="item.danmu" class="danmu-badge">
-                  {{ isZh ? '弹幕' : 'Danmu' }}
+                  {{ t.platformMarquee.danmuBadge }}
                 </span>
               </div>
               <div class="platform-card-bottom">
@@ -298,7 +170,7 @@ const overviewLink = computed(() =>
             <a
               v-for="item in rowTwo"
               :key="`dup-2-${item.id}`"
-              :href="withBase(isZh ? item.pathZh : item.pathEn)"
+              :href="platformHref(item)"
               tabindex="-1"
               class="platform-card platform-card-marquee"
               :style="{ '--platform-accent': item.color }"
@@ -306,10 +178,10 @@ const overviewLink = computed(() =>
               <div class="platform-card-top">
                 <span class="platform-name-wrap">
                   <span class="platform-dot" aria-hidden="true" />
-                  <span class="platform-name">{{ isZh ? item.nameZh : item.nameEn }}</span>
+                  <span class="platform-name">{{ t.platformMarquee.platforms[item.id] }}</span>
                 </span>
                 <span v-if="item.danmu" class="danmu-badge">
-                  {{ isZh ? '弹幕' : 'Danmu' }}
+                  {{ t.platformMarquee.danmuBadge }}
                 </span>
               </div>
               <div class="platform-card-bottom">
@@ -327,17 +199,17 @@ const overviewLink = computed(() =>
       <a
         v-for="item in visiblePlatforms"
         :key="item.id"
-        :href="withBase(isZh ? item.pathZh : item.pathEn)"
+        :href="platformHref(item)"
         class="platform-card"
         :style="{ '--platform-accent': item.color }"
       >
         <div class="platform-card-top">
           <span class="platform-name-wrap">
             <span class="platform-dot" aria-hidden="true" />
-            <span class="platform-name">{{ isZh ? item.nameZh : item.nameEn }}</span>
+            <span class="platform-name">{{ t.platformMarquee.platforms[item.id] }}</span>
           </span>
           <span v-if="item.danmu" class="danmu-badge">
-            {{ isZh ? '弹幕' : 'Danmu' }}
+            {{ t.platformMarquee.danmuBadge }}
           </span>
         </div>
         <div class="platform-card-bottom">

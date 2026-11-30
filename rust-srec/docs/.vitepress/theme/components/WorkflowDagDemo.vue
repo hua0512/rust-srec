@@ -1,21 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useData } from 'vitepress'
+import {
+  useDocsLocale,
+  type WorkflowNodeStatus,
+  type WorkflowPresetId,
+} from '../locales'
 
-const { lang } = useData()
-const isZh = computed(() => lang.value.startsWith('zh'))
-
-type PresetId = 'archive' | 'upload' | 'failure'
-type NodeStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped'
+const { t } = useDocsLocale()
 
 interface DagNode {
   id: string
   x: number
   y: number
-  titleEn: string
-  titleZh: string
-  subEn: string
-  subZh: string
+  defaultSub?: string
   stage: number
 }
 
@@ -27,32 +24,22 @@ interface DagEdge {
 }
 
 interface PresetConfig {
-  id: PresetId
-  labelEn: string
-  labelZh: string
-  summaryEn: string
-  summaryZh: string
+  id: WorkflowPresetId
   nodes: DagNode[]
   edges: DagEdge[]
   maxStage: number
-  finalStatus: Record<string, NodeStatus>
+  finalStatus: Record<string, WorkflowNodeStatus>
 }
 
 const presets: PresetConfig[] = [
   {
     id: 'archive',
-    labelEn: 'Archive Locally',
-    labelZh: '本地归档',
-    summaryEn:
-      'Remux and thumbnail generation run in parallel after recording ends, then the finished files are moved to your archive folder.',
-    summaryZh:
-      '录制完成后并行执行封装与封面生成，两步全部完成后将成品移入本地归档目录。',
     maxStage: 3,
     nodes: [
-      { id: 'rec', x: 20, y: 78, titleEn: 'Recording', titleZh: '录制完成', subEn: 'raw.flv', subZh: 'raw.flv', stage: 0 },
-      { id: 'remux', x: 215, y: 24, titleEn: 'Remux MP4', titleZh: '封装 MP4', subEn: 'Lossless copy', subZh: '无损重封装', stage: 1 },
-      { id: 'thumb', x: 215, y: 132, titleEn: 'Thumbnail', titleZh: '生成封面', subEn: 'Preview grid', subZh: '缩略图预览', stage: 1 },
-      { id: 'move', x: 430, y: 78, titleEn: 'Move to NAS', titleZh: '移入归档', subEn: '/archive/...', subZh: '/archive/...', stage: 2 },
+      { id: 'rec', x: 20, y: 78, defaultSub: 'raw.flv', stage: 0 },
+      { id: 'remux', x: 215, y: 24, stage: 1 },
+      { id: 'thumb', x: 215, y: 132, stage: 1 },
+      { id: 'move', x: 430, y: 78, defaultSub: '/archive/...', stage: 2 },
     ],
     edges: [
       { id: 'e1', from: 'rec', to: 'remux', path: 'M 164 108 C 190 108, 190 54, 215 54' },
@@ -64,19 +51,13 @@ const presets: PresetConfig[] = [
   },
   {
     id: 'upload',
-    labelEn: 'Upload & Clean Up',
-    labelZh: '上传并清理',
-    summaryEn:
-      'After remuxing and thumbnail creation succeed, rclone uploads the outputs to cloud storage and only then removes local temp files.',
-    summaryZh:
-      '封装与封面生成完成后通过 rclone 上传至云盘，确认上传成功后再自动清理本地临时文件。',
     maxStage: 4,
     nodes: [
-      { id: 'rec', x: 12, y: 78, titleEn: 'Recording', titleZh: '录制完成', subEn: 'segment.flv', subZh: 'segment.flv', stage: 0 },
-      { id: 'remux', x: 176, y: 24, titleEn: 'Remux MP4', titleZh: '封装 MP4', subEn: 'Faststart', subZh: 'Faststart', stage: 1 },
-      { id: 'thumb', x: 176, y: 132, titleEn: 'Thumbnail', titleZh: '生成封面', subEn: 'cover.jpg', subZh: 'cover.jpg', stage: 1 },
-      { id: 'upload', x: 356, y: 78, titleEn: 'rclone Upload', titleZh: 'rclone 上传', subEn: 'Cloud drive', subZh: '云端存储', stage: 2 },
-      { id: 'delete', x: 526, y: 78, titleEn: 'Delete Local', titleZh: '清理本地', subEn: 'Free disk', subZh: '释放空间', stage: 3 },
+      { id: 'rec', x: 12, y: 78, defaultSub: 'segment.flv', stage: 0 },
+      { id: 'remux', x: 176, y: 24, defaultSub: 'Faststart', stage: 1 },
+      { id: 'thumb', x: 176, y: 132, defaultSub: 'cover.jpg', stage: 1 },
+      { id: 'upload', x: 356, y: 78, stage: 2 },
+      { id: 'delete', x: 526, y: 78, stage: 3 },
     ],
     edges: [
       { id: 'e1', from: 'rec', to: 'remux', path: 'M 142 108 C 160 108, 158 54, 176 54' },
@@ -89,19 +70,13 @@ const presets: PresetConfig[] = [
   },
   {
     id: 'failure',
-    labelEn: 'Failure Safety',
-    labelZh: '失败保护',
-    summaryEn:
-      'If cloud upload fails due to a network outage or expired token, downstream Delete Local is automatically skipped so your recording is never lost.',
-    summaryZh:
-      '当云盘上传因网络波动或凭据过期失败时，下游「清理本地」节点会自动跳过，确保录像文件绝不被误删。',
     maxStage: 4,
     nodes: [
-      { id: 'rec', x: 12, y: 78, titleEn: 'Recording', titleZh: '录制完成', subEn: 'segment.flv', subZh: 'segment.flv', stage: 0 },
-      { id: 'remux', x: 176, y: 24, titleEn: 'Remux MP4', titleZh: '封装 MP4', subEn: 'Faststart', subZh: 'Faststart', stage: 1 },
-      { id: 'thumb', x: 176, y: 132, titleEn: 'Thumbnail', titleZh: '生成封面', subEn: 'cover.jpg', subZh: 'cover.jpg', stage: 1 },
-      { id: 'upload', x: 356, y: 78, titleEn: 'rclone Upload', titleZh: 'rclone 上传', subEn: 'Network error', subZh: '网络超时失败', stage: 2 },
-      { id: 'delete', x: 526, y: 78, titleEn: 'Delete Local', titleZh: '清理本地', subEn: 'File preserved', subZh: '已保留原文件', stage: 3 },
+      { id: 'rec', x: 12, y: 78, defaultSub: 'segment.flv', stage: 0 },
+      { id: 'remux', x: 176, y: 24, defaultSub: 'Faststart', stage: 1 },
+      { id: 'thumb', x: 176, y: 132, defaultSub: 'cover.jpg', stage: 1 },
+      { id: 'upload', x: 356, y: 78, stage: 2 },
+      { id: 'delete', x: 526, y: 78, stage: 3 },
     ],
     edges: [
       { id: 'e1', from: 'rec', to: 'remux', path: 'M 142 108 C 160 108, 158 54, 176 54' },
@@ -114,7 +89,7 @@ const presets: PresetConfig[] = [
   },
 ]
 
-const selectedPresetId = ref<PresetId>('upload')
+const selectedPresetId = ref<WorkflowPresetId>('upload')
 const stepCursor = ref(4)
 let timer: ReturnType<typeof setInterval> | null = null
 
@@ -122,10 +97,21 @@ const currentPreset = computed(
   () => presets.find((p) => p.id === selectedPresetId.value) ?? presets[1],
 )
 
+const currentPresetCopy = computed(() => t.value.workflowDag.presets[currentPreset.value.id])
+
 const nodeWidth = computed(() => (currentPreset.value.nodes.length <= 4 ? 144 : 130))
 const viewBoxWidth = computed(() => (currentPreset.value.nodes.length <= 4 ? 600 : 670))
 
-function getNodeStatus(node: DagNode): NodeStatus {
+function getNodeCopy(node: DagNode): { title: string; sub: string } {
+  const nodes = currentPresetCopy.value.nodes as Record<string, { title: string; sub?: string }>
+  const entry = nodes[node.id]
+  return {
+    title: entry?.title ?? node.id,
+    sub: entry?.sub ?? node.defaultSub ?? '',
+  }
+}
+
+function getNodeStatus(node: DagNode): WorkflowNodeStatus {
   if (stepCursor.value < node.stage) return 'pending'
   if (stepCursor.value === node.stage) {
     return currentPreset.value.finalStatus[node.id] === 'skipped' ? 'skipped' : 'running'
@@ -145,33 +131,8 @@ function getEdgeState(edge: DagEdge): 'idle' | 'active' | 'done' | 'blocked' {
   return 'idle'
 }
 
-function statusLabel(status: NodeStatus): string {
-  if (isZh.value) {
-    switch (status) {
-      case 'pending':
-        return '等待中'
-      case 'running':
-        return '运行中'
-      case 'done':
-        return '已完成'
-      case 'failed':
-        return '失败'
-      case 'skipped':
-        return '已跳过（安全）'
-    }
-  }
-  switch (status) {
-    case 'pending':
-      return 'Pending'
-    case 'running':
-      return 'Running'
-    case 'done':
-      return 'Done'
-    case 'failed':
-      return 'Failed'
-    case 'skipped':
-      return 'Skipped (Safe)'
-  }
+function statusLabel(status: WorkflowNodeStatus): string {
+  return t.value.workflowDag.status[status]
 }
 
 function stopTimer() {
@@ -193,7 +154,7 @@ function runSimulation() {
   }, 850)
 }
 
-function selectPreset(id: PresetId) {
+function selectPreset(id: WorkflowPresetId) {
   selectedPresetId.value = id
   const prefersReduced =
     typeof window !== 'undefined' &&
@@ -225,18 +186,14 @@ onUnmounted(() => {
     <div class="dag-header">
       <div class="dag-heading">
         <span class="dag-eyebrow">
-          {{ isZh ? '后处理工作流 DAG 演示' : 'WORKFLOW DAG SIMULATOR' }}
+          {{ t.workflowDag.eyebrow }}
         </span>
         <span class="dag-subtitle">
-          {{
-            isZh
-              ? '切换预设查看并行任务执行与失败保护机制'
-              : 'Switch presets to inspect parallel execution and failure-safe cleanup'
-          }}
+          {{ t.workflowDag.subtitle }}
         </span>
       </div>
       <div class="dag-controls">
-        <div class="dag-presets" role="tablist" :aria-label="isZh ? '工作流预设' : 'Workflow presets'">
+        <div class="dag-presets" role="tablist" :aria-label="t.workflowDag.presetsAriaLabel">
           <button
             v-for="preset in presets"
             :key="preset.id"
@@ -247,7 +204,7 @@ onUnmounted(() => {
             :aria-selected="preset.id === selectedPresetId"
             @click="selectPreset(preset.id)"
           >
-            {{ isZh ? preset.labelZh : preset.labelEn }}
+            {{ t.workflowDag.presets[preset.id].label }}
           </button>
         </div>
         <button type="button" class="dag-replay-btn" @click="runSimulation">
@@ -255,7 +212,7 @@ onUnmounted(() => {
             <polyline points="1 4 1 10 7 10" />
             <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
           </svg>
-          <span>{{ isZh ? '重播' : 'Replay' }}</span>
+          <span>{{ t.workflowDag.replay }}</span>
         </button>
       </div>
     </div>
@@ -265,7 +222,7 @@ onUnmounted(() => {
         class="dag-svg"
         :viewBox="`0 0 ${viewBoxWidth} 216`"
         role="img"
-        :aria-label="isZh ? currentPreset.labelZh : currentPreset.labelEn"
+        :aria-label="currentPresetCopy.label"
       >
         <g>
           <path
@@ -288,10 +245,10 @@ onUnmounted(() => {
           <rect :width="nodeWidth" height="60" rx="10" class="dag-node-rect" />
           <circle cx="14" cy="18" r="4" class="dag-node-dot" />
           <text x="24" y="22" class="dag-node-title">
-            {{ isZh ? node.titleZh : node.titleEn }}
+            {{ getNodeCopy(node).title }}
           </text>
           <text x="12" y="39" class="dag-node-sub">
-            {{ isZh ? node.subZh : node.subEn }}
+            {{ getNodeCopy(node).sub }}
           </text>
           <text x="12" y="53" class="dag-node-status">
             {{ statusLabel(getNodeStatus(node)) }}
@@ -302,7 +259,7 @@ onUnmounted(() => {
 
     <div class="dag-summary" :class="{ 'is-failure': selectedPresetId === 'failure' }">
       <p class="dag-summary-text">
-        {{ isZh ? currentPreset.summaryZh : currentPreset.summaryEn }}
+        {{ currentPresetCopy.summary }}
       </p>
     </div>
   </div>

@@ -12,12 +12,12 @@ const items = [
   },
   {
     title: '备份与恢复',
-    description: '结合配置导出与文件系统快照，保护配置、运行历史与媒体产物。',
+    description: '结合配置导出与文件系统快照，保护配置、运行历史与媒体文件。',
     link: '/zh/operations/backup-restore',
   },
   {
     title: '监控',
-    description: '监控健康检查接口、日志轮转、SQLite 内存预算与调度器重启上限。',
+    description: '监控健康检查接口、应用日志、SQLite 内存预算与调度器重启上限。',
     link: '/zh/operations/monitoring',
   },
   {

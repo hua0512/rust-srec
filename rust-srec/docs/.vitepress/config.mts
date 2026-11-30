@@ -8,7 +8,7 @@ export default defineConfig({
   sitemap: {
     hostname: "https://docs.srec.rs",
   },
-  srcExclude: ["AGENTS.md", "release-notes.md", "release-notes-body.md"],
+  srcExclude: ["**/AGENTS.md", "release-notes.md", "release-notes-body.md"],
 
   // Ignore dead links for localhost URLs and static downloadable templates in public/
   ignoreDeadLinks: [
@@ -308,7 +308,7 @@ export default defineConfig({
                 { text: "模板与继承", link: "/zh/concepts/configuration" },
                 { text: "录制时间安排", link: "/zh/guides/schedules" },
                 { text: "录制引擎", link: "/zh/concepts/engines" },
-                { text: "设置后处理", link: "/zh/concepts/pipeline" },
+                { text: "后处理工作流", link: "/zh/concepts/pipeline" },
                 { text: "通知", link: "/zh/concepts/notifications" },
                 { text: "弹幕与统计", link: "/zh/guides/danmu" },
               ],
@@ -321,7 +321,7 @@ export default defineConfig({
                 { text: "环境变量", link: "/zh/reference/environment" },
                 { text: "文件名模板", link: "/zh/reference/filenames" },
                 { text: "覆盖配置", link: "/zh/reference/configuration-overrides" },
-                { text: "操作", link: "/zh/reference/processors" },
+                { text: "后处理操作", link: "/zh/reference/processors" },
                 { text: "工作流定义", link: "/zh/reference/workflows" },
                 { text: "REST API", link: "/zh/api/" },
                 { text: "API 密钥与 MCP", link: "/zh/api/api-keys-mcp" },
@@ -329,7 +329,7 @@ export default defineConfig({
                   text: "平台支持",
                   collapsed: true,
                   items: [
-                    { text: "概述", link: "/zh/platforms/" },
+                    { text: "概览", link: "/zh/platforms/" },
                     { text: "Bilibili", link: "/zh/platforms/bilibili" },
                     { text: "抖音", link: "/zh/platforms/douyin" },
                     { text: "斗鱼", link: "/zh/platforms/douyu" },

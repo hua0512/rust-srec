@@ -2,7 +2,7 @@
 const items = [
   {
     title: '开发环境',
-    description: '搭建 Rust 工具链、Node.js、pnpm 与本地测试验证环境。',
+    description: '搭建 Rust 工具链、Node.js、pnpm 与本地开发测试环境。',
     link: '/zh/development/setup',
   },
   {
@@ -17,7 +17,7 @@ const items = [
   },
   {
     title: '管道执行约定',
-    description: '任务队列调度、处理器结果契约、输出暂存提交与重启恢复逻辑。',
+    description: '任务队列调度、处理器结果约定、输出暂存发布与重启恢复逻辑。',
     link: '/zh/development/pipeline',
   },
   {
@@ -37,7 +37,7 @@ const items = [
   },
   {
     title: '持久化约定',
-    description: 'SQLite 连接池预算、数据库迁移、事务边界与仓库写入规范。',
+    description: 'SQLite 连接池预算、数据库迁移、事务边界与仓储写入规范。',
     link: '/zh/development/persistence',
   },
   {
@@ -50,6 +50,6 @@ const items = [
 
 # 开发
 
-供修改录制器的贡献者使用。先搭建[开发环境](/zh/development/setup)，然后了解运行时架构，再查看正在修改的子系统约定。
+面向参与录制器开发的贡献者，记录各子系统的实现约定。请先搭建[开发环境](/zh/development/setup)，从运行时架构入手，再查阅你要修改的子系统文档。
 
 <DocCardGrid :items="items" />

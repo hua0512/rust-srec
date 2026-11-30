@@ -1,53 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useData, withBase } from 'vitepress'
+import { useDocsLocale } from '../locales'
 
-const { lang } = useData()
-const isZh = computed(() => lang.value.startsWith('zh'))
+const { t, localePath } = useDocsLocale()
 
-const communityFeatures = computed(() =>
-  isZh.value
-    ? [
-        '自托管桌面应用（Windows / macOS / Linux）与 Docker / NAS 部署',
-        '内置 14+ 主流直播平台开播监测与录制',
-        'Mesio、FFmpeg、Streamlink 多引擎与实时流修复',
-        '同步弹幕录制、内置弹幕回放播放器与场次统计',
-        '可视化 DAG 后处理工作流（封装、转码、封面、自定义脚本）',
-        '支持 rclone 云盘与百度网盘自动上传',
-        'Telegram、Discord、Gotify、邮件与 Webhook 多渠道通知',
-        '完整 REST API、API 密钥与 MCP 集成',
-        '内置免费批量开播检测（Bilibili、Twitch、Bigo Live）',
-      ]
-    : [
-        'Self-hosted Desktop app (Windows, macOS, Linux) and Docker / NAS',
-        'All 14+ built-in live streaming platforms out of the box',
-        'Mesio, FFmpeg & Streamlink engines with real-time stream repair',
-        'Synced Danmu & live chat capture, overlay replay, and session stats',
-        'Visual DAG post-processing workflows (remux, transcode, thumbnails, scripts)',
-        'Automated cloud uploads via rclone and Baidu Netdisk',
-        'Multi-channel notifications (Telegram, Discord, Gotify, Email, Webhook)',
-        'Full REST API, scoped API keys, and MCP server integration',
-        'Free built-in batch live detection for Bilibili, Twitch, and Bigo Live',
-      ],
-)
-
-const premiumFeatures = computed(() =>
-  isZh.value
-    ? [
-        '面向海量频道的高效批量监测能力',
-        '更多平台专属增强与深度自动化特性',
-        '更多未公开能力 · 敬请期待',
-      ]
-    : [
-        'High-efficiency monitoring built for large channel fleets',
-        'Exclusive platform enhancements & advanced automation',
-        'More unannounced capabilities — stay tuned',
-      ],
-)
-
-const getStartedLink = computed(() =>
-  withBase(isZh.value ? '/zh/getting-started/' : '/en/getting-started/'),
-)
+const getStartedLink = computed(() => localePath('/getting-started/'))
 </script>
 
 <template>
@@ -58,22 +15,18 @@ const getStartedLink = computed(() =>
         <div class="tier-header">
           <div class="tier-badges">
             <span class="tier-pill tier-pill-brand">
-              {{ isZh ? '开源免费 · 永久使用' : 'Open Source · Free Forever' }}
+              {{ t.tierComparison.community.badge }}
             </span>
             <span class="tier-license">MIT / Apache-2.0</span>
           </div>
-          <h3 class="tier-name">{{ isZh ? '社区版（Community）' : 'Community' }}</h3>
+          <h3 class="tier-name">{{ t.tierComparison.community.name }}</h3>
           <p class="tier-desc">
-            {{
-              isZh
-                ? '完整可用的自托管直播录制与后处理套件，无功能锁、无强制订阅。'
-                : 'The complete self-hosted recording, Danmu, and workflow suite with no feature locks.'
-            }}
+            {{ t.tierComparison.community.desc }}
           </p>
         </div>
 
         <ul class="tier-list">
-          <li v-for="item in communityFeatures" :key="item" class="tier-item">
+          <li v-for="item in t.tierComparison.community.features" :key="item" class="tier-item">
             <span class="tier-icon-wrap tier-icon-check" aria-hidden="true">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="20 6 9 17 4 12" />
@@ -85,7 +38,7 @@ const getStartedLink = computed(() =>
 
         <div class="tier-footer">
           <a class="tier-cta tier-cta-primary" :href="getStartedLink">
-            <span>{{ isZh ? '立即开始免费使用' : 'Get Started Free' }}</span>
+            <span>{{ t.tierComparison.community.cta }}</span>
             <span class="tier-cta-arrow" aria-hidden="true">→</span>
           </a>
         </div>
@@ -97,25 +50,21 @@ const getStartedLink = computed(() =>
           <div class="tier-badges">
             <span class="tier-pill tier-pill-premium">
               <span class="tier-pulse-dot" aria-hidden="true" />
-              {{ isZh ? '尚未开放 · 敬请期待' : 'Coming Soon · Not Yet Open' }}
+              {{ t.tierComparison.premium.badge }}
             </span>
           </div>
-          <h3 class="tier-name">{{ isZh ? '高级版（Premium）' : 'Premium' }}</h3>
+          <h3 class="tier-name">{{ t.tierComparison.premium.name }}</h3>
           <p class="tier-desc">
-            {{
-              isZh
-                ? '专为大规模监控与进阶自托管场景打造的神秘扩展，仍在秘密打磨中。'
-                : 'An upcoming expansion for large-scale monitoring and power users, currently in the works.'
-            }}
+            {{ t.tierComparison.premium.desc }}
           </p>
         </div>
 
         <div class="tier-premium-block">
           <p class="tier-sublabel">
-            {{ isZh ? '包含社区版全部功能，并带来：' : 'Everything in Community, plus:' }}
+            {{ t.tierComparison.premium.sublabel }}
           </p>
           <ul class="tier-list">
-            <li v-for="(item, idx) in premiumFeatures" :key="item" class="tier-item">
+            <li v-for="(item, idx) in t.tierComparison.premium.features" :key="item" class="tier-item">
               <span class="tier-icon-wrap tier-icon-spark" aria-hidden="true">
                 <!-- Lightning bolt for batch monitoring items -->
                 <svg
@@ -157,11 +106,7 @@ const getStartedLink = computed(() =>
                 <path d="M7 11V7a5 5 0 0 1 10 0v4" />
               </svg>
               <span>
-                {{
-                  isZh
-                    ? '完整能力与开放计划将在正式发布前揭晓'
-                    : 'Full capabilities & launch details to be revealed soon'
-                }}
+                {{ t.tierComparison.premium.teaser }}
               </span>
             </div>
             <div class="tier-sealed-bars" aria-hidden="true">
@@ -178,11 +123,7 @@ const getStartedLink = computed(() =>
             <path d="m9 12 2 2 4-4" />
           </svg>
           <span>
-            {{
-              isZh
-                ? '开源承诺：核心录制、流修复、弹幕、工作流与全部社区版功能将继续以 MIT / Apache-2.0 协议永久免费开源。'
-                : 'Open-source guarantee: Core recording, stream repair, Danmu, workflows, and self-hosting stay free forever under MIT / Apache-2.0.'
-            }}
+            {{ t.tierComparison.premium.promise }}
           </span>
         </div>
 
@@ -193,7 +134,7 @@ const getStartedLink = computed(() =>
             target="_blank"
             rel="noopener noreferrer"
           >
-            <span>{{ isZh ? '尚未开放 · 关注 GitHub 动态' : 'Not Yet Open · Follow on GitHub' }}</span>
+            <span>{{ t.tierComparison.premium.cta }}</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M7 17 17 7" />
               <path d="M7 7h10v10" />

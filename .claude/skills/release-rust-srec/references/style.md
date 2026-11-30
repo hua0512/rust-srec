@@ -1,38 +1,29 @@
 # Release Notes Writing Style
 
-Use this guide when adding, editing, or auditing entries in `rust-srec/docs/{en,zh}/release-notes/unreleased.md` and versioned `vX.Y.Z.md` pages.
+Use this guide when adding, editing, or auditing entries in `rust-srec/docs/<lang>/release-notes/unreleased.md` and versioned `vX.Y.Z.md` pages.
+
+For shared prose craft, punctuation, and terminology in each language, follow the corresponding locale guide (`rust-srec/docs/en/AGENTS.md`, `rust-srec/docs/zh/AGENTS.md`, or future `rust-srec/docs/<lang>/AGENTS.md`). This document covers conventions specific to release notes.
 
 ## Core principles
 
 - **Write for users, not contributors.** Lead with what users will see differently, why it matters, and whether they need to change a setting or workflow after upgrading.
 - **Describe observable behavior, not internals.** Never cite Rust/TypeScript types, struct fields, file paths, traits, commit/PR history, or internal architecture. Avoid engineering and UI-implementation jargon (such as *keyframe*, *container*, *scheduler*, *Web Worker*, *structured lists*, *direct row actions*, `全宽卡片`, `代理行`, `引用详情`, `降频重试`).
-- **Keep each bullet scannable.** Aim for 2–4 crisp sentences. State the outcome and key caveats, then link to the docs site (`https://docs.srec.rs/{en,zh}/...`) for detailed procedures instead of pasting full documentation into a release note.
+- **Keep each bullet scannable.** Aim for 2–4 crisp sentences. State the outcome and key caveats, then link to the docs site (`https://docs.srec.rs/<lang>/...`) for detailed procedures instead of pasting full documentation into a release note.
 - **Skip unreleased regressions.** A fix for a regression whose cause is in no release (`git tag --contains <sha>` is empty) gets no entry.
 
-## Formatting and UI labels
+## Formatting and alignment
 
-- **Verify real UI labels.** Check `rust-srec/frontend/src/locales/en/messages.po` and `rust-srec/frontend/src/locales/zh-CN/messages.po` before naming settings, tabs, buttons, or notification events. Do not leave translated UI terms in English in `zh` notes (for example, use **执行** / **执行超时** and **替换** 模式, not `execute` or `replace 模式`).
-- **Bold UI elements consistently.** Use **bold** for settings, buttons, page/tab names, and notification event names (such as **Streamer checks failing** / **主播检测持续失败**, **Max Retries** / **最大重试次数**). Do not mix quotes, italics, and plain text for UI names.
-- **Use inline code for technical literals only.** Reserve backticks for environment variables (`HTTP_PROXY`), CLI flags (`--retries`), URL patterns, and short IDs (`#6c333b6b`).
-- **Keep `en` and `zh` strictly aligned.** Both files must cover the same items under the same sections in the same order, with matching links.
+- **Verify real UI labels.** Check `rust-srec/frontend/src/locales/<locale>/messages.po` (and `rust-srec/src-tauri/` for desktop tray items) before naming settings, tabs, buttons, or notification events. Bold UI names consistently; reserve inline code for technical literals (`HTTP_PROXY`, `--retries`, URL patterns, short IDs like `#6c333b6b`).
+- **Keep all locales strictly aligned.** Every locale's `unreleased.md` and `vX.Y.Z.md` must cover the same items under the same sections in the same order, with matching links.
 
-## Chinese (`zh`) conventions
+## Locale-specific release-note rules
 
-- **Pronoun:** Always address the reader as `你`, never `您`.
-- **Natural phrasing:** Write idiomatic Chinese directly instead of translating English syntax word for word. Avoid filler tautologies (e.g. “设为直连时直接连接，设为已保存的代理时经由该代理连接”) and awkward literal calques (e.g. “询问……是否在直播”, “上传可以到达云存储”, “接受单独检测”, “以……失败”, “选用每个已保存代理的渠道”).
-- **Consistent terms:**
-  - `会话` (not `场次`) for recording sessions; use `登录会话` when disambiguating an auth session in the same bullet.
-  - `标签页` (not `选项卡`) for in-app UI tabs.
-  - `每条代理` / `快捷操作按钮` (not `每个代理行` / `直接操作按钮`).
-- **Bold spacing:** Put a single space on each side of `**粗体**` when adjacent to Chinese characters (for example `**每页** 选择器`, `**系统健康** 页面`, `点击 **返回**`), and no extra space next to Chinese punctuation (`，。：；、（`).
-- **Cross-references:** Use `详见[...]` for same-page section anchors (`#升级前须知`, `#录制与恢复`) and `参见[...]` for documentation links (`https://docs.srec.rs/zh/...`).
-
-## English (`en`) conventions
-
-- **Spelling and register:** Use British spelling consistent with existing release notes (`colour`, `cancelled`, `recognising`, `capitalised`). Avoid contractions (`cannot`, `does not` instead of `can't`, `doesn't`).
-- **Punctuation:** Omit the Oxford comma in simple series (`platform, template and streamer`), using commas only when needed for clarity in longer clauses.
-- **Direct openings:** Start fix bullets directly with `Fixed ...` or `Prevented ...` (avoid `Fixed an issue where ...`), and keep grammatical subjects aligned (`Saving changes ... now keeps you on that page`, not `Saving changes ... now stays on that page`).
-- **Clear verbs:** Prefer natural user-facing verbs (`using each saved proxy`, `focus the field`, `announce which option was selected`) over literal or vague phrasing (`choose each saved proxy`, `move to the field`, `say which option`).
+- **Chinese (`zh`)** — in addition to [rust-srec/docs/zh/AGENTS.md](../../../../rust-srec/docs/zh/AGENTS.md):
+  - Use `详见[...]` for same-page section anchors (`#升级前须知`, `#录制与恢复`) and `参见[...]` for docs links (`https://docs.srec.rs/zh/...`).
+  - Avoid filler tautologies (e.g. “设为直连时直接连接，设为已保存的代理时经由该代理连接”) and UI-layout jargon (`每条代理` / `快捷操作按钮`, not `每个代理行` / `直接操作按钮`).
+- **English (`en`)** — in addition to [rust-srec/docs/en/AGENTS.md](../../../../rust-srec/docs/en/AGENTS.md):
+  - Use British spelling (`colour`, `cancelled`, `recognising`, `capitalised`), avoid contractions (`cannot`, `does not`), and omit the Oxford comma in simple series (`platform, template and streamer`).
+  - Open fix bullets directly with `Fixed ...` or `Prevented ...` (avoid `Fixed an issue where ...`), keep grammatical subjects aligned, and prefer clear user-facing verbs (`using each saved proxy`, `focus the field`, `announce which option was selected`).
 
 ## Good vs. avoid examples
 
@@ -48,7 +39,6 @@ Use this guide when adding, editing, or auditing entries in `rust-srec/docs/{en,
 Before finalizing `unreleased.md` or promoting notes to `vX.Y.Z.md`:
 
 1. Every bullet explains the user-visible outcome first and requires no source-code context to understand.
-2. Every UI setting, button, tab, and event name matches the frontend locale files and uses **bold** consistently.
-3. No leftover `您`, `选项卡`, `场次`, untranslated UI labels, or unspaced `**粗体**` in `zh`.
-4. No `Fixed an issue where`, contractions, or mismatched US spelling in `en`.
-5. `en` and `zh` have identical section structure, bullet order, and valid `https://docs.srec.rs/{en,zh}/...` links.
+2. Every UI setting, button, tab, and event name matches the locale's `messages.po` and uses **bold** consistently.
+3. Locale style guides (`docs/<lang>/AGENTS.md`) are satisfied with no leftover banned terms, unspaced `**粗体**` in `zh`, or contractions / US spelling / `Fixed an issue where` in `en`.
+4. All locales share identical section structure, bullet counts, bullet order, and valid `https://docs.srec.rs/<lang>/...` links (run `pnpm run docs:build` and `pnpm run docs:check` from `rust-srec/docs/`).

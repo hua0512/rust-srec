@@ -1,100 +1,55 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useData } from 'vitepress'
+import { useDocsLocale, type HeroChannelId } from '../locales'
 
-const { lang } = useData()
-const isZh = computed(() => lang.value.startsWith('zh'))
+const { localeKey, t } = useDocsLocale()
 
-interface ChannelPreset {
-  id: 'bilibili' | 'twitch' | 'douyin'
-  labelEn: string
-  labelZh: string
+interface ChannelPresetMeta {
+  id: HeroChannelId
   accent: string
   glowRgba: string
   handle: string
-  titleEn: string
-  titleZh: string
   streamMetric: string
   baseSeconds: number
-  danmuEn: [string[], string[], string[]]
-  danmuZh: [string[], string[], string[]]
 }
 
-const presets: ChannelPreset[] = [
+const presets: ChannelPresetMeta[] = [
   {
     id: 'bilibili',
-    labelEn: 'Bilibili',
-    labelZh: 'Bilibili',
     accent: '#fb7299',
     glowRgba: 'rgba(251, 114, 153, 0.24)',
     handle: '@sora_live · Room 21452505',
-    titleEn: 'Late Night Synth & Acoustic Session',
-    titleZh: '深夜合成器与原声吉他现场',
     streamMetric: '6.8 MB/s · 1080p60',
     baseSeconds: 6138, // 01:42:18
-    danmuEn: [
-      ['This synth transition is unreal', '60fps crystal clear tonight!', 'Recording automatically saved? Yes!', 'Encore please!!'],
-      ['Best late-night stream on Bilibili', 'Chat is flying so fast', 'Audio mix sounds studio grade', 'GGs every time'],
-      ['Drop the playlist after live!', '0 dropped frames on Mesio', 'Vibing from Tokyo', 'Bookmarking this moment'],
-    ],
-    danmuZh: [
-      ['这段合成器转场太丝滑了', '今晚原画 60 帧清晰度拉满', '还好开着自动录制没错过', '安可再来一首！！'],
-      ['深夜限定歌回氛围感绝了', '弹幕护体 哈哈哈哈', '混音质感跟录音棚一样', '高能预警 前方名场面'],
-      ['求今晚歌单！', 'Mesio 实时修复 0 丢帧太稳了', '录播党狂喜 弹幕也全留住了', '这一段必须循环播放'],
-    ],
   },
   {
     id: 'twitch',
-    labelEn: 'Twitch',
-    labelZh: 'Twitch',
     accent: '#a970ff',
     glowRgba: 'rgba(169, 112, 255, 0.26)',
     handle: 'twitch.tv/kairo_speedruns',
-    titleEn: 'Any% World Record Attempts [AV1 1080p60]',
-    titleZh: 'Any% 世界纪录冲刺挑战 [AV1 1080p60]',
     streamMetric: '5.4 MB/s · 1080p60',
     baseSeconds: 8104, // 02:15:04
-    danmuEn: [
-      ['-14.2s gold split!!', 'NO WAY THAT SKIP LANDED', 'Clip it!! Archive is safe', 'H.265 / AV1 looking crisp'],
-      ['Chat hold your breath', 'Sub-40 pace is real tonight', 'Lets goooo!!', 'Cleanest movement I have seen'],
-      ['Good luck on final boss', 'Never missing WR runs again', 'PB incoming!', 'Insane consistency'],
-    ],
-    danmuZh: [
-      ['快了 14.2 秒！！红分了！', '这个极限穿墙竟然一次过了', '全自动录制已开启 安心看播', 'AV1 1080p60 画面好干净'],
-      ['屏住呼吸 稳住别失误', '今晚有望冲进 40 分钟大关', '太强了 666666', '操作丝滑到离谱'],
-      ['最终 Boss 加油！', '终于不用熬夜守着手动录了', '新纪录稳了！', '弹幕一起见证历史'],
-    ],
   },
   {
     id: 'douyin',
-    labelEn: 'Douyin',
-    labelZh: '抖音',
     accent: '#fe2c55',
     glowRgba: 'rgba(254, 44, 85, 0.24)',
     handle: '@city_night_walk · Live',
-    titleEn: 'Rainy Neon Street Photography Walk',
-    titleZh: '雨夜霓虹街头扫街实况直播',
     streamMetric: '7.6 MB/s · 1440p60',
     baseSeconds: 3272, // 00:54:32
-    danmuEn: [
-      ['The rain reflections look cinematic', 'What lens are you shooting on?', '1440p60 bitrate is spotless', 'Walk past the neon arcade!'],
-      ['So relaxing to watch after work', 'Love the ambient city rain audio', 'Auto-archived with full chat', 'Frame looks like a movie still'],
-      ['Greetings from Shanghai', 'Zero stutter even on mobile link', 'Colors pop so nicely', 'Stay dry out there!'],
-    ],
-    danmuZh: [
-      ['雨夜霓虹倒影太有电影感了', '主播用的什么定焦镜头呀？', '蓝光 1440p60 码率太顶了', '前面那条老街拍出来肯定好看'],
-      ['下班看这个太解压了', '雨声和街头环境音好治愈', '录像和弹幕同步留档中', '随手一截都是壁纸'],
-      ['打卡签到！画面真稳', '户外移动网络也没有卡顿花屏', '色彩氛围调得太棒了', '注意防雨别淋湿相机'],
-    ],
   },
 ]
 
-const activePresetId = ref<'bilibili' | 'twitch' | 'douyin'>('bilibili')
+const activePresetId = ref<HeroChannelId>('bilibili')
 const elapsedTicks = ref(0)
 let clockInterval: ReturnType<typeof setInterval> | null = null
 
 const currentPreset = computed(
   () => presets.find((p) => p.id === activePresetId.value) ?? presets[0],
+)
+
+const currentChannelCopy = computed(
+  () => t.value.homeHeroVisual.channels[currentPreset.value.id],
 )
 
 const formattedTimer = computed(() => {
@@ -105,13 +60,11 @@ const formattedTimer = computed(() => {
   return [hours, minutes, seconds].map((v) => String(v).padStart(2, '0')).join(':')
 })
 
-const activeTracks = computed(() =>
-  isZh.value ? currentPreset.value.danmuZh : currentPreset.value.danmuEn,
-)
+const activeTracks = computed(() => currentChannelCopy.value.danmu)
 
 const eqBars = [42, 74, 56, 88, 62, 95, 48, 78, 52, 84, 66, 44]
 
-function selectPreset(id: 'bilibili' | 'twitch' | 'douyin') {
+function selectPreset(id: HeroChannelId) {
   activePresetId.value = id
 }
 
@@ -156,7 +109,7 @@ onUnmounted(() => {
           <div
             class="preset-group"
             role="tablist"
-            :aria-label="isZh ? '切换示范直播平台' : 'Switch preview channel preset'"
+            :aria-label="t.homeHeroVisual.presetSwitchAriaLabel"
           >
             <button
               v-for="preset in presets"
@@ -173,7 +126,7 @@ onUnmounted(() => {
                 :style="{ backgroundColor: preset.accent }"
                 aria-hidden="true"
               />
-              <span>{{ isZh ? preset.labelZh : preset.labelEn }}</span>
+              <span>{{ t.homeHeroVisual.channels[preset.id].label }}</span>
             </button>
           </div>
         </div>
@@ -198,7 +151,7 @@ onUnmounted(() => {
               </svg>
             </span>
             <div class="stage-channel-text">
-              <div class="stage-title">{{ isZh ? currentPreset.titleZh : currentPreset.titleEn }}</div>
+              <div class="stage-title">{{ currentChannelCopy.title }}</div>
               <div class="stage-handle">{{ currentPreset.handle }}</div>
             </div>
           </div>
@@ -227,7 +180,7 @@ onUnmounted(() => {
         </div>
 
         <!-- 3 Staggered Floating Danmu Tracks -->
-        <div class="danmu-layer" :key="`${activePresetId}-${isZh ? 'zh' : 'en'}`" aria-hidden="true">
+        <div class="danmu-layer" :key="`${activePresetId}-${localeKey}`" aria-hidden="true">
           <div
             v-for="(track, trackIdx) in activeTracks"
             :key="trackIdx"
@@ -253,7 +206,7 @@ onUnmounted(() => {
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             <path d="m9 12 2 2 4-4" />
           </svg>
-          <span>{{ isZh ? 'Mesio 实时修复 · 0 丢帧' : 'Mesio Repair · 0 Dropped' }}</span>
+          <span>{{ t.homeHeroVisual.repairBadge }}</span>
         </div>
 
         <div class="telemetry-pill telemetry-mono">
@@ -267,7 +220,7 @@ onUnmounted(() => {
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
           </svg>
-          <span>{{ isZh ? '弹幕同步中' : 'Danmu Synced' }}</span>
+          <span>{{ t.homeHeroVisual.danmuBadge }}</span>
         </div>
       </div>
     </div>

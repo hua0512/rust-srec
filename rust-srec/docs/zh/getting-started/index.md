@@ -2,7 +2,7 @@
 const items = [
   {
     title: '安装指南',
-    description: '安装桌面客户端、下载预编译二进制、配置 systemd 服务或从源码构建。',
+    description: '安装桌面应用、下载预编译二进制、配置 systemd 服务或从源码构建。',
     link: '/zh/getting-started/installation',
   },
   {
@@ -12,12 +12,12 @@ const items = [
   },
   {
     title: '首次录制',
-    description: '完成首次登录、添加第一位主播、确认开播检测并查看录制产物。',
+    description: '完成首次登录、添加第一位主播、确认开播检测并查看录制分段。',
     link: '/zh/getting-started/first-recording',
   },
   {
     title: '基础配置',
-    description: '设置输出目录、文件命名模板、弹幕采集以及常用后处理选项。',
+    description: '设置输出目录、文件名模板、弹幕录制以及常用后处理选项。',
     link: '/zh/getting-started/configuration',
   },
   {
@@ -38,6 +38,6 @@ const items = [
 
 ## 系统要求
 
-- **操作系统**：Linux、macOS 或 Windows（支持桌面客户端、独立二进制或 Docker）
+- **操作系统**：Linux、macOS 或 Windows（支持桌面应用、独立二进制或 Docker）
 - **数据库**：SQLite（内置，无需额外搭建数据库服务）
 - **Rust**：1.95 或更高版本（仅从源码构建时需要）

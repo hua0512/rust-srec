@@ -1,70 +1,40 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { useData } from 'vitepress'
+import { useDocsLocale, type ConfigLayerKey, type ConfigScenarioId } from '../locales'
 
-const { lang } = useData()
-const isZh = computed(() => lang.value.startsWith('zh'))
+const { t } = useDocsLocale()
 
-type LayerKey = 'global' | 'platform' | 'template' | 'streamer'
-
-interface Scenario {
-  id: string
-  labelEn: string
-  labelZh: string
-  values: Record<LayerKey, { en: string; zh: string }>
+interface ScenarioMeta {
+  id: ConfigScenarioId
   defaultEnabled: Record<'platform' | 'template' | 'streamer', boolean>
 }
 
-const scenarios: Scenario[] = [
+const scenarios: ScenarioMeta[] = [
   {
     id: 'format',
-    labelEn: 'Output Format',
-    labelZh: '输出格式',
-    values: {
-      global: { en: 'flv (global default)', zh: 'flv（全局默认）' },
-      platform: { en: 'ts (HLS platform)', zh: 'ts（HLS 平台设置）' },
-      template: { en: 'mp4 (4K Archive template)', zh: 'mp4（高清归档模板）' },
-      streamer: { en: 'mkv (custom streamer override)', zh: 'mkv（主播单独覆盖）' },
-    },
     defaultEnabled: { platform: true, template: true, streamer: false },
   },
   {
     id: 'danmu',
-    labelEn: 'Danmu Recording',
-    labelZh: '弹幕录制',
-    values: {
-      global: { en: 'Disabled', zh: '关闭' },
-      platform: { en: 'Enabled (XML chat log)', zh: '开启（保存 XML 弹幕）' },
-      template: { en: 'Enabled + Statistics', zh: '开启并生成弹幕统计' },
-      streamer: { en: 'Disabled (video only)', zh: '关闭（仅录视频）' },
-    },
     defaultEnabled: { platform: true, template: false, streamer: false },
   },
   {
     id: 'workflow',
-    labelEn: 'Upload Workflow / Proxy',
-    labelZh: '上传工作流 / 代理',
-    values: {
-      global: { en: 'Direct · Keep local files', zh: '直连 · 仅保留本地文件' },
-      platform: { en: 'Use HTTP Proxy (region access)', zh: '启用 HTTP 代理（跨区访问）' },
-      template: { en: 'Proxy + Remux -> rclone upload', zh: '代理 + 封装 -> rclone 上传' },
-      streamer: { en: 'Remux -> Local NAS only', zh: '仅封装 -> 保留到本地 NAS' },
-    },
     defaultEnabled: { platform: true, template: true, streamer: true },
   },
 ]
 
-const selectedScenarioId = ref(scenarios[0].id)
+const selectedScenarioId = ref<ConfigScenarioId>(scenarios[0].id)
 
 const overrides = reactive<Record<'platform' | 'template' | 'streamer', boolean>>({
   ...scenarios[0].defaultEnabled,
 })
 
-const currentScenario = computed(
-  () => scenarios.find((s) => s.id === selectedScenarioId.value) ?? scenarios[0],
+const currentScenarioMessages = computed(
+  () => t.value.configLayers.scenarios[selectedScenarioId.value],
 )
 
-function pickScenario(scenario: Scenario) {
+function pickScenario(scenario: ScenarioMeta) {
   selectedScenarioId.value = scenario.id
   overrides.platform = scenario.defaultEnabled.platform
   overrides.template = scenario.defaultEnabled.template
@@ -76,40 +46,33 @@ function toggleLayer(layer: 'platform' | 'template' | 'streamer') {
 }
 
 interface LayerDef {
-  key: LayerKey
-  nameEn: string
-  nameZh: string
+  key: ConfigLayerKey
   priority: number
   toggleable: boolean
 }
 
 const layerDefs: LayerDef[] = [
-  { key: 'global', nameEn: 'Global', nameZh: '全局设置', priority: 1, toggleable: false },
-  { key: 'platform', nameEn: 'Platform', nameZh: '平台配置', priority: 2, toggleable: true },
-  { key: 'template', nameEn: 'Template', nameZh: '模板配置', priority: 3, toggleable: true },
-  { key: 'streamer', nameEn: 'Streamer', nameZh: '主播设置', priority: 4, toggleable: true },
+  { key: 'global', priority: 1, toggleable: false },
+  { key: 'platform', priority: 2, toggleable: true },
+  { key: 'template', priority: 3, toggleable: true },
+  { key: 'streamer', priority: 4, toggleable: true },
 ]
 
-function isLayerEnabled(key: LayerKey): boolean {
+function isLayerEnabled(key: ConfigLayerKey): boolean {
   if (key === 'global') return true
   return overrides[key]
 }
 
-const winningLayer = computed<LayerKey>(() => {
+const winningLayer = computed<ConfigLayerKey>(() => {
   if (overrides.streamer) return 'streamer'
   if (overrides.template) return 'template'
   if (overrides.platform) return 'platform'
   return 'global'
 })
 
-const winningLayerDef = computed(
-  () => layerDefs.find((l) => l.key === winningLayer.value) ?? layerDefs[0],
+const effectiveValue = computed(
+  () => currentScenarioMessages.value.values[winningLayer.value],
 )
-
-const effectiveValue = computed(() => {
-  const val = currentScenario.value.values[winningLayer.value]
-  return isZh.value ? val.zh : val.en
-})
 </script>
 
 <template>
@@ -117,17 +80,13 @@ const effectiveValue = computed(() => {
     <div class="layers-top">
       <div class="layers-title-group">
         <span class="layers-eyebrow">
-          {{ isZh ? '4 层配置继承模拟器' : '4-LAYER INHERITANCE SIMULATOR' }}
+          {{ t.configLayers.eyebrow }}
         </span>
         <span class="layers-subtitle">
-          {{
-            isZh
-              ? '点击平台、模板或主播层切换是否覆盖，观察最终生效配置如何逐层解析'
-              : 'Toggle overrides on Platform, Template, or Streamer to see which layer wins'
-          }}
+          {{ t.configLayers.subtitle }}
         </span>
       </div>
-      <div class="scenario-pills" role="tablist" :aria-label="isZh ? '配置场景' : 'Configuration scenarios'">
+      <div class="scenario-pills" role="tablist" :aria-label="t.configLayers.scenariosAriaLabel">
         <button
           v-for="scenario in scenarios"
           :key="scenario.id"
@@ -138,7 +97,7 @@ const effectiveValue = computed(() => {
           :aria-selected="scenario.id === selectedScenarioId"
           @click="pickScenario(scenario)"
         >
-          {{ isZh ? scenario.labelZh : scenario.labelEn }}
+          {{ t.configLayers.scenarios[scenario.id].label }}
         </button>
       </div>
     </div>
@@ -162,17 +121,13 @@ const effectiveValue = computed(() => {
               <span class="layer-index">{{ layer.priority }}</span>
               <div class="layer-meta">
                 <span class="layer-name">
-                  {{ isZh ? layer.nameZh : layer.nameEn }}
+                  {{ t.configLayers.layers[layer.key] }}
                 </span>
                 <span class="layer-value">
                   {{
                     isLayerEnabled(layer.key)
-                      ? isZh
-                        ? currentScenario.values[layer.key].zh
-                        : currentScenario.values[layer.key].en
-                      : isZh
-                        ? '未覆盖（沿用上层）'
-                        : 'Not set (inherits above)'
+                      ? currentScenarioMessages.values[layer.key]
+                      : t.configLayers.notSet
                   }}
                 </span>
               </div>
@@ -180,7 +135,7 @@ const effectiveValue = computed(() => {
 
             <div class="layer-right">
               <span v-if="!layer.toggleable" class="layer-badge badge-base">
-                {{ isZh ? '基础兜底' : 'Base' }}
+                {{ t.configLayers.badges.base }}
               </span>
               <span
                 v-else-if="isLayerEnabled(layer.key)"
@@ -189,16 +144,12 @@ const effectiveValue = computed(() => {
               >
                 {{
                   winningLayer === layer.key
-                    ? isZh
-                      ? '最终生效'
-                      : 'Active Override'
-                    : isZh
-                      ? '已覆盖'
-                      : 'Overridden'
+                    ? t.configLayers.badges.activeOverride
+                    : t.configLayers.badges.overridden
                 }}
               </span>
               <span v-else class="layer-badge badge-inherited">
-                {{ isZh ? '继承上层' : 'Inherited' }}
+                {{ t.configLayers.badges.inherited }}
               </span>
             </div>
           </button>
@@ -219,20 +170,16 @@ const effectiveValue = computed(() => {
       <div class="effective-card">
         <div class="effective-header">
           <span class="effective-label">
-            {{ isZh ? '最终生效值' : 'EFFECTIVE VALUE' }}
+            {{ t.configLayers.effectiveLabel }}
           </span>
           <span class="effective-source">
-            {{ isZh ? '来源：' : 'From: ' }}
-            <strong>{{ isZh ? winningLayerDef.nameZh : winningLayerDef.nameEn }}</strong>
+            {{ t.configLayers.sourcePrefix }}
+            <strong>{{ t.configLayers.layers[winningLayer] }}</strong>
           </span>
         </div>
         <div class="effective-value">{{ effectiveValue }}</div>
         <p class="effective-note">
-          {{
-            isZh
-              ? '优先级从低到高：全局 → 平台 → 模板 → 主播。未设置的字段自动向下继承，修改一次模板即可批量更新关联主播。'
-              : 'Priority runs lowest to highest: Global → Platform → Template → Streamer. Unset fields cascade downward automatically.'
-          }}
+          {{ t.configLayers.effectiveNote }}
         </p>
       </div>
     </div>

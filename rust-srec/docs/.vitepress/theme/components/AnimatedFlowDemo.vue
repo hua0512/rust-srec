@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { useData } from 'vitepress'
+import {
+  useDocsLocale,
+  type AnimatedFlowPollPlatformId,
+  type AnimatedFlowStageId,
+} from '../locales'
 
 const props = withDefaults(
   defineProps<{
@@ -11,95 +15,30 @@ const props = withDefaults(
   },
 )
 
-const { lang } = useData()
-const isZh = computed(() => lang.value.startsWith('zh'))
+const { t } = useDocsLocale()
 
-interface StageInfo {
-  id: 'detect' | 'record' | 'postprocess' | 'notify'
+interface StageMeta {
+  id: AnimatedFlowStageId
   step: string
-  titleEn: string
-  titleZh: string
-  shortEn: string
-  shortZh: string
-  descEn: string
-  descZh: string
-  highlightsEn: string[]
-  highlightsZh: string[]
-  statusEn: string
-  statusZh: string
 }
 
-const stages: StageInfo[] = [
-  {
-    id: 'detect',
-    step: '01',
-    titleEn: 'Detect Live',
-    titleZh: '开播监测',
-    shortEn: 'Poll & schedule',
-    shortZh: '轮询与时间窗',
-    descEn:
-      'Monitors every followed channel on your schedule, uses batch APIs where available, and respects filters like title keywords or active time windows.',
-    descZh:
-      '按设定的频率与时间窗口自动监测关注的主播，在支持的平台上自动合并批量查询，并按标题关键词等规则判断是否开录。',
-    highlightsEn: ['14+ platforms', 'Time & keyword filters', 'Batch live checks'],
-    highlightsZh: ['14+ 平台支持', '时间段与关键词过滤', '批量开播检测'],
-    statusEn: 'Channel went live · 1080p60 stream ready',
-    statusZh: '检测到开播 · 1080p60 源流就绪',
-  },
-  {
-    id: 'record',
-    step: '02',
-    titleEn: 'Record & Repair',
-    titleZh: '录制与实时修复',
-    shortEn: 'Stream + Danmu',
-    shortZh: '视频流与弹幕同步',
-    descEn:
-      'Captures the live FLV/HLS stream with Mesio, FFmpeg, or Streamlink while saving synced Danmu chat and repairing broken timestamps or stalls on the fly.',
-    descZh:
-      '使用 Mesio、FFmpeg 或 Streamlink 抓取直播流，同步保存实时弹幕，并在录制过程中自动修复时间戳跳变与流卡顿。',
-    highlightsEn: ['Mesio live repair', 'Synced Danmu XML', 'Clean playable files'],
-    highlightsZh: ['Mesio 实时修复', '同步弹幕保存', '成品即开即播'],
-    statusEn: 'Recording · 6.4 MB/s · 0 timestamp errors',
-    statusZh: '正在录制 · 6.4 MB/s · 时间戳正常',
-  },
-  {
-    id: 'postprocess',
-    step: '03',
-    titleEn: 'Post-Process DAG',
-    titleZh: '工作流后处理',
-    shortEn: 'Automate cleanup',
-    shortZh: '自动转码与上传',
-    descEn:
-      'Runs your visual workflow graph automatically when a segment or session finishes: remux to MP4, generate thumbnails, upload via rclone or Baidu Netdisk, and clean up safely.',
-    descZh:
-      '分段或场次结束后自动触发可视化工作流：封装转码、生成预览图、上传至 rclone 或百度网盘，仅在上游成功后清理本地文件。',
-    highlightsEn: ['Remux & thumbnails', 'rclone & Baidu Netdisk', 'Failure-safe cleanup'],
-    highlightsZh: ['封装与封面生成', 'rclone / 百度网盘', '失败保护不误删'],
-    statusEn: 'Remuxed -> Uploaded -> Local cache cleaned',
-    statusZh: '封装完成 -> 上传成功 -> 本地已清理',
-  },
-  {
-    id: 'notify',
-    step: '04',
-    titleEn: 'Notify & Replay',
-    titleZh: '通知与回放',
-    shortEn: 'Alerts & player',
-    shortZh: '推送与弹幕回放',
-    descEn:
-      'Sends alerts via Telegram, Discord, Gotify, Email, or Webhooks, and lets you browse sessions, review chat statistics, and replay recordings with scrolling Danmu in the web player.',
-    descZh:
-      '通过 Telegram、Discord、Gotify、邮件或 Webhook 及时推送状态，并在网页端查看弹幕统计与热词、带滚动弹幕直接回放录像。',
-    highlightsEn: ['Multi-channel alerts', 'Built-in Danmu player', 'Session analytics'],
-    highlightsZh: ['多渠道消息推送', '内置弹幕播放器', '场次弹幕统计'],
-    statusEn: 'Session archived · 14,820 chat messages indexed',
-    statusZh: '场次已归档 · 已收录 14,820 条弹幕',
-  },
+const stageMeta: StageMeta[] = [
+  { id: 'detect', step: '01' },
+  { id: 'record', step: '02' },
+  { id: 'postprocess', step: '03' },
+  { id: 'notify', step: '04' },
 ]
 
-const pollRows = [
-  { platform: 'Bilibili', status: 'LIVE', live: true, accent: '#fb7299' },
-  { platform: 'Douyin', status: 'LIVE', live: true, accent: '#fe2c55' },
-  { platform: 'Twitch', status: 'Offline', live: false, accent: '#9146ff' },
+interface PollRowMeta {
+  id: AnimatedFlowPollPlatformId
+  live: boolean
+  accent: string
+}
+
+const pollRows: PollRowMeta[] = [
+  { id: 'bilibili', live: true, accent: '#fb7299' },
+  { id: 'douyin', live: true, accent: '#fe2c55' },
+  { id: 'twitch', live: false, accent: '#9146ff' },
 ]
 
 const equalizerHeights = [42, 78, 56, 94, 64, 86, 48, 72, 60]
@@ -109,7 +48,14 @@ const isPlaying = ref(true)
 const progressSeed = ref(0)
 let timer: ReturnType<typeof setInterval> | null = null
 
-const activeStage = computed(() => stages[activeIndex.value])
+const stages = computed(() =>
+  stageMeta.map((meta) => ({
+    ...meta,
+    ...t.value.animatedFlow.stages[meta.id],
+  })),
+)
+
+const activeStage = computed(() => stages.value[activeIndex.value])
 
 function stopTimer() {
   if (timer !== null) {
@@ -122,7 +68,7 @@ function startTimer() {
   stopTimer()
   progressSeed.value += 1
   timer = setInterval(() => {
-    activeIndex.value = (activeIndex.value + 1) % stages.length
+    activeIndex.value = (activeIndex.value + 1) % stageMeta.length
   }, 4000)
 }
 
@@ -163,14 +109,10 @@ onUnmounted(() => {
     <div class="flow-header">
       <div class="flow-heading">
         <span class="flow-eyebrow">
-          {{ isZh ? '全自动录制闭环' : 'END-TO-END LIFECYCLE' }}
+          {{ t.animatedFlow.eyebrow }}
         </span>
         <span class="flow-caption">
-          {{
-            isZh
-              ? '点击任意阶段查看细节，或自动轮播了解 Rust-Srec 如何接管整场直播'
-              : 'Select any stage to inspect how Rust-Srec handles a broadcast from start to archive'
-          }}
+          {{ t.animatedFlow.caption }}
         </span>
       </div>
       <button
@@ -186,11 +128,11 @@ onUnmounted(() => {
         <svg v-else width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M8 5.14v14l11-7-11-7z" />
         </svg>
-        <span>{{ isPlaying ? (isZh ? '暂停' : 'Pause') : isZh ? '播放' : 'Play' }}</span>
+        <span>{{ isPlaying ? t.animatedFlow.pause : t.animatedFlow.play }}</span>
       </button>
     </div>
 
-    <div class="flow-pipeline" role="tablist" :aria-label="isZh ? '录制生命周期阶段' : 'Recording lifecycle stages'">
+    <div class="flow-pipeline" role="tablist" :aria-label="t.animatedFlow.stagesAriaLabel">
       <template v-for="(stage, idx) in stages" :key="stage.id">
         <button
           type="button"
@@ -233,8 +175,8 @@ onUnmounted(() => {
               </svg>
             </span>
           </span>
-          <span class="flow-node-title">{{ isZh ? stage.titleZh : stage.titleEn }}</span>
-          <span class="flow-node-short">{{ isZh ? stage.shortZh : stage.shortEn }}</span>
+          <span class="flow-node-title">{{ stage.title }}</span>
+          <span class="flow-node-short">{{ stage.short }}</span>
           <span
             v-if="idx === activeIndex && isPlaying"
             :key="`${activeIndex}-${progressSeed}`"
@@ -263,19 +205,19 @@ onUnmounted(() => {
         <div class="flow-detail-title-row">
           <span class="flow-detail-step">{{ activeStage.step }}</span>
           <h3 class="flow-detail-title">
-            {{ isZh ? activeStage.titleZh : activeStage.titleEn }}
+            {{ activeStage.title }}
           </h3>
           <span class="flow-status-pill">
             <span class="flow-status-dot" />
-            {{ isZh ? activeStage.statusZh : activeStage.statusEn }}
+            {{ activeStage.status }}
           </span>
         </div>
         <p class="flow-detail-desc">
-          {{ isZh ? activeStage.descZh : activeStage.descEn }}
+          {{ activeStage.desc }}
         </p>
         <div class="flow-tags">
           <span
-            v-for="tag in isZh ? activeStage.highlightsZh : activeStage.highlightsEn"
+            v-for="tag in activeStage.highlights"
             :key="tag"
             class="flow-tag"
           >
@@ -298,7 +240,7 @@ onUnmounted(() => {
             <div class="poll-list">
               <div
                 v-for="row in pollRows"
-                :key="row.platform"
+                :key="row.id"
                 class="poll-row"
                 :class="{ 'is-live': row.live }"
               >
@@ -308,10 +250,12 @@ onUnmounted(() => {
                     :class="{ 'is-glowing': row.live }"
                     :style="{ '--poll-accent': row.live ? row.accent : 'var(--vp-c-text-3)' }"
                   />
-                  <span class="poll-name">{{ row.platform }}</span>
+                  <span class="poll-name">{{ t.animatedFlow.pollPlatforms[row.id] }}</span>
                 </span>
                 <span class="poll-sep">·</span>
-                <span class="poll-state" :class="{ 'is-live': row.live }">{{ row.status }}</span>
+                <span class="poll-state" :class="{ 'is-live': row.live }">
+                  {{ row.live ? t.animatedFlow.liveStatus : t.animatedFlow.offlineStatus }}
+                </span>
               </div>
             </div>
           </div>
@@ -327,7 +271,7 @@ onUnmounted(() => {
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                PTS 00:00 -> 100% OK
+                {{ t.animatedFlow.ptsStatus }}
               </span>
             </div>
             <div class="record-viz">
@@ -344,10 +288,10 @@ onUnmounted(() => {
               </div>
               <div class="danmu-lane">
                 <span class="danmu-chip danmu-chip-a">
-                  {{ isZh ? '弹幕 · 66666 稳！' : 'Danmu · 66666 crisp!' }}
+                  {{ t.animatedFlow.danmuChipA }}
                 </span>
                 <span class="danmu-chip danmu-chip-b">
-                  {{ isZh ? '高能预警 · 同步写入 XML' : 'Sync · XML captured' }}
+                  {{ t.animatedFlow.danmuChipB }}
                 </span>
               </div>
             </div>
@@ -356,8 +300,8 @@ onUnmounted(() => {
           <!-- Stage 2: Post-Process DAG -->
           <div v-else-if="activeStage.id === 'postprocess'" key="postprocess" class="stage-card stage-dag">
             <div class="dag-header">
-              <span class="dag-label">{{ isZh ? 'DAG 执行管线' : 'DAG EXECUTION' }}</span>
-              <span class="dag-ok">3 / 3 OK</span>
+              <span class="dag-label">{{ t.animatedFlow.dagLabel }}</span>
+              <span class="dag-ok">{{ t.animatedFlow.dagOk }}</span>
             </div>
             <svg viewBox="0 0 320 76" fill="none" class="dag-svg">
               <!-- Animated dashed edges -->
@@ -373,7 +317,7 @@ onUnmounted(() => {
               <g class="dag-node">
                 <rect x="6" y="16" width="82" height="44" rx="10" class="dag-node-bg" />
                 <circle cx="22" cy="38" r="4" class="dag-node-dot-1" />
-                <text x="33" y="36" class="dag-node-title">Remux</text>
+                <text x="33" y="36" class="dag-node-title">{{ t.animatedFlow.dagNodes.remux }}</text>
                 <text x="33" y="49" class="dag-node-sub">.mp4</text>
               </g>
 
@@ -381,7 +325,7 @@ onUnmounted(() => {
               <g class="dag-node">
                 <rect x="120" y="16" width="82" height="44" rx="10" class="dag-node-bg dag-node-bg-mid" />
                 <circle cx="136" cy="38" r="4" class="dag-node-dot-2" />
-                <text x="147" y="36" class="dag-node-title">Upload</text>
+                <text x="147" y="36" class="dag-node-title">{{ t.animatedFlow.dagNodes.upload }}</text>
                 <text x="147" y="49" class="dag-node-sub">rclone</text>
               </g>
 
@@ -389,8 +333,8 @@ onUnmounted(() => {
               <g class="dag-node">
                 <rect x="234" y="16" width="80" height="44" rx="10" class="dag-node-bg" />
                 <circle cx="250" cy="38" r="4" class="dag-node-dot-3" />
-                <text x="261" y="36" class="dag-node-title">Clean</text>
-                <text x="261" y="49" class="dag-node-sub">safe</text>
+                <text x="261" y="36" class="dag-node-title">{{ t.animatedFlow.dagNodes.clean }}</text>
+                <text x="261" y="49" class="dag-node-sub">{{ t.animatedFlow.dagNodes.cleanSub }}</text>
               </g>
             </svg>
           </div>
@@ -405,12 +349,14 @@ onUnmounted(() => {
                 </svg>
               </span>
               <div class="notify-copy">
-                <span class="notify-title">Telegram · Recording Archived</span>
+                <span class="notify-title">
+                  {{ t.animatedFlow.notifyTitle }}
+                </span>
                 <span class="notify-sub">
-                  {{ isZh ? '1080p60 · 14,820 条弹幕已同步' : '1080p60 · 14,820 chat messages synced' }}
+                  {{ t.animatedFlow.notifySub }}
                 </span>
               </div>
-              <span class="notify-time">now</span>
+              <span class="notify-time">{{ t.animatedFlow.notifyTime }}</span>
             </div>
 
             <div class="replay-bar">

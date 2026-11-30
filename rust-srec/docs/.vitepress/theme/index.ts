@@ -17,27 +17,9 @@ import StreamRepairDemo from './components/StreamRepairDemo.vue'
 import SupportCards from './components/SupportCards.vue'
 import TierComparison from './components/TierComparison.vue'
 import WorkflowDagDemo from './components/WorkflowDagDemo.vue'
+import { mermaidToolbarLocales } from './locales'
 
 import './custom.css'
-
-const mermaidToolbarLocales = {
-  zh: {
-    tooltips: {
-      zoomIn: '放大',
-      zoomOut: '缩小',
-      resetView: '重置视图',
-      copyCode: '复制代码',
-      copyCodeCopied: '已复制',
-      download: '下载图表',
-      toggleFullscreen: '切换全屏',
-      toggleToolbarExpand: '展开工具栏',
-      toggleToolbarCollapse: '收起工具栏',
-      renderErrorText: '图表渲染失败',
-      toggleErrorDetailsText: '显示详情',
-      toggleErrorDetailsHideText: '隐藏详情',
-    },
-  },
-}
 
 const lightMermaidVars = {
   fontFamily: 'Inter, system-ui, sans-serif',

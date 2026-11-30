@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useData } from 'vitepress'
+import { useDocsLocale } from '../locales'
 
-const { lang } = useData()
-const isZh = computed(() => lang.value.startsWith('zh'))
+const { t } = useDocsLocale()
 
 const repairEnabled = ref(true)
 
@@ -12,29 +11,25 @@ const rawSegments = computed(() => [
     id: 's1',
     ts: '00:00 → 12:04',
     status: 'ok' as const,
-    labelEn: 'Normal stream',
-    labelZh: '正常流数据',
+    label: t.value.streamRepair.rawSegments.s1.label,
   },
   {
     id: 's2',
     ts: '47:51:09 (!)',
     status: 'error' as const,
-    labelEn: 'Timestamp jump',
-    labelZh: '时间戳跳变',
+    label: t.value.streamRepair.rawSegments.s2.label,
   },
   {
     id: 's3',
-    ts: 'Stalled 18s',
+    ts: t.value.streamRepair.rawSegments.s3.ts,
     status: 'warn' as const,
-    labelEn: 'Frozen frame',
-    labelZh: '画面卡死',
+    label: t.value.streamRepair.rawSegments.s3.label,
   },
   {
     id: 's4',
-    ts: '00:00 (reset)',
+    ts: t.value.streamRepair.rawSegments.s4.ts,
     status: 'error' as const,
-    labelEn: 'Broken seek index',
-    labelZh: '进度条无法拖动',
+    label: t.value.streamRepair.rawSegments.s4.label,
   },
 ])
 
@@ -43,22 +38,19 @@ const repairedSegments = computed(() => [
     id: 'r1',
     ts: '00:00 → 30:00',
     status: 'ok' as const,
-    labelEn: 'Rebased & synced',
-    labelZh: '时间戳归零对齐',
+    label: t.value.streamRepair.repairedSegments.r1.label,
   },
   {
     id: 'r2',
     ts: '30:00 → 45:00',
     status: 'ok' as const,
-    labelEn: 'Stall recovered',
-    labelZh: '自动恢复卡顿',
+    label: t.value.streamRepair.repairedSegments.r2.label,
   },
   {
     id: 'r3',
     ts: '45:00 → 60:00',
     status: 'ok' as const,
-    labelEn: 'Clean seekable part',
-    labelZh: '分段无缝可拖动',
+    label: t.value.streamRepair.repairedSegments.r3.label,
   },
 ])
 </script>
@@ -68,18 +60,14 @@ const repairedSegments = computed(() => [
     <div class="repair-header">
       <div class="repair-heading">
         <span class="repair-eyebrow">
-          {{ isZh ? '实时流修复对比' : 'LIVE STREAM REPAIR COMPARISON' }}
+          {{ t.streamRepair.eyebrow }}
         </span>
         <span class="repair-subtitle">
-          {{
-            isZh
-              ? '切换对比原始录制流与开启 Mesio 实时修复后的播放体验'
-              : 'Toggle between an unrepaired raw broadcast and Mesio live stream repair'
-          }}
+          {{ t.streamRepair.subtitle }}
         </span>
       </div>
 
-      <div class="repair-switch" role="tablist" :aria-label="isZh ? '流修复模式' : 'Stream repair mode'">
+      <div class="repair-switch" role="tablist" :aria-label="t.streamRepair.modeAriaLabel">
         <button
           type="button"
           role="tab"
@@ -88,7 +76,7 @@ const repairedSegments = computed(() => [
           :aria-selected="!repairEnabled"
           @click="repairEnabled = false"
         >
-          {{ isZh ? '未修复原始流' : 'Unrepaired Raw Stream' }}
+          {{ t.streamRepair.modeRaw }}
         </button>
         <button
           type="button"
@@ -98,7 +86,7 @@ const repairedSegments = computed(() => [
           :aria-selected="repairEnabled"
           @click="repairEnabled = true"
         >
-          {{ isZh ? '启用 Mesio 实时修复' : 'With Mesio Live Repair' }}
+          {{ t.streamRepair.modeRepaired }}
         </button>
       </div>
     </div>
@@ -107,26 +95,10 @@ const repairedSegments = computed(() => [
       <div class="timeline-bar">
         <div class="timeline-head">
           <span class="timeline-label">
-            {{
-              repairEnabled
-                ? isZh
-                  ? '输出时间轴（00:00 → 30:00 → 60:00）'
-                  : 'Output Timeline (00:00 → 30:00 → 60:00)'
-                : isZh
-                  ? '原始流时间轴（存在跳变与中断）'
-                  : 'Raw Stream Timeline (Jumps & Stalls)'
-            }}
+            {{ repairEnabled ? t.streamRepair.timelineRepaired : t.streamRepair.timelineRaw }}
           </span>
           <span class="timeline-pill" :class="repairEnabled ? 'pill-ok' : 'pill-err'">
-            {{
-              repairEnabled
-                ? isZh
-                  ? '可正常拖动 · 时长准确'
-                  : 'Seekable · Accurate Duration'
-                : isZh
-                  ? '进度条错乱 · 播放器卡顿'
-                  : 'Broken Seek · Player Stalls'
-            }}
+            {{ repairEnabled ? t.streamRepair.pillRepaired : t.streamRepair.pillRaw }}
           </span>
         </div>
 
@@ -146,50 +118,38 @@ const repairedSegments = computed(() => [
           :class="`seg-${seg.status}`"
         >
           <span class="seg-ts">{{ seg.ts }}</span>
-          <span class="seg-label">{{ isZh ? seg.labelZh : seg.labelEn }}</span>
+          <span class="seg-label">{{ seg.label }}</span>
         </div>
       </div>
 
       <div class="repair-metrics">
         <div class="metric-box">
-          <span class="metric-key">{{ isZh ? '时间戳处理' : 'Timestamps' }}</span>
+          <span class="metric-key">{{ t.streamRepair.metrics.timestamps.key }}</span>
           <span class="metric-val">
             {{
               repairEnabled
-                ? isZh
-                  ? '自动归零与连续重排'
-                  : 'Rebased & monotonically aligned'
-                : isZh
-                  ? '保留上游跳变与负偏移'
-                  : 'Upstream jumps & resets kept'
+                ? t.streamRepair.metrics.timestamps.repaired
+                : t.streamRepair.metrics.timestamps.raw
             }}
           </span>
         </div>
         <div class="metric-box">
-          <span class="metric-key">{{ isZh ? '编解码切换 / 卡顿' : 'Codec Change / Stalls' }}</span>
+          <span class="metric-key">{{ t.streamRepair.metrics.codecStalls.key }}</span>
           <span class="metric-val">
             {{
               repairEnabled
-                ? isZh
-                  ? '检测参数变化自动切分新片段'
-                  : 'Auto-splits clean segments on change'
-                : isZh
-                  ? '花屏、音画不同步或静默挂起'
-                  : 'Corrupt frames, A/V drift, or hangs'
+                ? t.streamRepair.metrics.codecStalls.repaired
+                : t.streamRepair.metrics.codecStalls.raw
             }}
           </span>
         </div>
         <div class="metric-box">
-          <span class="metric-key">{{ isZh ? '播放器兼容性' : 'Player Playback' }}</span>
+          <span class="metric-key">{{ t.streamRepair.metrics.playback.key }}</span>
           <span class="metric-val">
             {{
               repairEnabled
-                ? isZh
-                  ? 'VLC / mpv / 浏览器直接拖动播放'
-                  : 'Opens & seeks cleanly in any player'
-                : isZh
-                  ? '时长显示异常，拖动直接跳回开头'
-                  : 'Wrong duration; seeking breaks playback'
+                ? t.streamRepair.metrics.playback.repaired
+                : t.streamRepair.metrics.playback.raw
             }}
           </span>
         </div>

@@ -5,36 +5,36 @@
 | 方式 | 适用场景 | Web 界面 | API |
 |---|---|---|---|
 | [Docker](./docker.md) | 大多数用户和生产主机 | `http://localhost:15275` | `http://localhost:12555/api` |
-| [桌面应用](#桌面应用) | 在一台个人电脑上录制 | 内置于应用 | 仅供应用内部使用 |
-| 预编译二进制 | 仅后端或自定义部署 | 需单独部署前端 | 后端默认：`http://localhost:12555/api` |
-| [systemd 服务](#systemd-服务-linux) | 不使用 Docker 运行后端的 Linux 主机 | 需单独部署前端 | `http://localhost:12555/api` |
-| 使用示例 `.env` 的源码工作区 | 开发与贡献 | `http://localhost:15275` | `http://localhost:12555/api` |
+| [桌面应用](#桌面应用) | 在个人电脑上本地录制 | 内置于应用 | 仅供应用内部使用 |
+| 预编译二进制 | 仅部署后端或自定义部署 | 需单独部署前端 | 后端默认：`http://localhost:12555/api` |
+| [systemd 服务](#systemd-服务-linux) | 不使用 Docker 的 Linux 主机 | 需单独部署前端 | `http://localhost:12555/api` |
+| 源码工作区（使用示例 `.env`） | 开发与贡献 | `http://localhost:15275` | `http://localhost:12555/api` |
 
-Docker 会把前端容器的 `80` 端口和后端容器的 `8080` 端口映射到表中的宿主机端口。容器内部端口不是宿主机浏览器应访问的地址。
+Docker 会把前端容器的 `80` 端口和后端容器的 `8080` 端口映射到表中的宿主机端口。不要在宿主机浏览器里直接访问容器内部端口。
 
 ## Docker（推荐）
 
-Docker 已打包后端、前端和所需运行时依赖。请先按 [Docker 部署指南](./docker.md)安装，再继续[完成第一次录制](./first-recording.md)。
+Docker 打包了后端、前端及所需的运行时依赖。请先按 [Docker 部署指南](./docker.md) 完成部署，再继续 [完成第一次录制](./first-recording.md)。
 
 ## 桌面应用
 
-桌面应用在 Windows、Linux 或 macOS 的同一个窗口中同时运行后端和 Web 界面。请从包含桌面版构建的发布版的 [GitHub Releases](https://github.com/hua0512/rust-srec/releases) 页面下载安装包。它不需要 `.env` 文件：会自行生成 `JWT_SECRET`，只在本机监听，并在你选择其他**输出文件夹**之前把录制保存到其应用数据目录下的 `output` 文件夹。同一时间只能运行一个实例，且不能与独立后端共用同一个数据库。打开后会自动登录；如果这台电脑还有其他人使用，请在**桌面 → 后端与安全**中开启**需要密码登录**，并按提示设置自己的密码。
+桌面应用可在 Windows、Linux 或 macOS 上将后端和 Web 界面整合在同一个窗口中运行。请前往 [GitHub Releases](https://github.com/hua0512/rust-srec/releases) 中包含桌面端构建的版本页面下载安装包。桌面应用无需配置 `.env` 文件：它会自动生成 `JWT_SECRET`，仅在本机监听，并在你指定其他 **输出文件夹** 之前，默认将录制文件保存到应用数据目录下的 `output` 文件夹。同一时间只能运行一个桌面应用实例，且不能与独立后端共用同一个数据库。应用启动后会自动登录；如果这台电脑还有其他人使用，请在 **桌面 → 后端与安全** 中开启 **需要密码登录**，并按提示设置自己的密码。
 
 ## 预编译二进制
 
-从 [GitHub Releases](https://github.com/hua0512/rust-srec/releases) 下载适合操作系统和架构的发布包。
+从 [GitHub Releases](https://github.com/hua0512/rust-srec/releases) 下载对应操作系统和架构的发布包，各版本页面均列出了支持的 Linux、Windows 与 macOS 架构。
 
-`rust-srec` 可执行文件运行后端。完整的浏览器使用体验还需要单独部署前端，或直接采用 Docker 部署。向其他机器开放后端之前，必须生成至少 32 字符且唯一的 `JWT_SECRET`。
+`rust-srec` 可执行文件只运行后端。如需完整的浏览器管理体验，还需单独部署前端，或改用 Docker 部署。将后端开放给其他机器访问之前，必须生成一个至少 32 位且唯一的 `JWT_SECRET`。
 
-独立后端创建全新数据库时，会使用 `OUTPUT_DIR` 初始化录制文件夹；未设置或为空白时使用 `./output`。相对路径会按启动时的工作目录解析并保存为绝对路径。之后启动时始终保留已保存的设置，即使 `OUTPUT_DIR` 已改变。已有安装请在**设置 → 全局 → 输出文件夹**中修改录制目录。
+独立后端在创建全新数据库时，会使用 `OUTPUT_DIR` 作为初始录制目录；若未设置或留空，则默认为 `./output`。相对路径会基于启动时的工作目录解析，并以绝对路径保存。此后每次启动都会沿用已保存的设置，即使后来修改了 `OUTPUT_DIR` 也不会覆盖。如需修改已有安装的录制目录，请前往 **设置 → 全局 → 输出文件夹**。
 
 ## systemd 服务（Linux）
 
-仓库提供了 `rust-srec/rust-srec.service`，这是一个已做安全加固的 unit，用于把预编译后端二进制作为系统服务运行。它只托管后端；完整的浏览器使用体验仍需单独部署前端，或改用 Docker 部署。
+仓库中提供了 `rust-srec/rust-srec.service`，这是一个经过安全加固的 systemd 服务单元，可将预编译后端二进制作为系统服务运行。它只负责托管后端；如需完整的浏览器使用体验，仍需单独部署前端，或改用 Docker 部署。
 
 ### 安装
 
-以 root 身份，在存放已下载的 `rust-srec` 二进制和 `rust-srec.service` 的目录中执行：
+以 root 身份切换到存放已下载的 `rust-srec` 二进制与 `rust-srec.service` 的目录，执行以下命令：
 
 ```bash
 useradd --system --home-dir /var/lib/rust-srec --shell /usr/sbin/nologin rust-srec
@@ -46,14 +46,14 @@ chown root:rust-srec /etc/rust-srec/rust-srec.env
 install -D -m 0644 rust-srec.service /etc/systemd/system/rust-srec.service
 ```
 
-重装时，如果 `/var/lib/rust-srec` 或 `/var/log/rust-srec` 是上一次安装遗留下来的目录，请在首次启动前修正所有权：
+如果是重新安装，且 `/var/lib/rust-srec` 或 `/var/log/rust-srec` 中保留着之前安装遗留的数据，请在首次启动前先修正目录所有权：
 
 ```bash
 [ -d /var/lib/rust-srec ] && chown -R rust-srec:rust-srec /var/lib/rust-srec
 [ -d /var/log/rust-srec ] && chown -R rust-srec:rust-srec /var/log/rust-srec
 ```
 
-跳过这一步会把修正所有权的工作留给 systemd 在 unit 启动过程中完成；在庞大的录制目录树上，这可能超过启动超时并导致启动失败。
+如果跳过这一步，systemd 会在服务启动时自行递归修正所有权；若录制目录中文件数量庞大，这一过程可能超过启动时限，导致服务启动失败。
 
 然后启动服务：
 
@@ -61,13 +61,13 @@ install -D -m 0644 rust-srec.service /etc/systemd/system/rust-srec.service
 systemctl daemon-reload && systemctl enable --now rust-srec
 ```
 
-该账号的家目录必须是 `/var/lib/rust-srec`，且必须可写——rclone、rship、BaiduPCS-Go 和 aliyunpan 都会在其中改写状态和会话文件。unit 同时显式设置了 `ALIYUNPAN_CONFIG_DIR=/var/lib/rust-srec/aliyunpan`，因为 `aliyunpan` 在 `~/.config/aliyunpan` 或 `~/.aliyunpan` 尚未存在时会回退到可执行文件所在目录（不使用 systemd 的裸机运行应自行设置 `ALIYUNPAN_CONFIG_DIR` 或提前创建 `~/.config/aliyunpan`）。`/opt` 下的安装目录不能作为家目录，unit 的加固设置让它保持只读。
+该账号的家目录必须设为 `/var/lib/rust-srec` 且保持可写——rclone、rship、BaiduPCS-Go 和 aliyunpan 都会在其中读写状态与会话文件。服务单元同时显式设置了 `ALIYUNPAN_CONFIG_DIR=/var/lib/rust-srec/aliyunpan`，因为当 `~/.config/aliyunpan` 或 `~/.aliyunpan` 尚未存在时，`aliyunpan` 会回退到可执行文件所在目录（不使用 systemd 的裸机部署应自行设置 `ALIYUNPAN_CONFIG_DIR` 或提前创建 `~/.config/aliyunpan`）。不能将 `/opt` 下的安装目录用作家目录，因为服务单元的安全加固规则会使该目录保持只读。
 
-`StateDirectory=` 和 `LogsDirectory=` 会在每次启动时创建 `/var/lib/rust-srec`、`/var/lib/rust-srec/output` 和 `/var/log/rust-srec`，全新主机无需预先准备任何目录。
+`StateDirectory=` 和 `LogsDirectory=` 会在每次启动时自动创建 `/var/lib/rust-srec`、`/var/lib/rust-srec/output` 和 `/var/log/rust-srec`，全新主机无需提前手动建目录。
 
-`/etc/rust-srec/rust-srec.env` 通过 `EnvironmentFile=` 加载。服务缺少 `JWT_SECRET` 会拒绝启动，因此该文件实际上是必需的。Web Push（VAPID）密钥，以及 ffmpeg、rclone、rship、streamlink 或 DanmakuFactory 的 `*_PATH` 覆盖项也应写在这里。文件中的每一项都会覆盖 unit 自身的 `Environment=` 设置。
+`/etc/rust-srec/rust-srec.env` 通过 `EnvironmentFile=` 加载。缺少 `JWT_SECRET` 时服务会拒绝启动，因此该文件在实际部署中是必需的。Web 推送（VAPID）密钥，以及 ffmpeg、rclone、rship、streamlink 或 DanmakuFactory 的 `*_PATH` 路径覆盖项也都应写在这个文件中。文件里的每一项配置都会覆盖服务单元自身的 `Environment=` 默认值。
 
-Docker Compose 安装脚本默认将 `RUST_SREC_DIR` 设为 `./rust-srec`，但 [Docker 部署指南](./docker.md#安装脚本) 中也以 `/opt/rust-srec` 作为示例。两种部署共用一台主机且把 Docker 安装到 `/opt/rust-srec` 时，请为二进制选择其他路径。
+Docker Compose 安装脚本默认将 `RUST_SREC_DIR` 设为 `./rust-srec`，但 [Docker 部署指南](./docker.md#安装脚本) 中也以 `/opt/rust-srec` 作为示例。如果两种部署方式共用一台主机，且 Docker 安装在了 `/opt/rust-srec`，请为这里的二进制文件另选安装路径。
 
 验证服务：
 
@@ -79,9 +79,9 @@ curl http://localhost:12555/api/health/live
 
 ### 设置录制目录
 
-全新数据库会使用 `OUTPUT_DIR=/var/lib/rust-srec/output`。已有数据库会保留已保存的 `output_folder`（包括 Docker 旧默认路径 `/app/output`）；请把**设置 → 全局 → 输出文件夹**改为 `/var/lib/rust-srec/output` 或已存在、归属 `rust-srec` 且列在 `ReadWritePaths=` 下的卷，并保持 `RUST_SREC_OUTPUT_ROOTS` 一致，以免写入门控报告降级。录制量超过几百 GB 时，建议在 `ReadWritePaths=` 下使用独立卷，而不是嵌套在 `/var/lib/rust-srec` 内。
+全新数据库会使用 `OUTPUT_DIR=/var/lib/rust-srec/output`。已有数据库则会沿用此前保存的 `output_folder`（包括 Docker 旧版默认路径 `/app/output`）；请将 **设置 → 全局 → 输出文件夹** 改为 `/var/lib/rust-srec/output`，或者改为一个已存在、归属 `rust-srec` 且已列入 `ReadWritePaths=` 的独立卷，并保持 `RUST_SREC_OUTPUT_ROOTS` 与之一致，以免输出目录写入保护上报异常降级。当录制文件总量超过几百 GB 时，建议在 `ReadWritePaths=` 下挂载独立存储卷，而不是直接存放在 `/var/lib/rust-srec` 目录内。
 
-### unit 设置的变量
+### 服务单元设置的变量 {#unit-设置的变量}
 
 | 变量 | 值 |
 |---|---|
@@ -96,20 +96,20 @@ curl http://localhost:12555/api/health/live
 | `RUST_SREC_SHUTDOWN_TIMEOUT_SECS` | `30` |
 | `RUST_SREC_SHUTDOWN_FORCE_RESERVE_SECS` | `2` |
 
-以上都可以在 `/etc/rust-srec/rust-srec.env` 中覆盖。`TimeoutStopSec=35` 必须始终大于 `RUST_SREC_SHUTDOWN_TIMEOUT_SECS`；只调整其中一个，会导致 systemd 在录制尚未收尾时就发送 `SIGKILL`。
+以上变量均可在 `/etc/rust-srec/rust-srec.env` 中覆盖。请确保服务单元中的 `TimeoutStopSec=35` 始终大于 `RUST_SREC_SHUTDOWN_TIMEOUT_SECS`；如果调大了 `RUST_SREC_SHUTDOWN_TIMEOUT_SECS` 却未在 drop-in 中同步调大 `TimeoutStopSec`，systemd 可能会在录制尚未收尾时就发送 `SIGKILL` 强制终止进程。
 
 ### 文件权限与安全加固 {#文件权限}
 
-`UMask=0027` 让录制文件写为 `-rw-r-----`，只有 `rust-srec` 及其用户组可读。需要读取这些文件的账号（如媒体库扫描器）应加入 `rust-srec` 组，或在 drop-in 中调整 `UMask=`。unit 完整的沙盒加固规则、`ProtectSystem=strict` 说明以及 GPU 转码覆盖方式见[安全](../operations/security.md)。
+`UMask=0027` 会将录制文件权限设为 `-rw-r-----`，仅允许 `rust-srec` 用户及其所属用户组读取。需要访问录制文件的其他账号（例如媒体库扫描程序）应加入 `rust-srec` 组，或在 systemd drop-in 覆盖文件中调整 `UMask=`。关于该服务单元完整的沙盒加固规则、`ProtectSystem=strict` 说明以及 GPU 转码覆盖配置，请参阅 [安全](../operations/security.md)。
 
 ## 从源码构建
 
 ### 环境要求
 
-- [rustup](https://rustup.rs/)。仓库在 `rust-toolchain.toml` 中固定了工具链，首次执行 `cargo` 命令时 rustup 会自动安装并选用它。若使用其他方式安装的 Rust，版本须不低于 1.95，即工作区 `Cargo.toml` 中声明的 `rust-version`。
+- [rustup](https://rustup.rs/)。仓库在 `rust-toolchain.toml` 中固定了工具链版本，首次运行 `cargo` 命令时，rustup 会自动安装并切换至该版本。若通过其他方式安装 Rust，版本须不低于 1.95（即工作区 `Cargo.toml` 中声明的 `rust-version`）。
 - Git 和 C/C++ 编译器。不需要 CMake 或 `protoc`。
 - 运行前端时需要 Node.js 26，以及 `rust-srec/frontend/package.json` 声明的 pnpm 版本。
-- 数 GB 空闲磁盘空间用于依赖和构建产物。
+- 数 GB 空闲磁盘空间，用于存放依赖与构建产物。
 
 按操作系统安装原生构建工具：
 
@@ -124,9 +124,9 @@ sudo dnf install git gcc gcc-c++
 xcode-select --install
 ```
 
-Windows 请安装 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) 并勾选 **使用 C++ 的桌面开发** 工作负载，然后以默认的 MSVC 主机安装 Rust。请使用默认 feature 构建；在 Windows 上 `--all-features` 需要额外的 OpenSSL 构建工具。
+Windows 用户请安装 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) 并勾选 **使用 C++ 的桌面开发** 工作负载，再以默认的 MSVC 工具链安装 Rust。构建时请使用默认 feature；在 Windows 上启用 `--all-features` 需要额外配置 OpenSSL 构建工具。
 
-桌面应用、依赖外部工具的测试及其他贡献者环境配置，请参阅[开发环境](../development/setup.md)。
+关于桌面应用构建、依赖外部工具的测试及其他贡献者环境说明，请参阅 [开发环境](../development/setup.md)。
 
 ### 构建并配置后端
 
@@ -136,7 +136,7 @@ cd rust-srec
 cargo build --locked --release -p rust-srec
 ```
 
-后端通过 `dotenvy` 加载 `.env`，它只会在**当前工作目录**及上级目录中向上查找，**不会**向下进入 `rust-srec/` 子目录。请把 `.env` 放在计划启动二进制的目录中：
+后端通过 `dotenvy` 加载 `.env`，它只会从 **当前工作目录** 向上逐级查找，**不会** 向下进入 `rust-srec/` 子目录。请把 `.env` 放在你计划启动二进制文件的目录中：
 
 ```bash
 # 方式 A：把 .env 放在仓库根目录，并从根目录启动
@@ -146,20 +146,20 @@ cp rust-srec/.env.example .env
 cd rust-srec && cp .env.example .env
 ```
 
-把 `.env` 中的 `JWT_SECRET` 替换为至少 32 字符的随机值。
+将 `.env` 中的 `JWT_SECRET` 替换为至少 32 个字符的随机字符串。
 
 主要后端设置：
 
 | 变量 | 用途 | 示例文件值 |
 |---|---|---|
-| `JWT_SECRET` | 签发访问和刷新令牌；必填 | 必须替换占位值 |
+| `JWT_SECRET` | 签发访问令牌与刷新令牌；必填 | 必须替换占位值 |
 | `DATABASE_URL` | SQLite 数据库位置 | `sqlite:./srec.db` |
 | `API_BIND_ADDRESS` | 监听的网络接口 | `0.0.0.0` |
 | `API_PORT` | API 端口 | `12555` |
-| `OUTPUT_DIR` | 独立后端全新数据库的初始录制文件夹；不覆盖已保存的设置 | `./output` |
+| `OUTPUT_DIR` | 独立后端创建全新数据库时的初始录制目录；不会覆盖已保存的设置 | `./output` |
 | `RUST_LOG` | 日志级别 | `info` |
 
-可用 `openssl rand -hex 32` 生成密钥。PowerShell 命令如下：
+可使用 `openssl rand -hex 32` 生成密钥，Windows 下也可以用 PowerShell 生成：
 
 ```powershell
 $bytes = New-Object Byte[] 32
@@ -186,21 +186,21 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-请替换前端 `.env` 中的 `SESSION_SECRET`。其中的 API 地址已指向后端 `12555` 端口；Vite 开发界面使用 `15275` 端口。
+请替换前端 `.env` 中的 `SESSION_SECRET`。示例文件中的 API 地址已默认指向后端的 `12555` 端口；Vite 开发服务器监听 `15275` 端口。
 
 ## 外部工具
 
-内置 Mesio 下载引擎不依赖 Streamlink。只有选择相应功能时才需要安装外部工具：
+内置的 Mesio 下载引擎不依赖 Streamlink。只有用到对应功能时，才需要安装以下外部工具：
 
-- 非 Docker 环境使用 FFmpeg 处理器或基于 FFmpeg 的工作流时，安装 `ffmpeg` 并加入 `PATH`（或通过 `FFMPEG_PATH` 指定路径）。
-- 选择 Streamlink 下载引擎或提取器时，安装 `streamlink` 并加入 `PATH`。
-- 使用 `rclone` 云存储上传处理器时，安装 [rclone](https://rclone.org/) 并加入 `PATH`（或通过 `RCLONE_PATH` 指定路径）。
-- 使用 `rship` 多云上传处理器时，安装 [rship](https://hua0512.github.io/rship/) 并加入 `PATH`（或通过 `RSHIP_PATH` 指定路径）。
-- 使用 `danmaku_factory` 弹幕 XML 转 ASS 字幕处理器时，安装 [DanmakuFactory](https://github.com/hihkm/DanmakuFactory) 并加入 `PATH`（或通过 `DANMAKU_FACTORY_PATH` 指定路径）。
-- 使用 `baidupcs` 百度网盘上传处理器时，安装 [BaiduPCS-Go](https://github.com/qjfoidnh/BaiduPCS-Go) 并加入 `PATH`（或通过 `BAIDUPCS_PATH` 指定路径）。
-- 使用 `aliyunpan` 阿里云盘上传处理器时，安装 [aliyunpan](https://github.com/tickstep/aliyunpan) 并加入 `PATH`（或通过 `ALIYUNPAN_PATH` 指定路径）。
-- Docker 镜像已经包含其支持的运行时工具，标准 Docker 部署不需要在宿主机重复安装。
+- 非 Docker 环境下使用 FFmpeg 操作或基于 FFmpeg 的工作流时，请安装 `ffmpeg` 并加入 `PATH`（或通过 `FFMPEG_PATH` 指定路径）。
+- 选择 Streamlink 下载引擎或直播地址获取方式时，请安装 `streamlink` 并加入 `PATH`。
+- 使用 `rclone` 云存储上传操作时，请安装 [rclone](https://rclone.org/) 并加入 `PATH`（或通过 `RCLONE_PATH` 指定路径）。
+- 使用 `rship` 多云上传操作时，请安装 [rship](https://hua0512.github.io/rship/) 并加入 `PATH`（或通过 `RSHIP_PATH` 指定路径）。
+- 使用 `danmaku_factory` 弹幕 XML 转 ASS 字幕操作时，请安装 [DanmakuFactory](https://github.com/hihkm/DanmakuFactory) 并加入 `PATH`（或通过 `DANMAKU_FACTORY_PATH` 指定路径）。
+- 使用 `baidupcs` 百度网盘上传操作时，请安装 [BaiduPCS-Go](https://github.com/qjfoidnh/BaiduPCS-Go) 并加入 `PATH`（或通过 `BAIDUPCS_PATH` 指定路径）。
+- 使用 `aliyunpan` 阿里云盘上传操作时，请安装 [aliyunpan](https://github.com/tickstep/aliyunpan) 并加入 `PATH`（或通过 `ALIYUNPAN_PATH` 指定路径）。
+- Docker 镜像已内置上述受支持的运行时工具，标准 Docker 部署无需在宿主机重复安装。
 
 ## 下一步
 
-打开所选部署方式对应的 Web 地址，并按[完成第一次录制](./first-recording.md)操作。面向公网或长期运行前，请先完成[生产部署](../operations/production.md)检查清单。
+打开对应部署方式的 Web 界面地址，按照 [完成第一次录制](./first-recording.md) 开始使用。若计划将服务开放到公网或长期运行，请先完成 [生产部署](../operations/production.md) 检查清单。

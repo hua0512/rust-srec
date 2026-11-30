@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue'
-import { useData } from 'vitepress'
+import { useDocsLocale } from '../locales'
 
-const { lang } = useData()
-const isZh = computed(() => lang.value.startsWith('zh'))
+const { t } = useDocsLocale()
 
 interface InstallTab {
   id: 'unix' | 'windows'
@@ -76,7 +75,7 @@ onUnmounted(() => {
       <div
         class="hero-install-tabs"
         role="tablist"
-        :aria-label="isZh ? '选择安装平台' : 'Choose install platform'"
+        :aria-label="t.homeHeroInstall.tabsAriaLabel"
       >
         <button
           v-for="tab in tabs"
@@ -92,7 +91,7 @@ onUnmounted(() => {
         </button>
       </div>
       <span class="hero-install-hint">
-        {{ isZh ? '一键安装' : 'Quick install' }}
+        {{ t.homeHeroInstall.quickInstall }}
       </span>
     </div>
 
@@ -107,13 +106,7 @@ onUnmounted(() => {
         class="hero-install-copy"
         :class="{ 'is-copied': copied }"
         :aria-label="
-          copied
-            ? isZh
-              ? '已复制安装命令'
-              : 'Install command copied'
-            : isZh
-              ? '复制安装命令'
-              : 'Copy install command'
+          copied ? t.homeHeroInstall.copiedAriaLabel : t.homeHeroInstall.copyAriaLabel
         "
         @click="copyCommand"
       >
@@ -146,7 +139,7 @@ onUnmounted(() => {
           <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
           <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
         </svg>
-        <span>{{ copied ? (isZh ? '已复制' : 'Copied') : isZh ? '复制' : 'Copy' }}</span>
+        <span>{{ copied ? t.homeHeroInstall.copied : t.homeHeroInstall.copy }}</span>
       </button>
     </div>
   </div>

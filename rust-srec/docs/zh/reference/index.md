@@ -17,7 +17,7 @@ const items = [
   },
   {
     title: '覆盖配置',
-    description: '平台选项、凭据选择与代理路由的 JSON 覆盖格式说明。',
+    description: '平台选项、凭据选择与代理连接的 JSON 覆盖格式说明。',
     link: '/zh/reference/configuration-overrides',
   },
   {
@@ -37,7 +37,7 @@ const items = [
   },
   {
     title: 'API 密钥与 MCP',
-    description: '创建分级权限 API 密钥，并将 AI 客户端接入内置 MCP 服务。',
+    description: '创建分级权限 API 密钥，并将 AI 助手接入内置 MCP 服务。',
     link: '/zh/api/api-keys-mcp',
   },
   {

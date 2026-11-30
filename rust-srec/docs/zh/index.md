@@ -53,7 +53,7 @@ features:
   <div class="vp-home-section-header">
     <span class="vp-section-eyebrow">工作流程</span>
     <h2>从开播监测到归档回放，全程自动接管</h2>
-    <p>一键了解整场直播如何经过自动监测、实时流修复、后处理工作流与多渠道推送完整留存。</p>
+    <p>逐步了解整场直播如何经过自动监测、实时流修复、后处理工作流与多渠道通知完整留存。</p>
   </div>
   <AnimatedFlowDemo />
 </div>
@@ -70,7 +70,7 @@ features:
 <div class="vp-home-section">
   <div class="vp-home-section-header">
     <span class="vp-section-eyebrow">界面预览</span>
-    <h2>桌面端与网页端统一的现代化控制台</h2>
+    <h2>桌面应用与网页端统一的现代化控制台</h2>
     <p>在任意浏览器或桌面应用中管理主播、带滚动弹幕回放录像、查看弹幕热力统计并可视化编排工作流。</p>
   </div>
   <HomeShowcase />
@@ -80,7 +80,7 @@ features:
   <div class="vp-home-section-header">
     <span class="vp-section-eyebrow">版本对比</span>
     <h2>核心能力永久开源，亦可从容扩展</h2>
-    <p>社区版提供全部自托管录制、弹幕回放、工作流与 API 能力，无功能锁；未来将提供面向大规模监控的可选批量增强服务。</p>
+    <p>社区版永久免费提供全部自托管录制、弹幕回放、工作流与 API 能力，无任何功能限制；未来还将推出面向大规模监控的可选批量增强工具。</p>
   </div>
   <TierComparison />
 </div>

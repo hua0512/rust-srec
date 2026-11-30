@@ -1,19 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useData, withBase } from 'vitepress'
+import { useDocsLocale } from '../locales'
 
-const { lang } = useData()
-const isZh = computed(() => lang.value.startsWith('zh'))
+const { t, localePath } = useDocsLocale()
 
-const getStartedHref = computed(() =>
-  withBase(isZh.value ? '/zh/getting-started/' : '/en/getting-started/'),
-)
-const dockerHref = computed(() =>
-  withBase(isZh.value ? '/zh/getting-started/docker' : '/en/getting-started/docker'),
-)
-const releaseNotesHref = computed(() =>
-  withBase(isZh.value ? '/zh/release-notes/' : '/en/release-notes/'),
-)
+const getStartedHref = computed(() => localePath('/getting-started/'))
+const dockerHref = computed(() => localePath('/getting-started/docker'))
+const releaseNotesHref = computed(() => localePath('/release-notes/'))
 </script>
 
 <template>
@@ -23,33 +16,25 @@ const releaseNotesHref = computed(() =>
 
     <div class="bottom-cta-inner">
       <span class="bottom-cta-eyebrow">
-        {{ isZh ? '开始使用' : 'GET STARTED' }}
+        {{ t.homeBottomCta.eyebrow }}
       </span>
       <h2 class="bottom-cta-title">
-        {{
-          isZh
-            ? '准备好全自动留住每一场精彩直播了吗？'
-            : 'Ready to capture every broadcast automatically?'
-        }}
+        {{ t.homeBottomCta.title }}
       </h2>
       <p class="bottom-cta-subtitle">
-        {{
-          isZh
-            ? '几分钟即可在你的电脑、家用服务器或 NAS 上运行——完全开源自托管，全天候稳定录制视频与弹幕。'
-            : 'Deploy in minutes on your desktop, home server, or NAS — open source, self-hosted, and built for nonstop recording.'
-        }}
+        {{ t.homeBottomCta.subtitle }}
       </p>
 
       <div class="bottom-cta-actions">
         <a class="cta-btn cta-btn-brand" :href="getStartedHref">
-          <span>{{ isZh ? '快速开始' : 'Get Started' }}</span>
+          <span>{{ t.homeBottomCta.getStarted }}</span>
           <span class="cta-arrow" aria-hidden="true">→</span>
         </a>
         <a class="cta-btn cta-btn-secondary" :href="dockerHref">
-          <span>{{ isZh ? 'Docker 部署' : 'Docker Setup' }}</span>
+          <span>{{ t.homeBottomCta.dockerSetup }}</span>
         </a>
         <a class="cta-btn cta-btn-ghost" :href="releaseNotesHref">
-          <span>{{ isZh ? '更新日志' : 'Release Notes' }}</span>
+          <span>{{ t.homeBottomCta.releaseNotes }}</span>
         </a>
       </div>
     </div>

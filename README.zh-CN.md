@@ -60,7 +60,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="rust-srec/docs/public/images/showcase/zh-CN/danmu-stats-dark.webp" />
-  <img src="rust-srec/docs/public/images/showcase/zh-CN/danmu-stats-light.webp" alt="场次弹幕统计" />
+  <img src="rust-srec/docs/public/images/showcase/zh-CN/danmu-stats-light.webp" alt="会话弹幕统计" />
 </picture>
 
 <p align="center"><sub>每场直播的弹幕走势、活跃观众与高频词</sub></p>
@@ -82,7 +82,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="rust-srec/docs/public/images/showcase/zh-CN/workflow-dark.webp" />
-  <img src="rust-srec/docs/public/images/showcase/zh-CN/workflow-light.webp" alt="工作流编辑器（图视图）" />
+  <img src="rust-srec/docs/public/images/showcase/zh-CN/workflow-light.webp" alt="工作流编辑器（流程图视图）" />
 </picture>
 
 <p align="center"><sub>以图的方式编排后处理工作流</sub></p>
@@ -149,7 +149,7 @@ $env:SREC_LANG = "zh"; irm https://docs.srec.rs/install.ps1 | iex
 
 - [快速上手](https://docs.srec.rs/zh/getting-started/)：安装、添加主播、找到录像文件
 - [弹幕录制](https://docs.srec.rs/zh/guides/danmu)：各平台会保存哪些内容
-- [录制计划](https://docs.srec.rs/zh/guides/schedules)：只在指定时间段录制
+- [录制时间安排](https://docs.srec.rs/zh/guides/schedules)：只在指定时间段录制
 - [后处理工作流](https://docs.srec.rs/zh/concepts/pipeline)：自动转码、上传和清理
 - [通知](https://docs.srec.rs/zh/concepts/notifications)：Telegram、邮件、Webhook 等
 - [常见问题](https://docs.srec.rs/zh/getting-started/faq)

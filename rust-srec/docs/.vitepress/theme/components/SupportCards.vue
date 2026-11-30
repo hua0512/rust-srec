@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useData, withBase } from 'vitepress'
+import { withBase } from 'vitepress'
+import { useDocsLocale, type SupportCardId } from '../locales'
 
-const { lang } = useData()
-const isZh = computed(() => lang.value.startsWith('zh'))
+const { t, localePath } = useDocsLocale()
 
 const copiedQq = ref(false)
 const qqGroupNumber = '566418735'
@@ -22,48 +22,43 @@ async function copyQqNumber() {
   }
 }
 
-const supportCards = computed(() => [
+interface SupportCardMeta {
+  id: SupportCardId
+  href: string
+  external: boolean
+}
+
+const supportCardDefs = computed<SupportCardMeta[]>(() => [
   {
     id: 'star',
-    title: isZh.value ? '在 GitHub 点亮 Star' : 'Star on GitHub',
-    desc: isZh.value
-      ? '最简单直接的支持方式，帮助更多需要自托管直播录制工具的人发现项目。'
-      : 'The simplest way to support Rust-Srec and help more self-hosters discover the project.',
-    cta: isZh.value ? '前往 GitHub 仓库' : 'Star repository',
     href: 'https://github.com/hua0512/rust-srec',
     external: true,
   },
   {
     id: 'sponsors',
-    title: 'GitHub Sponsors',
-    desc: isZh.value
-      ? '通过 GitHub Sponsors 持续赞助项目维护、新平台适配与桌面端构建发布。'
-      : 'Back ongoing maintenance, new platform extractors, and cross-platform builds via GitHub Sponsors.',
-    cta: isZh.value ? '前往 GitHub Sponsors' : 'Sponsor on GitHub',
     href: 'https://github.com/sponsors/hua0512',
     external: true,
   },
   {
     id: 'contribute',
-    title: isZh.value ? '参与贡献' : 'Contribute',
-    desc: isZh.value
-      ? '反馈 Bug、提交 Pull Request、改进中英文文档或补充新平台解析器。'
-      : 'Report bugs, open pull requests, help with translations, or improve documentation.',
-    cta: isZh.value ? '查看 Issues 与贡献' : 'Browse issues',
     href: 'https://github.com/hua0512/rust-srec/issues',
     external: true,
   },
   {
     id: 'premium',
-    title: isZh.value ? '筹备中的高级版（Premium）' : 'Upcoming Premium Tier',
-    desc: isZh.value
-      ? '了解正在规划中的大规模批量监测扩展能力——开源核心功能将永久免费。'
-      : 'See the planned high-scale batch monitoring extensions while core features stay free forever.',
-    cta: isZh.value ? '查看版本对比' : 'View tier comparison',
-    href: withBase(isZh.value ? '/zh/#tiers' : '/en/#tiers'),
+    href: localePath('/#tiers'),
     external: false,
   },
 ])
+
+const supportCards = computed(() =>
+  supportCardDefs.value.map((def) => ({
+    ...def,
+    ...t.value.supportCards.cards[def.id],
+  })),
+)
+
+const qrSection = computed(() => t.value.supportCards.qrSection)
 </script>
 
 <template>
@@ -108,28 +103,28 @@ const supportCards = computed(() => [
       </a>
     </div>
 
-    <div v-if="isZh" class="qr-section">
+    <div v-if="qrSection" class="qr-section">
       <div class="qr-grid">
         <div class="qr-card">
-          <div class="qr-card-title">微信支付</div>
+          <div class="qr-card-title">{{ qrSection.wechatTitle }}</div>
           <div class="qr-frame">
-            <img :src="withBase('/images/donate_wx_qr.jpg')" alt="微信支付二维码" class="qr-img" loading="lazy" />
+            <img :src="withBase('/images/donate_wx_qr.jpg')" :alt="qrSection.wechatAlt" class="qr-img" loading="lazy" />
           </div>
-          <p class="qr-note">微信扫码赞助项目持续开发</p>
+          <p class="qr-note">{{ qrSection.wechatNote }}</p>
         </div>
 
         <div class="qr-card">
-          <div class="qr-card-title">支付宝</div>
+          <div class="qr-card-title">{{ qrSection.alipayTitle }}</div>
           <div class="qr-frame">
-            <img :src="withBase('/images/donate_alipay_qr.png')" alt="支付宝二维码" class="qr-img" loading="lazy" />
+            <img :src="withBase('/images/donate_alipay_qr.png')" :alt="qrSection.alipayAlt" class="qr-img" loading="lazy" />
           </div>
-          <p class="qr-note">支付宝扫码赞助项目持续开发</p>
+          <p class="qr-note">{{ qrSection.alipayNote }}</p>
         </div>
 
         <div class="qr-card">
-          <div class="qr-card-title">QQ 交流群 · {{ qqGroupNumber }}</div>
+          <div class="qr-card-title">{{ qrSection.qqTitlePrefix }} · {{ qqGroupNumber }}</div>
           <div class="qr-frame">
-            <img :src="withBase('/images/qq_group_zh.jpg')" alt="QQ 交流群二维码" class="qr-img" loading="lazy" />
+            <img :src="withBase('/images/qq_group_zh.jpg')" :alt="qrSection.qqAlt" class="qr-img" loading="lazy" />
           </div>
           <div class="qr-actions">
             <a
@@ -138,10 +133,10 @@ const supportCards = computed(() => [
               target="_blank"
               rel="noopener noreferrer"
             >
-              加入群聊
+              {{ qrSection.qqJoin }}
             </a>
             <button type="button" class="qr-copy-btn" @click="copyQqNumber">
-              {{ copiedQq ? '已复制群号' : '复制群号' }}
+              {{ copiedQq ? qrSection.qqCopied : qrSection.qqCopy }}
             </button>
           </div>
         </div>

@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useData, withBase } from 'vitepress'
+import { useDocsLocale } from '../locales'
 
-const { lang } = useData()
-const isZh = computed(() => lang.value.startsWith('zh'))
+const { t, localePath } = useDocsLocale()
 
-const releaseHref = computed(() =>
-  withBase(isZh.value ? '/zh/release-notes/v0.8.0' : '/en/release-notes/v0.8.0'),
-)
+const releaseHref = computed(() => localePath('/release-notes/v0.8.0'))
 </script>
 
 <template>
@@ -20,11 +17,7 @@ const releaseHref = computed(() =>
       <span class="hero-badge-version">v0.8.0</span>
       <span class="hero-badge-sep" aria-hidden="true" />
       <span class="hero-badge-text">
-        {{
-          isZh
-            ? '开源自托管 · 桌面端 & Docker · 14+ 平台'
-            : 'Open Source · Desktop & Docker · 14+ Platforms'
-        }}
+        {{ t.homeHeroBadge.text }}
       </span>
       <span class="hero-badge-arrow" aria-hidden="true">→</span>
     </a>

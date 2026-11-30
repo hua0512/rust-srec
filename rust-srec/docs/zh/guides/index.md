@@ -21,18 +21,18 @@ const items = [
     link: '/zh/concepts/engines',
   },
   {
-    title: '设置后处理',
-    description: '为每项任务选择合适的阶段，搭建可视化工作流，自动转换格式、生成封面、弹幕压制、上传网盘并清理本地文件。',
+    title: '后处理工作流',
+    description: '为每项任务选择合适的阶段，搭建可视化工作流，自动完成格式转换、封面生成、弹幕压制、云盘上传与本地清理。',
     link: '/zh/concepts/pipeline',
   },
   {
     title: '通知',
-    description: '通过 Telegram、Discord、Gotify、邮件、Webhook 或浏览器推送接收开播与告警通知。',
+    description: '通过 Telegram、Discord、Gotify、邮件、Webhook 或 Web 推送接收开播提醒与系统告警。',
     link: '/zh/concepts/notifications',
   },
   {
     title: '弹幕与统计',
-    description: '随视频同步录制弹幕、在播放器中叠加回放，并查看每场直播的互动统计。',
+    description: '随视频同步录制弹幕、在播放器中叠加回放，并查看每场直播的弹幕统计。',
     link: '/zh/guides/danmu',
   },
 ]
@@ -40,6 +40,6 @@ const items = [
 
 # 使用指南
 
-按任务场景组织的操作指南，帮助你管理频道、定制录制行为并搭建自动化后处理。
+按常见使用场景整理的操作指南，帮助你管理频道、定制录制行为并搭建自动化后处理工作流。
 
 <DocCardGrid :items="items" />

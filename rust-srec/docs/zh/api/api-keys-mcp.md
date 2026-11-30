@@ -1,10 +1,10 @@
 # API 密钥与 MCP
 
-Rust-Srec 支持用于编程访问的长期 **API 密钥**，并内置 **MCP（Model Context Protocol）服务器**，让 Claude、Cursor 等 AI 助手通过一流的工具查询录制、分析弹幕并管理配置。
+Rust-Srec 支持用于程序化访问的长期 **API 密钥**，并内置 **MCP（Model Context Protocol）服务器**。借助其提供的工具，Claude、Cursor 等 AI 助手可以查询录制记录、分析弹幕并管理配置。
 
 ## API 密钥
 
-API 密钥是短期 JWT 会话令牌之外的另一种凭据。密钥属于创建它的用户，以该用户的权限行事，并受每把密钥的访问级别限制：
+API 密钥是短期 JWT 会话令牌之外的另一种认证凭据。每把密钥归属于创建它的用户，继承该用户的权限，并受自身访问级别限制：
 
 | 访问级别 | REST API | MCP 工具 |
 |---|---|---|
@@ -15,9 +15,9 @@ API 密钥是短期 JWT 会话令牌之外的另一种凭据。密钥属于创�
 
 ### 管理密钥
 
-在 Web 界面中打开 **设置 → API 密钥**，即可创建、查看、吊销密钥，并复制现成的 MCP 客户端配置。
+在 Web 界面中打开 **设置 → API 密钥**，即可创建、查看、撤销密钥，并复制现成的 MCP 客户端配置。
 
-通过 REST API 管理（以下三个端点要求 JWT 会话；API 密钥不能管理 API 密钥）：
+通过 REST API 管理（以下三个接口要求使用 JWT 会话认证；API 密钥不能管理 API 密钥）：
 
 ```bash
 # 创建（原始密钥只返回这一次）
@@ -30,12 +30,12 @@ curl -X POST http://localhost:12555/api/auth/api-keys \
 curl http://localhost:12555/api/auth/api-keys \
   -H "Authorization: Bearer <access-token>"
 
-# 吊销
+# 撤销
 curl -X DELETE http://localhost:12555/api/auth/api-keys/<key-id> \
   -H "Authorization: Bearer <access-token>"
 ```
 
-`expires_at` 为可选的 Unix 毫秒时间戳；`null` 表示永不过期。吊销立即生效。
+`expires_at` 为可选的 Unix 毫秒时间戳；`null` 表示永不过期。撤销立即生效。
 
 ### 使用密钥
 
@@ -48,14 +48,14 @@ curl http://localhost:12555/api/sessions \
 
 无论访问级别如何，以下限制始终生效：
 
-- API 密钥不能调用上述密钥管理端点、`POST /api/auth/change-password` 或 `POST /api/auth/logout-all`。
+- API 密钥不能调用上述密钥管理接口、`POST /api/auth/change-password` 或 `POST /api/auth/logout-all`。
 - 只读密钥不能获取配置、主播覆盖配置、已保存的代理、任务记录、预设、引擎、通知渠道、备份，以及其他可能包含已存凭据或运维机密的响应。
 - 只读密钥可以读取需要认证的健康详情与录制媒体。下载、日志和 `/api/parse/danmu/ws` WebSocket、流代理请求、日志配置和归档路由需要 `full` 权限。
 - 被禁用的用户、或处于强制改密状态的用户，其密钥会被拒绝。
 
 媒体、流代理以及下载、日志和 `/api/parse/danmu/ws` WebSocket 路由接受绑定会话的 JWT 或具有所需权限的 API 密钥，遵循 [REST API 认证](./index.md#刷新与撤销) 中的 `Authorization: Bearer` 优先与 `?token=` 回退规则。优先使用请求头，因为 URL 可能进入浏览器历史记录和代理访问日志。
 
-下载、日志和 `/api/parse/danmu/ws` WebSocket 每五秒重新验证凭据，每次查询最多等待三秒。日志归档授权保留签发时的会话或密钥身份，并在唯一一次使用时重新验证。撤销浏览器会话不会撤销单独管理的 API 密钥，需要另行撤销密钥。
+下载、日志和 `/api/parse/danmu/ws` WebSocket 每五秒重新验证一次凭据，单次查询超时时间为三秒。日志归档下载授权会保留签发时的会话或密钥身份，并在一次性使用该授权下载时再次校验身份有效性。撤销浏览器会话不会撤销单独管理的 API 密钥，需要另行撤销。
 
 ## MCP 服务器
 
@@ -94,7 +94,7 @@ http://<host>:<port>/api/mcp
 
 | 分组 | 示例 | 用途 |
 |---|---|---|
-| `config_*`、`template_*`、`engine_*` | `config_get_global`、`config_update_global`、`template_create` | 读取和修改「全局 → 平台 → 模板 → 主播」配置层级 |
+| `config_*`、`template_*`、`engine_*` | `config_get_global`、`config_update_global`、`template_create` | 读取和修改“全局 → 平台 → 模板 → 主播”配置层级 |
 | `proxy_list` | `proxy_list` | 列出已保存的代理及其地址、用户名和使用情况，用于查找 `proxy_route` 引用的 ID；从不显示密码。代理需在 Web 界面或 REST API 中创建和编辑。 |
 | `streamer_*`、`filter_*` | `streamer_list`、`streamer_create`、`filter_create` | 管理监控的主播与录制过滤器 |
 | `session_*` | `session_list`、`session_danmu_statistics`、`session_read_danmu` | 查看录制会话、分段、弹幕统计与原始弹幕 XML（按字节分页） |
@@ -104,13 +104,13 @@ http://<host>:<port>/api/mcp
 
 分析弹幕时优先使用 `session_danmu_statistics`（总数、速率时间序列、发言排行、词频统计）；只有当助手需要实际聊天文本时，才使用 `session_list_danmu_files` + `session_read_danmu`。
 
-`session_read_danmu` 在请求的字节上限内返回完整 UTF-8 字符（默认 65,536，最大 262,144）。请使用返回的 `next_offset` 继续读取；XML 节点可能跨页。建议至少请求四字节，以容纳任意字符。零上限、位于字符内部的偏移、上限不足以容纳下一个字符，以及请求窗口中的无效或不完整 UTF-8 都会返回错误。历史损坏文件不会自动修复；仍在写入的文件可能需要稍后重试。
+`session_read_danmu` 会在请求的字节上限内返回完整的 UTF-8 字符（默认 65,536 字节，最大 262,144 字节）。请使用返回的 `next_offset` 继续分页读取；单个 XML 节点可能跨页拆分。建议将读取上限设为至少 4 字节，以确保任意单个字符都能容纳。以下情况会返回错误：读取上限为 0、起始偏移落在多字节字符中间、剩余上限不足以容纳下一个字符，或请求区间内存在无效或不完整的 UTF-8 字节序列。历史损坏文件不会自动修复；仍在写入中的文件可能需要稍后重试。
 
-包含配置的工具组（`config_*`、`template_*`、`engine_*`、`proxy_list`、`streamer_*`、`filter_*`、处理管道/任务预设与执行详情工具、通知渠道/订阅工具，以及 `parse_url`）即使只读取也需要 `full` 密钥。平台 Cookie 与账号凭据配置已移至 `/api/credentials`（不通过 MCP 暴露），但这些工具仍会暴露或修改处理器配置、通知凭据、已保存代理元数据，以及 `parse_url` 返回的签名流数据。
+涉及配置信息的工具组（`config_*`、`template_*`、`engine_*`、`proxy_list`、`streamer_*`、`filter_*`、处理管道/任务预设与执行详情工具、通知渠道/订阅工具，以及 `parse_url`）即使只读取也需要 `full` 密钥。平台 Cookie 与凭据配置已移至 `/api/credentials`（不通过 MCP 暴露），但这些工具仍会读取或修改处理器配置、通知凭据、已保存代理的元数据，以及 `parse_url` 返回的带签名流地址数据。
 
 ## 安全注意事项
 
-- 像对待密码一样对待 API 密钥：存放在密钥管理器中，不要放进共享配置或源码仓库。
+- 请像保管密码一样妥善保管 API 密钥：存放在密钥管理工具中，切勿写入共享配置或提交到源码仓库。
 - 除非助手确实需要配置或运维详情，否则优先使用 `read_only` 密钥；实验用途的密钥建议设置过期时间。
-- 工具或机器下线时立即吊销密钥；吊销完成后，过期的并发缓存填充无法授权后续请求。
+- 工具或机器停用时请立即撤销密钥；撤销完成后，滞后的并发缓存写入也不会再放行后续请求。
 - 当 `AUTH_DISABLED=true`（仅限回环地址的开发模式）时，`/api/mcp` 与其余 API 一样不做认证。
