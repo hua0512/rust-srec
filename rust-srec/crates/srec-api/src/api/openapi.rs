@@ -19,6 +19,12 @@ use crate::api::models::{
     UpdateFilterRequest, UpdateGlobalConfigRequest, UpdatePriorityRequest, UpdateStreamerRequest,
     UpdateTemplateRequest,
 };
+use crate::api::routes::aliyunpan::{
+    AliyunPanDriveInfo, AliyunPanLoginCancelResponse, AliyunPanLoginCompleteResponse,
+    AliyunPanLoginSessionRequest, AliyunPanLoginStartResponse, AliyunPanLogoutResponse,
+    AliyunPanStatusResponse, AliyunPanSwitchDriveRequest, AliyunPanSwitchDriveResponse,
+    AliyunPanToolRequest,
+};
 use crate::api::routes::auth::{
     ApiKeyResponse, ChangePasswordRequest, CreateApiKeyRequest, CreateApiKeyResponse, LoginRequest,
     LoginResponse, LogoutRequest, RefreshRequest,
@@ -102,7 +108,7 @@ pub struct MessageResponse {
         ,
         (name = "credentials", description = "Account profile, selection and sign-in endpoints"),
         (name = "proxies", description = "Saved proxies that scope and account routes name"),
-        (name = "tools", description = "External tool integration endpoints (BaiduPCS-Go)")
+        (name = "tools", description = "External tool integration endpoints (BaiduPCS-Go, Aliyunpan)")
     ),
     paths(
         crate::api::routes::downloads::request_manual_split,
@@ -284,6 +290,13 @@ pub struct MessageResponse {
         crate::api::routes::baidupcs::baidupcs_status,
         crate::api::routes::baidupcs::baidupcs_login,
         crate::api::routes::baidupcs::baidupcs_logout,
+        // Aliyunpan tool endpoints
+        crate::api::routes::aliyunpan::aliyunpan_status,
+        crate::api::routes::aliyunpan::aliyunpan_login_start,
+        crate::api::routes::aliyunpan::aliyunpan_login_complete,
+        crate::api::routes::aliyunpan::aliyunpan_login_cancel,
+        crate::api::routes::aliyunpan::aliyunpan_switch_drive,
+        crate::api::routes::aliyunpan::aliyunpan_logout,
     ),
     components(
         schemas(
@@ -465,6 +478,17 @@ pub struct MessageResponse {
             BaiduPcsLoginRequest,
             BaiduPcsLoginResponse,
             BaiduPcsLogoutResponse,
+            // Aliyunpan tool schemas
+            AliyunPanToolRequest,
+            AliyunPanDriveInfo,
+            AliyunPanStatusResponse,
+            AliyunPanLoginStartResponse,
+            AliyunPanLoginSessionRequest,
+            AliyunPanLoginCompleteResponse,
+            AliyunPanLoginCancelResponse,
+            AliyunPanSwitchDriveRequest,
+            AliyunPanSwitchDriveResponse,
+            AliyunPanLogoutResponse,
             // Pipeline DAG schemas
             CreatePipelineRequest,
             CreatePipelineResponse,

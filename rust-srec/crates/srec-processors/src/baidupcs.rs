@@ -10,15 +10,13 @@
 //! pipeline runs uploads one at a time
 //! ([`crate::processors::Processor::runs_one_at_a_time`]).
 
-use std::process::Stdio;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
-use process_utils::NoWindowExt;
-use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 use tokio::sync::{OwnedRwLockWriteGuard, RwLock};
 
+pub use crate::tool_support::{CliOutput, parse_size};
 pub use srec_core::domain::processor::{BaiduPcsAuthenticator, LoginMaterial};
 use srec_core::domain::proxy::ProxyTarget;
 
@@ -52,14 +50,7 @@ pub const LOGIN_TIMEOUT: Duration = Duration::from_secs(60);
 /// Resolve the BaiduPCS-Go binary path: explicit (per-job or per-request)
 /// value first, then [`BINARY_PATH_ENV`], then [`DEFAULT_BINARY`].
 pub fn resolve_binary_path(explicit: Option<&str>) -> String {
-    if let Some(path) = explicit.map(str::trim).filter(|p| !p.is_empty()) {
-        return path.to_string();
-    }
-    std::env::var(BINARY_PATH_ENV)
-        .ok()
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| DEFAULT_BINARY.to_string())
+    crate::tool_support::resolve_binary_path(explicit, BINARY_PATH_ENV, DEFAULT_BINARY)
 }
 
 /// Process-wide lock over the BaiduPCS-Go config directory. `login`/`logout`
@@ -124,73 +115,15 @@ pub async fn connected_command(
     Ok(command)
 }
 
-/// Captured output of a one-shot CLI invocation run via [`run_capture`].
-#[derive(Debug)]
-pub struct CliOutput {
-    pub status: std::process::ExitStatus,
-    pub stdout: String,
-    pub stderr: String,
-}
-
-impl CliOutput {
-    /// Stdout followed by stderr, for marker searches that don't care which
-    /// stream a message was printed on.
-    pub fn combined(&self) -> String {
-        let mut combined = self.stdout.clone();
-        if !self.stderr.trim().is_empty() {
-            if !combined.is_empty() && !combined.ends_with('\n') {
-                combined.push('\n');
-            }
-            combined.push_str(&self.stderr);
-        }
-        combined
-    }
-}
-
 /// Run a short-lived BaiduPCS-Go command (`login`, `who`, `quota`, `-v`,
 /// `logout`) to completion, optionally writing `stdin_input` first (the
 /// `logout` confirmation prompt reads `y\n` from stdin).
 pub async fn run_capture(
-    mut command: Command,
+    command: Command,
     stdin_input: Option<&[u8]>,
     timeout: Duration,
 ) -> srec_core::CoreResult<CliOutput> {
-    command.no_window();
-    command.kill_on_drop(true);
-    command.stdin(if stdin_input.is_some() {
-        Stdio::piped()
-    } else {
-        Stdio::null()
-    });
-    command.stdout(Stdio::piped());
-    command.stderr(Stdio::piped());
-    process_utils::use_system_thp(&mut command);
-
-    let mut child = command
-        .spawn()
-        .map_err(|e| srec_core::CoreError::Other(format!("Failed to spawn BaiduPCS-Go: {e}")))?;
-
-    if let Some(bytes) = stdin_input
-        && let Some(mut stdin) = child.stdin.take()
-    {
-        let _ = stdin.write_all(bytes).await;
-        let _ = stdin.shutdown().await;
-    }
-
-    match tokio::time::timeout(timeout, child.wait_with_output()).await {
-        Ok(Ok(output)) => Ok(CliOutput {
-            status: output.status,
-            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
-            stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
-        }),
-        Ok(Err(e)) => Err(srec_core::CoreError::Other(format!(
-            "Failed to wait for BaiduPCS-Go: {e}"
-        ))),
-        Err(_) => Err(srec_core::CoreError::Other(format!(
-            "BaiduPCS-Go did not finish within {}s",
-            timeout.as_secs()
-        ))),
-    }
+    crate::tool_support::run_capture(command, stdin_input, timeout, "BaiduPCS-Go").await
 }
 
 /// Account identity parsed from `BaiduPCS-Go who` output.
@@ -227,57 +160,13 @@ pub fn parse_who(output: &str) -> Option<BaiduAccount> {
 }
 
 /// Storage usage parsed from `BaiduPCS-Go quota` output.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct BaiduQuota {
-    pub used_bytes: u64,
-    pub total_bytes: u64,
-}
+pub type BaiduQuota = crate::tool_support::Quota;
 
 /// Parse `quota` output
 /// (`用户名: %s, 总空间: %s, 已用空间: %s, 比率: %f%%`), where sizes are
 /// formatted by BaiduPCS-Go's `ConvertFileSize` (see [`parse_size`]).
 pub fn parse_quota(output: &str) -> Option<BaiduQuota> {
-    for line in output.lines() {
-        let Some(total_part) = line.split("总空间: ").nth(1) else {
-            continue;
-        };
-        let Some(total_bytes) = total_part.split(',').next().and_then(parse_size) else {
-            continue;
-        };
-        let Some(used_bytes) = line
-            .split("已用空间: ")
-            .nth(1)
-            .and_then(|part| part.split(',').next())
-            .and_then(parse_size)
-        else {
-            continue;
-        };
-        return Some(BaiduQuota {
-            used_bytes,
-            total_bytes,
-        });
-    }
-    None
-}
-
-/// Parse a size in BaiduPCS-Go's `ConvertFileSize` format: an integer byte
-/// count (`123B`) or a decimal with a binary-multiple unit and no space
-/// (`1.234567GB`, `2.000000TB`).
-pub fn parse_size(s: &str) -> Option<u64> {
-    let s = s.trim();
-    let unit_start = s.find(|c: char| !(c.is_ascii_digit() || c == '.'))?;
-    let (number, unit) = s.split_at(unit_start);
-    let value: f64 = number.parse().ok()?;
-    let multiplier: f64 = match unit.trim().to_ascii_uppercase().as_str() {
-        "B" => 1.0,
-        "KB" | "KIB" => 1024.0,
-        "MB" | "MIB" => 1024f64.powi(2),
-        "GB" | "GIB" => 1024f64.powi(3),
-        "TB" | "TIB" => 1024f64.powi(4),
-        "PB" | "PIB" => 1024f64.powi(5),
-        _ => return None,
-    };
-    Some((value * multiplier).max(0.0) as u64)
+    crate::tool_support::parse_labeled_quota(output, "总空间: ", "已用空间: ")
 }
 
 /// Storage key for one BaiduPCS-Go session: the literal (trimmed) config

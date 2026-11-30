@@ -60,6 +60,7 @@ const PROCESSOR_TO_INTENT: Record<ProcessorType, IntentGroupId> = {
   rclone: 'upload',
   rship: 'upload',
   baidupcs: 'upload',
+  aliyunpan: 'upload',
   copy_move: 'organise',
   compression: 'organise',
   delete: 'cleanup',
@@ -93,6 +94,7 @@ const PROCESSOR_DEFAULT_CATEGORY: Record<ProcessorType, string> = {
   rclone: 'upload',
   rship: 'upload',
   baidupcs: 'upload',
+  aliyunpan: 'upload',
   execute: 'custom',
   danmaku_factory: 'danmu',
   ass_burnin: 'subtitle',
@@ -232,6 +234,7 @@ export function getPresetIoFlow(
     case 'rclone':
     case 'rship':
     case 'baidupcs':
+    case 'aliyunpan':
       return {
         input: files,
         output: i18n._(msg({ message: 'cloud', context: 'io chip' })),
@@ -371,7 +374,8 @@ export function summarizePresetConfig(
       return parts.join(' · ');
     }
 
-    case 'baidupcs': {
+    case 'baidupcs':
+    case 'aliyunpan': {
       const dest = asString(config.destination_root);
       parts.push(dest ? truncateText(dest, 36) : i18n._(msg`default folder`));
       parts.push(

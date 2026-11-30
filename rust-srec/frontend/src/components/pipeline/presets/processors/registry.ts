@@ -6,6 +6,7 @@ import {
   RcloneConfigSchema,
   RshipConfigSchema,
   BaiduPcsConfigSchema,
+  AliyunPanConfigSchema,
   ThumbnailConfigSchema,
   AudioExtractConfigSchema,
   CompressionConfigSchema,
@@ -30,6 +31,11 @@ const RshipConfigForm = lazy(() =>
 const BaiduPcsConfigForm = lazy(() =>
   import('./baidupcs-config-form').then((m) => ({
     default: m.BaiduPcsConfigForm,
+  })),
+);
+const AliyunPanConfigForm = lazy(() =>
+  import('./aliyunpan-config-form').then((m) => ({
+    default: m.AliyunPanConfigForm,
   })),
 );
 const DanmakuFactoryConfigForm = lazy(() =>
@@ -121,6 +127,11 @@ const PROCESSOR_REGISTRY: Record<ProcessorType, ProcessorDefinition> = {
     ...PROCESSOR_META.baidupcs,
     schema: BaiduPcsConfigSchema,
     component: BaiduPcsConfigForm,
+  },
+  aliyunpan: {
+    ...PROCESSOR_META.aliyunpan,
+    schema: AliyunPanConfigSchema,
+    component: AliyunPanConfigForm,
   },
   execute: {
     ...PROCESSOR_META.execute,

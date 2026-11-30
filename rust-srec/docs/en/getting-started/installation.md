@@ -61,7 +61,7 @@ Then start the service:
 systemctl daemon-reload && systemctl enable --now rust-srec
 ```
 
-The account's home directory has to be `/var/lib/rust-srec` and has to be writable — rclone, rship, and BaiduPCS-Go rewrite their state and session files there. The install directory under `/opt` cannot serve as a home; the unit's hardening keeps it read-only.
+The account's home directory has to be `/var/lib/rust-srec` and has to be writable — rclone, rship, BaiduPCS-Go, and aliyunpan rewrite their state and session files there. The unit also sets `ALIYUNPAN_CONFIG_DIR=/var/lib/rust-srec/aliyunpan` because `aliyunpan` otherwise falls back to its binary directory whenever `~/.config/aliyunpan` or `~/.aliyunpan` does not yet exist (bare-metal runs outside systemd should set `ALIYUNPAN_CONFIG_DIR` or pre-create `~/.config/aliyunpan`). The install directory under `/opt` cannot serve as a home; the unit's hardening keeps it read-only.
 
 `StateDirectory=` and `LogsDirectory=` create `/var/lib/rust-srec`, `/var/lib/rust-srec/output`, and `/var/log/rust-srec` on each start, so a fresh host needs nothing pre-created.
 
@@ -89,6 +89,7 @@ Fresh databases use `OUTPUT_DIR=/var/lib/rust-srec/output`. Existing databases k
 | `LOG_DIR` | `/var/log/rust-srec` |
 | `OUTPUT_DIR` | `/var/lib/rust-srec/output` |
 | `RUST_SREC_OUTPUT_ROOTS` | `/var/lib/rust-srec/output` |
+| `ALIYUNPAN_CONFIG_DIR` | `/var/lib/rust-srec/aliyunpan` |
 | `API_BIND_ADDRESS` | `0.0.0.0` |
 | `API_PORT` | `12555` |
 | `RUST_LOG` | `info` |
@@ -197,6 +198,7 @@ The built-in Mesio download engine does not require Streamlink. Install external
 - Install [rship](https://hua0512.github.io/rship/) and make it available on `PATH` (or set `RSHIP_PATH`) when using the `rship` multi-cloud upload processor.
 - Install [DanmakuFactory](https://github.com/hihkm/DanmakuFactory) and make it available on `PATH` (or set `DANMAKU_FACTORY_PATH`) when using the `danmaku_factory` XML-to-ASS subtitle conversion processor.
 - Install [BaiduPCS-Go](https://github.com/qjfoidnh/BaiduPCS-Go) and make it available on `PATH` (or set `BAIDUPCS_PATH`) when using the `baidupcs` Baidu Netdisk upload processor.
+- Install [aliyunpan](https://github.com/tickstep/aliyunpan) and make it available on `PATH` (or set `ALIYUNPAN_PATH`) when using the `aliyunpan` Aliyun Drive upload processor.
 - The Docker image contains its supported runtime tools; do not install them on the host for a standard Docker deployment.
 
 ## Next Step

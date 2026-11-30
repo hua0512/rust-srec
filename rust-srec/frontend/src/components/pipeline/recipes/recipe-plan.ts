@@ -225,6 +225,7 @@ export type WizardStorageChoice =
   | 'rclone'
   | 'rship'
   | 'baidupcs'
+  | 'aliyunpan'
   | 'folder';
 
 export interface WizardAnswers {
@@ -471,6 +472,22 @@ export function buildWizardPlan(answers: WizardAnswers): WizardPlanResult {
               },
             }
           : { type: 'preset', name: 'baidupcs_upload' },
+      depends_on: sessionUpstream,
+    });
+  } else if (answers.storage === 'aliyunpan') {
+    session.push({
+      id: 'upload',
+      step:
+        dest || answers.deleteAfterUpload
+          ? {
+              type: 'inline',
+              processor: 'aliyunpan',
+              config: {
+                remove_source_after_upload: answers.deleteAfterUpload,
+                ...(dest ? { destination_root: dest } : {}),
+              },
+            }
+          : { type: 'preset', name: 'aliyunpan_upload' },
       depends_on: sessionUpstream,
     });
   } else if (answers.storage === 'folder') {

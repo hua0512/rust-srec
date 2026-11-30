@@ -16,6 +16,8 @@ pub use srec_core::domain;
 #[doc(hidden)]
 pub use srec_core::utils;
 #[doc(hidden)]
+pub use srec_processors::aliyunpan;
+#[doc(hidden)]
 pub use srec_processors::baidupcs;
 #[doc(hidden)]
 pub use srec_recorder::config;

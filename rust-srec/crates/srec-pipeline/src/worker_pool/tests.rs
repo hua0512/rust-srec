@@ -180,15 +180,18 @@ async fn one_at_a_time_jobs_wait_without_holding_a_worker() {
     let pool = WorkerPool::with_config(
         WorkerType::Upload,
         WorkerPoolConfig {
-            max_workers: 2,
+            max_workers: 3,
             poll_interval_ms: 1,
             ..Default::default()
         },
     );
     // Distinct creation times fix the claim order, so a pool that claims the
-    // second serial job before the parallel one always fails below.
+    // second job of either serial processor before another eligible job fails.
     let created = jiff::Timestamp::now();
-    for (i, job_type) in ["serial", "serial", "parallel"].into_iter().enumerate() {
+    for (i, job_type) in ["serial_a", "serial_a", "serial_b", "serial_b", "parallel"]
+        .into_iter()
+        .enumerate()
+    {
         let mut job = Job::new(job_type, vec![], vec![], "streamer", "session");
         job.created_at = created + jiff::SignedDuration::from_millis(i as i64);
         queue.enqueue(job).await.unwrap();
@@ -198,7 +201,12 @@ async fn one_at_a_time_jobs_wait_without_holding_a_worker() {
         queue,
         vec![
             Arc::new(GatedUploadProcessor {
-                job_type: "serial",
+                job_type: "serial_a",
+                one_at_a_time: true,
+                started: started_tx.clone(),
+            }),
+            Arc::new(GatedUploadProcessor {
+                job_type: "serial_b",
                 one_at_a_time: true,
                 started: started_tx.clone(),
             }),
@@ -211,7 +219,7 @@ async fn one_at_a_time_jobs_wait_without_holding_a_worker() {
     );
 
     let mut running = Vec::new();
-    for _ in 0..2 {
+    for _ in 0..3 {
         running.push(
             tokio::time::timeout(WAIT, started_rx.recv())
                 .await
@@ -219,21 +227,37 @@ async fn one_at_a_time_jobs_wait_without_holding_a_worker() {
                 .unwrap(),
         );
     }
-    // With two workers, the parallel job starts only if the queued second
-    // serial job is not claimed by (and blocking) the other worker.
+    // With three workers, both distinct serial processors and the parallel job
+    // start concurrently while each serial group's second job waits in the
+    // queue without holding a worker slot.
     let mut types: Vec<_> = running.iter().map(|(t, _)| t.as_str()).collect();
     types.sort_unstable();
-    assert_eq!(types, ["parallel", "serial"]);
+    assert_eq!(types, ["parallel", "serial_a", "serial_b"]);
 
-    let serial = running.iter().position(|(t, _)| t == "serial").unwrap();
-    running.remove(serial).1.send(()).unwrap();
-    let (next, release) = tokio::time::timeout(WAIT, started_rx.recv())
+    // Releasing `serial_a` lets only its queued second job start while
+    // `serial_b` still holds its own turn.
+    let idx_a = running.iter().position(|(t, _)| t == "serial_a").unwrap();
+    running.remove(idx_a).1.send(()).unwrap();
+    let (next_a, release_a2) = tokio::time::timeout(WAIT, started_rx.recv())
         .await
         .unwrap()
         .unwrap();
-    assert_eq!(next, "serial");
-    release.send(()).unwrap();
-    running.pop().unwrap().1.send(()).unwrap();
+    assert_eq!(next_a, "serial_a");
+    running.push((next_a, release_a2));
+
+    // Releasing `serial_b` lets its queued second job start.
+    let idx_b = running.iter().position(|(t, _)| t == "serial_b").unwrap();
+    running.remove(idx_b).1.send(()).unwrap();
+    let (next_b, release_b2) = tokio::time::timeout(WAIT, started_rx.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(next_b, "serial_b");
+    running.push((next_b, release_b2));
+
+    for (_, release) in running {
+        release.send(()).unwrap();
+    }
 
     wait_for_admissions(&pool, 0).await;
     tokio::time::timeout(WAIT, pool.stop()).await.unwrap();

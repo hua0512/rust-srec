@@ -387,14 +387,57 @@ pub struct LocalFileFingerprint {
 }
 
 /// A per-file upload confirmed as `COMPLETED` by an earlier attempt of the
-/// same job, bound to the destination account (`account_uid`) and local file
-/// version (`fingerprint`) so retries never skip a transfer or delete a local
-/// source after an account switch or file replacement.
+/// same job, bound to the destination account (`account_uid` or `account_key`)
+/// and local file version (`fingerprint`) so retries never skip a transfer or
+/// delete a local source after an account/drive switch or file replacement.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConfirmedUpload {
     pub remote_path: String,
+    /// Numeric destination account identifier (used by BaiduPCS-Go).
+    #[serde(default)]
     pub account_uid: u64,
+    /// Opaque destination account/drive binding (used by uploaders whose
+    /// identity is not a single integer, such as Aliyun Drive `<user_id>:<drive_id>`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account_key: Option<String>,
     pub fingerprint: LocalFileFingerprint,
+}
+
+/// Destination account identity binding a confirmed upload across retries.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum UploadAccount {
+    Uid(u64),
+    Key(String),
+}
+
+impl ConfirmedUpload {
+    pub(crate) fn from_account(
+        remote_path: String,
+        account: &UploadAccount,
+        fingerprint: LocalFileFingerprint,
+    ) -> Self {
+        match account {
+            UploadAccount::Uid(uid) => Self {
+                remote_path,
+                account_uid: *uid,
+                account_key: None,
+                fingerprint,
+            },
+            UploadAccount::Key(key) => Self {
+                remote_path,
+                account_uid: 0,
+                account_key: Some(key.clone()),
+                fingerprint,
+            },
+        }
+    }
+
+    pub(crate) fn matches_account(&self, account: &UploadAccount) -> bool {
+        match account {
+            UploadAccount::Uid(uid) => self.account_uid == *uid,
+            UploadAccount::Key(key) => self.account_key.as_deref() == Some(key.as_str()),
+        }
+    }
 }
 
 /// Terminal outcome of one uploaded file within an upload job.

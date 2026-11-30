@@ -13,6 +13,7 @@ pub const VALID_PROCESSORS: &[&str] = &[
     "rclone",
     "rship",
     "baidupcs",
+    "aliyunpan",
     "thumbnail",
     "execute",
     "audio_extract",

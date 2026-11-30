@@ -55,13 +55,19 @@ function destinationLabel(i18n: I18n, dest: OutputDestination): string {
     return dest.target ? dest.target : i18n._(msg`Destination folder`);
   }
   if (dest.target) {
-    return dest.service === 'baidupcs'
-      ? i18n._(msg`Baidu Netdisk: ${dest.target}`)
-      : dest.target;
+    if (dest.service === 'baidupcs') {
+      return i18n._(msg`Baidu Netdisk: ${dest.target}`);
+    }
+    if (dest.service === 'aliyunpan') {
+      return i18n._(msg`Aliyun Drive: ${dest.target}`);
+    }
+    return dest.target;
   }
   switch (dest.service) {
     case 'baidupcs':
       return i18n._(msg`Baidu Netdisk`);
+    case 'aliyunpan':
+      return i18n._(msg`Aliyun Drive`);
     case 'rship':
       return i18n._(msg`Cloud (Rship)`);
     case 'rclone':

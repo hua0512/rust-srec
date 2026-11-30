@@ -2,6 +2,7 @@
 //!
 //! Organizes routes by resource type.
 
+pub mod aliyunpan;
 pub mod auth;
 pub mod baidupcs;
 pub mod config;
@@ -65,6 +66,45 @@ pub(crate) fn private_response_headers() -> axum::http::HeaderMap {
     headers
 }
 
+/// Longest CLI output tail relayed by external-tool routes.
+const MAX_TOOL_DETAIL_CHARS: usize = 500;
+
+/// Last [`MAX_TOOL_DETAIL_CHARS`] characters of trimmed CLI output.
+pub(super) fn tool_output_tail(text: &str) -> String {
+    let trimmed = text.trim();
+    let char_count = trimmed.chars().count();
+    if char_count <= MAX_TOOL_DETAIL_CHARS {
+        return trimmed.to_string();
+    }
+    trimmed
+        .chars()
+        .skip(char_count - MAX_TOOL_DETAIL_CHARS)
+        .collect()
+}
+
+pub(super) fn non_empty_trimmed(value: Option<&str>) -> Option<&str> {
+    value.map(str::trim).filter(|v| !v.is_empty())
+}
+
+pub(super) fn first_non_empty_line(text: &str) -> Option<String> {
+    text.lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty())
+        .map(str::to_string)
+}
+
+/// Resolve the global default proxy route used by external-tool account routes.
+pub(super) async fn tool_account_proxy(
+    state: &AppState,
+) -> crate::Result<crate::proxies::ProxyTarget> {
+    state
+        .proxies
+        .routes()
+        .target(&crate::proxies::ProxyRoute::Inherit)
+        .await
+        .map_err(crate::Error::from)
+}
+
 /// Create the main API router with all routes.
 ///
 /// Routes are organized as:
@@ -93,6 +133,7 @@ pub fn create_router(state: AppState) -> Router {
         .nest("/api/notifications", notifications::router())
         .nest("/api/parse", parse::router())
         .nest("/api/tools/baidupcs", baidupcs::router())
+        .nest("/api/tools/aliyunpan", aliyunpan::router())
         .nest("/api/auth", auth::protected_router());
 
     // Apply the auth layer to protected routes if authentication is enabled.

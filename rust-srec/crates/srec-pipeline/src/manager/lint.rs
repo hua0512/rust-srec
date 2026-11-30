@@ -132,7 +132,9 @@ pub(super) fn effective_produces(
     };
     let produces = match processor {
         "rclone" | "upload" | "rship" if operation_is_move() => Produces::Nothing,
-        "baidupcs" if flag("remove_source_after_upload") == Some(true) => Produces::Nothing,
+        "baidupcs" | "aliyunpan" if flag("remove_source_after_upload") == Some(true) => {
+            Produces::Nothing
+        }
         _ => contract.produces,
     };
     let passes_inputs = match processor {
@@ -515,6 +517,14 @@ mod tests {
                 json!({}),
                 &upload,
                 Produces::Passthrough,
+                false,
+                false,
+            ),
+            (
+                "aliyunpan",
+                json!({ "remove_source_after_upload": true }),
+                &upload,
+                Produces::Nothing,
                 false,
                 false,
             ),

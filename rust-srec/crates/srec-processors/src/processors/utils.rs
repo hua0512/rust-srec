@@ -17,8 +17,8 @@ use tracing::{debug, warn};
 
 use super::traits::{JobLogSink, ProcessorContext};
 use super::upload_runner::{
-    BAIDUPCS_BAR_END, UploadTracker, consume_baidupcs_stream, consume_rclone_stderr,
-    consume_rship_stderr, consume_rship_stdout,
+    NETDISK_BAR_END, NetdiskCliDialect, UploadTracker, consume_netdisk_stream,
+    consume_rclone_stderr, consume_rship_stderr, consume_rship_stdout,
 };
 pub use srec_core::domain::processor::{AUDIO_EXTENSIONS, IMAGE_EXTENSIONS, VIDEO_EXTENSIONS};
 use srec_core::domain::processor::{
@@ -232,6 +232,15 @@ pub struct CommandOutput {
 }
 
 impl CommandOutput {
+    /// All captured log messages joined with newlines, in their original order.
+    pub(super) fn joined_logs(&self) -> String {
+        self.logs
+            .iter()
+            .map(|entry| entry.message.as_str())
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+
     /// Captured non-Info messages joined with newlines, in their original order.
     pub(super) fn diagnostic_text(&self) -> String {
         self.logs
@@ -335,12 +344,12 @@ pub(super) struct CappedLines<R> {
     skipping_to_newline: bool,
     overlong_count: Arc<AtomicUsize>,
     /// Treat `\r` as a line terminator alongside `\n`. Needed for
-    /// BaiduPCS-Go, whose upload progress bar redraws via bare `\r`
-    /// (`run_baidupcs_with_logs`): without CR splitting an entire
-    /// transfer's redraws accumulate into one overlong "line" that gets
-    /// skipped wholesale. `\r\n` then yields an empty line for the `\n`,
-    /// which callers must skip. A segment ending in [`BAIDUPCS_BAR_END`] is
-    /// also yielded as soon as it is read, without waiting for a terminator.
+    /// BaiduPCS-Go and Aliyunpan, whose upload progress bars redraw via bare
+    /// `\r`: without CR splitting an entire transfer's redraws accumulate into
+    /// one overlong "line" that gets skipped wholesale. `\r\n` then yields an
+    /// empty line for the `\n`, which callers must skip. A segment ending in
+    /// [`NETDISK_BAR_END`] is also yielded as soon as it is read, without
+    /// waiting for a terminator.
     split_cr: bool,
 }
 
@@ -418,9 +427,9 @@ impl<R: AsyncRead + Unpin> CappedLines<R> {
                         }
                     }
                     self.reader.consume(chunk_len);
-                    // Only BaiduPCS-Go's next output ends such a bar, and that
-                    // may be the next bar 3 s later.
-                    if self.split_cr && self.partial.ends_with(BAIDUPCS_BAR_END.as_bytes()) {
+                    // Only the CLI's next output ends such a bar, and that may
+                    // be the next bar seconds later.
+                    if self.split_cr && self.partial.ends_with(NETDISK_BAR_END.as_bytes()) {
                         return Ok(Some(self.take_line()));
                     }
                 }
@@ -481,8 +490,11 @@ pub(super) enum CommandMode {
         progress: ProgressReporter,
         state: Arc<Mutex<RshipRunState>>,
     },
-    /// Follows an `upload` invocation's progress when present.
-    BaiduPcs(Option<Arc<UploadTracker>>),
+    /// Follows a BaiduPCS-Go or Aliyunpan `upload` invocation's progress when present.
+    Netdisk {
+        dialect: NetdiskCliDialect,
+        tracker: Option<Arc<UploadTracker>>,
+    },
 }
 
 #[derive(Clone)]
@@ -523,8 +535,9 @@ async fn consume_command_stream<R: AsyncRead + Unpin>(
         )
         .await;
     }
-    if let CommandMode::BaiduPcs(tracker) = &context.mode {
-        return consume_baidupcs_stream(
+    if let CommandMode::Netdisk { dialect, tracker } = &context.mode {
+        return consume_netdisk_stream(
+            *dialect,
             reader,
             tracker.clone(),
             context.log_sink,
@@ -1225,7 +1238,10 @@ mod tests {
                 progress: ProgressReporter::noop("test"),
                 state: Arc::default(),
             },
-            CommandMode::BaiduPcs(None),
+            CommandMode::Netdisk {
+                dialect: NetdiskCliDialect::BaiduPcs,
+                tracker: None,
+            },
         ]
     }
 

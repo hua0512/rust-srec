@@ -54,11 +54,12 @@ pub use ports::{
     PipelineSessionSummary, PipelineStreamerMeta, SessionPipelineConfig, SessionPipelineConfigPort,
 };
 pub use processors::{
-    AssBurnInConfig, AssBurnInProcessor, AssMatchStrategy, BaiduPcsConfig, BaiduPcsPolicy,
-    BaiduPcsProcessor, ConfirmedUpload, CopyMoveConfig, CopyMoveOperation, CopyMoveProcessor,
-    DanmakuFactoryConfig, DanmakuFactoryProcessor, ExecuteCommandProcessor, LocalFileFingerprint,
-    MergeConfig, MergeProcessor, Processor, ProcessorContext, ProcessorInput, ProcessorOutput,
-    ProcessorType, RcloneProcessor, RemuxProcessor, RshipConfig, RshipOperation, RshipProcessor,
+    AliyunPanConfig, AliyunPanDrive, AliyunPanPolicy, AliyunPanProcessor, AssBurnInConfig,
+    AssBurnInProcessor, AssMatchStrategy, BaiduPcsConfig, BaiduPcsPolicy, BaiduPcsProcessor,
+    ConfirmedUpload, CopyMoveConfig, CopyMoveOperation, CopyMoveProcessor, DanmakuFactoryConfig,
+    DanmakuFactoryProcessor, ExecuteCommandProcessor, LocalFileFingerprint, MergeConfig,
+    MergeProcessor, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
+    RcloneProcessor, RemuxProcessor, RshipConfig, RshipOperation, RshipProcessor,
     ThumbnailProcessor, UploadItemStatus, UploadResultItem, ZipArchiveEntry, ZipArchiveError,
     write_streaming_zip,
 };

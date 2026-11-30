@@ -8,6 +8,7 @@ const TOOL_NAMES: Record<string, string> = {
   rclone: 'rclone',
   rship: 'Rship',
   baidupcs: 'BaiduPCS-Go',
+  aliyunpan: 'aliyunpan',
   danmaku_factory: 'DanmakuFactory',
 };
 

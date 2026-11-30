@@ -62,7 +62,7 @@ A forced or crashed run leaves a recovery marker beside the database. Later clea
 | `ALL_PROXY` | Proxy for both when the more specific variable is not set | - |
 | `NO_PROXY` | Comma-separated list of hosts that bypass the proxy | - |
 
-The proxy variables, in upper or lower case, take effect only where a global, platform, template, streamer, account, notification channel or upload step [proxy setting](../concepts/configuration.md#choosing-a-proxy) is **System proxy**. **Direct** ignores them (except for the desktop app's [update check](../concepts/configuration.md#choosing-a-proxy)), and FFmpeg and Streamlink are then started without them. The server reads them when it starts: restart it after changing them. rclone, rship and BaiduPCS-Go are started without them too, and receive a saved proxy as `HTTP_PROXY` and `HTTPS_PROXY` (plus `RSHIP_PROXY` for rship). Email notifications never use a proxy. A new installation, or an upgrade from a version whose global proxy was turned off, that starts with `HTTP_PROXY`, `HTTPS_PROXY` or `ALL_PROXY` set makes **System proxy** the global default; see [upgrading proxy settings](../operations/upgrading.md#proxy-settings).
+The proxy variables, in upper or lower case, take effect only where a global, platform, template, streamer, account, notification channel or upload step [proxy setting](../concepts/configuration.md#choosing-a-proxy) is **System proxy**. **Direct** ignores them (except for the desktop app's [update check](../concepts/configuration.md#choosing-a-proxy)), and FFmpeg and Streamlink are then started without them. The server reads them when it starts: restart it after changing them. rclone, rship, BaiduPCS-Go and aliyunpan are started without them too, and receive a saved proxy as `HTTP_PROXY` and `HTTPS_PROXY` (plus `RSHIP_PROXY` for rship). Email notifications never use a proxy. A new installation, or an upgrade from a version whose global proxy was turned off, that starts with `HTTP_PROXY`, `HTTPS_PROXY` or `ALL_PROXY` set makes **System proxy** the global default; see [upgrading proxy settings](../operations/upgrading.md#proxy-settings).
 
 ## Security & Auth {#security-auth}
 | Variable | Description | Default |
@@ -133,6 +133,8 @@ The heuristic groups deep paths under broader keys: `/var/lib/rust-srec/output` 
 | `RSHIP_STATE_DIR` | Directory where rship stores its SQLite WAL resume checkpoints and OAuth tokens (used when the preset sets no `state_dir`) | rship default (`/app/config/rship/state` in Docker) |
 | `BAIDUPCS_PATH` | BaiduPCS-Go binary, used when the preset sets no `binary_path` | `BaiduPCS-Go` |
 | `BAIDUPCS_GO_CONFIG_DIR` | Config directory where BaiduPCS-Go stores its session and `pcs_config.json` (used when the preset sets no `config_dir`) | BaiduPCS-Go default (`/app/config/BaiduPCS-Go` in Docker) |
+| `ALIYUNPAN_PATH` | `aliyunpan` binary, used when the preset sets no `binary_path` | `aliyunpan` |
+| `ALIYUNPAN_CONFIG_DIR` | Config directory where `aliyunpan` stores its OAuth session and `aliyunpan_config.json` (used when the preset sets no `config_dir`) | `aliyunpan` default (`/app/config/aliyunpan` in Docker) |
 | `DANMAKU_FACTORY_PATH` | DanmakuFactory binary, used when the preset sets no `binary_path` | `DanmakuFactory` |
 
 A bare name is looked up on `PATH`. The Docker image bundles these tools.

@@ -61,7 +61,7 @@ install -D -m 0644 rust-srec.service /etc/systemd/system/rust-srec.service
 systemctl daemon-reload && systemctl enable --now rust-srec
 ```
 
-该账号的家目录必须是 `/var/lib/rust-srec`，且必须可写——rclone、rship 和 BaiduPCS-Go 都会在其中改写状态和会话文件。`/opt` 下的安装目录不能作为家目录，unit 的加固设置让它保持只读。
+该账号的家目录必须是 `/var/lib/rust-srec`，且必须可写——rclone、rship、BaiduPCS-Go 和 aliyunpan 都会在其中改写状态和会话文件。unit 同时显式设置了 `ALIYUNPAN_CONFIG_DIR=/var/lib/rust-srec/aliyunpan`，因为 `aliyunpan` 在 `~/.config/aliyunpan` 或 `~/.aliyunpan` 尚未存在时会回退到可执行文件所在目录（不使用 systemd 的裸机运行应自行设置 `ALIYUNPAN_CONFIG_DIR` 或提前创建 `~/.config/aliyunpan`）。`/opt` 下的安装目录不能作为家目录，unit 的加固设置让它保持只读。
 
 `StateDirectory=` 和 `LogsDirectory=` 会在每次启动时创建 `/var/lib/rust-srec`、`/var/lib/rust-srec/output` 和 `/var/log/rust-srec`，全新主机无需预先准备任何目录。
 
@@ -89,6 +89,7 @@ curl http://localhost:12555/api/health/live
 | `LOG_DIR` | `/var/log/rust-srec` |
 | `OUTPUT_DIR` | `/var/lib/rust-srec/output` |
 | `RUST_SREC_OUTPUT_ROOTS` | `/var/lib/rust-srec/output` |
+| `ALIYUNPAN_CONFIG_DIR` | `/var/lib/rust-srec/aliyunpan` |
 | `API_BIND_ADDRESS` | `0.0.0.0` |
 | `API_PORT` | `12555` |
 | `RUST_LOG` | `info` |
@@ -197,6 +198,7 @@ pnpm dev
 - 使用 `rship` 多云上传处理器时，安装 [rship](https://hua0512.github.io/rship/) 并加入 `PATH`（或通过 `RSHIP_PATH` 指定路径）。
 - 使用 `danmaku_factory` 弹幕 XML 转 ASS 字幕处理器时，安装 [DanmakuFactory](https://github.com/hihkm/DanmakuFactory) 并加入 `PATH`（或通过 `DANMAKU_FACTORY_PATH` 指定路径）。
 - 使用 `baidupcs` 百度网盘上传处理器时，安装 [BaiduPCS-Go](https://github.com/qjfoidnh/BaiduPCS-Go) 并加入 `PATH`（或通过 `BAIDUPCS_PATH` 指定路径）。
+- 使用 `aliyunpan` 阿里云盘上传处理器时，安装 [aliyunpan](https://github.com/tickstep/aliyunpan) 并加入 `PATH`（或通过 `ALIYUNPAN_PATH` 指定路径）。
 - Docker 镜像已经包含其支持的运行时工具，标准 Docker 部署不需要在宿主机重复安装。
 
 ## 下一步

@@ -158,7 +158,7 @@ fn slot_for_module_path(segments: &[&str]) -> Option<ModuleSlot> {
         ] => Some(ModuleSlot::Layer(Component::Pipeline)),
         ["database", ..] => Some(ModuleSlot::Layer(Component::Sqlite)),
         ["downloader", "engine", ..] => Some(ModuleSlot::Layer(Component::Engines)),
-        ["pipeline", "processors", ..] | ["baidupcs", ..] => {
+        ["pipeline", "processors", ..] | ["baidupcs", ..] | ["aliyunpan", ..] => {
             Some(ModuleSlot::Layer(Component::Processors))
         }
         ["notification" | "i18n", ..] => Some(ModuleSlot::Layer(Component::Notify)),

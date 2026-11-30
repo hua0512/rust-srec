@@ -98,6 +98,7 @@ Treat access tokens, refresh tokens, cookies, and platform credentials as secret
 | `/api/proxies` | Saved proxies, reachability tests and effective proxy settings | Bearer token; API keys need `full` access |
 | `/api/parse` | URL and metadata parsing | Bearer token |
 | `/api/tools/baidupcs` | BaiduPCS-Go account status, login and logout | Bearer token |
+| `/api/tools/aliyunpan` | Aliyunpan account status, two-step OAuth login, drive switch and logout | Bearer token |
 | `/api/mcp` | MCP server (Streamable HTTP) | Bearer token; see [API Keys & MCP](./api-keys-mcp.md) |
 | `/api/downloads`, `/api/logging`, `/api/media`, `/api/stream-proxy` | Realtime or media access | Route-specific; inspect Swagger |
 
@@ -122,7 +123,7 @@ Platform, template and streamer writes choose accounts with a [`credential_selec
 
 Conflicts return `409` with `PROXY_NAME_TAKEN`, `PROXY_DUPLICATE` (another proxy has the same address and username), `PROXY_STALE_VERSION`, or `PROXY_REFERENCED` when deleting a proxy still in use, with `details.references` listing its users. An invalid address or login returns `422` `PROXY_INVALID`.
 
-Global, platform, template, streamer, account, notification-channel (except email), and upload-step (`rclone`, `rship`, `baidupcs`) writes choose a proxy with a [`proxy_route`](../reference/configuration-overrides.md#proxy-route-json) object. The former `proxy_config` field is rejected with `422` `PROXY_CONFIG_REPLACED`.
+Global, platform, template, streamer, account, notification-channel (except email), and upload-step (`rclone`, `rship`, `baidupcs`, `aliyunpan`) writes choose a proxy with a [`proxy_route`](../reference/configuration-overrides.md#proxy-route-json) object. The former `proxy_config` field is rejected with `422` `PROXY_CONFIG_REPLACED`.
 
 ## Creation responses and job progress
 

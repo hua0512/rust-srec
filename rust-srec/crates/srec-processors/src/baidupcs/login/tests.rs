@@ -261,18 +261,18 @@ fn unsafe_input_and_incompatible_or_racing_config_fail_before_commit() {
     let directory = tempfile::tempdir().unwrap();
     let config = directory.path().join(CONFIG_FILE);
     std::fs::write(&config, b"{}").unwrap();
-    let stage = Stage::prepare(directory.path()).unwrap();
-    std::fs::write(stage.directory.path().join(CONFIG_FILE), b"{}").unwrap();
-    assert!(stage.commit().is_err());
+    let stage = ConfigStage::prepare(directory.path(), STAGE_SPEC).unwrap();
+    std::fs::write(stage.stage_dir().join(CONFIG_FILE), b"{}").unwrap();
+    assert!(commit_stage(stage).is_err());
     assert_eq!(std::fs::read(&config).unwrap(), b"{}");
-    let stage = Stage::prepare(directory.path()).unwrap();
+    let stage = ConfigStage::prepare(directory.path(), STAGE_SPEC).unwrap();
     std::fs::write(
-        stage.directory.path().join(CONFIG_FILE),
+        stage.stage_dir().join(CONFIG_FILE),
         br#"{"baidu_active_uid":42,"baidu_user_list":[{"uid":42}]}"#,
     )
     .unwrap();
     std::fs::write(&config, br#"{"external":"change"}"#).unwrap();
-    assert!(stage.commit().is_err());
+    assert!(commit_stage(stage).is_err());
     assert_eq!(std::fs::read(&config).unwrap(), br#"{"external":"change"}"#);
 }
 
@@ -280,13 +280,13 @@ fn unsafe_input_and_incompatible_or_racing_config_fail_before_commit() {
 fn staging_directory_is_private_and_history_is_never_a_file() {
     let original = tempfile::tempdir().unwrap();
     std::fs::write(original.path().join(CONFIG_FILE), b"{}").unwrap();
-    let stage = Stage::prepare(original.path()).unwrap();
-    assert!(stage.directory.path().join(HISTORY_FILE).is_dir());
+    let stage = ConfigStage::prepare(original.path(), STAGE_SPEC).unwrap();
+    assert!(stage.stage_dir().join(HISTORY_FILE).is_dir());
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         assert_eq!(
-            std::fs::metadata(stage.directory.path())
+            std::fs::metadata(stage.stage_dir())
                 .unwrap()
                 .permissions()
                 .mode()
@@ -294,7 +294,7 @@ fn staging_directory_is_private_and_history_is_never_a_file() {
             0o700
         );
         assert_eq!(
-            std::fs::metadata(stage.directory.path().join(CONFIG_FILE))
+            std::fs::metadata(stage.stage_dir().join(CONFIG_FILE))
                 .unwrap()
                 .permissions()
                 .mode()
@@ -309,8 +309,7 @@ fn staging_directory_is_private_and_history_is_never_a_file() {
         use windows_sys::Win32::Security::Authorization::ConvertSecurityDescriptorToStringSecurityDescriptorW;
         use windows_sys::Win32::Security::{DACL_SECURITY_INFORMATION, GetFileSecurityW};
         let path: Vec<u16> = stage
-            .directory
-            .path()
+            .stage_dir()
             .as_os_str()
             .encode_wide()
             .chain(Some(0))

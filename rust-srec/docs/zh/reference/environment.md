@@ -62,7 +62,7 @@ import { withBase } from 'vitepress'
 | `ALL_PROXY` | 未设置更具体的变量时，两者共用的代理 | - |
 | `NO_PROXY` | 绕过代理的主机列表（逗号分隔） | - |
 
-这些代理变量（大小写均可）只在全局、平台、模板、主播、账号、通知渠道或上传步骤的[代理设置](../concepts/configuration.md#choosing-a-proxy)为 **系统代理** 时生效。**直连** 会忽略它们（桌面应用的[检查更新](../concepts/configuration.md#choosing-a-proxy)除外），此时 FFmpeg 和 Streamlink 启动时也不会带上这些变量。服务器在启动时读取它们，修改后请重启。rclone、rship 和 BaiduPCS-Go 启动时同样不带这些变量，已保存的代理则以 `HTTP_PROXY` 和 `HTTPS_PROXY`（对 rship 同时设置 `RSHIP_PROXY`）传给它们。邮件通知从不使用代理。全新安装，或从全局代理处于关闭状态的旧版本升级时，若启动时设置了 `HTTP_PROXY`、`HTTPS_PROXY` 或 `ALL_PROXY`，全局默认代理会设为 **系统代理**；详见[升级代理设置](../operations/upgrading.md#proxy-settings)。
+这些代理变量（大小写均可）只在全局、平台、模板、主播、账号、通知渠道或上传步骤的[代理设置](../concepts/configuration.md#choosing-a-proxy)为 **系统代理** 时生效。**直连** 会忽略它们（桌面应用的[检查更新](../concepts/configuration.md#choosing-a-proxy)除外），此时 FFmpeg 和 Streamlink 启动时也不会带上这些变量。服务器在启动时读取它们，修改后请重启。rclone、rship、BaiduPCS-Go 和 aliyunpan 启动时同样不带这些变量，已保存的代理则以 `HTTP_PROXY` 和 `HTTPS_PROXY`（对 rship 同时设置 `RSHIP_PROXY`）传给它们。邮件通知从不使用代理。全新安装，或从全局代理处于关闭状态的旧版本升级时，若启动时设置了 `HTTP_PROXY`、`HTTPS_PROXY` 或 `ALL_PROXY`，全局默认代理会设为 **系统代理**；详见[升级代理设置](../operations/upgrading.md#proxy-settings)。
 
 ## 安全与认证 {#安全与认证}
 | 变量 | 说明 | 默认值 |
@@ -133,6 +133,8 @@ import { withBase } from 'vitepress'
 | `RSHIP_STATE_DIR` | rship 保存 SQLite WAL 断点续传检查点与 OAuth 令牌的状态目录（预设未设置 `state_dir` 时使用） | rship 默认路径（Docker 中为 `/app/config/rship/state`） |
 | `BAIDUPCS_PATH` | 预设未设置 `binary_path` 时使用的 BaiduPCS-Go 程序 | `BaiduPCS-Go` |
 | `BAIDUPCS_GO_CONFIG_DIR` | BaiduPCS-Go 保存登录会话与 `pcs_config.json` 的配置目录（预设未设置 `config_dir` 时使用） | BaiduPCS-Go 默认路径（Docker 中为 `/app/config/BaiduPCS-Go`） |
+| `ALIYUNPAN_PATH` | 预设未设置 `binary_path` 时使用的 `aliyunpan` 程序 | `aliyunpan` |
+| `ALIYUNPAN_CONFIG_DIR` | `aliyunpan` 保存 OAuth 登录会话与 `aliyunpan_config.json` 的配置目录（预设未设置 `config_dir` 时使用） | `aliyunpan` 默认路径（Docker 中为 `/app/config/aliyunpan`） |
 | `DANMAKU_FACTORY_PATH` | 预设未设置 `binary_path` 时使用的 DanmakuFactory 程序 | `DanmakuFactory` |
 
 只写程序名时在 `PATH` 中查找。Docker 镜像已内置这些工具。
