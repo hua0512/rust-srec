@@ -23,6 +23,8 @@ interface PipelineConfigAdapterProps<TFieldValues extends FieldValues> {
   emptyValue?: 'null' | 'dag';
   /** Stage the field configures, which lets the step library suggest a better fit. */
   stage?: Stage;
+  /** Initial editor view (`list` or `graph`). */
+  defaultViewMode?: 'list' | 'graph';
 }
 
 /**
@@ -45,6 +47,7 @@ function PipelineConfigAdapterImpl<TFieldValues extends FieldValues>({
   dagName = 'pipeline',
   emptyValue = 'null',
   stage,
+  defaultViewMode,
 }: PipelineConfigAdapterProps<TFieldValues>) {
   const fieldValue = useWatch({ control: form.control, name });
   const lastEmitted = useRef<{
@@ -85,6 +88,7 @@ function PipelineConfigAdapterImpl<TFieldValues extends FieldValues>({
         onChange={handleChange}
         stage={stage}
         issues={issues}
+        defaultViewMode={defaultViewMode}
       />
     </div>
   );

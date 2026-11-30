@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useWatch } from 'react-hook-form';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 import { AnimatePresence, motion } from 'motion/react';
 import { Trans } from '@lingui/react/macro';
@@ -16,9 +15,11 @@ import { useLingui } from '@lingui/react';
 import { toast } from 'sonner';
 import {
   Clock,
+  Columns3,
   Combine,
   Layers,
   MessageSquareOff,
+  SlidersHorizontal,
   TriangleAlert,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -51,6 +52,10 @@ import {
   useEffectiveRecordDanmu,
   type RecordDanmuSource,
 } from './use-effective-record-danmu';
+import {
+  useEffectivePipelines,
+  type PipelineInheritLayer,
+} from './use-effective-pipelines';
 import { setConfigValue } from './form-path';
 import {
   planStepMove,
@@ -60,9 +65,10 @@ import {
   writeSlotSteps,
   type SlotStorage,
 } from './pipeline-slot-value';
+import { PipelineLifecycleCanvas } from './pipeline-lifecycle-canvas';
 
 // The step editor pulls in the flow-graph library, which is far larger than the rest of a config
-// page, so it only loads once the pipeline tab is opened.
+// page, so it only loads once the stage editor view is opened.
 const PipelineConfigAdapter = genericLazy<
   typeof import('./pipeline-config-adapter').PipelineConfigAdapter
 >(() =>
@@ -75,7 +81,7 @@ interface PipelineTabsSectionProps<TFieldValues extends FieldValues> {
   form: UseFormReturn<TFieldValues>;
   /**
    * Field holding each pipeline. Omit `paired` or `session` for an entity that has no such
-   * field; its tab then explains that the pipeline is unavailable.
+   * field; its slot then explains that the pipeline is unavailable.
    */
   names: {
     perSegment: Path<TFieldValues>;
@@ -95,7 +101,12 @@ interface PipelineTabsSectionProps<TFieldValues extends FieldValues> {
    * chat ready" stage that has steps but will never run is dimmed and explained.
    */
   recordDanmu?: RecordDanmuSource<TFieldValues>;
-  /** Stage to open at and scroll to, such as one a link asked for; the first stage otherwise. */
+  /**
+   * Parent configuration layers this scope inherits pipelines from, most specific first. Lets
+   * the lifecycle timeline show inherited steps and where they come from.
+   */
+  pipelineInherits?: readonly PipelineInheritLayer[];
+  /** Stage to highlight and scroll to, such as one a link asked for; the first stage otherwise. */
   initialStage?: Stage;
   /**
    * Called once `initialStage` has been shown. An owner whose tabs remount this section clears
@@ -126,9 +137,75 @@ function EditorFallback() {
   );
 }
 
+function stageTooltipContent(stage: Stage): ReactNode {
+  switch (stage) {
+    case 'segment':
+      return (
+        <StatusInfoTooltip
+          theme="blue"
+          icon={<Layers className="w-4 h-4" />}
+          title={<Trans>While recording · every part</Trans>}
+          subtitle={<Trans>Runs for each finished video or chat file</Trans>}
+        >
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            <Trans>
+              Runs as soon as a part of the recording finishes, once for each
+              finished video or chat file. Use it for work on a single file,
+              such as converting, thumbnails, or uploading each part. Actions
+              that only work on videos skip chat files, and the other way round.
+            </Trans>
+          </p>
+        </StatusInfoTooltip>
+      );
+    case 'paired':
+      return (
+        <StatusInfoTooltip
+          theme="orange"
+          icon={<Combine className="w-4 h-4" />}
+          title={<Trans>When a part's chat is ready</Trans>}
+          subtitle={
+            <Trans>Runs when a part's video and its chat are ready</Trans>
+          }
+        >
+          <div className="space-y-2">
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              <Trans>
+                Runs once both the video of a part and its chat file are
+                finished, so actions that need both, such as burning chat into
+                the video, can use them together.
+              </Trans>
+            </p>
+            <p className="text-xs font-medium text-orange-500/80">
+              <Trans>Requires "Record Danmu" to be enabled.</Trans>
+            </p>
+          </div>
+        </StatusInfoTooltip>
+      );
+    case 'session':
+      return (
+        <StatusInfoTooltip
+          theme="violet"
+          icon={<Clock className="w-4 h-4" />}
+          title={<Trans>When the stream ends</Trans>}
+          subtitle={<Trans>Runs once after the stream ends</Trans>}
+        >
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            <Trans>
+              Runs once after the stream ends and the post-processing of every
+              part has finished. Use it for work on the whole stream, such as
+              merging parts, a final upload, notifications, or cleanup.
+            </Trans>
+          </p>
+        </StatusInfoTooltip>
+      );
+  }
+}
+
 /**
- * The three pipeline triggers over the step editor, shared by the global settings page and the
- * template / platform / streamer editors so both offer the same tabs and explanations.
+ * Post-processing configuration shared by the global settings page and the
+ * platform / template / streamer editors. Defaults to the three-stage
+ * recording lifecycle timeline, with a switch to the per-stage List / Graph
+ * editor for complex DAG wiring.
  */
 export function PipelineTabsSection<TFieldValues extends FieldValues>({
   form,
@@ -137,6 +214,7 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
   mode = 'object',
   danmuUnsupported,
   recordDanmu,
+  pipelineInherits,
   initialStage,
   onInitialStageShown,
 }: PipelineTabsSectionProps<TFieldValues>) {
@@ -147,28 +225,38 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
   const { i18n } = useLingui();
   const reducedMotion = usePrefersReducedMotion();
   const recordDanmuOn = useEffectiveRecordDanmu(form, recordDanmu);
-  const pairedValue: unknown = useWatch({
-    control: form.control,
-    name: names.paired as Path<TFieldValues>,
-    disabled: !names.paired,
-  });
+  const effective = useEffectivePipelines(
+    form,
+    names,
+    emptyValue,
+    pipelineInherits,
+  );
+
+  // Check effective paired steps so inherited paired stages also warn when Record Danmu is off.
   const pairedHasSteps =
-    names.paired !== undefined && readSlotSteps(pairedValue).length > 0;
+    names.paired !== undefined && effective.paired.steps.length > 0;
   const recordDanmuOff = pairedHasSteps && recordDanmuOn === false;
-  // Steps that wait for chat which never comes: the tab is dimmed until that changes.
   const pairedIdle = recordDanmuOff || (pairedHasSteps && !!danmuUnsupported);
+
+  const [layoutMode, setLayoutMode] = useState<'timeline' | 'stage'>(
+    'timeline',
+  );
+  const [stageEditorView, setStageEditorView] = useState<'list' | 'graph'>(
+    'list',
+  );
   const [tab, setTab] = useState<StageTab>(
     STAGE_TABS[initialStage ?? 'segment'],
   );
+
   // A linked stage may sit below the fold, as on the global settings page. Only the stage this
   // section mounted with is scrolled to.
-  const tabsRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLDivElement>(null);
   const mountStage = useRef(initialStage);
   const shownRef = useRef(onInitialStageShown);
   shownRef.current = onInitialStageShown;
   useEffect(() => {
     if (!mountStage.current) return;
-    tabsRef.current?.scrollIntoView({ block: 'start' });
+    sectionRef.current?.scrollIntoView({ block: 'start' });
     shownRef.current?.();
   }, []);
 
@@ -190,40 +278,31 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
       })[stage] ?? 'pipeline',
     [dagNames?.perSegment, dagNames?.paired, dagNames?.session],
   );
-
-  // Watched so the Move there and Add there instead tooltips follow the target's current value.
-  const segmentValue: unknown = useWatch({
-    control: form.control,
-    name: names.perSegment,
-  });
-  const sessionValue: unknown = useWatch({
-    control: form.control,
-    name: names.session as Path<TFieldValues>,
-    disabled: !names.session,
-  });
-
-  const stageActions = useMemo<StageActions>(() => {
-    const storage = (stage: Stage): SlotStorage => ({
+  const storageFor = useCallback(
+    (stage: Stage): SlotStorage => ({
       mode,
       dagName: dagNameFor(stage),
       emptyValue,
-    });
+    }),
+    [dagNameFor, emptyValue, mode],
+  );
+
+  const stageActions = useMemo<StageActions>(() => {
     const inheritedNotice = (stage: Stage) => {
       const target = i18n._(STAGE_TITLES[stage]);
       return i18n._(
         msg`“${target}” now uses its own steps here instead of inheriting.`,
       );
     };
-    const watched: Record<Stage, unknown> = {
-      segment: segmentValue,
-      paired: pairedValue,
-      session: sessionValue,
-    };
     return {
       canEdit: (stage) => fieldFor(stage) !== undefined,
-      inherits: (stage) =>
-        fieldFor(stage) !== undefined &&
-        slotInherits(watched[stage], { emptyValue }),
+      inherits: (stage) => {
+        const name = fieldFor(stage);
+        return (
+          name !== undefined &&
+          slotInherits(form.getValues(name), { emptyValue })
+        );
+      },
       addStep: (stage: Stage, step: PipelineStep) => {
         const name = fieldFor(stage);
         if (!name) return;
@@ -234,13 +313,13 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
           step,
           depends_on: [],
         });
-        writeSlotSteps(form, name, next, storage(stage));
+        writeSlotSteps(form, name, next, storageFor(stage));
         setTab(STAGE_TABS[stage]);
         if (slotInherits(previous, { emptyValue })) {
           toast(inheritedNotice(stage), { duration: 8000 });
         }
       },
-      moveStep: (from, stepId, to) => {
+      moveStep: (from, stepId, to, targetIndex) => {
         const fromName = fieldFor(from);
         const toName = fieldFor(to);
         if (!fromName || !toName) return;
@@ -248,10 +327,12 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
           from: form.getValues(fromName) as unknown,
           to: form.getValues(toName) as unknown,
         };
-        const moved = planStepMove(previous, stepId, {
-          from: storage(from),
-          to: storage(to),
-        });
+        const moved = planStepMove(
+          previous,
+          stepId,
+          { from: storageFor(from), to: storageFor(to) },
+          targetIndex,
+        );
         if (!moved) return;
 
         const options = {
@@ -303,291 +384,332 @@ export function PipelineTabsSection<TFieldValues extends FieldValues>({
         });
       },
     };
-  }, [
-    dagNameFor,
-    emptyValue,
-    fieldFor,
-    form,
-    i18n,
-    mode,
-    pairedValue,
-    segmentValue,
-    sessionValue,
-  ]);
+  }, [emptyValue, fieldFor, form, i18n, storageFor]);
+
+  const stageTooltips = useMemo<Record<Stage, ReactNode>>(
+    () => ({
+      segment: stageTooltipContent('segment'),
+      paired: stageTooltipContent('paired'),
+      session: stageTooltipContent('session'),
+    }),
+    [],
+  );
+
+  const pairedReadinessBanner = (
+    <>
+      {danmuUnsupported && <DanmuUnsupportedAlert />}
+      {recordDanmu && recordDanmuOff && !danmuUnsupported && (
+        <Callout
+          tone="warning"
+          icon={MessageSquareOff}
+          title={<Trans>These steps will not run</Trans>}
+          action={
+            <Button
+              type="button"
+              size="sm"
+              className="mt-2"
+              onClick={() =>
+                setConfigValue(form, recordDanmu.field, true, {
+                  shouldDirty: true,
+                  shouldTouch: true,
+                })
+              }
+            >
+              <Trans>Turn on Record Danmu</Trans>
+            </Button>
+          }
+        >
+          <Trans>
+            "Record Danmu" is off here, so no part ever has its chat ready.
+          </Trans>
+        </Callout>
+      )}
+    </>
+  );
+
+  const handleOpenStageGraph = useCallback((stage: Stage) => {
+    setTab(STAGE_TABS[stage]);
+    setStageEditorView('graph');
+    setLayoutMode('stage');
+  }, []);
 
   return (
     <StageActionsContext.Provider value={stageActions}>
       <TooltipProvider>
-        <Tabs
-          ref={tabsRef}
-          value={tab}
-          onValueChange={(value) => setTab(value as StageTab)}
-          className="w-full"
-        >
-          <TabsList className="flex flex-wrap sm:flex-nowrap sm:grid sm:grid-cols-3 mb-6 bg-muted/60 p-1 py-1 rounded-xl h-auto overflow-x-auto no-scrollbar">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <TabsTrigger value="per-segment" className={TRIGGER_CLASS}>
-                  <Layers className="w-4 h-4" />
-                  <span className="hidden sm:inline">
-                    <Trans>Every part</Trans>
-                  </span>
-                  <span className="sm:hidden text-xs">
-                    <Trans context="post-processing stage">Part</Trans>
-                  </span>
-                </TabsTrigger>
-              </TooltipTrigger>
-              <TooltipContent
-                className={TOOLTIP_CLASS}
-                arrowClassName={TOOLTIP_ARROW_CLASS}
+        <div ref={sectionRef} className="w-full space-y-5">
+          {/* View Mode Switcher */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">
+              {layoutMode === 'timeline' ? (
+                <Trans>
+                  Drag actions to reorder or move them between stages.
+                </Trans>
+              ) : (
+                <Trans>
+                  Detailed per-stage list and graph editor for branching flows.
+                </Trans>
+              )}
+            </p>
+            <div
+              role="group"
+              aria-label={i18n._(msg`Post-processing editor view`)}
+              className="inline-flex items-center rounded-lg border border-border/60 bg-muted/50 p-0.5"
+            >
+              <Button
+                type="button"
+                size="sm"
+                variant={layoutMode === 'timeline' ? 'secondary' : 'ghost'}
+                onClick={() => setLayoutMode('timeline')}
+                aria-pressed={layoutMode === 'timeline'}
+                className={cn(
+                  'h-7 px-2.5 text-xs gap-1.5 rounded-md',
+                  layoutMode === 'timeline' && 'bg-background shadow-sm',
+                )}
               >
-                <StatusInfoTooltip
-                  theme="blue"
-                  icon={<Layers className="w-4 h-4" />}
-                  title={<Trans>While recording · every part</Trans>}
-                  subtitle={
-                    <Trans>Runs for each finished video or chat file</Trans>
-                  }
-                >
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    <Trans>
-                      Runs as soon as a part of the recording finishes, once for
-                      each finished video or chat file. Use it for work on a
-                      single file, such as converting, thumbnails, or uploading
-                      each part. Actions that only work on videos skip chat
-                      files, and the other way round.
-                    </Trans>
-                  </p>
-                </StatusInfoTooltip>
-              </TooltipContent>
-            </Tooltip>
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <TabsTrigger
-                  value="paired"
-                  className={cn(TRIGGER_CLASS, pairedIdle && 'opacity-60')}
-                >
-                  <Combine className="w-4 h-4" />
-                  <span className="hidden sm:inline">
-                    <Trans>Part + chat ready</Trans>
-                  </span>
-                  <span className="sm:hidden text-xs">
-                    <Trans>Part + chat</Trans>
-                  </span>
-                  <AnimatePresence initial={false}>
-                    {pairedIdle && (
-                      <motion.span
-                        key="idle"
-                        initial={
-                          reducedMotion ? false : { opacity: 0, scale: 0.6 }
-                        }
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={
-                          reducedMotion
-                            ? { opacity: 0 }
-                            : { opacity: 0, scale: 0.6 }
-                        }
-                        transition={{ duration: 0.2 }}
-                        className="inline-flex"
-                      >
-                        <TriangleAlert className="h-3.5 w-3.5 text-amber-500" />
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </TabsTrigger>
-              </TooltipTrigger>
-              <TooltipContent
-                className={TOOLTIP_CLASS}
-                arrowClassName={TOOLTIP_ARROW_CLASS}
+                <Columns3 className="h-3.5 w-3.5" />
+                <Trans>Timeline</Trans>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={layoutMode === 'stage' ? 'secondary' : 'ghost'}
+                onClick={() => {
+                  setStageEditorView('list');
+                  setLayoutMode('stage');
+                }}
+                aria-pressed={layoutMode === 'stage'}
+                className={cn(
+                  'h-7 px-2.5 text-xs gap-1.5 rounded-md',
+                  layoutMode === 'stage' && 'bg-background shadow-sm',
+                )}
               >
-                <StatusInfoTooltip
-                  theme="orange"
-                  icon={<Combine className="w-4 h-4" />}
-                  title={<Trans>When a part's chat is ready</Trans>}
-                  subtitle={
-                    <Trans>
-                      Runs when a part's video and its chat are ready
-                    </Trans>
-                  }
-                >
-                  <div className="space-y-2">
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      <Trans>
-                        Runs once both the video of a part and its chat file are
-                        finished, so actions that need both, such as burning
-                        chat into the video, can use them together.
-                      </Trans>
-                    </p>
-                    <p className="text-xs font-medium text-orange-500/80">
-                      <Trans>Requires "Record Danmu" to be enabled.</Trans>
-                    </p>
-                  </div>
-                </StatusInfoTooltip>
-              </TooltipContent>
-            </Tooltip>
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <TabsTrigger value="session" className={TRIGGER_CLASS}>
-                  <Clock className="w-4 h-4" />
-                  <span className="hidden sm:inline">
-                    <Trans>Stream ended</Trans>
-                  </span>
-                  <span className="sm:hidden text-xs">
-                    <Trans context="post-processing stage">Ended</Trans>
-                  </span>
-                </TabsTrigger>
-              </TooltipTrigger>
-              <TooltipContent
-                className={TOOLTIP_CLASS}
-                arrowClassName={TOOLTIP_ARROW_CLASS}
-              >
-                <StatusInfoTooltip
-                  theme="violet"
-                  icon={<Clock className="w-4 h-4" />}
-                  title={<Trans>When the stream ends</Trans>}
-                  subtitle={<Trans>Runs once after the stream ends</Trans>}
-                >
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    <Trans>
-                      Runs once after the stream ends and the post-processing of
-                      every part has finished. Use it for work on the whole
-                      stream, such as merging parts, a final upload,
-                      notifications, or cleanup.
-                    </Trans>
-                  </p>
-                </StatusInfoTooltip>
-              </TooltipContent>
-            </Tooltip>
-          </TabsList>
-
-          <TabsContent
-            value="per-segment"
-            className="focus-visible:outline-none"
-          >
-            <div className="space-y-4">
-              <Alert className="bg-blue-500/5 border-blue-500/20 text-blue-600 dark:text-blue-400">
-                <Layers className="h-4 w-4" />
-                <AlertTitle>
-                  <Trans>While recording · every part</Trans>
-                </AlertTitle>
-                <AlertDescription className="text-xs">
-                  <Trans>
-                    Runs for each video or chat file as soon as it is finished.
-                  </Trans>
-                </AlertDescription>
-              </Alert>
-              <PipelineEditor
-                form={form}
-                name={names.perSegment}
-                stage="segment"
-                dagName={dagNames?.perSegment}
-                mode={mode}
-                emptyValue={emptyValue}
-              />
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <Trans>Stage editor</Trans>
+              </Button>
             </div>
-          </TabsContent>
+          </div>
 
-          <TabsContent value="paired" className="focus-visible:outline-none">
-            <div className="space-y-4">
-              <Alert className="bg-orange-500/5 border-orange-500/20 text-orange-600 dark:text-orange-400">
-                <Combine className="h-4 w-4" />
-                <AlertTitle>
-                  <Trans>When a part's chat is ready</Trans>
-                </AlertTitle>
-                <AlertDescription className="text-xs space-y-1">
-                  <p>
-                    <Trans>
-                      Runs when a part's video and its chat are ready.
-                    </Trans>
-                  </p>
-                  <p className="font-semibold">
-                    <Trans>Requires "Record Danmu" to be enabled.</Trans>
-                  </p>
-                </AlertDescription>
-              </Alert>
-              {danmuUnsupported && <DanmuUnsupportedAlert />}
-              {recordDanmu && recordDanmuOff && !danmuUnsupported && (
-                <Callout
-                  tone="warning"
-                  icon={MessageSquareOff}
-                  title={<Trans>These steps will not run</Trans>}
-                  action={
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="mt-2"
-                      onClick={() =>
-                        setConfigValue(form, recordDanmu.field, true, {
-                          shouldDirty: true,
-                          shouldTouch: true,
-                        })
-                      }
+          {layoutMode === 'timeline' ? (
+            <PipelineLifecycleCanvas
+              form={form}
+              effective={effective}
+              fieldFor={fieldFor}
+              storageFor={storageFor}
+              canInherit={emptyValue === 'null'}
+              focusedStage={mountStage.current}
+              recordDanmuOn={recordDanmuOn}
+              danmuUnsupported={danmuUnsupported}
+              pairedIdle={pairedIdle}
+              pairedReadinessBanner={pairedReadinessBanner}
+              stageTooltips={stageTooltips}
+              onOpenStageGraph={handleOpenStageGraph}
+            />
+          ) : (
+            <Tabs
+              value={tab}
+              onValueChange={(value) => setTab(value as StageTab)}
+              className="w-full"
+            >
+              <TabsList className="flex flex-wrap sm:flex-nowrap sm:grid sm:grid-cols-3 mb-6 bg-muted/60 p-1 py-1 rounded-xl h-auto overflow-x-auto no-scrollbar">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <TabsTrigger value="per-segment" className={TRIGGER_CLASS}>
+                      <Layers className="w-4 h-4" />
+                      <span className="hidden sm:inline">
+                        <Trans>Every part</Trans>
+                      </span>
+                      <span className="sm:hidden text-xs">
+                        <Trans context="post-processing stage">Part</Trans>
+                      </span>
+                    </TabsTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent
+                    className={TOOLTIP_CLASS}
+                    arrowClassName={TOOLTIP_ARROW_CLASS}
+                  >
+                    {stageTooltips.segment}
+                  </TooltipContent>
+                </Tooltip>
+
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <TabsTrigger
+                      value="paired"
+                      className={cn(TRIGGER_CLASS, pairedIdle && 'opacity-60')}
                     >
-                      <Trans>Turn on Record Danmu</Trans>
-                    </Button>
-                  }
-                >
-                  <Trans>
-                    "Record Danmu" is off here, so no part ever has its chat
-                    ready.
-                  </Trans>
-                </Callout>
-              )}
-              {names.paired ? (
-                <PipelineEditor
-                  form={form}
-                  name={names.paired}
-                  stage="paired"
-                  dagName={dagNames?.paired}
-                  mode={mode}
-                  emptyValue={emptyValue}
-                />
-              ) : (
-                <UnsupportedPipeline>
-                  <Trans>
-                    Post-processing when a part's chat is ready is not available
-                    here.
-                  </Trans>
-                </UnsupportedPipeline>
-              )}
-            </div>
-          </TabsContent>
+                      <Combine className="w-4 h-4" />
+                      <span className="hidden sm:inline">
+                        <Trans>Part + chat ready</Trans>
+                      </span>
+                      <span className="sm:hidden text-xs">
+                        <Trans>Part + chat</Trans>
+                      </span>
+                      <AnimatePresence initial={false}>
+                        {pairedIdle && (
+                          <motion.span
+                            key="idle"
+                            initial={
+                              reducedMotion ? false : { opacity: 0, scale: 0.6 }
+                            }
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={
+                              reducedMotion
+                                ? { opacity: 0 }
+                                : { opacity: 0, scale: 0.6 }
+                            }
+                            transition={{ duration: 0.2 }}
+                            className="inline-flex"
+                          >
+                            <TriangleAlert className="h-3.5 w-3.5 text-amber-500" />
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </TabsTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent
+                    className={TOOLTIP_CLASS}
+                    arrowClassName={TOOLTIP_ARROW_CLASS}
+                  >
+                    {stageTooltips.paired}
+                  </TooltipContent>
+                </Tooltip>
 
-          <TabsContent value="session" className="focus-visible:outline-none">
-            <div className="space-y-4">
-              <Alert className="bg-indigo-500/5 border-indigo-500/20 text-indigo-600 dark:text-indigo-400">
-                <Clock className="h-4 w-4" />
-                <AlertTitle>
-                  <Trans>When the stream ends</Trans>
-                </AlertTitle>
-                <AlertDescription className="text-xs">
-                  <Trans>
-                    Runs once after the stream ends and every part has finished
-                    its post-processing.
-                  </Trans>
-                </AlertDescription>
-              </Alert>
-              {names.session ? (
-                <PipelineEditor
-                  form={form}
-                  name={names.session}
-                  stage="session"
-                  dagName={dagNames?.session}
-                  mode={mode}
-                  emptyValue={emptyValue}
-                />
-              ) : (
-                <UnsupportedPipeline>
-                  <Trans>
-                    Post-processing when the stream ends is not available here.
-                  </Trans>
-                </UnsupportedPipeline>
-              )}
-            </div>
-          </TabsContent>
-        </Tabs>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <TabsTrigger value="session" className={TRIGGER_CLASS}>
+                      <Clock className="w-4 h-4" />
+                      <span className="hidden sm:inline">
+                        <Trans>Stream ended</Trans>
+                      </span>
+                      <span className="sm:hidden text-xs">
+                        <Trans context="post-processing stage">Ended</Trans>
+                      </span>
+                    </TabsTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent
+                    className={TOOLTIP_CLASS}
+                    arrowClassName={TOOLTIP_ARROW_CLASS}
+                  >
+                    {stageTooltips.session}
+                  </TooltipContent>
+                </Tooltip>
+              </TabsList>
+
+              <TabsContent
+                value="per-segment"
+                className="focus-visible:outline-none"
+              >
+                <div className="space-y-4">
+                  <Alert className="bg-blue-500/5 border-blue-500/20 text-blue-600 dark:text-blue-400">
+                    <Layers className="h-4 w-4" />
+                    <AlertTitle>
+                      <Trans>While recording · every part</Trans>
+                    </AlertTitle>
+                    <AlertDescription className="text-xs">
+                      <Trans>
+                        Runs for each video or chat file as soon as it is
+                        finished.
+                      </Trans>
+                    </AlertDescription>
+                  </Alert>
+                  <PipelineEditor
+                    key={`segment-${stageEditorView}`}
+                    form={form}
+                    name={names.perSegment}
+                    stage="segment"
+                    dagName={dagNames?.perSegment}
+                    mode={mode}
+                    emptyValue={emptyValue}
+                    defaultViewMode={stageEditorView}
+                  />
+                </div>
+              </TabsContent>
+
+              <TabsContent
+                value="paired"
+                className="focus-visible:outline-none"
+              >
+                <div className="space-y-4">
+                  <Alert className="bg-orange-500/5 border-orange-500/20 text-orange-600 dark:text-orange-400">
+                    <Combine className="h-4 w-4" />
+                    <AlertTitle>
+                      <Trans>When a part's chat is ready</Trans>
+                    </AlertTitle>
+                    <AlertDescription className="text-xs space-y-1">
+                      <p>
+                        <Trans>
+                          Runs when a part's video and its chat are ready.
+                        </Trans>
+                      </p>
+                      <p className="font-semibold">
+                        <Trans>Requires "Record Danmu" to be enabled.</Trans>
+                      </p>
+                    </AlertDescription>
+                  </Alert>
+                  {pairedReadinessBanner}
+                  {names.paired ? (
+                    <PipelineEditor
+                      key={`paired-${stageEditorView}`}
+                      form={form}
+                      name={names.paired}
+                      stage="paired"
+                      dagName={dagNames?.paired}
+                      mode={mode}
+                      emptyValue={emptyValue}
+                      defaultViewMode={stageEditorView}
+                    />
+                  ) : (
+                    <UnsupportedPipeline>
+                      <Trans>
+                        Post-processing when a part's chat is ready is not
+                        available here.
+                      </Trans>
+                    </UnsupportedPipeline>
+                  )}
+                </div>
+              </TabsContent>
+
+              <TabsContent
+                value="session"
+                className="focus-visible:outline-none"
+              >
+                <div className="space-y-4">
+                  <Alert className="bg-indigo-500/5 border-indigo-500/20 text-indigo-600 dark:text-indigo-400">
+                    <Clock className="h-4 w-4" />
+                    <AlertTitle>
+                      <Trans>When the stream ends</Trans>
+                    </AlertTitle>
+                    <AlertDescription className="text-xs">
+                      <Trans>
+                        Runs once after the stream ends and every part has
+                        finished its post-processing.
+                      </Trans>
+                    </AlertDescription>
+                  </Alert>
+                  {names.session ? (
+                    <PipelineEditor
+                      key={`session-${stageEditorView}`}
+                      form={form}
+                      name={names.session}
+                      stage="session"
+                      dagName={dagNames?.session}
+                      mode={mode}
+                      emptyValue={emptyValue}
+                      defaultViewMode={stageEditorView}
+                    />
+                  ) : (
+                    <UnsupportedPipeline>
+                      <Trans>
+                        Post-processing when the stream ends is not available
+                        here.
+                      </Trans>
+                    </UnsupportedPipeline>
+                  )}
+                </div>
+              </TabsContent>
+            </Tabs>
+          )}
+        </div>
       </TooltipProvider>
     </StageActionsContext.Provider>
   );
@@ -600,6 +722,7 @@ function PipelineEditor<TFieldValues extends FieldValues>({
   mode,
   emptyValue,
   stage,
+  defaultViewMode,
 }: {
   form: UseFormReturn<TFieldValues>;
   name: Path<TFieldValues>;
@@ -607,6 +730,7 @@ function PipelineEditor<TFieldValues extends FieldValues>({
   dagName?: string;
   mode: 'json' | 'object';
   emptyValue: 'null' | 'dag';
+  defaultViewMode?: 'list' | 'graph';
 }) {
   return (
     <Suspense fallback={<EditorFallback />}>
@@ -617,6 +741,7 @@ function PipelineEditor<TFieldValues extends FieldValues>({
         dagName={dagName}
         emptyValue={emptyValue}
         stage={stage}
+        defaultViewMode={defaultViewMode}
       />
     </Suspense>
   );

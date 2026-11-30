@@ -94,23 +94,91 @@ export function removeStep(
 }
 
 /**
+ * Returns `steps` ordered from root to leaf when they form a single linear chain
+ * (or `[]` when empty), or `null` for branching, multi-root, cyclic, or
+ * disconnected graphs.
+ */
+export function orderLinearChain(
+  steps: DagStepDefinition[],
+): DagStepDefinition[] | null {
+  if (steps.length === 0) return [];
+
+  const byId = new Map<string, DagStepDefinition>();
+  const childOf = new Map<string, DagStepDefinition>();
+  let root: DagStepDefinition | null = null;
+
+  for (const step of steps) {
+    if (byId.has(step.id)) return null;
+    byId.set(step.id, step);
+  }
+
+  for (const step of steps) {
+    const deps = step.depends_on ?? [];
+    if (deps.length > 1) return null;
+    if (deps.length === 0) {
+      if (root !== null) return null;
+      root = step;
+      continue;
+    }
+    const parentId = deps[0];
+    if (!byId.has(parentId) || childOf.has(parentId)) return null;
+    childOf.set(parentId, step);
+  }
+
+  if (!root) return null;
+
+  const ordered: DagStepDefinition[] = [];
+  let cursor: DagStepDefinition | undefined = root;
+  while (cursor && ordered.length < steps.length) {
+    ordered.push(cursor);
+    cursor = childOf.get(cursor.id);
+  }
+
+  return ordered.length === steps.length ? ordered : null;
+}
+
+/** Rewrites `depends_on` so `steps` execute sequentially in array order. */
+function linkLinearChain(steps: DagStepDefinition[]): DagStepDefinition[] {
+  return steps.map((step, index) => ({
+    ...step,
+    depends_on: index === 0 ? [] : [steps[index - 1].id],
+  }));
+}
+
+/**
+ * Reorders a linear chain by moving the step at `fromIndex` (in execution order)
+ * to `toIndex`, rewriting `depends_on` to match the new sequence. Returns `steps`
+ * unchanged when the graph is not a linear chain or indices are out of range.
+ */
+export function reorderLinearChain(
+  steps: DagStepDefinition[],
+  fromIndex: number,
+  toIndex: number,
+): DagStepDefinition[] {
+  const ordered = orderLinearChain(steps);
+  if (
+    !ordered ||
+    fromIndex === toIndex ||
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= ordered.length ||
+    toIndex >= ordered.length
+  ) {
+    return steps;
+  }
+  const next = [...ordered];
+  const [moved] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, moved);
+  return linkLinearChain(next);
+}
+
+/**
  * The step a new one should run after: the leaf when `steps` form one linear chain, otherwise
  * none, so the new step starts as a root instead of guessing a branch.
  */
 function chainLeaf(steps: DagStepDefinition[]): string | null {
-  if (steps.length === 0) return null;
-  const dependents = new Map<string, number>();
-  let roots = 0;
-  for (const step of steps) {
-    const deps = step.depends_on ?? [];
-    if (deps.length > 1) return null;
-    if (deps.length === 0) roots += 1;
-    for (const dep of deps) dependents.set(dep, (dependents.get(dep) ?? 0) + 1);
-  }
-  if (roots !== 1) return null;
-  if ([...dependents.values()].some((count) => count > 1)) return null;
-  const leaves = steps.filter((step) => !dependents.has(step.id));
-  return leaves.length === 1 ? leaves[0].id : null;
+  const ordered = orderLinearChain(steps);
+  return ordered && ordered.length > 0 ? ordered[ordered.length - 1].id : null;
 }
 
 /**
@@ -130,16 +198,44 @@ export function appendStep(
 }
 
 /**
+ * Inserts `dagStep` into a linear chain at `targetIndex` (clamped), renaming its id if needed
+ * and rewriting `depends_on` to preserve the linear sequence. Falls back to `appendStep` when
+ * `steps` is not a linear chain.
+ */
+export function insertStepAt(
+  steps: DagStepDefinition[],
+  dagStep: DagStepDefinition,
+  targetIndex: number,
+): DagStepDefinition[] {
+  const ordered = orderLinearChain(steps);
+  if (!ordered) return appendStep(steps, dagStep);
+  const id = ordered.some((step) => step.id === dagStep.id)
+    ? createStepId(dagStep.step, ordered)
+    : dagStep.id;
+  const clamped = Math.max(0, Math.min(targetIndex, ordered.length));
+  const next = [...ordered];
+  next.splice(clamped, 0, { ...dagStep, id, depends_on: [] });
+  return linkLinearChain(next);
+}
+
+/**
  * Moves step `id` from one stage's steps to another's. Steps that ran after it in the source
- * stage now run after its own dependencies, and it joins the target as `appendStep` places it.
- * Returns null when the source has no such step.
+ * stage now run after its own dependencies, and it joins the target at `targetIndex` (for a
+ * linear chain) or as `appendStep` places it. Returns null when the source has no such step.
  */
 export function moveStepBetween(
   from: DagStepDefinition[],
   to: DagStepDefinition[],
   id: string,
+  targetIndex?: number,
 ): { from: DagStepDefinition[]; to: DagStepDefinition[] } | null {
   const moved = from.find((step) => step.id === id);
   if (!moved) return null;
-  return { from: removeStep(from, id), to: appendStep(to, moved) };
+  return {
+    from: removeStep(from, id),
+    to:
+      targetIndex !== undefined
+        ? insertStepAt(to, moved, targetIndex)
+        : appendStep(to, moved),
+  };
 }

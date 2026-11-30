@@ -13,10 +13,18 @@ interface PipelineWorkflowEditorProps {
   stage?: Stage;
   /** Validation issues of `steps` at `stage`. */
   issues?: ValidationIssue[];
+  /** Initial editor view (`list` or `graph`). */
+  defaultViewMode?: 'list' | 'graph';
 }
 
 export const PipelineWorkflowEditor = memo(
-  ({ steps, onChange, stage, issues }: PipelineWorkflowEditorProps) => {
+  ({
+    steps,
+    onChange,
+    stage,
+    issues,
+    defaultViewMode,
+  }: PipelineWorkflowEditorProps) => {
     const controller = useWorkflowSteps({ steps, onChange });
 
     return (
@@ -24,6 +32,7 @@ export const PipelineWorkflowEditor = memo(
         controller={controller}
         stage={stage}
         issues={issues}
+        defaultViewMode={defaultViewMode}
         variant="embedded"
         className="flex flex-col space-y-4"
         libraryTrigger={

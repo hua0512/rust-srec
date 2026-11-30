@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
-import type { DagStepDefinition } from '@/api/schemas';
+import type { DagStepDefinition, PipelinePreset } from '@/api/schemas';
 import { listJobPresets } from '@/server/functions/job';
+import { listPipelinePresets } from '@/server/functions/pipeline';
 import {
   buildPresetProcessorMap,
   getDeleteAfterTransformStepIds,
@@ -65,6 +66,34 @@ export function useReferencedPresets(
           !findPresetByName(results[index].data?.presets, name),
       ),
     }),
+  });
+}
+
+// Resolves any `workflow` steps referenced in `steps` so the lifecycle canvas and outcome summary
+// can inspect their inner steps and compatible stages.
+export function useReferencedWorkflows(
+  steps: DagStepDefinition[],
+  enabled = true,
+): PipelinePreset[] {
+  const names = [
+    ...new Set(
+      steps.flatMap(({ step }) =>
+        step.type === 'workflow' ? [step.name] : [],
+      ),
+    ),
+  ];
+  return useQueries({
+    queries: names.map((name) => ({
+      queryKey: queryKeys.pipeline.workflows.list({ search: name, limit: 20 }),
+      queryFn: () => listPipelinePresets({ data: { search: name, limit: 20 } }),
+      enabled: enabled && !!name,
+      staleTime: 60_000,
+    })),
+    combine: (results) =>
+      results.flatMap((result, index) => {
+        const workflow = findPresetByName(result.data?.presets, names[index]);
+        return !result.isError && workflow ? [workflow] : [];
+      }),
   });
 }
 

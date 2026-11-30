@@ -18,9 +18,15 @@ export interface StageActions {
   addStep: (stage: Stage, step: PipelineStep) => void;
   /**
    * Moves step `stepId` from one stage to another and shows the target, with a toast offering
-   * Undo. Only the form changes; nothing is stored until it is saved.
+   * Undo. When `targetIndex` is given and the target is a linear chain, inserts at that slot.
+   * Only the form changes; nothing is stored until it is saved.
    */
-  moveStep: (from: Stage, stepId: string, to: Stage) => void;
+  moveStep: (
+    from: Stage,
+    stepId: string,
+    to: Stage,
+    targetIndex?: number,
+  ) => void;
 }
 
 export const StageActionsContext = createContext<StageActions | null>(null);

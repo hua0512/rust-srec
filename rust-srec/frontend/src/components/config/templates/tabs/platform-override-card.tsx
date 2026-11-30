@@ -12,7 +12,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Trans } from '@lingui/react/macro';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -26,6 +26,7 @@ import {
 import { configPath } from '../../shared/form-path';
 import type { TemplateFormValues } from '../template-editor';
 import type { Stage } from '@/api/schemas';
+import type { PipelineInheritLayer } from '../../shared/use-effective-pipelines';
 import { CredentialSettingsField } from '@/components/credentials/credential-settings-field';
 import type { CredentialPlatform } from '@/api/schemas/credential-profiles';
 
@@ -55,6 +56,14 @@ export function PlatformOverrideCard({
   onRemove,
 }: PlatformOverrideCardProps) {
   const [isOpen, setIsOpen] = useState(!!defaultOpen);
+  const pipelineInherits = useMemo(
+    (): PipelineInheritLayer[] => [
+      { kind: 'template_self' },
+      { kind: 'platform', id: platform?.id, name: platformName },
+      { kind: 'global' },
+    ],
+    [platform?.id, platformName],
+  );
 
   // Dynamic base path for this override
   const basePath = `platform_overrides.${platformName}`;
@@ -188,6 +197,7 @@ export function PlatformOverrideCard({
               defaultTab="specific"
               pipelineStage={initialStage}
               danmuUnsupported={danmuUnsupported}
+              pipelineInherits={pipelineInherits}
               // A recording takes only the extractor options, the account selection and the
               // pipelines from a template's per-platform override; anything else stored there
               // never reaches it.
