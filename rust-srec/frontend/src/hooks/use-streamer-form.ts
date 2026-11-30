@@ -11,7 +11,7 @@ import {
   StreamerFormSchema,
   StreamerFormValues,
 } from '@/api/schemas';
-import { parseUrl, getStreamer } from '@/server/functions';
+import { parseUrlMetadata, getStreamer } from '@/server/functions';
 import { INHERIT_ROUTE } from '@/api/schemas/proxies';
 import { danmuStatisticsFormValue } from '@/components/config/shared/danmu-statistics-value';
 
@@ -99,9 +99,10 @@ export function useStreamerForm({ streamer }: UseStreamerFormOptions = {}) {
 
     setIsAutofilling(true);
     try {
-      const response = await parseUrl({ data: { url } });
-      if (response.success && response.media_info?.artist) {
-        form.setValue('name', response.media_info.artist, {
+      const response = await parseUrlMetadata({ data: { url } });
+      const artist = response.artist?.trim();
+      if (response.success && artist) {
+        form.setValue('name', artist, {
           shouldDirty: true,
           shouldValidate: true,
         });

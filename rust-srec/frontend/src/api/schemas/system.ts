@@ -293,6 +293,17 @@ export const ParseUrlResponseSchema = z.object({
 });
 export type ParseUrlResponse = z.infer<typeof ParseUrlResponseSchema>;
 
+export const ParseMetadataResponseSchema = z.object({
+  success: z.boolean(),
+  is_live: z.boolean(),
+  title: z.string().nullable().optional(),
+  artist: z.string().nullable().optional(),
+  artist_url: z.string().nullable().optional(),
+  cover_url: z.string().nullable().optional(),
+  error: z.string().nullable().optional(),
+});
+export type ParseMetadataResponse = z.infer<typeof ParseMetadataResponseSchema>;
+
 // --- Resolve URL Schemas ---
 export const ResolveUrlRequestSchema = z
   .object({
