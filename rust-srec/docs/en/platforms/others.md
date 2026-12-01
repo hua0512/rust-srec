@@ -12,10 +12,12 @@
 - **Protocol**: HLS
 - **Danmaku**: ❌ Not supported
 
-::: info Password & adult rooms
+<Callout type="info" title="Password &amp; adult rooms">
+
 - **Password-protected rooms**: Append `?pwd=...` to the streamer URL (for example `https://www.pandalive.co.kr/play/{id}?pwd=secret`).
 - **Adult / 19+ rooms**: Age-restricted broadcasts fail with `AgeRestrictedContent` unless you select a logged-in [account profile](../concepts/configuration.md#account-profiles-and-selection) with valid PandaTV cookies.
-:::
+
+</Callout>
 
 ## Picarto
 
@@ -23,19 +25,23 @@
 - **Protocol**: HLS/MP4
 - **Danmaku**: ❌ Not supported
 
+<span id="redbook" className="block scroll-mt-24" aria-hidden="true" />
+
 ## Redbook (小红书)
 
 - **URL**: `https://xhslink.com/m/{id}`, `https://xhslink.com/o/{id}`
 - **Protocol**: FLV/HLS
 - **Danmaku**: ❌ Not supported
 
-::: info App share links
+<Callout type="info" title="App share links">
+
 Use `xhslink.com` share links. Direct profile URLs like `xiaohongshu.com/user/profile/...` are not supported.
 
 Note: the share link changes every stream. Copy a fresh share link when the streamer goes live.
 
 Share links need no account. If you select an [account profile](../concepts/configuration.md#account-profiles-and-selection), its cookies must include a non-empty `a1` value; incomplete cookies cause an extraction error.
-:::
+
+</Callout>
 
 ## Twitcasting
 
@@ -43,20 +49,24 @@ Share links need no account. If you select an [account profile](../concepts/conf
 - **Protocol**: HLS
 - **Danmaku**: ✅ Supported
 
-::: info Password-protected broadcasts
+<Callout type="info" title="Password-protected broadcasts">
+
 Set **Stream Password** (`password`) in the Twitcasting platform settings, or add the password to the streamer URL as `?password=...` (for example `https://twitcasting.tv/{user}?password=secret`). A password in the URL takes priority.
-:::
+
+</Callout>
 
 ## Weibo
 
 - **URL**: `https://weibo.com/u/{uid}`, `https://weibo.com/{uid}`, `https://m.weibo.cn/u/{uid}`, `https://m.weibo.cn/profile/{uid}`, `https://weibo.com/l/wblive/p/show/{id}`
 - **Protocol**: FLV/HLS
 - **Danmaku**: ❌ Not supported
-::: info
+<Callout type="info">
+
 User links work without an account: rust-srec looks the user up as a guest, the way the mobile site does for a visitor. Links with a custom name in place of the numeric user ID, such as `https://weibo.com/{name}`, are not supported; open the profile and copy the link with the number.
 
 An [account profile](../concepts/configuration.md#account-profiles-and-selection) is optional. It is used only when Weibo does not accept the guest lookup. If Weibo then reports that the account is signed out, an account signed in by QR code signs itself in again (see [QR code login](#qr-code-login)); any other account is marked as needing a new login and you get the account notification.
-:::
+
+</Callout>
 
 ### QR code login
 
@@ -71,6 +81,6 @@ An account signed in by QR code renews itself: when Weibo signs it out, rust-sre
 
 Cookies pasted from a browser signed in to weibo.com are checked too, but they are not renewed. If weibo.com treats them as signed out, the account is marked invalid and you get the **Credential invalid** notification; recording goes on without it until you use **Log in again**. If weibo.com shows a page without the account, **Validate** reports that the account cannot be checked.
 
-### Batch Detection (`batch_detection`) <Badge type="tip" text="Premium · Coming Soon" />
+### Batch Detection (`batch_detection`)<Badge type="tip" text="Premium · Coming Soon" />
 
-Weibo batch detection is planned for the upcoming Premium edition to reduce polling overhead across multiple channels. Not yet open — see [editions](/en/#tiers) for updates.
+Weibo batch detection is planned for the upcoming Premium edition to reduce polling overhead across multiple channels. Not yet open — see [editions](/#tiers) for updates.

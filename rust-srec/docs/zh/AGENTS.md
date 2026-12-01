@@ -1,19 +1,19 @@
 # Simplified Chinese Documentation Style (`zh/`)
 
-Applies to `rust-srec/docs/zh/` and Chinese strings in `.vitepress/` and `public/env.zh.example`, extending [docs/AGENTS.md](../AGENTS.md).
+Applies to `rust-srec/docs/zh/` and Chinese strings in `routes.json`, `src/i18n/zh.ts`, and `public/env.zh.example`, extending [docs/AGENTS.md](../AGENTS.md).
 
 ## Voice and Prose
 
-Aim for the natural, direct, human register of `zh/index.md` and `zh/release-notes/v0.5.0.md`—clear and approachable, neither stiff translationese nor overly casual slang.
+Aim for the natural, direct, human register of `src/i18n/zh.ts` and `zh/release-notes/v0.5.0.md`—clear and approachable, neither stiff translationese nor overly casual slang.
 
 - **Think and write in Chinese**: Grasp the meaning first, then write natural Chinese directly instead of translating English clause by clause. Break up nested `……的……的……` chains, turn English passive voice into natural Chinese active or topic-comment phrasing, and pull trailing conditions (`unless`, `even if`, `when`) to the front of the sentence.
 - **Pronoun**: Always address the reader as `你`, never `您`.
 - **Verify real UI labels**: Check every page, tab, button, setting, and notification event against `rust-srec/frontend/src/locales/zh-CN/messages.po` (and `rust-srec/src-tauri/` for untranslated desktop tray labels). Bold UI names and notification events consistently, and never leave translated UI strings in English (use **录制会话**, **处理任务**, **输出文件夹**, **直播密码**, **弹幕关闭时结束录制**, **成功后移除输入**, **Web 推送**, **低 / 普通 / 高 / 紧急**).
 - **Spacing, punctuation, and layout**:
   - Put a single space on each side of inline `**粗体**` adjacent to Chinese characters (`在 **设置 → 全局** 中`), and no extra space next to Chinese punctuation (`，。：；、（`).
-  - Use full-width Chinese punctuation (`，。：；（）“”`) in prose (including `legacy-section` notices). Avoid half-width `.` or `:` ending Chinese sentences and avoid corner quotes (`「」`).
+  - Use full-width Chinese punctuation (`，。：；（）“”`) in prose (including `<LegacySection>` notices). Avoid half-width `.` or `:` ending Chinese sentences and avoid corner quotes (`「」`).
   - Use `→` (not `>`) in UI navigation paths. Prefer Arabic numerals for technical counts, durations, and limits (`5 秒`, `16 个`, `3 次`).
-  - Do not hard-wrap lines inside Chinese paragraphs—line breaks between CJK characters render as stray spaces in VitePress.
+  - Do not hard-wrap lines inside Chinese paragraphs—line breaks between CJK characters render as stray spaces in rendered HTML.
   - Omit redundant English parentheticals on Chinese headings and UI labels unless disambiguating an API field, config key, or untranslated identifier.
 
 ## Good vs. Avoid

@@ -34,9 +34,11 @@
 - **典型用途**：将多段录制合并为一个视频、将所有文件上传至云盘（例如通过 rclone 上传到 Google Drive 或 OneDrive）、移动到归档目录、运行收尾脚本。
 - **输入**：本场会话所有最终文件的列表。除非添加 **合并** 步骤将它们拼接在一起，否则各分段会保持为独立文件。
 
-::: tip 稳定性说明
+<Callout type="tip" title="稳定性说明">
+
 如果弹幕先于最后一个视频文件完成，rust-srec 会等待视频文件就绪后再启动 **直播结束** 阶段。这能避免上传或清理等收尾步骤在缺少视频输入时过早运行。
-:::
+
+</Callout>
 
 ## 什么任务放在哪个阶段 {#什么任务放在哪个阶段}
 
@@ -226,9 +228,11 @@ flowchart LR
 
 至于由操作选项触发的删除（例如 **成功后移除输入**），由于删除只在该步骤执行成功后发生，与读取步骤并列时只会在校验或保存工作流时给出警告，并在运行时写入日志——此时哪个同级步骤先完成，就决定了另一个步骤还能否找到文件。此外，保存工作流时还会检查所引用的操作预设和工作流是否存在、操作是否可用，避免等到下一次录制结束时才报错。
 
-::: tip 性能建议
+<Callout type="tip" title="性能建议">
+
 重新编码（如 `ass_burnin`）非常消耗 CPU。建议在全局设置中将 **最大 CPU 任务数**（`max_concurrent_cpu_jobs`）调小，避免系统负载过高影响录制稳定性。
-:::
+
+</Callout>
 
 ## 错误处理
 
@@ -256,104 +260,104 @@ JSON 定义、执行状态和 API 取消方法见[工作流参考](../reference/
 
 服务端在创建临时文件之前会先做登记。重启后，中断任务可能遗留的文件会显示在页面顶栏的提示图标以及对应任务的详情页中，并标明所在文件夹与文件大小。点击 **删除** 会移除该文件；点击 **保留** 则将文件留在磁盘上，仅从列表中移除。这些残留文件绝不会是已完成的成品或原始录制文件，可以放心删除。磁盘上已经不存在的文件会自动从列表中消失；如果所在文件夹暂时无法访问（例如移动硬盘未接入），文件会继续留在列表中，直到文件夹恢复可用。
 
-<div id="什么是-dag-管道" class="legacy-section">
+<LegacySection id="什么是-dag-管道">
 
 此节内容已移至[设置后处理](./pipeline.md#dag-管道)。
 
-</div>
+</LegacySection>
 
-<div id="预设系统-presets" class="legacy-section">
-
-此节内容已移至[设置后处理](./pipeline.md#dag-管道)。
-
-</div>
-
-<div id="高级特性" class="legacy-section">
+<LegacySection id="预设系统-presets">
 
 此节内容已移至[设置后处理](./pipeline.md#dag-管道)。
 
-</div>
+</LegacySection>
 
-<div id="核心概念" class="legacy-section">
-
-此节内容已移至[设置后处理](./pipeline.md#dag-管道)。
-
-</div>
-
-<div id="依赖关系" class="legacy-section">
+<LegacySection id="高级特性">
 
 此节内容已移至[设置后处理](./pipeline.md#dag-管道)。
 
-</div>
+</LegacySection>
 
-<div id="管道预设" class="legacy-section">
+<LegacySection id="核心概念">
 
 此节内容已移至[设置后处理](./pipeline.md#dag-管道)。
 
-</div>
+</LegacySection>
 
-<div id="内置处理器-processors" class="legacy-section">
+<LegacySection id="依赖关系">
+
+此节内容已移至[设置后处理](./pipeline.md#dag-管道)。
+
+</LegacySection>
+
+<LegacySection id="管道预设">
+
+此节内容已移至[设置后处理](./pipeline.md#dag-管道)。
+
+</LegacySection>
+
+<LegacySection id="内置处理器-processors">
 
 此节内容已移至[操作参考](../reference/processors.md#内置处理器-processors)。
 
-</div>
+</LegacySection>
 
-<div id="execute-execute" class="legacy-section">
+<LegacySection id="execute-execute">
 
 此节内容已移至[操作参考](../reference/processors.md#execute-execute)。
 
-</div>
+</LegacySection>
 
-<div id="归档-compression" class="legacy-section">
+<LegacySection id="归档-compression">
 
 此节内容已移至[操作参考](../reference/processors.md#归档-compression)。
 
-</div>
+</LegacySection>
 
-<div id="百度网盘-baidupcs" class="legacy-section">
+<LegacySection id="百度网盘-baidupcs">
 
 此节内容已移至[操作参考](../reference/processors.md#百度网盘-baidupcs)。
 
-</div>
+</LegacySection>
 
-<div id="重启时恢复弹幕分段" class="legacy-section">
+<LegacySection id="重启时恢复弹幕分段">
 
 此节内容已移至[管道执行约定](../development/pipeline.md#重启时恢复弹幕分段)。
 
-</div>
+</LegacySection>
 
-<div id="处理器结果约定" class="legacy-section">
+<LegacySection id="处理器结果约定">
 
 此节内容已移至[管道执行约定](../development/pipeline.md#处理器结果约定)。
 
-</div>
+</LegacySection>
 
-<div id="步骤" class="legacy-section">
+<LegacySection id="步骤">
 
 此节内容已移至[工作流参考](../reference/workflows.md#步骤)。
 
-</div>
+</LegacySection>
 
-<div id="执行状态" class="legacy-section">
+<LegacySection id="执行状态">
 
 此节内容已移至[工作流参考](../reference/workflows.md#执行状态)。
 
-</div>
+</LegacySection>
 
-<div id="dag-定义" class="legacy-section">
+<LegacySection id="dag-定义">
 
 此节内容已移至[工作流参考](../reference/workflows.md#dag-定义)。
 
-</div>
+</LegacySection>
 
-<div id="按步骤设置重试与超时" class="legacy-section">
+<LegacySection id="按步骤设置重试与超时">
 
 此节内容已移至[工作流参考](../reference/workflows.md#按步骤设置重试与超时)。
 
-</div>
+</LegacySection>
 
-<div id="取消运行中的管道" class="legacy-section">
+<LegacySection id="取消运行中的管道">
 
 此节内容已移至[工作流参考](../reference/workflows.md#取消运行中的管道)。
 
-</div>
+</LegacySection>

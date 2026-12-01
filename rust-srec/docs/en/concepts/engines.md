@@ -186,14 +186,14 @@ Stopping a Streamlink recording asks Streamlink to exit, waits up to three secon
 
 For download-session and media-repair architecture, see [Mesio internals](./mesio.md).
 
-<div id="recording-filenames-and-telemetry" class="legacy-section">
+<LegacySection id="recording-filenames-and-telemetry">
 
 This section is now in [Recording engine internals](../development/engines.md#recording-filenames-and-telemetry).
 
-</div>
+</LegacySection>
 
-<div id="_5-mesio-architecture" class="legacy-section">
+<LegacySection id="_5-mesio-architecture">
 
 This section is now in [Mesio Engine](./mesio.md).
 
-</div>
+</LegacySection>

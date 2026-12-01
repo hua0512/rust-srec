@@ -31,152 +31,152 @@ Create a template for shared recording settings and assign it to the relevant st
 
 After changing the setup, verify another recording and confirm its files appear in the expected directory.
 
-<div id="basic-configuration" class="legacy-section">
+<LegacySection id="basic-configuration">
 
 This section is now in [Make Your First Recording](./first-recording.md).
 
-</div>
+</LegacySection>
 
-<div id="adding-your-first-streamer" class="legacy-section">
+<LegacySection id="adding-your-first-streamer">
 
 This section is now in [Make Your First Recording](./first-recording.md).
 
-</div>
+</LegacySection>
 
-<div id="global-settings" class="legacy-section">
+<LegacySection id="global-settings">
 
 This section is now in [Settings reference](../reference/settings.md#global-settings).
 
-</div>
+</LegacySection>
 
-<div id="file-configuration" class="legacy-section">
+<LegacySection id="file-configuration">
 
 This section is now in [Settings reference](../reference/settings.md#file-configuration).
 
-</div>
+</LegacySection>
 
-<div id="danmu-statistics" class="legacy-section">
+<LegacySection id="danmu-statistics">
 
 This section is now in [Settings reference](../reference/settings.md#danmu-statistics).
 
-</div>
+</LegacySection>
 
-<div id="resource-limits" class="legacy-section">
+<LegacySection id="resource-limits">
 
 This section is now in [Settings reference](../reference/settings.md#resource-limits).
 
-</div>
+</LegacySection>
 
-<div id="concurrency-performance" class="legacy-section">
+<LegacySection id="concurrency-performance">
 
 This section is now in [Settings reference](../reference/settings.md#concurrency-performance).
 
-</div>
+</LegacySection>
 
-<div id="network-system" class="legacy-section">
+<LegacySection id="network-system">
 
 This section is now in [Settings reference](../reference/settings.md#network-system).
 
-</div>
+</LegacySection>
 
-<div id="retention" class="legacy-section">
+<LegacySection id="retention">
 
 This section is now in [Settings reference](../reference/settings.md#retention).
 
-</div>
+</LegacySection>
 
-<div id="pipeline-configuration" class="legacy-section">
+<LegacySection id="pipeline-configuration">
 
 This section is now in [Settings reference](../reference/settings.md#pipeline-configuration).
 
-</div>
+</LegacySection>
 
-<div id="environment-variables" class="legacy-section">
+<LegacySection id="environment-variables">
 
 This section is now in [Environment Variables](../reference/environment.md#environment-variables).
 
-</div>
+</LegacySection>
 
-<div id="general" class="legacy-section">
+<LegacySection id="general">
 
 This section is now in [Environment Variables](../reference/environment.md#general).
 
-</div>
+</LegacySection>
 
-<div id="paths" class="legacy-section">
+<LegacySection id="paths">
 
 This section is now in [Environment Variables](../reference/environment.md#paths).
 
-</div>
+</LegacySection>
 
-<div id="shutdown" class="legacy-section">
+<LegacySection id="shutdown">
 
 This section is now in [Environment Variables](../reference/environment.md#shutdown).
 
-</div>
+</LegacySection>
 
-<div id="network" class="legacy-section">
+<LegacySection id="network">
 
 This section is now in [Environment Variables](../reference/environment.md#network).
 
-</div>
+</LegacySection>
 
-<div id="security-auth" class="legacy-section">
+<LegacySection id="security-auth">
 
 This section is now in [Environment Variables](../reference/environment.md#security-auth).
 
-</div>
+</LegacySection>
 
-<div id="login-throttling" class="legacy-section">
+<LegacySection id="login-throttling">
 
 This section is now in [Environment Variables](../reference/environment.md#login-throttling).
 
-</div>
+</LegacySection>
 
-<div id="token-expiration" class="legacy-section">
+<LegacySection id="token-expiration">
 
 This section is now in [Environment Variables](../reference/environment.md#token-expiration).
 
-</div>
+</LegacySection>
 
-<div id="browser-notifications-web-push-vapid" class="legacy-section">
+<LegacySection id="browser-notifications-web-push-vapid">
 
 This section is now in [Environment Variables](../reference/environment.md#browser-notifications-web-push-vapid).
 
-</div>
+</LegacySection>
 
-<div id="backend-service" class="legacy-section">
+<LegacySection id="backend-service">
 
 This section is now in [Environment Variables](../reference/environment.md#backend-service).
 
-</div>
+</LegacySection>
 
-<div id="resource-limits-docker" class="legacy-section">
+<LegacySection id="resource-limits-docker">
 
 This section is now in [Environment Variables](../reference/environment.md#resource-limits-docker).
 
-</div>
+</LegacySection>
 
-<div id="filename-template-variables" class="legacy-section">
+<LegacySection id="filename-template-variables">
 
 This section is now in [Filename Template Variables](../reference/filenames.md#filename-template-variables).
 
-</div>
+</LegacySection>
 
-<div id="curly-brace-variables" class="legacy-section">
+<LegacySection id="curly-brace-variables">
 
 This section is now in [Filename Template Variables](../reference/filenames.md#curly-brace-variables).
 
-</div>
+</LegacySection>
 
-<div id="percent-placeholders-ffmpeg-style" class="legacy-section">
+<LegacySection id="percent-placeholders-ffmpeg-style">
 
 This section is now in [Filename Template Variables](../reference/filenames.md#percent-placeholders-ffmpeg-style).
 
-</div>
+</LegacySection>
 
-<div id="pipeline-destination-placeholders" class="legacy-section">
+<LegacySection id="pipeline-destination-placeholders">
 
 This section is now in [Filename Template Variables](../reference/filenames.md#pipeline-destination-placeholders).
 
-</div>
+</LegacySection>

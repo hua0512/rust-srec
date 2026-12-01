@@ -1,7 +1,3 @@
-<script setup>
-import { withBase } from 'vitepress'
-</script>
-
 # Docker 部署
 
 标准 Docker 部署会在同一台宿主机上运行后端和前端容器，并通过绑定挂载持久化数据。
@@ -28,9 +24,11 @@ $env:SREC_LANG = "zh"; irm https://docs.srec.rs/install.ps1 | iex
 
 安装脚本会自动下载 Compose 与环境变量示例文件、生成唯一密钥、检测可选的 NVIDIA GPU 支持，并询问是否立即启动服务。未设置 `VERSION` 时，脚本会询问你要安装稳定版 `latest` 镜像还是开发版 `dev` 镜像。Linux/macOS 和 Windows 两个入口都会根据 `SREC_LANG` 或系统语言自动选择对应语言的脚本；上面的命令显式指定了 `zh`，因此即使系统语言不是中文，也会运行中文安装脚本。
 
-::: warning 审查远程脚本
+<Callout type="warning" title="审查远程脚本">
+
 通过管道将远程脚本直接交给 Shell 运行，会直接执行网络上实时返回的内容。有变更审核要求的环境，建议先将脚本下载到本地，检查其内容与校验值后再执行，或者采用下方的手动安装方式。
-:::
+
+</Callout>
 
 安装参数：
 
@@ -46,16 +44,18 @@ $env:SREC_LANG = "zh"; irm https://docs.srec.rs/install.ps1 | iex
 curl -fsSL https://docs.srec.rs/install.sh | SREC_LANG=zh RUST_SREC_DIR=/opt/rust-srec VERSION=v0.8.0 bash
 ```
 
-::: warning 与 systemd 服务的路径冲突
+<Callout type="warning" title="与 systemd 服务的路径冲突">
+
 [systemd 服务](./installation.md#systemd-服务-linux) 会将后端二进制文件安装到 `/opt/rust-srec/rust-srec`。如果两种部署方式共用一台主机，请为 `RUST_SREC_DIR` 指定其他路径。
-:::
+
+</Callout>
 
 ## 手动安装
 
 1. 创建目录并下载两个文件：
 
-   - <a :href="withBase('/docker-compose.example.yml')" download>docker-compose.example.yml</a>
-   - <a :href="withBase('/env.zh.example')" download>.env.example</a>
+   - <DownloadLink href="/docker-compose.example.yml">docker-compose.example.yml</DownloadLink>
+   - <DownloadLink href="/env.zh.example">.env.example</DownloadLink>
 
 2. 分别重命名为 `docker-compose.yml` 和 `.env`。
 3. 生成两个互不相同的随机密钥，分别填入 `.env` 中的 `JWT_SECRET` 和 `SESSION_SECRET`。如果留空，Compose 会主动拒绝启动。
@@ -114,7 +114,7 @@ $bytes = New-Object Byte[] 32
 
 ### NVIDIA GPU
 
-安装宿主机驱动和 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)，下载 <a :href="withBase('/docker-compose.gpu.yml')" download>docker-compose.gpu.yml</a>，然后执行：
+安装宿主机驱动和 [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)，下载 <DownloadLink href="/docker-compose.gpu.yml">docker-compose.gpu.yml</DownloadLink>，然后执行：
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
@@ -127,7 +127,7 @@ docker exec rust-srec nvidia-smi
 
 ### Intel 与 AMD 显卡（VA-API / QSV / Vulkan） {#intel-and-amd-gpus}
 
-后端 Docker 镜像基于 Debian 13（Trixie）构建，内置的 FFmpeg 已编入 VA-API、Intel QSV（仅限 `amd64`）和 Vulkan Video 支持，并预装了对应的用户态驱动（`mesa-va-drivers`、`mesa-vulkan-drivers`，以及 `amd64` 上的 `intel-media-va-driver-non-free`、`i965-va-driver-shaders` 和 `libmfx-gen1.2`）。下载 <a :href="withBase('/docker-compose.dri.yml')" download>docker-compose.dri.yml</a> 将 `/dev/dri` 传入容器后执行：
+后端 Docker 镜像基于 Debian 13（Trixie）构建，内置的 FFmpeg 已编入 VA-API、Intel QSV（仅限 `amd64`）和 Vulkan Video 支持，并预装了对应的用户态驱动（`mesa-va-drivers`、`mesa-vulkan-drivers`，以及 `amd64` 上的 `intel-media-va-driver-non-free`、`i965-va-driver-shaders` 和 `libmfx-gen1.2`）。下载 <DownloadLink href="/docker-compose.dri.yml">docker-compose.dri.yml</DownloadLink> 将 `/dev/dri` 传入容器后执行：
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.dri.yml up -d
@@ -156,8 +156,8 @@ docker compose up -d
 
 如果计划将服务开放到公网，请务必按 [生产部署](../operations/production.md) 与 [安全](../operations/security.md) 配置反向代理、TLS、安全 Cookie 与网络访问限制，切勿直接将示例端口暴露在公网上。
 
-<div id="gpu-硬件加速-nvidia" class="legacy-section">
+<LegacySection id="gpu-硬件加速-nvidia">
 
 此节内容已移至 [NVIDIA GPU](#nvidia-gpu)。
 
-</div>
+</LegacySection>

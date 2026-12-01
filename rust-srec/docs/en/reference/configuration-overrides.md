@@ -13,13 +13,15 @@ builder actually read.
 - Template-only: `platform_overrides`, `engines_override`
 - Streamer-only: `streamer_specific_config` (JSON object; see below)
 
-::: tip Column names differ between layers
+<Callout type="tip" title="Column names differ between layers">
+
 Platform and template store `stream_selection_config` (JSON), which becomes
 `MergedConfig.stream_selection`; streamer overrides use the same key `stream_selection_config`.
 The global layer names its engine and extractor defaults `default_download_engine` and
 `default_extractor`, while platform, template and streamer use `download_engine` and
 `extractor`.
-:::
+
+</Callout>
 
 ## Merge rules (important details) {#merge-rules-important-details}
 
@@ -61,11 +63,13 @@ Neither value can resolve below its floor: `offline_check_count` ends up at leas
 layers and once more when the merged config is built, so a below-floor global value is corrected
 before anything reads it.
 
-::: warning Deprecated compatibility formats
+<Callout type="warning" title="Deprecated compatibility formats">
+
 The serialized `StreamerMetadata` aliases `effective_offline_check_count` and
 `effective_offline_check_delay_ms` are deprecated and will be removed in a future version. New
 integrations must use `offline_check_count` and `offline_check_delay_ms`.
-:::
+
+</Callout>
 
 ### Cookies are not a configuration field {#cookies-present-wins-including-empty-strings}
 
@@ -111,10 +115,12 @@ shallow object merge:
 - `null` values in the higher layer are ignored (they do not override).
 - If either side is not an object, the higher layer wins.
 
-::: tip Clearing a platform_extras key
+<Callout type="tip" title="Clearing a platform_extras key">
+
 `platform_extras` uses a shallow merge and ignores `null` in the overlay. This means a higher
 layer cannot "unset" a lower-layer key via `null`; it can only override with a non-null value.
-:::
+
+</Callout>
 
 ## Platform extractor options (`platform_extras`) {#platform-extractor-options-platform-extras}
 
@@ -126,7 +132,8 @@ layer cannot "unset" a lower-layer key via `null`; it can only override with a n
 
 The same merge function is applied each time in layer order.
 
-::: tip Account fields are not platform extras
+<Callout type="tip" title="Account fields are not platform extras">
+
 Account material lives in profiles. A configuration write that contains `cookies`,
 `refresh_token`, `access_token`, `oauth_token`, `ttwid`, `device_id`, `session_cookies`,
 `reauth_config`, `last_cookie_check_date` or `last_cookie_check_result` — or SOOP's `username`
@@ -134,7 +141,8 @@ and `password` — at any layer, including inside `platform_specific_config` or
 `platform_extras`, is rejected with a validation error. The extractor receives these only from the
 selected profile. Room passwords (`stream_password`, Bigo and TwitCasting `password`) are content
 settings and stay.
-:::
+
+</Callout>
 
 ## Credentials come from account profiles {#credentials-cookies-refresh-token-are-resolved-separately}
 
@@ -179,7 +187,8 @@ Supported keys that affect `MergedConfig`:
 `credential_selection` chooses the streamer's accounts (see below). Account fields such as
 `cookies` and `refresh_token` are rejected here, as on every layer.
 
-::: tip Invalid JSON is ignored
+<Callout type="tip" title="Invalid JSON is ignored">
+
 Most JSON fields in platform/template/global records are parsed best-effort. If JSON parsing
 fails, the resolver logs a warning and falls back to defaults or the previous layer. The same
 applies inside `streamer_specific_config`: a key whose value has the wrong shape is skipped and
@@ -188,7 +197,8 @@ the lower layer is inherited, rather than failing the whole resolve.
 `platform_extras` is the exception. Its value is taken as-is rather than shape-checked, and the
 merge falls back to "overlay wins" whenever either side is not an object — so a scalar or an
 array there replaces the extras accumulated from the lower layers instead of being skipped.
-:::
+
+</Callout>
 
 ## Engine and extractor selection {#engine-and-extractor-selection}
 
@@ -228,10 +238,12 @@ selected engine ID. If so, it:
 3. Creates a dedicated engine instance for that override, keyed by a hash of the override so its
    circuit-breaker state stays separate from the un-overridden engine
 
-::: tip `null` means something different here
+<Callout type="tip" title="null means something different here">
+
 `engines_override` removes a key when the override sets it to `null`, whereas `platform_extras`
 ignores `null` in the overlay.
-:::
+
+</Callout>
 
 ## Credential selection JSON
 

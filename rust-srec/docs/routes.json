@@ -1,0 +1,179 @@
+{
+  "navTabs": [
+    {
+      "id": "getting-started",
+      "link": "/getting-started/",
+      "activePattern": "^/getting-started(?:/|$)",
+      "labels": { "en": "Getting Started", "zh": "快速开始" }
+    },
+    {
+      "id": "guides",
+      "link": "/guides/",
+      "activePattern": "^/(?:guides(?:/|$)|concepts/(?!mesio(?:/|$)))",
+      "labels": { "en": "Guides", "zh": "使用指南" }
+    },
+    {
+      "id": "reference",
+      "link": "/reference/",
+      "activePattern": "^/(?:reference|api|platforms)(?:/|$)",
+      "labels": { "en": "Reference", "zh": "参考" }
+    },
+    {
+      "id": "operations",
+      "link": "/operations/",
+      "activePattern": "^/operations(?:/|$)",
+      "labels": { "en": "Operations", "zh": "运维" }
+    },
+    {
+      "id": "release-notes",
+      "link": "/release-notes/",
+      "activePattern": "^/release-notes(?:/|$)",
+      "labels": { "en": "Release Notes", "zh": "更新日志" }
+    },
+    {
+      "id": "donate",
+      "link": "/donate",
+      "activePattern": "^/donate/?$",
+      "labels": { "en": "Donate", "zh": "捐赠" }
+    }
+  ],
+  "navSections": [
+    {
+      "id": "getting-started",
+      "labels": { "en": "Getting Started", "zh": "快速开始" },
+      "items": [
+        { "link": "/getting-started/", "labels": { "en": "Introduction", "zh": "介绍" } },
+        { "link": "/getting-started/installation", "labels": { "en": "Installation", "zh": "安装" } },
+        { "link": "/getting-started/docker", "labels": { "en": "Docker", "zh": "Docker 部署" } },
+        { "link": "/getting-started/first-recording", "labels": { "en": "First Recording", "zh": "首次录制" } },
+        { "link": "/getting-started/configuration", "labels": { "en": "Basic Configuration", "zh": "基础配置" } },
+        { "link": "/getting-started/faq", "labels": { "en": "FAQ", "zh": "常见问题" } }
+      ]
+    },
+    {
+      "id": "guides",
+      "link": "/guides/",
+      "labels": { "en": "Guides", "zh": "使用指南" },
+      "items": [
+        { "link": "/concepts/architecture", "labels": { "en": "System Overview", "zh": "系统概览" } },
+        { "link": "/concepts/configuration", "labels": { "en": "Templates & Inheritance", "zh": "模板与继承" } },
+        { "link": "/guides/schedules", "labels": { "en": "Recording Schedules", "zh": "录制时间安排" } },
+        { "link": "/concepts/engines", "labels": { "en": "Recording Engines", "zh": "录制引擎" } },
+        { "link": "/concepts/pipeline", "labels": { "en": "Set up Post-processing", "zh": "后处理工作流" } },
+        { "link": "/concepts/notifications", "labels": { "en": "Notifications", "zh": "通知" } },
+        { "link": "/guides/danmu", "labels": { "en": "Danmu & Statistics", "zh": "弹幕与统计" } }
+      ]
+    },
+    {
+      "id": "reference",
+      "link": "/reference/",
+      "labels": { "en": "Reference", "zh": "参考" },
+      "items": [
+        { "link": "/reference/settings", "labels": { "en": "Settings", "zh": "设置" } },
+        { "link": "/reference/environment", "labels": { "en": "Environment Variables", "zh": "环境变量" } },
+        { "link": "/reference/filenames", "labels": { "en": "Filename Templates", "zh": "文件名模板" } },
+        { "link": "/reference/configuration-overrides", "labels": { "en": "Configuration Overrides", "zh": "覆盖配置" } },
+        { "link": "/reference/processors", "labels": { "en": "Actions", "zh": "后处理操作" } },
+        { "link": "/reference/workflows", "labels": { "en": "Workflow Definitions", "zh": "工作流定义" } },
+        { "link": "/api/", "labels": { "en": "REST API", "zh": "REST API" } },
+        { "link": "/api/api-keys-mcp", "labels": { "en": "API Keys & MCP", "zh": "API 密钥与 MCP" } },
+        {
+          "id": "platforms",
+          "collapsed": true,
+          "labels": { "en": "Platforms", "zh": "平台支持" },
+          "items": [
+            { "link": "/platforms/", "labels": { "en": "Overview", "zh": "概览" } },
+            { "link": "/platforms/bilibili", "labels": { "en": "Bilibili", "zh": "Bilibili" } },
+            { "link": "/platforms/douyin", "labels": { "en": "Douyin", "zh": "抖音" } },
+            { "link": "/platforms/douyu", "labels": { "en": "Douyu", "zh": "斗鱼" } },
+            { "link": "/platforms/huya", "labels": { "en": "Huya", "zh": "虎牙" } },
+            { "link": "/platforms/twitch", "labels": { "en": "Twitch", "zh": "Twitch" } },
+            { "link": "/platforms/soop", "labels": { "en": "SOOP", "zh": "SOOP" } },
+            { "link": "/platforms/bigo", "labels": { "en": "Bigo Live", "zh": "Bigo Live" } },
+            { "link": "/platforms/tiktok", "labels": { "en": "TikTok", "zh": "TikTok" } },
+            { "link": "/platforms/others", "labels": { "en": "Other Platforms", "zh": "其他平台" } }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "link": "/operations/",
+      "collapsed": true,
+      "labels": { "en": "Operations", "zh": "运维" },
+      "items": [
+        { "link": "/operations/production", "labels": { "en": "Production Deployment", "zh": "生产部署" } },
+        { "link": "/operations/storage", "labels": { "en": "Storage & Capacity", "zh": "存储与容量" } },
+        { "link": "/operations/backup-restore", "labels": { "en": "Backup & Restore", "zh": "备份与恢复" } },
+        { "link": "/operations/monitoring", "labels": { "en": "Monitoring", "zh": "监控" } },
+        { "link": "/operations/upgrading", "labels": { "en": "Upgrading & Rollback", "zh": "升级与回滚" } },
+        { "link": "/operations/security", "labels": { "en": "Security", "zh": "安全" } },
+        { "link": "/operations/data-governance", "labels": { "en": "Data Governance", "zh": "数据治理" } },
+        { "link": "/operations/support", "labels": { "en": "Support & Versions", "zh": "支持与版本" } }
+      ]
+    },
+    {
+      "id": "development",
+      "link": "/development/",
+      "collapsed": true,
+      "labels": { "en": "Development", "zh": "开发" },
+      "items": [
+        { "link": "/development/setup", "labels": { "en": "Development Environment", "zh": "开发环境" } },
+        { "link": "/development/architecture", "labels": { "en": "Runtime Architecture", "zh": "运行时架构" } },
+        { "link": "/development/configuration", "labels": { "en": "Configuration Resolution", "zh": "配置解析" } },
+        { "link": "/development/pipeline", "labels": { "en": "Pipeline Contracts", "zh": "管道执行约定" } },
+        { "link": "/development/engines", "labels": { "en": "Recording Engine Internals", "zh": "录制引擎内部实现" } },
+        { "link": "/concepts/mesio", "labels": { "en": "Mesio Engine", "zh": "Mesio 引擎" } },
+        { "link": "/development/notifications", "labels": { "en": "Notification Internals", "zh": "通知内部实现" } },
+        { "link": "/development/persistence", "labels": { "en": "Persistence Contracts", "zh": "持久化约定" } },
+        { "link": "/development/monitoring", "labels": { "en": "Monitoring Implementation", "zh": "监控内部实现" } }
+      ]
+    },
+    {
+      "id": "release-notes",
+      "collapsed": true,
+      "labels": { "en": "Release Notes", "zh": "更新日志" },
+      "items": [
+        { "link": "/release-notes/", "labels": { "en": "Overview", "zh": "概览" } },
+        { "link": "/release-notes/unreleased", "labels": { "en": "Unreleased", "zh": "未发布" } },
+        { "link": "/release-notes/v0.8.0", "labels": { "en": "v0.8.0", "zh": "v0.8.0" } },
+        { "link": "/release-notes/v0.7.1", "labels": { "en": "v0.7.1", "zh": "v0.7.1" } },
+        { "link": "/release-notes/v0.7.0", "labels": { "en": "v0.7.0", "zh": "v0.7.0" } },
+        { "link": "/release-notes/v0.6.0", "labels": { "en": "v0.6.0", "zh": "v0.6.0" } },
+        { "link": "/release-notes/v0.5.1", "labels": { "en": "v0.5.1", "zh": "v0.5.1" } },
+        { "link": "/release-notes/v0.5.0", "labels": { "en": "v0.5.0", "zh": "v0.5.0" } },
+        {
+          "id": "older-versions",
+          "collapsed": true,
+          "labels": { "en": "Older versions", "zh": "历史版本" },
+          "items": [
+            { "link": "/release-notes/v0.4.0", "labels": { "en": "v0.4.0", "zh": "v0.4.0" } },
+            { "link": "/release-notes/v0.3.2", "labels": { "en": "v0.3.2", "zh": "v0.3.2" } },
+            { "link": "/release-notes/v0.3.1", "labels": { "en": "v0.3.1", "zh": "v0.3.1" } },
+            { "link": "/release-notes/v0.3.0", "labels": { "en": "v0.3.0", "zh": "v0.3.0" } },
+            { "link": "/release-notes/v0.2.1", "labels": { "en": "v0.2.1", "zh": "v0.2.1" } }
+          ]
+        }
+      ]
+    }
+  ],
+  "extraSlugs": ["donate"],
+  "dirSlugs": [
+    "getting-started",
+    "guides",
+    "reference",
+    "api",
+    "platforms",
+    "operations",
+    "development",
+    "release-notes"
+  ],
+  "legacyRedirects": {},
+  "slugLabs": {
+    "concepts/architecture": ["AnimatedFlowDemo"],
+    "concepts/configuration": ["ConfigLayersDemo"],
+    "concepts/engines": ["StreamRepairDemo"],
+    "concepts/pipeline": ["WorkflowDagDemo"],
+    "donate": ["SupportCards"]
+  }
+}

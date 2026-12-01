@@ -437,10 +437,12 @@ Cross-service coordination uses explicit lanes matching delivery guarantees:
 | `PipelineNotification` | `StreamerActor` / `ActorRegistry` | `PipelineManager` (via `RecorderPipelinePort`) | Drives segment, paired-segment, and session-complete DAG triggers |
 | `PipelineEvent` | `PipelineManager` | `NotificationService` | Job lifecycle events for observability |
 
-::: tip About throttling
+<Callout type="tip" title="About throttling">
+
 `PipelineManager` contains an optional throttling subsystem (`ThrottleController`) that can emit
 events and apply download concurrency adjustments if a `DownloadLimitAdjuster` is wired in.
-:::
+
+</Callout>
 
 ### Output-root write gate {#output-root-write-gate}
 
@@ -511,26 +513,26 @@ immediate deadlines keep their authority.
 `StreamerManager` and resolve merged settings via `ConfigService`, while `RecorderProber` handles
 deduplicated status and freshness probes.
 
-<div id="runtimecoordinator-recording-startup-and-cancellation" class="legacy-section">
+<LegacySection id="runtimecoordinator-recording-startup-and-cancellation">
 
 This section is now in [Recording startup and cancellation](#recording-startup-and-cancellation).
 
-</div>
+</LegacySection>
 
-<div id="scheduler-actor-model-orchestration" class="legacy-section">
+<LegacySection id="scheduler-actor-model-orchestration">
 
 This section is now in [ActorRegistry and StreamerActor](#recorder-control-plane).
 
-</div>
+</LegacySection>
 
-<div id="streammonitor-detect-filter-outbox" class="legacy-section">
+<LegacySection id="streammonitor-detect-filter-outbox">
 
 This section is now in [RecorderProber and RecorderStore](#recorder-prober-and-store).
 
-</div>
+</LegacySection>
 
-<div id="sessionlifecycle-single-owner-of-session-state" class="legacy-section">
+<LegacySection id="sessionlifecycle-single-owner-of-session-state">
 
 This section is now in [StreamerFsm](#streamerfsm-state-machine).
 
-</div>
+</LegacySection>

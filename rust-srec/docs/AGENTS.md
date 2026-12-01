@@ -10,7 +10,7 @@ Language-specific writing style, punctuation, examples, and glossaries live besi
 | Simplified Chinese (`zh/`) | [zh/AGENTS.md](zh/AGENTS.md) | `rust-srec/frontend/src/locales/zh-CN/messages.po` |
 | Future locales (`<lang>/`) | Add `<lang>/AGENTS.md` with that language's style and glossary | Matching `rust-srec/frontend/src/locales/<locale>/messages.po` |
 
-When editing localized strings outside `<lang>/` (such as `.vitepress/config.mts`, `.vitepress/theme/components/*.vue`, or `public/env.<lang>.example`), follow the corresponding `<lang>/AGENTS.md`.
+When editing localized strings outside `<lang>/` (such as `routes.json`, `locales.json`, `src/i18n/<lang>.ts`, or `public/env.<lang>.example`), follow the corresponding `<lang>/AGENTS.md`.
 
 ## Writing Principles (All Languages)
 
@@ -37,7 +37,7 @@ Match depth and vocabulary to the section's reader:
 
 ## Site Structure and Navigation
 
-VitePress multi-language site configured in `.vitepress/config.mts`:
+Standalone static site (Vite 8, React 19, MDX 3, and pre-rendered SSG) configured in `locales.json`, `routes.json`, `vite.config.ts`, and `src/i18n/`:
 
 - `getting-started/`: Installation, Docker, first recording, basic configuration, FAQ.
 - `guides/` and `concepts/`: User workflows and explanations (`concepts/` URLs are kept for compatibility).
@@ -47,21 +47,25 @@ VitePress multi-language site configured in `.vitepress/config.mts`:
 - `development/`: Contributor setup, runtime architecture, and subsystem contracts.
 - `release-notes/`: Versioned notes plus `unreleased.md`; at docs root, `release-notes-body.md` is the GitHub release body and `release-notes.md` documents that workflow.
 - `public/`: Shared static assets (reference via root-relative paths like `/stream-rec.svg`) and downloadable templates.
+- `src/`, `locales.json`, `routes.json`: Localized UI dictionaries (`src/i18n/`), navigation tree, interactive demos, and MDX components.
 
 Navigation and link rules:
 
-- **Sidebars and locales**: Register new navigable pages in every locale's `sidebar` in `.vitepress/config.mts`. When adding a new locale, create `<lang>/AGENTS.md` alongside `<lang>/`, add `.vitepress/theme/locales/<lang>.ts` and register it in `.vitepress/theme/locales/index.ts`, and wire the locale entry in `.vitepress/config.mts` (`srcExclude` excludes `**/AGENTS.md` automatically).
-- **Anchors and moved sections**: Preserve explicit `{#...}` anchors and `<div id="..." class="legacy-section">` IDs whenever editing or renaming headings. If renaming a heading without an explicit `{#...}` that other pages or release notes link to, add `{#old-slug}`. A `legacy-section` block is visible only when targeted and must link to the exact replacement section.
-- **Dead links**: Localhost examples and downloadable static templates in `public/` are ignored via `ignoreDeadLinks` in `.vitepress/config.mts` (`/api/docs` is not ignored).
+- **Sidebars and locales**: Register new navigable pages in `routes.json` (`navSections`, plus `dirSlugs` for new top-level `index.md` directories) and run `pnpm run gen-meta` to refresh `src/generated/docs-meta.ts`. When adding a new locale, create `<lang>/AGENTS.md` alongside `<lang>/`, add the locale entry to `locales.json`, add `src/i18n/<lang>.ts` implementing `SiteDictionary` (`src/i18n/types.ts`) and register its loader in `DICT_LOADERS` (`src/i18n/context.tsx`). Both `scripts/generate-meta.mjs` and `src/lib/docs.ts` exclude `AGENTS.md` automatically.
+- **Anchors and moved sections**: Preserve explicit `{#...}` anchors and `<LegacySection id="..." ...>` blocks whenever editing or renaming headings. If renaming a heading without an explicit `{#...}` that other pages or release notes link to, add `{#old-slug}`. A `<LegacySection>` block stays hidden unless targeted by hash and must link to the exact replacement section.
+- **Links and static templates**: Write doc links without locale prefixes (for example `/concepts/engines` or `./installation#desktop-app`); `scripts/remark-srec-docs.mjs` normalizes them at build time and `MdxAnchor` (`src/components/mdx/MdxPrimitives.tsx`) keeps the active locale via `localize()`. Root-relative links to static files under `public/` (such as `/env.example` or `/docker-compose.dri.yml`) remain unchanged.
 
 ## Commands and Validation
 
 Use Node from the repo-root `.nvmrc` and pnpm from `rust-srec/docs/package.json`. Run from `rust-srec/docs/`:
 
 - `pnpm install --frozen-lockfile`: Install dependencies (CI parity).
-- `pnpm run docs:dev`: Local dev server with hot reload.
-- `pnpm run docs:build`: Production static build to `.vitepress/dist/` (git-ignored, along with `.vitepress/cache/`).
-- `pnpm run docs:check`: Verify locale page parity, release-note section/bullet parity, `zh/` prose guardrails, theme component i18n, and built HTML `#anchor` links (run after `docs:build` to include built-HTML checks; pass `--require-dist` in CI).
-- `pnpm run docs:preview`: Preview the built site locally.
+- `pnpm run gen-meta`: Regenerate `src/generated/docs-meta.ts` from `locales.json`, `routes.json`, and `<lang>/**/*.md`.
+- `pnpm run typecheck`: Run TypeScript type checking (`tsc --noEmit`).
+- `pnpm run docs:dev`: Local dev server with hot reload (regenerates metadata first).
+- `pnpm run docs:build`: Production client + SSR build and static pre-render to `dist/` (git-ignored).
+- `pnpm run verify`: Verify `dist/` bundle budgets, static assets, sitemap, raw markdown exports, SEO tags, and internal HTML links/anchors.
+- `pnpm run docs:check`: Verify locale page parity, release-note section/bullet parity, `zh/` prose guardrails, UI component i18n, and built HTML `#anchor` links (run after `docs:build` to include built-HTML checks; pass `--require-dist` in CI).
+- `pnpm run docs:preview`: Preview the built `dist/` site locally.
 
-Mermaid diagrams are supported out of the box. For prose-only edits, check affected facts, UI labels, and links; run `pnpm run docs:build` and `pnpm run docs:check` for navigation/config changes, complex Markdown, multi-page rewrites, or release-page preparation, and preview affected pages when layout needs inspection. Docs changes do not require backend or frontend builds.
+Mermaid diagrams are pre-rendered to SVG at build time via `beautiful-mermaid`. For prose-only edits, check affected facts, UI labels, and links; run `pnpm run docs:build`, `pnpm run verify`, and `pnpm run docs:check -- --require-dist` for navigation/config changes, complex Markdown, multi-page rewrites, or release-page preparation, and preview affected pages when layout needs inspection. Docs changes do not require backend or frontend builds.

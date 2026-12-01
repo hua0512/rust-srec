@@ -175,14 +175,14 @@ Streamlink 下载引擎的后端配置 JSON 支持可选字段 `ffmpeg_path`。�
 
 下载会话和媒体修复架构见 [Mesio 内部实现](./mesio.md)。
 
-<div id="录制文件名与状态跟踪" class="legacy-section">
+<LegacySection id="录制文件名与状态跟踪">
 
 此节内容已移至[录制引擎内部实现](../development/engines.md#录制文件名与状态跟踪)。
 
-</div>
+</LegacySection>
 
-<div id="_5-mesio-架构" class="legacy-section">
+<LegacySection id="_5-mesio-架构">
 
 此节内容已移至[Mesio 引擎](./mesio.md)。
 
-</div>
+</LegacySection>

@@ -1,6 +1,6 @@
 # English Documentation Style (`en/`)
 
-Applies to `rust-srec/docs/en/` and English strings in `.vitepress/` and `public/env.example`, extending [docs/AGENTS.md](../AGENTS.md).
+Applies to `rust-srec/docs/en/` and English strings in `routes.json`, `src/i18n/en.ts`, and `public/env.example`, extending [docs/AGENTS.md](../AGENTS.md).
 
 ## Voice and Prose
 

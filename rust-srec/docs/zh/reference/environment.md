@@ -1,10 +1,6 @@
-<script setup>
-import { withBase } from 'vitepress'
-</script>
-
 # 环境变量 {#环境变量}
 
-你可以在 <a :href="withBase('/env.zh.example')" download=".env.example">.env</a> 文件中配置以下环境变量。
+你可以在 <DownloadLink href="/env.zh.example" filename=".env.example">.env</DownloadLink> 文件中配置以下环境变量。
 
 大多数数值类变量的值无效时（例如 `API_PORT=80800`），服务器会在启动时报错并停止，错误信息会注明具体变量名；未设置或留空时使用默认值。以下两组变量例外：
 
@@ -28,7 +24,8 @@ import { withBase } from 'vitepress'
 | `LOG_MAX_FILE_BYTES` | 启动时读取的单个托管日志分段字节上限，整数范围 1024 至 1073741824；超大记录会被截断并附加标记。 | `16777216`（16 MiB） |
 | `LOG_MAX_FILES` | 启动时读取的托管日志分段数量上限，含当前文件，整数范围 2 至 1024。共享 `LOG_DIR` 的实例应保持设置一致；参见[保留上限](../operations/monitoring.md#日志)。 | `16` |
 
-::: tip 初始录制目录与已保存的录制目录
+<Callout type="tip" title="初始录制目录与已保存的录制目录">
+
 独立后端使用 `OUTPUT_DIR` 初始化全新数据库的 `output_folder`，未设置或为空白时使用 `./output`。相对路径按启动工作目录解析并保存为绝对路径。Docker Compose 和 systemd 服务单元分别提供 `/app/output` 和 `/var/lib/rust-srec/output`。
 
 如果初始迁移或输出文件夹保存失败，下次启动会沿用首次尝试时选定的绝对路径继续初始化，即使 `OUTPUT_DIR` 或工作目录已改变。
@@ -36,7 +33,8 @@ import { withBase } from 'vitepress'
 之后的启动会保留已保存的设置。如需更改，请编辑 **设置 → 全局 → 输出文件夹**，也可按平台、模板和主播分别覆盖。应以应用显示的解析后路径为准。已有二进制或系统服务安装若仍使用 `/app/output`，需要将该设置改为可写目录。
 
 配置显式输出根目录边界时，请确保 `RUST_SREC_OUTPUT_ROOTS` 与已保存的输出文件夹保持一致。启动探测只读取已保存的输出设置及各层覆盖项；初始化完成后，旧的 `OUTPUT_DIR` 值不会额外引入新的探测位置。
-:::
+
+</Callout>
 
 ## 关闭 {#关闭}
 | 变量 | 说明 | 默认值 |

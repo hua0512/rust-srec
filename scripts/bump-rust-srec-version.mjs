@@ -13,7 +13,7 @@
 // Optional docs scaffolding (`--docs`) also:
 // - creates versioned release note pages under rust-srec/docs/en|zh/release-notes/
 // - updates release-notes index/archive pages
-// - adds the new version to the VitePress release-notes sidebar
+// - adds the new version to rust-srec/docs/routes.json release-notes section
 // - updates rust-srec/docs/release-notes.md guide links
 // - updates rust-srec/docs/release-notes-body.md GitHub release template
 //
@@ -271,7 +271,7 @@ Release summary placeholder. Replace this section with the final GitHub Release 
   return templateText
     .replace(/### rust-srec `v\d+\.\d+\.\d+`/, `### rust-srec \`v${version}\``)
     .replace(/```md\n[\s\S]*?\n```/, `\`\`\`md\n${shortBody}\n\`\`\``)
-    .replace(/\/en\/release-notes\/v\d+\.\d+\.\d+/g, `/en/release-notes/v${version}`)
+    .replace(/\/en\/release-notes\/v\d+\.\d+\.\d+/g, `/release-notes/v${version}`)
     .replace(/\/zh\/release-notes\/v\d+\.\d+\.\d+/g, `/zh/release-notes/v${version}`)
     .replace(/\.\/en\/release-notes\/v\d+\.\d+\.\d+\.md/g, `./en/release-notes/v${version}.md`)
     .replace(/\.\/zh\/release-notes\/v\d+\.\d+\.\d+\.md/g, `./zh/release-notes/v${version}.md`);
@@ -280,7 +280,7 @@ Release summary placeholder. Replace this section with the final GitHub Release 
 function updateReleaseNotesGuide(templateText, version) {
   return templateText
     .replace(/\`v\d+\.\d+\.\d+\`/g, `\`v${version}\``)
-    .replace(/\/en\/release-notes\/v\d+\.\d+\.\d+/g, `/en/release-notes/v${version}`)
+    .replace(/\/en\/release-notes\/v\d+\.\d+\.\d+/g, `/release-notes/v${version}`)
     .replace(/\/zh\/release-notes\/v\d+\.\d+\.\d+/g, `/zh/release-notes/v${version}`)
     .replace(/\.\/en\/release-notes\/v\d+\.\d+\.\d+\.md/g, `./en/release-notes/v${version}.md`)
     .replace(/\.\/zh\/release-notes\/v\d+\.\d+\.\d+\.md/g, `./zh/release-notes/v${version}.md`);
@@ -316,54 +316,37 @@ function upsertLatestReleaseIndex(indexText, latestLine, archiveHeading) {
   return updated;
 }
 
-// Insert a `vX.Y.Z` entry into a localized release-notes sidebar section of
-// `.vitepress/config.mts`. Section keys are double-quoted (`text: "Release Notes"`
-// / `text: "更新日志"`), so match either quote style, and reuse the indentation and
-// quote character of the section's existing `items` entries so the inserted lines
-// match the surrounding formatting. The new version is placed just before the
-// current newest `vX.Y.Z` entry so the list stays in descending order; the whole
-// operation is idempotent once `versionLink` is already present.
-function ensureVersionInSidebar(configText, sectionLabel, overviewText, overviewLink, version, versionLink) {
-  const escapedLabel = sectionLabel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const sectionRe = new RegExp(
-    `(text:\\s*(['"])${escapedLabel}\\2,\\s*items:\\s*\\[)([\\s\\S]*?)(\\n[ \\t]*\\])`
+// Insert a `vX.Y.Z` entry into `rust-srec/docs/routes.json` under the
+// `release-notes` section just before the current newest `vX.Y.Z` entry so
+// the sidebar stays in descending order. The operation is idempotent once the
+// version link is already present.
+function ensureVersionInRoutes(routesJsonText, version) {
+  const routes = JSON.parse(routesJsonText);
+  const releaseSection = routes.navSections?.find((s) => s.id === 'release-notes');
+  if (!releaseSection || !Array.isArray(releaseSection.items)) {
+    die('Could not find release-notes section in rust-srec/docs/routes.json');
+  }
+
+  const versionLink = `/release-notes/v${version}`;
+  const versionLabel = `v${version}`;
+  if (releaseSection.items.some((item) => item.link === versionLink)) {
+    return routesJsonText;
+  }
+
+  const entry = {
+    link: versionLink,
+    labels: { en: versionLabel, zh: versionLabel },
+  };
+  const newestIdx = releaseSection.items.findIndex((item) =>
+    /^\/release-notes\/v\d+\.\d+\.\d+$/.test(item.link ?? ''),
   );
-  const match = configText.match(sectionRe);
-  if (!match) {
-    die(`Could not find sidebar section '${sectionLabel}' in docs config`);
+  if (newestIdx !== -1) {
+    releaseSection.items.splice(newestIdx, 0, entry);
+  } else {
+    releaseSection.items.push(entry);
   }
 
-  const prefix = match[1];
-  const closing = match[4];
-  let itemsBlock = match[3];
-
-  const hasLink = (link) =>
-    itemsBlock.includes(`"${link}"`) || itemsBlock.includes(`'${link}'`);
-
-  // Mirror the indentation and quote character of an existing entry.
-  const sample = itemsBlock.match(/\n([ \t]*)\{ text: (['"])/);
-  const indent = sample ? sample[1] : '                ';
-  const quote = sample ? sample[2] : '"';
-  const entryLine = (text, link) =>
-    `\n${indent}{ text: ${quote}${text}${quote}, link: ${quote}${link}${quote} },`;
-
-  if (!hasLink(overviewLink)) {
-    itemsBlock = `${entryLine(overviewText, overviewLink)}${itemsBlock}`;
-  }
-
-  if (!hasLink(versionLink)) {
-    const newestVersion = itemsBlock.match(/\n[ \t]*\{ text: (['"])v\d+\.\d+\.\d+\1,/);
-    if (newestVersion) {
-      itemsBlock =
-        itemsBlock.slice(0, newestVersion.index) +
-        entryLine(`v${version}`, versionLink) +
-        itemsBlock.slice(newestVersion.index);
-    } else {
-      itemsBlock = `${itemsBlock}${entryLine(`v${version}`, versionLink)}`;
-    }
-  }
-
-  return configText.replace(sectionRe, () => `${prefix}${itemsBlock}${closing}`);
+  return `${JSON.stringify(routes, null, 2)}\n`;
 }
 
 function updateDocsForVersion(repoRoot, version, dryRun, fromLatest) {
@@ -372,7 +355,7 @@ function updateDocsForVersion(repoRoot, version, dryRun, fromLatest) {
   const zhReleaseDir = path.join(docsRoot, 'zh', 'release-notes');
   const enIndexPath = path.join(enReleaseDir, 'index.md');
   const zhIndexPath = path.join(zhReleaseDir, 'index.md');
-  const configPath = path.join(docsRoot, '.vitepress', 'config.mts');
+  const routesPath = path.join(docsRoot, 'routes.json');
   const releaseNotesGuidePath = path.join(docsRoot, 'release-notes.md');
   const releaseNotesBodyPath = path.join(docsRoot, 'release-notes-body.md');
   const newEnPath = path.join(enReleaseDir, `v${version}.md`);
@@ -416,24 +399,9 @@ function updateDocsForVersion(repoRoot, version, dryRun, fromLatest) {
   );
   writeMaybe(zhIndexPath, zhIndex, dryRun);
 
-  let configText = readText(configPath);
-  configText = ensureVersionInSidebar(
-    configText,
-    'Release Notes',
-    'Overview',
-    '/en/release-notes/',
-    version,
-    `/en/release-notes/v${version}`
-  );
-  configText = ensureVersionInSidebar(
-    configText,
-    '更新日志',
-    '概览',
-    '/zh/release-notes/',
-    version,
-    `/zh/release-notes/v${version}`
-  );
-  writeMaybe(configPath, configText, dryRun);
+  let routesText = readText(routesPath);
+  routesText = ensureVersionInRoutes(routesText, version);
+  writeMaybe(routesPath, routesText, dryRun);
 
   let releaseNotesGuide = readText(releaseNotesGuidePath);
   releaseNotesGuide = updateReleaseNotesGuide(releaseNotesGuide, version);

@@ -37,170 +37,170 @@ Back up both the database and files. A configuration export is not a recording b
 
 For service boundaries, event delivery, database transactions, and Rust interfaces, see [Runtime architecture](../development/architecture.md).
 
-<div id="high-level-topology" class="legacy-section">
+<LegacySection id="high-level-topology">
 
 This section is now in [Runtime architecture](../development/architecture.md#high-level-topology).
 
-</div>
+</LegacySection>
 
-<div id="runtime-root-servicecontainer" class="legacy-section">
+<LegacySection id="runtime-root-servicecontainer">
 
 This section is now in [Runtime architecture](../development/architecture.md#runtime-root-servicecontainer).
 
-</div>
+</LegacySection>
 
-<div id="service-container-responsibilities" class="legacy-section">
+<LegacySection id="service-container-responsibilities">
 
 This section is now in [Runtime architecture](../development/architecture.md#service-container-responsibilities).
 
-</div>
+</LegacySection>
 
-<div id="core-components-what-each-one-actually-does" class="legacy-section">
+<LegacySection id="core-components-what-each-one-actually-does">
 
 This section is now in [Runtime architecture](../development/architecture.md#core-components-what-each-one-actually-does).
 
-</div>
+</LegacySection>
 
-<div id="runtimecoordinator-recording-startup-and-cancellation" class="legacy-section">
+<LegacySection id="runtimecoordinator-recording-startup-and-cancellation">
 
 This section is now in [Runtime architecture](../development/architecture.md#recording-startup-and-cancellation).
 
-</div>
+</LegacySection>
 
-<div id="configservice-configuration-hot-reload" class="legacy-section">
+<LegacySection id="configservice-configuration-hot-reload">
 
 This section is now in [Runtime architecture](../development/architecture.md#configservice-configuration-hot-reload).
 
-</div>
+</LegacySection>
 
-<div id="streamermanager-committed-metadata-snapshots" class="legacy-section">
+<LegacySection id="streamermanager-committed-metadata-snapshots">
 
 This section is now in [Runtime architecture](../development/architecture.md#streamermanager-committed-metadata-snapshots).
 
-</div>
+</LegacySection>
 
-<div id="scheduler-actor-model-orchestration" class="legacy-section">
+<LegacySection id="scheduler-actor-model-orchestration">
 
 This section is now in [Runtime architecture](../development/architecture.md#recorder-control-plane).
 
-</div>
+</LegacySection>
 
-<div id="streammonitor-detect-filter-outbox" class="legacy-section">
+<LegacySection id="streammonitor-detect-filter-outbox">
 
 This section is now in [Runtime architecture](../development/architecture.md#recorder-prober-and-store).
 
-</div>
+</LegacySection>
 
-<div id="sessionlifecycle-single-owner-of-session-state" class="legacy-section">
+<LegacySection id="sessionlifecycle-single-owner-of-session-state">
 
 This section is now in [Runtime architecture](../development/architecture.md#streamerfsm-state-machine).
 
-</div>
+</LegacySection>
 
-<div id="downloadmanager-downloads-engine-abstraction" class="legacy-section">
+<LegacySection id="downloadmanager-downloads-engine-abstraction">
 
 This section is now in [Runtime architecture](../development/architecture.md#downloadmanager-downloads-engine-abstraction).
 
-</div>
+</LegacySection>
 
-<div id="danmuservice-chat-capture" class="legacy-section">
+<LegacySection id="danmuservice-chat-capture">
 
 This section is now in [Runtime architecture](../development/architecture.md#danmuservice-chat-capture).
 
-</div>
+</LegacySection>
 
-<div id="pipelinemanager-job-queue-dag-worker-pools" class="legacy-section">
+<LegacySection id="pipelinemanager-job-queue-dag-worker-pools">
 
 This section is now in [Runtime architecture](../development/architecture.md#pipelinemanager-job-queue-dag-worker-pools).
 
-</div>
+</LegacySection>
 
-<div id="notificationservice-event-fan-out" class="legacy-section">
+<LegacySection id="notificationservice-event-fan-out">
 
 This section is now in [Runtime architecture](../development/architecture.md#notificationservice-event-fan-out).
 
-</div>
+</LegacySection>
 
-<div id="repository-row-writes" class="legacy-section">
+<LegacySection id="repository-row-writes">
 
 This section is now in [Runtime architecture](../development/architecture.md#repository-row-writes).
 
-</div>
+</LegacySection>
 
-<div id="downloader-rust-interfaces" class="legacy-section">
+<LegacySection id="downloader-rust-interfaces">
 
 This section is now in [Runtime architecture](../development/architecture.md#downloader-rust-interfaces).
 
-</div>
+</LegacySection>
 
-<div id="ffmpeg-recording-events" class="legacy-section">
+<LegacySection id="ffmpeg-recording-events">
 
 This section is now in [Runtime architecture](../development/architecture.md#ffmpeg-recording-events).
 
-</div>
+</LegacySection>
 
-<div id="key-flows" class="legacy-section">
+<LegacySection id="key-flows">
 
 This section is now in [Runtime architecture](../development/architecture.md#key-flows).
 
-</div>
+</LegacySection>
 
-<div id="recording-lifecycle-end-to-end" class="legacy-section">
+<LegacySection id="recording-lifecycle-end-to-end">
 
 This section is now in [Runtime architecture](../development/architecture.md#recording-lifecycle-end-to-end).
 
-</div>
+</LegacySection>
 
-<div id="api-request-flow-control-plane" class="legacy-section">
+<LegacySection id="api-request-flow-control-plane">
 
 This section is now in [Runtime architecture](../development/architecture.md#api-request-flow-control-plane).
 
-</div>
+</LegacySection>
 
-<div id="scheduler-state-and-backoff" class="legacy-section">
+<LegacySection id="scheduler-state-and-backoff">
 
 This section is now in [Runtime architecture](../development/architecture.md#scheduler-state-and-backoff).
 
-</div>
+</LegacySection>
 
-<div id="reliable-lifecycle-feedback" class="legacy-section">
+<LegacySection id="reliable-lifecycle-feedback">
 
 This section is now in [Runtime architecture](../development/architecture.md#reliable-lifecycle-feedback).
 
-</div>
+</LegacySection>
 
-<div id="event-driven-communication" class="legacy-section">
+<LegacySection id="event-driven-communication">
 
 This section is now in [Runtime architecture](../development/architecture.md#event-driven-communication).
 
-</div>
+</LegacySection>
 
-<div id="output-root-write-gate" class="legacy-section">
+<LegacySection id="output-root-write-gate">
 
 This section is now in [Runtime architecture](../development/architecture.md#output-root-write-gate).
 
-</div>
+</LegacySection>
 
-<div id="service-ownership" class="legacy-section">
+<LegacySection id="service-ownership">
 
 This section is now in [Runtime architecture](../development/architecture.md#service-ownership).
 
-</div>
+</LegacySection>
 
-<div id="observability-health-and-shutdown" class="legacy-section">
+<LegacySection id="observability-health-and-shutdown">
 
 This section is now in [Runtime architecture](../development/architecture.md#observability-health-and-shutdown).
 
-</div>
+</LegacySection>
 
-<div id="backend-rust-interfaces" class="legacy-section">
+<LegacySection id="backend-rust-interfaces">
 
 This section is now in [Runtime architecture](../development/architecture.md#backend-rust-interfaces).
 
-</div>
+</LegacySection>
 
-<div id="actor-terminal-and-wake-policies" class="legacy-section">
+<LegacySection id="actor-terminal-and-wake-policies">
 
 This section is now in [Runtime architecture](../development/architecture.md#actor-terminal-and-wake-policies).
 
-</div>
+</LegacySection>

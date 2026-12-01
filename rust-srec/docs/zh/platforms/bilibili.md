@@ -59,12 +59,16 @@ https://live.bilibili.com/{房间号}
 
 ## 注意事项
 
-::: warning
-录制超清（1080P）及以上画质需要已登录的账号。
-:::
+<Callout type="warning">
 
-::: info
+录制超清（1080P）及以上画质需要已登录的账号。
+
+</Callout>
+
+<Callout type="info">
+
 - 部分直播需要登录才能获取高画质。
 - 大会员专属直播需要对应会员资格。
 - 主播刚开播时，HLS 流可能会有一定延迟。
-:::
+
+</Callout>

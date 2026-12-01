@@ -69,7 +69,7 @@ Caveats:
 
 ## Historical SQLite Migration Notes
 
-::: details Preset/template timestamps (`20260907120000`) and filter timezones (`20260909120000`)
+<Details title="Preset/template timestamps (20260907120000) and filter timezones (20260909120000)">
 
 ### Preset and Template Timestamps {#preset-and-template-timestamps}
 
@@ -95,7 +95,7 @@ Backup exports write explicit filter timezones using schema `0.1.8`, or `1.0.0` 
 profiles, credential selections, or saved proxies are present. For current filter timezone rules
 and older-backup import behavior, see [filter timezones and boundaries](../guides/schedules.md#filter-timezones-and-boundaries).
 
-:::
+</Details>
 
 ## Account credentials {#upgrading-from-configuration-cookies}
 

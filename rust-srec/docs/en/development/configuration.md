@@ -46,10 +46,12 @@ Typical invalidation patterns:
 - `EngineUpdated`: invalidate all streamers (engine usage is not tracked)
 - Saved-proxy edits and deletions: invalidate all streamers and publish `GlobalUpdated`
 
-::: tip Prefer templates
+<Callout type="tip" title="Prefer templates">
+
 Put shared settings in a template rather than repeating them per streamer. Changing one template
 then re-resolves every streamer assigned to it, instead of requiring an edit per streamer.
-:::
+
+</Callout>
 
 At startup and after global, platform or template changes, resolved offline-check
 settings refresh for up to 16 independent streamers at a time. The runtime event

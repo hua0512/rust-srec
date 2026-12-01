@@ -333,9 +333,11 @@ sequenceDiagram
 | `PipelineNotification` | `StreamerActor` / `ActorRegistry` | `PipelineManager`（经 `RecorderPipelinePort`） | 驱动分段、配对分段与会话完成 DAG |
 | `PipelineEvent` | `PipelineManager` | `NotificationService` | 作业生命周期与可观测性 |
 
-::: tip 关于限流/节流
+<Callout type="tip" title="关于限流/节流">
+
 `PipelineManager` 内置可选的节流系统（`ThrottleController`）。若注入 `DownloadLimitAdjuster`，可根据队列压力动态调节下载并发。
-:::
+
+</Callout>
 
 ### 输出目录写入保护（`OutputRootGate`） {#输出根写入门}
 
@@ -395,26 +397,26 @@ Healthy ◄───────────────────────
 
 `StreamerActor` 与 `ActorRegistry` 从 `StreamerManager` 读取不可变的 `Arc<StreamerMetadata>` 快照并通过 `ConfigService` 解析合并配置，`RecorderProber` 统一负责去重后的状态与时效探测。
 
-<div id="runtimecoordinator-录制启动与取消" class="legacy-section">
+<LegacySection id="runtimecoordinator-录制启动与取消">
 
 此节内容已移至[录制启动与取消](#录制启动与取消)。
 
-</div>
+</LegacySection>
 
-<div id="scheduler-actor-模型编排-调度" class="legacy-section">
+<LegacySection id="scheduler-actor-模型编排-调度">
 
 此节内容已移至[ActorRegistry 与 StreamerActor](#录制控制面)。
 
-</div>
+</LegacySection>
 
-<div id="streammonitor-探测-过滤-outbox" class="legacy-section">
+<LegacySection id="streammonitor-探测-过滤-outbox">
 
 此节内容已移至[RecorderProber 与 RecorderStore](#探测与持久化存储)。
 
-</div>
+</LegacySection>
 
-<div id="sessionlifecycle-会话状态的唯一所有者" class="legacy-section">
+<LegacySection id="sessionlifecycle-会话状态的唯一所有者">
 
 此节内容已移至[StreamerFsm](#streamerfsm-状态机)。
 
-</div>
+</LegacySection>

@@ -133,128 +133,128 @@
 
 当平台限制请求频率时，只有该平台在这条连接上的请求会暂停——无论是由哪个设置或哪个账号发出的。启用故障切换的账号池会自动跳过使用被限流连接的账号，改用另一条连接上的账号，并把连接仍处于暂停中的账号放到最后尝试。每次暂停都会发送 **平台限流** 通知，并注明受影响的连接名称。修改已保存代理的地址或用户名会解除该连接的暂停状态。
 
-<div id="_4-层配置层级" class="legacy-section">
+<LegacySection id="_4-层配置层级">
 
 此节内容已移至[配置层级](./configuration.md#继承顺序)。
 
-</div>
+</LegacySection>
 
-<div id="合并结果-mergedconfig" class="legacy-section">
+<LegacySection id="合并结果-mergedconfig">
 
 此节内容已移至[配置解析](../development/configuration.md#合并结果-mergedconfig)。
 
-</div>
+</LegacySection>
 
-<div id="各项设置分别在哪一层配置" class="legacy-section">
+<LegacySection id="各项设置分别在哪一层配置">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#各项设置分别在哪一层配置)。
 
-</div>
+</LegacySection>
 
-<div id="合并规则-重要细节" class="legacy-section">
+<LegacySection id="合并规则-重要细节">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#合并规则-重要细节)。
 
-</div>
+</LegacySection>
 
-<div id="标量-高优先级层覆盖" class="legacy-section">
+<LegacySection id="标量-高优先级层覆盖">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#标量-高优先级层覆盖)。
 
-</div>
+</LegacySection>
 
-<div id="离线判定和下载失败恢复共用同一个次数" class="legacy-section">
+<LegacySection id="离线判定和下载失败恢复共用同一个次数">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#离线判定和下载失败恢复共用同一个次数)。
 
-</div>
+</LegacySection>
 
-<div id="cookies-有值即覆盖-空字符串同样算有值" class="legacy-section">
+<LegacySection id="cookies-有值即覆盖-空字符串同样算有值">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#cookies-有值即覆盖-空字符串同样算有值)。
 
-</div>
+</LegacySection>
 
-<div id="流选择-由-streamselectionconfig-merge-合并" class="legacy-section">
+<LegacySection id="流选择-由-streamselectionconfig-merge-合并">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#流选择-由-streamselectionconfig-merge-合并)。
 
-</div>
+</LegacySection>
 
-<div id="管道-高优先级层整体替换管道" class="legacy-section">
+<LegacySection id="管道-高优先级层整体替换管道">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#管道-高优先级层整体替换管道)。
 
-</div>
+</LegacySection>
 
-<div id="平台附加项-json-浅合并-null-不覆盖" class="legacy-section">
+<LegacySection id="平台附加项-json-浅合并-null-不覆盖">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#平台附加项-json-浅合并-null-不覆盖)。
 
-</div>
+</LegacySection>
 
-<div id="平台提取器选项-platform-extras" class="legacy-section">
+<LegacySection id="平台提取器选项-platform-extras">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#平台提取器选项-platform-extras)。
 
-</div>
+</LegacySection>
 
-<div id="凭据-cookies-refresh-token-单独解析" class="legacy-section">
+<LegacySection id="凭据-cookies-refresh-token-单独解析">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#凭据-cookies-refresh-token-单独解析)。
 
-</div>
+</LegacySection>
 
-<div id="主播覆盖-streamer-specific-config" class="legacy-section">
+<LegacySection id="主播覆盖-streamer-specific-config">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#主播覆盖-streamer-specific-config)。
 
-</div>
+</LegacySection>
 
-<div id="引擎与提取器选择" class="legacy-section">
+<LegacySection id="引擎与提取器选择">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#引擎与提取器选择)。
 
-</div>
+</LegacySection>
 
-<div id="download-engine" class="legacy-section">
+<LegacySection id="download-engine">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#download-engine)。
 
-</div>
+</LegacySection>
 
-<div id="extractor" class="legacy-section">
+<LegacySection id="extractor">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#extractor)。
 
-</div>
+</LegacySection>
 
-<div id="engines-override-仅模板层" class="legacy-section">
+<LegacySection id="engines-override-仅模板层">
 
 此节内容已移至[覆盖配置参考](../reference/configuration-overrides.md#engines-override-仅模板层)。
 
-</div>
+</LegacySection>
 
-<div id="热重载、缓存与更新事件" class="legacy-section">
+<LegacySection id="热重载、缓存与更新事件">
 
 此节内容已移至[配置解析](../development/configuration.md#热重载、缓存与更新事件)。
 
-</div>
+</LegacySection>
 
-<div id="过滤器时区与边界" class="legacy-section">
+<LegacySection id="过滤器时区与边界">
 
 此节内容已移至[录制时间安排](../guides/schedules.md#过滤器时区与边界)。
 
-</div>
+</LegacySection>
 
-<div id="upgrading-from-configuration-cookies" class="legacy-section">
+<LegacySection id="upgrading-from-configuration-cookies">
 
 此节内容已移至[升级与回滚](../operations/upgrading.md#upgrading-from-configuration-cookies)。
 
-</div>
+</LegacySection>
 
-<div id="upgrading-proxy-settings" class="legacy-section">
+<LegacySection id="upgrading-proxy-settings">
 
 此节内容已移至[升级与回滚](../operations/upgrading.md#proxy-settings)。
 
-</div>
+</LegacySection>

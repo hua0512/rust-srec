@@ -18,13 +18,15 @@ https://www.douyu.com/{room_id}
 - ✅ Android App extraction with AVC / HEVC preference
 - ✅ QR code login with automatic renewal
 
-::: info
+<Callout type="info">
+
 - **Authentication**: Without a signed-in account, playback is anonymous, and Douyu may hold rooms with several qualities below the original (for example at 超清). A signed-in account, added as described in [Authentication](#authentication), is sent with stream requests by both the App and the Web method and can unlock the original quality; see [Recording without an account](#recording-without-an-account). A valid `acf_did` cookie in the selected account profile supplies the device ID. Access to restricted streams is not guaranteed.
 - **Preferred Format**: Douyu primarily uses **FLV** for live streams.
 - **Quality Control**: Use the `rate` setting to choose quality (0 for source/original).
 - **CDN Switching**: You can specify a preferred CDN in the configuration if you face buffering issues.
 - **Interactive Games**: You can choose to automatically skip "Interactive Games" recordings using `disable_interactive_game`.
-:::
+
+</Callout>
 
 ## Authentication
 

@@ -96,8 +96,8 @@ Command templates without recognized placeholders retain their existing shell be
 
 | Value-bearing templates | Accepted structure |
 | --- | --- |
-| POSIX | Bare, single-quoted and double-quoted argument fragments; `;`, LF newlines, `&&`, `||`, pipes, `<`, `>`, `>>`, and literal descriptor duplication such as `2>&1` |
-| Windows | Fixed native executable names/paths; quoted or bare argument fragments; `&`, `&&`, `||`, file redirects and literal descriptor duplication. Literal-only `echo` and `ver` stages may accompany native commands. |
+| POSIX | Bare, single-quoted and double-quoted argument fragments; `;`, LF newlines, `&&`, `\|\|`, pipes, `<`, `>`, `>>`, and literal descriptor duplication such as `2>&1` |
+| Windows | Fixed native executable names/paths; quoted or bare argument fragments; `&`, `&&`, `\|\|`, file redirects and literal descriptor duplication. Literal-only `echo` and `ver` stages may accompany native commands. |
 
 Templates with placeholders reject command substitution, arithmetic, parameter expansion, here-documents, command groups, assignment prefixes, command-name expansion (including POSIX brace forms) and nested shell wrappers before launch.
 

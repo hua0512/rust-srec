@@ -32,9 +32,11 @@ Some platforms require a logged-in [account profile](../concepts/configuration.m
 - Region-restricted content
 - Subscriber-only streams
 
-::: tip Stream Quality
+<Callout type="tip" title="Stream Quality">
+
 If you are getting lower resolution than expected (e.g., 480p instead of 1080p), try adding a logged-in account on the platform's **Network** tab and selecting it. Many platforms restrict high-definition streams to authenticated users.
-:::
+
+</Callout>
 
 See individual platform pages for authentication details.
 

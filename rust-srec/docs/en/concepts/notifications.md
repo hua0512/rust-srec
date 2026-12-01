@@ -103,14 +103,14 @@ Email is sent immediately for each event; a `batch_window_secs` field in saved e
 
 Freeing genuine disk exhaustion can recover automatically after the next probe. A stale Docker bind mount may require a container restart; see [Storage and Capacity](../operations/storage.md).
 
-<div id="queue-and-web-push-delivery" class="legacy-section">
+<LegacySection id="queue-and-web-push-delivery">
 
 This section is now in [Notification System](./notifications.md#delivery-behavior).
 
-</div>
+</LegacySection>
 
-<div id="backend-notification-interfaces" class="legacy-section">
+<LegacySection id="backend-notification-interfaces">
 
 This section is now in [Notification internals](../development/notifications.md#backend-notification-interfaces).
 
-</div>
+</LegacySection>

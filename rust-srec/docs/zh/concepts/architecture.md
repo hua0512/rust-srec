@@ -37,170 +37,170 @@ flowchart LR
 
 关于服务边界、事件投递、数据库事务及 Rust 接口，请参阅[运行时架构](../development/architecture.md)。
 
-<div id="高层拓扑" class="legacy-section">
+<LegacySection id="高层拓扑">
 
 此节内容已移至[运行时架构](../development/architecture.md#高层拓扑)。
 
-</div>
+</LegacySection>
 
-<div id="运行时根-servicecontainer" class="legacy-section">
+<LegacySection id="运行时根-servicecontainer">
 
 此节内容已移至[运行时架构](../development/architecture.md#运行时根-servicecontainer)。
 
-</div>
+</LegacySection>
 
-<div id="服务容器职责" class="legacy-section">
+<LegacySection id="服务容器职责">
 
 此节内容已移至[运行时架构](../development/architecture.md#服务容器职责)。
 
-</div>
+</LegacySection>
 
-<div id="核心组件-按实际实现" class="legacy-section">
+<LegacySection id="核心组件-按实际实现">
 
 此节内容已移至[运行时架构](../development/architecture.md#核心组件-按实际实现)。
 
-</div>
+</LegacySection>
 
-<div id="runtimecoordinator-录制启动与取消" class="legacy-section">
+<LegacySection id="runtimecoordinator-录制启动与取消">
 
 此节内容已移至[运行时架构](../development/architecture.md#录制启动与取消)。
 
-</div>
+</LegacySection>
 
-<div id="configservice-配置合并-热更新" class="legacy-section">
+<LegacySection id="configservice-配置合并-热更新">
 
 此节内容已移至[运行时架构](../development/architecture.md#configservice-配置合并-热更新)。
 
-</div>
+</LegacySection>
 
-<div id="streamermanager-已提交的元数据快照" class="legacy-section">
+<LegacySection id="streamermanager-已提交的元数据快照">
 
 此节内容已移至[运行时架构](../development/architecture.md#streamermanager-已提交的元数据快照)。
 
-</div>
+</LegacySection>
 
-<div id="scheduler-actor-模型编排-调度" class="legacy-section">
+<LegacySection id="scheduler-actor-模型编排-调度">
 
 此节内容已移至[运行时架构](../development/architecture.md#录制控制面)。
 
-</div>
+</LegacySection>
 
-<div id="streammonitor-探测-过滤-outbox" class="legacy-section">
+<LegacySection id="streammonitor-探测-过滤-outbox">
 
 此节内容已移至[运行时架构](../development/architecture.md#探测与持久化存储)。
 
-</div>
+</LegacySection>
 
-<div id="sessionlifecycle-会话状态的唯一所有者" class="legacy-section">
+<LegacySection id="sessionlifecycle-会话状态的唯一所有者">
 
 此节内容已移至[运行时架构](../development/architecture.md#streamerfsm-状态机)。
 
-</div>
+</LegacySection>
 
-<div id="downloadmanager-下载调度-引擎抽象" class="legacy-section">
+<LegacySection id="downloadmanager-下载调度-引擎抽象">
 
 此节内容已移至[运行时架构](../development/architecture.md#downloadmanager-下载调度-引擎抽象)。
 
-</div>
+</LegacySection>
 
-<div id="danmuservice-弹幕-聊天采集" class="legacy-section">
+<LegacySection id="danmuservice-弹幕-聊天采集">
 
 此节内容已移至[运行时架构](../development/architecture.md#danmuservice-弹幕-聊天采集)。
 
-</div>
+</LegacySection>
 
-<div id="pipelinemanager-队列-dag-workerpool" class="legacy-section">
+<LegacySection id="pipelinemanager-队列-dag-workerpool">
 
 此节内容已移至[运行时架构](../development/architecture.md#pipelinemanager-队列-dag-workerpool)。
 
-</div>
+</LegacySection>
 
-<div id="notificationservice-事件分发" class="legacy-section">
+<LegacySection id="notificationservice-事件分发">
 
 此节内容已移至[运行时架构](../development/architecture.md#notificationservice-事件分发)。
 
-</div>
+</LegacySection>
 
-<div id="仓库行写入" class="legacy-section">
+<LegacySection id="仓库行写入">
 
 此节内容已移至[运行时架构](../development/architecture.md#仓库行写入)。
 
-</div>
+</LegacySection>
 
-<div id="下载器-rust-接口" class="legacy-section">
+<LegacySection id="下载器-rust-接口">
 
 此节内容已移至[运行时架构](../development/architecture.md#下载器-rust-接口)。
 
-</div>
+</LegacySection>
 
-<div id="ffmpeg-录制事件" class="legacy-section">
+<LegacySection id="ffmpeg-录制事件">
 
 此节内容已移至[运行时架构](../development/architecture.md#ffmpeg-录制事件)。
 
-</div>
+</LegacySection>
 
-<div id="关键流程" class="legacy-section">
+<LegacySection id="关键流程">
 
 此节内容已移至[运行时架构](../development/architecture.md#关键流程)。
 
-</div>
+</LegacySection>
 
-<div id="录制生命周期-端到端" class="legacy-section">
+<LegacySection id="录制生命周期-端到端">
 
 此节内容已移至[运行时架构](../development/architecture.md#录制生命周期-端到端)。
 
-</div>
+</LegacySection>
 
-<div id="api-请求流-控制面" class="legacy-section">
+<LegacySection id="api-请求流-控制面">
 
 此节内容已移至[运行时架构](../development/architecture.md#api-请求流-控制面)。
 
-</div>
+</LegacySection>
 
-<div id="调度器状态与退避" class="legacy-section">
+<LegacySection id="调度器状态与退避">
 
 此节内容已移至[运行时架构](../development/architecture.md#调度器状态与退避)。
 
-</div>
+</LegacySection>
 
-<div id="可靠的生命周期反馈" class="legacy-section">
+<LegacySection id="可靠的生命周期反馈">
 
 此节内容已移至[运行时架构](../development/architecture.md#可靠的生命周期反馈)。
 
-</div>
+</LegacySection>
 
-<div id="事件驱动通信" class="legacy-section">
+<LegacySection id="事件驱动通信">
 
 此节内容已移至[运行时架构](../development/architecture.md#事件驱动通信)。
 
-</div>
+</LegacySection>
 
-<div id="输出根写入门" class="legacy-section">
+<LegacySection id="输出根写入门">
 
 此节内容已移至[运行时架构](../development/architecture.md#输出根写入门)。
 
-</div>
+</LegacySection>
 
-<div id="服务所有权" class="legacy-section">
+<LegacySection id="服务所有权">
 
 此节内容已移至[运行时架构](../development/architecture.md#服务所有权)。
 
-</div>
+</LegacySection>
 
-<div id="可观测性、健康检查与优雅退出" class="legacy-section">
+<LegacySection id="可观测性、健康检查与优雅退出">
 
 此节内容已移至[运行时架构](../development/architecture.md#可观测性、健康检查与优雅退出)。
 
-</div>
+</LegacySection>
 
-<div id="后端-rust-接口" class="legacy-section">
+<LegacySection id="后端-rust-接口">
 
 此节内容已移至[运行时架构](../development/architecture.md#后端-rust-接口)。
 
-</div>
+</LegacySection>
 
-<div id="actor-终止与唤醒策略" class="legacy-section">
+<LegacySection id="actor-终止与唤醒策略">
 
 此节内容已移至[运行时架构](../development/architecture.md#actor-终止与唤醒策略)。
 
-</div>
+</LegacySection>

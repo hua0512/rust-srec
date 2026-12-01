@@ -44,7 +44,9 @@ curl http://localhost:12555/api/health/live
 
 只有当某个版本修改了服务单元文件本身时，才需要将 `rust-srec.service` 重新安装到 `/etc/systemd/system/` 并执行 `systemctl daemon-reload`；遇到此类变更时，发布说明会明确注明。随后按与 Docker 升级相同的步骤完成升级后检查。
 
-## 自动更新（Watchtower）
+<span id="automatic-updates-watchtower" className="block scroll-mt-24" aria-hidden="true" />
+
+## 自动更新（Watchtower） {#自动更新-watchtower}
 
 Watchtower 仅适用于 Docker 部署，不适用于 systemd 服务；systemd 服务请按上文步骤手动升级。
 
@@ -69,7 +71,7 @@ docker compose --profile autoupdate up -d
 
 ## 历史 SQLite 迁移说明
 
-::: details 预设和模板时间戳（`20260907120000`）与过滤器时区（`20260909120000`）
+<Details title="预设和模板时间戳（20260907120000）与过滤器时区（20260909120000）">
 
 ### 预设和模板时间戳 {#预设和模板时间戳}
 
@@ -83,7 +85,7 @@ docker compose --profile autoupdate up -d
 
 备份导出会显式写出过滤器时区，默认使用格式版本 `0.1.8`；若包含账号凭据配置、凭据选择策略或已保存代理，则使用 `1.0.0`。当前的过滤器时区规则及旧版备份导入行为见[过滤器时区与边界](../guides/schedules.md#过滤器时区与边界)。
 
-:::
+</Details>
 
 ## 账号凭据 {#upgrading-from-configuration-cookies}
 

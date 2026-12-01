@@ -101,6 +101,8 @@ Rust-Srec 会在三个阶段运行后处理步骤（如转换格式、上传、�
 
 参见[什么任务放在哪个阶段](../concepts/pipeline.md#什么任务放在哪个阶段)。
 
-::: info 目录组织
+<Callout type="info" title="目录组织">
+
 将 `output_folder` 设置为 `{streamer}/%Y-%m-%d` 可按主播分类并按日期建立子文件夹。`output_filename_template` 则可使用 `%H-%M-%S_{title}` 作为文件名。
-:::
+
+</Callout>
