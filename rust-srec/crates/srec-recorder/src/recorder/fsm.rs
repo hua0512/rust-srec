@@ -751,9 +751,18 @@ impl StreamerFsm {
         if revision <= self.config_revision {
             return;
         }
+        // Keep an armed batch live hint across config updates that leave batch
+        // eligibility and room identity intact (including the async metadata
+        // broadcast that follows streamer creation); disarm it only when batch
+        // detection is turned off or the room/platform changed.
+        let batch_hint_invalidated = !config.batch_detection_enabled
+            || config.streamer_url != self.config.streamer_url
+            || config.platform != self.config.platform;
         self.config_revision = revision;
         self.config = config;
-        self.batch_live_hint_armed = false;
+        if batch_hint_invalidated {
+            self.batch_live_hint_armed = false;
+        }
 
         schedule::reschedule_for_config(
             &mut self.monitor,

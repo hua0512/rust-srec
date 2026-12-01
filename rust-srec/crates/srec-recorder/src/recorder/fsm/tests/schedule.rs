@@ -626,6 +626,100 @@ fn batch_live_hint_wakes_early_and_preserves_routine_deadline_when_offline() {
 }
 
 #[test]
+fn config_update_keeps_batch_live_hint_unless_batch_or_room_changes() {
+    let mut clock = TestClock::new();
+    let mut batch_cfg = base_config();
+    batch_cfg.batch_detection_enabled = true;
+    let mut fsm = StreamerFsm::new(
+        base_snapshot(StreamerState::NotLive, batch_cfg.clone()),
+        clock.now,
+        clock.wall,
+    );
+
+    let arm = |fsm: &mut StreamerFsm, clock: &mut TestClock, initial: bool| {
+        let probe_id = find_probe(&fsm.step(clock.ctx(), FsmInput::TimerFired))
+            .unwrap()
+            .probe_id;
+        let effects = fsm.step(
+            clock.ctx(),
+            FsmInput::ProbeCompleted {
+                probe_id,
+                result: Ok(ProbeStatus::Offline {
+                    batch_live_hint_armed: true,
+                }),
+            },
+        );
+        if initial {
+            let (op_id, _) = find_db_commit(&effects).unwrap();
+            fsm.step(
+                clock.ctx(),
+                FsmInput::DbCommitted {
+                    op_id,
+                    result: Ok(session_ended_outcome(None, clock.wall, false)),
+                },
+            );
+        }
+    };
+
+    arm(&mut fsm, &mut clock, true);
+
+    // An unchanged or unrelated config update (e.g. the async metadata event
+    // following creation, or a name/cadence change) keeps the hint armed.
+    let mut renamed = batch_cfg.clone();
+    renamed.streamer_name = "Renamed".into();
+    fsm.step(
+        clock.ctx(),
+        FsmInput::ConfigUpdated {
+            revision: 2,
+            config: Box::new(renamed),
+        },
+    );
+    clock.advance(Duration::from_secs(10));
+    fsm.step(clock.ctx(), FsmInput::BatchLiveHint);
+    assert_eq!(fsm.next_deadline(clock.now, clock.wall), Some(clock.now));
+
+    // Re-arm, then turn batch detection off: a stale hint must not wake early.
+    arm(&mut fsm, &mut clock, false);
+    let routine = fsm.next_deadline(clock.now, clock.wall);
+    let mut batch_off = batch_cfg.clone();
+    batch_off.batch_detection_enabled = false;
+    fsm.step(
+        clock.ctx(),
+        FsmInput::ConfigUpdated {
+            revision: 3,
+            config: Box::new(batch_off),
+        },
+    );
+    clock.advance(Duration::from_secs(10));
+    fsm.step(clock.ctx(), FsmInput::BatchLiveHint);
+    assert_eq!(fsm.next_deadline(clock.now, clock.wall), routine);
+
+    // Turning batch detection back on and re-arming, a URL change disarms too.
+    fsm.step(
+        clock.ctx(),
+        FsmInput::ConfigUpdated {
+            revision: 4,
+            config: Box::new(batch_cfg.clone()),
+        },
+    );
+    clock.advance(Duration::from_secs(60));
+    arm(&mut fsm, &mut clock, false);
+    let routine_after_url = fsm.next_deadline(clock.now, clock.wall);
+    let mut moved = batch_cfg;
+    moved.streamer_url = "https://example.com/room/2".into();
+    fsm.step(
+        clock.ctx(),
+        FsmInput::ConfigUpdated {
+            revision: 5,
+            config: Box::new(moved),
+        },
+    );
+    clock.advance(Duration::from_secs(10));
+    fsm.step(clock.ctx(), FsmInput::BatchLiveHint);
+    assert_eq!(fsm.next_deadline(clock.now, clock.wall), routine_after_url);
+}
+
+#[test]
 fn live_watchdog_activity_refresh_stall_recommit_filter_hint_and_failure_backoff() {
     let mut clock = TestClock::new();
     let (mut fsm, _attempt_id) = open_running_session(&clock, base_config(), "sess-wd", None);
