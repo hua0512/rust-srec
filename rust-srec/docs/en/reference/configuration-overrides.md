@@ -8,8 +8,8 @@ Not every field is available at every layer. The list below reflects what the re
 builder actually read.
 
 - Global-only (base defaults + runtime settings): `auto_thumbnail`, concurrency/job limits,
-  scheduler delays, log filter directives
-- Platform-only: `fetch_delay_ms`, `download_delay_ms`, `platform_specific_config`
+  log filter directives
+- Platform-only: `platform_specific_config`
 - Template-only: `platform_overrides`, `engines_override`
 - Streamer-only: `streamer_specific_config` (JSON object; see below)
 
@@ -30,6 +30,10 @@ The builder is intentionally conservative: most fields are "override if present"
 ### Scalars: higher layer overrides {#scalars-higher-layer-overrides}
 
 For most string/number/bool fields, a higher layer replaces the value when it provides one.
+
+### Monitoring intervals: streamer check and offline detection {#monitoring-intervals}
+
+`streamer_check_delay_ms` controls the routine live-check interval for offline streamers. It resolves across all four layers (global, platform, template and streamer): leaving it empty (`null`) on a higher layer inherits the layer below, and the batch-detection cache window follows each streamer's resolved interval. For Bigo with live notifications enabled, push handles routine checks of offline streamers with the 10-minute safety check while `streamer_check_delay_ms` still governs fallback polling and streamers with **Batch Detection** turned off. Platform, template and streamer overrides enforce a minimum of `1000` ms (1 second), global values below `100` ms are raised to `100` ms, and check delays across all layers are capped at `2592000000` ms (30 days).
 
 ### Offline detection and download failure recovery share one count {#offline-detection-and-download-failure-recovery-share-one-count}
 
@@ -177,7 +181,7 @@ Supported keys that affect `MergedConfig`:
 - `output_folder`, `output_filename_template`, `output_file_format`
 - `min_segment_size_bytes`, `max_download_duration_secs`, `max_part_size_bytes`
 - `record_danmu`, `danmu_statistics`, `download_engine`, `extractor`,
-  `offline_check_count`, `offline_check_delay_ms`
+  `streamer_check_delay_ms`, `offline_check_count`, `offline_check_delay_ms`
 - `proxy_route` (route object; see [Proxy route JSON](#proxy-route-json))
 - `stream_selection_config` (JSON object)
 - `download_retry_policy` (JSON object)

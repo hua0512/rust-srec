@@ -127,6 +127,7 @@ impl<R: ConfigRepository> ConfigResolver<R> {
             session_complete_pipeline: global_session_complete_pipeline,
             paired_segment_pipeline: global_paired_segment_pipeline,
             auto_thumbnail: global_config.auto_thumbnail,
+            streamer_check_delay_ms: global_config.streamer_check_delay_ms.max(0) as u64,
             offline_check_count: global_config.offline_check_count.max(0) as u32,
             offline_check_delay_ms: global_config.offline_check_delay_ms.max(0) as u64,
         });
@@ -200,8 +201,7 @@ impl<R: ConfigRepository> ConfigResolver<R> {
         );
 
         builder = builder.with_platform(PlatformConfigLayer {
-            fetch_delay_ms: platform_config.fetch_delay_ms,
-            download_delay_ms: platform_config.download_delay_ms,
+            streamer_check_delay_ms: platform_config.streamer_check_delay_ms,
             record_danmu: platform_config.record_danmu,
             danmu_statistics: json::parse_optional(
                 platform_config.danmu_statistics.as_deref(),
@@ -368,6 +368,7 @@ impl<R: ConfigRepository> ConfigResolver<R> {
                 session_complete_pipeline: template_session_complete_pipeline,
                 paired_segment_pipeline: template_paired_segment_pipeline,
                 platform_extras: template_platform_extras,
+                streamer_check_delay_ms: template_config.streamer_check_delay_ms,
                 offline_check_count: template_config.offline_check_count,
                 offline_check_delay_ms: template_config.offline_check_delay_ms,
             });

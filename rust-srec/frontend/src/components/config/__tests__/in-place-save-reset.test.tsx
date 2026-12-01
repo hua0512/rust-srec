@@ -50,7 +50,7 @@ describe('config editors reset dirty state after saving in place', () => {
     const platform = PlatformConfigSchema.parse({
       id: 'platform-twitch',
       name: 'twitch',
-      fetch_delay_ms: 5000,
+      streamer_check_delay_ms: 5000,
     });
     const client = newQueryClient();
     client.setQueryData(queryKeys.engines.list(), []);
@@ -70,8 +70,15 @@ describe('config editors reset dirty state after saving in place', () => {
 
     expect(isGuardActive()).toBe('false');
 
-    const fetchDelay = screen.getByLabelText('Fetch Delay') as HTMLInputElement;
-    fireEvent.change(fetchDelay, {
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Network' }), {
+      button: 0,
+      ctrlKey: false,
+    });
+
+    const streamerCheck = screen.getByLabelText(
+      'Streamer Check',
+    ) as HTMLInputElement;
+    fireEvent.change(streamerCheck, {
       target: { value: '10' },
     });
     expect(isGuardActive()).toBe('true');
@@ -79,7 +86,7 @@ describe('config editors reset dirty state after saving in place', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
     await waitFor(() => {
       expect(isGuardActive()).toBe('false');
-      expect(fetchDelay.value).toBe('5');
+      expect(streamerCheck.value).toBe('5');
     });
   });
 
@@ -162,5 +169,46 @@ describe('config editors reset dirty state after saving in place', () => {
     expect(client.getQueryData(queryKeys.engines.detail(engine.id))).toEqual(
       saved,
     );
+  });
+});
+
+describe('config editors surface validation errors across tabs', () => {
+  it('marks the Network tab invalid when a monitoring override fails validation from another tab', async () => {
+    const platform = PlatformConfigSchema.parse({
+      id: 'platform-twitch',
+      name: 'twitch',
+    });
+    const onSubmit = vi.fn();
+    const client = newQueryClient();
+    client.setQueryData(queryKeys.engines.list(), []);
+
+    renderWithProviders(
+      <PlatformEditor
+        platform={platform}
+        onSubmit={onSubmit}
+        isUpdating={false}
+      />,
+      { client },
+    );
+
+    const networkTab = screen.getByRole('tab', { name: 'Network' });
+    fireEvent.mouseDown(networkTab, { button: 0, ctrlKey: false });
+
+    const streamerCheck = screen.getByLabelText(
+      'Streamer Check',
+    ) as HTMLInputElement;
+    fireEvent.change(streamerCheck, { target: { value: '0.5' } });
+
+    // Switch away before saving so the field error itself is unmounted.
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Specific' }), {
+      button: 0,
+      ctrlKey: false,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => {
+      expect(networkTab).toHaveAttribute('aria-invalid', 'true');
+    });
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

@@ -237,8 +237,6 @@ impl ConfigEventHandler {
                         let uploads = autoscale_concurrency_limit(global.max_concurrent_uploads);
                         self.pipeline_manager
                             .set_worker_concurrency(cpu_jobs, io_jobs, uploads);
-                        self.actor_registry
-                            .set_check_interval_ms(global.streamer_check_delay_ms as u64);
                     }
                     Err(e) => {
                         warn!(

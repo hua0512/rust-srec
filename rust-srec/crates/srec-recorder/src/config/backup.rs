@@ -649,6 +649,8 @@ pub struct TemplateExport {
     pub session_complete_pipeline: Option<serde_json::Value>,
     pub paired_segment_pipeline: Option<serde_json::Value>,
     #[serde(default)]
+    pub streamer_check_delay_ms: Option<i64>,
+    #[serde(default)]
     pub offline_check_count: Option<i32>,
     #[serde(default)]
     pub offline_check_delay_ms: Option<i64>,
@@ -695,8 +697,11 @@ pub struct EngineExport {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PlatformExport {
     pub platform_name: String,
+    /// Read only from backups written before `fetch_delay_ms` was replaced by
+    /// `streamer_check_delay_ms`; import migrates positive values into
+    /// `streamer_check_delay_ms` and never serializes this field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fetch_delay_ms: Option<i64>,
-    pub download_delay_ms: Option<i64>,
     /// Read only from backups written before credential profiles; import
     /// converts it into a profile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -729,9 +734,29 @@ pub struct PlatformExport {
     pub session_complete_pipeline: Option<serde_json::Value>,
     pub paired_segment_pipeline: Option<serde_json::Value>,
     #[serde(default)]
+    pub streamer_check_delay_ms: Option<i64>,
+    #[serde(default)]
     pub offline_check_count: Option<i32>,
     #[serde(default)]
     pub offline_check_delay_ms: Option<i64>,
+}
+
+impl PlatformExport {
+    /// Migrate a legacy `fetch_delay_ms` into `streamer_check_delay_ms` when no
+    /// explicit `streamer_check_delay_ms` is present, matching the SQLite
+    /// migration (`<= 0` inherits, positive values clamp into
+    /// `[MIN_OVERRIDE_CHECK_DELAY_MS, MAX_CHECK_DELAY_MS]`).
+    pub fn migrate_legacy_fetch_delay(&mut self) {
+        let Some(legacy) = self.fetch_delay_ms.take() else {
+            return;
+        };
+        if self.streamer_check_delay_ms.is_none() && legacy > 0 {
+            self.streamer_check_delay_ms = Some(legacy.clamp(
+                crate::config::MIN_OVERRIDE_CHECK_DELAY_MS as i64,
+                crate::config::MAX_CHECK_DELAY_MS as i64,
+            ));
+        }
+    }
 }
 
 /// Notification channel for export (uses name as identifier).

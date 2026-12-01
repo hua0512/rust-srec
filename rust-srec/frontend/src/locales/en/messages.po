@@ -1805,9 +1805,9 @@ msgstr "Avg. Duration"
 msgid "Awaiting first check"
 msgstr "Awaiting first check"
 
-#: src/components/config/platforms/platform-editor.tsx:199
-#: src/components/config/templates/template-editor.tsx:221
-#: src/components/config/templates/template-editor.tsx:224
+#: src/components/config/platforms/platform-editor.tsx:230
+#: src/components/config/templates/template-editor.tsx:223
+#: src/components/config/templates/template-editor.tsx:226
 msgid "Back"
 msgstr "Back"
 
@@ -1831,7 +1831,7 @@ msgstr "Back to link"
 msgid "Back to Pipeline Jobs"
 msgstr "Back to Pipeline Jobs"
 
-#: src/routes/_authed/_dashboard/config/platforms/$platformId.lazy.tsx:93
+#: src/routes/_authed/_dashboard/config/platforms/$platformId.lazy.tsx:92
 msgid "Back to platforms"
 msgstr "Back to platforms"
 
@@ -2058,6 +2058,10 @@ msgstr "BIGO is not sending live notifications; polled until one arrives"
 #: src/components/shared/bigo-notifications.tsx:172
 msgid "Bigo live notifications are disconnected"
 msgstr "Bigo live notifications are disconnected"
+
+#: src/components/config/platforms/platform-editor.tsx:68
+msgid "Bigo live notifications are enabled, so routine checks of offline streamers are handled by push with a 10-minute safety check. Streamer Check only applies to fallback polling or streamers with Batch Detection turned off; Offline Check and Offline Detection Count still confirm stream ends."
+msgstr "Bigo live notifications are enabled, so routine checks of offline streamers are handled by push with a 10-minute safety check. Streamer Check only applies to fallback polling or streamers with Batch Detection turned off; Offline Check and Offline Detection Count still confirm stream ends."
 
 #: src/lib/notification-event-types.ts:42
 msgid "Bigo live notifications failing"
@@ -3479,7 +3483,7 @@ msgstr "CPU Usage"
 msgid "CQ (Constant Quality)"
 msgstr "CQ (Constant Quality)"
 
-#: src/components/config/templates/template-editor.tsx:243
+#: src/components/config/templates/template-editor.tsx:245
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:508
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:132
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:403
@@ -3582,7 +3586,7 @@ msgstr "Create Recipe"
 msgid "Create streamer"
 msgstr "Create streamer"
 
-#: src/components/config/templates/template-editor.tsx:195
+#: src/components/config/templates/template-editor.tsx:197
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:201
 msgid "Create Template"
 msgstr "Create Template"
@@ -3857,7 +3861,7 @@ msgid "Danmaku to ASS Subtitles"
 msgstr "Danmaku to ASS Subtitles"
 
 #: src/components/config/platforms/platform-card.tsx:69
-#: src/components/config/shared-config-editor.tsx:252
+#: src/components/config/shared-config-editor.tsx:364
 msgid "Danmu"
 msgstr "Danmu"
 
@@ -4644,10 +4648,6 @@ msgstr "Download Backup"
 msgid "Download Concurrency"
 msgstr "Download Concurrency"
 
-#: src/components/config/platforms/tabs/general-tab.tsx:84
-msgid "Download Delay"
-msgstr "Download Delay"
-
 #: src/components/config/shared/output-settings-card.tsx:166
 msgid "Download Engine"
 msgstr "Download Engine"
@@ -5141,7 +5141,7 @@ msgstr "Engine used for downloads when not specified by platform/streamer."
 #: src/components/config/global/backup-restore-card.tsx:404
 #: src/components/config/global/backup-restore-card.tsx:409
 #: src/components/config/global/backup-restore-card.tsx:414
-#: src/components/config/templates/template-editor.tsx:287
+#: src/components/config/templates/template-editor.tsx:290
 #: src/components/layout/site-header.tsx:66
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:74
 msgid "Engines"
@@ -5239,7 +5239,7 @@ msgstr "Error Loading Job"
 msgid "Error Loading Pipeline"
 msgstr "Error Loading Pipeline"
 
-#: src/routes/_authed/_dashboard/config/platforms/$platformId.lazy.tsx:88
+#: src/routes/_authed/_dashboard/config/platforms/$platformId.lazy.tsx:87
 msgid "Error loading platform"
 msgstr "Error loading platform"
 
@@ -6026,14 +6026,6 @@ msgstr "Fatal Error"
 msgid "Fatal:"
 msgstr "Fatal:"
 
-#: src/components/config/platforms/platform-card.tsx:104
-msgid "Fetch"
-msgstr "Fetch"
-
-#: src/components/config/platforms/tabs/general-tab.tsx:54
-msgid "Fetch Delay"
-msgstr "Fetch Delay"
-
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:494
 msgid "FFmpeg Audio Filter (-af)"
 msgstr "FFmpeg Audio Filter (-af)"
@@ -6156,7 +6148,7 @@ msgstr "Filtered"
 msgid "Filtered:"
 msgstr "Filtered:"
 
-#: src/components/config/shared-config-editor.tsx:208
+#: src/components/config/shared-config-editor.tsx:316
 #: src/components/config/templates/template-card.tsx:138
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:429
 msgid "Filters"
@@ -6486,8 +6478,7 @@ msgstr "Gaps and stalls"
 msgid "GB"
 msgstr "GB"
 
-#: src/components/config/platforms/platform-editor.tsx:249
-#: src/components/config/templates/template-editor.tsx:277
+#: src/components/config/templates/template-editor.tsx:279
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:289
 #: src/components/pipeline/presets/processors/audio-extract-config-form.tsx:43
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:201
@@ -6564,8 +6555,6 @@ msgstr "Global"
 msgid "Global default"
 msgstr "Global default"
 
-#: src/components/config/platforms/tabs/general-tab.tsx:67
-#: src/components/config/platforms/tabs/general-tab.tsx:97
 #: src/components/config/shared/limits-card.tsx:67
 #: src/components/config/shared/limits-card.tsx:91
 #: src/components/config/shared/limits-card.tsx:118
@@ -7171,8 +7160,7 @@ msgstr "Inherit (the site's account)"
 
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:57
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:61
-#: src/components/config/shared/offline-check-card.tsx:77
-#: src/components/config/shared/offline-check-card.tsx:105
+#: src/components/config/shared/monitoring-check-card.tsx:47
 msgid "Inherited"
 msgstr "Inherited"
 
@@ -7260,11 +7248,11 @@ msgstr "Interrupted {0}"
 msgid "Interval between checks to see if a streamer is currently live. Slower intervals reduce API usage but might delay recording starts."
 msgstr "Interval between checks to see if a streamer is currently live. Slower intervals reduce API usage but might delay recording starts."
 
-#: src/components/config/platforms/tabs/general-tab.tsx:72
-msgid "Interval between checks."
-msgstr "Interval between checks."
+#: src/components/config/shared/monitoring-check-card.tsx:89
+msgid "Interval between checks to see if a streamer is live."
+msgstr "Interval between checks to see if a streamer is live."
 
-#: src/components/config/shared/offline-check-card.tsx:82
+#: src/components/config/shared/monitoring-check-card.tsx:115
 msgid "Interval between offline checks."
 msgstr "Interval between offline checks."
 
@@ -7276,8 +7264,8 @@ msgstr "Invalid download URL"
 msgid "Invalid JSON: {error}"
 msgstr "Invalid JSON: {error}"
 
-#: src/api/schemas/streamer.ts:262
 #: src/api/schemas/streamer.ts:297
+#: src/api/schemas/streamer.ts:332
 msgid "Invalid URL"
 msgstr "Invalid URL"
 
@@ -8352,6 +8340,7 @@ msgid "Monitor and manage processing jobs"
 msgstr "Monitor and manage processing jobs"
 
 #: src/components/config/global/network-system-card.tsx:50
+#: src/components/config/shared/monitoring-check-card.tsx:58
 msgid "Monitoring"
 msgstr "Monitoring"
 
@@ -8576,9 +8565,9 @@ msgstr "Name autofilled successfully"
 #: src/api/schemas/notifications.ts:186
 #: src/api/schemas/notifications.ts:192
 #: src/api/schemas/notifications.ts:198
-#: src/api/schemas/streamer.ts:261
 #: src/api/schemas/streamer.ts:296
-#: src/api/schemas/template.ts:80
+#: src/api/schemas/streamer.ts:331
+#: src/api/schemas/template.ts:84
 #: src/components/pipeline/presets/preset-editor.tsx:55
 #: src/components/pipeline/workflows/workflow-editor.tsx:47
 msgid "Name is required"
@@ -8628,7 +8617,7 @@ msgstr "Needs refresh"
 msgid "Netdisk folder path. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d."
 msgstr "Netdisk folder path. Supports placeholders: {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d."
 
-#: src/components/config/shared-config-editor.tsx:230
+#: src/components/config/shared-config-editor.tsx:340
 msgid "Network"
 msgstr "Network"
 
@@ -9458,24 +9447,21 @@ msgstr "OFFLINE"
 
 #: src/components/config/global/network-system-card.tsx:92
 #: src/components/config/global/network-system-card.tsx:95
-#: src/components/config/shared/offline-check-card.tsx:46
+#: src/components/config/platforms/platform-card.tsx:111
+#: src/components/config/shared/monitoring-check-card.tsx:103
 msgid "Offline Check"
 msgstr "Offline Check"
-
-#: src/components/config/shared/offline-check-card.tsx:64
-msgid "Offline Check Interval"
-msgstr "Offline Check Interval"
 
 #: src/components/config/global/network-system-card.tsx:127
 msgid "Offline Detection"
 msgstr "Offline Detection"
 
 #: src/components/config/global/network-system-card.tsx:124
-#: src/components/config/shared/offline-check-card.tsx:94
+#: src/components/config/shared/monitoring-check-card.tsx:127
 msgid "Offline Detection Count"
 msgstr "Offline Detection Count"
 
-#: src/components/config/shared/offline-check-card.tsx:110
+#: src/components/config/shared/monitoring-check-card.tsx:143
 msgid "Offline signals needed to confirm offline. A recording that ends cleanly counts as the first."
 msgstr "Offline signals needed to confirm offline. A recording that ends cleanly counts as the first."
 
@@ -9694,7 +9680,7 @@ msgid "Out: {outputSize}"
 msgstr "Out: {outputSize}"
 
 #: src/components/config/platforms/platform-card.tsx:119
-#: src/components/config/shared-config-editor.tsx:219
+#: src/components/config/shared-config-editor.tsx:328
 #: src/components/config/templates/template-card.tsx:218
 msgid "Output"
 msgstr "Output"
@@ -9808,9 +9794,9 @@ msgstr "Override global defaults for this streamer."
 msgid "Override here"
 msgstr "Override here"
 
-#: src/components/config/shared/offline-check-card.tsx:49
-msgid "Override how aggressively the scheduler confirms a stream has ended."
-msgstr "Override how aggressively the scheduler confirms a stream has ended."
+#: src/components/config/shared/monitoring-check-card.tsx:61
+msgid "Override how often streams are checked and how offline states are confirmed."
+msgstr "Override how often streams are checked and how offline states are confirmed."
 
 #: src/components/config/shared/output-settings-card.tsx:86
 msgid "Override output folder."
@@ -10154,7 +10140,7 @@ msgstr "Pick an outcome to fill the right stages automatically, or open the wiza
 msgid "Pick one or more ready-made recipes, or answer a few quick questions to build a tailored plan."
 msgstr "Pick one or more ready-made recipes, or answer a few quick questions to build a tailored plan."
 
-#: src/components/config/shared-config-editor.tsx:263
+#: src/components/config/shared-config-editor.tsx:376
 #: src/components/layout/site-header.tsx:60
 #: src/lib/menu-list.ts:71
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
@@ -10288,7 +10274,7 @@ msgstr "Platform configurations will appear here when available."
 msgid "Platform name"
 msgstr "Platform name"
 
-#: src/routes/_authed/_dashboard/config/platforms/$platformId.lazy.tsx:90
+#: src/routes/_authed/_dashboard/config/platforms/$platformId.lazy.tsx:89
 msgid "Platform not found"
 msgstr "Platform not found"
 
@@ -10325,7 +10311,7 @@ msgid "platforms"
 msgstr "platforms"
 
 #: src/components/config/global/backup-restore-card.tsx:421
-#: src/components/config/templates/template-editor.tsx:297
+#: src/components/config/templates/template-editor.tsx:301
 #: src/components/layout/site-header.tsx:68
 #: src/components/pipeline/step-in-use-dialog.tsx:111
 #: src/components/proxies/proxy-references.tsx:91
@@ -10792,7 +10778,7 @@ msgid "Proxies"
 msgstr "Proxies"
 
 #: src/components/config/global/network-system-card.tsx:158
-#: src/components/config/shared-config-editor.tsx:241
+#: src/components/config/shared-config-editor.tsx:352
 #: src/components/config/shared/proxy-route-picker.tsx:454
 #: src/components/credentials/account-usage.tsx:420
 #: src/components/credentials/profile-editor-dialog.tsx:373
@@ -11971,8 +11957,8 @@ msgstr "Save as reusable recipe"
 msgid "Save changes"
 msgstr "Save changes"
 
-#: src/components/config/platforms/platform-editor.tsx:217
-#: src/components/config/templates/template-editor.tsx:245
+#: src/components/config/platforms/platform-editor.tsx:248
+#: src/components/config/templates/template-editor.tsx:247
 #: src/components/notifications/subscription-manager.tsx:487
 #: src/components/pipeline/presets/editor/preset-save-fab.tsx:37
 #: src/components/pipeline/workflows/step-config-dialog.tsx:846
@@ -12087,8 +12073,8 @@ msgstr "Saving changes here applies to every pipeline referencing this workflow.
 msgid "Saving changes updates every pipeline below. Duplicate this built-in preset to customise your own copy without affecting them."
 msgstr "Saving changes updates every pipeline below. Duplicate this built-in preset to customise your own copy without affecting them."
 
-#: src/components/config/platforms/platform-editor.tsx:215
-#: src/components/config/templates/template-editor.tsx:241
+#: src/components/config/platforms/platform-editor.tsx:246
+#: src/components/config/templates/template-editor.tsx:243
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:152
 #: src/components/pipeline/workflows/workflow-editor.tsx:169
 #: src/routes/_authed/_dashboard/config/logging.lazy.tsx:355
@@ -12957,7 +12943,7 @@ msgstr "Source subtitles (.ass)"
 msgid "Space Saver"
 msgstr "Space Saver"
 
-#: src/components/config/platforms/platform-editor.tsx:259
+#: src/components/config/platforms/platform-editor.tsx:280
 #: src/components/config/templates/tabs/platform-override-card.tsx:118
 msgid "Specific"
 msgstr "Specific"
@@ -13289,6 +13275,8 @@ msgstr "Streamer {name}"
 
 #: src/components/config/global/network-system-card.tsx:60
 #: src/components/config/global/network-system-card.tsx:63
+#: src/components/config/platforms/platform-card.tsx:104
+#: src/components/config/shared/monitoring-check-card.tsx:77
 msgid "Streamer Check"
 msgstr "Streamer Check"
 
@@ -14212,10 +14200,6 @@ msgstr "Timezone"
 msgid "Timezone: {label}"
 msgstr "Timezone: {label}"
 
-#: src/components/config/platforms/tabs/general-tab.tsx:43
-msgid "Timing & Delays"
-msgstr "Timing & Delays"
-
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:244
 msgid "Tip: 1 Mbit/s ≈ 0.125M (divide bits by 8)."
 msgstr "Tip: 1 Mbit/s ≈ 0.125M (divide bits by 8)."
@@ -14582,7 +14566,7 @@ msgstr "Unhealthy"
 msgid "Unique Chatters"
 msgstr "Unique Chatters"
 
-#: src/components/ui/input-with-unit.tsx:190
+#: src/components/ui/input-with-unit.tsx:210
 msgid "Unit"
 msgstr "Unit"
 
@@ -15224,17 +15208,9 @@ msgctxt "Wednesday initial"
 msgid "W"
 msgstr "W"
 
-#: src/components/config/platforms/platform-card.tsx:111
-msgid "Wait"
-msgstr "Wait"
-
 #: src/components/config/engines/forms/mesio-sections.tsx:191
 msgid "Wait indefinitely"
 msgstr "Wait indefinitely"
-
-#: src/components/config/platforms/tabs/general-tab.tsx:102
-msgid "Wait time before starting."
-msgstr "Wait time before starting."
 
 #: src/components/upload-status-indicator.tsx:297
 msgid "Waiting for a free upload worker."
@@ -15397,7 +15373,7 @@ msgstr "Width in pixels (keeps aspect ratio)"
 msgid "Will not run"
 msgstr "Will not run"
 
-#: src/components/config/templates/template-editor.tsx:143
+#: src/components/config/templates/template-editor.tsx:145
 msgid "With the engine's settings, this records neither video nor audio"
 msgstr "With the engine's settings, this records neither video nor audio"
 

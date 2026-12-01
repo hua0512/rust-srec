@@ -1,6 +1,6 @@
 import type { Stage } from '@/api/schemas';
 import { useEffect, useMemo } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Trans } from '@lingui/react/macro';
@@ -9,13 +9,13 @@ import { Form } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
 
-import { Settings, Save, Loader2, ArrowLeft } from 'lucide-react';
+import { BellRing, Boxes, Save, Loader2, ArrowLeft } from 'lucide-react';
+import { Callout } from '@/components/shared/callout';
 import {
   DOUYIN_CONFIG_DISPLAY_DEFAULTS,
   PlatformConfigFormSchema,
   PlatformConfigSchema,
 } from '@/api/schemas';
-import { GeneralTab } from './tabs/general-tab';
 import { PlatformSpecificTab } from './tabs/platform-specific-tab';
 import { cn } from '@/lib/utils';
 import {
@@ -51,6 +51,31 @@ const GLOBAL_ROUTE: ProxyRouteInherit = {
   query: { scope_type: 'global' },
 };
 
+function BigoMonitoringNotice({
+  control,
+}: {
+  control: Control<z.input<typeof EditPlatformSchema>>;
+}) {
+  const specific = useWatch({ control, name: 'platform_specific_config' }) as
+    | { batch_detection?: boolean | null; notification_account?: string | null }
+    | null
+    | undefined;
+  if (!specific?.batch_detection || !specific.notification_account) {
+    return null;
+  }
+  return (
+    <Callout tone="info" icon={BellRing}>
+      <Trans>
+        Bigo live notifications are enabled, so routine checks of offline
+        streamers are handled by push with a 10-minute safety check. Streamer
+        Check only applies to fallback polling or streamers with Batch Detection
+        turned off; Offline Check and Offline Detection Count still confirm
+        stream ends.
+      </Trans>
+    </Callout>
+  );
+}
+
 /**
  * Platform options to show for `platform`, with the extractor's own fallbacks filled in.
  *
@@ -71,8 +96,6 @@ function toPlatformFormValues(
   platform: z.infer<typeof PlatformConfigSchema>,
 ): z.input<typeof EditPlatformSchema> {
   return {
-    fetch_delay_ms: platform.fetch_delay_ms,
-    download_delay_ms: platform.download_delay_ms,
     record_danmu: platform.record_danmu,
     danmu_statistics: danmuStatisticsFormValue(platform.danmu_statistics),
     credential_selection: platform.credential_selection ?? undefined,
@@ -91,6 +114,7 @@ function toPlatformFormValues(
     pipeline: platform.pipeline,
     session_complete_pipeline: platform.session_complete_pipeline,
     paired_segment_pipeline: platform.paired_segment_pipeline,
+    streamer_check_delay_ms: platform.streamer_check_delay_ms,
     offline_check_count: platform.offline_check_count,
     offline_check_delay_ms: platform.offline_check_delay_ms,
   };
@@ -148,6 +172,13 @@ export function PlatformEditor({
   const credentialPlatform = useMemo(
     () => ({ id: platform.id, name: platform.name }),
     [platform.id, platform.name],
+  );
+  const monitoringNotice = useMemo(
+    () =>
+      platform.name.toLowerCase() === 'bigo' ? (
+        <BigoMonitoringNotice control={form.control} />
+      ) : undefined,
+    [platform.name, form.control],
   );
 
   return (
@@ -236,22 +267,12 @@ export function PlatformEditor({
               pipeline: 'pipeline',
               sessionCompletePipeline: 'session_complete_pipeline',
               pairedSegmentPipeline: 'paired_segment_pipeline',
-              offlineCheck: '',
+              monitoring: '',
             }}
             credentialScope={credentialScope}
             credentialPlatform={credentialPlatform}
             engines={engines}
             extraTabs={[
-              {
-                value: 'general',
-                label: (
-                  <span className="font-medium">
-                    <Trans>General</Trans>
-                  </span>
-                ),
-                icon: Settings,
-                content: <GeneralTab form={form} />,
-              },
               {
                 value: 'specific',
                 label: (
@@ -259,7 +280,8 @@ export function PlatformEditor({
                     <Trans>Specific</Trans>
                   </span>
                 ),
-                icon: Settings,
+                icon: Boxes,
+                errorPaths: ['platform_specific_config'],
                 content: (
                   <PlatformSpecificTab
                     form={form}
@@ -269,12 +291,13 @@ export function PlatformEditor({
                 ),
               },
             ]}
-            defaultTab="general"
+            defaultTab="specific"
             proxyInherit={GLOBAL_ROUTE}
             danmuUnsupported={platform.danmu_supported === false}
             recordDanmuInherits={RECORD_DANMU_FROM_GLOBAL}
             pipelineInherits={PIPELINE_FROM_GLOBAL}
             pipelineScope="platform"
+            monitoringNotice={monitoringNotice}
             configMode="object"
             availableTabs={[
               'filters',

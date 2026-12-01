@@ -492,6 +492,7 @@ impl RecorderProber {
                             observation.status,
                             LiveStatus::Live { .. } | LiveStatus::Filtered { .. }
                         ),
+                        Duration::from_millis(config.streamer_check_delay_ms),
                     );
                     if let Some(metadata) = observation.platform_metadata {
                         self.save_platform_metadata(streamer, metadata, verified_at_ms)
@@ -589,19 +590,10 @@ impl RecorderProber {
         let Some(key) = probe.key_for_url(&streamer.url, metadata.as_ref()) else {
             return BatchAnswer::default();
         };
-        let interval = match self.config_service.get_cached_global_config().await {
-            Ok(global) => Duration::from_millis(
-                u64::try_from(global.streamer_check_delay_ms).unwrap_or_default(),
-            ),
-            Err(error) => {
-                debug!(
-                    streamer_id = %streamer.id,
-                    %error,
-                    "Global configuration unavailable; skipping batch status"
-                );
-                return BatchAnswer::default();
-            }
-        };
+        // The batch cache window follows the streamer's resolved check
+        // interval, so platform/template/streamer overrides govern how long a
+        // batch answer may satisfy polls.
+        let interval = Duration::from_millis(config.streamer_check_delay_ms);
         let client = match self.extractor_runner.client_for_proxy(&route.target) {
             Ok(client) => client,
             Err(error) => {

@@ -117,6 +117,7 @@ fn template_model(
         pipeline,
         session_complete_pipeline,
         paired_segment_pipeline,
+        streamer_check_delay_ms,
         offline_check_count,
         offline_check_delay_ms,
     } = source;
@@ -141,6 +142,7 @@ fn template_model(
     model.pipeline = pipeline.clone().map(db_json);
     model.session_complete_pipeline = session_complete_pipeline.clone().map(db_json);
     model.paired_segment_pipeline = paired_segment_pipeline.clone().map(db_json);
+    model.streamer_check_delay_ms = *streamer_check_delay_ms;
     model.offline_check_count = *offline_check_count;
     model.offline_check_delay_ms = *offline_check_delay_ms;
     model.updated_at = jiff::Timestamp::now();

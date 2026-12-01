@@ -18,7 +18,7 @@
 - 流选择：`stream_selection`
 - 管道：`pipeline`、`session_complete_pipeline`、`paired_segment_pipeline`
 - 平台提取器选项：`platform_extras`
-- 时序：`fetch_delay_ms`、`download_delay_ms`、`offline_check_count`、`offline_check_delay_ms`
+- 时序：`streamer_check_delay_ms`、`offline_check_count`、`offline_check_delay_ms`
 - 会话体验：`auto_thumbnail`
 
 部分设置属于全局运行时参数，不在 `MergedConfig` 之内，例如并发上限和日志过滤指令。

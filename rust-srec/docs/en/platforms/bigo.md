@@ -20,7 +20,7 @@ Examples:
 Bigo has no request that reports many rooms at once. Instead, rust-srec can listen for BIGO's own live notifications, the alerts the BIGO app shows when a followed streamer starts streaming. This is the recommended way to monitor Bigo streamers:
 
 - When a streamer goes live, BIGO notifies rust-srec and the streamer is checked at once. BIGO's public profile can take a moment to show the new stream, so the streamer is checked again a few times over the next minute.
-- Routine checks of offline streamers are answered without a request of their own. A full check still runs at least every 10 minutes, in case BIGO misses a notification, and the first check after each connection to BIGO is a full one.
+- Routine checks of offline streamers are answered without a request of their own. A full check still runs at least every 10 minutes (or at the configured **Streamer Check** interval when longer), in case BIGO misses a notification, and the first check after each connection to BIGO is a full one. **Streamer Check** also governs fallback polling and streamers with **Batch Detection** turned off.
 - Stream ends are not notified. They are noticed by the usual checks, as without notifications.
 
 ### Requirements
