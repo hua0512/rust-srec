@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
 @import 'tw-animate-css';
 
 @font-face {
@@ -10,7 +10,11 @@
     format('woff2-variations');
 }
 
-/* Tailwind v4: ensure desktop build (Vite root=frontend/desktop) still scans frontend sources. */
+/* Tailwind v4: disable project-root auto-scanning (`source(none)` above) and
+   scan only `src/` explicitly. Without this, Tailwind scans the Vite root and
+   relies on `.gitignore` to skip build outputs (`.output`, `.tanstack`, `dist`),
+   so builds without `.gitignore` (such as the Docker image) let the SSR pass
+   scan the client pass's emitted JS and emit a different CSS hash. */
 @source './**/*.{ts,tsx,js,jsx}';
 
 @custom-variant dark (&:is(.dark *));
