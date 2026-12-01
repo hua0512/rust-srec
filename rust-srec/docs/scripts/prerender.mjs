@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  buildLegacyDefaultLocaleOverrideScript,
+  buildRootLocaleRedirectTag,
+} from './locale-redirect.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DOCS_ROOT = path.resolve(__dirname, '..');
@@ -101,6 +105,10 @@ function buildModulePreloads(manifest, moduleSourcePath) {
 function emitLegacyEnRedirect(canonicalPath) {
   const targetRel = toBaseUrl(canonicalPath);
   const absCanonical = `${SITE_ORIGIN}${targetRel}`;
+  const overrideLine =
+    canonicalPath === '/'
+      ? `\n      ${buildLegacyDefaultLocaleOverrideScript(defaultLocale)}`
+      : '';
   const html = `<!doctype html>
 <html lang="en">
   <head>
@@ -108,7 +116,7 @@ function emitLegacyEnRedirect(canonicalPath) {
     <meta name="robots" content="noindex" />
     <link rel="canonical" href="${escapeHtml(absCanonical)}" />
     <title>Redirecting…</title>
-    <script>
+    <script>${overrideLine}
       window.location.replace(${JSON.stringify(targetRel)} + window.location.search + window.location.hash);
     </script>
     <meta http-equiv="refresh" content="0; url=${escapeHtml(targetRel)}" />
@@ -179,8 +187,13 @@ async function main() {
         ]
       : [`<meta name="robots" content="noindex" />`];
 
+    const rootLocaleRedirect =
+      route === '/'
+        ? buildRootLocaleRedirectTag(localesConfig, BASE_PATH)
+        : '';
     const preloads = buildModulePreloads(manifest, moduleSourcePath);
     const headTags = [
+      ...(rootLocaleRedirect ? [rootLocaleRedirect] : []),
       `<title>${escapeHtml(meta.title)}</title>`,
       `<meta name="description" content="${escapeHtml(meta.description)}" />`,
       `<meta property="og:type" content="website" />`,

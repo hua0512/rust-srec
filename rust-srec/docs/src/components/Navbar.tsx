@@ -2,7 +2,12 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Globe, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { GitHubIcon } from './Icons';
-import { useI18n, localizePath, stripLocale } from '../i18n/context';
+import {
+  useI18n,
+  localizePath,
+  saveLocalePreference,
+  stripLocale,
+} from '../i18n/context';
 import { LOCALES } from '../i18n/locales';
 import {
   ROUTES_CONFIG,
@@ -95,6 +100,11 @@ export function Navbar({ onOpenSearch }: { onOpenSearch: () => void }) {
 
           <Link
             to={switchLocaleHref}
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+                saveLocalePreference(otherLocale.code);
+              }
+            }}
             onMouseEnter={() => void preloadRoute(switchLocaleHref)}
             onFocus={() => void preloadRoute(switchLocaleHref)}
             aria-label={t.nav.languageLabel}

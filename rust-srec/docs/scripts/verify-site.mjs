@@ -1,7 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
+import {
+  LOCALE_REDIRECT_SCRIPT_ID,
+  LOCALE_SESSION_OVERRIDE_KEY,
+  LOCALE_STORAGE_KEY,
+} from './locale-redirect.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DOCS_ROOT = path.resolve(__dirname, '..');
@@ -151,12 +157,92 @@ function main() {
     );
   }
 
-  // 5. Verify /en/* legacy hash-preserving redirects
+  // 5. Verify /en/* legacy hash-preserving redirects and root locale auto-detection
   const enRedirectFiles = walkFiles(path.join(DIST_DIR, 'en'), /\.html$/i);
   assert(enRedirectFiles.length >= 67, `Expected >= 67 /en/* redirect files, got ${enRedirectFiles.length}`);
   for (const rf of enRedirectFiles) {
     const html = fs.readFileSync(rf, 'utf8');
     assert(html.includes('window.location.hash'), `Redirect missing hash preservation: ${path.relative(DIST_DIR, rf)}`);
+  }
+
+  const enRootHtml = fs.readFileSync(path.join(DIST_DIR, 'en', 'index.html'), 'utf8');
+  assert(
+    enRootHtml.includes(LOCALE_SESSION_OVERRIDE_KEY),
+    'dist/en/index.html must record session locale override before redirecting to /',
+  );
+
+  const localeScriptMatch = rootHtml.match(
+    new RegExp(
+      `<script\\s+id=["']${LOCALE_REDIRECT_SCRIPT_ID}["'][^>]*>([\\s\\S]*?)<\\/script>`,
+    ),
+  );
+  assert(Boolean(localeScriptMatch), 'Root index.html missing locale auto-detection script');
+  if (localeScriptMatch) {
+    const scriptCode = localeScriptMatch[1];
+    const runRedirectCase = ({
+      pathname = '/',
+      search = '',
+      hash = '',
+      languages = ['en-US'],
+      language = languages[0] ?? 'en-US',
+      storedLocale = null,
+      sessionOverride = null,
+      throwOnStorage = false,
+    }) => {
+      let replacedWith = null;
+      const win = {
+        location: {
+          pathname,
+          search,
+          hash,
+          replace(url) {
+            replacedWith = url;
+          },
+        },
+        navigator: { languages, language },
+      };
+      const defineStorage = (prop, value, key) => {
+        Object.defineProperty(win, prop, {
+          get() {
+            if (throwOnStorage) throw new Error('SecurityError');
+            return {
+              getItem(k) {
+                return k === key ? value : null;
+              },
+            };
+          },
+        });
+      };
+      defineStorage('localStorage', storedLocale, LOCALE_STORAGE_KEY);
+      defineStorage('sessionStorage', sessionOverride, LOCALE_SESSION_OVERRIDE_KEY);
+      vm.runInNewContext(scriptCode, {
+        window: win,
+        navigator: win.navigator,
+        Set,
+        String,
+      });
+      return replacedWith;
+    };
+
+    const cases = [
+      ['zh-CN redirects with query & hash', { languages: ['zh-CN', 'en-US'], search: '?tab=1', hash: '#hero' }, '/zh/?tab=1#hero'],
+      ['zh-TW matches primary subtag zh', { languages: ['zh-TW', 'en-US'] }, '/zh/'],
+      ['zh_CN underscore tag redirects', { languages: ['zh_CN'] }, '/zh/'],
+      ['en-US before zh-CN respects priority', { languages: ['en-US', 'zh-CN'] }, null],
+      ['fr-FR then zh-CN falls back to zh', { languages: ['fr-FR', 'zh-CN'] }, '/zh/'],
+      ['unsupported language stays on /', { languages: ['ja-JP'] }, null],
+      ['empty navigator.languages uses navigator.language', { languages: [], language: 'zh-CN' }, '/zh/'],
+      ['saved en preference overrides zh browser', { languages: ['zh-CN'], storedLocale: 'en' }, null],
+      ['saved zh preference overrides en browser', { languages: ['en-US'], storedLocale: 'zh' }, '/zh/'],
+      ['corrupted stored locale falls back to browser', { languages: ['zh-CN'], storedLocale: 'xx' }, '/zh/'],
+      ['session override from /en/ beats saved zh', { languages: ['zh-CN'], storedLocale: 'zh', sessionOverride: 'en' }, null],
+      ['non-root path never redirects', { pathname: '/getting-started/', languages: ['zh-CN'] }, null],
+      ['storage SecurityError still auto-detects', { languages: ['zh-CN'], throwOnStorage: true }, '/zh/'],
+    ];
+    for (const [label, opts, expected] of cases) {
+      const actual = runRedirectCase(opts);
+      assert(actual === expected, `Locale redirect check "${label}": expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    }
   }
 
   // 6. Verify all content HTML pages (SEO tags, SSR non-empty #root, internal links & #hash targets)
@@ -179,6 +265,12 @@ function main() {
 
     assert(!html.includes('<!--app-html-->'), `Unreplaced <!--app-html--> in ${rel}`);
     assert(!html.includes('<!--head-tags-->'), `Unreplaced <!--head-tags--> in ${rel}`);
+    if (rel !== 'index.html') {
+      assert(
+        !html.includes(`id="${LOCALE_REDIRECT_SCRIPT_ID}"`),
+        `Unexpected root locale redirect script in non-root page ${rel}`,
+      );
+    }
     assert(/<title>[^<]+<\/title>/.test(html), `Missing <title> in ${rel}`);
     assert(/<meta\s+name=["']description["']\s+content=["'][^"']+["']/.test(html), `Missing meta description in ${rel}`);
 

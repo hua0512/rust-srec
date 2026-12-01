@@ -2,6 +2,23 @@ import { createContext, useContext } from 'react';
 import { DEFAULT_LOCALE, NON_DEFAULT_LOCALES } from './locales';
 import type { LocaleConfig, SiteDictionary } from './types';
 
+export const LOCALE_STORAGE_KEY = 'rs-docs-locale';
+export const LOCALE_SESSION_OVERRIDE_KEY = 'rs-docs-locale-override';
+
+export function saveLocalePreference(locale: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(LOCALE_SESSION_OVERRIDE_KEY);
+  } catch {
+    // ignore private browsing restrictions
+  }
+  try {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+  } catch {
+    // ignore private browsing restrictions
+  }
+}
+
 const DICT_LOADERS: Record<string, () => Promise<SiteDictionary>> = {
   en: () => import('./en').then((m) => m.enDictionary),
   zh: () => import('./zh').then((m) => m.zhDictionary),

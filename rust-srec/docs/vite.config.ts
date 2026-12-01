@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -8,9 +9,27 @@ import remarkGfm from 'remark-gfm';
 import rehypeSlug from 'rehype-slug';
 import rehypeShiki from '@shikijs/rehype';
 import remarkSrecDocs from './scripts/remark-srec-docs.mjs';
+import {
+  buildRootLocaleRedirectTag,
+  type LocaleRedirectEntry,
+} from './scripts/locale-redirect.mjs';
 
 const rawBase = process.env.DOCS_BASE || '/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+const localesConfig = JSON.parse(
+  fs.readFileSync(new URL('./locales.json', import.meta.url), 'utf8'),
+) as LocaleRedirectEntry[];
+
+function devLocaleRedirect() {
+  return {
+    name: 'srec-dev-locale-redirect',
+    apply: 'serve' as const,
+    transformIndexHtml(html: string) {
+      const tag = buildRootLocaleRedirectTag(localesConfig, base);
+      return tag ? html.replace('<!--head-tags-->', `${tag}\n    <!--head-tags-->`) : html;
+    },
+  };
+}
 
 function preMdxHeadingIds() {
   return {
@@ -48,6 +67,7 @@ function preMdxHeadingIds() {
 export default defineConfig(({ isSsrBuild }) => ({
   base,
   plugins: [
+    devLocaleRedirect(),
     preMdxHeadingIds(),
     {
       enforce: 'pre',
