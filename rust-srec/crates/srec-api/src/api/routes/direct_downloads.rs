@@ -63,9 +63,9 @@ impl FromRef<AppState> for DirectDownloadRouteState {
 
 /// Protected REST router for `/api/direct-downloads`.
 ///
-/// Mounted behind [`crate::api::middleware::AuthLayer`] so unauthenticated
-/// callers receive `401 UNAUTHORIZED` before request extractors run, and
-/// read-only API keys receive `403 API_KEY_READ_ONLY`.
+/// Mounted behind `AuthLayer` so unauthenticated callers receive
+/// `401 UNAUTHORIZED` before request extractors run, and read-only API keys
+/// receive `403 API_KEY_READ_ONLY`.
 pub fn protected_router() -> Router<AppState> {
     Router::new()
         .route("/", post(create_direct_download).get(list_direct_downloads))
