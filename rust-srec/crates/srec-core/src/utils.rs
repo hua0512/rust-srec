@@ -12,6 +12,7 @@ pub mod http_client;
 pub mod json;
 pub mod required_channel;
 pub mod shared_event;
+pub mod ssrf;
 pub mod task_supervisor;
 pub mod text;
 pub mod tools;

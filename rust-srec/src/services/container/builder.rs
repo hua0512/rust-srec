@@ -299,6 +299,13 @@ impl ServiceContainer {
                     write_pool.clone(),
                 ),
             );
+        let direct_download_repo: Arc<dyn crate::database::repositories::DirectDownloadRepository> =
+            Arc::new(
+                crate::database::repositories::SqlxDirectDownloadRepository::new(
+                    pool.clone(),
+                    write_pool.clone(),
+                ),
+            );
 
         // Live upload-status fan-out; its wire encoder is installed by the API layer.
         let upload_status_broadcaster = crate::pipeline::UploadStatusBroadcaster::deferred();
@@ -325,6 +332,7 @@ impl ServiceContainer {
         let pipeline_session_port: Arc<dyn crate::pipeline::PipelineSessionPort> = Arc::new(
             crate::services::pipeline_ports::DatabasePipelineSessionPort::new(session_repo.clone())
                 .with_streamer_repository(streamer_repo.clone())
+                .with_direct_download_repository(direct_download_repo.clone())
                 .with_config_port(pipeline_config_port.clone()),
         );
         let pipeline_manager = Arc::new(PipelineManager::for_runtime(
@@ -499,6 +507,27 @@ impl ServiceContainer {
         recorder_store.set_post_publication_listener(actor_registry.clone());
         committed_streamers.add_post_publication_listener(actor_registry.clone());
 
+        let direct_download_pipeline_port: Arc<
+            dyn srec_core::domain::direct_download::DirectDownloadPipelinePort,
+        > = Arc::new(
+            crate::services::pipeline_ports::PipelineManagerDirectDownloadPort::new(
+                pipeline_manager.clone(),
+                pipeline_preset_repo.clone(),
+            ),
+        );
+        let direct_downloads = crate::direct_download::DirectDownloadService::new(
+            crate::direct_download::DirectDownloadServiceDeps {
+                repository: direct_download_repo,
+                config_service: config_service.clone(),
+                proxies: proxies.clone(),
+                download_manager: download_manager.clone(),
+                pipeline_port: Some(direct_download_pipeline_port),
+                root_cancel: cancellation_token.child_token(),
+                max_concurrent_downloads: (global_config.max_concurrent_downloads as i64).max(1)
+                    as usize,
+            },
+        );
+
         let total_ms = overall.elapsed().as_millis();
         info!(
             startup_container_global_config_ms = global_config_ms,
@@ -517,6 +546,7 @@ impl ServiceContainer {
             streamer_manager,
             event_broadcaster,
             download_manager,
+            direct_downloads,
             session_repository: session_repo,
             session_event_repository: session_event_repo,
             streamer_check_history_repository,

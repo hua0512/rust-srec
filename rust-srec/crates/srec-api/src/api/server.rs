@@ -112,6 +112,8 @@ pub struct ApiServices {
     pub pipeline_manager: Arc<PipelineManager>,
     /// Download manager
     pub download_manager: Arc<DownloadManager>,
+    /// One-shot direct FLV / HLS (M3U8) download orchestrator.
+    pub direct_downloads: Arc<crate::direct_download::DirectDownloadService>,
     /// Read-pool query facade for UI/MCP filtered listing, search, and summary endpoints.
     pub queries: crate::api::queries::ApiQueries,
     /// Session repository for session and output queries
@@ -420,13 +422,14 @@ impl ApiServer {
 }
 
 /// Route prefixes that carry bearer tokens or upstream authentication headers
-/// in the query string (`stream_proxy`, `media`, `downloads`, `logging`, and
-/// `parse/danmu` WebSocket upgrades). Span recording strips the entire query
-/// string on these routes so secrets never reach logs.
-const TOKEN_QUERY_ROUTES: [&str; 5] = [
+/// in the query string (`stream_proxy`, `media`, `downloads`, `direct-downloads/ws`,
+/// `logging`, and `parse/danmu` WebSocket upgrades). Span recording strips the
+/// entire query string on these routes so secrets never reach logs.
+const TOKEN_QUERY_ROUTES: [&str; 6] = [
     "/api/stream-proxy",
     "/api/media",
     "/api/downloads",
+    "/api/direct-downloads/ws",
     "/api/logging",
     "/api/parse/danmu",
 ];

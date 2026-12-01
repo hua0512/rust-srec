@@ -258,10 +258,22 @@ pub async fn parse_metadata(
 }
 
 fn validate_parse_request(request: &ParseUrlRequest) -> ApiResult<()> {
-    if request.cookies.is_some() && request.credential_id.is_some() {
+    let has_headers = request.headers.as_ref().is_some_and(|h| !h.is_empty());
+    if request.credential_id.is_some() && request.cookies.is_some() {
         return Err(ApiError::validation(
             "credential_id and cookies are mutually exclusive",
         ));
+    }
+    if request.credential_id.is_some() && has_headers {
+        return Err(ApiError::validation(
+            "credential_id and headers are mutually exclusive",
+        ));
+    }
+    if has_headers || request.cookies.is_some() {
+        let _ = srec_core::domain::direct_download::merge_cookies_into_headers(
+            request.headers.as_ref(),
+            request.cookies.as_deref(),
+        )?;
     }
     Ok(())
 }
@@ -270,7 +282,11 @@ async fn resolve_managed_config(
     state: &ParseRouteState,
     request: &ParseUrlRequest,
 ) -> ApiResult<Option<ManagedConfig>> {
-    if request.cookies.is_some() {
+    let has_headers = request.headers.as_ref().is_some_and(|h| !h.is_empty());
+    let forced_direct = request
+        .format
+        .is_some_and(|f| f != srec_core::domain::direct_download::DirectStreamFormat::Auto);
+    if request.cookies.is_some() || has_headers || forced_direct {
         return Ok(None);
     }
     managed_config(state, &request.url, request.credential_id.as_deref()).await
@@ -287,7 +303,17 @@ async fn parse_one(
         if let Some(config) = resolve_managed_config(state, &request).await? {
             return extract_managed(state, principal, config, None, deadline).await;
         }
-        match extract_unmanaged(state, &request.url, request.cookies, deadline).await? {
+        let format = request.format.unwrap_or_default();
+        match extract_unmanaged(
+            state,
+            &request.url,
+            request.cookies,
+            request.headers,
+            format,
+            deadline,
+        )
+        .await?
+        {
             Ok(extracted) => Ok(build_unmanaged_parse_response(
                 state,
                 principal,
@@ -314,7 +340,17 @@ async fn parse_metadata_one(
                     .await?;
             return Ok(ParseMetadataResponse::from_media_info(extraction.value));
         }
-        match extract_unmanaged(state, &request.url, request.cookies, deadline).await? {
+        let format = request.format.unwrap_or_default();
+        match extract_unmanaged(
+            state,
+            &request.url,
+            request.cookies,
+            request.headers,
+            format,
+            deadline,
+        )
+        .await?
+        {
             Ok(extracted) => Ok(ParseMetadataResponse::from_media_info(extracted.media)),
             Err(message) => Ok(ParseMetadataResponse::failure(message)),
         }
@@ -870,6 +906,27 @@ async fn resolve_one(
             }
         };
 
+    // Direct FLV/HLS streams already carry their resolved playback URL.
+    if stream_info
+        .extras
+        .as_ref()
+        .and_then(|v| v.get("direct"))
+        .and_then(|v| v.as_str())
+        == Some("true")
+        && !stream_info.url.is_empty()
+    {
+        return match serde_json::to_value(&stream_info) {
+            Ok(val) => Ok(Json(crate::api::models::ResolveUrlResponse {
+                success: true,
+                stream_info: Some(val),
+                error: None,
+            })),
+            Err(e) => Ok(Json(crate::api::models::ResolveUrlResponse::failure(
+                format!("Failed to serialize direct stream info: {}", e),
+            ))),
+        };
+    }
+
     let (extractor_config, route) =
         resolve_url_config(state, &request.url, request.cookies.clone()).await?;
     let extractor_factory = state
@@ -931,18 +988,211 @@ fn unmanaged_extract_error_message(error: &ExtractorError) -> String {
     }
 }
 
+/// Probe a direct FLV or HLS (M3U8) stream URL through the same SSRF and
+/// redirect guard used by `/api/stream-proxy`, returning a `MediaInfo` ready
+/// for the built-in player.
+async fn probe_direct_media(
+    state: &ParseRouteState,
+    raw_url: &str,
+    headers: &std::collections::BTreeMap<String, String>,
+    requested_format: srec_core::domain::direct_download::DirectStreamFormat,
+    route: &crate::proxies::ResolvedRoute,
+) -> Result<MediaInfo, String> {
+    use platforms_parser::media::{MediaFormat, StreamFormat, StreamInfo};
+    use srec_core::domain::direct_download::{ResolvedStreamFormat, validate_direct_url};
+
+    let target = validate_direct_url(raw_url).map_err(|e| e.to_string())?;
+    let allow_private_targets = state
+        .config_service
+        .get_cached_global_config()
+        .await
+        .map(|cfg| cfg.stream_proxy_allow_private_targets)
+        .unwrap_or(false);
+
+    let client = super::stream_proxy::stream_proxy_client(allow_private_targets, &route.target)
+        .map_err(|e| e.message)?;
+    let header_map =
+        crate::direct_download::build_probe_headers(headers).map_err(|e| e.to_string())?;
+    let response = super::stream_proxy::fetch_upstream(
+        &client,
+        target.clone(),
+        &header_map,
+        allow_private_targets,
+    )
+    .await
+    .map_err(|e| e.message)?;
+
+    let mut probe =
+        crate::direct_download::inspect_direct_response(&target, response, requested_format)
+            .await
+            .map_err(|e| e.to_string())?;
+
+    // Master playlists do not carry `#EXT-X-ENDLIST` themselves; probe the
+    // highest-bandwidth variant through the same SSRF guard so the player
+    // knows whether the source is live or VOD. Strip origin-scoped credentials
+    // if the variant points to a different origin.
+    if probe.format == ResolvedStreamFormat::Hls
+        && probe.is_live.is_none()
+        && let Some(best_variant) = probe.variants.first()
+        && let Ok(variant_url) = validate_direct_url(&best_variant.url)
+    {
+        let variant_headers = if srec_core::utils::ssrf::same_origin(&target, &variant_url) {
+            header_map.clone()
+        } else {
+            srec_core::utils::ssrf::cross_origin_safe_headers(&header_map)
+        };
+        if let Ok(variant_resp) = super::stream_proxy::fetch_upstream(
+            &client,
+            variant_url.clone(),
+            &variant_headers,
+            allow_private_targets,
+        )
+        .await
+            && let Ok(variant_probe) = crate::direct_download::inspect_direct_response(
+                &variant_url,
+                variant_resp,
+                srec_core::domain::direct_download::DirectStreamFormat::Hls,
+            )
+            .await
+        {
+            probe.is_live = variant_probe.is_live;
+        }
+    }
+
+    let needs_headers = !headers.is_empty();
+    let direct_extras = serde_json::json!({ "direct": "true" });
+
+    let streams = match probe.format {
+        ResolvedStreamFormat::Flv => vec![
+            StreamInfo::builder(probe.final_url.clone(), StreamFormat::Flv, MediaFormat::Flv)
+                .quality("Source")
+                .priority(1)
+                .is_headers_needed(needs_headers)
+                .extras(direct_extras)
+                .build(),
+        ],
+        ResolvedStreamFormat::Hls => {
+            let mut list = Vec::new();
+            if probe.variants.is_empty() {
+                list.push(
+                    StreamInfo::builder(
+                        probe.final_url.clone(),
+                        StreamFormat::Hls,
+                        MediaFormat::Ts,
+                    )
+                    .quality("Source")
+                    .priority(1)
+                    .is_headers_needed(needs_headers)
+                    .extras(direct_extras)
+                    .build(),
+                );
+            } else {
+                list.push(
+                    StreamInfo::builder(
+                        probe.final_url.clone(),
+                        StreamFormat::Hls,
+                        MediaFormat::Ts,
+                    )
+                    .quality("Auto")
+                    .priority(1)
+                    .is_headers_needed(needs_headers)
+                    .extras(direct_extras.clone())
+                    .build(),
+                );
+                for (idx, variant) in probe.variants.iter().enumerate() {
+                    let quality = variant.resolution.clone().unwrap_or_else(|| {
+                        if variant.bandwidth > 0 {
+                            format!("{} kbps", variant.bandwidth / 1000)
+                        } else {
+                            format!("Variant {}", idx + 1)
+                        }
+                    });
+                    let mut builder = StreamInfo::builder(
+                        variant.url.clone(),
+                        StreamFormat::Hls,
+                        MediaFormat::Ts,
+                    )
+                    .quality(quality)
+                    .bitrate(variant.bandwidth)
+                    .priority((idx + 2) as u32)
+                    .is_headers_needed(needs_headers)
+                    .extras(direct_extras.clone());
+                    if let Some(codec) = variant.codecs.as_deref() {
+                        builder = builder.codec(codec);
+                    }
+                    if let Some(fps) = variant.frame_rate {
+                        builder = builder.fps(fps);
+                    }
+                    list.push(builder.build());
+                }
+            }
+            list
+        }
+    };
+
+    let mut media_builder = MediaInfo::builder(
+        raw_url.to_owned(),
+        probe.suggested_name,
+        target.host_str().unwrap_or("Direct Stream"),
+    )
+    .is_live(probe.is_live.unwrap_or(true))
+    .streams(streams);
+
+    if !headers.is_empty() {
+        media_builder = media_builder.headers(
+            headers
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
+        );
+    }
+
+    Ok(media_builder.build())
+}
+
 /// Resolve and extract media info for an unmanaged parse request.
 async fn extract_unmanaged(
     state: &ParseRouteState,
     url: &str,
     explicit_cookies: Option<String>,
+    explicit_headers: Option<std::collections::BTreeMap<String, String>>,
+    requested_format: srec_core::domain::direct_download::DirectStreamFormat,
     deadline: OperationDeadline,
 ) -> ApiResult<Result<UnmanagedExtraction, String>> {
+    use srec_core::domain::direct_download::{
+        DirectStreamFormat, merge_cookies_into_headers, validate_direct_url,
+    };
+
     if url.is_empty() {
         return Ok(Err("URL cannot be empty".to_string()));
     }
 
+    let merged_headers =
+        merge_cookies_into_headers(explicit_headers.as_ref(), explicit_cookies.as_deref())?;
+    let has_custom_headers = explicit_headers.as_ref().is_some_and(|h| !h.is_empty());
+
     let (extractor_config, route) = resolve_url_config(state, url, explicit_cookies).await?;
+
+    let parsed_direct_url = validate_direct_url(url).ok();
+    let is_known_platform = extractor_config.platform_id.is_some();
+    let url_looks_direct = parsed_direct_url
+        .as_ref()
+        .is_some_and(|u| crate::direct_download::detect_format_from_url(u).is_some());
+    let force_direct = requested_format != DirectStreamFormat::Auto
+        || (!is_known_platform && (url_looks_direct || has_custom_headers));
+
+    if force_direct {
+        return match probe_direct_media(state, url, &merged_headers, requested_format, &route).await
+        {
+            Ok(media) => Ok(Ok(UnmanagedExtraction {
+                media,
+                cookies: extractor_config.cookies,
+                route,
+            })),
+            Err(message) => Ok(Err(message)),
+        };
+    }
+
     let extractor_factory = state
         .extractor_runner
         .extractor_factory_for_proxy(&route.target)?;
@@ -958,6 +1208,22 @@ async fn extract_unmanaged(
     ) {
         Ok(ext) => ext,
         Err(ExtractorError::UnsupportedExtractor) => {
+            // Fall back to direct FLV/HLS probing for extensionless stream URLs.
+            if let Ok(media) = probe_direct_media(
+                state,
+                url,
+                &merged_headers,
+                DirectStreamFormat::Auto,
+                &route,
+            )
+            .await
+            {
+                return Ok(Ok(UnmanagedExtraction {
+                    media,
+                    cookies: extractor_config.cookies,
+                    route,
+                }));
+            }
             warn!("Unsupported platform for URL: {}", url);
             return Ok(Err("Unsupported platform".to_string()));
         }
@@ -982,6 +1248,25 @@ async fn extract_unmanaged(
             }))
         }
         Err(e) => {
+            // If no built-in platform claimed the URL (e.g. Streamlink fallback
+            // failed on an extensionless direct FLV/HLS stream), try probing
+            // directly before surfacing the extraction error.
+            if !is_known_platform
+                && let Ok(media) = probe_direct_media(
+                    state,
+                    url,
+                    &merged_headers,
+                    DirectStreamFormat::Auto,
+                    &route,
+                )
+                .await
+            {
+                return Ok(Ok(UnmanagedExtraction {
+                    media,
+                    cookies: extractor_config.cookies,
+                    route,
+                }));
+            }
             debug!("Failed to extract media info for {}: {}", url, e);
             observe_parse_error(state, extractor_config.platform_id.as_deref(), &route, &e);
             Ok(Err(unmanaged_extract_error_message(&e)))
@@ -1426,6 +1711,8 @@ mod tests {
             credential_id: None,
             url: STREAMER_URL.to_string(),
             cookies: None,
+            headers: None,
+            format: None,
         };
         // Occupying the only connection would suspend a premature configuration/credential
         // lookup. The invalid batch must finish in its first poll instead.

@@ -128,6 +128,10 @@ const LEGACY_MODULE_ALIASES: &[(&str, &[&str])] = &[
         &["srec_recorder::danmu", "srec_api::api::live_danmu"],
     ),
     (
+        "rust_srec::direct_download",
+        &["srec_recorder::direct_download"],
+    ),
+    (
         "rust_srec::downloader",
         &["srec_recorder::downloader", "srec_engines"],
     ),

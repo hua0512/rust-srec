@@ -18,6 +18,7 @@ pub struct HealthRouteState {
     auth_service: Option<std::sync::Arc<crate::api::auth_service::AuthService>>,
     health_checker: std::sync::Arc<crate::metrics::HealthChecker>,
     download_manager: std::sync::Arc<crate::downloader::DownloadManager>,
+    direct_downloads: std::sync::Arc<crate::direct_download::DirectDownloadService>,
     pipeline_manager: std::sync::Arc<crate::pipeline::PipelineManager>,
 }
 
@@ -28,6 +29,7 @@ impl FromRef<AppState> for HealthRouteState {
             auth_service: state.auth_service.clone(),
             health_checker: state.health_checker.clone(),
             download_manager: state.download_manager.clone(),
+            direct_downloads: state.direct_downloads.clone(),
             pipeline_manager: state.pipeline_manager.clone(),
         }
     }
@@ -176,8 +178,10 @@ pub struct IdleResponse {
     )
 )]
 pub async fn idle_check(State(state): State<HealthRouteState>) -> ApiResult<impl IntoResponse> {
-    let active_recordings = state.download_manager.active_count();
-    let pending_recordings = state.download_manager.pending_count();
+    let active_recordings =
+        state.download_manager.active_count() + state.direct_downloads.downloading_count();
+    let pending_recordings =
+        state.download_manager.pending_count() + state.direct_downloads.pending_count();
     let processing_jobs = state.pipeline_manager.count_processing_jobs().await?;
 
     let idle = active_recordings == 0 && pending_recordings == 0 && processing_jobs == 0;

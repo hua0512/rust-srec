@@ -216,10 +216,13 @@ impl FfmpegEngine {
         // 2. Extra input arguments from config
         args.extend(self.config.input_args.clone());
 
-        // 3. User Agent (if configured in engine or handle)
-        // Handle config takes precedence if both set? Or engine config?
-        // Usually engine config sets the default for the engine instance.
-        if let Some(ref ua) = self.config.user_agent {
+        // 3. User Agent: only apply the engine default when the download did
+        // not supply an explicit User-Agent header.
+        let has_custom_ua = config
+            .headers
+            .iter()
+            .any(|(key, _)| key.eq_ignore_ascii_case("user-agent"));
+        if !has_custom_ua && let Some(ref ua) = self.config.user_agent {
             args.extend(["-user_agent".to_string(), ua.clone()]);
         }
 
@@ -738,5 +741,37 @@ mod tests {
             1
         );
         assert!(!args.iter().any(|arg| arg == "+faststart"));
+    }
+
+    #[test]
+    fn custom_user_agent_header_suppresses_engine_default_user_agent() {
+        let engine = FfmpegEngine {
+            config: FfmpegEngineConfig {
+                user_agent: Some("EngineDefaultUA/1.0".to_owned()),
+                ..Default::default()
+            },
+            version: EngineVersion::settled(None),
+            fixture: None,
+        };
+
+        let default_args = engine.build_args(&download_config("flv", 0));
+        assert!(has_arg_pair(
+            &default_args,
+            "-user_agent",
+            "EngineDefaultUA/1.0"
+        ));
+
+        let custom_config = download_config("flv", 0).with_header("user-agent", "CallerUA/2.0");
+        let custom_args = engine.build_args(&custom_config);
+        assert!(
+            !custom_args.iter().any(|arg| arg == "-user_agent"),
+            "engine default -user_agent must be omitted when caller supplies User-Agent: {custom_args:?}"
+        );
+        assert!(
+            custom_args
+                .windows(2)
+                .any(|pair| pair[0] == "-headers" && pair[1].contains("user-agent: CallerUA/2.0")),
+            "caller User-Agent should be passed via -headers: {custom_args:?}"
+        );
     }
 }

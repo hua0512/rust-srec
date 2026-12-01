@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Activity,
   AlertCircle,
+  Download,
   Gauge,
   Loader2,
   Network,
@@ -55,6 +56,8 @@ export interface PlayerCardProps {
   onRefreshSource?: () => Promise<void>;
   headers?: Record<string, string>;
   streamData?: unknown;
+  onDownload?: () => void;
+  downloading?: boolean;
   onRemove?: () => void;
   className?: string;
   contentClassName?: string;
@@ -102,6 +105,8 @@ export function PlayerCard({
   onRefreshSource,
   headers,
   streamData,
+  onDownload,
+  downloading = false,
   onRemove,
   className,
   settingsContent,
@@ -411,6 +416,23 @@ export function PlayerCard({
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5">
+          {onDownload && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 text-muted-foreground hover:text-foreground"
+              onClick={onDownload}
+              disabled={downloading}
+              aria-label={i18n._(msg`Download stream`)}
+              title={i18n._(msg`Download stream`)}
+            >
+              {downloading ? (
+                <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"

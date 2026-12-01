@@ -222,6 +222,33 @@ async fn every_documented_creation_returns_201_and_its_resource_body() {
     assert!(pipeline["pipeline_id"].is_string());
     assert_eq!(pipeline["first_job"]["progress"], Value::Null);
 
+    let (patch_status, _) = send(
+        &application,
+        Method::PATCH,
+        "/api/config/global",
+        json!({"stream_proxy_allow_private_targets": true}),
+    )
+    .await;
+    assert_eq!(patch_status, StatusCode::OK);
+    let closed_listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let closed_addr = closed_listener.local_addr().unwrap();
+    drop(closed_listener);
+    let direct_download = created(
+        &application,
+        "/api/direct-downloads",
+        "/api/direct-downloads",
+        json!({
+            "url": format!("http://{closed_addr}/contract.flv"),
+            "name": "contract-direct",
+            "format": "flv",
+            "output_dir": directory.path(),
+        }),
+        &mut exercised,
+    )
+    .await;
+    assert_eq!(direct_download["name"], "contract-direct");
+    assert_eq!(direct_download["requested_format"], "flv");
+
     let expected = exercised.document["paths"]
         .as_object()
         .unwrap()
@@ -234,6 +261,10 @@ async fn every_documented_creation_returns_201_and_its_resource_body() {
         "every documented creation needs an actual response assertion"
     );
     container.cancellation_token.cancel();
+    container
+        .direct_downloads
+        .abort_all(tokio::time::Instant::now() + Duration::from_secs(5))
+        .await;
 }
 
 /// Like [`request`], for responses that may have no body.

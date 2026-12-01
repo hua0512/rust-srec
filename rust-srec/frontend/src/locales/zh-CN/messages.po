@@ -328,7 +328,7 @@ msgid "{0} skipped"
 msgstr "跳过 {0} 次"
 
 #. placeholder {0}: newPlayers.length
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:192
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:218
 msgid "{0} stream(s) added successfully"
 msgstr "成功添加 {0} 个流"
 
@@ -472,6 +472,10 @@ msgstr "{time} 时为 {outcome}（批量检测）"
 msgid "{outcome} at {time}"
 msgstr "{time} 时为 {outcome}"
 
+#: src/components/downloads/new-download-dialog.tsx:539
+msgid "{parsedBatchCount} URL(s) ready"
+msgstr "已就绪 {parsedBatchCount} 个链接"
+
 #: src/components/upload-status-indicator.tsx:132
 msgid "{pending, plural, one {# queued upload} other {# queued uploads}}"
 msgstr "{pending, plural, other {# 个上传排队中}}"
@@ -499,6 +503,10 @@ msgstr "其中 {runningCount} 个仍在运行，将先被取消。"
 #: src/components/config/engines/forms/setting-fields.tsx:356
 msgid "{seconds} s"
 msgstr "{seconds} 秒"
+
+#: src/components/downloads/download-card.tsx:344
+msgid "{segmentsCompleted} file(s)"
+msgstr "{segmentsCompleted} 个文件"
 
 #: src/components/sessions/session-batch-action-bar.tsx:76
 msgid "{selectedCount, plural, one {Are you sure you want to delete # session? This action cannot be undone.} other {Are you sure you want to delete # sessions? This action cannot be undone.}}"
@@ -705,6 +713,10 @@ msgstr "90 天"
 msgid "A backward timestamp jump at least this large is checked for a shifted replay."
 msgstr "时间戳向后跳变达到此值时，检查是否为偏移后的重放。"
 
+#: src/components/downloads/new-download-dialog.tsx:319
+msgid "A batch can contain at most 50 URLs"
+msgstr "单次批量下载最多支持 50 个链接"
+
 #: src/components/credentials/account-usage.tsx:142
 msgid "A check found it needs a refresh"
 msgstr "检查发现需要刷新"
@@ -796,8 +808,8 @@ msgstr "使用此账号的账号检查、刷新、录制、弹幕和播放都按
 msgid "Account default drive"
 msgstr "账号默认网盘"
 
-#: src/components/player/url-input-form.tsx:228
-#: src/components/player/url-input-form.tsx:342
+#: src/components/player/url-input-form.tsx:365
+#: src/components/player/url-input-form.tsx:480
 msgid "Account ID"
 msgstr "账号 ID"
 
@@ -866,7 +878,7 @@ msgstr "请选择操作"
 #: src/components/layout/site-header.tsx:75
 #: src/components/pipeline/workflows/step-library.tsx:713
 #: src/components/proxies/proxy-references.tsx:164
-#: src/lib/menu-list.ts:81
+#: src/lib/menu-list.ts:88
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:213
 msgid "Action presets"
 msgstr "操作预设"
@@ -881,6 +893,11 @@ msgstr "操作"
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:275
 msgid "Active"
 msgstr "启用"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:353
+msgctxt "downloads"
+msgid "Active"
+msgstr "进行中"
 
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:129
 msgid "Active Days"
@@ -926,7 +943,7 @@ msgstr "在上方添加模块以配置其日志级别"
 msgid "Add a signed-in BIGO account on the Network tab first."
 msgstr "请先在“网络”选项卡中添加一个已登录的 BIGO 账号。"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:440
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:520
 msgid "Add a stream to start your viewing session."
 msgstr "添加一个流以开始观看会话。"
 
@@ -1018,6 +1035,10 @@ msgstr "添加额外参数"
 msgid "Add Filter"
 msgstr "添加过滤器"
 
+#: src/components/downloads/headers-editor.tsx:120
+msgid "Add Header"
+msgstr "添加请求头"
+
 #: src/components/pipeline/workflows/misplaced-steps-group.tsx:135
 msgid "Add here anyway"
 msgstr "仍然添加到这里"
@@ -1091,9 +1112,9 @@ msgstr "添加 rship 参数"
 msgid "Add Step"
 msgstr "添加步骤"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:449
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:458
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:469
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:529
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:538
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:549
 msgid "Add Stream"
 msgstr "添加流"
 
@@ -1134,6 +1155,10 @@ msgstr "额外命令行参数"
 msgid "Additional FFmpeg arguments appended before the output."
 msgstr "附加在输出路径之前的额外 FFmpeg 参数。"
 
+#: src/components/downloads/headers-editor.tsx:109
+msgid "Additional Headers"
+msgstr "其他请求头"
+
 #: src/components/proxies/proxy-editor-dialog.tsx:248
 #: src/components/proxies/proxy-row.tsx:228
 msgid "Address"
@@ -1170,8 +1195,8 @@ msgstr "高级"
 msgid "Advanced Configuration"
 msgstr "高级配置"
 
-#: src/components/player/url-input-form.tsx:211
-#: src/components/player/url-input-form.tsx:325
+#: src/components/player/url-input-form.tsx:348
+#: src/components/player/url-input-form.tsx:463
 msgid "Advanced Options"
 msgstr "高级选项"
 
@@ -1255,6 +1280,7 @@ msgstr "aliyunpan 可执行文件（可选）"
 
 #: src/components/pipeline/workflows/step-library.tsx:136
 #: src/lib/priority.ts:48
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:268
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:171
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:84
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:286
@@ -1328,13 +1354,17 @@ msgstr "允许更多启动缓冲，可能延后开始播放并增加延迟。"
 msgid "Allow private stream proxy targets"
 msgstr "允许私有网络流代理目标"
 
-#: src/components/config/global/network-system-card.tsx:175
+#: src/components/config/global/network-system-card.tsx:179
 msgid "Allow Private Stream Proxy Targets"
 msgstr "允许私有网络流代理目标"
 
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:84
 msgid "Also delete files from disk"
 msgstr "同时从磁盘删除文件"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:518
+msgid "Also delete files on disk"
+msgstr "同时删除磁盘上的文件"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:145
 msgid "Also removes replays whose timestamps were shifted."
@@ -1485,7 +1515,7 @@ msgstr "追加到输出文件名之前"
 msgid "Applied “{label}”"
 msgstr "已应用“{label}”"
 
-#: src/components/player/url-input-form.tsx:373
+#: src/components/player/url-input-form.tsx:511
 msgid "Applied to all URLs"
 msgstr "应用于所有链接"
 
@@ -1604,6 +1634,13 @@ msgstr "至少需要一个输入路径"
 msgid "At least one step is required"
 msgstr "至少需要一个步骤"
 
+#: src/components/downloads/new-download-dialog.tsx:209
+#: src/components/downloads/retry-download-dialog.tsx:173
+#: src/components/player/url-input-form.tsx:148
+#: src/components/player/url-input-form.tsx:192
+msgid "At most {MAX_CUSTOM_HEADERS} custom headers are allowed"
+msgstr "最多允许添加 {MAX_CUSTOM_HEADERS} 个自定义请求头"
+
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:681
 msgid "Attempt {attempt}"
 msgstr "第 {attempt} 次尝试"
@@ -1711,9 +1748,13 @@ msgstr "请使用下方链接在浏览器中完成授权，然后返回此处确
 
 #: src/components/config/engines/forms/mesio-sections.tsx:257
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:70
-#: src/components/player/player-card.tsx:285
+#: src/components/player/player-card.tsx:290
 msgid "Auto"
 msgstr "自动"
+
+#: src/components/downloads/new-download-dialog.tsx:453
+msgid "Auto (Best)"
+msgstr "自动（最高画质）"
 
 #: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:583
 msgid "Auto Layout"
@@ -1730,6 +1771,17 @@ msgstr "自动封面"
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:84
 msgid "Auto tries the signature-free Web API first and falls back to parsing the live page. The live page is more likely to hit bot checks."
 msgstr "自动模式优先使用无需签名的 Web API，失败时回退到解析直播页面。直播页面更容易触发风控检测。"
+
+#: src/components/downloads/new-download-dialog.tsx:512
+#: src/components/downloads/new-download-dialog.tsx:556
+#: src/components/downloads/retry-download-dialog.tsx:238
+#: src/components/player/url-input-form.tsx:238
+msgid "Auto-detect"
+msgstr "自动识别"
+
+#: src/components/downloads/new-download-dialog.tsx:715
+msgid "Auto-generated if empty"
+msgstr "留空则自动生成"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:64
 msgid "Auto-rename on conflict"
@@ -1755,6 +1807,10 @@ msgstr "轻松自动化您的直播录制。"
 #: src/components/config/engines/forms/mesio-sections.tsx:713
 msgid "Automatic"
 msgstr "自动"
+
+#: src/components/downloads/new-download-dialog.tsx:677
+msgid "Automatic (match stream)"
+msgstr "自动（与流格式一致）"
 
 #: src/components/config/shared/output-settings-card.tsx:226
 msgid "Automatic (match the site)"
@@ -1949,7 +2005,7 @@ msgstr "未找到 BaiduPCS-Go 可执行文件（<0>{0}</0>）。请先安装，�
 msgid "BaiduPCS-Go Executable (Optional)"
 msgstr "BaiduPCS-Go 可执行文件（可选）"
 
-#: src/components/player/player-card.tsx:327
+#: src/components/player/player-card.tsx:332
 msgid "Balanced"
 msgstr "均衡"
 
@@ -2013,11 +2069,12 @@ msgid "Batch Detection is off for this streamer"
 msgstr "此主播已关闭批量检测"
 
 #. placeholder {0}: error instanceof Error ? error.message : i18n._(msg`Unknown error`)
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:207
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:233
 msgid "Batch parse error: {0}"
 msgstr "批量解析失败：{0}"
 
-#: src/components/player/url-input-form.tsx:162
+#: src/components/downloads/new-download-dialog.tsx:352
+#: src/components/player/url-input-form.tsx:299
 msgid "Batch URLs"
 msgstr "批量 URL"
 
@@ -2224,7 +2281,7 @@ msgstr "前方缓冲时长"
 msgid "Buffering"
 msgstr "缓冲中"
 
-#: src/components/player/player-card.tsx:313
+#: src/components/player/player-card.tsx:318
 msgid "Buffering presets are unavailable for this playback path."
 msgstr "当前播放方式不支持缓冲预设。"
 
@@ -2296,6 +2353,8 @@ msgstr "缓存与进度"
 #: src/components/config/global/backup-restore-card.tsx:546
 #: src/components/config/templates/template-card.tsx:283
 #: src/components/credentials/delete-profile-dialog.tsx:146
+#: src/components/downloads/new-download-dialog.tsx:791
+#: src/components/downloads/retry-download-dialog.tsx:378
 #: src/components/filters/FilterDialog.tsx:285
 #: src/components/layout/themes/import-modal.tsx:107
 #: src/components/notifications/channel-card.tsx:178
@@ -2324,6 +2383,7 @@ msgstr "缓存与进度"
 #: src/components/streamers/streamer-editor.tsx:252
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:499
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:238
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:537
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:175
 #: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:206
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:394
@@ -2356,7 +2416,13 @@ msgstr "取消此上传？"
 msgid "Cancel upload"
 msgstr "取消上传"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:163
+msgid "Cancellation requested"
+msgstr "已请求停止下载"
+
+#: src/components/downloads/download-card.tsx:160
 #: src/components/pipeline/status-config.ts:185
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:273
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:99
 msgid "Cancelled"
 msgstr "已取消"
@@ -2421,7 +2487,7 @@ msgstr "修改密码"
 msgid "Change Password Required"
 msgstr "需要修改密码"
 
-#: src/components/player/player-card.tsx:589
+#: src/components/player/player-card.tsx:611
 msgid "Change source"
 msgstr "切换直播源"
 
@@ -2441,7 +2507,7 @@ msgstr "账号的修改会立即保存。"
 msgid "Changing Password..."
 msgstr "正在修改密码..."
 
-#: src/components/player/player-card.tsx:310
+#: src/components/player/player-card.tsx:315
 msgid "Changing this restarts the player."
 msgstr "更改后会重新启动播放器。"
 
@@ -2631,8 +2697,13 @@ msgstr "简体中文"
 msgid "Choose a single platform to manage its accounts."
 msgstr "请选择单个平台以管理其账号。"
 
-#: src/components/player/url-input-form.tsx:41
-#: src/components/player/url-input-form.tsx:53
+#: src/components/player/url-input-form.tsx:156
+#: src/components/player/url-input-form.tsx:200
+msgid "Choose an account or custom request headers, not both"
+msgstr "账号配置和自定义请求头不能同时使用"
+
+#: src/components/player/url-input-form.tsx:60
+#: src/components/player/url-input-form.tsx:72
 msgid "Choose an account or raw cookies, not both"
 msgstr "请选择账号或手动 Cookie，不能同时使用"
 
@@ -2727,6 +2798,7 @@ msgstr "清空"
 msgid "Clear date range"
 msgstr "清除日期范围"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:443
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:330
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:331
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:369
@@ -2734,6 +2806,10 @@ msgstr "清除日期范围"
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:455
 msgid "Clear filters"
 msgstr "清除筛选"
+
+#: src/components/downloads/retry-download-dialog.tsx:315
+msgid "Clear saved headers"
+msgstr "清空已保存的请求头"
 
 #: src/components/shared/batch-action-bar.tsx:89
 #: src/components/shared/batch-action-bar.tsx:95
@@ -2799,7 +2875,7 @@ msgstr "关闭"
 msgid "Close button hides to tray"
 msgstr "关闭窗口时隐藏到托盘"
 
-#: src/components/player/player-card.tsx:525
+#: src/components/player/player-card.tsx:547
 msgid "Close playback details"
 msgstr "关闭播放详情"
 
@@ -2907,8 +2983,11 @@ msgstr "完成登录"
 msgid "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 msgstr "完整流程：重封装、生成缩略图、添加元数据并上传。"
 
+#: src/components/downloads/download-card.tsx:144
 #: src/components/pipeline/status-config.ts:179
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:327
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:271
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:369
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:272
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:576
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:93
@@ -3007,7 +3086,7 @@ msgstr "配置路径（可选）"
 #: src/components/pipeline/presets/editor/preset-config-form.tsx:81
 #: src/components/pipeline/workflows/step-config-dialog.tsx:493
 #: src/components/pipeline/workflows/workflow-editor.tsx:200
-#: src/lib/menu-list.ts:120
+#: src/lib/menu-list.ts:127
 msgid "Configuration"
 msgstr "配置"
 
@@ -3155,7 +3234,7 @@ msgid "Connecting..."
 msgstr "连接中..."
 
 #: src/components/notifications/events/payload-preview.tsx:53
-#: src/components/player/player-card.tsx:264
+#: src/components/player/player-card.tsx:269
 msgid "Connection"
 msgstr "连接方式"
 
@@ -3192,6 +3271,10 @@ msgstr "连续失败"
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:282
 msgid "Container"
 msgstr "容器"
+
+#: src/components/downloads/new-download-dialog.tsx:687
+msgid "Container override applies to FFmpeg engines. Mesio writes the native stream format."
+msgstr "容器格式仅对 FFmpeg 引擎生效，Mesio 始终写入原生流格式。"
 
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:387
 msgid "Context"
@@ -3262,13 +3345,17 @@ msgstr "只转换本次会话各分段录制的弹幕"
 msgid "Converted video"
 msgstr "转换后的视频"
 
+#: src/components/downloads/headers-editor.tsx:92
+msgid "Cookie"
+msgstr "Cookie"
+
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:148
 msgid "Cookie string"
 msgstr "Cookie 字符串"
 
 #: src/components/credentials/profile-editor-dialog.tsx:285
-#: src/components/player/url-input-form.tsx:248
-#: src/components/player/url-input-form.tsx:362
+#: src/components/player/url-input-form.tsx:385
+#: src/components/player/url-input-form.tsx:500
 msgid "Cookies"
 msgstr "Cookie"
 
@@ -3334,6 +3421,10 @@ msgstr "复制目录"
 msgid "Copy File"
 msgstr "复制文件"
 
+#: src/components/downloads/download-card.tsx:274
+msgid "Copy File Path"
+msgstr "复制文件路径"
+
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:33
 msgid "Copy Files"
 msgstr "复制文件"
@@ -3378,6 +3469,10 @@ msgstr "在已登录的百度网盘页面中（浏览器开发者工具的 Netwo
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:383
 msgid "Copy this key now. For security reasons it is shown only once and cannot be recovered later."
 msgstr "请立即复制此密钥。出于安全考虑，它只显示一次，之后无法找回。"
+
+#: src/components/downloads/download-card.tsx:262
+msgid "Copy URL"
+msgstr "复制链接"
 
 #: src/components/config/engines/engines-panel.tsx:205
 msgid "Could not check whether this tool is installed."
@@ -3432,6 +3527,10 @@ msgstr "无法加载预设：{0}"
 msgid "Could not load the preset <0>{presetName}</0>. Check that the server is reachable and try again."
 msgstr "无法加载预设 <0>{presetName}</0>。请确认服务器可访问后重试。"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:242
+msgid "Could not open in external player"
+msgstr "无法在外部播放器中打开"
+
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:326
 msgid "Could not open the file: {message}"
 msgstr "无法打开该文件：{message}"
@@ -3443,6 +3542,10 @@ msgstr "无法读取存储容量。"
 #: src/components/streamers/card/lossless-cut-action.tsx:67
 msgid "Could not request lossless cutting. Refresh the recording status and try again."
 msgstr "无法请求无损分段。请刷新录制状态后重试。"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:208
+msgid "Could not show the file in folder"
+msgstr "无法在文件夹中显示该文件"
 
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:270
 msgid "Could not show the file: {message}"
@@ -3462,7 +3565,7 @@ msgstr "次数"
 msgid "Counts stay exact while a stream has fewer distinct chatters than this. 64–8192."
 msgstr "当一场直播的不同发言人数少于此值时，计数保持精确。范围 64–8192。"
 
-#: src/components/config/global/network-system-card.tsx:188
+#: src/components/config/global/network-system-card.tsx:192
 msgid "Covers LAN restreamers, cameras and tailnet addresses. Leave this off unless you stream from local sources: it re-opens requests to internal addresses for any signed-in user."
 msgstr "涵盖局域网转推、摄像头和 tailnet 地址。除非你从本地源拉流，否则请保持关闭：它会为任何已登录用户重新开放对内部地址的请求。"
 
@@ -3791,9 +3894,19 @@ msgstr "自定义标志"
 msgid "Custom Header"
 msgstr "自定义 Header"
 
+#: src/components/downloads/retry-download-dialog.tsx:292
 #: src/components/notifications/forms/webhook-form.tsx:355
 msgid "Custom Headers"
 msgstr "自定义请求头"
+
+#: src/components/downloads/retry-download-dialog.tsx:352
+msgid "Custom Headers (Optional)"
+msgstr "自定义请求头（可选）"
+
+#. placeholder {0}: download.header_names.join(', ')
+#: src/components/downloads/download-card.tsx:236
+msgid "Custom headers: {0}"
+msgstr "自定义请求头：{0}"
 
 #: src/components/config/shared/pipeline-stage-column.tsx:373
 msgid "Custom here"
@@ -3911,7 +4024,7 @@ msgid "Dark"
 msgstr "深色"
 
 #: src/components/layout/site-header.tsx:52
-#: src/lib/menu-list.ts:47
+#: src/lib/menu-list.ts:48
 msgid "Dashboard"
 msgstr "仪表盘"
 
@@ -3980,6 +4093,11 @@ msgstr "默认"
 msgid "Default ({fallback})"
 msgstr "默认（{fallback}）"
 
+#: src/components/downloads/new-download-dialog.tsx:652
+#: src/components/downloads/retry-download-dialog.tsx:260
+msgid "Default (Mesio)"
+msgstr "默认（Mesio）"
+
 #: src/components/config/platforms/tabs/specific-configs/douyu-quality-combobox.tsx:32
 msgid "Default Douyu quality"
 msgstr "斗鱼默认画质"
@@ -4008,7 +4126,7 @@ msgstr "密码锁房的默认密码。可在主播 URL 上用 ?pwd= 覆盖。"
 msgid "Default post-processing for every recording. Choose the actions to run at each stage."
 msgstr "每次录制默认的后处理。为每个阶段选择要运行的操作。"
 
-#: src/components/config/global/network-system-card.tsx:164
+#: src/components/config/global/network-system-card.tsx:168
 msgid "Default proxy"
 msgstr "默认代理"
 
@@ -4049,7 +4167,7 @@ msgstr "降级"
 msgid "Delay behind the live edge"
 msgstr "落后直播边缘的延迟"
 
-#: src/components/config/global/network-system-card.tsx:98
+#: src/components/config/global/network-system-card.tsx:100
 msgid "Delay between the re-checks used to confirm a streamer has really gone offline."
 msgstr "用于确认主播确实已下播的复查之间的间隔。"
 
@@ -4058,6 +4176,7 @@ msgstr "用于确认主播确实已下播的复查之间的间隔。"
 #: src/components/config/templates/template-card.tsx:292
 #: src/components/credentials/account-row.tsx:302
 #: src/components/credentials/delete-profile-dialog.tsx:153
+#: src/components/downloads/download-card.tsx:302
 #: src/components/notifications/channel-card.tsx:161
 #: src/components/notifications/channel-card.tsx:184
 #: src/components/pipeline/constants.tsx:50
@@ -4078,6 +4197,7 @@ msgstr "用于确认主播确实已下播的复查之间的间隔。"
 #: src/components/sessions/session-card.tsx:300
 #: src/components/shared/confirm-dialog.tsx:66
 #: src/components/streamers/card/stream-actions-menu.tsx:111
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:554
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:259
 msgid "Delete"
 msgstr "删除"
@@ -4111,6 +4231,10 @@ msgstr "全部删除"
 #: src/components/notifications/channel-card.tsx:167
 msgid "Delete Channel?"
 msgstr "删除渠道？"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:505
+msgid "Delete Download"
+msgstr "删除下载"
 
 #: src/components/pipeline/interrupted-output-list.tsx:239
 msgid "Delete every partial file?"
@@ -4327,6 +4451,10 @@ msgstr "投递策略"
 msgid "Depends On (Ancestors)"
 msgstr "依赖于（前辈节点）"
 
+#: src/components/downloads/new-download-dialog.tsx:492
+msgid "Derived from URL if empty"
+msgstr "留空则从链接自动提取"
+
 #: src/components/pipeline/workflows/workflow-editor.tsx:235
 msgid "Describe what this workflow does..."
 msgstr "描述此工作流的用途..."
@@ -4457,6 +4585,15 @@ msgstr "{0} 的详情"
 msgid "Detected"
 msgstr "已检测到"
 
+#. placeholder {0}: data.format.toUpperCase()
+#: src/components/downloads/new-download-dialog.tsx:171
+msgid "Detected {0} stream"
+msgstr "已识别为 {0} 流"
+
+#: src/components/downloads/new-download-dialog.tsx:432
+msgid "Detected HLS variants (click to select a specific stream):"
+msgstr "检测到多个 HLS 清晰度（点击可选择指定流）："
+
 #: src/components/streamers/config/streamer-identity-fields.tsx:179
 msgid "Detecting…"
 msgstr "识别中…"
@@ -4478,7 +4615,7 @@ msgid "Dimensions & Filters"
 msgstr "尺寸与滤镜"
 
 #: src/components/notifications/events/payload-preview.tsx:58
-#: src/components/player/player-card.tsx:288
+#: src/components/player/player-card.tsx:293
 #: src/components/proxies/proxy-route-label.tsx:33
 msgid "Direct"
 msgstr "直连"
@@ -4631,6 +4768,10 @@ msgstr "下载"
 msgid "Download {0}"
 msgstr "下载 {0}"
 
+#: src/components/downloads/new-download-dialog.tsx:335
+msgid "Download a live or VOD FLV or HLS (M3U8) stream directly without creating a monitored streamer."
+msgstr "直接下载直播或点播 FLV / HLS (M3U8) 流，无需创建持续监控的主播。"
+
 #: src/components/streamers/card/use-streamer-status.tsx:168
 msgid "Download activity looks healthy"
 msgstr "下载活动看起来正常"
@@ -4638,6 +4779,11 @@ msgstr "下载活动看起来正常"
 #: src/components/logging/log-file-browser.tsx:237
 msgid "Download All"
 msgstr "下载全部"
+
+#. placeholder {0}: res.files_deleted
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:178
+msgid "Download and {0} file(s) deleted"
+msgstr "已删除下载记录及 {0} 个文件"
 
 #: src/components/config/global/backup-restore-card.tsx:278
 msgid "Download Backup"
@@ -4648,7 +4794,13 @@ msgstr "下载备份"
 msgid "Download Concurrency"
 msgstr "下载并发数"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:181
+msgid "Download deleted"
+msgstr "已删除下载记录"
+
 #: src/components/config/shared/output-settings-card.tsx:166
+#: src/components/downloads/new-download-dialog.tsx:640
+#: src/components/downloads/retry-download-dialog.tsx:248
 msgid "Download Engine"
 msgstr "录制引擎"
 
@@ -4670,20 +4822,33 @@ msgstr "下载管理"
 msgid "Download release"
 msgstr "下载新版本"
 
+#: src/components/downloads/retry-download-dialog.tsx:145
+msgid "Download restarted"
+msgstr "已重新开始下载"
+
 #: src/components/config/shared/network-settings-card.tsx:89
 msgid "Download Retry Policy"
 msgstr "录制重试策略"
 
+#: src/components/downloads/new-download-dialog.tsx:254
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:334
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:295
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:313
 msgid "Download started"
 msgstr "下载已开始"
 
+#: src/components/player/player-card.tsx:426
+#: src/components/player/player-card.tsx:427
+msgid "Download stream"
+msgstr "下载此流"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:642
 msgid "Downloaded bytes between progress updates. 0 updates on every chunk."
 msgstr "两次进度更新之间下载的字节数。0 表示每个数据块都更新。"
 
+#: src/components/downloads/download-card.tsx:136
 #: src/components/streamers/edit/active-download-card.tsx:61
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:269
 msgid "Downloading"
 msgstr "下载中"
 
@@ -4695,6 +4860,11 @@ msgstr "正在下载 {0}"
 #: src/components/logging/log-file-browser.tsx:121
 msgid "Downloading..."
 msgstr "下载中..."
+
+#: src/lib/menu-list.ts:72
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:301
+msgid "Downloads"
+msgstr "下载"
 
 #: src/components/config/shared/pipeline-tabs-section.tsx:462
 msgid "Drag actions to reorder or move them between stages."
@@ -5137,6 +5307,10 @@ msgstr "引擎更新成功"
 msgid "Engine used for downloads when not specified by platform/streamer."
 msgstr "未在平台/主播中指定时使用的录制引擎。"
 
+#: src/components/downloads/new-download-dialog.tsx:626
+msgid "Engine, Output & Workflow"
+msgstr "引擎、输出与工作流"
+
 #: src/components/config/engines/engines-panel.tsx:358
 #: src/components/config/global/backup-restore-card.tsx:404
 #: src/components/config/global/backup-restore-card.tsx:409
@@ -5166,7 +5340,7 @@ msgstr "输入唯一名称"
 msgid "Enter a URL above"
 msgstr "请在上方输入链接"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:472
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:552
 msgid "Enter a URL to parse and play a stream"
 msgstr "输入 URL 以解析并播放流"
 
@@ -5190,9 +5364,24 @@ msgstr "请输入地址，例如 http://proxy.example:8080。"
 msgid "Enter at least {count, plural, one {# character} other {# characters}}"
 msgstr "至少输入 {count} 个字符"
 
+#: src/components/downloads/retry-download-dialog.tsx:184
+msgid "Enter at least one replacement header, or choose Clear saved headers"
+msgstr "请至少填写一个替换请求头，或选择「清空已保存的请求头」"
+
 #: src/lib/zod-i18n.ts:56
 msgid "Enter at most {count, plural, one {# character} other {# characters}}"
 msgstr "最多输入 {count} 个字符"
+
+#: src/components/downloads/new-download-dialog.tsx:200
+#: src/components/downloads/retry-download-dialog.tsx:165
+#: src/components/player/url-input-form.tsx:131
+#: src/components/player/url-input-form.tsx:175
+msgid "Enter both a header name and value, or remove the incomplete row"
+msgstr "请同时填写请求头名称和值，或删除未填完整的行"
+
+#: src/components/downloads/headers-editor.tsx:170
+msgid "Enter both a header name and value, or remove the incomplete row."
+msgstr "请同时填写请求头名称和值，或删除未填完整的行。"
 
 #: src/components/filters/forms/KeywordFilterForm.tsx:62
 msgid "Enter keywords to exclude..."
@@ -5361,8 +5550,8 @@ msgstr "执行时间（默认）"
 msgid "Executions"
 msgstr "执行记录"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:320
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:380
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:391
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:460
 msgid "Exit Immersive"
 msgstr "退出沉浸模式"
 
@@ -5494,10 +5683,13 @@ msgctxt "Friday initial"
 msgid "F"
 msgstr "五"
 
+#: src/components/downloads/download-card.tsx:152
 #: src/components/pipeline/jobs/job-uploads-card.tsx:52
 #: src/components/pipeline/status-config.ts:181
 #: src/components/upload-status-indicator.tsx:413
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:338
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:272
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:378
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:96
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:436
 msgid "Failed"
@@ -5599,6 +5791,10 @@ msgstr "创建工作流失败：{0}"
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:116
 msgid "Failed to delete channel"
 msgstr "删除渠道失败"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:187
+msgid "Failed to delete download"
+msgstr "删除下载失败"
 
 #: src/components/config/engines/engines-panel.tsx:187
 msgid "Failed to delete engine"
@@ -5709,6 +5905,10 @@ msgstr "加载弹幕统计失败。"
 msgid "Failed to load desktop settings"
 msgstr "加载桌面设置失败"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:399
+msgid "Failed to load downloads"
+msgstr "加载下载列表失败"
+
 #: src/components/config/engines/engines-panel.tsx:370
 msgid "Failed to load engines"
 msgstr "加载引擎失败"
@@ -5787,6 +5987,7 @@ msgstr "无法打开文件夹"
 msgid "Failed to open path picker"
 msgstr "无法打开路径选择器"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:227
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:287
 msgid "Failed to open the download link"
 msgstr "无法打开下载链接"
@@ -5800,9 +6001,13 @@ msgstr "无法打开发布页面。"
 msgid "Failed to parse danmu file"
 msgstr "弹幕文件解析失败"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:135
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:159
 msgid "Failed to parse URL"
 msgstr "解析 URL 失败"
+
+#: src/components/downloads/new-download-dialog.tsx:175
+msgid "Failed to probe stream URL"
+msgstr "探测流链接失败"
 
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:298
 msgid "Failed to process selected pipelines"
@@ -5831,6 +6036,10 @@ msgstr "重启 Rust-Srec 失败"
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:269
 msgid "Failed to retry all failed pipelines"
 msgstr "重试所有失败的处理任务失败"
+
+#: src/components/downloads/retry-download-dialog.tsx:149
+msgid "Failed to retry download"
+msgstr "重试下载失败"
 
 #: src/components/pipeline/jobs/use-job-actions.ts:37
 msgid "Failed to retry job"
@@ -5879,6 +6088,19 @@ msgstr "跳过此更新版本失败。"
 #: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:132
 msgid "Failed to start Aliyun Drive login"
 msgstr "发起阿里云盘登录失败"
+
+#: src/components/downloads/new-download-dialog.tsx:292
+msgid "Failed to start batch downloads"
+msgstr "启动批量下载失败"
+
+#: src/components/downloads/new-download-dialog.tsx:259
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:342
+msgid "Failed to start download"
+msgstr "启动下载失败"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:166
+msgid "Failed to stop download"
+msgstr "停止下载失败"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:139
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:148
@@ -6072,6 +6294,7 @@ msgstr "文件已保留，并已从列表移除"
 msgid "File Operations"
 msgstr "文件操作"
 
+#: src/components/downloads/download-card.tsx:269
 #: src/components/pipeline/outputs/output-card.tsx:75
 msgid "File path copied to clipboard"
 msgstr "文件路径已复制到剪贴板"
@@ -6079,6 +6302,10 @@ msgstr "文件路径已复制到剪贴板"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:471
 msgid "File size threshold (--multi-thread-cutoff)."
 msgstr "文件大小阈值（--multi-thread-cutoff）。"
+
+#: src/components/downloads/new-download-dialog.tsx:712
+msgid "Filename (Optional)"
+msgstr "文件名（可选）"
 
 #: src/components/config/global/file-config-card.tsx:77
 #: src/components/config/shared/output-settings-card.tsx:102
@@ -6708,13 +6935,27 @@ msgstr "高清缩略图"
 msgid "Header Key"
 msgstr "Header 键"
 
+#: src/components/downloads/headers-editor.tsx:133
+#: src/components/downloads/headers-editor.tsx:134
+msgid "Header name"
+msgstr "请求头名称"
+
 #: src/lib/split-reason.ts:51
 msgid "Header received"
 msgstr "收到头部"
 
+#: src/components/downloads/headers-editor.tsx:144
+#: src/components/downloads/headers-editor.tsx:145
+msgid "Header value"
+msgstr "请求头内容"
+
 #: src/components/notifications/forms/webhook-form.tsx:328
 msgid "Header Value"
 msgstr "Header 值"
+
+#: src/components/downloads/new-download-dialog.tsx:580
+msgid "Headers & Proxy"
+msgstr "请求头与代理"
 
 #: src/components/layout/site-header.tsx:78
 msgid "Health"
@@ -6870,7 +7111,7 @@ msgstr "场次页面如何汇总弹幕活跃度。"
 msgid "How checks, recordings, danmu and playback here connect. An account with its own proxy setting keeps it."
 msgstr "此处的检查、录制、弹幕和播放的连接方式。设置了自己代理的账号仍使用其自身设置。"
 
-#: src/components/player/player-card.tsx:534
+#: src/components/player/player-card.tsx:556
 msgid "How far playback trails the available stream, not the total broadcast delay."
 msgstr "播放进度落后于可用直播流的时长，而不是直播的总延迟。"
 
@@ -7055,7 +7296,7 @@ msgctxt "file kind"
 msgid "image"
 msgstr "图片"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:385
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:465
 msgid "Immersive Mode"
 msgstr "沉浸模式"
 
@@ -7256,6 +7497,7 @@ msgstr "检查主播是否开播的时间间隔。"
 msgid "Interval between offline checks."
 msgstr "离线检查之间的间隔。"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:220
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:277
 msgid "Invalid download URL"
 msgstr "下载链接无效"
@@ -7370,7 +7612,7 @@ msgid "Job Timeouts"
 msgstr "任务超时"
 
 #: src/components/layout/site-header.tsx:73
-#: src/lib/menu-list.ts:91
+#: src/lib/menu-list.ts:98
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:410
 msgid "Jobs"
 msgstr "处理任务"
@@ -7442,6 +7684,10 @@ msgstr "点击主窗口关闭按钮时隐藏到后台继续录制，而不是直
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:240
 msgid "Keep Running"
 msgstr "保持运行"
+
+#: src/components/downloads/retry-download-dialog.tsx:309
+msgid "Keep saved headers"
+msgstr "保留已保存的请求头"
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:671
 msgid "Keep the computer awake while active recordings are running; the display can still turn off."
@@ -7560,7 +7806,7 @@ msgstr "最近刷新"
 msgid "Last used"
 msgstr "最近使用"
 
-#: src/components/player/player-card.tsx:305
+#: src/components/player/player-card.tsx:310
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:236
 msgid "Latency"
 msgstr "延迟"
@@ -7598,12 +7844,16 @@ msgstr "留空则保留当前密码。"
 msgid "Leave empty to keep the first video part's container format."
 msgstr "留空则沿用首个视频分段的封装格式。"
 
+#: src/components/downloads/retry-download-dialog.tsx:355
+msgid "Leave empty to retry without custom HTTP headers."
+msgstr "留空则不使用自定义 HTTP 请求头重试。"
+
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:455
 msgid "Leave empty to use ALIYUNPAN_CONFIG_DIR or aliyunpan's default location."
 msgstr "留空则使用 ALIYUNPAN_CONFIG_DIR 或 aliyunpan 的默认配置位置。"
 
-#: src/components/player/url-input-form.tsx:234
-#: src/components/player/url-input-form.tsx:348
+#: src/components/player/url-input-form.tsx:371
+#: src/components/player/url-input-form.tsx:486
 msgid "Leave empty to use the saved account selection."
 msgstr "留空以使用已保存的账号选择策略。"
 
@@ -7631,7 +7881,7 @@ msgstr "不勾选则仅删除记录，磁盘上的文件保持原样。"
 msgid "Left"
 msgstr "左侧"
 
-#: src/components/config/global/network-system-card.tsx:178
+#: src/components/config/global/network-system-card.tsx:182
 msgid "Let the player proxy sources on private or local networks."
 msgstr "允许播放器代理位于私有或本地网络上的源。"
 
@@ -7680,6 +7930,8 @@ msgstr "已关联配方“{0}”"
 msgid "List"
 msgstr "列表"
 
+#: src/components/downloads/download-card.tsx:211
+#: src/components/downloads/new-download-dialog.tsx:407
 #: src/components/streamers/card/use-streamer-status.tsx:423
 #: src/components/streamers/edit/recent-sessions-list.tsx:76
 #: src/components/streamers/edit/status-check-history.tsx:403
@@ -7691,7 +7943,7 @@ msgstr "列表"
 msgid "Live"
 msgstr "直播"
 
-#: src/components/player/player-card.tsx:369
+#: src/components/player/player-card.tsx:374
 #: src/components/sessions/session-card.tsx:173
 #: src/components/sessions/session-header.tsx:15
 msgid "LIVE"
@@ -7939,7 +8191,7 @@ msgstr "不会使用无损分段"
 msgid "Lossless Split"
 msgstr "无损分割"
 
-#: src/components/player/player-card.tsx:326
+#: src/components/player/player-card.tsx:331
 #: src/components/streamers/config/streamer-recording-fields.tsx:113
 #: src/components/streamers/streamer-batch-action-bar.tsx:176
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:498
@@ -8129,6 +8381,14 @@ msgstr "最大重试次数"
 #: src/components/config/engines/forms/mesio-sections.tsx:340
 msgid "Max Retry Delay (ms)"
 msgstr "最大重试延迟（毫秒）"
+
+#: src/components/downloads/new-download-dialog.tsx:728
+msgid "Max Segment Duration (seconds)"
+msgstr "最大分段时长（秒）"
+
+#: src/components/downloads/new-download-dialog.tsx:742
+msgid "Max Segment Size (MB)"
+msgstr "最大分段大小（MB）"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:176
 #: src/components/config/engines/forms/mesio-sections.tsx:428
@@ -8550,6 +8810,10 @@ msgstr "我的模板"
 msgid "Name"
 msgstr "名称"
 
+#: src/components/downloads/new-download-dialog.tsx:488
+msgid "Name (Optional)"
+msgstr "名称（可选）"
+
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:534
 msgid "Name A-Z"
 msgstr "名称 A-Z"
@@ -8644,6 +8908,12 @@ msgstr "从未"
 #: src/components/layout/site-header.tsx:79
 msgid "New"
 msgstr "新建"
+
+#: src/components/downloads/new-download-dialog.tsx:332
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:314
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:451
+msgid "New Download"
+msgstr "新建下载"
 
 #: src/components/notifications/channel-form.tsx:321
 msgid "New notification channel"
@@ -8783,6 +9053,10 @@ msgstr "未设置目标路径"
 msgid "No detailed error message available"
 msgstr "没有可用的详细错误信息"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:419
+msgid "No downloads yet"
+msgstr "暂无下载任务"
+
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:102
 msgid "No engines found."
 msgstr "未找到引擎。"
@@ -8857,6 +9131,10 @@ msgstr "该执行记录暂无日志。"
 #: src/components/logging/log-viewer.tsx:429
 msgid "No logs to display"
 msgstr "暂无日志可显示"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:417
+msgid "No matching downloads"
+msgstr "没有匹配的下载任务"
 
 #: src/components/notifications/subscription-manager.tsx:393
 msgid "No matching events found"
@@ -8943,11 +9221,11 @@ msgstr "未配置平台"
 msgid "No platforms found"
 msgstr "未找到平台"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:132
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:156
 msgid "No playable stream found in response"
 msgstr "响应中未找到可播放的流"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:201
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:227
 msgid "No playable streams found"
 msgstr "未找到可播放的流"
 
@@ -9116,6 +9394,7 @@ msgstr "这个分段里没有人发弹幕，所以没有可转成字幕的内容
 #: src/components/config/engines/forms/setting-fields.tsx:1082
 #: src/components/config/engines/forms/streamlink-form.tsx:76
 #: src/components/config/engines/forms/streamlink-form.tsx:85
+#: src/components/downloads/new-download-dialog.tsx:771
 #: src/components/notifications/forms/webhook-form.tsx:184
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:365
 msgid "None"
@@ -9328,7 +9607,7 @@ msgid "Notification Service"
 msgstr "通知服务"
 
 #: src/components/layout/site-header.tsx:61
-#: src/lib/menu-list.ts:125
+#: src/lib/menu-list.ts:132
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:178
 msgid "Notifications"
 msgstr "通知"
@@ -9355,7 +9634,7 @@ msgstr "第 N 个输出：{output0}, {output1}..."
 msgid "Number of attempts per job run before failing the upload. Ignored when the workflow step sets Attempts above 1."
 msgstr "单次任务运行中上传失败前的尝试次数。当工作流步骤将尝试次数设为大于 1 时，此项会被忽略。"
 
-#: src/components/config/global/network-system-card.tsx:130
+#: src/components/config/global/network-system-card.tsx:134
 msgid "Number of consecutive offline signals required to confirm a streamer has gone offline. A recording that ends cleanly counts as the first, and each later offline check adds one. Higher values prevent \"fake\" offline detection."
 msgstr "确认主播离线所需的连续离线信号次数。正常结束的录制计为第一次，之后每次离线检查再计一次。较高的值可以防止\"假\"离线检测。"
 
@@ -9445,18 +9724,18 @@ msgstr "离线"
 msgid "OFFLINE"
 msgstr "离线"
 
-#: src/components/config/global/network-system-card.tsx:92
-#: src/components/config/global/network-system-card.tsx:95
+#: src/components/config/global/network-system-card.tsx:94
+#: src/components/config/global/network-system-card.tsx:97
 #: src/components/config/platforms/platform-card.tsx:111
 #: src/components/config/shared/monitoring-check-card.tsx:103
 msgid "Offline Check"
 msgstr "离线检查"
 
-#: src/components/config/global/network-system-card.tsx:127
+#: src/components/config/global/network-system-card.tsx:131
 msgid "Offline Detection"
 msgstr "离线检测"
 
-#: src/components/config/global/network-system-card.tsx:124
+#: src/components/config/global/network-system-card.tsx:128
 #: src/components/config/shared/monitoring-check-card.tsx:127
 msgid "Offline Detection Count"
 msgstr "离线检测次数"
@@ -9494,6 +9773,10 @@ msgstr "合并为单个 MP4"
 #: src/components/config/shared/danmu-statistics-card.tsx:87
 msgid "One word per line"
 msgstr "每行一个词"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:303
+msgid "One-shot downloads for live and VOD FLV or HLS (M3U8) streams"
+msgstr "按需下载直播或点播 FLV / HLS (M3U8) 流"
 
 #: src/components/sessions/session-card.tsx:94
 msgid "Ongoing"
@@ -9542,6 +9825,11 @@ msgstr "打开文件夹"
 #: src/components/config/shared/pipeline-scope-strip.tsx:241
 msgid "Open Global post-processing"
 msgstr "前往编辑全局后处理"
+
+#: src/components/downloads/download-card.tsx:450
+#: src/components/downloads/download-card.tsx:451
+msgid "Open in external player"
+msgstr "在外部播放器中打开"
 
 #: src/components/sessions/recordings-tab.tsx:224
 msgid "Open in player"
@@ -9714,11 +10002,16 @@ msgstr "输出检测"
 msgid "Output Folder"
 msgstr "输出文件夹"
 
+#: src/components/downloads/new-download-dialog.tsx:699
+msgid "Output Folder (Optional)"
+msgstr "输出文件夹（可选）"
+
 #: src/lib/notification-event-types.ts:37
 msgid "Output folder unavailable"
 msgstr "输出目录不可用"
 
 #: src/components/config/shared/output-settings-card.tsx:129
+#: src/components/downloads/new-download-dialog.tsx:665
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:66
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:287
 msgid "Output Format"
@@ -9757,7 +10050,7 @@ msgstr "输出设置"
 
 #: src/components/layout/site-header.tsx:74
 #: src/components/sessions/overview-tab.tsx:162
-#: src/lib/menu-list.ts:96
+#: src/lib/menu-list.ts:103
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:438
 msgid "Outputs"
 msgstr "输出"
@@ -9879,16 +10172,16 @@ msgstr "并行完整性校验（例如比较源/目标哈希值）。"
 msgid "Parallel multipart streams per file on S3, Azure Blob and local storage (--part-concurrency)."
 msgstr "S3、Azure Blob 和本地存储上单文件的并行分片流数（--part-concurrency）。"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:366
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:446
 msgid "Parse and play live streams"
 msgstr "解析并播放直播流"
 
-#: src/components/player/url-input-form.tsx:394
+#: src/components/player/url-input-form.tsx:533
 msgid "Parse Batch"
 msgstr "批量解析"
 
 #. placeholder {0}: error instanceof Error ? error.message : i18n._(msg`Unknown error`)
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:141
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:165
 msgid "Parse error: {0}"
 msgstr "解析失败：{0}"
 
@@ -9896,16 +10189,16 @@ msgstr "解析失败：{0}"
 msgid "Parse Mode"
 msgstr "解析模式"
 
-#: src/components/player/url-input-form.tsx:277
+#: src/components/player/url-input-form.tsx:415
 msgid "Parse Stream"
 msgstr "解析流"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:415
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:495
 msgid "Parsing Stream..."
 msgstr "正在解析流..."
 
-#: src/components/player/url-input-form.tsx:272
-#: src/components/player/url-input-form.tsx:389
+#: src/components/player/url-input-form.tsx:410
+#: src/components/player/url-input-form.tsx:528
 msgid "Parsing..."
 msgstr "解析中..."
 
@@ -10025,6 +10318,10 @@ msgstr "过去"
 msgid "Paste a channel link. Everything else can wait."
 msgstr "先粘贴频道链接，其他设置稍后再填。"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:426
+msgid "Paste an FLV or HLS (M3U8) URL to start a direct download."
+msgstr "粘贴 FLV 或 HLS (M3U8) 链接即可开始下载。"
+
 #: src/components/credentials/profile-editor-dialog.tsx:245
 msgid "Paste cookies"
 msgstr "粘贴 Cookie"
@@ -10073,7 +10370,9 @@ msgstr "暂停至"
 msgid "Peak / min"
 msgstr "峰值/分钟"
 
+#: src/components/downloads/download-card.tsx:128
 #: src/components/pipeline/status-config.ts:171
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:270
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:85
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:416
 msgid "Pending"
@@ -10120,6 +10419,11 @@ msgstr "按主播"
 msgid "Performance"
 msgstr "性能"
 
+#. placeholder {0}: deleteTarget.files.length
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:521
+msgid "Permanently deletes {0} saved output file(s)."
+msgstr "将永久删除 {0} 个已保存的输出文件。"
+
 #: src/components/config/global/output-retention-fields.tsx:76
 msgid "Permanently deletes tracked output files from disk. Files still in use are kept for a later cleanup."
 msgstr "永久删除磁盘上有记录的输出文件。仍在使用的文件将保留至后续清理。"
@@ -10142,7 +10446,7 @@ msgstr "选择一个或多个现成配方，或回答几个简单问题自动生
 
 #: src/components/config/shared-config-editor.tsx:376
 #: src/components/layout/site-header.tsx:60
-#: src/lib/menu-list.ts:71
+#: src/lib/menu-list.ts:78
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
 msgid "Pipeline"
 msgstr "处理管道"
@@ -10319,12 +10623,13 @@ msgstr "平台"
 msgid "Platforms"
 msgstr "平台"
 
+#: src/components/downloads/download-card.tsx:439
 #: src/components/sessions/overview-tab.tsx:219
 #: src/components/sessions/recordings-tab.tsx:237
 msgid "Play"
 msgstr "播放"
 
-#: src/components/player/player-card.tsx:471
+#: src/components/player/player-card.tsx:493
 msgid "Playback"
 msgstr "播放"
 
@@ -10332,9 +10637,9 @@ msgstr "播放"
 msgid "Playback could not start. Retry, refresh the stream URL, or choose another source."
 msgstr "无法开始播放。请重试、刷新直播地址或切换直播源。"
 
-#: src/components/player/player-card.tsx:434
-#: src/components/player/player-card.tsx:435
-#: src/components/player/player-card.tsx:518
+#: src/components/player/player-card.tsx:456
+#: src/components/player/player-card.tsx:457
+#: src/components/player/player-card.tsx:540
 msgid "Playback details"
 msgstr "播放详情"
 
@@ -10342,7 +10647,7 @@ msgstr "播放详情"
 msgid "Playback error"
 msgstr "播放错误"
 
-#: src/components/player/player-card.tsx:552
+#: src/components/player/player-card.tsx:574
 msgid "Playback Error"
 msgstr "播放错误"
 
@@ -10351,12 +10656,12 @@ msgid "Playback stalled while seeking. Retry to reload the video."
 msgstr "跳转时播放停滞。请重试以重新加载视频。"
 
 #: src/components/layout/site-header.tsx:63
-#: src/lib/menu-list.ts:103
+#: src/lib/menu-list.ts:110
 msgid "Player"
 msgstr "播放器"
 
-#: src/components/player/player-card.tsx:446
-#: src/components/player/player-card.tsx:447
+#: src/components/player/player-card.tsx:468
+#: src/components/player/player-card.tsx:469
 msgid "Player settings"
 msgstr "播放器设置"
 
@@ -10377,11 +10682,21 @@ msgstr "播放列表已失效"
 msgid "Playlist refresh"
 msgstr "播放列表刷新"
 
-#: src/components/player/url-input-form.tsx:34
+#: src/components/downloads/new-download-dialog.tsx:309
+#: src/components/downloads/retry-download-dialog.tsx:156
+msgid "Please enter a stream URL"
+msgstr "请输入流链接"
+
+#: src/components/player/url-input-form.tsx:53
 msgid "Please enter a valid URL"
 msgstr "请输入有效的 URL"
 
-#: src/components/player/url-input-form.tsx:47
+#: src/components/downloads/new-download-dialog.tsx:315
+msgid "Please enter at least one stream URL"
+msgstr "请至少输入一个流链接"
+
+#: src/components/player/url-input-form.tsx:66
+#: src/components/player/url-input-form.tsx:208
 msgid "Please enter at least one URL"
 msgstr "请至少输入一个 URL"
 
@@ -10405,7 +10720,7 @@ msgstr "请选择一个 JSON 文件"
 msgid "Please try again."
 msgstr "请重试。"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:418
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:498
 msgid "Please wait while we resolve the stream URL."
 msgstr "正在解析流 URL，请稍候。"
 
@@ -10462,6 +10777,10 @@ msgstr "这里无法设置分段弹幕就绪时的后处理。"
 #: src/components/config/shared/pipeline-tabs-section.tsx:722
 msgid "Post-processing when the stream ends is not available here."
 msgstr "这里无法设置直播结束时的后处理。"
+
+#: src/components/downloads/new-download-dialog.tsx:759
+msgid "Post-processing Workflow (Optional)"
+msgstr "后处理工作流（可选）"
 
 #: src/components/sidebar/footer.tsx:26
 msgid "Powered by <0>Rust-srec</0>."
@@ -10677,9 +10996,13 @@ msgstr "优先级从高到低"
 msgid "Priority low-high"
 msgstr "优先级从低到高"
 
-#: src/components/config/global/network-system-card.tsx:185
+#: src/components/config/global/network-system-card.tsx:189
 msgid "Private Network Access"
 msgstr "私有网络访问"
+
+#: src/components/downloads/new-download-dialog.tsx:390
+msgid "Probe"
+msgstr "探测"
 
 #: src/components/credentials/account-usage.tsx:414
 msgid "Problems"
@@ -10777,11 +11100,13 @@ msgstr "协议设置"
 msgid "Proxies"
 msgstr "代理"
 
-#: src/components/config/global/network-system-card.tsx:158
+#: src/components/config/global/network-system-card.tsx:162
 #: src/components/config/shared-config-editor.tsx:352
 #: src/components/config/shared/proxy-route-picker.tsx:454
 #: src/components/credentials/account-usage.tsx:420
 #: src/components/credentials/profile-editor-dialog.tsx:373
+#: src/components/downloads/new-download-dialog.tsx:600
+#: src/components/downloads/retry-download-dialog.tsx:274
 #: src/components/notifications/channel-form.tsx:418
 #: src/components/pipeline/presets/processors/processor-form-layout.tsx:435
 msgid "Proxy"
@@ -10975,7 +11300,7 @@ msgstr "就绪"
 msgid "Ready to play"
 msgstr "就绪，等待播放"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:437
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:517
 msgid "Ready to Watch"
 msgstr "准备观看"
 
@@ -11046,7 +11371,7 @@ msgstr "个配方"
 #: src/components/config/global/backup-restore-card.tsx:455
 #: src/components/config/shared/pipeline-recipe-bar.tsx:153
 #: src/components/pipeline/step-in-use-dialog.tsx:115
-#: src/lib/menu-list.ts:76
+#: src/lib/menu-list.ts:83
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:108
 msgid "Recipes"
 msgstr "配方"
@@ -11185,6 +11510,10 @@ msgstr "从 BIGO 的 App 服务器录制主播推送的原始直播流，保持�
 msgid "Recovering"
 msgstr "恢复中"
 
+#: src/components/downloads/headers-editor.tsx:61
+msgid "Referer"
+msgstr "Referer"
+
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:448
 msgid "Refine and sort streamers"
 msgstr "筛选并排序主播"
@@ -11217,8 +11546,8 @@ msgstr "刷新重试延迟（毫秒）"
 msgid "Refresh status"
 msgstr "刷新状态"
 
-#: src/components/player/player-card.tsx:347
-#: src/components/player/player-card.tsx:568
+#: src/components/player/player-card.tsx:352
+#: src/components/player/player-card.tsx:590
 msgid "Refresh stream URL"
 msgstr "刷新直播地址"
 
@@ -11251,8 +11580,8 @@ msgstr "已拒绝"
 msgid "Rejected during use; a refresh is queued"
 msgstr "使用时被拒绝，已排队刷新"
 
-#: src/components/player/player-card.tsx:420
-#: src/components/player/player-card.tsx:421
+#: src/components/player/player-card.tsx:442
+#: src/components/player/player-card.tsx:443
 msgid "Reload Player"
 msgstr "重新加载播放器"
 
@@ -11272,6 +11601,11 @@ msgstr "远程 rust-srec 服务器"
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:164
 msgid "Remove"
 msgstr "移除"
+
+#. placeholder {0}: deleteTarget?.name
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:508
+msgid "Remove “{0}” from download history?"
+msgstr "确定从下载历史中移除“{0}”吗？"
 
 #: src/components/ui/list-input.tsx:86
 msgid "Remove {item}"
@@ -11306,6 +11640,7 @@ msgstr "移除引擎覆盖项"
 msgid "Remove files from the recording folder"
 msgstr "从录制输出目录中移走文件"
 
+#: src/components/downloads/headers-editor.tsx:161
 #: src/components/notifications/forms/webhook-form.tsx:433
 msgid "Remove header"
 msgstr "移除请求头"
@@ -11323,8 +11658,8 @@ msgstr "移除登录信息"
 msgid "Remove platform override"
 msgstr "移除平台覆盖项"
 
-#: src/components/player/player-card.tsx:493
-#: src/components/player/player-card.tsx:494
+#: src/components/player/player-card.tsx:515
+#: src/components/player/player-card.tsx:516
 msgid "Remove player"
 msgstr "移除播放器"
 
@@ -11353,6 +11688,10 @@ msgstr "已移除“{0}”"
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:471
 msgid "Removed locally"
 msgstr "本地移除"
+
+#: src/components/downloads/retry-download-dialog.tsx:332
+msgid "Removes all saved custom headers before retrying."
+msgstr "重试前将清除所有已保存的自定义请求头。"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:388
 msgid "Removes each local file once its upload (or skip) is confirmed. The local copy is gone afterwards — keep this off unless Aliyun Drive is the final destination."
@@ -11462,6 +11801,10 @@ msgstr "替换"
 msgid "Replace All"
 msgstr "全部替换"
 
+#: src/components/downloads/retry-download-dialog.tsx:312
+msgid "Replace all saved headers"
+msgstr "替换所有已保存的请求头"
+
 #: src/components/pipeline/presets/editor/preset-config-form.tsx:137
 msgid "Replace configuration?"
 msgstr "替换配置？"
@@ -11493,6 +11836,11 @@ msgstr "替换步骤"
 #: src/components/config/shared/pipeline-lifecycle-canvas.tsx:657
 msgid "Replaced the linked recipe with editable local steps for this scope only."
 msgstr "已将关联的配方展开为仅对当前范围生效的本地可编辑步骤。"
+
+#. placeholder {0}: download.header_names.join(', ')
+#: src/components/downloads/retry-download-dialog.tsx:326
+msgid "Replaces all previously saved headers ({0}). Re-enter every header the stream requires."
+msgstr "将替换之前保存的所有请求头（{0}），请重新填写该流所需的全部请求头。"
 
 #: src/components/player/playback-details.tsx:53
 msgid "Reported by source"
@@ -11624,6 +11972,10 @@ msgstr "需要重启"
 msgid "Restart rust-srec after saving for the new timeouts to take effect."
 msgstr "保存后需重启 rust-srec，新的超时设置才会生效。"
 
+#: src/components/downloads/retry-download-dialog.tsx:202
+msgid "Restart the download or replace an expired stream URL and custom headers."
+msgstr "重新开始下载，或替换已过期的流链接和自定义请求头。"
+
 #: src/components/config/engines/forms/setting-sections.tsx:231
 msgid "Restore defaults"
 msgstr "恢复默认值"
@@ -11670,8 +12022,11 @@ msgid "Retries for locked files"
 msgstr "锁定文件重试次数"
 
 #: src/components/config/desktop/external-tools-card.tsx:155
+#: src/components/downloads/download-card.tsx:291
+#: src/components/downloads/download-card.tsx:426
+#: src/components/downloads/retry-download-dialog.tsx:390
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:88
-#: src/components/player/player-card.tsx:560
+#: src/components/player/player-card.tsx:582
 #: src/components/sessions/danmu-stats-panel.tsx:247
 #: src/components/shared/query-error.tsx:39
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:555
@@ -11690,6 +12045,10 @@ msgstr "重试退避（秒）"
 #: src/components/pipeline/presets/processors/delete-config-form.tsx:44
 msgid "Retry Delay (ms)"
 msgstr "重试延迟（ms）"
+
+#: src/components/downloads/retry-download-dialog.tsx:199
+msgid "Retry Download"
+msgstr "重试下载"
 
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:334
 msgid "Retry Job"
@@ -11917,6 +12276,10 @@ msgstr "清理后的主播名称"
 msgid "Saturday"
 msgstr "星期六"
 
+#: src/components/downloads/download-card.tsx:473
+msgid "Save"
+msgstr "保存"
+
 #: src/components/config/desktop/backend-security-card.tsx:433
 #: src/components/config/desktop/backend-security-card.tsx:515
 msgid "Save & Restart"
@@ -12018,6 +12381,11 @@ msgstr "保存的操作设置，可在后处理步骤中复用"
 #: src/components/proxies/proxy-editor-dialog.tsx:255
 msgid "Saved as {normalized}"
 msgstr "将保存为 {normalized}"
+
+#. placeholder {0}: download.header_names.join(', ')
+#: src/components/downloads/retry-download-dialog.tsx:321
+msgid "Saved headers ({0}) will be reused."
+msgstr "将沿用已保存的请求头（{0}）。"
 
 #: src/components/config/shared/proxy-route-picker.tsx:246
 msgid "Saved proxies"
@@ -12164,6 +12532,10 @@ msgstr "按名称或描述搜索..."
 #: src/components/danmu/danmu-viewer.tsx:212
 msgid "Search comments..."
 msgstr "搜索弹幕…"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:341
+msgid "Search downloads..."
+msgstr "搜索下载任务..."
 
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:99
 msgid "Search engines..."
@@ -12500,11 +12872,11 @@ msgstr "服务器本地使用后端服务器的时区。也可输入 Europe/Berl
 msgid "Server not configured"
 msgstr "服务器未配置"
 
-#: src/components/player/player-card.tsx:294
+#: src/components/player/player-card.tsx:299
 msgid "Server proxy"
 msgstr "服务器代理"
 
-#: src/components/player/player-card.tsx:271
+#: src/components/player/player-card.tsx:276
 msgid "Server proxy relays playback through this app's server with the source's upstream proxy settings."
 msgstr "服务器代理会通过本应用的服务器转发播放，并使用该来源配置的上游代理设置。"
 
@@ -12596,7 +12968,7 @@ msgid "Session thumbnail"
 msgstr "会话缩略图"
 
 #: src/components/layout/site-header.tsx:53
-#: src/lib/menu-list.ts:65
+#: src/lib/menu-list.ts:66
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:258
 msgid "Sessions"
 msgstr "录制会话"
@@ -12641,7 +13013,7 @@ msgstr "设置开播通知。"
 
 #: src/components/filters/FilterDialog.tsx:268
 #: src/components/layout/site-header.tsx:54
-#: src/lib/menu-list.ts:111
+#: src/lib/menu-list.ts:118
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:126
 msgid "Settings"
 msgstr "设置"
@@ -12674,6 +13046,10 @@ msgstr "共享的处理管道工具"
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:83
 msgid "Shell command"
 msgstr "Shell 命令"
+
+#: src/components/downloads/download-card.tsx:468
+msgid "Show"
+msgstr "定位文件"
 
 #: src/components/pipeline/workflows/step-library.tsx:282
 msgid "Show {hiddenCount} more"
@@ -12788,7 +13164,8 @@ msgstr "使用当前步骤（含未保存的修改）对一场历史录制进行
 msgid "Since {0}"
 msgstr "自 {0} 起"
 
-#: src/components/player/url-input-form.tsx:142
+#: src/components/downloads/new-download-dialog.tsx:349
+#: src/components/player/url-input-form.tsx:278
 msgid "Single URL"
 msgstr "单个 URL"
 
@@ -12843,7 +13220,7 @@ msgstr "跳过此版本"
 msgid "Skipped"
 msgstr "已跳过"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:197
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:223
 msgid "Skipped {skippedCount} duplicate stream(s)"
 msgstr "跳过了 {skippedCount} 个重复的流"
 
@@ -12895,7 +13272,7 @@ msgstr "小于此大小的文件会被删除，因分辨率或编码变化而结
 msgid "Smaller H.265"
 msgstr "更小体积 H.265"
 
-#: src/components/player/player-card.tsx:328
+#: src/components/player/player-card.tsx:333
 msgid "Smooth"
 msgstr "流畅"
 
@@ -13022,6 +13399,14 @@ msgstr "合并输出中出现不兼容的流变化时开始新文件，并应用
 msgid "Start a new file when the codec, resolution or initialization data changes, and apply file size and duration limits. The settings below apply either way."
 msgstr "在编码、分辨率或初始化数据变化时开始新文件，并应用文件大小和时长限制。无论是否开启，下方设置都会生效。"
 
+#: src/components/downloads/new-download-dialog.tsx:802
+msgid "Start Batch"
+msgstr "开始批量下载"
+
+#: src/components/downloads/new-download-dialog.tsx:800
+msgid "Start Download"
+msgstr "开始下载"
+
 #: src/components/config/shared/pipeline-recipe-bar.tsx:127
 msgid "Start from a recipe or build step by step below."
 msgstr "可以从现成配方开始，或在下方逐步搭建。"
@@ -13050,6 +13435,17 @@ msgstr "已开始"
 #: src/components/sessions/timeline-tab.tsx:242
 msgid "STARTED"
 msgstr "已启动"
+
+#. placeholder {0}: res.succeeded
+#: src/components/downloads/new-download-dialog.tsx:279
+msgid "Started {0} download(s)"
+msgstr "已启动 {0} 个下载任务"
+
+#. placeholder {0}: res.succeeded
+#. placeholder {1}: res.failed
+#: src/components/downloads/new-download-dialog.tsx:283
+msgid "Started {0} download(s), {1} failed"
+msgstr "已启动 {0} 个下载任务，{1} 个失败"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:381
 msgid "Starts BIGO did not notify: {missed}"
@@ -13149,6 +13545,10 @@ msgstr "STOKEN（可选）"
 msgid "STOKEN comes from the same netdisk page cookies as BDUSS. Some features fail without it."
 msgstr "STOKEN 与 BDUSS 来自同一个网盘页面的 Cookie。缺少它时部分功能会失败。"
 
+#: src/components/downloads/download-card.tsx:413
+msgid "Stop"
+msgstr "停止"
+
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:305
 msgid "Stop on Google Drive daily upload limit"
 msgstr "达到 Google Drive 每日上传上限时停止"
@@ -13174,7 +13574,7 @@ msgstr "存储"
 msgid "Stores these credentials on the server (plaintext, like platform cookies) so upload jobs can log in again by themselves when the session expires. Logging out forgets them."
 msgstr "将这些凭据保存在服务器上（明文，与平台 Cookie 相同），登录会话过期时上传任务可以自行重新登录。退出登录会一并清除。"
 
-#: src/components/player/player-card.tsx:467
+#: src/components/player/player-card.tsx:489
 msgid "Stream"
 msgstr "直播流"
 
@@ -13199,6 +13599,13 @@ msgstr "流详情"
 msgid "Stream ended"
 msgstr "直播结束"
 
+#: src/components/downloads/new-download-dialog.tsx:500
+#: src/components/downloads/new-download-dialog.tsx:544
+#: src/components/downloads/retry-download-dialog.tsx:226
+#: src/components/player/url-input-form.tsx:226
+msgid "Stream Format"
+msgstr "流格式"
+
 #: src/components/config/shared/output-settings-card.tsx:208
 msgid "Stream lookup"
 msgstr "地址获取方式"
@@ -13219,7 +13626,7 @@ msgstr "已下播"
 msgid "Stream online"
 msgstr "开播"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:130
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:154
 msgid "Stream parsed successfully"
 msgstr "流解析成功"
 
@@ -13230,11 +13637,11 @@ msgstr "流解析成功"
 msgid "Stream Password"
 msgstr "直播密码"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:363
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:443
 msgid "Stream Player"
 msgstr "流播放器"
 
-#: src/components/player/player-card.tsx:253
+#: src/components/player/player-card.tsx:258
 msgid "Stream source"
 msgstr "直播源"
 
@@ -13249,6 +13656,16 @@ msgstr "流结构变化"
 #: src/components/streamers/edit/active-download-card.tsx:70
 msgid "Stream URL"
 msgstr "直播链接"
+
+#: src/components/downloads/new-download-dialog.tsx:359
+#: src/components/downloads/retry-download-dialog.tsx:212
+msgctxt "direct-download"
+msgid "Stream URL"
+msgstr "流链接"
+
+#: src/components/downloads/new-download-dialog.tsx:525
+msgid "Stream URLs (one per line, up to 50)"
+msgstr "流链接（每行一个，最多 50 个）"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:285
 msgid "Stream Variant"
@@ -13346,7 +13763,7 @@ msgstr "主播更新成功"
 #: src/components/layout/site-header.tsx:55
 #: src/components/pipeline/step-in-use-dialog.tsx:113
 #: src/components/proxies/proxy-references.tsx:119
-#: src/lib/menu-list.ts:59
+#: src/lib/menu-list.ts:60
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:297
 msgid "Streamers"
 msgstr "主播"
@@ -13509,7 +13926,7 @@ msgstr "系统"
 msgid "SYSTEM"
 msgstr "系统"
 
-#: src/lib/menu-list.ts:115
+#: src/lib/menu-list.ts:122
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:125
 msgid "System Health"
 msgstr "系统健康"
@@ -14029,7 +14446,7 @@ msgstr "此服务器提供内置的 MCP 端点（streamable HTTP）。使用 API
 msgid "This source needs custom request headers. Use Auto or Server proxy to keep those headers."
 msgstr "此直播源需要自定义请求头。请使用自动模式或服务器代理以保留这些请求头。"
 
-#: src/components/player/player-card.tsx:267
+#: src/components/player/player-card.tsx:272
 msgid "This source needs request headers, so Direct is unavailable."
 msgstr "此来源需要请求头，因此无法使用直连。"
 
@@ -14053,7 +14470,7 @@ msgstr "此步骤已关联到预设 <0>{presetName}</0>。"
 msgid "This STOKEN contains no uppercase letters — it is likely the wrong value. Copy STOKEN from the netdisk page cookies, not bdstoken."
 msgstr "此 STOKEN 不含大写字母，很可能取错了值。请从网盘页面 Cookie 中复制 STOKEN，而不是 bdstoken。"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:115
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:139
 msgid "This stream is already active"
 msgstr "该流已处于活动状态"
 
@@ -14287,6 +14704,7 @@ msgid "total"
 msgstr "总计"
 
 #: src/components/pipeline/jobs/job-log-viewer.tsx:176
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:387
 msgid "Total"
 msgstr "总计"
 
@@ -14457,6 +14875,10 @@ msgstr "尝试调整搜索或过滤器。"
 msgid "Try adjusting your search."
 msgstr "尝试调整搜索。"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:424
+msgid "Try adjusting your status filter or search query."
+msgstr "尝试调整状态筛选条件或搜索关键词。"
+
 #: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:270
 msgid "Try again"
 msgstr "重试"
@@ -14467,7 +14889,7 @@ msgstr "重试"
 msgid "Try Again"
 msgstr "重试"
 
-#: src/components/player/player-card.tsx:577
+#: src/components/player/player-card.tsx:599
 msgid "Try server proxy"
 msgstr "尝试服务器代理"
 
@@ -14597,8 +15019,8 @@ msgstr "未知引擎 ID：{engineId}"
 msgid "Unknown engine type: {engineType}"
 msgstr "未知的引擎类型：{engineType}"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:141
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:207
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:165
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:233
 msgid "Unknown error"
 msgstr "未知错误"
 
@@ -14828,7 +15250,11 @@ msgstr "运行时间 <0>{0}</0>"
 msgid "URL"
 msgstr "URL"
 
-#: src/components/player/url-input-form.tsx:35
+#: src/components/downloads/download-card.tsx:254
+msgid "URL copied to clipboard"
+msgstr "链接已复制到剪贴板"
+
+#: src/components/player/url-input-form.tsx:54
 msgid "URL is required"
 msgstr "必须填写 URL"
 
@@ -14910,7 +15336,7 @@ msgstr "已用于 {summary}"
 msgid "used by {usage}"
 msgstr "被 {usage} 处使用"
 
-#: src/components/config/global/network-system-card.tsx:167
+#: src/components/config/global/network-system-card.tsx:171
 msgid "Used wherever a platform, template, streamer or account does not choose its own."
 msgstr "在平台、模板、主播或账号未自行选择时使用。"
 
@@ -14928,6 +15354,10 @@ msgstr "User-Agent"
 msgctxt "terminal-cause"
 msgid "User Disabled"
 msgstr "已被用户停用"
+
+#: src/components/downloads/headers-editor.tsx:75
+msgid "User-Agent"
+msgstr "User-Agent"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:106
 #: src/components/credentials/profile-editor-dialog.tsx:323
@@ -14955,6 +15385,10 @@ msgstr "用户"
 #: src/components/config/engines/forms/lossless-cutting-field.tsx:99
 msgid "Uses extra disk space and I/O. Temporary chunks are kept if file finalization fails."
 msgstr "会占用额外的磁盘空间和 I/O。文件收尾失败时会保留临时分块。"
+
+#: src/components/downloads/new-download-dialog.tsx:702
+msgid "Uses Global Output Folder"
+msgstr "使用全局输出文件夹"
 
 #: src/components/credentials/account-selection-section.tsx:335
 msgid "Uses the inherited setting"
@@ -15053,7 +15487,7 @@ msgctxt "danmu speed"
 msgid "Very slow"
 msgstr "极慢"
 
-#: src/components/player/player-card.tsx:406
+#: src/components/player/player-card.tsx:411
 msgid "via server proxy"
 msgstr "通过服务器代理"
 
@@ -15119,7 +15553,7 @@ msgstr "仅视频"
 msgid "Video or chat file"
 msgstr "单个视频或弹幕文件"
 
-#: src/components/player/player-card.tsx:364
+#: src/components/player/player-card.tsx:369
 msgid "Video Player"
 msgstr "视频播放器"
 
@@ -15183,6 +15617,10 @@ msgstr "查看详细日志与输出"
 msgid "View Details"
 msgstr "查看详情"
 
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:336
+msgid "View Downloads"
+msgstr "查看下载"
+
 #: src/components/pipeline/interrupted-output-list.tsx:180
 msgid "View job"
 msgstr "查看任务"
@@ -15190,6 +15628,15 @@ msgstr "查看任务"
 #: src/components/upload-status-indicator.tsx:308
 msgid "View processing jobs"
 msgstr "查看处理中的任务"
+
+#: src/components/downloads/download-card.tsx:284
+msgid "View Workflow Jobs"
+msgstr "查看处理任务"
+
+#: src/components/downloads/download-card.tsx:220
+#: src/components/downloads/new-download-dialog.tsx:413
+msgid "VOD"
+msgstr "点播"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:421
 msgid "VOD Gap Strategy"
@@ -15426,7 +15873,7 @@ msgstr "工作流"
 #: src/components/layout/site-header.tsx:76
 #: src/components/pipeline/step-in-use-dialog.tsx:114
 #: src/components/pipeline/workflows/step-library.tsx:716
-#: src/lib/menu-list.ts:86
+#: src/lib/menu-list.ts:93
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:136
 msgid "Workflows"
 msgstr "工作流"

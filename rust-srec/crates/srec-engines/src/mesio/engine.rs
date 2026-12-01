@@ -95,6 +95,11 @@ impl MesioEngine {
             DownloadProtocol::Dash => Some(ProtocolType::Dash),
             DownloadProtocol::Unknown => None,
         };
+        if config.force_protocol
+            && let Some(labelled) = labelled
+        {
+            return Ok(labelled);
+        }
         let detected = MesioDownloader::detect_protocol(&config.url);
         if let (Some(labelled), Ok(detected)) = (labelled, &detected)
             && labelled != *detected
@@ -262,6 +267,14 @@ mod tests {
         );
         assert_eq!(
             resolve("https://cdn.example/live/stream", DownloadProtocol::Flv),
+            ProtocolType::Flv
+        );
+
+        let forced_flv =
+            download_config("https://cdn.example/playlist/live", DownloadProtocol::Flv)
+                .with_force_protocol(true);
+        assert_eq!(
+            MesioEngine::resolve_protocol(&forced_flv).unwrap(),
             ProtocolType::Flv
         );
     }

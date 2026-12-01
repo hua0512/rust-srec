@@ -13,6 +13,20 @@ it('managed parse rejects raw authentication and resolve accepts only client-own
     ParseUrlRequestSchema.safeParse({
       url: 'https://example.invalid',
       credential_id: 'a',
+      headers: { Referer: 'https://example.invalid/' },
+    }).success,
+  ).toBe(false);
+  expect(
+    ParseUrlRequestSchema.safeParse({
+      url: 'https://example.invalid',
+      credential_id: 'a',
+      headers: {},
+    }).success,
+  ).toBe(true);
+  expect(
+    ParseUrlRequestSchema.safeParse({
+      url: 'https://example.invalid',
+      credential_id: 'a',
     }).success,
   ).toBe(true);
   const clientMedia = { url: 'https://example.invalid', stream_info: {} };

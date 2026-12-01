@@ -139,16 +139,16 @@ function main() {
   const sitemapXml = fs.readFileSync(path.join(DIST_DIR, 'sitemap.xml'), 'utf8');
   assert(!/AGENTS/i.test(sitemapXml), 'AGENTS URL leaked into sitemap.xml');
   const locs = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  assert(locs.length >= 134, `Expected >= 134 sitemap URLs, got ${locs.length}`);
+  assert(locs.length >= 136, `Expected >= 136 sitemap URLs, got ${locs.length}`);
   assert(new Set(locs).size === locs.length, 'Duplicate <loc> entries found in sitemap.xml');
   assert(!locs.some((u) => u.includes('/en/') || u.endsWith('/404')), 'Sitemap must exclude /en/* redirects and /404');
 
   const searchRows = JSON.parse(fs.readFileSync(path.join(DIST_DIR, 'search-index.json'), 'utf8'));
-  assert(Array.isArray(searchRows) && searchRows.length === 132, `Expected 132 search records, got ${searchRows?.length}`);
+  assert(Array.isArray(searchRows) && searchRows.length === 134, `Expected 134 search records, got ${searchRows?.length}`);
 
   // 4. Verify raw markdown files
   const rawMdFiles = walkFiles(path.join(DIST_DIR, 'raw'), /\.md$/i);
-  assert(rawMdFiles.length === 132, `Expected 132 clean raw markdown files, got ${rawMdFiles.length}`);
+  assert(rawMdFiles.length === 134, `Expected 134 clean raw markdown files, got ${rawMdFiles.length}`);
   for (const rf of rawMdFiles) {
     const text = fs.readFileSync(rf, 'utf8');
     assert(
@@ -159,7 +159,7 @@ function main() {
 
   // 5. Verify /en/* legacy hash-preserving redirects and root locale auto-detection
   const enRedirectFiles = walkFiles(path.join(DIST_DIR, 'en'), /\.html$/i);
-  assert(enRedirectFiles.length >= 67, `Expected >= 67 /en/* redirect files, got ${enRedirectFiles.length}`);
+  assert(enRedirectFiles.length >= 68, `Expected >= 68 /en/* redirect files, got ${enRedirectFiles.length}`);
   for (const rf of enRedirectFiles) {
     const html = fs.readFileSync(rf, 'utf8');
     assert(html.includes('window.location.hash'), `Redirect missing hash preservation: ${path.relative(DIST_DIR, rf)}`);

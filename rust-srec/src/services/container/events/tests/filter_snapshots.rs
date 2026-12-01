@@ -105,6 +105,7 @@ async fn lagged_config_receiver_reconciles_snapshots_without_the_lost_filter_eve
             streamer_manager: container.streamer_manager.clone(),
             config_service: container.config_service.clone(),
             download_manager: container.download_manager.clone(),
+            direct_downloads: container.direct_downloads.clone(),
             pipeline_manager: container.pipeline_manager.clone(),
             actor_registry: container.actor_registry.clone(),
             gpu_health_monitor: None,

@@ -62,7 +62,7 @@ curl http://localhost:12555/api/streamers \
 
 未绑定登录会话的访问令牌会被拒绝；请使用有效的刷新令牌换取绑定会话的新令牌对，或重新登录。`GET /api/auth/sessions` 列出当前有效的刷新令牌记录：轮换后 ID 可能改变；刷新令牌已过期或已清理的会话，即使访问令牌仍有效，也可能不在列表中。
 
-媒体、流代理以及下载、日志和实时弹幕（`/api/parse/danmu/ws`）WebSocket 路由优先使用 `Authorization: Bearer` 请求头，仅在缺少该请求头时使用 `?token=`；无效或格式错误的请求头不会回退到查询参数。只读 API 密钥可读取健康详情和录制媒体；下载、日志和 `/api/parse/danmu/ws` WebSocket（均每五秒重新验证凭据）、流代理和日志配置/归档路由需要 `full` 权限。详见 [API 密钥与 MCP](./api-keys-mcp.md)。
+媒体、流代理、直接下载的文件与 WebSocket 路由（`/api/direct-downloads/{id}/files/{index}`、`/api/direct-downloads/ws`）以及下载、日志和实时弹幕（`/api/parse/danmu/ws`）WebSocket 路由优先使用 `Authorization: Bearer` 请求头，仅在缺少该请求头时使用 `?token=`；无效或格式错误的请求头不会回退到查询参数。只读 API 密钥可读取健康详情和录制媒体；直接下载路由、下载/日志/`/api/direct-downloads/ws`/`/api/parse/danmu/ws` WebSocket（均每五秒重新验证凭据）、流代理和日志配置/归档路由需要 `full` 权限。详见 [API 密钥与 MCP](./api-keys-mcp.md)。
 
 访问令牌、刷新令牌、Cookie 和平台凭据都应按敏感信息处理，不要写入日志或源代码仓库。
 
@@ -82,7 +82,8 @@ curl http://localhost:12555/api/streamers \
 | `/api/notifications` | 通知渠道、订阅、偏好与事件 | Bearer 令牌 |
 | `/api/credentials` | 凭据配置、选择状态、验证、刷新与二维码登录 | Bearer 令牌 |
 | `/api/proxies` | 已保存的代理、连通性测试和生效的代理设置 | Bearer 令牌；API 密钥需 `full` 权限 |
-| `/api/parse` | URL 与元数据解析 | Bearer 令牌 |
+| `/api/parse` | URL 与元数据解析（含直接 FLV/M3U8 流） | Bearer 令牌 |
+| `/api/direct-downloads` | FLV 与 HLS (M3U8) 一次性探测、直接下载、文件访问与实时进度 WebSocket | Bearer 令牌；API 密钥需 `full` 权限 |
 | `/api/tools/baidupcs` | BaiduPCS-Go 账号状态、登录与退出 | Bearer 令牌 |
 | `/api/tools/aliyunpan` | Aliyunpan 账号状态、两步 OAuth 登录、网盘切换与退出 | Bearer 令牌 |
 | `/api/mcp` | MCP 服务（Streamable HTTP） | Bearer 令牌；见 [API 密钥与 MCP](./api-keys-mcp.md) |
@@ -110,6 +111,26 @@ curl http://localhost:12555/api/streamers \
 冲突返回 `409`，错误码包括 `PROXY_NAME_TAKEN`、`PROXY_DUPLICATE`（另一个代理使用了相同的地址和用户名）、`PROXY_STALE_VERSION`，或在删除仍在使用的代理时返回 `PROXY_REFERENCED`（并在 `details.references` 中列出引用方）。地址或登录信息无效时返回 `422`（`PROXY_INVALID`）。
 
 全局、平台、模板、主播、账号、通知渠道（邮件除外）和上传步骤（`rclone`、`rship`、`baidupcs`、`aliyunpan`）的写入请求通过 [`proxy_route`](../reference/configuration-overrides.md#proxy-route-json) 对象选择代理。旧的 `proxy_config` 字段会被拒绝，并返回 `422`（`PROXY_CONFIG_REPLACED`）。
+
+## 直接下载 {#direct-downloads}
+
+`/api/direct-downloads` 用于管理[一次性 FLV 与 HLS（M3U8）直接下载](../guides/direct-downloads.md)。使用 API 密钥访问任何接口（包括读取、WebSocket 与文件下载）均需 `full` 权限。响应只返回已配置的请求头名称（`header_names`、`has_custom_headers`），从不返回明文请求头内容。
+
+| 请求 | 用途 |
+|---|---|
+| `POST /api/direct-downloads` | 启动单条直接下载（返回 **201 Created**）；支持 `url`、可选 `name`、`format`（`auto`、`flv`、`hls`）、`headers`、`proxy_route`、`engine_id`（Mesio 或 FFmpeg）、输出覆盖项、分段上限与 `pipeline_preset_id` |
+| `POST /api/direct-downloads/batch` | 单次最多提交 50 条直接下载并返回逐条结果 |
+| `POST /api/direct-downloads/probe` | 探测流 URL 的格式（`flv` / `hls`）、直播或点播状态、响应元信息、建议名称及 M3U8 主播放列表变体 |
+| `GET /api/direct-downloads` | 分页查询直接下载，支持按 `status` 筛选与字面子串 `search` |
+| `GET /api/direct-downloads/stats` | 按状态汇总任务数量与当前总下载速率 |
+| `GET /api/direct-downloads/{id}` | 查询单条直接下载，运行中会叠加实时进度指标 |
+| `POST /api/direct-downloads/{id}/cancel` | 平稳中止进行中的下载并封口已写入的输出文件 |
+| `POST /api/direct-downloads/{id}/retry` | 重试 `FAILED` 或 `CANCELLED` 状态的下载，可按需替换 `url`、`format`、`headers`、`proxy_route` 或 `engine_id`（省略 `headers` 会沿用原保存的请求头，传入 `{}` 会清空） |
+| `DELETE /api/direct-downloads/{id}` | 删除非运行状态的下载记录；附带 `?delete_files=true` 可同时删除磁盘上的输出文件 |
+| `GET /api/direct-downloads/{id}/files/{index}` | 支持 Range 的已完成输出文件访问；附带 `?download=1` 返回 `Content-Disposition: attachment` 触发保存 |
+| `GET /api/direct-downloads/ws` | JSON WebSocket，推送 `snapshot`、`created`、`updated`、`progress` 与 `deleted` 事件 |
+
+`POST /api/parse` 与 `POST /api/parse/batch` 也新增可选的 `headers` 与 `format`（`auto`、`flv`、`hls`）字段，用于直接播放 FLV 与 M3U8 流（`headers` 不可与 `credential_id` 同时使用）。
 
 ## 创建响应与任务进度
 

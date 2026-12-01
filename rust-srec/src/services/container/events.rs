@@ -42,6 +42,7 @@ impl ServiceContainer {
             streamer_manager: self.streamer_manager.clone(),
             config_service: self.config_service.clone(),
             download_manager: self.download_manager.clone(),
+            direct_downloads: self.direct_downloads.clone(),
             pipeline_manager: self.pipeline_manager.clone(),
             actor_registry: self.actor_registry.clone(),
             gpu_health_monitor: self.gpu_health_monitor.get().cloned(),
@@ -68,6 +69,7 @@ impl ServiceContainer {
             streamer_manager: self.streamer_manager.clone(),
             config_service: self.config_service.clone(),
             download_manager: self.download_manager.clone(),
+            direct_downloads: self.direct_downloads.clone(),
             pipeline_manager: self.pipeline_manager.clone(),
             actor_registry: self.actor_registry.clone(),
             gpu_health_monitor: self.gpu_health_monitor.get().cloned(),
@@ -86,6 +88,7 @@ struct ConfigEventHandler {
     streamer_manager: Arc<StreamerManager<SqlxStreamerRepository>>,
     config_service: Arc<RuntimeConfigService>,
     download_manager: Arc<DownloadManager>,
+    direct_downloads: Arc<crate::direct_download::DirectDownloadService>,
     pipeline_manager: Arc<PipelineManager>,
     actor_registry: Arc<ActorRegistry>,
     gpu_health_monitor: Option<Arc<crate::metrics::GpuHealthMonitor>>,
@@ -202,6 +205,10 @@ impl ConfigEventHandler {
                                 "Updated download concurrency: max_concurrent_downloads {} -> {}",
                                 old_limit, new_limit
                             );
+                        }
+                        if new_limit != self.direct_downloads.max_concurrent_downloads() {
+                            self.direct_downloads
+                                .set_max_concurrent_downloads(new_limit);
                         }
 
                         let old_freshness = self.download_manager.queue_freshness_threshold_ms();

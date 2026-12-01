@@ -76,7 +76,7 @@ refresh token to obtain a bound token pair, or sign in again.
 change on rotation, and sessions whose refresh token has expired or been cleaned
 up may be absent even while their access token is valid.
 
-Media, stream proxy, and download, log, and live-danmu (`/api/parse/danmu/ws`) WebSocket routes use the `Authorization: Bearer` header first and accept `?token=` only when it is absent; a malformed or invalid header never falls back to the query token. Read-only API keys may read health details and recorded media; download, log, and `/api/parse/danmu/ws` WebSockets (all of which revalidate credentials every five seconds), stream proxy, and logging configuration/archive routes require `full` access. See [API Keys & MCP](./api-keys-mcp.md).
+Media, stream proxy, direct-download file and WebSocket (`/api/direct-downloads/{id}/files/{index}`, `/api/direct-downloads/ws`), and download, log, and live-danmu (`/api/parse/danmu/ws`) WebSocket routes use the `Authorization: Bearer` header first and accept `?token=` only when it is absent; a malformed or invalid header never falls back to the query token. Read-only API keys may read health details and recorded media; direct downloads, download/log/`/api/direct-downloads/ws`/`/api/parse/danmu/ws` WebSockets (all of which revalidate credentials every five seconds), stream proxy, and logging configuration/archive routes require `full` access. See [API Keys & MCP](./api-keys-mcp.md).
 
 Treat access tokens, refresh tokens, cookies, and platform credentials as secrets. Do not place tokens in logs or source control.
 
@@ -96,7 +96,8 @@ Treat access tokens, refresh tokens, cookies, and platform credentials as secret
 | `/api/notifications` | Channels, subscriptions, preferences, and events | Bearer token |
 | `/api/credentials` | Account profiles, selection status, validation, refresh and QR login | Bearer token |
 | `/api/proxies` | Saved proxies, reachability tests and effective proxy settings | Bearer token; API keys need `full` access |
-| `/api/parse` | URL and metadata parsing | Bearer token |
+| `/api/parse` | URL and metadata parsing (including direct FLV/M3U8 streams) | Bearer token |
+| `/api/direct-downloads` | One-shot FLV and HLS (M3U8) probing, downloads, file serving, and live progress WebSocket | Bearer token; API keys need `full` access |
 | `/api/tools/baidupcs` | BaiduPCS-Go account status, login and logout | Bearer token |
 | `/api/tools/aliyunpan` | Aliyunpan account status, two-step OAuth login, drive switch and logout | Bearer token |
 | `/api/mcp` | MCP server (Streamable HTTP) | Bearer token; see [API Keys & MCP](./api-keys-mcp.md) |
@@ -124,6 +125,26 @@ Platform, template and streamer writes choose accounts with a [`credential_selec
 Conflicts return `409` with `PROXY_NAME_TAKEN`, `PROXY_DUPLICATE` (another proxy has the same address and username), `PROXY_STALE_VERSION`, or `PROXY_REFERENCED` when deleting a proxy still in use, with `details.references` listing its users. An invalid address or login returns `422` `PROXY_INVALID`.
 
 Global, platform, template, streamer, account, notification-channel (except email), and upload-step (`rclone`, `rship`, `baidupcs`, `aliyunpan`) writes choose a proxy with a [`proxy_route`](../reference/configuration-overrides.md#proxy-route-json) object. The former `proxy_config` field is rejected with `422` `PROXY_CONFIG_REPLACED`.
+
+## Direct Downloads {#direct-downloads}
+
+`/api/direct-downloads` manages [one-shot FLV and HLS (M3U8) downloads](../guides/direct-downloads.md). Every route—reads, WebSocket, and file serving included—requires `full` access when using an API key. Responses expose configured header names (`header_names`, `has_custom_headers`) and never return stored custom header values.
+
+| Request | Purpose |
+|---|---|
+| `POST /api/direct-downloads` | Start a single direct download (returns **201 Created**); supports `url`, optional `name`, `format` (`auto`, `flv`, `hls`), `headers`, `proxy_route`, `engine_id` (Mesio or FFmpeg), output overrides, segment limits, and `pipeline_preset_id` |
+| `POST /api/direct-downloads/batch` | Start up to 50 direct downloads in one request and receive per-item outcomes |
+| `POST /api/direct-downloads/probe` | Probe a stream URL for format (`flv` / `hls`), live vs. VOD status, content metadata, suggested name, and master HLS variants |
+| `GET /api/direct-downloads` | Paginated list filtered by `status` and literal substring `search` |
+| `GET /api/direct-downloads/stats` | Aggregate counts by status and active combined throughput |
+| `GET /api/direct-downloads/{id}` | Single download with live progress metrics overlaid while active |
+| `POST /api/direct-downloads/{id}/cancel` | Cleanly stop an active download and finalise written output |
+| `POST /api/direct-downloads/{id}/retry` | Retry a `FAILED` or `CANCELLED` download with optional replacement `url`, `format`, `headers`, `proxy_route`, or `engine_id` (omitted `headers` reuses stored headers; `{}` clears them) |
+| `DELETE /api/direct-downloads/{id}` | Remove a non-active download record; pass `?delete_files=true` to also delete its saved output files from disk |
+| `GET /api/direct-downloads/{id}/files/{index}` | Stream a completed output file with Range support; pass `?download=1` for `Content-Disposition: attachment` |
+| `GET /api/direct-downloads/ws` | JSON WebSocket streaming `snapshot`, `created`, `updated`, `progress`, and `deleted` events |
+
+`POST /api/parse` and `POST /api/parse/batch` also accept optional `headers` and `format` (`auto`, `flv`, `hls`) fields for playing direct FLV and M3U8 streams (`headers` cannot be combined with `credential_id`).
 
 ## Creation responses and job progress
 

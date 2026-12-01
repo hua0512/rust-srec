@@ -11,7 +11,9 @@ use crate::config::ConfigService;
 use crate::database::models::{
     LiveSessionDbModel, MediaFileType, MediaOutputDbModel, Pagination, TitleEntry,
 };
-use crate::database::repositories::{ConfigRepository, SessionRepository, StreamerRepository};
+use crate::database::repositories::{
+    ConfigRepository, DirectDownloadRepository, SessionRepository, StreamerRepository,
+};
 use crate::pipeline::{
     PipelineError, PipelineManager, PipelineNotification, PipelineResult, PipelineSessionMeta,
     PipelineSessionPort, PipelineSessionSegment, PipelineSessionSummary, PipelineStreamerMeta,
@@ -19,6 +21,9 @@ use crate::pipeline::{
 };
 use crate::recorder::{PipelineDrainStatus, RecorderPipelinePort};
 use srec_core::CoreError;
+use srec_core::domain::direct_download::{
+    direct_download_correlation_id, strip_direct_download_correlation_id,
+};
 use srec_core::domain::session::SessionPipelineNotes;
 use srec_recorder::{RecorderError, RecorderResult};
 
@@ -98,6 +103,7 @@ where
 pub(crate) struct DatabasePipelineSessionPort {
     session_repo: Arc<dyn SessionRepository>,
     streamer_repo: Option<Arc<dyn StreamerRepository>>,
+    direct_download_repo: Option<Arc<dyn DirectDownloadRepository>>,
     config_port: Option<Arc<dyn SessionPipelineConfigPort>>,
 }
 
@@ -106,6 +112,7 @@ impl DatabasePipelineSessionPort {
         Self {
             session_repo,
             streamer_repo: None,
+            direct_download_repo: None,
             config_port: None,
         }
     }
@@ -115,6 +122,14 @@ impl DatabasePipelineSessionPort {
         streamer_repo: Arc<dyn StreamerRepository>,
     ) -> Self {
         self.streamer_repo = Some(streamer_repo);
+        self
+    }
+
+    pub(crate) fn with_direct_download_repository(
+        mut self,
+        direct_download_repo: Arc<dyn DirectDownloadRepository>,
+    ) -> Self {
+        self.direct_download_repo = Some(direct_download_repo);
         self
     }
 
@@ -138,6 +153,9 @@ fn to_session_summary(session: LiveSessionDbModel) -> PipelineSessionSummary {
 #[async_trait]
 impl PipelineSessionPort for DatabasePipelineSessionPort {
     async fn session_has_thumbnail(&self, session_id: &str) -> PipelineResult<bool> {
+        if strip_direct_download_correlation_id(session_id).is_some() {
+            return Ok(false);
+        }
         Ok(self
             .session_repo
             .first_thumbnail_id(session_id)
@@ -151,6 +169,15 @@ impl PipelineSessionPort for DatabasePipelineSessionPort {
         output_path: &str,
         size_bytes: i64,
     ) -> PipelineResult<bool> {
+        // Direct downloads do not have a `live_sessions` row, so skip the
+        // `media_outputs` FK insert while keeping the generated thumbnail file on disk.
+        if strip_direct_download_correlation_id(session_id).is_some() {
+            debug!(
+                session_id,
+                output_path, "Skipping media_outputs thumbnail record for direct download"
+            );
+            return Ok(false);
+        }
         // Best-effort dedupe: repeated retries/completions should not create duplicate rows.
         // (Schema does not enforce uniqueness on file_path.)
         if let Ok(existing) = self
@@ -295,6 +322,22 @@ impl PipelineSessionPort for DatabasePipelineSessionPort {
         &self,
         session_id: &str,
     ) -> PipelineResult<Option<PipelineSessionMeta>> {
+        if let Some(download_id) = strip_direct_download_correlation_id(session_id) {
+            let Some(repo) = self.direct_download_repo.as_ref() else {
+                return Ok(None);
+            };
+            return match repo.get(download_id).await {
+                Ok(download) => Ok(Some(PipelineSessionMeta {
+                    title: Some(download.name),
+                    started_at: crate::database::time::ms_to_datetime(
+                        download.started_at.unwrap_or(download.created_at),
+                    ),
+                })),
+                Err(srec_sqlite::DbError::Core(CoreError::NotFound { .. })) => Ok(None),
+                Err(error) => Err(error.into()),
+            };
+        }
+
         match self.session_repo.get_session(session_id).await {
             Ok(session) => {
                 let started_at = crate::database::time::ms_to_datetime(session.start_time);
@@ -314,6 +357,20 @@ impl PipelineSessionPort for DatabasePipelineSessionPort {
         &self,
         streamer_id: &str,
     ) -> PipelineResult<Option<PipelineStreamerMeta>> {
+        if let Some(download_id) = strip_direct_download_correlation_id(streamer_id) {
+            let Some(repo) = self.direct_download_repo.as_ref() else {
+                return Ok(None);
+            };
+            return match repo.get(download_id).await {
+                Ok(download) => Ok(Some(PipelineStreamerMeta {
+                    name: download.name,
+                    platform: Some("direct".to_owned()),
+                })),
+                Err(srec_sqlite::DbError::Core(CoreError::NotFound { .. })) => Ok(None),
+                Err(error) => Err(error.into()),
+            };
+        }
+
         let Some(streamer_repo) = self.streamer_repo.as_ref() else {
             return Ok(None);
         };
@@ -345,6 +402,87 @@ impl PipelineSessionPort for DatabasePipelineSessionPort {
             name: streamer.name,
             platform,
         }))
+    }
+}
+
+/// Adapter implementing [`srec_core::domain::direct_download::DirectDownloadPipelinePort`]
+/// over [`PipelineManager`] and [`crate::database::repositories::PipelinePresetRepository`].
+pub(crate) struct PipelineManagerDirectDownloadPort {
+    pipeline_manager: Arc<PipelineManager>,
+    preset_repository: Arc<dyn crate::database::repositories::PipelinePresetRepository>,
+}
+
+impl PipelineManagerDirectDownloadPort {
+    pub(crate) fn new(
+        pipeline_manager: Arc<PipelineManager>,
+        preset_repository: Arc<dyn crate::database::repositories::PipelinePresetRepository>,
+    ) -> Self {
+        Self {
+            pipeline_manager,
+            preset_repository,
+        }
+    }
+    async fn load_preset_dag(
+        &self,
+        preset_id: &str,
+    ) -> srec_core::CoreResult<crate::database::models::DagPipelineDefinition> {
+        let preset = match self
+            .preset_repository
+            .get_pipeline_preset(preset_id)
+            .await
+            .map_err(|e| CoreError::other(e.to_string()))?
+        {
+            Some(preset) => preset,
+            None => self
+                .preset_repository
+                .get_pipeline_preset_by_name(preset_id)
+                .await
+                .map_err(|e| CoreError::other(e.to_string()))?
+                .ok_or_else(|| CoreError::not_found("pipeline_preset", preset_id))?,
+        };
+        let raw_dag = preset.dag_definition.as_deref().ok_or_else(|| {
+            CoreError::validation(format!(
+                "Pipeline preset '{}' has no DAG definition",
+                preset.name
+            ))
+        })?;
+        let dag: crate::database::models::DagPipelineDefinition = serde_json::from_str(raw_dag)?;
+        Ok(dag)
+    }
+}
+
+#[async_trait]
+impl srec_core::domain::direct_download::DirectDownloadPipelinePort
+    for PipelineManagerDirectDownloadPort
+{
+    async fn validate_preset(&self, preset_id: &str) -> srec_core::CoreResult<()> {
+        let dag = self.load_preset_dag(preset_id).await?;
+        let analysis = self
+            .pipeline_manager
+            .analyze_dag_definition_without_tools(dag, None)
+            .await
+            .map_err(|e| CoreError::other(e.to_string()))?;
+        if !analysis.errors.is_empty() {
+            return Err(CoreError::validation(analysis.errors.join("; ")));
+        }
+        Ok(())
+    }
+
+    async fn enqueue_for_direct_download(
+        &self,
+        download_id: &str,
+        _download_name: &str,
+        preset_id: &str,
+        output_paths: Vec<String>,
+    ) -> srec_core::CoreResult<String> {
+        let dag = self.load_preset_dag(preset_id).await?;
+        let correlation = direct_download_correlation_id(download_id);
+        let created = self
+            .pipeline_manager
+            .create_dag_pipeline(&correlation, &correlation, output_paths, dag)
+            .await
+            .map_err(|e| CoreError::PipelineError(e.to_string()))?;
+        Ok(created.dag_id)
     }
 }
 

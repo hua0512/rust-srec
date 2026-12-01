@@ -1,4 +1,4 @@
-import { createLazyFileRoute } from '@tanstack/react-router';
+import { createLazyFileRoute, useNavigate } from '@tanstack/react-router';
 import React, {
   useState,
   useEffect,
@@ -7,10 +7,17 @@ import React, {
   useCallback,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { useMutation } from '@tanstack/react-query';
-import { parseUrl, parseUrlBatch } from '@/server/functions';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  createDirectDownload,
+  parseUrl,
+  parseUrlBatch,
+} from '@/server/functions';
 import { renewPlayback } from '@/server/functions/parse';
-import type { ParseUrlResponse } from '@/api/schemas';
+import { invalidateDirectDownloadQueries } from '@/api/direct-downloads';
+import type { DirectStreamFormat, ParseUrlResponse } from '@/api/schemas';
+import { errorMessage } from '@/lib/api-error';
+import { mergeHeadersCaseInsensitive } from '@/lib/direct-download-headers';
 import { UrlInputForm } from '@/components/player/url-input-form';
 import { Button } from '@/components/ui/button';
 import {
@@ -59,6 +66,10 @@ interface PlayerInstance {
   currentStream: StreamOption;
   title: string;
   headers?: Record<string, string>;
+  /** Custom headers entered by the user (excluding Cookie), kept for source refresh. */
+  customHeaders?: Record<string, string>;
+  /** Optional explicit direct format hint, kept for source refresh. */
+  format?: DirectStreamFormat;
   /** The explicitly selected account, reused when the source is parsed again. */
   credentialId?: string;
   response: ParseUrlResponse;
@@ -70,6 +81,8 @@ interface PlayerInstance {
 interface ParseRequest {
   cookies?: string;
   credential_id?: string;
+  headers?: Record<string, string>;
+  format?: DirectStreamFormat;
 }
 
 function makePlayer(
@@ -79,11 +92,17 @@ function makePlayer(
   response: ParseUrlResponse,
   currentStream: StreamOption,
 ): PlayerInstance {
+  const mergedHeaders = mergeHeadersCaseInsensitive(
+    request.headers,
+    request.cookies ? { Cookie: request.cookies } : undefined,
+  );
   return {
     id,
     currentStream,
     title,
-    headers: request.cookies ? { Cookie: request.cookies } : undefined,
+    headers: mergedHeaders,
+    customHeaders: request.headers,
+    format: request.format,
     credentialId: request.credential_id,
     response,
     muted: false,
@@ -93,9 +112,14 @@ function makePlayer(
 
 function PlayerPage() {
   const { i18n } = useLingui();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [players, setPlayers] = useState<PlayerInstance[]>([]);
   const [isImmersive, setIsImmersive] = useState(false);
   const [isAddStreamOpen, setIsAddStreamOpen] = useState(false);
+  const [downloadingPlayerId, setDownloadingPlayerId] = useState<string | null>(
+    null,
+  );
 
   const { url } = Route.useSearch();
   const autoPlayProcessed = useRef<string | null>(null);
@@ -150,6 +174,8 @@ function PlayerPage() {
         url,
         cookies: data.cookies,
         credential_id: data.credential_id,
+        headers: data.headers,
+        format: data.format,
       }));
       return parseUrlBatch({ data: requests });
     },
@@ -244,6 +270,8 @@ function PlayerPage() {
         data: {
           url: player.title,
           cookies: player.headers?.Cookie,
+          headers: player.customHeaders,
+          format: player.format,
           credential_id: player.credentialId,
         },
       });
@@ -272,6 +300,49 @@ function PlayerPage() {
       }),
     );
   };
+
+  const directDownloadMutation = useMutation({
+    mutationFn: (player: PlayerInstance) => {
+      const mergedHeaders = mergeHeadersCaseInsensitive(
+        player.currentStream.headers,
+        player.headers,
+      );
+      const streamFormat = player.currentStream.format?.toLowerCase();
+      const directFormat: DirectStreamFormat =
+        streamFormat === 'flv'
+          ? 'flv'
+          : streamFormat === 'hls'
+            ? 'hls'
+            : (player.format ?? 'auto');
+      const displayTitle =
+        typeof player.response.media_info?.title === 'string' &&
+        player.response.media_info.title.trim()
+          ? player.response.media_info.title.trim()
+          : undefined;
+      return createDirectDownload({
+        data: {
+          url: player.currentStream.url,
+          name: displayTitle,
+          format: directFormat,
+          headers: mergedHeaders,
+        },
+      });
+    },
+    onMutate: (player) => setDownloadingPlayerId(player.id),
+    onSuccess: () => {
+      void invalidateDirectDownloadQueries(queryClient);
+      toast.success(i18n._(msg`Download started`), {
+        action: {
+          label: i18n._(msg`View Downloads`),
+          onClick: () => void navigate({ to: '/downloads' }),
+        },
+      });
+    },
+    onError: (err) => {
+      toast.error(errorMessage(err, i18n._(msg`Failed to start download`)));
+    },
+    onSettled: () => setDownloadingPlayerId(null),
+  });
 
   const handleMuteChange = useCallback((playerId: string, muted: boolean) => {
     setPlayers((prev) => {
@@ -333,6 +404,15 @@ function PlayerPage() {
             player={player}
             onRemove={() => handleRemovePlayer(player.id)}
             onRefreshSource={() => handleRefreshSource(player)}
+            onDownload={
+              !player.response.playback &&
+              Boolean(player.currentStream.url.trim()) &&
+              (player.currentStream.format?.toLowerCase() === 'flv' ||
+                player.currentStream.format?.toLowerCase() === 'hls')
+                ? () => directDownloadMutation.mutate(player)
+                : undefined
+            }
+            downloading={downloadingPlayerId === player.id}
             onStreamSelect={(stream) => handleStreamChange(player.id, stream)}
             onMuteChange={(muted) => handleMuteChange(player.id, muted)}
             onVolumeChange={(volume) => handleVolumeChange(player.id, volume)}
@@ -463,7 +543,7 @@ function PlayerPage() {
 
         {/* Add Stream Dialog */}
         <Dialog open={isAddStreamOpen} onOpenChange={setIsAddStreamOpen}>
-          <DialogContent className="sm:max-w-md border-border/50 bg-background/80 backdrop-blur-xl duration-200">
+          <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto border-border/50 bg-background/80 backdrop-blur-xl duration-200">
             <DialogHeader>
               <DialogTitle>
                 <Trans>Add Stream</Trans>
@@ -496,6 +576,8 @@ interface PlayerItemProps {
   player: PlayerInstance;
   onRemove: () => void;
   onRefreshSource: () => Promise<void>;
+  onDownload?: () => void;
+  downloading?: boolean;
   onStreamSelect: (stream: StreamOption) => void;
   onMuteChange: (muted: boolean) => void;
   onVolumeChange: (volume: number) => void;
@@ -505,12 +587,15 @@ const PlayerItem = React.memo(function PlayerItem({
   player,
   onRemove,
   onRefreshSource,
+  onDownload,
+  downloading,
   onStreamSelect,
   onMuteChange,
   onVolumeChange,
 }: PlayerItemProps) {
   const headers = React.useMemo(
-    () => ({ ...player.currentStream.headers, ...player.headers }),
+    () =>
+      mergeHeadersCaseInsensitive(player.currentStream.headers, player.headers),
     [player.currentStream.headers, player.headers],
   );
 
@@ -547,6 +632,8 @@ const PlayerItem = React.memo(function PlayerItem({
           liveDanmuHandle={player.response.danmu_handle}
           headers={headers}
           streamData={player.currentStream.data}
+          onDownload={onDownload}
+          downloading={downloading}
           onRemove={onRemove}
           muted={player.muted}
           volume={player.volume}

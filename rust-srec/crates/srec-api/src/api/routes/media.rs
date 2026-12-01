@@ -56,7 +56,7 @@ impl MediaContentQuery {
 /// use either separator regardless of the host, so the last component is taken from both;
 /// anything that could terminate the quoted form or smuggle a header (quotes, backslashes,
 /// control characters) is dropped, and a name left empty falls back to the output id.
-fn attachment_disposition(file_path: &str, id: &str) -> String {
+pub(super) fn attachment_disposition(file_path: &str, id: &str) -> String {
     let base = file_path.rsplit(['/', '\\']).next().unwrap_or_default();
     let sanitized: String = base
         .chars()

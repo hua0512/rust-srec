@@ -13,6 +13,14 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Loader2, Play, Settings2, ChevronDown } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
@@ -26,6 +34,17 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import { HeadersEditor } from '@/components/downloads/headers-editor';
+import {
+  MAX_CUSTOM_HEADERS,
+  buildCustomHeaders,
+  findIncompleteHeaderRowIndex,
+  mergeHeadersCaseInsensitive,
+  parseBatchUrlLines,
+  type CustomHeaderRow,
+  type QuickHeaderValues,
+} from '@/lib/direct-download-headers';
+import type { DirectStreamFormat } from '@/api/schemas/direct-downloads';
 
 const getSingleUrlSchema = (i18n: I18n) =>
   z
@@ -61,11 +80,15 @@ export interface UrlInputFormProps {
     url: string;
     cookies?: string;
     credential_id?: string;
+    headers?: Record<string, string>;
+    format?: DirectStreamFormat;
   }) => void;
   onSubmitBatch: (data: {
     urls: string[];
     cookies?: string;
     credential_id?: string;
+    headers?: Record<string, string>;
+    format?: DirectStreamFormat;
   }) => void;
   isLoading?: boolean;
 }
@@ -78,6 +101,9 @@ export function UrlInputForm({
   const { i18n } = useLingui();
   const [mode, setMode] = useState<'single' | 'batch'>('single');
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [format, setFormat] = useState<DirectStreamFormat>('auto');
+  const [quickHeaders, setQuickHeaders] = useState<QuickHeaderValues>({});
+  const [headerRows, setHeaderRows] = useState<CustomHeaderRow[]>([]);
 
   const singleForm = useForm<SingleUrlFormValues>({
     resolver: zodResolver(getSingleUrlSchema(i18n)),
@@ -98,31 +124,141 @@ export function UrlInputForm({
   });
 
   const handleSingleSubmit = (data: SingleUrlFormValues) => {
+    if (findIncompleteHeaderRowIndex(headerRows) !== -1) {
+      setShowAdvanced(true);
+      singleForm.setError('url', {
+        message: i18n._(
+          msg`Enter both a header name and value, or remove the incomplete row`,
+        ),
+      });
+      return;
+    }
+    const headers = buildCustomHeaders(quickHeaders, headerRows);
+    const mergedForCount = mergeHeadersCaseInsensitive(
+      headers,
+      data.cookies?.trim() ? { Cookie: data.cookies.trim() } : undefined,
+    );
+    const totalHeaders = mergedForCount
+      ? Object.keys(mergedForCount).length
+      : 0;
+    if (totalHeaders > MAX_CUSTOM_HEADERS) {
+      setShowAdvanced(true);
+      singleForm.setError('url', {
+        message: i18n._(
+          msg`At most ${MAX_CUSTOM_HEADERS} custom headers are allowed`,
+        ),
+      });
+      return;
+    }
+    if (data.credential_id && headers) {
+      singleForm.setError('credential_id', {
+        message: i18n._(
+          msg`Choose an account or custom request headers, not both`,
+        ),
+      });
+      return;
+    }
     onSubmitSingle({
       url: data.url,
       cookies: data.cookies || undefined,
       credential_id: data.credential_id || undefined,
+      headers,
+      format: format !== 'auto' ? format : undefined,
     });
   };
 
   const handleBatchSubmit = (data: BatchUrlFormValues) => {
-    const urlList = data.urls
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0);
+    if (findIncompleteHeaderRowIndex(headerRows) !== -1) {
+      setShowAdvanced(true);
+      batchForm.setError('urls', {
+        message: i18n._(
+          msg`Enter both a header name and value, or remove the incomplete row`,
+        ),
+      });
+      return;
+    }
+    const headers = buildCustomHeaders(quickHeaders, headerRows);
+    const mergedForCount = mergeHeadersCaseInsensitive(
+      headers,
+      data.cookies?.trim() ? { Cookie: data.cookies.trim() } : undefined,
+    );
+    const totalHeaders = mergedForCount
+      ? Object.keys(mergedForCount).length
+      : 0;
+    if (totalHeaders > MAX_CUSTOM_HEADERS) {
+      setShowAdvanced(true);
+      batchForm.setError('urls', {
+        message: i18n._(
+          msg`At most ${MAX_CUSTOM_HEADERS} custom headers are allowed`,
+        ),
+      });
+      return;
+    }
+    if (data.credential_id && headers) {
+      batchForm.setError('credential_id', {
+        message: i18n._(
+          msg`Choose an account or custom request headers, not both`,
+        ),
+      });
+      return;
+    }
+    const urlList = parseBatchUrlLines(data.urls);
+    if (urlList.length === 0) {
+      batchForm.setError('urls', {
+        message: i18n._(msg`Please enter at least one URL`),
+      });
+      return;
+    }
 
     onSubmitBatch({
       urls: urlList,
       cookies: data.cookies || undefined,
       credential_id: data.credential_id || undefined,
+      headers,
+      format: format !== 'auto' ? format : undefined,
     });
   };
+
+  const directOptions = (
+    <div className="space-y-3 border-t border-border/50 pt-3">
+      <div className="space-y-1.5">
+        <Label className="text-xs">
+          <Trans>Stream Format</Trans>
+        </Label>
+        <Select
+          value={format}
+          onValueChange={(v) => setFormat(v as DirectStreamFormat)}
+          disabled={isLoading}
+        >
+          <SelectTrigger className="h-9 text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="auto">
+              <Trans>Auto-detect</Trans>
+            </SelectItem>
+            <SelectItem value="flv">FLV</SelectItem>
+            <SelectItem value="hls">HLS (M3U8)</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <HeadersEditor
+        quick={quickHeaders}
+        onQuickChange={setQuickHeaders}
+        rows={headerRows}
+        onRowsChange={setHeaderRows}
+        showCookie={false}
+        disabled={isLoading}
+      />
+    </div>
+  );
 
   return (
     <div className="w-full max-w-md mx-auto space-y-6">
       {/* Custom Tabs */}
       <div className="grid grid-cols-2 p-1 bg-muted/40 rounded-xl border border-border/40 backdrop-blur-sm">
         <button
+          type="button"
           onClick={() => setMode('single')}
           className={cn(
             'relative flex items-center justify-center gap-2 py-2.5 text-sm font-medium rounded-lg transition-all duration-300',
@@ -143,6 +279,7 @@ export function UrlInputForm({
           </span>
         </button>
         <button
+          type="button"
           onClick={() => setMode('batch')}
           className={cn(
             'relative flex items-center justify-center gap-2 py-2.5 text-sm font-medium rounded-lg transition-all duration-300',
@@ -186,7 +323,7 @@ export function UrlInputForm({
                       <div className="relative group">
                         <FormControl>
                           <Input
-                            placeholder="https://example.com/stream"
+                            placeholder="https://example.com/stream.m3u8"
                             className="h-12 pl-4 pr-4 bg-background/50 border-input/60 focus:border-primary/50 focus:ring-primary/20 backdrop-blur-sm transition-all shadow-sm group-hover:border-primary/30"
                             {...field}
                             disabled={isLoading}
@@ -258,6 +395,7 @@ export function UrlInputForm({
                         </FormItem>
                       )}
                     />
+                    {directOptions}
                   </CollapsibleContent>
                 </Collapsible>
 
@@ -301,7 +439,7 @@ export function UrlInputForm({
                     <FormItem>
                       <FormControl>
                         <Textarea
-                          placeholder="https://example.com/stream1&#10;https://example.com/stream2"
+                          placeholder="https://example.com/stream1.flv&#10;https://example.com/stream2.m3u8"
                           className="min-h-[140px] font-mono text-sm bg-background/50 border-input/60 focus:border-primary/50 focus:ring-primary/20 backdrop-blur-sm transition-all shadow-sm leading-relaxed p-4"
                           {...field}
                           disabled={isLoading}
@@ -375,6 +513,7 @@ export function UrlInputForm({
                         </FormItem>
                       )}
                     />
+                    {directOptions}
                   </CollapsibleContent>
                 </Collapsible>
 

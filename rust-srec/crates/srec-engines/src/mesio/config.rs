@@ -562,6 +562,7 @@ mod tests {
             session_id: "test-session".to_string(),
             initial_segment_index: 0,
             protocol: DownloadProtocol::Hls,
+            force_protocol: false,
             enable_processing: false,
             engines_override: None,
         }

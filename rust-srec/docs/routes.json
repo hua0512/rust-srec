@@ -59,6 +59,7 @@
         { "link": "/concepts/configuration", "labels": { "en": "Templates & Inheritance", "zh": "模板与继承" } },
         { "link": "/guides/schedules", "labels": { "en": "Recording Schedules", "zh": "录制时间安排" } },
         { "link": "/concepts/engines", "labels": { "en": "Recording Engines", "zh": "录制引擎" } },
+        { "link": "/guides/direct-downloads", "labels": { "en": "Direct FLV & M3U8 Downloads", "zh": "FLV 与 M3U8 直接下载" } },
         { "link": "/concepts/pipeline", "labels": { "en": "Set up Post-processing", "zh": "后处理工作流" } },
         { "link": "/concepts/notifications", "labels": { "en": "Notifications", "zh": "通知" } },
         { "link": "/guides/danmu", "labels": { "en": "Danmu & Statistics", "zh": "弹幕与统计" } }

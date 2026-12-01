@@ -13,6 +13,7 @@ import {
   Play,
   Bell,
   BookOpen,
+  Download,
 } from 'lucide-react';
 import { msg } from '@lingui/core/macro';
 import { type I18n } from '@lingui/core';
@@ -64,6 +65,12 @@ export function getMenuList(_pathname: string, i18n: I18n): Group[] {
           href: '/sessions',
           label: i18n._(msg`Sessions`),
           icon: Film,
+          submenus: [],
+        },
+        {
+          href: '/downloads',
+          label: i18n._(msg`Downloads`),
+          icon: Download,
           submenus: [],
         },
         {

@@ -194,6 +194,42 @@
       "rate_bucket_secs"
     ]
   },
+  "direct_downloads": {
+    "required_epoch_ms": [
+      "created_at",
+      "updated_at"
+    ],
+    "nullable_epoch_ms": [
+      "started_at",
+      "completed_at"
+    ],
+    "non_timestamp_columns": [
+      "id",
+      "name",
+      "url",
+      "requested_format",
+      "detected_format",
+      "is_live",
+      "status",
+      "headers_json",
+      "proxy_route",
+      "proxy_id",
+      "engine_id",
+      "engine_type",
+      "output_dir",
+      "output_filename",
+      "output_format",
+      "max_segment_duration_secs",
+      "max_segment_size_bytes",
+      "pipeline_preset_id",
+      "pipeline_dag_id",
+      "output_paths_json",
+      "bytes_downloaded",
+      "duration_secs",
+      "segments_completed",
+      "error_message"
+    ]
+  },
   "engine_configuration": {
     "required_epoch_ms": [],
     "nullable_epoch_ms": [],

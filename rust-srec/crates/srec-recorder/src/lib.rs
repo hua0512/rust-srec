@@ -4,6 +4,7 @@
 pub mod config;
 pub mod credentials;
 pub mod danmu;
+pub mod direct_download;
 pub mod downloader;
 pub mod error;
 pub mod monitor;

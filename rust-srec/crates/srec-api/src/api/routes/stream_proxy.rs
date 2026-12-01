@@ -24,9 +24,9 @@ use tokio_util::sync::CancellationToken;
 
 use self::hls::RelayContext;
 use self::managed::managed_stream_proxy;
-use self::ssrf::stream_proxy_client;
-pub(super) use self::ssrf::validate_target_url;
-use self::upstream::{fetch_upstream, is_hop_by_hop, relay_upstream};
+pub(super) use self::ssrf::{stream_proxy_client, validate_target_url};
+pub(super) use self::upstream::fetch_upstream;
+use self::upstream::{is_hop_by_hop, relay_upstream};
 use super::parse::{ParseRouteState, resolve_route_for_url};
 use crate::api::auth_service::AuthService;
 use crate::api::cors::CorsPolicy;

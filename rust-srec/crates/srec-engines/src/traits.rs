@@ -129,6 +129,10 @@ pub struct DownloadConfig {
     pub initial_segment_index: u32,
     /// Stream protocol selected for this download.
     pub protocol: DownloadProtocol,
+    /// When true, [`Self::protocol`] overrides URL-based protocol heuristics
+    /// (used for direct downloads where the user or HTTP prober already
+    /// confirmed the wire format).
+    pub force_protocol: bool,
 
     // --- Pipeline Configuration Fields ---
     /// Whether to enable stream processing through fix pipelines (HlsPipeline/FlvPipeline).
@@ -167,6 +171,7 @@ impl DownloadConfig {
             session_id: session_id.into(),
             initial_segment_index: 0,
             protocol: DownloadProtocol::Unknown,
+            force_protocol: false,
             enable_processing: true,
             engines_override: None,
         }
@@ -187,6 +192,12 @@ impl DownloadConfig {
     /// Set the stream protocol selected for the download.
     pub fn with_protocol(mut self, protocol: DownloadProtocol) -> Self {
         self.protocol = protocol;
+        self
+    }
+
+    /// Force the selected [`Self::protocol`] to take precedence over URL heuristics.
+    pub fn with_force_protocol(mut self, force: bool) -> Self {
+        self.force_protocol = force;
         self
     }
 
