@@ -21,6 +21,7 @@ import { Route as PublicLoginRouteImport } from './routes/_public/login'
 import { Route as AuthedDashboardConfigRouteRouteImport } from './routes/_authed/_dashboard/config/route'
 import { Route as AuthedDashboardDashboardRouteImport } from './routes/_authed/_dashboard/dashboard'
 import { Route as AuthedDashboardConfigGlobalRouteImport } from './routes/_authed/_dashboard/config/global'
+import { Route as AuthedDashboardDownloadsIndexRouteImport } from './routes/_authed/_dashboard/downloads/index'
 import { Route as AuthedDashboardNotificationsEventsRouteImport } from './routes/_authed/_dashboard/notifications/events'
 import { Route as AuthedDashboardPipelineIndexRouteImport } from './routes/_authed/_dashboard/pipeline/index'
 import { Route as AuthedDashboardPipelineOutputsRouteImport } from './routes/_authed/_dashboard/pipeline/outputs'
@@ -243,6 +244,16 @@ const AuthedDashboardConfigThemeLazyRoute =
     getParentRoute: () => AuthedDashboardConfigRouteRoute,
   } as any).lazy(() =>
     import('./routes/_authed/_dashboard/config/theme.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthedDashboardDownloadsIndexRoute =
+  AuthedDashboardDownloadsIndexRouteImport.update({
+    id: '/downloads/',
+    path: '/downloads/',
+    getParentRoute: () => AuthedDashboardRoute,
+  } as any).lazy(() =>
+    import('./routes/_authed/_dashboard/downloads/index.lazy').then(
       (d) => d.Route,
     ),
   )
@@ -575,6 +586,7 @@ export interface FileRoutesByFullPath {
   '/sessions/$sessionId': typeof AuthedDashboardSessionsSessionIdLazyRoute
   '/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
   '/system/health': typeof AuthedDashboardSystemHealthLazyRoute
+  '/downloads/': typeof AuthedDashboardDownloadsIndexRoute
   '/pipeline/': typeof AuthedDashboardPipelineIndexRoute
   '/player/': typeof AuthedDashboardPlayerIndexRoute
   '/sessions/': typeof AuthedDashboardSessionsIndexRoute
@@ -623,6 +635,7 @@ export interface FileRoutesByTo {
   '/sessions/$sessionId': typeof AuthedDashboardSessionsSessionIdLazyRoute
   '/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
   '/system/health': typeof AuthedDashboardSystemHealthLazyRoute
+  '/downloads': typeof AuthedDashboardDownloadsIndexRoute
   '/pipeline': typeof AuthedDashboardPipelineIndexRoute
   '/player': typeof AuthedDashboardPlayerIndexRoute
   '/sessions': typeof AuthedDashboardSessionsIndexRoute
@@ -675,6 +688,7 @@ export interface FileRoutesById {
   '/_authed/_dashboard/sessions/$sessionId': typeof AuthedDashboardSessionsSessionIdLazyRoute
   '/_authed/_dashboard/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
   '/_authed/_dashboard/system/health': typeof AuthedDashboardSystemHealthLazyRoute
+  '/_authed/_dashboard/downloads/': typeof AuthedDashboardDownloadsIndexRoute
   '/_authed/_dashboard/pipeline/': typeof AuthedDashboardPipelineIndexRoute
   '/_authed/_dashboard/player/': typeof AuthedDashboardPlayerIndexRoute
   '/_authed/_dashboard/sessions/': typeof AuthedDashboardSessionsIndexRoute
@@ -725,6 +739,7 @@ export interface FileRouteTypes {
     | '/sessions/$sessionId'
     | '/streamers/new'
     | '/system/health'
+    | '/downloads/'
     | '/pipeline/'
     | '/player/'
     | '/sessions/'
@@ -773,6 +788,7 @@ export interface FileRouteTypes {
     | '/sessions/$sessionId'
     | '/streamers/new'
     | '/system/health'
+    | '/downloads'
     | '/pipeline'
     | '/player'
     | '/sessions'
@@ -824,6 +840,7 @@ export interface FileRouteTypes {
     | '/_authed/_dashboard/sessions/$sessionId'
     | '/_authed/_dashboard/streamers/new'
     | '/_authed/_dashboard/system/health'
+    | '/_authed/_dashboard/downloads/'
     | '/_authed/_dashboard/pipeline/'
     | '/_authed/_dashboard/player/'
     | '/_authed/_dashboard/sessions/'
@@ -986,6 +1003,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/config/theme'
       preLoaderRoute: typeof AuthedDashboardConfigThemeLazyRouteImport
       parentRoute: typeof AuthedDashboardConfigRouteRoute
+    }
+    '/_authed/_dashboard/downloads/': {
+      id: '/_authed/_dashboard/downloads/'
+      path: '/downloads'
+      fullPath: '/downloads/'
+      preLoaderRoute: typeof AuthedDashboardDownloadsIndexRouteImport
+      parentRoute: typeof AuthedDashboardRoute
     }
     '/_authed/_dashboard/notifications/': {
       id: '/_authed/_dashboard/notifications/'
@@ -1273,6 +1297,7 @@ interface AuthedDashboardRouteChildren {
   AuthedDashboardSessionsSessionIdLazyRoute: typeof AuthedDashboardSessionsSessionIdLazyRoute
   AuthedDashboardStreamersNewLazyRoute: typeof AuthedDashboardStreamersNewLazyRoute
   AuthedDashboardSystemHealthLazyRoute: typeof AuthedDashboardSystemHealthLazyRoute
+  AuthedDashboardDownloadsIndexRoute: typeof AuthedDashboardDownloadsIndexRoute
   AuthedDashboardPipelineIndexRoute: typeof AuthedDashboardPipelineIndexRoute
   AuthedDashboardPlayerIndexRoute: typeof AuthedDashboardPlayerIndexRoute
   AuthedDashboardSessionsIndexRoute: typeof AuthedDashboardSessionsIndexRoute
@@ -1304,6 +1329,7 @@ const AuthedDashboardRouteChildren: AuthedDashboardRouteChildren = {
     AuthedDashboardSessionsSessionIdLazyRoute,
   AuthedDashboardStreamersNewLazyRoute: AuthedDashboardStreamersNewLazyRoute,
   AuthedDashboardSystemHealthLazyRoute: AuthedDashboardSystemHealthLazyRoute,
+  AuthedDashboardDownloadsIndexRoute: AuthedDashboardDownloadsIndexRoute,
   AuthedDashboardPipelineIndexRoute: AuthedDashboardPipelineIndexRoute,
   AuthedDashboardPlayerIndexRoute: AuthedDashboardPlayerIndexRoute,
   AuthedDashboardSessionsIndexRoute: AuthedDashboardSessionsIndexRoute,

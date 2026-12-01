@@ -20,6 +20,7 @@
 //! event channel to report progress, segment completion, and errors.
 
 mod chunked;
+pub mod direct_probe;
 mod ffmpeg;
 mod mesio;
 mod streamlink;

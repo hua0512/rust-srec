@@ -33,7 +33,7 @@ pub(super) fn is_hop_by_hop(name: &str) -> bool {
     )
 }
 
-pub(super) async fn fetch_upstream(
+pub(in crate::api::routes) async fn fetch_upstream(
     client: &reqwest::Client,
     initial_target: url::Url,
     headers: &reqwest::header::HeaderMap,
@@ -49,6 +49,7 @@ pub(super) async fn fetch_upstream_bound(
     allow_private_targets: bool,
     authentication: Option<(&crate::api::playback_context::PlaybackData, usize)>,
 ) -> ApiResult<reqwest::Response> {
+    let initial_origin = initial_target.clone();
     let mut target = initial_target;
 
     for redirect_count in 0..=MAX_REDIRECTS {
@@ -65,6 +66,10 @@ pub(super) async fn fetch_upstream_bound(
                 safe.insert(reqwest::header::RANGE, range.clone());
             }
             safe
+        } else if authentication.is_none()
+            && !srec_core::utils::ssrf::same_origin(&initial_origin, &target)
+        {
+            srec_core::utils::ssrf::cross_origin_safe_headers(headers)
         } else {
             headers.clone()
         };

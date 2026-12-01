@@ -328,7 +328,7 @@ msgid "{0} skipped"
 msgstr "{0} skipped"
 
 #. placeholder {0}: newPlayers.length
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:192
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:218
 msgid "{0} stream(s) added successfully"
 msgstr "{0} stream(s) added successfully"
 
@@ -472,6 +472,10 @@ msgstr "{outcome} (batch detection) at {time}"
 msgid "{outcome} at {time}"
 msgstr "{outcome} at {time}"
 
+#: src/components/downloads/new-download-dialog.tsx:539
+msgid "{parsedBatchCount} URL(s) ready"
+msgstr "{parsedBatchCount} URL(s) ready"
+
 #: src/components/upload-status-indicator.tsx:132
 msgid "{pending, plural, one {# queued upload} other {# queued uploads}}"
 msgstr "{pending, plural, one {# queued upload} other {# queued uploads}}"
@@ -499,6 +503,10 @@ msgstr "{runningCount} of them are still running and will be cancelled first."
 #: src/components/config/engines/forms/setting-fields.tsx:356
 msgid "{seconds} s"
 msgstr "{seconds} s"
+
+#: src/components/downloads/download-card.tsx:344
+msgid "{segmentsCompleted} file(s)"
+msgstr "{segmentsCompleted} file(s)"
 
 #: src/components/sessions/session-batch-action-bar.tsx:76
 msgid "{selectedCount, plural, one {Are you sure you want to delete # session? This action cannot be undone.} other {Are you sure you want to delete # sessions? This action cannot be undone.}}"
@@ -705,6 +713,10 @@ msgstr "90 days"
 msgid "A backward timestamp jump at least this large is checked for a shifted replay."
 msgstr "A backward timestamp jump at least this large is checked for a shifted replay."
 
+#: src/components/downloads/new-download-dialog.tsx:319
+msgid "A batch can contain at most 50 URLs"
+msgstr "A batch can contain at most 50 URLs"
+
 #: src/components/credentials/account-usage.tsx:142
 msgid "A check found it needs a refresh"
 msgstr "A check found it needs a refresh"
@@ -796,8 +808,8 @@ msgstr "Account checks, refreshes, recordings, danmu and playback with this acco
 msgid "Account default drive"
 msgstr "Account default drive"
 
-#: src/components/player/url-input-form.tsx:228
-#: src/components/player/url-input-form.tsx:342
+#: src/components/player/url-input-form.tsx:365
+#: src/components/player/url-input-form.tsx:480
 msgid "Account ID"
 msgstr "Account ID"
 
@@ -866,7 +878,7 @@ msgstr "Action is required"
 #: src/components/layout/site-header.tsx:75
 #: src/components/pipeline/workflows/step-library.tsx:713
 #: src/components/proxies/proxy-references.tsx:164
-#: src/lib/menu-list.ts:81
+#: src/lib/menu-list.ts:88
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:213
 msgid "Action presets"
 msgstr "Action presets"
@@ -879,6 +891,11 @@ msgstr "Actions"
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:232
 #: src/routes/_authed/_dashboard/config/language.lazy.tsx:113
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:275
+msgid "Active"
+msgstr "Active"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:353
+msgctxt "downloads"
 msgid "Active"
 msgstr "Active"
 
@@ -926,7 +943,7 @@ msgstr "Add a module above to configure its log level"
 msgid "Add a signed-in BIGO account on the Network tab first."
 msgstr "Add a signed-in BIGO account on the Network tab first."
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:440
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:520
 msgid "Add a stream to start your viewing session."
 msgstr "Add a stream to start your viewing session."
 
@@ -1018,6 +1035,10 @@ msgstr "Add extra argument"
 msgid "Add Filter"
 msgstr "Add Filter"
 
+#: src/components/downloads/headers-editor.tsx:120
+msgid "Add Header"
+msgstr "Add Header"
+
 #: src/components/pipeline/workflows/misplaced-steps-group.tsx:135
 msgid "Add here anyway"
 msgstr "Add here anyway"
@@ -1091,9 +1112,9 @@ msgstr "Add rship argument"
 msgid "Add Step"
 msgstr "Add Step"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:449
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:458
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:469
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:529
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:538
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:549
 msgid "Add Stream"
 msgstr "Add Stream"
 
@@ -1134,6 +1155,10 @@ msgstr "Additional CLI Flags"
 msgid "Additional FFmpeg arguments appended before the output."
 msgstr "Additional FFmpeg arguments appended before the output."
 
+#: src/components/downloads/headers-editor.tsx:109
+msgid "Additional Headers"
+msgstr "Additional Headers"
+
 #: src/components/proxies/proxy-editor-dialog.tsx:248
 #: src/components/proxies/proxy-row.tsx:228
 msgid "Address"
@@ -1170,8 +1195,8 @@ msgstr "Advanced"
 msgid "Advanced Configuration"
 msgstr "Advanced Configuration"
 
-#: src/components/player/url-input-form.tsx:211
-#: src/components/player/url-input-form.tsx:325
+#: src/components/player/url-input-form.tsx:348
+#: src/components/player/url-input-form.tsx:463
 msgid "Advanced Options"
 msgstr "Advanced Options"
 
@@ -1255,6 +1280,7 @@ msgstr "Aliyunpan Executable (Optional)"
 
 #: src/components/pipeline/workflows/step-library.tsx:136
 #: src/lib/priority.ts:48
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:268
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:171
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:84
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:286
@@ -1335,6 +1361,10 @@ msgstr "Allow Private Stream Proxy Targets"
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:84
 msgid "Also delete files from disk"
 msgstr "Also delete files from disk"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:518
+msgid "Also delete files on disk"
+msgstr "Also delete files on disk"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:145
 msgid "Also removes replays whose timestamps were shifted."
@@ -1485,7 +1515,7 @@ msgstr "Appended before output filename"
 msgid "Applied “{label}”"
 msgstr "Applied “{label}”"
 
-#: src/components/player/url-input-form.tsx:373
+#: src/components/player/url-input-form.tsx:511
 msgid "Applied to all URLs"
 msgstr "Applied to all URLs"
 
@@ -1604,6 +1634,13 @@ msgstr "At least one input path is required"
 msgid "At least one step is required"
 msgstr "At least one step is required"
 
+#: src/components/downloads/new-download-dialog.tsx:209
+#: src/components/downloads/retry-download-dialog.tsx:173
+#: src/components/player/url-input-form.tsx:148
+#: src/components/player/url-input-form.tsx:192
+msgid "At most {MAX_CUSTOM_HEADERS} custom headers are allowed"
+msgstr "At most {MAX_CUSTOM_HEADERS} custom headers are allowed"
+
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:681
 msgid "Attempt {attempt}"
 msgstr "Attempt {attempt}"
@@ -1711,9 +1748,13 @@ msgstr "Authorize in your browser using the link below, then return here and con
 
 #: src/components/config/engines/forms/mesio-sections.tsx:257
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:70
-#: src/components/player/player-card.tsx:285
+#: src/components/player/player-card.tsx:290
 msgid "Auto"
 msgstr "Auto"
+
+#: src/components/downloads/new-download-dialog.tsx:453
+msgid "Auto (Best)"
+msgstr "Auto (Best)"
 
 #: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:583
 msgid "Auto Layout"
@@ -1730,6 +1771,17 @@ msgstr "Auto Thumbnail"
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:84
 msgid "Auto tries the signature-free Web API first and falls back to parsing the live page. The live page is more likely to hit bot checks."
 msgstr "Auto tries the signature-free Web API first and falls back to parsing the live page. The live page is more likely to hit bot checks."
+
+#: src/components/downloads/new-download-dialog.tsx:512
+#: src/components/downloads/new-download-dialog.tsx:556
+#: src/components/downloads/retry-download-dialog.tsx:238
+#: src/components/player/url-input-form.tsx:238
+msgid "Auto-detect"
+msgstr "Auto-detect"
+
+#: src/components/downloads/new-download-dialog.tsx:715
+msgid "Auto-generated if empty"
+msgstr "Auto-generated if empty"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:64
 msgid "Auto-rename on conflict"
@@ -1755,6 +1807,10 @@ msgstr "Automate your stream recordings with ease and reliability."
 #: src/components/config/engines/forms/mesio-sections.tsx:713
 msgid "Automatic"
 msgstr "Automatic"
+
+#: src/components/downloads/new-download-dialog.tsx:677
+msgid "Automatic (match stream)"
+msgstr "Automatic (match stream)"
 
 #: src/components/config/shared/output-settings-card.tsx:226
 msgid "Automatic (match the site)"
@@ -1949,7 +2005,7 @@ msgstr "BaiduPCS-Go binary not available at <0>{0}</0>. Install it or set the bi
 msgid "BaiduPCS-Go Executable (Optional)"
 msgstr "BaiduPCS-Go Executable (Optional)"
 
-#: src/components/player/player-card.tsx:327
+#: src/components/player/player-card.tsx:332
 msgid "Balanced"
 msgstr "Balanced"
 
@@ -2013,11 +2069,12 @@ msgid "Batch Detection is off for this streamer"
 msgstr "Batch Detection is off for this streamer"
 
 #. placeholder {0}: error instanceof Error ? error.message : i18n._(msg`Unknown error`)
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:207
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:233
 msgid "Batch parse error: {0}"
 msgstr "Batch parse error: {0}"
 
-#: src/components/player/url-input-form.tsx:162
+#: src/components/downloads/new-download-dialog.tsx:352
+#: src/components/player/url-input-form.tsx:299
 msgid "Batch URLs"
 msgstr "Batch URLs"
 
@@ -2220,7 +2277,7 @@ msgstr "Buffered ahead"
 msgid "Buffering"
 msgstr "Buffering"
 
-#: src/components/player/player-card.tsx:313
+#: src/components/player/player-card.tsx:318
 msgid "Buffering presets are unavailable for this playback path."
 msgstr "Buffering presets are unavailable for this playback path."
 
@@ -2292,6 +2349,8 @@ msgstr "Caching and progress"
 #: src/components/config/global/backup-restore-card.tsx:546
 #: src/components/config/templates/template-card.tsx:283
 #: src/components/credentials/delete-profile-dialog.tsx:146
+#: src/components/downloads/new-download-dialog.tsx:791
+#: src/components/downloads/retry-download-dialog.tsx:378
 #: src/components/filters/FilterDialog.tsx:285
 #: src/components/layout/themes/import-modal.tsx:107
 #: src/components/notifications/channel-card.tsx:178
@@ -2320,6 +2379,7 @@ msgstr "Caching and progress"
 #: src/components/streamers/streamer-editor.tsx:252
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:499
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:238
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:537
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:175
 #: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:206
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:394
@@ -2352,7 +2412,13 @@ msgstr "Cancel this upload?"
 msgid "Cancel upload"
 msgstr "Cancel upload"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:163
+msgid "Cancellation requested"
+msgstr "Cancellation requested"
+
+#: src/components/downloads/download-card.tsx:160
 #: src/components/pipeline/status-config.ts:185
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:273
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:99
 msgid "Cancelled"
 msgstr "Cancelled"
@@ -2417,7 +2483,7 @@ msgstr "Change Password"
 msgid "Change Password Required"
 msgstr "Change Password Required"
 
-#: src/components/player/player-card.tsx:589
+#: src/components/player/player-card.tsx:611
 msgid "Change source"
 msgstr "Change source"
 
@@ -2437,7 +2503,7 @@ msgstr "Changes to accounts are saved right away."
 msgid "Changing Password..."
 msgstr "Changing Password..."
 
-#: src/components/player/player-card.tsx:310
+#: src/components/player/player-card.tsx:315
 msgid "Changing this restarts the player."
 msgstr "Changing this restarts the player."
 
@@ -2627,8 +2693,13 @@ msgstr "Chinese Simplified"
 msgid "Choose a single platform to manage its accounts."
 msgstr "Choose a single platform to manage its accounts."
 
-#: src/components/player/url-input-form.tsx:41
-#: src/components/player/url-input-form.tsx:53
+#: src/components/player/url-input-form.tsx:156
+#: src/components/player/url-input-form.tsx:200
+msgid "Choose an account or custom request headers, not both"
+msgstr "Choose an account or custom request headers, not both"
+
+#: src/components/player/url-input-form.tsx:60
+#: src/components/player/url-input-form.tsx:72
 msgid "Choose an account or raw cookies, not both"
 msgstr "Choose an account or raw cookies, not both"
 
@@ -2723,6 +2794,7 @@ msgstr "Clear"
 msgid "Clear date range"
 msgstr "Clear date range"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:443
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:330
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:331
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:369
@@ -2730,6 +2802,10 @@ msgstr "Clear date range"
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:455
 msgid "Clear filters"
 msgstr "Clear filters"
+
+#: src/components/downloads/retry-download-dialog.tsx:315
+msgid "Clear saved headers"
+msgstr "Clear saved headers"
 
 #: src/components/shared/batch-action-bar.tsx:89
 #: src/components/shared/batch-action-bar.tsx:95
@@ -2795,7 +2871,7 @@ msgstr "Close"
 msgid "Close button hides to tray"
 msgstr "Close button hides to tray"
 
-#: src/components/player/player-card.tsx:525
+#: src/components/player/player-card.tsx:547
 msgid "Close playback details"
 msgstr "Close playback details"
 
@@ -2903,8 +2979,11 @@ msgstr "Complete login"
 msgid "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 msgstr "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 
+#: src/components/downloads/download-card.tsx:144
 #: src/components/pipeline/status-config.ts:179
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:327
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:271
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:369
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:272
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:576
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:93
@@ -3003,7 +3082,7 @@ msgstr "Config Path (Optional)"
 #: src/components/pipeline/presets/editor/preset-config-form.tsx:81
 #: src/components/pipeline/workflows/step-config-dialog.tsx:493
 #: src/components/pipeline/workflows/workflow-editor.tsx:200
-#: src/lib/menu-list.ts:120
+#: src/lib/menu-list.ts:127
 msgid "Configuration"
 msgstr "Configuration"
 
@@ -3151,7 +3230,7 @@ msgid "Connecting..."
 msgstr "Connecting..."
 
 #: src/components/notifications/events/payload-preview.tsx:53
-#: src/components/player/player-card.tsx:264
+#: src/components/player/player-card.tsx:269
 msgid "Connection"
 msgstr "Connection"
 
@@ -3188,6 +3267,10 @@ msgstr "Consecutive Failures"
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:282
 msgid "Container"
 msgstr "Container"
+
+#: src/components/downloads/new-download-dialog.tsx:687
+msgid "Container override applies to FFmpeg engines. Mesio writes the native stream format."
+msgstr "Container override applies to FFmpeg engines. Mesio writes the native stream format."
 
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:387
 msgid "Context"
@@ -3258,13 +3341,17 @@ msgstr "Convert only the danmu recorded for this session's segments"
 msgid "Converted video"
 msgstr "Converted video"
 
+#: src/components/downloads/headers-editor.tsx:92
+msgid "Cookie"
+msgstr "Cookie"
+
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:148
 msgid "Cookie string"
 msgstr "Cookie string"
 
 #: src/components/credentials/profile-editor-dialog.tsx:285
-#: src/components/player/url-input-form.tsx:248
-#: src/components/player/url-input-form.tsx:362
+#: src/components/player/url-input-form.tsx:385
+#: src/components/player/url-input-form.tsx:500
 msgid "Cookies"
 msgstr "Cookies"
 
@@ -3330,6 +3417,10 @@ msgstr "Copy Directory"
 msgid "Copy File"
 msgstr "Copy File"
 
+#: src/components/downloads/download-card.tsx:274
+msgid "Copy File Path"
+msgstr "Copy File Path"
+
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:33
 msgid "Copy Files"
 msgstr "Copy Files"
@@ -3374,6 +3465,10 @@ msgstr "Copy the full Cookie header from a logged-in Baidu Netdisk page (browser
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:383
 msgid "Copy this key now. For security reasons it is shown only once and cannot be recovered later."
 msgstr "Copy this key now. For security reasons it is shown only once and cannot be recovered later."
+
+#: src/components/downloads/download-card.tsx:262
+msgid "Copy URL"
+msgstr "Copy URL"
 
 #: src/components/config/engines/engines-panel.tsx:205
 msgid "Could not check whether this tool is installed."
@@ -3428,6 +3523,10 @@ msgstr "Could not load presets: {0}"
 msgid "Could not load the preset <0>{presetName}</0>. Check that the server is reachable and try again."
 msgstr "Could not load the preset <0>{presetName}</0>. Check that the server is reachable and try again."
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:242
+msgid "Could not open in external player"
+msgstr "Could not open in external player"
+
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:326
 msgid "Could not open the file: {message}"
 msgstr "Could not open the file: {message}"
@@ -3439,6 +3538,10 @@ msgstr "Could not read the storage quota."
 #: src/components/streamers/card/lossless-cut-action.tsx:67
 msgid "Could not request lossless cutting. Refresh the recording status and try again."
 msgstr "Could not request lossless cutting. Refresh the recording status and try again."
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:208
+msgid "Could not show the file in folder"
+msgstr "Could not show the file in folder"
 
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:270
 msgid "Could not show the file: {message}"
@@ -3787,9 +3890,19 @@ msgstr "Custom Flags"
 msgid "Custom Header"
 msgstr "Custom Header"
 
+#: src/components/downloads/retry-download-dialog.tsx:292
 #: src/components/notifications/forms/webhook-form.tsx:355
 msgid "Custom Headers"
 msgstr "Custom Headers"
+
+#: src/components/downloads/retry-download-dialog.tsx:352
+msgid "Custom Headers (Optional)"
+msgstr "Custom Headers (Optional)"
+
+#. placeholder {0}: download.header_names.join(', ')
+#: src/components/downloads/download-card.tsx:236
+msgid "Custom headers: {0}"
+msgstr "Custom headers: {0}"
 
 #: src/components/config/shared/pipeline-stage-column.tsx:373
 msgid "Custom here"
@@ -3907,7 +4020,7 @@ msgid "Dark"
 msgstr "Dark"
 
 #: src/components/layout/site-header.tsx:52
-#: src/lib/menu-list.ts:47
+#: src/lib/menu-list.ts:48
 msgid "Dashboard"
 msgstr "Dashboard"
 
@@ -3975,6 +4088,11 @@ msgstr "Default"
 #: src/components/config/engines/forms/setting-fields.tsx:102
 msgid "Default ({fallback})"
 msgstr "Default ({fallback})"
+
+#: src/components/downloads/new-download-dialog.tsx:652
+#: src/components/downloads/retry-download-dialog.tsx:260
+msgid "Default (Mesio)"
+msgstr "Default (Mesio)"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-quality-combobox.tsx:32
 msgid "Default Douyu quality"
@@ -4054,6 +4172,7 @@ msgstr "Delay between the re-checks used to confirm a streamer has really gone o
 #: src/components/config/templates/template-card.tsx:292
 #: src/components/credentials/account-row.tsx:302
 #: src/components/credentials/delete-profile-dialog.tsx:153
+#: src/components/downloads/download-card.tsx:302
 #: src/components/notifications/channel-card.tsx:161
 #: src/components/notifications/channel-card.tsx:184
 #: src/components/pipeline/constants.tsx:50
@@ -4074,6 +4193,7 @@ msgstr "Delay between the re-checks used to confirm a streamer has really gone o
 #: src/components/sessions/session-card.tsx:300
 #: src/components/shared/confirm-dialog.tsx:66
 #: src/components/streamers/card/stream-actions-menu.tsx:111
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:554
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:259
 msgid "Delete"
 msgstr "Delete"
@@ -4107,6 +4227,10 @@ msgstr "Delete all"
 #: src/components/notifications/channel-card.tsx:167
 msgid "Delete Channel?"
 msgstr "Delete Channel?"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:505
+msgid "Delete Download"
+msgstr "Delete Download"
 
 #: src/components/pipeline/interrupted-output-list.tsx:239
 msgid "Delete every partial file?"
@@ -4323,6 +4447,10 @@ msgstr "Delivery Policy"
 msgid "Depends On (Ancestors)"
 msgstr "Depends On (Ancestors)"
 
+#: src/components/downloads/new-download-dialog.tsx:492
+msgid "Derived from URL if empty"
+msgstr "Derived from URL if empty"
+
 #: src/components/pipeline/workflows/workflow-editor.tsx:235
 msgid "Describe what this workflow does..."
 msgstr "Describe what this workflow does..."
@@ -4453,6 +4581,15 @@ msgstr "Details for {0}"
 msgid "Detected"
 msgstr "Detected"
 
+#. placeholder {0}: data.format.toUpperCase()
+#: src/components/downloads/new-download-dialog.tsx:171
+msgid "Detected {0} stream"
+msgstr "Detected {0} stream"
+
+#: src/components/downloads/new-download-dialog.tsx:432
+msgid "Detected HLS variants (click to select a specific stream):"
+msgstr "Detected HLS variants (click to select a specific stream):"
+
 #: src/components/streamers/config/streamer-identity-fields.tsx:179
 msgid "Detecting…"
 msgstr "Detecting…"
@@ -4474,7 +4611,7 @@ msgid "Dimensions & Filters"
 msgstr "Dimensions & Filters"
 
 #: src/components/notifications/events/payload-preview.tsx:58
-#: src/components/player/player-card.tsx:288
+#: src/components/player/player-card.tsx:293
 #: src/components/proxies/proxy-route-label.tsx:33
 msgid "Direct"
 msgstr "Direct"
@@ -4627,6 +4764,10 @@ msgstr "Download"
 msgid "Download {0}"
 msgstr "Download {0}"
 
+#: src/components/downloads/new-download-dialog.tsx:335
+msgid "Download a live or VOD FLV or HLS (M3U8) stream directly without creating a monitored streamer."
+msgstr "Download a live or VOD FLV or HLS (M3U8) stream directly without creating a monitored streamer."
+
 #: src/components/streamers/card/use-streamer-status.tsx:168
 msgid "Download activity looks healthy"
 msgstr "Download activity looks healthy"
@@ -4634,6 +4775,11 @@ msgstr "Download activity looks healthy"
 #: src/components/logging/log-file-browser.tsx:237
 msgid "Download All"
 msgstr "Download All"
+
+#. placeholder {0}: res.files_deleted
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:178
+msgid "Download and {0} file(s) deleted"
+msgstr "Download and {0} file(s) deleted"
 
 #: src/components/config/global/backup-restore-card.tsx:278
 msgid "Download Backup"
@@ -4648,7 +4794,13 @@ msgstr "Download Concurrency"
 msgid "Download Delay"
 msgstr "Download Delay"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:181
+msgid "Download deleted"
+msgstr "Download deleted"
+
 #: src/components/config/shared/output-settings-card.tsx:166
+#: src/components/downloads/new-download-dialog.tsx:640
+#: src/components/downloads/retry-download-dialog.tsx:248
 msgid "Download Engine"
 msgstr "Download Engine"
 
@@ -4670,20 +4822,33 @@ msgstr "Download Manager"
 msgid "Download release"
 msgstr "Download release"
 
+#: src/components/downloads/retry-download-dialog.tsx:145
+msgid "Download restarted"
+msgstr "Download restarted"
+
 #: src/components/config/shared/network-settings-card.tsx:89
 msgid "Download Retry Policy"
 msgstr "Download Retry Policy"
 
+#: src/components/downloads/new-download-dialog.tsx:254
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:334
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:295
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:313
 msgid "Download started"
 msgstr "Download started"
 
+#: src/components/player/player-card.tsx:426
+#: src/components/player/player-card.tsx:427
+msgid "Download stream"
+msgstr "Download stream"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:642
 msgid "Downloaded bytes between progress updates. 0 updates on every chunk."
 msgstr "Downloaded bytes between progress updates. 0 updates on every chunk."
 
+#: src/components/downloads/download-card.tsx:136
 #: src/components/streamers/edit/active-download-card.tsx:61
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:269
 msgid "Downloading"
 msgstr "Downloading"
 
@@ -4695,6 +4860,11 @@ msgstr "Downloading {0}"
 #: src/components/logging/log-file-browser.tsx:121
 msgid "Downloading..."
 msgstr "Downloading..."
+
+#: src/lib/menu-list.ts:72
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:301
+msgid "Downloads"
+msgstr "Downloads"
 
 #: src/components/config/shared/pipeline-tabs-section.tsx:462
 msgid "Drag actions to reorder or move them between stages."
@@ -5137,6 +5307,10 @@ msgstr "Engine updated successfully"
 msgid "Engine used for downloads when not specified by platform/streamer."
 msgstr "Engine used for downloads when not specified by platform/streamer."
 
+#: src/components/downloads/new-download-dialog.tsx:626
+msgid "Engine, Output & Workflow"
+msgstr "Engine, Output & Workflow"
+
 #: src/components/config/engines/engines-panel.tsx:358
 #: src/components/config/global/backup-restore-card.tsx:404
 #: src/components/config/global/backup-restore-card.tsx:409
@@ -5166,7 +5340,7 @@ msgstr "Enter a unique name"
 msgid "Enter a URL above"
 msgstr "Enter a URL above"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:472
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:552
 msgid "Enter a URL to parse and play a stream"
 msgstr "Enter a URL to parse and play a stream"
 
@@ -5190,9 +5364,24 @@ msgstr "Enter an address such as http://proxy.example:8080."
 msgid "Enter at least {count, plural, one {# character} other {# characters}}"
 msgstr "Enter at least {count, plural, one {# character} other {# characters}}"
 
+#: src/components/downloads/retry-download-dialog.tsx:184
+msgid "Enter at least one replacement header, or choose Clear saved headers"
+msgstr "Enter at least one replacement header, or choose Clear saved headers"
+
 #: src/lib/zod-i18n.ts:56
 msgid "Enter at most {count, plural, one {# character} other {# characters}}"
 msgstr "Enter at most {count, plural, one {# character} other {# characters}}"
+
+#: src/components/downloads/new-download-dialog.tsx:200
+#: src/components/downloads/retry-download-dialog.tsx:165
+#: src/components/player/url-input-form.tsx:131
+#: src/components/player/url-input-form.tsx:175
+msgid "Enter both a header name and value, or remove the incomplete row"
+msgstr "Enter both a header name and value, or remove the incomplete row"
+
+#: src/components/downloads/headers-editor.tsx:170
+msgid "Enter both a header name and value, or remove the incomplete row."
+msgstr "Enter both a header name and value, or remove the incomplete row."
 
 #: src/components/filters/forms/KeywordFilterForm.tsx:62
 msgid "Enter keywords to exclude..."
@@ -5361,8 +5550,8 @@ msgstr "Execution time (default)"
 msgid "Executions"
 msgstr "Executions"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:320
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:380
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:391
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:460
 msgid "Exit Immersive"
 msgstr "Exit Immersive"
 
@@ -5494,10 +5683,13 @@ msgctxt "Friday initial"
 msgid "F"
 msgstr "F"
 
+#: src/components/downloads/download-card.tsx:152
 #: src/components/pipeline/jobs/job-uploads-card.tsx:52
 #: src/components/pipeline/status-config.ts:181
 #: src/components/upload-status-indicator.tsx:413
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:338
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:272
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:378
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:96
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:436
 msgid "Failed"
@@ -5599,6 +5791,10 @@ msgstr "Failed to create workflow: {0}"
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:116
 msgid "Failed to delete channel"
 msgstr "Failed to delete channel"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:187
+msgid "Failed to delete download"
+msgstr "Failed to delete download"
 
 #: src/components/config/engines/engines-panel.tsx:187
 msgid "Failed to delete engine"
@@ -5709,6 +5905,10 @@ msgstr "Failed to load danmu statistics."
 msgid "Failed to load desktop settings"
 msgstr "Failed to load desktop settings"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:399
+msgid "Failed to load downloads"
+msgstr "Failed to load downloads"
+
 #: src/components/config/engines/engines-panel.tsx:370
 msgid "Failed to load engines"
 msgstr "Failed to load engines"
@@ -5787,6 +5987,7 @@ msgstr "Failed to open folder"
 msgid "Failed to open path picker"
 msgstr "Failed to open path picker"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:227
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:287
 msgid "Failed to open the download link"
 msgstr "Failed to open the download link"
@@ -5800,9 +6001,13 @@ msgstr "Failed to open the release page."
 msgid "Failed to parse danmu file"
 msgstr "Failed to parse danmu file"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:135
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:159
 msgid "Failed to parse URL"
 msgstr "Failed to parse URL"
+
+#: src/components/downloads/new-download-dialog.tsx:175
+msgid "Failed to probe stream URL"
+msgstr "Failed to probe stream URL"
 
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:298
 msgid "Failed to process selected pipelines"
@@ -5831,6 +6036,10 @@ msgstr "Failed to restart Rust-Srec"
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:269
 msgid "Failed to retry all failed pipelines"
 msgstr "Failed to retry all failed pipelines"
+
+#: src/components/downloads/retry-download-dialog.tsx:149
+msgid "Failed to retry download"
+msgstr "Failed to retry download"
 
 #: src/components/pipeline/jobs/use-job-actions.ts:37
 msgid "Failed to retry job"
@@ -5879,6 +6088,19 @@ msgstr "Failed to skip this update version."
 #: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:132
 msgid "Failed to start Aliyun Drive login"
 msgstr "Failed to start Aliyun Drive login"
+
+#: src/components/downloads/new-download-dialog.tsx:292
+msgid "Failed to start batch downloads"
+msgstr "Failed to start batch downloads"
+
+#: src/components/downloads/new-download-dialog.tsx:259
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:342
+msgid "Failed to start download"
+msgstr "Failed to start download"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:166
+msgid "Failed to stop download"
+msgstr "Failed to stop download"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:139
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:148
@@ -6080,6 +6302,7 @@ msgstr "File kept and removed from the list"
 msgid "File Operations"
 msgstr "File Operations"
 
+#: src/components/downloads/download-card.tsx:269
 #: src/components/pipeline/outputs/output-card.tsx:75
 msgid "File path copied to clipboard"
 msgstr "File path copied to clipboard"
@@ -6087,6 +6310,10 @@ msgstr "File path copied to clipboard"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:471
 msgid "File size threshold (--multi-thread-cutoff)."
 msgstr "File size threshold (--multi-thread-cutoff)."
+
+#: src/components/downloads/new-download-dialog.tsx:712
+msgid "Filename (Optional)"
+msgstr "Filename (Optional)"
 
 #: src/components/config/global/file-config-card.tsx:77
 #: src/components/config/shared/output-settings-card.tsx:102
@@ -6719,13 +6946,27 @@ msgstr "HD Thumbnail"
 msgid "Header Key"
 msgstr "Header Key"
 
+#: src/components/downloads/headers-editor.tsx:133
+#: src/components/downloads/headers-editor.tsx:134
+msgid "Header name"
+msgstr "Header name"
+
 #: src/lib/split-reason.ts:51
 msgid "Header received"
 msgstr "Header received"
 
+#: src/components/downloads/headers-editor.tsx:144
+#: src/components/downloads/headers-editor.tsx:145
+msgid "Header value"
+msgstr "Header value"
+
 #: src/components/notifications/forms/webhook-form.tsx:328
 msgid "Header Value"
 msgstr "Header Value"
+
+#: src/components/downloads/new-download-dialog.tsx:580
+msgid "Headers & Proxy"
+msgstr "Headers & Proxy"
 
 #: src/components/layout/site-header.tsx:78
 msgid "Health"
@@ -6881,7 +7122,7 @@ msgstr "How chat activity is summarised on the session page."
 msgid "How checks, recordings, danmu and playback here connect. An account with its own proxy setting keeps it."
 msgstr "How checks, recordings, danmu and playback here connect. An account with its own proxy setting keeps it."
 
-#: src/components/player/player-card.tsx:534
+#: src/components/player/player-card.tsx:556
 msgid "How far playback trails the available stream, not the total broadcast delay."
 msgstr "How far playback trails the available stream, not the total broadcast delay."
 
@@ -7066,7 +7307,7 @@ msgctxt "file kind"
 msgid "image"
 msgstr "image"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:385
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:465
 msgid "Immersive Mode"
 msgstr "Immersive Mode"
 
@@ -7268,6 +7509,7 @@ msgstr "Interval between checks."
 msgid "Interval between offline checks."
 msgstr "Interval between offline checks."
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:220
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:277
 msgid "Invalid download URL"
 msgstr "Invalid download URL"
@@ -7382,7 +7624,7 @@ msgid "Job Timeouts"
 msgstr "Job Timeouts"
 
 #: src/components/layout/site-header.tsx:73
-#: src/lib/menu-list.ts:91
+#: src/lib/menu-list.ts:98
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:410
 msgid "Jobs"
 msgstr "Jobs"
@@ -7454,6 +7696,10 @@ msgstr "Keep recording in the background when you close the main window instead 
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:240
 msgid "Keep Running"
 msgstr "Keep Running"
+
+#: src/components/downloads/retry-download-dialog.tsx:309
+msgid "Keep saved headers"
+msgstr "Keep saved headers"
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:671
 msgid "Keep the computer awake while active recordings are running; the display can still turn off."
@@ -7572,7 +7818,7 @@ msgstr "Last refreshed"
 msgid "Last used"
 msgstr "Last used"
 
-#: src/components/player/player-card.tsx:305
+#: src/components/player/player-card.tsx:310
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:236
 msgid "Latency"
 msgstr "Latency"
@@ -7610,12 +7856,16 @@ msgstr "Leave empty to keep the current password."
 msgid "Leave empty to keep the first video part's container format."
 msgstr "Leave empty to keep the first video part's container format."
 
+#: src/components/downloads/retry-download-dialog.tsx:355
+msgid "Leave empty to retry without custom HTTP headers."
+msgstr "Leave empty to retry without custom HTTP headers."
+
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:455
 msgid "Leave empty to use ALIYUNPAN_CONFIG_DIR or aliyunpan's default location."
 msgstr "Leave empty to use ALIYUNPAN_CONFIG_DIR or aliyunpan's default location."
 
-#: src/components/player/url-input-form.tsx:234
-#: src/components/player/url-input-form.tsx:348
+#: src/components/player/url-input-form.tsx:371
+#: src/components/player/url-input-form.tsx:486
 msgid "Leave empty to use the saved account selection."
 msgstr "Leave empty to use the saved account selection."
 
@@ -7692,6 +7942,8 @@ msgstr "Linked recipe “{0}”"
 msgid "List"
 msgstr "List"
 
+#: src/components/downloads/download-card.tsx:211
+#: src/components/downloads/new-download-dialog.tsx:407
 #: src/components/streamers/card/use-streamer-status.tsx:423
 #: src/components/streamers/edit/recent-sessions-list.tsx:76
 #: src/components/streamers/edit/status-check-history.tsx:403
@@ -7703,7 +7955,7 @@ msgstr "List"
 msgid "Live"
 msgstr "Live"
 
-#: src/components/player/player-card.tsx:369
+#: src/components/player/player-card.tsx:374
 #: src/components/sessions/session-card.tsx:173
 #: src/components/sessions/session-header.tsx:15
 msgid "LIVE"
@@ -7951,7 +8203,7 @@ msgstr "Lossless cutting will not be used"
 msgid "Lossless Split"
 msgstr "Lossless Split"
 
-#: src/components/player/player-card.tsx:326
+#: src/components/player/player-card.tsx:331
 #: src/components/streamers/config/streamer-recording-fields.tsx:113
 #: src/components/streamers/streamer-batch-action-bar.tsx:176
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:498
@@ -8141,6 +8393,14 @@ msgstr "Max Retries"
 #: src/components/config/engines/forms/mesio-sections.tsx:340
 msgid "Max Retry Delay (ms)"
 msgstr "Max Retry Delay (ms)"
+
+#: src/components/downloads/new-download-dialog.tsx:728
+msgid "Max Segment Duration (seconds)"
+msgstr "Max Segment Duration (seconds)"
+
+#: src/components/downloads/new-download-dialog.tsx:742
+msgid "Max Segment Size (MB)"
+msgstr "Max Segment Size (MB)"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:176
 #: src/components/config/engines/forms/mesio-sections.tsx:428
@@ -8561,6 +8821,10 @@ msgstr "My Template"
 msgid "Name"
 msgstr "Name"
 
+#: src/components/downloads/new-download-dialog.tsx:488
+msgid "Name (Optional)"
+msgstr "Name (Optional)"
+
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:534
 msgid "Name A-Z"
 msgstr "Name A-Z"
@@ -8655,6 +8919,12 @@ msgstr "Never"
 #: src/components/layout/site-header.tsx:79
 msgid "New"
 msgstr "New"
+
+#: src/components/downloads/new-download-dialog.tsx:332
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:314
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:451
+msgid "New Download"
+msgstr "New Download"
 
 #: src/components/notifications/channel-form.tsx:321
 msgid "New notification channel"
@@ -8794,6 +9064,10 @@ msgstr "no destination set"
 msgid "No detailed error message available"
 msgstr "No detailed error message available"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:419
+msgid "No downloads yet"
+msgstr "No downloads yet"
+
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:102
 msgid "No engines found."
 msgstr "No engines found."
@@ -8868,6 +9142,10 @@ msgstr "No logs available for this execution."
 #: src/components/logging/log-viewer.tsx:429
 msgid "No logs to display"
 msgstr "No logs to display"
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:417
+msgid "No matching downloads"
+msgstr "No matching downloads"
 
 #: src/components/notifications/subscription-manager.tsx:393
 msgid "No matching events found"
@@ -8954,11 +9232,11 @@ msgstr "No platforms configured"
 msgid "No platforms found"
 msgstr "No platforms found"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:132
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:156
 msgid "No playable stream found in response"
 msgstr "No playable stream found in response"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:201
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:227
 msgid "No playable streams found"
 msgstr "No playable streams found"
 
@@ -9127,6 +9405,7 @@ msgstr "Nobody chatted during this part, so there was nothing to turn into subti
 #: src/components/config/engines/forms/setting-fields.tsx:1082
 #: src/components/config/engines/forms/streamlink-form.tsx:76
 #: src/components/config/engines/forms/streamlink-form.tsx:85
+#: src/components/downloads/new-download-dialog.tsx:771
 #: src/components/notifications/forms/webhook-form.tsx:184
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:365
 msgid "None"
@@ -9339,7 +9618,7 @@ msgid "Notification Service"
 msgstr "Notification Service"
 
 #: src/components/layout/site-header.tsx:61
-#: src/lib/menu-list.ts:125
+#: src/lib/menu-list.ts:132
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:178
 msgid "Notifications"
 msgstr "Notifications"
@@ -9509,6 +9788,10 @@ msgstr "One merged MP4"
 msgid "One word per line"
 msgstr "One word per line"
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:303
+msgid "One-shot downloads for live and VOD FLV or HLS (M3U8) streams"
+msgstr "One-shot downloads for live and VOD FLV or HLS (M3U8) streams"
+
 #: src/components/sessions/session-card.tsx:94
 msgid "Ongoing"
 msgstr "Ongoing"
@@ -9556,6 +9839,11 @@ msgstr "Open folder"
 #: src/components/config/shared/pipeline-scope-strip.tsx:241
 msgid "Open Global post-processing"
 msgstr "Open Global post-processing"
+
+#: src/components/downloads/download-card.tsx:450
+#: src/components/downloads/download-card.tsx:451
+msgid "Open in external player"
+msgstr "Open in external player"
 
 #: src/components/sessions/recordings-tab.tsx:224
 msgid "Open in player"
@@ -9728,11 +10016,16 @@ msgstr "Output Detection"
 msgid "Output Folder"
 msgstr "Output Folder"
 
+#: src/components/downloads/new-download-dialog.tsx:699
+msgid "Output Folder (Optional)"
+msgstr "Output Folder (Optional)"
+
 #: src/lib/notification-event-types.ts:37
 msgid "Output folder unavailable"
 msgstr "Output folder unavailable"
 
 #: src/components/config/shared/output-settings-card.tsx:129
+#: src/components/downloads/new-download-dialog.tsx:665
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:66
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:287
 msgid "Output Format"
@@ -9771,7 +10064,7 @@ msgstr "Output Settings"
 
 #: src/components/layout/site-header.tsx:74
 #: src/components/sessions/overview-tab.tsx:162
-#: src/lib/menu-list.ts:96
+#: src/lib/menu-list.ts:103
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:438
 msgid "Outputs"
 msgstr "Outputs"
@@ -9893,16 +10186,16 @@ msgstr "Parallel integrity checks (e.g. comparing source / destination hashes)."
 msgid "Parallel multipart streams per file on S3, Azure Blob and local storage (--part-concurrency)."
 msgstr "Parallel multipart streams per file on S3, Azure Blob and local storage (--part-concurrency)."
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:366
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:446
 msgid "Parse and play live streams"
 msgstr "Parse and play live streams"
 
-#: src/components/player/url-input-form.tsx:394
+#: src/components/player/url-input-form.tsx:533
 msgid "Parse Batch"
 msgstr "Parse Batch"
 
 #. placeholder {0}: error instanceof Error ? error.message : i18n._(msg`Unknown error`)
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:141
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:165
 msgid "Parse error: {0}"
 msgstr "Parse error: {0}"
 
@@ -9910,16 +10203,16 @@ msgstr "Parse error: {0}"
 msgid "Parse Mode"
 msgstr "Parse Mode"
 
-#: src/components/player/url-input-form.tsx:277
+#: src/components/player/url-input-form.tsx:415
 msgid "Parse Stream"
 msgstr "Parse Stream"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:415
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:495
 msgid "Parsing Stream..."
 msgstr "Parsing Stream..."
 
-#: src/components/player/url-input-form.tsx:272
-#: src/components/player/url-input-form.tsx:389
+#: src/components/player/url-input-form.tsx:410
+#: src/components/player/url-input-form.tsx:528
 msgid "Parsing..."
 msgstr "Parsing..."
 
@@ -10039,6 +10332,10 @@ msgstr "Past"
 msgid "Paste a channel link. Everything else can wait."
 msgstr "Paste a channel link. Everything else can wait."
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:426
+msgid "Paste an FLV or HLS (M3U8) URL to start a direct download."
+msgstr "Paste an FLV or HLS (M3U8) URL to start a direct download."
+
 #: src/components/credentials/profile-editor-dialog.tsx:245
 msgid "Paste cookies"
 msgstr "Paste cookies"
@@ -10087,7 +10384,9 @@ msgstr "Paused until"
 msgid "Peak / min"
 msgstr "Peak / min"
 
+#: src/components/downloads/download-card.tsx:128
 #: src/components/pipeline/status-config.ts:171
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:270
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:85
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:416
 msgid "Pending"
@@ -10134,6 +10433,11 @@ msgstr "Per-Streamer"
 msgid "Performance"
 msgstr "Performance"
 
+#. placeholder {0}: deleteTarget.files.length
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:521
+msgid "Permanently deletes {0} saved output file(s)."
+msgstr "Permanently deletes {0} saved output file(s)."
+
 #: src/components/config/global/output-retention-fields.tsx:76
 msgid "Permanently deletes tracked output files from disk. Files still in use are kept for a later cleanup."
 msgstr "Permanently deletes tracked output files from disk. Files still in use are kept for a later cleanup."
@@ -10156,7 +10460,7 @@ msgstr "Pick one or more ready-made recipes, or answer a few quick questions to 
 
 #: src/components/config/shared-config-editor.tsx:263
 #: src/components/layout/site-header.tsx:60
-#: src/lib/menu-list.ts:71
+#: src/lib/menu-list.ts:78
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
 msgid "Pipeline"
 msgstr "Pipeline"
@@ -10333,12 +10637,13 @@ msgstr "platforms"
 msgid "Platforms"
 msgstr "Platforms"
 
+#: src/components/downloads/download-card.tsx:439
 #: src/components/sessions/overview-tab.tsx:219
 #: src/components/sessions/recordings-tab.tsx:237
 msgid "Play"
 msgstr "Play"
 
-#: src/components/player/player-card.tsx:471
+#: src/components/player/player-card.tsx:493
 msgid "Playback"
 msgstr "Playback"
 
@@ -10346,9 +10651,9 @@ msgstr "Playback"
 msgid "Playback could not start. Retry, refresh the stream URL, or choose another source."
 msgstr "Playback could not start. Retry, refresh the stream URL, or choose another source."
 
-#: src/components/player/player-card.tsx:434
-#: src/components/player/player-card.tsx:435
-#: src/components/player/player-card.tsx:518
+#: src/components/player/player-card.tsx:456
+#: src/components/player/player-card.tsx:457
+#: src/components/player/player-card.tsx:540
 msgid "Playback details"
 msgstr "Playback details"
 
@@ -10356,7 +10661,7 @@ msgstr "Playback details"
 msgid "Playback error"
 msgstr "Playback error"
 
-#: src/components/player/player-card.tsx:552
+#: src/components/player/player-card.tsx:574
 msgid "Playback Error"
 msgstr "Playback Error"
 
@@ -10365,12 +10670,12 @@ msgid "Playback stalled while seeking. Retry to reload the video."
 msgstr "Playback stalled while seeking. Retry to reload the video."
 
 #: src/components/layout/site-header.tsx:63
-#: src/lib/menu-list.ts:103
+#: src/lib/menu-list.ts:110
 msgid "Player"
 msgstr "Player"
 
-#: src/components/player/player-card.tsx:446
-#: src/components/player/player-card.tsx:447
+#: src/components/player/player-card.tsx:468
+#: src/components/player/player-card.tsx:469
 msgid "Player settings"
 msgstr "Player settings"
 
@@ -10391,11 +10696,21 @@ msgstr "Playlist Gone"
 msgid "Playlist refresh"
 msgstr "Playlist refresh"
 
-#: src/components/player/url-input-form.tsx:34
+#: src/components/downloads/new-download-dialog.tsx:309
+#: src/components/downloads/retry-download-dialog.tsx:156
+msgid "Please enter a stream URL"
+msgstr "Please enter a stream URL"
+
+#: src/components/player/url-input-form.tsx:53
 msgid "Please enter a valid URL"
 msgstr "Please enter a valid URL"
 
-#: src/components/player/url-input-form.tsx:47
+#: src/components/downloads/new-download-dialog.tsx:315
+msgid "Please enter at least one stream URL"
+msgstr "Please enter at least one stream URL"
+
+#: src/components/player/url-input-form.tsx:66
+#: src/components/player/url-input-form.tsx:208
 msgid "Please enter at least one URL"
 msgstr "Please enter at least one URL"
 
@@ -10419,7 +10734,7 @@ msgstr "Please select a JSON file"
 msgid "Please try again."
 msgstr "Please try again."
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:418
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:498
 msgid "Please wait while we resolve the stream URL."
 msgstr "Please wait while we resolve the stream URL."
 
@@ -10476,6 +10791,10 @@ msgstr "Post-processing when a part's chat is ready is not available here."
 #: src/components/config/shared/pipeline-tabs-section.tsx:722
 msgid "Post-processing when the stream ends is not available here."
 msgstr "Post-processing when the stream ends is not available here."
+
+#: src/components/downloads/new-download-dialog.tsx:759
+msgid "Post-processing Workflow (Optional)"
+msgstr "Post-processing Workflow (Optional)"
 
 #: src/components/sidebar/footer.tsx:26
 msgid "Powered by <0>Rust-srec</0>."
@@ -10695,6 +11014,10 @@ msgstr "Priority low-high"
 msgid "Private Network Access"
 msgstr "Private Network Access"
 
+#: src/components/downloads/new-download-dialog.tsx:390
+msgid "Probe"
+msgstr "Probe"
+
 #: src/components/credentials/account-usage.tsx:414
 msgid "Problems"
 msgstr "Problems"
@@ -10796,6 +11119,8 @@ msgstr "Proxies"
 #: src/components/config/shared/proxy-route-picker.tsx:454
 #: src/components/credentials/account-usage.tsx:420
 #: src/components/credentials/profile-editor-dialog.tsx:373
+#: src/components/downloads/new-download-dialog.tsx:600
+#: src/components/downloads/retry-download-dialog.tsx:274
 #: src/components/notifications/channel-form.tsx:418
 #: src/components/pipeline/presets/processors/processor-form-layout.tsx:435
 msgid "Proxy"
@@ -10989,7 +11314,7 @@ msgstr "Ready"
 msgid "Ready to play"
 msgstr "Ready to play"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:437
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:517
 msgid "Ready to Watch"
 msgstr "Ready to Watch"
 
@@ -11060,7 +11385,7 @@ msgstr "recipes"
 #: src/components/config/global/backup-restore-card.tsx:455
 #: src/components/config/shared/pipeline-recipe-bar.tsx:153
 #: src/components/pipeline/step-in-use-dialog.tsx:115
-#: src/lib/menu-list.ts:76
+#: src/lib/menu-list.ts:83
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:108
 msgid "Recipes"
 msgstr "Recipes"
@@ -11199,6 +11524,10 @@ msgstr "Records the broadcaster's own stream from BIGO's app servers, in its ori
 msgid "Recovering"
 msgstr "Recovering"
 
+#: src/components/downloads/headers-editor.tsx:61
+msgid "Referer"
+msgstr "Referer"
+
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:448
 msgid "Refine and sort streamers"
 msgstr "Refine and sort streamers"
@@ -11231,8 +11560,8 @@ msgstr "Refresh Retry Delay (ms)"
 msgid "Refresh status"
 msgstr "Refresh status"
 
-#: src/components/player/player-card.tsx:347
-#: src/components/player/player-card.tsx:568
+#: src/components/player/player-card.tsx:352
+#: src/components/player/player-card.tsx:590
 msgid "Refresh stream URL"
 msgstr "Refresh stream URL"
 
@@ -11265,8 +11594,8 @@ msgstr "Rejected"
 msgid "Rejected during use; a refresh is queued"
 msgstr "Rejected during use; a refresh is queued"
 
-#: src/components/player/player-card.tsx:420
-#: src/components/player/player-card.tsx:421
+#: src/components/player/player-card.tsx:442
+#: src/components/player/player-card.tsx:443
 msgid "Reload Player"
 msgstr "Reload Player"
 
@@ -11286,6 +11615,11 @@ msgstr "Remote rust-srec server"
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:164
 msgid "Remove"
 msgstr "Remove"
+
+#. placeholder {0}: deleteTarget?.name
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:508
+msgid "Remove “{0}” from download history?"
+msgstr "Remove “{0}” from download history?"
 
 #: src/components/ui/list-input.tsx:86
 msgid "Remove {item}"
@@ -11320,6 +11654,7 @@ msgstr "Remove engine override"
 msgid "Remove files from the recording folder"
 msgstr "Remove files from the recording folder"
 
+#: src/components/downloads/headers-editor.tsx:161
 #: src/components/notifications/forms/webhook-form.tsx:433
 msgid "Remove header"
 msgstr "Remove header"
@@ -11337,8 +11672,8 @@ msgstr "Remove login"
 msgid "Remove platform override"
 msgstr "Remove platform override"
 
-#: src/components/player/player-card.tsx:493
-#: src/components/player/player-card.tsx:494
+#: src/components/player/player-card.tsx:515
+#: src/components/player/player-card.tsx:516
 msgid "Remove player"
 msgstr "Remove player"
 
@@ -11367,6 +11702,10 @@ msgstr "Removed “{0}”"
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:471
 msgid "Removed locally"
 msgstr "Removed locally"
+
+#: src/components/downloads/retry-download-dialog.tsx:332
+msgid "Removes all saved custom headers before retrying."
+msgstr "Removes all saved custom headers before retrying."
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:388
 msgid "Removes each local file once its upload (or skip) is confirmed. The local copy is gone afterwards — keep this off unless Aliyun Drive is the final destination."
@@ -11476,6 +11815,10 @@ msgstr "Replace"
 msgid "Replace All"
 msgstr "Replace All"
 
+#: src/components/downloads/retry-download-dialog.tsx:312
+msgid "Replace all saved headers"
+msgstr "Replace all saved headers"
+
 #: src/components/pipeline/presets/editor/preset-config-form.tsx:137
 msgid "Replace configuration?"
 msgstr "Replace configuration?"
@@ -11507,6 +11850,11 @@ msgstr "Replace Step"
 #: src/components/config/shared/pipeline-lifecycle-canvas.tsx:657
 msgid "Replaced the linked recipe with editable local steps for this scope only."
 msgstr "Replaced the linked recipe with editable local steps for this scope only."
+
+#. placeholder {0}: download.header_names.join(', ')
+#: src/components/downloads/retry-download-dialog.tsx:326
+msgid "Replaces all previously saved headers ({0}). Re-enter every header the stream requires."
+msgstr "Replaces all previously saved headers ({0}). Re-enter every header the stream requires."
 
 #: src/components/player/playback-details.tsx:53
 msgid "Reported by source"
@@ -11638,6 +11986,10 @@ msgstr "Restart Required"
 msgid "Restart rust-srec after saving for the new timeouts to take effect."
 msgstr "Restart rust-srec after saving for the new timeouts to take effect."
 
+#: src/components/downloads/retry-download-dialog.tsx:202
+msgid "Restart the download or replace an expired stream URL and custom headers."
+msgstr "Restart the download or replace an expired stream URL and custom headers."
+
 #: src/components/config/engines/forms/setting-sections.tsx:231
 msgid "Restore defaults"
 msgstr "Restore defaults"
@@ -11684,8 +12036,11 @@ msgid "Retries for locked files"
 msgstr "Retries for locked files"
 
 #: src/components/config/desktop/external-tools-card.tsx:155
+#: src/components/downloads/download-card.tsx:291
+#: src/components/downloads/download-card.tsx:426
+#: src/components/downloads/retry-download-dialog.tsx:390
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:88
-#: src/components/player/player-card.tsx:560
+#: src/components/player/player-card.tsx:582
 #: src/components/sessions/danmu-stats-panel.tsx:247
 #: src/components/shared/query-error.tsx:39
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:555
@@ -11704,6 +12059,10 @@ msgstr "Retry backoff (seconds)"
 #: src/components/pipeline/presets/processors/delete-config-form.tsx:44
 msgid "Retry Delay (ms)"
 msgstr "Retry Delay (ms)"
+
+#: src/components/downloads/retry-download-dialog.tsx:199
+msgid "Retry Download"
+msgstr "Retry Download"
 
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:334
 msgid "Retry Job"
@@ -11931,6 +12290,10 @@ msgstr "Sanitized streamer name"
 msgid "Saturday"
 msgstr "Saturday"
 
+#: src/components/downloads/download-card.tsx:473
+msgid "Save"
+msgstr "Save"
+
 #: src/components/config/desktop/backend-security-card.tsx:433
 #: src/components/config/desktop/backend-security-card.tsx:515
 msgid "Save & Restart"
@@ -12032,6 +12395,11 @@ msgstr "Saved action settings to reuse in post-processing steps"
 #: src/components/proxies/proxy-editor-dialog.tsx:255
 msgid "Saved as {normalized}"
 msgstr "Saved as {normalized}"
+
+#. placeholder {0}: download.header_names.join(', ')
+#: src/components/downloads/retry-download-dialog.tsx:321
+msgid "Saved headers ({0}) will be reused."
+msgstr "Saved headers ({0}) will be reused."
 
 #: src/components/config/shared/proxy-route-picker.tsx:246
 msgid "Saved proxies"
@@ -12178,6 +12546,10 @@ msgstr "Search by name or description..."
 #: src/components/danmu/danmu-viewer.tsx:212
 msgid "Search comments..."
 msgstr "Search comments..."
+
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:341
+msgid "Search downloads..."
+msgstr "Search downloads..."
 
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:99
 msgid "Search engines..."
@@ -12514,11 +12886,11 @@ msgstr "Server local uses the backend server's timezone. You can also enter an I
 msgid "Server not configured"
 msgstr "Server not configured"
 
-#: src/components/player/player-card.tsx:294
+#: src/components/player/player-card.tsx:299
 msgid "Server proxy"
 msgstr "Server proxy"
 
-#: src/components/player/player-card.tsx:271
+#: src/components/player/player-card.tsx:276
 msgid "Server proxy relays playback through this app's server with the source's upstream proxy settings."
 msgstr "Server proxy relays playback through this app's server with the source's upstream proxy settings."
 
@@ -12610,7 +12982,7 @@ msgid "Session thumbnail"
 msgstr "Session thumbnail"
 
 #: src/components/layout/site-header.tsx:53
-#: src/lib/menu-list.ts:65
+#: src/lib/menu-list.ts:66
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:258
 msgid "Sessions"
 msgstr "Sessions"
@@ -12655,7 +13027,7 @@ msgstr "Set up live notifications."
 
 #: src/components/filters/FilterDialog.tsx:268
 #: src/components/layout/site-header.tsx:54
-#: src/lib/menu-list.ts:111
+#: src/lib/menu-list.ts:118
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:126
 msgid "Settings"
 msgstr "Settings"
@@ -12688,6 +13060,10 @@ msgstr "Shared pipeline utilities"
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:83
 msgid "Shell command"
 msgstr "Shell command"
+
+#: src/components/downloads/download-card.tsx:468
+msgid "Show"
+msgstr "Show"
 
 #: src/components/pipeline/workflows/step-library.tsx:282
 msgid "Show {hiddenCount} more"
@@ -12802,7 +13178,8 @@ msgstr "Simulates your current steps (including unsaved edits) against a past re
 msgid "Since {0}"
 msgstr "Since {0}"
 
-#: src/components/player/url-input-form.tsx:142
+#: src/components/downloads/new-download-dialog.tsx:349
+#: src/components/player/url-input-form.tsx:278
 msgid "Single URL"
 msgstr "Single URL"
 
@@ -12857,7 +13234,7 @@ msgstr "Skip this version"
 msgid "Skipped"
 msgstr "Skipped"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:197
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:223
 msgid "Skipped {skippedCount} duplicate stream(s)"
 msgstr "Skipped {skippedCount} duplicate stream(s)"
 
@@ -12909,7 +13286,7 @@ msgstr "Smaller files are deleted unless they end because the resolution or code
 msgid "Smaller H.265"
 msgstr "Smaller H.265"
 
-#: src/components/player/player-card.tsx:328
+#: src/components/player/player-card.tsx:333
 msgid "Smooth"
 msgstr "Smooth"
 
@@ -13036,6 +13413,14 @@ msgstr "Start a new file on incompatible stream changes in the merged output, an
 msgid "Start a new file when the codec, resolution or initialization data changes, and apply file size and duration limits. The settings below apply either way."
 msgstr "Start a new file when the codec, resolution or initialization data changes, and apply file size and duration limits. The settings below apply either way."
 
+#: src/components/downloads/new-download-dialog.tsx:802
+msgid "Start Batch"
+msgstr "Start Batch"
+
+#: src/components/downloads/new-download-dialog.tsx:800
+msgid "Start Download"
+msgstr "Start Download"
+
 #: src/components/config/shared/pipeline-recipe-bar.tsx:127
 msgid "Start from a recipe or build step by step below."
 msgstr "Start from a recipe or build step by step below."
@@ -13064,6 +13449,17 @@ msgstr "Started"
 #: src/components/sessions/timeline-tab.tsx:242
 msgid "STARTED"
 msgstr "STARTED"
+
+#. placeholder {0}: res.succeeded
+#: src/components/downloads/new-download-dialog.tsx:279
+msgid "Started {0} download(s)"
+msgstr "Started {0} download(s)"
+
+#. placeholder {0}: res.succeeded
+#. placeholder {1}: res.failed
+#: src/components/downloads/new-download-dialog.tsx:283
+msgid "Started {0} download(s), {1} failed"
+msgstr "Started {0} download(s), {1} failed"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:381
 msgid "Starts BIGO did not notify: {missed}"
@@ -13163,6 +13559,10 @@ msgstr "STOKEN (optional)"
 msgid "STOKEN comes from the same netdisk page cookies as BDUSS. Some features fail without it."
 msgstr "STOKEN comes from the same netdisk page cookies as BDUSS. Some features fail without it."
 
+#: src/components/downloads/download-card.tsx:413
+msgid "Stop"
+msgstr "Stop"
+
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:305
 msgid "Stop on Google Drive daily upload limit"
 msgstr "Stop on Google Drive daily upload limit"
@@ -13188,7 +13588,7 @@ msgstr "Storage"
 msgid "Stores these credentials on the server (plaintext, like platform cookies) so upload jobs can log in again by themselves when the session expires. Logging out forgets them."
 msgstr "Stores these credentials on the server (plaintext, like platform cookies) so upload jobs can log in again by themselves when the session expires. Logging out forgets them."
 
-#: src/components/player/player-card.tsx:467
+#: src/components/player/player-card.tsx:489
 msgid "Stream"
 msgstr "Stream"
 
@@ -13213,6 +13613,13 @@ msgstr "Stream Details"
 msgid "Stream ended"
 msgstr "Stream ended"
 
+#: src/components/downloads/new-download-dialog.tsx:500
+#: src/components/downloads/new-download-dialog.tsx:544
+#: src/components/downloads/retry-download-dialog.tsx:226
+#: src/components/player/url-input-form.tsx:226
+msgid "Stream Format"
+msgstr "Stream Format"
+
 #: src/components/config/shared/output-settings-card.tsx:208
 msgid "Stream lookup"
 msgstr "Stream lookup"
@@ -13233,7 +13640,7 @@ msgstr "Stream offline"
 msgid "Stream online"
 msgstr "Stream online"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:130
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:154
 msgid "Stream parsed successfully"
 msgstr "Stream parsed successfully"
 
@@ -13244,11 +13651,11 @@ msgstr "Stream parsed successfully"
 msgid "Stream Password"
 msgstr "Stream Password"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:363
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:443
 msgid "Stream Player"
 msgstr "Stream Player"
 
-#: src/components/player/player-card.tsx:253
+#: src/components/player/player-card.tsx:258
 msgid "Stream source"
 msgstr "Stream source"
 
@@ -13263,6 +13670,16 @@ msgstr "Stream structure change"
 #: src/components/streamers/edit/active-download-card.tsx:70
 msgid "Stream URL"
 msgstr "Stream URL"
+
+#: src/components/downloads/new-download-dialog.tsx:359
+#: src/components/downloads/retry-download-dialog.tsx:212
+msgctxt "direct-download"
+msgid "Stream URL"
+msgstr "Stream URL"
+
+#: src/components/downloads/new-download-dialog.tsx:525
+msgid "Stream URLs (one per line, up to 50)"
+msgstr "Stream URLs (one per line, up to 50)"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:285
 msgid "Stream Variant"
@@ -13358,7 +13775,7 @@ msgstr "Streamer updated successfully"
 #: src/components/layout/site-header.tsx:55
 #: src/components/pipeline/step-in-use-dialog.tsx:113
 #: src/components/proxies/proxy-references.tsx:119
-#: src/lib/menu-list.ts:59
+#: src/lib/menu-list.ts:60
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:297
 msgid "Streamers"
 msgstr "Streamers"
@@ -13521,7 +13938,7 @@ msgstr "System"
 msgid "SYSTEM"
 msgstr "SYSTEM"
 
-#: src/lib/menu-list.ts:115
+#: src/lib/menu-list.ts:122
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:125
 msgid "System Health"
 msgstr "System Health"
@@ -14041,7 +14458,7 @@ msgstr "This server exposes a built-in MCP endpoint (streamable HTTP). Add it to
 msgid "This source needs custom request headers. Use Auto or Server proxy to keep those headers."
 msgstr "This source needs custom request headers. Use Auto or Server proxy to keep those headers."
 
-#: src/components/player/player-card.tsx:267
+#: src/components/player/player-card.tsx:272
 msgid "This source needs request headers, so Direct is unavailable."
 msgstr "This source needs request headers, so Direct is unavailable."
 
@@ -14065,7 +14482,7 @@ msgstr "This step is linked to the preset <0>{presetName}</0>."
 msgid "This STOKEN contains no uppercase letters — it is likely the wrong value. Copy STOKEN from the netdisk page cookies, not bdstoken."
 msgstr "This STOKEN contains no uppercase letters — it is likely the wrong value. Copy STOKEN from the netdisk page cookies, not bdstoken."
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:115
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:139
 msgid "This stream is already active"
 msgstr "This stream is already active"
 
@@ -14303,6 +14720,7 @@ msgid "total"
 msgstr "total"
 
 #: src/components/pipeline/jobs/job-log-viewer.tsx:176
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:387
 msgid "Total"
 msgstr "Total"
 
@@ -14473,6 +14891,10 @@ msgstr "Try adjusting your search or filters."
 msgid "Try adjusting your search."
 msgstr "Try adjusting your search."
 
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:424
+msgid "Try adjusting your status filter or search query."
+msgstr "Try adjusting your status filter or search query."
+
 #: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:270
 msgid "Try again"
 msgstr "Try again"
@@ -14483,7 +14905,7 @@ msgstr "Try again"
 msgid "Try Again"
 msgstr "Try Again"
 
-#: src/components/player/player-card.tsx:577
+#: src/components/player/player-card.tsx:599
 msgid "Try server proxy"
 msgstr "Try server proxy"
 
@@ -14613,8 +15035,8 @@ msgstr "Unknown Engine ID: {engineId}"
 msgid "Unknown engine type: {engineType}"
 msgstr "Unknown engine type: {engineType}"
 
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:141
-#: src/routes/_authed/_dashboard/player/index.lazy.tsx:207
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:165
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:233
 msgid "Unknown error"
 msgstr "Unknown error"
 
@@ -14844,7 +15266,11 @@ msgstr "Uptime <0>{0}</0>"
 msgid "URL"
 msgstr "URL"
 
-#: src/components/player/url-input-form.tsx:35
+#: src/components/downloads/download-card.tsx:254
+msgid "URL copied to clipboard"
+msgstr "URL copied to clipboard"
+
+#: src/components/player/url-input-form.tsx:54
 msgid "URL is required"
 msgstr "URL is required"
 
@@ -14945,6 +15371,10 @@ msgctxt "terminal-cause"
 msgid "User Disabled"
 msgstr "User Disabled"
 
+#: src/components/downloads/headers-editor.tsx:75
+msgid "User-Agent"
+msgstr "User-Agent"
+
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:106
 #: src/components/credentials/profile-editor-dialog.tsx:323
 #: src/components/notifications/forms/email-form.tsx:86
@@ -14971,6 +15401,10 @@ msgstr "Users"
 #: src/components/config/engines/forms/lossless-cutting-field.tsx:99
 msgid "Uses extra disk space and I/O. Temporary chunks are kept if file finalization fails."
 msgstr "Uses extra disk space and I/O. Temporary chunks are kept if file finalization fails."
+
+#: src/components/downloads/new-download-dialog.tsx:702
+msgid "Uses Global Output Folder"
+msgstr "Uses Global Output Folder"
 
 #: src/components/credentials/account-selection-section.tsx:335
 msgid "Uses the inherited setting"
@@ -15069,7 +15503,7 @@ msgctxt "danmu speed"
 msgid "Very slow"
 msgstr "Very slow"
 
-#: src/components/player/player-card.tsx:406
+#: src/components/player/player-card.tsx:411
 msgid "via server proxy"
 msgstr "via server proxy"
 
@@ -15135,7 +15569,7 @@ msgstr "Video only"
 msgid "Video or chat file"
 msgstr "Video or chat file"
 
-#: src/components/player/player-card.tsx:364
+#: src/components/player/player-card.tsx:369
 msgid "Video Player"
 msgstr "Video Player"
 
@@ -15199,6 +15633,10 @@ msgstr "View Detailed Logs & Outputs"
 msgid "View Details"
 msgstr "View Details"
 
+#: src/routes/_authed/_dashboard/player/index.lazy.tsx:336
+msgid "View Downloads"
+msgstr "View Downloads"
+
 #: src/components/pipeline/interrupted-output-list.tsx:180
 msgid "View job"
 msgstr "View job"
@@ -15206,6 +15644,15 @@ msgstr "View job"
 #: src/components/upload-status-indicator.tsx:308
 msgid "View processing jobs"
 msgstr "View processing jobs"
+
+#: src/components/downloads/download-card.tsx:284
+msgid "View Workflow Jobs"
+msgstr "View Workflow Jobs"
+
+#: src/components/downloads/download-card.tsx:220
+#: src/components/downloads/new-download-dialog.tsx:413
+msgid "VOD"
+msgstr "VOD"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:421
 msgid "VOD Gap Strategy"
@@ -15450,7 +15897,7 @@ msgstr "workflows"
 #: src/components/layout/site-header.tsx:76
 #: src/components/pipeline/step-in-use-dialog.tsx:114
 #: src/components/pipeline/workflows/step-library.tsx:716
-#: src/lib/menu-list.ts:86
+#: src/lib/menu-list.ts:93
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:136
 msgid "Workflows"
 msgstr "Workflows"

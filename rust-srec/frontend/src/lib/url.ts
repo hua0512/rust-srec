@@ -142,6 +142,36 @@ export function getMediaDownloadUrl(
   return `${url}${separator}download=1`;
 }
 
+/** Build the inline playback URL for one output file of a direct download. */
+export function getDirectDownloadFileUrl(
+  downloadId: string,
+  fileIndex: number,
+  token?: string,
+): string | null {
+  return getMediaUrl(
+    `/api/direct-downloads/${encodeURIComponent(downloadId)}/files/${fileIndex}`,
+    token,
+  );
+}
+
+/**
+ * Build the save-to-disk URL for one output file of a direct download.
+ * Uses `download=1` cross-origin so the backend sends
+ * `Content-Disposition: attachment` instead of navigating the window.
+ */
+export function getDirectDownloadFileDownloadUrl(
+  downloadId: string,
+  fileIndex: number,
+  token?: string,
+): string | null {
+  const url = getDirectDownloadFileUrl(downloadId, fileIndex, token);
+  if (!url || isSameOriginUrl(url)) {
+    return url;
+  }
+  const separator = url.includes('?') ? '&' : '?';
+  return `${url}${separator}download=1`;
+}
+
 /**
  * Build the WebSocket URL with JWT token as query parameter.
  * @param accessToken - JWT access token

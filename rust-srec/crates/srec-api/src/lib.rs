@@ -19,7 +19,8 @@ pub(crate) use srec_pipeline as pipeline;
 pub(crate) use srec_processors::aliyunpan;
 pub(crate) use srec_processors::baidupcs;
 pub(crate) use srec_recorder::{
-    config, credentials, danmu, downloader, monitor, proxies, recorder, session, streamer,
+    config, credentials, danmu, direct_download, downloader, monitor, proxies, recorder, session,
+    streamer,
 };
 
 pub(crate) mod database {

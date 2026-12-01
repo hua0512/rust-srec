@@ -26,6 +26,8 @@ pub use srec_recorder::credentials;
 #[doc(hidden)]
 pub use srec_recorder::danmu;
 #[doc(hidden)]
+pub use srec_recorder::direct_download;
+#[doc(hidden)]
 pub mod database {
     pub use srec_sqlite::{
         CommittedWriter, DbError, DbPool, DbResult, ImmediateTransaction, WritePool,

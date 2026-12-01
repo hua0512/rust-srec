@@ -33,6 +33,13 @@ use crate::api::routes::baidupcs::{
     BaiduPcsLoginRequest, BaiduPcsLoginResponse, BaiduPcsLogoutResponse, BaiduPcsStatusResponse,
     BaiduPcsToolRequest,
 };
+use crate::api::routes::direct_downloads::{
+    BatchCreateDirectDownloadRequest, BatchCreateDirectDownloadResponse,
+    BatchDirectDownloadItemResult, CreateDirectDownloadRequest, DeleteDirectDownloadResponse,
+    DirectDownloadFileResponse, DirectDownloadResponse, DirectDownloadStatsResponse,
+    DirectHlsVariantResponse, ProbeDirectDownloadRequest, ProbeDirectDownloadResponse,
+    RetryDirectDownloadRequest,
+};
 use crate::api::routes::engines::{CreateEngineRequest, EngineTestResponse, UpdateEngineRequest};
 use crate::api::routes::ffmpeg::FfmpegCapabilitiesResponse;
 use crate::api::routes::job::{
@@ -109,10 +116,22 @@ pub struct MessageResponse {
         ,
         (name = "credentials", description = "Account profile, selection and sign-in endpoints"),
         (name = "proxies", description = "Saved proxies that scope and account routes name"),
+        (name = "direct_downloads", description = "One-shot direct FLV and HLS (M3U8) stream download endpoints"),
         (name = "tools", description = "External tool integration endpoints (BaiduPCS-Go, Aliyunpan, FFmpeg)")
     ),
     paths(
         crate::api::routes::downloads::request_manual_split,
+        // Direct download endpoints
+        crate::api::routes::direct_downloads::create_direct_download,
+        crate::api::routes::direct_downloads::create_direct_downloads_batch,
+        crate::api::routes::direct_downloads::probe_direct_download,
+        crate::api::routes::direct_downloads::list_direct_downloads,
+        crate::api::routes::direct_downloads::get_direct_download_stats,
+        crate::api::routes::direct_downloads::get_direct_download,
+        crate::api::routes::direct_downloads::cancel_direct_download,
+        crate::api::routes::direct_downloads::retry_direct_download,
+        crate::api::routes::direct_downloads::delete_direct_download,
+        crate::api::routes::direct_downloads::get_direct_download_file,
         // Health endpoints
         crate::api::routes::health::health_check,
         crate::api::routes::health::readiness_check,
@@ -377,6 +396,20 @@ pub struct MessageResponse {
             ParseMetadataResponse,
             ResolveUrlRequest,
             ResolveUrlResponse,
+            // Direct download schemas
+            CreateDirectDownloadRequest,
+            BatchCreateDirectDownloadRequest,
+            BatchDirectDownloadItemResult,
+            BatchCreateDirectDownloadResponse,
+            ProbeDirectDownloadRequest,
+            DirectHlsVariantResponse,
+            ProbeDirectDownloadResponse,
+            RetryDirectDownloadRequest,
+            DirectDownloadFileResponse,
+            DirectDownloadResponse,
+            PaginatedResponse<DirectDownloadResponse>,
+            DirectDownloadStatsResponse,
+            DeleteDirectDownloadResponse,
             // Logging schemas
             UpdateLogFilterRequest,
             LoggingConfigResponse,

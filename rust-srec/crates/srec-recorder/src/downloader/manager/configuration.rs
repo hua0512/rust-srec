@@ -33,6 +33,73 @@ impl DownloadManager {
     }
 
     /// Prepares `output_dir` and records output-root gate failures and recoveries.
+    pub(crate) async fn prepare_direct_output_dir(
+        &self,
+        output_dir: &std::path::Path,
+    ) -> Result<()> {
+        if let Some(gate) = self.output_root_gate.get()
+            && let Err(blocked) = gate.check(output_dir)
+        {
+            return Err(crate::Error::other(format!(
+                "Output root {} is unwritable ({}): {}",
+                blocked.root.display(),
+                blocked.kind.as_str(),
+                blocked.message
+            )));
+        }
+        self.prepare_output_dir_for_path(output_dir)
+            .await
+            .map_err(|error| crate::Error::other(error.message))
+    }
+
+    /// Resolve a download engine suitable for direct FLV/HLS downloads.
+    ///
+    /// Defaults to Mesio (built-in native FLV/HLS downloader) when no engine is
+    /// specified. Rejects unknown custom engine IDs and Streamlink engines.
+    pub(crate) async fn resolve_direct_engine(
+        &self,
+        engine_id: Option<&str>,
+    ) -> Result<(Arc<dyn DownloadEngine>, EngineType)> {
+        let Some(raw_id) = engine_id.map(str::trim).filter(|id| !id.is_empty()) else {
+            let (engine, engine_type, _) = self.resolve_engine(Some("default-mesio"), None).await?;
+            if engine_type == EngineType::Mesio {
+                return Ok((engine, engine_type));
+            }
+            let fallback = self
+                .get_engine(EngineType::Mesio)
+                .ok_or_else(|| crate::Error::other("Default mesio engine is not registered"))?;
+            return Ok((fallback, EngineType::Mesio));
+        };
+
+        if let Ok(known_type) = raw_id.parse::<EngineType>() {
+            if known_type == EngineType::Streamlink {
+                return Err(crate::Error::validation(
+                    "Direct FLV/HLS downloads require a Mesio or FFmpeg engine",
+                ));
+            }
+            let engine = self.get_engine(known_type).ok_or_else(|| {
+                crate::Error::other(format!("Default engine {known_type} not registered"))
+            })?;
+            return Ok((engine, known_type));
+        }
+
+        let Some(repo) = &self.config_repo else {
+            return Err(crate::Error::not_found("engine", raw_id));
+        };
+        let config = repo.get_engine_config(raw_id).await?;
+        let engine_type = config.engine_type.parse::<EngineType>().map_err(|_| {
+            crate::Error::validation(format!("Unknown engine type: {}", config.engine_type))
+        })?;
+        if engine_type == EngineType::Streamlink {
+            return Err(crate::Error::validation(
+                "Direct FLV/HLS downloads require a Mesio or FFmpeg engine",
+            ));
+        }
+        let (engine, resolved_type, _) = self.resolve_engine(Some(raw_id), None).await?;
+        Ok((engine, resolved_type))
+    }
+
+    /// Prepares `output_dir` and records output-root gate failures and recoveries.
     pub(super) async fn prepare_output_dir_for_path(
         &self,
         output_dir: &std::path::Path,

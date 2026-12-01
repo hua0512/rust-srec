@@ -5,6 +5,7 @@
 
 pub mod config;
 pub mod dag;
+pub mod direct_download;
 pub mod engine;
 pub mod filter;
 pub mod job;
@@ -19,6 +20,7 @@ pub mod upload_record;
 
 pub use config::*;
 pub use dag::*;
+pub use direct_download::*;
 pub use engine::*;
 pub use filter::*;
 pub use job::*;

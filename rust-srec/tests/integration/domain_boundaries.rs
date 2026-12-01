@@ -165,8 +165,8 @@ fn slot_for_module_path(segments: &[&str]) -> Option<ModuleSlot> {
         ["logging", ..] => Some(ModuleSlot::Layer(Component::Logging)),
         ["metrics", ..] => Some(ModuleSlot::Layer(Component::Metrics)),
         [
-            "recorder" | "config" | "credentials" | "proxies" | "monitor" | "downloader" | "danmu"
-            | "session" | "streamer",
+            "recorder" | "config" | "credentials" | "proxies" | "monitor" | "direct_download"
+            | "downloader" | "danmu" | "session" | "streamer",
             ..,
         ] => Some(ModuleSlot::Layer(Component::Recorder)),
         ["pipeline", ..] => Some(ModuleSlot::Layer(Component::Pipeline)),

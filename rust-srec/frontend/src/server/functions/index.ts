@@ -15,3 +15,4 @@ export * from './aliyunpan';
 export * from './ffmpeg';
 export * from './proxies';
 export * from './credential-profiles';
+export * from './direct-downloads';

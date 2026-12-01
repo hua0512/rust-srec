@@ -82,6 +82,8 @@ impl SrecMcpServer {
             credential_id: params.credential_id,
             url: params.url,
             cookies: params.cookies,
+            headers: None,
+            format: None,
         };
         let identity = context
             .extensions

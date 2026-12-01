@@ -33,6 +33,7 @@ async fn fixture() -> Fixture {
         streamer_manager: container.streamer_manager.clone(),
         pipeline_manager: container.pipeline_manager.clone(),
         download_manager: container.download_manager.clone(),
+        direct_downloads: container.direct_downloads.clone(),
         queries: crate::api::queries::ApiQueries::new(container.pool.clone()),
         session_repository: container.session_repository.clone(),
         session_event_repository: container.session_event_repository.clone(),

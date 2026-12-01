@@ -140,6 +140,7 @@ impl ServiceContainer {
 
         let (
             aborted_downloads,
+            aborted_direct_downloads,
             aborted_collections,
             aborted_pipeline_tasks,
             aborted_background_tasks,
@@ -147,6 +148,7 @@ impl ServiceContainer {
             committed_writes_drained,
         ) = tokio::join!(
             self.download_manager.abort_attempts(schedule.hard_deadline),
+            self.direct_downloads.abort_all(schedule.hard_deadline),
             self.danmu_service.abort_collections(schedule.hard_deadline),
             self.pipeline_manager.abort(schedule.hard_deadline),
             self.task_supervisor.abort_all(schedule.hard_deadline),
@@ -169,6 +171,7 @@ impl ServiceContainer {
 
         warn!(
             downloads = ?aborted_downloads,
+            direct_downloads = aborted_direct_downloads,
             collections = ?aborted_collections,
             pipeline_tasks = aborted_pipeline_tasks,
             background_tasks = aborted_background_tasks,
@@ -183,7 +186,7 @@ impl ServiceContainer {
             "unfinished committed writes remain supervised"
         };
         Err(crate::Error::other(format!(
-            "service shutdown exceeded its force deadline: aborted {} recording attempt(s) {aborted_downloads:?}, {} danmu collection(s) {aborted_collections:?}, {aborted_recorder_tasks} recorder task(s), {aborted_pipeline_tasks} pipeline task(s) and {aborted_background_tasks} background task(s) by the hard deadline; {committed_status}; database pools were left open",
+            "service shutdown exceeded its force deadline: aborted {} recording attempt(s) {aborted_downloads:?}, {aborted_direct_downloads} direct download(s), {} danmu collection(s) {aborted_collections:?}, {aborted_recorder_tasks} recorder task(s), {aborted_pipeline_tasks} pipeline task(s) and {aborted_background_tasks} background task(s) by the hard deadline; {committed_status}; database pools were left open",
             aborted_downloads.len(),
             aborted_collections.len()
         )))
@@ -218,6 +221,7 @@ impl ServiceContainer {
         // are marker-driven, so they remain alive long enough to persist every
         // final segment and terminal fact after auxiliary loops stop.
         self.download_manager.shutdown_queue();
+        self.direct_downloads.begin_shutdown();
         self.cancellation_token.cancel();
         // Stop monitoring before the drains, so no actor probes, opens a
         // session or starts a recording while downloads finish.
@@ -225,6 +229,9 @@ impl ServiceContainer {
 
         info!("Stopping download manager...");
         let download_report = self.download_manager.shutdown_until(deadline).await;
+        if !self.direct_downloads.shutdown_until(deadline).await {
+            overruns.push("direct downloads exceeded the graceful deadline".into());
+        }
         info!(
             count = download_report.stopped_download_ids.len(),
             deadline_exceeded = download_report.deadline_exceeded_download_ids.len(),

@@ -70,7 +70,7 @@ longer than what is tracked.
 | `offline_check_delay_ms` | Interval between offline checks, in milliseconds | `10000` (10 s) |
 | `offline_check_count` | Consecutive offline signals before confirming the streamer is offline. A recording that ends cleanly counts as the first, so the default ends a session at the second offline check; see [Offline detection](configuration-overrides.md#offline-detection-and-download-failure-recovery-share-one-count). The same resolved count controls when consecutive download failures enter temporary cooldown. Download failures use a minimum threshold of `2`. | `3` |
 | `proxy_route` | **Default proxy**: how requests connect unless a platform, template, streamer or account chooses otherwise. **Direct**, **System proxy**, or a [saved proxy](#proxies). See [Proxies](../concepts/configuration.md#proxies). | **Direct**, or **System proxy** when proxy environment variables were set at the first start or the upgrade |
-| `stream_proxy_allow_private_targets` | Let the player's **Server proxy** and proxy tests reach addresses on private or local networks | `false` |
+| `stream_proxy_allow_private_targets` | Let the player's **Server proxy**, proxy tests, direct downloads, and direct stream URL parsing reach addresses on private or local networks | `false` |
 | `log_filter_directive` | Persisted backend log filter directive (applied on startup and updated live through Logging settings or the logging API) | `rust_srec=info,sqlx=warn,mesio_engine=info,flv=info,hls=info` |
 
 ### Proxies {#proxies}

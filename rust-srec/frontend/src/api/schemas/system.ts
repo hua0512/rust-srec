@@ -6,6 +6,7 @@ import {
 } from './platform-configs';
 import { DagPipelineDefinitionSchema } from './pipeline';
 import { ProxyRouteSchema } from './proxies';
+import { DirectStreamFormatSchema } from './direct-downloads';
 
 // --- System Schemas ---
 
@@ -249,11 +250,17 @@ export const ParseUrlRequestSchema = z
     url: z.string(),
     cookies: z.string().optional(),
     credential_id: z.string().min(1).optional(),
+    headers: z.record(z.string(), z.string()).optional(),
+    format: DirectStreamFormatSchema.optional(),
   })
   .strict()
   .refine(
-    (value) => value.cookies === undefined || value.credential_id === undefined,
-    { message: 'Choose a profile or raw cookies, not both' },
+    (value) =>
+      value.credential_id === undefined ||
+      (value.cookies === undefined &&
+        (value.headers === undefined ||
+          Object.keys(value.headers).length === 0)),
+    { message: 'Choose a profile or raw cookies/headers, not both' },
   );
 export type ParseUrlRequest = z.infer<typeof ParseUrlRequestSchema>;
 

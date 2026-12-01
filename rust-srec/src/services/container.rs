@@ -118,6 +118,8 @@ pub struct ServiceContainer {
     pub(crate) event_broadcaster: ConfigEventBroadcaster,
     /// Download manager.
     pub(crate) download_manager: Arc<DownloadManager>,
+    /// One-shot direct FLV / HLS (M3U8) download orchestrator.
+    pub(crate) direct_downloads: Arc<crate::direct_download::DirectDownloadService>,
     /// Session repository shared by monitor, pipeline, danmu, and download startup.
     pub(crate) session_repository: Arc<SqlxSessionRepository>,
     pub(crate) session_event_repository:
@@ -307,6 +309,11 @@ impl ServiceContainer {
         // per pipeline exists at a time.
         if recovered_jobs > 0 {
             info!("Recovered {} jobs from database", recovered_jobs);
+        }
+
+        if let Err(err) = self.direct_downloads.recover_interrupted().await {
+            recovery_complete = false;
+            warn!(error = %err, "Failed to recover interrupted direct downloads on startup");
         }
 
         // Start pipeline manager
@@ -530,9 +537,10 @@ impl ServiceContainer {
         let total_speed_bytes_per_sec = downloads
             .iter()
             .map(|download| download.progress.speed_bytes_per_sec)
-            .fold(0_u64, u64::saturating_add);
+            .fold(0_u64, u64::saturating_add)
+            .saturating_add(self.direct_downloads.total_speed_bytes_per_sec());
         ActiveRecordingSummary {
-            active_count: downloads.len(),
+            active_count: downloads.len() + self.direct_downloads.downloading_count(),
             total_speed_bytes_per_sec,
         }
     }

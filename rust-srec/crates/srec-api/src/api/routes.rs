@@ -7,6 +7,7 @@ pub mod auth;
 pub mod baidupcs;
 pub mod config;
 pub mod credential_profiles;
+pub mod direct_downloads;
 pub mod downloads;
 pub mod engines;
 pub mod export_import;
@@ -131,6 +132,10 @@ pub fn create_router(state: AppState) -> Router {
         .nest("/api/job", job::router())
         .nest("/api/pipeline", pipeline::router())
         .nest("/api/sessions", sessions::router())
+        .nest(
+            "/api/direct-downloads",
+            direct_downloads::protected_router(),
+        )
         .nest("/api/notifications", notifications::router())
         .nest("/api/parse", parse::router())
         .nest("/api/tools/baidupcs", baidupcs::router())
@@ -176,6 +181,11 @@ pub fn create_router(state: AppState) -> Router {
         )
         // WebSocket route with JWT auth via query parameter (not middleware)
         .nest("/api/downloads", downloads::router())
+        // Direct download WebSocket and output-file serving (full-access query/header auth)
+        .nest(
+            "/api/direct-downloads",
+            direct_downloads::query_auth_router(),
+        )
         // Logging routes with WebSocket (JWT auth via query param)
         .nest("/api/logging", logging::router())
         // Media route with optional query param auth (not middleware)

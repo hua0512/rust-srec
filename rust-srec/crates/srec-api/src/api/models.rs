@@ -1347,6 +1347,13 @@ pub struct ParseUrlRequest {
     pub cookies: Option<String>,
     /// Explicit accessible profile; mutually exclusive with raw cookies.
     pub credential_id: Option<String>,
+    /// Optional custom HTTP headers (e.g. Referer, User-Agent) for direct FLV/HLS URLs.
+    #[serde(default)]
+    pub headers: Option<std::collections::BTreeMap<String, String>>,
+    /// Optional format hint (`auto`, `flv`, or `hls`) for direct FLV/HLS URLs.
+    #[serde(default)]
+    #[schema(value_type = Option<String>)]
+    pub format: Option<srec_core::domain::direct_download::DirectStreamFormat>,
 }
 
 /// Managed sources return safe playback metadata; legacy sources return media info.

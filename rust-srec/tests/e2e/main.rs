@@ -26,6 +26,7 @@ mod config;
 mod control;
 mod credential_providers;
 mod danmu;
+mod direct_downloads;
 mod filters;
 mod health;
 mod lifecycle;
