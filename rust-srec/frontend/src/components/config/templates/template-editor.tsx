@@ -68,6 +68,7 @@ function toTemplateFormValues(
         pipeline: template.pipeline,
         session_complete_pipeline: template.session_complete_pipeline,
         paired_segment_pipeline: template.paired_segment_pipeline,
+        streamer_check_delay_ms: template.streamer_check_delay_ms,
         offline_check_count: template.offline_check_count,
         offline_check_delay_ms: template.offline_check_delay_ms,
       }
@@ -91,6 +92,7 @@ function toTemplateFormValues(
         pipeline: null,
         session_complete_pipeline: null,
         paired_segment_pipeline: null,
+        streamer_check_delay_ms: null,
         offline_check_count: null,
         offline_check_delay_ms: null,
       };
@@ -262,7 +264,7 @@ export function TemplateEditor({
               pipeline: 'pipeline',
               sessionCompletePipeline: 'session_complete_pipeline',
               pairedSegmentPipeline: 'paired_segment_pipeline',
-              offlineCheck: '',
+              monitoring: '',
             }}
             engines={engines}
             proxyInherit={PER_PLATFORM}
@@ -278,6 +280,7 @@ export function TemplateEditor({
                   </span>
                 ),
                 icon: Settings,
+                errorPaths: ['name'],
                 content: <GeneralTab form={form} />,
               },
               {
@@ -288,6 +291,7 @@ export function TemplateEditor({
                   </span>
                 ),
                 icon: Server,
+                errorPaths: ['engines_override'],
                 content: <EngineOverridesTab form={form} />,
               },
               {
@@ -298,6 +302,7 @@ export function TemplateEditor({
                   </span>
                 ),
                 icon: Settings,
+                errorPaths: ['platform_overrides'],
                 content: (
                   <PlatformOverridesTab
                     form={form}

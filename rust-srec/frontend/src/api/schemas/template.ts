@@ -12,6 +12,8 @@ import {
   DanmuStatisticsOverrideSchema,
   DownloadRetryPolicyObjectSchema,
   DownloadRetryPolicyReadSchema,
+  MonitoringCountOverrideSchema,
+  MonitoringDelayOverrideSchema,
   jsonTextField,
 } from './common';
 import { ProxyRouteSchema } from './proxies';
@@ -66,9 +68,11 @@ export const TemplateSchema = z.object({
     'paired_segment_pipeline',
     DagPipelineDefinitionSchema,
   ),
-  // Per-template overrides for the offline-confirmation cadence.
-  offline_check_count: z.number().int().min(1).nullable().optional(),
-  offline_check_delay_ms: z.number().int().min(1000).nullable().optional(),
+  // Per-template overrides for monitoring and offline-confirmation cadence.
+  // Lenient on read; `CreateTemplateRequestSchema` and `UpdateTemplateRequestSchema` enforce bounds.
+  streamer_check_delay_ms: z.number().nullable().optional(),
+  offline_check_count: z.number().nullable().optional(),
+  offline_check_delay_ms: z.number().nullable().optional(),
   usage_count: z.number().optional(),
   created_at: z.string().optional(),
   updated_at: z.string().optional(),
@@ -107,7 +111,8 @@ export const CreateTemplateRequestSchema = z.object({
   pipeline: DagPipelineDefinitionSchema.nullable().optional(),
   session_complete_pipeline: DagPipelineDefinitionSchema.nullable().optional(),
   paired_segment_pipeline: DagPipelineDefinitionSchema.nullable().optional(),
-  offline_check_count: z.number().int().min(1).nullable().optional(),
-  offline_check_delay_ms: z.number().int().min(1000).nullable().optional(),
+  streamer_check_delay_ms: MonitoringDelayOverrideSchema,
+  offline_check_count: MonitoringCountOverrideSchema,
+  offline_check_delay_ms: MonitoringDelayOverrideSchema,
 });
 export const UpdateTemplateRequestSchema = CreateTemplateRequestSchema;

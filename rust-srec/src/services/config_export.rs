@@ -138,6 +138,7 @@ fn template_export(
         pipeline,
         session_complete_pipeline,
         paired_segment_pipeline,
+        streamer_check_delay_ms,
         offline_check_count,
         offline_check_delay_ms,
         created_at: _, // an import stamps its own times
@@ -168,6 +169,7 @@ fn template_export(
         pipeline: pipeline.map(parse_db_config),
         session_complete_pipeline: session_complete_pipeline.map(parse_db_config),
         paired_segment_pipeline: paired_segment_pipeline.map(parse_db_config),
+        streamer_check_delay_ms,
         offline_check_count,
         offline_check_delay_ms,
     }
@@ -181,8 +183,7 @@ fn platform_export(
     let PlatformConfigDbModel {
         id: _, // bundles name platforms; IDs stay local
         platform_name,
-        fetch_delay_ms,
-        download_delay_ms,
+        streamer_check_delay_ms,
         platform_specific_config,
         record_danmu,
         danmu_statistics,
@@ -204,8 +205,7 @@ fn platform_export(
     } = platform;
     PlatformExport {
         platform_name,
-        fetch_delay_ms,
-        download_delay_ms,
+        fetch_delay_ms: None,
         cookies: None,
         credential_selection,
         platform_specific_config: platform_specific_config.map(parse_db_config),
@@ -226,6 +226,7 @@ fn platform_export(
         pipeline: pipeline.map(parse_db_config),
         session_complete_pipeline: session_complete_pipeline.map(parse_db_config),
         paired_segment_pipeline: paired_segment_pipeline.map(parse_db_config),
+        streamer_check_delay_ms,
         offline_check_count,
         offline_check_delay_ms,
     }

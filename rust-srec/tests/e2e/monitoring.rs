@@ -319,3 +319,89 @@ async fn enabled_streamers_on_every_built_in_platform_fail_through_a_dead_end_ro
 
     app.shutdown().await;
 }
+
+/// Platform, template, and streamer `streamer_check_delay_ms` overrides govern
+/// each streamer's routine polling interval in order (streamer > template >
+/// platform > global), and updating a template's interval applies live.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn streamer_check_delay_overrides_pace_polling_across_layers_and_hot_reload() {
+    let fake = FakePlatform::start().await;
+    let by_platform = fake.room("by-platform");
+    let by_template = fake.room("by-template");
+    let by_streamer = fake.room("by-streamer");
+    let app = TestApp::start_with(Seed::live().global("streamer_check_delay_ms", 60_000)).await;
+    let token = app.admin_token().await;
+
+    let mut platform = app
+        .get_ok("/api/config/platforms/platform-fake", &token)
+        .await;
+    platform["streamer_check_delay_ms"] = json!(1_000);
+    app.put("/api/config/platforms/platform-fake", &token, &platform)
+        .await
+        .ok();
+
+    let slow_template = app
+        .post(
+            "/api/templates",
+            &token,
+            &json!({ "name": "Slow checks", "streamer_check_delay_ms": 60_000 }),
+        )
+        .await
+        .created();
+    let template_id = id_of(&slow_template);
+
+    watch(&app, &token, "By platform", by_platform.url()).await;
+    app.create_enabled_streamer(
+        &token,
+        json!({
+            "name": "By template",
+            "url": by_template.url(),
+            "template_id": template_id,
+        }),
+    )
+    .await;
+    app.create_enabled_streamer(
+        &token,
+        json!({
+            "name": "By streamer",
+            "url": by_streamer.url(),
+            "template_id": template_id,
+            "streamer_specific_config": { "streamer_check_delay_ms": 1_000 },
+        }),
+    )
+    .await;
+
+    // Three polls span two 1_000 ms intervals (>= 1_800 ms with ±10% jitter),
+    // outlasting a single jittered 1_000 ms interval (<= 1_100 ms) so
+    // `by_template` would have polled a second time if the template override
+    // were ignored.
+    eventually(
+        WAIT,
+        "platform and streamer overrides to poll three times",
+        || async {
+            (fake.requests_to(&by_platform, "status").len() >= 3
+                && fake.requests_to(&by_streamer, "status").len() >= 3
+                && !fake.requests_to(&by_template, "status").is_empty())
+            .then_some(())
+        },
+    )
+    .await;
+    assert_eq!(fake.requests_to(&by_template, "status").len(), 1);
+
+    app.put(
+        &format!("/api/templates/{template_id}"),
+        &token,
+        &json!({ "streamer_check_delay_ms": 1_000 }),
+    )
+    .await
+    .ok();
+
+    eventually(
+        WAIT,
+        "template override hot reload to poll again",
+        || async { (fake.requests_to(&by_template, "status").len() >= 2).then_some(()) },
+    )
+    .await;
+
+    app.shutdown().await;
+}

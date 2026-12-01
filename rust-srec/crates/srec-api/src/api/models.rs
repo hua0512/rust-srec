@@ -470,8 +470,6 @@ pub struct UpdateGlobalConfigRequest {
 pub struct PlatformConfigResponse {
     pub id: String,
     pub name: String,
-    pub fetch_delay_ms: Option<u64>,
-    pub download_delay_ms: Option<u64>,
     pub record_danmu: Option<bool>,
     /// JSON `DanmuStatisticsConfig`; absent inherits the layer above.
     pub danmu_statistics: Option<String>,
@@ -511,6 +509,8 @@ pub struct PlatformConfigResponse {
     pub pipeline: Option<String>,
     pub session_complete_pipeline: Option<String>,
     pub paired_segment_pipeline: Option<String>,
+    /// Override for the global `streamer_check_delay_ms`. NULL inherits.
+    pub streamer_check_delay_ms: Option<u64>,
     /// Override for the global `offline_check_count`. NULL inherits.
     pub offline_check_count: Option<u32>,
     /// Override for the global `offline_check_delay_ms`. NULL inherits.
@@ -529,8 +529,6 @@ impl From<crate::database::models::PlatformConfigDbModel> for PlatformConfigResp
         PlatformConfigResponse {
             id: config.id,
             name: config.platform_name,
-            fetch_delay_ms: config.fetch_delay_ms.map(|v| v as u64),
-            download_delay_ms: config.download_delay_ms.map(|v| v as u64),
             record_danmu: config.record_danmu,
             danmu_statistics: config.danmu_statistics,
             credential_selection: None,
@@ -551,8 +549,9 @@ impl From<crate::database::models::PlatformConfigDbModel> for PlatformConfigResp
             pipeline: config.pipeline,
             session_complete_pipeline: config.session_complete_pipeline,
             paired_segment_pipeline: config.paired_segment_pipeline,
-            offline_check_count: config.offline_check_count.map(|v| v as u32),
-            offline_check_delay_ms: config.offline_check_delay_ms.map(|v| v as u64),
+            streamer_check_delay_ms: config.streamer_check_delay_ms.map(|v| v.max(0) as u64),
+            offline_check_count: config.offline_check_count.map(|v| v.max(0) as u32),
+            offline_check_delay_ms: config.offline_check_delay_ms.map(|v| v.max(0) as u64),
             danmu_supported,
         }
     }
@@ -615,6 +614,7 @@ pub struct CreateTemplateRequest {
     pub pipeline: Option<String>,
     pub session_complete_pipeline: Option<String>,
     pub paired_segment_pipeline: Option<String>,
+    pub streamer_check_delay_ms: Option<i64>,
     pub offline_check_count: Option<i32>,
     pub offline_check_delay_ms: Option<i64>,
 }
@@ -657,6 +657,7 @@ pub struct UpdateTemplateRequest {
     pub pipeline: Option<String>,
     pub session_complete_pipeline: Option<String>,
     pub paired_segment_pipeline: Option<String>,
+    pub streamer_check_delay_ms: Option<i64>,
     pub offline_check_count: Option<i32>,
     pub offline_check_delay_ms: Option<i64>,
 }
@@ -688,6 +689,7 @@ pub struct TemplateResponse {
     pub pipeline: Option<String>,
     pub session_complete_pipeline: Option<String>,
     pub paired_segment_pipeline: Option<String>,
+    pub streamer_check_delay_ms: Option<i64>,
     pub offline_check_count: Option<i32>,
     pub offline_check_delay_ms: Option<i64>,
     pub usage_count: u32,

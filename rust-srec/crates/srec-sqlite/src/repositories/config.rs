@@ -852,7 +852,7 @@ mod tests {
                                 .get_platform_config("platform-huya")
                                 .await
                                 .unwrap();
-                            config.fetch_delay_ms = Some(1234);
+                            config.streamer_check_delay_ms = Some(1234);
                             task_repository.update_platform_config(&config).await
                         }
                     }
@@ -889,7 +889,7 @@ mod tests {
                             .get_platform_config("platform-huya")
                             .await
                             .unwrap()
-                            .fetch_delay_ms,
+                            .streamer_check_delay_ms,
                         Some(1234)
                     ),
                 }

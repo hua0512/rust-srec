@@ -6,6 +6,8 @@ import {
   paginated,
   GlobalConfigSchema,
   GlobalConfigWriteSchema,
+  MonitoringCountOverrideSchema,
+  MonitoringDelayOverrideSchema,
   PlatformConfigSchema,
   TemplateSchema,
   CreateTemplateRequestSchema,
@@ -117,6 +119,9 @@ const PlatformConfigWriteSchema = PlatformConfigSchema.partial().extend({
     (value) => (value === undefined ? undefined : JSON.stringify(value)),
   ),
   platform_specific_config: jsonToString.optional(),
+  streamer_check_delay_ms: MonitoringDelayOverrideSchema,
+  offline_check_count: MonitoringCountOverrideSchema,
+  offline_check_delay_ms: MonitoringDelayOverrideSchema,
 });
 
 export const updatePlatformConfig = createServerFn({ method: 'POST' })

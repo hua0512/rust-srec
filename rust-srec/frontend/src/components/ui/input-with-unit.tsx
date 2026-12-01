@@ -43,6 +43,22 @@ function getUnits(unitType: UnitType): UnitOption[] {
   return unitType === 'size' ? SIZE_UNITS : DURATION_UNITS;
 }
 
+/**
+ * Convert between displayed unit values and the base unit without binary
+ * floating-point drift on sub-1 multipliers (e.g. `1150 * 0.001` vs `1150 / 1000`).
+ */
+function toBaseUnit(displayValue: number, multiplier: number): number {
+  return multiplier < 1
+    ? displayValue / Math.round(1 / multiplier)
+    : displayValue * multiplier;
+}
+
+function fromBaseUnit(baseValue: number, multiplier: number): number {
+  return multiplier < 1
+    ? baseValue * Math.round(1 / multiplier)
+    : baseValue / multiplier;
+}
+
 interface InputWithUnitProps extends Omit<
   React.ComponentProps<'div'>,
   'onChange'
@@ -84,7 +100,7 @@ export function InputWithUnit({
   const [unitMultiplier, setUnitMultiplier] = React.useState<number>(1);
   const lastEmittedValue = React.useRef<number | null | undefined>(undefined);
   const [inputValue, setInputValue] = React.useState<string>(
-    isNullValue ? '' : (safeValue / unitMultiplier).toString(),
+    isNullValue ? '' : fromBaseUnit(safeValue, unitMultiplier).toString(),
   );
 
   // Auto-convert unit when value changes externally
@@ -109,7 +125,7 @@ export function InputWithUnit({
           }
         }
         setUnitMultiplier(bestUnit);
-        setInputValue((safeValue / bestUnit).toString());
+        setInputValue(fromBaseUnit(safeValue, bestUnit).toString());
       } else if (safeValue === 0) {
         setUnitMultiplier(1);
         setInputValue('0');
@@ -134,7 +150,7 @@ export function InputWithUnit({
       return;
     }
 
-    const computedValue = newVal * unitMultiplier;
+    const computedValue = toBaseUnit(newVal, unitMultiplier);
     onChange(computedValue);
     lastEmittedValue.current = computedValue;
   };
@@ -145,11 +161,15 @@ export function InputWithUnit({
 
     setUnitMultiplier(newUnitVal);
 
+    // Changing the unit on an empty (inherited/null) field prepares the unit for
+    // upcoming input without emitting `0` (`Number('') === 0`).
+    if (inputValue.trim() === '') return;
+
     // When changing unit, preserve the NUMBER in the input
     const currentInputNumber = Number(inputValue);
     if (isNaN(currentInputNumber)) return;
 
-    const computedValue = currentInputNumber * newUnitVal;
+    const computedValue = toBaseUnit(currentInputNumber, newUnitVal);
     onChange(computedValue);
     lastEmittedValue.current = computedValue;
   };

@@ -110,6 +110,7 @@ fn db_model_to_response(
         pipeline: model.pipeline.clone(),
         session_complete_pipeline: model.session_complete_pipeline.clone(),
         paired_segment_pipeline: model.paired_segment_pipeline.clone(),
+        streamer_check_delay_ms: model.streamer_check_delay_ms,
         offline_check_count: model.offline_check_count,
         offline_check_delay_ms: model.offline_check_delay_ms,
         usage_count,
@@ -171,6 +172,7 @@ macro_rules! apply_fields {
         $template.pipeline = $request.pipeline;
         $template.session_complete_pipeline = $request.session_complete_pipeline;
         $template.paired_segment_pipeline = $request.paired_segment_pipeline;
+        $template.streamer_check_delay_ms = $request.streamer_check_delay_ms;
         $template.offline_check_count = $request.offline_check_count;
         $template.offline_check_delay_ms = $request.offline_check_delay_ms;
     };
@@ -182,26 +184,6 @@ fn json_column(value: Option<serde_json::Value>) -> serde_json::Result<Option<St
         .filter(|value| !value.is_null())
         .map(|value| serde_json::to_string(&value))
         .transpose()
-}
-
-/// Validate the optional offline-check overrides on a template request.
-fn validate_offline_check_overrides(
-    count: Option<i32>,
-    delay_ms: Option<i64>,
-) -> Result<(), ApiError> {
-    if let Some(c) = count
-        && c < 1
-    {
-        return Err(ApiError::validation("offline_check_count must be >= 1"));
-    }
-    if let Some(d) = delay_ms
-        && d < 1_000
-    {
-        return Err(ApiError::validation(
-            "offline_check_delay_ms must be >= 1000",
-        ));
-    }
-    Ok(())
 }
 
 #[utoipa::path(
@@ -224,7 +206,12 @@ pub async fn create_template(
         return Err(ApiError::validation("Template name cannot be empty"));
     }
 
-    validate_offline_check_overrides(request.offline_check_count, request.offline_check_delay_ms)?;
+    super::config::check_monitoring_overrides(
+        request.streamer_check_delay_ms,
+        request.offline_check_count,
+        request.offline_check_delay_ms,
+    )
+    .map_err(ApiError::validation)?;
     super::config::reject_proxy_config(request.proxy_config.as_ref())?;
     super::config::reject_cookies(request.cookies.as_ref())?;
 
@@ -365,7 +352,12 @@ pub async fn update_template(
     ApiPath(id): ApiPath<String>,
     ApiJson(request): ApiJson<UpdateTemplateRequest>,
 ) -> ApiResult<Json<TemplateResponse>> {
-    validate_offline_check_overrides(request.offline_check_count, request.offline_check_delay_ms)?;
+    super::config::check_monitoring_overrides(
+        request.streamer_check_delay_ms,
+        request.offline_check_count,
+        request.offline_check_delay_ms,
+    )
+    .map_err(ApiError::validation)?;
     super::config::reject_proxy_config(request.proxy_config.as_ref())?;
     super::config::reject_cookies(request.cookies.as_ref())?;
 

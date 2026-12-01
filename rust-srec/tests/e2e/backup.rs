@@ -229,7 +229,7 @@ async fn create_backup_content(app: &TestApp, token: &str) -> String {
     for (field, value) in [
         ("extractor", json!("streamlink")),
         ("download_engine", json!("default-ffmpeg")),
-        ("fetch_delay_ms", json!(1234)),
+        ("streamer_check_delay_ms", json!(1234)),
         ("record_danmu", json!(true)),
         ("output_folder", json!("/srv/huya")),
         ("offline_check_count", json!(4)),
@@ -250,6 +250,7 @@ async fn create_backup_content(app: &TestApp, token: &str) -> String {
                 "output_folder": "/srv/template",
                 "record_danmu": false,
                 "min_segment_size_bytes": 2048,
+                "streamer_check_delay_ms": 2345,
                 "offline_check_count": 5,
             }),
         )
@@ -1804,11 +1805,36 @@ async fn backup_roundtrip_preserves_pipeline_recipes_and_imports_legacy_bundles(
 
     // Legacy backups omitting `pipeline_recipes` AND omitting `"E2E Backup WF"` import
     // cleanly in Replace mode because old recipes are deleted before omitted workflows.
+    // Also exercise legacy `fetch_delay_ms` -> `streamer_check_delay_ms` migration and
+    // sanitization across normal, sub-second, zero, and explicit-override cases.
     let mut legacy = broken;
     legacy
         .as_object_mut()
         .expect("bundle object")
         .remove("pipeline_recipes");
+    for platform in legacy["platforms"].as_array_mut().expect("platforms") {
+        let obj = platform.as_object_mut().expect("platform object");
+        match obj["platform_name"].as_str() {
+            Some("huya") => {
+                obj.remove("streamer_check_delay_ms");
+                obj.insert("fetch_delay_ms".into(), json!(45_000));
+                obj.insert("download_delay_ms".into(), json!(5_000));
+            }
+            Some("twitch") => {
+                obj.remove("streamer_check_delay_ms");
+                obj.insert("fetch_delay_ms".into(), json!(500));
+            }
+            Some("douyin") => {
+                obj.remove("streamer_check_delay_ms");
+                obj.insert("fetch_delay_ms".into(), json!(0));
+            }
+            Some("bilibili") => {
+                obj.insert("streamer_check_delay_ms".into(), json!(15_000));
+                obj.insert("fetch_delay_ms".into(), json!(90_000));
+            }
+            _ => {}
+        }
+    }
     let replace_res = import(&app, &token, &legacy, "replace").await.ok();
     assert!(
         replace_res["stats"]["pipeline_recipes_deleted"]
@@ -1835,6 +1861,35 @@ async fn backup_roundtrip_preserves_pipeline_recipes_and_imports_legacy_bundles(
         .get_ok("/api/pipeline/presets?search=E2E%20Backup%20WF", &token)
         .await;
     assert_eq!(workflows_after["total"], 0, "{workflows_after}");
+
+    assert_eq!(
+        app.get_ok("/api/config/platforms/platform-huya", &token)
+            .await["streamer_check_delay_ms"],
+        json!(45_000)
+    );
+    assert_eq!(
+        app.get_ok("/api/config/platforms/platform-twitch", &token)
+            .await["streamer_check_delay_ms"],
+        json!(1_000)
+    );
+    assert_eq!(
+        app.get_ok("/api/config/platforms/platform-douyin", &token)
+            .await["streamer_check_delay_ms"],
+        Value::Null
+    );
+    assert_eq!(
+        app.get_ok("/api/config/platforms/platform-bilibili", &token)
+            .await["streamer_check_delay_ms"],
+        json!(15_000)
+    );
+    let reexported = export(&app, &token).await;
+    for platform in reexported["platforms"].as_array().expect("platforms") {
+        let obj = platform.as_object().expect("platform object");
+        assert!(
+            !obj.contains_key("fetch_delay_ms") && !obj.contains_key("download_delay_ms"),
+            "new exports must omit legacy delay keys: {platform}"
+        );
+    }
 
     app.shutdown().await;
 }

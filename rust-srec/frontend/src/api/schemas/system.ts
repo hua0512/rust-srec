@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { DanmuStatisticsObjectSchema, jsonTextField } from './common';
+import {
+  DanmuStatisticsObjectSchema,
+  MAX_CHECK_DELAY_MS,
+  MIN_OFFLINE_CHECK_COUNT,
+  jsonTextField,
+} from './common';
 import {
   ExtractorSelectionSchema,
   extractorSelectionRead,
@@ -73,13 +78,17 @@ export const GlobalConfigFormSchema = z.object({
   record_danmu: z.boolean(),
   max_concurrent_downloads: z.number(),
   max_concurrent_uploads: z.number(),
-  streamer_check_delay_ms: z.number(),
+  streamer_check_delay_ms: z.number().int().min(1).max(MAX_CHECK_DELAY_MS),
 
   danmu_statistics: DanmuStatisticsObjectSchema.nullable().optional(),
   proxy_route: ProxyRouteSchema,
 
-  offline_check_delay_ms: z.number(),
-  offline_check_count: z.number(),
+  offline_check_delay_ms: z.number().int().min(1).max(MAX_CHECK_DELAY_MS),
+  offline_check_count: z
+    .number()
+    .int()
+    .min(MIN_OFFLINE_CHECK_COUNT)
+    .max(2147483647),
   default_download_engine: z.string(),
   default_extractor: ExtractorSelectionSchema.nullable().optional(),
   max_concurrent_cpu_jobs: z.number(),
@@ -115,14 +124,18 @@ export const GlobalConfigWriteSchema = z.object({
   record_danmu: z.boolean(),
   max_concurrent_downloads: z.number(),
   max_concurrent_uploads: z.number(),
-  streamer_check_delay_ms: z.number(),
+  streamer_check_delay_ms: z.number().int().min(1).max(MAX_CHECK_DELAY_MS),
 
   danmu_statistics: DanmuStatisticsObjectSchema.nullable().optional(),
   // Omitted keeps the stored route.
   proxy_route: ProxyRouteSchema.optional(),
 
-  offline_check_delay_ms: z.number(),
-  offline_check_count: z.number(),
+  offline_check_delay_ms: z.number().int().min(1).max(MAX_CHECK_DELAY_MS),
+  offline_check_count: z
+    .number()
+    .int()
+    .min(MIN_OFFLINE_CHECK_COUNT)
+    .max(2147483647),
   default_download_engine: z.string(),
   default_extractor: ExtractorSelectionSchema.nullable().optional(),
   max_concurrent_cpu_jobs: z.number(),

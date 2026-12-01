@@ -235,6 +235,11 @@ pub async fn write_template(
         &model.paired_segment_pipeline,
         true,
     )?;
+    row.field(
+        "streamer_check_delay_ms",
+        model.streamer_check_delay_ms,
+        true,
+    )?;
     row.field("offline_check_count", model.offline_check_count, true)?;
     row.field("offline_check_delay_ms", model.offline_check_delay_ms, true)?;
     row.field("created_at", model.created_at.as_millisecond(), false)?;
@@ -289,8 +294,11 @@ pub async fn write_platform(
     .await?;
     let mut row = RowWrite::new("platform_config", mutation, &model.id)?;
     row.field("platform_name", &model.platform_name, true)?;
-    row.field("fetch_delay_ms", model.fetch_delay_ms, true)?;
-    row.field("download_delay_ms", model.download_delay_ms, true)?;
+    row.field(
+        "streamer_check_delay_ms",
+        model.streamer_check_delay_ms,
+        true,
+    )?;
     row.field(
         "platform_specific_config",
         &model.platform_specific_config,

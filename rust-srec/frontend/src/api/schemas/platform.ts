@@ -6,6 +6,8 @@ import {
   DanmuStatisticsOverrideSchema,
   DownloadRetryPolicyObjectSchema,
   DownloadRetryPolicyReadSchema,
+  MonitoringCountOverrideSchema,
+  MonitoringDelayOverrideSchema,
   jsonTextField,
 } from './common';
 import { ProxyRouteSchema } from './proxies';
@@ -20,8 +22,6 @@ import {
 export const PlatformConfigSchema = z.object({
   id: z.string(),
   name: z.string(),
-  fetch_delay_ms: z.number().nullable().optional(),
-  download_delay_ms: z.number().nullable().optional(),
   record_danmu: z.boolean().nullable().optional(),
   credential_selection: jsonTextField(
     'credential_selection',
@@ -66,11 +66,12 @@ export const PlatformConfigSchema = z.object({
     DagPipelineDefinitionSchema,
   ),
 
-  // Per-platform overrides for the global offline-confirmation cadence.
-  // NULL = inherit from global. Floors mirror server-side
-  // `HysteresisConfig::from_scheduler` clamping.
-  offline_check_count: z.number().int().min(1).nullable().optional(),
-  offline_check_delay_ms: z.number().int().min(1000).nullable().optional(),
+  // Per-platform overrides for global monitoring and offline-confirmation cadence.
+  // Lenient on read so pre-existing rows never fail a list load; `PlatformConfigFormSchema`
+  // and the write schema restore the strict bounds.
+  streamer_check_delay_ms: z.number().nullable().optional(),
+  offline_check_count: z.number().nullable().optional(),
+  offline_check_delay_ms: z.number().nullable().optional(),
 
   /** Read-only: whether danmu can be collected on this platform. */
   danmu_supported: z.boolean().optional(),
@@ -87,4 +88,7 @@ export const PlatformConfigFormSchema = PlatformConfigSchema.extend({
   pipeline: DagPipelineDefinitionSchema.nullable().optional(),
   session_complete_pipeline: DagPipelineDefinitionSchema.nullable().optional(),
   paired_segment_pipeline: DagPipelineDefinitionSchema.nullable().optional(),
+  streamer_check_delay_ms: MonitoringDelayOverrideSchema,
+  offline_check_count: MonitoringCountOverrideSchema,
+  offline_check_delay_ms: MonitoringDelayOverrideSchema,
 }).omit({ danmu_supported: true });

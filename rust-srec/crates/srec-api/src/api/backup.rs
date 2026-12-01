@@ -256,6 +256,8 @@ pub struct TemplateExport {
     pub session_complete_pipeline: Option<serde_json::Value>,
     pub paired_segment_pipeline: Option<serde_json::Value>,
     #[serde(default)]
+    pub streamer_check_delay_ms: Option<i64>,
+    #[serde(default)]
     pub offline_check_count: Option<i32>,
     #[serde(default)]
     pub offline_check_delay_ms: Option<i64>,
@@ -306,8 +308,11 @@ pub struct EngineExport {
 #[derive(serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
 pub struct PlatformExport {
     pub platform_name: String,
+    /// Read only from backups written before `fetch_delay_ms` was replaced by
+    /// `streamer_check_delay_ms`; import migrates positive values into
+    /// `streamer_check_delay_ms` and never serializes this field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fetch_delay_ms: Option<i64>,
-    pub download_delay_ms: Option<i64>,
     /// Read only from backups written before credential profiles; import
     /// converts it into a profile.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -339,6 +344,8 @@ pub struct PlatformExport {
     pub pipeline: Option<serde_json::Value>,
     pub session_complete_pipeline: Option<serde_json::Value>,
     pub paired_segment_pipeline: Option<serde_json::Value>,
+    #[serde(default)]
+    pub streamer_check_delay_ms: Option<i64>,
     #[serde(default)]
     pub offline_check_count: Option<i32>,
     #[serde(default)]

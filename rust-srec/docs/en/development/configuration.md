@@ -19,7 +19,7 @@ Key fields (grouped by concern):
 - Stream selection: `stream_selection`
 - Pipelines: `pipeline`, `session_complete_pipeline`, `paired_segment_pipeline`
 - Platform extractor options: `platform_extras`
-- Timing: `fetch_delay_ms`, `download_delay_ms`, `offline_check_count`,
+- Timing: `streamer_check_delay_ms`, `offline_check_count`,
   `offline_check_delay_ms`
 - Session UX: `auto_thumbnail`
 

@@ -13,7 +13,9 @@ pub mod service;
 pub use cache::ConfigCache;
 pub use events::{ConfigEventBroadcaster, ConfigUpdateEvent};
 pub use merged::{
-    GlobalConfigLayer, MergedConfig, MergedConfigBuilder, PlatformConfigLayer, TemplateConfigLayer,
+    GlobalConfigLayer, MAX_CHECK_DELAY_MS, MIN_GLOBAL_CHECK_DELAY_MS, MIN_OFFLINE_CHECK_COUNT,
+    MIN_OVERRIDE_CHECK_DELAY_MS, MergedConfig, MergedConfigBuilder, PlatformConfigLayer,
+    TemplateConfigLayer,
 };
 pub use resolver::ConfigResolver;
 pub use resolver::parse_extractor;

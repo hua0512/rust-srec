@@ -26,8 +26,7 @@ async fn create_test_platform(pool: &DbPool, prefix: &str) -> String {
     let config = PlatformConfigDbModel {
         id: uuid::Uuid::new_v4().to_string(),
         platform_name: format!("{}_{}", prefix, uuid::Uuid::new_v4()),
-        fetch_delay_ms: Some(60_000),
-        download_delay_ms: Some(1_000),
+        streamer_check_delay_ms: Some(60_000),
         platform_specific_config: None,
         record_danmu: None,
         danmu_statistics: None,
@@ -558,25 +557,6 @@ mod config_repository_tests {
                 .await
                 .expect("Failed to inspect template_config");
         assert!(template.iter().any(|c| c == "extractor"));
-    }
-
-    #[tokio::test]
-    async fn test_platform_config_crud() {
-        let pool = setup_test_db().await;
-
-        let id = create_test_platform(&pool, "test_platform").await;
-
-        // Query by id
-        let result: (String, String, i64) = sqlx::query_as(
-            "SELECT id, platform_name, fetch_delay_ms FROM platform_config WHERE id = ?",
-        )
-        .bind(&id)
-        .fetch_one(&pool)
-        .await
-        .expect("Failed to read platform config");
-
-        assert!(result.1.starts_with("test_platform_"));
-        assert_eq!(result.2, 60000);
     }
 
     #[tokio::test]

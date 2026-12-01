@@ -147,11 +147,7 @@ impl Default for ResolvedActorConfig {
 
 impl ResolvedActorConfig {
     /// Build a resolved actor config from hydrated streamer metadata and merged config.
-    pub fn from_metadata_and_merged(
-        metadata: &StreamerMetadata,
-        merged: &MergedConfig,
-        check_interval_ms: u64,
-    ) -> Self {
+    pub fn from_metadata_and_merged(metadata: &StreamerMetadata, merged: &MergedConfig) -> Self {
         let end_stream_on_danmu_stream_closed = merged
             .platform_extras
             .as_ref()
@@ -170,7 +166,7 @@ impl ResolvedActorConfig {
             streamer_url: metadata.url.clone(),
             platform: metadata.platform().to_owned(),
             avatar_url: metadata.avatar_url.clone(),
-            check_interval_ms,
+            check_interval_ms: merged.streamer_check_delay_ms,
             offline_check_interval_ms: merged.offline_check_delay_ms,
             offline_check_count: merged.offline_check_count,
             priority: metadata.priority,

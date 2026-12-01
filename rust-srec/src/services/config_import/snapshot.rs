@@ -152,6 +152,9 @@ impl ImportSnapshot {
         config: &mut ConfigExport,
         mode: ImportMode,
     ) -> Result<(), ConfigurationImportError> {
+        for platform in &mut config.platforms {
+            platform.migrate_legacy_fetch_delay();
+        }
         crate::services::legacy_upgrade::credentials::upgrade_bundle(config, |streamer| {
             mode == ImportMode::Merge
                 && self.streamer_for_update(&streamer.url).is_some_and(|row| {
@@ -323,14 +326,23 @@ pub(super) fn validate_import(
     if config.global_config.max_concurrent_uploads < 1 {
         return validation("max_concurrent_uploads must be at least 1");
     }
-    if config.global_config.offline_check_count < 1 {
+    if config.global_config.offline_check_count < crate::config::MIN_OFFLINE_CHECK_COUNT as i32 {
         return validation("offline_check_count must be at least 1");
     }
-    if config.global_config.streamer_check_delay_ms < 1 {
-        return validation("streamer_check_delay_ms must be positive");
+    let max_delay = crate::config::MAX_CHECK_DELAY_MS as i64;
+    if config.global_config.streamer_check_delay_ms < 1
+        || config.global_config.streamer_check_delay_ms > max_delay
+    {
+        return validation(format!(
+            "streamer_check_delay_ms must be between 1 and {max_delay}"
+        ));
     }
-    if config.global_config.offline_check_delay_ms < 1 {
-        return validation("offline_check_delay_ms must be positive");
+    if config.global_config.offline_check_delay_ms < 1
+        || config.global_config.offline_check_delay_ms > max_delay
+    {
+        return validation(format!(
+            "offline_check_delay_ms must be between 1 and {max_delay}"
+        ));
     }
     if let Some(directive) = config.global_config.log_filter_directive.as_deref() {
         validate_non_empty("global log_filter_directive", directive)?;
@@ -372,17 +384,15 @@ pub(super) fn validate_import(
     )?;
     for template in &config.templates {
         validate_non_empty("template name", &template.name)?;
-        if template
-            .offline_check_delay_ms
-            .is_some_and(|delay| delay < 1_000)
-        {
-            return validation(format!(
-                "offline_check_delay_ms for template '{}' must be at least 1000",
-                template.name
-            ));
-        }
+        let scope = format!("template '{}'", template.name);
+        validate_monitoring_overrides(
+            &scope,
+            template.streamer_check_delay_ms,
+            template.offline_check_count,
+            template.offline_check_delay_ms,
+        )?;
         validate_pipeline_values(
-            &format!("template '{}'", template.name),
+            &scope,
             [
                 template.pipeline.as_ref(),
                 template.session_complete_pipeline.as_ref(),
@@ -401,17 +411,15 @@ pub(super) fn validate_import(
     )?;
     for platform in &config.platforms {
         validate_non_empty("platform name", &platform.platform_name)?;
-        if platform
-            .offline_check_delay_ms
-            .is_some_and(|delay| delay < 1_000)
-        {
-            return validation(format!(
-                "offline_check_delay_ms for platform '{}' must be at least 1000",
-                platform.platform_name
-            ));
-        }
+        let scope = format!("platform '{}'", platform.platform_name);
+        validate_monitoring_overrides(
+            &scope,
+            platform.streamer_check_delay_ms,
+            platform.offline_check_count,
+            platform.offline_check_delay_ms,
+        )?;
         validate_pipeline_values(
-            &format!("platform '{}'", platform.platform_name),
+            &scope,
             [
                 platform.pipeline.as_ref(),
                 platform.session_complete_pipeline.as_ref(),
@@ -588,6 +596,33 @@ pub(super) fn validate_import(
 fn validate_non_empty(label: &str, value: &str) -> Result<(), ConfigurationImportError> {
     if value.trim().is_empty() {
         return validation(format!("{label} cannot be empty"));
+    }
+    Ok(())
+}
+
+fn validate_monitoring_overrides(
+    owner: &str,
+    streamer_check_delay_ms: Option<i64>,
+    offline_check_count: Option<i32>,
+    offline_check_delay_ms: Option<i64>,
+) -> Result<(), ConfigurationImportError> {
+    let min_delay = crate::config::MIN_OVERRIDE_CHECK_DELAY_MS as i64;
+    let max_delay = crate::config::MAX_CHECK_DELAY_MS as i64;
+    if streamer_check_delay_ms.is_some_and(|delay| delay < min_delay || delay > max_delay) {
+        return validation(format!(
+            "streamer_check_delay_ms for {owner} must be between {min_delay} and {max_delay}"
+        ));
+    }
+    let min_count = crate::config::MIN_OFFLINE_CHECK_COUNT as i32;
+    if offline_check_count.is_some_and(|count| count < min_count) {
+        return validation(format!(
+            "offline_check_count for {owner} must be at least {min_count}"
+        ));
+    }
+    if offline_check_delay_ms.is_some_and(|delay| delay < min_delay || delay > max_delay) {
+        return validation(format!(
+            "offline_check_delay_ms for {owner} must be between {min_delay} and {max_delay}"
+        ));
     }
     Ok(())
 }

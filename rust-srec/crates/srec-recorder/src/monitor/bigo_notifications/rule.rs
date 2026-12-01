@@ -1,12 +1,13 @@
 //! Pure notification-vs-polling state machine (`Rule`) for Bigo live notices.
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::time::Duration;
 
 use tokio::time::Instant;
 
 use super::{
-    MISSED_PUSH_WINDOW, MonitoringMethod, NOT_ARRIVING_AFTER, PAIR_WINDOW, PENDING_LIMIT,
-    PollingReason, RECHECKS, SAFETY_CHECK, StreamerNotificationMethod,
+    MonitoringMethod, NOT_ARRIVING_AFTER, PAIR_WINDOW, PENDING_LIMIT, PollingReason, RECHECKS,
+    SAFETY_CHECK, StreamerNotificationMethod, missed_push_window,
 };
 
 /// A Bigo streamer as the last reconciliation saw it.
@@ -126,9 +127,16 @@ impl Rule {
     /// Records a successful individual check. Returns whether it found a
     /// start BIGO did not push: the streamer is subscribed, its previous
     /// check after the subscription read it offline, and no push that may
-    /// have been its own came within [`MISSED_PUSH_WINDOW`].
-    pub(super) fn checked(&mut self, streamer_id: &str, started: Instant, live: bool) -> bool {
+    /// have been its own came within [`missed_push_window`].
+    pub(super) fn checked(
+        &mut self,
+        streamer_id: &str,
+        started: Instant,
+        live: bool,
+        check_interval: Duration,
+    ) -> bool {
         let mut missed = false;
+        let window = missed_push_window(check_interval);
         if let Some(entry) = self.streamers.get_mut(streamer_id)
             && entry.last_check.is_none_or(|last| started >= last)
         {
@@ -136,9 +144,9 @@ impl Rule {
                 && !entry.last_live
                 && subscribed_at(&self.subscriptions, entry)
                     .is_some_and(|at| entry.last_check.is_some_and(|last| last >= at))
-                && entry.last_push.is_none_or(|push| {
-                    started.saturating_duration_since(push) >= MISSED_PUSH_WINDOW
-                });
+                && entry
+                    .last_push
+                    .is_none_or(|push| started.saturating_duration_since(push) >= window);
             entry.last_check = Some(started);
             entry.last_live = live;
         }

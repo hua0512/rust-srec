@@ -501,7 +501,6 @@ impl ServiceContainer {
                 pipeline: recorder_pipeline_port,
                 streamer_manager: streamer_manager.clone(),
                 config_service: config_service.clone(),
-                check_interval_ms: global_config.streamer_check_delay_ms as u64,
                 root_cancel: cancellation_token.child_token(),
             });
         download_manager.set_recorder_feedback(actor_registry.download_feedback())?;

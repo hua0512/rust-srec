@@ -147,6 +147,8 @@ async fn global_config_matches_the_settings_schema_and_applies_a_patch_whole_or_
         ("offline_check_count", json!(i64::from(i32::MAX) + 1)),
         ("max_concurrent_downloads", json!(i64::from(i32::MAX) + 1)),
         ("streamer_check_delay_ms", json!(0)),
+        ("streamer_check_delay_ms", json!(2_592_000_001_u64)),
+        ("offline_check_delay_ms", json!(2_592_000_001_u64)),
         ("min_segment_size_bytes", json!(-1)),
         // Out of range everywhere; whether i64::MAX seconds fit the timer
         // depends on the host's Instant range.
@@ -309,11 +311,28 @@ async fn platform_configs_are_replaced_whole_but_keep_their_identity() {
     for (field, value, status, code) in [
         ("name", json!("renamed"), bad, "BAD_REQUEST"),
         ("name", json!("Huya"), bad, "BAD_REQUEST"),
-        ("fetch_delay_ms", json!(u64::MAX), bad, "BAD_REQUEST"),
-        ("download_delay_ms", json!(u64::MAX), bad, "BAD_REQUEST"),
+        (
+            "streamer_check_delay_ms",
+            json!(u64::MAX),
+            bad,
+            "BAD_REQUEST",
+        ),
+        ("streamer_check_delay_ms", json!(999), bad, "BAD_REQUEST"),
+        (
+            "streamer_check_delay_ms",
+            json!(2_592_000_001_u64),
+            bad,
+            "BAD_REQUEST",
+        ),
         ("offline_check_count", json!(u32::MAX), bad, "BAD_REQUEST"),
         ("offline_check_count", json!(0), bad, "BAD_REQUEST"),
         ("offline_check_delay_ms", json!(999), bad, "BAD_REQUEST"),
+        (
+            "offline_check_delay_ms",
+            json!(2_592_000_001_u64),
+            bad,
+            "BAD_REQUEST",
+        ),
         ("cookies", json!("sid=abc"), invalid, "COOKIES_REPLACED"),
         (
             "cookies",
@@ -356,7 +375,7 @@ async fn platform_configs_are_replaced_whole_but_keep_their_identity() {
     }
 
     let replaced = put_platform(&app, &token, "platform-huya", |body| {
-        body.insert("fetch_delay_ms".into(), json!(1234));
+        body.insert("streamer_check_delay_ms".into(), json!(1234));
         body.insert("offline_check_count".into(), json!(2));
         body.insert("offline_check_delay_ms".into(), json!(1000));
         body.insert("output_folder".into(), json!("/recordings/huya"));
@@ -365,7 +384,7 @@ async fn platform_configs_are_replaced_whole_but_keep_their_identity() {
     .await
     .ok();
     assert_eq!(replaced["name"], "huya");
-    assert_eq!(replaced["fetch_delay_ms"], 1234);
+    assert_eq!(replaced["streamer_check_delay_ms"], 1234);
     assert_eq!(replaced["offline_check_count"], 2);
     assert_eq!(replaced["offline_check_delay_ms"], 1000);
     assert_eq!(replaced["output_folder"], "/recordings/huya");
@@ -385,13 +404,13 @@ async fn platform_configs_are_replaced_whole_but_keep_their_identity() {
     let cleared = put_platform(&app, &token, "platform-huya", |body| {
         body.remove("proxy_route");
         body.remove("output_folder");
-        body.insert("fetch_delay_ms".into(), Value::Null);
+        body.insert("streamer_check_delay_ms".into(), Value::Null);
     })
     .await
     .ok();
     assert_eq!(cleared["proxy_route"], json!({"kind": "direct"}));
     assert_eq!(cleared["output_folder"], Value::Null);
-    assert_eq!(cleared["fetch_delay_ms"], Value::Null);
+    assert_eq!(cleared["streamer_check_delay_ms"], Value::Null);
     assert_eq!(cleared["offline_check_count"], 2);
 
     app.shutdown().await;
@@ -405,11 +424,23 @@ async fn templates_are_replaced_whole_counted_by_their_streamers_and_cloned() {
     for (body, code) in [
         (json!({"name": ""}), "VALIDATION_ERROR"),
         (
+            json!({"name": "Floor", "streamer_check_delay_ms": 999}),
+            "VALIDATION_ERROR",
+        ),
+        (
+            json!({"name": "Cap", "streamer_check_delay_ms": 2_592_000_001_u64}),
+            "VALIDATION_ERROR",
+        ),
+        (
             json!({"name": "Floor", "offline_check_count": 0}),
             "VALIDATION_ERROR",
         ),
         (
             json!({"name": "Floor", "offline_check_delay_ms": 999}),
+            "VALIDATION_ERROR",
+        ),
+        (
+            json!({"name": "Cap", "offline_check_delay_ms": 2_592_000_001_u64}),
             "VALIDATION_ERROR",
         ),
         (
@@ -447,6 +478,7 @@ async fn templates_are_replaced_whole_counted_by_their_streamers_and_cloned() {
                 "output_folder": "/recordings/evening",
                 "output_file_format": "mp4",
                 "record_danmu": true,
+                "streamer_check_delay_ms": 3000,
                 "offline_check_count": 4,
                 "offline_check_delay_ms": 2000,
                 "platform_overrides": {"bilibili": {"quality": 10000}},
@@ -458,6 +490,7 @@ async fn templates_are_replaced_whole_counted_by_their_streamers_and_cloned() {
     let template_id = id_of(&created);
     let path = format!("/api/templates/{template_id}");
     assert_eq!(created["usage_count"], 0);
+    assert_eq!(created["streamer_check_delay_ms"], 3000);
     assert_eq!(created["proxy_route"], json!({"kind": "direct"}));
     assert_eq!(
         created["platform_overrides"],
@@ -489,6 +522,7 @@ async fn templates_are_replaced_whole_counted_by_their_streamers_and_cloned() {
     for field in [
         "output_folder",
         "record_danmu",
+        "streamer_check_delay_ms",
         "offline_check_delay_ms",
         "platform_overrides",
     ] {
@@ -496,10 +530,15 @@ async fn templates_are_replaced_whole_counted_by_their_streamers_and_cloned() {
     }
     assert_eq!(replaced["proxy_route"], json!({"kind": "direct"}));
     assert_eq!(app.get_ok(&path, &token).await, replaced);
-    let refused = app
-        .put(&path, &token, &json!({"offline_check_delay_ms": 999}))
-        .await;
-    refused.assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+    for body in [
+        json!({"streamer_check_delay_ms": 999}),
+        json!({"streamer_check_delay_ms": 2_592_000_001_u64}),
+        json!({"offline_check_delay_ms": 999}),
+        json!({"offline_check_delay_ms": 2_592_000_001_u64}),
+    ] {
+        let refused = app.put(&path, &token, &body).await;
+        refused.assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+    }
     let unknown = app
         .put("/api/templates/missing", &token, &json!({"name": "x"}))
         .await;

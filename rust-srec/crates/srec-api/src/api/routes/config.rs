@@ -122,8 +122,8 @@ fn validate_global_config_request(request: &UpdateGlobalConfigRequest) -> ApiRes
         max_concurrent_uploads: (1, i64::from(i32::MAX)),
         max_concurrent_cpu_jobs: (0, i64::from(i32::MAX)),
         max_concurrent_io_jobs: (0, i64::from(i32::MAX)),
-        streamer_check_delay_ms: (1, i64::MAX),
-        offline_check_delay_ms: (1, i64::MAX),
+        streamer_check_delay_ms: (1, crate::config::MAX_CHECK_DELAY_MS as i64),
+        offline_check_delay_ms: (1, crate::config::MAX_CHECK_DELAY_MS as i64),
         offline_check_count: (1, i64::from(i32::MAX)),
         pipeline_cpu_job_timeout_secs: (i64::MIN, i64::MAX),
         pipeline_io_job_timeout_secs: (i64::MIN, i64::MAX),
@@ -294,24 +294,33 @@ fn map_global_config_to_response(
     })
 }
 
-/// Validate the optional offline-check overrides on a request payload.
-/// Mirrors the server-side floors enforced by the recorder actor's hysteresis
-/// configuration.
-fn validate_offline_check_overrides(
-    count: Option<i64>,
-    delay_ms: Option<i64>,
-) -> Result<(), ApiError> {
-    if let Some(c) = count
-        && c < 1
-    {
-        return Err(ApiError::bad_request("offline_check_count must be >= 1"));
+/// Validate optional monitoring overrides on platform and template payloads.
+/// Mirrors the server-side bounds enforced by [`crate::config::MergedConfigBuilder`].
+pub(super) fn check_monitoring_overrides(
+    streamer_check_delay_ms: Option<i64>,
+    offline_check_count: Option<i32>,
+    offline_check_delay_ms: Option<i64>,
+) -> Result<(), &'static str> {
+    let min_delay = crate::config::MIN_OVERRIDE_CHECK_DELAY_MS as i64;
+    let max_delay = crate::config::MAX_CHECK_DELAY_MS as i64;
+    if let Some(d) = streamer_check_delay_ms {
+        if d < min_delay {
+            return Err("streamer_check_delay_ms must be >= 1000");
+        }
+        if d > max_delay {
+            return Err("streamer_check_delay_ms must be <= 2592000000");
+        }
     }
-    if let Some(d) = delay_ms
-        && d < 1_000
-    {
-        return Err(ApiError::bad_request(
-            "offline_check_delay_ms must be >= 1000",
-        ));
+    if offline_check_count.is_some_and(|c| c < crate::config::MIN_OFFLINE_CHECK_COUNT as i32) {
+        return Err("offline_check_count must be >= 1");
+    }
+    if let Some(d) = offline_check_delay_ms {
+        if d < min_delay {
+            return Err("offline_check_delay_ms must be >= 1000");
+        }
+        if d > max_delay {
+            return Err("offline_check_delay_ms must be <= 2592000000");
+        }
     }
     Ok(())
 }
@@ -600,8 +609,6 @@ fn platform_config_fields_present(request: &PlatformConfigResponse) -> Vec<&'sta
     }
 
     present!(
-        fetch_delay_ms,
-        download_delay_ms,
         record_danmu,
         danmu_statistics,
         platform_specific_config,
@@ -619,6 +626,7 @@ fn platform_config_fields_present(request: &PlatformConfigResponse) -> Vec<&'sta
         pipeline,
         session_complete_pipeline,
         paired_segment_pipeline,
+        streamer_check_delay_ms,
         offline_check_count,
         offline_check_delay_ms,
     )
@@ -659,6 +667,8 @@ pub async fn replace_platform_config(
         return Err(ApiError::bad_request("Platform name cannot be changed"));
     }
 
+    let streamer_check_delay_ms =
+        platform_i64("streamer_check_delay_ms", request.streamer_check_delay_ms)?;
     let offline_check_count = request
         .offline_check_count
         .map(|value| {
@@ -669,14 +679,18 @@ pub async fn replace_platform_config(
         .transpose()?;
     let offline_check_delay_ms =
         platform_i64("offline_check_delay_ms", request.offline_check_delay_ms)?;
-    validate_offline_check_overrides(offline_check_count.map(i64::from), offline_check_delay_ms)?;
+    check_monitoring_overrides(
+        streamer_check_delay_ms,
+        offline_check_count,
+        offline_check_delay_ms,
+    )
+    .map_err(ApiError::bad_request)?;
 
     // Build the full config model from request
     let config = PlatformConfigDbModel {
         id: request.id,
         platform_name: stored.platform_name,
-        fetch_delay_ms: platform_i64("fetch_delay_ms", request.fetch_delay_ms)?,
-        download_delay_ms: platform_i64("download_delay_ms", request.download_delay_ms)?,
+        streamer_check_delay_ms,
         record_danmu: request.record_danmu,
         danmu_statistics: request.danmu_statistics,
         platform_specific_config: request.platform_specific_config,
