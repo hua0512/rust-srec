@@ -50,8 +50,8 @@ Database changes roll back together if a media-record deletion fails. Optional f
 
 Disable streamers, revoke platform and notification credentials, revoke user sessions, stop the service, inventory remote outputs, then erase or archive data according to policy (following the media-file → session → remote-copy order in [Deletion Semantics](#deletion-semantics)). Include configuration exports and backups; deleting the live database alone is insufficient.
 
-<div id="concurrent-database-updates" class="legacy-section">
+<LegacySection id="concurrent-database-updates">
 
 This section is now in [Persistence contracts](../development/persistence.md#concurrent-database-updates).
 
-</div>
+</LegacySection>

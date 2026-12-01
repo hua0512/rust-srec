@@ -59,12 +59,16 @@ Turn on **Batch Detection** on the platform's **Specific** tab to check up to 10
 
 ## Notes
 
-::: warning
-A logged-in account is required for recording Super HD (1080P) and above quality.
-:::
+<Callout type="warning">
 
-::: info
+A logged-in account is required for recording Super HD (1080P) and above quality.
+
+</Callout>
+
+<Callout type="info">
+
 - Some streams require login for higher quality
 - VIP-only streams require corresponding membership
 - HLS streams may be delayed when the streamer first goes online.
-:::
+
+</Callout>

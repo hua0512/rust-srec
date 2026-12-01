@@ -31,9 +31,11 @@ Each stage column shows what arrives, lists inherited steps from a template, pla
 - **Good for**: Merging a multi-part recording into one video, uploading everything to cloud storage (for example with rclone to Google Drive or OneDrive), moving files to an archive folder, running a final script.
 - **Input**: The list of all final files of the session. Parts stay separate files unless you add a **Merge** step to join them.
 
-::: tip Reliability note
+<Callout type="tip" title="Reliability note">
+
 If chat finishes before the final video file is ready, rust-srec waits before starting **When the stream ends**. This keeps final steps such as uploads or cleanup from running with missing video inputs.
-:::
+
+</Callout>
 
 ## Which stage for which task {#which-stage-for-which-task}
 
@@ -224,9 +226,11 @@ Do **not** place a `delete` step after a `remux`/transcode or `merge` step: it w
 
 A step that removes its inputs (`delete`, an `rclone`, `rship`, or `copy_move` step in `move` mode, or a `baidupcs` / `aliyunpan` step with **Delete local files after upload**) must not share a parent with another step that still reads the same files, because fan-out runs both at once. Such a workflow is rejected when it is saved or validated, with a message naming the steps involved; make the removing step depend on the other reader, directly or through other steps, so it runs after it. Root steps all read the stage's inputs and count as sharing one parent. Removal driven by an action option, such as **Remove Input on Success**, happens only after that step has succeeded, so beside a reader it is reported as a warning when the workflow is validated or saved and logged when it runs: whichever sibling finishes first decides whether the other still finds its file. Saving a workflow also checks that every action preset and workflow it names exists and that every action is available, instead of failing when the next recording finishes.
 
-::: tip Performance Tip
+<Callout type="tip" title="Performance Tip">
+
 Re-encoding (such as `ass_burnin`) is CPU-intensive. Set a low **Max CPU Jobs** (`max_concurrent_cpu_jobs`) in global settings to avoid system load that could disrupt downloads.
-:::
+
+</Callout>
 
 ## Error handling {#error-handling}
 
@@ -254,104 +258,104 @@ Actions write each output to a temporary file next to its destination, named lik
 
 The server records each temporary file before creating it. After a restart, files that an interrupted job may have left are listed behind an icon in the page header and on that job's page, with their folder and size. **Delete** removes the file; **Keep** leaves it on disk and only removes it from the list. These files are never finished outputs or original recordings, so they are safe to delete. Files that are already gone drop off the list on their own. A file whose folder is unreachable, such as one on a disconnected drive, stays listed until the folder is back.
 
-<div id="what-is-a-dag-pipeline" class="legacy-section">
+<LegacySection id="what-is-a-dag-pipeline">
 
 This section is now in [Set up post-processing](./pipeline.md#dag-pipeline).
 
-</div>
+</LegacySection>
 
-<div id="presets-system" class="legacy-section">
-
-This section is now in [Set up post-processing](./pipeline.md#dag-pipeline).
-
-</div>
-
-<div id="advanced-features" class="legacy-section">
+<LegacySection id="presets-system">
 
 This section is now in [Set up post-processing](./pipeline.md#dag-pipeline).
 
-</div>
+</LegacySection>
 
-<div id="key-concepts" class="legacy-section">
-
-This section is now in [Set up post-processing](./pipeline.md#dag-pipeline).
-
-</div>
-
-<div id="dependencies" class="legacy-section">
+<LegacySection id="advanced-features">
 
 This section is now in [Set up post-processing](./pipeline.md#dag-pipeline).
 
-</div>
+</LegacySection>
 
-<div id="pipeline-presets" class="legacy-section">
+<LegacySection id="key-concepts">
 
 This section is now in [Set up post-processing](./pipeline.md#dag-pipeline).
 
-</div>
+</LegacySection>
 
-<div id="built-in-processors" class="legacy-section">
+<LegacySection id="dependencies">
+
+This section is now in [Set up post-processing](./pipeline.md#dag-pipeline).
+
+</LegacySection>
+
+<LegacySection id="pipeline-presets">
+
+This section is now in [Set up post-processing](./pipeline.md#dag-pipeline).
+
+</LegacySection>
+
+<LegacySection id="built-in-processors">
 
 This section is now in [Action reference](../reference/processors.md#built-in-processors).
 
-</div>
+</LegacySection>
 
-<div id="execute-execute" class="legacy-section">
+<LegacySection id="execute-execute">
 
 This section is now in [Action reference](../reference/processors.md#execute-execute).
 
-</div>
+</LegacySection>
 
-<div id="archives-compression" class="legacy-section">
+<LegacySection id="archives-compression">
 
 This section is now in [Action reference](../reference/processors.md#archives-compression).
 
-</div>
+</LegacySection>
 
-<div id="baidu-netdisk-baidupcs" class="legacy-section">
+<LegacySection id="baidu-netdisk-baidupcs">
 
 This section is now in [Action reference](../reference/processors.md#baidu-netdisk-baidupcs).
 
-</div>
+</LegacySection>
 
-<div id="restart-recovery-of-danmu-segments" class="legacy-section">
+<LegacySection id="restart-recovery-of-danmu-segments">
 
 This section is now in [Pipeline execution contracts](../development/pipeline.md#restart-recovery-of-danmu-segments).
 
-</div>
+</LegacySection>
 
-<div id="processor-result-contracts" class="legacy-section">
+<LegacySection id="processor-result-contracts">
 
 This section is now in [Pipeline execution contracts](../development/pipeline.md#processor-result-contracts).
 
-</div>
+</LegacySection>
 
-<div id="steps" class="legacy-section">
+<LegacySection id="steps">
 
 This section is now in [Workflow reference](../reference/workflows.md#steps).
 
-</div>
+</LegacySection>
 
-<div id="execution-states" class="legacy-section">
+<LegacySection id="execution-states">
 
 This section is now in [Workflow reference](../reference/workflows.md#execution-states).
 
-</div>
+</LegacySection>
 
-<div id="dag-definition" class="legacy-section">
+<LegacySection id="dag-definition">
 
 This section is now in [Workflow reference](../reference/workflows.md#dag-definition).
 
-</div>
+</LegacySection>
 
-<div id="per-step-retries-and-timeouts" class="legacy-section">
+<LegacySection id="per-step-retries-and-timeouts">
 
 This section is now in [Workflow reference](../reference/workflows.md#per-step-retries-and-timeouts).
 
-</div>
+</LegacySection>
 
-<div id="cancelling-a-running-pipeline" class="legacy-section">
+<LegacySection id="cancelling-a-running-pipeline">
 
 This section is now in [Workflow reference](../reference/workflows.md#cancelling-a-running-pipeline).
 
-</div>
+</LegacySection>

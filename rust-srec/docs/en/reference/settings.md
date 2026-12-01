@@ -106,6 +106,8 @@ Rust-Srec runs post-processing steps (for example converting, uploading or custo
 
 See [which stage suits which task](../concepts/pipeline.md#which-stage-for-which-task).
 
-::: info Folder Organization
+<Callout type="info" title="Folder Organization">
+
 Set `output_folder` to `{streamer}/%Y-%m-%d` to organize recordings by streamer with date-based subfolders. The `output_filename_template` can then use `%H-%M-%S_{title}` for the filename itself.
-:::
+
+</Callout>

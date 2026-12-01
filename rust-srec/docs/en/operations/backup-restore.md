@@ -9,9 +9,11 @@ Use two backup layers. A configuration export is portable and convenient, while 
 | **Settings > Backup & Restore** export | Global settings, templates, streamers and filters, engines, platform settings, notification channels/subscriptions, action presets and workflows, users and password hashes, credential profiles and selection policies, saved proxies with their logins and each scope's proxy setting | Recording media, session/job history, logs, refresh-token sessions |
 | Filesystem backup | Whatever you copy from `DATA_DIR`, `CONFIG_DIR`, `OUTPUT_DIR`, and optionally `LOG_DIR` | External upload destinations and notification services |
 
-::: warning Sensitive Export
+<Callout type="warning" title="Sensitive Export">
+
 The configuration export can contain platform cookies, profile refresh/access tokens and re-login material, proxy usernames and passwords, notification credentials, channel settings, user metadata, and password hashes. Encrypt it, restrict access, and do not attach it to a public issue.
-:::
+
+</Callout>
 
 ## Configuration Export
 
@@ -96,8 +98,8 @@ Import matches each proxy in the bundle by name, or else by address and username
 
 Pre-v0.6.0 backups convert inline proxy settings on import using the [upgrade rules](./upgrading.md#proxy-settings), except that server environment variables are not consulted (a disabled global proxy becomes **Direct**, and an existing server proxy with the same address and username is reused with its saved password).
 
-<div id="import-persistence-ownership" class="legacy-section">
+<LegacySection id="import-persistence-ownership">
 
 This section is now in [Persistence contracts](../development/persistence.md#import-persistence-ownership).
 
-</div>
+</LegacySection>

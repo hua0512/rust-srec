@@ -135,128 +135,128 @@ Changing an account's proxy setting counts as changing its credentials: the acco
 
 Platforms throttle a connection rather than an account. Direct, System proxy and each saved proxy are separate connections; without proxy environment variables, System proxy counts as Direct. When a platform limits requests, only its requests on that connection pause, whichever setting or account chose it. A pool with failover then moves on to an account on another connection, skipping accounts that use the throttled one, and tries accounts whose connection is still paused last. Each pause sends a *Platform rate limited* notification naming the connection. Changing a saved proxy's address or username ends its pause.
 
-<div id="the-4-layer-hierarchy" class="legacy-section">
+<LegacySection id="the-4-layer-hierarchy">
 
 This section is now in [Configuration layers](./configuration.md#inheritance).
 
-</div>
+</LegacySection>
 
-<div id="what-gets-produced-mergedconfig" class="legacy-section">
+<LegacySection id="what-gets-produced-mergedconfig">
 
 This section is now in [Configuration resolution](../development/configuration.md#what-gets-produced-mergedconfig).
 
-</div>
+</LegacySection>
 
-<div id="where-each-setting-is-configured" class="legacy-section">
+<LegacySection id="where-each-setting-is-configured">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#where-each-setting-is-configured).
 
-</div>
+</LegacySection>
 
-<div id="merge-rules-important-details" class="legacy-section">
+<LegacySection id="merge-rules-important-details">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#merge-rules-important-details).
 
-</div>
+</LegacySection>
 
-<div id="scalars-higher-layer-overrides" class="legacy-section">
+<LegacySection id="scalars-higher-layer-overrides">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#scalars-higher-layer-overrides).
 
-</div>
+</LegacySection>
 
-<div id="offline-detection-and-download-failure-recovery-share-one-count" class="legacy-section">
+<LegacySection id="offline-detection-and-download-failure-recovery-share-one-count">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#offline-detection-and-download-failure-recovery-share-one-count).
 
-</div>
+</LegacySection>
 
-<div id="cookies-present-wins-including-empty-strings" class="legacy-section">
+<LegacySection id="cookies-present-wins-including-empty-strings">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#cookies-present-wins-including-empty-strings).
 
-</div>
+</LegacySection>
 
-<div id="stream-selection-merged-by-streamselectionconfig-merge" class="legacy-section">
+<LegacySection id="stream-selection-merged-by-streamselectionconfig-merge">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#stream-selection-merged-by-streamselectionconfig-merge).
 
-</div>
+</LegacySection>
 
-<div id="pipelines-higher-layer-replaces-the-whole-pipeline" class="legacy-section">
+<LegacySection id="pipelines-higher-layer-replaces-the-whole-pipeline">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#pipelines-higher-layer-replaces-the-whole-pipeline).
 
-</div>
+</LegacySection>
 
-<div id="platform-extras-shallow-json-merge-null-does-not-override" class="legacy-section">
+<LegacySection id="platform-extras-shallow-json-merge-null-does-not-override">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#platform-extras-shallow-json-merge-null-does-not-override).
 
-</div>
+</LegacySection>
 
-<div id="platform-extractor-options-platform-extras" class="legacy-section">
+<LegacySection id="platform-extractor-options-platform-extras">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#platform-extractor-options-platform-extras).
 
-</div>
+</LegacySection>
 
-<div id="credentials-cookies-refresh-token-are-resolved-separately" class="legacy-section">
+<LegacySection id="credentials-cookies-refresh-token-are-resolved-separately">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#credentials-cookies-refresh-token-are-resolved-separately).
 
-</div>
+</LegacySection>
 
-<div id="streamer-overrides-streamer-specific-config" class="legacy-section">
+<LegacySection id="streamer-overrides-streamer-specific-config">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#streamer-overrides-streamer-specific-config).
 
-</div>
+</LegacySection>
 
-<div id="engine-and-extractor-selection" class="legacy-section">
+<LegacySection id="engine-and-extractor-selection">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#engine-and-extractor-selection).
 
-</div>
+</LegacySection>
 
-<div id="download-engine" class="legacy-section">
+<LegacySection id="download-engine">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#download-engine).
 
-</div>
+</LegacySection>
 
-<div id="extractor" class="legacy-section">
+<LegacySection id="extractor">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#extractor).
 
-</div>
+</LegacySection>
 
-<div id="engines-override-template-only" class="legacy-section">
+<LegacySection id="engines-override-template-only">
 
 This section is now in [Configuration overrides](../reference/configuration-overrides.md#engines-override-template-only).
 
-</div>
+</LegacySection>
 
-<div id="hot-reload-cache-and-update-events" class="legacy-section">
+<LegacySection id="hot-reload-cache-and-update-events">
 
 This section is now in [Configuration resolution](../development/configuration.md#hot-reload-cache-and-update-events).
 
-</div>
+</LegacySection>
 
-<div id="filter-timezones-and-boundaries" class="legacy-section">
+<LegacySection id="filter-timezones-and-boundaries">
 
 This section is now in [Recording schedules](../guides/schedules.md#filter-timezones-and-boundaries).
 
-</div>
+</LegacySection>
 
-<div id="upgrading-from-configuration-cookies" class="legacy-section">
+<LegacySection id="upgrading-from-configuration-cookies">
 
 This section is now in [Upgrade and Rollback](../operations/upgrading.md#upgrading-from-configuration-cookies).
 
-</div>
+</LegacySection>
 
-<div id="upgrading-proxy-settings" class="legacy-section">
+<LegacySection id="upgrading-proxy-settings">
 
 This section is now in [Upgrade and Rollback](../operations/upgrading.md#proxy-settings).
 
-</div>
+</LegacySection>

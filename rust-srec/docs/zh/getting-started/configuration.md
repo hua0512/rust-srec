@@ -31,152 +31,152 @@
 
 调整配置后，建议再进行一次实际录制，确认文件已按预期路径保存。
 
-<div id="基础配置" class="legacy-section">
+<LegacySection id="基础配置">
 
 此节内容已移至 [完成第一次录制](./first-recording.md)。
 
-</div>
+</LegacySection>
 
-<div id="添加第一个主播" class="legacy-section">
+<LegacySection id="添加第一个主播">
 
 此节内容已移至 [完成第一次录制](./first-recording.md)。
 
-</div>
+</LegacySection>
 
-<div id="全局设置" class="legacy-section">
+<LegacySection id="全局设置">
 
 此节内容已移至 [设置参考](../reference/settings.md#全局设置)。
 
-</div>
+</LegacySection>
 
-<div id="文件配置-file-configuration" class="legacy-section">
+<LegacySection id="文件配置-file-configuration">
 
 此节内容已移至 [设置参考](../reference/settings.md#文件配置-file-configuration)。
 
-</div>
+</LegacySection>
 
-<div id="弹幕统计" class="legacy-section">
+<LegacySection id="弹幕统计">
 
 此节内容已移至 [设置参考](../reference/settings.md#弹幕统计)。
 
-</div>
+</LegacySection>
 
-<div id="资源限制-resource-limits" class="legacy-section">
+<LegacySection id="资源限制-resource-limits">
 
 此节内容已移至 [设置参考](../reference/settings.md#资源限制-resource-limits)。
 
-</div>
+</LegacySection>
 
-<div id="并发与性能-concurrency-performance" class="legacy-section">
+<LegacySection id="并发与性能-concurrency-performance">
 
 此节内容已移至 [设置参考](../reference/settings.md#并发与性能-concurrency-performance)。
 
-</div>
+</LegacySection>
 
-<div id="网络与系统-network-system" class="legacy-section">
+<LegacySection id="网络与系统-network-system">
 
 此节内容已移至 [设置参考](../reference/settings.md#网络与系统-network-system)。
 
-</div>
+</LegacySection>
 
-<div id="保留策略-retention" class="legacy-section">
+<LegacySection id="保留策略-retention">
 
 此节内容已移至 [设置参考](../reference/settings.md#保留策略-retention)。
 
-</div>
+</LegacySection>
 
-<div id="流水线配置-pipeline-configuration" class="legacy-section">
+<LegacySection id="流水线配置-pipeline-configuration">
 
 此节内容已移至 [设置参考](../reference/settings.md#流水线配置-pipeline-configuration)。
 
-</div>
+</LegacySection>
 
-<div id="环境变量" class="legacy-section">
+<LegacySection id="环境变量">
 
 此节内容已移至 [环境变量](../reference/environment.md#环境变量)。
 
-</div>
+</LegacySection>
 
-<div id="通用" class="legacy-section">
+<LegacySection id="通用">
 
 此节内容已移至 [环境变量](../reference/environment.md#通用)。
 
-</div>
+</LegacySection>
 
-<div id="路径" class="legacy-section">
+<LegacySection id="路径">
 
 此节内容已移至 [环境变量](../reference/environment.md#路径)。
 
-</div>
+</LegacySection>
 
-<div id="关闭" class="legacy-section">
+<LegacySection id="关闭">
 
 此节内容已移至 [环境变量](../reference/environment.md#关闭)。
 
-</div>
+</LegacySection>
 
-<div id="网络" class="legacy-section">
+<LegacySection id="网络">
 
 此节内容已移至 [环境变量](../reference/environment.md#网络)。
 
-</div>
+</LegacySection>
 
-<div id="安全与认证" class="legacy-section">
+<LegacySection id="安全与认证">
 
 此节内容已移至 [环境变量](../reference/environment.md#安全与认证)。
 
-</div>
+</LegacySection>
 
-<div id="登录限流" class="legacy-section">
+<LegacySection id="登录限流">
 
 此节内容已移至 [环境变量](../reference/environment.md#登录限流)。
 
-</div>
+</LegacySection>
 
-<div id="令牌过期" class="legacy-section">
+<LegacySection id="令牌过期">
 
 此节内容已移至 [环境变量](../reference/environment.md#令牌过期)。
 
-</div>
+</LegacySection>
 
-<div id="浏览器通知-web-push-vapid" class="legacy-section">
+<LegacySection id="浏览器通知-web-push-vapid">
 
 此节内容已移至 [环境变量](../reference/environment.md#浏览器通知-web-push-vapid)。
 
-</div>
+</LegacySection>
 
-<div id="后端服务" class="legacy-section">
+<LegacySection id="后端服务">
 
 此节内容已移至 [环境变量](../reference/environment.md#后端服务)。
 
-</div>
+</LegacySection>
 
-<div id="资源限制-docker" class="legacy-section">
+<LegacySection id="资源限制-docker">
 
 此节内容已移至 [环境变量](../reference/environment.md#资源限制-docker)。
 
-</div>
+</LegacySection>
 
-<div id="文件名模板变量" class="legacy-section">
+<LegacySection id="文件名模板变量">
 
 此节内容已移至 [文件名模板变量](../reference/filenames.md#文件名模板变量)。
 
-</div>
+</LegacySection>
 
-<div id="大括号变量-curly-brace-variables" class="legacy-section">
+<LegacySection id="大括号变量-curly-brace-variables">
 
 此节内容已移至 [文件名模板变量](../reference/filenames.md#大括号变量-curly-brace-variables)。
 
-</div>
+</LegacySection>
 
-<div id="百分号占位符-percent-placeholders-ffmpeg-风格" class="legacy-section">
+<LegacySection id="百分号占位符-percent-placeholders-ffmpeg-风格">
 
 此节内容已移至 [文件名模板变量](../reference/filenames.md#百分号占位符-percent-placeholders-ffmpeg-风格)。
 
-</div>
+</LegacySection>
 
-<div id="流水线目标路径占位符" class="legacy-section">
+<LegacySection id="流水线目标路径占位符">
 
 此节内容已移至 [文件名模板变量](../reference/filenames.md#流水线目标路径占位符)。
 
-</div>
+</LegacySection>

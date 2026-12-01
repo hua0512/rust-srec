@@ -1,7 +1,3 @@
-<script setup>
-import { withBase } from 'vitepress'
-</script>
-
 # Docker Deployment
 
 The standard deployment runs a backend and frontend on one Docker host with persistent bind mounts.
@@ -28,9 +24,11 @@ irm https://docs.srec.rs/install.ps1 | iex
 
 The installer downloads Compose and environment files, generates unique secrets, detects optional NVIDIA support, and offers to start the services. When `VERSION` is not set, it asks whether to install the stable `latest` image or the `dev` development build. Both entry points pick a localized installer from `SREC_LANG` or the system locale; set `SREC_LANG` explicitly to override it.
 
-::: warning Review Remote Scripts
+<Callout type="warning" title="Review Remote Scripts">
+
 Piping a remote script to a shell executes the current network response. Environments with change control should download the script, verify its contents and checksum, then run the reviewed local copy or use the manual setup below.
-:::
+
+</Callout>
 
 Installer settings:
 
@@ -46,16 +44,18 @@ For a reviewed release, set an explicit version. Example for Linux/macOS:
 curl -fsSL https://docs.srec.rs/install.sh | RUST_SREC_DIR=/opt/rust-srec VERSION=v0.8.0 bash
 ```
 
-::: warning Path Collision with the systemd Service
+<Callout type="warning" title="Path Collision with the systemd Service">
+
 The [systemd service](./installation.md#systemd-service-linux) installs the backend binary at `/opt/rust-srec/rust-srec`. Choose a different `RUST_SREC_DIR` if both deployments share a host.
-:::
+
+</Callout>
 
 ## Manual Setup
 
 1. Create a directory and download both files:
 
-   - <a :href="withBase('/docker-compose.example.yml')" download>docker-compose.example.yml</a>
-   - <a :href="withBase('/env.example')" download>.env.example</a>
+   - <DownloadLink href="/docker-compose.example.yml">docker-compose.example.yml</DownloadLink>
+   - <DownloadLink href="/env.example">.env.example</DownloadLink>
 
 2. Rename them to `docker-compose.yml` and `.env`.
 3. Generate two different secrets and set `JWT_SECRET` and `SESSION_SECRET` in `.env`. Empty values intentionally make Compose refuse to start.
@@ -114,7 +114,7 @@ Generate VAPID keys, place them in `.env`, and restart the backend. Web Push req
 
 ### NVIDIA GPU
 
-Install the host driver and [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), then download <a :href="withBase('/docker-compose.gpu.yml')" download>docker-compose.gpu.yml</a> and start with:
+Install the host driver and [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), then download <DownloadLink href="/docker-compose.gpu.yml">docker-compose.gpu.yml</DownloadLink> and start with:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
@@ -127,7 +127,7 @@ GPU access only enables compatible actions; choose an NVENC action preset in pos
 
 ### Intel and AMD GPUs (VA-API / QSV / Vulkan) {#intel-and-amd-gpus}
 
-The backend Docker image is built on Debian 13 (Trixie) and ships FFmpeg with VA-API, Intel QSV (`amd64` only) and Vulkan Video support, together with the userspace drivers (`mesa-va-drivers`, `mesa-vulkan-drivers`, and on `amd64` `intel-media-va-driver-non-free`, `i965-va-driver-shaders` and `libmfx-gen1.2`). Download <a :href="withBase('/docker-compose.dri.yml')" download>docker-compose.dri.yml</a> to pass `/dev/dri` into the container and start with:
+The backend Docker image is built on Debian 13 (Trixie) and ships FFmpeg with VA-API, Intel QSV (`amd64` only) and Vulkan Video support, together with the userspace drivers (`mesa-va-drivers`, `mesa-vulkan-drivers`, and on `amd64` `intel-media-va-driver-non-free`, `i965-va-driver-shaders` and `libmfx-gen1.2`). Download <DownloadLink href="/docker-compose.dri.yml">docker-compose.dri.yml</DownloadLink> to pass `/dev/dri` into the container and start with:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.dri.yml up -d
@@ -156,8 +156,8 @@ Use [Upgrade and Rollback](../operations/upgrading.md) before changing `VERSION`
 
 For an Internet-facing host — including reverse proxy, TLS, secure cookies, and network hardening — follow [Production Deployment](../operations/production.md) and [Security](../operations/security.md) instead of publishing the example ports directly.
 
-<div id="gpu-hardware-acceleration-nvidia" class="legacy-section">
+<LegacySection id="gpu-hardware-acceleration-nvidia">
 
 This section is now in [NVIDIA GPU](#nvidia-gpu).
 
-</div>
+</LegacySection>

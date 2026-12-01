@@ -54,13 +54,15 @@ When danmaku is enabled for the streamer:
 
 Login-gated adult rooms need an account profile with cookies (or a username and password for video) before chat metadata is available.
 
-::: info
+<Callout type="info">
+
 - **Quality**: Each public quality is resolved lazily with a short-lived AID key just before download.
 - **Authentication**: Add an account profile with a username and password for login-required streams. Session cookies are validated via SOOP private info, re-minted when invalid, and saved to that profile so later polls reuse the session. A profile can also hold pasted cookies. If saving a new session fails, the check still succeeds and a notification reports it.
 
 - **Network**: Outside supported regions SOOP often returns a GDPR geo stub (`RESULT=0` with `GDPR=true`) instead of live metadata. Use a Korean network or [proxy](../concepts/configuration.md#proxies); rust-srec reports this as a region error rather than “offline”.
 - **Recording**: Placeholder “preloading” segments in SOOP playlists are skipped so they are not written into the file.
-:::
+
+</Callout>
 
 ## Separate account profiles
 

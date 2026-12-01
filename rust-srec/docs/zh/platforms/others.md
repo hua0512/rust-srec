@@ -12,10 +12,12 @@
 - **协议**：HLS
 - **弹幕**：❌ 不支持
 
-::: info 密码房与 19+ 限制房间
+<Callout type="info" title="密码房与 19+ 限制房间">
+
 - **密码房**：在主播 URL 后追加 `?pwd=...` 参数（例如 `https://www.pandalive.co.kr/play/{id}?pwd=secret`）。
 - **成人 / 19+ 房间**：受年龄限制的直播默认会因 `AgeRestrictedContent` 错误检测失败，需选择一个包含有效 PandaTV 登录 Cookie 的[账号配置](../concepts/configuration.md#账号配置与选择)。
-:::
+
+</Callout>
 
 ## Picarto
 
@@ -23,19 +25,23 @@
 - **协议**：HLS/MP4
 - **弹幕**：❌ 不支持
 
+<span id="redbook" className="block scroll-mt-24" aria-hidden="true" />
+
 ## 小红书
 
 - **URL**：`https://xhslink.com/m/{id}`、`https://xhslink.com/o/{id}`
 - **协议**：FLV/HLS
 - **弹幕**：❌ 不支持
 
-::: info App 分享链接
+<Callout type="info" title="App 分享链接">
+
 请使用 `xhslink.com` 分享链接。目前不支持 `xiaohongshu.com/user/profile/...` 这类个人主页直链。
 
 注意：分享链接每次开播都会变化，请在每次开播时重新复制新的分享链接。
 
 使用分享链接无需账号。如果配置了[账号配置](../concepts/configuration.md#账号配置与选择)，其 Cookie 中必须包含非空的 `a1` 字段，否则会报解析错误。
-:::
+
+</Callout>
 
 ## Twitcasting
 
@@ -43,9 +49,13 @@
 - **协议**：HLS
 - **弹幕**：✅ 已支持
 
-::: info 带密码的直播
+<Callout type="info" title="带密码的直播">
+
 在 Twitcasting 平台设置中填写 **直播密码**（`password`），或在主播 URL 后追加 `?password=...`（例如 `https://twitcasting.tv/{用户}?password=secret`）。URL 中的密码优先于平台设置。
-:::
+
+</Callout>
+
+<span id="weibo" className="block scroll-mt-24" aria-hidden="true" />
 
 ## 微博
 
@@ -53,11 +63,13 @@
 - **协议**：FLV/HLS
 - **弹幕**：❌ 不支持
 
-::: info
+<Callout type="info">
+
 用户主页链接无需账号即可监控：rust-srec 会模拟手机网页版的访客方式，以游客身份查询该用户。不支持用自定义用户名代替数字用户 ID 的链接（例如 `https://weibo.com/{name}`），请打开对方主页后复制带数字 ID 的链接。
 
 [账号配置](../concepts/configuration.md#账号配置与选择)是可选项，仅在微博拒绝游客查询时才会启用。若此时微博提示该账号已退出登录，扫码登录的账号会自动重新登录（参见[二维码登录](#二维码登录)）；其他账号则会被标记为需要重新登录，并发送账号通知。
-:::
+
+</Callout>
 
 ### 二维码登录
 
@@ -72,12 +84,12 @@
 
 从已登录 `weibo.com` 的浏览器粘贴的 Cookie 同样会接受检查，但不会自动续期。如果 `weibo.com` 判定这些 Cookie 未登录，该账号会被标记为无效，并发送 **凭据无效** 通知；在你点击 **重新登录** 前，录制会在不使用该账号的情况下继续进行。如果 `weibo.com` 返回的页面中不含当前账号信息，**校验** 会提示无法检查该账号。
 
-### 批量检测（`batch_detection`） <Badge type="tip" text="Premium · 即将开放" />
+### 批量检测（`batch_detection`）<Badge type="tip" text="Premium · 即将开放" />
 
-微博批量检测将在 Premium 版本开放后提供，用于降低多主播场景下的检测开销。当前尚未开放，详情请关注[版本方案](/zh/#tiers)。
+微博批量检测将在 Premium 版本开放后提供，用于降低多主播场景下的检测开销。当前尚未开放，详情请关注[版本方案](/#tiers)。
 
-<div id="熊猫直播" class="legacy-section">
+<LegacySection id="熊猫直播">
 
 此节内容已移至 [PandaTV（pandalive.co.kr）](#pandatv)。
 
-</div>
+</LegacySection>

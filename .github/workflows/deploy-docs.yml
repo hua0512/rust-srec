@@ -45,14 +45,14 @@ jobs:
         run: pnpm install --frozen-lockfile
         working-directory: rust-srec/docs
 
-      - name: Build with VitePress
+      - name: Build documentation site
         run: pnpm run docs:build
         working-directory: rust-srec/docs
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: rust-srec/docs/.vitepress/dist
+          path: rust-srec/docs/dist
 
   deploy:
     environment:

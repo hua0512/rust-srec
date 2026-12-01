@@ -1,10 +1,6 @@
-<script setup>
-import { withBase } from 'vitepress'
-</script>
-
 # Environment Variables {#environment-variables}
 
-The following environment variables can be configured in your <a :href="withBase('/env.example')" download=".env.example">.env</a> file.
+The following environment variables can be configured in your <DownloadLink href="/env.example" filename=".env.example">.env</DownloadLink> file.
 
 Most numeric variables stop startup with an error naming the variable when set to an invalid value (such as `API_PORT=80800`), while an unset or empty variable uses its default. Two groups differ:
 
@@ -28,7 +24,8 @@ Most numeric variables stop startup with an error naming the variable when set t
 | `LOG_MAX_FILE_BYTES` | Maximum bytes per managed log segment, read at startup; integer from 1024 to 1073741824. Oversized records are truncated with a marker. | `16777216` (16 MiB) |
 | `LOG_MAX_FILES` | Maximum managed log segments including the current file, read at startup; integer from 2 to 1024. Use consistent settings for shared `LOG_DIR`; see [retention limits](../operations/monitoring.md#logs). | `16` |
 
-::: tip Initial and saved recording directories
+<Callout type="tip" title="Initial and saved recording directories">
+
 The standalone backend initializes a fresh database's `output_folder` from `OUTPUT_DIR`, using `./output` when unset or blank. It resolves relative paths against the startup working directory and saves an absolute path. Docker Compose and the systemd unit provide `/app/output` and `/var/lib/rust-srec/output`, respectively.
 
 If initial migrations or saving the output folder fail, the next start resumes initialization with the absolute path selected on the first attempt, even if `OUTPUT_DIR` or the working directory changes.
@@ -36,7 +33,8 @@ If initial migrations or saving the output folder fail, the next start resumes i
 Later starts preserve the saved setting. Change it under **Settings** → **Global** → **Output Folder**, with optional overrides per platform, template, and streamer. The resolved path shown by the application is authoritative. An existing binary or system-service installation that still has `/app/output` needs this setting changed to a writable directory.
 
 Keep `RUST_SREC_OUTPUT_ROOTS` aligned with the saved folder when explicit boundaries are configured. Discovery uses saved output settings and overrides; a stale `OUTPUT_DIR` value does not add a second probe location after initialization.
-:::
+
+</Callout>
 
 ## Shutdown {#shutdown}
 | Variable | Description | Default |

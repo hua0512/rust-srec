@@ -16,6 +16,8 @@ Docker 会把前端容器的 `80` 端口和后端容器的 `8080` 端口映射�
 
 Docker 打包了后端、前端及所需的运行时依赖。请先按 [Docker 部署指南](./docker.md) 完成部署，再继续 [完成第一次录制](./first-recording.md)。
 
+<span id="desktop-app" className="block scroll-mt-24" aria-hidden="true" />
+
 ## 桌面应用
 
 桌面应用可在 Windows、Linux 或 macOS 上将后端和 Web 界面整合在同一个窗口中运行。请前往 [GitHub Releases](https://github.com/hua0512/rust-srec/releases) 中包含桌面端构建的版本页面下载安装包。桌面应用无需配置 `.env` 文件：它会自动生成 `JWT_SECRET`，仅在本机监听，并在你指定其他 **输出文件夹** 之前，默认将录制文件保存到应用数据目录下的 `output` 文件夹。同一时间只能运行一个桌面应用实例，且不能与独立后端共用同一个数据库。应用启动后会自动登录；如果这台电脑还有其他人使用，请在 **桌面 → 后端与安全** 中开启 **需要密码登录**，并按提示设置自己的密码。
@@ -28,7 +30,9 @@ Docker 打包了后端、前端及所需的运行时依赖。请先按 [Docker �
 
 独立后端在创建全新数据库时，会使用 `OUTPUT_DIR` 作为初始录制目录；若未设置或留空，则默认为 `./output`。相对路径会基于启动时的工作目录解析，并以绝对路径保存。此后每次启动都会沿用已保存的设置，即使后来修改了 `OUTPUT_DIR` 也不会覆盖。如需修改已有安装的录制目录，请前往 **设置 → 全局 → 输出文件夹**。
 
-## systemd 服务（Linux）
+<span id="systemd-service-linux" className="block scroll-mt-24" aria-hidden="true" />
+
+## systemd 服务（Linux） {#systemd-服务-linux}
 
 仓库中提供了 `rust-srec/rust-srec.service`，这是一个经过安全加固的 systemd 服务单元，可将预编译后端二进制作为系统服务运行。它只负责托管后端；如需完整的浏览器使用体验，仍需单独部署前端，或改用 Docker 部署。
 

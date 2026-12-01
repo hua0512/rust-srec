@@ -103,14 +103,14 @@ WEB_PUSH_VAPID_SUBJECT=mailto:operations@example.com
 
 如果是磁盘空间确实已耗尽，清理空间后系统会在下一次探测时自动恢复；如果是 Docker 绑定挂载失效所致，则可能需要重启容器，详见[存储与容量](../operations/storage.md)。
 
-<div id="队列与-web-push-投递" class="legacy-section">
+<LegacySection id="队列与-web-push-投递">
 
 此节内容已移至[通知系统](./notifications.md#送达行为)。
 
-</div>
+</LegacySection>
 
-<div id="后端通知接口" class="legacy-section">
+<LegacySection id="后端通知接口">
 
 此节内容已移至[通知内部实现](../development/notifications.md#后端通知接口)。
 
-</div>
+</LegacySection>

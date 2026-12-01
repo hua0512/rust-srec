@@ -8,7 +8,7 @@ Rust-Srec is built and maintained in the open. If it helps you save streams, arc
 
 Rust-Srec's self-hosted core is free and dual-licensed under **MIT / Apache-2.0**. Every core capability — recording, live stream repair, danmu capture, visual workflows, notifications, and the REST API / MCP server — stays open source.
 
-An optional **Premium** tier for high-scale monitoring enhancements is planned, though it is **not yet open**. You can preview what is planned in the [Community vs. Premium comparison](/en/#tiers).
+An optional **Premium** tier for high-scale monitoring enhancements is planned, though it is **not yet open**. You can preview what is planned in the [Community vs. Premium comparison](/#tiers).
 
 ## Thank You
 

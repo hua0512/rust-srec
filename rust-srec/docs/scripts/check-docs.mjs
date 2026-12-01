@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DOCS_ROOT = path.resolve(__dirname, '..')
-const DIST_ROOT = path.join(DOCS_ROOT, '.vitepress', 'dist')
+const DIST_ROOT = path.join(DOCS_ROOT, 'dist')
+const LOCALES_PATH = path.join(DOCS_ROOT, 'locales.json')
 const REQUIRE_DIST = process.argv.includes('--require-dist')
 
 const errors = []
@@ -27,18 +28,35 @@ function walkMarkdown(dir, base = dir) {
   return results.sort((a, b) => a.rel.localeCompare(b.rel))
 }
 
-function discoverLocales() {
-  const locales = []
-  for (const entry of fs.readdirSync(DOCS_ROOT, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue
-    if (entry.name.startsWith('.') || entry.name === 'public' || entry.name === 'scripts' || entry.name === 'node_modules') {
-      continue
-    }
-    if (fs.existsSync(path.join(DOCS_ROOT, entry.name, 'index.md'))) {
-      locales.push(entry.name)
+function walkSourceFiles(dir, results = []) {
+  if (!fs.existsSync(dir)) return results
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      walkSourceFiles(full, results)
+    } else if (entry.isFile() && /\.(?:ts|tsx)$/.test(entry.name)) {
+      results.push(full)
     }
   }
-  return locales.sort()
+  return results
+}
+
+function loadLocaleConfig() {
+  if (!fs.existsSync(LOCALES_PATH)) {
+    errors.push('locales.json not found.')
+    return { locales: [], defaultLocale: 'en' }
+  }
+  const parsed = JSON.parse(fs.readFileSync(LOCALES_PATH, 'utf8'))
+  if (!Array.isArray(parsed)) {
+    errors.push('locales.json must be an array.')
+    return { locales: [], defaultLocale: 'en' }
+  }
+  const locales = parsed
+    .map((entry) => entry?.code)
+    .filter((code) => typeof code === 'string' && fs.existsSync(path.join(DOCS_ROOT, code)))
+    .sort()
+  const defaultLocale = parsed.find((entry) => entry?.default)?.code ?? 'en'
+  return { locales, defaultLocale }
 }
 
 function parseVersionTuple(filename) {
@@ -71,9 +89,9 @@ function sectionBulletCounts(lines) {
 }
 
 // 1. Multi-language page tree parity (compared against `en`)
-const locales = discoverLocales()
+const { locales, defaultLocale } = loadLocaleConfig()
 if (!locales.includes('en')) {
-  errors.push('Canonical locale directory `en/` not found.')
+  errors.push('Canonical locale directory `en/` not found or missing from locales.json.')
 }
 
 const filesByLocale = new Map()
@@ -179,7 +197,7 @@ function checkZhMarkdownFile(fullPath, displayRel) {
     }
 
     if (line.includes('此节内容已移至') && line.trimEnd().endsWith('.')) {
-      errors.push(`[zh-style] ${displayRel}:${idx + 1} (use full-width 。 in legacy-section): ${trimmed.slice(0, 90)}`)
+      errors.push(`[zh-style] ${displayRel}:${idx + 1} (use full-width 。 in LegacySection): ${trimmed.slice(0, 90)}`)
     }
 
     for (const match of line.matchAll(/\*\*[^*]+\*\*/g)) {
@@ -218,7 +236,7 @@ for (const file of filesByLocale.get('zh') ?? []) {
   checkZhMarkdownFile(file.full, `zh/${file.rel}`)
 }
 
-for (const extraRel of ['.vitepress/theme/locales/zh.ts', 'public/env.zh.example']) {
+for (const extraRel of ['src/i18n/zh.ts', 'public/env.zh.example']) {
   const full = path.join(DOCS_ROOT, extraRel)
   if (!fs.existsSync(full)) continue
   const lines = fs.readFileSync(full, 'utf8').split(/\r?\n/)
@@ -232,21 +250,21 @@ for (const extraRel of ['.vitepress/theme/locales/zh.ts', 'public/env.zh.example
   }
 }
 
-// 4. Vue theme components must use multi-language locale files, not binary `isZh`
-const componentsDir = path.join(DOCS_ROOT, '.vitepress', 'theme', 'components')
-if (fs.existsSync(componentsDir)) {
-  for (const name of fs.readdirSync(componentsDir).sort()) {
-    if (!name.endsWith('.vue')) continue
-    const content = fs.readFileSync(path.join(componentsDir, name), 'utf8')
-    if (/\bisZh\b/.test(content)) {
-      errors.push(`[theme-i18n] .vitepress/theme/components/${name} uses hardcoded isZh; use useDocsLocale() instead`)
+// 4. UI components, layouts, and pages must use locale dictionaries, not binary `isZh` or `locale === 'zh'`
+for (const dirRel of ['src/components', 'src/layouts', 'src/pages']) {
+  const absDir = path.join(DOCS_ROOT, dirRel)
+  for (const full of walkSourceFiles(absDir).sort()) {
+    const content = fs.readFileSync(full, 'utf8')
+    const rel = path.relative(DOCS_ROOT, full).replace(/\\/g, '/')
+    if (/\bisZh\b/.test(content) || /\blocale\s*===\s*['"]zh['"]/.test(content)) {
+      errors.push(`[ui-i18n] ${rel} uses hardcoded Chinese branch; use src/i18n/ copies via useI18n() instead`)
     }
   }
 }
 
 // 5. Built HTML fragment anchors & AGENTS.md exclusion check
 if (!fs.existsSync(DIST_ROOT)) {
-  const msg = '.vitepress/dist/ not found; run `pnpm run docs:build` first to verify built HTML anchors and sitemap.'
+  const msg = 'dist/ not found; run `pnpm run docs:build` first to verify built HTML anchors and sitemap.'
   if (REQUIRE_DIST) {
     errors.push(`[dist] ${msg}`)
   } else {
@@ -288,36 +306,59 @@ if (!fs.existsSync(DIST_ROOT)) {
     return htmlIdsCache.get(htmlPath)
   }
 
-  function resolveMarkdownTarget(sourceFile, targetPath) {
+  function toDistHtmlRel(targetLocale, slugPath) {
+    const prefix = targetLocale === defaultLocale ? '' : `${targetLocale}/`
+    const cleanSlug = slugPath.replace(/^\/+|\/+$/g, '').replace(/\/index$/, '')
+    if (!cleanSlug) return `${prefix}index.html`
+    if (fs.existsSync(path.join(DOCS_ROOT, targetLocale, `${cleanSlug}.md`))) {
+      return `${prefix}${cleanSlug}.html`
+    }
+    if (fs.existsSync(path.join(DOCS_ROOT, targetLocale, cleanSlug, 'index.md'))) {
+      return `${prefix}${cleanSlug}/index.html`
+    }
+    return `${prefix}${cleanSlug}.html`
+  }
+
+  function resolveTargetHtmlRel(sourceFile, sourceLocale, targetPath) {
     const sitePrefix = 'https://docs.srec.rs/'
     if (targetPath.startsWith('http://') || targetPath.startsWith('https://')) {
       if (!targetPath.startsWith(sitePrefix)) return null
       const sub = targetPath.slice(sitePrefix.length).replace(/\/$/, '')
       const firstSeg = sub.split('/')[0]
-      if (!locales.includes(firstSeg)) return null
-      const rest = sub.slice(firstSeg.length).replace(/^\//, '')
-      if (!rest) return path.join(DOCS_ROOT, firstSeg, 'index.md')
-      const direct = path.join(DOCS_ROOT, firstSeg, `${rest}.md`)
-      return fs.existsSync(direct) ? direct : path.join(DOCS_ROOT, firstSeg, rest, 'index.md')
+      if (locales.includes(firstSeg)) {
+        const rest = sub.slice(firstSeg.length).replace(/^\//, '')
+        return toDistHtmlRel(firstSeg, rest)
+      }
+      return toDistHtmlRel(defaultLocale, sub)
     }
-    if (targetPath === '') return sourceFile
+
+    if (targetPath === '') {
+      const rel = path
+        .relative(path.join(DOCS_ROOT, sourceLocale), sourceFile)
+        .replace(/\\/g, '/')
+        .replace(/\.md$/, '')
+      return toDistHtmlRel(sourceLocale, rel)
+    }
+
+    if (/\.(?:yml|yaml|sh|ps1|example|png|jpe?g|webp|svg|txt|json)$/i.test(targetPath)) {
+      return null
+    }
+
     if (targetPath.startsWith('/')) {
-      const sub = targetPath.slice(1).replace(/\/$/, '')
+      const sub = targetPath.slice(1).replace(/\/$/, '').replace(/\.md$/, '')
       const firstSeg = sub.split('/')[0]
-      if (!locales.includes(firstSeg)) return null
-      const rest = sub.slice(firstSeg.length).replace(/^\//, '')
-      if (!rest) return path.join(DOCS_ROOT, firstSeg, 'index.md')
-      const direct = path.join(DOCS_ROOT, firstSeg, `${rest}.md`)
-      return fs.existsSync(direct) ? direct : path.join(DOCS_ROOT, firstSeg, rest, 'index.md')
+      if (locales.includes(firstSeg)) {
+        const rest = sub.slice(firstSeg.length).replace(/^\//, '')
+        return toDistHtmlRel(firstSeg, rest)
+      }
+      return toDistHtmlRel(sourceLocale, sub)
     }
-    const candidate = path.resolve(path.dirname(sourceFile), targetPath)
-    if (fs.existsSync(candidate) && fs.statSync(candidate).isDirectory()) {
-      return path.join(candidate, 'index.md')
-    }
-    if (!fs.existsSync(candidate) && !targetPath.endsWith('.md')) {
-      return `${candidate}.md`
-    }
-    return candidate
+
+    const resolved = path.resolve(path.dirname(sourceFile), targetPath)
+    const localeDir = path.join(DOCS_ROOT, sourceLocale)
+    const relFromLocale = path.relative(localeDir, resolved).replace(/\\/g, '/')
+    if (relFromLocale.startsWith('..')) return null
+    return toDistHtmlRel(sourceLocale, relFromLocale.replace(/\.md$/, ''))
   }
 
   let checkedAnchors = 0
@@ -333,7 +374,8 @@ if (!fs.existsSync(DIST_ROOT)) {
         }
         if (inCode) continue
 
-        for (const m of line.matchAll(/\]\(([^)#\s]*)#([^)\s]+)\)/g)) {
+        const cleanLine = line.replace(/`[^`]+`/g, '')
+        for (const m of cleanLine.matchAll(/\]\(([^)#\s]*)#([^)\s]+)\)/g)) {
           const targetPath = m[1]
           let frag
           try {
@@ -341,11 +383,8 @@ if (!fs.existsSync(DIST_ROOT)) {
           } catch {
             frag = m[2]
           }
-          const targetMd = resolveMarkdownTarget(file.full, targetPath)
-          if (!targetMd) continue
-          const relFromDocs = path.relative(DOCS_ROOT, targetMd).replace(/\\/g, '/')
-          if (relFromDocs.startsWith('..')) continue
-          const htmlRel = relFromDocs.replace(/\.md$/, '.html')
+          const htmlRel = resolveTargetHtmlRel(file.full, locale, targetPath)
+          if (!htmlRel) continue
           const ids = getHtmlIds(path.join(DIST_ROOT, htmlRel))
           checkedAnchors += 1
           if (ids === null) {
@@ -372,4 +411,4 @@ if (errors.length > 0) {
   process.exit(1)
 }
 
-console.log(`Docs check passed (${locales.length} locales: ${locales.join(', ')}).`)
+console.log(`docs-check passed across ${locales.length} locales (${locales.join(', ')}): ${enRelSet.size} pages/locale.`)

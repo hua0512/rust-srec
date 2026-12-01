@@ -11,9 +11,11 @@
 - 仅模板层：`platform_overrides`、`engines_override`
 - 仅主播层：`streamer_specific_config`（JSON 对象，见下文）
 
-::: tip 各层的字段名并不相同
+<Callout type="tip" title="各层的字段名并不相同">
+
 平台层和模板层存储的字段名为 `stream_selection_config`（JSON），合并后会写入 `MergedConfig.stream_selection`；主播覆盖同样使用 `stream_selection_config` 这个键。全局层的引擎和提取器默认值字段名为 `default_download_engine` 和 `default_extractor`，而平台、模板和主播层使用 `download_engine` 和 `extractor`。
-:::
+
+</Callout>
 
 ## 合并规则（重要细节） {#合并规则-重要细节}
 
@@ -38,9 +40,11 @@
 
 这两个配置最终都不会低于各自的下限：`offline_check_count` 至少为 `1`，`offline_check_delay_ms` 至少为 `1000`。平台、模板和主播层都会执行下限限制，构建合并配置时会再次检查，因此即使全局层填了低于下限的值，也会在被读取前自动修正至下限。
 
-::: warning 已弃用的兼容格式
+<Callout type="warning" title="已弃用的兼容格式">
+
 序列化 `StreamerMetadata` 中的别名 `effective_offline_check_count` 和 `effective_offline_check_delay_ms` 已弃用，将在未来版本中移除。新的集成必须使用 `offline_check_count` 和 `offline_check_delay_ms`。
-:::
+
+</Callout>
 
 ### Cookies 不是配置字段 {#cookies-有值即覆盖-空字符串同样算有值}
 
@@ -77,9 +81,11 @@ Cookies 属于凭据配置，而不属于平台、模板或主播配置。某个
 - 高优先级层中值为 `null` 的键会被忽略（不产生覆盖）。
 - 如果任意一侧不是对象，则高优先级层胜出。
 
-::: tip 如何清除 `platform_extras` 中的键
+<Callout type="tip" title="如何清除 platform_extras 中的键">
+
 `platform_extras` 使用浅合并，且忽略高优先级层的 `null`。这意味着高优先级层无法通过 `null` “取消”低优先级层的键，只能用一个非 `null` 的值将其覆盖。
-:::
+
+</Callout>
 
 ## 平台提取器选项（`platform_extras`） {#平台提取器选项-platform-extras}
 
@@ -91,9 +97,11 @@ Cookies 属于凭据配置，而不属于平台、模板或主播配置。某个
 
 每一层都会按层级顺序调用同一个合并函数。
 
-::: tip 账号字段不属于平台附加项
+<Callout type="tip" title="账号字段不属于平台附加项">
+
 登录凭据信息保存在凭据配置中。任何一层的配置写入（包括 `platform_specific_config` 或 `platform_extras` 内部）只要包含 `cookies`、`refresh_token`、`access_token`、`oauth_token`、`ttwid`、`device_id`、`session_cookies`、`reauth_config`、`last_cookie_check_date`、`last_cookie_check_result`，或 SOOP 的 `username` 和 `password`，都会因校验失败而被拒绝。提取器只会从所选凭据配置中读取这些值。直播间密码（`stream_password`，以及 Bigo 和 TwitCasting 的 `password`）属于直播内容设置，仍会正常保留。
-:::
+
+</Callout>
 
 ## 凭据来自凭据配置 {#凭据-cookies-refresh-token-单独解析}
 
@@ -122,11 +130,13 @@ Cookies、刷新令牌、访问令牌以及 SOOP 登录信息都保存在归属�
 
 `credential_selection` 用于选择该主播的账号（见下文）。与其他各层一样，这里也会拒绝 `cookies`、`refresh_token` 等账号字段。
 
-::: tip 无效 JSON 会被忽略
+<Callout type="tip" title="无效 JSON 会被忽略">
+
 平台、模板和全局记录中的大多数 JSON 字段都会容错解析：解析失败时，解析器会记录一条警告，并回退到默认值或低优先级层的值，而不会中断加载。`streamer_specific_config` 内部同理：如果某个键的值结构不符合预期，只会跳过该键并继承低优先级层的设置，不会导致整次配置解析失败。
 
 `platform_extras` 是例外：它的值会原样读取、不做结构校验，且只要合并的任意一侧不是 JSON 对象，就会直接采用高优先级层的值。因此在这里填入标量或数组时，它会直接替换掉低优先级层累积的附加项，而不会被跳过。
-:::
+
+</Callout>
 
 ## 引擎与提取器选择 {#引擎与提取器选择}
 
@@ -160,9 +170,11 @@ Cookies、刷新令牌、访问令牌以及 SOOP 登录信息都保存在归属�
 2. 以 JSON Merge Patch 语义应用覆盖：嵌套对象按键逐层合并，覆盖中值为 `null` 的键会被删除
 3. 为该覆盖创建一个专用的引擎实例，其键包含覆盖内容的哈希，因此它的熔断器状态与未覆盖的引擎相互独立
 
-::: tip 这里的 `null` 含义不同
+<Callout type="tip" title="这里的 null 含义不同">
+
 `engines_override` 中把某个键设为 `null` 表示删除该键，而 `platform_extras` 会忽略高优先级层的 `null`。
-:::
+
+</Callout>
 
 ## 凭据选择 JSON {#凭据选择-json}
 
