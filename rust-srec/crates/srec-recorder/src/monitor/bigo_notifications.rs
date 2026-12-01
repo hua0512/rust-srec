@@ -68,6 +68,19 @@ const PLATFORM: &str = "bigo";
 /// bounds how late such a start is noticed.
 const SAFETY_CHECK: Duration = Duration::from_secs(10 * 60);
 
+/// Missed-push attribution window for a streamer whose resolved check interval
+/// is `check_interval`.
+///
+/// The profile API can read a pushed start offline through every real check of
+/// [`PENDING_LIMIT`], and routine polls are then answered offline until at
+/// least [`SAFETY_CHECK`] (or the streamer's own check interval when slower
+/// than [`SAFETY_CHECK`]). Scaling the window up with slower intervals keeps
+/// a pushed start caught by the next routine check from falsely counting as a
+/// missed push.
+fn missed_push_window(check_interval: Duration) -> Duration {
+    PENDING_LIMIT.saturating_add(SAFETY_CHECK.max(check_interval))
+}
+
 /// Offsets after a push at which the streamer is checked. The profile API can
 /// read a room offline for a while after BIGO pushed its start, so the first
 /// check alone could miss it.
@@ -114,13 +127,6 @@ const STABLE_CONNECTION: Duration = Duration::from_secs(60);
 /// still sees the account as signed out after a refresh. A settings change, a
 /// new login included, or a manual reconnect retries at once.
 const SLOW_RETRY: Duration = Duration::from_secs(15 * 60);
-
-/// A check that finds a subscribed streamer live without a push for it this
-/// recent counts as a missed push. The profile API can read a pushed start
-/// offline through every real check of [`PENDING_LIMIT`], and polls are then
-/// answered for up to [`SAFETY_CHECK`], so the window covers both.
-const MISSED_PUSH_WINDOW: Duration =
-    Duration::from_secs(PENDING_LIMIT.as_secs() + SAFETY_CHECK.as_secs());
 
 /// Starts in a row that real checks found on subscribed streamers without a
 /// push, after which pushes count as not arriving. BIGO may drop a single
@@ -388,11 +394,17 @@ impl BigoNotifications {
     }
 
     /// Records a successful individual check that started at `started`.
-    pub(crate) fn checked(&self, streamer_id: &str, started: Instant, live: bool) {
+    pub(crate) fn checked(
+        &self,
+        streamer_id: &str,
+        started: Instant,
+        live: bool,
+        check_interval: Duration,
+    ) {
         let (missed, was_arriving, arriving) = {
             let mut rule = self.rule.lock();
             let was_arriving = !rule.not_arriving();
-            let missed = rule.checked(streamer_id, started, live);
+            let missed = rule.checked(streamer_id, started, live, check_interval);
             (missed, was_arriving, !rule.not_arriving())
         };
         if !missed {

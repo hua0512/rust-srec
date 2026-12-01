@@ -7,6 +7,8 @@ fn member(uid: u32) -> Member {
     }
 }
 
+const DEFAULT_CHECK_INTERVAL: Duration = Duration::from_secs(60);
+
 /// A rule with streamers `a` (uid 1) and `b` (uid 2), both subscribed
 /// and checked at `now`, so their offline polls are answered.
 fn subscribed(now: Instant) -> Rule {
@@ -18,8 +20,8 @@ fn subscribed(now: Instant) -> Rule {
     while let Some(uid) = rule.next_subscription() {
         rule.subscribed(uid, true, now);
     }
-    rule.checked("a", now, false);
-    rule.checked("b", now, false);
+    rule.checked("a", now, false, DEFAULT_CHECK_INTERVAL);
+    rule.checked("b", now, false, DEFAULT_CHECK_INTERVAL);
     rule
 }
 
@@ -34,7 +36,7 @@ fn offline_polls_are_answered_only_while_subscribed_after_a_real_check() {
     let start = Instant::now();
     let mut rule = Rule::default();
     rule.set_streamers(HashMap::from([("a".to_owned(), member(1))]));
-    rule.checked("a", start, false);
+    rule.checked("a", start, false, DEFAULT_CHECK_INTERVAL);
     assert!(!rule.answers_offline("a", start), "not subscribed");
 
     assert_eq!(rule.next_subscription(), Some(1));
@@ -44,7 +46,7 @@ fn offline_polls_are_answered_only_while_subscribed_after_a_real_check() {
     assert!(!rule.answers_offline("a", acked));
 
     let checked = acked + Duration::from_secs(1);
-    rule.checked("a", checked, false);
+    rule.checked("a", checked, false, DEFAULT_CHECK_INTERVAL);
     assert!(rule.answers_offline("a", checked));
     assert!(
         !rule.answers_offline("a", checked + SAFETY_CHECK),
@@ -58,7 +60,7 @@ fn offline_polls_are_answered_only_while_subscribed_after_a_real_check() {
     rule.subscribed(1, true, resubscribed);
     assert!(!rule.answers_offline("a", resubscribed), "reconnected");
     assert!(
-        !rule.checked("a", resubscribed, true),
+        !rule.checked("a", resubscribed, true, DEFAULT_CHECK_INTERVAL),
         "the start may predate the subscription, so it is no missed push"
     );
 }
@@ -77,7 +79,7 @@ fn a_streamer_that_was_excluded_is_answered_only_after_a_new_check() {
     assert!(!rule.answers_offline("a", start));
     assert!(rule.answers_offline("b", start), "b did not change");
     let checked = start + Duration::from_secs(1);
-    rule.checked("a", checked, false);
+    rule.checked("a", checked, false, DEFAULT_CHECK_INTERVAL);
     assert!(rule.answers_offline("a", checked));
 }
 
@@ -96,7 +98,7 @@ fn a_push_keeps_checks_real_until_one_reads_live_or_the_limit_passes() {
             asked.push((id, at - push));
         }
         // A check that still reads offline does not end the push.
-        rule.checked("a", at, false);
+        rule.checked("a", at, false, DEFAULT_CHECK_INTERVAL);
     }
     let offsets: Vec<_> = RECHECKS
         .iter()
@@ -108,14 +110,23 @@ fn a_push_keeps_checks_real_until_one_reads_live_or_the_limit_passes() {
 
     let again = push + PENDING_LIMIT;
     rule.pushed(Some(1), again);
-    assert!(!rule.checked("a", again, true), "pushed");
+    assert!(
+        !rule.checked("a", again, true, DEFAULT_CHECK_INTERVAL),
+        "pushed"
+    );
     assert_eq!(rule.next_due(), None, "a live check ends the follow-ups");
-    assert!(rule.checked("b", again, true), "b went live without a push");
-    assert!(!rule.checked("b", again, true), "b was live already");
+    assert!(
+        rule.checked("b", again, true, DEFAULT_CHECK_INTERVAL),
+        "b went live without a push"
+    );
+    assert!(
+        !rule.checked("b", again, true, DEFAULT_CHECK_INTERVAL),
+        "b was live already"
+    );
     // Ends are not pushed, so polls stay real until one reads offline.
     assert!(!rule.answers_offline("a", again));
     let ended = again + Duration::from_secs(1);
-    rule.checked("a", ended, false);
+    rule.checked("a", ended, false, DEFAULT_CHECK_INTERVAL);
     assert!(rule.answers_offline("a", ended));
 }
 
@@ -142,7 +153,7 @@ fn a_push_without_a_streamer_wakes_everyone_only_when_unpaired() {
     rule.pushed(None, seconds(10));
     assert_eq!(due(&mut rule, seconds(20)), Vec::<String>::new());
     assert!(
-        !rule.checked("b", seconds(20), true),
+        !rule.checked("b", seconds(20), true, DEFAULT_CHECK_INTERVAL),
         "a nameless push may have been b's"
     );
 }
@@ -150,8 +161,16 @@ fn a_push_without_a_streamer_wakes_everyone_only_when_unpaired() {
 /// The streamer goes live without a push, and offline again a second
 /// later.
 fn missed(rule: &mut Rule, streamer_id: &str, at: Instant) {
-    assert!(rule.checked(streamer_id, at, true), "missed push");
-    rule.checked(streamer_id, at + Duration::from_secs(1), false);
+    assert!(
+        rule.checked(streamer_id, at, true, DEFAULT_CHECK_INTERVAL),
+        "missed push"
+    );
+    rule.checked(
+        streamer_id,
+        at + Duration::from_secs(1),
+        false,
+        DEFAULT_CHECK_INTERVAL,
+    );
 }
 
 fn reason(rule: &Rule, streamer_id: &str) -> Option<PollingReason> {
@@ -195,17 +214,78 @@ fn polls_are_real_after_starts_in_a_row_without_a_push_until_one_arrives() {
     while let Some(uid) = rule.next_subscription() {
         rule.subscribed(uid, true, seconds(90));
     }
-    rule.checked("a", seconds(100), false);
-    rule.checked("b", seconds(100), false);
+    rule.checked("a", seconds(100), false, DEFAULT_CHECK_INTERVAL);
+    rule.checked("b", seconds(100), false, DEFAULT_CHECK_INTERVAL);
     assert!(!rule.answers_offline("a", seconds(100)), "reconnected");
     assert!(
-        rule.checked("b", seconds(110), true),
+        rule.checked("b", seconds(110), true, DEFAULT_CHECK_INTERVAL),
         "real polls still find missed pushes"
     );
 
     rule.pushed(None, seconds(120));
     assert!(rule.answers_offline("a", seconds(120)));
     assert_eq!(reason(&rule, "a"), None);
+}
+
+#[test]
+fn slower_check_interval_scales_missed_push_window_without_shortening_safety_check() {
+    let start = Instant::now();
+    let mut rule = subscribed(start);
+
+    // A slow 30-minute check interval scales the missed-push window up so a
+    // pushed start that lagged past PENDING_LIMIT and is caught on the next
+    // 30-minute check does not falsely count as a missed push.
+    let slow_interval = Duration::from_secs(30 * 60);
+    let push = start + Duration::from_secs(10);
+    rule.pushed(Some(1), push);
+    assert!(
+        !rule.checked("a", push + slow_interval, true, slow_interval),
+        "within PENDING_LIMIT + 30 min check interval"
+    );
+    rule.checked(
+        "a",
+        push + slow_interval + Duration::from_secs(1),
+        false,
+        slow_interval,
+    );
+    assert!(
+        rule.checked(
+            "a",
+            push + PENDING_LIMIT + slow_interval,
+            true,
+            slow_interval
+        ),
+        "past PENDING_LIMIT + 30 min check interval counts as missed"
+    );
+
+    // A faster check interval never shrinks the window below SAFETY_CHECK.
+    let fast_interval = Duration::from_secs(30);
+    let mut fast_rule = subscribed(start);
+    fast_rule.pushed(Some(1), push);
+    assert!(
+        !fast_rule.checked(
+            "a",
+            push + PENDING_LIMIT + Duration::from_secs(60),
+            true,
+            fast_interval,
+        ),
+        "fast check interval keeps the 10-minute safety floor"
+    );
+    fast_rule.checked(
+        "a",
+        push + PENDING_LIMIT + Duration::from_secs(61),
+        false,
+        fast_interval,
+    );
+    assert!(
+        fast_rule.checked(
+            "a",
+            push + PENDING_LIMIT + SAFETY_CHECK,
+            true,
+            fast_interval,
+        ),
+        "past PENDING_LIMIT + SAFETY_CHECK counts as missed"
+    );
 }
 
 #[test]

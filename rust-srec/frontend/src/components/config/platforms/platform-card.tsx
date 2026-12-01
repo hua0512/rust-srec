@@ -6,7 +6,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Trans } from '@lingui/react/macro';
-import { Cookie, Tv, Edit, Clock, Download } from 'lucide-react';
+import { Activity, Cookie, Tv, Edit, Timer } from 'lucide-react';
 import { PlatformConfigSchema } from '@/api/schemas';
 import { z } from 'zod';
 import { cn } from '@/lib/utils';
@@ -30,8 +30,8 @@ interface PlatformCardProps {
 }
 
 function formatDelay(ms: number | null | undefined) {
-  return ms ? (
-    `${(ms / 1000).toFixed(0)}s`
+  return ms != null ? (
+    `${Number((ms / 1000).toFixed(1))}s`
   ) : (
     <span className="opacity-50">
       <Trans>default</Trans>
@@ -100,16 +100,16 @@ export function PlatformCard({ platform, onEdit }: PlatformCardProps) {
         <div className="grid grid-cols-2 gap-3">
           <CardField
             size="md"
-            icon={Clock}
-            label={<Trans>Fetch</Trans>}
-            value={formatDelay(platform.fetch_delay_ms)}
+            icon={Activity}
+            label={<Trans>Streamer Check</Trans>}
+            value={formatDelay(platform.streamer_check_delay_ms)}
             mono
           />
           <CardField
             size="md"
-            icon={Download}
-            label={<Trans>Wait</Trans>}
-            value={formatDelay(platform.download_delay_ms)}
+            icon={Timer}
+            label={<Trans>Offline Check</Trans>}
+            value={formatDelay(platform.offline_check_delay_ms)}
             mono
           />
           {platform.output_folder && (

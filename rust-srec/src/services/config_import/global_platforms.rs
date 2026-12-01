@@ -203,8 +203,7 @@ fn platform_model(
 ) -> PlatformConfigDbModel {
     let PlatformExport {
         platform_name: _,
-        fetch_delay_ms,
-        download_delay_ms,
+        fetch_delay_ms: _,
         cookies: _,
         credential_selection: _,
         platform_specific_config,
@@ -225,12 +224,12 @@ fn platform_model(
         pipeline,
         session_complete_pipeline,
         paired_segment_pipeline,
+        streamer_check_delay_ms,
         offline_check_count,
         offline_check_delay_ms,
     } = source;
     let mut model = existing.clone();
-    model.fetch_delay_ms = *fetch_delay_ms;
-    model.download_delay_ms = *download_delay_ms;
+    model.streamer_check_delay_ms = *streamer_check_delay_ms;
     model.platform_specific_config = platform_specific_config.clone().map(db_json);
     model.record_danmu = *record_danmu;
     model.danmu_statistics = danmu_statistics.clone();
@@ -260,8 +259,7 @@ fn reset_platform_model(
     PlatformConfigDbModel {
         id: existing.id.clone(),
         platform_name: existing.platform_name.clone(),
-        fetch_delay_ms: None,
-        download_delay_ms: None,
+        streamer_check_delay_ms: None,
         platform_specific_config: is_streamlink.then(|| "{\"streamlink\":{}}".to_owned()),
         record_danmu: None,
         danmu_statistics: None,

@@ -88,6 +88,27 @@ export const PrioritySchema = z
   .default('NORMAL');
 export type Priority = z.infer<typeof PrioritySchema>;
 
+// --- Monitoring Override Bounds ---
+// Mirrors `srec_recorder::config::{MIN_OVERRIDE_CHECK_DELAY_MS, MAX_CHECK_DELAY_MS, MIN_OFFLINE_CHECK_COUNT}`.
+export const MIN_OVERRIDE_CHECK_DELAY_MS = 1_000;
+export const MAX_CHECK_DELAY_MS = 30 * 24 * 60 * 60 * 1_000;
+export const MIN_OFFLINE_CHECK_COUNT = 1;
+
+export const MonitoringDelayOverrideSchema = z
+  .number()
+  .int()
+  .min(MIN_OVERRIDE_CHECK_DELAY_MS)
+  .max(MAX_CHECK_DELAY_MS)
+  .nullable()
+  .optional();
+
+export const MonitoringCountOverrideSchema = z
+  .number()
+  .int()
+  .min(MIN_OFFLINE_CHECK_COUNT)
+  .nullable()
+  .optional();
+
 // --- Shared Config Objects ---
 
 // Mirrors `StreamSelectionConfig`: only `preferred_formats` is an `Option`, which the backend

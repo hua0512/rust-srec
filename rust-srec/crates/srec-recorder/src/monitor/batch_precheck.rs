@@ -109,6 +109,10 @@ struct ChunkState {
 struct Member {
     key: String,
     last_poll: Instant,
+    /// The member's own resolved check interval, used for slot expiry and the
+    /// live-hint retry window so peers with different intervals do not evict or
+    /// truncate one another.
+    interval: Duration,
     live: watch::Sender<bool>,
     /// When a result first reported the member live; cleared by one that does not.
     live_since: Option<Instant>,
@@ -140,8 +144,9 @@ fn expiry(interval: Duration) -> Duration {
 
 impl ChunkState {
     /// Stores `result` and sends each member's live hint: when the member turns live or stops
-    /// being live, and on every result while it has been live for less than `interval`.
-    fn publish(&mut self, result: Option<Cached>, interval: Duration, now: Instant) {
+    /// being live, and on every result while it has been live for less than its own check
+    /// interval.
+    fn publish(&mut self, result: Option<Cached>, now: Instant) {
         for member in self.members.values_mut() {
             let live = result.as_ref().is_some_and(|cached| {
                 cached.presence.get(&member.key) == Some(&BatchPresence::Live)
@@ -152,7 +157,7 @@ impl ChunkState {
                     member.live.send_replace(true);
                 }
                 (true, Some(since)) => {
-                    if now.saturating_duration_since(since) < interval {
+                    if now.saturating_duration_since(since) < member.interval {
                         member.live.send_replace(true);
                     }
                 }
@@ -203,10 +208,10 @@ impl ChunkState {
             .is_some_and(|cached| cached.presence.get(key) == Some(&BatchPresence::Offline))
     }
 
-    fn expire_members(&mut self, now: Instant, interval: Duration) {
-        let expiry = expiry(interval);
-        self.members
-            .retain(|_, member| now.saturating_duration_since(member.last_poll) <= expiry);
+    fn expire_members(&mut self, now: Instant) {
+        self.members.retain(|_, member| {
+            now.saturating_duration_since(member.last_poll) <= expiry(member.interval)
+        });
     }
 }
 
@@ -253,7 +258,7 @@ impl BatchPrecheck {
             if state.refreshes != seen {
                 return state.answer(&poll, state.offline(&poll.key));
             }
-            state.expire_members(Instant::now(), poll.interval);
+            state.expire_members(Instant::now());
             let mut distinct = HashSet::new();
             state
                 .members
@@ -290,7 +295,6 @@ impl BatchPrecheck {
                         completed_at: now,
                         presence,
                     }),
-                    poll.interval,
                     now,
                 );
                 state.answer(&poll, state.offline(&poll.key))
@@ -299,7 +303,7 @@ impl BatchPrecheck {
                 state.failures = state.failures.saturating_add(1);
                 let backoff = backoff_after(state.failures, &error);
                 state.backoff_until = Some(Instant::now() + backoff);
-                state.publish(None, poll.interval, Instant::now());
+                state.publish(None, Instant::now());
                 if state.failures == 1 {
                     warn!(
                         platform = poll.group.platform,
@@ -337,12 +341,13 @@ impl BatchPrecheck {
                     member.live_since = None;
                 }
                 member.last_poll = now;
+                member.interval = poll.interval;
                 return chunk.clone();
             }
         }
 
         for chunk in chunks.iter() {
-            chunk.state.lock().expire_members(now, poll.interval);
+            chunk.state.lock().expire_members(now);
         }
         chunks.retain(|chunk| !chunk.state.lock().members.is_empty());
         let capacity = poll.max_keys.max(1);
@@ -362,6 +367,7 @@ impl BatchPrecheck {
             Member {
                 key: poll.key.clone(),
                 last_poll: now,
+                interval: poll.interval,
                 live: watch::Sender::new(false),
                 live_since: None,
             },
@@ -621,5 +627,56 @@ mod tests {
         tokio::time::advance(INTERVAL).await;
         assert!(offline(&precheck, &calls, poll("d", 2)).await);
         assert_eq!(calls.last(), ["key-a", "key-d"]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn fast_peer_does_not_evict_or_truncate_slower_member() {
+        let precheck = BatchPrecheck::default();
+        let calls = FakeCalls::default();
+        let slow_interval = Duration::from_secs(180);
+        let fast_interval = Duration::from_secs(5);
+        let poll_with = |streamer: &'static str, interval: Duration| Poll {
+            interval,
+            ..poll(streamer, 100)
+        };
+
+        let mut slow_hint = precheck
+            .check(poll_with("slow", slow_interval), |keys| calls.call(keys))
+            .await
+            .live_hint
+            .unwrap();
+        offline(&precheck, &calls, poll_with("fast", fast_interval)).await;
+
+        // Past `fast`'s expiry (MIN_EXPIRY = 60s), well inside `slow`'s 180s interval.
+        tokio::time::advance(MIN_EXPIRY + Duration::from_secs(10)).await;
+        offline(&precheck, &calls, poll_with("fast", fast_interval)).await;
+        assert_eq!(
+            calls.last(),
+            ["key-fast", "key-slow"],
+            "a faster peer must not evict a slower member on its own shorter expiry"
+        );
+
+        // Live-hint repeat window also follows `slow`'s own interval rather than `fast`'s.
+        let slow_live = |_: Vec<String>| async {
+            Ok(BatchResult::from([(
+                "key-slow".to_owned(),
+                BatchPresence::Live,
+            )]))
+        };
+        tokio::time::advance(fast_interval).await;
+        precheck
+            .check(poll_with("fast", fast_interval), slow_live)
+            .await;
+        assert!(slow_hint.has_changed().unwrap() && *slow_hint.borrow_and_update());
+
+        // Past `fast_interval` (5s), still well within `slow_interval` (180s).
+        tokio::time::advance(fast_interval * 2).await;
+        precheck
+            .check(poll_with("fast", fast_interval), slow_live)
+            .await;
+        assert!(
+            slow_hint.has_changed().unwrap() && *slow_hint.borrow_and_update(),
+            "a slower member keeps receiving live hints through its own check interval"
+        );
     }
 }

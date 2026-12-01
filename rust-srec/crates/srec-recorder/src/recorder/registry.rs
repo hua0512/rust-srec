@@ -274,7 +274,6 @@ pub struct ActorRegistryDependencies {
     pub pipeline: Arc<dyn RecorderPipelinePort>,
     pub streamer_manager: Arc<StreamerManager<SqlxStreamerRepository>>,
     pub config_service: Arc<ConfigService<SqlxConfigRepository, SqlxStreamerRepository>>,
-    pub check_interval_ms: u64,
     pub root_cancel: CancellationToken,
 }
 
@@ -290,7 +289,6 @@ pub struct ActorRegistry {
     /// `CollectionStopped`) whose payload does not carry `streamer_id`.
     danmu_session_streamers: DashMap<String, String>,
     deps: ActorRuntimeDeps,
-    check_interval_ms: AtomicU64,
     /// First crash-restart delay, [`CRASH_RESTART_BASE_BACKOFF`] outside tests.
     crash_restart_base_ms: AtomicU64,
     /// First config-lookup retry delay, [`CONFIG_RETRY_BASE`] outside tests.
@@ -332,7 +330,6 @@ impl ActorRegistry {
             runtime_views,
             danmu_session_streamers: DashMap::new(),
             deps: actor_deps,
-            check_interval_ms: AtomicU64::new(deps.check_interval_ms.max(100)),
             crash_restart_base_ms: AtomicU64::new(duration_ms(CRASH_RESTART_BASE_BACKOFF)),
             config_retry_base_ms: AtomicU64::new(duration_ms(CONFIG_RETRY_BASE)),
             feedback: feedback.clone(),
@@ -378,12 +375,6 @@ impl ActorRegistry {
     /// Access the independent [`StartupLeaseRegistry`].
     pub fn startup_leases(&self) -> &Arc<StartupLeaseRegistry> {
         &self.deps.leases
-    }
-
-    /// Update the global default check interval applied to subsequent config resolutions.
-    pub fn set_check_interval_ms(&self, check_interval_ms: u64) {
-        self.check_interval_ms
-            .store(check_interval_ms.max(100), Ordering::Release);
     }
 
     /// Start the asynchronous reconciliation loop and hydrate resident actors for
@@ -1156,16 +1147,6 @@ impl ActorRegistry {
                 self.reconcile_streamer(&streamer_id, reconfigured).await;
             }
             ReconcileCommand::AllStreamers { reconfigured } => {
-                let check_delay = self
-                    .deps
-                    .config_service
-                    .get_cached_global_config()
-                    .await
-                    .ok()
-                    .and_then(|global| u64::try_from(global.streamer_check_delay_ms).ok());
-                if let Some(ms) = check_delay {
-                    self.set_check_interval_ms(ms);
-                }
                 let all_ids: Vec<String> = self
                     .deps
                     .streamer_manager
@@ -1566,7 +1547,6 @@ impl ActorRegistry {
         revision: u64,
         metadata: &StreamerMetadata,
     ) -> Option<ResolvedActorConfig> {
-        let check_interval_ms = self.check_interval_ms.load(Ordering::Acquire);
         match self
             .deps
             .config_service
@@ -1581,9 +1561,7 @@ impl ActorRegistry {
                     &merged,
                 );
                 Some(ResolvedActorConfig::from_metadata_and_merged(
-                    metadata,
-                    &merged,
-                    check_interval_ms,
+                    metadata, &merged,
                 ))
             }
             Err(error) => {

@@ -75,8 +75,7 @@ function EditPlatformPage() {
             <Skeleton key={i} className="h-10 w-32 rounded-lg" />
           ))}
         </div>
-        {/* `defaultTab="general"` opens on `GeneralTab`'s single card: three timing fields in a
-            `sm:grid-cols-2` grid, so two rows. */}
+        {/* `defaultTab="specific"` opens on `PlatformSpecificTab`'s single card. */}
         <SettingsCardSkeleton sections={[2]} />
       </div>
     );

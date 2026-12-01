@@ -74,7 +74,9 @@ export const NetworkSystemCard = memo(() => {
                       unitType="duration"
                       value={(field.value ?? 0) / 1000}
                       onChange={(val) =>
-                        field.onChange(val !== null ? val * 1000 : 0)
+                        field.onChange(
+                          val !== null ? Math.round(val * 1000) : 0,
+                        )
                       }
                       placeholder="0"
                     />
@@ -106,7 +108,9 @@ export const NetworkSystemCard = memo(() => {
                       unitType="duration"
                       value={(field.value ?? 0) / 1000}
                       onChange={(val) =>
-                        field.onChange(val !== null ? val * 1000 : 0)
+                        field.onChange(
+                          val !== null ? Math.round(val * 1000) : 0,
+                        )
                       }
                       placeholder="0"
                     />

@@ -1,6 +1,13 @@
 import { motion } from 'motion/react';
-import { useCallback, useMemo, useState } from 'react';
-import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
+import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import {
+  get,
+  useFormState,
+  type Control,
+  type FieldValues,
+  type Path,
+  type UseFormReturn,
+} from 'react-hook-form';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import type { EngineConfig, Stage } from '@/api/schemas';
 import { Trans } from '@lingui/react/macro';
@@ -17,7 +24,7 @@ import { LimitsCard } from './shared/limits-card';
 import { OutputSettingsCard } from './shared/output-settings-card';
 import { RecordDanmuCard } from './shared/record-danmu-card';
 import { DanmuStatisticsCard } from './shared/danmu-statistics-card';
-import { OfflineCheckCard } from './shared/offline-check-card';
+import { MonitoringCheckCard } from './shared/monitoring-check-card';
 import { PipelineTabsSection } from './shared/pipeline-tabs-section';
 import { NetworkSettingsCard } from './shared/network-settings-card';
 import {
@@ -51,9 +58,9 @@ export interface SharedConfigPaths<T extends FieldValues> {
   pipeline: Path<T>;
   sessionCompletePipeline?: Path<T>;
   pairedSegmentPipeline?: Path<T>;
-  // Per-platform / per-template / per-streamer overrides for the
+  // Per-platform / per-template / per-streamer overrides for live polling and
   // offline-confirmation cadence. Omit to skip the card entirely.
-  offlineCheck?: string;
+  monitoring?: string;
 }
 
 type ConfigTabType =
@@ -69,6 +76,8 @@ export interface ExtraTab {
   label: React.ReactNode;
   icon?: React.ElementType;
   content: React.ReactNode;
+  /** Form paths inside this tab whose validation errors light up an error dot on the trigger. */
+  errorPaths?: readonly string[];
 }
 
 export interface SharedConfigEditorProps<T extends FieldValues> {
@@ -110,6 +119,8 @@ export interface SharedConfigEditorProps<T extends FieldValues> {
   streamerId?: string;
   /** Configuration layer being edited; shows precedence context in the Pipeline tab. */
   pipelineScope?: PipelineScopeKind;
+  /** Optional contextual notice shown inside the Monitoring card. */
+  monitoringNotice?: ReactNode;
 }
 
 const tabContentVariants = {
@@ -126,6 +137,42 @@ const tabContentVariants = {
   },
   exit: { opacity: 0, y: -10, scale: 0.98, transition: { duration: 0.2 } },
 };
+
+const TAB_TRIGGER_CLASS =
+  'gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 h-9 sm:h-10 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-xl transition-all shrink-0';
+
+const ConfigTabTrigger = memo(function ConfigTabTrigger({
+  control,
+  value,
+  errorPaths,
+  children,
+}: {
+  control: Control<FieldValues>;
+  value: string;
+  errorPaths?: readonly string[];
+  children: ReactNode;
+}) {
+  const { errors } = useFormState({ control });
+  const hasError =
+    errorPaths !== undefined &&
+    errorPaths.some((path) => Boolean(get(errors, path)));
+
+  return (
+    <TabsTrigger
+      value={value}
+      aria-invalid={hasError || undefined}
+      className={TAB_TRIGGER_CLASS}
+    >
+      {children}
+      {hasError && (
+        <span
+          className="ml-1 size-2 rounded-full bg-destructive shrink-0"
+          aria-hidden="true"
+        />
+      )}
+    </TabsTrigger>
+  );
+});
 
 export function SharedConfigEditor<T extends FieldValues>({
   form,
@@ -151,6 +198,7 @@ export function SharedConfigEditor<T extends FieldValues>({
   pipelineStage,
   streamerId,
   pipelineScope,
+  monitoringNotice,
 }: SharedConfigEditorProps<T>) {
   // Held here because the tab content remounts on re-entry: once shown, a linked stage is not
   // applied again.
@@ -179,6 +227,64 @@ export function SharedConfigEditor<T extends FieldValues>({
     [paths.retryPolicy, paths.credentialSelection],
   );
 
+  const tabErrorPaths = useMemo(() => {
+    const base = (prefix: string, field: string) =>
+      configPath<T>(prefix === '' ? undefined : prefix, field);
+    return {
+      filters: [paths.streamSelection],
+      output: [
+        base(paths.output, 'output_folder'),
+        base(paths.output, 'output_filename_template'),
+        base(paths.output, 'output_file_format'),
+        base(paths.output, 'download_engine'),
+        base(paths.output, 'extractor'),
+        base(paths.limits, 'min_segment_size_bytes'),
+        base(paths.limits, 'max_download_duration_secs'),
+        base(paths.limits, 'max_part_size_bytes'),
+      ],
+      network: [
+        paths.retryPolicy,
+        ...(paths.credentialSelection ? [paths.credentialSelection] : []),
+        ...(paths.monitoring !== undefined
+          ? [
+              base(paths.monitoring, 'streamer_check_delay_ms'),
+              base(paths.monitoring, 'offline_check_delay_ms'),
+              base(paths.monitoring, 'offline_check_count'),
+            ]
+          : []),
+      ],
+      proxy: paths.proxyRoute ? [paths.proxyRoute] : [],
+      danmu: [
+        base(paths.danmu, 'record_danmu'),
+        ...(paths.danmuStatistics !== undefined
+          ? [base(paths.danmuStatistics, 'danmu_statistics')]
+          : []),
+      ],
+      pipeline: [
+        paths.pipeline,
+        ...(paths.sessionCompletePipeline
+          ? [paths.sessionCompletePipeline]
+          : []),
+        ...(paths.pairedSegmentPipeline ? [paths.pairedSegmentPipeline] : []),
+      ],
+    };
+  }, [
+    paths.credentialSelection,
+    paths.danmu,
+    paths.danmuStatistics,
+    paths.limits,
+    paths.monitoring,
+    paths.output,
+    paths.pairedSegmentPipeline,
+    paths.pipeline,
+    paths.proxyRoute,
+    paths.retryPolicy,
+    paths.sessionCompletePipeline,
+    paths.streamSelection,
+  ]);
+
+  const formControl = form.control as unknown as Control<FieldValues>;
+
   return (
     <Tabs
       defaultValue={
@@ -189,80 +295,87 @@ export function SharedConfigEditor<T extends FieldValues>({
       <div className="bg-muted/50 p-1 rounded-2xl backdrop-blur-sm border border-border/50 flex w-full relative group">
         <TabsList className="h-auto bg-transparent p-0 py-0.5 gap-1 flex w-full overflow-x-auto no-scrollbar justify-start scroll-smooth">
           {extraTabs.map((tab) => (
-            <TabsTrigger
+            <ConfigTabTrigger
               key={tab.value}
+              control={formControl}
               value={tab.value}
-              className="gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 h-9 sm:h-10 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-xl transition-all shrink-0"
+              errorPaths={tab.errorPaths}
             >
               {tab.icon && <tab.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
               <span className="text-xs sm:text-sm">{tab.label}</span>
-            </TabsTrigger>
+            </ConfigTabTrigger>
           ))}
           {showTab('filters') && (
-            <TabsTrigger
+            <ConfigTabTrigger
+              control={formControl}
               value="filters"
-              className="gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 h-9 sm:h-10 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-xl transition-all shrink-0"
+              errorPaths={tabErrorPaths.filters}
             >
               <Filter className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span className="text-xs sm:text-sm">
                 <Trans>Filters</Trans>
               </span>
-            </TabsTrigger>
+            </ConfigTabTrigger>
           )}
           {showTab('output') && (
-            <TabsTrigger
+            <ConfigTabTrigger
+              control={formControl}
               value="output"
-              className="gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 h-9 sm:h-10 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-xl transition-all shrink-0"
+              errorPaths={tabErrorPaths.output}
             >
               <FolderOutput className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span className="text-xs sm:text-sm">
                 <Trans>Output</Trans>
               </span>
-            </TabsTrigger>
+            </ConfigTabTrigger>
           )}
           {showTab('network') && (
-            <TabsTrigger
+            <ConfigTabTrigger
+              control={formControl}
               value="network"
-              className="gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 h-9 sm:h-10 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-xl transition-all shrink-0"
+              errorPaths={tabErrorPaths.network}
             >
               <Network className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span className="text-xs sm:text-sm">
                 <Trans>Network</Trans>
               </span>
-            </TabsTrigger>
+            </ConfigTabTrigger>
           )}
           {showTab('proxy') && (
-            <TabsTrigger
+            <ConfigTabTrigger
+              control={formControl}
               value="proxy"
-              className="gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 h-9 sm:h-10 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-xl transition-all shrink-0"
+              errorPaths={tabErrorPaths.proxy}
             >
               <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span className="text-xs sm:text-sm">
                 <Trans>Proxy</Trans>
               </span>
-            </TabsTrigger>
+            </ConfigTabTrigger>
           )}
           {showTab('danmu') && (
-            <TabsTrigger
+            <ConfigTabTrigger
+              control={formControl}
               value="danmu"
-              className="gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 h-9 sm:h-10 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-xl transition-all shrink-0"
+              errorPaths={tabErrorPaths.danmu}
             >
               <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span className="text-xs sm:text-sm">
                 <Trans>Danmu</Trans>
               </span>
-            </TabsTrigger>
+            </ConfigTabTrigger>
           )}
           {showTab('pipeline') && (
-            <TabsTrigger
+            <ConfigTabTrigger
+              control={formControl}
               value="pipeline"
-              className="gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 h-9 sm:h-10 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-xl transition-all shrink-0"
+              errorPaths={tabErrorPaths.pipeline}
             >
               <Workflow className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span className="text-xs sm:text-sm">
                 <Trans>Pipeline</Trans>
               </span>
-            </TabsTrigger>
+            </ConfigTabTrigger>
           )}
         </TabsList>
       </div>
@@ -350,12 +463,13 @@ export function SharedConfigEditor<T extends FieldValues>({
                 credentialScope={credentialScope}
                 credentialPlatform={credentialPlatform}
               />
-              {paths.offlineCheck !== undefined && (
-                <OfflineCheckCard
+              {paths.monitoring !== undefined && (
+                <MonitoringCheckCard
                   form={form}
                   basePath={
-                    paths.offlineCheck === '' ? undefined : paths.offlineCheck
+                    paths.monitoring === '' ? undefined : paths.monitoring
                   }
+                  notice={monitoringNotice}
                 />
               )}
             </motion.div>

@@ -282,12 +282,12 @@ mod tests {
                 session_complete_pipeline: None,
                 paired_segment_pipeline: None,
                 auto_thumbnail: true,
+                streamer_check_delay_ms: 60_000,
                 offline_check_count: 3,
                 offline_check_delay_ms: 20_000,
             })
             .with_platform(PlatformConfigLayer {
-                fetch_delay_ms: Some(60_000),
-                download_delay_ms: Some(1_000),
+                streamer_check_delay_ms: Some(60_000),
                 ..Default::default()
             })
             .build()

@@ -145,6 +145,7 @@ describe('stored configs the backend tolerates', () => {
       updated_at: '2026-01-01T00:00:00Z',
       streamer_specific_config: {
         extractor: 'Streamlink',
+        streamer_check_delay_ms: 10,
         offline_check_count: 0,
         offline_check_delay_ms: 10,
         download_retry_policy: { max_retries: 5 },
@@ -165,6 +166,7 @@ describe('stored configs the backend tolerates', () => {
 
     expect(parsed.streamer_specific_config).toMatchObject({
       extractor: 'streamlink',
+      streamer_check_delay_ms: 1000,
       offline_check_count: 1,
       offline_check_delay_ms: 1000,
       download_retry_policy: { max_retries: 5, initial_delay_ms: 1000 },

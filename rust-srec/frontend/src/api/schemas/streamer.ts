@@ -11,6 +11,11 @@ import {
   DanmuStatisticsOverrideSchema,
   DownloadRetryPolicyObjectSchema,
   DownloadRetryPolicyReadSchema,
+  MAX_CHECK_DELAY_MS,
+  MIN_OFFLINE_CHECK_COUNT,
+  MIN_OVERRIDE_CHECK_DELAY_MS,
+  MonitoringCountOverrideSchema,
+  MonitoringDelayOverrideSchema,
   PrioritySchema,
   decodeJsonText,
 } from './common';
@@ -39,6 +44,24 @@ export const StreamerStateSchema = z.enum([
   'ERROR',
   'DISABLED',
 ]);
+
+/**
+ * A monitoring override in a request payload: blanks clear to `null`, numeric
+ * strings coerce to numbers, and values must stay within backend bounds.
+ */
+const monitoringOverrideField = (min: number, max?: number) => {
+  const num =
+    max !== undefined
+      ? z.number().int().min(min).max(max)
+      : z.number().int().min(min);
+  return z
+    .preprocess(
+      (v) => (v === '' ? null : typeof v === 'string' ? Number(v) : v),
+      num.nullable().optional(),
+    )
+    .nullable()
+    .optional();
+};
 
 // Streamer config overrides - with preprocessors for API parsing
 export const StreamerSpecificConfigSchema = z.object({
@@ -144,37 +167,41 @@ export const StreamerSpecificConfigSchema = z.object({
   // Platform-specific extractor options for this streamer's own platform, merged over the
   // platform row's. Shallow merge: a nested object replaces its counterpart wholesale.
   platform_extras: AllPlatformConfigsSchema.nullable().optional(),
-  // Per-streamer override for the offline-confirmation cadence.
-  offline_check_count: z
-    .preprocess(
-      (v) => (v === '' ? null : typeof v === 'string' ? Number(v) : v),
-      z.number().int().min(1).nullable().optional(),
-    )
-    .nullable()
-    .optional(),
-  offline_check_delay_ms: z
-    .preprocess(
-      (v) => (v === '' ? null : typeof v === 'string' ? Number(v) : v),
-      z.number().int().min(1000).nullable().optional(),
-    )
-    .nullable()
-    .optional(),
+  // Per-streamer overrides for monitoring and offline-confirmation cadence.
+  streamer_check_delay_ms: monitoringOverrideField(
+    MIN_OVERRIDE_CHECK_DELAY_MS,
+    MAX_CHECK_DELAY_MS,
+  ),
+  offline_check_count: monitoringOverrideField(MIN_OFFLINE_CHECK_COUNT),
+  offline_check_delay_ms: monitoringOverrideField(
+    MIN_OVERRIDE_CHECK_DELAY_MS,
+    MAX_CHECK_DELAY_MS,
+  ),
 });
 
 /**
- * An offline-check override as the backend reads it from a streamer's config: a whole number of
- * zero or more is raised to `min`, and anything else is ignored, so the streamer inherits.
+ * A monitoring override as the backend reads it from a streamer's config: a whole number of
+ * zero or more is clamped into `[min, max]`, and anything else is ignored, so the streamer inherits.
  */
-const offlineCheckOverrideRead = (min: number) =>
-  z
-    .preprocess(
-      (value) =>
-        typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
-          ? Math.max(value, min)
-          : null,
-      z.number().int().min(min).nullable(),
-    )
+const monitoringOverrideRead = (min: number, max?: number) => {
+  const num =
+    max !== undefined
+      ? z.number().int().min(min).max(max)
+      : z.number().int().min(min);
+  return z
+    .preprocess((value) => {
+      if (
+        typeof value !== 'number' ||
+        !Number.isSafeInteger(value) ||
+        value < 0
+      ) {
+        return null;
+      }
+      const raised = Math.max(value, min);
+      return max !== undefined ? Math.min(raised, max) : raised;
+    }, num.nullable())
     .optional();
+};
 
 /**
  * A streamer's config as responses carry it. The backend stores the config as free-form JSON
@@ -192,8 +219,15 @@ export const StreamerSpecificConfigReadSchema =
       .nullable()
       .optional(),
     extractor: extractorSelectionRead({ trim: false }),
-    offline_check_count: offlineCheckOverrideRead(1),
-    offline_check_delay_ms: offlineCheckOverrideRead(1000),
+    streamer_check_delay_ms: monitoringOverrideRead(
+      MIN_OVERRIDE_CHECK_DELAY_MS,
+      MAX_CHECK_DELAY_MS,
+    ),
+    offline_check_count: monitoringOverrideRead(MIN_OFFLINE_CHECK_COUNT),
+    offline_check_delay_ms: monitoringOverrideRead(
+      MIN_OVERRIDE_CHECK_DELAY_MS,
+      MAX_CHECK_DELAY_MS,
+    ),
   });
 
 // Form-specific schema without preprocessors for proper type inference with react-hook-form
@@ -217,8 +251,9 @@ export const StreamerSpecificConfigFormSchema = z.object({
   download_engine: z.string().nullable().optional(),
   extractor: ExtractorSelectionSchema.nullable().optional(),
   platform_extras: AllPlatformConfigsSchema.nullable().optional(),
-  offline_check_count: z.number().int().min(1).nullable().optional(),
-  offline_check_delay_ms: z.number().int().min(1000).nullable().optional(),
+  streamer_check_delay_ms: MonitoringDelayOverrideSchema,
+  offline_check_count: MonitoringCountOverrideSchema,
+  offline_check_delay_ms: MonitoringDelayOverrideSchema,
 });
 
 /**

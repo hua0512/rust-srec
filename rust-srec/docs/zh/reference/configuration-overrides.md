@@ -6,8 +6,8 @@
 
 并非每个字段在每一层都可以设置。下面的列表对应解析器和构建器实际读取的内容。
 
-- 仅全局层（基础默认值 + 运行时参数）：`auto_thumbnail`、并发/任务上限、调度延迟、日志过滤指令
-- 仅平台层：`fetch_delay_ms`、`download_delay_ms`、`platform_specific_config`
+- 仅全局层（基础默认值 + 运行时参数）：`auto_thumbnail`、并发/任务上限、日志过滤指令
+- 仅平台层：`platform_specific_config`
 - 仅模板层：`platform_overrides`、`engines_override`
 - 仅主播层：`streamer_specific_config`（JSON 对象，见下文）
 
@@ -24,6 +24,10 @@
 ### 标量：高优先级层覆盖 {#标量-高优先级层覆盖}
 
 对于大部分字符串/数字/布尔字段，只要高优先级层提供了值，就会替换低优先级层的值。
+
+### 监控间隔 {#monitoring-intervals}
+
+`streamer_check_delay_ms` 控制未开播主播的例行检查间隔，支持全局、平台、模板和主播四层覆盖：高优先级层留空（`null`）时沿用下层配置，批量检测结果的缓存复用时长会跟随该主播实际解析出的检查间隔。Bigo 开启开播通知时，正常情况下仍由推送接管并保留 10 分钟安全复核，该项用于通知断开回退轮询以及单独关闭 **批量检测** 的主播。平台、模板和主播层覆盖值最低为 `1000` 毫秒（1 秒），全局层低于 `100` 毫秒的值会修正至 `100` 毫秒，各层的检查间隔上限均为 `2592000000` 毫秒（30 天）。
 
 ### 离线判定和下载失败恢复共用同一个次数 {#离线判定和下载失败恢复共用同一个次数}
 
@@ -121,7 +125,7 @@ Cookies、刷新令牌、访问令牌以及 SOOP 登录信息都保存在归属�
 
 - `output_folder`、`output_filename_template`、`output_file_format`
 - `min_segment_size_bytes`、`max_download_duration_secs`、`max_part_size_bytes`
-- `record_danmu`、`danmu_statistics`、`download_engine`、`extractor`、`offline_check_count`、`offline_check_delay_ms`
+- `record_danmu`、`danmu_statistics`、`download_engine`、`extractor`、`streamer_check_delay_ms`、`offline_check_count`、`offline_check_delay_ms`
 - `proxy_route`（连接方式对象，见[代理连接 JSON](#proxy-route-json)）
 - `stream_selection_config`（JSON 对象）
 - `download_retry_policy`（JSON 对象）

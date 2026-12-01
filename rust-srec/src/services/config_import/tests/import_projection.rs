@@ -68,8 +68,7 @@ fn distinctive<T: Serialize + DeserializeOwned>(seed: &T, generation: i64) -> T 
             | "must_change_password"
             | "auto_thumbnail"
             | "stream_proxy_allow_private_targets" => json!(generation % 2 == 0),
-            "fetch_delay_ms"
-            | "download_delay_ms"
+            "streamer_check_delay_ms"
             | "min_segment_size_bytes"
             | "max_download_duration_secs"
             | "max_part_size_bytes"

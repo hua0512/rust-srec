@@ -204,8 +204,8 @@ impl Default for GlobalConfigDbModel {
 pub struct PlatformConfigDbModel {
     pub id: String,
     pub platform_name: String,
-    pub fetch_delay_ms: Option<i64>,
-    pub download_delay_ms: Option<i64>,
+    /// Override for the global `streamer_check_delay_ms`. NULL inherits.
+    pub streamer_check_delay_ms: Option<i64>,
     /// JSON blob for platform-specific settings
     pub platform_specific_config: Option<String>,
     pub record_danmu: Option<bool>,
@@ -269,6 +269,7 @@ pub struct TemplateConfigDbModel {
     pub session_complete_pipeline: Option<String>,
     /// JSON serialized DagPipelineDefinition for paired (video+danmu) segment triggering.
     pub paired_segment_pipeline: Option<String>,
+    pub streamer_check_delay_ms: Option<i64>,
     pub offline_check_count: Option<i32>,
     pub offline_check_delay_ms: Option<i64>,
     #[sqlx(try_from = "crate::time::EpochMillis")]
@@ -299,6 +300,7 @@ impl TemplateConfigDbModel {
             pipeline: None,
             session_complete_pipeline: None,
             paired_segment_pipeline: None,
+            streamer_check_delay_ms: None,
             offline_check_count: None,
             offline_check_delay_ms: None,
             created_at: Timestamp::now(),

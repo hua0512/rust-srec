@@ -8,6 +8,21 @@ use srec_core::domain::{DanmuStatisticsConfig, RetryPolicy};
 use srec_sqlite::models::job::DagPipelineDefinition;
 use tracing::{debug, warn};
 
+/// Minimum allowed `streamer_check_delay_ms` or `offline_check_delay_ms` override
+/// on platform, template, and streamer layers (1 second).
+pub const MIN_OVERRIDE_CHECK_DELAY_MS: u64 = 1_000;
+
+/// Minimum effective `streamer_check_delay_ms` when resolved from the global layer.
+pub const MIN_GLOBAL_CHECK_DELAY_MS: u64 = 100;
+
+/// Maximum allowed `streamer_check_delay_ms` or `offline_check_delay_ms` across
+/// all layers (30 days), keeping monotonic timer arithmetic well within host
+/// `Instant` bounds even with jitter and expiry multipliers.
+pub const MAX_CHECK_DELAY_MS: u64 = 30 * 24 * 60 * 60 * 1_000;
+
+/// Minimum allowed `offline_check_count` across all layers.
+pub const MIN_OFFLINE_CHECK_COUNT: u32 = 1;
+
 /// Fully resolved configuration for a streamer.
 ///
 /// This represents the result of merging the 4-layer configuration hierarchy:
@@ -43,10 +58,6 @@ pub struct MergedConfig {
     pub extractor: ExtractorSelection,
     pub download_retry_policy: RetryPolicy,
 
-    // Platform-specific
-    pub fetch_delay_ms: i64,
-    pub download_delay_ms: i64,
-
     // Stream selection settings
     pub stream_selection: StreamSelectionConfig,
 
@@ -63,9 +74,10 @@ pub struct MergedConfig {
     /// Whether to automatically generate thumbnails for new sessions
     pub auto_thumbnail: bool,
 
-    // Offline-confirmation cadence (used by `StreamerFsm` for offline checks
-    // and the quiet-period backstop). Always populated — global is
-    // the authoritative base; platform/template/streamer can override.
+    // Monitoring and offline-confirmation cadence (used by `StreamerFsm` and
+    // batch precheck). Always populated — global is the authoritative base;
+    // platform/template/streamer can override.
+    pub streamer_check_delay_ms: u64,
     pub offline_check_count: u32,
     pub offline_check_delay_ms: u64,
 }
@@ -91,8 +103,6 @@ pub struct MergedConfigBuilder {
     download_engine: Option<String>,
     extractor: Option<ExtractorSelection>,
     download_retry_policy: Option<RetryPolicy>,
-    fetch_delay_ms: Option<i64>,
-    download_delay_ms: Option<i64>,
     stream_selection: Option<StreamSelectionConfig>,
     engines_override: Option<serde_json::Value>,
     pipeline: Option<DagPipelineDefinition>,
@@ -100,6 +110,7 @@ pub struct MergedConfigBuilder {
     paired_segment_pipeline: Option<DagPipelineDefinition>,
     platform_extras: Option<serde_json::Value>,
     auto_thumbnail: Option<bool>,
+    streamer_check_delay_ms: Option<u64>,
     offline_check_count: Option<u32>,
     offline_check_delay_ms: Option<u64>,
 }
@@ -120,6 +131,7 @@ pub struct GlobalConfigLayer {
     pub session_complete_pipeline: Option<DagPipelineDefinition>,
     pub paired_segment_pipeline: Option<DagPipelineDefinition>,
     pub auto_thumbnail: bool,
+    pub streamer_check_delay_ms: u64,
     pub offline_check_count: u32,
     pub offline_check_delay_ms: u64,
 }
@@ -127,8 +139,7 @@ pub struct GlobalConfigLayer {
 /// Fully parsed platform configuration overrides.
 #[derive(Default)]
 pub struct PlatformConfigLayer {
-    pub fetch_delay_ms: Option<i64>,
-    pub download_delay_ms: Option<i64>,
+    pub streamer_check_delay_ms: Option<i64>,
     pub record_danmu: Option<bool>,
     pub danmu_statistics: Option<DanmuStatisticsConfig>,
     pub platform_specific_config: Option<serde_json::Value>,
@@ -169,6 +180,7 @@ pub struct TemplateConfigLayer {
     pub session_complete_pipeline: Option<DagPipelineDefinition>,
     pub paired_segment_pipeline: Option<DagPipelineDefinition>,
     pub platform_extras: Option<serde_json::Value>,
+    pub streamer_check_delay_ms: Option<i64>,
     pub offline_check_count: Option<i32>,
     pub offline_check_delay_ms: Option<i64>,
 }
@@ -191,6 +203,7 @@ impl MergedConfigBuilder {
             session_complete_pipeline,
             paired_segment_pipeline,
             auto_thumbnail,
+            streamer_check_delay_ms,
             offline_check_count,
             offline_check_delay_ms,
         } = layer;
@@ -222,6 +235,7 @@ impl MergedConfigBuilder {
         self.session_complete_pipeline = session_complete_pipeline;
         self.paired_segment_pipeline = paired_segment_pipeline;
         self.auto_thumbnail = Some(auto_thumbnail);
+        self.streamer_check_delay_ms = Some(streamer_check_delay_ms);
         self.offline_check_count = Some(offline_check_count);
         self.offline_check_delay_ms = Some(offline_check_delay_ms);
         self
@@ -230,8 +244,7 @@ impl MergedConfigBuilder {
     /// Apply platform config layer.
     pub fn with_platform(mut self, layer: PlatformConfigLayer) -> Self {
         let PlatformConfigLayer {
-            fetch_delay_ms,
-            download_delay_ms,
+            streamer_check_delay_ms,
             record_danmu,
             danmu_statistics,
             platform_specific_config,
@@ -259,13 +272,6 @@ impl MergedConfigBuilder {
             stream_selection.is_some(),
             pipeline.as_ref().map(|p| p.steps.len()).unwrap_or(0)
         );
-        if let Some(v) = fetch_delay_ms {
-            self.fetch_delay_ms = Some(v);
-        }
-        if let Some(v) = download_delay_ms {
-            self.download_delay_ms = Some(v);
-        }
-
         if let Some(danmu) = record_danmu {
             self.record_danmu = Some(danmu);
         }
@@ -325,12 +331,11 @@ impl MergedConfigBuilder {
         if let Some(v) = download_retry_policy {
             self.download_retry_policy = Some(v);
         }
-        if let Some(v) = offline_check_count {
-            self.offline_check_count = Some(v.max(1) as u32);
-        }
-        if let Some(v) = offline_check_delay_ms {
-            self.offline_check_delay_ms = Some((v.max(1_000)) as u64);
-        }
+        self.apply_monitoring_overrides(
+            streamer_check_delay_ms,
+            offline_check_count,
+            offline_check_delay_ms,
+        );
 
         self
     }
@@ -355,6 +360,7 @@ impl MergedConfigBuilder {
             session_complete_pipeline,
             paired_segment_pipeline,
             platform_extras,
+            streamer_check_delay_ms,
             offline_check_count,
             offline_check_delay_ms,
         } = layer;
@@ -425,13 +431,31 @@ impl MergedConfigBuilder {
         if let Some(extras) = platform_extras {
             self.platform_extras = merge_platform_extras(self.platform_extras.take(), Some(extras));
         }
+        self.apply_monitoring_overrides(
+            streamer_check_delay_ms,
+            offline_check_count,
+            offline_check_delay_ms,
+        );
+        self
+    }
+
+    fn apply_monitoring_overrides(
+        &mut self,
+        streamer_check_delay_ms: Option<i64>,
+        offline_check_count: Option<i32>,
+        offline_check_delay_ms: Option<i64>,
+    ) {
+        if let Some(v) = streamer_check_delay_ms {
+            self.streamer_check_delay_ms =
+                Some((v.max(MIN_OVERRIDE_CHECK_DELAY_MS as i64) as u64).min(MAX_CHECK_DELAY_MS));
+        }
         if let Some(v) = offline_check_count {
-            self.offline_check_count = Some(v.max(1) as u32);
+            self.offline_check_count = Some(v.max(MIN_OFFLINE_CHECK_COUNT as i32) as u32);
         }
         if let Some(v) = offline_check_delay_ms {
-            self.offline_check_delay_ms = Some((v.max(1_000)) as u64);
+            self.offline_check_delay_ms =
+                Some((v.max(MIN_OVERRIDE_CHECK_DELAY_MS as i64) as u64).min(MAX_CHECK_DELAY_MS));
         }
-        self
     }
 
     /// Apply streamer-specific config layer.
@@ -543,14 +567,22 @@ impl MergedConfigBuilder {
                     merge_platform_extras(self.platform_extras.take(), Some(extras));
             }
 
+            if let Some(v) = config
+                .get("streamer_check_delay_ms")
+                .and_then(|v| v.as_u64())
+            {
+                self.streamer_check_delay_ms =
+                    Some(v.clamp(MIN_OVERRIDE_CHECK_DELAY_MS, MAX_CHECK_DELAY_MS));
+            }
             if let Some(v) = config.get("offline_check_count").and_then(|v| v.as_u64()) {
-                self.offline_check_count = Some((v as u32).max(1));
+                self.offline_check_count = Some((v as u32).max(MIN_OFFLINE_CHECK_COUNT));
             }
             if let Some(v) = config
                 .get("offline_check_delay_ms")
                 .and_then(|v| v.as_u64())
             {
-                self.offline_check_delay_ms = Some(v.max(1_000));
+                self.offline_check_delay_ms =
+                    Some(v.clamp(MIN_OVERRIDE_CHECK_DELAY_MS, MAX_CHECK_DELAY_MS));
             }
         }
         self
@@ -622,8 +654,6 @@ impl MergedConfigBuilder {
             download_engine,
             extractor,
             download_retry_policy: self.download_retry_policy.unwrap_or_default(),
-            fetch_delay_ms: self.fetch_delay_ms.unwrap_or(60000),
-            download_delay_ms: self.download_delay_ms.unwrap_or(1000),
             stream_selection,
             engines_override: self.engines_override,
             pipeline,
@@ -631,14 +661,18 @@ impl MergedConfigBuilder {
             paired_segment_pipeline: self.paired_segment_pipeline,
             platform_extras: self.platform_extras,
             auto_thumbnail: self.auto_thumbnail.unwrap_or(true),
+            streamer_check_delay_ms: self
+                .streamer_check_delay_ms
+                .unwrap_or(crate::recorder::ports::DEFAULT_CHECK_INTERVAL_MS)
+                .clamp(MIN_GLOBAL_CHECK_DELAY_MS, MAX_CHECK_DELAY_MS),
             offline_check_count: self
                 .offline_check_count
                 .unwrap_or(crate::streamer::metadata::DEFAULT_OFFLINE_CHECK_COUNT)
-                .max(1),
+                .max(MIN_OFFLINE_CHECK_COUNT),
             offline_check_delay_ms: self
                 .offline_check_delay_ms
                 .unwrap_or(crate::streamer::metadata::DEFAULT_OFFLINE_CHECK_DELAY_MS)
-                .max(1_000),
+                .clamp(MIN_OVERRIDE_CHECK_DELAY_MS, MAX_CHECK_DELAY_MS),
         }
     }
 }
@@ -665,6 +699,7 @@ mod tests {
             session_complete_pipeline: None,
             paired_segment_pipeline: None,
             auto_thumbnail: true,
+            streamer_check_delay_ms: 60_000,
             offline_check_count: 3,
             offline_check_delay_ms: 20_000,
         }
@@ -687,8 +722,6 @@ mod tests {
         let config = MergedConfig::builder()
             .with_global(global_layer("mesio"))
             .with_platform(PlatformConfigLayer {
-                fetch_delay_ms: Some(60_000),
-                download_delay_ms: Some(1_000),
                 record_danmu: Some(true),
                 ..Default::default()
             })
@@ -719,6 +752,7 @@ mod tests {
             MergedConfig::builder()
                 .with_global(global_layer("mesio"))
                 .with_platform(PlatformConfigLayer {
+                    streamer_check_delay_ms: Some(45_000),
                     offline_check_count: Some(5),
                     offline_check_delay_ms: Some(25_000),
                     record_danmu: Some(true),
@@ -727,6 +761,7 @@ mod tests {
                     ..Default::default()
                 })
                 .with_template(TemplateConfigLayer {
+                    streamer_check_delay_ms: Some(30_000),
                     offline_check_delay_ms: Some(30_000),
                     extractor: template_extractor,
                     danmu_statistics: Some(statistics(20)),
@@ -739,6 +774,7 @@ mod tests {
         let streamer_wins = build(
             Some(ExtractorSelection::Auto),
             serde_json::json!({
+                "streamer_check_delay_ms": 15_000,
                 "offline_check_count": 7,
                 "record_danmu": false,
                 "extractor": "streamlink",
@@ -747,12 +783,13 @@ mod tests {
         );
         assert_eq!(
             (
+                streamer_wins.streamer_check_delay_ms,
                 streamer_wins.offline_check_count,
                 streamer_wins.offline_check_delay_ms,
                 streamer_wins.record_danmu,
                 streamer_wins.extractor
             ),
-            (7, 30_000, false, ExtractorSelection::Streamlink)
+            (15_000, 7, 30_000, false, ExtractorSelection::Streamlink)
         );
         assert_eq!(
             streamer_wins.danmu_statistics,
@@ -765,38 +802,49 @@ mod tests {
         let template_wins = build(Some(ExtractorSelection::Auto), serde_json::json!({}));
         assert_eq!(
             (
+                template_wins.streamer_check_delay_ms,
                 template_wins.offline_check_count,
                 template_wins.record_danmu,
                 template_wins.extractor,
                 template_wins.danmu_statistics.top_talkers
             ),
-            (5, true, ExtractorSelection::Auto, 20)
+            (30_000, 5, true, ExtractorSelection::Auto, 20)
         );
 
         let malformed = build(
             None,
             serde_json::json!({
+                "streamer_check_delay_ms": "not-a-number",
                 "extractor": "not-an-extractor",
                 "danmu_statistics": "not an object",
             }),
         );
         assert_eq!(
-            (malformed.extractor, malformed.danmu_statistics),
-            (ExtractorSelection::Streamlink, statistics(20))
+            (
+                malformed.streamer_check_delay_ms,
+                malformed.extractor,
+                malformed.danmu_statistics
+            ),
+            (30_000, ExtractorSelection::Streamlink, statistics(20))
         );
     }
 
     /// With no layer stating anything, the resolved danmu statistics are the
     /// default rather than zeros, and `build` clamps whatever it is handed:
-    /// statistics limits, and the offline-check count and delay (count >= 1,
-    /// delay_ms >= 1000) so a typo can't park sessions in a pathological
-    /// hysteresis window.
+    /// statistics limits, and the check intervals/count (count >= 1,
+    /// override delays within [1000, MAX_CHECK_DELAY_MS], global check delay
+    /// within [100, MAX_CHECK_DELAY_MS]) so a typo can't spin tight loops or
+    /// park sessions in a pathological hysteresis window.
     #[test]
     fn build_defaults_and_clamps_unsafe_values() {
         let unset = MergedConfig::builder()
-            .with_global(global_layer("mesio"))
+            .with_global(GlobalConfigLayer {
+                streamer_check_delay_ms: 0,
+                ..global_layer("mesio")
+            })
             .build();
         assert_eq!(unset.danmu_statistics, DanmuStatisticsConfig::default());
+        assert_eq!(unset.streamer_check_delay_ms, MIN_GLOBAL_CHECK_DELAY_MS);
 
         let clamped = MergedConfig::builder()
             .with_global(global_layer("mesio"))
@@ -806,6 +854,7 @@ mod tests {
                     rate_bucket_secs: 0,
                     ..Default::default()
                 }),
+                streamer_check_delay_ms: Some(50),
                 offline_check_count: Some(0),
                 offline_check_delay_ms: Some(50),
                 ..Default::default()
@@ -813,7 +862,19 @@ mod tests {
             .build();
         assert!(clamped.danmu_statistics.top_talkers <= 500);
         assert_eq!(clamped.danmu_statistics.rate_bucket_secs, 1);
-        assert_eq!(clamped.offline_check_count, 1);
-        assert_eq!(clamped.offline_check_delay_ms, 1_000);
+        assert_eq!(clamped.streamer_check_delay_ms, MIN_OVERRIDE_CHECK_DELAY_MS);
+        assert_eq!(clamped.offline_check_count, MIN_OFFLINE_CHECK_COUNT);
+        assert_eq!(clamped.offline_check_delay_ms, MIN_OVERRIDE_CHECK_DELAY_MS);
+
+        let capped = MergedConfig::builder()
+            .with_global(global_layer("mesio"))
+            .with_platform(PlatformConfigLayer {
+                streamer_check_delay_ms: Some(i64::MAX),
+                offline_check_delay_ms: Some(i64::MAX),
+                ..Default::default()
+            })
+            .build();
+        assert_eq!(capped.streamer_check_delay_ms, MAX_CHECK_DELAY_MS);
+        assert_eq!(capped.offline_check_delay_ms, MAX_CHECK_DELAY_MS);
     }
 }
