@@ -498,7 +498,7 @@ export const DownloadCard = memo(function DownloadCard({
 
       <CardFooter className="relative z-10 mt-auto flex items-center justify-between gap-2 border-t border-border/35 bg-muted/15 px-4 py-2.5">
         <span className="text-[11px] tabular-nums text-muted-foreground/80">
-          {formatDate(download.created_at, i18n.locale, {
+          {formatDate(i18n.locale, download.created_at, {
             month: 'short',
             day: '2-digit',
             hour: '2-digit',
