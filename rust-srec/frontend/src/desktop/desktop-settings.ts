@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import type { Locale } from '@/integrations/lingui/i18n';
 import { isDesktopBuild } from '@/utils/desktop';
 import type { DesktopBackendMode } from '@/utils/session-storage';
 import { isTauriRuntime } from '@/utils/tauri';
@@ -128,6 +129,28 @@ export function setDesktopPassword(password: string): Promise<void> {
 
 export function setDesktopAutostartEnabled(enabled: boolean): Promise<boolean> {
   return invokeDesktop('set_autostart_enabled', { enabled }, z.boolean());
+}
+
+/**
+ * Syncs the active frontend locale to the desktop shell so native surfaces
+ * (system tray menu, tooltips, confirmation dialogs, and OS notifications)
+ * stay in the same language. Best-effort: failures are logged and swallowed
+ * so changing the UI language is never blocked.
+ */
+export async function syncDesktopLocale(
+  locale: Locale,
+  options?: { persist?: boolean },
+): Promise<void> {
+  if (!isDesktopBuild() || !isTauriRuntime()) return;
+  try {
+    await invokeDesktop(
+      'set_desktop_locale',
+      { locale, persist: options?.persist ?? true },
+      NoReplySchema,
+    );
+  } catch (error) {
+    console.warn('[desktop] failed to sync desktop locale:', error);
+  }
 }
 
 export function openDesktopRecordingsFolder(): Promise<void> {

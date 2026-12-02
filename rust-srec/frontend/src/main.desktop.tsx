@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { isTauriRuntime } from '@/utils/tauri';
 
 import { DesktopErrorBoundary } from './desktop/desktop-error-boundary';
+import { syncDesktopLocale } from './desktop/desktop-settings';
 import {
   createFrontendFailure,
   FatalScreen,
@@ -95,16 +96,38 @@ window.addEventListener('unhandledrejection', (e) => {
   errorController.handleError((e as PromiseRejectionEvent).reason);
 });
 
-async function resolveInitialLocale(): Promise<Locale> {
+interface ResolvedInitialLocale {
+  locale: Locale;
+  /** True when loaded from the user's explicit `localStorage` preference. */
+  explicit: boolean;
+}
+
+function readInjectedDesktopLocale(): Locale | null {
+  const raw = (
+    globalThis as typeof globalThis & {
+      __RUST_SREC_LOCALE__?: unknown;
+    }
+  ).__RUST_SREC_LOCALE__;
+  return typeof raw === 'string' && isLocaleValid(raw) ? raw : null;
+}
+
+function resolveInitialLocale(): ResolvedInitialLocale {
   try {
     const stored = window.localStorage.getItem(localeStorageKey);
-    if (stored && isLocaleValid(stored)) return stored;
+    if (stored && isLocaleValid(stored)) {
+      return { locale: stored, explicit: true };
+    }
   } catch {
     // ignore localStorage errors
   }
 
+  const shellLocale = readInjectedDesktopLocale();
+  if (shellLocale) {
+    return { locale: shellLocale, explicit: false };
+  }
+
   const preferred = getPreferredLocale(navigator.language);
-  return preferred ?? defaultLocale;
+  return { locale: preferred ?? defaultLocale, explicit: false };
 }
 
 async function bootstrap() {
@@ -119,7 +142,8 @@ async function bootstrap() {
 
   const i18n = setupI18n();
   activeI18n = i18n;
-  const locale = await resolveInitialLocale();
+  const { locale, explicit } = resolveInitialLocale();
+  void syncDesktopLocale(locale, { persist: explicit });
 
   if (import.meta.env.DEV) {
     console.info('[desktop] activating locale', locale);

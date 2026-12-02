@@ -40,6 +40,8 @@ tauri-plugin-dialog = "2.8.4"
 tauri-plugin-autostart = "2.7.0"
 keepawake = "0.6.1"
 dunce = "1.0.5"
+rust-i18n = { workspace = true }
+sys-locale = "0.3.2"
 
 [target.'cfg(windows)'.dependencies]
 notify-rust = "4.18.2"

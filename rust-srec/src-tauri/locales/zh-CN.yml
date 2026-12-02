@@ -1,0 +1,46 @@
+tray:
+  menu:
+    show_hide: "显示 / 隐藏"
+    open_recordings: "打开录制文件夹"
+    open_logs: "打开日志文件夹"
+    open_data: "打开数据文件夹"
+    check_updates: "检查更新"
+    devtools: "开发者工具"
+    quit: "退出"
+  status:
+    idle: "空闲 — 无正在进行的录制"
+    recording_one: "正在录制：1 个直播流"
+    recording_one_speed: "正在录制：1 个直播流 (%{speed})"
+    recording_other: "正在录制：%{count} 个直播流"
+    recording_other_speed: "正在录制：%{count} 个直播流 (%{speed})"
+    finalizing: "正在保存录制…"
+    remote: "远程：%{host}"
+    exiting: "正在退出…"
+  tooltip:
+    idle: "Rust-Srec — 空闲"
+    recording_one: "Rust-Srec — 正在录制 1 个直播流"
+    recording_one_speed: "Rust-Srec — 正在录制 1 个直播流 (%{speed})"
+    recording_other: "Rust-Srec — 正在录制 %{count} 个直播流"
+    recording_other_speed: "Rust-Srec — 正在录制 %{count} 个直播流 (%{speed})"
+    finalizing: "Rust-Srec — 正在保存录制，即将退出…"
+    exiting: "Rust-Srec — 正在退出…"
+    remote: "Rust-Srec — 远程 (%{host})"
+
+notifications:
+  update_available_title: "Rust-Srec 发现新版本"
+  update_available_body: "发现新版本 v%{latest}（当前版本：v%{current}）。"
+  up_to_date_body: "Rust-Srec 已是最新版本 (v%{current})"
+  update_check_failed_title: "Rust-Srec 检查更新失败"
+  test_body: "测试桌面通知"
+
+dialog:
+  active_recordings_title: "仍有正在进行的录制"
+  keep_recording: "继续录制"
+  quit:
+    message_one: "当前有 1 个正在进行的录制。现在退出将会停止并妥善保存录制文件后再退出。"
+    message_other: "当前有 %{count} 个正在进行的录制。现在退出将会停止并妥善保存录制文件后再退出。"
+    confirm: "停止并退出"
+  restart:
+    message_one: "当前有 1 个正在进行的录制。现在重启将会停止并妥善保存录制文件后再重启。"
+    message_other: "当前有 %{count} 个正在进行的录制。现在重启将会停止并妥善保存录制文件后再重启。"
+    confirm: "停止并重启"

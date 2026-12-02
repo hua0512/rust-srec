@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::DesktopBackendState;
 use crate::desktop_settings::{BackendMode, DesktopSettings};
+use crate::i18n::{DesktopLocale, t_str_in};
 
 pub const EVENT_DESKTOP_UPDATE_AVAILABLE: &str = "rust-srec://desktop-update-available";
 
@@ -46,6 +47,21 @@ pub struct DesktopUpdateInfo {
     pub release_url: String,
     pub published_at: Option<String>,
     pub notes_excerpt: Option<String>,
+}
+
+pub(crate) fn update_available_notification_copy(
+    info: &DesktopUpdateInfo,
+    locale: DesktopLocale,
+) -> (String, String) {
+    (
+        t_str_in!(locale, "notifications.update_available_title"),
+        t_str_in!(
+            locale,
+            "notifications.update_available_body",
+            latest = info.latest_version.as_str(),
+            current = info.current_version.as_str()
+        ),
+    )
 }
 
 /// Parse a `major.minor.patch` version, ignoring build metadata. Returns the

@@ -6,6 +6,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::desktop_notifications::DesktopNotificationConfig;
 use crate::desktop_settings::BackendMode;
+use crate::i18n::DesktopLocale;
 use crate::lifecycle::DesktopBackendState;
 use crate::window_state::{center_main_window_once, desktop_page_url, show_main_window};
 
@@ -216,6 +217,7 @@ pub(crate) fn build_init_script(
     desktop_notifications: &DesktopNotificationConfig,
     backend_mode: BackendMode,
     remote_url: Option<&str>,
+    saved_locale: Option<DesktopLocale>,
 ) -> String {
     let backend_url_json =
         serde_json::to_string(backend_url).unwrap_or_else(|_| "\"\"".to_string());
@@ -232,13 +234,20 @@ pub(crate) fn build_init_script(
         Some(url) => serde_json::to_string(url).unwrap_or_else(|_| "null".to_string()),
         None => "null".to_string(),
     };
+    let locale_json = match saved_locale {
+        Some(locale) => {
+            serde_json::to_string(locale.as_str()).unwrap_or_else(|_| "null".to_string())
+        }
+        None => "null".to_string(),
+    };
 
     format!(
         "globalThis.__RUST_SREC_BACKEND_URL__ = {backend_url_json};\
  globalThis.__RUST_SREC_BOOT_ERROR__ = {boot_error_json};\
  globalThis.__RUST_SREC_DESKTOP_NOTIFICATIONS__ = {desktop_notifications_json};\
  globalThis.__RUST_SREC_BACKEND_MODE__ = {backend_mode_json};\
- globalThis.__RUST_SREC_REMOTE_URL__ = {remote_url_json};"
+ globalThis.__RUST_SREC_REMOTE_URL__ = {remote_url_json};\
+ globalThis.__RUST_SREC_LOCALE__ = {locale_json};"
     )
 }
 
@@ -265,12 +274,14 @@ pub(crate) async fn show_boot_error_window(
     let desktop_notifications = state.desktop_notifications();
 
     let webview_url = desktop_page_url("index.desktop.html");
+    let saved_locale = state.desktop_settings().saved_locale();
     let init_script = build_init_script(
         "",
         Some(&failure),
         &desktop_notifications,
         state.active_backend_mode,
         state.active_remote_url.as_deref(),
+        saved_locale,
     );
 
     if app_handle.get_webview_window("main").is_none() {

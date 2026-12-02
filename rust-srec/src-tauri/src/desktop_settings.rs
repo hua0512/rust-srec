@@ -12,6 +12,7 @@ use crate::DesktopBackendState;
 use crate::desktop_media::{
     open_validated_directory, output_folder_root, validate_existing_directory,
 };
+use crate::i18n::DesktopLocale;
 use crate::json_file::write_json_atomically;
 
 pub const EVENT_DESKTOP_SETTINGS_UPDATED: &str = "rust-srec://desktop-settings-updated";
@@ -53,6 +54,14 @@ pub struct DesktopSettings {
     pub skipped_update_version: Option<String>,
     pub backend_mode: BackendMode,
     pub remote_url: Option<String>,
+    pub locale: Option<String>,
+}
+
+impl DesktopSettings {
+    /// The persisted locale when it matches a supported desktop catalog.
+    pub(crate) fn saved_locale(&self) -> Option<DesktopLocale> {
+        self.locale.as_deref().and_then(DesktopLocale::parse)
+    }
 }
 
 impl Default for DesktopSettings {
@@ -68,6 +77,7 @@ impl Default for DesktopSettings {
             skipped_update_version: None,
             backend_mode: BackendMode::Local,
             remote_url: None,
+            locale: None,
         }
     }
 }
@@ -400,10 +410,12 @@ pub async fn update_desktop_settings(
 
     let _write_guard = state.settings_write_lock.lock().await;
 
-    // Only `skip_update_version` changes the skipped version. The frontend
-    // sends the whole struct back, so a write queued before a skip would
-    // otherwise undo it.
-    settings.skipped_update_version = state.desktop_settings().skipped_update_version;
+    // Only `skip_update_version` and `set_desktop_locale` change these fields.
+    // The desktop settings page sends the rest of the struct back, so a write
+    // queued concurrently would otherwise undo them.
+    let current = state.desktop_settings();
+    settings.skipped_update_version = current.skipped_update_version;
+    settings.locale = current.locale;
 
     // Without a password of its own the account could only be signed in to
     // with the seeded default, so turning sign-in on asks for a password
@@ -705,6 +717,41 @@ pub async fn open_recordings_folder(
     open_recordings_folder_for_app(&app, &state).await
 }
 
+/// Update the active desktop shell locale (system tray, tooltips, native
+/// dialogs, and notifications) and optionally persist it in `desktop_settings.json`.
+#[tauri::command]
+pub async fn set_desktop_locale(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, DesktopBackendState>,
+    locale: String,
+    persist: Option<bool>,
+) -> Result<String, String> {
+    let canonical = DesktopLocale::parse(&locale)
+        .ok_or_else(|| format!("Unsupported desktop locale: {locale}"))?;
+
+    let persist = persist.unwrap_or(true);
+    let _write_guard = state.settings_write_lock.lock().await;
+
+    let mut settings = state.desktop_settings();
+    // A non-persistent startup sync (from `navigator.language` when the user
+    // has not explicitly chosen a language) must not override a locale already
+    // persisted in `desktop_settings.json`.
+    if !persist && let Some(saved) = settings.saved_locale() {
+        return Ok(saved.as_str().to_string());
+    }
+
+    state.set_active_locale(canonical);
+    #[cfg(desktop)]
+    crate::tray::update_tray_locale(&app, canonical);
+
+    if persist && settings.saved_locale() != Some(canonical) {
+        settings.locale = Some(canonical.as_str().to_string());
+        state.commit_desktop_settings(&app, &settings).await?;
+    }
+
+    Ok(canonical.as_str().to_string())
+}
+
 impl DesktopBackendState {
     pub(crate) fn desktop_settings(&self) -> DesktopSettings {
         self.desktop_settings
@@ -803,6 +850,30 @@ mod tests {
         std::fs::write(desktop_settings_path(data_dir.path()), "{ not json").expect("corrupt file");
 
         assert!(load_desktop_settings_or_fallback(data_dir.path()).require_login);
+    }
+
+    #[test]
+    fn settings_file_without_locale_loads_with_none_and_keeps_existing_values() {
+        let data_dir = crate::test_support::TempDir::new("settings-legacy-locale");
+        let legacy_json = r#"{
+            "startMinimized": true,
+            "closeToTray": true,
+            "minimizeToTray": false,
+            "preventSleepWhileRecording": true,
+            "confirmExitWhileRecording": true,
+            "requireLogin": false,
+            "checkUpdatesOnStartup": true,
+            "skippedUpdateVersion": null,
+            "backendMode": "local",
+            "remoteUrl": null
+        }"#;
+        std::fs::write(desktop_settings_path(data_dir.path()), legacy_json)
+            .expect("write legacy settings");
+
+        let loaded = load_desktop_settings_or_fallback(data_dir.path());
+        assert!(loaded.start_minimized);
+        assert!(!loaded.require_login);
+        assert_eq!(loaded.locale, None);
     }
 
     #[test]

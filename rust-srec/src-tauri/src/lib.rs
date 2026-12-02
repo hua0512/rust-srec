@@ -12,6 +12,7 @@ mod boot_error;
 mod desktop_media;
 mod desktop_notifications;
 mod desktop_settings;
+mod i18n;
 mod json_file;
 mod lifecycle;
 mod sleep_inhibitor;
@@ -21,6 +22,8 @@ mod tool_check;
 mod tray;
 mod updates;
 mod window_state;
+
+rust_i18n::i18n!("locales", fallback = "en");
 
 pub(crate) use lifecycle::DesktopBackendState;
 
@@ -121,12 +124,14 @@ async fn create_main_window_and_fallback(
     backend_url: &str,
 ) -> bool {
     let desktop_notifications = state.desktop_notifications();
+    let saved_locale = state.desktop_settings().saved_locale();
     let init_script = build_init_script(
         backend_url,
         None,
         &desktop_notifications,
         state.active_backend_mode,
         state.active_remote_url.as_deref(),
+        saved_locale,
     );
 
     let webview_url = desktop_page_url("index.desktop.html");
@@ -753,8 +758,9 @@ async fn run_desktop_notification_listener(
                             continue;
                         }
 
-                        let title = event.title();
-                        let body = event.description();
+                        let locale = state.active_locale().as_str();
+                        let title = event.title_in(locale);
+                        let body = event.description_in(locale);
 
                         if let Err(e) = show_desktop_notification(&app_handle, title, body).await
                         {
@@ -811,6 +817,7 @@ pub fn run() {
             desktop_settings::open_recordings_folder,
             desktop_settings::get_desktop_settings,
             desktop_settings::update_desktop_settings,
+            desktop_settings::set_desktop_locale,
             desktop_settings::set_autostart_enabled,
             lifecycle::restart_desktop,
             lifecycle::quit_desktop,
@@ -832,6 +839,7 @@ pub fn run() {
             let desktop_notifications =
                 load_or_create_desktop_notifications_config(&data_dir).unwrap_or_default();
             let desktop_settings = load_desktop_settings_or_fallback(&data_dir);
+            let initial_locale = i18n::resolve_initial_locale(desktop_settings.saved_locale());
             let launch_args: Vec<String> = std::env::args().collect();
             let start_minimized_boot = should_start_minimized(&desktop_settings, &launch_args);
             let check_updates_on_startup = desktop_settings.check_updates_on_startup;
@@ -899,6 +907,7 @@ pub fn run() {
                 log_dir.clone(),
                 desktop_notifications,
                 desktop_settings,
+                initial_locale,
                 active_backend_mode,
                 active_remote_url.clone(),
                 start_minimized_boot,
@@ -911,7 +920,7 @@ pub fn run() {
             #[cfg(desktop)]
             {
                 let remote_host = active_remote_url.as_deref().map(format_remote_host);
-                let controller = tray::setup_tray(app.handle(), remote_host)?;
+                let controller = tray::setup_tray(app.handle(), remote_host, initial_locale)?;
                 app.state::<DesktopBackendState>()
                     .set_tray_controller(controller);
             }
@@ -959,12 +968,14 @@ pub fn run() {
                 let splash_url = desktop_page_url("desktop-loading.html");
                 let splash_init = {
                     let state = app.state::<DesktopBackendState>();
+                    let saved_locale = state.desktop_settings().saved_locale();
                     build_init_script(
                         "",
                         None,
                         &state.desktop_notifications(),
                         state.active_backend_mode,
                         state.active_remote_url.as_deref(),
+                        saved_locale,
                     )
                 };
 
@@ -1054,22 +1065,19 @@ pub fn run() {
                                 let notifications_enabled = update_app
                                     .try_state::<DesktopBackendState>()
                                     .is_some_and(|state| state.desktop_notifications().enabled);
-                                if !main_visible
-                                    && notifications_enabled
-                                    && let Err(error) = show_desktop_notification(
-                                        &update_app,
-                                        "Rust-Srec Update Available".to_string(),
-                                        format!(
-                                            "Version v{} is available (current: v{}).",
-                                            info.latest_version, info.current_version
-                                        ),
-                                    )
-                                    .await
-                                {
-                                    log::warn!(
-                                        "Failed to show startup update notification: {}",
-                                        error
+                                if !main_visible && notifications_enabled {
+                                    let (title, body) = updates::update_available_notification_copy(
+                                        &info,
+                                        state.active_locale(),
                                     );
+                                    if let Err(error) =
+                                        show_desktop_notification(&update_app, title, body).await
+                                    {
+                                        log::warn!(
+                                            "Failed to show startup update notification: {}",
+                                            error
+                                        );
+                                    }
                                 }
                             }
                         }

@@ -7,7 +7,7 @@ Applies to the desktop wrapper. Follow root workflow rules; apply parent backend
 - Local mode (default) runs the backend in-process (scheduler + API server), bound to `127.0.0.1:0` (ephemeral port).
 - Remote mode points the webview at another rust-srec server and starts no local database, lease or API.
 - Enforces single-instance: a second launch focuses the existing window.
-- Injects `__RUST_SREC_BACKEND_URL__`, `__RUST_SREC_BOOT_ERROR__`, `__RUST_SREC_DESKTOP_NOTIFICATIONS__`, `__RUST_SREC_BACKEND_MODE__`, and `__RUST_SREC_REMOTE_URL__` into the webview.
+- Injects `__RUST_SREC_BACKEND_URL__`, `__RUST_SREC_BOOT_ERROR__`, `__RUST_SREC_DESKTOP_NOTIFICATIONS__`, `__RUST_SREC_BACKEND_MODE__`, `__RUST_SREC_REMOTE_URL__`, and `__RUST_SREC_LOCALE__` into the webview.
 
 ## WHERE TO LOOK
 - `src/main.rs`: Binary shim calling `rust_srec_desktop_lib::run()`; keep its `windows_subsystem` attribute.
@@ -15,6 +15,7 @@ Applies to the desktop wrapper. Follow root workflow rules; apply parent backend
 - `src/lifecycle.rs`: `DesktopBackendState`, boot phases, quit/restart confirmation, and the exit path that drains the backend before the process ends.
 - `src/boot_error.rs`: Startup failure classification, the recovery window, boot progress, and the webview init script.
 - `src/tray.rs`: Tray icon, live recording status and menu, and the macOS application menu.
+- `src/i18n.rs`, `locales/{en,zh-CN}.yml`: Desktop shell internationalization (system tray menu/tooltip, confirmation dialogs, and native notifications), locale normalization, and startup locale resolution.
 - `src/window_state.rs`: Saved window geometry and its restore; showing, hiding and centring the main window; close and minimize-to-tray handling.
 - `src/desktop_settings.rs`: `desktop_settings.json`, the settings commands, remote backend URL checks, and local auto-login sessions.
 - `src/desktop_media.rs`: Commands that open folders and recordings with system programs, and the path checks in front of them.

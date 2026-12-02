@@ -1,0 +1,46 @@
+tray:
+  menu:
+    show_hide: "Show / Hide"
+    open_recordings: "Open Recordings Folder"
+    open_logs: "Open Logs Folder"
+    open_data: "Open Data Folder"
+    check_updates: "Check for Updates"
+    devtools: "DevTools"
+    quit: "Quit"
+  status:
+    idle: "Idle — No active recordings"
+    recording_one: "Recording: 1 stream"
+    recording_one_speed: "Recording: 1 stream (%{speed})"
+    recording_other: "Recording: %{count} streams"
+    recording_other_speed: "Recording: %{count} streams (%{speed})"
+    finalizing: "Finalizing recordings..."
+    remote: "Remote: %{host}"
+    exiting: "Exiting..."
+  tooltip:
+    idle: "Rust-Srec — Idle"
+    recording_one: "Rust-Srec — Recording 1 stream"
+    recording_one_speed: "Rust-Srec — Recording 1 stream (%{speed})"
+    recording_other: "Rust-Srec — Recording %{count} streams"
+    recording_other_speed: "Rust-Srec — Recording %{count} streams (%{speed})"
+    finalizing: "Rust-Srec — Finalizing recordings before exit..."
+    exiting: "Rust-Srec — Exiting..."
+    remote: "Rust-Srec — Remote (%{host})"
+
+notifications:
+  update_available_title: "Rust-Srec Update Available"
+  update_available_body: "Version v%{latest} is available (current: v%{current})."
+  up_to_date_body: "Rust-Srec is up to date (v%{current})"
+  update_check_failed_title: "Rust-Srec Update Check Failed"
+  test_body: "Test desktop notification"
+
+dialog:
+  active_recordings_title: "Active Recordings in Progress"
+  keep_recording: "Keep Recording"
+  quit:
+    message_one: "1 active recording is in progress. Quitting now will stop and finalize it cleanly before exiting."
+    message_other: "%{count} active recordings are in progress. Quitting now will stop and finalize them cleanly before exiting."
+    confirm: "Stop & Quit"
+  restart:
+    message_one: "1 active recording is in progress. Restarting now will stop and finalize it cleanly before restarting."
+    message_other: "%{count} active recordings are in progress. Restarting now will stop and finalize them cleanly before restarting."
+    confirm: "Stop & Restart"

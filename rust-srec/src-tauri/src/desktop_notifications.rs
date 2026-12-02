@@ -11,8 +11,10 @@ use tauri::Manager;
 use tauri_plugin_notification::NotificationExt;
 
 use crate::DesktopBackendState;
+use crate::i18n::t_str_in;
 use crate::json_file::write_json_atomically;
 
+pub(crate) const APP_DISPLAY_NAME: &str = "Rust-Srec";
 pub const EVENT_SET_DESKTOP_NOTIFICATIONS: &str = "rust-srec://desktop-notifications-set";
 pub const EVENT_UPDATED_DESKTOP_NOTIFICATIONS: &str = "rust-srec://desktop-notifications-updated";
 
@@ -34,7 +36,7 @@ pub async fn show_desktop_notification(
             .map_err(|error| error.to_string())?;
         // Registry/file IO and WinRT delivery must not block the UI or an async worker.
         tauri::async_runtime::spawn_blocking(move || {
-            windows::show(&app_id, "Rust-Srec", &data_dir, &title, &body)
+            windows::show(&app_id, APP_DISPLAY_NAME, &data_dir, &title, &body)
                 .map_err(|error| format!("{error:#}"))
         })
         .await
@@ -52,8 +54,17 @@ pub async fn show_desktop_notification(
 }
 
 #[tauri::command]
-pub async fn test_desktop_notifications(app: tauri::AppHandle) -> Result<(), String> {
-    show_desktop_notification(&app, "Rust-Srec".into(), "Test desktop notification".into()).await
+pub async fn test_desktop_notifications(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, DesktopBackendState>,
+) -> Result<(), String> {
+    let locale = state.active_locale();
+    show_desktop_notification(
+        &app,
+        APP_DISPLAY_NAME.to_string(),
+        t_str_in!(locale, "notifications.test_body"),
+    )
+    .await
 }
 
 /// Event types that should trigger native desktop notifications by default.

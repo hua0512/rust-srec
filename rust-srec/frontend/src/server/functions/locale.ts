@@ -7,6 +7,7 @@ import {
   localeStorageKey,
 } from '../../integrations/lingui/i18n';
 import { isDesktopBuild } from '@/utils/desktop';
+import { syncDesktopLocale } from '@/desktop/desktop-settings';
 import { z } from 'zod';
 
 export const updateLocale = createServerFn({ method: 'POST' })
@@ -17,6 +18,7 @@ export const updateLocale = createServerFn({ method: 'POST' })
         if (typeof window !== 'undefined') {
           window.localStorage.setItem(localeStorageKey, data);
         }
+        await syncDesktopLocale(data, { persist: true });
         return;
       }
 

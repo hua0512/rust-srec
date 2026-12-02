@@ -9,10 +9,13 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::desktop_notifications::show_desktop_notification;
+use crate::desktop_notifications::{APP_DISPLAY_NAME, show_desktop_notification};
 use crate::desktop_settings::open_recordings_folder_for_app;
+use crate::i18n::{DesktopLocale, t_str_in};
 use crate::lifecycle::{DesktopBackendState, exit_owned, request_desktop_quit};
-use crate::updates::{EVENT_DESKTOP_UPDATE_AVAILABLE, fetch_update_info};
+use crate::updates::{
+    EVENT_DESKTOP_UPDATE_AVAILABLE, fetch_update_info, update_available_notification_copy,
+};
 use crate::window_state::{show_main_window, toggle_main_window};
 
 pub const TRAY_ID: &str = "rust-srec-tray";
@@ -44,67 +47,116 @@ pub fn format_speed_bytes_per_sec(bytes_per_sec: u64) -> String {
     }
 }
 
-pub fn format_tray_tooltip(summary: ActiveRecordingSummary, shutting_down: bool) -> String {
+macro_rules! format_recording_summary {
+    (
+        $locale:expr,
+        $summary:expr,
+        $idle:literal,
+        $one:literal,
+        $one_speed:literal,
+        $other:literal,
+        $other_speed:literal
+    ) => {
+        match ($summary.active_count, $summary.total_speed_bytes_per_sec) {
+            (0, _) => t_str_in!($locale, $idle),
+            (1, 0) => t_str_in!($locale, $one),
+            (1, speed) => {
+                let speed = format_speed_bytes_per_sec(speed);
+                t_str_in!($locale, $one_speed, speed = speed.as_str())
+            }
+            (count, 0) => {
+                let count = count.to_string();
+                t_str_in!($locale, $other, count = count.as_str())
+            }
+            (count, speed) => {
+                let count = count.to_string();
+                let speed = format_speed_bytes_per_sec(speed);
+                t_str_in!(
+                    $locale,
+                    $other_speed,
+                    count = count.as_str(),
+                    speed = speed.as_str()
+                )
+            }
+        }
+    };
+}
+
+pub fn format_tray_tooltip(
+    summary: ActiveRecordingSummary,
+    shutting_down: bool,
+    locale: DesktopLocale,
+) -> String {
     if shutting_down {
         return if summary.active_count > 0 {
-            "Rust-Srec — Finalizing recordings before exit...".to_string()
+            t_str_in!(locale, "tray.tooltip.finalizing")
         } else {
-            "Rust-Srec — Exiting...".to_string()
+            t_str_in!(locale, "tray.tooltip.exiting")
         };
     }
 
-    match summary.active_count {
-        0 => "Rust-Srec — Idle".to_string(),
-        1 => {
-            if summary.total_speed_bytes_per_sec == 0 {
-                "Rust-Srec — Recording 1 stream".to_string()
-            } else {
-                format!(
-                    "Rust-Srec — Recording 1 stream ({})",
-                    format_speed_bytes_per_sec(summary.total_speed_bytes_per_sec)
-                )
-            }
-        }
-        count => {
-            if summary.total_speed_bytes_per_sec == 0 {
-                format!("Rust-Srec — Recording {count} streams")
-            } else {
-                format!(
-                    "Rust-Srec — Recording {count} streams ({})",
-                    format_speed_bytes_per_sec(summary.total_speed_bytes_per_sec)
-                )
-            }
-        }
-    }
+    format_recording_summary!(
+        locale,
+        summary,
+        "tray.tooltip.idle",
+        "tray.tooltip.recording_one",
+        "tray.tooltip.recording_one_speed",
+        "tray.tooltip.recording_other",
+        "tray.tooltip.recording_other_speed"
+    )
 }
 
-pub fn format_tray_status_label(summary: ActiveRecordingSummary, shutting_down: bool) -> String {
+pub fn format_tray_status_label(
+    summary: ActiveRecordingSummary,
+    shutting_down: bool,
+    locale: DesktopLocale,
+) -> String {
     if shutting_down {
-        return "Finalizing recordings...".to_string();
+        return t_str_in!(locale, "tray.status.finalizing");
     }
 
-    match summary.active_count {
-        0 => "Idle — No active recordings".to_string(),
-        1 => {
-            if summary.total_speed_bytes_per_sec == 0 {
-                "Recording: 1 stream".to_string()
+    format_recording_summary!(
+        locale,
+        summary,
+        "tray.status.idle",
+        "tray.status.recording_one",
+        "tray.status.recording_one_speed",
+        "tray.status.recording_other",
+        "tray.status.recording_other_speed"
+    )
+}
+
+struct RenderedTrayStatus {
+    recording: bool,
+    tooltip: String,
+    status_label: String,
+}
+
+fn render_tray_status(
+    remote_host: Option<&str>,
+    summary: ActiveRecordingSummary,
+    shutting_down: bool,
+    locale: DesktopLocale,
+) -> RenderedTrayStatus {
+    match remote_host {
+        Some(host) => RenderedTrayStatus {
+            recording: false,
+            tooltip: if shutting_down {
+                t_str_in!(locale, "tray.tooltip.exiting")
             } else {
-                format!(
-                    "Recording: 1 stream ({})",
-                    format_speed_bytes_per_sec(summary.total_speed_bytes_per_sec)
-                )
-            }
-        }
-        count => {
-            if summary.total_speed_bytes_per_sec == 0 {
-                format!("Recording: {count} streams")
+                t_str_in!(locale, "tray.tooltip.remote", host = host)
+            },
+            status_label: if shutting_down {
+                t_str_in!(locale, "tray.status.exiting")
             } else {
-                format!(
-                    "Recording: {count} streams ({})",
-                    format_speed_bytes_per_sec(summary.total_speed_bytes_per_sec)
-                )
-            }
-        }
+                t_str_in!(locale, "tray.status.remote", host = host)
+            },
+        },
+        None => RenderedTrayStatus {
+            recording: summary.active_count > 0,
+            tooltip: format_tray_tooltip(summary, shutting_down, locale),
+            status_label: format_tray_status_label(summary, shutting_down, locale),
+        },
     }
 }
 
@@ -180,89 +232,243 @@ pub fn composite_recording_badge(rgba: &[u8], width: u32, height: u32) -> Vec<u8
     out
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct TrayMenuLabels {
+    show_hide: String,
+    open_recordings: String,
+    open_logs: String,
+    open_data: String,
+    check_updates: String,
+    #[cfg(feature = "devtools")]
+    devtools: String,
+    quit: String,
+}
+
+impl TrayMenuLabels {
+    fn for_locale(locale: DesktopLocale) -> Self {
+        Self {
+            show_hide: t_str_in!(locale, "tray.menu.show_hide"),
+            open_recordings: t_str_in!(locale, "tray.menu.open_recordings"),
+            open_logs: t_str_in!(locale, "tray.menu.open_logs"),
+            open_data: t_str_in!(locale, "tray.menu.open_data"),
+            check_updates: t_str_in!(locale, "tray.menu.check_updates"),
+            #[cfg(feature = "devtools")]
+            devtools: t_str_in!(locale, "tray.menu.devtools"),
+            quit: t_str_in!(locale, "tray.menu.quit"),
+        }
+    }
+}
+
+struct InitialTrayPresentation {
+    menu_labels: TrayMenuLabels,
+    tooltip: String,
+    status_label: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct TrayStateDiff {
+    status_label: Option<String>,
+    menu_labels: Option<TrayMenuLabels>,
+    tooltip: Option<String>,
+    recording_icon: Option<bool>,
+}
+
+/// Pure presentation state for the tray icon and context menu, kept separate
+/// from Tauri handles so status/locale coalescing and diffing stay unit-testable.
+struct TrayPresentationState {
+    remote_host: Option<String>,
+    desired_summary: ActiveRecordingSummary,
+    desired_locale: DesktopLocale,
+    shutting_down: bool,
+    applied_recording: bool,
+    applied_tooltip: String,
+    applied_status_label: String,
+    applied_menu_locale: DesktopLocale,
+}
+
+impl TrayPresentationState {
+    fn new(
+        remote_host: Option<String>,
+        initial_locale: DesktopLocale,
+    ) -> (Self, InitialTrayPresentation) {
+        let initial_summary = ActiveRecordingSummary {
+            active_count: 0,
+            total_speed_bytes_per_sec: 0,
+        };
+        let rendered = render_tray_status(
+            remote_host.as_deref(),
+            initial_summary,
+            false,
+            initial_locale,
+        );
+        let menu_labels = TrayMenuLabels::for_locale(initial_locale);
+
+        let state = Self {
+            remote_host,
+            desired_summary: initial_summary,
+            desired_locale: initial_locale,
+            shutting_down: false,
+            applied_recording: rendered.recording,
+            applied_tooltip: rendered.tooltip.clone(),
+            applied_status_label: rendered.status_label.clone(),
+            applied_menu_locale: initial_locale,
+        };
+        let initial = InitialTrayPresentation {
+            menu_labels,
+            tooltip: rendered.tooltip,
+            status_label: rendered.status_label,
+        };
+
+        (state, initial)
+    }
+
+    fn has_pending_changes(&self) -> bool {
+        if self.desired_locale != self.applied_menu_locale {
+            return true;
+        }
+        let rendered = render_tray_status(
+            self.remote_host.as_deref(),
+            self.desired_summary,
+            self.shutting_down,
+            self.desired_locale,
+        );
+        rendered.recording != self.applied_recording
+            || rendered.tooltip != self.applied_tooltip
+            || rendered.status_label != self.applied_status_label
+    }
+
+    fn set_activity(&mut self, summary: ActiveRecordingSummary, shutting_down: bool) -> bool {
+        if self.shutting_down && !shutting_down {
+            return false;
+        }
+        if shutting_down {
+            self.shutting_down = true;
+        }
+        self.desired_summary = summary;
+        self.has_pending_changes()
+    }
+
+    fn set_locale(&mut self, locale: DesktopLocale) -> bool {
+        self.desired_locale = locale;
+        self.has_pending_changes()
+    }
+
+    fn take_diff(&mut self) -> Option<TrayStateDiff> {
+        let rendered = render_tray_status(
+            self.remote_host.as_deref(),
+            self.desired_summary,
+            self.shutting_down,
+            self.desired_locale,
+        );
+
+        let recording_icon = (rendered.recording != self.applied_recording).then(|| {
+            self.applied_recording = rendered.recording;
+            rendered.recording
+        });
+
+        let tooltip = (rendered.tooltip != self.applied_tooltip).then(|| {
+            self.applied_tooltip = rendered.tooltip.clone();
+            rendered.tooltip
+        });
+
+        let status_label = (rendered.status_label != self.applied_status_label).then(|| {
+            self.applied_status_label = rendered.status_label.clone();
+            rendered.status_label
+        });
+
+        let menu_labels = (self.desired_locale != self.applied_menu_locale).then(|| {
+            self.applied_menu_locale = self.desired_locale;
+            TrayMenuLabels::for_locale(self.desired_locale)
+        });
+
+        if recording_icon.is_none()
+            && tooltip.is_none()
+            && status_label.is_none()
+            && menu_labels.is_none()
+        {
+            return None;
+        }
+
+        Some(TrayStateDiff {
+            status_label,
+            menu_labels,
+            tooltip,
+            recording_icon,
+        })
+    }
+}
+
+struct TrayMenuItems {
+    status: MenuItem<tauri::Wry>,
+    show_hide: MenuItem<tauri::Wry>,
+    open_recordings: Option<MenuItem<tauri::Wry>>,
+    open_logs: MenuItem<tauri::Wry>,
+    open_data: MenuItem<tauri::Wry>,
+    check_updates: MenuItem<tauri::Wry>,
+    #[cfg(feature = "devtools")]
+    devtools: Option<MenuItem<tauri::Wry>>,
+    quit: MenuItem<tauri::Wry>,
+}
+
+impl TrayMenuItems {
+    fn collect_label_updates(
+        &self,
+        labels: TrayMenuLabels,
+        out: &mut Vec<(MenuItem<tauri::Wry>, String)>,
+    ) {
+        out.push((self.show_hide.clone(), labels.show_hide));
+        if let Some(open_recordings) = &self.open_recordings {
+            out.push((open_recordings.clone(), labels.open_recordings));
+        }
+        out.push((self.open_logs.clone(), labels.open_logs));
+        out.push((self.open_data.clone(), labels.open_data));
+        out.push((self.check_updates.clone(), labels.check_updates));
+        #[cfg(feature = "devtools")]
+        if let Some(devtools) = &self.devtools {
+            out.push((devtools.clone(), labels.devtools));
+        }
+        out.push((self.quit.clone(), labels.quit));
+    }
+}
+
 pub(crate) struct TrayController {
-    status_item: MenuItem<tauri::Wry>,
+    items: TrayMenuItems,
     idle_icon: Image<'static>,
     recording_icon: Image<'static>,
-    remote_host: Option<String>,
-    last_recording: bool,
-    last_tooltip: String,
-    last_status_label: String,
-    shutting_down: bool,
+    state: TrayPresentationState,
+    dispatch_scheduled: bool,
 }
 
 struct PlannedTrayUpdate {
-    status_item: Option<(MenuItem<tauri::Wry>, String)>,
+    menu_text_updates: Vec<(MenuItem<tauri::Wry>, String)>,
     tooltip: Option<String>,
     icon: Option<Image<'static>>,
 }
 
 impl TrayController {
-    fn plan_update(
-        &mut self,
-        summary: ActiveRecordingSummary,
-        shutting_down: bool,
-    ) -> Option<PlannedTrayUpdate> {
-        if self.shutting_down && !shutting_down {
-            return None;
+    fn take_planned_update(&mut self) -> Option<PlannedTrayUpdate> {
+        let diff = self.state.take_diff()?;
+        let mut menu_text_updates = Vec::new();
+
+        if let Some(status_label) = diff.status_label {
+            menu_text_updates.push((self.items.status.clone(), status_label));
         }
-        if shutting_down {
-            self.shutting_down = true;
+        if let Some(labels) = diff.menu_labels {
+            self.items
+                .collect_label_updates(labels, &mut menu_text_updates);
         }
 
-        let (recording, tooltip, status_label) = match self.remote_host.as_deref() {
-            Some(host) => (
-                false,
-                if shutting_down {
-                    "Rust-Srec — Exiting...".to_string()
-                } else {
-                    format!("Rust-Srec — Remote ({host})")
-                },
-                if shutting_down {
-                    "Exiting...".to_string()
-                } else {
-                    format!("Remote: {host}")
-                },
-            ),
-            None => (
-                summary.active_count > 0,
-                format_tray_tooltip(summary, shutting_down),
-                format_tray_status_label(summary, shutting_down),
-            ),
-        };
-
-        let icon = if recording != self.last_recording {
-            self.last_recording = recording;
-            Some(if recording {
+        let icon = diff.recording_icon.map(|recording| {
+            if recording {
                 self.recording_icon.clone()
             } else {
                 self.idle_icon.clone()
-            })
-        } else {
-            None
-        };
-
-        let tooltip = if tooltip != self.last_tooltip {
-            self.last_tooltip = tooltip.clone();
-            Some(tooltip)
-        } else {
-            None
-        };
-
-        let status_item = if status_label != self.last_status_label {
-            self.last_status_label = status_label.clone();
-            Some((self.status_item.clone(), status_label))
-        } else {
-            None
-        };
-
-        if icon.is_none() && tooltip.is_none() && status_item.is_none() {
-            return None;
-        }
+            }
+        });
 
         Some(PlannedTrayUpdate {
-            status_item,
-            tooltip,
+            menu_text_updates,
+            tooltip: diff.tooltip,
             icon,
         })
     }
@@ -271,32 +477,21 @@ impl TrayController {
 pub(crate) fn setup_tray(
     app: &tauri::AppHandle,
     remote_host: Option<String>,
+    initial_locale: DesktopLocale,
 ) -> tauri::Result<TrayController> {
-    let initial_summary = ActiveRecordingSummary {
-        active_count: 0,
-        total_speed_bytes_per_sec: 0,
-    };
-    let (initial_tooltip, initial_status_label) = match remote_host.as_deref() {
-        Some(host) => (
-            format!("Rust-Srec — Remote ({host})"),
-            format!("Remote: {host}"),
-        ),
-        None => (
-            format_tray_tooltip(initial_summary, false),
-            format_tray_status_label(initial_summary, false),
-        ),
-    };
+    let is_local = remote_host.is_none();
+    let (presentation_state, initial) = TrayPresentationState::new(remote_host, initial_locale);
+    let initial_labels = &initial.menu_labels;
 
-    let status_item = MenuItem::new(app, &initial_status_label, false, None::<&str>)?;
+    let status_item = MenuItem::new(app, &initial.status_label, false, None::<&str>)?;
     let sep_top = PredefinedMenuItem::separator(app)?;
-    let show_hide = MenuItem::new(app, "Show / Hide", true, None::<&str>)?;
-    let open_recordings = remote_host
-        .is_none()
-        .then(|| MenuItem::new(app, "Open Recordings Folder", true, None::<&str>))
+    let show_hide = MenuItem::new(app, &initial_labels.show_hide, true, None::<&str>)?;
+    let open_recordings = is_local
+        .then(|| MenuItem::new(app, &initial_labels.open_recordings, true, None::<&str>))
         .transpose()?;
-    let open_logs = MenuItem::new(app, "Open Logs Folder", true, None::<&str>)?;
-    let open_data = MenuItem::new(app, "Open Data Folder", true, None::<&str>)?;
-    let check_updates = MenuItem::new(app, "Check for Updates", true, None::<&str>)?;
+    let open_logs = MenuItem::new(app, &initial_labels.open_logs, true, None::<&str>)?;
+    let open_data = MenuItem::new(app, &initial_labels.open_data, true, None::<&str>)?;
+    let check_updates = MenuItem::new(app, &initial_labels.check_updates, true, None::<&str>)?;
     let sep_bottom = PredefinedMenuItem::separator(app)?;
 
     #[cfg(feature = "devtools")]
@@ -304,11 +499,11 @@ pub(crate) fn setup_tray(
         let enabled =
             cfg!(debug_assertions) || std::env::var_os("RUST_SREC_DESKTOP_DEVTOOLS").is_some();
         enabled
-            .then(|| MenuItem::new(app, "DevTools", true, None::<&str>))
+            .then(|| MenuItem::new(app, &initial_labels.devtools, true, None::<&str>))
             .transpose()?
     };
 
-    let quit = MenuItem::new(app, "Quit", true, None::<&str>)?;
+    let quit = MenuItem::new(app, &initial_labels.quit, true, None::<&str>)?;
 
     let mut items: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> =
         vec![&status_item, &sep_top, &show_hide];
@@ -349,7 +544,7 @@ pub(crate) fn setup_tray(
 
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(idle_icon.clone())
-        .tooltip(&initial_tooltip)
+        .tooltip(&initial.tooltip)
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app: &tauri::AppHandle, event| {
@@ -415,6 +610,7 @@ pub(crate) fn setup_tray(
                     };
                     match fetch_update_info(&state).await {
                         Ok(info) if info.update_available => {
+                            let locale = state.active_locale();
                             if let Err(error) =
                                 app_handle.emit(EVENT_DESKTOP_UPDATE_AVAILABLE, &info)
                             {
@@ -429,27 +625,29 @@ pub(crate) fn setup_tray(
                                 .unwrap_or(false);
                             if main_visible {
                                 show_main_window(&app_handle);
-                            } else if let Err(error) = show_desktop_notification(
-                                &app_handle,
-                                "Rust-Srec Update Available".to_string(),
-                                format!(
-                                    "Version v{} is available (current: v{}).",
-                                    info.latest_version, info.current_version
-                                ),
-                            )
-                            .await
-                            {
-                                log::warn!(
-                                    "Failed to show update available notification: {}",
-                                    error
-                                );
+                            } else {
+                                let (title, body) =
+                                    update_available_notification_copy(&info, locale);
+                                if let Err(error) =
+                                    show_desktop_notification(&app_handle, title, body).await
+                                {
+                                    log::warn!(
+                                        "Failed to show update available notification: {}",
+                                        error
+                                    );
+                                }
                             }
                         }
                         Ok(info) => {
+                            let locale = state.active_locale();
                             if let Err(error) = show_desktop_notification(
                                 &app_handle,
-                                "Rust-Srec".to_string(),
-                                format!("Rust-Srec is up to date (v{})", info.current_version),
+                                APP_DISPLAY_NAME.to_string(),
+                                t_str_in!(
+                                    locale,
+                                    "notifications.up_to_date_body",
+                                    current = info.current_version.as_str()
+                                ),
                             )
                             .await
                             {
@@ -457,10 +655,11 @@ pub(crate) fn setup_tray(
                             }
                         }
                         Err(error) => {
+                            let locale = state.active_locale();
                             log::warn!("Tray update check failed: {}", error);
                             if let Err(notify_error) = show_desktop_notification(
                                 &app_handle,
-                                "Rust-Srec Update Check Failed".to_string(),
+                                t_str_in!(locale, "notifications.update_check_failed_title"),
                                 error,
                             )
                             .await
@@ -507,15 +706,105 @@ pub(crate) fn setup_tray(
         .build(app)?;
 
     Ok(TrayController {
-        status_item,
+        items: TrayMenuItems {
+            status: status_item,
+            show_hide,
+            open_recordings,
+            open_logs,
+            open_data,
+            check_updates,
+            #[cfg(feature = "devtools")]
+            devtools,
+            quit,
+        },
         idle_icon,
         recording_icon,
-        remote_host,
-        last_recording: false,
-        last_tooltip: initial_tooltip,
-        last_status_label: initial_status_label,
-        shutting_down: false,
+        state: presentation_state,
+        dispatch_scheduled: false,
     })
+}
+
+fn schedule_tray_flush(app: &tauri::AppHandle) {
+    let app_handle = app.clone();
+    if let Err(error) = app.run_on_main_thread(move || {
+        flush_tray_updates(&app_handle);
+    }) {
+        log::warn!("Failed to dispatch tray update on main thread: {}", error);
+        if let Some(state) = app.try_state::<DesktopBackendState>()
+            && let Ok(mut guard) = state.tray_controller.lock()
+            && let Some(controller) = guard.as_mut()
+        {
+            controller.dispatch_scheduled = false;
+        }
+    }
+}
+
+fn flush_tray_updates(app: &tauri::AppHandle) {
+    let planned = {
+        let Some(state) = app.try_state::<DesktopBackendState>() else {
+            return;
+        };
+        let Ok(mut guard) = state.tray_controller.lock() else {
+            return;
+        };
+        let Some(controller) = guard.as_mut() else {
+            return;
+        };
+        controller.dispatch_scheduled = false;
+
+        if !controller.state.shutting_down && exit_owned(app) {
+            return;
+        }
+
+        controller.take_planned_update()
+    };
+
+    let Some(update) = planned else {
+        return;
+    };
+
+    for (item, label) in update.menu_text_updates {
+        if let Err(error) = item.set_text(label) {
+            log::warn!("Failed to update tray menu item: {}", error);
+        }
+    }
+
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        if let Some(tooltip) = update.tooltip
+            && let Err(error) = tray.set_tooltip(Some(tooltip))
+        {
+            log::warn!("Failed to update tray tooltip: {}", error);
+        }
+        if let Some(icon) = update.icon
+            && let Err(error) = tray.set_icon(Some(icon))
+        {
+            log::warn!("Failed to update tray icon: {}", error);
+        }
+    }
+}
+
+fn mutate_tray(app: &tauri::AppHandle, mutate: impl FnOnce(&mut TrayPresentationState) -> bool) {
+    let should_dispatch = {
+        let Some(state) = app.try_state::<DesktopBackendState>() else {
+            return;
+        };
+        let Ok(mut guard) = state.tray_controller.lock() else {
+            return;
+        };
+        let Some(controller) = guard.as_mut() else {
+            return;
+        };
+        if mutate(&mut controller.state) && !controller.dispatch_scheduled {
+            controller.dispatch_scheduled = true;
+            true
+        } else {
+            false
+        }
+    };
+
+    if should_dispatch {
+        schedule_tray_flush(app);
+    }
 }
 
 /// Apply changed tray status, tooltip, and icon badge asynchronously on the
@@ -529,51 +818,17 @@ pub(crate) fn update_tray(
     if !shutting_down && exit_owned(app) {
         return;
     }
+    mutate_tray(app, |state| state.set_activity(summary, shutting_down));
+}
 
-    let planned = {
-        let Some(state) = app.try_state::<DesktopBackendState>() else {
-            return;
-        };
-        let Ok(mut guard) = state.tray_controller.lock() else {
-            return;
-        };
-        let Some(controller) = guard.as_mut() else {
-            return;
-        };
-        controller.plan_update(summary, shutting_down)
-    };
-
-    let Some(update) = planned else {
+/// Relocalize all tray menu items, status text, and tooltip on the main event
+/// loop. Mutating existing items in place is required on Linux where a tray's
+/// menu cannot be swapped out after creation.
+pub(crate) fn update_tray_locale(app: &tauri::AppHandle, locale: DesktopLocale) {
+    if exit_owned(app) {
         return;
-    };
-
-    let app_handle = app.clone();
-    if let Err(error) = app.run_on_main_thread(move || {
-        if !shutting_down && exit_owned(&app_handle) {
-            return;
-        }
-
-        if let Some((status_item, label)) = update.status_item
-            && let Err(error) = status_item.set_text(label)
-        {
-            log::warn!("Failed to update tray status menu item: {}", error);
-        }
-
-        if let Some(tray) = app_handle.tray_by_id(TRAY_ID) {
-            if let Some(tooltip) = update.tooltip
-                && let Err(error) = tray.set_tooltip(Some(tooltip))
-            {
-                log::warn!("Failed to update tray tooltip: {}", error);
-            }
-            if let Some(icon) = update.icon
-                && let Err(error) = tray.set_icon(Some(icon))
-            {
-                log::warn!("Failed to update tray icon: {}", error);
-            }
-        }
-    }) {
-        log::warn!("Failed to dispatch tray update on main thread: {}", error);
     }
+    mutate_tray(app, |state| state.set_locale(locale));
 }
 
 /// Identifier of the application menu's Quit item.
@@ -708,5 +963,110 @@ mod tests {
         assert!(composite_recording_badge(&[], 0, 0).is_empty());
         let truncated = vec![1_u8; 10];
         assert_eq!(composite_recording_badge(&truncated, 8, 8), truncated);
+    }
+
+    #[test]
+    fn tray_presentation_updates_all_labels_when_locale_switches_mid_recording() {
+        let (mut state, initial) = TrayPresentationState::new(None, DesktopLocale::En);
+        assert_eq!(initial.menu_labels.quit, "Quit");
+        assert_eq!(initial.tooltip, "Rust-Srec — Idle");
+        assert_eq!(initial.status_label, "Idle — No active recordings");
+
+        let recording = ActiveRecordingSummary {
+            active_count: 2,
+            total_speed_bytes_per_sec: 2 * 1024 * 1024,
+        };
+        assert!(state.set_activity(recording, false));
+        let diff = state.take_diff().expect("recording update diff");
+        assert_eq!(diff.recording_icon, Some(true));
+        assert_eq!(diff.menu_labels, None);
+        assert_eq!(
+            diff.status_label.as_deref(),
+            Some("Recording: 2 streams (2.0 MB/s)")
+        );
+        assert_eq!(
+            diff.tooltip.as_deref(),
+            Some("Rust-Srec — Recording 2 streams (2.0 MB/s)")
+        );
+
+        // Switching language while recording relocalizes status, tooltip, and
+        // menu items together without toggling the recording badge icon.
+        assert!(state.set_locale(DesktopLocale::ZhCn));
+        let diff = state.take_diff().expect("locale switch diff");
+        assert_eq!(diff.recording_icon, None);
+        assert_eq!(
+            diff.status_label.as_deref(),
+            Some("正在录制：2 个直播流 (2.0 MB/s)")
+        );
+        assert_eq!(
+            diff.tooltip.as_deref(),
+            Some("Rust-Srec — 正在录制 2 个直播流 (2.0 MB/s)")
+        );
+        let labels = diff.menu_labels.expect("menu labels updated for zh-CN");
+        assert_eq!(labels.show_hide, "显示 / 隐藏");
+        assert_eq!(labels.open_recordings, "打开录制文件夹");
+        assert_eq!(labels.open_logs, "打开日志文件夹");
+        assert_eq!(labels.open_data, "打开数据文件夹");
+        assert_eq!(labels.check_updates, "检查更新");
+        assert_eq!(labels.quit, "退出");
+
+        // Switching away and back before flushing coalesces to a no-op.
+        assert!(state.set_locale(DesktopLocale::En));
+        assert!(!state.set_locale(DesktopLocale::ZhCn));
+        assert_eq!(state.take_diff(), None);
+    }
+
+    #[test]
+    fn tray_presentation_handles_remote_mode_and_shutdown_latch_across_locales() {
+        let (mut remote, initial) = TrayPresentationState::new(
+            Some("srec.example.com:12555".to_string()),
+            DesktopLocale::En,
+        );
+        assert_eq!(
+            initial.tooltip,
+            "Rust-Srec — Remote (srec.example.com:12555)"
+        );
+        assert_eq!(initial.status_label, "Remote: srec.example.com:12555");
+
+        assert!(remote.set_locale(DesktopLocale::ZhCn));
+        let diff = remote.take_diff().expect("remote zh-CN diff");
+        assert_eq!(diff.recording_icon, None);
+        assert_eq!(
+            diff.tooltip.as_deref(),
+            Some("Rust-Srec — 远程 (srec.example.com:12555)")
+        );
+        assert_eq!(
+            diff.status_label.as_deref(),
+            Some("远程：srec.example.com:12555")
+        );
+
+        let (mut local, _) = TrayPresentationState::new(None, DesktopLocale::En);
+        let active = ActiveRecordingSummary {
+            active_count: 1,
+            total_speed_bytes_per_sec: 0,
+        };
+        assert!(local.set_activity(active, true));
+        let diff = local.take_diff().expect("shutdown diff");
+        assert_eq!(
+            diff.status_label.as_deref(),
+            Some("Finalizing recordings...")
+        );
+        assert_eq!(
+            diff.tooltip.as_deref(),
+            Some("Rust-Srec — Finalizing recordings before exit...")
+        );
+
+        // Late non-shutdown progress events cannot clear the shutdown state.
+        assert!(!local.set_activity(active, false));
+        assert_eq!(local.take_diff(), None);
+
+        // A locale change during shutdown still translates the shutdown labels.
+        assert!(local.set_locale(DesktopLocale::ZhCn));
+        let diff = local.take_diff().expect("shutdown locale diff");
+        assert_eq!(diff.status_label.as_deref(), Some("正在保存录制…"));
+        assert_eq!(
+            diff.tooltip.as_deref(),
+            Some("Rust-Srec — 正在保存录制，即将退出…")
+        );
     }
 }

@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::time::Duration;
 
 use rust_srec::backend;
@@ -11,6 +11,7 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use crate::boot_error::BootProgressPayload;
 use crate::desktop_notifications::DesktopNotificationConfig;
 use crate::desktop_settings::{BackendMode, DesktopSettings};
+use crate::i18n::{DesktopLocale, t_str_in};
 use crate::tray;
 use crate::window_state::{MonitorBounds, WindowState, record_window_bounds, save_window_state};
 
@@ -124,6 +125,7 @@ pub struct DesktopBackendState {
     pub(crate) log_dir: PathBuf,
     pub(crate) desktop_notifications: Arc<std::sync::Mutex<DesktopNotificationConfig>>,
     pub(crate) desktop_settings: std::sync::Mutex<DesktopSettings>,
+    active_locale: AtomicU8,
     pub(crate) settings_write_lock: Arc<tokio::sync::Mutex<()>>,
     pub(crate) window_state_write_lock: Arc<std::sync::Mutex<()>>,
     pub(crate) notifications_write_lock: Arc<std::sync::Mutex<()>>,
@@ -144,6 +146,7 @@ impl DesktopBackendState {
         log_dir: PathBuf,
         desktop_notifications: DesktopNotificationConfig,
         desktop_settings: DesktopSettings,
+        initial_locale: DesktopLocale,
         active_backend_mode: BackendMode,
         active_remote_url: Option<String>,
         start_minimized_boot: bool,
@@ -169,6 +172,7 @@ impl DesktopBackendState {
             log_dir,
             desktop_notifications: Arc::new(std::sync::Mutex::new(desktop_notifications)),
             desktop_settings: std::sync::Mutex::new(desktop_settings),
+            active_locale: AtomicU8::new(initial_locale as u8),
             settings_write_lock: Arc::new(tokio::sync::Mutex::new(())),
             window_state_write_lock: Arc::new(std::sync::Mutex::new(())),
             notifications_write_lock: Arc::new(std::sync::Mutex::new(())),
@@ -194,6 +198,14 @@ impl DesktopBackendState {
         if let Ok(mut lock) = self.tray_controller.lock() {
             *lock = Some(controller);
         }
+    }
+
+    pub(crate) fn active_locale(&self) -> DesktopLocale {
+        DesktopLocale::from_u8(self.active_locale.load(Ordering::Acquire))
+    }
+
+    pub(crate) fn set_active_locale(&self, locale: DesktopLocale) {
+        self.active_locale.store(locale as u8, Ordering::Release);
     }
 
     pub(crate) fn set_boot_progress(&self, status: &str, progress: f32) -> BootProgressPayload {
@@ -348,52 +360,111 @@ fn proceed_with_desktop_restart(app: tauri::AppHandle) {
     });
 }
 
-pub(crate) fn request_desktop_restart(app: tauri::AppHandle) {
+#[derive(Clone, Copy)]
+enum ExitAction {
+    Quit,
+    Restart,
+}
+
+impl ExitAction {
+    fn dialog_copy(
+        self,
+        active_count: usize,
+        locale: DesktopLocale,
+    ) -> (String, String, String, String) {
+        let count = active_count.to_string();
+        let (message, confirm) = match self {
+            Self::Quit => (
+                if active_count == 1 {
+                    t_str_in!(locale, "dialog.quit.message_one")
+                } else {
+                    t_str_in!(locale, "dialog.quit.message_other", count = count.as_str())
+                },
+                t_str_in!(locale, "dialog.quit.confirm"),
+            ),
+            Self::Restart => (
+                if active_count == 1 {
+                    t_str_in!(locale, "dialog.restart.message_one")
+                } else {
+                    t_str_in!(
+                        locale,
+                        "dialog.restart.message_other",
+                        count = count.as_str()
+                    )
+                },
+                t_str_in!(locale, "dialog.restart.confirm"),
+            ),
+        };
+
+        (
+            t_str_in!(locale, "dialog.active_recordings_title"),
+            message,
+            confirm,
+            t_str_in!(locale, "dialog.keep_recording"),
+        )
+    }
+
+    fn proceed(self, app: tauri::AppHandle) {
+        match self {
+            Self::Quit => {
+                let active_count = active_recording_count(&app);
+                proceed_with_desktop_exit(&app, active_count);
+            }
+            Self::Restart => proceed_with_desktop_restart(app),
+        }
+    }
+
+    fn proceed_without_state(self, app: &tauri::AppHandle) {
+        match self {
+            Self::Quit => app.exit(0),
+            Self::Restart => app.request_restart(),
+        }
+    }
+}
+
+fn request_desktop_action(app: tauri::AppHandle, action: ExitAction) {
     if exit_owned(&app) {
         return;
     }
 
     let Some(state) = app.try_state::<DesktopBackendState>() else {
-        app.request_restart();
+        action.proceed_without_state(&app);
         return;
     };
 
     let active_count = active_recording_count(&app);
-    let confirm = state.desktop_settings().confirm_exit_while_recording;
-
-    if active_count > 0 && confirm {
-        if state.exit_confirm_open.swap(true, Ordering::SeqCst) {
-            return;
-        }
-
-        let message = if active_count == 1 {
-            "1 active recording is in progress. Restarting now will stop and finalize it cleanly before restarting.".to_string()
-        } else {
-            format!(
-                "{active_count} active recordings are in progress. Restarting now will stop and finalize them cleanly before restarting."
-            )
-        };
-
-        let app_for_dialog = app.clone();
-        app.dialog()
-            .message(message)
-            .title("Active Recordings in Progress")
-            .kind(MessageDialogKind::Warning)
-            .buttons(MessageDialogButtons::OkCancelCustom(
-                "Stop & Restart".to_string(),
-                "Keep Recording".to_string(),
-            ))
-            .show(move |confirmed| {
-                if let Some(state) = app_for_dialog.try_state::<DesktopBackendState>() {
-                    state.exit_confirm_open.store(false, Ordering::SeqCst);
-                }
-                if confirmed {
-                    proceed_with_desktop_restart(app_for_dialog);
-                }
-            });
-    } else {
-        proceed_with_desktop_restart(app);
+    if active_count == 0 || !state.desktop_settings().confirm_exit_while_recording {
+        action.proceed(app);
+        return;
     }
+
+    if state.exit_confirm_open.swap(true, Ordering::SeqCst) {
+        return;
+    }
+
+    let (title, message, confirm_label, keep_label) =
+        action.dialog_copy(active_count, state.active_locale());
+    let app_for_dialog = app.clone();
+    app.dialog()
+        .message(message)
+        .title(title)
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::OkCancelCustom(
+            confirm_label,
+            keep_label,
+        ))
+        .show(move |confirmed| {
+            if let Some(state) = app_for_dialog.try_state::<DesktopBackendState>() {
+                state.exit_confirm_open.store(false, Ordering::SeqCst);
+            }
+            if confirmed {
+                action.proceed(app_for_dialog);
+            }
+        });
+}
+
+pub(crate) fn request_desktop_restart(app: tauri::AppHandle) {
+    request_desktop_action(app, ExitAction::Restart);
 }
 
 #[tauri::command]
@@ -514,59 +585,7 @@ fn proceed_with_desktop_exit(app: &tauri::AppHandle, active_count: usize) {
 }
 
 pub(crate) fn request_desktop_quit(app: tauri::AppHandle) {
-    if exit_owned(&app) {
-        return;
-    }
-
-    let Some(state) = app.try_state::<DesktopBackendState>() else {
-        app.exit(0);
-        return;
-    };
-
-    let active_count = state
-        .backend()
-        .map(|container| container.active_recording_summary().active_count)
-        .unwrap_or(0);
-    let confirm = state.desktop_settings().confirm_exit_while_recording;
-
-    if active_count > 0 && confirm {
-        if state.exit_confirm_open.swap(true, Ordering::SeqCst) {
-            return;
-        }
-
-        let message = if active_count == 1 {
-            "1 active recording is in progress. Quitting now will stop and finalize it cleanly before exiting.".to_string()
-        } else {
-            format!(
-                "{active_count} active recordings are in progress. Quitting now will stop and finalize them cleanly before exiting."
-            )
-        };
-
-        let app_for_dialog = app.clone();
-        app.dialog()
-            .message(message)
-            .title("Active Recordings in Progress")
-            .kind(MessageDialogKind::Warning)
-            .buttons(MessageDialogButtons::OkCancelCustom(
-                "Stop & Quit".to_string(),
-                "Keep Recording".to_string(),
-            ))
-            .show(move |confirmed| {
-                if let Some(state) = app_for_dialog.try_state::<DesktopBackendState>() {
-                    state.exit_confirm_open.store(false, Ordering::SeqCst);
-                }
-                if confirmed {
-                    let current_active = app_for_dialog
-                        .try_state::<DesktopBackendState>()
-                        .and_then(|state| state.backend())
-                        .map(|container| container.active_recording_summary().active_count)
-                        .unwrap_or(0);
-                    proceed_with_desktop_exit(&app_for_dialog, current_active);
-                }
-            });
-    } else {
-        proceed_with_desktop_exit(&app, active_count);
-    }
+    request_desktop_action(app, ExitAction::Quit);
 }
 
 #[cfg(test)]
