@@ -13,7 +13,8 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, info, warn};
 
-use crate::traits::{DownloadFailureKind, DownloadProgress, SegmentEvent, SegmentInfo};
+use super::progress::ProgressReporter;
+use crate::traits::{DownloadFailureKind, SegmentEvent, SegmentInfo};
 use crate::utils::{observe_segment_event_send, sanitize_engine_message};
 
 // ---------------------------------------------------------------------------
@@ -34,21 +35,23 @@ pub struct DownloadStats {
 }
 
 // ---------------------------------------------------------------------------
-// setup_writer_callbacks
+// setup_segment_callbacks
 // ---------------------------------------------------------------------------
 
-/// Wire up segment-start, segment-complete, and progress callbacks on the
-/// writer.
+/// Wire up segment-start and segment-complete callbacks on the writer.
+///
+/// Progress reporting is attached separately through [`ProgressReporter`] so
+/// downloaders can combine writer progress with in-flight network telemetry
+/// and smooth rates across segments.
 ///
 /// Callbacks run on a blocking thread; `blocking_send` applies backpressure
 /// rather than unbounded buffering.
-pub(super) fn setup_writer_callbacks(
+pub(super) fn setup_segment_callbacks(
     writer: &mut impl WriterCallbacks,
     event_tx: &mpsc::Sender<SegmentEvent>,
 ) {
     let event_tx_start = event_tx.clone();
     let event_tx_complete = event_tx.clone();
-    let event_tx_progress = event_tx.clone();
 
     // Segments are strictly sequential (start N, complete N, start N+1, …),
     // so a single atomic timestamp is enough to pass started_at from the start
@@ -95,24 +98,6 @@ pub(super) fn setup_writer_callbacks(
             }
         },
     );
-
-    writer.set_progress_callback(move |progress| {
-        let download_progress = DownloadProgress {
-            bytes_downloaded: progress.bytes_written_total,
-            duration_secs: progress.elapsed_secs,
-            speed_bytes_per_sec: progress.speed_bytes_per_sec,
-            segments_completed: progress.current_file_sequence,
-            current_segment: None,
-            media_duration_secs: progress.media_duration_secs_total,
-            playback_ratio: progress.playback_ratio,
-        };
-        match event_tx_progress.try_send(SegmentEvent::Progress(download_progress)) {
-            Ok(()) | Err(mpsc::error::TrySendError::Full(_)) => {}
-            Err(error @ mpsc::error::TrySendError::Closed(_)) => {
-                debug!(%error, "progress event receiver closed");
-            }
-        }
-    });
 }
 
 // ---------------------------------------------------------------------------
@@ -316,6 +301,9 @@ pub(super) struct WriterSettleContext<'a> {
     /// playlist contained `#EXT-X-ENDLIST`, and `DashEnd` for DASH when the
     /// presentation ended.
     pub engine_signal: crate::EngineEndSignal,
+    /// Optional live progress reporter to flush and stop once the writer exits
+    /// and before the terminal event is emitted.
+    pub progress_reporter: Option<ProgressReporter>,
 }
 
 /// Await the writer and pipeline tasks, emit terminal events, and return
@@ -335,9 +323,15 @@ pub(super) async fn handle_writer_result(
         protocol,
         output_dir,
         engine_signal,
+        progress_reporter,
     } = context;
 
-    let writer_result = match writer_task.await {
+    let writer_join = writer_task.await;
+    if let Some(reporter) = progress_reporter {
+        reporter.finish().await;
+    }
+
+    let writer_result = match writer_join {
         Ok(result) => result,
         Err(join_error) => {
             let cleanup_errors = settle_processing_tasks(processing_tasks).await;
@@ -611,6 +605,7 @@ mod tests {
                 protocol: "HLS",
                 output_dir: Path::new("."),
                 engine_signal: crate::EngineEndSignal::CleanDisconnect,
+                progress_reporter: None,
             },
         )
         .await;
@@ -742,6 +737,7 @@ mod tests {
                     protocol: "FLV",
                     output_dir: Path::new("/rec/streamer-1"),
                     engine_signal: crate::EngineEndSignal::CleanDisconnect,
+                    progress_reporter: None,
                 },
             )
             .await
@@ -805,6 +801,7 @@ mod tests {
                 protocol: "FLV",
                 output_dir: Path::new("/rec/streamer-1/2026-09-03"),
                 engine_signal: crate::EngineEndSignal::CleanDisconnect,
+                progress_reporter: None,
             },
         )
         .await;

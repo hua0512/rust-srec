@@ -67,6 +67,25 @@ export interface Download {
   playbackRatio: number;
 }
 
+/**
+ * Whether a download's `playbackRatio` of `0` means the rate estimator is
+ * still warming up (startup or waiting for the first span of segments while
+ * bytes are flowing) rather than a genuine stall.
+ */
+export function isPlaybackRatioWarmingUp(
+  download: Pick<
+    Download,
+    'playbackRatio' | 'mediaDurationSecs' | 'speedBytesPerSec' | 'durationSecs'
+  >,
+): boolean {
+  return (
+    download.playbackRatio <= 0 &&
+    (download.mediaDurationSecs <= 0 ||
+      download.speedBytesPerSec > 0n ||
+      download.durationSecs < 2)
+  );
+}
+
 // Streamers parked on the concurrency queue: live but waiting for a
 // download slot. Surfaced on the streamer card as a "Queued" badge.
 export interface QueuedEntry {

@@ -8,7 +8,8 @@ use flv::data::FlvData;
 use flv_fix::{FlvPipeline, FlvPipelineConfig, FlvWriter, FlvWriterConfig};
 use mesio::{DownloadError, DownloadRequest, MesioConfig, MesioDownloader, ProtocolSelection};
 use pipeline_common::{
-    ChannelSpec, PipelineError, PipelineProvider, ProtocolWriter, StreamerContext, spawn_pipeline,
+    ChannelSpec, PipelineError, PipelineProvider, ProgressConfig, ProtocolWriter, StreamerContext,
+    spawn_pipeline,
 };
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
@@ -16,6 +17,7 @@ use tracing::info;
 
 use super::config::{apply_flv_fix_config, build_flv_config};
 use super::helpers::{self, DownloadStats};
+use super::progress::{ProgressReporter, ProgressReporterConfig};
 use crate::traits::{DownloadHandle, EngineEndSignal, EngineStartError};
 use srec_core::domain::engine_config::MesioEngineConfig;
 
@@ -142,7 +144,25 @@ impl FlvDownloader {
             base_name: config.filename_template.clone(),
         });
 
-        helpers::setup_writer_callbacks(&mut writer, &self.handle.event_tx);
+        let reporter = ProgressReporter::start(
+            self.handle.event_tx.clone(),
+            None,
+            ProgressReporterConfig {
+                protocol: "FLV",
+                streamer_id: streamer_id.clone(),
+                managed_credentials: config.managed_credentials,
+            },
+        );
+
+        helpers::setup_segment_callbacks(&mut writer, &self.handle.event_tx);
+        writer.set_progress_callback_with_config(
+            reporter.writer_progress_callback(),
+            ProgressConfig {
+                bytes_interval: 256 * 1024,
+                time_interval_ms: 500,
+            },
+        );
+        reporter.activate();
 
         let writer_task = tokio::task::spawn_blocking(move || writer.run(writer_rx));
 
@@ -179,6 +199,7 @@ impl FlvDownloader {
                 // The recorder FSM treats this as ambiguous and enters
                 // its quiet period to absorb a possible reconnect.
                 engine_signal: EngineEndSignal::CleanDisconnect,
+                progress_reporter: Some(reporter),
             },
         )
         .await

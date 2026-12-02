@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use crate::downloader::engine::DownloadInfo;
+use crate::downloader::engine::{DownloadInfo, DownloadProgress};
 use crate::downloader::queue::PendingEntry as QueuePendingEntry;
 use crate::pipeline::{ActiveJobInfo, JobPhase, JobProgressSnapshot};
 
@@ -57,42 +57,38 @@ pub fn manual_split_to_proto(
     }
 }
 
+/// Wire shape of a download's live metrics. Shared between initial WebSocket
+/// snapshots and live `DOWNLOAD_METRICS` events so both preserve the engine's
+/// smoothed speed and playback ratio identically.
+pub fn download_metrics_to_proto(
+    download_id: &str,
+    status: &str,
+    progress: &DownloadProgress,
+) -> DownloadMetrics {
+    DownloadMetrics {
+        download_id: download_id.to_string(),
+        status: status.to_string(),
+        bytes_downloaded: progress.bytes_downloaded,
+        duration_secs: sanitize_non_negative_f64(progress.duration_secs),
+        speed_bytes_per_sec: progress.speed_bytes_per_sec,
+        segments_completed: progress.segments_completed,
+        media_duration_secs: sanitize_non_negative_f64(progress.media_duration_secs),
+        playback_ratio: sanitize_non_negative_f64(progress.playback_ratio),
+    }
+}
+
 impl From<&DownloadInfo> for DownloadMetrics {
     fn from(info: &DownloadInfo) -> Self {
-        Self {
-            download_id: info.id.clone(),
-            status: info.status.as_str().to_string(),
-            bytes_downloaded: info.progress.bytes_downloaded,
-            duration_secs: info.progress.duration_secs,
-            speed_bytes_per_sec: safe_speed(
-                info.progress.bytes_downloaded,
-                info.progress.duration_secs,
-            ),
-            segments_completed: info.progress.segments_completed,
-            media_duration_secs: info.progress.media_duration_secs,
-            playback_ratio: safe_playback_ratio(
-                info.progress.media_duration_secs,
-                info.progress.duration_secs,
-            ),
-        }
+        download_metrics_to_proto(&info.id, info.status.as_str(), &info.progress)
     }
 }
 
-/// Safely compute speed, returning 0 if elapsed time is zero to avoid division errors.
-fn safe_speed(bytes: u64, duration_secs: f64) -> u64 {
-    if duration_secs <= 0.0 {
-        0
+/// Clamp non-finite or negative floating-point metrics to `0.0` before wire serialization.
+fn sanitize_non_negative_f64(value: f64) -> f64 {
+    if value.is_finite() && value > 0.0 {
+        value
     } else {
-        (bytes as f64 / duration_secs) as u64
-    }
-}
-
-/// Safely compute playback ratio, returning 0.0 if elapsed time is zero to avoid division errors.
-fn safe_playback_ratio(media_duration_secs: f64, elapsed_secs: f64) -> f64 {
-    if elapsed_secs <= 0.0 {
         0.0
-    } else {
-        media_duration_secs / elapsed_secs
     }
 }
 
@@ -297,13 +293,47 @@ mod tests {
         );
     }
 
-    /// The first metrics frames of a recording have no elapsed time yet;
-    /// their rates must be 0, not inf or NaN.
+    /// Non-finite or negative floating-point metrics must serialize as `0.0`,
+    /// while engine-computed windowed rates stay intact in snapshots.
     #[test]
-    fn rates_are_zero_before_any_time_has_elapsed() {
-        for elapsed in [0.0, -1.0] {
-            assert_eq!(safe_speed(1000, elapsed), 0);
-            assert_eq!(safe_playback_ratio(60.0, elapsed), 0.0);
-        }
+    fn snapshot_metrics_preserve_engine_rates_and_clamp_invalid_floats() {
+        let invalid = DownloadProgress {
+            bytes_downloaded: 10_000,
+            duration_secs: -1.0,
+            speed_bytes_per_sec: 1_234,
+            segments_completed: 2,
+            current_segment: None,
+            media_duration_secs: f64::NAN,
+            playback_ratio: f64::INFINITY,
+        };
+        let proto = download_metrics_to_proto("dl-1", "downloading", &invalid);
+        assert_eq!(proto.speed_bytes_per_sec, 1_234);
+        assert_eq!(proto.duration_secs, 0.0);
+        assert_eq!(proto.media_duration_secs, 0.0);
+        assert_eq!(proto.playback_ratio, 0.0);
+
+        let info = DownloadInfo {
+            manual_split: pipeline_common::ManualSplitSnapshot::default(),
+            id: "dl-2".to_string(),
+            url: "https://example.invalid/live.m3u8".to_string(),
+            cdn_host: "example.invalid".to_string(),
+            streamer_id: "streamer-1".to_string(),
+            session_id: "session-1".to_string(),
+            engine_type: crate::downloader::engine::EngineType::Mesio,
+            status: crate::downloader::engine::DownloadStatus::Downloading,
+            progress: DownloadProgress {
+                bytes_downloaded: 50_000,
+                duration_secs: 100.0,
+                speed_bytes_per_sec: 800,
+                segments_completed: 1,
+                current_segment: None,
+                media_duration_secs: 100.0,
+                playback_ratio: 1.02,
+            },
+            started_at: jiff::Timestamp::UNIX_EPOCH,
+        };
+        let snapshot_proto = DownloadMetrics::from(&info);
+        assert_eq!(snapshot_proto.speed_bytes_per_sec, 800);
+        assert_eq!(snapshot_proto.playback_ratio, 1.02);
     }
 }

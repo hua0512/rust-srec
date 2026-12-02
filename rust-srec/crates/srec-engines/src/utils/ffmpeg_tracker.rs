@@ -14,7 +14,7 @@ use tracing::{debug, error, warn};
 
 use super::{
     OutputRecordReader, is_segment_start, observe_segment_event_send, output_io_error_kind,
-    parse_opened_path, parse_progress, sanitize_engine_message,
+    parse_opened_path, parse_progress, parse_time_field, sanitize_engine_message,
 };
 use crate::{DownloadFailureKind, EngineEndSignal, IoErrorKindSer, SegmentEvent, SegmentInfo};
 
@@ -78,7 +78,7 @@ struct SegmentTracker {
     total_duration: f64,
     media_offset: f64,
     media_total: f64,
-    progress_samples: VecDeque<(u64, f64, f64)>,
+    progress_samples: VecDeque<(u64, f64, Option<f64>)>,
 }
 
 #[derive(Default)]
@@ -172,11 +172,14 @@ impl SegmentTracker {
         }
         if let Some(mut progress) = parse_progress(line) {
             let elapsed = now.duration_since(self.started_instant).as_secs_f64();
-            self.media_total = if self.segment_mode && !self.continuous_timestamps {
-                self.media_offset + progress.media_duration_secs
-            } else {
-                progress.media_duration_secs
-            };
+            let valid_media_time = parse_time_field(line);
+            if let Some(parsed_media) = valid_media_time {
+                self.media_total = if self.segment_mode && !self.continuous_timestamps {
+                    self.media_offset + parsed_media
+                } else {
+                    parsed_media
+                };
+            }
             let mut bytes = progress.bytes_downloaded;
             if let Some(active) = &mut self.active {
                 if now.duration_since(active.last_stat_at) >= Duration::from_millis(500) {
@@ -200,30 +203,35 @@ impl SegmentTracker {
                 .active
                 .as_ref()
                 .map(|active| active.path.to_string_lossy().to_string());
-            progress.playback_ratio = self
-                .progress_samples
-                .back()
-                .and_then(|(_, previous_elapsed, previous_media)| {
-                    let dt = elapsed - previous_elapsed;
-                    (dt > 0.0).then_some((self.media_total - previous_media) / dt)
-                })
-                .unwrap_or(0.0);
-            // Short Matroska chunks can buffer all media until they close. Average
-            // five seconds of writes across rotations, including unchanged samples
-            // so a stalled recording's rate still reaches zero.
+            // Short Matroska chunks and segmented HLS streams can buffer writes
+            // until a boundary closes. Average five seconds of samples across
+            // rotations for both speed and playback ratio, keeping unchanged
+            // samples so a stalled recording's rates still decay to zero, while
+            // skipping `time=N/A` placeholders so `-copyts` streams do not spike
+            // against a synthetic 0.0 baseline.
+            let media_sample = valid_media_time.map(|_| self.media_total);
             self.progress_samples
-                .push_back((bytes, elapsed, self.media_total));
+                .push_back((bytes, elapsed, media_sample));
             while self.progress_samples.len() > 2 && self.progress_samples[1].1 <= elapsed - 5.0 {
                 self.progress_samples.pop_front();
             }
             progress.speed_bytes_per_sec = self
                 .progress_samples
                 .front()
-                .and_then(|(previous_bytes, previous_elapsed, _)| {
+                .and_then(|&(previous_bytes, previous_elapsed, _)| {
                     let dt = elapsed - previous_elapsed;
-                    (dt > 0.0).then_some((bytes.saturating_sub(*previous_bytes) as f64 / dt) as u64)
+                    (dt > 0.0).then_some((bytes.saturating_sub(previous_bytes) as f64 / dt) as u64)
                 })
                 .unwrap_or(0);
+            progress.playback_ratio = self
+                .progress_samples
+                .iter()
+                .find_map(|&(_, previous_elapsed, previous_media)| {
+                    let previous_media = previous_media?;
+                    let dt = elapsed - previous_elapsed;
+                    (dt > 0.0).then_some(((self.media_total - previous_media).max(0.0)) / dt)
+                })
+                .unwrap_or(0.0);
             events.progress = Some(SegmentEvent::Progress(progress));
         }
         events
@@ -624,8 +632,9 @@ mod tests {
         tokio::fs::write(&path, []).await.unwrap();
         tracker.start(path.clone(), now, wall);
 
-        // A 1,000 B/s recording flushes 2,000 bytes every two seconds, while
-        // progress is reported every half second. It stalls from 10 to 16 s.
+        // A 1,000 B/s recording flushes 2,000 bytes and 2 s of media every two
+        // seconds, while progress is reported every half second. It stalls from
+        // 10 to 16 s.
         for tick in 0..=32 {
             let elapsed = f64::from(tick) / 2.0;
             let at = now + Duration::from_millis(u64::from(tick) * 500);
@@ -641,9 +650,11 @@ mod tests {
                     )
                     .await;
             }
+            let completed_chunks = tick.min(20) / 4 + u32::from(tick == 32);
+            let media_secs = f64::from(completed_chunks) * 2.0;
             let events = tracker
                 .observe(
-                    &format!("frame=1 size=N/A time=00:00:{elapsed:05.2} bitrate=N/A"),
+                    &format!("frame=1 size=N/A time=00:00:{media_secs:05.2} bitrate=N/A"),
                     at,
                     wall,
                 )
@@ -651,7 +662,7 @@ mod tests {
             let Some(SegmentEvent::Progress(progress)) = events.progress else {
                 panic!("expected progress");
             };
-            let expected_bytes = u64::from(tick.min(20) / 4 + u32::from(tick == 32)) * 2_000;
+            let expected_bytes = u64::from(completed_chunks) * 2_000;
             assert_eq!(progress.bytes_downloaded, expected_bytes);
             if (10..=20).contains(&tick) {
                 assert!(
@@ -659,10 +670,17 @@ mod tests {
                     "at {elapsed}s: {} B/s",
                     progress.speed_bytes_per_sec
                 );
+                assert!(
+                    (0.8..=1.2).contains(&progress.playback_ratio),
+                    "at {elapsed}s: playback_ratio={}",
+                    progress.playback_ratio
+                );
             } else if (30..32).contains(&tick) {
                 assert_eq!(progress.speed_bytes_per_sec, 0);
+                assert_eq!(progress.playback_ratio, 0.0);
             } else if tick == 32 {
                 assert_eq!(progress.speed_bytes_per_sec, 400);
+                assert!((progress.playback_ratio - 0.4).abs() < 1e-6);
             }
         }
     }
@@ -726,5 +744,48 @@ mod tests {
             panic!("expected progress")
         };
         assert_eq!(progress.bytes_downloaded, 107);
+    }
+
+    #[tokio::test]
+    async fn copyts_high_initial_pts_after_na_time_does_not_spike_playback_ratio() {
+        let now = Instant::now();
+        let wall = Timestamp::now();
+        let mut tracker = SegmentTracker::new(true, now);
+        tracker.continuous_timestamps = true;
+
+        // FFmpeg emits `time=N/A` before packets arrive, then a high live PTS.
+        let _ = tracker
+            .observe("frame=0 size=0kB time=N/A bitrate=N/A", now, wall)
+            .await;
+        let first_pts = tracker
+            .observe(
+                "frame=30 size=500kB time=12:00:00.00 bitrate=N/A",
+                now + Duration::from_millis(500),
+                wall,
+            )
+            .await;
+        let Some(SegmentEvent::Progress(first)) = first_pts.progress else {
+            panic!("expected progress");
+        };
+        assert_eq!(
+            first.playback_ratio, 0.0,
+            "first valid PTS after time=N/A must not divide by a synthetic 0.0 baseline"
+        );
+
+        let second_pts = tracker
+            .observe(
+                "frame=60 size=1000kB time=12:00:01.00 bitrate=N/A",
+                now + Duration::from_millis(1500),
+                wall,
+            )
+            .await;
+        let Some(SegmentEvent::Progress(second)) = second_pts.progress else {
+            panic!("expected progress");
+        };
+        assert!(
+            (0.95..=1.05).contains(&second.playback_ratio),
+            "expected ~1.0x ratio from valid PTS delta, got {}",
+            second.playback_ratio
+        );
     }
 }

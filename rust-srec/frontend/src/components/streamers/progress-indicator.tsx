@@ -2,10 +2,10 @@ import { Download as DownloadIcon, Clock } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
-import { formatBytes, formatDuration, formatSpeed } from '../../lib/format';
+import { formatBytes, formatSpeed } from '../../lib/format';
 import { cn } from '../../lib/utils';
 import { formatLocalizedDuration } from '@/lib/datetime';
-import { useDownloadStore } from '@/store/downloads';
+import { isPlaybackRatioWarmingUp, useDownloadStore } from '@/store/downloads';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip';
 import { StatusInfoTooltip } from '../shared/status-info-tooltip';
 
@@ -17,29 +17,38 @@ export function ProgressIndicator({ downloadId }: ProgressIndicatorProps) {
   const { i18n } = useLingui();
   const progress = useDownloadStore((state) => state.viewsById.get(downloadId));
   if (!progress) return null;
-  const isHealthy = progress.playbackRatio >= 1.0;
+  const isWarmingUp = isPlaybackRatioWarmingUp(progress);
+  const isHealthy = isWarmingUp || progress.playbackRatio >= 0.9;
   const cdnHost = progress.cdnHost || '';
   const tooltipTheme = isHealthy ? 'blue' : 'orange';
+  const speedText = formatSpeed(Number(progress.speedBytesPerSec), {
+    fixedDecimals: true,
+  });
+  const sizeText = formatBytes(Number(progress.bytesDownloaded), {
+    fixedDecimals: true,
+  });
+  const durationText = formatLocalizedDuration(
+    progress.durationSecs,
+    i18n.locale,
+  );
 
   const trigger = (
-    <div className="flex items-center gap-2 text-xs">
+    <div className="flex min-w-0 items-center gap-2 whitespace-nowrap text-xs tabular-nums">
       <div
         className={cn(
-          'flex items-center gap-1',
+          'flex shrink-0 items-center gap-1',
           isHealthy
             ? 'text-green-600 dark:text-green-400'
             : 'text-orange-600 dark:text-orange-400',
         )}
       >
-        <DownloadIcon className="h-3 w-3" />
-        {formatSpeed(Number(progress.speedBytesPerSec))}
+        <DownloadIcon className="h-3 w-3 shrink-0" />
+        {speedText}
       </div>
-      <div className="text-muted-foreground">
-        {formatBytes(Number(progress.bytesDownloaded))}
-      </div>
-      <div className="flex items-center gap-1 text-muted-foreground">
-        <Clock className="h-3 w-3" />
-        {formatDuration(progress.durationSecs)}
+      <div className="shrink-0 text-muted-foreground">{sizeText}</div>
+      <div className="flex min-w-0 items-center gap-1 text-muted-foreground">
+        <Clock className="h-3 w-3 shrink-0" />
+        <span className="truncate">{durationText}</span>
       </div>
     </div>
   );
@@ -53,7 +62,7 @@ export function ProgressIndicator({ downloadId }: ProgressIndicatorProps) {
             // Reset native button styling to avoid unexpected padding/line-height differences.
             'appearance-none p-0 border-0 bg-transparent text-left rounded-md',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-            'inline-flex',
+            'inline-flex max-w-full overflow-hidden',
           )}
           aria-label={i18n._(msg`Show download details`)}
         >
@@ -69,9 +78,8 @@ export function ProgressIndicator({ downloadId }: ProgressIndicatorProps) {
           icon={<DownloadIcon className="w-4 h-4" />}
           title={<Trans>Download</Trans>}
           subtitle={
-            <div className="font-mono">
-              {formatSpeed(Number(progress.speedBytesPerSec))} ·{' '}
-              {formatBytes(Number(progress.bytesDownloaded))}
+            <div className="tabular-nums">
+              {speedText} · {sizeText}
             </div>
           }
           theme={tooltipTheme}
@@ -80,16 +88,14 @@ export function ProgressIndicator({ downloadId }: ProgressIndicatorProps) {
             <div className="text-muted-foreground">
               <Trans>Duration</Trans>
             </div>
-            <div className="font-mono text-foreground/90">
-              {formatLocalizedDuration(progress.durationSecs, i18n.locale)}
+            <div className="text-foreground/90 tabular-nums">
+              {durationText}
             </div>
             <div className="text-muted-foreground">
               <Trans>Ratio</Trans>
             </div>
-            <div className="font-mono text-foreground/90">
-              {progress.playbackRatio > 0
-                ? progress.playbackRatio.toFixed(2) + 'x'
-                : '-'}
+            <div className="font-mono text-foreground/90 tabular-nums">
+              {!isWarmingUp ? progress.playbackRatio.toFixed(2) + 'x' : '-'}
             </div>
             <div className="text-muted-foreground">
               <Trans>CDN</Trans>

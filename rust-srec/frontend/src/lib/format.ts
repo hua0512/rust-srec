@@ -8,8 +8,63 @@ export interface FormatOptions {
   compact?: boolean;
   /** Always show seconds even for long durations (default: false) */
   showSeconds?: boolean;
+  /** Keep trailing zeros after the decimal point for stable tabular layout (default: false) */
+  fixedDecimals?: boolean;
   /** Value to display for null/undefined/zero (default varies by function) */
   nullValue?: string;
+}
+
+export interface FormattedQuantity {
+  value: string;
+  unit: string;
+}
+
+const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+
+/**
+ * Format bytes into separate numeric and unit parts (e.g., `{ value: "1.50", unit: "GB" }`).
+ */
+export function formatBytesParts(
+  bytes: number | bigint | null | undefined,
+  options: FormatOptions = {},
+): FormattedQuantity {
+  const { decimals = 2, fixedDecimals = false } = options;
+
+  if (bytes == null) return { value: '0', unit: 'B' };
+
+  const numBytes = Number(bytes);
+  if (!Number.isFinite(numBytes) || numBytes <= 0) {
+    return { value: '0', unit: 'B' };
+  }
+
+  const k = 1024;
+  const dm = decimals < 0 ? 0 : decimals;
+  let unitIndex =
+    numBytes < 1
+      ? 0
+      : Math.min(Math.floor(Math.log2(numBytes) / 10), BYTE_UNITS.length - 1);
+
+  if (unitIndex === 0) {
+    const rounded = Math.round(numBytes);
+    if (rounded < k) {
+      return { value: String(rounded), unit: BYTE_UNITS[0] };
+    }
+    unitIndex = 1;
+  }
+
+  let scaled = numBytes / Math.pow(k, unitIndex);
+  let fixed = scaled.toFixed(dm);
+  // Promote values like 1023.999 KB that round up to 1024.00 into the next unit.
+  if (Number(fixed) >= k && unitIndex + 1 < BYTE_UNITS.length) {
+    unitIndex += 1;
+    scaled = numBytes / Math.pow(k, unitIndex);
+    fixed = scaled.toFixed(dm);
+  }
+
+  return {
+    value: fixedDecimals ? fixed : String(parseFloat(fixed)),
+    unit: BYTE_UNITS[unitIndex],
+  };
 }
 
 /**
@@ -19,23 +74,14 @@ export function formatBytes(
   bytes: number | bigint | null | undefined,
   options: FormatOptions = {},
 ): string {
-  const { decimals = 2, nullValue = '0 B' } = options;
+  const { nullValue = '0 B' } = options;
 
   if (bytes == null || !bytes) return nullValue;
-
-  const k = 1024;
-  const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
-
   const numBytes = Number(bytes);
-  const i = Math.floor(Math.log(numBytes) / Math.log(k));
-  const unitIndex = Math.min(i, sizes.length - 1);
+  if (!Number.isFinite(numBytes) || numBytes < 0.5) return nullValue;
 
-  return (
-    parseFloat((numBytes / Math.pow(k, unitIndex)).toFixed(dm)) +
-    ' ' +
-    sizes[unitIndex]
-  );
+  const { value, unit } = formatBytesParts(numBytes, options);
+  return `${value} ${unit}`;
 }
 
 /**
@@ -106,6 +152,17 @@ export function formatTimecode(
 }
 
 /**
+ * Format bytes per second into separate numeric and unit parts (e.g., `{ value: "1.50", unit: "MB/s" }`).
+ */
+export function formatSpeedParts(
+  bytesPerSec: number | null | undefined,
+  options: FormatOptions = {},
+): FormattedQuantity {
+  const { value, unit } = formatBytesParts(bytesPerSec, options);
+  return { value, unit: `${unit}/s` };
+}
+
+/**
  * Format bytes per second to human-readable speed (e.g., "1.5 MB/s")
  */
 export function formatSpeed(
@@ -114,10 +171,16 @@ export function formatSpeed(
 ): string {
   const { nullValue = '0 B/s' } = options;
 
-  if (bytesPerSec == null || bytesPerSec === 0) return nullValue;
+  if (
+    bytesPerSec == null ||
+    !Number.isFinite(bytesPerSec) ||
+    bytesPerSec < 0.5
+  ) {
+    return nullValue;
+  }
 
-  const formatted = formatBytes(bytesPerSec, { ...options, nullValue: '0 B' });
-  return formatted + '/s';
+  const { value, unit } = formatSpeedParts(bytesPerSec, options);
+  return `${value} ${unit}`;
 }
 
 /**

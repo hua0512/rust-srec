@@ -26,9 +26,9 @@
 //!    or `FlvDownloader`)
 //! 3. Propagates results back to the caller
 //!
-//! Download telemetry is available from mesio session events. The rust-srec
-//! engine wrappers keep user-visible recording progress on the writer pipeline
-//! so byte accounting follows the actual persisted output.
+//! Live recording progress merges authoritative writer counters with mesio's
+//! best-effort segment download telemetry so segmented streams report smooth
+//! progress while segments are in flight.
 
 pub mod config;
 mod dash_downloader;
@@ -37,6 +37,7 @@ mod flv_downloader;
 mod helpers;
 mod hls_downloader;
 mod native_flv;
+mod progress;
 
 pub use engine::MesioEngine;
 pub use helpers::DownloadStats;

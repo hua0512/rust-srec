@@ -5,17 +5,10 @@
 //! so it is processed and written by the HLS path
 //! ([`HlsDownloader::record`]) under the DASH label.
 
-use futures::StreamExt;
 use mesio::flv::FlvProtocolConfig;
-use mesio::{
-    DownloadError, DownloadEvent, DownloadEventStream, DownloadRequest, MesioConfig,
-    MesioDownloader, ProtocolSelection,
-};
+use mesio::{DownloadError, DownloadRequest, MesioConfig, MesioDownloader, ProtocolSelection};
 use std::sync::Arc;
-use tokio_util::sync::CancellationToken;
-use tracing::{debug, warn};
 
-use super::super::utils::sanitize_engine_message;
 use super::classify_download_error;
 use super::config::build_dash_config;
 use super::helpers::DownloadStats;
@@ -90,73 +83,15 @@ impl DashDownloader {
             EngineStartError::new(kind, format!("Failed to start DASH download: {e}"))
         })?;
 
-        // The observer ends with the session's event stream, or when this
-        // download returns, whichever comes first.
-        let observer_stop = CancellationToken::new();
-        let _observer_guard = observer_stop.clone().drop_guard();
-        tokio::spawn(observe_session_events(
-            session.events,
-            observer_stop,
-            config.streamer_id.clone(),
-            config.managed_credentials,
-        ));
-
         HlsDownloader::new(self.handle, self.engine_config)
             .record(
                 SegmentedProtocol::Dash,
                 token,
                 session.items,
+                Some(session.events),
                 SessionLifecycle::from(session.handle),
             )
             .await
-    }
-}
-
-/// Logs the DASH session events that change what is recorded: a track that
-/// fell behind (its late data is dropped) or stopped contributing for the
-/// rest of the session. Other events are download telemetry; recording
-/// progress is reported by the writer.
-async fn observe_session_events(
-    mut events: DownloadEventStream,
-    stop: CancellationToken,
-    streamer_id: String,
-    managed_credentials: bool,
-) {
-    loop {
-        let event = tokio::select! {
-            biased;
-            event = events.next() => event,
-            _ = stop.cancelled() => break,
-        };
-        let Some(event) = event else {
-            break;
-        };
-        match event {
-            DownloadEvent::TrackStalled { track, waited } => {
-                warn!(
-                    streamer_id = %streamer_id,
-                    track = track.as_str(),
-                    waited_ms = u64::try_from(waited.as_millis()).unwrap_or(u64::MAX),
-                    "DASH track fell behind; recording continues without its late data"
-                );
-            }
-            DownloadEvent::TrackDropped { track, reason } => {
-                warn!(
-                    streamer_id = %streamer_id,
-                    track = track.as_str(),
-                    reason = %sanitize_engine_message(&reason, managed_credentials),
-                    "DASH track dropped; recording continues with the remaining track"
-                );
-            }
-            DownloadEvent::Lagged { dropped } => {
-                debug!(
-                    streamer_id = %streamer_id,
-                    dropped,
-                    "DASH session events dropped before they were observed"
-                );
-            }
-            _ => {}
-        }
     }
 }
 
@@ -165,7 +100,6 @@ mod tests {
     use std::collections::HashMap;
     use std::time::Duration;
 
-    use mesio::{EventSink, MediaTrack};
     use tokio::sync::mpsc;
     use tokio::time::timeout;
 
@@ -314,40 +248,5 @@ mod tests {
     #[tokio::test(flavor = "multi_thread")]
     async fn static_presentation_is_recorded_through_the_pipeline_and_ends_authoritatively() {
         record_static_presentation(true).await;
-    }
-
-    #[tokio::test]
-    async fn event_observer_ends_with_the_session_or_when_stopped() {
-        let (sink, events) = EventSink::channel(8);
-        sink.emit(DownloadEvent::TrackStalled {
-            track: MediaTrack::Audio,
-            waited: Duration::from_secs(10),
-        });
-        sink.emit(DownloadEvent::TrackDropped {
-            track: MediaTrack::Audio,
-            reason: Arc::from("unsupported codec"),
-        });
-        drop(sink);
-        timeout(
-            Duration::from_secs(5),
-            observe_session_events(events, CancellationToken::new(), "s".into(), false),
-        )
-        .await
-        .expect("observer ends with the event stream");
-
-        let (sink, events) = EventSink::channel(8);
-        let stop = CancellationToken::new();
-        let observer = tokio::spawn(observe_session_events(
-            events,
-            stop.clone(),
-            "s".into(),
-            false,
-        ));
-        stop.cancel();
-        timeout(Duration::from_secs(5), observer)
-            .await
-            .expect("observer ends when stopped")
-            .expect("observer does not panic");
-        drop(sink);
     }
 }

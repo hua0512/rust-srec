@@ -634,16 +634,11 @@ fn map_event_to_protobuf(event: &DownloadManagerEvent) -> Option<WsMessage> {
             status,
             ..
         }) => {
-            let metrics = crate::api::proto::DownloadMetrics {
-                download_id: download_id.clone(),
-                status: status.as_str().to_string(),
-                bytes_downloaded: progress.bytes_downloaded,
-                duration_secs: progress.duration_secs,
-                speed_bytes_per_sec: progress.speed_bytes_per_sec,
-                segments_completed: progress.segments_completed,
-                media_duration_secs: progress.media_duration_secs,
-                playback_ratio: progress.playback_ratio,
-            };
+            let metrics = crate::api::proto::download_metrics_to_proto(
+                download_id,
+                status.as_str(),
+                progress,
+            );
             Some(WsMessage {
                 event_type: EventType::DownloadMetrics as i32,
                 payload: Some(Payload::DownloadMetrics(metrics)),

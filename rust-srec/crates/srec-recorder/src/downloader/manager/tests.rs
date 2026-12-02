@@ -1466,4 +1466,56 @@ async fn coordination_shutdown_rejects_events_behind_marker() {
     ));
 }
 
+#[tokio::test(start_paused = true)]
+async fn throttled_progress_burst_flushes_trailing_sample_without_waiting_for_next_event() {
+    let manager = DownloadManager::new();
+    let mut events = manager.subscribe();
+    let temp = tempfile::tempdir().expect("tempdir");
+    let release_tail = Arc::new(tokio::sync::Notify::new());
+
+    let make_progress = |bytes: u64| {
+        SegmentEvent::Progress(crate::downloader::engine::DownloadProgress {
+            bytes_downloaded: bytes,
+            duration_secs: 2.0,
+            speed_bytes_per_sec: 1_000,
+            segments_completed: 0,
+            current_segment: None,
+            media_duration_secs: 2.0,
+            playback_ratio: 1.0,
+        })
+    };
+
+    let scripted = ScriptedSegmentEngine::with_gated_tail(
+        vec![make_progress(1_000), make_progress(5_000)],
+        release_tail.clone(),
+        Vec::new(),
+    );
+
+    start_scripted_download_with_engine(
+        &manager,
+        test_download_config(temp.path().to_path_buf(), "session-trailing-progress"),
+        scripted,
+    )
+    .await
+    .expect("download should start");
+
+    let mut seen_bytes = Vec::new();
+    while seen_bytes.last().copied() != Some(5_000) {
+        let event = tokio::time::timeout(Duration::from_secs(2), events.recv())
+            .await
+            .expect("trailing throttled progress should flush before any next event")
+            .expect("download event channel closed");
+        if let DownloadManagerEvent::Progress(DownloadProgressEvent::Progress {
+            progress, ..
+        }) = event
+        {
+            seen_bytes.push(progress.bytes_downloaded);
+        }
+    }
+    assert_eq!(seen_bytes, vec![1_000, 5_000]);
+
+    release_tail.notify_one();
+    wait_for_download_terminal(&mut events).await;
+}
+
 mod feedback;

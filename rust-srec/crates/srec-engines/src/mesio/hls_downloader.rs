@@ -13,11 +13,12 @@ use hls::{HlsData, SplitReason};
 use hls_fix::{HlsPipeline, HlsPipelineConfig, HlsWriter, HlsWriterConfig};
 use mesio::flv::FlvProtocolConfig;
 use mesio::{
-    BoxMediaStream, DownloadError, DownloadRequest, DownloadTerminal, MesioConfig, MesioDownloader,
-    ProtocolSelection,
+    BoxMediaStream, DownloadError, DownloadEventStream, DownloadRequest, DownloadTerminal,
+    MesioConfig, MesioDownloader, ProtocolSelection,
 };
 use pipeline_common::{
-    PipelineError, PipelineProvider, ProtocolWriter, StreamerContext, spawn_pipeline,
+    PipelineError, PipelineProvider, ProgressConfig, ProtocolWriter, StreamerContext,
+    spawn_pipeline,
 };
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -30,6 +31,7 @@ use super::super::utils::sanitize_engine_message;
 use super::classify_download_error;
 use super::config::build_hls_config;
 use super::helpers::{self, DownloadStats};
+use super::progress::{ProgressReporter, ProgressReporterConfig};
 use crate::traits::{
     DownloadFailureKind, DownloadHandle, EngineEndSignal, EngineStartError, SegmentEvent,
 };
@@ -274,6 +276,7 @@ impl HlsDownloader {
             SegmentedProtocol::Hls,
             token,
             session.items,
+            Some(session.events),
             SessionLifecycle::from(session.handle),
         )
         .await
@@ -296,11 +299,25 @@ impl HlsDownloader {
         protocol: SegmentedProtocol,
         token: CancellationToken,
         mut hls_stream: BoxMediaStream<HlsData, DownloadError>,
+        session_events: Option<DownloadEventStream>,
         lifecycle: SessionLifecycle,
     ) -> std::result::Result<DownloadStats, EngineStartError> {
         let label = protocol.label();
         let config = self.handle.config_snapshot();
         let streamer_id = config.streamer_id;
+
+        // Drain session events from the start so the bounded mesio channel
+        // never drops early telemetry or DASH track warnings while peeking the
+        // first segment; progress emission stays inactive until `download()`.
+        let reporter = ProgressReporter::start(
+            self.handle.event_tx.clone(),
+            session_events,
+            ProgressReporterConfig {
+                protocol: label,
+                streamer_id: streamer_id.clone(),
+                managed_credentials: config.managed_credentials,
+            },
+        );
 
         // Peek at the first segment to determine file extension
         let first_segment = loop {
@@ -417,6 +434,7 @@ impl HlsDownloader {
             first_segment,
             extension,
             lifecycle,
+            reporter,
         )
         .await
     }
@@ -425,6 +443,7 @@ impl HlsDownloader {
     /// (defragmentation, segment splitting and other processing) when
     /// processing is enabled for the download and the protocol, or straight
     /// to the writer otherwise.
+    #[expect(clippy::too_many_arguments)]
     async fn download(
         &self,
         protocol: SegmentedProtocol,
@@ -436,6 +455,7 @@ impl HlsDownloader {
         first_segment: HlsData,
         extension: &str,
         lifecycle: SessionLifecycle,
+        reporter: ProgressReporter,
     ) -> std::result::Result<DownloadStats, EngineStartError> {
         let config = self.handle.config_snapshot();
         let streamer_id = config.streamer_id.clone();
@@ -488,7 +508,18 @@ impl HlsDownloader {
             max_file_size,
         });
 
-        helpers::setup_writer_callbacks(&mut writer, &self.handle.event_tx);
+        helpers::setup_segment_callbacks(&mut writer, &self.handle.event_tx);
+        // Report every non-empty written media segment to the progress tracker
+        // immediately; the reporter itself paces outgoing events and merges
+        // in-flight segment bytes between writes.
+        writer.set_progress_callback_with_config(
+            reporter.writer_progress_callback(),
+            ProgressConfig {
+                bytes_interval: 1,
+                time_interval_ms: 500,
+            },
+        );
+        reporter.activate();
 
         let writer_task = tokio::task::spawn_blocking(move || writer.run(writer_rx));
 
@@ -507,6 +538,7 @@ impl HlsDownloader {
                 protocol: protocol.label(),
                 output_dir: &config.output_dir,
                 engine_signal,
+                progress_reporter: Some(reporter),
             },
         )
         .await
@@ -735,6 +767,15 @@ mod tests {
             events
         });
 
+        let reporter = ProgressReporter::start(
+            downloader.handle.event_tx.clone(),
+            None,
+            ProgressReporterConfig {
+                protocol: SegmentedProtocol::Hls.label(),
+                streamer_id: "streamer".into(),
+                managed_credentials: false,
+            },
+        );
         let result = downloader
             .download(
                 SegmentedProtocol::Hls,
@@ -743,6 +784,7 @@ mod tests {
                 first_segment,
                 "ts",
                 scripted_lifecycle(None).0,
+                reporter,
             )
             .await;
         assert!(result.is_err(), "expected stream error");
@@ -827,6 +869,15 @@ mod tests {
         let mut handle = DownloadHandle::new("download", EngineType::Mesio, config, event_tx);
         handle.cancellation_token = parent.clone();
         let downloader = HlsDownloader::new(Arc::new(handle), MesioEngineConfig::default());
+        let reporter = ProgressReporter::start(
+            downloader.handle.event_tx.clone(),
+            None,
+            ProgressReporterConfig {
+                protocol: protocol.label(),
+                streamer_id: "streamer".into(),
+                managed_credentials: false,
+            },
+        );
         let result = timeout(
             Duration::from_secs(10),
             downloader.download(
@@ -836,6 +887,7 @@ mod tests {
                 ts_segment("seg0.ts"),
                 "ts",
                 lifecycle,
+                reporter,
             ),
         )
         .await
@@ -1189,6 +1241,7 @@ mod tests {
                 SegmentedProtocol::Hls,
                 child,
                 Box::pin(futures::stream::pending()),
+                None,
                 lifecycle,
             )
             .await
@@ -1206,7 +1259,7 @@ mod tests {
                 reason: "bad playlist".to_string(),
             })]));
         let err = downloader
-            .record(SegmentedProtocol::Hls, child, err_stream, lifecycle)
+            .record(SegmentedProtocol::Hls, child, err_stream, None, lifecycle)
             .await
             .unwrap_err();
         assert_eq!(err.kind, DownloadFailureKind::Network);
@@ -1224,6 +1277,7 @@ mod tests {
                 SegmentedProtocol::Dash,
                 child,
                 Box::pin(futures::stream::empty()),
+                None,
                 lifecycle,
             )
             .await

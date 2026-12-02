@@ -1,96 +1,171 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { animate } from 'motion';
+
+export interface CountUpParts {
+  value: string;
+  unit?: string;
+}
 
 interface CountUpProps {
   value: number | bigint;
   formatter?: (value: number | bigint) => string;
+  /** Optional split formatter rendering the numeric value and unit in separate spans. */
+  formatParts?: (value: number | bigint) => CountUpParts;
   className?: string;
+  unitClassName?: string;
 }
 
 // Live figures arrive irregularly: progress is applied in batches, and some
 // recordings report only once per finished chunk of the stream. Each change is
 // tweened linearly over a running average of the gap between changes, stretched
-// so the tween is usually still running when the next value arrives. The number
-// then moves at a steady rate instead of racing to each value and pausing. The
-// bounds keep long gaps (a hidden tab, a stalled stream) from producing a tween
-// that lags far behind.
+// slightly so the tween is usually still running when the next value arrives.
+// The bounds keep long gaps (a hidden tab, a stalled stream) from producing a
+// tween that lags far behind.
 const MIN_GAP_SECS = 0.25;
-const MAX_GAP_SECS = 5;
-const FIRST_TWEEN_SECS = 0.8;
+const MAX_GAP_SECS = 4;
+const SNAP_RESET_GAP_SECS = 8;
+const FIRST_TWEEN_SECS = 0.6;
 const GAP_SMOOTHING = 0.3;
-const TWEEN_STRETCH = 1.5;
+const TWEEN_STRETCH = 1.25;
 
-export function CountUp({ value, formatter, className }: CountUpProps) {
-  const nodeRef = useRef<HTMLSpanElement>(null);
+function toFiniteNumber(value: number | bigint): number {
+  const num = Number(value);
+  return Number.isFinite(num) ? num : 0;
+}
+
+export function CountUp({
+  value,
+  formatter,
+  formatParts,
+  className,
+  unitClassName,
+}: CountUpProps) {
+  const valueNodeRef = useRef<HTMLSpanElement>(null);
+  const unitNodeRef = useRef<HTMLSpanElement>(null);
   const prevValueString = useRef(value.toString());
-  // Track the current animated value to support smooth interruptions
-  const currentAnimatedValue = useRef(Number(value));
+  // Track the current animated value to support smooth interruptions.
+  const currentAnimatedValue = useRef(toFiniteNumber(value));
   const lastChangeAtMs = useRef<number | undefined>(undefined);
   const averageGapSecs = useRef<number | undefined>(undefined);
-  // Callers commonly pass an inline formatter, so its identity changes on every render of the
-  // parent. Reading it from a ref keeps the running tween out of the effect's dependencies while
-  // still formatting with the latest function.
+
+  // Freeze mount-time text so React never overwrites the live DOM text node
+  // with the new target value during render before the tween picks up from
+  // `currentAnimatedValue` (which would cause a one-frame forward flash and
+  // snap-back on every update).
+  const [initialText] = useState(() =>
+    formatter ? formatter(value) : value.toString(),
+  );
+  const [initialParts] = useState<CountUpParts | null>(() =>
+    formatParts ? formatParts(value) : null,
+  );
+
+  // Callers commonly pass inline formatters whose identities change on every
+  // parent render. Reading them from refs keeps the running tween out of the
+  // effect's dependencies while still formatting with the latest function.
   const formatterRef = useRef(formatter);
+  const formatPartsRef = useRef(formatParts);
   useEffect(() => {
     formatterRef.current = formatter;
-  }, [formatter]);
+    formatPartsRef.current = formatParts;
+  }, [formatter, formatParts]);
 
   useEffect(() => {
-    const node = nodeRef.current;
-    if (!node) return;
+    const valueNode = valueNodeRef.current;
+    if (!valueNode) return;
 
-    // If value hasn't changed effectively, do nothing (handling bigint/number comparison via string)
-    if (value.toString() === prevValueString.current) return;
+    const target = toFiniteNumber(value);
+    const valueString = value.toString();
 
-    // Start from the current animated value to avoid jumps
+    // Also re-enter when a prior cleanup stopped the tween mid-flight (e.g.
+    // StrictEffects / HMR) before `currentAnimatedValue` reached `target`.
+    if (
+      valueString === prevValueString.current &&
+      currentAnimatedValue.current === target
+    ) {
+      return;
+    }
+
+    const writeText = (latest: number) => {
+      const partsFn = formatPartsRef.current;
+      if (partsFn) {
+        const parts = partsFn(latest);
+        if (valueNodeRef.current) {
+          valueNodeRef.current.textContent = parts.value;
+        }
+        if (unitNodeRef.current) {
+          unitNodeRef.current.textContent = parts.unit ?? '';
+        }
+      } else if (valueNodeRef.current) {
+        const format = formatterRef.current;
+        valueNodeRef.current.textContent = format
+          ? format(latest)
+          : Math.round(latest).toString();
+      }
+    };
+
+    prevValueString.current = valueString;
+
+    // Browsers suspend `requestAnimationFrame` in hidden tabs. If a non-progress
+    // WS event flushes new metrics while hidden, snap directly to `target` and
+    // reset gap pacing so restoring the tab does not crawl from stale values.
+    if (typeof document !== 'undefined' && document.hidden) {
+      currentAnimatedValue.current = target;
+      lastChangeAtMs.current = undefined;
+      averageGapSecs.current = undefined;
+      writeText(target);
+      return;
+    }
+
     const start = currentAnimatedValue.current;
-    const target = Number(value);
-
-    // Update tracking ref for next comparison
-    prevValueString.current = value.toString();
-
     const now = performance.now();
     const previous = lastChangeAtMs.current;
     lastChangeAtMs.current = now;
+
     let duration = FIRST_TWEEN_SECS;
     if (previous !== undefined) {
-      const gap = Math.min(
-        MAX_GAP_SECS,
-        Math.max(MIN_GAP_SECS, (now - previous) / 1000),
-      );
-      const average =
-        averageGapSecs.current === undefined
-          ? gap
-          : averageGapSecs.current +
-            GAP_SMOOTHING * (gap - averageGapSecs.current);
-      averageGapSecs.current = average;
-      duration = average * TWEEN_STRETCH;
+      const rawGapSecs = (now - previous) / 1000;
+      if (rawGapSecs >= SNAP_RESET_GAP_SECS) {
+        // After a long pause (e.g. background tab), catch up crisply and reset
+        // the gap estimate rather than stretching the stale gap.
+        averageGapSecs.current = undefined;
+        duration = FIRST_TWEEN_SECS;
+      } else {
+        const gap = Math.min(MAX_GAP_SECS, Math.max(MIN_GAP_SECS, rawGapSecs));
+        const average =
+          averageGapSecs.current === undefined
+            ? gap
+            : averageGapSecs.current +
+              GAP_SMOOTHING * (gap - averageGapSecs.current);
+        averageGapSecs.current = average;
+        duration = average * TWEEN_STRETCH;
+      }
     }
 
     const controls = animate(start, target, {
       duration,
       ease: 'linear',
       onUpdate: (latest) => {
-        // Track the current value so we can resume from here if interrupted
         currentAnimatedValue.current = latest;
-
-        if (nodeRef.current) {
-          const format = formatterRef.current;
-          nodeRef.current.textContent = format
-            ? format(latest)
-            : Math.round(latest).toString();
-        }
+        writeText(latest);
       },
     });
 
     return () => controls.stop();
   }, [value]);
 
-  // Initial render text
-  const initialText = formatter ? formatter(value) : value.toString();
+  if (formatParts && initialParts) {
+    return (
+      <span className={className}>
+        <span ref={valueNodeRef}>{initialParts.value}</span>
+        <span ref={unitNodeRef} className={unitClassName}>
+          {initialParts.unit ?? ''}
+        </span>
+      </span>
+    );
+  }
 
   return (
-    <span ref={nodeRef} className={className}>
+    <span ref={valueNodeRef} className={className}>
       {initialText}
     </span>
   );

@@ -6,7 +6,7 @@ use std::panic::AssertUnwindSafe;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use dashmap::DashMap;
 use futures::FutureExt;
@@ -14,6 +14,7 @@ use jiff::Timestamp;
 use parking_lot::Mutex;
 use tokio::sync::{Notify, mpsc};
 use tokio::task::JoinSet;
+use tokio::time::Instant;
 use tracing::{debug, error, info, warn};
 
 use crate::Result;
@@ -451,6 +452,10 @@ struct SegmentTranslator {
     pending_cut_completion: Option<(u32, u64)>,
     last_started_sequence: Option<u32>,
     last_progress_emit: Instant,
+    /// Trailing progress sample held back during `PROGRESS_MIN_INTERVAL` so a
+    /// burst of writes never leaves the latest metrics unpublished until the
+    /// next event arrives.
+    pending_progress: Option<DownloadProgress>,
     engine_to_session: HashMap<u32, u32>,
     engine_segment_paths: HashMap<u32, String>,
     output_failure_recorded: bool,
@@ -466,8 +471,17 @@ impl SegmentTranslator {
         split_expiration.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
 
         let natural_terminal = loop {
+            let pending_flush = self.pending_progress.is_some();
+            let flush_deadline = self.last_progress_emit + PROGRESS_MIN_INTERVAL;
             let next = tokio::select! {
                 event = segment_rx.recv() => event,
+                _ = async { tokio::time::sleep_until(flush_deadline).await }, if pending_flush => {
+                    if let Some(progress) = self.pending_progress.take() {
+                        self.last_progress_emit = Instant::now();
+                        self.events.publish(self.progress_event(progress));
+                    }
+                    continue;
+                }
                 _ = split_expiration.tick() => {
                     self.handle.manual_split.expire();
                     continue;
@@ -604,12 +618,12 @@ impl SegmentTranslator {
         })
     }
 
-    /// Publishes the latest stored progress, so the last throttled sample is
-    /// not lost when the attempt ends.
-    fn publish_last_progress(&self) {
-        if let Some(download) = self.active_downloads.get(&self.id.download_id) {
-            self.events
-                .publish(self.progress_event(download.progress.clone()));
+    /// Publishes any trailing throttled progress sample so it is not lost when
+    /// the attempt ends without re-emitting an already published sample.
+    fn publish_last_progress(&mut self) {
+        if let Some(progress) = self.pending_progress.take() {
+            self.last_progress_emit = Instant::now();
+            self.events.publish(self.progress_event(progress));
         }
     }
 
@@ -708,28 +722,23 @@ impl SegmentTranslator {
     }
 
     fn on_progress(&mut self, progress: DownloadProgress) {
+        if let Some(mut download) = self.active_downloads.get_mut(&self.id.download_id) {
+            download.progress = progress.clone();
+            if !self.phase.lock().is_stop_requested() {
+                download.status = DownloadStatus::Downloading;
+            }
+        }
         if self.last_progress_emit.elapsed() < PROGRESS_MIN_INTERVAL {
-            if let Some(mut download) = self.active_downloads.get_mut(&self.id.download_id) {
-                download.progress = progress;
-                if !self.phase.lock().is_stop_requested() {
-                    download.status = DownloadStatus::Downloading;
-                }
-            }
+            self.pending_progress = Some(progress);
         } else {
+            self.pending_progress = None;
             self.last_progress_emit = Instant::now();
-            if let Some(mut download) = self.active_downloads.get_mut(&self.id.download_id) {
-                download.progress = progress.clone();
-                if !self.phase.lock().is_stop_requested() {
-                    download.status = DownloadStatus::Downloading;
-                }
-            }
-
             self.events.publish(self.progress_event(progress));
         }
     }
 
     fn on_download_completed(
-        &self,
+        &mut self,
         total_bytes: u64,
         total_duration_secs: f64,
         total_segments: u32,
@@ -769,7 +778,7 @@ impl SegmentTranslator {
     }
 
     fn on_download_failed(
-        &self,
+        &mut self,
         kind: DownloadFailureKind,
         message: &str,
     ) -> DownloadTerminalEvent {
@@ -1062,6 +1071,7 @@ impl DownloadManager {
             last_progress_emit: Instant::now()
                 .checked_sub(PROGRESS_MIN_INTERVAL)
                 .unwrap_or_else(Instant::now),
+            pending_progress: None,
             engine_to_session: HashMap::new(),
             engine_segment_paths: HashMap::new(),
             output_failure_recorded: false,
