@@ -558,6 +558,21 @@ html {
   animation: rs-dashboard-grid-enter 120ms ease-out both;
 }
 
+@keyframes rs-download-flow {
+  0%,
+  100% {
+    transform: translateX(-20%);
+  }
+
+  50% {
+    transform: translateX(170%);
+  }
+}
+
+.rs-download-flow {
+  animation: rs-download-flow 2.4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rs-connection-ping,
   .rs-connection-glow,
@@ -569,7 +584,8 @@ html {
   .rs-notification-badge,
   .rs-dashboard-grid,
   .rs-dashboard-grid-item,
-  .rs-dashboard-empty-enter {
+  .rs-dashboard-empty-enter,
+  .rs-download-flow {
     animation: none;
   }
 

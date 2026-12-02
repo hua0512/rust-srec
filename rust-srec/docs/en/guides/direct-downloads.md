@@ -4,12 +4,12 @@ Use the **Downloads** page to save a live or on-demand (VOD) FLV or HLS (M3U8) s
 
 ## Start a download
 
-1. Open **Downloads** in the sidebar and click **New Download**.
-2. Paste an `http://` or `https://` stream URL into **Stream URL**.
+1. Open **Downloads** in the sidebar.
+2. Paste an `http://` or `https://` stream URL into the **Stream URL** bar at the top of the page.
 3. Click **Probe** if you want to check the stream before starting. Probing inspects the response to identify FLV or HLS (including extensionless URLs), reports whether an HLS stream is **Live** or **VOD**, suggests a default name, and lists individual quality variants for multi-variant M3U8 master playlists so you can pick a specific rendition or keep **Auto (Best)**.
-4. Adjust any optional settings and click **Start Download**.
+4. Click **Options** to adjust headers, proxy, engine, output, or workflow settings if needed, then press Enter or click **Start Download**.
 
-To queue multiple streams with shared format, header, proxy, and output settings, switch to the **Batch URLs** tab and enter up to 50 URLs (one per line; blank lines and `#` comments are ignored), then click **Start Batch**.
+To queue multiple streams with shared format, header, proxy, and output settings, click **Batch URLs** in the header and enter up to 50 URLs (one per line; blank lines and `#` comments are ignored), then click **Start Batch**.
 
 ## Stream format and extensionless URLs {#stream-format}
 

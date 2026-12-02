@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useMemo, useState } from 'react';
+import React, { Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { createLazyFileRoute } from '@tanstack/react-router';
 import {
   keepPreviousData,
@@ -8,27 +8,33 @@ import {
 } from '@tanstack/react-query';
 import {
   Activity,
+  Check,
   CheckCircle2,
   Clock,
   Download,
-  Filter,
+  ListPlus,
+  ListTodo,
   Loader2,
-  Plus,
   SearchX,
   Square,
+  X,
   XCircle,
+  Zap,
+  type LucideIcon,
 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
-import { msg } from '@lingui/core/macro';
+import { msg, plural } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { toast } from 'sonner';
 import { DashboardHeader } from '@/components/shared/dashboard-header';
 import { SearchInput } from '@/components/shared/search-input';
-import { FILTER_PILL_GROUP, FilterPill } from '@/components/shared/filter-pill';
+import { FilterChip } from '@/components/shared/filter-pill';
 import { ListPagination } from '@/components/shared/list-pagination';
 import { PageEmptyState } from '@/components/shared/list-panel';
 import { QueryError } from '@/components/shared/query-error';
 import { CardSkeleton } from '@/components/shared/card-skeleton';
+import { DashboardCard } from '@/components/dashboard/dashboard-card';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -50,8 +56,9 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { DownloadCard } from '@/components/downloads/download-card';
-import { NewDownloadDialog } from '@/components/downloads/new-download-dialog';
+import { QuickDownloadBar } from '@/components/downloads/quick-download-bar';
 import { RetryDownloadDialog } from '@/components/downloads/retry-download-dialog';
+import { useSavedProxies } from '@/components/proxies/proxy-route-label';
 import { useDirectDownloadsWs } from '@/hooks/use-direct-downloads-ws';
 import { useUpdateSearch } from '@/hooks/use-update-search';
 import {
@@ -71,6 +78,7 @@ import type {
 import { CARD_GRID, STAT_GRID } from '@/lib/grid';
 import { formatSpeed } from '@/lib/format';
 import { errorMessage } from '@/lib/api-error';
+import { cn } from '@/lib/utils';
 import {
   getDirectDownloadFileDownloadUrl,
   getDirectDownloadFileUrl,
@@ -110,6 +118,64 @@ function saveAs(href: string, filename: string) {
   document.body.removeChild(anchor);
 }
 
+interface DownloadStatCardProps {
+  label: React.ReactNode;
+  value: React.ReactNode;
+  icon: LucideIcon;
+  ringClassName: string;
+  valueClassName?: string;
+  isActive?: boolean;
+  onClick?: () => void;
+}
+
+function DownloadStatCard({
+  label,
+  value,
+  icon: Icon,
+  ringClassName,
+  valueClassName,
+  isActive = false,
+  onClick,
+}: DownloadStatCardProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
+    >
+      <DashboardCard
+        className={cn(
+          'flex h-full flex-col justify-between gap-3 rounded-xl p-4 ring-1 ring-border/50 transition-all duration-200 hover:border-primary/30 active:scale-[0.99]',
+          isActive && 'border-primary/45 ring-primary/35',
+        )}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="truncate text-xs font-medium text-muted-foreground sm:text-sm">
+            {label}
+          </span>
+          <span
+            aria-hidden="true"
+            className={cn(
+              'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
+              ringClassName,
+            )}
+          >
+            <Icon className="h-4 w-4" />
+          </span>
+        </div>
+        <div
+          className={cn(
+            'truncate text-xl font-bold tracking-tight tabular-nums sm:text-2xl',
+            valueClassName,
+          )}
+        >
+          {value}
+        </div>
+      </DashboardCard>
+    </button>
+  );
+}
+
 function DownloadsPage() {
   const { i18n } = useLingui();
   const { user } = Route.useRouteContext();
@@ -124,7 +190,8 @@ function DownloadsPage() {
     activeSpeedBytesPerSec,
   } = useDirectDownloadsWs(accessToken);
 
-  const [newDialogOpen, setNewDialogOpen] = useState(false);
+  const quickUrlRef = useRef<HTMLInputElement | null>(null);
+  const [batchOpen, setBatchOpen] = useState(false);
   const [retryTarget, setRetryTarget] = useState<DirectDownload | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DirectDownload | null>(null);
   const [deleteFilesOnDisk, setDeleteFilesOnDisk] = useState(false);
@@ -154,6 +221,8 @@ function DownloadsPage() {
     ...directDownloadStatsQueryOptions,
     refetchInterval: wsStatus === 'connected' ? false : 15_000,
   });
+
+  const savedProxies = useSavedProxies().data;
 
   const cancelMutation = useMutation({
     mutationFn: (id: string) => cancelDirectDownload({ data: id }),
@@ -259,20 +328,24 @@ function DownloadsPage() {
     [updateSearch],
   );
 
-  const statusFilters: {
-    value: FilterStatus;
-    label: string;
-    icon: typeof Filter;
-  }[] = useMemo(
-    () => [
-      { value: 'all', label: i18n._(msg`All`), icon: Filter },
-      { value: 'DOWNLOADING', label: i18n._(msg`Downloading`), icon: Activity },
-      { value: 'PENDING', label: i18n._(msg`Pending`), icon: Clock },
-      { value: 'COMPLETED', label: i18n._(msg`Completed`), icon: CheckCircle2 },
-      { value: 'FAILED', label: i18n._(msg`Failed`), icon: XCircle },
-      { value: 'CANCELLED', label: i18n._(msg`Cancelled`), icon: Square },
-    ],
-    [i18n],
+  const handleSelectStatus = useCallback(
+    (next: FilterStatus) => {
+      updateSearch({
+        status: next === 'all' ? undefined : next,
+        page: undefined,
+      });
+    },
+    [updateSearch],
+  );
+
+  const handleToggleCardStatus = useCallback(
+    (target: DirectDownloadStatus) => {
+      updateSearch({
+        status: search.status === target ? undefined : target,
+        page: undefined,
+      });
+    },
+    [search.status, updateSearch],
   );
 
   const stats = statsQuery.data;
@@ -286,6 +359,53 @@ function DownloadsPage() {
     (search.status && search.status !== 'all') || search.search?.trim(),
   );
 
+  const statusFilters: {
+    value: FilterStatus;
+    label: string;
+    icon: LucideIcon;
+    count?: string;
+  }[] = useMemo(
+    () => [
+      {
+        value: 'all',
+        label: i18n._(msg`All`),
+        icon: ListTodo,
+        count: stats ? String(stats.total) : undefined,
+      },
+      {
+        value: 'DOWNLOADING',
+        label: i18n._(msg`Downloading`),
+        icon: Activity,
+        count: stats ? String(stats.downloading) : undefined,
+      },
+      {
+        value: 'PENDING',
+        label: i18n._(msg`Pending`),
+        icon: Clock,
+        count: stats ? String(stats.pending) : undefined,
+      },
+      {
+        value: 'COMPLETED',
+        label: i18n._(msg`Completed`),
+        icon: CheckCircle2,
+        count: stats ? String(stats.completed) : undefined,
+      },
+      {
+        value: 'FAILED',
+        label: i18n._(msg`Failed`),
+        icon: XCircle,
+        count: stats ? String(stats.failed) : undefined,
+      },
+      {
+        value: 'CANCELLED',
+        label: i18n._(msg`Cancelled`),
+        icon: Square,
+        count: stats ? String(stats.cancelled) : undefined,
+      },
+    ],
+    [i18n, stats],
+  );
+
   const playingUrl = playingFile
     ? getDirectDownloadFileUrl(
         playingFile.download.id,
@@ -293,6 +413,8 @@ function DownloadsPage() {
         accessToken,
       )
     : null;
+
+  const totalDownloads = stats?.total ?? listQuery.data?.total ?? 0;
 
   return (
     <div className="min-h-screen space-y-6">
@@ -305,93 +427,114 @@ function DownloadsPage() {
           </Trans>
         }
         actions={
-          <Button
-            onClick={() => setNewDialogOpen(true)}
-            size="sm"
-            className="gap-1.5"
-          >
-            <Plus className="h-4 w-4" />
-            <Trans>New Download</Trans>
-          </Button>
-        }
-      >
-        <div className="flex flex-wrap items-center gap-3">
-          <div className={FILTER_PILL_GROUP}>
-            {statusFilters.map((option) => (
-              <FilterPill
-                key={option.value}
-                isActive={(search.status ?? 'all') === option.value}
-                onClick={() =>
-                  updateSearch({
-                    status: option.value === 'all' ? undefined : option.value,
-                    page: undefined,
-                  })
-                }
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <SearchInput
+              defaultValue={search.search ?? ''}
+              onSearch={(value) =>
+                updateSearch({ search: value || undefined, page: undefined })
+              }
+              placeholder={i18n._(msg`Search downloads...`)}
+              className="flex-1 sm:w-56 min-w-[180px]"
+            />
+            <div className="flex items-center gap-2 shrink-0">
+              <Badge
+                variant="secondary"
+                className="h-9 px-3 text-sm whitespace-nowrap bg-muted/50 text-muted-foreground border-border/50 tabular-nums"
               >
-                <option.icon className="h-3.5 w-3.5" />
-                {option.label}
-              </FilterPill>
-            ))}
+                {i18n._(
+                  msg`${plural(totalDownloads, {
+                    one: '# download',
+                    other: '# downloads',
+                  })}`,
+                )}
+              </Badge>
+              <Button
+                type="button"
+                variant={batchOpen ? 'secondary' : 'outline'}
+                size="sm"
+                className={cn(
+                  'h-9 gap-1.5 whitespace-nowrap',
+                  batchOpen && 'border-primary/40 text-primary',
+                )}
+                onClick={() => setBatchOpen((open) => !open)}
+              >
+                <ListPlus className="h-4 w-4" />
+                <Trans>Batch URLs</Trans>
+              </Button>
+            </div>
           </div>
-          <SearchInput
-            defaultValue={search.search ?? ''}
-            onSearch={(value) =>
-              updateSearch({ search: value || undefined, page: undefined })
-            }
-            placeholder={i18n._(msg`Search downloads...`)}
-            className="w-full sm:w-64"
-          />
+        }
+        childrenClassName="overflow-visible"
+      >
+        <div className="space-y-3 pb-1">
+          {/* Summary cards */}
+          <div className="@container">
+            <div className={cn(STAT_GRID, 'gap-3')}>
+              <DownloadStatCard
+                label={<Trans context="downloads">Active</Trans>}
+                value={activeCount}
+                icon={Download}
+                ringClassName="bg-primary/15 text-primary"
+                isActive={search.status === 'DOWNLOADING'}
+                onClick={() => handleToggleCardStatus('DOWNLOADING')}
+              />
+              <DownloadStatCard
+                label={<Trans>Live Speed</Trans>}
+                value={formatSpeed(displaySpeed)}
+                icon={Zap}
+                ringClassName="bg-blue-500/15 text-blue-600 dark:text-blue-400"
+                valueClassName={
+                  displaySpeed > 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : undefined
+                }
+                onClick={() => handleToggleCardStatus('DOWNLOADING')}
+              />
+              <DownloadStatCard
+                label={<Trans>Completed</Trans>}
+                value={stats?.completed ?? 0}
+                icon={Check}
+                ringClassName="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                valueClassName="text-emerald-600 dark:text-emerald-400"
+                isActive={search.status === 'COMPLETED'}
+                onClick={() => handleToggleCardStatus('COMPLETED')}
+              />
+              <DownloadStatCard
+                label={<Trans>Failed</Trans>}
+                value={stats?.failed ?? 0}
+                icon={X}
+                ringClassName="bg-destructive/15 text-destructive"
+                valueClassName="text-destructive"
+                isActive={search.status === 'FAILED'}
+                onClick={() => handleToggleCardStatus('FAILED')}
+              />
+            </div>
+          </div>
+
+          {/* Standalone status filter chips */}
+          <div className="-mx-4 md:mx-0">
+            <nav className="flex items-center gap-1.5 px-4 md:px-0 overflow-x-auto no-scrollbar pt-1 pb-1">
+              {statusFilters.map((option) => (
+                <FilterChip
+                  key={option.value}
+                  icon={option.icon}
+                  label={option.label}
+                  count={option.count}
+                  isActive={(search.status ?? 'all') === option.value}
+                  onClick={() => handleSelectStatus(option.value)}
+                />
+              ))}
+            </nav>
+          </div>
         </div>
       </DashboardHeader>
 
       <div className="space-y-6 px-4 pb-10 md:px-8">
-        {/* Stats tiles */}
-        <div className="@container">
-          <div className={`${STAT_GRID} gap-3`}>
-            <div className="rounded-xl border border-border/50 bg-card/60 p-4 backdrop-blur-sm">
-              <p className="text-xs text-muted-foreground">
-                <Trans context="downloads">Active</Trans>
-              </p>
-              <div className="mt-1 flex items-baseline justify-between gap-2">
-                <span className="text-2xl font-bold tracking-tight">
-                  {activeCount}
-                </span>
-                {displaySpeed > 0 && (
-                  <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
-                    {formatSpeed(displaySpeed)}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-border/50 bg-card/60 p-4 backdrop-blur-sm">
-              <p className="text-xs text-muted-foreground">
-                <Trans>Completed</Trans>
-              </p>
-              <p className="mt-1 text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
-                {stats?.completed ?? 0}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-border/50 bg-card/60 p-4 backdrop-blur-sm">
-              <p className="text-xs text-muted-foreground">
-                <Trans>Failed</Trans>
-              </p>
-              <p className="mt-1 text-2xl font-bold tracking-tight text-destructive">
-                {stats?.failed ?? 0}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-border/50 bg-card/60 p-4 backdrop-blur-sm">
-              <p className="text-xs text-muted-foreground">
-                <Trans>Total</Trans>
-              </p>
-              <p className="mt-1 text-2xl font-bold tracking-tight">
-                {stats?.total ?? 0}
-              </p>
-            </div>
-          </div>
-        </div>
+        <QuickDownloadBar
+          inputRef={quickUrlRef}
+          batchOpen={batchOpen}
+          onBatchOpenChange={setBatchOpen}
+        />
 
         {/* Downloads Grid */}
         {listQuery.isError ? (
@@ -444,10 +587,10 @@ function DownloadsPage() {
                 </Button>
               ) : (
                 <Button
-                  onClick={() => setNewDialogOpen(true)}
+                  onClick={() => quickUrlRef.current?.focus()}
                   className="gap-1.5"
                 >
-                  <Plus className="h-4 w-4" />
+                  <Download className="h-4 w-4" />
                   <Trans>New Download</Trans>
                 </Button>
               )
@@ -460,6 +603,7 @@ function DownloadsPage() {
                 key={download.id}
                 download={download}
                 liveMetrics={liveMetrics[download.id]}
+                savedProxies={savedProxies}
                 isCancelling={cancellingId === download.id}
                 onCancel={handleCancel}
                 onRetry={setRetryTarget}
@@ -482,8 +626,6 @@ function DownloadsPage() {
           }
         />
       </div>
-
-      <NewDownloadDialog open={newDialogOpen} onOpenChange={setNewDialogOpen} />
 
       <RetryDownloadDialog
         download={retryTarget}
