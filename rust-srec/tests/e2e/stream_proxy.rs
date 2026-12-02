@@ -12,7 +12,8 @@ use reqwest::{Method, StatusCode};
 use serde_json::{Map, Value, json};
 
 use crate::support::{
-    ClosedPort, LocalHttpServer, ReceivedRequest, Response, TestApp, id_of, with_query,
+    ClosedPort, FakePlatform, LocalHttpServer, ReceivedRequest, Response, Seed, TestApp, id_of,
+    with_query,
 };
 
 /// A public source URL for requests whose target checks are under test. It
@@ -158,15 +159,19 @@ async fn allow_private_targets(app: &TestApp, token: &str, allow: bool) {
     assert_eq!(response.body["stream_proxy_allow_private_targets"], allow);
 }
 
-/// The `/api/stream-proxy` links a rewritten manifest contains, in order:
-/// whole URI lines and quoted `URI="…"` attribute values.
-fn manifest_links(manifest: &str) -> Vec<url::Url> {
+/// The proxied links starting with `prefix` that a rewritten manifest
+/// contains, in order: whole URI lines and quoted `URI="…"` attribute values.
+fn manifest_links_for(manifest: &str, prefix: &str) -> Vec<url::Url> {
     manifest
         .lines()
         .flat_map(|line| line.split('"'))
-        .filter(|part| part.starts_with("/api/stream-proxy?"))
+        .filter(|part| part.starts_with(prefix))
         .map(|link| url::Url::parse(&format!("http://backend{link}")).expect("valid proxy link"))
         .collect()
+}
+
+fn manifest_links(manifest: &str) -> Vec<url::Url> {
+    manifest_links_for(manifest, "/api/stream-proxy?")
 }
 
 fn query_value(link: &url::Url, name: &str) -> Option<String> {
@@ -815,6 +820,217 @@ async fn unknown_playback_handles_return_the_codes_the_player_renews_on() {
         )
         .await;
     assert_eq!(extra_field.status, StatusCode::UNPROCESSABLE_ENTITY);
+
+    app.shutdown().await;
+}
+
+/// Rewritten links in a managed HLS manifest must be accepted by the proxy
+/// itself: allowed origins keep `playback_handle` + `stream` without
+/// `source_url`/`headers`, while other origins fall back to a plain relay URL
+/// carrying `source_url` and never receive the account's cookies.
+#[tokio::test]
+async fn managed_hls_manifest_links_relay_segments_without_leaking_credentials_cross_origin() {
+    let fake = FakePlatform::start().await;
+    let other_cdn = LocalHttpServer::start_with(|_, request| match request.path.as_str() {
+        "/external.m4s" => (
+            [(header::CONTENT_TYPE, "video/iso.segment")],
+            "external-seg",
+        )
+            .into_response(),
+        _ => StatusCode::NOT_FOUND.into_response(),
+    })
+    .await;
+    let external_url = other_cdn.url("/external.m4s");
+    let manifest_body = format!(
+        "#EXTM3U\n\
+         #EXT-X-VERSION:7\n\
+         #EXT-X-TARGETDURATION:1\n\
+         #EXT-X-MAP:URI=\"init.m4s\"\n\
+         #EXTINF:1.0,\n\
+         seg-1.m4s\n\
+         #EXTINF:1.0,\n\
+         {external_url}\n"
+    );
+    let primary_cdn = LocalHttpServer::start_with(move |_, request| {
+        let manifest_body = manifest_body.clone();
+        match request.path.as_str() {
+            "/live/index.m3u8" => (
+                [(header::CONTENT_TYPE, "application/vnd.apple.mpegurl")],
+                manifest_body,
+            )
+                .into_response(),
+            "/live/init.m4s" => (
+                [(header::CONTENT_TYPE, "video/iso.segment")],
+                "init-section",
+            )
+                .into_response(),
+            "/live/seg-1.m4s" => (
+                [(header::CONTENT_TYPE, "video/iso.segment")],
+                "media-segment",
+            )
+                .into_response(),
+            _ => StatusCode::NOT_FOUND.into_response(),
+        }
+    })
+    .await;
+    let manifest_url = primary_cdn.url("/live/index.m3u8");
+
+    let room = fake.room("managed-hls");
+    room.set_live(
+        room.live("Managed HLS")
+            .header("Referer", "https://fake.invalid/")
+            .stream(json!({
+                "url": manifest_url,
+                "format": "hls",
+                "media": "fmp4",
+                "quality": "origin",
+                "bitrate": 1_000_000,
+            })),
+    );
+
+    let app = TestApp::start_with(Seed::live()).await;
+    let token = app.admin_token().await;
+    allow_private_targets(&app, &token, true).await;
+    app.select_account(&token, "platform-fake", "session=managed-hls-secret")
+        .await;
+
+    let parsed = app
+        .post("/api/parse", &token, &json!({ "url": room.url() }))
+        .await
+        .expect_status(StatusCode::OK)
+        .body;
+    let handle = parsed["playback"]["handle"]
+        .as_str()
+        .expect("managed playback handle");
+    let stream_index = parsed["playback"]["streams"]
+        .as_array()
+        .expect("managed streams")
+        .iter()
+        .position(|stream| stream["url"].as_str() == Some(manifest_url.as_str()))
+        .expect("HLS stream index")
+        .to_string();
+
+    let rewritten = fetch(
+        &app,
+        &proxy_path(&[
+            ("url", manifest_url.as_str()),
+            ("playback_handle", handle),
+            ("stream", stream_index.as_str()),
+            ("token", token.as_str()),
+        ]),
+    )
+    .await
+    .expect_status(StatusCode::OK);
+    assert_eq!(
+        rewritten.header(header::CONTENT_TYPE),
+        Some("application/vnd.apple.mpegurl")
+    );
+    assert_eq!(
+        rewritten.header(header::CACHE_CONTROL),
+        Some("private, no-store")
+    );
+    assert_eq!(
+        rewritten.header(header::REFERRER_POLICY),
+        Some("no-referrer")
+    );
+
+    let links = manifest_links(&rewritten.text);
+    assert_eq!(links.len(), 3, "{}", rewritten.text);
+    for (link, expected_target, expected_body) in [
+        (&links[0], primary_cdn.url("/live/init.m4s"), "init-section"),
+        (
+            &links[1],
+            primary_cdn.url("/live/seg-1.m4s"),
+            "media-segment",
+        ),
+    ] {
+        assert_eq!(
+            query_value(link, "url").as_deref(),
+            Some(expected_target.as_str())
+        );
+        assert_eq!(
+            query_value(link, "playback_handle").as_deref(),
+            Some(handle)
+        );
+        assert_eq!(
+            query_value(link, "stream").as_deref(),
+            Some(stream_index.as_str())
+        );
+        assert_eq!(query_value(link, "token").as_deref(), Some(token.as_str()));
+        assert!(query_value(link, "source_url").is_none(), "{link}");
+        assert!(query_value(link, "headers").is_none(), "{link}");
+
+        let segment = fetch(&app, &link[url::Position::BeforePath..])
+            .await
+            .expect_status(StatusCode::OK);
+        assert_eq!(segment.text, expected_body);
+    }
+
+    let cross_origin = &links[2];
+    assert_eq!(
+        query_value(cross_origin, "url").as_deref(),
+        Some(external_url.as_str())
+    );
+    assert!(query_value(cross_origin, "playback_handle").is_none());
+    assert!(query_value(cross_origin, "stream").is_none());
+    assert_eq!(
+        query_value(cross_origin, "source_url").as_deref(),
+        Some(room.url())
+    );
+    let external = fetch(&app, &cross_origin[url::Position::BeforePath..])
+        .await
+        .expect_status(StatusCode::OK);
+    assert_eq!(external.text, "external-seg");
+
+    let primary_requests = primary_cdn.received();
+    assert_eq!(primary_requests.len(), 3, "{primary_requests:?}");
+    for request in &primary_requests {
+        assert_eq!(request.header("cookie"), Some("session=managed-hls-secret"));
+        assert_eq!(request.header("referer"), Some("https://fake.invalid/"));
+    }
+    let other_requests = other_cdn.received();
+    assert_eq!(other_requests.len(), 1, "{other_requests:?}");
+    assert_eq!(other_requests[0].header("cookie"), None);
+    assert_eq!(other_requests[0].header("referer"), None);
+
+    // Web BFF mode emits `/stream-proxy` links without tokens and still omits
+    // `source_url` on managed links so the web proxy accepts them.
+    let web_rewritten = app
+        .send(
+            Method::GET,
+            &proxy_path(&[
+                ("url", manifest_url.as_str()),
+                ("playback_handle", handle),
+                ("stream", stream_index.as_str()),
+                ("web", "true"),
+            ]),
+            Some(&token),
+            None,
+        )
+        .await
+        .expect_status(StatusCode::OK)
+        .text;
+    assert!(!web_rewritten.contains("token="), "{web_rewritten}");
+    assert!(!web_rewritten.contains("/api/"), "{web_rewritten}");
+    let web_links = manifest_links_for(&web_rewritten, "/stream-proxy?");
+    assert_eq!(web_links.len(), 3, "{web_rewritten}");
+    for link in &web_links[..2] {
+        assert_eq!(
+            query_value(link, "playback_handle").as_deref(),
+            Some(handle)
+        );
+        assert_eq!(
+            query_value(link, "stream").as_deref(),
+            Some(stream_index.as_str())
+        );
+        assert!(query_value(link, "source_url").is_none(), "{link}");
+        assert!(query_value(link, "headers").is_none(), "{link}");
+    }
+    assert!(query_value(&web_links[2], "playback_handle").is_none());
+    assert_eq!(
+        query_value(&web_links[2], "source_url").as_deref(),
+        Some(room.url())
+    );
 
     app.shutdown().await;
 }

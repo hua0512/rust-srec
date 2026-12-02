@@ -665,11 +665,9 @@ impl TestApp {
         created
     }
 
-    /// Make a cookie account the selection on `platform_id`, then disable it,
-    /// so the platform's only account is unusable and a managed parse there
-    /// fails before any request. Cookie-only platforms make no request to
-    /// create, select or disable an account.
-    pub async fn select_disabled_account(&self, token: &str, platform_id: &str) {
+    /// Create an enabled cookie account on `platform_id` and make it the
+    /// platform's fixed selection. Returns the created profile body.
+    pub async fn select_account(&self, token: &str, platform_id: &str, cookies: &str) -> Value {
         let profile = self
             .post(
                 "/api/credentials/profiles",
@@ -679,7 +677,7 @@ impl TestApp {
                     "label": format!("{platform_id} account"),
                     "enabled": true,
                     "material": {
-                        "cookies": "session=e2e",
+                        "cookies": cookies,
                         "refresh_token": null,
                         "access_token": null,
                         "reauth_config": null,
@@ -699,10 +697,21 @@ impl TestApp {
             .await
             .expect_status(StatusCode::OK);
 
+        profile.body
+    }
+
+    /// Make a cookie account the selection on `platform_id`, then disable it,
+    /// so the platform's only account is unusable and a managed parse there
+    /// fails before any request. Cookie-only platforms make no request to
+    /// create, select or disable an account.
+    pub async fn select_disabled_account(&self, token: &str, platform_id: &str) {
+        let profile = self.select_account(token, platform_id, "session=e2e").await;
+        let profile_id = id_of(&profile);
+
         self.patch(
             &format!("/api/credentials/profiles/{profile_id}"),
             token,
-            &json!({ "expected_version": profile.body["version"], "enabled": false }),
+            &json!({ "expected_version": profile["version"], "enabled": false }),
         )
         .await
         .expect_status(StatusCode::OK);

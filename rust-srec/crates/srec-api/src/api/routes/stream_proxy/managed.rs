@@ -3,7 +3,7 @@
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
 
-use super::hls::{ManagedRelay, RelayContext};
+use super::hls::{ManagedRelay, RelayAuth, RelayContext};
 use super::ssrf::stream_proxy_client;
 use super::upstream::{
     fetch_upstream_bound, is_hop_by_hop, is_page_or_api_content_type, relay_upstream,
@@ -76,15 +76,14 @@ pub(super) async fn managed_stream_proxy(
         incoming,
         upstream,
         RelayContext {
-            headers: None,
-            token,
-            source_url: Some(&data.source.url),
-            web: query.web,
-            playback: Some(ManagedRelay {
+            auth: RelayAuth::Managed(ManagedRelay {
                 handle,
                 stream,
                 data: &data,
             }),
+            token,
+            source_url: Some(&data.source.url),
+            web: query.web,
         },
     )
     .await?;

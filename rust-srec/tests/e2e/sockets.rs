@@ -836,3 +836,47 @@ async fn downloads_snapshot_lists_queued_recordings_with_their_session_and_prior
 
     app.shutdown().await;
 }
+
+/// A managed-account recording keeps its signed stream URL out of WebSocket
+/// snapshots while preserving the public CDN hostname that the streamer card
+/// displays.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn downloads_snapshot_preserves_cdn_host_while_redacting_managed_download_url() {
+    let fake = FakePlatform::start().await;
+    let room = fake.room("managed-cdn");
+    room.set_live(room.live("Managed CDN"));
+    let app = TestApp::start_with(Seed::live()).await;
+    let token = app.admin_token().await;
+    app.select_account(&token, "platform-fake", "session=managed-cdn-secret")
+        .await;
+
+    let streamer_id = id_of(
+        &app.create_enabled_streamer(&token, json!({ "name": "Managed", "url": room.url() }))
+            .await,
+    );
+    room.wait_for_media_connection(1).await;
+
+    let mut socket = query_socket(&app, "/api/downloads/ws", &token).await;
+    let snapshot = next_snapshot(&mut socket).await;
+    let state = snapshot
+        .downloads
+        .iter()
+        .find(|item| {
+            item.meta
+                .as_ref()
+                .is_some_and(|meta| meta.streamer_id == streamer_id)
+        })
+        .unwrap_or_else(|| panic!("active managed download missing from snapshot: {snapshot:?}"));
+    let meta = state.meta.as_ref().expect("download meta");
+    assert_eq!(meta.download_url, "");
+    assert_eq!(
+        meta.cdn_host,
+        url::Url::parse(&room.flv_url())
+            .expect("the room's FLV URL")
+            .authority()
+    );
+
+    room.set_offline();
+    room.end();
+    app.shutdown().await;
+}

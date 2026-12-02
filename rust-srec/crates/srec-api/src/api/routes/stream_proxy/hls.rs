@@ -1,12 +1,29 @@
 //! HLS manifest detection and URI rewriting for relayed playlists.
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy)]
 pub(super) struct RelayContext<'a> {
-    pub(super) headers: Option<&'a str>,
+    pub(super) auth: RelayAuth<'a>,
     pub(super) token: Option<&'a str>,
     pub(super) source_url: Option<&'a str>,
     pub(super) web: bool,
-    pub(super) playback: Option<ManagedRelay<'a>>,
+}
+
+impl RelayContext<'_> {
+    /// Whether the relay carries client-supplied headers or a managed account handle.
+    pub(super) fn carries_auth(&self) -> bool {
+        matches!(
+            self.auth,
+            RelayAuth::Managed(_) | RelayAuth::Plain { headers: Some(_) }
+        )
+    }
+}
+
+/// How relayed manifest links authenticate follow-up requests: either client
+/// headers on a plain relay or a server-side managed playback handle (never both).
+#[derive(Clone, Copy)]
+pub(super) enum RelayAuth<'a> {
+    Plain { headers: Option<&'a str> },
+    Managed(ManagedRelay<'a>),
 }
 
 /// The managed context a rewritten manifest's links stay bound to.
@@ -20,25 +37,36 @@ pub(super) struct ManagedRelay<'a> {
 fn build_proxy_url(target: &url::Url, context: RelayContext<'_>) -> String {
     let mut serializer = url::form_urlencoded::Serializer::new(String::new());
     serializer.append_pair("url", target.as_str());
-    // Links to origins the context may not authenticate get a plain relay URL,
-    // so the proxy can refuse the handle for every other host.
-    if let Some(playback) = context.playback
-        && playback
-            .data
-            .permits_authentication(target, playback.stream)
-    {
-        serializer
-            .append_pair("playback_handle", playback.handle)
-            .append_pair("stream", &playback.stream.to_string());
-    }
-    if let Some(headers) = context.headers {
-        serializer.append_pair("headers", headers);
+    // Managed requests derive headers and source routing from the handle and
+    // reject client `headers`/`source_url` parameters. Links to origins the
+    // context may not authenticate fall back to a plain relay URL so the proxy
+    // can refuse the handle for every other host.
+    match context.auth {
+        RelayAuth::Managed(playback)
+            if playback
+                .data
+                .permits_authentication(target, playback.stream) =>
+        {
+            serializer
+                .append_pair("playback_handle", playback.handle)
+                .append_pair("stream", &playback.stream.to_string());
+        }
+        RelayAuth::Managed(_) => {
+            if let Some(source_url) = context.source_url {
+                serializer.append_pair("source_url", source_url);
+            }
+        }
+        RelayAuth::Plain { headers } => {
+            if let Some(headers) = headers {
+                serializer.append_pair("headers", headers);
+            }
+            if let Some(source_url) = context.source_url {
+                serializer.append_pair("source_url", source_url);
+            }
+        }
     }
     if let Some(token) = context.token.filter(|_| !context.web) {
         serializer.append_pair("token", token);
-    }
-    if let Some(source_url) = context.source_url {
-        serializer.append_pair("source_url", source_url);
     }
     let path = if context.web {
         "/stream-proxy"

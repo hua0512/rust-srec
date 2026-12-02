@@ -9,7 +9,7 @@ use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 use tower::ServiceExt;
 
-use super::hls::{ManagedRelay, RelayContext, rewrite_hls_manifest};
+use super::hls::{ManagedRelay, RelayAuth, RelayContext, rewrite_hls_manifest};
 use super::managed::{managed_media_headers, managed_target};
 use super::ssrf::{resolve_public_addresses, stream_proxy_client};
 use super::upstream::{fetch_upstream_bound, is_page_or_api_content_type};
@@ -111,14 +111,14 @@ fn managed_manifest_links_carry_real_urls_and_the_handle_only_for_allowed_origin
         manifest,
         &url::Url::parse("https://cdn.test/live/index.m3u8").unwrap(),
         RelayContext {
-            token: Some("api-token"),
-            source_url: Some(&data.source.url),
-            playback: Some(ManagedRelay {
+            auth: RelayAuth::Managed(ManagedRelay {
                 handle: &context.handle,
                 stream: 0,
                 data: &data,
             }),
-            ..RelayContext::default()
+            token: Some("api-token"),
+            source_url: Some(&data.source.url),
+            web: false,
         },
     );
     for secret in ["secret-cookie", "secret-access", "Cookie", "Authorization"] {
@@ -143,6 +143,7 @@ fn managed_manifest_links_carry_real_urls_and_the_handle_only_for_allowed_origin
             Some(context.handle.as_str())
         );
         assert_eq!(query_value(link, "stream").as_deref(), Some("0"));
+        assert!(query_value(link, "source_url").is_none(), "{link}");
     }
     for target in [
         "https://keys.test/key?sig=k",
@@ -312,11 +313,12 @@ fn rewrites_hls_resource_uris_without_changing_line_endings() {
         manifest,
         &base_url,
         RelayContext {
-            headers: Some(r#"{"Referer":"https://source.example/"}"#),
+            auth: RelayAuth::Plain {
+                headers: Some(r#"{"Referer":"https://source.example/"}"#),
+            },
             token: Some("desktop-token"),
             source_url: Some("https://source.example/channel"),
             web: false,
-            playback: None,
         },
     );
 

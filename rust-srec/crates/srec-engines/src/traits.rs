@@ -942,8 +942,10 @@ pub struct DownloadInfo {
     pub manual_split: pipeline_common::ManualSplitSnapshot,
     /// Download ID.
     pub id: String,
-    /// Stream URL being downloaded.
+    /// Stream URL being downloaded, or empty when redacted for managed credentials.
     pub url: String,
+    /// Stream CDN host (`host[:port]`), preserved even when `url` is redacted for managed credentials.
+    pub cdn_host: String,
     /// Streamer ID.
     pub streamer_id: String,
     /// Session ID.

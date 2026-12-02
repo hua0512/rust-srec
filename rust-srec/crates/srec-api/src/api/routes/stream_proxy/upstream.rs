@@ -198,8 +198,7 @@ pub(super) async fn relay_upstream(
     let hls_content_type = is_hls_content_type(upstream.headers());
     let authenticated = state.auth_service.is_some()
         || context.token.is_some()
-        || context.headers.is_some()
-        || context.playback.is_some()
+        || context.carries_auth()
         || headers_in.contains_key(axum::http::header::AUTHORIZATION)
         || headers_in.contains_key(axum::http::header::COOKIE);
 

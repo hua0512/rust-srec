@@ -22,7 +22,7 @@ use axum::routing::get;
 use serde::Deserialize;
 use tokio_util::sync::CancellationToken;
 
-use self::hls::RelayContext;
+use self::hls::{RelayAuth, RelayContext};
 use self::managed::managed_stream_proxy;
 pub(super) use self::ssrf::{stream_proxy_client, validate_target_url};
 pub(super) use self::upstream::fetch_upstream;
@@ -244,11 +244,12 @@ pub async fn stream_proxy_get(
         headers_in,
         upstream,
         RelayContext {
-            headers: query.headers.as_deref(),
+            auth: RelayAuth::Plain {
+                headers: query.headers.as_deref(),
+            },
             token: relay_token,
             source_url: Some(source_url),
             web: query.web,
-            playback: None,
         },
     )
     .await

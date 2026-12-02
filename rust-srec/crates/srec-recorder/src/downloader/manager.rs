@@ -154,6 +154,7 @@ impl From<&ActiveDownload> for DownloadInfo {
             } else {
                 config.url.clone()
             },
+            cdn_host: srec_core::utils::url::extract_host(&config.url).unwrap_or_default(),
             streamer_id: config.streamer_id.clone(),
             session_id: config.session_id.clone(),
             engine_type: download.handle.engine_type,

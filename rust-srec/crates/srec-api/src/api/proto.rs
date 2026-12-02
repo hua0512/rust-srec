@@ -35,7 +35,7 @@ impl From<&DownloadInfo> for DownloadMeta {
             started_at_ms: info.started_at.as_millisecond(),
             // Identity metadata is immutable; manual_split has its own revision.
             updated_at_ms: info.started_at.as_millisecond(),
-            cdn_host: crate::utils::url::extract_host(&info.url).unwrap_or_default(),
+            cdn_host: info.cdn_host.clone(),
             download_url: info.url.clone(),
         }
     }
