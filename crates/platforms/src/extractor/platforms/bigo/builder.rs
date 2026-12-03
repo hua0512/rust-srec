@@ -169,12 +169,13 @@ impl Bigo {
     ) -> Self {
         let mut extractor = Extractor::new("bigo", url, client);
         extractor.set_origin_and_referer_static(Self::BASE_URL);
-        let signed_in = cookies
-            .as_deref()
-            .is_some_and(|cookies| !cookies.trim().is_empty());
         if let Some(cookies) = cookies {
-            extractor.set_cookies_from_string(&cookies);
+            let scoped = super::account::auth_cookie_header(&cookies);
+            if !scoped.is_empty() {
+                extractor.set_cookies_from_string(&scoped);
+            }
         }
+        let signed_in = !extractor.get_cookies().is_empty();
 
         let stream_password = extras_get_str(extras.as_ref(), "stream_password")
             .or_else(|| extras_get_str(extras.as_ref(), "password"))
@@ -407,18 +408,19 @@ impl Bigo {
         }
         // A locked room reads as offline until `verify` unlocks it, so this
         // comes before any conclusion drawn from an offline answer.
-        if data.pass_room == Some(true) && (password.is_none() || !data.has_playable_source()) {
+        let playable = data.playable_url();
+        if data.pass_room == Some(true) && (password.is_none() || playable.is_none()) {
             return Err(ExtractorError::PrivateContent);
         }
-        if !data.has_playable_source() {
+        let Some(url) = playable else {
             if data.is_room_live() {
                 return Err(ExtractorError::ValidationError(
-                    "bigo studio response for a live room omitted hls_src".to_string(),
+                    "bigo studio response for a live room omitted a playable HLS URL".to_string(),
                 ));
             }
             return Ok(None);
-        }
-        Ok(data.hls_src)
+        };
+        Ok(Some(url))
     }
 
     /// Fills in the web stream's URL from the studio.
@@ -669,6 +671,57 @@ mod tests {
         let request = received.lock().unwrap()[0].to_ascii_lowercase();
         assert!(request.starts_with("get /?bigoid=400500600 "), "{request}");
         assert!(!request.contains("\r\ncookie:"), "{request}");
+    }
+
+    #[tokio::test]
+    async fn studio_request_sends_only_uniqid_when_present_and_falls_back_otherwise() {
+        for (cookies, expected_pairs) in [
+            ("uniqid=u; tid=t; yyuid=1; _ga=noise", &["uniqid=u"][..]),
+            ("Cookie: uniqid=u; tid=t", &["uniqid=u"][..]),
+            ("bare_uniqid_val", &["uniqid=bare_uniqid_val"][..]),
+            ("tid=t; yyuid=1", &["tid=t", "yyuid=1"][..]),
+            ("uniqid=; tid=t; yyuid=1", &["tid=t", "yyuid=1"][..]),
+        ] {
+            let mut bigo = Bigo::new(
+                "https://www.bigo.tv/400500600".to_string(),
+                default_client(),
+                Some(cookies.to_owned()),
+                None,
+            );
+            assert!(bigo.signed_in, "cookies={cookies:?}");
+            bigo.presence_api = Cow::Owned(serve_in_order(vec![("200 OK", LIVE)]).await.0);
+            let (studio_api, studio_received) = serve_in_order(vec![("200 OK", STUDIO_LIVE)]).await;
+            bigo.studio_api = Cow::Owned(studio_api);
+            bigo.recheck_delay = Duration::ZERO;
+
+            assert_eq!(web_url(&bigo).await.unwrap(), PLAYLIST);
+            let request = studio_received.lock().unwrap()[0].to_ascii_lowercase();
+            let cookie_line = request
+                .lines()
+                .find_map(|line| line.strip_prefix("cookie:"))
+                .expect("studio request should include cookie header");
+            let mut actual: Vec<&str> = cookie_line
+                .split(';')
+                .map(str::trim)
+                .filter(|pair| !pair.is_empty())
+                .collect();
+            actual.sort_unstable();
+            assert_eq!(
+                actual, expected_pairs,
+                "cookies={cookies:?}\nrequest:\n{request}"
+            );
+        }
+
+        // Empty or unparseable cookie strings must not mark the extractor as signed in.
+        for empty in ["   ", "uniqid=", ";;;"] {
+            let bigo = Bigo::new(
+                "https://www.bigo.tv/400500600".to_string(),
+                default_client(),
+                Some(empty.to_owned()),
+                None,
+            );
+            assert!(!bigo.signed_in, "empty={empty:?}");
+        }
     }
 
     #[tokio::test]

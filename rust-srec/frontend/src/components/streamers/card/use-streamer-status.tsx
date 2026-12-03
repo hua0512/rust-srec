@@ -33,6 +33,8 @@ function blockLabel(reason: UnavailableReason): ReactNode {
       return <Trans>Account needs login</Trans>;
     case 'profiles_disabled':
       return <Trans>Accounts disabled</Trans>;
+    case 'resting':
+      return <Trans>Account cooling down</Trans>;
     case 'attempts_exhausted':
       return <Trans>Accounts failing</Trans>;
     case 'bound_profile_unavailable':
@@ -50,6 +52,13 @@ function blockDetail(reason: UnavailableReason): ReactNode {
       return <Trans>This streamer has no account with a valid login.</Trans>;
     case 'profiles_disabled':
       return <Trans>This streamer only uses disabled accounts.</Trans>;
+    case 'resting':
+      return (
+        <Trans>
+          Selected accounts are temporarily cooling down after the platform
+          turned them away.
+        </Trans>
+      );
     case 'bound_profile_unavailable':
       return (
         <Trans>The account the recording uses can no longer be used.</Trans>

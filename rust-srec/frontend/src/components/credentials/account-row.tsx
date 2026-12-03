@@ -32,7 +32,12 @@ import {
 import { useMenuDialog } from '@/hooks/use-menu-dialog';
 import { cn } from '@/lib/utils';
 import type { CredentialProfileDetail } from '@/api/schemas/credential-profiles';
-import { attentionReason, VALIDITY_STYLES } from './account-health';
+import {
+  attentionReason,
+  isAccountResting,
+  RESTING_STYLE,
+  VALIDITY_STYLES,
+} from './account-health';
 import { AccountAvatar } from './account-avatar';
 import { AccountDetails, AccountSummaryLine } from './account-usage';
 import { ROW_BUTTON, RowExpandButton } from '@/components/shared/list-panel';
@@ -92,6 +97,10 @@ function StatusWord({ detail }: { detail: CredentialProfileDetail }) {
         <Trans>Disabled</Trans>
       </span>
     );
+  if (isAccountResting(detail))
+    return (
+      <span className={RESTING_STYLE.text}>{i18n._(RESTING_STYLE.label)}</span>
+    );
   const validity = detail.health?.validity ?? 'unknown';
   if (validity === 'unknown' && !detail.capabilities.validate) return null;
   const style = VALIDITY_STYLES[validity];
@@ -133,6 +142,7 @@ export function AccountRow({
           <AccountAvatar
             label={profile.label}
             validity={detail.health?.validity}
+            resting={isAccountResting(detail)}
             enabled={profile.enabled}
           />
           <div className="min-w-0 flex-1">

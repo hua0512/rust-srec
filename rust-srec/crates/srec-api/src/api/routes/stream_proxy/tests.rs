@@ -225,6 +225,24 @@ fn managed_resource_headers_keep_each_cdns_cookie_without_changing_the_account()
     assert_eq!(data.snapshot.material.cookies, "session=secret-cookie");
 }
 
+#[test]
+fn managed_media_headers_omits_account_cookies_when_forwarding_disabled() {
+    let service = crate::api::playback_context::PlaybackContextService::default();
+    let (source, mut snapshot, mut media) =
+        crate::api::playback_context::test_bundle("https://cdn.test/a.m3u8");
+    snapshot.forward_cookies_to_media = false;
+    media.headers = Some(
+        [("Referer".into(), "https://www.bigo.tv/".into())]
+            .into_iter()
+            .collect(),
+    );
+    let context = service.insert("alice", source, snapshot, media).unwrap();
+    let data = service.get(&context.handle, "alice").unwrap();
+    let headers = managed_media_headers(&data, 0, &HeaderMap::new()).unwrap();
+    assert!(headers.get(header::COOKIE).is_none());
+    assert_eq!(headers[header::REFERER], "https://www.bigo.tv/");
+}
+
 #[tokio::test]
 async fn managed_redirect_cannot_forward_authentication_to_another_variant_origin() {
     tokio::time::timeout(Duration::from_secs(5), async {

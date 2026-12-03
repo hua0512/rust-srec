@@ -179,6 +179,7 @@ notification:
       reason:
         login_required: "所有可用账号都需要重新登录"
         profiles_disabled: "所选账号均已停用"
+        resting: "可用账号均被平台暂时限流，正在冷却中"
         bound_profile_unavailable: "录制所绑定的账号不可用"
         binding_policy_changed: "录制期间账号选择已更改"
         attempts_exhausted: "本次检查允许的尝试均已失败"

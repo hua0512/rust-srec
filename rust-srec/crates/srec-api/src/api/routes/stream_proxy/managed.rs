@@ -163,9 +163,9 @@ pub(super) fn managed_media_headers(
         headers.insert(name, value);
     }
     // The post-extraction snapshot includes any committed reactive login. It
-    // wins duplicate cookie names over stale extractor header copies.
-    let cookie =
-        crate::credentials::merge_cookie_updates(&data.snapshot.material.cookies, cookie_updates);
+    // wins duplicate cookie names over stale extractor header copies, unless
+    // the provider withholds account cookies from media hosts.
+    let cookie = data.snapshot.media_cookies(cookie_updates);
     if !cookie.is_empty() {
         headers.insert(
             reqwest::header::COOKIE,

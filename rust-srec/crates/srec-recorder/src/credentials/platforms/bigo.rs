@@ -37,6 +37,18 @@ impl CredentialProvider for BigoProvider {
         }
     }
 
+    /// Bigo room checks and native-stream captures work without an account;
+    /// only HLS fallback on some rooms requires one.
+    fn accounts_optional(&self) -> bool {
+        true
+    }
+
+    /// Bigo media CDNs authenticate with signed URLs rather than account
+    /// cookies.
+    fn forward_cookies_to_media(&self) -> bool {
+        false
+    }
+
     /// Bigo answers with its login wall both for a lapsed login and, for a
     /// while, for a working account it has flagged as unusual traffic. A
     /// wall that the refresh before it found signed in is the second kind.

@@ -244,7 +244,7 @@ impl CredentialExecutionService {
                 self.repair(&profile, platform, route, deadline).await
             }
             AccountStatus::Repairable | AccountStatus::Revoked => {
-                self.mark_invalid(&profile, platform).await?;
+                self.mark_invalid(&profile, platform, None).await?;
                 Err(Error::Extractor(ExtractorError::Authentication {
                     code: "login_required".into(),
                 }))
@@ -316,7 +316,7 @@ impl CredentialExecutionService {
     ) -> Result<()> {
         let id = step.id;
         match error {
-            Error::Extractor(ExtractorError::Authentication { .. }) => {
+            Error::Extractor(ExtractorError::Authentication { code }) => {
                 let provider = self.providers.provider(&attempts.platform);
                 if !attempts.repaired.contains(id)
                     && provider.capabilities().refresh
@@ -326,6 +326,7 @@ impl CredentialExecutionService {
                         profile_id = %id,
                         platform_id = %step.policy.platform_id,
                         attempt = step.attempt + 1,
+                        code = %code,
                         "Credential profile rejected; repairing it before the next attempt"
                     );
                     self.repository
@@ -343,23 +344,29 @@ impl CredentialExecutionService {
                         route: step.route.clone(),
                     });
                 } else if let Some(rest) = provider.rejection_rest() {
+                    let until = Instant::now() + rest;
+                    let until_ms = srec_sqlite::time::now_ms()
+                        .saturating_add(i64::try_from(rest.as_millis()).unwrap_or(i64::MAX));
                     self.resting.lock().insert(
                         id.to_owned(),
                         Rest {
                             revision: profile.revision,
-                            until: Instant::now() + rest,
+                            until,
+                            until_ms,
                         },
                     );
                     tracing::warn!(
                         profile_id = %id,
                         platform = %attempts.platform,
+                        code = %code,
                         rest_secs = rest.as_secs(),
                         "Credential profile turned away by the platform; resting it before trying it again"
                     );
                     attempts.exclusions.resting = true;
                     attempts.previous = Some((id.to_owned(), "resting"));
                 } else {
-                    self.mark_invalid(profile, &attempts.platform).await?;
+                    self.mark_invalid(profile, &attempts.platform, Some(&code))
+                        .await?;
                     attempts.exclusions.login_required = true;
                     attempts.previous = Some((id.to_owned(), "authentication_failed"));
                 }

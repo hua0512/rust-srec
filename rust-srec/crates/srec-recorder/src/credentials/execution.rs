@@ -23,7 +23,7 @@ use tokio::sync::Mutex as AsyncMutex;
 
 #[cfg(test)]
 use self::state::{AttemptStep, USE_RECORD_WINDOW};
-use self::state::{Cursor, Rest};
+use self::state::{Cursor, Rest, UnavailableEntry};
 pub use self::state::{Exclusions, next_renewal_at};
 #[cfg(test)]
 use super::{
@@ -33,7 +33,7 @@ use super::{
 };
 use super::{
     CredentialBinding, CredentialMaterial, CredentialProfileHealth, CredentialProfileSummary,
-    CredentialProviderRegistry, CredentialUnavailable,
+    CredentialProviderRegistry,
 };
 use crate::proxies::ResolvedRoute;
 #[cfg(test)]
@@ -50,6 +50,23 @@ pub struct CredentialSnapshot {
     /// downloads, danmu and playback. Platforms may tie what they hand out to
     /// the address that asked for it.
     pub route: ResolvedRoute,
+    /// Whether `material.cookies` should be attached to media requests
+    /// (downloads and the playback proxy).
+    pub forward_cookies_to_media: bool,
+}
+
+impl CredentialSnapshot {
+    /// Cookie header value for media requests (downloads and playback proxy),
+    /// combining any extractor-supplied media cookie updates with the
+    /// account's cookies only when this provider forwards them to media hosts.
+    pub fn media_cookies<'a>(&'a self, updates: impl IntoIterator<Item = &'a str>) -> String {
+        let base = if self.forward_cookies_to_media {
+            self.material.cookies.as_str()
+        } else {
+            ""
+        };
+        crate::credentials::merge_cookie_updates(base, updates)
+    }
 }
 
 impl std::fmt::Debug for CredentialSnapshot {
@@ -59,6 +76,7 @@ impl std::fmt::Debug for CredentialSnapshot {
             .field("binding", &self.binding)
             .field("material", &"[redacted]")
             .field("route", &self.route.kind())
+            .field("forward_cookies_to_media", &self.forward_cookies_to_media)
             .finish()
     }
 }
@@ -87,7 +105,11 @@ pub struct CredentialExecutionService {
     providers: Arc<CredentialProviderRegistry>,
     cursors: Mutex<HashMap<String, Cursor>>,
     locks: dashmap::DashMap<String, Weak<AsyncMutex<()>>>,
-    unavailable: Mutex<HashMap<String, (CredentialUnavailable, Instant)>>,
+    unavailable: Mutex<HashMap<String, UnavailableEntry>>,
+    /// Per-policy timestamp of the last `CredentialEvent::Unavailable` alert,
+    /// tracked independently of `unavailable` so anonymous fallbacks never
+    /// reset the 600-second notification throttle.
+    unavailable_notified: Mutex<HashMap<String, Instant>>,
     /// When this process last wrote each account's last use.
     used: Mutex<HashMap<String, Instant>>,
     /// Accounts resting after a rejection their provider may lift by itself.
@@ -105,6 +127,7 @@ impl CredentialExecutionService {
             cursors: Mutex::new(HashMap::new()),
             locks: dashmap::DashMap::new(),
             unavailable: Mutex::new(HashMap::new()),
+            unavailable_notified: Mutex::new(HashMap::new()),
             used: Mutex::new(HashMap::new()),
             resting: Mutex::new(HashMap::new()),
         }

@@ -8,9 +8,10 @@
 //! with an RC4 session key encrypted to it. Each direction then runs its own
 //! RC4 keystream from that key.
 
+use std::collections::HashSet;
 use std::fmt;
 use std::io;
-use std::net::Ipv4Addr;
+use std::net::{IpAddr, Ipv4Addr};
 use std::time::Duration;
 
 use bytes::{Buf, BufMut, Bytes, BytesMut, TryGetError};
@@ -24,8 +25,11 @@ use super::ticket::Ticket;
 use super::{NativeError, Route};
 use crate::danmaku::proxy::BoxedTransport;
 
-/// Linkd's addresses, tried in order. The ticket answer lists none.
+/// Fallback Linkd addresses tried after any valid endpoints advertised in
+/// `getWebSocketLink`'s `wssLinkd` list.
 const ADDRESSES: [(&str, u16); 2] = [("164.90.67.6", 54953), ("164.90.64.60", 1299)];
+/// Maximum number of advertised `wssLinkd` endpoints accepted before fallbacks.
+const MAX_ADVERTISED_ADDRESSES: usize = 4;
 /// Bound on reaching one address, exchanging keys and signing in.
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(15);
 /// Bound on the answer to a room lookup.
@@ -86,25 +90,32 @@ pub(super) struct Frame {
 }
 
 impl Linkd {
-    /// Signs in with `ticket` at the first address that accepts it. An
-    /// address that is unreachable, times out or answers
-    /// [`NativeError::IpRestricted`] moves on to the next; a rejected login
-    /// or an unexpected answer ends the attempt. When one address answered
+    /// Signs in with `ticket` at the first address that accepts it. Valid
+    /// addresses advertised in the ticket are tried before the fallback list.
+    /// An address that is unreachable, times out, fails the binary handshake,
+    /// or answers [`NativeError::IpRestricted`] moves on to the next; an
+    /// explicit login rejection ends the attempt. When one address answered
     /// `IpRestricted` and the rest could not be reached, that is the error.
     pub async fn connect(route: &Route, ticket: &Ticket) -> Result<Self, NativeError> {
-        let [first, others @ ..] = ADDRESSES;
-        let mut result = Self::connect_to(first, route, ticket).await;
+        let candidates = linkd_candidates(&ticket.addresses);
+        let mut iter = candidates.iter();
+        let Some((first_host, first_port)) = iter.next() else {
+            return Err(NativeError::Protocol("no Linkd address available".into()));
+        };
+        let mut result = Self::connect_to((first_host, *first_port), route, ticket).await;
         let mut restricted = false;
-        for address in others {
+        for (host, port) in iter {
             match result {
                 Err(NativeError::IpRestricted) => restricted = true,
-                Err(NativeError::Io(_) | NativeError::Timeout(_)) => {}
+                Err(NativeError::Io(_) | NativeError::Timeout(_) | NativeError::Protocol(_)) => {}
                 _ => break,
             }
-            result = Self::connect_to(address, route, ticket).await;
+            result = Self::connect_to((host, *port), route, ticket).await;
         }
         match result {
-            Err(NativeError::Io(_) | NativeError::Timeout(_)) if restricted => {
+            Err(NativeError::Io(_) | NativeError::Timeout(_) | NativeError::Protocol(_))
+                if restricted =>
+            {
                 Err(NativeError::IpRestricted)
             }
             result => result,
@@ -682,6 +693,116 @@ impl Linkd {
     }
 }
 
+/// Builds the ordered, deduplicated Linkd candidate list: valid advertised
+/// `wssLinkd` endpoints first (up to [`MAX_ADVERTISED_ADDRESSES`]), followed
+/// by the built-in fallback [`ADDRESSES`].
+fn linkd_candidates(advertised: &[String]) -> Vec<(String, u16)> {
+    let mut seen = HashSet::new();
+    let mut result =
+        Vec::with_capacity(advertised.len().min(MAX_ADVERTISED_ADDRESSES) + ADDRESSES.len());
+    for raw in advertised {
+        if result.len() >= MAX_ADVERTISED_ADDRESSES {
+            break;
+        }
+        if let Some(addr) = parse_linkd_address(raw)
+            && seen.insert(addr.clone())
+        {
+            result.push(addr);
+        }
+    }
+    for &(host, port) in &ADDRESSES {
+        let addr = (host.to_owned(), port);
+        if seen.insert(addr.clone()) {
+            result.push(addr);
+        }
+    }
+    result
+}
+
+/// Parses one advertised `[/]host:port` Linkd endpoint, allowing only globally
+/// routable IP addresses or official BIGO hostnames so untrusted JSON cannot
+/// redirect raw TCP connections to loopback or private networks.
+fn parse_linkd_address(raw: &str) -> Option<(String, u16)> {
+    let trimmed = raw.trim().strip_prefix('/').unwrap_or(raw.trim()).trim();
+    if trimmed.is_empty()
+        || trimmed.contains("://")
+        || trimmed.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return None;
+    }
+    let (host, port_str) = if let Some(rest) = trimmed.strip_prefix('[') {
+        let (host, after) = rest.split_once("]:")?;
+        (host, after)
+    } else {
+        let (host, port_str) = trimmed.rsplit_once(':')?;
+        if host.contains(':') {
+            return None;
+        }
+        (host, port_str)
+    };
+    let port: u16 = port_str.parse().ok().filter(|&port| port > 0)?;
+    if let Ok(ip) = host.parse::<IpAddr>() {
+        if !is_public_ip(ip) {
+            return None;
+        }
+        return Some((ip.to_string(), port));
+    }
+    if is_allowed_bigo_host(host) {
+        return Some((host.trim_end_matches('.').to_ascii_lowercase(), port));
+    }
+    None
+}
+
+fn is_public_ipv4(ip: Ipv4Addr) -> bool {
+    let [a, b, ..] = ip.octets();
+    !ip.is_private()
+        && !ip.is_loopback()
+        && !ip.is_link_local()
+        && !ip.is_broadcast()
+        && !ip.is_documentation()
+        && !ip.is_unspecified()
+        && !ip.is_multicast()
+        // RFC 6598 Carrier-Grade NAT (100.64.0.0/10)
+        && !(a == 100 && (64..=127).contains(&b))
+        // Reserved / IETF blocks (0.0.0.0/8, 240.0.0.0/4) and benchmarking (198.18.0.0/15)
+        && a != 0
+        && a < 240
+        && !(a == 198 && (18..=19).contains(&b))
+}
+
+fn is_public_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => is_public_ipv4(v4),
+        IpAddr::V6(v6) => {
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                return is_public_ipv4(v4);
+            }
+            let segments = v6.segments();
+            let is_documentation = segments[0] == 0x2001 && segments[1] == 0x0db8;
+            !v6.is_loopback()
+                && !v6.is_unspecified()
+                && !v6.is_multicast()
+                && !v6.is_unique_local()
+                && !v6.is_unicast_link_local()
+                && !is_documentation
+        }
+    }
+}
+
+fn is_allowed_bigo_host(host: &str) -> bool {
+    let lower = host.trim_end_matches('.').to_ascii_lowercase();
+    const SUFFIXES: [&str; 3] = [".bigo.tv", ".bigo.sg", ".bigolive.tv"];
+    !lower.is_empty()
+        && lower.len() <= 253
+        && !lower
+            .split('.')
+            .any(|label| label.is_empty() || label.starts_with('-') || label.ends_with('-'))
+        && lower
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'.')
+        && SUFFIXES.iter().any(|suffix| lower.ends_with(suffix))
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::Value;
@@ -803,6 +924,38 @@ mod tests {
         );
         assert_eq!(channel.flags, Some(0x8000_0002));
         assert!(!channel.multi_guest());
+    }
+
+    #[test]
+    fn linkd_candidates_prefers_valid_public_advertised_addresses_and_keeps_fallbacks() {
+        let advertised: Vec<String> = [
+            "/164.90.64.60:1299", // valid public IP with leading slash (duplicates fallback)
+            "203.0.113.10:54953", // RFC 5737 documentation IP -> rejected
+            "127.0.0.1:54953",    // loopback -> rejected
+            "10.0.0.1:54953",     // private -> rejected
+            "169.254.169.254:80", // link-local / IMDS -> rejected
+            "100.64.0.1:54953",   // CGNAT -> rejected
+            "[::ffff:127.0.0.1]:54953", // IPv4-mapped loopback -> rejected
+            "internal.corp:54953", // arbitrary hostname -> rejected
+            "wss://164.90.67.6:54953", // URL scheme -> rejected
+            "1.1.1.1:0",          // port 0 -> rejected
+            "45.249.47.10:54953", // valid public IP
+            "linkd.bigo.tv:54953", // valid BIGO hostname
+            "/45.249.47.10:54953", // duplicate -> skipped
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+
+        assert_eq!(
+            linkd_candidates(&advertised),
+            vec![
+                ("164.90.64.60".to_owned(), 1299),
+                ("45.249.47.10".to_owned(), 54953),
+                ("linkd.bigo.tv".to_owned(), 54953),
+                ("164.90.67.6".to_owned(), 54953),
+            ]
+        );
     }
 
     #[tokio::test]

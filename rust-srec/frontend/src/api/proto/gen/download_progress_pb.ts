@@ -1354,7 +1354,8 @@ export type StreamerCredentialBlock = Message<"download_progress.StreamerCredent
 
   /**
    * `UnavailableReason` in snake_case: login_required, profiles_disabled,
-   * bound_profile_unavailable, binding_policy_changed, attempts_exhausted.
+   * resting, bound_profile_unavailable, binding_policy_changed,
+   * attempts_exhausted.
    *
    * @generated from field: string reason = 3;
    */

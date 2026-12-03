@@ -61,19 +61,35 @@ impl CredentialExecutionService {
             binding.policy.generation == policy.generation
                 && matches!(binding.identity, CredentialIdentity::Anonymous)
         });
+        let provider = self.providers.provider(&platform);
+        let forward_cookies_to_media = provider.forward_cookies_to_media();
         if matches!(
             policy.selection,
             CredentialSelection::Inherit | CredentialSelection::None
         ) {
             return self
-                .execute_anonymous(policy, binding, deadline, route, &mut extract)
+                .execute_anonymous(
+                    policy,
+                    binding,
+                    deadline,
+                    route,
+                    forward_cookies_to_media,
+                    &mut extract,
+                )
                 .await;
         }
-        let accounts_optional = self.providers.provider(&platform).accounts_optional();
+        let accounts_optional = provider.accounts_optional();
         let falls_back = policy.selection.anonymous_fallback() || accounts_optional;
         if falls_back && bound_anonymous && !allow_switch {
             return self
-                .execute_anonymous(policy, binding, deadline, route, &mut extract)
+                .execute_anonymous(
+                    policy,
+                    binding,
+                    deadline,
+                    route,
+                    forward_cookies_to_media,
+                    &mut extract,
+                )
                 .await;
         }
         let anonymous_fallback =
@@ -101,7 +117,14 @@ impl CredentialExecutionService {
                     "No account in the pool can be used; checking without one"
                 );
                 match self
-                    .execute_anonymous(policy, binding, deadline, route, &mut extract)
+                    .execute_anonymous(
+                        policy,
+                        binding,
+                        deadline,
+                        route,
+                        forward_cookies_to_media,
+                        &mut extract,
+                    )
                     .await
                 {
                     Err(Error::Extractor(ExtractorError::Authentication { .. })) => {
@@ -212,6 +235,7 @@ impl CredentialExecutionService {
         binding: Option<&CredentialBinding>,
         deadline: OperationDeadline,
         route: &ResolvedRoute,
+        forward_cookies_to_media: bool,
         extract: &mut F,
     ) -> Result<CredentialExecution<T>>
     where
@@ -237,6 +261,7 @@ impl CredentialExecutionService {
                 reauth_config: None,
             },
             route: route.clone(),
+            forward_cookies_to_media,
         };
         let result = extract(snapshot.clone())
             .await
@@ -244,7 +269,15 @@ impl CredentialExecutionService {
         if let Some(cookies) = result.session_cookies {
             snapshot.material.cookies = cookies;
         }
-        self.unavailable.lock().remove(&policy.generation);
+        // Only genuinely anonymous selections clear unavailability here; an
+        // anonymous fallback succeeding on one room does not mean a
+        // configured selection's accounts have recovered.
+        if matches!(
+            policy.selection,
+            CredentialSelection::Inherit | CredentialSelection::None
+        ) {
+            self.unavailable.lock().remove(&policy.generation);
+        }
         Ok(CredentialExecution {
             value: result.value,
             snapshot,
@@ -550,6 +583,10 @@ impl CredentialExecutionService {
             },
             material: profile.material()?,
             route: step.route.clone(),
+            forward_cookies_to_media: self
+                .providers
+                .provider(&attempts.platform)
+                .forward_cookies_to_media(),
         };
         self.providers
             .admission()
@@ -605,6 +642,9 @@ impl CredentialExecutionService {
         }
         self.resting.lock().remove(step.id);
         self.unavailable.lock().remove(&step.policy.generation);
+        self.unavailable_notified
+            .lock()
+            .remove(&step.policy.generation);
         Ok(Some(CredentialExecution {
             value: result.value,
             snapshot,

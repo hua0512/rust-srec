@@ -6,7 +6,9 @@ use std::time::{Duration, Instant};
 use srec_core::CoreError;
 use tokio::sync::Mutex as AsyncMutex;
 
-use super::state::{Exclusions, USE_RECORD_WINDOW, management_error, provider_error};
+use super::state::{
+    Exclusions, USE_RECORD_WINDOW, UnavailableEntry, management_error, provider_error,
+};
 use super::{CredentialExecutionService, ProfileActionResult};
 use crate::credentials::{
     AccountStatus, CredentialEvent, CredentialOwner, CredentialProfile, CredentialProvider,
@@ -21,9 +23,15 @@ impl CredentialExecutionService {
         &self,
         profile: &CredentialProfile,
         platform: &str,
+        error_code: Option<&str>,
     ) -> Result<()> {
         if self.repository.mark_invalid(profile).await? {
-            tracing::warn!(profile_id = %profile.id, platform, "Credential profile needs a new login");
+            tracing::warn!(
+                profile_id = %profile.id,
+                platform,
+                code = error_code.unwrap_or(""),
+                "Credential profile needs a new login"
+            );
             self.providers
                 .maybe_notify_credential_event(CredentialEvent::Invalid {
                     profile_id: Some(profile.id.clone()),
@@ -31,7 +39,7 @@ impl CredentialExecutionService {
                     scope: self.display_scope(&profile.owner()).await,
                     platform: platform.to_owned(),
                     reason: "login_required".into(),
-                    error_code: None,
+                    error_code: error_code.and_then(|code| code.parse::<i32>().ok()),
                     timestamp: jiff::Timestamp::now(),
                 });
         }
@@ -56,7 +64,19 @@ impl CredentialExecutionService {
         self.unavailable
             .lock()
             .get(&policy.generation)
-            .map(|(status, _)| status.clone())
+            .map(|entry| entry.status.clone())
+    }
+
+    /// Last unavailability status for `policy` together with the Unix epoch
+    /// millisecond timestamp when it was recorded.
+    pub fn unavailable_status_at(
+        &self,
+        policy: &ResolvedCredentialPolicy,
+    ) -> Option<(CredentialUnavailable, i64)> {
+        self.unavailable
+            .lock()
+            .get(&policy.generation)
+            .map(|entry| (entry.status.clone(), entry.recorded_at_ms))
     }
 
     pub(super) async fn unavailable(
@@ -68,27 +88,51 @@ impl CredentialExecutionService {
             reason,
             policy_generation: policy.generation.clone(),
         };
-        let notify = {
+        let now = Instant::now();
+        {
             let mut cache = self.unavailable.lock();
-            let notify = cache
-                .get(&policy.generation)
-                .is_none_or(|(_, time)| time.elapsed() >= Duration::from_secs(600));
             if cache.len() >= 4096
                 && !cache.contains_key(&policy.generation)
                 && let Some(oldest) = cache
                     .iter()
-                    .min_by_key(|(_, (_, time))| *time)
+                    .min_by_key(|(_, entry)| entry.recorded_at)
                     .map(|(key, _)| key.clone())
             {
                 cache.remove(&oldest);
             }
-            let notified = if notify {
-                Instant::now()
-            } else {
-                cache[&policy.generation].1
-            };
-            cache.insert(policy.generation.clone(), (status.clone(), notified));
-            notify
+            cache.insert(
+                policy.generation.clone(),
+                UnavailableEntry {
+                    status: status.clone(),
+                    profile_ids: policy
+                        .selection
+                        .profile_ids()
+                        .into_iter()
+                        .map(str::to_owned)
+                        .collect(),
+                    recorded_at: now,
+                    recorded_at_ms: srec_sqlite::time::now_ms(),
+                },
+            );
+        }
+        let notify = {
+            let mut notified = self.unavailable_notified.lock();
+            let should_notify = notified
+                .get(&policy.generation)
+                .is_none_or(|time| time.elapsed() >= Duration::from_secs(600));
+            if should_notify {
+                if notified.len() >= 4096
+                    && !notified.contains_key(&policy.generation)
+                    && let Some(oldest) = notified
+                        .iter()
+                        .min_by_key(|(_, time)| **time)
+                        .map(|(key, _)| key.clone())
+                {
+                    notified.remove(&oldest);
+                }
+                notified.insert(policy.generation.clone(), now);
+            }
+            should_notify
         };
         if notify {
             tracing::warn!(
@@ -220,6 +264,27 @@ impl CredentialExecutionService {
         id: &str,
         deadline: OperationDeadline,
     ) -> Result<ProfileActionResult> {
+        self.refresh_profile_inner(id, deadline, false).await
+    }
+
+    /// User-triggered refresh: refreshes the profile and, on success, clears
+    /// any active rejection rest so the account can be tried again at once.
+    /// When cookies did not change (keeping the same revision), notifies
+    /// listeners so blocked streamers recheck immediately.
+    pub async fn refresh_profile_manual(
+        &self,
+        id: &str,
+        deadline: OperationDeadline,
+    ) -> Result<ProfileActionResult> {
+        self.refresh_profile_inner(id, deadline, true).await
+    }
+
+    async fn refresh_profile_inner(
+        &self,
+        id: &str,
+        deadline: OperationDeadline,
+        clear_rest: bool,
+    ) -> Result<ProfileActionResult> {
         tokio::time::timeout_at(deadline.instant(), async {
             let lock = self.refresh_lock(id);
             let _guard = lock.lock().await;
@@ -235,8 +300,22 @@ impl CredentialExecutionService {
             if !provider.capabilities().refresh || !provider.refreshable(&profile.material()?) {
                 return self.action(profile, false).await;
             }
+            let before_revision = profile.revision;
             let route = self.repository.account_route(&profile, None).await?;
             let profile = self.repair(&profile, &platform, &route, deadline).await?;
+            if clear_rest {
+                let was_resting = self.resting.lock().remove(&profile.id).is_some();
+                let cleared_unavailable = {
+                    let mut cache = self.unavailable.lock();
+                    let before = cache.len();
+                    cache
+                        .retain(|_, entry| !entry.profile_ids.iter().any(|pid| pid == &profile.id));
+                    cache.len() < before
+                };
+                if (was_resting || cleared_unavailable) && profile.revision == before_revision {
+                    self.repository.publish_material(profile.owner());
+                }
+            }
             self.action(profile, true).await
         })
         .await
@@ -299,17 +378,22 @@ impl CredentialExecutionService {
         }
     }
 
+    /// When a resting account may be tried again, in Unix epoch milliseconds,
+    /// or `None` when it is not resting at its current revision.
+    pub fn resting_until(&self, profile: &CredentialProfile) -> Option<i64> {
+        self.resting
+            .lock()
+            .get(&profile.id)
+            .filter(|rest| rest.revision == profile.revision && Instant::now() < rest.until)
+            .map(|rest| rest.until_ms)
+    }
+
     pub(super) fn excluded_while_resting(
         &self,
         profile: &CredentialProfile,
         exclusions: &mut Exclusions,
     ) -> bool {
-        let resting =
-            self.resting.lock().get(&profile.id).is_some_and(|rest| {
-                rest.revision == profile.revision && Instant::now() < rest.until
-            });
-        exclusions.resting |= resting;
-        resting
+        exclusions.record_resting(self.resting_until(profile).is_some())
     }
 
     pub(super) fn defer_throttle(&self, platform_id: &str, route: &ResolvedRoute, error: &Error) {

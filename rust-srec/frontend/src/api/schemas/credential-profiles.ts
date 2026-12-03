@@ -161,6 +161,11 @@ export const CredentialProfileDetailSchema = z.object({
    * accounts by age; a past time means the next use renews it.
    */
   next_renewal_at: z.number().int().nullable().optional(),
+  /**
+   * When a resting account may be tried again (Unix epoch ms) after the
+   * platform temporarily turned it away. Absent when not resting.
+   */
+  resting_until: z.number().int().nullable().optional(),
 });
 export type CredentialProfileDetail = z.infer<
   typeof CredentialProfileDetailSchema
@@ -187,6 +192,7 @@ export const UnavailableReasonSchema = z
   .enum([
     'login_required',
     'profiles_disabled',
+    'resting',
     'bound_profile_unavailable',
     'binding_policy_changed',
     'attempts_exhausted',

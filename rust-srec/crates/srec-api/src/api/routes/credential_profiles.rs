@@ -158,6 +158,9 @@ pub struct ProfileDetail {
     /// for platforms that renew accounts by age. A time in the past means the
     /// next operation using it renews it. Absent when it is never renewed.
     pub next_renewal_at: Option<i64>,
+    /// When a resting account may be tried again, in epoch milliseconds, after
+    /// the platform temporarily turned it away. Absent when not resting.
+    pub resting_until: Option<i64>,
 }
 
 #[derive(Debug, Serialize, ToSchema)]
@@ -236,12 +239,19 @@ async fn details(
         let provider = state.credential_service.provider(&platform);
         let capabilities = provider.capabilities();
         let health = health.remove(&record.id);
+        let resting_until = (record.enabled
+            && health
+                .as_ref()
+                .is_none_or(|h| h.validity != crate::credentials::CredentialValidity::Invalid))
+        .then(|| state.credential_execution.resting_until(&record))
+        .flatten();
         result.push(ProfileDetail {
             next_renewal_at: crate::credentials::next_renewal_at(
                 provider,
                 &record,
                 health.as_ref(),
             )?,
+            resting_until,
             references: references.remove(&record.id).unwrap_or_default(),
             sites: sites.remove(&record.id).unwrap_or_default(),
             capabilities: ProfileCapabilities {
@@ -322,15 +332,19 @@ pub async fn get_selection(
             records.push(state.credential_profiles.get(id).await?);
         }
     }
+    let updated_at: HashMap<String, i64> = records
+        .iter()
+        .map(|record| (record.id.clone(), record.updated_at))
+        .collect();
     let candidates = details(&state, records).await?;
     let mut exclusions = crate::credentials::Exclusions::default();
     let selectable = candidates
         .iter()
-        .filter(|candidate| exclusions.admits(candidate.profile.enabled, candidate.health.as_ref()))
+        .filter(|candidate| {
+            exclusions.admits(candidate.profile.enabled, candidate.health.as_ref())
+                && !exclusions.record_resting(candidate.resting_until.is_some())
+        })
         .count();
-    // The stored candidates outrank the last operation's outcome, which can
-    // predate a re-enable or a new login.
-    let current = (selectable == 0).then(|| exclusions.reason()).flatten();
     let (active_binding, site) = match &owner {
         CredentialOwner::Streamer { streamer_id } => (
             state
@@ -343,8 +357,44 @@ pub async fn get_selection(
     };
     let last_unavailable = resolved
         .as_ref()
-        .and_then(|policy| state.credential_execution.unavailable_status(policy));
-    let unavailable_reason = current.or(last_unavailable.map(|status| status.reason));
+        .and_then(|policy| state.credential_execution.unavailable_status_at(policy));
+    // Live candidate state outranks the last operation's outcome: once at
+    // least one candidate is selectable again, stale candidate-wide reasons
+    // (login required, disabled, resting) clear immediately, and a stale
+    // `AttemptsExhausted` clears once a selectable candidate has been edited,
+    // refreshed, or checked since the exhaustion was recorded.
+    let unavailable_reason = if selectable == 0 {
+        exclusions
+            .reason()
+            .or_else(|| last_unavailable.map(|(status, _)| status.reason))
+    } else {
+        last_unavailable.and_then(|(status, recorded_at_ms)| match status.reason {
+            crate::credentials::UnavailableReason::LoginRequired
+            | crate::credentials::UnavailableReason::ProfilesDisabled
+            | crate::credentials::UnavailableReason::Resting => None,
+            crate::credentials::UnavailableReason::BoundProfileUnavailable
+            | crate::credentials::UnavailableReason::BindingPolicyChanged => {
+                active_binding.is_some().then_some(status.reason)
+            }
+            crate::credentials::UnavailableReason::AttemptsExhausted => {
+                let updated_since = candidates.iter().any(|candidate| {
+                    candidate.profile.enabled
+                        && candidate.resting_until.is_none()
+                        && candidate.health.as_ref().is_none_or(|h| {
+                            h.validity != crate::credentials::CredentialValidity::Invalid
+                        })
+                        && (updated_at
+                            .get(&candidate.profile.id)
+                            .is_some_and(|at| *at > recorded_at_ms)
+                            || candidate.health.as_ref().is_some_and(|h| {
+                                h.last_refresh_at.is_some_and(|at| at > recorded_at_ms)
+                                    || h.last_check_at.is_some_and(|at| at > recorded_at_ms)
+                            }))
+                });
+                (!updated_since).then_some(status.reason)
+            }
+        })
+    };
     Ok(Json(EffectiveCredentialSelection {
         configured,
         resolved,
@@ -477,7 +527,7 @@ pub async fn refresh_profile(
     mutation(async move {
         state
             .credential_execution
-            .refresh_profile(&id, OperationDeadline::default())
+            .refresh_profile_manual(&id, OperationDeadline::default())
             .await?;
         Ok(Json(detail(&state, &id).await?))
     })
@@ -885,5 +935,170 @@ mod tests {
         assert_eq!(status, StatusCode::CONFLICT);
         assert_eq!(error["code"], "CREDENTIAL_PROFILE_REFERENCED");
         assert_eq!(error["details"]["references"], expected);
+    }
+
+    #[tokio::test]
+    async fn selection_exposes_resting_until_and_manual_refresh_lifts_it() {
+        struct RestingProvider;
+
+        #[async_trait::async_trait]
+        impl crate::credentials::CredentialProvider for RestingProvider {
+            fn capabilities(&self) -> ProviderCapabilities {
+                ProviderCapabilities {
+                    refresh: true,
+                    ..ProviderCapabilities::default()
+                }
+            }
+
+            fn rejection_rest(&self) -> Option<std::time::Duration> {
+                Some(std::time::Duration::from_secs(30 * 60))
+            }
+
+            async fn refresh(
+                &self,
+                _client: &reqwest::Client,
+                material: &CredentialMaterial,
+            ) -> std::result::Result<
+                crate::credentials::RefreshedCredentials,
+                crate::credentials::CredentialError,
+            > {
+                Ok(crate::credentials::RefreshedCredentials {
+                    cookies: material.cookies.clone(),
+                    refresh_token: None,
+                    access_token: None,
+                    expires_at: None,
+                })
+            }
+        }
+
+        let pool = crate::database::init_pool_with_size("sqlite::memory:", 1)
+            .await
+            .unwrap();
+        crate::database::run_migrations(&pool).await.unwrap();
+        let profiles = Arc::new(CredentialProfileRepository::new(pool.clone(), pool.clone()));
+        let mut registry = crate::credentials::CredentialProviderRegistry::new();
+        registry.register_provider("huya", Arc::new(RestingProvider));
+        let credential_service = Arc::new(registry);
+        let credential_execution = Arc::new(crate::credentials::CredentialExecutionService::new(
+            profiles.clone(),
+            credential_service.clone(),
+        ));
+        let config_repo = Arc::new(SqlxConfigRepository::new(pool.clone(), pool.clone()));
+        let streamer_repo = Arc::new(SqlxStreamerRepository::new(pool.clone(), pool.clone()));
+        let config_service = Arc::new(crate::config::ConfigService::new(
+            config_repo.clone(),
+            streamer_repo,
+        ));
+        let state = CredentialProfileRouteState {
+            config_service,
+            credential_profiles: profiles.clone(),
+            credential_service: credential_service.clone(),
+            credential_execution: credential_execution.clone(),
+            credential_login_sessions: Arc::new(
+                crate::credentials::login_sessions::CredentialLoginSessions::new(
+                    profiles.clone(),
+                    pool.clone(),
+                    pool.clone(),
+                    credential_service.admission(),
+                ),
+            ),
+            auth_service: None,
+        };
+        let app = router().with_state(state);
+
+        let profile = profiles
+            .create(
+                "platform-huya",
+                "Rested",
+                true,
+                &CredentialMaterial {
+                    cookies: "sid=ok".into(),
+                    refresh_token: None,
+                    access_token: None,
+                    reauth_config: None,
+                },
+                &crate::proxies::ProxyRoute::Inherit,
+            )
+            .await
+            .unwrap();
+        let selection = CredentialSelection::Fixed {
+            credential_id: profile.id.clone(),
+        };
+        let platform = config_repo
+            .get_platform_config("platform-huya")
+            .await
+            .unwrap();
+        config_repo
+            .update_platform_config_with_selection(&platform, Some(&selection))
+            .await
+            .unwrap();
+
+        let owner = CredentialOwner::Platform {
+            platform_id: "platform-huya".into(),
+        };
+        let policy =
+            ResolvedCredentialPolicy::new("platform-huya".into(), owner, selection).unwrap();
+
+        // Trigger rejection + rest.
+        assert!(
+            credential_execution
+                .execute(
+                    &policy,
+                    None,
+                    false,
+                    OperationDeadline::new(std::time::Duration::from_secs(5)),
+                    &crate::proxies::ResolvedRoute::default(),
+                    |_| async {
+                        Err::<crate::credentials::Extracted<()>, _>(
+                            srec_recorder::RecorderError::Extractor(
+                                platforms_parser::extractor::error::ExtractorError::Authentication {
+                                    code: "account_restricted".into(),
+                                },
+                            ),
+                        )
+                    },
+                )
+                .await
+                .is_err()
+        );
+
+        let (status, effective) = request(
+            &app,
+            "GET",
+            "/selection?scope_type=platform&scope_id=platform-huya&platform_id=platform-huya",
+            None,
+            serde_json::Value::Null,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(effective["unavailable_reason"], "resting");
+        assert!(effective["candidates"][0]["resting_until"].is_i64());
+
+        // Manual refresh lifts rest and clears unavailable_reason immediately.
+        let (status, refreshed) = request(
+            &app,
+            "POST",
+            &format!("/profiles/{}/refresh", profile.id),
+            None,
+            serde_json::Value::Null,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(refreshed["resting_until"], serde_json::Value::Null);
+
+        let (status, effective) = request(
+            &app,
+            "GET",
+            "/selection?scope_type=platform&scope_id=platform-huya&platform_id=platform-huya",
+            None,
+            serde_json::Value::Null,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(effective["unavailable_reason"], serde_json::Value::Null);
+        assert_eq!(
+            effective["candidates"][0]["resting_until"],
+            serde_json::Value::Null
+        );
     }
 }

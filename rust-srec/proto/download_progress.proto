@@ -462,7 +462,8 @@ message StreamerCredentialBlock {
   string streamer_id = 1;
   bool blocked = 2;
   // `UnavailableReason` in snake_case: login_required, profiles_disabled,
-  // bound_profile_unavailable, binding_policy_changed, attempts_exhausted.
+  // resting, bound_profile_unavailable, binding_policy_changed,
+  // attempts_exhausted.
   string reason = 3;
   // The platform whose accounts the streamer selects from.
   string platform_id = 4;

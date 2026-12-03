@@ -89,6 +89,26 @@ export const VALIDITY_STYLES: Record<Validity, ValidityStyle> = {
   },
 };
 
+/** Amber presentation for an account temporarily resting after the platform turned it away. */
+export const RESTING_STYLE = {
+  label: msg`Cooling down`,
+  dot: 'bg-amber-500',
+  text: 'text-amber-600 dark:text-amber-400',
+} as const;
+
+/** Whether an enabled account is currently cooling down after a platform rejection. */
+export function isAccountResting(
+  detail: Pick<CredentialProfileDetail, 'profile' | 'health' | 'resting_until'>,
+  now = Date.now(),
+): boolean {
+  return (
+    detail.profile.enabled &&
+    detail.health?.validity !== 'invalid' &&
+    detail.resting_until != null &&
+    detail.resting_until > now
+  );
+}
+
 /** The style of an account's validity; no health record reads as unknown. */
 export function validityStyle(validity: Validity | undefined): ValidityStyle {
   return VALIDITY_STYLES[validity ?? 'unknown'];
@@ -97,13 +117,15 @@ export function validityStyle(validity: Validity | undefined): ValidityStyle {
 /** A small coloured dot for an account's validity, labelled for screen readers. */
 export function HealthDot({
   validity,
+  resting,
   className,
 }: {
   validity: Validity | undefined;
+  resting?: boolean;
   className?: string;
 }) {
   const { i18n } = useLingui();
-  const style = validityStyle(validity);
+  const style = resting ? RESTING_STYLE : validityStyle(validity);
   const label = i18n._(style.label);
   return (
     <span

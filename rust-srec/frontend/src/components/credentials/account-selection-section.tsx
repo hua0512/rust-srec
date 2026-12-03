@@ -19,7 +19,7 @@ import type {
   EffectiveCredentialSelection,
   UnavailableReason,
 } from '@/api/schemas/credential-profiles';
-import { HealthDot } from './account-health';
+import { HealthDot, isAccountResting } from './account-health';
 import { DotSeparated, PANEL_BAND } from '@/components/shared/list-panel';
 import { Callout } from '@/components/shared/callout';
 import { CredentialSelectionEditor } from './credential-selection-editor';
@@ -56,6 +56,20 @@ function UnavailableNotice({
         <Trans>
           All selected accounts are disabled. Enable one or change the
           selection.
+        </Trans>
+      );
+    case 'resting':
+      return single ? (
+        <Trans>
+          This account is temporarily cooling down after the platform turned it
+          away. It will be retried automatically, or you can refresh it to try
+          again now.
+        </Trans>
+      ) : (
+        <Trans>
+          Selected accounts are temporarily cooling down after the platform
+          turned them away. They will be retried automatically, or you can
+          refresh one to try again now.
         </Trans>
       );
     case 'bound_profile_unavailable':
@@ -145,7 +159,12 @@ function SummaryName({
   return (
     <span className="inline-flex max-w-full items-center gap-1.5 align-bottom">
       {before}
-      {account && <HealthDot validity={account.health?.validity} />}
+      {account && (
+        <HealthDot
+          validity={account.health?.validity}
+          resting={isAccountResting(account)}
+        />
+      )}
       <span
         className={cn(
           'truncate font-medium',

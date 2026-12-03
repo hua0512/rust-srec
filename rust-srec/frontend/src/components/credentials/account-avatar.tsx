@@ -1,6 +1,6 @@
 import { UserRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { validityStyle, type Validity } from './account-health';
+import { RESTING_STYLE, validityStyle, type Validity } from './account-health';
 
 /** Scripts written without spaces between words, where one character reads as a name. */
 const SINGLE_CHARACTER_SCRIPT =
@@ -66,11 +66,13 @@ export function avatarTone(label: string): string {
 export function AccountAvatar({
   label,
   validity,
+  resting,
   enabled,
   className,
 }: {
   label: string;
   validity: Validity | undefined;
+  resting?: boolean;
   enabled: boolean;
   className?: string;
 }) {
@@ -89,7 +91,9 @@ export function AccountAvatar({
         className={cn(
           'absolute -right-0.5 -bottom-0.5 size-3 rounded-full ring-2 ring-card',
           enabled
-            ? validityStyle(validity).dot
+            ? resting
+              ? RESTING_STYLE.dot
+              : validityStyle(validity).dot
             : 'border-2 border-muted-foreground/50 bg-card',
         )}
       />
