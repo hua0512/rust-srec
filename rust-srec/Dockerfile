@@ -161,9 +161,10 @@ RUN set -eux; \
     rm -f "$bin"
 
 FROM tools-base AS fetch-rship
+ARG RSHIP_VERSION=0.1.1
 RUN set -eux; \
     curl -fsSL -o /tmp/rship-install.sh https://hua0512.github.io/rship/install.sh; \
-    sh /tmp/rship-install.sh; \
+    sh /tmp/rship-install.sh --version "v${RSHIP_VERSION}"; \
     rm -f /tmp/rship-install.sh; \
     bin="$(PATH="/usr/local/bin:/usr/bin:/root/.local/bin:$PATH" command -v rship)"; \
     install -Dm0755 "$bin" /out/rship; \

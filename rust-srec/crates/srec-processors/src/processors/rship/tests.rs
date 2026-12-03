@@ -592,6 +592,7 @@ async fn flag_parsing_deduplicates_clap_flags_skips_option_values_and_reaps_time
             "--retries", "5",
             "--stats=2s",
             "--low-level-retries", "9",
+            "--metadata-cache", "sparse",
             "--connect-timeout", "15s",
             "--log-file", "/tmp/rship.log",
             "--fsync", "always",
@@ -661,6 +662,12 @@ async fn flag_parsing_deduplicates_clap_flags_skips_option_values_and_reaps_time
     assert!(
         mkdir_args.windows(2).any(|w| w == ["--profile", "nightly"]),
         "a selected rship profile must reach mkdir: {mkdir_args:?}"
+    );
+    assert!(
+        mkdir_args
+            .windows(2)
+            .any(|w| w == ["--metadata-cache", "sparse"]),
+        "--metadata-cache must reach mkdir: {mkdir_args:?}"
     );
     assert!(
         !mkdir_args.contains(&"-v".to_owned())
@@ -1054,4 +1061,31 @@ async fn failure_classification_uses_structured_error_classes_exit_codes_and_con
     assert_eq!(mkdir_perm_runner.mkdirs().len(), 1);
     assert!(mkdir_perm_runner.transfers().is_empty());
     assert!(mkdir_perm_err.is_non_retryable_step_error());
+
+    // 6. Unix `SIGTERM` exit code (`143`) stays transient and retries even if a partial
+    //    report already recorded a permanent per-file failure before termination.
+    let sigterm_runner = Arc::new(MockRshipRunner::new(vec![
+        ScriptedCall {
+            exit_code: 143,
+            stdout_json: Some(
+                r#"{"ok":false,"exit_code":143,"errors":["NotFound: source missing"],"files":[{
+                    "path":"Access Denied.mp4",
+                    "status":"failed",
+                    "error":"source missing",
+                    "error_kind":"not_found",
+                    "error_category":"not_found",
+                    "retry_class":"permanent"
+                }]}"#
+                    .to_owned(),
+            ),
+            logs: Vec::new(),
+            moved_inputs: Vec::new(),
+        },
+        ScriptedCall::ok(),
+    ]));
+    RshipProcessor::with_command_runner("rship", sigterm_runner.clone())
+        .process(&single_input, &ProcessorContext::noop("sigterm-retry"))
+        .await
+        .expect("exit code 143 (SIGTERM) must be treated as transient and retried");
+    assert_eq!(sigterm_runner.transfers().len(), 2);
 }

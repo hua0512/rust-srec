@@ -191,7 +191,7 @@ fn parse_rship_stderr_line(line: &str) -> ParsedRshipLine {
                     format_rship_event(parsed.path.as_deref(), parsed.message.as_deref(), trimmed);
                 return ParsedRshipLine::Log(JobLogEntry::error(text));
             }
-            Some("conflict" | "warn" | "warning") => {
+            Some("conflict" | "warn" | "warning" | "notice") => {
                 let text =
                     format_rship_event(parsed.path.as_deref(), parsed.message.as_deref(), trimmed);
                 return ParsedRshipLine::Log(JobLogEntry::warn(text));
@@ -324,27 +324,44 @@ mod tests {
         assert_eq!(multi_in_flight.current_file, None);
         assert_eq!(multi_in_flight.phase, Some(JobPhase::Finalizing));
 
-        for (line, expected) in [
+        for (line, expected, expected_msg) in [
             (
                 r#"{"event":"error","path":"seg04.mp4","error":"connection reset"}"#,
                 LogLevel::Error,
+                Some("rship seg04.mp4: connection reset"),
+            ),
+            (
+                r#"{"event":"notice","ts_unix_ms":1764790000000,"kind":"lock_wait","resource":"mkdir:2026-12-03","remote":"gdrive","waited_ms":1500,"timeout_ms":300000,"message":"waiting for another rship process holding `mkdir:2026-12-03` on `gdrive` (1.5s elapsed, timeout 300s)"}"#,
+                LogLevel::Warn,
+                Some(
+                    "rship: waiting for another rship process holding `mkdir:2026-12-03` on `gdrive` (1.5s elapsed, timeout 300s)",
+                ),
             ),
             (
                 "✗ error: remote `missing` is not configured",
                 LogLevel::Error,
+                None,
             ),
-            ("  └─ Protocol: invalid proxy URL", LogLevel::Error),
-            ("▲ rate limit backoff on gdrive", LogLevel::Warn),
-            ("conflict a.mp4: modified on both sides", LogLevel::Warn),
+            ("  └─ Protocol: invalid proxy URL", LogLevel::Error, None),
+            ("▲ rate limit backoff on gdrive", LogLevel::Warn, None),
+            (
+                "conflict a.mp4: modified on both sides",
+                LogLevel::Warn,
+                None,
+            ),
             (
                 "2026-07-15T12:00:00Z DEBUG rship_core: stat",
                 LogLevel::Debug,
+                None,
             ),
         ] {
             let ParsedRshipLine::Log(entry) = parse_rship_stderr_line(line) else {
                 panic!("diagnostic line must parse as log: {line}");
             };
             assert_eq!(entry.level, expected, "{line}");
+            if let Some(expected_msg) = expected_msg {
+                assert_eq!(entry.message, expected_msg, "{line}");
+            }
         }
 
         let state = Arc::new(Mutex::new(RshipRunState::default()));
