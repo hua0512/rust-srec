@@ -9,7 +9,7 @@ Use the map below to locate the task. Read supporting docs, examples, and skills
 | Area | Location / task-specific guidance |
 | --- | --- |
 | Backend: REST API, recorder, pipeline, SQLite | `rust-srec/`: package `rust-srec` and the `srec-*` crates in `rust-srec/crates/`; [backend rules](rust-srec/AGENTS.md) |
-| CLIs | `strev-cli/` (package `strev`), `mesio-cli/` (package `mesio`) |
+| CLIs | `strev-cli/` (package `strev`), `mesio-cli/` (package `mesio`), `danmaku-cli/` (package `danmaku-cli`, binary `danmaku`) |
 | Protocols, containers, platform extractors, download engine | `crates/*`; [crate map and module guide](crates/AGENTS.md) |
 | Web UI and desktop frontend | `rust-srec/frontend/`; [frontend rules](rust-srec/frontend/AGENTS.md) |
 | Desktop wrapper | `rust-srec/src-tauri/`; [desktop rules](rust-srec/src-tauri/AGENTS.md) |

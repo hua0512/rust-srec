@@ -1,0 +1,21 @@
+[package]
+name = "danmaku-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Command-line danmaku converter compatible with DanmakuFactory"
+
+[[bin]]
+name = "danmaku"
+path = "src/main.rs"
+doc = false
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow = { workspace = true }
+danmaku = { workspace = true, features = ["cli"] }

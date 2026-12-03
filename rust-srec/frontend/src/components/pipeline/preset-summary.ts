@@ -392,6 +392,29 @@ export function summarizePresetConfig(
     }
 
     case 'danmaku_factory': {
+      const fontName = asString(config.font_name);
+      const fontSize = asNumber(config.font_size);
+      if (fontName && fontSize !== undefined) {
+        parts.push(`${truncateText(fontName, 20)} ${fontSize}px`);
+      } else if (fontName) {
+        parts.push(truncateText(fontName, 20));
+      } else if (fontSize !== undefined) {
+        parts.push(`${fontSize}px`);
+      }
+
+      const displayArea = asNumber(config.display_area);
+      if (displayArea !== undefined && displayArea < 1) {
+        const pct = Math.round(displayArea * 100);
+        parts.push(i18n._(msg`${pct}% screen`));
+      }
+
+      const density = asNumber(config.density);
+      if (density === -1) {
+        parts.push(i18n._(msg`no overlap`));
+      } else if (density !== undefined && density > 0) {
+        parts.push(i18n._(msg`max ${density}`));
+      }
+
       parts.push(
         asBool(config.delete_source_xml_on_success)
           ? i18n._(msg`deletes source XML`)
@@ -404,9 +427,11 @@ export function summarizePresetConfig(
     }
 
     case 'ass_burnin': {
-      const codec = asString(config.video_codec) ?? 'libx264';
+      const codec = asString(config.video_codec)?.toLowerCase() ?? 'libx264';
+      const label = getVideoCodecSummaryLabel(codec);
       const crf = asNumber(config.crf) ?? 23;
-      parts.push(`${codec} (CRF ${crf})`);
+      const { shortTag } = getQualityControlSpec(codec);
+      parts.push(`${label} (${shortTag} ${crf})`);
       parts.push(
         asBool(config.delete_source_videos_on_success)
           ? i18n._(msg`deletes source video`)

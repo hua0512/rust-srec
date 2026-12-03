@@ -98,7 +98,7 @@ mod database_tests {
     use super::*;
 
     #[tokio::test]
-    async fn test_default_upload_presets_are_seeded() {
+    async fn test_default_job_presets_are_seeded() {
         let pool = setup_test_db().await;
 
         let (name, processor, config): (String, String, String) = sqlx::query_as(
@@ -136,6 +136,93 @@ mod database_tests {
             Some("/rust-srec/{streamer}/%Y-%m")
         );
         assert!(!aliyunpan_cfg.remove_source_after_upload);
+
+        for (id, expected_name, expected_area, expected_msgbox) in [
+            (
+                "preset-danmu-bilibili-web",
+                "danmu_bilibili_web",
+                0.75,
+                None,
+            ),
+            (
+                "preset-danmu-half-screen",
+                "danmu_half_screen",
+                0.5,
+                Some(false),
+            ),
+            (
+                "preset-danmu-live-archive",
+                "danmu_live_archive",
+                1.0,
+                Some(true),
+            ),
+        ] {
+            let (name, category, processor, config): (String, String, String, String) =
+                sqlx::query_as(
+                    "SELECT name, category, processor, config FROM job_presets WHERE id = ?",
+                )
+                .bind(id)
+                .fetch_one(&pool)
+                .await
+                .unwrap_or_else(|e| panic!("missing danmaku preset {id}: {e}"));
+            assert_eq!(name, expected_name);
+            assert_eq!(category, "danmu");
+            assert_eq!(processor, "danmaku_factory");
+            let parsed: rust_srec::pipeline::DanmakuFactoryConfig = serde_json::from_str(&config)
+                .unwrap_or_else(|e| panic!("invalid DanmakuFactoryConfig for {id}: {e}"));
+            assert_eq!(parsed.display_area, Some(expected_area));
+            assert_eq!(parsed.density, Some(-1));
+            assert_eq!(parsed.show_msgbox, expected_msgbox);
+        }
+
+        for (id, expected_name, expected_codec, expected_hwaccel) in [
+            (
+                "preset-burnin-nvenc-h264",
+                "ass_burnin_nvenc_h264",
+                "h264_nvenc",
+                "cuda",
+            ),
+            (
+                "preset-burnin-qsv-h264",
+                "ass_burnin_qsv_h264",
+                "h264_qsv",
+                "qsv",
+            ),
+            (
+                "preset-burnin-vaapi-h264",
+                "ass_burnin_vaapi_h264",
+                "h264_vaapi",
+                "vaapi",
+            ),
+            (
+                "preset-burnin-vt-h264",
+                "ass_burnin_vt_h264",
+                "h264_videotoolbox",
+                "videotoolbox",
+            ),
+            (
+                "preset-burnin-amf-h264",
+                "ass_burnin_amf_h264",
+                "h264_amf",
+                "d3d11va",
+            ),
+        ] {
+            let (name, category, processor, config): (String, String, String, String) =
+                sqlx::query_as(
+                    "SELECT name, category, processor, config FROM job_presets WHERE id = ?",
+                )
+                .bind(id)
+                .fetch_one(&pool)
+                .await
+                .unwrap_or_else(|e| panic!("missing burn-in preset {id}: {e}"));
+            assert_eq!(name, expected_name);
+            assert_eq!(category, "subtitle");
+            assert_eq!(processor, "ass_burnin");
+            let parsed: rust_srec::pipeline::AssBurnInConfig = serde_json::from_str(&config)
+                .unwrap_or_else(|e| panic!("invalid AssBurnInConfig for {id}: {e}"));
+            assert_eq!(parsed.video_codec.as_deref(), Some(expected_codec));
+            assert_eq!(parsed.hwaccel.as_deref(), Some(expected_hwaccel));
+        }
     }
 
     #[tokio::test]

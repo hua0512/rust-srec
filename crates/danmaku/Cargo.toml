@@ -1,0 +1,38 @@
+[package]
+name = "danmaku"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "High-performance, multi-format danmaku (live chat) conversion and ASS subtitle layout library"
+
+[lints]
+workspace = true
+
+[features]
+default = []
+cli = []
+
+[dependencies]
+bitflags = { workspace = true }
+itoa = { workspace = true }
+memchr = { workspace = true }
+quick-xml = { workspace = true }
+regex = { workspace = true }
+rustc-hash = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+smallvec = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+unicode-segmentation = { workspace = true }
+unicode-width = { workspace = true }
+
+[dev-dependencies]
+criterion = { workspace = true }
+
+[[bench]]
+name = "convert"
+harness = false

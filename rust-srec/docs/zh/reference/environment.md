@@ -133,7 +133,7 @@
 | `BAIDUPCS_GO_CONFIG_DIR` | BaiduPCS-Go 保存登录会话与 `pcs_config.json` 的配置目录（预设未设置 `config_dir` 时使用） | BaiduPCS-Go 默认路径（Docker 中为 `/app/config/BaiduPCS-Go`） |
 | `ALIYUNPAN_PATH` | 预设未设置 `binary_path` 时使用的 `aliyunpan` 程序 | `aliyunpan` |
 | `ALIYUNPAN_CONFIG_DIR` | `aliyunpan` 保存 OAuth 登录会话与 `aliyunpan_config.json` 的配置目录（预设未设置 `config_dir` 时使用） | `aliyunpan` 默认路径（Docker 中为 `/app/config/aliyunpan`） |
-| `DANMAKU_FACTORY_PATH` | 预设未设置 `binary_path` 时使用的 DanmakuFactory 程序 | `DanmakuFactory` |
+| `DANMAKU_FACTORY_PATH` | 可选的外部 DanmakuFactory 程序路径（预设未设置 `binary_path` 时使用；均未设置时，**弹幕转字幕** 直接使用内置转换，无需外部程序） | 内置转换 |
 
 只写程序名时在 `PATH` 中查找。Docker 镜像已内置这些工具。
 
