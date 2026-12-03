@@ -86,8 +86,8 @@ pub(super) struct AttemptStep<'a> {
 pub struct Exclusions {
     pub(super) disabled: bool,
     pub(super) login_required: bool,
-    /// An account is resting after the platform turned it away; it needs
-    /// no new login, so it reports as the attempts running out.
+    /// An account is resting after the platform turned it away; it needs no
+    /// new login and will be retried automatically once the rest expires.
     pub(super) resting: bool,
 }
 
@@ -105,13 +105,19 @@ impl Exclusions {
         true
     }
 
+    /// Records whether an otherwise eligible profile is currently resting.
+    pub fn record_resting(&mut self, resting: bool) -> bool {
+        self.resting |= resting;
+        resting
+    }
+
     pub fn reason(&self) -> Option<UnavailableReason> {
-        if self.login_required {
+        if self.resting {
+            Some(UnavailableReason::Resting)
+        } else if self.login_required {
             Some(UnavailableReason::LoginRequired)
         } else if self.disabled {
             Some(UnavailableReason::ProfilesDisabled)
-        } else if self.resting {
-            Some(UnavailableReason::AttemptsExhausted)
         } else {
             None
         }
@@ -122,6 +128,19 @@ impl Exclusions {
 pub(super) struct Rest {
     pub(super) revision: i64,
     pub(super) until: Instant,
+    /// Wall-clock deadline (Unix epoch milliseconds) for display; runtime
+    /// gating uses the monotonic `until`.
+    pub(super) until_ms: i64,
+}
+
+/// Last unavailability status observed for a policy generation.
+pub(super) struct UnavailableEntry {
+    pub(super) status: crate::credentials::CredentialUnavailable,
+    pub(super) profile_ids: Vec<String>,
+    pub(super) recorded_at: Instant,
+    /// Wall-clock timestamp (Unix epoch milliseconds) when this entry was
+    /// recorded, used to filter stale entries after a candidate is updated.
+    pub(super) recorded_at_ms: i64,
 }
 
 /// How long a failed renewal waits before the next one.

@@ -29,6 +29,8 @@ pub struct Ticket {
     pub(super) device_id: String,
     /// The decoded `uidToken`, which Linkd's prepare-login carries.
     pub(super) token: Vec<u8>,
+    /// Raw `wssLinkd` addresses advertised alongside the ticket, if any.
+    pub(super) addresses: Vec<String>,
 }
 
 impl fmt::Debug for Ticket {
@@ -53,7 +55,7 @@ pub fn device_id() -> String {
 pub async fn guest(route: &Route) -> Result<Ticket, NativeError> {
     let device_id = device_id();
     let data = request(route, WS_LINK_URL, None, &device_id).await?;
-    Ticket::from_answer(&data, &device_id)
+    Ticket::from_answer(&data, &data.wss_linkd, &device_id)
 }
 
 /// The ticket of the account signed in with `cookies`, requested under
@@ -65,7 +67,7 @@ pub async fn guest(route: &Route) -> Result<Ticket, NativeError> {
 pub async fn account(route: &Route, cookies: &str, device_id: &str) -> Result<Ticket, NativeError> {
     let data = request(route, WS_LINK_URL, Some(cookies), device_id).await?;
     let user = data.real_user.as_deref().ok_or(NativeError::SignedOut)?;
-    Ticket::from_answer(user, device_id)
+    Ticket::from_answer(user, &data.wss_linkd, device_id)
 }
 
 async fn request(
@@ -83,7 +85,10 @@ async fn request(
         .form(&[("deviceId", device_id)])
         .timeout(TICKET_TIMEOUT);
     if let Some(cookies) = cookies {
-        request = request.header(COOKIE, cookies);
+        let cookie_header = super::super::account::auth_cookie_header(cookies);
+        if !cookie_header.is_empty() {
+            request = request.header(COOKIE, cookie_header.as_ref());
+        }
     }
     let response = request.send().await?;
     let status = response.status();
@@ -109,7 +114,11 @@ impl Ticket {
     /// `user` is the answer's top level or its `realUser`. Its device id
     /// may be empty, and the top level's only repeats the request's, so the
     /// request's stands in.
-    fn from_answer(user: &WsLinkData, request_device_id: &str) -> Result<Self, NativeError> {
+    fn from_answer(
+        user: &WsLinkData,
+        advertised: &[String],
+        request_device_id: &str,
+    ) -> Result<Self, NativeError> {
         let missing = |field: &str| NativeError::Protocol(format!("ticket answer has no {field}"));
         let uid = non_empty(&user.user_id)
             .ok_or_else(|| missing("userId"))?
@@ -129,6 +138,7 @@ impl Ticket {
                 .unwrap_or(request_device_id)
                 .to_owned(),
             token,
+            addresses: advertised.to_vec(),
         })
     }
 }
@@ -166,5 +176,30 @@ mod tests {
                 "{status}: {error:?}"
             );
         }
+    }
+
+    #[test]
+    fn from_answer_carries_outer_wss_linkd_addresses_for_real_user() {
+        let body = r#"{
+            "code": 0,
+            "data": {
+                "uidToken": "AAAA",
+                "userId": "1",
+                "userName": "guest",
+                "wssLinkd": ["/45.249.47.10:54953"],
+                "realUser": {
+                    "uidToken": "AQID###VER2",
+                    "userId": "42",
+                    "userName": "real"
+                }
+            }
+        }"#;
+        let answer: WsLinkResponse = serde_json::from_str(body).unwrap();
+        let data = answer.data.unwrap();
+        let real = data.real_user.as_deref().unwrap();
+        let ticket = Ticket::from_answer(real, &data.wss_linkd, "dev123").unwrap();
+        assert_eq!(ticket.uid, 42);
+        assert_eq!(ticket.token, vec![1, 2, 3]);
+        assert_eq!(ticket.addresses, vec!["/45.249.47.10:54953"]);
     }
 }

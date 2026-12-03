@@ -27,8 +27,10 @@ import {
 import { NAME_ICON, OwnerLink, TERM } from '@/components/shared/owner-link';
 import { ProxyRouteValue } from '@/components/proxies/proxy-route-label';
 import {
+  RESTING_STYLE,
   VALIDITY_STYLES,
   attentionReason,
+  isAccountResting,
   validityStyle,
 } from './account-health';
 
@@ -168,6 +170,8 @@ export function AccountSummaryLine({
   const ago = (time: number) => formatShortRelativeTime(time, i18n.locale);
   const { profile, health, references } = detail;
   const attention = profile.enabled ? attentionReason(health) : undefined;
+  const resting = isAccountResting(detail);
+  const restingUntil = resting ? detail.resting_until : null;
   const segments: SummarySegment[] = [];
   const lastCheck = health?.last_check_at;
   const checked = () => {
@@ -197,6 +201,13 @@ export function AccountSummaryLine({
     });
     checked();
   } else {
+    if (restingUntil != null) {
+      const when = ago(restingUntil);
+      segments.push({
+        text: t(i18n)`retries ${when}`,
+        className: RESTING_STYLE.text,
+      });
+    }
     const sites = detail.sites ?? [];
     if (sites.length) {
       const list = sites.join(', ');
@@ -293,6 +304,7 @@ export function AccountDetails({
   const lastCheck = health?.last_check_at;
   const lastRefresh = health?.last_refresh_at;
   const renewal = detail.next_renewal_at;
+  const restingUntil = isAccountResting(detail) ? detail.resting_until : null;
   const failures = health?.refresh_failure_count ?? 0;
   const reason = health?.reason_code;
   // Warnings take the colour of the account's state: red once it needs a new
@@ -405,6 +417,16 @@ export function AccountDetails({
               ) : (
                 <When time={renewal} />
               )}
+            </dd>
+          </>
+        )}
+        {restingUntil != null && (
+          <>
+            <dt className={TERM}>
+              <Trans>Next retry</Trans>
+            </dt>
+            <dd className={RESTING_STYLE.text}>
+              <When time={restingUntil} />
             </dd>
           </>
         )}

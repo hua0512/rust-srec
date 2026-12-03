@@ -100,6 +100,14 @@ pub trait CredentialProvider: Send + Sync {
         false
     }
 
+    /// Whether the account's cookies are forwarded to media requests
+    /// (downloads and the playback proxy). Platforms whose media CDNs
+    /// authorise via signed stream URLs return `false` so account cookies
+    /// stay on extraction and account APIs.
+    fn forward_cookies_to_media(&self) -> bool {
+        true
+    }
+
     /// Extractor settings the account supplies besides its cookies.
     fn extractor_authentication(
         &self,

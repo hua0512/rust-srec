@@ -148,66 +148,86 @@ async fn session_binding_is_revision_and_epoch_checked() {
     }
 }
 
-/// Weibo checks work without an account, so a recording under a fixed
-/// selection may start without one when the account cannot be used.
+/// Platforms where accounts are optional (such as Weibo and Bigo) allow a
+/// recording under a fixed selection to start without an account when the
+/// selected account cannot be used.
 #[tokio::test]
 async fn a_fixed_selection_records_without_its_account_where_accounts_are_optional() {
     let pool = crate::init_pool_with_size("sqlite::memory:", 1)
         .await
         .unwrap();
     crate::run_migrations(&pool).await.unwrap();
-    sqlx::query("INSERT INTO streamers(id,name,url,platform_config_id,state) VALUES ('recording','Recording','https://weibo.com/u/1000000001','platform-weibo','NOT_LIVE')").execute(&pool).await.unwrap();
     let profiles = CredentialProfileRepository::new(pool.clone(), pool.clone());
-    let owner = CredentialOwner::Platform {
-        platform_id: "platform-weibo".into(),
-    };
-    let profile = profiles
-        .create(
+    for (platform_id, url) in [
+        ("platform-weibo", "https://weibo.com/u/1000000001"),
+        ("platform-bigo", "https://www.bigo.tv/123456"),
+    ] {
+        let streamer_id = format!("recording-{platform_id}");
+        let session_id = format!("optional-session-{platform_id}");
+        sqlx::query(
+            "INSERT INTO streamers(id,name,url,platform_config_id,state) VALUES (?,'Recording',?,?,'NOT_LIVE')",
+        )
+        .bind(&streamer_id)
+        .bind(url)
+        .bind(platform_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+        let owner = CredentialOwner::Platform {
+            platform_id: platform_id.into(),
+        };
+        let profile = profiles
+            .create(
+                owner.id(),
+                "A",
+                true,
+                &CredentialMaterial {
+                    cookies: "SUB=account-sub".into(),
+                    refresh_token: None,
+                    access_token: None,
+                    reauth_config: None,
+                },
+                &ProxyRoute::Inherit,
+            )
+            .await
+            .unwrap();
+        let selection = CredentialSelection::Fixed {
+            credential_id: profile.id.clone(),
+        };
+        crate::repositories::credential_selections::test_support::set_platform_selection(
+            &pool,
             owner.id(),
-            "A",
-            true,
-            &CredentialMaterial {
-                cookies: "SUB=account-sub".into(),
-                refresh_token: None,
-                access_token: None,
-                reauth_config: None,
-            },
-            &ProxyRoute::Inherit,
+            &selection,
+        )
+        .await;
+        let binding = CredentialBinding {
+            identity: CredentialIdentity::Anonymous,
+            revision: 0,
+            policy: ResolvedCredentialPolicy::new(owner.id().into(), owner, selection).unwrap(),
+            epoch: 0,
+        };
+        let mut tx = begin_immediate(&pool).await.unwrap();
+        SessionTxOps::create_session(
+            &mut tx,
+            &session_id,
+            &streamer_id,
+            "Recording",
+            jiff::Timestamp::now(),
+            "Live",
         )
         .await
         .unwrap();
-    let selection = CredentialSelection::Fixed {
-        credential_id: profile.id.clone(),
-    };
-    crate::repositories::credential_selections::test_support::set_platform_selection(
-        &pool,
-        owner.id(),
-        &selection,
-    )
-    .await;
-    let binding = CredentialBinding {
-        identity: CredentialIdentity::Anonymous,
-        revision: 0,
-        policy: ResolvedCredentialPolicy::new(owner.id().into(), owner, selection).unwrap(),
-        epoch: 0,
-    };
-    let mut tx = begin_immediate(&pool).await.unwrap();
-    SessionTxOps::create_session(
-        &mut tx,
-        "weibo-session",
-        "recording",
-        "Recording",
-        jiff::Timestamp::now(),
-        "Live",
-    )
-    .await
-    .unwrap();
-    let committed = commit_session_binding(&mut tx, "weibo-session", "recording", &binding, false)
-        .await
-        .unwrap();
-    tx.commit().await.unwrap();
-    assert_eq!(committed.epoch, 1);
-    assert_eq!(committed.identity, CredentialIdentity::Anonymous);
+        let committed = commit_session_binding(&mut tx, &session_id, &streamer_id, &binding, false)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        assert_eq!(committed.epoch, 1, "{platform_id}");
+        assert_eq!(
+            committed.identity,
+            CredentialIdentity::Anonymous,
+            "{platform_id}"
+        );
+    }
 }
 
 #[tokio::test]

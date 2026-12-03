@@ -103,6 +103,8 @@ pub struct StudioData {
     pub room_id: Option<String>,
     #[serde(default)]
     pub hls_src: Option<String>,
+    #[serde(default, deserialize_with = "de_lossy_string_vec")]
+    pub cdn_src: Vec<String>,
     #[serde(rename = "passRoom", default)]
     pub pass_room: Option<bool>,
     /// Set when Bigo wants a signed-in session before it answers; `alive`
@@ -120,9 +122,27 @@ impl StudioData {
         alive && !room_id.is_empty() && room_id != "0"
     }
 
-    /// Whether the response carried a playlist URL to hand to the downloader.
-    pub fn has_playable_source(&self) -> bool {
-        self.hls_src.as_deref().is_some_and(|s| !s.is_empty())
+    /// Preferred playable playlist URL: `hls_src` when valid, otherwise the
+    /// first valid `http(s)` URL from `cdn_src`.
+    pub fn playable_url(&self) -> Option<String> {
+        self.hls_src
+            .iter()
+            .chain(&self.cdn_src)
+            .find_map(|raw| valid_playback_url(raw))
+    }
+}
+
+fn valid_playback_url(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let parsed = url::Url::parse(trimmed).ok()?;
+    if matches!(parsed.scheme(), "http" | "https")
+        && parsed.host_str().is_some()
+        && parsed.username().is_empty()
+        && parsed.password().is_none()
+    {
+        Some(parsed.to_string())
+    } else {
+        None
     }
 }
 
@@ -161,6 +181,9 @@ pub struct WsLinkData {
     /// the request carried a signed-in session.
     #[serde(rename = "realUser", default)]
     pub real_user: Option<Box<WsLinkData>>,
+    /// Advertised Linkd `host:port` endpoints, if any.
+    #[serde(rename = "wssLinkd", default, deserialize_with = "de_lossy_string_vec")]
+    pub wss_linkd: Vec<String>,
 }
 
 fn de_opt_stringish<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
@@ -174,6 +197,23 @@ where
         Some(serde_json::Value::Number(n)) => Some(n.to_string()),
         Some(serde_json::Value::Bool(b)) => Some(b.to_string()),
         Some(other) => Some(other.to_string()),
+    })
+}
+
+fn de_lossy_string_vec<'de, D>(deserializer: D) -> Result<Vec<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let v = Option::<serde_json::Value>::deserialize(deserializer)?;
+    Ok(match v {
+        Some(serde_json::Value::Array(items)) => items
+            .into_iter()
+            .filter_map(|item| match item {
+                serde_json::Value::String(s) => Some(s),
+                _ => None,
+            })
+            .collect(),
+        _ => Vec::new(),
     })
 }
 
@@ -202,8 +242,30 @@ mod tests {
         assert!(resp.is_success());
         let data = resp.data.unwrap();
         assert!(data.is_room_live());
-        assert!(data.has_playable_source());
+        assert_eq!(data.playable_url().as_deref(), Some("https://x/list.m3u8"));
         assert_eq!(data.room_id.as_deref(), Some("7482488749430738201"));
+    }
+
+    #[test]
+    fn studio_falls_back_to_first_valid_cdn_src_when_hls_src_missing() {
+        let json = r#"{"code":0,"data":{"alive":1,"roomId":"42","hls_src":"","cdn_src":[null,123,"ftp://bad.example/x.m3u8","https://user:pass@bad.example/x.m3u8"," https://cdn-backup.example/live.m3u8 "]}}"#;
+        let resp: StudioResponse = serde_json::from_str(json).unwrap();
+        let data = resp.data.unwrap();
+        assert_eq!(
+            data.playable_url().as_deref(),
+            Some("https://cdn-backup.example/live.m3u8")
+        );
+
+        for weird_cdn in ["null", r#""""#, "{}"] {
+            let body = format!(
+                r#"{{"code":0,"data":{{"alive":1,"roomId":"42","hls_src":"https://primary.example/live.m3u8","cdn_src":{weird_cdn}}}}}"#
+            );
+            let resp: StudioResponse = serde_json::from_str(&body).unwrap();
+            assert_eq!(
+                resp.data.unwrap().playable_url().as_deref(),
+                Some("https://primary.example/live.m3u8")
+            );
+        }
     }
 
     #[test]

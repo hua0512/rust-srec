@@ -120,6 +120,7 @@ fn sample_snapshot(binding: CredentialBinding) -> Arc<CredentialSnapshot> {
             reauth_config: None,
         },
         route: ResolvedRoute::default(),
+        forward_cookies_to_media: true,
     })
 }
 

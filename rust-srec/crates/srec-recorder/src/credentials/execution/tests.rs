@@ -2224,3 +2224,251 @@ async fn an_unusable_account_never_stops_a_platform_that_works_without_one() {
     .await
     .unwrap();
 }
+
+#[tokio::test]
+async fn resting_account_reports_resting_and_only_manual_refresh_lifts_it() {
+    tokio::time::timeout(Duration::from_secs(5), async {
+        let (repository, mut service, policy, profiles) = fixture().await;
+        Arc::get_mut(&mut service.providers)
+            .unwrap()
+            .register_provider(
+                "huya",
+                Arc::new(RefreshingRestProvider {
+                    a_signed_out: false,
+                }),
+            );
+        let fixed = ResolvedCredentialPolicy::new(
+            policy.platform_id.clone(),
+            policy.owner.clone(),
+            CredentialSelection::Fixed {
+                credential_id: profiles[0].id.clone(),
+            },
+        )
+        .unwrap();
+
+        let err = service
+            .execute(
+                &fixed,
+                None,
+                false,
+                OperationDeadline::new(Duration::from_secs(5)),
+                direct(),
+                |_| async {
+                    Err::<Extracted<()>, _>(Error::Extractor(ExtractorError::Authentication {
+                        code: "account_restricted".into(),
+                    }))
+                },
+            )
+            .await
+            .err()
+            .expect("expected resting error");
+        assert!(matches!(
+            err,
+            Error::Core(srec_core::CoreError::CredentialUnavailable(ref u))
+                if u.reason == UnavailableReason::Resting
+        ));
+        assert_eq!(
+            service.unavailable_status(&fixed).unwrap().reason,
+            UnavailableReason::Resting
+        );
+        let profile = repository.get(&profiles[0].id).await.unwrap();
+        assert!(
+            service
+                .resting_until(&profile)
+                .is_some_and(|until| until > srec_sqlite::time::now_ms())
+        );
+
+        // Background refresh (e.g. notification reconnect) preserves active rest.
+        service
+            .refresh_profile(&profile.id, OperationDeadline::new(Duration::from_secs(5)))
+            .await
+            .unwrap();
+        let after_bg = repository.get(&profile.id).await.unwrap();
+        assert_eq!(after_bg.revision, profile.revision);
+        assert!(service.resting_until(&after_bg).is_some());
+
+        // User-triggered manual refresh lifts rest and notifies listeners even
+        // when the cookies (and revision) did not change.
+        let published = Arc::new(Mutex::new(Vec::new()));
+        let sink = published.clone();
+        repository.bind_material_publication(Arc::new(move |owner| {
+            sink.lock().push(owner);
+        }));
+        service
+            .refresh_profile_manual(&profile.id, OperationDeadline::new(Duration::from_secs(5)))
+            .await
+            .unwrap();
+        let after_manual = repository.get(&profile.id).await.unwrap();
+        assert_eq!(after_manual.revision, profile.revision);
+        assert!(service.resting_until(&after_manual).is_none());
+        assert!(service.unavailable_status(&fixed).is_none());
+        assert_eq!(published.lock().as_slice(), &[profile.owner()]);
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn anonymous_fallback_success_does_not_reset_unavailable_notification_throttle() {
+    tokio::time::timeout(Duration::from_secs(5), async {
+        let (_repository, mut service, policy, profiles) = fixture().await;
+        Arc::get_mut(&mut service.providers)
+            .unwrap()
+            .register_provider(
+                "huya",
+                Arc::new(OptionalAccounts {
+                    optional: true,
+                    refreshes: Default::default(),
+                }),
+            );
+        let (alerts, mut received) = crate::credentials::test_support::TestAlertSink::new();
+        service.providers.set_notification_service(alerts);
+
+        let fixed = ResolvedCredentialPolicy::new(
+            policy.platform_id.clone(),
+            policy.owner.clone(),
+            CredentialSelection::Fixed {
+                credential_id: profiles[0].id.clone(),
+            },
+        )
+        .unwrap();
+
+        // First live room fails anonymous fallback -> emits Invalid (revoked) + Unavailable.
+        let err = service
+            .execute(
+                &fixed,
+                None,
+                false,
+                OperationDeadline::new(Duration::from_secs(5)),
+                direct(),
+                |_| async {
+                    Err::<Extracted<()>, _>(Error::Extractor(ExtractorError::Authentication {
+                        code: "need_login".into(),
+                    }))
+                },
+            )
+            .await
+            .err()
+            .expect("expected unavailable error");
+        assert!(matches!(
+            err,
+            Error::Core(srec_core::CoreError::CredentialUnavailable(ref u))
+                if u.reason == UnavailableReason::LoginRequired
+        ));
+        let mut unavailable_count = 0;
+        while let Ok(alert) = received.try_recv() {
+            if matches!(
+                alert,
+                srec_core::domain::notification::RuntimeAlert::Credential(
+                    super::super::CredentialEvent::Unavailable { .. }
+                )
+            ) {
+                unavailable_count += 1;
+            }
+        }
+        assert_eq!(unavailable_count, 1);
+
+        // An offline room succeeds anonymously under the same policy generation.
+        assert_eq!(extract_cookies(&service, &fixed).await.unwrap(), "");
+
+        // Another live room fails anonymous fallback immediately after -> throttle holds.
+        assert!(
+            service
+                .execute(
+                    &fixed,
+                    None,
+                    false,
+                    OperationDeadline::new(Duration::from_secs(5)),
+                    direct(),
+                    |_| async {
+                        Err::<Extracted<()>, _>(Error::Extractor(ExtractorError::Authentication {
+                            code: "need_login".into(),
+                        }))
+                    },
+                )
+                .await
+                .is_err()
+        );
+        assert!(
+            received.try_recv().is_err(),
+            "anonymous fallback success must not reset the unavailable notification throttle"
+        );
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn media_cookies_omits_account_cookies_when_provider_disables_forwarding() {
+    tokio::time::timeout(Duration::from_secs(5), async {
+        let pool = srec_sqlite::init_pool_with_size("sqlite::memory:", 1)
+            .await
+            .unwrap();
+        srec_sqlite::run_migrations(&pool).await.unwrap();
+        let repository = Arc::new(CredentialProfileRepository::new(pool.clone(), pool.clone()));
+        let providers = Arc::new(
+            CredentialProviderRegistry::new()
+                .with_platform_providers()
+                .with_admission(crate::credentials::test_support::unthrottled_admission()),
+        );
+        // Built-in provider policy must match srec-core's platform_account_policy
+        // so sqlite session-binding commits stay aligned with runtime fallbacks.
+        for platform in ["bigo", "bilibili", "douyu", "soop", "twitch", "weibo"] {
+            assert_eq!(
+                providers.provider(platform).accounts_optional(),
+                srec_core::domain::credential::platform_account_policy(platform).accounts_optional,
+                "accounts_optional mismatch for {platform}"
+            );
+        }
+        let service = CredentialExecutionService::new(repository.clone(), providers);
+        let bigo_profile = repository
+            .create(
+                "platform-bigo",
+                "Bigo",
+                true,
+                &CredentialMaterial {
+                    cookies: "uniqid=abc; tid=xyz".into(),
+                    refresh_token: None,
+                    access_token: None,
+                    reauth_config: None,
+                },
+                &srec_core::domain::proxy::ProxyRoute::Inherit,
+            )
+            .await
+            .unwrap();
+        let bigo_policy = ResolvedCredentialPolicy::new(
+            "platform-bigo".into(),
+            CredentialOwner::Platform {
+                platform_id: "platform-bigo".into(),
+            },
+            CredentialSelection::Fixed {
+                credential_id: bigo_profile.id.clone(),
+            },
+        )
+        .unwrap();
+
+        let executed = service
+            .execute(
+                &bigo_policy,
+                None,
+                false,
+                OperationDeadline::new(Duration::from_secs(5)),
+                direct(),
+                |snapshot| async move {
+                    Ok(Extracted {
+                        preserve_health: false,
+                        value: snapshot.material.cookies,
+                        session_cookies: None,
+                    })
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(executed.value, "uniqid=abc; tid=xyz");
+        assert!(!executed.snapshot.forward_cookies_to_media);
+        assert_eq!(executed.snapshot.media_cookies(std::iter::empty()), "");
+        assert_eq!(executed.snapshot.media_cookies(["cdn=edge"]), "cdn=edge");
+    })
+    .await
+    .unwrap();
+}

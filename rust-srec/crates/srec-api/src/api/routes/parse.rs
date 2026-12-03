@@ -1537,6 +1537,7 @@ mod tests {
             },
             material: profile.material().unwrap(),
             route: crate::proxies::ResolvedRoute::default(),
+            forward_cookies_to_media: true,
         };
         let (_, _, media) =
             crate::api::playback_context::test_bundle("https://cdn.test/master?signature=private");

@@ -179,6 +179,7 @@ notification:
       reason:
         login_required: "every usable account needs a new login"
         profiles_disabled: "every selected account is disabled"
+        resting: "every usable account is temporarily cooling down after the platform turned it away"
         bound_profile_unavailable: "the account pinned to the recording is unavailable"
         binding_policy_changed: "the account selection changed during the recording"
         attempts_exhausted: "every attempt allowed for this check failed"

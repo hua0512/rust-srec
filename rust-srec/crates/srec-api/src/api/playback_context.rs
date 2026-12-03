@@ -337,6 +337,7 @@ pub(crate) fn test_bundle(target: &str) -> (PlaybackSource, CredentialSnapshot, 
             reauth_config: None,
         },
         route: crate::proxies::ResolvedRoute::default(),
+        forward_cookies_to_media: true,
     };
     let mut media = MediaInfo::builder("https://platform.test/room", "Title", "Artist")
         .is_live(true)

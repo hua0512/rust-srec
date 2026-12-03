@@ -537,6 +537,7 @@ fn unavailable_reason_key(reason: UnavailableReason) -> &'static str {
         UnavailableReason::ProfilesDisabled => {
             "notification.credential.unavailable.reason.profiles_disabled"
         }
+        UnavailableReason::Resting => "notification.credential.unavailable.reason.resting",
         UnavailableReason::BoundProfileUnavailable => {
             "notification.credential.unavailable.reason.bound_profile_unavailable"
         }

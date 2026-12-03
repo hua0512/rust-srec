@@ -959,6 +959,8 @@ pub enum UnavailableReason {
     LoginRequired,
     /// Every candidate is disabled.
     ProfilesDisabled,
+    /// Every remaining candidate is temporarily resting after the platform turned it away.
+    Resting,
     /// A bound session's account cannot be used and switching is not allowed.
     BoundProfileUnavailable,
     /// The selection changed under a bound session that cannot switch.

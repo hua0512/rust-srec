@@ -31,7 +31,7 @@ import type {
   CredentialProfileDetail,
   CredentialSelection,
 } from '@/api/schemas/credential-profiles';
-import { HealthDot } from './account-health';
+import { HealthDot, isAccountResting } from './account-health';
 
 const MIN_ATTEMPTS = 1;
 const MAX_ATTEMPTS = 10;
@@ -126,7 +126,12 @@ function AccountName({
   const label = account?.profile.label ?? unknownLabel;
   return (
     <span className={cn('flex min-w-0 items-center gap-2', className)}>
-      {account && <HealthDot validity={account.health?.validity} />}
+      {account && (
+        <HealthDot
+          validity={account.health?.validity}
+          resting={isAccountResting(account)}
+        />
+      )}
       <span
         title={label}
         className={cn(

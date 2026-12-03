@@ -58,7 +58,7 @@ pub fn platform_account_policy(platform: &str) -> PlatformAccountPolicy {
             reauth_login: true,
             accounts_optional: false,
         }
-    } else if platform.eq_ignore_ascii_case("weibo") {
+    } else if platform.eq_ignore_ascii_case("weibo") || platform.eq_ignore_ascii_case("bigo") {
         PlatformAccountPolicy {
             token_only: false,
             reauth_login: false,
@@ -738,6 +738,8 @@ pub enum UnavailableReason {
     LoginRequired,
     /// Every candidate is disabled.
     ProfilesDisabled,
+    /// Every remaining candidate is temporarily resting after the platform turned it away.
+    Resting,
     /// A bound session's account cannot be used and switching is not allowed.
     BoundProfileUnavailable,
     /// The selection changed under a bound session that cannot switch.
@@ -750,6 +752,7 @@ pub enum UnavailableReason {
 pub const UNAVAILABLE_REASON_CODES: &[UnavailableReason] = &[
     UnavailableReason::LoginRequired,
     UnavailableReason::ProfilesDisabled,
+    UnavailableReason::Resting,
     UnavailableReason::BoundProfileUnavailable,
     UnavailableReason::BindingPolicyChanged,
     UnavailableReason::AttemptsExhausted,
@@ -760,6 +763,7 @@ impl UnavailableReason {
         match self {
             Self::LoginRequired => "login_required",
             Self::ProfilesDisabled => "profiles_disabled",
+            Self::Resting => "resting",
             Self::BoundProfileUnavailable => "bound_profile_unavailable",
             Self::BindingPolicyChanged => "binding_policy_changed",
             Self::AttemptsExhausted => "attempts_exhausted",

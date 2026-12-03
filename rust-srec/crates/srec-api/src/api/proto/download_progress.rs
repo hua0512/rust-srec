@@ -535,7 +535,8 @@ pub struct StreamerCredentialBlock {
     #[prost(bool, tag = "2")]
     pub blocked: bool,
     /// `UnavailableReason` in snake_case: login_required, profiles_disabled,
-    /// bound_profile_unavailable, binding_policy_changed, attempts_exhausted.
+    /// resting, bound_profile_unavailable, binding_policy_changed,
+    /// attempts_exhausted.
     #[prost(string, tag = "3")]
     pub reason: ::prost::alloc::string::String,
     /// The platform whose accounts the streamer selects from.

@@ -1090,11 +1090,9 @@ async fn run_startup_task(
     let cookies = credential_snapshot
         .as_ref()
         .map(|snapshot: &Arc<CredentialSnapshot>| {
-            crate::credentials::merge_cookie_updates(
-                &snapshot.material.cookies,
-                extractor_cookie_updates.iter().map(String::as_str),
-            )
-        });
+            snapshot.media_cookies(extractor_cookie_updates.iter().map(String::as_str))
+        })
+        .filter(|cookies| !cookies.is_empty());
     if let Some(ref cookies) = cookies {
         config = config.with_cookies(cookies);
     }

@@ -183,6 +183,31 @@ async fn parse_validates_its_input_and_answers_privately() {
         .ok();
     assert_eq!(effective["unavailable_reason"], "profiles_disabled");
 
+    // Re-enabling the profile clears stale candidate-wide unavailability
+    // immediately without waiting for another execution.
+    let profile = &effective["candidates"][0]["profile"];
+    app.patch(
+        &format!(
+            "/api/credentials/profiles/{}",
+            profile["id"].as_str().unwrap()
+        ),
+        &token,
+        &json!({
+            "expected_version": profile["version"],
+            "enabled": true,
+        }),
+    )
+    .await
+    .ok();
+    let recovered = app
+        .get(
+            "/api/credentials/selection?scope_type=platform&scope_id=platform-bilibili&platform_id=platform-bilibili",
+            &token,
+        )
+        .await
+        .ok();
+    assert_eq!(recovered["unavailable_reason"], Value::Null);
+
     app.shutdown().await;
 }
 
