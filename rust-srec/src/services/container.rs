@@ -3,6 +3,7 @@
 //! The ServiceContainer holds references to all application services
 //! and manages their lifecycle.
 
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -83,6 +84,9 @@ pub struct ServiceContainerConfig {
     pub event_capacity: usize,
     pub download_config: DownloadManagerConfig,
     pub pipeline_config: PipelineManagerConfig,
+    /// Directory for non-SQLite persistent state alongside the database, or
+    /// `None` for in-memory or ephemeral databases.
+    pub state_dir: Option<PathBuf>,
 }
 
 /// Snapshot of currently active recordings for desktop status and exit guards.
@@ -99,6 +103,7 @@ impl ServiceContainerConfig {
             event_capacity,
             download_config: DownloadManagerConfig::default(),
             pipeline_config: PipelineManagerConfig::default(),
+            state_dir: None,
         }
     }
 }
@@ -110,6 +115,8 @@ pub struct ServiceContainer {
     pub(crate) pool: SqlitePool,
     /// Serialized write pool (max_connections=1) for contention-free writes.
     pub(crate) write_pool: SqlitePool,
+    /// Directory for non-SQLite persistent state alongside the database, if any.
+    state_dir: Option<PathBuf>,
     /// Configuration service.
     pub(crate) config_service: Arc<ConfigService<SqlxConfigRepository, SqlxStreamerRepository>>,
     /// Streamer manager.
@@ -503,6 +510,11 @@ impl ServiceContainer {
     /// Get the cancellation token for external use.
     pub fn cancellation_token(&self) -> CancellationToken {
         self.cancellation_token.clone()
+    }
+
+    /// Return the directory for non-SQLite persistent state alongside the database, if any.
+    pub fn state_dir(&self) -> Option<&Path> {
+        self.state_dir.as_deref()
     }
 
     /// Wait until a critical runtime task fails.

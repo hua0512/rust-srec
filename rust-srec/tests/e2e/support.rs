@@ -260,7 +260,7 @@ pub struct TestApp {
     /// The proxy every route but the fake platform's ends at, for apps
     /// started with [`TestApp::start_with`].
     dead_end: Option<ConnectRecorder>,
-    _data_dir: TempDir,
+    data_dir: TempDir,
 }
 
 /// Access and refresh tokens returned by `/api/auth/login` or `/refresh`.
@@ -427,8 +427,14 @@ impl TestApp {
                 .expect("run the seed SQL");
         }
         migration_pool.close().await;
-        let (container, address) =
-            launch::serve(&database_url, &output_dir, downloads, authentication).await;
+        let (container, address) = launch::serve(
+            &database_url,
+            data_dir.path(),
+            &output_dir,
+            downloads,
+            authentication,
+        )
+        .await;
 
         let client = reqwest::Client::builder()
             .no_proxy()
@@ -444,7 +450,7 @@ impl TestApp {
             admin: OnceCell::new(),
             output_dir,
             dead_end,
-            _data_dir: data_dir,
+            data_dir,
         }
     }
 

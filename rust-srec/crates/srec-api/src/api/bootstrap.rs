@@ -3,6 +3,7 @@
 
 use std::{
     net::{IpAddr, SocketAddr},
+    path::{Path, PathBuf},
     str::FromStr,
     sync::{Arc, OnceLock},
 };
@@ -77,8 +78,16 @@ pub struct ApiServerRuntime {
     pub write_pool: SqlitePool,
     pub services: ApiServices,
     pub web_push_service: Option<Arc<WebPushService>>,
+    pub state_dir: Option<PathBuf>,
     pub cancellation_token: CancellationToken,
     pub task_supervisor: Arc<TaskSupervisor>,
+}
+
+impl ApiServerRuntime {
+    /// Return the directory for non-SQLite persistent state alongside the database, if any.
+    pub fn state_dir(&self) -> Option<&Path> {
+        self.state_dir.as_deref()
+    }
 }
 
 /// Assemble the Axum [`AppState`] from [`ApiServerRuntime`] and an optional
@@ -88,12 +97,24 @@ pub fn build_api_state(
     runtime: ApiServerRuntime,
     auth_service: Option<Arc<AuthService>>,
 ) -> AppState {
-    let mut state = AppState::new(runtime.services);
+    let ApiServerRuntime {
+        pool: _,
+        write_pool: _,
+        services,
+        web_push_service,
+        state_dir,
+        cancellation_token: _,
+        task_supervisor: _,
+    } = runtime;
+    let mut state = AppState::new(services);
     if let Some(auth_service) = auth_service {
         state = state.with_auth_service(auth_service);
     }
-    if let Some(web_push_service) = runtime.web_push_service {
+    if let Some(web_push_service) = web_push_service {
         state = state.with_web_push_service(web_push_service);
+    }
+    if let Some(state_dir) = state_dir {
+        state = state.with_state_dir(state_dir);
     }
     state
 }

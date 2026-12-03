@@ -338,6 +338,115 @@ impl RuntimeLease {
     }
 }
 
+/// Derive the directory that holds persistent state alongside `database_url`.
+///
+/// Returns `Ok(None)` when `database_url` selects an in-memory or unnamed
+/// temporary database with no backing file on disk. Bare relative filenames
+/// such as `sqlite:srec.db?mode=rwc` normalize to `Some(PathBuf::from("."))`.
+pub(crate) fn state_dir_from_database_url(database_url: &str) -> Result<Option<PathBuf>> {
+    let stripped = database_url
+        .strip_prefix("sqlite://")
+        .or_else(|| database_url.strip_prefix("sqlite:"))
+        .ok_or_else(|| {
+            Error::config(
+                "cannot derive state directory from DATABASE_URL: scheme must be 'sqlite:'",
+            )
+        })?;
+    let options = SqliteConnectOptions::from_str(database_url).map_err(|error| {
+        Error::config(format!(
+            "cannot derive state directory from DATABASE_URL: {error}"
+        ))
+    })?;
+
+    let (database_part, query_part) = match stripped.split_once('?') {
+        Some((database, query)) => (database, Some(query)),
+        None => (stripped, None),
+    };
+    let database_path = options.get_filename();
+    if is_non_disk_sqlite_target(database_part, query_part, database_path) {
+        return Ok(None);
+    }
+
+    let Some(database_path) = normalize_sqlite_file_uri(database_path)? else {
+        return Ok(None);
+    };
+
+    let state_dir = match database_path.parent() {
+        Some(parent) if !parent.as_os_str().is_empty() => parent.to_path_buf(),
+        Some(_) => PathBuf::from("."),
+        None => return Ok(None),
+    };
+    Ok(Some(state_dir))
+}
+
+fn is_non_disk_sqlite_target(
+    database_part: &str,
+    query_part: Option<&str>,
+    filename: &Path,
+) -> bool {
+    if database_part.is_empty() || database_part == ":memory:" || database_part == "file::memory:" {
+        return true;
+    }
+
+    if let Some(query) = query_part
+        && url::form_urlencoded::parse(query.as_bytes()).any(|(key, value)| {
+            (key.eq_ignore_ascii_case("mode") && value.eq_ignore_ascii_case("memory"))
+                || (key.eq_ignore_ascii_case("vfs") && value.eq_ignore_ascii_case("memdb"))
+        })
+    {
+        return true;
+    }
+
+    filename.as_os_str().is_empty()
+        || filename == Path::new(":memory:")
+        || filename == Path::new("file::memory:")
+}
+
+/// Strip SQLite's `file:` URI prefix per <https://www.sqlite.org/uri.html> so
+/// parent-directory extraction operates on a filesystem path.
+fn normalize_sqlite_file_uri(database_path: &Path) -> Result<Option<PathBuf>> {
+    let Some(raw) = database_path.to_str() else {
+        return Ok(Some(database_path.to_path_buf()));
+    };
+    let Some(rest) = raw.strip_prefix("file:") else {
+        return Ok(Some(database_path.to_path_buf()));
+    };
+
+    if let Some(after_slashes) = rest.strip_prefix("//") {
+        let (authority, path_rest) = match after_slashes.split_once('/') {
+            Some((authority, path_rest)) => (authority, path_rest),
+            None => (after_slashes, ""),
+        };
+        if !authority.is_empty() && !authority.eq_ignore_ascii_case("localhost") {
+            return Err(Error::config(
+                "cannot derive state directory from DATABASE_URL: SQLite file URI authority must be empty or 'localhost'",
+            ));
+        }
+        if path_rest.is_empty() {
+            return Ok(None);
+        }
+        return Ok(Some(if is_windows_drive_path(path_rest) {
+            PathBuf::from(path_rest)
+        } else {
+            PathBuf::from(format!("/{path_rest}"))
+        }));
+    }
+
+    if rest.is_empty() || rest == ":memory:" {
+        return Ok(None);
+    }
+
+    Ok(Some(PathBuf::from(rest)))
+}
+
+fn is_windows_drive_path(path: &str) -> bool {
+    let bytes = path.as_bytes();
+    bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && matches!(bytes[2], b'/' | b'\\')
+}
+
 /// Derive the dirty-generation marker path that accompanies `database_url`.
 ///
 /// `RuntimeLease::acquire` appends `.lock` to this, so both the marker and the
@@ -871,5 +980,123 @@ mod tests {
         drop(desktop);
         RuntimeLease::acquire(&supervisor_marker)
             .expect("the lease should transfer once the first entry point exits");
+    }
+
+    #[test]
+    fn state_dir_from_database_url_parses_disk_memory_and_invalid_urls() {
+        let disk_cases = [
+            (
+                "sqlite:///var/lib/rust-srec/srec.db?mode=rwc",
+                "/var/lib/rust-srec",
+            ),
+            ("sqlite:///srec.db", "/"),
+            ("sqlite:srec.db?mode=rwc", "."),
+            ("sqlite://srec.db", "."),
+            ("sqlite:state/srec.db?mode=rwc", "state"),
+            (
+                "sqlite:///tmp/my%20data/100%25%3Fdir/srec.db?mode=rwc&cache=shared",
+                "/tmp/my data/100%?dir",
+            ),
+            (
+                "sqlite://C:/Users/alice/rust-srec/srec.db?mode=rwc",
+                "C:/Users/alice/rust-srec",
+            ),
+            (
+                "sqlite:file:/var/lib/rust-srec/srec.db?mode=rwc",
+                "/var/lib/rust-srec",
+            ),
+            (
+                "sqlite:file:///var/lib/rust-srec/srec.db?mode=rwc",
+                "/var/lib/rust-srec",
+            ),
+            (
+                "sqlite:file://localhost/var/lib/rust-srec/srec.db?mode=rwc",
+                "/var/lib/rust-srec",
+            ),
+            ("sqlite:file:state/srec.db?mode=rwc", "state"),
+            ("sqlite:file:srec.db?mode=rwc", "."),
+            (
+                "sqlite:file:///C:/Users/alice/rust-srec/srec.db?mode=rwc",
+                "C:/Users/alice/rust-srec",
+            ),
+        ];
+        for (url, expected) in disk_cases {
+            assert_eq!(
+                state_dir_from_database_url(url).unwrap(),
+                Some(PathBuf::from(expected)),
+                "unexpected state_dir for {url}"
+            );
+        }
+
+        #[cfg(windows)]
+        {
+            let windows_cases = [
+                (
+                    r"sqlite://C:\Users\alice\AppData\Roaming\rust-srec\srec.db?mode=rwc",
+                    r"C:\Users\alice\AppData\Roaming\rust-srec",
+                ),
+                (
+                    r"sqlite://\\%3F\C:\Data\100%25%3F\srec.db?mode=rwc",
+                    r"\\?\C:\Data\100%?",
+                ),
+                (
+                    r"sqlite://\\server\share\rust-srec\srec.db?mode=rwc",
+                    r"\\server\share\rust-srec",
+                ),
+                (
+                    r"sqlite://\\%3F\UNC\server\share\rust-srec\srec.db?mode=rwc",
+                    r"\\?\UNC\server\share\rust-srec",
+                ),
+            ];
+            for (url, expected) in windows_cases {
+                assert_eq!(
+                    state_dir_from_database_url(url).unwrap(),
+                    Some(PathBuf::from(expected)),
+                    "unexpected state_dir for {url}"
+                );
+            }
+        }
+
+        for url in [
+            "sqlite::memory:",
+            "sqlite://:memory:",
+            "sqlite::memory:?cache=shared",
+            "sqlite://?mode=memory",
+            "sqlite:file:memdb1?mode=memory&cache=shared",
+            "sqlite:srec.db?mode=memory",
+            "sqlite:file::memory:?cache=shared",
+            "sqlite:file:",
+            "sqlite:file:?cache=shared",
+            "sqlite:file:%3Amemory%3A",
+            "sqlite:file:memdb1?vfs=memdb",
+            "sqlite:file:///",
+            "sqlite:",
+            "sqlite://",
+            "sqlite:%3Amemory%3A",
+        ] {
+            assert_eq!(
+                state_dir_from_database_url(url).unwrap(),
+                None,
+                "expected None for non-disk SQLite URL: {url}"
+            );
+        }
+
+        for invalid in [
+            "sqlite::memory:?unknown_param=1",
+            "sqlite:file://remotehost/var/lib/rust-srec/srec.db?mode=rwc",
+            "postgres://user:pass@localhost/srec",
+            "sqllite:srec.db?mode=rwc",
+        ] {
+            let error =
+                state_dir_from_database_url(invalid).expect_err("invalid SQLite URL must fail");
+            assert!(
+                matches!(error, Error::Core(srec_core::CoreError::Configuration(_))),
+                "expected configuration error for {invalid}, got {error:?}"
+            );
+            assert!(
+                !error.to_string().contains("pass"),
+                "error message must not leak URL credentials: {error}"
+            );
+        }
     }
 }

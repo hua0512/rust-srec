@@ -7,12 +7,13 @@ use std::time::{Duration, Instant};
 use tracing::{error, info, warn};
 
 use crate::backend::{
-    NotificationEvent, ServiceContainer, init_database_pools, init_logging, init_migration_pool,
-    install_panic_hook, install_rustls_provider, run_migrations,
+    NotificationEvent, ServiceContainer, ServiceContainerConfig, init_database_pools, init_logging,
+    init_migration_pool, install_panic_hook, install_rustls_provider, run_migrations,
 };
 use crate::runtime::{
     RuntimeTermination, WorkerShutdownReason, database_url_from_env, is_worker_process,
-    supervise_current_executable, wait_for_worker_start, worker_shutdown_schedule,
+    state_dir_from_database_url, supervise_current_executable, wait_for_worker_start,
+    worker_shutdown_schedule,
 };
 use crate::services::container::ServiceShutdownSchedule;
 
@@ -112,12 +113,16 @@ async fn run_worker() -> anyhow::Result<()> {
     }
 
     let database_url = database_url_from_env();
+    let state_dir = state_dir_from_database_url(&database_url)?;
     info!("Connecting to database: {}", database_url);
     let output_dir = std::env::var("OUTPUT_DIR").ok();
     let (pool, write_pool) = initialize_database(&database_url, output_dir.as_deref()).await?;
 
     info!("Initializing services...");
-    let container = Arc::new(ServiceContainer::new(pool, write_pool).await?);
+    let mut container_config = ServiceContainerConfig::from_env()?;
+    container_config.state_dir = state_dir;
+    let container =
+        Arc::new(ServiceContainer::with_full_config(pool, write_pool, container_config).await?);
     container.apply_persisted_log_filter(&logging_config).await;
     container.set_logging_config(logging_config.clone());
     container.initialize().await?;

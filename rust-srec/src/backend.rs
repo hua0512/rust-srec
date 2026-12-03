@@ -6,6 +6,7 @@
 
 use std::net::SocketAddr;
 use std::ops::Deref;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -229,6 +230,7 @@ pub(crate) fn build_api_runtime(
         write_pool: container.write_pool.clone(),
         services,
         web_push_service: container.web_push_service.clone(),
+        state_dir: container.state_dir().map(Path::to_path_buf),
         cancellation_token: container.cancellation_token.clone(),
         task_supervisor: container.task_supervisor.clone(),
     })
@@ -254,6 +256,28 @@ pub struct ServiceContainerConfig {
     /// the API server's `AuthService`, exists. Only the desktop shell's local
     /// mode sets it; the server and Docker builds never do.
     pub local_desktop_mode: bool,
+    /// Directory for non-SQLite persistent state alongside the database, or
+    /// `None` when running against an in-memory or ephemeral database.
+    pub state_dir: Option<PathBuf>,
+}
+
+impl ServiceContainerConfig {
+    /// Build default subsystem settings with environment-configured API settings.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if API environment settings are invalid.
+    pub fn from_env() -> Result<Self> {
+        Ok(Self {
+            cache_ttl: DEFAULT_CACHE_TTL,
+            event_capacity: DEFAULT_EVENT_CAPACITY,
+            download_config: DownloadManagerConfig::default(),
+            pipeline_config: PipelineManagerConfig::default(),
+            api_config: ApiServerConfig::from_env()?,
+            local_desktop_mode: false,
+            state_dir: None,
+        })
+    }
 }
 
 /// Composed backend container combining core runtime services with the API
@@ -281,20 +305,7 @@ impl ServiceContainer {
     /// Returns an error if API/auth environment settings are invalid or the
     /// persisted global configuration cannot be loaded or initialized.
     pub async fn new(pool: SqlitePool, write_pool: SqlitePool) -> Result<Self> {
-        let api_config = ApiServerConfig::from_env()?;
-        Self::with_full_config(
-            pool,
-            write_pool,
-            ServiceContainerConfig {
-                cache_ttl: DEFAULT_CACHE_TTL,
-                event_capacity: DEFAULT_EVENT_CAPACITY,
-                download_config: DownloadManagerConfig::default(),
-                pipeline_config: PipelineManagerConfig::default(),
-                api_config,
-                local_desktop_mode: false,
-            },
-        )
-        .await
+        Self::with_full_config(pool, write_pool, ServiceContainerConfig::from_env()?).await
     }
 
     /// Create a backend container with custom subsystem, API, and desktop-mode
@@ -320,6 +331,7 @@ impl ServiceContainer {
             pipeline_config,
             api_config,
             local_desktop_mode,
+            state_dir,
         } = config;
         // Validate auth settings before building any background service.
         let api = ApiServerHost::new(api_config, local_desktop_mode)?;
@@ -331,6 +343,7 @@ impl ServiceContainer {
                 event_capacity,
                 download_config,
                 pipeline_config,
+                state_dir,
             },
         )
         .await?;
@@ -340,6 +353,11 @@ impl ServiceContainer {
             config_backup,
             api,
         })
+    }
+
+    /// Return the directory for non-SQLite persistent state alongside the database, if any.
+    pub fn state_dir(&self) -> Option<&Path> {
+        self.core.state_dir()
     }
 
     /// Initialize and start the API server.

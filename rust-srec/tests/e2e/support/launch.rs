@@ -27,9 +27,11 @@ pub(super) enum Authentication {
 }
 
 /// Build, initialize and serve a backend on the migrated database at
-/// `database_url`, recording into `output_dir`.
+/// `database_url`, storing runtime state under `state_dir` and recording into
+/// `output_dir`.
 pub(super) async fn serve(
     database_url: &str,
+    state_dir: &Path,
     output_dir: &Path,
     downloads: DownloadManagerConfig,
     authentication: Authentication,
@@ -62,6 +64,7 @@ pub(super) async fn serve(
             pipeline_config: backend::PipelineManagerConfig::default(),
             api_config: api_config.clone(),
             local_desktop_mode: false,
+            state_dir: Some(state_dir.to_path_buf()),
         },
     )
     .await
@@ -144,7 +147,7 @@ impl TestApp {
             admin,
             output_dir,
             dead_end,
-            _data_dir,
+            data_dir,
         } = self;
         container
             .shutdown_with_hard_cap(SHUTDOWN_GRACE_PERIOD, SHUTDOWN_TIMEOUT)
@@ -164,6 +167,7 @@ impl TestApp {
         migration_pool.close().await;
         let (container, address) = serve(
             &database_url,
+            data_dir.path(),
             &output_dir,
             DownloadManagerConfig::default(),
             Authentication::Jwt,
@@ -177,7 +181,7 @@ impl TestApp {
             admin,
             output_dir,
             dead_end,
-            _data_dir,
+            data_dir,
         }
     }
 }

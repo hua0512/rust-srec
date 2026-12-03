@@ -105,6 +105,7 @@ impl ServiceContainer {
             event_capacity,
             download_config,
             pipeline_config,
+            state_dir,
         } = options;
 
         pipeline_config.throttle.validate()?;
@@ -542,6 +543,7 @@ impl ServiceContainer {
         Ok(Self {
             pool,
             write_pool,
+            state_dir,
             config_service,
             streamer_manager,
             event_broadcaster,

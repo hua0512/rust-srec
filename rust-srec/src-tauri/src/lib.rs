@@ -429,6 +429,7 @@ async fn run_desktop_backend_init(
             // password is reachable only through auto-login sessions, so the
             // seeded password never signs in over the loopback API.
             local_desktop_mode: true,
+            state_dir: Some(data_dir.clone()),
         },
     )
     .await

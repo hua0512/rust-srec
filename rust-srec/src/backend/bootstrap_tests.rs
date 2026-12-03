@@ -1,3 +1,4 @@
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -5,11 +6,11 @@ use crate::api::auth_service::{AuthConfig, AuthService};
 use crate::api::auth_store::{
     SqlxApiKeyRepository, SqlxRefreshTokenRepository, SqlxUserRepository,
 };
-use crate::api::bootstrap::ApiServerHost;
+use crate::api::bootstrap::{ApiServerHost, build_api_state};
 use crate::api::jwt::JwtService;
 use crate::api::rate_limit::LoginRateLimiter;
 use crate::api::server::ApiServerConfig;
-use crate::services::{ServiceContainer, ServiceContainerConfig};
+use crate::backend::{ServiceContainer, ServiceContainerConfig};
 
 /// The served API keys failed logins by the connection's peer address.
 /// The router must be served with its connect info for `ClientIp` to see
@@ -22,7 +23,12 @@ use crate::services::{ServiceContainer, ServiceContainerConfig};
 #[tokio::test]
 async fn the_served_api_budgets_failed_logins_per_peer_address() {
     let directory = tempfile::tempdir().unwrap();
-    let (container, host, pool) = served_test_container(directory.path(), false).await;
+    let (container, pool) = served_test_container(directory.path(), false, None).await;
+    assert_eq!(container.state_dir(), None);
+    let runtime = container.api_runtime().unwrap();
+    assert_eq!(runtime.state_dir(), None);
+    assert_eq!(build_api_state(runtime, None).state_dir(), None);
+
     let auth = AuthService::new(
         Arc::new(SqlxUserRepository::new(pool.clone(), pool.clone())),
         Arc::new(SqlxRefreshTokenRepository::new(pool.clone(), pool.clone())),
@@ -39,13 +45,10 @@ async fn the_served_api_budgets_failed_logins_per_peer_address() {
         AuthConfig::default(),
     )
     .with_login_rate_limiter(LoginRateLimiter::new(5, 1, Duration::from_secs(60), 8));
+    let host = ApiServerHost::new(test_api_config(), false).unwrap();
     let address = host
         .bind_and_spawn_api_server_for_tests(
-            crate::backend::build_api_runtime(
-                &container,
-                crate::backend::build_config_backup(&container),
-            )
-            .unwrap(),
+            container.api_runtime().unwrap(),
             Some(Arc::new(auth)),
             "test bridge",
             "test server",
@@ -85,14 +88,19 @@ async fn the_served_api_budgets_failed_logins_per_peer_address() {
 #[tokio::test]
 async fn local_desktop_mode_reaches_the_served_login() {
     let directory = tempfile::tempdir().unwrap();
-    let (container, host, _pool) = served_test_container(directory.path(), true).await;
-    let address = host
+    let state_dir = directory.path().join("state");
+    let (container, _pool) =
+        served_test_container(directory.path(), true, Some(state_dir.clone())).await;
+    assert_eq!(container.state_dir(), Some(state_dir.as_path()));
+    let runtime = container.api_runtime().unwrap();
+    assert_eq!(runtime.state_dir(), Some(state_dir.as_path()));
+    assert_eq!(
+        build_api_state(runtime, None).state_dir(),
+        Some(state_dir.as_path())
+    );
+
+    let address = container
         .start_api_server_bound_with_jwt_secret(
-            crate::backend::build_api_runtime(
-                &container,
-                crate::backend::build_config_backup(&container),
-            )
-            .unwrap(),
             "local-desktop-mode-test-secret-with-entropy".to_owned(),
         )
         .await
@@ -118,12 +126,22 @@ async fn local_desktop_mode_reaches_the_served_login() {
     container.cancellation_token.cancel();
 }
 
-/// A container and API host on a fresh in-memory database, ready to start
-/// the API on an ephemeral loopback port.
+fn test_api_config() -> ApiServerConfig {
+    ApiServerConfig {
+        bind_address: "127.0.0.1".to_owned(),
+        port: 0,
+        enable_cors: false,
+        body_limit: 1024 * 1024,
+    }
+}
+
+/// A backend container on a fresh in-memory database, ready to start the API
+/// on an ephemeral loopback port.
 async fn served_test_container(
-    log_dir: &std::path::Path,
+    log_dir: &Path,
     local_desktop_mode: bool,
-) -> (ServiceContainer, ApiServerHost, sqlx::SqlitePool) {
+    state_dir: Option<PathBuf>,
+) -> (ServiceContainer, sqlx::SqlitePool) {
     let pool = crate::database::init_pool_with_size("sqlite::memory:", 1)
         .await
         .unwrap();
@@ -136,21 +154,14 @@ async fn served_test_container(
             event_capacity: 8,
             download_config: crate::downloader::DownloadManagerConfig::default(),
             pipeline_config: crate::pipeline::PipelineManagerConfig::default(),
+            api_config: test_api_config(),
+            local_desktop_mode,
+            state_dir,
         },
     )
     .await
     .unwrap();
-    let host = ApiServerHost::new(
-        ApiServerConfig {
-            bind_address: "127.0.0.1".to_owned(),
-            port: 0,
-            enable_cors: false,
-            body_limit: 1024 * 1024,
-        },
-        local_desktop_mode,
-    )
-    .unwrap();
     let (logging, _layer) = crate::logging::LoggingConfig::for_route_tests(log_dir.to_path_buf());
     assert!(container.logging_config.set(Arc::new(logging)).is_ok());
-    (container, host, pool)
+    (container, pool)
 }

@@ -6,6 +6,7 @@ use axum::http::header;
 use axum::serve::ListenerExt;
 use dashmap::DashMap;
 use std::net::{IpAddr, SocketAddr};
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 use std::time::Instant;
 use tokio::net::TcpListener;
@@ -183,6 +184,9 @@ pub struct AppState {
     pub auth_service: Option<Arc<AuthService>>,
     /// Browser push capability. `None` means VAPID is not configured.
     pub web_push_service: Option<Arc<WebPushService>>,
+    /// Directory for non-SQLite persistent state alongside the database.
+    /// `None` when the backend runs against an in-memory or ephemeral database.
+    state_dir: Option<Arc<Path>>,
     /// Services that every API instance requires.
     pub services: Arc<ApiServices>,
     /// Cancellation token shared with [`ApiServer`] so long-lived streaming
@@ -211,6 +215,7 @@ impl AppState {
             start_time: Instant::now(),
             auth_service: None,
             web_push_service: None,
+            state_dir: None,
             services: Arc::new(services),
             cancel_token: CancellationToken::new(),
             unauthenticated_cors_origins: cors::allowed_origins_from_env(),
@@ -241,6 +246,17 @@ impl AppState {
     pub fn with_web_push_service(mut self, service: Arc<WebPushService>) -> Self {
         self.web_push_service = Some(service);
         self
+    }
+
+    /// Set the directory for non-SQLite persistent state alongside the database.
+    pub fn with_state_dir(mut self, state_dir: impl Into<PathBuf>) -> Self {
+        self.state_dir = Some(Arc::from(state_dir.into()));
+        self
+    }
+
+    /// Return the directory for non-SQLite persistent state alongside the database, if any.
+    pub fn state_dir(&self) -> Option<&Path> {
+        self.state_dir.as_deref()
     }
 }
 
