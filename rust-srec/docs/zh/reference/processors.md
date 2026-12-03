@@ -133,7 +133,7 @@ ZIP 条目始终按 ZIP64 格式写入，因此单个超过 4 GiB 的录制文�
 
 - **远程存储配置与状态目录**：使用前需在 `rship` 的 `config.toml` 中配置远程存储（例如在容器内或宿主机执行 `rship auth`、`rship config add` 或 `rship config import-rclone`）。Docker 镜像默认设置 `RSHIP_CONFIG=/app/config/rship/config.toml` 与 `RSHIP_STATE_DIR=/app/config/rship/state`，将配置、OAuth 令牌和分片续传检查点统一保存在挂载的 `/app/config` 卷中；也可在预设中通过 `config_path` 和 `state_dir` 单独覆盖。`config.toml` 中的 `[defaults]` 与 `[profiles.<name>]` 预设同样作用于上传，可在 **额外参数** 中添加 `--profile <name>` 指定。
 - **传输模式**：`copy`（默认）和 `sync` 会将本地输入路径原样传递给下游步骤；`move` 仅在远端写入确认后删除本地源文件，且不产生本地输出。`sync` 仅支持批量输入（两个及以上文件），会将这些文件更新为与本地副本一致；批次之外的远端文件不会被删除。
-- **重试与并发上限**：每次尝试默认执行单轮传输（`--retries 1`，可通过 `args` 覆盖），已提交的分片由 `rship` 状态库在下次尝试时直接续传。遇到限流或每日上传配额耗尽（包括开启 **达到 Google Drive 每日上传上限时停止** 后触发的 750 GiB 每日上限）时，会立即停止本次运行内的剩余重试以释放上传名额，同时保留工作流步骤的后续计划重试资格。`rship` 与 `rclone`、`baidupcs` 共用 **最大上传数** 限制，并可在该上限内并发运行多个上传任务。
+- **重试与并发上限**：每次尝试默认执行单轮传输（`--retries 1`，可通过 `args` 覆盖），已提交的分片由 `rship` 状态库在下次尝试时直接续传。遇到限流或每日上传配额耗尽（包括开启 **达到 Google Drive 每日上传上限时停止** 后触发的 750 GiB 每日上限）时，会立即停止本次运行内的剩余重试以释放上传名额，同时保留工作流步骤的后续计划重试资格。`rship` 与 `rclone`、`baidupcs` 共用 **最大上传数** 限制，并可在该上限内并发运行多个上传任务。建议直接通过 **最大上传数** 控制并发，不要在 `rship` 的 `config.toml` 中将 `max_concurrent_processes` 设得低于 **最大上传数**；否则并发上传等待 `rship` 进程槽位时，前置目录创建（`rship mkdir`）可能触发 60 秒超时。
 
 ### 百度网盘（`baidupcs`） {#百度网盘-baidupcs}
 

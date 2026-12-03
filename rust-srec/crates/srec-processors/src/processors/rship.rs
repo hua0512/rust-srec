@@ -158,6 +158,7 @@ const GLOBAL_VALUE_FLAGS: &[&str] = &[
     "--control-timeout",
     "--tpslimit",
     "--low-level-retries",
+    "--metadata-cache",
     "--log-file",
     "--dump",
 ];
@@ -573,7 +574,7 @@ fn classify_rship_failure(
     report: Option<&RshipJsonReport>,
     made_move_progress: bool,
 ) -> RshipFailureClass {
-    if exit_code == Some(130) {
+    if matches!(exit_code, Some(130 | 143)) {
         return RshipFailureClass::Transient;
     }
 
@@ -658,10 +659,11 @@ fn classify_rship_failure(
 
     // `rship` exit codes:
     //   2 = conflict / CLI usage, 3 = not_found, 4 = auth, 5 = transient,
-    //   6 = rate_limited, 7 = config, 8 = quota_exceeded, 9 = lock_busy, 130 = cancelled.
+    //   6 = rate_limited, 7 = config, 8 = quota_exceeded, 9 = lock_busy,
+    //   130 = SIGINT, 143 = SIGTERM.
     match exit_code {
         Some(6 | 8) => RshipFailureClass::RateLimited,
-        Some(5 | 9 | 130) => RshipFailureClass::Transient,
+        Some(5 | 9 | 130 | 143) => RshipFailureClass::Transient,
         Some(2 | 3 | 4 | 7) if !made_move_progress => RshipFailureClass::Permanent,
         _ => RshipFailureClass::Transient,
     }
