@@ -1,12 +1,14 @@
 //! Database snapshot loading and bundle/reference validation for configuration import.
 
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 
 use super::{
     ConfigurationImportError, bundle_error, profiles, proxies, validation, validation_error,
 };
 use crate::config::backup::{
-    ConfigExport, ImportMode, NotificationChannelExport, PipelinePresetExport, PipelineRecipeExport,
+    ConfigExport, ImportMode, ImportOptions, NotificationChannelExport, PipelinePresetExport,
+    PipelineRecipeExport,
 };
 use crate::database::models::{
     ChannelType, EngineConfigurationDbModel, EngineType, FilterDbModel, FilterType,
@@ -284,14 +286,11 @@ impl ImportSnapshot {
     }
 }
 
-pub(super) fn includes_imported_users(config: &ConfigExport) -> bool {
-    crate::config::backup::schema_version_at_least(&config.version, (0, 1, 3))
-        && !config.users.is_empty()
-}
-
 pub(super) fn validate_import(
     config: &ConfigExport,
     mode: ImportMode,
+    options: ImportOptions,
+    configured_output_roots: &[PathBuf],
 ) -> Result<(), ConfigurationImportError> {
     if !config.version.starts_with("0.")
         && config.version != crate::config::backup::MANAGED_CREDENTIAL_SCHEMA_VERSION
@@ -311,7 +310,14 @@ pub(super) fn validate_import(
     RetentionDays::try_from(config.global_config.output_retention_days)
         .map_err(|error| validation_error(error.to_string()))?;
 
-    validate_non_empty("global output_folder", &config.global_config.output_folder)?;
+    if !options.preserve_output_folder {
+        validate_non_empty("global output_folder", &config.global_config.output_folder)?;
+        validate_output_folder_bounds(
+            "global output_folder",
+            &config.global_config.output_folder,
+            configured_output_roots,
+        )?;
+    }
     validate_non_empty(
         "global output_filename_template",
         &config.global_config.output_filename_template,
@@ -385,6 +391,33 @@ pub(super) fn validate_import(
     for template in &config.templates {
         validate_non_empty("template name", &template.name)?;
         let scope = format!("template '{}'", template.name);
+        if let Some(folder) = template.output_folder.as_deref()
+            && !folder.trim().is_empty()
+        {
+            validate_output_folder_bounds(
+                &format!("{scope} output_folder"),
+                folder,
+                configured_output_roots,
+            )?;
+        }
+        if let Some(overrides) = &template.platform_overrides {
+            let normalized = crate::config::backup::unwrap_json_value(overrides.clone());
+            if let Some(map) = normalized.as_object() {
+                for (platform_name, entry) in map {
+                    if let Some(folder) = entry
+                        .get("output_folder")
+                        .and_then(serde_json::Value::as_str)
+                        && !folder.trim().is_empty()
+                    {
+                        validate_output_folder_bounds(
+                            &format!("{scope} platform override '{platform_name}' output_folder"),
+                            folder,
+                            configured_output_roots,
+                        )?;
+                    }
+                }
+            }
+        }
         validate_monitoring_overrides(
             &scope,
             template.streamer_check_delay_ms,
@@ -412,6 +445,15 @@ pub(super) fn validate_import(
     for platform in &config.platforms {
         validate_non_empty("platform name", &platform.platform_name)?;
         let scope = format!("platform '{}'", platform.platform_name);
+        if let Some(folder) = platform.output_folder.as_deref()
+            && !folder.trim().is_empty()
+        {
+            validate_output_folder_bounds(
+                &format!("{scope} output_folder"),
+                folder,
+                configured_output_roots,
+            )?;
+        }
         validate_monitoring_overrides(
             &scope,
             platform.streamer_check_delay_ms,
@@ -453,6 +495,20 @@ pub(super) fn validate_import(
                 "Invalid priority '{}' for streamer '{}'",
                 streamer.priority, streamer.name
             ));
+        }
+        if let Some(specific) = &streamer.streamer_specific_config {
+            let normalized = crate::config::backup::unwrap_json_value(specific.clone());
+            if let Some(folder) = normalized
+                .get("output_folder")
+                .and_then(serde_json::Value::as_str)
+                && !folder.trim().is_empty()
+            {
+                validate_output_folder_bounds(
+                    &format!("streamer '{}' output_folder", streamer.name),
+                    folder,
+                    configured_output_roots,
+                )?;
+            }
         }
         for filter in &streamer.filters {
             let Some(filter_type) = FilterType::parse(&filter.filter_type) else {
@@ -546,7 +602,7 @@ pub(super) fn validate_import(
         validate_pipeline_recipe(recipe)?;
     }
 
-    if includes_imported_users(config) {
+    if options.imports_users(config) {
         validate_unique(
             "username",
             config.users.iter().map(|item| item.username.as_str()),
@@ -598,6 +654,29 @@ fn validate_non_empty(label: &str, value: &str) -> Result<(), ConfigurationImpor
         return validation(format!("{label} cannot be empty"));
     }
     Ok(())
+}
+
+fn validate_output_folder_bounds(
+    label: &str,
+    folder: &str,
+    configured_output_roots: &[PathBuf],
+) -> Result<(), ConfigurationImportError> {
+    if configured_output_roots.is_empty()
+        || crate::downloader::output_root_gate::is_within_configured_roots(
+            folder,
+            configured_output_roots,
+        )
+    {
+        return Ok(());
+    }
+    let allowed = configured_output_roots
+        .iter()
+        .map(|root| root.display().to_string())
+        .collect::<Vec<_>>()
+        .join(", ");
+    validation(format!(
+        "{label} '{folder}' is outside configured RUST_SREC_OUTPUT_ROOTS ({allowed}); set preserve_output_folder=true to keep the current global output folder or update path overrides"
+    ))
 }
 
 fn validate_monitoring_overrides(

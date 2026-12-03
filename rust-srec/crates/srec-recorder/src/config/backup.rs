@@ -837,7 +837,41 @@ pub enum ImportMode {
     Replace,
 }
 
-/// Import request with optional mode.
+fn default_true() -> bool {
+    true
+}
+
+/// Options controlling how a configuration backup is applied.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportOptions {
+    /// Import user accounts carried by the bundle (defaults to `true`).
+    #[serde(default = "default_true")]
+    pub include_users: bool,
+    /// Keep the current installation's global `output_folder` instead of
+    /// overwriting it from the bundle (defaults to `false`).
+    #[serde(default)]
+    pub preserve_output_folder: bool,
+}
+
+impl Default for ImportOptions {
+    fn default() -> Self {
+        Self {
+            include_users: true,
+            preserve_output_folder: false,
+        }
+    }
+}
+
+impl ImportOptions {
+    /// Whether an import with these options validates and applies `config.users`.
+    pub fn imports_users(&self, config: &ConfigExport) -> bool {
+        self.include_users
+            && schema_version_at_least(&config.version, (0, 1, 3))
+            && !config.users.is_empty()
+    }
+}
+
+/// Import request with optional mode and restore options.
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct ImportRequest {
     /// The configuration data to import.
@@ -845,6 +879,23 @@ pub struct ImportRequest {
     /// Import mode: "merge" (default) or "replace".
     #[serde(default)]
     pub mode: ImportMode,
+    /// Whether to import user accounts from the bundle (defaults to `true`).
+    #[serde(default = "default_true")]
+    pub include_users: bool,
+    /// Whether to keep the current installation's global `output_folder`
+    /// instead of overwriting it from the bundle (defaults to `false`).
+    #[serde(default)]
+    pub preserve_output_folder: bool,
+}
+
+impl ImportRequest {
+    /// Extract the request's restore options.
+    pub fn options(&self) -> ImportOptions {
+        ImportOptions {
+            include_users: self.include_users,
+            preserve_output_folder: self.preserve_output_folder,
+        }
+    }
 }
 
 /// Import result.

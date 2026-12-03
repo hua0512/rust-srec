@@ -751,6 +751,10 @@ msgstr "A recording keeps using the account it started with."
 msgid "A streamer that used \"{0}\" is still being removed. Try again in a moment."
 msgstr "A streamer that used \"{0}\" is still being removed. Try again in a moment."
 
+#: src/components/config/global/backup-restore-card.tsx:658
+msgid "A successful import signs out all active sessions and requires signing in again, even when Restore user accounts is off."
+msgstr "A successful import signs out all active sessions and requires signing in again, even when Restore user accounts is off."
+
 #: src/components/proxies/delete-proxy-dialog.tsx:70
 msgid "A template being removed lets go of the proxy once the recordings using it finish."
 msgstr "A template being removed lets go of the proxy once the recordings using it finish."
@@ -912,7 +916,7 @@ msgstr "Active"
 msgid "Active Days"
 msgstr "Active Days"
 
-#: src/components/streamers/edit/active-download-card.tsx:55
+#: src/components/streamers/edit/active-download-card.tsx:102
 msgid "Active Download"
 msgstr "Active Download"
 
@@ -1411,7 +1415,7 @@ msgstr "AMF HEVC"
 msgid "An explicit Device ID overrides the acf_did cookie and selected source. Server registration requires an additional request and is reused by this extractor."
 msgstr "An explicit Device ID overrides the acf_did cookie and selected source. Server registration requires an additional request and is reused by this extractor."
 
-#: src/main.desktop.tsx:84
+#: src/main.desktop.tsx:85
 msgid "An unexpected error occurred"
 msgstr "An unexpected error occurred"
 
@@ -1950,7 +1954,7 @@ msgstr "Backoff Multiplier"
 msgid "Backup"
 msgstr "Backup"
 
-#: src/components/config/global/backup-restore-card.tsx:243
+#: src/components/config/global/backup-restore-card.tsx:266
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:104
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:107
 msgid "Backup & Restore"
@@ -2358,7 +2362,7 @@ msgstr "Caching and progress"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:168
 #: src/components/config/engines/engines-panel.tsx:305
-#: src/components/config/global/backup-restore-card.tsx:546
+#: src/components/config/global/backup-restore-card.tsx:685
 #: src/components/config/templates/template-card.tsx:283
 #: src/components/credentials/delete-profile-dialog.tsx:146
 #: src/components/downloads/quick-download-bar.tsx:581
@@ -2475,8 +2479,8 @@ msgid "Cause:"
 msgstr "Cause:"
 
 #: src/components/player/stream-info-card.tsx:31
-#: src/components/streamers/edit/active-download-card.tsx:96
-#: src/components/streamers/progress-indicator.tsx:95
+#: src/components/streamers/edit/active-download-card.tsx:140
+#: src/components/streamers/progress-indicator.tsx:101
 msgid "CDN"
 msgstr "CDN"
 
@@ -2539,9 +2543,9 @@ msgstr "Channel updated"
 msgid "channels"
 msgstr "channels"
 
-#: src/components/config/global/backup-restore-card.tsx:428
-#: src/components/config/global/backup-restore-card.tsx:433
-#: src/components/config/global/backup-restore-card.tsx:438
+#: src/components/config/global/backup-restore-card.tsx:451
+#: src/components/config/global/backup-restore-card.tsx:456
+#: src/components/config/global/backup-restore-card.tsx:461
 #: src/components/pipeline/presets/processors/audio-extract-config-form.tsx:101
 #: src/lib/split-reason.ts:231
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:373
@@ -2866,7 +2870,7 @@ msgstr "Clone Template"
 msgid "Cloning..."
 msgstr "Cloning..."
 
-#: src/components/config/global/backup-restore-card.tsx:537
+#: src/components/config/global/backup-restore-card.tsx:676
 #: src/components/config/templates/template-card.tsx:250
 #: src/components/credentials/delete-profile-dialog.tsx:123
 #: src/components/notifications/browser-channel-dialog.tsx:206
@@ -3106,11 +3110,11 @@ msgstr "Configuration"
 msgid "Configuration copied to clipboard"
 msgstr "Configuration copied to clipboard"
 
-#: src/components/config/global/backup-restore-card.tsx:161
+#: src/components/config/global/backup-restore-card.tsx:170
 msgid "Configuration exported successfully"
 msgstr "Configuration exported successfully"
 
-#: src/components/config/global/backup-restore-card.tsx:199
+#: src/components/config/global/backup-restore-card.tsx:215
 msgid "Configuration imported successfully"
 msgstr "Configuration imported successfully"
 
@@ -3151,7 +3155,7 @@ msgstr "Configure granular options for the selected engine."
 msgid "Configure how you receive alerts in this browser and via system push notifications."
 msgstr "Configure how you receive alerts in this browser and via system push notifications."
 
-#: src/components/config/global/backup-restore-card.tsx:351
+#: src/components/config/global/backup-restore-card.tsx:374
 msgid "Configure how you want to import data from the selected backup file."
 msgstr "Configure how you want to import data from the selected backup file."
 
@@ -3187,7 +3191,7 @@ msgstr "Configured Events"
 msgid "Confirm before quitting during recordings"
 msgstr "Confirm before quitting during recordings"
 
-#: src/components/config/global/backup-restore-card.tsx:561
+#: src/components/config/global/backup-restore-card.tsx:700
 msgid "Confirm Import"
 msgstr "Confirm Import"
 
@@ -3724,7 +3728,7 @@ msgstr "Create your first workflow to define a sequence of processing steps for 
 msgid "Create your own editable copy of \"{0}\" without changing the built-in preset."
 msgstr "Create your own editable copy of \"{0}\" without changing the built-in preset."
 
-#: src/components/config/global/backup-restore-card.tsx:99
+#: src/components/config/global/backup-restore-card.tsx:104
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:308
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:285
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:558
@@ -4189,8 +4193,8 @@ msgstr "Delay between the re-checks used to confirm a streamer has really gone o
 #: src/components/credentials/account-row.tsx:302
 #: src/components/credentials/delete-profile-dialog.tsx:153
 #: src/components/downloads/download-card.tsx:296
-#: src/components/downloads/download-card.tsx:605
-#: src/components/downloads/download-card.tsx:606
+#: src/components/downloads/download-card.tsx:601
+#: src/components/downloads/download-card.tsx:602
 #: src/components/notifications/channel-card.tsx:161
 #: src/components/notifications/channel-card.tsx:184
 #: src/components/pipeline/constants.tsx:50
@@ -4400,7 +4404,7 @@ msgctxt "io chip"
 msgid "deleted"
 msgstr "deleted"
 
-#: src/components/config/global/backup-restore-card.tsx:101
+#: src/components/config/global/backup-restore-card.tsx:106
 msgid "Deleted"
 msgstr "Deleted"
 
@@ -4772,7 +4776,7 @@ msgstr "Douyu UHD rate"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:163
 #: src/components/sessions/recordings-tab.tsx:195
-#: src/components/streamers/progress-indicator.tsx:70
+#: src/components/streamers/progress-indicator.tsx:79
 #: src/desktop/desktop-update-listener.tsx:41
 msgid "Download"
 msgstr "Download"
@@ -4795,7 +4799,7 @@ msgstr "Download All"
 msgid "Download and {0} file(s) deleted"
 msgstr "Download and {0} file(s) deleted"
 
-#: src/components/config/global/backup-restore-card.tsx:278
+#: src/components/config/global/backup-restore-card.tsx:301
 msgid "Download Backup"
 msgstr "Download Backup"
 
@@ -4857,7 +4861,7 @@ msgid "Downloaded bytes between progress updates. 0 updates on every chunk."
 msgstr "Downloaded bytes between progress updates. 0 updates on every chunk."
 
 #: src/components/downloads/download-card.tsx:164
-#: src/components/streamers/edit/active-download-card.tsx:61
+#: src/components/streamers/edit/active-download-card.tsx:109
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:377
 msgid "Downloading"
 msgstr "Downloading"
@@ -4940,8 +4944,8 @@ msgstr "Duplicate to customise"
 #: src/components/notifications/events/payload-preview.tsx:82
 #: src/components/pipeline/jobs/job-progress-panel.tsx:109
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:463
-#: src/components/streamers/edit/active-download-card.tsx:141
-#: src/components/streamers/progress-indicator.tsx:81
+#: src/components/streamers/edit/active-download-card.tsx:185
+#: src/components/streamers/progress-indicator.tsx:89
 msgid "Duration"
 msgstr "Duration"
 
@@ -5322,9 +5326,9 @@ msgid "Engine, Output & Workflow"
 msgstr "Engine, Output & Workflow"
 
 #: src/components/config/engines/engines-panel.tsx:358
-#: src/components/config/global/backup-restore-card.tsx:404
-#: src/components/config/global/backup-restore-card.tsx:409
-#: src/components/config/global/backup-restore-card.tsx:414
+#: src/components/config/global/backup-restore-card.tsx:427
+#: src/components/config/global/backup-restore-card.tsx:432
+#: src/components/config/global/backup-restore-card.tsx:437
 #: src/components/config/templates/template-editor.tsx:290
 #: src/components/layout/site-header.tsx:66
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:74
@@ -5610,11 +5614,11 @@ msgstr "Explicit drive ID passed via -driveId. Overrides the Target Drive select
 msgid "Explore"
 msgstr "Explore"
 
-#: src/components/config/global/backup-restore-card.tsx:259
+#: src/components/config/global/backup-restore-card.tsx:282
 msgid "Export Configuration"
 msgstr "Export Configuration"
 
-#: src/components/config/global/backup-restore-card.tsx:320
+#: src/components/config/global/backup-restore-card.tsx:343
 msgid "Exports include all global settings, platforms, templates, streamers, engines, and notification channels. Sensitive data like passwords might be redacted or encrypted depending on platform settings."
 msgstr "Exports include all global settings, platforms, templates, streamers, engines, and notification channels. Sensitive data like passwords might be redacted or encrypted depending on platform settings."
 
@@ -5879,7 +5883,7 @@ msgstr "Failed to download logs"
 msgid "Failed to enable Web Push"
 msgstr "Failed to enable Web Push"
 
-#: src/components/config/global/backup-restore-card.tsx:164
+#: src/components/config/global/backup-restore-card.tsx:173
 msgid "Failed to export configuration"
 msgstr "Failed to export configuration"
 
@@ -5887,7 +5891,7 @@ msgstr "Failed to export configuration"
 msgid "Failed to extract name from URL"
 msgstr "Failed to extract name from URL"
 
-#: src/components/config/global/backup-restore-card.tsx:202
+#: src/components/config/global/backup-restore-card.tsx:218
 msgid "Failed to import configuration"
 msgstr "Failed to import configuration"
 
@@ -7319,8 +7323,8 @@ msgstr "Immersive Mode"
 msgid "Import"
 msgstr "Import"
 
-#: src/components/config/global/backup-restore-card.tsx:290
-#: src/components/config/global/backup-restore-card.tsx:341
+#: src/components/config/global/backup-restore-card.tsx:313
+#: src/components/config/global/backup-restore-card.tsx:364
 msgid "Import Configuration"
 msgstr "Import Configuration"
 
@@ -7333,7 +7337,7 @@ msgstr "Import Custom CSS"
 msgid "Import Strategy"
 msgstr "Import Strategy"
 
-#: src/components/config/global/backup-restore-card.tsx:338
+#: src/components/config/global/backup-restore-card.tsx:361
 msgid "Import Successful"
 msgstr "Import Successful"
 
@@ -7341,7 +7345,11 @@ msgstr "Import Successful"
 msgid "Import Theme"
 msgstr "Import Theme"
 
-#: src/components/config/global/backup-restore-card.tsx:557
+#: src/components/config/global/backup-restore-card.tsx:631
+msgid "Import user accounts and password hashes from the backup. Leave off when restoring across devices to keep existing accounts and passwords."
+msgstr "Import user accounts and password hashes from the backup. Leave off when restoring across devices to keep existing accounts and passwords."
+
+#: src/components/config/global/backup-restore-card.tsx:696
 msgid "Importing..."
 msgstr "Importing..."
 
@@ -7676,6 +7684,10 @@ msgstr "Keep"
 msgid "Keep chat (.xml)"
 msgstr "Keep chat (.xml)"
 
+#: src/components/config/global/backup-restore-card.tsx:587
+msgid "Keep current output folder"
+msgstr "Keep current output folder"
+
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:145
 msgid "Keep date and time tokens in your filename template when multiple sessions share one destination folder."
 msgstr "Keep date and time tokens in your filename template when multiple sessions share one destination folder."
@@ -7711,6 +7723,10 @@ msgstr "Keep the computer awake while active recordings are running; the display
 #: src/components/pipeline/presets/processors/thumbnail-config-form.tsx:57
 msgid "Keep the original frame size instead of scaling to a width"
 msgstr "Keep the original frame size instead of scaling to a width"
+
+#: src/components/config/global/backup-restore-card.tsx:596
+msgid "Keep this installation's global output folder instead of overwriting it with the path from the backup. Recommended when restoring across operating systems or Docker."
+msgstr "Keep this installation's global output folder instead of overwriting it with the path from the backup. Recommended when restoring across operating systems or Docker."
 
 #: src/components/upload-status-indicator.tsx:517
 msgid "Keep uploading"
@@ -8288,7 +8304,7 @@ msgstr "Manage Subscriptions"
 msgid "Manage where system notifications are sent"
 msgstr "Manage where system notifications are sent"
 
-#: src/components/config/global/backup-restore-card.tsx:244
+#: src/components/config/global/backup-restore-card.tsx:267
 msgid "Manage your application configuration."
 msgstr "Manage your application configuration."
 
@@ -9026,7 +9042,7 @@ msgstr "No Archives Found"
 msgid "No authentication"
 msgstr "No authentication"
 
-#: src/components/config/global/backup-restore-card.tsx:466
+#: src/components/config/global/backup-restore-card.tsx:506
 msgid "No changes detected"
 msgstr "No changes detected"
 
@@ -9845,8 +9861,8 @@ msgstr "Open Global post-processing"
 
 #: src/components/downloads/download-card.tsx:464
 #: src/components/downloads/download-card.tsx:465
-#: src/components/downloads/download-card.tsx:565
-#: src/components/downloads/download-card.tsx:566
+#: src/components/downloads/download-card.tsx:561
+#: src/components/downloads/download-card.tsx:562
 msgid "Open in external player"
 msgstr "Open in external player"
 
@@ -10638,7 +10654,7 @@ msgstr "Platform URL extractors"
 msgid "platforms"
 msgstr "platforms"
 
-#: src/components/config/global/backup-restore-card.tsx:421
+#: src/components/config/global/backup-restore-card.tsx:444
 #: src/components/config/templates/template-editor.tsx:301
 #: src/components/layout/site-header.tsx:68
 #: src/components/pipeline/step-in-use-dialog.tsx:111
@@ -10648,7 +10664,7 @@ msgid "Platforms"
 msgstr "Platforms"
 
 #: src/components/downloads/download-card.tsx:454
-#: src/components/downloads/download-card.tsx:554
+#: src/components/downloads/download-card.tsx:550
 #: src/components/sessions/overview-tab.tsx:219
 #: src/components/sessions/recordings-tab.tsx:237
 msgid "Play"
@@ -10733,11 +10749,11 @@ msgstr "Please enter your new password details"
 msgid "Please fix validation errors"
 msgstr "Please fix validation errors"
 
-#: src/components/config/global/backup-restore-card.tsx:483
+#: src/components/config/global/backup-restore-card.tsx:523
 msgid "Please restart the system to ensure all configuration changes are fully applied."
 msgstr "Please restart the system to ensure all configuration changes are fully applied."
 
-#: src/components/config/global/backup-restore-card.tsx:211
+#: src/components/config/global/backup-restore-card.tsx:227
 msgid "Please select a JSON file"
 msgstr "Please select a JSON file"
 
@@ -11245,8 +11261,8 @@ msgstr "Rate Limiting"
 msgid "Rate-limits API calls to the remote. Useful when a provider returns 429 \"too many requests\" under heavy load."
 msgstr "Rate-limits API calls to the remote. Useful when a provider returns 429 \"too many requests\" under heavy load."
 
-#: src/components/streamers/edit/active-download-card.tsx:157
-#: src/components/streamers/progress-indicator.tsx:87
+#: src/components/streamers/edit/active-download-card.tsx:201
+#: src/components/streamers/progress-indicator.tsx:95
 msgid "Ratio"
 msgstr "Ratio"
 
@@ -11391,9 +11407,9 @@ msgstr "Recipe: {0}"
 msgid "recipes"
 msgstr "recipes"
 
-#: src/components/config/global/backup-restore-card.tsx:445
-#: src/components/config/global/backup-restore-card.tsx:450
-#: src/components/config/global/backup-restore-card.tsx:455
+#: src/components/config/global/backup-restore-card.tsx:468
+#: src/components/config/global/backup-restore-card.tsx:473
+#: src/components/config/global/backup-restore-card.tsx:478
 #: src/components/config/shared/pipeline-recipe-bar.tsx:153
 #: src/components/pipeline/step-in-use-dialog.tsx:115
 #: src/lib/menu-list.ts:83
@@ -11405,6 +11421,7 @@ msgstr "Recipes"
 msgid "Recipes gallery"
 msgstr "Recipes gallery"
 
+#: src/components/config/global/backup-restore-card.tsx:592
 #: src/components/config/global/import-mode-radio-group.tsx:95
 msgid "Recommended"
 msgstr "Recommended"
@@ -11989,7 +12006,7 @@ msgstr "Resources"
 msgid "Restart now"
 msgstr "Restart now"
 
-#: src/components/config/global/backup-restore-card.tsx:480
+#: src/components/config/global/backup-restore-card.tsx:520
 msgid "Restart Required"
 msgstr "Restart Required"
 
@@ -12005,13 +12022,25 @@ msgstr "Restart the download or replace an expired stream URL and custom headers
 msgid "Restore defaults"
 msgstr "Restore defaults"
 
-#: src/components/config/global/backup-restore-card.tsx:293
+#: src/components/config/global/backup-restore-card.tsx:316
 msgid "Restore from a backup file"
 msgstr "Restore from a backup file"
+
+#: src/components/config/global/backup-restore-card.tsx:570
+msgid "Restore Options"
+msgstr "Restore Options"
 
 #: src/routes/_public/login.lazy.tsx:370
 msgid "Restore password"
 msgstr "Restore password"
+
+#: src/components/config/global/backup-restore-card.tsx:628
+msgid "Restore user accounts"
+msgstr "Restore user accounts"
+
+#: src/components/config/global/backup-restore-card.tsx:644
+msgid "Restoring user accounts replaces matching passwords (and removes omitted accounts in Replace All mode). Servers reject backups containing accounts whose default password has not been changed."
+msgstr "Restoring user accounts replaces matching passwords (and removes omitted accounts in Replace All mode). Servers reject backups containing accounts whose default password has not been changed."
 
 #: src/components/logging/log-viewer.tsx:351
 msgid "Resume"
@@ -12048,7 +12077,7 @@ msgstr "Retries for locked files"
 
 #: src/components/config/desktop/external-tools-card.tsx:155
 #: src/components/downloads/download-card.tsx:285
-#: src/components/downloads/download-card.tsx:541
+#: src/components/downloads/download-card.tsx:537
 #: src/components/downloads/retry-download-dialog.tsx:390
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:88
 #: src/components/player/player-card.tsx:582
@@ -12301,7 +12330,7 @@ msgstr "Sanitized streamer name"
 msgid "Saturday"
 msgstr "Saturday"
 
-#: src/components/downloads/download-card.tsx:480
+#: src/components/downloads/download-card.tsx:477
 msgid "Save"
 msgstr "Save"
 
@@ -12354,8 +12383,8 @@ msgstr "Save changes"
 msgid "Save Changes"
 msgstr "Save Changes"
 
-#: src/components/downloads/download-card.tsx:582
-#: src/components/downloads/download-card.tsx:587
+#: src/components/downloads/download-card.tsx:578
+#: src/components/downloads/download-card.tsx:583
 msgid "Save file"
 msgstr "Save file"
 
@@ -12367,7 +12396,7 @@ msgstr "Save preset"
 msgid "Save recipe"
 msgstr "Save recipe"
 
-#: src/components/config/global/backup-restore-card.tsx:262
+#: src/components/config/global/backup-restore-card.tsx:285
 msgid "Save settings to a JSON file"
 msgstr "Save settings to a JSON file"
 
@@ -12689,7 +12718,7 @@ msgstr "Segment started"
 msgid "Segment Timeout (ms)"
 msgstr "Segment Timeout (ms)"
 
-#: src/components/streamers/edit/active-download-card.tsx:149
+#: src/components/streamers/edit/active-download-card.tsx:194
 msgid "Segments"
 msgstr "Segments"
 
@@ -12786,7 +12815,7 @@ msgstr "Select date range"
 msgid "Select drive"
 msgstr "Select drive"
 
-#: src/components/config/global/backup-restore-card.tsx:312
+#: src/components/config/global/backup-restore-card.tsx:335
 msgid "Select File"
 msgstr "Select File"
 
@@ -13077,7 +13106,7 @@ msgstr "Shared pipeline utilities"
 msgid "Shell command"
 msgstr "Shell command"
 
-#: src/components/downloads/download-card.tsx:478
+#: src/components/downloads/download-card.tsx:477
 msgid "Show"
 msgstr "Show"
 
@@ -13099,7 +13128,7 @@ msgstr "Show all {0}"
 msgid "Show danmu"
 msgstr "Show danmu"
 
-#: src/components/streamers/progress-indicator.tsx:58
+#: src/components/streamers/progress-indicator.tsx:67
 msgid "Show download details"
 msgstr "Show download details"
 
@@ -13107,8 +13136,8 @@ msgstr "Show download details"
 msgid "Show fewer"
 msgstr "Show fewer"
 
-#: src/components/downloads/download-card.tsx:581
-#: src/components/downloads/download-card.tsx:586
+#: src/components/downloads/download-card.tsx:577
+#: src/components/downloads/download-card.tsx:582
 #: src/components/sessions/recordings-tab.tsx:191
 msgid "Show in folder"
 msgstr "Show in folder"
@@ -13206,7 +13235,7 @@ msgid "Sites"
 msgstr "Sites"
 
 #: src/components/notifications/events/payload-preview.tsx:92
-#: src/components/streamers/edit/active-download-card.tsx:130
+#: src/components/streamers/edit/active-download-card.tsx:174
 msgid "Size"
 msgstr "Size"
 
@@ -13357,7 +13386,7 @@ msgid "Specific"
 msgstr "Specific"
 
 #: src/components/player/danmu-settings-panel.tsx:286
-#: src/components/streamers/edit/active-download-card.tsx:119
+#: src/components/streamers/edit/active-download-card.tsx:163
 msgid "Speed"
 msgstr "Speed"
 
@@ -13576,7 +13605,7 @@ msgstr "STOKEN (optional)"
 msgid "STOKEN comes from the same netdisk page cookies as BDUSS. Some features fail without it."
 msgstr "STOKEN comes from the same netdisk page cookies as BDUSS. Some features fail without it."
 
-#: src/components/downloads/download-card.tsx:528
+#: src/components/downloads/download-card.tsx:524
 msgid "Stop"
 msgstr "Stop"
 
@@ -13683,7 +13712,7 @@ msgstr "Stream start time"
 msgid "Stream structure change"
 msgstr "Stream structure change"
 
-#: src/components/streamers/edit/active-download-card.tsx:70
+#: src/components/streamers/edit/active-download-card.tsx:117
 msgid "Stream URL"
 msgstr "Stream URL"
 
@@ -13787,9 +13816,9 @@ msgstr "Streamer updated"
 msgid "Streamer updated successfully"
 msgstr "Streamer updated successfully"
 
-#: src/components/config/global/backup-restore-card.tsx:387
-#: src/components/config/global/backup-restore-card.tsx:392
-#: src/components/config/global/backup-restore-card.tsx:397
+#: src/components/config/global/backup-restore-card.tsx:410
+#: src/components/config/global/backup-restore-card.tsx:415
+#: src/components/config/global/backup-restore-card.tsx:420
 #: src/components/layout/site-header.tsx:55
 #: src/components/pipeline/step-in-use-dialog.tsx:113
 #: src/components/proxies/proxy-references.tsx:119
@@ -14077,9 +14106,9 @@ msgstr "Template updated successfully"
 msgid "templates"
 msgstr "templates"
 
-#: src/components/config/global/backup-restore-card.tsx:370
-#: src/components/config/global/backup-restore-card.tsx:375
-#: src/components/config/global/backup-restore-card.tsx:380
+#: src/components/config/global/backup-restore-card.tsx:393
+#: src/components/config/global/backup-restore-card.tsx:398
+#: src/components/config/global/backup-restore-card.tsx:403
 #: src/components/layout/site-header.tsx:69
 #: src/components/pipeline/step-in-use-dialog.tsx:112
 #: src/components/proxies/proxy-references.tsx:107
@@ -14163,11 +14192,11 @@ msgstr "The built-in local backend is saved and takes effect after Rust-Srec res
 msgid "The check failed"
 msgstr "The check failed"
 
-#: src/components/config/global/backup-restore-card.tsx:346
+#: src/components/config/global/backup-restore-card.tsx:369
 msgid "The configuration has been successfully processed. Here is a summary of the changes:"
 msgstr "The configuration has been successfully processed. Here is a summary of the changes:"
 
-#: src/components/config/global/backup-restore-card.tsx:469
+#: src/components/config/global/backup-restore-card.tsx:509
 msgid "The configuration matches existing data"
 msgstr "The configuration matches existing data"
 
@@ -15101,7 +15130,7 @@ msgstr "Update notifications are skipped for v{skippedVersion}."
 msgid "Update recommended"
 msgstr "Update recommended"
 
-#: src/components/config/global/backup-restore-card.tsx:100
+#: src/components/config/global/backup-restore-card.tsx:105
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:529
 msgid "Updated"
 msgstr "Updated"
@@ -15275,7 +15304,7 @@ msgstr "Uptime <0>{0}</0>"
 
 #: src/components/notifications/channel-card.tsx:126
 #: src/components/streamers/config/streamer-identity-fields.tsx:73
-#: src/components/streamers/progress-indicator.tsx:103
+#: src/components/streamers/progress-indicator.tsx:109
 msgid "URL"
 msgstr "URL"
 
@@ -15407,6 +15436,9 @@ msgstr "Username (Optional)"
 msgid "Username is required"
 msgstr "Username is required"
 
+#: src/components/config/global/backup-restore-card.tsx:485
+#: src/components/config/global/backup-restore-card.tsx:490
+#: src/components/config/global/backup-restore-card.tsx:495
 #: src/components/layout/site-header.tsx:59
 msgid "Users"
 msgstr "Users"

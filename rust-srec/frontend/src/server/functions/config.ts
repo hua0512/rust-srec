@@ -216,6 +216,8 @@ export const exportConfig = createServerFn({ method: 'GET' }).handler(
 const ImportConfigSchema = z.object({
   config: z.unknown(),
   mode: z.enum(['merge', 'replace']),
+  include_users: z.boolean().optional(),
+  preserve_output_folder: z.boolean().optional(),
 });
 
 export const importConfig = createServerFn({ method: 'POST' })

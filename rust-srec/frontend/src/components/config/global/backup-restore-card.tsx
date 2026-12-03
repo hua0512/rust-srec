@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { SettingsCard } from '../settings-card';
 import { formatBytes } from '@/lib/format';
 import { queryKeys } from '@/api/query-keys';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import {
   Download,
   Upload,
@@ -58,6 +60,9 @@ interface ImportStats {
   pipeline_recipes_created?: number;
   pipeline_recipes_updated?: number;
   pipeline_recipes_deleted?: number;
+  users_created?: number;
+  users_updated?: number;
+  users_deleted?: number;
 }
 
 interface ImportResult {
@@ -133,6 +138,10 @@ export function BackupRestoreCard() {
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [importMode, setImportMode] = useState<ImportMode>('merge');
+  const [preserveOutputFolder, setPreserveOutputFolder] = useState(true);
+  const [includeUsers, setIncludeUsers] = useState(false);
+  const preserveOutputFolderId = useId();
+  const includeUsersId = useId();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
 
@@ -166,12 +175,19 @@ export function BackupRestoreCard() {
   });
 
   const importMutation = useMutation({
-    mutationFn: async (vars: { fileContent: string; mode: ImportMode }) => {
+    mutationFn: async (vars: {
+      fileContent: string;
+      mode: ImportMode;
+      includeUsers: boolean;
+      preserveOutputFolder: boolean;
+    }) => {
       const configData = JSON.parse(vars.fileContent);
       return await importConfig({
         data: {
           config: configData,
           mode: vars.mode,
+          include_users: vars.includeUsers,
+          preserve_output_folder: vars.preserveOutputFolder,
         },
       });
     },
@@ -212,7 +228,9 @@ export function BackupRestoreCard() {
         return;
       }
       setSelectedFile(file);
-      setImportMode('merge'); // Reset to merge mode
+      setImportMode('merge'); // Reset to safe cross-device defaults
+      setPreserveOutputFolder(true);
+      setIncludeUsers(false);
       setShowImportDialog(true);
       setImportResult(null); // Reset result
     }
@@ -225,7 +243,12 @@ export function BackupRestoreCard() {
   const handleImport = async () => {
     if (!selectedFile) return;
     const fileContent = await selectedFile.text();
-    importMutation.mutate({ fileContent, mode: importMode });
+    importMutation.mutate({
+      fileContent,
+      mode: importMode,
+      includeUsers,
+      preserveOutputFolder,
+    });
   };
 
   const closeDialog = () => {
@@ -457,6 +480,23 @@ export function BackupRestoreCard() {
                     type="delete"
                   />
 
+                  {/* Users */}
+                  <StatItem
+                    label={i18n._(msg`Users`)}
+                    count={importResult.stats.users_created ?? 0}
+                    type="create"
+                  />
+                  <StatItem
+                    label={i18n._(msg`Users`)}
+                    count={importResult.stats.users_updated ?? 0}
+                    type="update"
+                  />
+                  <StatItem
+                    label={i18n._(msg`Users`)}
+                    count={importResult.stats.users_deleted ?? 0}
+                    type="delete"
+                  />
+
                   {Object.values(importResult.stats).every(
                     (val) => val === 0,
                   ) && (
@@ -524,6 +564,105 @@ export function BackupRestoreCard() {
                   value={importMode}
                   onValueChange={setImportMode}
                 />
+
+                <div className="space-y-3">
+                  <Label className="text-sm font-semibold">
+                    <Trans>Restore Options</Trans>
+                  </Label>
+
+                  <div className="flex items-start gap-3 rounded-lg border bg-muted/20 p-3.5">
+                    <Checkbox
+                      id={preserveOutputFolderId}
+                      checked={preserveOutputFolder}
+                      onCheckedChange={(checked) =>
+                        setPreserveOutputFolder(checked === true)
+                      }
+                      className="mt-0.5"
+                    />
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor={preserveOutputFolderId}
+                        className="text-sm font-medium cursor-pointer flex items-center gap-2"
+                      >
+                        <Trans>Keep current output folder</Trans>
+                        <Badge
+                          variant="secondary"
+                          className="text-[10px] h-5 bg-blue-500/10 text-blue-600 border-blue-200 dark:border-blue-800"
+                        >
+                          <Trans>Recommended</Trans>
+                        </Badge>
+                      </Label>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        <Trans>
+                          Keep this installation&apos;s global output folder
+                          instead of overwriting it with the path from the
+                          backup. Recommended when restoring across operating
+                          systems or Docker.
+                        </Trans>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div
+                    className={cn(
+                      'rounded-lg border p-3.5 space-y-2.5 transition-colors',
+                      includeUsers
+                        ? 'border-orange-500/40 bg-orange-500/5'
+                        : 'bg-muted/20',
+                    )}
+                  >
+                    <div className="flex items-start gap-3">
+                      <Checkbox
+                        id={includeUsersId}
+                        checked={includeUsers}
+                        onCheckedChange={(checked) =>
+                          setIncludeUsers(checked === true)
+                        }
+                        className="mt-0.5"
+                      />
+                      <div className="space-y-1">
+                        <Label
+                          htmlFor={includeUsersId}
+                          className="text-sm font-medium cursor-pointer"
+                        >
+                          <Trans>Restore user accounts</Trans>
+                        </Label>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          <Trans>
+                            Import user accounts and password hashes from the
+                            backup. Leave off when restoring across devices to
+                            keep existing accounts and passwords.
+                          </Trans>
+                        </p>
+                      </div>
+                    </div>
+
+                    {includeUsers && (
+                      <div className="flex gap-2 rounded-md bg-orange-500/10 border border-orange-500/20 px-3 py-2 text-xs text-orange-700 dark:text-orange-300 leading-relaxed">
+                        <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+                        <span>
+                          <Trans>
+                            Restoring user accounts replaces matching passwords
+                            (and removes omitted accounts in Replace All mode).
+                            Servers reject backups containing accounts whose
+                            default password has not been changed.
+                          </Trans>
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex gap-2.5 rounded-lg border border-dashed bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground leading-relaxed">
+                    <Info className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
+                    <span>
+                      <Trans>
+                        A successful import signs out all active sessions and
+                        requires signing in again, even when Restore user
+                        accounts is off.
+                      </Trans>
+                    </span>
+                  </div>
+                </div>
               </motion.div>
             )}
           </AnimatePresence>

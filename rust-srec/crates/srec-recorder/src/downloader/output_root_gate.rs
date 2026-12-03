@@ -568,6 +568,31 @@ pub(crate) fn concrete_template_prefix(template: &str) -> PathBuf {
     PathBuf::from(prefix.to_string_lossy().replace("%%", "%"))
 }
 
+/// Check whether `folder` (which may contain template placeholders such as
+/// `{platform}` or `%Y`) sits within `configured_roots`.
+///
+/// An empty `configured_roots` slice imposes no restriction. Otherwise `folder`
+/// must be an absolute path on the host platform (rejecting relative paths and
+/// foreign-OS drive/prefix paths), and its normalized concrete prefix must
+/// either fall under a configured root or—when the folder contains template
+/// placeholders—be an ancestor of one.
+pub fn is_within_configured_roots(folder: &str, configured_roots: &[PathBuf]) -> bool {
+    if configured_roots.is_empty() {
+        return true;
+    }
+    let path = Path::new(folder);
+    if !path.is_absolute() {
+        return false;
+    }
+    let prefix = normalize_root(&concrete_template_prefix(folder));
+    let has_placeholder = contains_placeholder(path);
+    configured_roots.iter().any(|root| {
+        let normalized_root = normalize_root(root);
+        prefix.starts_with(&normalized_root)
+            || (has_placeholder && normalized_root.starts_with(&prefix))
+    })
+}
+
 /// Resolve the gate-tracking root for an output directory.
 ///
 /// Strategy:

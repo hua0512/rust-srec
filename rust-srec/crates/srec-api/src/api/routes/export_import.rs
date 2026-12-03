@@ -70,7 +70,7 @@ pub async fn export_config(State(state): State<AppState>) -> Result<impl IntoRes
     post,
     path = "/api/config/backup/import",
     tag = "export_import",
-    description = "Import configuration transactionally. Every successful import revokes all refresh tokens and their bound access-token sessions, including Merge imports that omit users. User-email conflicts with retained accounts are rejected before configuration writes.",
+    description = "Import configuration transactionally. Every successful import revokes all refresh tokens and their bound access-token sessions, including imports that omit or skip users. On non-desktop servers, importing users with must_change_password=true is rejected unless include_users is false. User-email conflicts with retained accounts are rejected before configuration writes.",
     request_body = crate::api::backup::ImportRequest,
     responses(
         (status = 200, description = "Configuration imported", body = crate::api::backup::ImportResult),
@@ -82,6 +82,16 @@ pub async fn import_config(
     State(state): State<AppState>,
     ApiJson(request): ApiJson<ImportRequest>,
 ) -> ApiResult<Json<ImportResult>> {
+    let options = request.options();
+    let allow_must_change_password = state
+        .auth_service
+        .as_deref()
+        .is_some_and(crate::api::auth_service::AuthService::is_local_desktop_mode);
+    if !allow_must_change_password && options.imports_users(&request.config) {
+        crate::api::auth_store::reject_uninitialized_passwords(&request.config.users)
+            .map_err(|error| ApiError::bad_request(error.to_string()))?;
+    }
+
     let config_backup = state.config_backup.clone();
     let auth_service = state.auth_service.clone();
     // Detached, so a caller that disconnects or times out cannot cut the
@@ -93,7 +103,7 @@ pub async fn import_config(
             Box::new(move || auth.invalidate_user_cache()) as Box<dyn FnOnce() + Send + 'static>
         });
         config_backup
-            .import_config(request.config, request.mode, on_users_committed)
+            .import_config(request.config, request.mode, options, on_users_committed)
             .await
     })
     .await

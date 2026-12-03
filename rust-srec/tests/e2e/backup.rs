@@ -1509,12 +1509,13 @@ async fn a_rejected_import_changes_nothing_and_a_successful_one_ends_every_sessi
         StatusCode::OK
     );
     let mut bundle = baseline;
-    bundle["users"][0]["must_change_password"] = json!(true);
+    bundle["users"][0]["is_active"] = json!(false);
     // The username limit counts characters: 128 of these take 384 bytes.
     let mut wide = bundle["users"][0].clone();
     wide["id"] = json!("wide-user");
     wide["username"] = json!("用".repeat(128));
     wide["email"] = Value::Null;
+    wide["is_active"] = json!(true);
     wide["roles"] = json!(["user"]);
     bundle["users"].as_array_mut().expect("users").push(wide);
     import(&app, &fresh_access, &bundle, "merge")
@@ -1522,7 +1523,7 @@ async fn a_rejected_import_changes_nothing_and_a_successful_one_ends_every_sessi
         .expect_status(StatusCode::OK);
     app.get("/api/streamers", &warm_key)
         .await
-        .assert_error(StatusCode::FORBIDDEN, "PASSWORD_CHANGE_REQUIRED");
+        .assert_error(StatusCode::FORBIDDEN, "ACCOUNT_DISABLED");
 
     app.shutdown().await;
 }
@@ -1890,6 +1891,162 @@ async fn backup_roundtrip_preserves_pipeline_recipes_and_imports_legacy_bundles(
             "new exports must omit legacy delay keys: {platform}"
         );
     }
+
+    app.shutdown().await;
+}
+
+/// On a non-desktop server, importing users flagged `must_change_password` is
+/// rejected without modifying accounts or revoking sessions. Skipping users
+/// (`include_users: false`) allows restoring the rest of the backup safely, and
+/// `preserve_output_folder: true` keeps the target installation's global output
+/// directory intact.
+#[tokio::test]
+async fn server_import_rejects_uninitialized_users_and_honors_cross_device_options() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    const SERVER_OUTPUT_FOLDER: &str = "/app/output";
+    const DESKTOP_OUTPUT_FOLDER: &str = r"C:\Users\desktop\Videos\rust-srec";
+    // Valid Argon2id PHC hash that does not match `ADMIN_PASSWORD`.
+    const FOREIGN_ARGON2_HASH: &str = concat!(
+        "$argon2id$v=19$m=19456,t=2,p=1$",
+        "c2FsdHNhbHRzYWx0c2FsdA$",
+        "TiYF50X49Bmdr2XJZ6yBn4ozsFFV8gGZJIXZ3Jg9pWg"
+    );
+
+    app.patch(
+        "/api/config/global",
+        &token,
+        &json!({ "output_folder": SERVER_OUTPUT_FOLDER, "max_concurrent_downloads": 2 }),
+    )
+    .await
+    .expect_status(StatusCode::OK);
+
+    let mut desktop_bundle = export(&app, &token).await;
+    desktop_bundle["global_config"]["output_folder"] = json!(DESKTOP_OUTPUT_FOLDER);
+    desktop_bundle["global_config"]["max_concurrent_downloads"] = json!(6);
+    desktop_bundle["users"][0]["must_change_password"] = json!(true);
+    desktop_bundle["users"][0]["password_hash"] = json!(FOREIGN_ARGON2_HASH);
+    desktop_bundle["streamers"] = json!([{
+        "name": "Cross Device",
+        "url": "https://www.huya.com/880001",
+        "platform": "huya",
+        "template": null,
+        "priority": "NORMAL",
+        "state": "DISABLED",
+        "avatar_url": null,
+        "streamer_specific_config": null,
+        "filters": [],
+    }]);
+
+    // Omitting `include_users` defaults to true, so both default and explicit
+    // user-importing requests must reject `must_change_password = true`.
+    for payload in [
+        json!({ "config": desktop_bundle, "mode": "merge" }),
+        json!({ "config": desktop_bundle, "mode": "replace", "include_users": true }),
+    ] {
+        let rejected = app
+            .post("/api/config/backup/import", &token, &payload)
+            .await
+            .expect_status(StatusCode::BAD_REQUEST);
+        assert_eq!(rejected.error_code(), Some("BAD_REQUEST"));
+        let message = rejected.body["message"].as_str().expect("message");
+        assert!(
+            message.contains("must_change_password") && message.contains("include_users=false"),
+            "{message}"
+        );
+    }
+
+    // Nothing was changed and the caller's session and password still work.
+    let unchanged_global = app.get_ok("/api/config/global", &token).await;
+    assert_eq!(unchanged_global["output_folder"], SERVER_OUTPUT_FOLDER);
+    assert_eq!(unchanged_global["max_concurrent_downloads"], 2);
+    assert!(listed_streamers(&app, &token).await.is_empty());
+    assert_eq!(
+        app.login(ADMIN_USERNAME, ADMIN_PASSWORD).await.status,
+        StatusCode::OK
+    );
+
+    // Skipping users and preserving the local output folder lets the same
+    // desktop backup restore the rest of the configuration safely.
+    let imported = app
+        .post(
+            "/api/config/backup/import",
+            &token,
+            &json!({
+                "config": desktop_bundle,
+                "mode": "merge",
+                "include_users": false,
+                "preserve_output_folder": true,
+            }),
+        )
+        .await
+        .expect_status(StatusCode::OK);
+    assert_fields(
+        &imported.body["stats"],
+        json!({
+            "streamers_created": 1,
+            "users_created": 0,
+            "users_updated": 0,
+            "users_deleted": 0,
+        }),
+    );
+
+    app.get("/api/config/global", &token)
+        .await
+        .expect_status(StatusCode::UNAUTHORIZED);
+    let token = sign_in_again(&app, ADMIN_PASSWORD).await;
+    let global_after_merge = app.get_ok("/api/config/global", &token).await;
+    assert_eq!(global_after_merge["output_folder"], SERVER_OUTPUT_FOLDER);
+    assert_eq!(global_after_merge["max_concurrent_downloads"], 6);
+    assert_eq!(listed_streamers(&app, &token).await.len(), 1);
+
+    // Replace mode with `include_users: false` leaves server accounts untouched
+    // even when the skipped user list has no active admin and a colliding id.
+    let mut replace_bundle = desktop_bundle.clone();
+    replace_bundle["global_config"]["max_concurrent_downloads"] = json!(5);
+    replace_bundle["users"][0]["username"] = json!("other-user");
+    replace_bundle["users"][0]["is_active"] = json!(false);
+    replace_bundle["users"][0]["roles"] = json!(["user"]);
+    let replaced = app
+        .post(
+            "/api/config/backup/import",
+            &token,
+            &json!({
+                "config": replace_bundle,
+                "mode": "replace",
+                "include_users": false,
+                "preserve_output_folder": true,
+            }),
+        )
+        .await
+        .expect_status(StatusCode::OK);
+    assert_eq!(replaced.body["stats"]["users_deleted"], 0);
+
+    let token = sign_in_again(&app, ADMIN_PASSWORD).await;
+    let global_after_replace = app.get_ok("/api/config/global", &token).await;
+    assert_eq!(global_after_replace["output_folder"], SERVER_OUTPUT_FOLDER);
+    assert_eq!(global_after_replace["max_concurrent_downloads"], 5);
+
+    // Omitting `preserve_output_folder` defaults to false and updates the global
+    // output folder for backwards compatibility.
+    let mut overwrite_bundle = export(&app, &token).await;
+    overwrite_bundle["global_config"]["output_folder"] = json!("/srv/custom-output");
+    app.post(
+        "/api/config/backup/import",
+        &token,
+        &json!({
+            "config": overwrite_bundle,
+            "mode": "merge",
+            "include_users": false,
+        }),
+    )
+    .await
+    .expect_status(StatusCode::OK);
+    let token = sign_in_again(&app, ADMIN_PASSWORD).await;
+    assert_eq!(
+        app.get_ok("/api/config/global", &token).await["output_folder"],
+        "/srv/custom-output"
+    );
 
     app.shutdown().await;
 }

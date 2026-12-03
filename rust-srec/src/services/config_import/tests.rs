@@ -7,12 +7,18 @@ use std::sync::Arc;
 
 use sqlx::SqlitePool;
 
-use super::snapshot::{ImportSnapshot, validate_import};
+use super::snapshot::ImportSnapshot;
 use super::streamers::{clears_error_tracking, imported_state};
-use super::*;
+use super::{
+    AppliedImport, AuthImportTxPort, ConfigurationImportError,
+    apply_import as apply_import_with_options, profiles,
+    snapshot::validate_import as validate_import_with_options,
+};
 use crate::api::auth_store::{UserDbModel, import_user as persist_user};
 use crate::config::ConfigService;
-use crate::config::backup::{ConfigExport, GlobalConfigExport, ImportMode, UserExport};
+use crate::config::backup::{
+    ConfigExport, GlobalConfigExport, ImportMode, ImportOptions, UserExport,
+};
 use crate::database::models::{
     EngineConfigurationDbModel, GlobalConfigDbModel, PlatformConfigDbModel, StreamerDbModel,
 };
@@ -25,7 +31,36 @@ use crate::database::{begin_immediate, init_pool_with_size, run_migrations};
 use crate::domain::StreamerState;
 
 fn test_auth_import() -> Arc<dyn AuthImportTxPort> {
-    crate::backend::auth_import_tx_port()
+    crate::backend::auth_import_tx_port(false)
+}
+
+fn validate_import(
+    config: &ConfigExport,
+    mode: ImportMode,
+) -> Result<(), ConfigurationImportError> {
+    validate_import_with_options(config, mode, ImportOptions::default(), &[])
+}
+
+async fn apply_import(
+    tx: &mut sqlx::SqliteConnection,
+    snapshot: &ImportSnapshot,
+    config: &ConfigExport,
+    mode: ImportMode,
+    auth_import: &dyn AuthImportTxPort,
+) -> Result<AppliedImport, ConfigurationImportError> {
+    apply_import_with_options(
+        tx,
+        snapshot,
+        config,
+        mode,
+        ImportOptions::default(),
+        auth_import,
+    )
+    .await
+}
+
+fn includes_imported_users(config: &ConfigExport) -> bool {
+    ImportOptions::default().imports_users(config)
 }
 
 const VALID_PASSWORD_HASH: &str = concat!(
@@ -385,4 +420,221 @@ fn imported_state_carries_disable_intent_and_clears_error_tracking_on_stop_and_r
             assert_eq!(clears_error_tracking(stored, bundle), clears, "{case}");
         }
     }
+}
+
+#[test]
+fn validate_import_enforces_configured_output_roots_across_all_scopes() {
+    use std::path::PathBuf;
+
+    #[cfg(windows)]
+    const ROOT: &str = r"C:\app\output";
+    #[cfg(not(windows))]
+    const ROOT: &str = "/app/output";
+
+    #[cfg(windows)]
+    const VALID_SUBPATH: &str = r"C:\app\output\huya\room";
+    #[cfg(not(windows))]
+    const VALID_SUBPATH: &str = "/app/output/huya/room";
+
+    #[cfg(windows)]
+    const VALID_NORMALIZED: &str = r"C:\app\output\a\..\b";
+    #[cfg(not(windows))]
+    const VALID_NORMALIZED: &str = "/app/output/a/../b";
+
+    #[cfg(windows)]
+    const VALID_TEMPLATE_UNDER_ROOT: &str = r"C:\app\output\{platform}\{streamer}";
+    #[cfg(not(windows))]
+    const VALID_TEMPLATE_UNDER_ROOT: &str = "/app/output/{platform}/{streamer}";
+
+    #[cfg(windows)]
+    const VALID_TEMPLATE_ANCESTOR: &str = r"C:\app\{dir}";
+    #[cfg(not(windows))]
+    const VALID_TEMPLATE_ANCESTOR: &str = "/app/{dir}";
+
+    #[cfg(windows)]
+    const OUT_OF_BOUNDS: &str = r"C:\other\recordings";
+    #[cfg(not(windows))]
+    const OUT_OF_BOUNDS: &str = "/other/recordings";
+
+    #[cfg(windows)]
+    const TRAVERSAL_ESCAPE: &str = r"C:\app\output\..\secret";
+    #[cfg(not(windows))]
+    const TRAVERSAL_ESCAPE: &str = "/app/output/../secret";
+
+    #[cfg(windows)]
+    const OUT_OF_BOUNDS_TEMPLATE: &str = r"C:\other\{platform}";
+    #[cfg(not(windows))]
+    const OUT_OF_BOUNDS_TEMPLATE: &str = "/other/{platform}";
+
+    #[cfg(windows)]
+    const CROSS_PLATFORM: &str = "/app/output/huya";
+    #[cfg(not(windows))]
+    const CROSS_PLATFORM: &str = r"C:\Users\desktop\Videos\rust-srec";
+
+    let roots = [PathBuf::from(ROOT)];
+    let base_global = GlobalConfigDbModel {
+        output_folder: ROOT.to_string(),
+        ..Default::default()
+    };
+    let baseline = import_config(&base_global);
+
+    // Table-driven path checks on global_config.output_folder.
+    let path_cases = [
+        ("exact root", ROOT, true),
+        ("valid subpath", VALID_SUBPATH, true),
+        ("normalized subpath inside root", VALID_NORMALIZED, true),
+        ("template under root", VALID_TEMPLATE_UNDER_ROOT, true),
+        ("template ancestor of root", VALID_TEMPLATE_ANCESTOR, true),
+        ("out-of-bounds absolute path", OUT_OF_BOUNDS, false),
+        ("parent traversal escaping root", TRAVERSAL_ESCAPE, false),
+        ("out-of-bounds template path", OUT_OF_BOUNDS_TEMPLATE, false),
+        ("relative path", "recordings/huya", false),
+        ("cross-platform path", CROSS_PLATFORM, false),
+    ];
+
+    for (label, folder, expected_ok) in path_cases {
+        let mut config = baseline.clone();
+        config.global_config.output_folder = folder.to_string();
+        let result = validate_import_with_options(
+            &config,
+            ImportMode::Merge,
+            ImportOptions::default(),
+            &roots,
+        );
+        assert_eq!(
+            result.is_ok(),
+            expected_ok,
+            "{label} ({folder}): got {result:?}"
+        );
+        if let Err(error) = result {
+            assert!(
+                matches!(error, ConfigurationImportError::Validation(ref msg) if msg.contains("RUST_SREC_OUTPUT_ROOTS")),
+                "{label}: {error}"
+            );
+        }
+
+        // With no configured roots, every non-empty path remains allowed.
+        assert!(
+            validate_import_with_options(&config, ImportMode::Merge, ImportOptions::default(), &[])
+                .is_ok(),
+            "{label}: empty roots must impose no restriction"
+        );
+    }
+
+    // preserve_output_folder=true skips the global_config.output_folder boundary
+    // check so cross-platform bundles restore cleanly when keeping the local folder.
+    let mut preserved = baseline.clone();
+    preserved.global_config.output_folder = CROSS_PLATFORM.to_string();
+    validate_import_with_options(
+        &preserved,
+        ImportMode::Merge,
+        ImportOptions {
+            include_users: false,
+            preserve_output_folder: true,
+        },
+        &roots,
+    )
+    .expect("preserve_output_folder should ignore out-of-bounds global output_folder");
+
+    // Platform, template, template platform_overrides (object & JSON string), and
+    // streamer_specific_config (object & JSON string) overrides are all validated.
+    let mut platform_override = baseline.clone();
+    platform_override.platforms.push(
+        serde_json::from_value(serde_json::json!({
+            "platform_name": "huya",
+            "output_folder": OUT_OF_BOUNDS,
+        }))
+        .unwrap(),
+    );
+    assert!(
+        validate_import_with_options(
+            &platform_override,
+            ImportMode::Merge,
+            ImportOptions::default(),
+            &roots,
+        )
+        .is_err()
+    );
+    platform_override.platforms[0].output_folder = Some(VALID_SUBPATH.to_string());
+    validate_import_with_options(
+        &platform_override,
+        ImportMode::Merge,
+        ImportOptions::default(),
+        &roots,
+    )
+    .unwrap();
+
+    let mut template_override = baseline.clone();
+    template_override.templates.push(
+        serde_json::from_value(serde_json::json!({
+            "name": "tpl",
+            "output_folder": OUT_OF_BOUNDS,
+        }))
+        .unwrap(),
+    );
+    assert!(
+        validate_import_with_options(
+            &template_override,
+            ImportMode::Merge,
+            ImportOptions::default(),
+            &roots,
+        )
+        .is_err()
+    );
+    template_override.templates[0].output_folder = Some(VALID_TEMPLATE_UNDER_ROOT.to_string());
+    for overrides in [
+        serde_json::json!({ "huya": { "output_folder": CROSS_PLATFORM } }),
+        serde_json::json!(
+            serde_json::json!({ "huya": { "output_folder": OUT_OF_BOUNDS } }).to_string()
+        ),
+    ] {
+        template_override.templates[0].platform_overrides = Some(overrides);
+        assert!(
+            validate_import_with_options(
+                &template_override,
+                ImportMode::Merge,
+                ImportOptions::default(),
+                &roots,
+            )
+            .is_err()
+        );
+    }
+    template_override.templates[0].platform_overrides =
+        Some(serde_json::json!({ "huya": { "output_folder": VALID_SUBPATH } }));
+    validate_import_with_options(
+        &template_override,
+        ImportMode::Merge,
+        ImportOptions::default(),
+        &roots,
+    )
+    .unwrap();
+
+    let mut streamer_override = baseline;
+    let mut streamer = imported_streamer("https://www.huya.com/12345", "huya");
+    for specific in [
+        serde_json::json!({ "output_folder": "relative/dir" }),
+        serde_json::json!(serde_json::json!({ "output_folder": OUT_OF_BOUNDS }).to_string()),
+    ] {
+        streamer.streamer_specific_config = Some(specific);
+        streamer_override.streamers = vec![streamer.clone()];
+        assert!(
+            validate_import_with_options(
+                &streamer_override,
+                ImportMode::Merge,
+                ImportOptions::default(),
+                &roots,
+            )
+            .is_err()
+        );
+    }
+    streamer.streamer_specific_config =
+        Some(serde_json::json!({ "output_folder": VALID_TEMPLATE_UNDER_ROOT }));
+    streamer_override.streamers = vec![streamer];
+    validate_import_with_options(
+        &streamer_override,
+        ImportMode::Merge,
+        ImportOptions::default(),
+        &roots,
+    )
+    .unwrap();
 }

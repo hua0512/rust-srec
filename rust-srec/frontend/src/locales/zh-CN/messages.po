@@ -751,6 +751,10 @@ msgstr "一次录制会一直使用开始时的账号。"
 msgid "A streamer that used \"{0}\" is still being removed. Try again in a moment."
 msgstr "使用“{0}”的主播仍在删除中，请稍后重试。"
 
+#: src/components/config/global/backup-restore-card.tsx:658
+msgid "A successful import signs out all active sessions and requires signing in again, even when Restore user accounts is off."
+msgstr "导入成功后会登出所有活跃会话并需要重新登录，即使未开启“恢复用户账号”也是如此。"
+
 #: src/components/proxies/delete-proxy-dialog.tsx:70
 msgid "A template being removed lets go of the proxy once the recordings using it finish."
 msgstr "正在移除的模板会在使用它的录制结束后释放该代理。"
@@ -912,7 +916,7 @@ msgstr "进行中"
 msgid "Active Days"
 msgstr "生效日期"
 
-#: src/components/streamers/edit/active-download-card.tsx:55
+#: src/components/streamers/edit/active-download-card.tsx:102
 msgid "Active Download"
 msgstr "正在录制"
 
@@ -1411,7 +1415,7 @@ msgstr "AMF HEVC"
 msgid "An explicit Device ID overrides the acf_did cookie and selected source. Server registration requires an additional request and is reused by this extractor."
 msgstr "指定的设备 ID 优先于 acf_did Cookie 和所选来源。服务端注册需要额外请求，同一提取器会复用注册结果。"
 
-#: src/main.desktop.tsx:84
+#: src/main.desktop.tsx:85
 msgid "An unexpected error occurred"
 msgstr "发生意外错误"
 
@@ -1950,7 +1954,7 @@ msgstr "退避倍率"
 msgid "Backup"
 msgstr "备份"
 
-#: src/components/config/global/backup-restore-card.tsx:243
+#: src/components/config/global/backup-restore-card.tsx:266
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:104
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:107
 msgid "Backup & Restore"
@@ -2358,7 +2362,7 @@ msgstr "缓存与进度"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:168
 #: src/components/config/engines/engines-panel.tsx:305
-#: src/components/config/global/backup-restore-card.tsx:546
+#: src/components/config/global/backup-restore-card.tsx:685
 #: src/components/config/templates/template-card.tsx:283
 #: src/components/credentials/delete-profile-dialog.tsx:146
 #: src/components/downloads/quick-download-bar.tsx:581
@@ -2475,8 +2479,8 @@ msgid "Cause:"
 msgstr "原因："
 
 #: src/components/player/stream-info-card.tsx:31
-#: src/components/streamers/edit/active-download-card.tsx:96
-#: src/components/streamers/progress-indicator.tsx:95
+#: src/components/streamers/edit/active-download-card.tsx:140
+#: src/components/streamers/progress-indicator.tsx:101
 msgid "CDN"
 msgstr "CDN"
 
@@ -2539,9 +2543,9 @@ msgstr "渠道已更新"
 msgid "channels"
 msgstr "个渠道"
 
-#: src/components/config/global/backup-restore-card.tsx:428
-#: src/components/config/global/backup-restore-card.tsx:433
-#: src/components/config/global/backup-restore-card.tsx:438
+#: src/components/config/global/backup-restore-card.tsx:451
+#: src/components/config/global/backup-restore-card.tsx:456
+#: src/components/config/global/backup-restore-card.tsx:461
 #: src/components/pipeline/presets/processors/audio-extract-config-form.tsx:101
 #: src/lib/split-reason.ts:231
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:373
@@ -2866,7 +2870,7 @@ msgstr "克隆模板"
 msgid "Cloning..."
 msgstr "正在克隆..."
 
-#: src/components/config/global/backup-restore-card.tsx:537
+#: src/components/config/global/backup-restore-card.tsx:676
 #: src/components/config/templates/template-card.tsx:250
 #: src/components/credentials/delete-profile-dialog.tsx:123
 #: src/components/notifications/browser-channel-dialog.tsx:206
@@ -3106,11 +3110,11 @@ msgstr "配置"
 msgid "Configuration copied to clipboard"
 msgstr "配置已复制到剪贴板"
 
-#: src/components/config/global/backup-restore-card.tsx:161
+#: src/components/config/global/backup-restore-card.tsx:170
 msgid "Configuration exported successfully"
 msgstr "配置已成功导出"
 
-#: src/components/config/global/backup-restore-card.tsx:199
+#: src/components/config/global/backup-restore-card.tsx:215
 msgid "Configuration imported successfully"
 msgstr "配置已成功导入"
 
@@ -3151,7 +3155,7 @@ msgstr "配置所选引擎的详细选项。"
 msgid "Configure how you receive alerts in this browser and via system push notifications."
 msgstr "配置如何在此浏览器中以及通过系统推送通知接收警报。"
 
-#: src/components/config/global/backup-restore-card.tsx:351
+#: src/components/config/global/backup-restore-card.tsx:374
 msgid "Configure how you want to import data from the selected backup file."
 msgstr "配置从所选备份文件导入数据的方式。"
 
@@ -3187,7 +3191,7 @@ msgstr "已配置的事件"
 msgid "Confirm before quitting during recordings"
 msgstr "录制期间退出前确认"
 
-#: src/components/config/global/backup-restore-card.tsx:561
+#: src/components/config/global/backup-restore-card.tsx:700
 msgid "Confirm Import"
 msgstr "确认导入"
 
@@ -3724,7 +3728,7 @@ msgstr "创建你的第一个工作流，用于定义录制内容的处理步骤
 msgid "Create your own editable copy of \"{0}\" without changing the built-in preset."
 msgstr "创建“{0}”的可编辑副本，不会改动内置预设。"
 
-#: src/components/config/global/backup-restore-card.tsx:99
+#: src/components/config/global/backup-restore-card.tsx:104
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:308
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:285
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:558
@@ -4189,8 +4193,8 @@ msgstr "用于确认主播确实已下播的复查之间的间隔。"
 #: src/components/credentials/account-row.tsx:302
 #: src/components/credentials/delete-profile-dialog.tsx:153
 #: src/components/downloads/download-card.tsx:296
-#: src/components/downloads/download-card.tsx:605
-#: src/components/downloads/download-card.tsx:606
+#: src/components/downloads/download-card.tsx:601
+#: src/components/downloads/download-card.tsx:602
 #: src/components/notifications/channel-card.tsx:161
 #: src/components/notifications/channel-card.tsx:184
 #: src/components/pipeline/constants.tsx:50
@@ -4400,7 +4404,7 @@ msgctxt "io chip"
 msgid "deleted"
 msgstr "已删除"
 
-#: src/components/config/global/backup-restore-card.tsx:101
+#: src/components/config/global/backup-restore-card.tsx:106
 msgid "Deleted"
 msgstr "已删除"
 
@@ -4772,7 +4776,7 @@ msgstr "斗鱼超清画质值"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:163
 #: src/components/sessions/recordings-tab.tsx:195
-#: src/components/streamers/progress-indicator.tsx:70
+#: src/components/streamers/progress-indicator.tsx:79
 #: src/desktop/desktop-update-listener.tsx:41
 msgid "Download"
 msgstr "下载"
@@ -4795,7 +4799,7 @@ msgstr "下载全部"
 msgid "Download and {0} file(s) deleted"
 msgstr "已删除下载记录及 {0} 个文件"
 
-#: src/components/config/global/backup-restore-card.tsx:278
+#: src/components/config/global/backup-restore-card.tsx:301
 msgid "Download Backup"
 msgstr "下载备份"
 
@@ -4857,7 +4861,7 @@ msgid "Downloaded bytes between progress updates. 0 updates on every chunk."
 msgstr "两次进度更新之间下载的字节数。0 表示每个数据块都更新。"
 
 #: src/components/downloads/download-card.tsx:164
-#: src/components/streamers/edit/active-download-card.tsx:61
+#: src/components/streamers/edit/active-download-card.tsx:109
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:377
 msgid "Downloading"
 msgstr "下载中"
@@ -4940,8 +4944,8 @@ msgstr "复制以自定义"
 #: src/components/notifications/events/payload-preview.tsx:82
 #: src/components/pipeline/jobs/job-progress-panel.tsx:109
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:463
-#: src/components/streamers/edit/active-download-card.tsx:141
-#: src/components/streamers/progress-indicator.tsx:81
+#: src/components/streamers/edit/active-download-card.tsx:185
+#: src/components/streamers/progress-indicator.tsx:89
 msgid "Duration"
 msgstr "时长"
 
@@ -5322,9 +5326,9 @@ msgid "Engine, Output & Workflow"
 msgstr "引擎、输出与工作流"
 
 #: src/components/config/engines/engines-panel.tsx:358
-#: src/components/config/global/backup-restore-card.tsx:404
-#: src/components/config/global/backup-restore-card.tsx:409
-#: src/components/config/global/backup-restore-card.tsx:414
+#: src/components/config/global/backup-restore-card.tsx:427
+#: src/components/config/global/backup-restore-card.tsx:432
+#: src/components/config/global/backup-restore-card.tsx:437
 #: src/components/config/templates/template-editor.tsx:290
 #: src/components/layout/site-header.tsx:66
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:74
@@ -5610,11 +5614,11 @@ msgstr "通过 -driveId 传入的指定网盘 ID。填写后会覆盖“常规�
 msgid "Explore"
 msgstr "浏览"
 
-#: src/components/config/global/backup-restore-card.tsx:259
+#: src/components/config/global/backup-restore-card.tsx:282
 msgid "Export Configuration"
 msgstr "导出配置"
 
-#: src/components/config/global/backup-restore-card.tsx:320
+#: src/components/config/global/backup-restore-card.tsx:343
 msgid "Exports include all global settings, platforms, templates, streamers, engines, and notification channels. Sensitive data like passwords might be redacted or encrypted depending on platform settings."
 msgstr "导出内容包含所有全局设置、平台、模板、主播、引擎和通知渠道。敏感数据（如密码）可能会根据平台设置被脱敏或加密。"
 
@@ -5879,7 +5883,7 @@ msgstr "下载日志失败"
 msgid "Failed to enable Web Push"
 msgstr "启用 Web 推送失败"
 
-#: src/components/config/global/backup-restore-card.tsx:164
+#: src/components/config/global/backup-restore-card.tsx:173
 msgid "Failed to export configuration"
 msgstr "导出配置失败"
 
@@ -5887,7 +5891,7 @@ msgstr "导出配置失败"
 msgid "Failed to extract name from URL"
 msgstr "从 URL 提取名称失败"
 
-#: src/components/config/global/backup-restore-card.tsx:202
+#: src/components/config/global/backup-restore-card.tsx:218
 msgid "Failed to import configuration"
 msgstr "导入配置失败"
 
@@ -7319,8 +7323,8 @@ msgstr "沉浸模式"
 msgid "Import"
 msgstr "导入"
 
-#: src/components/config/global/backup-restore-card.tsx:290
-#: src/components/config/global/backup-restore-card.tsx:341
+#: src/components/config/global/backup-restore-card.tsx:313
+#: src/components/config/global/backup-restore-card.tsx:364
 msgid "Import Configuration"
 msgstr "导入配置"
 
@@ -7333,7 +7337,7 @@ msgstr "导入自定义 CSS"
 msgid "Import Strategy"
 msgstr "导入策略"
 
-#: src/components/config/global/backup-restore-card.tsx:338
+#: src/components/config/global/backup-restore-card.tsx:361
 msgid "Import Successful"
 msgstr "导入成功"
 
@@ -7341,7 +7345,11 @@ msgstr "导入成功"
 msgid "Import Theme"
 msgstr "导入主题"
 
-#: src/components/config/global/backup-restore-card.tsx:557
+#: src/components/config/global/backup-restore-card.tsx:631
+msgid "Import user accounts and password hashes from the backup. Leave off when restoring across devices to keep existing accounts and passwords."
+msgstr "从备份导入用户账号和密码哈希。跨设备恢复时请保持关闭，以保留现有账号和密码。"
+
+#: src/components/config/global/backup-restore-card.tsx:696
 msgid "Importing..."
 msgstr "正在导入..."
 
@@ -7676,6 +7684,10 @@ msgstr "保留"
 msgid "Keep chat (.xml)"
 msgstr "保留原始弹幕（.xml）"
 
+#: src/components/config/global/backup-restore-card.tsx:587
+msgid "Keep current output folder"
+msgstr "保留当前输出文件夹"
+
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:145
 msgid "Keep date and time tokens in your filename template when multiple sessions share one destination folder."
 msgstr "多个会话共用同一目标文件夹时，请在文件名模板中保留日期和时间标记。"
@@ -7711,6 +7723,10 @@ msgstr "有活跃录制时阻止电脑休眠；屏幕仍可正常熄屏。"
 #: src/components/pipeline/presets/processors/thumbnail-config-form.tsx:57
 msgid "Keep the original frame size instead of scaling to a width"
 msgstr "保留原始画面尺寸，不缩放到指定宽度"
+
+#: src/components/config/global/backup-restore-card.tsx:596
+msgid "Keep this installation's global output folder instead of overwriting it with the path from the backup. Recommended when restoring across operating systems or Docker."
+msgstr "保留本机当前的全局输出文件夹，不覆写为备份中的路径。跨操作系统或在桌面端与 Docker 间恢复时建议保持勾选。"
 
 #: src/components/upload-status-indicator.tsx:517
 msgid "Keep uploading"
@@ -8288,7 +8304,7 @@ msgstr "管理订阅"
 msgid "Manage where system notifications are sent"
 msgstr "管理系统通知发送到哪里"
 
-#: src/components/config/global/backup-restore-card.tsx:244
+#: src/components/config/global/backup-restore-card.tsx:267
 msgid "Manage your application configuration."
 msgstr "管理应用配置。"
 
@@ -9026,7 +9042,7 @@ msgstr "未找到归档"
 msgid "No authentication"
 msgstr "不使用身份验证"
 
-#: src/components/config/global/backup-restore-card.tsx:466
+#: src/components/config/global/backup-restore-card.tsx:506
 msgid "No changes detected"
 msgstr "未检测到更改"
 
@@ -9845,8 +9861,8 @@ msgstr "前往编辑全局后处理"
 
 #: src/components/downloads/download-card.tsx:464
 #: src/components/downloads/download-card.tsx:465
-#: src/components/downloads/download-card.tsx:565
-#: src/components/downloads/download-card.tsx:566
+#: src/components/downloads/download-card.tsx:561
+#: src/components/downloads/download-card.tsx:562
 msgid "Open in external player"
 msgstr "在外部播放器中打开"
 
@@ -10638,7 +10654,7 @@ msgstr "平台 URL 提取器"
 msgid "platforms"
 msgstr "平台"
 
-#: src/components/config/global/backup-restore-card.tsx:421
+#: src/components/config/global/backup-restore-card.tsx:444
 #: src/components/config/templates/template-editor.tsx:301
 #: src/components/layout/site-header.tsx:68
 #: src/components/pipeline/step-in-use-dialog.tsx:111
@@ -10648,7 +10664,7 @@ msgid "Platforms"
 msgstr "平台"
 
 #: src/components/downloads/download-card.tsx:454
-#: src/components/downloads/download-card.tsx:554
+#: src/components/downloads/download-card.tsx:550
 #: src/components/sessions/overview-tab.tsx:219
 #: src/components/sessions/recordings-tab.tsx:237
 msgid "Play"
@@ -10733,11 +10749,11 @@ msgstr "请输入你的新密码信息"
 msgid "Please fix validation errors"
 msgstr "请修正校验错误"
 
-#: src/components/config/global/backup-restore-card.tsx:483
+#: src/components/config/global/backup-restore-card.tsx:523
 msgid "Please restart the system to ensure all configuration changes are fully applied."
 msgstr "请重启系统以确保所有配置更改已完全生效。"
 
-#: src/components/config/global/backup-restore-card.tsx:211
+#: src/components/config/global/backup-restore-card.tsx:227
 msgid "Please select a JSON file"
 msgstr "请选择一个 JSON 文件"
 
@@ -11245,8 +11261,8 @@ msgstr "速率限制"
 msgid "Rate-limits API calls to the remote. Useful when a provider returns 429 \"too many requests\" under heavy load."
 msgstr "对远端的 API 调用进行限速。当服务方在高负载下返回 429 \"请求过多\" 时较为有用。"
 
-#: src/components/streamers/edit/active-download-card.tsx:157
-#: src/components/streamers/progress-indicator.tsx:87
+#: src/components/streamers/edit/active-download-card.tsx:201
+#: src/components/streamers/progress-indicator.tsx:95
 msgid "Ratio"
 msgstr "比例"
 
@@ -11391,9 +11407,9 @@ msgstr "配方：{0}"
 msgid "recipes"
 msgstr "个配方"
 
-#: src/components/config/global/backup-restore-card.tsx:445
-#: src/components/config/global/backup-restore-card.tsx:450
-#: src/components/config/global/backup-restore-card.tsx:455
+#: src/components/config/global/backup-restore-card.tsx:468
+#: src/components/config/global/backup-restore-card.tsx:473
+#: src/components/config/global/backup-restore-card.tsx:478
 #: src/components/config/shared/pipeline-recipe-bar.tsx:153
 #: src/components/pipeline/step-in-use-dialog.tsx:115
 #: src/lib/menu-list.ts:83
@@ -11405,6 +11421,7 @@ msgstr "配方"
 msgid "Recipes gallery"
 msgstr "配方库"
 
+#: src/components/config/global/backup-restore-card.tsx:592
 #: src/components/config/global/import-mode-radio-group.tsx:95
 msgid "Recommended"
 msgstr "推荐"
@@ -11989,7 +12006,7 @@ msgstr "资源"
 msgid "Restart now"
 msgstr "立即重启"
 
-#: src/components/config/global/backup-restore-card.tsx:480
+#: src/components/config/global/backup-restore-card.tsx:520
 msgid "Restart Required"
 msgstr "需要重启"
 
@@ -12005,13 +12022,25 @@ msgstr "重新开始下载，或替换已过期的流链接和自定义请求头
 msgid "Restore defaults"
 msgstr "恢复默认值"
 
-#: src/components/config/global/backup-restore-card.tsx:293
+#: src/components/config/global/backup-restore-card.tsx:316
 msgid "Restore from a backup file"
 msgstr "从备份文件恢复"
+
+#: src/components/config/global/backup-restore-card.tsx:570
+msgid "Restore Options"
+msgstr "恢复选项"
 
 #: src/routes/_public/login.lazy.tsx:370
 msgid "Restore password"
 msgstr "重置密码"
+
+#: src/components/config/global/backup-restore-card.tsx:628
+msgid "Restore user accounts"
+msgstr "恢复用户账号"
+
+#: src/components/config/global/backup-restore-card.tsx:644
+msgid "Restoring user accounts replaces matching passwords (and removes omitted accounts in Replace All mode). Servers reject backups containing accounts whose default password has not been changed."
+msgstr "恢复用户账号会覆盖同名账号的密码（在“全部替换”模式下还会删除备份中未包含的账号）。服务端会拒绝导入包含未修改默认密码账号的备份。"
 
 #: src/components/logging/log-viewer.tsx:351
 msgid "Resume"
@@ -12048,7 +12077,7 @@ msgstr "锁定文件重试次数"
 
 #: src/components/config/desktop/external-tools-card.tsx:155
 #: src/components/downloads/download-card.tsx:285
-#: src/components/downloads/download-card.tsx:541
+#: src/components/downloads/download-card.tsx:537
 #: src/components/downloads/retry-download-dialog.tsx:390
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:88
 #: src/components/player/player-card.tsx:582
@@ -12301,7 +12330,7 @@ msgstr "清理后的主播名称"
 msgid "Saturday"
 msgstr "星期六"
 
-#: src/components/downloads/download-card.tsx:480
+#: src/components/downloads/download-card.tsx:477
 msgid "Save"
 msgstr "保存"
 
@@ -12354,8 +12383,8 @@ msgstr "保存更改"
 msgid "Save Changes"
 msgstr "保存更改"
 
-#: src/components/downloads/download-card.tsx:582
-#: src/components/downloads/download-card.tsx:587
+#: src/components/downloads/download-card.tsx:578
+#: src/components/downloads/download-card.tsx:583
 msgid "Save file"
 msgstr "保存文件"
 
@@ -12367,7 +12396,7 @@ msgstr "保存预设"
 msgid "Save recipe"
 msgstr "保存配方"
 
-#: src/components/config/global/backup-restore-card.tsx:262
+#: src/components/config/global/backup-restore-card.tsx:285
 msgid "Save settings to a JSON file"
 msgstr "将设置保存为 JSON 文件"
 
@@ -12689,7 +12718,7 @@ msgstr "分段开始"
 msgid "Segment Timeout (ms)"
 msgstr "分段超时（毫秒）"
 
-#: src/components/streamers/edit/active-download-card.tsx:149
+#: src/components/streamers/edit/active-download-card.tsx:194
 msgid "Segments"
 msgstr "分段"
 
@@ -12786,7 +12815,7 @@ msgstr "选择日期范围"
 msgid "Select drive"
 msgstr "选择网盘"
 
-#: src/components/config/global/backup-restore-card.tsx:312
+#: src/components/config/global/backup-restore-card.tsx:335
 msgid "Select File"
 msgstr "选择文件"
 
@@ -13077,7 +13106,7 @@ msgstr "共享的处理管道工具"
 msgid "Shell command"
 msgstr "Shell 命令"
 
-#: src/components/downloads/download-card.tsx:478
+#: src/components/downloads/download-card.tsx:477
 msgid "Show"
 msgstr "定位文件"
 
@@ -13099,7 +13128,7 @@ msgstr "显示全部 {0} 位"
 msgid "Show danmu"
 msgstr "显示弹幕"
 
-#: src/components/streamers/progress-indicator.tsx:58
+#: src/components/streamers/progress-indicator.tsx:67
 msgid "Show download details"
 msgstr "显示录制下载详情"
 
@@ -13107,8 +13136,8 @@ msgstr "显示录制下载详情"
 msgid "Show fewer"
 msgstr "收起"
 
-#: src/components/downloads/download-card.tsx:581
-#: src/components/downloads/download-card.tsx:586
+#: src/components/downloads/download-card.tsx:577
+#: src/components/downloads/download-card.tsx:582
 #: src/components/sessions/recordings-tab.tsx:191
 msgid "Show in folder"
 msgstr "在文件夹中显示"
@@ -13206,7 +13235,7 @@ msgid "Sites"
 msgstr "网站"
 
 #: src/components/notifications/events/payload-preview.tsx:92
-#: src/components/streamers/edit/active-download-card.tsx:130
+#: src/components/streamers/edit/active-download-card.tsx:174
 msgid "Size"
 msgstr "大小"
 
@@ -13357,7 +13386,7 @@ msgid "Specific"
 msgstr "特定"
 
 #: src/components/player/danmu-settings-panel.tsx:286
-#: src/components/streamers/edit/active-download-card.tsx:119
+#: src/components/streamers/edit/active-download-card.tsx:163
 msgid "Speed"
 msgstr "速度"
 
@@ -13576,7 +13605,7 @@ msgstr "STOKEN（可选）"
 msgid "STOKEN comes from the same netdisk page cookies as BDUSS. Some features fail without it."
 msgstr "STOKEN 与 BDUSS 来自同一个网盘页面的 Cookie。缺少它时部分功能会失败。"
 
-#: src/components/downloads/download-card.tsx:528
+#: src/components/downloads/download-card.tsx:524
 msgid "Stop"
 msgstr "停止"
 
@@ -13683,7 +13712,7 @@ msgstr "直播开始时间"
 msgid "Stream structure change"
 msgstr "流结构变化"
 
-#: src/components/streamers/edit/active-download-card.tsx:70
+#: src/components/streamers/edit/active-download-card.tsx:117
 msgid "Stream URL"
 msgstr "直播链接"
 
@@ -13787,9 +13816,9 @@ msgstr "主播已更新"
 msgid "Streamer updated successfully"
 msgstr "主播更新成功"
 
-#: src/components/config/global/backup-restore-card.tsx:387
-#: src/components/config/global/backup-restore-card.tsx:392
-#: src/components/config/global/backup-restore-card.tsx:397
+#: src/components/config/global/backup-restore-card.tsx:410
+#: src/components/config/global/backup-restore-card.tsx:415
+#: src/components/config/global/backup-restore-card.tsx:420
 #: src/components/layout/site-header.tsx:55
 #: src/components/pipeline/step-in-use-dialog.tsx:113
 #: src/components/proxies/proxy-references.tsx:119
@@ -14077,9 +14106,9 @@ msgstr "模板更新成功"
 msgid "templates"
 msgstr "模板"
 
-#: src/components/config/global/backup-restore-card.tsx:370
-#: src/components/config/global/backup-restore-card.tsx:375
-#: src/components/config/global/backup-restore-card.tsx:380
+#: src/components/config/global/backup-restore-card.tsx:393
+#: src/components/config/global/backup-restore-card.tsx:398
+#: src/components/config/global/backup-restore-card.tsx:403
 #: src/components/layout/site-header.tsx:69
 #: src/components/pipeline/step-in-use-dialog.tsx:112
 #: src/components/proxies/proxy-references.tsx:107
@@ -14163,11 +14192,11 @@ msgstr "已保存为内置本地后端，重启 Rust-Srec 后生效。"
 msgid "The check failed"
 msgstr "检查失败"
 
-#: src/components/config/global/backup-restore-card.tsx:346
+#: src/components/config/global/backup-restore-card.tsx:369
 msgid "The configuration has been successfully processed. Here is a summary of the changes:"
 msgstr "配置已成功处理。以下是更改摘要："
 
-#: src/components/config/global/backup-restore-card.tsx:469
+#: src/components/config/global/backup-restore-card.tsx:509
 msgid "The configuration matches existing data"
 msgstr "配置与现有数据一致"
 
@@ -15101,7 +15130,7 @@ msgstr "已跳过 v{skippedVersion} 的更新提醒。"
 msgid "Update recommended"
 msgstr "建议升级"
 
-#: src/components/config/global/backup-restore-card.tsx:100
+#: src/components/config/global/backup-restore-card.tsx:105
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:529
 msgid "Updated"
 msgstr "已更新"
@@ -15275,7 +15304,7 @@ msgstr "运行时间 <0>{0}</0>"
 
 #: src/components/notifications/channel-card.tsx:126
 #: src/components/streamers/config/streamer-identity-fields.tsx:73
-#: src/components/streamers/progress-indicator.tsx:103
+#: src/components/streamers/progress-indicator.tsx:109
 msgid "URL"
 msgstr "URL"
 
@@ -15407,6 +15436,9 @@ msgstr "用户名（可选）"
 msgid "Username is required"
 msgstr "必须填写用户名"
 
+#: src/components/config/global/backup-restore-card.tsx:485
+#: src/components/config/global/backup-restore-card.tsx:490
+#: src/components/config/global/backup-restore-card.tsx:495
 #: src/components/layout/site-header.tsx:59
 msgid "Users"
 msgstr "用户"

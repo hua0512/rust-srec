@@ -23,7 +23,7 @@ use crate::api::bootstrap::{ApiServerHost, ApiServerRuntime};
 use crate::api::playback_context::PlaybackContextService;
 pub use crate::api::server::ApiServerConfig;
 use crate::api::server::ApiServices;
-use crate::config::backup::{ConfigExport, ImportMode, ImportStats, UserExport};
+use crate::config::backup::{ConfigExport, ImportMode, ImportOptions, ImportStats, UserExport};
 pub use crate::database::{init_database_pools, init_migration_pool, init_pool, init_write_pool};
 pub use crate::domain::engine_config::{EngineType, FfmpegEngineConfig, StreamlinkEngineConfig};
 pub use crate::downloader::{DownloadManagerConfig, DownloadManagerEvent, DownloadProgressEvent};
@@ -56,7 +56,9 @@ fn map_auth_import_error(error: AuthImportError) -> ConfigurationImportError {
     }
 }
 
-struct BackendAuthImportTxPort;
+struct BackendAuthImportTxPort {
+    allow_must_change_password: bool,
+}
 
 #[async_trait::async_trait]
 impl AuthImportTxPort for BackendAuthImportTxPort {
@@ -64,7 +66,7 @@ impl AuthImportTxPort for BackendAuthImportTxPort {
         &self,
         users: &[UserExport],
     ) -> std::result::Result<(), ConfigurationImportError> {
-        validate_user_exports(users).map_err(map_auth_import_error)
+        validate_user_exports(users, self.allow_must_change_password).map_err(map_auth_import_error)
     }
 
     async fn validate_users_tx(
@@ -74,9 +76,15 @@ impl AuthImportTxPort for BackendAuthImportTxPort {
         include_users: bool,
         mode: ImportMode,
     ) -> std::result::Result<(), ConfigurationImportError> {
-        validate_auth_import_tx(tx, users, include_users, mode)
-            .await
-            .map_err(map_auth_import_error)
+        validate_auth_import_tx(
+            tx,
+            users,
+            include_users,
+            mode,
+            self.allow_must_change_password,
+        )
+        .await
+        .map_err(map_auth_import_error)
     }
 
     async fn apply_auth_import_tx(
@@ -87,9 +95,15 @@ impl AuthImportTxPort for BackendAuthImportTxPort {
         mode: ImportMode,
         stats: &mut ImportStats,
     ) -> std::result::Result<(), ConfigurationImportError> {
-        let auth_stats = apply_auth_import_tx(tx, users, include_users, mode)
-            .await
-            .map_err(map_auth_import_error)?;
+        let auth_stats = apply_auth_import_tx(
+            tx,
+            users,
+            include_users,
+            mode,
+            self.allow_must_change_password,
+        )
+        .await
+        .map_err(map_auth_import_error)?;
         stats.users_created += auth_stats.users_created;
         stats.users_updated += auth_stats.users_updated;
         stats.users_deleted += auth_stats.users_deleted;
@@ -99,8 +113,10 @@ impl AuthImportTxPort for BackendAuthImportTxPort {
 
 /// Build the transactional auth-import adapter bridging `services::config_import`
 /// with `api::auth_store` inside the single import transaction.
-pub(crate) fn auth_import_tx_port() -> Arc<dyn AuthImportTxPort> {
-    Arc::new(BackendAuthImportTxPort)
+pub(crate) fn auth_import_tx_port(allow_must_change_password: bool) -> Arc<dyn AuthImportTxPort> {
+    Arc::new(BackendAuthImportTxPort {
+        allow_must_change_password,
+    })
 }
 
 struct BackendConfigBackup {
@@ -124,11 +140,12 @@ impl ConfigBackupPort for BackendConfigBackup {
         &self,
         config: ConfigExport,
         mode: ImportMode,
+        options: ImportOptions,
         on_users_committed: Option<Box<dyn FnOnce() + Send + 'static>>,
     ) -> std::result::Result<ConfigBackupImportOutcome, ConfigBackupError> {
         let outcome = self
             .import_service
-            .import_with_post_commit(config, mode, on_users_committed)
+            .import_with_post_commit(config, mode, options, on_users_committed)
             .await
             .map_err(|error| match error {
                 ConfigurationImportError::Validation(message) => {
@@ -149,6 +166,7 @@ impl ConfigBackupPort for BackendConfigBackup {
 /// Assemble the [`ConfigBackupPort`] adapter for a core [`crate::services::ServiceContainer`].
 pub(crate) fn build_config_backup(
     container: &crate::services::ServiceContainer,
+    local_desktop_mode: bool,
 ) -> Arc<dyn ConfigBackupPort> {
     let export_service = ConfigurationExportService::new(
         container.write_pool.clone(),
@@ -167,7 +185,8 @@ pub(crate) fn build_config_backup(
         container.notification_service.clone(),
         container.actor_registry.clone(),
         container.platform_admission.clone(),
-        auth_import_tx_port(),
+        auth_import_tx_port(local_desktop_mode),
+        container.output_root_gate.configured_paths().to_vec(),
     );
     Arc::new(BackendConfigBackup {
         export_service,
@@ -347,7 +366,7 @@ impl ServiceContainer {
             },
         )
         .await?;
-        let config_backup = build_config_backup(&core);
+        let config_backup = build_config_backup(&core, local_desktop_mode);
         Ok(Self {
             core,
             config_backup,

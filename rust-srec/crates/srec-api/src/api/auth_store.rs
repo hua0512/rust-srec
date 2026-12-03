@@ -13,8 +13,8 @@ pub mod user;
 pub use api_key::InMemoryApiKeyRepository;
 pub use api_key::{ApiKeyRepository, SqlxApiKeyRepository};
 pub use import::{
-    AuthImportError, AuthImportStats, apply_auth_import_tx, export_users, validate_auth_import_tx,
-    validate_user_exports,
+    AuthImportError, AuthImportStats, apply_auth_import_tx, export_users,
+    reject_uninitialized_passwords, validate_auth_import_tx, validate_user_exports,
 };
 pub use models::{
     ApiKeyAccessLevel, ApiKeyDbModel, AuthSessionDbModel, RefreshTokenDbModel, UserDbModel,

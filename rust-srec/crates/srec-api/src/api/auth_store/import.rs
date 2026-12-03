@@ -43,7 +43,6 @@ async fn load_existing_users(
 fn validate_against_existing(
     existing: &HashMap<String, UserDbModel>,
     users: &[UserExport],
-    include_users: bool,
     mode: ImportMode,
 ) -> Result<(), AuthImportError> {
     let existing_ids: HashMap<&str, &str> = existing
@@ -60,10 +59,6 @@ fn validate_against_existing(
                 user.id, existing_username
             )));
         }
-    }
-
-    if !include_users {
-        return Ok(());
     }
 
     let replaced: HashSet<&str> = users.iter().map(|user| user.username.as_str()).collect();
@@ -91,9 +86,36 @@ fn validate_against_existing(
     Ok(())
 }
 
-/// Validate password hashes of imported user records before starting a
-/// database transaction.
-pub fn validate_user_exports(users: &[UserExport]) -> Result<(), AuthImportError> {
+/// Reject user exports that still require a password change on non-desktop
+/// servers.
+///
+/// Desktop installations running without password sign-in keep the publicly
+/// documented default password with `must_change_password = true`, relying on
+/// local desktop mode to block password logins. Importing such a user onto a
+/// standalone server would overwrite server credentials with a known default
+/// password and revoke active sessions.
+pub fn reject_uninitialized_passwords(users: &[UserExport]) -> Result<(), AuthImportError> {
+    if let Some(user) = users.iter().find(|user| user.must_change_password) {
+        return Err(AuthImportError::Validation(format!(
+            "Cannot import user '{}' with must_change_password enabled on a server installation; set a password on the source installation before exporting or retry with include_users=false",
+            user.username
+        )));
+    }
+    Ok(())
+}
+
+/// Validate imported user records before starting a database transaction.
+///
+/// When `allow_must_change_password` is `false` (any non-desktop server),
+/// accounts with `must_change_password = true` are rejected so a password-free
+/// desktop backup cannot overwrite server accounts with a default password.
+pub fn validate_user_exports(
+    users: &[UserExport],
+    allow_must_change_password: bool,
+) -> Result<(), AuthImportError> {
+    if !allow_must_change_password {
+        reject_uninitialized_passwords(users)?;
+    }
     for user in users {
         let parsed = PasswordHash::new(&user.password_hash).map_err(|error| {
             AuthImportError::Validation(format!(
@@ -118,12 +140,16 @@ pub async fn validate_auth_import_tx(
     users: &[UserExport],
     include_users: bool,
     mode: ImportMode,
+    allow_must_change_password: bool,
 ) -> Result<(), AuthImportError> {
-    if !include_users && users.is_empty() {
+    if !include_users {
         return Ok(());
     }
+    if !allow_must_change_password {
+        reject_uninitialized_passwords(users)?;
+    }
     let existing = load_existing_users(tx).await?;
-    validate_against_existing(&existing, users, include_users, mode)
+    validate_against_existing(&existing, users, mode)
 }
 
 /// Apply imported user accounts (when `include_users` is true) and invalidate
@@ -135,12 +161,16 @@ pub async fn apply_auth_import_tx(
     users: &[UserExport],
     include_users: bool,
     mode: ImportMode,
+    allow_must_change_password: bool,
 ) -> Result<AuthImportStats, AuthImportError> {
     let mut stats = AuthImportStats::default();
 
     if include_users {
+        if !allow_must_change_password {
+            reject_uninitialized_passwords(users)?;
+        }
         let existing = load_existing_users(tx).await?;
-        validate_against_existing(&existing, users, true, mode)?;
+        validate_against_existing(&existing, users, mode)?;
 
         let replace = mode == ImportMode::Replace;
         if replace {

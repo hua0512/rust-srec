@@ -64,7 +64,7 @@ async fn fixture() -> Fixture {
         extractor_runner: container.extractor_runner.clone(),
         danmu_taps: container.danmu_service.taps(),
         credential_login_sessions: container.credential_login_sessions.clone(),
-        config_backup: crate::backend::build_config_backup(&container),
+        config_backup: crate::backend::build_config_backup(&container, false),
         actor_registry: container.actor_registry.clone(),
     });
     Fixture {

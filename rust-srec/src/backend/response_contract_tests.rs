@@ -30,7 +30,7 @@ async fn application() -> (ServiceContainer, Router, tempfile::TempDir) {
     let mut state = build_api_state(
         crate::backend::build_api_runtime(
             &container,
-            crate::backend::build_config_backup(&container),
+            crate::backend::build_config_backup(&container, false),
         )
         .unwrap(),
         None,

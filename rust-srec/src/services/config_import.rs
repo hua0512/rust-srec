@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use sqlx::SqlitePool;
@@ -22,10 +23,10 @@ use self::presets_templates::{
     delete_omitted_presets, delete_omitted_recipes, delete_unimported_templates,
 };
 pub(super) use self::profiles::export_profiles;
-use self::snapshot::{ImportSnapshot, includes_imported_users, validate_import, validate_unique};
+use self::snapshot::{ImportSnapshot, validate_import, validate_unique};
 use self::streamers::{ImportedScopes, StreamerImportDiff, apply_streamers};
 use crate::config::ConfigService;
-use crate::config::backup::{ConfigExport, ImportMode, ImportStats, UserExport};
+use crate::config::backup::{ConfigExport, ImportMode, ImportOptions, ImportStats, UserExport};
 use crate::database::repositories::config::{
     SqlxConfigRepository, import_global as persist_global,
 };
@@ -139,9 +140,13 @@ pub(crate) struct ConfigurationImportService {
     /// another exit drops the old exit's.
     admission_backoff: Arc<crate::credentials::PlatformAdmission>,
     auth_import: Arc<dyn AuthImportTxPort>,
+    /// Explicit `RUST_SREC_OUTPUT_ROOTS` boundaries enforced on imported output
+    /// folders when non-empty.
+    configured_output_roots: Vec<PathBuf>,
 }
 
 impl ConfigurationImportService {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         write_pool: SqlitePool,
         config_service: Arc<RuntimeConfigService>,
@@ -150,6 +155,7 @@ impl ConfigurationImportService {
         actor_registry: Arc<ActorRegistry>,
         admission_backoff: Arc<crate::credentials::PlatformAdmission>,
         auth_import: Arc<dyn AuthImportTxPort>,
+        configured_output_roots: Vec<PathBuf>,
     ) -> Self {
         Self {
             write_pool,
@@ -160,6 +166,7 @@ impl ConfigurationImportService {
             actor_registry,
             admission_backoff,
             auth_import,
+            configured_output_roots,
         }
     }
 
@@ -167,10 +174,12 @@ impl ConfigurationImportService {
         &self,
         mut config: ConfigExport,
         mode: ImportMode,
+        options: ImportOptions,
         on_users_committed: Option<Box<dyn FnOnce() + Send + 'static>>,
     ) -> Result<ConfigurationImportOutcome, ConfigurationImportError> {
-        validate_import(&config, mode)?;
-        if includes_imported_users(&config) {
+        let include_users = options.imports_users(&config);
+        validate_import(&config, mode, options, &self.configured_output_roots)?;
+        if include_users {
             self.auth_import.validate_user_exports(&config.users)?;
         }
 
@@ -203,20 +212,22 @@ impl ConfigurationImportService {
                         snapshot.upgrade_bundle(&mut config, mode)?;
                         snapshot.validate_references(&config, mode)?;
                         auth_import
-                            .validate_users_tx(
-                                tx,
-                                &config.users,
-                                includes_imported_users(&config),
-                                mode,
-                            )
+                            .validate_users_tx(tx, &config.users, include_users, mode)
                             .await?;
                         let AppliedImport {
                             stats,
                             streamers,
                             moved_proxies,
                             kept_presets,
-                        } = apply_import(tx, &snapshot, &config, mode, auth_import.as_ref())
-                            .await?;
+                        } = apply_import(
+                            tx,
+                            &snapshot,
+                            &config,
+                            mode,
+                            options,
+                            auth_import.as_ref(),
+                        )
+                        .await?;
                         let retained_definitions =
                             sqlx::query_scalar("SELECT COUNT(*) FROM retirement_config_deletions")
                                 .fetch_one(&mut *tx)
@@ -407,6 +418,7 @@ async fn apply_import(
     snapshot: &ImportSnapshot,
     config: &ConfigExport,
     mode: ImportMode,
+    options: ImportOptions,
     auth_import: &dyn AuthImportTxPort,
 ) -> Result<AppliedImport, ConfigurationImportError> {
     let replace = mode == ImportMode::Replace;
@@ -414,7 +426,7 @@ async fn apply_import(
 
     let imported_proxies = proxies::upsert(tx, config).await?;
     let config = &imported_proxies.store_step_routes(config)?;
-    let global = global_model(&snapshot.global, config);
+    let global = global_model(&snapshot.global, config, options.preserve_output_folder);
     persist_global(tx, &global).await?;
     imported_proxies
         .write_route(
@@ -489,7 +501,7 @@ async fn apply_import(
         .apply_auth_import_tx(
             tx,
             &config.users,
-            includes_imported_users(config),
+            options.imports_users(config),
             mode,
             &mut changes.stats,
         )

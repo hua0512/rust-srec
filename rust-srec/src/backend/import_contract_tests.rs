@@ -5,7 +5,7 @@ use axum::{extract::State, response::IntoResponse};
 use serde_json::json;
 
 use crate::config::ConfigUpdateEvent;
-use crate::config::backup::{ConfigExport, ImportMode, JobPresetExport};
+use crate::config::backup::{ConfigExport, ImportMode, ImportOptions, JobPresetExport};
 use crate::database::models::StreamerDbModel;
 
 use crate::api::bootstrap::build_api_state;
@@ -23,7 +23,7 @@ async fn public_import_preserves_warm_caches_until_commit_and_publishes_only_aft
         let state = build_api_state(
             crate::backend::build_api_runtime(
                 &container,
-                crate::backend::build_config_backup(&container),
+                crate::backend::build_config_backup(&container, false),
             )
             .unwrap(),
             None,
@@ -44,7 +44,7 @@ async fn public_import_preserves_warm_caches_until_commit_and_publishes_only_aft
         failing.global_config.output_folder = directory.path().join("rejected").to_string_lossy().into_owned();
         failing.job_presets.push(JobPresetExport { name: "late-failure".into(), description: None, category: None, processor: "remux".into(), config: json!({}) });
         sqlx::query("CREATE TRIGGER reject_public_import BEFORE INSERT ON job_presets WHEN NEW.name = 'late-failure' BEGIN SELECT RAISE(ABORT, 'public import failure'); END").execute(&pool).await.unwrap();
-        assert!(state.config_backup.import_config(failing, ImportMode::Merge, None).await.is_err());
+        assert!(state.config_backup.import_config(failing, ImportMode::Merge, ImportOptions::default(), None).await.is_err());
         assert!(events.try_recv().is_err(), "failed import must publish nothing");
         assert!(Arc::ptr_eq(&cached_global, &state.config_service.get_cached_global_config().await.unwrap()));
         assert!(Arc::ptr_eq(&cached_streamer, &state.config_service.get_config_for_streamer(&streamer.id).await.unwrap()));
@@ -52,7 +52,7 @@ async fn public_import_preserves_warm_caches_until_commit_and_publishes_only_aft
         assert_eq!(state.config_service.get_global_config().await.unwrap().output_folder, cached_global.output_folder);
 
         config.global_config.output_folder = directory.path().join("committed").to_string_lossy().into_owned();
-        state.config_backup.import_config(config.clone(), ImportMode::Merge, None).await.unwrap();
+        state.config_backup.import_config(config.clone(), ImportMode::Merge, ImportOptions::default(), None).await.unwrap();
         assert!(matches!(events.try_recv().unwrap(), ConfigUpdateEvent::GlobalUpdated));
         assert!(events.try_recv().is_err());
         let global = state.config_service.get_cached_global_config().await.unwrap();
@@ -87,7 +87,7 @@ async fn committed_reaping_invalidates_filters_only_after_delete_succeeds() {
     let state = build_api_state(
         crate::backend::build_api_runtime(
             &container,
-            crate::backend::build_config_backup(&container),
+            crate::backend::build_config_backup(&container, false),
         )
         .unwrap(),
         None,
@@ -199,7 +199,7 @@ async fn an_aborted_import_caller_still_finishes_its_commit_and_runtime_publicat
         let state = build_api_state(
             crate::backend::build_api_runtime(
                 &container,
-                crate::backend::build_config_backup(&container),
+                crate::backend::build_config_backup(&container, false),
             )
             .unwrap(),
             None,
@@ -262,7 +262,7 @@ async fn an_aborted_import_caller_still_finishes_its_commit_and_runtime_publicat
         let importer = state.config_backup.clone();
         let caller = tokio::spawn(async move {
             importer
-                .import_config(config, ImportMode::Merge, None)
+                .import_config(config, ImportMode::Merge, ImportOptions::default(), None)
                 .await
         });
 

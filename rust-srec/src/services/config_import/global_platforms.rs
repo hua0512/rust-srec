@@ -122,6 +122,7 @@ pub(super) async fn apply_platforms(
 pub(super) fn global_model(
     existing: &GlobalConfigDbModel,
     config: &ConfigExport,
+    preserve_output_folder: bool,
 ) -> GlobalConfigDbModel {
     let GlobalConfigExport {
         output_folder,
@@ -160,7 +161,9 @@ pub(super) fn global_model(
         stream_proxy_allow_private_targets,
     } = &config.global_config;
     let mut model = existing.clone();
-    model.output_folder = output_folder.clone();
+    if !preserve_output_folder {
+        model.output_folder = output_folder.clone();
+    }
     model.output_filename_template = output_filename_template.clone();
     model.output_file_format = output_file_format.clone();
     model.min_segment_size_bytes = *min_segment_size_bytes;

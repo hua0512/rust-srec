@@ -56,7 +56,7 @@ impl AuthService {
         self
     }
 
-    pub(super) fn is_local_desktop_mode(&self) -> bool {
+    pub(crate) fn is_local_desktop_mode(&self) -> bool {
         self.local_desktop_mode
     }
 

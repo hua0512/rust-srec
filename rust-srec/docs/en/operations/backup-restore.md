@@ -26,7 +26,13 @@ Import supports two modes:
 - `merge` updates matching entities and keeps entities absent from the file.
 - `replace` removes existing managed configuration not present in the import. Treat this as destructive and test it on a disposable instance first. Action presets and workflows that a kept post-processing stage still names stay, and the import result lists them as warnings.
 
-For exports using schema version `0.1.3` or later with a nonempty user list,
+Import also supports two cross-device safety options:
+
+- **Keep current output folder** (`preserve_output_folder`, on by default in the web interface; `false` by default in the API): retains this installation's global **Output Folder** instead of overwriting it with the path stored in the backup, preventing broken paths when migrating between operating systems or Docker containers. Platform, template and streamer output-folder overrides in the backup are still imported; when `RUST_SREC_OUTPUT_ROOTS` is configured, any imported output folder outside those roots is rejected before writes begin.
+- **Restore user accounts** (`include_users`, off by default in the web interface; `true` by default in the API): controls whether user accounts and password hashes from the backup are applied. Leaving it off skips all user-table changes in both `merge` and `replace` modes.
+
+When **Restore user accounts** is enabled (`include_users: true`) for exports
+using schema version `0.1.3` or later with a nonempty user list,
 users are matched by username. Email uniqueness is checked against the final
 user set before any configuration writes, including accounts retained by `merge`.
 Email comparisons preserve case and whitespace: `User@example.com` and
@@ -37,16 +43,27 @@ An import may swap emails between updated users or assign an email released by
 another updated user. In `replace` mode it may reuse an omitted user's email.
 Existing users keep their IDs and creation dates when their usernames match.
 If any later import write fails, email changes and other configuration writes
-roll back together. An omitted or empty user list, or a schema older than `0.1.3`,
+roll back together. Turning off **Restore user accounts** (`include_users: false`),
+an omitted or empty user list, or a schema older than `0.1.3`,
 leaves existing users unchanged in either mode.
 
 Every successful import revokes all refresh tokens and their bound access-token
-sessions, including a `merge` that omits users. Sign in again after import.
-Rejected imports do not revoke tokens.
+sessions, even when **Restore user accounts** is off (`include_users: false`) or
+users are omitted, in both `merge` and `replace` modes. Sign in again after
+import. Rejected imports do not revoke tokens.
 
-On the desktop app, restoring a backup made before a password was set removes
-the password: the app then opens without asking for one until you set a new
-password by turning on **Require password sign-in**.
+On the desktop app, restoring a backup made before a password was set with
+**Restore user accounts** enabled (`include_users: true`) removes the password:
+the app then opens without asking for one until you set a new password by
+turning on **Require password sign-in**. Leaving **Restore user accounts** off
+keeps your existing desktop password.
+
+On standalone servers (such as Docker or systemd deployments), importing user
+accounts that still require a password change (for example, a backup exported
+from the desktop app before setting a password) is rejected so a server's login
+cannot be overwritten with a known default password. Set a password on the
+source installation before exporting, or leave **Restore user accounts** off
+(`include_users: false`) when restoring onto a server.
 
 An export is useful for migration and source-controlled review after secrets are removed, but it is not a database backup.
 

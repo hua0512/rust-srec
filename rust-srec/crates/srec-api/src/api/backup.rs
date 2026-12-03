@@ -6,7 +6,8 @@
 
 use crate::api::error::ApiError;
 use crate::config::backup::{
-    ConfigExport as CoreConfigExport, ImportMode as CoreImportMode, ImportStats as CoreImportStats,
+    ConfigExport as CoreConfigExport, ImportMode as CoreImportMode,
+    ImportOptions as CoreImportOptions, ImportStats as CoreImportStats,
     UserExport as CoreUserExport,
 };
 
@@ -57,6 +58,7 @@ pub trait ConfigBackupPort: Send + Sync {
         &self,
         config: CoreConfigExport,
         mode: CoreImportMode,
+        options: CoreImportOptions,
         on_users_committed: Option<Box<dyn FnOnce() + Send + 'static>>,
     ) -> Result<ConfigBackupImportOutcome, ConfigBackupError>;
 }
@@ -430,7 +432,12 @@ pub enum ImportMode {
     Replace,
 }
 
-/// Import request with optional mode.
+#[allow(dead_code)]
+fn default_true() -> bool {
+    true
+}
+
+/// Import request with optional mode and restore options.
 #[allow(dead_code)]
 #[derive(serde::Deserialize, utoipa::ToSchema)]
 pub struct ImportRequest {
@@ -439,6 +446,15 @@ pub struct ImportRequest {
     /// Import mode: "merge" (default) or "replace".
     #[serde(default)]
     pub mode: ImportMode,
+    /// Whether to import user accounts from the bundle (defaults to `true`).
+    #[serde(default = "default_true")]
+    #[schema(default = true)]
+    pub include_users: bool,
+    /// Whether to keep the current installation's global `output_folder`
+    /// instead of overwriting it from the bundle (defaults to `false`).
+    #[serde(default)]
+    #[schema(default = false)]
+    pub preserve_output_folder: bool,
 }
 
 /// Import result.

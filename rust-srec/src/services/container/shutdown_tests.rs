@@ -72,7 +72,7 @@ async fn fixture() -> (
         extractor_runner: container.extractor_runner.clone(),
         danmu_taps: container.danmu_service.taps(),
         credential_login_sessions: container.credential_login_sessions.clone(),
-        config_backup: crate::backend::build_config_backup(&container),
+        config_backup: crate::backend::build_config_backup(&container, false),
         actor_registry: container.actor_registry.clone(),
     });
     let mut row = StreamerDbModel::new(
@@ -196,7 +196,12 @@ async fn hard_cap_retains_manager_and_import_commit_publication() {
                                 .map_err(crate::Error::from),
                             Mutation::Import => caller_state
                                 .config_backup
-                                .import_config(config, ImportMode::Merge, None)
+                                .import_config(
+                                    config,
+                                    ImportMode::Merge,
+                                    crate::config::backup::ImportOptions::default(),
+                                    None,
+                                )
                                 .await
                                 .map(|_| ())
                                 .map_err(|error| crate::Error::other(error.to_string())),
