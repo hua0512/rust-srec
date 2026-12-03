@@ -168,6 +168,7 @@ jobs:
               - 'crates/**'
               - 'mesio-cli/**'
               - 'strev-cli/**'
+              - 'danmaku-cli/**'
               - 'Cargo.toml'
               - 'Cargo.lock'
               - 'rust-toolchain.toml'

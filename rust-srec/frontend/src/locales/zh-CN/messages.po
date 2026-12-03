@@ -24,6 +24,10 @@ msgstr " - 会话：{0}"
 msgid "--flag value"
 msgstr "--flag value"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:851
+msgid "-1 = non-overlapping, 0 = unlimited, >0 = max on-screen items."
+msgstr "-1 = 严格不重叠，0 = 不限制，>0 = 同屏最大弹幕数。"
+
 #. placeholder {0}: engine.name
 #: src/components/config/engines/engines-panel.tsx:297
 msgid "\"{0}\" will be removed. Streamers using it fall back to the default engine."
@@ -116,6 +120,10 @@ msgstr "（保留源文件）"
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:82
 msgid "(Update batch)"
 msgstr "（更新批次）"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:670
+msgid "[Video Subtitle] What a clutch play right there!"
+msgstr "【画面字幕】刚才那波极限操作也太帅了吧！"
 
 #. placeholder {0}: presetsData?.pages[0]?.total ?? 0
 #: src/components/pipeline/workflows/step-library.tsx:671
@@ -322,6 +330,11 @@ msgstr "运行 {0} 次"
 msgid "{0} s"
 msgstr "{0} 秒"
 
+#. placeholder {0}: layout.blockedCount
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:562
+msgid "{0} sample filtered"
+msgstr "已过滤 {0} 条示例"
+
 #. placeholder {0}: selectedRecipes.length
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:244
 msgid "{0} selected"
@@ -481,6 +494,10 @@ msgstr "{time} 时为 {outcome}"
 msgid "{parsedBatchCount} URL(s) ready"
 msgstr "已就绪 {parsedBatchCount} 个链接"
 
+#: src/components/pipeline/preset-summary.ts:408
+msgid "{pct}% screen"
+msgstr "{pct}% 屏高"
+
 #: src/components/upload-status-indicator.tsx:132
 msgid "{pending, plural, one {# queued upload} other {# queued uploads}}"
 msgstr "{pending, plural, other {# 个上传排队中}}"
@@ -617,6 +634,11 @@ msgstr "<0>录制轮流使用</0> {names}"
 msgid "<0>Recording uses</0> {names}"
 msgstr "<0>录制使用</0> {names}"
 
+#. placeholder {0}: layout.maxLanes
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:555
+msgid "~{0} lanes"
+msgstr "约 {0} 行轨道"
+
 #: src/components/upload-status-indicator.tsx:259
 #: src/lib/job-progress.ts:153
 msgid "~{eta} left"
@@ -668,14 +690,29 @@ msgctxt "danmu area"
 msgid "1/2"
 msgstr "半屏"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:732
 #: src/components/player/danmu-settings-panel.tsx:33
 msgctxt "danmu area"
 msgid "1/4"
 msgstr "1/4 屏"
 
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:606
+msgctxt "danmaku preview zoom"
+msgid "1× Frame"
+msgstr "1× 全屏"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:650
+msgid "180 ≈ 70% default, 204 = 80%, 255 = opaque."
+msgstr "180 ≈ 默认 70%，204 = 80%，255 = 完全不透明。"
+
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:288
 msgid "2. Chat (Danmu)"
 msgstr "2. 弹幕处理"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:609
+msgctxt "danmaku preview zoom"
+msgid "2× Text"
+msgstr "2× 字效"
 
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:252
 msgid "24-hour timeline"
@@ -685,6 +722,7 @@ msgstr "24 小时时间线"
 msgid "3. Extras (optional)"
 msgstr "3. 附加项（可选）"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:740
 #: src/components/player/danmu-settings-panel.tsx:35
 msgctxt "danmu area"
 msgid "3/4"
@@ -693,6 +731,10 @@ msgstr "3/4 屏"
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:485
 msgid "30 days"
 msgstr "30 天"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:252
+msgid "36px outlined chat across full canvas, non-overlapping lanes, SuperChat & Guard cards kept."
+msgstr "全屏 36px 细描边防重叠弹幕，完整保留醒目留言、礼物与上舰卡片。"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:358
 msgid "4. Where to keep it"
@@ -1016,7 +1058,7 @@ msgstr "仍然添加"
 msgid "Add argument"
 msgstr "添加参数"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:65
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1109
 msgid "Add argument template"
 msgstr "添加参数模板"
 
@@ -1056,7 +1098,7 @@ msgstr "添加引擎"
 msgid "Add exclude regex pattern"
 msgstr "添加排除正则模式"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:74
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1121
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:178
 msgid "Add extra argument"
 msgstr "添加额外参数"
@@ -1085,7 +1127,7 @@ msgstr "添加项目..."
 msgid "Add Metadata"
 msgstr "添加元数据"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:95
+#: src/components/pipeline/presets/default-presets-i18n.ts:103
 msgid "Add metadata tags (title, artist, date) to the video file."
 msgstr "为视频文件添加元数据标签（标题、艺术家、日期）。"
 
@@ -1173,13 +1215,13 @@ msgstr "改为添加到那里"
 msgid "Added to every HLS request, for example for signed URLs or CDN routing."
 msgstr "附加到每个 HLS 请求，例如用于签名 URL 或 CDN 路由。"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:72
-msgid "Additional arguments appended to the command."
-msgstr "附加到命令的额外参数。"
-
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:523
 msgid "Additional CLI Flags"
 msgstr "额外命令行参数"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1116
+msgid "Additional CLI flags appended last (overrides visual fields above, e.g. --blacklist)."
+msgstr "追加在最后的额外命令行标志（优先级高于上方可视化字段，如 --blacklist）。"
 
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:174
 msgid "Additional FFmpeg arguments appended before the output."
@@ -1420,11 +1462,11 @@ msgstr "已同时开启录制弹幕，以便弹幕相关步骤正常运行。"
 msgid "Always use Streamlink"
 msgstr "始终使用 Streamlink"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:51
+#: src/components/pipeline/presets/default-presets-i18n.ts:59
 msgid "AMF H.264"
 msgstr "AMF H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:52
+#: src/components/pipeline/presets/default-presets-i18n.ts:60
 msgid "AMF HEVC"
 msgstr "AMF HEVC"
 
@@ -1553,6 +1595,10 @@ msgstr "应用于所有链接"
 msgid "Applies only to MP4, MKV, FLV, TS, or MOV output. Recordings in other formats use normal recording."
 msgstr "仅适用于 MP4、MKV、FLV、TS 或 MOV 输出。其他格式的录制使用普通录制方式。"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:532
+msgid "Apply a starting style with one click, then fine-tune any field below."
+msgstr "一键应用起始视觉风格，随后可在下方按需微调任意参数。"
+
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:271
 msgid "Apply recipe"
 msgstr "应用配方"
@@ -1575,7 +1621,7 @@ msgid "archive"
 msgstr "归档"
 
 #: src/components/pipeline/constants.tsx:48
-#: src/components/pipeline/presets/default-presets-i18n.ts:60
+#: src/components/pipeline/presets/default-presets-i18n.ts:68
 msgid "Archive"
 msgstr "归档"
 
@@ -1596,7 +1642,7 @@ msgstr "归档格式"
 msgid "Archive Settings"
 msgstr "归档设置"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:126
+#: src/components/pipeline/presets/default-presets-i18n.ts:142
 msgid "Archive to Cloud"
 msgstr "云端归档"
 
@@ -1648,7 +1694,27 @@ msgstr "亚洲"
 msgid "Ask for confirmation before quitting when recordings are currently in progress."
 msgstr "当前有正在进行的录制时，退出前弹出确认提示。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:37
+#: src/components/pipeline/presets/default-presets-i18n.ts:45
+msgid "ASS Burn-in (AMF H.264)"
+msgstr "ASS 字幕内嵌（AMF H.264）"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:41
+msgid "ASS Burn-in (NVENC H.264)"
+msgstr "ASS 字幕内嵌（NVENC H.264）"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:42
+msgid "ASS Burn-in (QSV H.264)"
+msgstr "ASS 字幕内嵌（QSV H.264）"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:43
+msgid "ASS Burn-in (VA-API H.264)"
+msgstr "ASS 字幕内嵌（VA-API H.264）"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:44
+msgid "ASS Burn-in (VideoToolbox H.264)"
+msgstr "ASS 字幕内嵌（VideoToolbox H.264）"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:40
 msgid "ASS Subtitle Burn-in"
 msgstr "ASS 字幕内嵌"
 
@@ -1703,7 +1769,7 @@ msgid "audio"
 msgstr "音频"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:43
-#: src/components/pipeline/presets/default-presets-i18n.ts:59
+#: src/components/pipeline/presets/default-presets-i18n.ts:67
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:144
 #: src/lib/media-file-type.ts:41
 msgid "Audio"
@@ -1953,7 +2019,7 @@ msgstr "返回模板列表"
 msgid "Back to workflows"
 msgstr "返回工作流列表"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:176
+#: src/components/pipeline/presets/default-presets-i18n.ts:192
 msgid "Back Up to Cloud & Clean Up"
 msgstr "云端备份并清理本地"
 
@@ -2075,6 +2141,10 @@ msgstr "重试之间的基础延迟"
 msgid "Base path for remote storage. Supports metadata and time placeholders."
 msgstr "远端存储的基础路径。支持元数据和时间占位符。"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:633
+msgid "Baseline font height at 1080p (default: 38)."
+msgstr "1080p 画布下的基准字高（默认：38）。"
+
 #: src/components/notifications/forms/webhook-form.tsx:190
 msgid "Basic Auth"
 msgstr "Basic Auth"
@@ -2087,7 +2157,7 @@ msgstr "此配置模板的基本信息。"
 msgid "Basic Information"
 msgstr "基本信息"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:149
+#: src/components/pipeline/presets/default-presets-i18n.ts:165
 msgid "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview."
 msgstr "基础后处理：将 FLV 重封装为 MP4，并生成缩略图预览。"
 
@@ -2183,9 +2253,20 @@ msgstr "收到开播通知之前，Bigo 主播改为轮询检测，开播会较�
 msgid "BIGO tells rust-srec when this streamer goes live, and it is checked at once. Offline checks need no request of their own, apart from a real check at least every 10 minutes."
 msgstr "该主播开播时 BIGO 会通知 rust-srec，随即立刻检查。离线时的例行检查无需单独请求，但至少每 10 分钟仍会真正检查一次。"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:817
+msgid "Bilibili smooth curve"
+msgstr "B 站平滑速度曲线"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:814
+msgid "Bilibili smooth curve (default)"
+msgstr "B 站平滑速度曲线（默认）"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:206
+msgid "Bilibili Web Style"
+msgstr "B 站网页粗体黑边风"
+
 #: src/components/config/engines/forms/ffmpeg-form.tsx:23
 #: src/components/config/engines/forms/streamlink-form.tsx:45
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:43
 msgid "Binary Path"
 msgstr "可执行文件路径"
 
@@ -2211,6 +2292,10 @@ msgstr "已阻止"
 msgid "Blocked by browser"
 msgstr "被浏览器阻止"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:944
+msgid "Blocked Danmaku Categories"
+msgstr "屏蔽弹幕类型"
+
 #: src/components/player/danmu-settings-panel.tsx:315
 msgid "Blocklist"
 msgstr "屏蔽列表"
@@ -2222,6 +2307,18 @@ msgstr "蓝光 (400)"
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:42
 msgid "Blu-ray Dolby (401)"
 msgstr "蓝光杜比 (401)"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:114
+msgid "Bold outlined danmaku matching Bilibili's web player (SimHei 38px, 80% opacity, 75% screen, no overlap, deduplicate repeats)."
+msgstr "贴近 B 站网页播放器的粗体黑边弹幕（黑体 38px、80% 不透明度、75% 屏显、不重叠并合并刷屏）。"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:208
+msgid "Bold SimHei with 1px dark outline, 80% opacity, 75% upper screen, no overlap, repeat dedup."
+msgstr "黑体加粗配 1px 黑描边、80% 不透明度、3/4 屏防挡字幕、防重叠与刷屏去重。"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:639
+msgid "Bold Text"
+msgstr "粗体文字"
 
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:277
 msgid "Border Radius"
@@ -2239,6 +2336,11 @@ msgstr "机器人令牌"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:232
 msgid "both directions at 10 MiB/s"
 msgstr "双向均为 10 MiB/s"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:287
+msgctxt "danmaku block mode"
+msgid "Bottom"
+msgstr "底部固定"
 
 #: src/components/player/danmu-settings-panel.tsx:24
 msgctxt "danmu"
@@ -2269,6 +2371,11 @@ msgstr "中断"
 #: src/components/pipeline/recipes/save-as-recipe-dialog.tsx:132
 msgid "Briefly describe what files this recipe produces"
 msgstr "简述此配方会生成哪些文件"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:579
+msgctxt "danmaku preview scene"
+msgid "Bright"
+msgstr "亮景"
 
 #: src/components/config/shared/desktop-path-input.tsx:60
 msgid "Browse"
@@ -2342,15 +2449,19 @@ msgstr "内置"
 msgid "Built-in local backend"
 msgstr "内置本地后端"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1094
+msgid "Built-in native engine"
+msgstr "内置原生引擎"
+
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:190
 msgid "Bundle stage workflows into reusable recipes you can apply to any template or streamer in one click."
 msgstr "将各阶段的工作流打包为可复用的配方，一键应用到任意模板或主播。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:106
+#: src/components/pipeline/presets/default-presets-i18n.ts:117
 msgid "Burn .ass subtitles into videos (produces *_burnin.mp4 by default). Pairs per segment and is batch-safe."
 msgstr "将 .ass 字幕内嵌到视频中（默认生成 *_burnin.mp4）。按分段配对，支持批量处理。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:178
+#: src/components/pipeline/presets/default-presets-i18n.ts:194
 msgid "Burn Chat & Back Up to Cloud"
 msgstr "压制弹幕并云端备份"
 
@@ -2362,12 +2473,12 @@ msgstr "弹幕压制"
 msgid "Burn chat into video"
 msgstr "将弹幕压制进视频"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:142
-#: src/components/pipeline/presets/default-presets-i18n.ts:174
+#: src/components/pipeline/presets/default-presets-i18n.ts:158
+#: src/components/pipeline/presets/default-presets-i18n.ts:190
 msgid "Burn Chat into Video"
 msgstr "弹幕压制进视频"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:188
+#: src/components/pipeline/presets/default-presets-i18n.ts:204
 msgid "Burn chat onto each part as it finishes, then upload to cloud storage and remove local copies when the stream ends."
 msgstr "每个分段完成后将弹幕压制到视频中，直播结束后上传至云存储并清理本地副本。"
 
@@ -2470,6 +2581,18 @@ msgstr "已取消"
 msgctxt "terminal-cause"
 msgid "Cancelled"
 msgstr "已取消"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:694
+msgid "Canvas & Screen Layout"
+msgstr "画布与屏幕布局"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:708
+msgid "Canvas Height"
+msgstr "画布高度"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:700
+msgid "Canvas Width"
+msgstr "画布宽度"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:249
 msgid "Caps overall transfer bandwidth (rclone --bwlimit)."
@@ -2647,7 +2770,7 @@ msgstr "检查更新"
 msgid "Check for updates automatically"
 msgstr "启动时自动检查更新"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:93
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1040
 msgid "Check if file exists after conversion"
 msgstr "转换后检查文件是否存在"
 
@@ -2819,9 +2942,9 @@ msgctxt "step intent"
 msgid "Clean up"
 msgstr "清理"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:62
+#: src/components/pipeline/presets/default-presets-i18n.ts:70
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:166
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:115
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1065
 msgid "Cleanup"
 msgstr "清理"
 
@@ -2977,6 +3100,11 @@ msgstr "折叠方式"
 msgid "Collect statistics"
 msgstr "收集统计"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:279
+msgctxt "danmaku block mode"
+msgid "Colored"
+msgstr "彩色弹幕"
+
 #: src/components/player/danmu-settings-panel.tsx:25
 msgctxt "danmu"
 msgid "Coloured"
@@ -2998,7 +3126,7 @@ msgstr "用于排除代理的频道列表（逗号分隔）"
 msgid "Command"
 msgstr "命令"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:56
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1100
 msgid "Command Arguments"
 msgstr "命令参数"
 
@@ -3006,7 +3134,7 @@ msgstr "命令参数"
 msgid "Command Palette"
 msgstr "命令面板"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:60
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1104
 msgid "Command template args. Use {INPUT_TOKEN} and {OUTPUT_TOKEN} placeholders."
 msgstr "命令模板参数。可使用 {INPUT_TOKEN} 和 {OUTPUT_TOKEN} 占位符。"
 
@@ -3026,7 +3154,7 @@ msgstr "按哈希值而非文件大小和修改时间比较已有文件（--chec
 msgid "Complete login"
 msgstr "完成登录"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:155
+#: src/components/pipeline/presets/default-presets-i18n.ts:171
 msgid "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 msgstr "完整流程：重封装、生成缩略图、添加元数据并上传。"
 
@@ -3063,11 +3191,11 @@ msgstr "组件状态"
 msgid "Composes with Bandwidth Limit — useful to keep one big file from saturating the whole link while still allowing many small ones to run in parallel."
 msgstr "与带宽限制叠加生效——可避免单个大文件占满整条链路，同时仍允许多个小文件并行传输。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:150
+#: src/components/pipeline/presets/default-presets-i18n.ts:166
 msgid "Compress video for storage, upload to cloud, then delete local file to save space."
 msgstr "压缩视频用于存档，上传到云端，然后删除本地文件以节省空间。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:57
+#: src/components/pipeline/presets/default-presets-i18n.ts:65
 msgid "Compression"
 msgstr "压缩"
 
@@ -3075,11 +3203,11 @@ msgstr "压缩"
 msgid "Compression Level"
 msgstr "压缩级别"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:167
+#: src/components/pipeline/presets/default-presets-i18n.ts:183
 msgid "Concatenate all recorded parts of a stream into one MP4 once the stream ends."
 msgstr "直播结束后将整场直播的所有分段拼接为一个 MP4 文件。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:76
+#: src/components/pipeline/presets/default-presets-i18n.ts:84
 msgid "Concatenate multiple same-codec recording parts into a single video without re-encoding."
 msgstr "将同一场直播中编码相同的多个录制分段无损拼接为一个视频文件，无需重新编码。"
 
@@ -3315,6 +3443,10 @@ msgctxt "terminal-cause"
 msgid "Consecutive Failures"
 msgstr "连续失败"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:820
+msgid "Constant duration (legacy)"
+msgstr "固定存活时长（原版兼容）"
+
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:282
 msgid "Container"
 msgstr "容器"
@@ -3356,35 +3488,35 @@ msgstr "转换"
 msgid "Convert chat into playable ASS subtitle files"
 msgstr "将弹幕转换为可播放的 ASS 字幕文件"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:105
+#: src/components/pipeline/presets/default-presets-i18n.ts:113
 msgid "Convert danmu XML (Bilibili-style) into .ass subtitles using DanmakuFactory. Pairs per segment and is batch-safe."
 msgstr "使用 DanmakuFactory 将弹幕 XML（Bilibili 格式）转换为 .ass 字幕。按分段配对，支持批量处理。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:166
+#: src/components/pipeline/presets/default-presets-i18n.ts:182
 msgid "Convert danmu XML to ASS subtitles and burn them into the paired video segment."
 msgstr "将弹幕 XML 转换为 ASS 字幕并压制到对应的视频分段中。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:186
+#: src/components/pipeline/presets/default-presets-i18n.ts:202
 msgid "Convert each part to MP4, then upload finished files to cloud storage and free local disk after the stream ends."
 msgstr "将每个分段转为 MP4，并在直播结束后将成品上传至云存储、释放本地磁盘空间。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:165
+#: src/components/pipeline/presets/default-presets-i18n.ts:181
 msgid "Convert each recorded file to MP4 without re-encoding and remove the original on success."
 msgstr "将每个录制文件无损转封装为 MP4，成功后删除原文件。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:164
+#: src/components/pipeline/presets/default-presets-i18n.ts:180
 msgid "Convert each recorded file to MP4 without re-encoding, keeping the original."
 msgstr "将每个录制文件无损转封装为 MP4，并保留原文件。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:183
+#: src/components/pipeline/presets/default-presets-i18n.ts:199
 msgid "Convert each recorded part to MP4 and generate a preview thumbnail."
 msgstr "将每个录制分段转为 MP4 并生成预览缩略图。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:182
+#: src/components/pipeline/presets/default-presets-i18n.ts:198
 msgid "Convert each recorded part to MP4 without re-encoding and keep the original file."
 msgstr "将每个录制分段无损转为 MP4，同时保留原始文件。"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:99
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1048
 msgid "Convert only the danmu recorded for this session's segments"
 msgstr "只转换本次会话各分段录制的弹幕"
 
@@ -3509,7 +3641,7 @@ msgstr "将处理完成的文件复制或移动到其他目录"
 msgid "Copy Path"
 msgstr "复制路径"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:88
+#: src/components/pipeline/presets/default-presets-i18n.ts:96
 msgid "Copy the file to another location. Keeps the original file."
 msgstr "将文件复制到其他位置，保留原始文件。"
 
@@ -3668,7 +3800,7 @@ msgstr "在视频之外额外提取一份独立的 MP3 音频文件"
 msgid "Create a template to define reusable download configurations."
 msgstr "创建模板以定义可复用的录制配置。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:86
+#: src/components/pipeline/presets/default-presets-i18n.ts:94
 msgid "Create a ZIP archive of the file. Good for bundling with metadata."
 msgstr "为文件创建 ZIP 压缩包，适合与元数据一起打包。"
 
@@ -3896,7 +4028,7 @@ msgstr "自定义"
 #: src/components/config/engines/forms/setting-fields.tsx:1151
 #: src/components/config/engines/forms/setting-fields.tsx:1216
 #: src/components/config/engines/forms/setting-fields.tsx:1238
-#: src/components/pipeline/presets/default-presets-i18n.ts:64
+#: src/components/pipeline/presets/default-presets-i18n.ts:72
 #: src/components/pipeline/workflows/step-library.tsx:241
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:312
 msgid "Custom"
@@ -4015,10 +4147,26 @@ msgstr "DAG 配置"
 msgid "DAG Graph"
 msgstr "DAG 图"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:66
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:825
+msgid "Dampens speed on long sentences so viewers have time to read them."
+msgstr "平滑压制长句弹幕的飞行增速，避免字数较多的长弹幕过快飞出画面。"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:74
 #: src/lib/media-file-type.ts:51
 msgid "Danmaku"
 msgstr "弹幕"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:37
+msgid "Danmaku (Bilibili Web Style)"
+msgstr "弹幕转 ASS（B 站网页粗体风）"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:38
+msgid "Danmaku (Half-Screen Subtitle Safe)"
+msgstr "弹幕转 ASS（半屏防遮挡）"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:39
+msgid "Danmaku (Live Stream Full Archive)"
+msgstr "弹幕转 ASS（直播全量归档）"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:36
 msgid "Danmaku to ASS Subtitles"
@@ -4073,6 +4221,11 @@ msgstr "弹幕数"
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:138
 msgid "Dark"
 msgstr "深色"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:576
+msgctxt "danmaku preview scene"
+msgid "Dark"
+msgstr "暗景"
 
 #: src/components/layout/site-header.tsx:52
 #: src/lib/menu-list.ts:48
@@ -4149,6 +4302,17 @@ msgstr "默认（{fallback}）"
 msgid "Default (Mesio)"
 msgstr "默认（Mesio）"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:640
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:958
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:964
+msgid "Default (Off)"
+msgstr "默认（关闭）"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:970
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:983
+msgid "Default (On)"
+msgstr "默认（开启）"
+
 #: src/components/config/platforms/tabs/specific-configs/douyu-quality-combobox.tsx:32
 msgid "Default Douyu quality"
 msgstr "斗鱼默认画质"
@@ -4181,7 +4345,7 @@ msgstr "每次录制默认的后处理。为每个阶段选择要运行的操作
 msgid "Default proxy"
 msgstr "默认代理"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:161
+#: src/components/pipeline/presets/default-presets-i18n.ts:177
 msgid "Default workflow: Remux to MP4 (deletes original), generate native-resolution thumbnail, upload both to cloud and delete local files."
 msgstr "默认工作流：重封装为 MP4（删除原始文件），生成原始分辨率缩略图，上传两者至云端并删除本地文件。"
 
@@ -4390,7 +4554,7 @@ msgstr "处理成功后删除源文件"
 msgid "Delete Source Videos"
 msgstr "删除源视频文件"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:119
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1070
 msgid "Delete Source XML"
 msgstr "删除源 XML 文件"
 
@@ -4426,7 +4590,7 @@ msgstr "连同文件一起删除"
 msgid "Delete Workflow?"
 msgstr "删除工作流？"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:121
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1072
 msgid "Delete XML files after successful conversion"
 msgstr "转换成功后删除 XML 文件"
 
@@ -4466,7 +4630,7 @@ msgid "deletes local"
 msgstr "删除本地文件"
 
 #: src/components/pipeline/preset-summary.ts:308
-#: src/components/pipeline/preset-summary.ts:425
+#: src/components/pipeline/preset-summary.ts:450
 msgid "deletes original"
 msgstr "删除原文件"
 
@@ -4474,19 +4638,19 @@ msgstr "删除原文件"
 msgid "deletes parts"
 msgstr "删除分段"
 
-#: src/components/pipeline/preset-summary.ts:412
+#: src/components/pipeline/preset-summary.ts:437
 msgid "deletes source video"
 msgstr "删除源视频"
 
-#: src/components/pipeline/preset-summary.ts:397
+#: src/components/pipeline/preset-summary.ts:420
 msgid "deletes source XML"
 msgstr "删除源 XML"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:87
+#: src/components/pipeline/presets/default-presets-i18n.ts:95
 msgid "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 msgstr "删除上一步骤产出的文件。在上传步骤之后使用是安全的。在转码/remux 之后，它删除的是转码结果而非原始文件——若要删除源文件，请改为在转码步骤上启用“成功后移除输入”。"
 
-#: src/components/pipeline/preset-summary.ts:432
+#: src/components/pipeline/preset-summary.ts:457
 msgid "deletes the previous step's output"
 msgstr "删除上一步骤产出的文件"
 
@@ -4499,6 +4663,11 @@ msgstr "正在删除…"
 #: src/components/notifications/forms/webhook-form.tsx:138
 msgid "Delivery Policy"
 msgstr "投递策略"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:310
+msgctxt "danmaku stat mode"
+msgid "Density histogram"
+msgstr "密度直方图"
 
 #: src/components/pipeline/workflows/step-config-dialog.tsx:657
 msgid "Depends On (Ancestors)"
@@ -4723,6 +4892,11 @@ msgstr "禁用所选"
 msgid "Disabled"
 msgstr "已禁用"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:362
+msgctxt "boolean select"
+msgid "Disabled"
+msgstr "关闭"
+
 #: src/components/credentials/account-usage.tsx:450
 msgid "Disabled accounts are not used, checked or refreshed. You can still edit them or log in again."
 msgstr "已禁用的账号不会被使用、校验或刷新，但仍可编辑或重新登录。"
@@ -4761,6 +4935,14 @@ msgstr "忽略"
 #: src/components/player/danmu-settings-panel.tsx:261
 msgid "Display area"
 msgstr "显示区域"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:717
+msgid "Display Area (0–1)"
+msgstr "显示区域比例（0–1）"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:686
+msgid "Display limit {displayAreaPct}%"
+msgstr "显示边界 {displayAreaPct}%"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:188
 msgid "Do not process chat files"
@@ -4943,6 +5125,10 @@ msgstr "松开即可用此操作替换继承的步骤"
 msgid "Drop Repeated Stream Headers"
 msgstr "丢弃重复的流头部"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:665
+msgid "Drop Shadow (0–4)"
+msgstr "阴影深度（0–4）"
+
 #: src/components/player/playback-details.tsx:87
 msgid "Dropped frames"
 msgstr "丢帧数"
@@ -4951,7 +5137,7 @@ msgstr "丢帧数"
 msgid "Dry run · nothing will be changed"
 msgstr "模拟运行 · 不会改动任何内容"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:136
+#: src/components/pipeline/presets/default-presets-i18n.ts:152
 msgid "Dual Format"
 msgstr "双格式输出"
 
@@ -4966,6 +5152,11 @@ msgstr "复制"
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:181
 msgid "Duplicate recipe"
 msgstr "复制配方"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:275
+msgctxt "danmaku block mode"
+msgid "Duplicate text"
+msgstr "重复内容"
 
 #: src/components/pipeline/presets/preset-card.tsx:112
 #: src/components/pipeline/recipes/recipe-card.tsx:304
@@ -5257,6 +5448,11 @@ msgstr "启用所选"
 msgid "Enabled"
 msgstr "启用"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:359
+msgctxt "boolean select"
+msgid "Enabled"
+msgstr "开启"
+
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:92
 msgid "Encoder Preset"
 msgstr "编码器预设"
@@ -5327,6 +5523,10 @@ msgstr "引擎与硬件"
 #: src/routes/_authed/_dashboard/config/engines/create.lazy.tsx:21
 msgid "Engine created successfully"
 msgstr "引擎创建成功"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:195
+msgid "Engine defaults: 38px light shadow, 70% opacity, full screen, paid cards enabled."
+msgstr "引擎默认轻柔风：38px 轻阴影、70% 不透明度、全屏显示、开启付费消息框。"
 
 #: src/components/config/engines/engines-panel.tsx:184
 msgid "Engine deleted"
@@ -5592,7 +5792,7 @@ msgstr "执行"
 msgid "Execution mode"
 msgstr "执行模式"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:37
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1080
 msgid "Execution Settings"
 msgstr "执行设置"
 
@@ -5662,6 +5862,10 @@ msgstr "导出配置"
 msgid "Exports include all global settings, platforms, templates, streamers, engines, and notification channels. Sensitive data like passwords might be redacted or encrypted depending on platform settings."
 msgstr "导出内容包含所有全局设置、平台、模板、主播、引擎和通知渠道。敏感数据（如密码）可能会根据平台设置被脱敏或加密。"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1086
+msgid "External Binary Path (Optional)"
+msgstr "外部可执行文件路径（可选）"
+
 #: src/components/config/desktop/external-tools-card.tsx:89
 msgid "External Tools"
 msgstr "外部工具"
@@ -5669,7 +5873,7 @@ msgstr "外部工具"
 #: src/components/config/engines/forms/streamlink-form.tsx:30
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:518
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:361
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:70
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1114
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:172
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:484
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:441
@@ -5692,19 +5896,19 @@ msgstr "提取 AAC"
 msgid "Extract audio"
 msgstr "提取音频"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:100
+#: src/components/pipeline/presets/default-presets-i18n.ts:108
 msgid "Extract audio to high-quality MP3 (320kbps) for podcast distribution."
 msgstr "提取高质量 MP3（320kbps）音频，用于播客分发。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:85
+#: src/components/pipeline/presets/default-presets-i18n.ts:93
 msgid "Extract audio track to AAC format (256kbps). High quality, widely compatible."
 msgstr "提取 AAC（256kbps）音频轨道，质量高且兼容性好。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:84
+#: src/components/pipeline/presets/default-presets-i18n.ts:92
 msgid "Extract audio track to MP3 format (192kbps). Good for podcasts and music."
 msgstr "提取 MP3（192kbps）音频轨道，适合播客与音乐。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:152
+#: src/components/pipeline/presets/default-presets-i18n.ts:168
 msgid "Extract high-quality audio for podcast distribution and upload."
 msgstr "提取高质量音频用于播客分发并上传。"
 
@@ -6272,27 +6476,27 @@ msgstr "较快"
 msgid "Fast Compression"
 msgstr "快速压缩"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:153
+#: src/components/pipeline/presets/default-presets-i18n.ts:169
 msgid "Fast encoding for quick sharing on social media or messaging."
 msgstr "快速编码，便于在社交媒体或聊天中快速分享。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:112
+#: src/components/pipeline/presets/default-presets-i18n.ts:128
 msgid "Fast GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 28). Requires RTX 4000+ series."
 msgstr "使用 NVIDIA NVENC 的快速 GPU 加速 AV1 编码（CQ 28）。需要 RTX 4000+ 系列显卡。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:114
+#: src/components/pipeline/presets/default-presets-i18n.ts:130
 msgid "Fast GPU-accelerated H.264 encoding using Intel Quick Sync Video (ICQ 23)."
 msgstr "使用 Intel Quick Sync Video 的快速 GPU 加速 H.264 编码（ICQ 23）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:107
+#: src/components/pipeline/presets/default-presets-i18n.ts:123
 msgid "Fast GPU-accelerated H.264 encoding using NVIDIA NVENC (CQ 23). Great speed-to-quality ratio."
 msgstr "使用 NVIDIA NVENC 的快速 GPU 加速 H.264 编码（CQ 23）。速度与画质的良好平衡。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:109
+#: src/components/pipeline/presets/default-presets-i18n.ts:125
 msgid "Fast GPU-accelerated HEVC/H.265 encoding using NVIDIA NVENC (CQ 24). Smaller files than H.264."
 msgstr "使用 NVIDIA NVENC 的快速 GPU 加速 HEVC/H.265 编码（CQ 24）。文件比 H.264 更小。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:77
+#: src/components/pipeline/presets/default-presets-i18n.ts:85
 msgid "Fast H.264 compression (CRF 23). Good balance of speed, quality, and file size."
 msgstr "快速 H.264 压缩（CRF 23）。在速度、画质与体积之间取得良好平衡。"
 
@@ -6360,7 +6564,7 @@ msgstr "文件扩展名过滤"
 msgid "File kept and removed from the list"
 msgstr "文件已保留，并已从列表移除"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:63
+#: src/components/pipeline/presets/default-presets-i18n.ts:71
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:224
 msgid "File Operations"
 msgstr "文件操作"
@@ -6446,6 +6650,10 @@ msgstr "已过滤"
 msgid "Filtered:"
 msgstr "过滤原因："
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:938
+msgid "Filtering, Paid Events & Stats"
+msgstr "过滤、付费卡片与统计图表"
+
 #: src/components/config/shared-config-editor.tsx:316
 #: src/components/config/templates/template-card.tsx:138
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:429
@@ -6523,6 +6731,10 @@ msgstr "固定账号"
 msgid "Fixed delay"
 msgstr "固定延迟"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:837
+msgid "Fixed Duration (s)"
+msgstr "固定弹幕停留时长（秒）"
+
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:105
 msgid "Fixed executable name or path on the server. Placeholders are expanded only in arguments. On Windows servers, use shell command mode for .bat or .cmd files."
 msgstr "服务器上的固定可执行文件名称或路径。仅在参数中展开占位符。在 Windows 服务器上，.bat 或 .cmd 文件请使用 shell 命令模式。"
@@ -6568,9 +6780,17 @@ msgstr "跟随录制的代理"
 msgid "Follows the recording"
 msgstr "跟随录制"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:577
+msgid "Font Family"
+msgstr "字体名称"
+
 #: src/components/player/danmu-settings-panel.tsx:276
 msgid "Font size"
 msgstr "字号"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:628
+msgid "Font Size (px)"
+msgstr "字号大小（px）"
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:137
 msgid "Fonts Directory"
@@ -6631,6 +6851,10 @@ msgstr "格式"
 msgid "Forward companion chat, subtitle, and thumbnail files to later steps"
 msgstr "将附带的弹幕、字幕和缩略图文件一并传给后续步骤"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:723
+msgid "Fraction of screen height used (e.g. 0.75 keeps bottom 25% clear)."
+msgstr "占用的屏幕高度比例（例如 0.75 可留出底部 25% 避开画面字幕）。"
+
 #: src/components/player/playback-details.tsx:59
 msgid "Frame rate"
 msgstr "帧率"
@@ -6650,6 +6874,11 @@ msgstr "云端上传完成后自动释放本地磁盘"
 #: src/components/health/storage-usage-card.tsx:103
 msgid "Free space on the disks recordings are written to."
 msgstr "录像写入的各磁盘的剩余空间。"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:596
+msgctxt "danmaku preview motion"
+msgid "Freeze"
+msgstr "定格"
 
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:224
 msgid "Freeze source files into temporary local snapshots so concurrent writes cannot mutate an upload in flight (--strict-source)."
@@ -6723,6 +6952,7 @@ msgstr "来自主播"
 msgid "from the template"
 msgstr "来自模板"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:744
 #: src/components/player/danmu-settings-panel.tsx:36
 msgctxt "danmu area"
 msgid "Full"
@@ -6744,17 +6974,21 @@ msgstr "全天"
 msgid "Full HD Thumbnail"
 msgstr "全高清缩略图"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:158
+#: src/components/pipeline/presets/default-presets-i18n.ts:174
 msgid "Full multimedia processing: Remux video, extract audio and thumbnail in parallel, then upload all."
 msgstr "完整的多媒体处理：并行进行视频重封装、音频提取和缩略图生成，然后上传所有文件。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:131
+#: src/components/pipeline/presets/default-presets-i18n.ts:147
 msgid "Full Processing"
 msgstr "全流程处理"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:132
+#: src/components/pipeline/presets/default-presets-i18n.ts:148
 msgid "Full Processing (Single Pass)"
 msgstr "全流程处理（单次封装）"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:116
+msgid "Full-screen danmaku with SuperChat, gift, and membership cards rendered in the message box."
+msgstr "全屏弹幕并在左下角消息框渲染礼物、舰长与醒目留言（SC）卡片，适合直播全量归档。"
 
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:136
 msgid "Future edits to the preset will update this step automatically."
@@ -6791,31 +7025,31 @@ msgstr "常规"
 msgid "General Configuration"
 msgstr "常规配置"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:81
+#: src/components/pipeline/presets/default-presets-i18n.ts:89
 msgid "Generate a Full HD thumbnail (1280px width) for modern displays and video players."
 msgstr "生成全高清缩略图（宽 1280px），适用于现代显示器与播放器。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:80
+#: src/components/pipeline/presets/default-presets-i18n.ts:88
 msgid "Generate a high-resolution thumbnail (640px width) at 10 seconds."
 msgstr "在第 10 秒生成高清缩略图（宽 640px）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:82
+#: src/components/pipeline/presets/default-presets-i18n.ts:90
 msgid "Generate a maximum quality thumbnail (1920px width) preserving full 1080p detail."
 msgstr "生成最高质量缩略图（宽 1920px），保留完整 1080p 细节。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:101
+#: src/components/pipeline/presets/default-presets-i18n.ts:109
 msgid "Generate a thumbnail at 30 seconds with 480px width for previews."
 msgstr "在第 30 秒生成缩略图（宽 480px）用于预览。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:83
+#: src/components/pipeline/presets/default-presets-i18n.ts:91
 msgid "Generate a thumbnail at native stream resolution (no scaling). Best quality, largest file size."
 msgstr "以原始直播分辨率生成缩略图（不缩放）。质量最佳，但文件体积最大。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:79
+#: src/components/pipeline/presets/default-presets-i18n.ts:87
 msgid "Generate a thumbnail image from the video at 10 seconds (320px width)."
 msgstr "从视频第 10 秒生成缩略图（宽 320px）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:159
+#: src/components/pipeline/presets/default-presets-i18n.ts:175
 msgid "Generate multiple preview images at different timestamps for a gallery view."
 msgstr "在不同时间点生成多张预览图，用于图库展示。"
 
@@ -6913,11 +7147,11 @@ msgstr "GPU"
 msgid "GPU Health Probe Interval"
 msgstr "GPU 健康探测间隔"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:139
+#: src/components/pipeline/presets/default-presets-i18n.ts:155
 msgid "GPU HQ Archive"
 msgstr "GPU 高质量归档"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:138
+#: src/components/pipeline/presets/default-presets-i18n.ts:154
 msgid "GPU Standard"
 msgstr "GPU 标准"
 
@@ -6925,27 +7159,43 @@ msgstr "GPU 标准"
 msgid "GPU unavailable"
 msgstr "GPU 不可用"
 
+#: src/components/pipeline/presets/default-presets-i18n.ts:122
+msgid "GPU-accelerated ASS subtitle burn-in using AMD AMF H.264 (QP 23)."
+msgstr "使用 AMD AMF H.264 进行 GPU 加速 ASS 字幕内嵌（QP 23）。"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:119
+msgid "GPU-accelerated ASS subtitle burn-in using Intel Quick Sync Video H.264 (ICQ 23)."
+msgstr "使用 Intel Quick Sync Video H.264 进行 GPU 加速 ASS 字幕内嵌（ICQ 23）。"
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:120
+msgid "GPU-accelerated ASS subtitle burn-in using Linux VA-API H.264 (QP 23). Works on Intel and AMD GPUs."
+msgstr "使用 Linux VA-API H.264 进行 GPU 加速 ASS 字幕内嵌（QP 23），支持 Intel 与 AMD 显卡。"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:118
+msgid "GPU-accelerated ASS subtitle burn-in using NVIDIA NVENC H.264 (CQ 23)."
+msgstr "使用 NVIDIA NVENC H.264 进行 GPU 加速 ASS 字幕内嵌（CQ 23）。"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:136
 msgid "GPU-accelerated H.264 encoding using AMD AMF (QP 23)."
 msgstr "使用 AMD AMF 的 GPU 加速 H.264 编码（QP 23）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:116
+#: src/components/pipeline/presets/default-presets-i18n.ts:132
 msgid "GPU-accelerated H.264 encoding using Linux VA-API (QP 23). Works on Intel and AMD GPUs."
 msgstr "使用 Linux VA-API 的 GPU 加速 H.264 编码（QP 23），支持 Intel 与 AMD 显卡。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:121
+#: src/components/pipeline/presets/default-presets-i18n.ts:137
 msgid "GPU-accelerated HEVC/H.265 encoding using AMD AMF (QP 24)."
 msgstr "使用 AMD AMF 的 GPU 加速 HEVC/H.265 编码（QP 24）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:117
+#: src/components/pipeline/presets/default-presets-i18n.ts:133
 msgid "GPU-accelerated HEVC/H.265 encoding using Linux VA-API (QP 24). Works on Intel and AMD GPUs."
 msgstr "使用 Linux VA-API 的 GPU 加速 HEVC/H.265 编码（QP 24），支持 Intel 与 AMD 显卡。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:163
+#: src/components/pipeline/presets/default-presets-i18n.ts:179
 msgid "GPU-accelerated high quality archive: NVENC HEVC encoding, thumbnail, and cloud upload."
 msgstr "GPU 加速高质量归档：NVENC HEVC 编码、缩略图生成和云端上传。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:162
+#: src/components/pipeline/presets/default-presets-i18n.ts:178
 msgid "GPU-accelerated post-processing: NVENC H.264 encoding and thumbnail generation."
 msgstr "GPU 加速后处理：NVENC H.264 编码和缩略图生成。"
 
@@ -6959,6 +7209,11 @@ msgstr "优雅停止超时"
 msgid "Graph"
 msgstr "图表"
 
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:582
+msgctxt "danmaku preview scene"
+msgid "Grid"
+msgstr "网格"
+
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:658
 msgid "Guard active recordings against sleep and accidental exits."
 msgstr "保护正在进行的录制不被系统休眠或误退出中断。"
@@ -6967,9 +7222,18 @@ msgstr "保护正在进行的录制不被系统休眠或误退出中断。"
 msgid "H.264"
 msgstr "H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:99
+#: src/components/pipeline/presets/default-presets-i18n.ts:107
 msgid "H.264 medium compression (CRF 23) optimized for long-term storage."
 msgstr "面向长期存储优化的 H.264 中等压缩（CRF 23）。"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:736
+msgctxt "danmu area"
+msgid "Half"
+msgstr "半屏"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:228
+msgid "Half-Screen Subtitle Safe"
+msgstr "半屏清爽防挡字幕"
 
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:405
 msgid "Hard cap on rship's transfer buffer pool (--max-buffer-mem)."
@@ -6987,11 +7251,15 @@ msgstr "硬件设备"
 msgid "Hardware Encoders"
 msgstr "硬件编码器"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:118
+#: src/components/pipeline/presets/default-presets-i18n.ts:121
+msgid "Hardware-accelerated ASS subtitle burn-in using Apple VideoToolbox H.264 (quality 65). On Intel Macs, set a target video bitrate instead."
+msgstr "使用 Apple VideoToolbox H.264 进行硬件加速 ASS 字幕内嵌（画质 65）。在 Intel Mac 上请改为设置目标视频码率。"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:134
 msgid "Hardware-accelerated H.264 encoding using Apple VideoToolbox (quality 65). On Intel Macs, set a target video bitrate instead."
 msgstr "使用 Apple VideoToolbox 的硬件加速 H.264 编码（质量 65）。在 Intel Mac 上请改用目标视频码率。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:119
+#: src/components/pipeline/presets/default-presets-i18n.ts:135
 msgid "Hardware-accelerated HEVC/H.265 encoding using Apple VideoToolbox (quality 65). On Intel Macs, set a target video bitrate instead."
 msgstr "使用 Apple VideoToolbox 的硬件加速 HEVC/H.265 编码（质量 65）。在 Intel Mac 上请改用目标视频码率。"
 
@@ -7050,6 +7318,11 @@ msgstr "正常"
 msgid "Height"
 msgstr "高度"
 
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:612
+msgctxt "danmaku preview zoom"
+msgid "Hide"
+msgstr "收起"
+
 #: src/components/player/danmu-settings-panel.tsx:230
 msgctxt "danmu"
 msgid "Hide"
@@ -7081,7 +7354,7 @@ msgctxt "priority"
 msgid "High"
 msgstr "高"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:127
+#: src/components/pipeline/presets/default-presets-i18n.ts:143
 msgid "High Quality Archive"
 msgstr "高质量归档"
 
@@ -7089,23 +7362,23 @@ msgstr "高质量归档"
 msgid "High Quality Compression"
 msgstr "高质量压缩"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:113
+#: src/components/pipeline/presets/default-presets-i18n.ts:129
 msgid "High quality GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 24). Best compression ratio, requires RTX 4000+."
 msgstr "使用 NVIDIA NVENC 的高质量 GPU 加速 AV1 编码（CQ 24）。最佳压缩比，需要 RTX 4000+ 系列显卡。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:108
+#: src/components/pipeline/presets/default-presets-i18n.ts:124
 msgid "High quality GPU-accelerated H.264 encoding using NVIDIA NVENC (CQ 20). Best NVENC quality."
 msgstr "使用 NVIDIA NVENC 的高质量 GPU 加速 H.264 编码（CQ 20）。最佳 NVENC 画质。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:115
+#: src/components/pipeline/presets/default-presets-i18n.ts:131
 msgid "High quality GPU-accelerated HEVC/H.265 encoding using Intel Quick Sync Video (ICQ 22)."
 msgstr "使用 Intel Quick Sync Video 的高质量 GPU 加速 HEVC/H.265 编码（ICQ 22）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:110
+#: src/components/pipeline/presets/default-presets-i18n.ts:126
 msgid "High quality GPU-accelerated HEVC/H.265 encoding using NVIDIA NVENC (CQ 21). Best compression ratio with GPU."
 msgstr "使用 NVIDIA NVENC 的高质量 GPU 加速 HEVC/H.265 编码（CQ 21）。GPU 最佳压缩比。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:78
+#: src/components/pipeline/presets/default-presets-i18n.ts:86
 msgid "High quality H.265/HEVC compression (CRF 22). Smaller files but slower encoding."
 msgstr "高质量 H.265/HEVC 压缩（CRF 22）。文件更小，但编码更慢。"
 
@@ -7444,7 +7717,7 @@ msgstr "包含"
 msgid "Include Keywords"
 msgstr "包含关键字"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:107
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1057
 msgid "Include original files in outputs"
 msgstr "在输出中包含原始文件"
 
@@ -7719,7 +7992,7 @@ msgstr "处理录制内容后，处理任务将显示在此处。"
 msgid "Join all parts into one MP4 when the stream ends"
 msgstr "直播结束后将所有分段合并为一个 MP4"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:185
+#: src/components/pipeline/presets/default-presets-i18n.ts:201
 msgid "Join all recorded parts into a single MP4 once the stream finishes."
 msgstr "直播结束后将全部录制分段合并为单个 MP4 文件。"
 
@@ -7739,7 +8012,7 @@ msgstr "所有输出的 JSON 数组"
 msgid "JSON of the session pairing (video and danmu per segment), or null"
 msgstr "会话配对的 JSON（按分段列出视频和弹幕），否则为 null"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:172
+#: src/components/pipeline/presets/default-presets-i18n.ts:188
 msgid "Just MP4"
 msgstr "仅转为 MP4"
 
@@ -7758,6 +8031,10 @@ msgstr "保留原始弹幕（.xml）"
 #: src/components/config/global/backup-restore-card.tsx:587
 msgid "Keep current output folder"
 msgstr "保留当前输出文件夹"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:115
+msgid "Keep danmaku in the top 50% of the screen and block bottom subtitles so lower-third captions stay clear."
+msgstr "将弹幕限制在画面上半屏（50%）并屏蔽底部固定弹幕，避免遮挡画面下方人像或字幕。"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:145
 msgid "Keep date and time tokens in your filename template when multiple sessions share one destination folder."
@@ -7812,8 +8089,8 @@ msgid "keeps local"
 msgstr "保留本地文件"
 
 #: src/components/pipeline/preset-summary.ts:309
-#: src/components/pipeline/preset-summary.ts:413
-#: src/components/pipeline/preset-summary.ts:426
+#: src/components/pipeline/preset-summary.ts:438
+#: src/components/pipeline/preset-summary.ts:451
 msgid "keeps original"
 msgstr "保留原文件"
 
@@ -7821,7 +8098,7 @@ msgstr "保留原文件"
 msgid "keeps parts"
 msgstr "保留分段"
 
-#: src/components/pipeline/preset-summary.ts:398
+#: src/components/pipeline/preset-summary.ts:421
 msgid "keeps source XML"
 msgstr "保留源 XML"
 
@@ -7954,6 +8231,10 @@ msgstr "留空则沿用首个视频分段的封装格式。"
 msgid "Leave empty to retry without custom HTTP headers."
 msgstr "留空则不使用自定义 HTTP 请求头重试。"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1088
+msgid "Leave empty to run the built-in native Rust engine in-process. Set a path or DANMAKU_FACTORY_PATH only to invoke an external binary."
+msgstr "留空即在进程内直接运行内置 Rust 引擎；仅在需要调用外部程序时填写路径或设置 DANMAKU_FACTORY_PATH。"
+
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:455
 msgid "Leave empty to use ALIYUNPAN_CONFIG_DIR or aliyunpan's default location."
 msgstr "留空则使用 ALIYUNPAN_CONFIG_DIR 或 aliyunpan 的默认配置位置。"
@@ -7986,6 +8267,15 @@ msgstr "不勾选则仅删除记录，磁盘上的文件保持原样。"
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:411
 msgid "Left"
 msgstr "左侧"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:295
+msgctxt "danmaku block mode"
+msgid "Left-to-right"
+msgstr "逆向滚动"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:924
+msgid "Legacy C formula"
+msgstr "原版 C 兼容公式"
 
 #: src/components/config/global/network-system-card.tsx:182
 msgid "Let the player proxy sources on private or local networks."
@@ -8054,6 +8344,10 @@ msgstr "限制与校验"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:263
 msgid "Limits each individual file's transfer rate rather than the overall total."
 msgstr "限制单个文件的传输速率，而非整体总量。"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:892
+msgid "Line Spacing (px)"
+msgstr "行间距（px）"
 
 #: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:303
 msgid "Link expired"
@@ -8142,9 +8436,17 @@ msgstr "实时预览"
 msgid "Live Speed"
 msgstr "实时速率"
 
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:543
+msgid "Live Stage Preview"
+msgstr "实时画面预览"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:768
 msgid "Live Start Position"
 msgstr "直播录制起点"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:250
+msgid "Live Stream Full Archive"
+msgstr "直播全屏完整归档"
 
 #: src/components/danmu/danmu-viewer.tsx:269
 msgid "Loading Danmu"
@@ -8193,7 +8495,7 @@ msgstr "正在加载工作流..."
 msgid "Loading…"
 msgstr "加载中…"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:133
+#: src/components/pipeline/presets/default-presets-i18n.ts:149
 msgid "Local Archive"
 msgstr "本地归档"
 
@@ -8209,6 +8511,10 @@ msgstr "本地文件夹"
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:287
 msgid "Local generation"
 msgstr "本地生成"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:963
+msgid "Lock Uniform Font Size"
+msgstr "强制统一字号"
 
 #: src/components/logging/log-file-browser.tsx:154
 msgid "Log Files"
@@ -8357,7 +8663,7 @@ msgstr "低"
 msgid "Low (80)"
 msgstr "流畅 (80)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:111
+#: src/components/pipeline/presets/default-presets-i18n.ts:127
 msgid "Low-latency GPU-accelerated H.264 encoding for real-time applications. Minimal encoding delay."
 msgstr "用于实时应用的低延迟 GPU 加速 H.264 编码。编码延迟极低。"
 
@@ -8467,6 +8773,23 @@ msgstr "匹配策略"
 msgid "Matching resolution"
 msgstr "匹配分辨率"
 
+#. placeholder {0}: parsed.density
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:532
+msgid "Max {0}"
+msgstr "上限 {0} 条"
+
+#: src/components/pipeline/preset-summary.ts:415
+msgid "max {density}"
+msgstr "同屏最多 {density} 条"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:861
+msgid "Max 30"
+msgstr "最多 30 条"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:862
+msgid "Max 50"
+msgstr "最多 50 条"
+
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:425
 msgid "Max API requests per second (--tpslimit). Leave empty or set to 0 for unlimited."
 msgstr "每秒最大 API 请求数上限 (--tpslimit)。留空或设为 0 表示不限制。"
@@ -8570,7 +8893,7 @@ msgstr "最大尝试次数（1–10）"
 msgid "Maximum attempts for metadata and App playback requests."
 msgstr "元数据及 App 播放请求的最大尝试次数。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:154
+#: src/components/pipeline/presets/default-presets-i18n.ts:170
 msgid "Maximum compression to minimize storage usage, then delete original."
 msgstr "最大程度压缩以尽量降低存储占用，然后删除原始文件。"
 
@@ -8578,7 +8901,7 @@ msgstr "最大程度压缩以尽量降低存储占用，然后删除原始文件
 msgid "Maximum height"
 msgstr "最大高度"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:102
+#: src/components/pipeline/presets/default-presets-i18n.ts:110
 msgid "Maximum HEVC/H.265 compression (CRF 28) for minimal file size."
 msgstr "最大 HEVC/H.265 压缩（CRF 28），以获得最小文件体积。"
 
@@ -8586,7 +8909,7 @@ msgstr "最大 HEVC/H.265 压缩（CRF 28），以获得最小文件体积。"
 msgid "Maximum number of retry attempts."
 msgstr "最大重试尝试次数。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:151
+#: src/components/pipeline/presets/default-presets-i18n.ts:167
 msgid "Maximum quality compression with HEVC, then upload to cloud storage."
 msgstr "使用 HEVC 进行最高质量压缩，然后上传到云存储。"
 
@@ -8639,12 +8962,12 @@ msgstr "合并"
 msgid "Merge Changes"
 msgstr "合并更改"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:175
+#: src/components/pipeline/presets/default-presets-i18n.ts:191
 msgid "Merge into One MP4"
 msgstr "合并为单个 MP4"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:7
-#: src/components/pipeline/presets/default-presets-i18n.ts:143
+#: src/components/pipeline/presets/default-presets-i18n.ts:159
 msgid "Merge Parts"
 msgstr "合并分段"
 
@@ -8665,11 +8988,15 @@ msgstr "合并后的视频（{0}）"
 msgid "Message"
 msgstr "消息"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:988
+msgid "Message Box Font Size"
+msgstr "消息框字号"
+
 #: src/components/sessions/danmu-stats-panel.tsx:390
 msgid "Messages"
 msgstr "消息数"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:65
+#: src/components/pipeline/presets/default-presets-i18n.ts:73
 msgid "Metadata"
 msgstr "元数据"
 
@@ -8701,6 +9028,10 @@ msgstr "最小分段大小"
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:635
 msgid "Minimize to system tray"
 msgstr "最小化到系统托盘"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:996
+msgid "Minimum Gift Price (CNY)"
+msgstr "最低显示礼物金额（元）"
 
 #: src/components/notifications/desktop-channel-dialog.tsx:127
 #: src/components/notifications/desktop-channel-dialog.tsx:139
@@ -8740,6 +9071,11 @@ msgstr "缺失的预设：{0}"
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:404
 msgid "Missing tools on server"
 msgstr "服务器缺少所需工具"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:299
+msgctxt "danmaku block mode"
+msgid "Mode-7 special"
+msgstr "高级弹幕（Mode 7）"
 
 #: src/components/pipeline/workflows/step-config-dialog.tsx:424
 msgid "Modify the parameters for this processing step."
@@ -8845,7 +9181,7 @@ msgstr "移动文件"
 msgid "Move instead of copy"
 msgstr "移动而非复制"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:89
+#: src/components/pipeline/presets/default-presets-i18n.ts:97
 msgid "Move the file to another location. Removes the original file."
 msgstr "将文件移动到其他位置，并移除原始文件。"
 
@@ -8887,7 +9223,7 @@ msgstr "MP"
 msgid "MP4 (fast)"
 msgstr "MP4（快速无损）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:173
+#: src/components/pipeline/presets/default-presets-i18n.ts:189
 msgid "MP4 + Thumbnail"
 msgstr "MP4 + 缩略图"
 
@@ -8911,7 +9247,7 @@ msgstr "多线程流数帮助"
 msgid "Multi-thread upload only helps on large files; on small ones the splitting overhead outweighs the benefit."
 msgstr "多线程上传仅对大文件有效；对小文件而言，分块开销会超过其收益。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:134
+#: src/components/pipeline/presets/default-presets-i18n.ts:150
 msgid "Multimedia Archive"
 msgstr "多媒体归档"
 
@@ -9353,6 +9689,18 @@ msgstr "未生成输出"
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:382
 msgid "No outputs found"
 msgstr "未找到媒体文件"
+
+#: src/components/pipeline/preset-summary.ts:413
+msgid "no overlap"
+msgstr "防重叠"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:529
+msgid "No overlap"
+msgstr "防重叠"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:859
+msgid "No Overlap (-1)"
+msgstr "防重叠 (-1)"
 
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:132
 msgid "No overrides configured"
@@ -9830,31 +10178,31 @@ msgstr "保留通知事件日志的天数。设置为 0 可无限期保留事件
 msgid "Numeric Room IDs Only"
 msgstr "仅限数字房间 ID"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:43
+#: src/components/pipeline/presets/default-presets-i18n.ts:51
 msgid "NVENC AV1 Fast"
 msgstr "NVENC AV1 快速"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:44
+#: src/components/pipeline/presets/default-presets-i18n.ts:52
 msgid "NVENC AV1 High Quality"
 msgstr "NVENC AV1 高质量"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:38
+#: src/components/pipeline/presets/default-presets-i18n.ts:46
 msgid "NVENC H.264 Fast"
 msgstr "NVENC H.264 快速"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:39
+#: src/components/pipeline/presets/default-presets-i18n.ts:47
 msgid "NVENC H.264 High Quality"
 msgstr "NVENC H.264 高质量"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:42
+#: src/components/pipeline/presets/default-presets-i18n.ts:50
 msgid "NVENC H.264 Low Latency"
 msgstr "NVENC H.264 低延迟"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:40
+#: src/components/pipeline/presets/default-presets-i18n.ts:48
 msgid "NVENC HEVC Fast"
 msgstr "NVENC HEVC 快速"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:41
+#: src/components/pipeline/presets/default-presets-i18n.ts:49
 msgid "NVENC HEVC High Quality"
 msgstr "NVENC HEVC 高质量"
 
@@ -10090,6 +10438,10 @@ msgstr "可选设备路径或 GPU 索引（留空使用默认值）"
 msgid "Optional explicit drive ID"
 msgstr "可选的指定网盘 ID"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1010
+msgid "Optional HUD summary table and live density chart rendered into the subtitle stream."
+msgstr "可选在字幕画面中渲染半透明实时弹幕统计表与密度曲线仪表盘。"
+
 #: src/components/proxies/proxy-editor-dialog.tsx:299
 msgid "Optional."
 msgstr "可选。"
@@ -10152,6 +10504,18 @@ msgstr "空间不足"
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:430
 msgid "Out: {outputSize}"
 msgstr "输出：{outputSize}"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:674
+msgid "Outline Blur"
+msgstr "描边模糊半径"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:683
+msgid "Outline Opacity (0–255)"
+msgstr "描边不透明度（0–255）"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:656
+msgid "Outline Width (0–4)"
+msgstr "描边宽度（0–4）"
 
 #: src/components/config/platforms/platform-card.tsx:119
 #: src/components/config/shared-config-editor.tsx:328
@@ -10241,7 +10605,7 @@ msgstr "输出设置"
 msgid "Outputs"
 msgstr "输出"
 
-#: src/components/pipeline/preset-summary.ts:401
+#: src/components/pipeline/preset-summary.ts:424
 msgid "outputs subtitles only"
 msgstr "仅输出字幕"
 
@@ -10314,7 +10678,7 @@ msgstr "覆盖"
 msgid "Overwrite Existing"
 msgstr "覆盖已存在文件"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:88
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1033
 msgid "Overwrite existing .ass files"
 msgstr "覆盖现有的 .ass 文件"
 
@@ -10334,7 +10698,7 @@ msgstr "覆盖文件"
 msgid "Overwrite only when size changed"
 msgstr "仅在文件大小变化时覆盖"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:87
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1032
 msgid "Overwrite Output"
 msgstr "覆盖输出"
 
@@ -10349,6 +10713,10 @@ msgstr "页码"
 #: src/components/ui/pagination.tsx:19
 msgid "pagination"
 msgstr "分页"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:982
+msgid "Paid Message Box"
+msgstr "付费消息框"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:327
 msgid "Parallel integrity checks (e.g. comparing source / destination hashes)."
@@ -10427,7 +10795,7 @@ msgid "Passed on unchanged to the next steps."
 msgstr "已原样传给后续步骤。"
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:154
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:106
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1056
 msgid "Passthrough Inputs"
 msgstr "透传输入"
 
@@ -10527,10 +10895,6 @@ msgstr "粘贴你的许可证令牌"
 #: src/components/notifications/events/payload-preview.tsx:73
 msgid "Path"
 msgstr "路径"
-
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:45
-msgid "Path to DanmakuFactory binary. If empty, uses environment variable or PATH."
-msgstr "DanmakuFactory 可执行文件路径。如果为空，则使用环境变量或 PATH。"
 
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:259
 msgid "Path to rship's config.toml (--config). Uses RSHIP_CONFIG or rship's default location when empty."
@@ -10644,6 +11008,10 @@ msgstr "选择一个或多个现成配方，或回答几个简单问题自动生
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
 msgid "Pipeline"
 msgstr "处理管道"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:519
+msgid "Pipeline & Advanced"
+msgstr "管道与高级参数"
 
 #: src/lib/notification-event-types.ts:30
 msgid "Pipeline cancelled"
@@ -10923,7 +11291,7 @@ msgstr "正在解析流 URL，请稍候。"
 msgid "Plus custom command output"
 msgstr "另含自定义命令的输出"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:128
+#: src/components/pipeline/presets/default-presets-i18n.ts:144
 msgid "Podcast Extraction"
 msgstr "播客提取"
 
@@ -10989,7 +11357,7 @@ msgstr "精确时间表"
 msgid "Prefer HEVC when available, with AVC fallback. Ignored for audio only."
 msgstr "优先使用可用的 HEVC，否则回退到 AVC。仅音频模式忽略此设置。"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:97
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1046
 msgid "Prefer session pairing"
 msgstr "优先使用会话配对"
 
@@ -11106,7 +11474,7 @@ msgstr "录制期间阻止系统休眠"
 msgid "Preview failed"
 msgstr "预览失败"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:135
+#: src/components/pipeline/presets/default-presets-i18n.ts:151
 msgid "Preview Gallery"
 msgstr "预览图库"
 
@@ -11207,11 +11575,11 @@ msgstr "探测"
 msgid "Problems"
 msgstr "问题"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:157
+#: src/components/pipeline/presets/default-presets-i18n.ts:173
 msgid "Process locally: Remux to MP4, generate thumbnail, move to archive folder."
 msgstr "本地处理：重封装为 MP4，生成缩略图，移动到归档文件夹。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:160
+#: src/components/pipeline/presets/default-presets-i18n.ts:176
 msgid "Process video and extract podcast audio in parallel, then upload both."
 msgstr "并行处理视频并提取播客音频，然后同时上传两者。"
 
@@ -11230,7 +11598,7 @@ msgstr "已处理分段 TTL（毫秒）"
 msgid "Processing"
 msgstr "处理中"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:82
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1026
 msgid "Processing Behavior"
 msgstr "处理行为"
 
@@ -11284,6 +11652,14 @@ msgstr "进度更新间隔（毫秒）"
 msgid "Progress:"
 msgstr "进度："
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:921
+msgid "Proportional Unicode"
+msgstr "Unicode 比例字宽"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:918
+msgid "Proportional Unicode (default)"
+msgstr "Unicode 比例字宽（默认）"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:100
 #: src/components/config/platforms/tabs/specific-configs/twitcasting-config-fields.tsx:25
 msgid "Protection Settings"
@@ -11334,11 +11710,11 @@ msgstr "二维码已过期"
 msgid "QSV (Intel)"
 msgstr "QSV (Intel)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:45
+#: src/components/pipeline/presets/default-presets-i18n.ts:53
 msgid "QSV H.264 Fast"
 msgstr "QSV H.264 快速"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:46
+#: src/components/pipeline/presets/default-presets-i18n.ts:54
 msgid "QSV HEVC High Quality"
 msgstr "QSV HEVC 高质量"
 
@@ -11390,7 +11766,7 @@ msgstr "等待下载"
 msgid "Queued Refresh Threshold"
 msgstr "排队刷新阈值"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:129
+#: src/components/pipeline/presets/default-presets-i18n.ts:145
 msgid "Quick Share"
 msgstr "快速分享"
 
@@ -11450,7 +11826,7 @@ msgstr "重新检测"
 msgid "Re-detect host hardware encoders"
 msgstr "重新检测本机硬件编码器"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:187
+#: src/components/pipeline/presets/default-presets-i18n.ts:203
 msgid "Re-encode each part to compact H.265 MP4 and remove the original file to save disk space."
 msgstr "将每个分段重新编码为更小体积的 H.265 MP4，并删除原文件以节省磁盘空间。"
 
@@ -11941,12 +12317,12 @@ msgid "Removing the license will immediately disable licensed features on this s
 msgstr "移除许可证后，当前服务端上依赖许可证的功能会立即停用，直到重新激活其他许可证。"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:5
-#: src/components/pipeline/presets/default-presets-i18n.ts:56
+#: src/components/pipeline/presets/default-presets-i18n.ts:64
 msgid "Remux"
 msgstr "重封装"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:35
-#: src/components/pipeline/presets/default-presets-i18n.ts:141
+#: src/components/pipeline/presets/default-presets-i18n.ts:157
 msgid "Remux and Clean"
 msgstr "重封装并清理"
 
@@ -11954,27 +12330,27 @@ msgstr "重封装并清理"
 msgid "Remux to MKV"
 msgstr "重封装为 MKV"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:75
+#: src/components/pipeline/presets/default-presets-i18n.ts:83
 msgid "Remux to MKV without re-encoding. Matroska supports more codecs and features."
 msgstr "无需重新编码，重封装为 MKV。Matroska 支持更多编码与特性。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:140
+#: src/components/pipeline/presets/default-presets-i18n.ts:156
 msgid "Remux to MP4"
 msgstr "转封装为 MP4"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:98
+#: src/components/pipeline/presets/default-presets-i18n.ts:106
 msgid "Remux to MP4 with faststart flag for web streaming optimization."
 msgstr "使用 faststart 标志重封装为 MP4，以优化网页播放。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:156
+#: src/components/pipeline/presets/default-presets-i18n.ts:172
 msgid "Remux to MP4 with recording title, streamer, and date, generate a thumbnail, and upload both without a separate metadata pass."
 msgstr "重封装为 MP4 时写入录制标题、主播和日期，生成缩略图并上传两者，无需单独写入元数据。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:104
+#: src/components/pipeline/presets/default-presets-i18n.ts:112
 msgid "Remux to MP4 without re-encoding and delete the original file on success. Saves disk space."
 msgstr "重封装为 MP4 且不重新编码，并在成功后删除原始文件。节省磁盘空间。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:74
+#: src/components/pipeline/presets/default-presets-i18n.ts:82
 msgid "Remux to MP4 without re-encoding. Fast and lossless - just changes the container format."
 msgstr "无需重新编码，重封装为 MP4。快速且无损——仅更改封装格式。"
 
@@ -12360,6 +12736,11 @@ msgstr "已吊销"
 msgid "Right"
 msgstr "右侧"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:291
+msgctxt "danmaku block mode"
+msgid "Right-to-left"
+msgstr "正向滚动"
+
 #: src/components/credentials/credential-selection-editor.tsx:257
 msgid "Round-robin pool"
 msgstr "轮询账号池"
@@ -12376,11 +12757,11 @@ msgstr "rship 可执行文件（可选）"
 msgid "Run"
 msgstr "运行"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:96
+#: src/components/pipeline/presets/default-presets-i18n.ts:104
 msgid "Run a custom FFmpeg command. Edit the args to customize."
 msgstr "运行自定义 FFmpeg 命令。编辑参数以自定义。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:97
+#: src/components/pipeline/presets/default-presets-i18n.ts:105
 msgid "Run a custom shell command with placeholders (e.g. {input}, {inputs_json}, {streamer}, %Y%m%d)."
 msgstr "运行带有占位符的自定义 Shell 命令（例如 {input}, {inputs_json}, {streamer}, %Y%m%d）。"
 
@@ -12552,6 +12933,10 @@ msgstr "另存为配方"
 msgid "Save as reusable recipe"
 msgstr "另存为可复用配方"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:969
+msgid "Save Blocked as Comments"
+msgstr "屏蔽项存为注释"
+
 #: src/components/config/engines/engine-editor.tsx:292
 #: src/components/filters/FilterDialog.tsx:299
 #: src/components/notifications/channel-form.tsx:448
@@ -12588,7 +12973,7 @@ msgstr "保存配方"
 msgid "Save settings to a JSON file"
 msgstr "将设置保存为 JSON 文件"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:177
+#: src/components/pipeline/presets/default-presets-i18n.ts:193
 msgid "Save Space (H.265)"
 msgstr "节省空间（H.265）"
 
@@ -12747,7 +13132,7 @@ msgid "Scanning replaces this account's saved login. Account selections are not 
 msgstr "扫码会替换该账号已保存的登录信息，不会更改账号选择。"
 
 #. placeholder {0}: truncateText(scanDir, 24)
-#: src/components/pipeline/preset-summary.ts:440
+#: src/components/pipeline/preset-summary.ts:465
 msgid "scans {0}"
 msgstr "扫描 {0}"
 
@@ -12763,6 +13148,28 @@ msgstr "已计划"
 msgid "Scheduler"
 msgstr "调度器"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:847
+msgid "Screen Density"
+msgstr "同屏密度限制"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:593
+msgctxt "danmaku preview motion"
+msgid "Scroll"
+msgstr "滚动"
+
+#. placeholder {0}: Math.round(parsed.scrollArea * 100)
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:699
+msgid "Scroll {0}%"
+msgstr "滚动区 {0}%"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:785
+msgid "Scroll Duration (s)"
+msgstr "滚动弹幕时长（秒）"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:797
+msgid "Scroll Speed Curve"
+msgstr "滚动速度策略"
+
 #: src/components/danmu/danmu-viewer.tsx:48
 #: src/components/danmu/danmu-viewer.tsx:242
 msgid "Scrolling"
@@ -12772,6 +13179,10 @@ msgstr "滚动弹幕"
 msgctxt "danmu"
 msgid "Scrolling"
 msgstr "滚动"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:776
+msgid "Scrolling Area (0–1)"
+msgstr "滚动区域比例（0–1）"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-quality-combobox.tsx:49
 msgid "SD / Low"
@@ -12978,6 +13389,10 @@ msgstr "请至少选择一天。"
 #: src/components/config/shared/record-danmu-card.tsx:96
 msgid "Select behavior"
 msgstr "选择行为"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:946
+msgid "Select categories to filter out before track layout."
+msgstr "选择在轨道排版前直接屏蔽过滤的弹幕类别。"
 
 #: src/components/pipeline/presets/editor/preset-meta-form.tsx:236
 msgid "Select category"
@@ -13359,6 +13774,10 @@ msgstr "显示密码"
 msgid "Show QR code"
 msgstr "显示二维码"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:957
+msgid "Show Sender Names"
+msgstr "显示发言者昵称"
+
 #: src/components/config/templates/template-card.tsx:257
 msgid "Show streamers"
 msgstr "查看主播"
@@ -13546,6 +13965,10 @@ msgstr "SMTP 主机"
 msgid "Snapshot source files before upload"
 msgstr "上传前为源文件创建快照"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:193
+msgid "Soft Default"
+msgstr "默认轻柔风"
+
 #: src/components/pipeline/presets/processors/video-encoding-fields.tsx:384
 msgid "Software (CPU)"
 msgstr "软件编码 (CPU)"
@@ -13582,7 +14005,7 @@ msgstr "原始弹幕（.xml）"
 msgid "Source subtitles (.ass)"
 msgstr "原始字幕（.ass）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:130
+#: src/components/pipeline/presets/default-presets-i18n.ts:146
 msgid "Space Saver"
 msgstr "空间节省"
 
@@ -13644,7 +14067,7 @@ msgstr "阶段 3 · 直播结束"
 msgid "Stage editor"
 msgstr "阶段编辑器"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:125
+#: src/components/pipeline/presets/default-presets-i18n.ts:141
 msgid "Standard"
 msgstr "标准"
 
@@ -13732,6 +14155,10 @@ msgstr "状态"
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:270
 msgid "State Directory (Optional)"
 msgstr "状态目录（可选）"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1008
+msgid "Statistics Overlay"
+msgstr "统计图表叠加层"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:191
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:518
@@ -13848,7 +14275,7 @@ msgstr "直播流"
 msgid "Stream and requests"
 msgstr "流与请求"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:137
+#: src/components/pipeline/presets/default-presets-i18n.ts:153
 msgid "Stream Archive"
 msgstr "直播归档"
 
@@ -14078,6 +14505,14 @@ msgstr "已提取流"
 msgid "Streams per file (--multi-thread-streams)."
 msgstr "每个文件的流数（--multi-thread-streams）。"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:516
+msgid "Style & Layout"
+msgstr "样式与布局"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:529
+msgid "Style Presets"
+msgstr "快捷风格预设"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:366
 msgid "Subscribed streamers"
 msgstr "已订阅主播"
@@ -14099,9 +14534,13 @@ msgctxt "file kind"
 msgid "subtitle"
 msgstr "字幕"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:67
+#: src/components/pipeline/presets/default-presets-i18n.ts:75
 msgid "Subtitle"
 msgstr "字幕"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:580
+msgid "Subtitle font name (on Linux/Docker without YaHei, libass falls back to WenQuanYi Micro Hei or Noto Sans CJK)."
+msgstr "字幕字体名（在未装微软雅黑的 Linux/Docker 环境中，libass 会自动回退至文泉驿微米黑或思源黑体）。"
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:101
 msgid "Subtitle Matching"
@@ -14115,6 +14554,11 @@ msgstr "字幕文件（.ass）"
 msgid "Subtitles (ASS)"
 msgstr "字幕（ASS）"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:306
+msgctxt "danmaku stat mode"
+msgid "Summary table"
+msgstr "统计表格"
+
 #: src/components/filters/filter-types.ts:114
 msgid "Sunday"
 msgstr "星期日"
@@ -14123,6 +14567,10 @@ msgstr "星期日"
 msgctxt "danmu"
 msgid "Super chats"
 msgstr "醒目留言"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:976
+msgid "SuperChat, Gift & Guard Box"
+msgstr "醒目留言、礼物与上舰消息框"
 
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:65
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:139
@@ -14361,6 +14809,14 @@ msgstr "测试通知已发送"
 #: src/components/proxies/proxy-test.tsx:163
 msgid "Testing…"
 msgstr "测试中…"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:645
+msgid "Text Opacity (1–255)"
+msgstr "文字不透明度（1–255）"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:901
+msgid "Text Width Estimation"
+msgstr "字宽估算模式"
 
 #: src/components/credentials/profile-editor-dialog.tsx:312
 msgid "The access token alone signs in; cookies are optional."
@@ -14817,7 +15273,7 @@ msgstr "吞吐量"
 
 #: src/components/pipeline/constants.tsx:46
 #: src/components/pipeline/presets/default-presets-i18n.ts:10
-#: src/components/pipeline/presets/default-presets-i18n.ts:58
+#: src/components/pipeline/presets/default-presets-i18n.ts:66
 #: src/lib/media-file-type.ts:46
 msgid "Thumbnail"
 msgstr "缩略图"
@@ -14954,10 +15410,19 @@ msgstr "令牌"
 msgid "Tool Location"
 msgstr "工具位置"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:283
+msgctxt "danmaku block mode"
+msgid "Top"
+msgstr "顶部固定"
+
 #: src/components/player/danmu-settings-panel.tsx:23
 msgctxt "danmu"
 msgid "Top"
 msgstr "顶部"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:230
+msgid "Top 50% only to keep bottom subtitles clear, blocks bottom & duplicate chat, hides paid box."
+msgstr "仅使用上半屏 50% 避开底部字幕，自动屏蔽底部与重复弹幕并隐藏消息框。"
 
 #: src/components/config/shared/danmu-statistics-card.tsx:215
 msgid "Top chatters to keep"
@@ -15189,7 +15654,7 @@ msgstr "星期二"
 msgid "Turn on Record Danmu"
 msgstr "开启录制弹幕"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:184
+#: src/components/pipeline/presets/default-presets-i18n.ts:200
 msgid "Turn recorded chat into subtitles and burn them directly onto each part."
 msgstr "将录制的弹幕转为字幕并直接压制到每个分段中。"
 
@@ -15217,6 +15682,10 @@ msgstr "类型"
 msgid "Type something..."
 msgstr "输入内容..."
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:570
+msgid "Typography & Appearance"
+msgstr "字体与外观"
+
 #: src/components/sidebar/footer.tsx:40
 msgid "UI: {UI_BUILD}"
 msgstr "界面：{UI_BUILD}"
@@ -15233,7 +15702,7 @@ msgstr "超清"
 msgid "Ultrafast Compression"
 msgstr "极速压缩"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:103
+#: src/components/pipeline/presets/default-presets-i18n.ts:111
 msgid "Ultrafast H.264 encoding (CRF 26) for quick sharing."
 msgstr "超快 H.264 编码（CRF 26），用于快速分享。"
 
@@ -15317,8 +15786,13 @@ msgid "Unknown filter type"
 msgstr "未知的过滤器类型"
 
 #: src/components/config/global/resource-limits-card.tsx:59
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:531
 msgid "Unlimited"
 msgstr "不限"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:860
+msgid "Unlimited (0)"
+msgstr "不限制 (0)"
 
 #: src/components/sessions/timeline-tab.tsx:390
 msgid "Unrecognised event kind."
@@ -15387,7 +15861,7 @@ msgstr "版本更新有效期至"
 msgid "upload"
 msgstr "上传"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:61
+#: src/components/pipeline/presets/default-presets-i18n.ts:69
 msgid "Upload"
 msgstr "上传"
 
@@ -15423,7 +15897,7 @@ msgstr "上传 (Rclone)"
 msgid "Upload (Rship)"
 msgstr "上传 (Rship)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:144
+#: src/components/pipeline/presets/default-presets-i18n.ts:160
 msgid "Upload and Clean Up"
 msgstr "上传并清理本地"
 
@@ -15462,23 +15936,23 @@ msgstr "上传并发数（-p，1–20）。"
 msgid "Upload failed via {0}"
 msgstr "通过 {0} 上传失败"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:94
+#: src/components/pipeline/presets/default-presets-i18n.ts:102
 msgid "Upload file to cloud storage and delete local copy after successful upload."
 msgstr "将文件上传到云存储，上传成功后删除本地副本。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:90
+#: src/components/pipeline/presets/default-presets-i18n.ts:98
 msgid "Upload file to cloud storage using rclone. Configure remote in rclone config."
 msgstr "使用 rclone 将文件上传到云存储。在 rclone 配置中设置远端。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:93
+#: src/components/pipeline/presets/default-presets-i18n.ts:101
 msgid "Upload files to Aliyun Drive using aliyunpan. Sign in and configure the destination before use."
 msgstr "使用 aliyunpan 将文件上传到阿里云盘。使用前请先登录并配置目标路径。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:92
+#: src/components/pipeline/presets/default-presets-i18n.ts:100
 msgid "Upload files to Baidu Netdisk using BaiduPCS-Go. Configure the account and destination before use."
 msgstr "使用 BaiduPCS-Go 将文件上传到百度网盘。使用前请配置账号和目标目录。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:91
+#: src/components/pipeline/presets/default-presets-i18n.ts:99
 msgid "Upload files to cloud storage using rship. Configure the remote and destination before use."
 msgstr "使用 rship 将文件上传到云存储。使用前请先配置远程与目标路径。"
 
@@ -15498,7 +15972,7 @@ msgstr "通过 BaiduPCS-Go 上传至百度网盘"
 msgid "Upload finished files via Rship"
 msgstr "通过 Rship 上传至云存储"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:168
+#: src/components/pipeline/presets/default-presets-i18n.ts:184
 msgid "Upload finished stream files to cloud storage via rclone and remove local copies after upload."
 msgstr "通过 rclone 将直播成品上传至云存储，并在上传成功后删除本地副本。"
 
@@ -15714,11 +16188,11 @@ msgstr "当前使用远程服务器"
 msgid "VA-API (Linux Intel / AMD)"
 msgstr "VA-API (Linux Intel / AMD)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:47
+#: src/components/pipeline/presets/default-presets-i18n.ts:55
 msgid "VA-API H.264"
 msgstr "VA-API H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:48
+#: src/components/pipeline/presets/default-presets-i18n.ts:56
 msgid "VA-API HEVC"
 msgstr "VA-API HEVC"
 
@@ -15765,7 +16239,7 @@ msgstr "变量：'{streamer}'、'{title}'、'{platform}' | 时间：%Y、%m、%d
 msgid "Verify Integrity"
 msgstr "校验完整性"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:92
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1038
 msgid "Verify Output"
 msgstr "验证输出"
 
@@ -15883,11 +16357,11 @@ msgstr "多段视频"
 msgid "VideoToolbox (macOS)"
 msgstr "VideoToolbox (macOS)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:49
+#: src/components/pipeline/presets/default-presets-i18n.ts:57
 msgid "VideoToolbox H.264"
 msgstr "VideoToolbox H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:50
+#: src/components/pipeline/presets/default-presets-i18n.ts:58
 msgid "VideoToolbox HEVC"
 msgstr "VideoToolbox HEVC"
 

@@ -24,6 +24,10 @@ msgstr " - Session: {0}"
 msgid "--flag value"
 msgstr "--flag value"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:851
+msgid "-1 = non-overlapping, 0 = unlimited, >0 = max on-screen items."
+msgstr "-1 = non-overlapping, 0 = unlimited, >0 = max on-screen items."
+
 #. placeholder {0}: engine.name
 #: src/components/config/engines/engines-panel.tsx:297
 msgid "\"{0}\" will be removed. Streamers using it fall back to the default engine."
@@ -116,6 +120,10 @@ msgstr "(Preserve source)"
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:82
 msgid "(Update batch)"
 msgstr "(Update batch)"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:670
+msgid "[Video Subtitle] What a clutch play right there!"
+msgstr "[Video Subtitle] What a clutch play right there!"
 
 #. placeholder {0}: presetsData?.pages[0]?.total ?? 0
 #: src/components/pipeline/workflows/step-library.tsx:671
@@ -322,6 +330,11 @@ msgstr "{0} run"
 msgid "{0} s"
 msgstr "{0} s"
 
+#. placeholder {0}: layout.blockedCount
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:562
+msgid "{0} sample filtered"
+msgstr "{0} sample filtered"
+
 #. placeholder {0}: selectedRecipes.length
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:244
 msgid "{0} selected"
@@ -481,6 +494,10 @@ msgstr "{outcome} at {time}"
 msgid "{parsedBatchCount} URL(s) ready"
 msgstr "{parsedBatchCount} URL(s) ready"
 
+#: src/components/pipeline/preset-summary.ts:408
+msgid "{pct}% screen"
+msgstr "{pct}% screen"
+
 #: src/components/upload-status-indicator.tsx:132
 msgid "{pending, plural, one {# queued upload} other {# queued uploads}}"
 msgstr "{pending, plural, one {# queued upload} other {# queued uploads}}"
@@ -617,6 +634,11 @@ msgstr "<0>Recording rotates between</0> {names}"
 msgid "<0>Recording uses</0> {names}"
 msgstr "<0>Recording uses</0> {names}"
 
+#. placeholder {0}: layout.maxLanes
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:555
+msgid "~{0} lanes"
+msgstr "~{0} lanes"
+
 #: src/components/upload-status-indicator.tsx:259
 #: src/lib/job-progress.ts:153
 msgid "~{eta} left"
@@ -668,14 +690,29 @@ msgctxt "danmu area"
 msgid "1/2"
 msgstr "1/2"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:732
 #: src/components/player/danmu-settings-panel.tsx:33
 msgctxt "danmu area"
 msgid "1/4"
 msgstr "1/4"
 
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:606
+msgctxt "danmaku preview zoom"
+msgid "1× Frame"
+msgstr "1× Frame"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:650
+msgid "180 ≈ 70% default, 204 = 80%, 255 = opaque."
+msgstr "180 ≈ 70% default, 204 = 80%, 255 = opaque."
+
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:288
 msgid "2. Chat (Danmu)"
 msgstr "2. Chat (Danmu)"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:609
+msgctxt "danmaku preview zoom"
+msgid "2× Text"
+msgstr "2× Text"
 
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:252
 msgid "24-hour timeline"
@@ -685,6 +722,7 @@ msgstr "24-hour timeline"
 msgid "3. Extras (optional)"
 msgstr "3. Extras (optional)"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:740
 #: src/components/player/danmu-settings-panel.tsx:35
 msgctxt "danmu area"
 msgid "3/4"
@@ -693,6 +731,10 @@ msgstr "3/4"
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:485
 msgid "30 days"
 msgstr "30 days"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:252
+msgid "36px outlined chat across full canvas, non-overlapping lanes, SuperChat & Guard cards kept."
+msgstr "36px outlined chat across full canvas, non-overlapping lanes, SuperChat & Guard cards kept."
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:358
 msgid "4. Where to keep it"
@@ -1016,7 +1058,7 @@ msgstr "Add anyway"
 msgid "Add argument"
 msgstr "Add argument"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:65
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1109
 msgid "Add argument template"
 msgstr "Add argument template"
 
@@ -1056,7 +1098,7 @@ msgstr "Add engine"
 msgid "Add exclude regex pattern"
 msgstr "Add exclude regex pattern"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:74
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1121
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:178
 msgid "Add extra argument"
 msgstr "Add extra argument"
@@ -1085,7 +1127,7 @@ msgstr "Add item..."
 msgid "Add Metadata"
 msgstr "Add Metadata"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:95
+#: src/components/pipeline/presets/default-presets-i18n.ts:103
 msgid "Add metadata tags (title, artist, date) to the video file."
 msgstr "Add metadata tags (title, artist, date) to the video file."
 
@@ -1173,13 +1215,13 @@ msgstr "Add there instead"
 msgid "Added to every HLS request, for example for signed URLs or CDN routing."
 msgstr "Added to every HLS request, for example for signed URLs or CDN routing."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:72
-msgid "Additional arguments appended to the command."
-msgstr "Additional arguments appended to the command."
-
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:523
 msgid "Additional CLI Flags"
 msgstr "Additional CLI Flags"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1116
+msgid "Additional CLI flags appended last (overrides visual fields above, e.g. --blacklist)."
+msgstr "Additional CLI flags appended last (overrides visual fields above, e.g. --blacklist)."
 
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:174
 msgid "Additional FFmpeg arguments appended before the output."
@@ -1420,11 +1462,11 @@ msgstr "Also turned on Record Danmu so chat steps can run."
 msgid "Always use Streamlink"
 msgstr "Always use Streamlink"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:51
+#: src/components/pipeline/presets/default-presets-i18n.ts:59
 msgid "AMF H.264"
 msgstr "AMF H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:52
+#: src/components/pipeline/presets/default-presets-i18n.ts:60
 msgid "AMF HEVC"
 msgstr "AMF HEVC"
 
@@ -1553,6 +1595,10 @@ msgstr "Applied to all URLs"
 msgid "Applies only to MP4, MKV, FLV, TS, or MOV output. Recordings in other formats use normal recording."
 msgstr "Applies only to MP4, MKV, FLV, TS, or MOV output. Recordings in other formats use normal recording."
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:532
+msgid "Apply a starting style with one click, then fine-tune any field below."
+msgstr "Apply a starting style with one click, then fine-tune any field below."
+
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:271
 msgid "Apply recipe"
 msgstr "Apply recipe"
@@ -1575,7 +1621,7 @@ msgid "archive"
 msgstr "archive"
 
 #: src/components/pipeline/constants.tsx:48
-#: src/components/pipeline/presets/default-presets-i18n.ts:60
+#: src/components/pipeline/presets/default-presets-i18n.ts:68
 msgid "Archive"
 msgstr "Archive"
 
@@ -1596,7 +1642,7 @@ msgstr "Archive Format"
 msgid "Archive Settings"
 msgstr "Archive Settings"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:126
+#: src/components/pipeline/presets/default-presets-i18n.ts:142
 msgid "Archive to Cloud"
 msgstr "Archive to Cloud"
 
@@ -1648,7 +1694,27 @@ msgstr "Asia"
 msgid "Ask for confirmation before quitting when recordings are currently in progress."
 msgstr "Ask for confirmation before quitting when recordings are currently in progress."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:37
+#: src/components/pipeline/presets/default-presets-i18n.ts:45
+msgid "ASS Burn-in (AMF H.264)"
+msgstr "ASS Burn-in (AMF H.264)"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:41
+msgid "ASS Burn-in (NVENC H.264)"
+msgstr "ASS Burn-in (NVENC H.264)"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:42
+msgid "ASS Burn-in (QSV H.264)"
+msgstr "ASS Burn-in (QSV H.264)"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:43
+msgid "ASS Burn-in (VA-API H.264)"
+msgstr "ASS Burn-in (VA-API H.264)"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:44
+msgid "ASS Burn-in (VideoToolbox H.264)"
+msgstr "ASS Burn-in (VideoToolbox H.264)"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:40
 msgid "ASS Subtitle Burn-in"
 msgstr "ASS Subtitle Burn-in"
 
@@ -1703,7 +1769,7 @@ msgid "audio"
 msgstr "audio"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:43
-#: src/components/pipeline/presets/default-presets-i18n.ts:59
+#: src/components/pipeline/presets/default-presets-i18n.ts:67
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:144
 #: src/lib/media-file-type.ts:41
 msgid "Audio"
@@ -1953,7 +2019,7 @@ msgstr "Back to templates"
 msgid "Back to workflows"
 msgstr "Back to workflows"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:176
+#: src/components/pipeline/presets/default-presets-i18n.ts:192
 msgid "Back Up to Cloud & Clean Up"
 msgstr "Back Up to Cloud & Clean Up"
 
@@ -2075,6 +2141,10 @@ msgstr "Base delay between retries"
 msgid "Base path for remote storage. Supports metadata and time placeholders."
 msgstr "Base path for remote storage. Supports metadata and time placeholders."
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:633
+msgid "Baseline font height at 1080p (default: 38)."
+msgstr "Baseline font height at 1080p (default: 38)."
+
 #: src/components/notifications/forms/webhook-form.tsx:190
 msgid "Basic Auth"
 msgstr "Basic Auth"
@@ -2087,7 +2157,7 @@ msgstr "Basic details for this configuration template."
 msgid "Basic Information"
 msgstr "Basic Information"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:149
+#: src/components/pipeline/presets/default-presets-i18n.ts:165
 msgid "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview."
 msgstr "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview."
 
@@ -2183,9 +2253,20 @@ msgstr "Bigo streamers are polled until a notification arrives, so stream starts
 msgid "BIGO tells rust-srec when this streamer goes live, and it is checked at once. Offline checks need no request of their own, apart from a real check at least every 10 minutes."
 msgstr "BIGO tells rust-srec when this streamer goes live, and it is checked at once. Offline checks need no request of their own, apart from a real check at least every 10 minutes."
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:817
+msgid "Bilibili smooth curve"
+msgstr "Bilibili smooth curve"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:814
+msgid "Bilibili smooth curve (default)"
+msgstr "Bilibili smooth curve (default)"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:206
+msgid "Bilibili Web Style"
+msgstr "Bilibili Web Style"
+
 #: src/components/config/engines/forms/ffmpeg-form.tsx:23
 #: src/components/config/engines/forms/streamlink-form.tsx:45
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:43
 msgid "Binary Path"
 msgstr "Binary Path"
 
@@ -2211,6 +2292,10 @@ msgstr "Blocked"
 msgid "Blocked by browser"
 msgstr "Blocked by browser"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:944
+msgid "Blocked Danmaku Categories"
+msgstr "Blocked Danmaku Categories"
+
 #: src/components/player/danmu-settings-panel.tsx:315
 msgid "Blocklist"
 msgstr "Blocklist"
@@ -2222,6 +2307,18 @@ msgstr "Blu-ray (400)"
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:42
 msgid "Blu-ray Dolby (401)"
 msgstr "Blu-ray Dolby (401)"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:114
+msgid "Bold outlined danmaku matching Bilibili's web player (SimHei 38px, 80% opacity, 75% screen, no overlap, deduplicate repeats)."
+msgstr "Bold outlined danmaku matching Bilibili's web player (SimHei 38px, 80% opacity, 75% screen, no overlap, deduplicate repeats)."
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:208
+msgid "Bold SimHei with 1px dark outline, 80% opacity, 75% upper screen, no overlap, repeat dedup."
+msgstr "Bold SimHei with 1px dark outline, 80% opacity, 75% upper screen, no overlap, repeat dedup."
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:639
+msgid "Bold Text"
+msgstr "Bold Text"
 
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:277
 msgid "Border Radius"
@@ -2239,6 +2336,11 @@ msgstr "Bot Token"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:232
 msgid "both directions at 10 MiB/s"
 msgstr "both directions at 10 MiB/s"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:287
+msgctxt "danmaku block mode"
+msgid "Bottom"
+msgstr "Bottom"
 
 #: src/components/player/danmu-settings-panel.tsx:24
 msgctxt "danmu"
@@ -2269,6 +2371,11 @@ msgstr "Break"
 #: src/components/pipeline/recipes/save-as-recipe-dialog.tsx:132
 msgid "Briefly describe what files this recipe produces"
 msgstr "Briefly describe what files this recipe produces"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:579
+msgctxt "danmaku preview scene"
+msgid "Bright"
+msgstr "Bright"
 
 #: src/components/config/shared/desktop-path-input.tsx:60
 msgid "Browse"
@@ -2342,15 +2449,19 @@ msgstr "Built-in"
 msgid "Built-in local backend"
 msgstr "Built-in local backend"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1094
+msgid "Built-in native engine"
+msgstr "Built-in native engine"
+
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:190
 msgid "Bundle stage workflows into reusable recipes you can apply to any template or streamer in one click."
 msgstr "Bundle stage workflows into reusable recipes you can apply to any template or streamer in one click."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:106
+#: src/components/pipeline/presets/default-presets-i18n.ts:117
 msgid "Burn .ass subtitles into videos (produces *_burnin.mp4 by default). Pairs per segment and is batch-safe."
 msgstr "Burn .ass subtitles into videos (produces *_burnin.mp4 by default). Pairs per segment and is batch-safe."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:178
+#: src/components/pipeline/presets/default-presets-i18n.ts:194
 msgid "Burn Chat & Back Up to Cloud"
 msgstr "Burn Chat & Back Up to Cloud"
 
@@ -2362,12 +2473,12 @@ msgstr "Burn chat in"
 msgid "Burn chat into video"
 msgstr "Burn chat into video"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:142
-#: src/components/pipeline/presets/default-presets-i18n.ts:174
+#: src/components/pipeline/presets/default-presets-i18n.ts:158
+#: src/components/pipeline/presets/default-presets-i18n.ts:190
 msgid "Burn Chat into Video"
 msgstr "Burn Chat into Video"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:188
+#: src/components/pipeline/presets/default-presets-i18n.ts:204
 msgid "Burn chat onto each part as it finishes, then upload to cloud storage and remove local copies when the stream ends."
 msgstr "Burn chat onto each part as it finishes, then upload to cloud storage and remove local copies when the stream ends."
 
@@ -2470,6 +2581,18 @@ msgstr "Cancelled"
 msgctxt "terminal-cause"
 msgid "Cancelled"
 msgstr "Cancelled"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:694
+msgid "Canvas & Screen Layout"
+msgstr "Canvas & Screen Layout"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:708
+msgid "Canvas Height"
+msgstr "Canvas Height"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:700
+msgid "Canvas Width"
+msgstr "Canvas Width"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:249
 msgid "Caps overall transfer bandwidth (rclone --bwlimit)."
@@ -2647,7 +2770,7 @@ msgstr "Check for updates"
 msgid "Check for updates automatically"
 msgstr "Check for updates automatically"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:93
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1040
 msgid "Check if file exists after conversion"
 msgstr "Check if file exists after conversion"
 
@@ -2819,9 +2942,9 @@ msgctxt "step intent"
 msgid "Clean up"
 msgstr "Clean up"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:62
+#: src/components/pipeline/presets/default-presets-i18n.ts:70
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:166
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:115
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1065
 msgid "Cleanup"
 msgstr "Cleanup"
 
@@ -2977,6 +3100,11 @@ msgstr "Collapsible"
 msgid "Collect statistics"
 msgstr "Collect statistics"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:279
+msgctxt "danmaku block mode"
+msgid "Colored"
+msgstr "Colored"
+
 #: src/components/player/danmu-settings-panel.tsx:25
 msgctxt "danmu"
 msgid "Coloured"
@@ -2998,7 +3126,7 @@ msgstr "Comma-separated list of channels to exclude from proxy"
 msgid "Command"
 msgstr "Command"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:56
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1100
 msgid "Command Arguments"
 msgstr "Command Arguments"
 
@@ -3006,7 +3134,7 @@ msgstr "Command Arguments"
 msgid "Command Palette"
 msgstr "Command Palette"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:60
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1104
 msgid "Command template args. Use {INPUT_TOKEN} and {OUTPUT_TOKEN} placeholders."
 msgstr "Command template args. Use {INPUT_TOKEN} and {OUTPUT_TOKEN} placeholders."
 
@@ -3026,7 +3154,7 @@ msgstr "Compare existing files by hash instead of size and modification time (--
 msgid "Complete login"
 msgstr "Complete login"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:155
+#: src/components/pipeline/presets/default-presets-i18n.ts:171
 msgid "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 msgstr "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 
@@ -3063,11 +3191,11 @@ msgstr "Component Status"
 msgid "Composes with Bandwidth Limit — useful to keep one big file from saturating the whole link while still allowing many small ones to run in parallel."
 msgstr "Composes with Bandwidth Limit — useful to keep one big file from saturating the whole link while still allowing many small ones to run in parallel."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:150
+#: src/components/pipeline/presets/default-presets-i18n.ts:166
 msgid "Compress video for storage, upload to cloud, then delete local file to save space."
 msgstr "Compress video for storage, upload to cloud, then delete local file to save space."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:57
+#: src/components/pipeline/presets/default-presets-i18n.ts:65
 msgid "Compression"
 msgstr "Compression"
 
@@ -3075,11 +3203,11 @@ msgstr "Compression"
 msgid "Compression Level"
 msgstr "Compression Level"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:167
+#: src/components/pipeline/presets/default-presets-i18n.ts:183
 msgid "Concatenate all recorded parts of a stream into one MP4 once the stream ends."
 msgstr "Concatenate all recorded parts of a stream into one MP4 once the stream ends."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:76
+#: src/components/pipeline/presets/default-presets-i18n.ts:84
 msgid "Concatenate multiple same-codec recording parts into a single video without re-encoding."
 msgstr "Concatenate multiple same-codec recording parts into a single video without re-encoding."
 
@@ -3315,6 +3443,10 @@ msgctxt "terminal-cause"
 msgid "Consecutive Failures"
 msgstr "Consecutive Failures"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:820
+msgid "Constant duration (legacy)"
+msgstr "Constant duration (legacy)"
+
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:282
 msgid "Container"
 msgstr "Container"
@@ -3356,35 +3488,35 @@ msgstr "Convert"
 msgid "Convert chat into playable ASS subtitle files"
 msgstr "Convert chat into playable ASS subtitle files"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:105
+#: src/components/pipeline/presets/default-presets-i18n.ts:113
 msgid "Convert danmu XML (Bilibili-style) into .ass subtitles using DanmakuFactory. Pairs per segment and is batch-safe."
 msgstr "Convert danmu XML (Bilibili-style) into .ass subtitles using DanmakuFactory. Pairs per segment and is batch-safe."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:166
+#: src/components/pipeline/presets/default-presets-i18n.ts:182
 msgid "Convert danmu XML to ASS subtitles and burn them into the paired video segment."
 msgstr "Convert danmu XML to ASS subtitles and burn them into the paired video segment."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:186
+#: src/components/pipeline/presets/default-presets-i18n.ts:202
 msgid "Convert each part to MP4, then upload finished files to cloud storage and free local disk after the stream ends."
 msgstr "Convert each part to MP4, then upload finished files to cloud storage and free local disk after the stream ends."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:165
+#: src/components/pipeline/presets/default-presets-i18n.ts:181
 msgid "Convert each recorded file to MP4 without re-encoding and remove the original on success."
 msgstr "Convert each recorded file to MP4 without re-encoding and remove the original on success."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:164
+#: src/components/pipeline/presets/default-presets-i18n.ts:180
 msgid "Convert each recorded file to MP4 without re-encoding, keeping the original."
 msgstr "Convert each recorded file to MP4 without re-encoding, keeping the original."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:183
+#: src/components/pipeline/presets/default-presets-i18n.ts:199
 msgid "Convert each recorded part to MP4 and generate a preview thumbnail."
 msgstr "Convert each recorded part to MP4 and generate a preview thumbnail."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:182
+#: src/components/pipeline/presets/default-presets-i18n.ts:198
 msgid "Convert each recorded part to MP4 without re-encoding and keep the original file."
 msgstr "Convert each recorded part to MP4 without re-encoding and keep the original file."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:99
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1048
 msgid "Convert only the danmu recorded for this session's segments"
 msgstr "Convert only the danmu recorded for this session's segments"
 
@@ -3509,7 +3641,7 @@ msgstr "Copy or move finished files to another directory"
 msgid "Copy Path"
 msgstr "Copy Path"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:88
+#: src/components/pipeline/presets/default-presets-i18n.ts:96
 msgid "Copy the file to another location. Keeps the original file."
 msgstr "Copy the file to another location. Keeps the original file."
 
@@ -3668,7 +3800,7 @@ msgstr "Create a standalone MP3 audio file alongside video"
 msgid "Create a template to define reusable download configurations."
 msgstr "Create a template to define reusable download configurations."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:86
+#: src/components/pipeline/presets/default-presets-i18n.ts:94
 msgid "Create a ZIP archive of the file. Good for bundling with metadata."
 msgstr "Create a ZIP archive of the file. Good for bundling with metadata."
 
@@ -3896,7 +4028,7 @@ msgstr "custom"
 #: src/components/config/engines/forms/setting-fields.tsx:1151
 #: src/components/config/engines/forms/setting-fields.tsx:1216
 #: src/components/config/engines/forms/setting-fields.tsx:1238
-#: src/components/pipeline/presets/default-presets-i18n.ts:64
+#: src/components/pipeline/presets/default-presets-i18n.ts:72
 #: src/components/pipeline/workflows/step-library.tsx:241
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:312
 msgid "Custom"
@@ -4015,10 +4147,26 @@ msgstr "DAG Configuration"
 msgid "DAG Graph"
 msgstr "DAG Graph"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:66
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:825
+msgid "Dampens speed on long sentences so viewers have time to read them."
+msgstr "Dampens speed on long sentences so viewers have time to read them."
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:74
 #: src/lib/media-file-type.ts:51
 msgid "Danmaku"
 msgstr "Danmaku"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:37
+msgid "Danmaku (Bilibili Web Style)"
+msgstr "Danmaku (Bilibili Web Style)"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:38
+msgid "Danmaku (Half-Screen Subtitle Safe)"
+msgstr "Danmaku (Half-Screen Subtitle Safe)"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:39
+msgid "Danmaku (Live Stream Full Archive)"
+msgstr "Danmaku (Live Stream Full Archive)"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:36
 msgid "Danmaku to ASS Subtitles"
@@ -4071,6 +4219,11 @@ msgid "Danmus"
 msgstr "Danmus"
 
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:138
+msgid "Dark"
+msgstr "Dark"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:576
+msgctxt "danmaku preview scene"
 msgid "Dark"
 msgstr "Dark"
 
@@ -4149,6 +4302,17 @@ msgstr "Default ({fallback})"
 msgid "Default (Mesio)"
 msgstr "Default (Mesio)"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:640
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:958
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:964
+msgid "Default (Off)"
+msgstr "Default (Off)"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:970
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:983
+msgid "Default (On)"
+msgstr "Default (On)"
+
 #: src/components/config/platforms/tabs/specific-configs/douyu-quality-combobox.tsx:32
 msgid "Default Douyu quality"
 msgstr "Default Douyu quality"
@@ -4181,7 +4345,7 @@ msgstr "Default post-processing for every recording. Choose the actions to run a
 msgid "Default proxy"
 msgstr "Default proxy"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:161
+#: src/components/pipeline/presets/default-presets-i18n.ts:177
 msgid "Default workflow: Remux to MP4 (deletes original), generate native-resolution thumbnail, upload both to cloud and delete local files."
 msgstr "Default workflow: Remux to MP4 (deletes original), generate native-resolution thumbnail, upload both to cloud and delete local files."
 
@@ -4390,7 +4554,7 @@ msgstr "Delete source file after successful processing"
 msgid "Delete Source Videos"
 msgstr "Delete Source Videos"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:119
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1070
 msgid "Delete Source XML"
 msgstr "Delete Source XML"
 
@@ -4426,7 +4590,7 @@ msgstr "Delete with files"
 msgid "Delete Workflow?"
 msgstr "Delete Workflow?"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:121
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1072
 msgid "Delete XML files after successful conversion"
 msgstr "Delete XML files after successful conversion"
 
@@ -4466,7 +4630,7 @@ msgid "deletes local"
 msgstr "deletes local"
 
 #: src/components/pipeline/preset-summary.ts:308
-#: src/components/pipeline/preset-summary.ts:425
+#: src/components/pipeline/preset-summary.ts:450
 msgid "deletes original"
 msgstr "deletes original"
 
@@ -4474,19 +4638,19 @@ msgstr "deletes original"
 msgid "deletes parts"
 msgstr "deletes parts"
 
-#: src/components/pipeline/preset-summary.ts:412
+#: src/components/pipeline/preset-summary.ts:437
 msgid "deletes source video"
 msgstr "deletes source video"
 
-#: src/components/pipeline/preset-summary.ts:397
+#: src/components/pipeline/preset-summary.ts:420
 msgid "deletes source XML"
 msgstr "deletes source XML"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:87
+#: src/components/pipeline/presets/default-presets-i18n.ts:95
 msgid "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 msgstr "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 
-#: src/components/pipeline/preset-summary.ts:432
+#: src/components/pipeline/preset-summary.ts:457
 msgid "deletes the previous step's output"
 msgstr "deletes the previous step's output"
 
@@ -4499,6 +4663,11 @@ msgstr "Deleting…"
 #: src/components/notifications/forms/webhook-form.tsx:138
 msgid "Delivery Policy"
 msgstr "Delivery Policy"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:310
+msgctxt "danmaku stat mode"
+msgid "Density histogram"
+msgstr "Density histogram"
 
 #: src/components/pipeline/workflows/step-config-dialog.tsx:657
 msgid "Depends On (Ancestors)"
@@ -4723,6 +4892,11 @@ msgstr "Disable selected"
 msgid "Disabled"
 msgstr "Disabled"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:362
+msgctxt "boolean select"
+msgid "Disabled"
+msgstr "Disabled"
+
 #: src/components/credentials/account-usage.tsx:450
 msgid "Disabled accounts are not used, checked or refreshed. You can still edit them or log in again."
 msgstr "Disabled accounts are not used, checked or refreshed. You can still edit them or log in again."
@@ -4761,6 +4935,14 @@ msgstr "Dismiss"
 #: src/components/player/danmu-settings-panel.tsx:261
 msgid "Display area"
 msgstr "Display area"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:717
+msgid "Display Area (0–1)"
+msgstr "Display Area (0–1)"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:686
+msgid "Display limit {displayAreaPct}%"
+msgstr "Display limit {displayAreaPct}%"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:188
 msgid "Do not process chat files"
@@ -4943,6 +5125,10 @@ msgstr "Drop here to replace inherited steps with this action"
 msgid "Drop Repeated Stream Headers"
 msgstr "Drop Repeated Stream Headers"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:665
+msgid "Drop Shadow (0–4)"
+msgstr "Drop Shadow (0–4)"
+
 #: src/components/player/playback-details.tsx:87
 msgid "Dropped frames"
 msgstr "Dropped frames"
@@ -4951,7 +5137,7 @@ msgstr "Dropped frames"
 msgid "Dry run · nothing will be changed"
 msgstr "Dry run · nothing will be changed"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:136
+#: src/components/pipeline/presets/default-presets-i18n.ts:152
 msgid "Dual Format"
 msgstr "Dual Format"
 
@@ -4966,6 +5152,11 @@ msgstr "Duplicate"
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:181
 msgid "Duplicate recipe"
 msgstr "Duplicate recipe"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:275
+msgctxt "danmaku block mode"
+msgid "Duplicate text"
+msgstr "Duplicate text"
 
 #: src/components/pipeline/presets/preset-card.tsx:112
 #: src/components/pipeline/recipes/recipe-card.tsx:304
@@ -5257,6 +5448,11 @@ msgstr "Enable selected"
 msgid "Enabled"
 msgstr "Enabled"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:359
+msgctxt "boolean select"
+msgid "Enabled"
+msgstr "Enabled"
+
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:92
 msgid "Encoder Preset"
 msgstr "Encoder Preset"
@@ -5327,6 +5523,10 @@ msgstr "Engine & Hardware"
 #: src/routes/_authed/_dashboard/config/engines/create.lazy.tsx:21
 msgid "Engine created successfully"
 msgstr "Engine created successfully"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:195
+msgid "Engine defaults: 38px light shadow, 70% opacity, full screen, paid cards enabled."
+msgstr "Engine defaults: 38px light shadow, 70% opacity, full screen, paid cards enabled."
 
 #: src/components/config/engines/engines-panel.tsx:184
 msgid "Engine deleted"
@@ -5592,7 +5792,7 @@ msgstr "Execution"
 msgid "Execution mode"
 msgstr "Execution mode"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:37
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1080
 msgid "Execution Settings"
 msgstr "Execution Settings"
 
@@ -5662,6 +5862,10 @@ msgstr "Export Configuration"
 msgid "Exports include all global settings, platforms, templates, streamers, engines, and notification channels. Sensitive data like passwords might be redacted or encrypted depending on platform settings."
 msgstr "Exports include all global settings, platforms, templates, streamers, engines, and notification channels. Sensitive data like passwords might be redacted or encrypted depending on platform settings."
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1086
+msgid "External Binary Path (Optional)"
+msgstr "External Binary Path (Optional)"
+
 #: src/components/config/desktop/external-tools-card.tsx:89
 msgid "External Tools"
 msgstr "External Tools"
@@ -5669,7 +5873,7 @@ msgstr "External Tools"
 #: src/components/config/engines/forms/streamlink-form.tsx:30
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:518
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:361
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:70
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1114
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:172
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:484
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:441
@@ -5692,19 +5896,19 @@ msgstr "Extract AAC"
 msgid "Extract audio"
 msgstr "Extract audio"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:100
+#: src/components/pipeline/presets/default-presets-i18n.ts:108
 msgid "Extract audio to high-quality MP3 (320kbps) for podcast distribution."
 msgstr "Extract audio to high-quality MP3 (320kbps) for podcast distribution."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:85
+#: src/components/pipeline/presets/default-presets-i18n.ts:93
 msgid "Extract audio track to AAC format (256kbps). High quality, widely compatible."
 msgstr "Extract audio track to AAC format (256kbps). High quality, widely compatible."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:84
+#: src/components/pipeline/presets/default-presets-i18n.ts:92
 msgid "Extract audio track to MP3 format (192kbps). Good for podcasts and music."
 msgstr "Extract audio track to MP3 format (192kbps). Good for podcasts and music."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:152
+#: src/components/pipeline/presets/default-presets-i18n.ts:168
 msgid "Extract high-quality audio for podcast distribution and upload."
 msgstr "Extract high-quality audio for podcast distribution and upload."
 
@@ -6272,27 +6476,27 @@ msgstr "Fast"
 msgid "Fast Compression"
 msgstr "Fast Compression"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:153
+#: src/components/pipeline/presets/default-presets-i18n.ts:169
 msgid "Fast encoding for quick sharing on social media or messaging."
 msgstr "Fast encoding for quick sharing on social media or messaging."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:112
+#: src/components/pipeline/presets/default-presets-i18n.ts:128
 msgid "Fast GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 28). Requires RTX 4000+ series."
 msgstr "Fast GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 28). Requires RTX 4000+ series."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:114
+#: src/components/pipeline/presets/default-presets-i18n.ts:130
 msgid "Fast GPU-accelerated H.264 encoding using Intel Quick Sync Video (ICQ 23)."
 msgstr "Fast GPU-accelerated H.264 encoding using Intel Quick Sync Video (ICQ 23)."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:107
+#: src/components/pipeline/presets/default-presets-i18n.ts:123
 msgid "Fast GPU-accelerated H.264 encoding using NVIDIA NVENC (CQ 23). Great speed-to-quality ratio."
 msgstr "Fast GPU-accelerated H.264 encoding using NVIDIA NVENC (CQ 23). Great speed-to-quality ratio."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:109
+#: src/components/pipeline/presets/default-presets-i18n.ts:125
 msgid "Fast GPU-accelerated HEVC/H.265 encoding using NVIDIA NVENC (CQ 24). Smaller files than H.264."
 msgstr "Fast GPU-accelerated HEVC/H.265 encoding using NVIDIA NVENC (CQ 24). Smaller files than H.264."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:77
+#: src/components/pipeline/presets/default-presets-i18n.ts:85
 msgid "Fast H.264 compression (CRF 23). Good balance of speed, quality, and file size."
 msgstr "Fast H.264 compression (CRF 23). Good balance of speed, quality, and file size."
 
@@ -6360,7 +6564,7 @@ msgstr "File Extension Filter"
 msgid "File kept and removed from the list"
 msgstr "File kept and removed from the list"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:63
+#: src/components/pipeline/presets/default-presets-i18n.ts:71
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:224
 msgid "File Operations"
 msgstr "File Operations"
@@ -6446,6 +6650,10 @@ msgstr "Filtered"
 msgid "Filtered:"
 msgstr "Filtered:"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:938
+msgid "Filtering, Paid Events & Stats"
+msgstr "Filtering, Paid Events & Stats"
+
 #: src/components/config/shared-config-editor.tsx:316
 #: src/components/config/templates/template-card.tsx:138
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:429
@@ -6523,6 +6731,10 @@ msgstr "Fixed account"
 msgid "Fixed delay"
 msgstr "Fixed delay"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:837
+msgid "Fixed Duration (s)"
+msgstr "Fixed Duration (s)"
+
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:105
 msgid "Fixed executable name or path on the server. Placeholders are expanded only in arguments. On Windows servers, use shell command mode for .bat or .cmd files."
 msgstr "Fixed executable name or path on the server. Placeholders are expanded only in arguments. On Windows servers, use shell command mode for .bat or .cmd files."
@@ -6568,9 +6780,17 @@ msgstr "Follow the recording's proxy"
 msgid "Follows the recording"
 msgstr "Follows the recording"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:577
+msgid "Font Family"
+msgstr "Font Family"
+
 #: src/components/player/danmu-settings-panel.tsx:276
 msgid "Font size"
 msgstr "Font size"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:628
+msgid "Font Size (px)"
+msgstr "Font Size (px)"
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:137
 msgid "Fonts Directory"
@@ -6631,6 +6851,10 @@ msgstr "Format"
 msgid "Forward companion chat, subtitle, and thumbnail files to later steps"
 msgstr "Forward companion chat, subtitle, and thumbnail files to later steps"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:723
+msgid "Fraction of screen height used (e.g. 0.75 keeps bottom 25% clear)."
+msgstr "Fraction of screen height used (e.g. 0.75 keeps bottom 25% clear)."
+
 #: src/components/player/playback-details.tsx:59
 msgid "Frame rate"
 msgstr "Frame rate"
@@ -6650,6 +6874,11 @@ msgstr "Free local disk after cloud upload finishes"
 #: src/components/health/storage-usage-card.tsx:103
 msgid "Free space on the disks recordings are written to."
 msgstr "Free space on the disks recordings are written to."
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:596
+msgctxt "danmaku preview motion"
+msgid "Freeze"
+msgstr "Freeze"
 
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:224
 msgid "Freeze source files into temporary local snapshots so concurrent writes cannot mutate an upload in flight (--strict-source)."
@@ -6723,6 +6952,7 @@ msgstr "from the streamer"
 msgid "from the template"
 msgstr "from the template"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:744
 #: src/components/player/danmu-settings-panel.tsx:36
 msgctxt "danmu area"
 msgid "Full"
@@ -6744,17 +6974,21 @@ msgstr "Full Day"
 msgid "Full HD Thumbnail"
 msgstr "Full HD Thumbnail"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:158
+#: src/components/pipeline/presets/default-presets-i18n.ts:174
 msgid "Full multimedia processing: Remux video, extract audio and thumbnail in parallel, then upload all."
 msgstr "Full multimedia processing: Remux video, extract audio and thumbnail in parallel, then upload all."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:131
+#: src/components/pipeline/presets/default-presets-i18n.ts:147
 msgid "Full Processing"
 msgstr "Full Processing"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:132
+#: src/components/pipeline/presets/default-presets-i18n.ts:148
 msgid "Full Processing (Single Pass)"
 msgstr "Full Processing (Single Pass)"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:116
+msgid "Full-screen danmaku with SuperChat, gift, and membership cards rendered in the message box."
+msgstr "Full-screen danmaku with SuperChat, gift, and membership cards rendered in the message box."
 
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:136
 msgid "Future edits to the preset will update this step automatically."
@@ -6791,31 +7025,31 @@ msgstr "General"
 msgid "General Configuration"
 msgstr "General Configuration"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:81
+#: src/components/pipeline/presets/default-presets-i18n.ts:89
 msgid "Generate a Full HD thumbnail (1280px width) for modern displays and video players."
 msgstr "Generate a Full HD thumbnail (1280px width) for modern displays and video players."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:80
+#: src/components/pipeline/presets/default-presets-i18n.ts:88
 msgid "Generate a high-resolution thumbnail (640px width) at 10 seconds."
 msgstr "Generate a high-resolution thumbnail (640px width) at 10 seconds."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:82
+#: src/components/pipeline/presets/default-presets-i18n.ts:90
 msgid "Generate a maximum quality thumbnail (1920px width) preserving full 1080p detail."
 msgstr "Generate a maximum quality thumbnail (1920px width) preserving full 1080p detail."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:101
+#: src/components/pipeline/presets/default-presets-i18n.ts:109
 msgid "Generate a thumbnail at 30 seconds with 480px width for previews."
 msgstr "Generate a thumbnail at 30 seconds with 480px width for previews."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:83
+#: src/components/pipeline/presets/default-presets-i18n.ts:91
 msgid "Generate a thumbnail at native stream resolution (no scaling). Best quality, largest file size."
 msgstr "Generate a thumbnail at native stream resolution (no scaling). Best quality, largest file size."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:79
+#: src/components/pipeline/presets/default-presets-i18n.ts:87
 msgid "Generate a thumbnail image from the video at 10 seconds (320px width)."
 msgstr "Generate a thumbnail image from the video at 10 seconds (320px width)."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:159
+#: src/components/pipeline/presets/default-presets-i18n.ts:175
 msgid "Generate multiple preview images at different timestamps for a gallery view."
 msgstr "Generate multiple preview images at different timestamps for a gallery view."
 
@@ -6913,11 +7147,11 @@ msgstr "GPU"
 msgid "GPU Health Probe Interval"
 msgstr "GPU Health Probe Interval"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:139
+#: src/components/pipeline/presets/default-presets-i18n.ts:155
 msgid "GPU HQ Archive"
 msgstr "GPU HQ Archive"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:138
+#: src/components/pipeline/presets/default-presets-i18n.ts:154
 msgid "GPU Standard"
 msgstr "GPU Standard"
 
@@ -6925,27 +7159,43 @@ msgstr "GPU Standard"
 msgid "GPU unavailable"
 msgstr "GPU unavailable"
 
+#: src/components/pipeline/presets/default-presets-i18n.ts:122
+msgid "GPU-accelerated ASS subtitle burn-in using AMD AMF H.264 (QP 23)."
+msgstr "GPU-accelerated ASS subtitle burn-in using AMD AMF H.264 (QP 23)."
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:119
+msgid "GPU-accelerated ASS subtitle burn-in using Intel Quick Sync Video H.264 (ICQ 23)."
+msgstr "GPU-accelerated ASS subtitle burn-in using Intel Quick Sync Video H.264 (ICQ 23)."
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:120
+msgid "GPU-accelerated ASS subtitle burn-in using Linux VA-API H.264 (QP 23). Works on Intel and AMD GPUs."
+msgstr "GPU-accelerated ASS subtitle burn-in using Linux VA-API H.264 (QP 23). Works on Intel and AMD GPUs."
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:118
+msgid "GPU-accelerated ASS subtitle burn-in using NVIDIA NVENC H.264 (CQ 23)."
+msgstr "GPU-accelerated ASS subtitle burn-in using NVIDIA NVENC H.264 (CQ 23)."
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:136
 msgid "GPU-accelerated H.264 encoding using AMD AMF (QP 23)."
 msgstr "GPU-accelerated H.264 encoding using AMD AMF (QP 23)."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:116
+#: src/components/pipeline/presets/default-presets-i18n.ts:132
 msgid "GPU-accelerated H.264 encoding using Linux VA-API (QP 23). Works on Intel and AMD GPUs."
 msgstr "GPU-accelerated H.264 encoding using Linux VA-API (QP 23). Works on Intel and AMD GPUs."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:121
+#: src/components/pipeline/presets/default-presets-i18n.ts:137
 msgid "GPU-accelerated HEVC/H.265 encoding using AMD AMF (QP 24)."
 msgstr "GPU-accelerated HEVC/H.265 encoding using AMD AMF (QP 24)."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:117
+#: src/components/pipeline/presets/default-presets-i18n.ts:133
 msgid "GPU-accelerated HEVC/H.265 encoding using Linux VA-API (QP 24). Works on Intel and AMD GPUs."
 msgstr "GPU-accelerated HEVC/H.265 encoding using Linux VA-API (QP 24). Works on Intel and AMD GPUs."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:163
+#: src/components/pipeline/presets/default-presets-i18n.ts:179
 msgid "GPU-accelerated high quality archive: NVENC HEVC encoding, thumbnail, and cloud upload."
 msgstr "GPU-accelerated high quality archive: NVENC HEVC encoding, thumbnail, and cloud upload."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:162
+#: src/components/pipeline/presets/default-presets-i18n.ts:178
 msgid "GPU-accelerated post-processing: NVENC H.264 encoding and thumbnail generation."
 msgstr "GPU-accelerated post-processing: NVENC H.264 encoding and thumbnail generation."
 
@@ -6959,6 +7209,11 @@ msgstr "Graceful Stop Timeout"
 msgid "Graph"
 msgstr "Graph"
 
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:582
+msgctxt "danmaku preview scene"
+msgid "Grid"
+msgstr "Grid"
+
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:658
 msgid "Guard active recordings against sleep and accidental exits."
 msgstr "Guard active recordings against sleep and accidental exits."
@@ -6967,9 +7222,18 @@ msgstr "Guard active recordings against sleep and accidental exits."
 msgid "H.264"
 msgstr "H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:99
+#: src/components/pipeline/presets/default-presets-i18n.ts:107
 msgid "H.264 medium compression (CRF 23) optimized for long-term storage."
 msgstr "H.264 medium compression (CRF 23) optimized for long-term storage."
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:736
+msgctxt "danmu area"
+msgid "Half"
+msgstr "Half"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:228
+msgid "Half-Screen Subtitle Safe"
+msgstr "Half-Screen Subtitle Safe"
 
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:405
 msgid "Hard cap on rship's transfer buffer pool (--max-buffer-mem)."
@@ -6987,11 +7251,15 @@ msgstr "Hardware Device"
 msgid "Hardware Encoders"
 msgstr "Hardware Encoders"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:118
+#: src/components/pipeline/presets/default-presets-i18n.ts:121
+msgid "Hardware-accelerated ASS subtitle burn-in using Apple VideoToolbox H.264 (quality 65). On Intel Macs, set a target video bitrate instead."
+msgstr "Hardware-accelerated ASS subtitle burn-in using Apple VideoToolbox H.264 (quality 65). On Intel Macs, set a target video bitrate instead."
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:134
 msgid "Hardware-accelerated H.264 encoding using Apple VideoToolbox (quality 65). On Intel Macs, set a target video bitrate instead."
 msgstr "Hardware-accelerated H.264 encoding using Apple VideoToolbox (quality 65). On Intel Macs, set a target video bitrate instead."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:119
+#: src/components/pipeline/presets/default-presets-i18n.ts:135
 msgid "Hardware-accelerated HEVC/H.265 encoding using Apple VideoToolbox (quality 65). On Intel Macs, set a target video bitrate instead."
 msgstr "Hardware-accelerated HEVC/H.265 encoding using Apple VideoToolbox (quality 65). On Intel Macs, set a target video bitrate instead."
 
@@ -7050,6 +7318,11 @@ msgstr "Healthy"
 msgid "Height"
 msgstr "Height"
 
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:612
+msgctxt "danmaku preview zoom"
+msgid "Hide"
+msgstr "Hide"
+
 #: src/components/player/danmu-settings-panel.tsx:230
 msgctxt "danmu"
 msgid "Hide"
@@ -7081,7 +7354,7 @@ msgctxt "priority"
 msgid "High"
 msgstr "High"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:127
+#: src/components/pipeline/presets/default-presets-i18n.ts:143
 msgid "High Quality Archive"
 msgstr "High Quality Archive"
 
@@ -7089,23 +7362,23 @@ msgstr "High Quality Archive"
 msgid "High Quality Compression"
 msgstr "High Quality Compression"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:113
+#: src/components/pipeline/presets/default-presets-i18n.ts:129
 msgid "High quality GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 24). Best compression ratio, requires RTX 4000+."
 msgstr "High quality GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 24). Best compression ratio, requires RTX 4000+."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:108
+#: src/components/pipeline/presets/default-presets-i18n.ts:124
 msgid "High quality GPU-accelerated H.264 encoding using NVIDIA NVENC (CQ 20). Best NVENC quality."
 msgstr "High quality GPU-accelerated H.264 encoding using NVIDIA NVENC (CQ 20). Best NVENC quality."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:115
+#: src/components/pipeline/presets/default-presets-i18n.ts:131
 msgid "High quality GPU-accelerated HEVC/H.265 encoding using Intel Quick Sync Video (ICQ 22)."
 msgstr "High quality GPU-accelerated HEVC/H.265 encoding using Intel Quick Sync Video (ICQ 22)."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:110
+#: src/components/pipeline/presets/default-presets-i18n.ts:126
 msgid "High quality GPU-accelerated HEVC/H.265 encoding using NVIDIA NVENC (CQ 21). Best compression ratio with GPU."
 msgstr "High quality GPU-accelerated HEVC/H.265 encoding using NVIDIA NVENC (CQ 21). Best compression ratio with GPU."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:78
+#: src/components/pipeline/presets/default-presets-i18n.ts:86
 msgid "High quality H.265/HEVC compression (CRF 22). Smaller files but slower encoding."
 msgstr "High quality H.265/HEVC compression (CRF 22). Smaller files but slower encoding."
 
@@ -7444,7 +7717,7 @@ msgstr "Include"
 msgid "Include Keywords"
 msgstr "Include Keywords"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:107
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1057
 msgid "Include original files in outputs"
 msgstr "Include original files in outputs"
 
@@ -7719,7 +7992,7 @@ msgstr "Jobs will appear here when recordings are processed."
 msgid "Join all parts into one MP4 when the stream ends"
 msgstr "Join all parts into one MP4 when the stream ends"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:185
+#: src/components/pipeline/presets/default-presets-i18n.ts:201
 msgid "Join all recorded parts into a single MP4 once the stream finishes."
 msgstr "Join all recorded parts into a single MP4 once the stream finishes."
 
@@ -7739,7 +8012,7 @@ msgstr "JSON array of all outputs"
 msgid "JSON of the session pairing (video and danmu per segment), or null"
 msgstr "JSON of the session pairing (video and danmu per segment), or null"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:172
+#: src/components/pipeline/presets/default-presets-i18n.ts:188
 msgid "Just MP4"
 msgstr "Just MP4"
 
@@ -7758,6 +8031,10 @@ msgstr "Keep chat (.xml)"
 #: src/components/config/global/backup-restore-card.tsx:587
 msgid "Keep current output folder"
 msgstr "Keep current output folder"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:115
+msgid "Keep danmaku in the top 50% of the screen and block bottom subtitles so lower-third captions stay clear."
+msgstr "Keep danmaku in the top 50% of the screen and block bottom subtitles so lower-third captions stay clear."
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:145
 msgid "Keep date and time tokens in your filename template when multiple sessions share one destination folder."
@@ -7812,8 +8089,8 @@ msgid "keeps local"
 msgstr "keeps local"
 
 #: src/components/pipeline/preset-summary.ts:309
-#: src/components/pipeline/preset-summary.ts:413
-#: src/components/pipeline/preset-summary.ts:426
+#: src/components/pipeline/preset-summary.ts:438
+#: src/components/pipeline/preset-summary.ts:451
 msgid "keeps original"
 msgstr "keeps original"
 
@@ -7821,7 +8098,7 @@ msgstr "keeps original"
 msgid "keeps parts"
 msgstr "keeps parts"
 
-#: src/components/pipeline/preset-summary.ts:398
+#: src/components/pipeline/preset-summary.ts:421
 msgid "keeps source XML"
 msgstr "keeps source XML"
 
@@ -7954,6 +8231,10 @@ msgstr "Leave empty to keep the first video part's container format."
 msgid "Leave empty to retry without custom HTTP headers."
 msgstr "Leave empty to retry without custom HTTP headers."
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1088
+msgid "Leave empty to run the built-in native Rust engine in-process. Set a path or DANMAKU_FACTORY_PATH only to invoke an external binary."
+msgstr "Leave empty to run the built-in native Rust engine in-process. Set a path or DANMAKU_FACTORY_PATH only to invoke an external binary."
+
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:455
 msgid "Leave empty to use ALIYUNPAN_CONFIG_DIR or aliyunpan's default location."
 msgstr "Leave empty to use ALIYUNPAN_CONFIG_DIR or aliyunpan's default location."
@@ -7986,6 +8267,15 @@ msgstr "Leave this off to only remove the records and keep the files where they 
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:411
 msgid "Left"
 msgstr "Left"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:295
+msgctxt "danmaku block mode"
+msgid "Left-to-right"
+msgstr "Left-to-right"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:924
+msgid "Legacy C formula"
+msgstr "Legacy C formula"
 
 #: src/components/config/global/network-system-card.tsx:182
 msgid "Let the player proxy sources on private or local networks."
@@ -8054,6 +8344,10 @@ msgstr "Limits & Validation"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:263
 msgid "Limits each individual file's transfer rate rather than the overall total."
 msgstr "Limits each individual file's transfer rate rather than the overall total."
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:892
+msgid "Line Spacing (px)"
+msgstr "Line Spacing (px)"
 
 #: src/components/pipeline/presets/processors/aliyunpan-login-dialog.tsx:303
 msgid "Link expired"
@@ -8142,9 +8436,17 @@ msgstr "Live Preview"
 msgid "Live Speed"
 msgstr "Live Speed"
 
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:543
+msgid "Live Stage Preview"
+msgstr "Live Stage Preview"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:768
 msgid "Live Start Position"
 msgstr "Live Start Position"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:250
+msgid "Live Stream Full Archive"
+msgstr "Live Stream Full Archive"
 
 #: src/components/danmu/danmu-viewer.tsx:269
 msgid "Loading Danmu"
@@ -8193,7 +8495,7 @@ msgstr "Loading workflows..."
 msgid "Loading…"
 msgstr "Loading…"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:133
+#: src/components/pipeline/presets/default-presets-i18n.ts:149
 msgid "Local Archive"
 msgstr "Local Archive"
 
@@ -8209,6 +8511,10 @@ msgstr "Local Folders"
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:287
 msgid "Local generation"
 msgstr "Local generation"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:963
+msgid "Lock Uniform Font Size"
+msgstr "Lock Uniform Font Size"
 
 #: src/components/logging/log-file-browser.tsx:154
 msgid "Log Files"
@@ -8357,7 +8663,7 @@ msgstr "Low"
 msgid "Low (80)"
 msgstr "Low (80)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:111
+#: src/components/pipeline/presets/default-presets-i18n.ts:127
 msgid "Low-latency GPU-accelerated H.264 encoding for real-time applications. Minimal encoding delay."
 msgstr "Low-latency GPU-accelerated H.264 encoding for real-time applications. Minimal encoding delay."
 
@@ -8467,6 +8773,23 @@ msgstr "Match Strategy"
 msgid "Matching resolution"
 msgstr "Matching resolution"
 
+#. placeholder {0}: parsed.density
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:532
+msgid "Max {0}"
+msgstr "Max {0}"
+
+#: src/components/pipeline/preset-summary.ts:415
+msgid "max {density}"
+msgstr "max {density}"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:861
+msgid "Max 30"
+msgstr "Max 30"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:862
+msgid "Max 50"
+msgstr "Max 50"
+
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:425
 msgid "Max API requests per second (--tpslimit). Leave empty or set to 0 for unlimited."
 msgstr "Max API requests per second (--tpslimit). Leave empty or set to 0 for unlimited."
@@ -8570,7 +8893,7 @@ msgstr "Maximum attempts (1–10)"
 msgid "Maximum attempts for metadata and App playback requests."
 msgstr "Maximum attempts for metadata and App playback requests."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:154
+#: src/components/pipeline/presets/default-presets-i18n.ts:170
 msgid "Maximum compression to minimize storage usage, then delete original."
 msgstr "Maximum compression to minimize storage usage, then delete original."
 
@@ -8578,7 +8901,7 @@ msgstr "Maximum compression to minimize storage usage, then delete original."
 msgid "Maximum height"
 msgstr "Maximum height"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:102
+#: src/components/pipeline/presets/default-presets-i18n.ts:110
 msgid "Maximum HEVC/H.265 compression (CRF 28) for minimal file size."
 msgstr "Maximum HEVC/H.265 compression (CRF 28) for minimal file size."
 
@@ -8586,7 +8909,7 @@ msgstr "Maximum HEVC/H.265 compression (CRF 28) for minimal file size."
 msgid "Maximum number of retry attempts."
 msgstr "Maximum number of retry attempts."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:151
+#: src/components/pipeline/presets/default-presets-i18n.ts:167
 msgid "Maximum quality compression with HEVC, then upload to cloud storage."
 msgstr "Maximum quality compression with HEVC, then upload to cloud storage."
 
@@ -8639,12 +8962,12 @@ msgstr "Merge"
 msgid "Merge Changes"
 msgstr "Merge Changes"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:175
+#: src/components/pipeline/presets/default-presets-i18n.ts:191
 msgid "Merge into One MP4"
 msgstr "Merge into One MP4"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:7
-#: src/components/pipeline/presets/default-presets-i18n.ts:143
+#: src/components/pipeline/presets/default-presets-i18n.ts:159
 msgid "Merge Parts"
 msgstr "Merge Parts"
 
@@ -8665,11 +8988,15 @@ msgstr "Merged video ({0})"
 msgid "Message"
 msgstr "Message"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:988
+msgid "Message Box Font Size"
+msgstr "Message Box Font Size"
+
 #: src/components/sessions/danmu-stats-panel.tsx:390
 msgid "Messages"
 msgstr "Messages"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:65
+#: src/components/pipeline/presets/default-presets-i18n.ts:73
 msgid "Metadata"
 msgstr "Metadata"
 
@@ -8701,6 +9028,10 @@ msgstr "Min Segment Size"
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:635
 msgid "Minimize to system tray"
 msgstr "Minimize to system tray"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:996
+msgid "Minimum Gift Price (CNY)"
+msgstr "Minimum Gift Price (CNY)"
 
 #: src/components/notifications/desktop-channel-dialog.tsx:127
 #: src/components/notifications/desktop-channel-dialog.tsx:139
@@ -8740,6 +9071,11 @@ msgstr "Missing presets: {0}"
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:404
 msgid "Missing tools on server"
 msgstr "Missing tools on server"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:299
+msgctxt "danmaku block mode"
+msgid "Mode-7 special"
+msgstr "Mode-7 special"
 
 #: src/components/pipeline/workflows/step-config-dialog.tsx:424
 msgid "Modify the parameters for this processing step."
@@ -8845,7 +9181,7 @@ msgstr "Move Files"
 msgid "Move instead of copy"
 msgstr "Move instead of copy"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:89
+#: src/components/pipeline/presets/default-presets-i18n.ts:97
 msgid "Move the file to another location. Removes the original file."
 msgstr "Move the file to another location. Removes the original file."
 
@@ -8887,7 +9223,7 @@ msgstr "MP"
 msgid "MP4 (fast)"
 msgstr "MP4 (fast)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:173
+#: src/components/pipeline/presets/default-presets-i18n.ts:189
 msgid "MP4 + Thumbnail"
 msgstr "MP4 + Thumbnail"
 
@@ -8911,7 +9247,7 @@ msgstr "Multi-Thread Streams help"
 msgid "Multi-thread upload only helps on large files; on small ones the splitting overhead outweighs the benefit."
 msgstr "Multi-thread upload only helps on large files; on small ones the splitting overhead outweighs the benefit."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:134
+#: src/components/pipeline/presets/default-presets-i18n.ts:150
 msgid "Multimedia Archive"
 msgstr "Multimedia Archive"
 
@@ -9353,6 +9689,18 @@ msgstr "No output generated"
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:382
 msgid "No outputs found"
 msgstr "No outputs found"
+
+#: src/components/pipeline/preset-summary.ts:413
+msgid "no overlap"
+msgstr "no overlap"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:529
+msgid "No overlap"
+msgstr "No overlap"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:859
+msgid "No Overlap (-1)"
+msgstr "No Overlap (-1)"
 
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:132
 msgid "No overrides configured"
@@ -9830,31 +10178,31 @@ msgstr "Number of days to keep the notification event log. Set to 0 to retain ev
 msgid "Numeric Room IDs Only"
 msgstr "Numeric Room IDs Only"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:43
+#: src/components/pipeline/presets/default-presets-i18n.ts:51
 msgid "NVENC AV1 Fast"
 msgstr "NVENC AV1 Fast"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:44
+#: src/components/pipeline/presets/default-presets-i18n.ts:52
 msgid "NVENC AV1 High Quality"
 msgstr "NVENC AV1 High Quality"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:38
+#: src/components/pipeline/presets/default-presets-i18n.ts:46
 msgid "NVENC H.264 Fast"
 msgstr "NVENC H.264 Fast"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:39
+#: src/components/pipeline/presets/default-presets-i18n.ts:47
 msgid "NVENC H.264 High Quality"
 msgstr "NVENC H.264 High Quality"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:42
+#: src/components/pipeline/presets/default-presets-i18n.ts:50
 msgid "NVENC H.264 Low Latency"
 msgstr "NVENC H.264 Low Latency"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:40
+#: src/components/pipeline/presets/default-presets-i18n.ts:48
 msgid "NVENC HEVC Fast"
 msgstr "NVENC HEVC Fast"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:41
+#: src/components/pipeline/presets/default-presets-i18n.ts:49
 msgid "NVENC HEVC High Quality"
 msgstr "NVENC HEVC High Quality"
 
@@ -10090,6 +10438,10 @@ msgstr "Optional device path or GPU index (leave blank for default)"
 msgid "Optional explicit drive ID"
 msgstr "Optional explicit drive ID"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1010
+msgid "Optional HUD summary table and live density chart rendered into the subtitle stream."
+msgstr "Optional HUD summary table and live density chart rendered into the subtitle stream."
+
 #: src/components/proxies/proxy-editor-dialog.tsx:299
 msgid "Optional."
 msgstr "Optional."
@@ -10152,6 +10504,18 @@ msgstr "Out of Space"
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:430
 msgid "Out: {outputSize}"
 msgstr "Out: {outputSize}"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:674
+msgid "Outline Blur"
+msgstr "Outline Blur"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:683
+msgid "Outline Opacity (0–255)"
+msgstr "Outline Opacity (0–255)"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:656
+msgid "Outline Width (0–4)"
+msgstr "Outline Width (0–4)"
 
 #: src/components/config/platforms/platform-card.tsx:119
 #: src/components/config/shared-config-editor.tsx:328
@@ -10241,7 +10605,7 @@ msgstr "Output Settings"
 msgid "Outputs"
 msgstr "Outputs"
 
-#: src/components/pipeline/preset-summary.ts:401
+#: src/components/pipeline/preset-summary.ts:424
 msgid "outputs subtitles only"
 msgstr "outputs subtitles only"
 
@@ -10314,7 +10678,7 @@ msgstr "Overwrite"
 msgid "Overwrite Existing"
 msgstr "Overwrite Existing"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:88
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1033
 msgid "Overwrite existing .ass files"
 msgstr "Overwrite existing .ass files"
 
@@ -10334,7 +10698,7 @@ msgstr "Overwrite Files"
 msgid "Overwrite only when size changed"
 msgstr "Overwrite only when size changed"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:87
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1032
 msgid "Overwrite Output"
 msgstr "Overwrite Output"
 
@@ -10349,6 +10713,10 @@ msgstr "Page"
 #: src/components/ui/pagination.tsx:19
 msgid "pagination"
 msgstr "pagination"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:982
+msgid "Paid Message Box"
+msgstr "Paid Message Box"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:327
 msgid "Parallel integrity checks (e.g. comparing source / destination hashes)."
@@ -10427,7 +10795,7 @@ msgid "Passed on unchanged to the next steps."
 msgstr "Passed on unchanged to the next steps."
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:154
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:106
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1056
 msgid "Passthrough Inputs"
 msgstr "Passthrough Inputs"
 
@@ -10527,10 +10895,6 @@ msgstr "Paste your license token"
 #: src/components/notifications/events/payload-preview.tsx:73
 msgid "Path"
 msgstr "Path"
-
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:45
-msgid "Path to DanmakuFactory binary. If empty, uses environment variable or PATH."
-msgstr "Path to DanmakuFactory binary. If empty, uses environment variable or PATH."
 
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:259
 msgid "Path to rship's config.toml (--config). Uses RSHIP_CONFIG or rship's default location when empty."
@@ -10644,6 +11008,10 @@ msgstr "Pick one or more ready-made recipes, or answer a few quick questions to 
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
 msgid "Pipeline"
 msgstr "Pipeline"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:519
+msgid "Pipeline & Advanced"
+msgstr "Pipeline & Advanced"
 
 #: src/lib/notification-event-types.ts:30
 msgid "Pipeline cancelled"
@@ -10923,7 +11291,7 @@ msgstr "Please wait while we resolve the stream URL."
 msgid "Plus custom command output"
 msgstr "Plus custom command output"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:128
+#: src/components/pipeline/presets/default-presets-i18n.ts:144
 msgid "Podcast Extraction"
 msgstr "Podcast Extraction"
 
@@ -10989,7 +11357,7 @@ msgstr "Precision Schedule"
 msgid "Prefer HEVC when available, with AVC fallback. Ignored for audio only."
 msgstr "Prefer HEVC when available, with AVC fallback. Ignored for audio only."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:97
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1046
 msgid "Prefer session pairing"
 msgstr "Prefer session pairing"
 
@@ -11106,7 +11474,7 @@ msgstr "Prevent system sleep while recording"
 msgid "Preview failed"
 msgstr "Preview failed"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:135
+#: src/components/pipeline/presets/default-presets-i18n.ts:151
 msgid "Preview Gallery"
 msgstr "Preview Gallery"
 
@@ -11207,11 +11575,11 @@ msgstr "Probe"
 msgid "Problems"
 msgstr "Problems"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:157
+#: src/components/pipeline/presets/default-presets-i18n.ts:173
 msgid "Process locally: Remux to MP4, generate thumbnail, move to archive folder."
 msgstr "Process locally: Remux to MP4, generate thumbnail, move to archive folder."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:160
+#: src/components/pipeline/presets/default-presets-i18n.ts:176
 msgid "Process video and extract podcast audio in parallel, then upload both."
 msgstr "Process video and extract podcast audio in parallel, then upload both."
 
@@ -11230,7 +11598,7 @@ msgstr "Processed Segment TTL (ms)"
 msgid "Processing"
 msgstr "Processing"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:82
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1026
 msgid "Processing Behavior"
 msgstr "Processing Behavior"
 
@@ -11284,6 +11652,14 @@ msgstr "Progress Update Interval (ms)"
 msgid "Progress:"
 msgstr "Progress:"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:921
+msgid "Proportional Unicode"
+msgstr "Proportional Unicode"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:918
+msgid "Proportional Unicode (default)"
+msgstr "Proportional Unicode (default)"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:100
 #: src/components/config/platforms/tabs/specific-configs/twitcasting-config-fields.tsx:25
 msgid "Protection Settings"
@@ -11334,11 +11710,11 @@ msgstr "QR code expired"
 msgid "QSV (Intel)"
 msgstr "QSV (Intel)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:45
+#: src/components/pipeline/presets/default-presets-i18n.ts:53
 msgid "QSV H.264 Fast"
 msgstr "QSV H.264 Fast"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:46
+#: src/components/pipeline/presets/default-presets-i18n.ts:54
 msgid "QSV HEVC High Quality"
 msgstr "QSV HEVC High Quality"
 
@@ -11390,7 +11766,7 @@ msgstr "Queued for download"
 msgid "Queued Refresh Threshold"
 msgstr "Queued Refresh Threshold"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:129
+#: src/components/pipeline/presets/default-presets-i18n.ts:145
 msgid "Quick Share"
 msgstr "Quick Share"
 
@@ -11450,7 +11826,7 @@ msgstr "Re-check"
 msgid "Re-detect host hardware encoders"
 msgstr "Re-detect host hardware encoders"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:187
+#: src/components/pipeline/presets/default-presets-i18n.ts:203
 msgid "Re-encode each part to compact H.265 MP4 and remove the original file to save disk space."
 msgstr "Re-encode each part to compact H.265 MP4 and remove the original file to save disk space."
 
@@ -11941,12 +12317,12 @@ msgid "Removing the license will immediately disable licensed features on this s
 msgstr "Removing the license will immediately disable licensed features on this server until another license is activated."
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:5
-#: src/components/pipeline/presets/default-presets-i18n.ts:56
+#: src/components/pipeline/presets/default-presets-i18n.ts:64
 msgid "Remux"
 msgstr "Remux"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:35
-#: src/components/pipeline/presets/default-presets-i18n.ts:141
+#: src/components/pipeline/presets/default-presets-i18n.ts:157
 msgid "Remux and Clean"
 msgstr "Remux and Clean"
 
@@ -11954,27 +12330,27 @@ msgstr "Remux and Clean"
 msgid "Remux to MKV"
 msgstr "Remux to MKV"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:75
+#: src/components/pipeline/presets/default-presets-i18n.ts:83
 msgid "Remux to MKV without re-encoding. Matroska supports more codecs and features."
 msgstr "Remux to MKV without re-encoding. Matroska supports more codecs and features."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:140
+#: src/components/pipeline/presets/default-presets-i18n.ts:156
 msgid "Remux to MP4"
 msgstr "Remux to MP4"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:98
+#: src/components/pipeline/presets/default-presets-i18n.ts:106
 msgid "Remux to MP4 with faststart flag for web streaming optimization."
 msgstr "Remux to MP4 with faststart flag for web streaming optimization."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:156
+#: src/components/pipeline/presets/default-presets-i18n.ts:172
 msgid "Remux to MP4 with recording title, streamer, and date, generate a thumbnail, and upload both without a separate metadata pass."
 msgstr "Remux to MP4 with recording title, streamer, and date, generate a thumbnail, and upload both without a separate metadata pass."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:104
+#: src/components/pipeline/presets/default-presets-i18n.ts:112
 msgid "Remux to MP4 without re-encoding and delete the original file on success. Saves disk space."
 msgstr "Remux to MP4 without re-encoding and delete the original file on success. Saves disk space."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:74
+#: src/components/pipeline/presets/default-presets-i18n.ts:82
 msgid "Remux to MP4 without re-encoding. Fast and lossless - just changes the container format."
 msgstr "Remux to MP4 without re-encoding. Fast and lossless - just changes the container format."
 
@@ -12360,6 +12736,11 @@ msgstr "Revoked"
 msgid "Right"
 msgstr "Right"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:291
+msgctxt "danmaku block mode"
+msgid "Right-to-left"
+msgstr "Right-to-left"
+
 #: src/components/credentials/credential-selection-editor.tsx:257
 msgid "Round-robin pool"
 msgstr "Round-robin pool"
@@ -12376,11 +12757,11 @@ msgstr "rship Executable (Optional)"
 msgid "Run"
 msgstr "Run"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:96
+#: src/components/pipeline/presets/default-presets-i18n.ts:104
 msgid "Run a custom FFmpeg command. Edit the args to customize."
 msgstr "Run a custom FFmpeg command. Edit the args to customize."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:97
+#: src/components/pipeline/presets/default-presets-i18n.ts:105
 msgid "Run a custom shell command with placeholders (e.g. {input}, {inputs_json}, {streamer}, %Y%m%d)."
 msgstr "Run a custom shell command with placeholders (e.g. {input}, {inputs_json}, {streamer}, %Y%m%d)."
 
@@ -12552,6 +12933,10 @@ msgstr "Save as recipe"
 msgid "Save as reusable recipe"
 msgstr "Save as reusable recipe"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:969
+msgid "Save Blocked as Comments"
+msgstr "Save Blocked as Comments"
+
 #: src/components/config/engines/engine-editor.tsx:292
 #: src/components/filters/FilterDialog.tsx:299
 #: src/components/notifications/channel-form.tsx:448
@@ -12588,7 +12973,7 @@ msgstr "Save recipe"
 msgid "Save settings to a JSON file"
 msgstr "Save settings to a JSON file"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:177
+#: src/components/pipeline/presets/default-presets-i18n.ts:193
 msgid "Save Space (H.265)"
 msgstr "Save Space (H.265)"
 
@@ -12747,7 +13132,7 @@ msgid "Scanning replaces this account's saved login. Account selections are not 
 msgstr "Scanning replaces this account's saved login. Account selections are not changed."
 
 #. placeholder {0}: truncateText(scanDir, 24)
-#: src/components/pipeline/preset-summary.ts:440
+#: src/components/pipeline/preset-summary.ts:465
 msgid "scans {0}"
 msgstr "scans {0}"
 
@@ -12763,6 +13148,28 @@ msgstr "Scheduled"
 msgid "Scheduler"
 msgstr "Scheduler"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:847
+msgid "Screen Density"
+msgstr "Screen Density"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:593
+msgctxt "danmaku preview motion"
+msgid "Scroll"
+msgstr "Scroll"
+
+#. placeholder {0}: Math.round(parsed.scrollArea * 100)
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:699
+msgid "Scroll {0}%"
+msgstr "Scroll {0}%"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:785
+msgid "Scroll Duration (s)"
+msgstr "Scroll Duration (s)"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:797
+msgid "Scroll Speed Curve"
+msgstr "Scroll Speed Curve"
+
 #: src/components/danmu/danmu-viewer.tsx:48
 #: src/components/danmu/danmu-viewer.tsx:242
 msgid "Scrolling"
@@ -12772,6 +13179,10 @@ msgstr "Scrolling"
 msgctxt "danmu"
 msgid "Scrolling"
 msgstr "Scrolling"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:776
+msgid "Scrolling Area (0–1)"
+msgstr "Scrolling Area (0–1)"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-quality-combobox.tsx:49
 msgid "SD / Low"
@@ -12978,6 +13389,10 @@ msgstr "Select at least one day."
 #: src/components/config/shared/record-danmu-card.tsx:96
 msgid "Select behavior"
 msgstr "Select behavior"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:946
+msgid "Select categories to filter out before track layout."
+msgstr "Select categories to filter out before track layout."
 
 #: src/components/pipeline/presets/editor/preset-meta-form.tsx:236
 msgid "Select category"
@@ -13359,6 +13774,10 @@ msgstr "Show password"
 msgid "Show QR code"
 msgstr "Show QR code"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:957
+msgid "Show Sender Names"
+msgstr "Show Sender Names"
+
 #: src/components/config/templates/template-card.tsx:257
 msgid "Show streamers"
 msgstr "Show streamers"
@@ -13546,6 +13965,10 @@ msgstr "SMTP Host"
 msgid "Snapshot source files before upload"
 msgstr "Snapshot source files before upload"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:193
+msgid "Soft Default"
+msgstr "Soft Default"
+
 #: src/components/pipeline/presets/processors/video-encoding-fields.tsx:384
 msgid "Software (CPU)"
 msgstr "Software (CPU)"
@@ -13582,7 +14005,7 @@ msgstr "Source chat (.xml)"
 msgid "Source subtitles (.ass)"
 msgstr "Source subtitles (.ass)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:130
+#: src/components/pipeline/presets/default-presets-i18n.ts:146
 msgid "Space Saver"
 msgstr "Space Saver"
 
@@ -13644,7 +14067,7 @@ msgstr "Stage 3 · Stream ended"
 msgid "Stage editor"
 msgstr "Stage editor"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:125
+#: src/components/pipeline/presets/default-presets-i18n.ts:141
 msgid "Standard"
 msgstr "Standard"
 
@@ -13732,6 +14155,10 @@ msgstr "State"
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:270
 msgid "State Directory (Optional)"
 msgstr "State Directory (Optional)"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1008
+msgid "Statistics Overlay"
+msgstr "Statistics Overlay"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:191
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:518
@@ -13848,7 +14275,7 @@ msgstr "Stream"
 msgid "Stream and requests"
 msgstr "Stream and requests"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:137
+#: src/components/pipeline/presets/default-presets-i18n.ts:153
 msgid "Stream Archive"
 msgstr "Stream Archive"
 
@@ -14078,6 +14505,14 @@ msgstr "Streams extracted"
 msgid "Streams per file (--multi-thread-streams)."
 msgstr "Streams per file (--multi-thread-streams)."
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:516
+msgid "Style & Layout"
+msgstr "Style & Layout"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:529
+msgid "Style Presets"
+msgstr "Style Presets"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:366
 msgid "Subscribed streamers"
 msgstr "Subscribed streamers"
@@ -14099,9 +14534,13 @@ msgctxt "file kind"
 msgid "subtitle"
 msgstr "subtitle"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:67
+#: src/components/pipeline/presets/default-presets-i18n.ts:75
 msgid "Subtitle"
 msgstr "Subtitle"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:580
+msgid "Subtitle font name (on Linux/Docker without YaHei, libass falls back to WenQuanYi Micro Hei or Noto Sans CJK)."
+msgstr "Subtitle font name (on Linux/Docker without YaHei, libass falls back to WenQuanYi Micro Hei or Noto Sans CJK)."
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:101
 msgid "Subtitle Matching"
@@ -14115,6 +14554,11 @@ msgstr "Subtitles (.ass)"
 msgid "Subtitles (ASS)"
 msgstr "Subtitles (ASS)"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:306
+msgctxt "danmaku stat mode"
+msgid "Summary table"
+msgstr "Summary table"
+
 #: src/components/filters/filter-types.ts:114
 msgid "Sunday"
 msgstr "Sunday"
@@ -14123,6 +14567,10 @@ msgstr "Sunday"
 msgctxt "danmu"
 msgid "Super chats"
 msgstr "Super chats"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:976
+msgid "SuperChat, Gift & Guard Box"
+msgstr "SuperChat, Gift & Guard Box"
 
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:65
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:139
@@ -14361,6 +14809,14 @@ msgstr "Test notification sent"
 #: src/components/proxies/proxy-test.tsx:163
 msgid "Testing…"
 msgstr "Testing…"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:645
+msgid "Text Opacity (1–255)"
+msgstr "Text Opacity (1–255)"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:901
+msgid "Text Width Estimation"
+msgstr "Text Width Estimation"
 
 #: src/components/credentials/profile-editor-dialog.tsx:312
 msgid "The access token alone signs in; cookies are optional."
@@ -14817,7 +15273,7 @@ msgstr "Throughput"
 
 #: src/components/pipeline/constants.tsx:46
 #: src/components/pipeline/presets/default-presets-i18n.ts:10
-#: src/components/pipeline/presets/default-presets-i18n.ts:58
+#: src/components/pipeline/presets/default-presets-i18n.ts:66
 #: src/lib/media-file-type.ts:46
 msgid "Thumbnail"
 msgstr "Thumbnail"
@@ -14954,10 +15410,19 @@ msgstr "Token"
 msgid "Tool Location"
 msgstr "Tool Location"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:283
+msgctxt "danmaku block mode"
+msgid "Top"
+msgstr "Top"
+
 #: src/components/player/danmu-settings-panel.tsx:23
 msgctxt "danmu"
 msgid "Top"
 msgstr "Top"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:230
+msgid "Top 50% only to keep bottom subtitles clear, blocks bottom & duplicate chat, hides paid box."
+msgstr "Top 50% only to keep bottom subtitles clear, blocks bottom & duplicate chat, hides paid box."
 
 #: src/components/config/shared/danmu-statistics-card.tsx:215
 msgid "Top chatters to keep"
@@ -15189,7 +15654,7 @@ msgstr "Tuesday"
 msgid "Turn on Record Danmu"
 msgstr "Turn on Record Danmu"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:184
+#: src/components/pipeline/presets/default-presets-i18n.ts:200
 msgid "Turn recorded chat into subtitles and burn them directly onto each part."
 msgstr "Turn recorded chat into subtitles and burn them directly onto each part."
 
@@ -15217,6 +15682,10 @@ msgstr "Type"
 msgid "Type something..."
 msgstr "Type something..."
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:570
+msgid "Typography & Appearance"
+msgstr "Typography & Appearance"
+
 #: src/components/sidebar/footer.tsx:40
 msgid "UI: {UI_BUILD}"
 msgstr "UI: {UI_BUILD}"
@@ -15233,7 +15702,7 @@ msgstr "Ultra HD"
 msgid "Ultrafast Compression"
 msgstr "Ultrafast Compression"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:103
+#: src/components/pipeline/presets/default-presets-i18n.ts:111
 msgid "Ultrafast H.264 encoding (CRF 26) for quick sharing."
 msgstr "Ultrafast H.264 encoding (CRF 26) for quick sharing."
 
@@ -15317,8 +15786,13 @@ msgid "Unknown filter type"
 msgstr "Unknown filter type"
 
 #: src/components/config/global/resource-limits-card.tsx:59
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:531
 msgid "Unlimited"
 msgstr "Unlimited"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:860
+msgid "Unlimited (0)"
+msgstr "Unlimited (0)"
 
 #: src/components/sessions/timeline-tab.tsx:390
 msgid "Unrecognised event kind."
@@ -15387,7 +15861,7 @@ msgstr "Updates included until"
 msgid "upload"
 msgstr "upload"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:61
+#: src/components/pipeline/presets/default-presets-i18n.ts:69
 msgid "Upload"
 msgstr "Upload"
 
@@ -15423,7 +15897,7 @@ msgstr "Upload (Rclone)"
 msgid "Upload (Rship)"
 msgstr "Upload (Rship)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:144
+#: src/components/pipeline/presets/default-presets-i18n.ts:160
 msgid "Upload and Clean Up"
 msgstr "Upload and Clean Up"
 
@@ -15462,23 +15936,23 @@ msgstr "Upload concurrency (-p, 1–20)."
 msgid "Upload failed via {0}"
 msgstr "Upload failed via {0}"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:94
+#: src/components/pipeline/presets/default-presets-i18n.ts:102
 msgid "Upload file to cloud storage and delete local copy after successful upload."
 msgstr "Upload file to cloud storage and delete local copy after successful upload."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:90
+#: src/components/pipeline/presets/default-presets-i18n.ts:98
 msgid "Upload file to cloud storage using rclone. Configure remote in rclone config."
 msgstr "Upload file to cloud storage using rclone. Configure remote in rclone config."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:93
+#: src/components/pipeline/presets/default-presets-i18n.ts:101
 msgid "Upload files to Aliyun Drive using aliyunpan. Sign in and configure the destination before use."
 msgstr "Upload files to Aliyun Drive using aliyunpan. Sign in and configure the destination before use."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:92
+#: src/components/pipeline/presets/default-presets-i18n.ts:100
 msgid "Upload files to Baidu Netdisk using BaiduPCS-Go. Configure the account and destination before use."
 msgstr "Upload files to Baidu Netdisk using BaiduPCS-Go. Configure the account and destination before use."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:91
+#: src/components/pipeline/presets/default-presets-i18n.ts:99
 msgid "Upload files to cloud storage using rship. Configure the remote and destination before use."
 msgstr "Upload files to cloud storage using rship. Configure the remote and destination before use."
 
@@ -15498,7 +15972,7 @@ msgstr "Upload finished files via BaiduPCS-Go"
 msgid "Upload finished files via Rship"
 msgstr "Upload finished files via Rship"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:168
+#: src/components/pipeline/presets/default-presets-i18n.ts:184
 msgid "Upload finished stream files to cloud storage via rclone and remove local copies after upload."
 msgstr "Upload finished stream files to cloud storage via rclone and remove local copies after upload."
 
@@ -15714,11 +16188,11 @@ msgstr "Using remote server"
 msgid "VA-API (Linux Intel / AMD)"
 msgstr "VA-API (Linux Intel / AMD)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:47
+#: src/components/pipeline/presets/default-presets-i18n.ts:55
 msgid "VA-API H.264"
 msgstr "VA-API H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:48
+#: src/components/pipeline/presets/default-presets-i18n.ts:56
 msgid "VA-API HEVC"
 msgstr "VA-API HEVC"
 
@@ -15765,7 +16239,7 @@ msgstr "Vars: '{streamer}', '{title}', '{platform}' | Time: %Y, %m, %d, %H, %M, 
 msgid "Verify Integrity"
 msgstr "Verify Integrity"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:92
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1038
 msgid "Verify Output"
 msgstr "Verify Output"
 
@@ -15883,11 +16357,11 @@ msgstr "videos"
 msgid "VideoToolbox (macOS)"
 msgstr "VideoToolbox (macOS)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:49
+#: src/components/pipeline/presets/default-presets-i18n.ts:57
 msgid "VideoToolbox H.264"
 msgstr "VideoToolbox H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:50
+#: src/components/pipeline/presets/default-presets-i18n.ts:58
 msgid "VideoToolbox HEVC"
 msgstr "VideoToolbox HEVC"
 

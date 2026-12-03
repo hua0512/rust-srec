@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 async-trait = { workspace = true }
+danmaku = { workspace = true, features = ["cli"] }
 dashmap = { workspace = true }
 flate2 = { workspace = true }
 jiff = { workspace = true }

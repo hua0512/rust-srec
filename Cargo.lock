@@ -1375,6 +1375,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "danmaku"
+version = "0.8.0"
+dependencies = [
+ "bitflags 2.13.2",
+ "criterion",
+ "itoa",
+ "memchr",
+ "quick-xml",
+ "regex",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "smallvec",
+ "tempfile",
+ "thiserror 2.0.21",
+ "unicode-segmentation",
+ "unicode-width 0.2.3",
+]
+
+[[package]]
+name = "danmaku-cli"
+version = "0.8.0"
+dependencies = [
+ "anyhow",
+ "danmaku",
+]
+
+[[package]]
 name = "darling"
 version = "0.20.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6935,6 +6963,7 @@ name = "srec-processors"
 version = "0.8.0"
 dependencies = [
  "async-trait",
+ "danmaku",
  "dashmap",
  "flate2",
  "futures",

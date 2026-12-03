@@ -4,6 +4,7 @@ resolver = "3"
 members = [
     "mesio-cli",
     "strev-cli",
+    "danmaku-cli",
     "rust-srec",
     "rust-srec/crates/srec-api",
     "rust-srec/crates/srec-core",
@@ -34,11 +35,13 @@ members = [
     "crates/process-utils",
     "crates/proxy-target",
     "crates/ts",
+    "crates/danmaku",
 ]
 
 default-members = [
     "mesio-cli",
     "strev-cli",
+    "danmaku-cli",
     "rust-srec",
 ]
 
@@ -146,6 +149,13 @@ hkdf = "0.13"
 p256 = { version = "0.14", features = ["ecdsa", "ecdh"] }
 tower = { version = "0.5.3", features = ["util"] }
 roxmltree = "0.21.2"
+quick-xml = { version = "0.42.0", default-features = false }
+itoa = "1.0.19"
+smallvec = "1.16.6"
+bitflags = { version = "2.13.2", features = ["serde"] }
+unicode-segmentation = "1.13.3"
+unicode-width = "0.2.3"
+danmaku = { path = "crates/danmaku" }
 
 [profile.dev]
 incremental = true

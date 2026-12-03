@@ -317,16 +317,98 @@ export const ExecuteConfigSchema = z
   });
 
 // --- DanmakuFactory Processor ---
-export const DanmakuFactoryConfigSchema = z.object({
-  binary_path: z.string().optional(),
-  args: z.array(z.string()).default(['-i', '{input}', '-o', '{output}']),
-  extra_args: z.array(z.string()).default([]),
-  overwrite: z.boolean().default(true),
-  verify_output_exists: z.boolean().default(true),
-  prefer_manifest: z.boolean().default(true),
-  passthrough_inputs: z.boolean().default(true),
-  delete_source_xml_on_success: z.boolean().default(false),
-});
+const DanmakuWidthModeSchema = z.enum(['proportional', 'legacy']);
+const DanmakuScrollSpeedSchema = z.enum([
+  'bilibili_smooth',
+  'constant_duration',
+]);
+
+const optionalBoolean = z
+  .boolean()
+  .nullable()
+  .optional()
+  .transform((value) => value ?? undefined);
+
+const optionalBoundedInt = (min: number, max?: number) => {
+  const base =
+    max !== undefined
+      ? z.number().int().min(min).max(max)
+      : z.number().int().min(min);
+  return base
+    .nullable()
+    .optional()
+    .transform((value) => value ?? undefined);
+};
+
+const optionalSignedInt = z
+  .number()
+  .int()
+  .nullable()
+  .optional()
+  .transform((value) => value ?? undefined);
+
+const optionalBoundedFloat = (
+  min: number,
+  max?: number,
+  exclusiveMin = false,
+) => {
+  let base = exclusiveMin ? z.number().gt(min) : z.number().min(min);
+  if (max !== undefined) {
+    base = base.max(max);
+  }
+  return base
+    .nullable()
+    .optional()
+    .transform((value) => value ?? undefined);
+};
+
+// Mirrors `DanmakuFactoryConfig` in `rust-srec/crates/srec-processors/src/processors/danmaku_factory.rs`.
+export const DanmakuFactoryConfigSchema = z
+  .object({
+    binary_path: optionalTrimmedString,
+    args: z.array(z.string()).default(['-i', '{input}', '-o', '{output}']),
+    extra_args: z.array(z.string()).default([]),
+    overwrite: z.boolean().default(true),
+    verify_output_exists: z.boolean().default(true),
+    prefer_manifest: z.boolean().default(true),
+    passthrough_inputs: z.boolean().default(true),
+    delete_source_xml_on_success: z.boolean().default(false),
+    width: optionalBoundedInt(1, 16384),
+    height: optionalBoundedInt(1, 16384),
+    display_area: optionalBoundedFloat(0, 1, true),
+    scroll_area: optionalBoundedFloat(0, 1, true),
+    scroll_time: optionalBoundedFloat(0, 3600, true),
+    scroll_speed: DanmakuScrollSpeedSchema.nullable()
+      .optional()
+      .transform((value) => value ?? undefined),
+    fix_time: optionalBoundedFloat(0, 3600, true),
+    density: optionalBoundedInt(-1),
+    line_spacing: optionalSignedInt,
+    top_margin: optionalSignedInt,
+    bottom_margin: optionalSignedInt,
+    width_mode: DanmakuWidthModeSchema.nullable()
+      .optional()
+      .transform((value) => value ?? undefined),
+    font_name: optionalTrimmedString,
+    font_size: optionalBoundedInt(1, 4096),
+    font_size_strict: optionalBoolean,
+    font_size_norm: optionalBoolean,
+    bold: optionalBoolean,
+    opacity: optionalBoundedInt(1, 255),
+    outline: optionalBoundedFloat(0, 4),
+    outline_blur: optionalBoundedFloat(0, 100),
+    outline_opacity: optionalBoundedInt(0, 255),
+    shadow: optionalBoundedFloat(0, 4),
+    block_modes: z.array(z.string()).default([]),
+    save_blocked: optionalBoolean,
+    show_usernames: optionalBoolean,
+    show_msgbox: optionalBoolean,
+    msgbox_font_size: optionalBoundedInt(1, 4096),
+    msgbox_duration: optionalBoundedFloat(0),
+    gift_min_price: optionalBoundedFloat(0),
+    stat_modes: z.array(z.string()).default([]),
+  })
+  .transform(stripUndefinedKeys);
 
 // --- ASS Burn-in Processor ---
 const AssMatchStrategySchema = z.enum(['manifest', 'stem']);

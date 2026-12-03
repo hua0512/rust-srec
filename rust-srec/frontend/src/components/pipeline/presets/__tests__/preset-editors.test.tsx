@@ -446,3 +446,72 @@ describe.each<Editor>(['preset', 'workflow'])(
     });
   },
 );
+
+describe.each<Editor>(['preset', 'workflow'])(
+  'DanmakuFactory %s editor',
+  (editor) => {
+    it('applies one-click visual presets, toggles filter chips, and strips unset overrides on reset', async () => {
+      const { onSave } = renderEditor(
+        editor,
+        {
+          binary_path: null,
+          font_name: null,
+          opacity: null,
+        },
+        'danmaku_factory',
+      );
+
+      const biliPreset = await screen.findByRole('button', {
+        name: /Bilibili Web Style/i,
+      });
+      fireEvent.click(biliPreset);
+      expect(biliPreset).toHaveAttribute('aria-pressed', 'true');
+
+      // Toggle an extra block mode chip ('Top') on top of the preset's 'REPEAT'.
+      fireEvent.click(screen.getByRole('button', { name: 'Top' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+      await waitFor(() =>
+        expect(onSave).toHaveBeenCalledWith({
+          args: ['-i', '{input}', '-o', '{output}'],
+          extra_args: [],
+          overwrite: true,
+          verify_output_exists: true,
+          prefer_manifest: true,
+          passthrough_inputs: true,
+          delete_source_xml_on_success: false,
+          font_name: 'SimHei',
+          font_size: 38,
+          bold: true,
+          opacity: 204,
+          outline: 1,
+          shadow: 0,
+          display_area: 0.75,
+          density: -1,
+          block_modes: ['REPEAT', 'TOP'],
+          stat_modes: [],
+        }),
+      );
+
+      // Clicking Soft Default resets all style overrides so they strip cleanly on save.
+      onSave.mockClear();
+      fireEvent.click(screen.getByRole('button', { name: /Soft Default/i }));
+      makePresetDirty(editor);
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+      await waitFor(() =>
+        expect(onSave).toHaveBeenCalledWith({
+          args: ['-i', '{input}', '-o', '{output}'],
+          extra_args: [],
+          overwrite: true,
+          verify_output_exists: true,
+          prefer_manifest: true,
+          passthrough_inputs: true,
+          delete_source_xml_on_success: false,
+          block_modes: [],
+          stat_modes: [],
+        }),
+      );
+    });
+  },
+);

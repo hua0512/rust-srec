@@ -17,9 +17,10 @@ FROM chef AS planner
 
 # Stub unrelated workspace members (CLIs, desktop) before copying real files so
 # edits to their sources never invalidate planner or builder.
-RUN mkdir -p mesio-cli/src strev-cli/src rust-srec/src-tauri/src \
+RUN mkdir -p mesio-cli/src strev-cli/src danmaku-cli/src rust-srec/src-tauri/src \
     && printf 'fn main() {}\n' > mesio-cli/src/main.rs \
     && printf 'fn main() {}\n' > strev-cli/src/main.rs \
+    && printf 'fn main() {}\n' > danmaku-cli/src/main.rs \
     && : > rust-srec/src-tauri/src/lib.rs
 
 # Copy manifests and backend sources via `--link` so planner and builder share
@@ -28,6 +29,7 @@ RUN mkdir -p mesio-cli/src strev-cli/src rust-srec/src-tauri/src \
 COPY --link Cargo.toml Cargo.lock ./
 COPY --link mesio-cli/Cargo.toml ./mesio-cli/
 COPY --link strev-cli/Cargo.toml ./strev-cli/
+COPY --link danmaku-cli/Cargo.toml ./danmaku-cli/
 COPY --link rust-srec/src-tauri/Cargo.toml ./rust-srec/src-tauri/
 COPY --link crates ./crates
 COPY --link rust-srec/Cargo.toml ./rust-srec/
@@ -76,10 +78,11 @@ FROM cacher AS builder
 
 # Replace cargo-chef's skeleton sources and reduced lockfile with stubs for
 # unrelated workspace members; real backend sources follow via `--link`.
-RUN rm -rf Cargo.toml Cargo.lock recipe.json rust-srec crates mesio-cli strev-cli \
-    && mkdir -p mesio-cli/src strev-cli/src rust-srec/src-tauri/src \
+RUN rm -rf Cargo.toml Cargo.lock recipe.json rust-srec crates mesio-cli strev-cli danmaku-cli \
+    && mkdir -p mesio-cli/src strev-cli/src danmaku-cli/src rust-srec/src-tauri/src \
     && printf 'fn main() {}\n' > mesio-cli/src/main.rs \
     && printf 'fn main() {}\n' > strev-cli/src/main.rs \
+    && printf 'fn main() {}\n' > danmaku-cli/src/main.rs \
     && : > rust-srec/src-tauri/src/lib.rs
 
 # Copy workspace files ordered least-to-most frequently changed.
@@ -87,6 +90,7 @@ RUN rm -rf Cargo.toml Cargo.lock recipe.json rust-srec crates mesio-cli strev-cl
 COPY --link Cargo.toml Cargo.lock ./
 COPY --link mesio-cli/Cargo.toml ./mesio-cli/
 COPY --link strev-cli/Cargo.toml ./strev-cli/
+COPY --link danmaku-cli/Cargo.toml ./danmaku-cli/
 COPY --link rust-srec/src-tauri/Cargo.toml ./rust-srec/src-tauri/
 COPY --link crates ./crates
 COPY --link rust-srec/Cargo.toml ./rust-srec/
@@ -237,6 +241,8 @@ RUN --mount=type=cache,id=apt-cache-runtime-trixie-${TARGETARCH},target=/var/cac
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         ca-certificates \
         curl \
+        fontconfig \
+        fonts-wqy-microhei \
         libssl3t64 \
         locales \
         python3 \
