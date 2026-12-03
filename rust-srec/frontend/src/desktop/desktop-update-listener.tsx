@@ -28,17 +28,23 @@ export function DesktopUpdateListener() {
       if (!alive || !info.updateAvailable) return;
 
       const currentI18n = i18nRef.current;
+      const isUncovered = info.coveredByLicense === false;
+      const showToast = isUncovered ? toast.warning : toast.info;
 
-      toast.info(
+      showToast(
         currentI18n._(msg`Rust-Srec v${info.latestVersion} is available`),
         {
           id: `desktop-update-${info.latestVersion}`,
           duration: UPDATE_TOAST_DURATION_MS,
-          description: currentI18n._(
-            msg`You are running v${info.currentVersion}.`,
-          ),
+          description: isUncovered
+            ? currentI18n._(
+                msg`You are running v${info.currentVersion}. This release was published after your included update period; renew before installing.`,
+              )
+            : currentI18n._(msg`You are running v${info.currentVersion}.`),
           action: {
-            label: currentI18n._(msg`Download`),
+            label: isUncovered
+              ? currentI18n._(msg`View release`)
+              : currentI18n._(msg`Download`),
             onClick: () => {
               void openDesktopExternalUrl(info.releaseUrl).catch((error) => {
                 console.error('[desktop] failed to open release URL:', error);

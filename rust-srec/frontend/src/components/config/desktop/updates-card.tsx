@@ -5,6 +5,7 @@ import { useLingui } from '@lingui/react';
 import { toast } from 'sonner';
 import {
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Download,
   ExternalLink,
@@ -24,6 +25,7 @@ import {
   type DesktopUpdateInfo,
 } from '@/desktop/desktop-settings';
 import { errorMessage } from '@/lib/api-error';
+import { cn } from '@/lib/utils';
 
 interface UpdatesCardProps {
   snapshot: DesktopSettingsSnapshot;
@@ -95,6 +97,7 @@ export function UpdatesCard({
   const skippedVersion = snapshot.skippedUpdateVersion;
   const isLatestSkipped =
     updateResult !== null && skippedVersion === updateResult.latestVersion;
+  const isUpdateUncovered = updateResult?.coveredByLicense === false;
 
   return (
     <SettingsCard
@@ -168,7 +171,14 @@ export function UpdatesCard({
         )}
 
         {updateResult && updateResult.updateAvailable && (
-          <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+          <div
+            className={cn(
+              'space-y-3 rounded-xl border p-4',
+              isUpdateUncovered
+                ? 'border-amber-500/40 bg-amber-500/5'
+                : 'border-primary/30 bg-primary/5',
+            )}
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-foreground">
@@ -177,8 +187,35 @@ export function UpdatesCard({
                 <Badge>
                   <Trans>Update available</Trans>
                 </Badge>
+                {isUpdateUncovered && (
+                  <Badge
+                    variant="outline"
+                    className="border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                  >
+                    <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                    <Trans>Renewal required</Trans>
+                  </Badge>
+                )}
               </div>
             </div>
+
+            {isUpdateUncovered && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-700 dark:text-amber-300"
+              >
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
+                  aria-hidden="true"
+                />
+                <span>
+                  <Trans>
+                    This release was published after your included update
+                    period. Renew before installing this update.
+                  </Trans>
+                </span>
+              </div>
+            )}
 
             {updateResult.notesExcerpt && (
               <p className="whitespace-pre-line text-xs leading-relaxed text-muted-foreground">
@@ -189,6 +226,7 @@ export function UpdatesCard({
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
+                variant={isUpdateUncovered ? 'outline' : 'default'}
                 size="sm"
                 disabled={isOpeningRelease}
                 onClick={() => void handleOpenRelease(updateResult.releaseUrl)}
@@ -202,7 +240,11 @@ export function UpdatesCard({
                 ) : (
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                <Trans>Download release</Trans>
+                {isUpdateUncovered ? (
+                  <Trans>View release</Trans>
+                ) : (
+                  <Trans>Download release</Trans>
+                )}
               </Button>
 
               <Button

@@ -29,6 +29,7 @@ tray:
 notifications:
   update_available_title: "Rust-Srec Update Available"
   update_available_body: "Version v%{latest} is available (current: v%{current})."
+  update_available_uncovered_body: "Version v%{latest} is available (current: v%{current}), but it was released after your included update period. Renew before installing."
   up_to_date_body: "Rust-Srec is up to date (v%{current})"
   update_check_failed_title: "Rust-Srec Update Check Failed"
   test_body: "Test desktop notification"

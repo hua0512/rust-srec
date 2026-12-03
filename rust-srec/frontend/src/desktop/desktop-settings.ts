@@ -60,6 +60,8 @@ const DesktopUpdateInfoSchema = z.object({
   releaseUrl: z.string(),
   publishedAt: z.string().nullable(),
   notesExcerpt: z.string().nullable(),
+  buildDate: z.number().int().nullable().optional(),
+  coveredByLicense: z.boolean().nullable().optional(),
 });
 
 export type DesktopUpdateInfo = z.infer<typeof DesktopUpdateInfoSchema>;

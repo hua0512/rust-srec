@@ -1045,12 +1045,18 @@ pub fn run() {
                     if !settings.check_updates_on_startup {
                         return;
                     }
+                    if updates::is_offline_mode() {
+                        log::info!(
+                            "Skipping background startup update check because offline mode is enabled"
+                        );
+                        return;
+                    }
                     match updates::fetch_update_info(&state).await {
                         Ok(info) => {
-                            if info.update_available
-                                && settings.skipped_update_version.as_deref()
-                                    != Some(info.latest_version.as_str())
-                            {
+                            if updates::should_notify_startup_update(
+                                &info,
+                                settings.skipped_update_version.as_deref(),
+                            ) {
                                 if let Err(error) =
                                     update_app.emit(updates::EVENT_DESKTOP_UPDATE_AVAILABLE, &info)
                                 {

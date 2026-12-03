@@ -2627,19 +2627,19 @@ msgstr "Check duration"
 msgid "Check failed"
 msgstr "Check failed"
 
-#: src/components/config/desktop/updates-card.tsx:102
+#: src/components/config/desktop/updates-card.tsx:105
 msgid "Check for new Rust-Srec desktop app releases."
 msgstr "Check for new Rust-Srec desktop app releases."
 
-#: src/components/config/desktop/updates-card.tsx:117
+#: src/components/config/desktop/updates-card.tsx:120
 msgid "Check for newer desktop releases automatically when Rust-Srec starts."
 msgstr "Check for newer desktop releases automatically when Rust-Srec starts."
 
-#: src/components/config/desktop/updates-card.tsx:146
+#: src/components/config/desktop/updates-card.tsx:149
 msgid "Check for updates"
 msgstr "Check for updates"
 
-#: src/components/config/desktop/updates-card.tsx:115
+#: src/components/config/desktop/updates-card.tsx:118
 msgid "Check for updates automatically"
 msgstr "Check for updates automatically"
 
@@ -2851,7 +2851,7 @@ msgstr "Clear saved headers"
 msgid "Clear selection"
 msgstr "Clear selection"
 
-#: src/components/config/desktop/updates-card.tsx:242
+#: src/components/config/desktop/updates-card.tsx:284
 msgid "Clear skipped version"
 msgstr "Clear skipped version"
 
@@ -4804,7 +4804,7 @@ msgstr "Douyu UHD rate"
 #: src/components/config/engines/forms/mesio-sections.tsx:163
 #: src/components/sessions/recordings-tab.tsx:195
 #: src/components/streamers/progress-indicator.tsx:79
-#: src/desktop/desktop-update-listener.tsx:41
+#: src/desktop/desktop-update-listener.tsx:47
 msgid "Download"
 msgstr "Download"
 
@@ -4859,7 +4859,7 @@ msgstr "Download failed: {0}"
 msgid "Download Manager"
 msgstr "Download Manager"
 
-#: src/components/config/desktop/updates-card.tsx:205
+#: src/components/config/desktop/updates-card.tsx:246
 msgid "Download release"
 msgstr "Download release"
 
@@ -5779,7 +5779,7 @@ msgstr "Failed to change password"
 msgid "Failed to check external tools"
 msgstr "Failed to check external tools"
 
-#: src/components/config/desktop/updates-card.tsx:58
+#: src/components/config/desktop/updates-card.tsx:60
 msgid "Failed to check for updates."
 msgstr "Failed to check for updates."
 
@@ -6043,8 +6043,8 @@ msgstr "Failed to open path picker"
 msgid "Failed to open the download link"
 msgstr "Failed to open the download link"
 
-#: src/components/config/desktop/updates-card.tsx:71
-#: src/desktop/desktop-update-listener.tsx:46
+#: src/components/config/desktop/updates-card.tsx:73
+#: src/desktop/desktop-update-listener.tsx:52
 msgid "Failed to open the release page."
 msgstr "Failed to open the release page."
 
@@ -6136,7 +6136,7 @@ msgstr "Failed to send test notification"
 msgid "Failed to set the password"
 msgstr "Failed to set the password"
 
-#: src/desktop/desktop-update-listener.tsx:61
+#: src/desktop/desktop-update-listener.tsx:67
 msgid "Failed to skip this update version."
 msgstr "Failed to skip this update version."
 
@@ -6212,7 +6212,7 @@ msgstr "Failed to update priority"
 msgid "Failed to update settings"
 msgstr "Failed to update settings"
 
-#: src/components/config/desktop/updates-card.tsx:86
+#: src/components/config/desktop/updates-card.tsx:88
 msgid "Failed to update skipped version preference."
 msgstr "Failed to update skipped version preference."
 
@@ -11978,6 +11978,10 @@ msgstr "Render scrolling chat directly onto each video part"
 msgid "renewal due"
 msgstr "renewal due"
 
+#: src/components/config/desktop/updates-card.tsx:196
+msgid "Renewal required"
+msgstr "Renewal required"
+
 #: src/components/credentials/account-usage.tsx:236
 msgid "renews {when}"
 msgstr "renews {when}"
@@ -12446,11 +12450,11 @@ msgid "RUST-SREC PRO VIEWER"
 msgstr "RUST-SREC PRO VIEWER"
 
 #. placeholder {0}: info.latestVersion
-#: src/desktop/desktop-update-listener.tsx:33
+#: src/desktop/desktop-update-listener.tsx:35
 msgid "Rust-Srec v{0} is available"
 msgstr "Rust-Srec v{0} is available"
 
-#: src/components/config/desktop/updates-card.tsx:175
+#: src/components/config/desktop/updates-card.tsx:185
 msgid "Rust-Srec v{latestVersion}"
 msgstr "Rust-Srec v{latestVersion}"
 
@@ -13421,7 +13425,7 @@ msgstr "Size and duration constraints for recordings."
 msgid "Size limit"
 msgstr "Size limit"
 
-#: src/desktop/desktop-update-listener.tsx:52
+#: src/desktop/desktop-update-listener.tsx:58
 msgid "Skip"
 msgstr "Skip"
 
@@ -13446,7 +13450,7 @@ msgstr "Skip existing files (default)"
 msgid "Skip Interactive Games"
 msgstr "Skip Interactive Games"
 
-#: src/components/config/desktop/updates-card.tsx:220
+#: src/components/config/desktop/updates-card.tsx:262
 msgid "Skip this version"
 msgstr "Skip this version"
 
@@ -14674,6 +14678,10 @@ msgstr "This proxy no longer exists. Requests fail until another is chosen."
 msgid "This proxy was changed elsewhere. Close the editor and open it again."
 msgstr "This proxy was changed elsewhere. Close the editor and open it again."
 
+#: src/components/config/desktop/updates-card.tsx:212
+msgid "This release was published after your included update period. Renew before installing this update."
+msgstr "This release was published after your included update period. Renew before installing this update."
+
 #: src/components/pipeline/outputs/delete-outputs-dialog.tsx:65
 msgid "This removes {countLabel} from the recording's file list. This action cannot be undone."
 msgstr "This removes {countLabel} from the recording's file list. This action cannot be undone."
@@ -15308,11 +15316,11 @@ msgstr "Untitled Stream"
 msgid "UPDATE"
 msgstr "UPDATE"
 
-#: src/components/config/desktop/updates-card.tsx:178
+#: src/components/config/desktop/updates-card.tsx:188
 msgid "Update available"
 msgstr "Update available"
 
-#: src/components/config/desktop/updates-card.tsx:230
+#: src/components/config/desktop/updates-card.tsx:272
 msgid "Update notifications are skipped for v{skippedVersion}."
 msgstr "Update notifications are skipped for v{skippedVersion}."
 
@@ -15330,7 +15338,7 @@ msgstr "Updated"
 msgid "Updated recipe “{0}”"
 msgstr "Updated recipe “{0}”"
 
-#: src/components/config/desktop/updates-card.tsx:101
+#: src/components/config/desktop/updates-card.tsx:104
 msgid "Updates"
 msgstr "Updates"
 
@@ -15737,7 +15745,7 @@ msgstr "Verify Output"
 msgid "Version"
 msgstr "Version"
 
-#: src/components/config/desktop/updates-card.tsx:218
+#: src/components/config/desktop/updates-card.tsx:260
 msgid "Version skipped"
 msgstr "Version skipped"
 
@@ -15892,6 +15900,11 @@ msgstr "View job"
 #: src/components/upload-status-indicator.tsx:308
 msgid "View processing jobs"
 msgstr "View processing jobs"
+
+#: src/components/config/desktop/updates-card.tsx:244
+#: src/desktop/desktop-update-listener.tsx:46
+msgid "View release"
+msgstr "View release"
 
 #: src/components/downloads/download-card.tsx:278
 #: src/components/downloads/download-card.tsx:393
@@ -16178,11 +16191,16 @@ msgid "Yesterday"
 msgstr "Yesterday"
 
 #. placeholder {0}: info.currentVersion
-#: src/desktop/desktop-update-listener.tsx:38
+#: src/desktop/desktop-update-listener.tsx:43
 msgid "You are running v{0}."
 msgstr "You are running v{0}."
 
-#: src/components/config/desktop/updates-card.tsx:155
+#. placeholder {0}: info.currentVersion
+#: src/desktop/desktop-update-listener.tsx:41
+msgid "You are running v{0}. This release was published after your included update period; renew before installing."
+msgstr "You are running v{0}. This release was published after your included update period; renew before installing."
+
+#: src/components/config/desktop/updates-card.tsx:158
 msgid "You are up to date"
 msgstr "You are up to date"
 

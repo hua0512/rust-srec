@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -10,6 +11,7 @@ pub const EVENT_DESKTOP_UPDATE_AVAILABLE: &str = "rust-srec://desktop-update-ava
 
 const GITHUB_RELEASES_API_URL: &str =
     "https://api.github.com/repos/hua0512/rust-srec/releases?per_page=50";
+const LICENSE_OFFLINE_ENV: &str = "RUST_SREC_LICENSE_OFFLINE";
 const RELEASE_TAG_PREFIX: &str = "rust-srec-v";
 const UPDATE_CHECK_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a check made in local mode waits for the built-in backend to
@@ -19,6 +21,8 @@ const UPDATE_CHECK_TIMEOUT: Duration = Duration::from_secs(10);
 /// such, and the user can check again.
 const UPDATE_CHECK_BOOT_WAIT: Duration = Duration::from_secs(60);
 const MAX_NOTES_EXCERPT_CHARS: usize = 400;
+/// Maximum integer representable without precision loss in JavaScript (`Number.MAX_SAFE_INTEGER`).
+const MAX_SAFE_JS_INTEGER: i64 = 9_007_199_254_740_991;
 /// Upper bound on the release-list body. Fifty releases with their asset lists
 /// come to about 1.5 MB, so this leaves room to grow while refusing an
 /// unbounded response.
@@ -38,6 +42,18 @@ pub struct GitHubRelease {
     pub body: Option<String>,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct CompactUpdateFeed {
+    pub version: String,
+    #[serde(default)]
+    pub build_date: Option<i64>,
+    #[serde(default)]
+    pub published_at: Option<String>,
+    #[serde(default)]
+    pub notes_excerpt: Option<String>,
+    pub release_url: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DesktopUpdateInfo {
@@ -47,20 +63,91 @@ pub struct DesktopUpdateInfo {
     pub release_url: String,
     pub published_at: Option<String>,
     pub notes_excerpt: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub build_date: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub covered_by_license: Option<bool>,
+}
+
+fn is_valid_https_url(raw: &str) -> bool {
+    raw.starts_with("https://")
+        && !raw.chars().any(|c| c.is_whitespace() || c.is_control())
+        && tauri::Url::parse(raw).ok().is_some_and(|url| {
+            url.scheme() == "https"
+                && url.host_str().is_some_and(|host| !host.is_empty())
+                && url.username().is_empty()
+                && url.password().is_none()
+        })
+}
+
+fn resolve_update_feed_url(configured: Option<&str>) -> Result<&str, String> {
+    let Some(trimmed) = configured.map(str::trim).filter(|url| !url.is_empty()) else {
+        return Ok(GITHUB_RELEASES_API_URL);
+    };
+    if !is_valid_https_url(trimmed) {
+        return Err("Configured update feed URL must be a valid https:// URL".to_string());
+    }
+    Ok(trimmed)
+}
+
+fn update_feed_url(_state: &DesktopBackendState) -> Result<Cow<'static, str>, String> {
+    resolve_update_feed_url(option_env!("SREC_UPDATE_FEED_URL")).map(Cow::Borrowed)
+}
+
+fn is_truthy_env_value(value: Option<&str>) -> bool {
+    value.is_some_and(|raw| {
+        matches!(
+            raw.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes" | "on"
+        )
+    })
+}
+
+/// Returns `true` when offline mode is enabled via `RUST_SREC_LICENSE_OFFLINE`,
+/// so automatic background update checks skip outbound network requests.
+pub(crate) fn is_offline_mode() -> bool {
+    is_truthy_env_value(std::env::var(LICENSE_OFFLINE_ENV).ok().as_deref())
+}
+
+/// Whether the background startup check should surface an update notification
+/// (both the in-app update event and, when hidden, the native OS notification).
+///
+/// Releases outside the license update coverage window (`Some(false)`) are
+/// suppressed on automatic startup checks so users are not repeatedly prompted
+/// on launch to install an uncovered build. Manual checks from the tray menu
+/// or Settings still report the update with a renewal warning.
+pub(crate) fn should_notify_startup_update(
+    info: &DesktopUpdateInfo,
+    skipped_version: Option<&str>,
+) -> bool {
+    info.update_available
+        && skipped_version != Some(info.latest_version.as_str())
+        && info.covered_by_license != Some(false)
 }
 
 pub(crate) fn update_available_notification_copy(
     info: &DesktopUpdateInfo,
     locale: DesktopLocale,
 ) -> (String, String) {
-    (
-        t_str_in!(locale, "notifications.update_available_title"),
+    let body = if info.covered_by_license == Some(false) {
+        t_str_in!(
+            locale,
+            "notifications.update_available_uncovered_body",
+            latest = info.latest_version.as_str(),
+            current = info.current_version.as_str()
+        )
+    } else {
         t_str_in!(
             locale,
             "notifications.update_available_body",
             latest = info.latest_version.as_str(),
             current = info.current_version.as_str()
-        ),
+        )
+    };
+
+    (
+        t_str_in!(locale, "notifications.update_available_title"),
+        body,
     )
 }
 
@@ -150,7 +237,100 @@ pub fn select_latest_release(
         release_url: best.html_url.clone(),
         published_at: best.published_at.clone(),
         notes_excerpt: truncate_notes_excerpt(best.body.as_deref()),
+        build_date: None,
+        covered_by_license: None,
     })
+}
+
+/// Evaluate whether a release built at `build_date` is covered by a license
+/// whose included updates extend through `updates_until` (inclusive, Unix
+/// timestamps in seconds). Returns `None` when either timestamp is unavailable.
+pub fn is_covered_by_license(build_date: Option<i64>, updates_until: Option<i64>) -> Option<bool> {
+    Some(build_date? <= updates_until?)
+}
+
+/// Validate and convert a compact single-release update feed into [`DesktopUpdateInfo`].
+pub fn parse_compact_release(
+    feed: &CompactUpdateFeed,
+    current_version: &str,
+    updates_until: Option<i64>,
+) -> Result<DesktopUpdateInfo, String> {
+    let parsed_version = parse_semver(&feed.version).ok_or_else(|| {
+        format!(
+            "Compact update feed version '{}' is not a valid stable semver",
+            feed.version.trim()
+        )
+    })?;
+
+    if let Some(ts) = feed.build_date
+        && !(1..=MAX_SAFE_JS_INTEGER).contains(&ts)
+    {
+        return Err(format!(
+            "Compact update feed build_date {ts} must be between 1 and {MAX_SAFE_JS_INTEGER}"
+        ));
+    }
+
+    let release_url = feed.release_url.trim();
+    if !is_valid_https_url(release_url) {
+        return Err("Compact update feed release_url must be a valid https:// URL".to_string());
+    }
+
+    let latest_version = format!(
+        "{}.{}.{}",
+        parsed_version.0, parsed_version.1, parsed_version.2
+    );
+    let update_available = is_newer_version(current_version, &latest_version);
+    let published_at = feed
+        .published_at
+        .as_deref()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
+
+    Ok(DesktopUpdateInfo {
+        current_version: current_version.to_string(),
+        latest_version,
+        update_available,
+        release_url: release_url.to_string(),
+        published_at,
+        notes_excerpt: truncate_notes_excerpt(feed.notes_excerpt.as_deref()),
+        build_date: feed.build_date,
+        covered_by_license: is_covered_by_license(feed.build_date, updates_until),
+    })
+}
+
+/// Parse an update feed JSON body in either the compact object format or the
+/// default GitHub Releases array format.
+pub fn parse_update_feed_response(
+    body: &[u8],
+    current_version: &str,
+    updates_until: Option<i64>,
+) -> Result<DesktopUpdateInfo, String> {
+    let body = body.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(body);
+    match body
+        .iter()
+        .copied()
+        .find(|byte| !byte.is_ascii_whitespace())
+    {
+        Some(b'{') => {
+            let feed = serde_json::from_slice::<CompactUpdateFeed>(body)
+                .map_err(|error| format!("Failed to parse compact update feed: {error}"))?;
+            parse_compact_release(&feed, current_version, updates_until)
+        }
+        Some(b'[') => {
+            let releases = serde_json::from_slice::<Vec<GitHubRelease>>(body)
+                .map_err(|error| format!("Failed to parse GitHub releases response: {error}"))?;
+            select_latest_release(&releases, current_version)
+                .ok_or_else(|| "No published Rust-Srec release found".to_string())
+        }
+        _ => Err("Failed to parse update feed response: expected JSON array or object".to_string()),
+    }
+}
+
+/// Returns the active license's update coverage cutoff (Unix timestamp in
+/// seconds), when known. Open-source builds have no license cutoff.
+fn license_updates_until(_state: &DesktopBackendState) -> Option<i64> {
+    None
 }
 
 /// The client the update check connects with, chosen by
@@ -196,51 +376,61 @@ async fn update_check_client(state: &DesktopBackendState) -> Result<reqwest::Cli
 }
 
 pub async fn fetch_update_info(state: &DesktopBackendState) -> Result<DesktopUpdateInfo, String> {
+    let feed_url = update_feed_url(state)?;
     rust_srec::backend::install_rustls_provider();
 
     let current_version = env!("CARGO_PKG_VERSION");
     let client = update_check_client(state).await?;
+    let is_custom_feed = feed_url.as_ref() != GITHUB_RELEASES_API_URL;
+    let accept_header = if is_custom_feed {
+        "application/json"
+    } else {
+        "application/vnd.github+json"
+    };
+    let source_label = if is_custom_feed {
+        "Update feed"
+    } else {
+        "GitHub Releases API"
+    };
+    let response_label = if is_custom_feed {
+        "update feed"
+    } else {
+        "GitHub releases"
+    };
 
     let mut response = client
-        .get(GITHUB_RELEASES_API_URL)
+        .get(feed_url.as_ref())
         .timeout(UPDATE_CHECK_TIMEOUT)
         .header(
             reqwest::header::USER_AGENT,
             format!("rust-srec-desktop/{current_version}"),
         )
-        .header(reqwest::header::ACCEPT, "application/vnd.github+json")
+        .header(reqwest::header::ACCEPT, accept_header)
         .send()
         .await
         .map_err(|error| format!("Failed to check for updates: {error}"))?;
 
     let status = response.status();
     if !status.is_success() {
-        return Err(format!(
-            "GitHub Releases API returned HTTP {}",
-            status.as_u16()
-        ));
+        return Err(format!("{source_label} returned HTTP {}", status.as_u16()));
     }
 
     let mut body = Vec::new();
     while let Some(chunk) = response
         .chunk()
         .await
-        .map_err(|error| format!("Failed to read GitHub releases response: {error}"))?
+        .map_err(|error| format!("Failed to read {response_label} response: {error}"))?
     {
-        if body.len() + chunk.len() > MAX_RELEASES_RESPONSE_BYTES {
+        if body.len().saturating_add(chunk.len()) > MAX_RELEASES_RESPONSE_BYTES {
             return Err(format!(
-                "GitHub releases response exceeded {} bytes",
+                "{source_label} response exceeded {} bytes",
                 MAX_RELEASES_RESPONSE_BYTES
             ));
         }
         body.extend_from_slice(&chunk);
     }
 
-    let releases = serde_json::from_slice::<Vec<GitHubRelease>>(&body)
-        .map_err(|error| format!("Failed to parse GitHub releases response: {error}"))?;
-
-    select_latest_release(&releases, current_version)
-        .ok_or_else(|| "No published Rust-Srec release found".to_string())
+    parse_update_feed_response(&body, current_version, license_updates_until(state))
 }
 
 #[tauri::command]
@@ -317,5 +507,201 @@ mod tests {
 
         let up_to_date = select_latest_release(&releases, "0.9.2").expect("should pick release");
         assert!(!up_to_date.update_available);
+    }
+
+    #[test]
+    fn resolves_custom_feed_url_and_rejects_invalid_non_empty_urls() {
+        assert_eq!(resolve_update_feed_url(None), Ok(GITHUB_RELEASES_API_URL));
+        assert_eq!(
+            resolve_update_feed_url(Some("")),
+            Ok(GITHUB_RELEASES_API_URL)
+        );
+        assert_eq!(
+            resolve_update_feed_url(Some("   \t\n ")),
+            Ok(GITHUB_RELEASES_API_URL)
+        );
+        assert_eq!(
+            resolve_update_feed_url(Some("  https://updates.srec.rs/desktop/latest.json  ")),
+            Ok("https://updates.srec.rs/desktop/latest.json")
+        );
+
+        for invalid in [
+            "http://updates.srec.rs/desktop/latest.json",
+            "https://user:secret@updates.srec.rs/desktop/latest.json",
+            "https://updates.srec.rs/desktop/latest feed.json",
+            "https://updates.srec.rs/desktop/\nlatest.json",
+            "https://",
+        ] {
+            assert!(
+                resolve_update_feed_url(Some(invalid)).is_err(),
+                "expected invalid feed URL {invalid:?} to fail instead of falling back"
+            );
+        }
+    }
+
+    #[test]
+    fn parses_compact_update_feed_with_bom_and_truncates_long_notes() {
+        let long_notes = "更新内容。".repeat(120);
+        let payload = serde_json::json!({
+            "version": "0.9.0",
+            "build_date": 1796256000_i64,
+            "published_at": "2026-12-03T12:00:00Z",
+            "notes_excerpt": long_notes,
+            "release_url": "https://updates.srec.rs/releases/0.9.0",
+        });
+        let mut bytes = vec![0xEF, 0xBB, 0xBF];
+        bytes.extend_from_slice(&serde_json::to_vec(&payload).expect("serialize compact feed"));
+
+        let info = parse_update_feed_response(&bytes, "0.8.5", None).expect("valid compact feed");
+        assert_eq!(info.current_version, "0.8.5");
+        assert_eq!(info.latest_version, "0.9.0");
+        assert!(info.update_available);
+        assert_eq!(info.release_url, "https://updates.srec.rs/releases/0.9.0");
+        assert_eq!(info.published_at.as_deref(), Some("2026-12-03T12:00:00Z"));
+        assert_eq!(info.build_date, Some(1796256000));
+        assert_eq!(info.covered_by_license, None);
+
+        let notes = info.notes_excerpt.as_deref().expect("truncated notes");
+        assert!(notes.ends_with("..."));
+        assert!(notes.chars().count() <= MAX_NOTES_EXCERPT_CHARS);
+
+        let serialized = serde_json::to_value(&info).expect("serialize update info");
+        assert_eq!(
+            serialized.get("buildDate"),
+            Some(&serde_json::json!(1796256000))
+        );
+        assert!(serialized.get("coveredByLicense").is_none());
+    }
+
+    #[test]
+    fn rejects_compact_feed_with_invalid_url_version_or_build_date() {
+        for bad_url in [
+            "http://updates.srec.rs/releases/0.9.0",
+            "javascript:alert(1)",
+            "https://",
+            "   ",
+            "https://updates.srec.rs/releases/0.9.0 extra",
+            "https://updates.srec.rs/releases/\n0.9.0",
+            "https://user:pass@updates.srec.rs/releases/0.9.0",
+        ] {
+            let payload = serde_json::json!({
+                "version": "0.9.0",
+                "release_url": bad_url,
+            });
+            let bytes = serde_json::to_vec(&payload).expect("serialize payload");
+            assert!(
+                parse_update_feed_response(&bytes, "0.8.0", None).is_err(),
+                "expected invalid release_url {bad_url:?} to fail"
+            );
+        }
+
+        for bad_version in ["0.9.0-rc.1", "0.9.0-beta.2", "v0.9.0", "0.9", "invalid"] {
+            let payload = serde_json::json!({
+                "version": bad_version,
+                "release_url": "https://updates.srec.rs/releases/0.9.0",
+            });
+            let bytes = serde_json::to_vec(&payload).expect("serialize payload");
+            assert!(
+                parse_update_feed_response(&bytes, "0.8.0", None).is_err(),
+                "expected invalid/unstable version {bad_version:?} to fail"
+            );
+        }
+
+        for bad_build_date in [0_i64, -1_i64, i64::MAX] {
+            let payload = serde_json::json!({
+                "version": "0.9.0",
+                "build_date": bad_build_date,
+                "release_url": "https://updates.srec.rs/releases/0.9.0",
+            });
+            let bytes = serde_json::to_vec(&payload).expect("serialize payload");
+            assert!(
+                parse_update_feed_response(&bytes, "0.8.0", Some(1796256000)).is_err(),
+                "expected out-of-range build_date {bad_build_date} to fail"
+            );
+        }
+
+        assert!(parse_update_feed_response(b"\"unexpected\"", "0.8.0", None).is_err());
+    }
+
+    #[test]
+    fn parses_github_releases_array_preserving_default_behavior() {
+        let payload = serde_json::json!([
+            {
+                "tag_name": "mesio-v2.0.0",
+                "html_url": "https://github.com/hua0512/rust-srec/releases/tag/mesio-v2.0.0",
+                "draft": false,
+                "prerelease": false
+            },
+            {
+                "tag_name": "rust-srec-v0.10.0-rc.1",
+                "html_url": "https://github.com/hua0512/rust-srec/releases/tag/rust-srec-v0.10.0-rc.1",
+                "draft": false,
+                "prerelease": true
+            },
+            {
+                "tag_name": "rust-srec-v0.9.2",
+                "html_url": "https://github.com/hua0512/rust-srec/releases/tag/rust-srec-v0.9.2",
+                "draft": false,
+                "prerelease": false,
+                "published_at": "2026-10-01T00:00:00Z",
+                "body": "Release notes"
+            }
+        ]);
+        let bytes = serde_json::to_vec(&payload).expect("serialize github releases");
+
+        let info = parse_update_feed_response(&bytes, "0.8.0", Some(1796256000))
+            .expect("valid github releases array");
+        assert_eq!(info.latest_version, "0.9.2");
+        assert!(info.update_available);
+        assert_eq!(info.build_date, None);
+        assert_eq!(info.covered_by_license, None);
+
+        let serialized = serde_json::to_value(&info).expect("serialize update info");
+        assert!(serialized.get("buildDate").is_none());
+        assert!(serialized.get("coveredByLicense").is_none());
+    }
+
+    #[test]
+    fn evaluates_license_coverage_startup_suppression_and_notification_copy() {
+        let payload = serde_json::to_vec(&serde_json::json!({
+            "version": "0.9.0",
+            "build_date": 1796256000_i64,
+            "release_url": "https://updates.srec.rs/releases/0.9.0",
+        }))
+        .expect("serialize compact feed");
+
+        let covered_before =
+            parse_update_feed_response(&payload, "0.8.0", Some(1796256001)).expect("covered");
+        assert_eq!(covered_before.covered_by_license, Some(true));
+        assert!(should_notify_startup_update(&covered_before, None));
+
+        let covered_exact =
+            parse_update_feed_response(&payload, "0.8.0", Some(1796256000)).expect("inclusive");
+        assert_eq!(covered_exact.covered_by_license, Some(true));
+        assert!(should_notify_startup_update(&covered_exact, None));
+
+        let uncovered =
+            parse_update_feed_response(&payload, "0.8.0", Some(1796255999)).expect("uncovered");
+        assert_eq!(uncovered.covered_by_license, Some(false));
+        assert!(!should_notify_startup_update(&uncovered, None));
+
+        let oss_default = parse_update_feed_response(&payload, "0.8.0", None).expect("oss");
+        assert_eq!(oss_default.covered_by_license, None);
+        assert!(should_notify_startup_update(&oss_default, None));
+        assert!(!should_notify_startup_update(&oss_default, Some("0.9.0")));
+
+        for locale in [DesktopLocale::En, DesktopLocale::ZhCn] {
+            let (title, body) = update_available_notification_copy(&uncovered, locale);
+            assert!(!title.is_empty());
+            assert!(body.contains("0.9.0"), "{locale:?} body: {body}");
+            assert!(body.contains("0.8.0"), "{locale:?} body: {body}");
+            assert!(!body.contains("%{"), "uninterpolated placeholder in {body}");
+        }
+
+        assert_eq!(is_covered_by_license(None, Some(1796256000)), None);
+        assert_eq!(is_covered_by_license(Some(1796256000), None), None);
+
+        assert!(is_truthy_env_value(Some("1")));
+        assert!(!is_truthy_env_value(Some("0")));
     }
 }
