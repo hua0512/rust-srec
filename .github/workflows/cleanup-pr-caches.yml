@@ -1,107 +1,108 @@
 name: Clean Actions caches
 
 on:
-  pull_request_target:
-    types: [closed]
   workflow_run:
     workflows: ["Pull Request CI"]
     types: [completed]
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   actions: write
+  pull-requests: read
 
 jobs:
-  cleanup:
-    if: github.event_name == 'pull_request_target'
-    runs-on: ubuntu-latest
-    steps:
-      # This runs with base-repository permissions. Never check out PR code here.
-      - uses: actions/github-script@v9
-        with:
-          script: |
-            const ref = `refs/pull/${context.payload.pull_request.number}/merge`;
-            const caches = await github.paginate(github.rest.actions.getActionsCacheList, {
-              ...context.repo,
-              ref,
-              per_page: 100,
-            });
-            for (const cache of caches) {
-              if (cache.ref !== ref) {
-                throw new Error(`Unexpected cache ref: ${cache.ref}`);
-              }
-              try {
-                await github.rest.actions.deleteActionsCacheById({
-                  ...context.repo,
-                  cache_id: cache.id,
-                });
-              } catch (error) {
-                // GitHub may evict a cache between listing and deletion.
-                if (error.status !== 404) throw error;
-              }
-              // Large PR caches can require hundreds of deletes; avoid API bursts.
-              await new Promise(resolve => setTimeout(resolve, 1000));
-            }
-            core.info(`Deleted ${caches.length} caches for ${ref}`);
-
   # Keep only the newest rust-cache entry per job/platform on main so lockfile
-  # updates do not pile up multiple ~5 GB generations and trigger 10 GB LRU eviction.
-  prune-main-caches:
+  # updates do not pile up multiple ~4 GB generations and trigger 10 GB LRU
+  # eviction, and sweep any caches left by closed PRs (e.g. pnpm/pip lockfile
+  # changes) from this trusted main-branch run.
+  prune-caches:
     concurrency:
-      group: prune-main-caches
+      group: prune-caches
       cancel-in-progress: false
     if: |
-      github.event_name == 'workflow_run' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      github.repository == 'hua0512/rust-srec'
+      github.repository == 'hua0512/rust-srec' && (
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event_name == 'workflow_run' &&
+          github.event.workflow_run.event == 'push' &&
+          github.event.workflow_run.head_branch == 'main'
+        )
+      )
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@v9
         with:
           script: |
-            const ref = 'refs/heads/main';
             const caches = await github.paginate(github.rest.actions.getActionsCacheList, {
               ...context.repo,
-              ref,
               per_page: 100,
             });
 
             const toDelete = [];
             const rustGroups = new Map();
+            const prCaches = new Map();
 
             for (const cache of caches) {
-              if (cache.ref !== ref) continue;
-              if (cache.key.startsWith('sccache/')) {
-                toDelete.push(cache);
+              if (cache.ref === 'refs/heads/main') {
+                if (cache.key.startsWith('v0-rust-')) {
+                  // Key format: v0-rust-<shared-key>-<os>-<arch>-<env-hash>-<lock-hash>
+                  const match = cache.key.match(/^(v0-rust-.+)-[0-9a-f]{8}-[0-9a-f]{8}$/);
+                  if (!match) continue;
+                  const group = match[1];
+                  if (!rustGroups.has(group)) rustGroups.set(group, []);
+                  rustGroups.get(group).push(cache);
+                }
                 continue;
               }
-              if (cache.key.startsWith('v0-rust-')) {
-                // Key format: v0-rust-<shared-key>-<os>-<arch>-<env-hash>-<lock-hash>
-                const match = cache.key.match(/^(v0-rust-.+)-[0-9a-f]{8}-[0-9a-f]{8}$/);
-                if (!match) continue;
-                const group = match[1];
-                if (!rustGroups.has(group)) rustGroups.set(group, []);
-                rustGroups.get(group).push(cache);
+
+              const prMatch = cache.ref?.match(/^refs\/pull\/(\d+)\/(?:merge|head)$/);
+              if (prMatch) {
+                const pullNumber = Number.parseInt(prMatch[1], 10);
+                if (!prCaches.has(pullNumber)) prCaches.set(pullNumber, []);
+                prCaches.get(pullNumber).push(cache);
               }
             }
 
             for (const entries of rustGroups.values()) {
               entries.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-              toDelete.push(...entries.slice(1));
+              for (const cache of entries.slice(1)) {
+                toDelete.push({ cache, kind: 'main' });
+              }
             }
 
-            let deleted = 0;
-            for (const cache of toDelete) {
+            for (const [pullNumber, entries] of prCaches) {
+              try {
+                const { data: pr } = await github.rest.pulls.get({
+                  ...context.repo,
+                  pull_number: pullNumber,
+                });
+                if (pr.state === 'closed') {
+                  for (const cache of entries) {
+                    toDelete.push({ cache, kind: 'pr' });
+                  }
+                }
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+            }
+
+            let mainDeleted = 0;
+            let prDeleted = 0;
+            for (const { cache, kind } of toDelete) {
               try {
                 await github.rest.actions.deleteActionsCacheById({
                   ...context.repo,
                   cache_id: cache.id,
                 });
-                deleted++;
+                if (kind === 'main') mainDeleted++;
+                else prDeleted++;
               } catch (error) {
+                // GitHub may evict a cache between listing and deletion.
                 if (error.status !== 404) throw error;
               }
               await new Promise(resolve => setTimeout(resolve, 250));
             }
-            core.info(`Pruned ${deleted} superseded main caches out of ${caches.length} total`);
+            core.info(
+              `Pruned ${mainDeleted + prDeleted} caches (${mainDeleted} superseded main, ${prDeleted} closed PR) out of ${caches.length} total`,
+            );
