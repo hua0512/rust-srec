@@ -61,6 +61,10 @@ impl SrecMcpServer {
             cpu_usage: system_health.cpu_usage,
             memory_usage: system_health.memory_usage,
             capabilities: crate::api::routes::health::active_capabilities(),
+            // MCP `system_health` is callable with read-only API keys and by
+            // LLM clients, so license metadata (subscription/expiry details)
+            // is never exposed here.
+            license: None,
         };
         Ok(CallToolResult::success(vec![ContentBlock::json(
             &response,

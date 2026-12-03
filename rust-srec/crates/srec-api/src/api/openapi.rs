@@ -13,7 +13,7 @@ use crate::api::models::{
     ComponentHealth, CreateFilterRequest, CreateStreamerRequest, CreateTemplateRequest,
     DanmuRatePoint, DanmuTopTalker, DanmuWordFrequency, ExtractMetadataRequest,
     ExtractMetadataResponse, FilterResponse, GlobalConfigResponse, HealthResponse, JobResponse,
-    PaginatedResponse, ParseMetadataResponse, ParseUrlRequest, ParseUrlResponse,
+    LicenseStatus, PaginatedResponse, ParseMetadataResponse, ParseUrlRequest, ParseUrlResponse,
     PipelineStatsResponse, PlatformConfigResponse, ResolveUrlRequest, ResolveUrlResponse,
     SessionDanmuStatisticsResponse, SessionResponse, StreamerResponse, TemplateResponse,
     UpdateFilterRequest, UpdateGlobalConfigRequest, UpdatePriorityRequest, UpdateStreamerRequest,
@@ -324,6 +324,7 @@ pub struct MessageResponse {
         schemas(
             // Health schemas
             HealthResponse,
+            LicenseStatus,
             ComponentHealth,
             crate::api::schemas::DiskUsage,
             LivenessResponse,

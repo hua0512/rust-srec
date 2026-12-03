@@ -12,6 +12,7 @@ import {
 import { DagPipelineDefinitionSchema } from './pipeline';
 import { ProxyRouteSchema } from './proxies';
 import { DirectStreamFormatSchema } from './direct-downloads';
+import { LicenseStatusSchema } from './license';
 
 // --- System Schemas ---
 
@@ -190,6 +191,7 @@ export const HealthSchema = z.object({
   memory_usage: z.number(),
   components: z.array(ComponentHealthSchema).default([]),
   capabilities: z.array(z.string()).default([]),
+  license: LicenseStatusSchema.nullable().optional(),
 });
 
 // Pipeline counts by the status the pipeline list filters on: an unfinished

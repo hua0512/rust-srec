@@ -108,6 +108,11 @@ export function isNotFoundError(error: unknown): boolean {
   return isBackendStatus(error, 404);
 }
 
+/** True when the backend rejected the write due to a conflict (HTTP 409). */
+export function isConflictError(error: unknown): boolean {
+  return isBackendStatus(error, 409);
+}
+
 // Body code the backend attaches to the 403 it returns once the account behind
 // a credential has been deactivated. It is the only 403 `/auth/refresh` itself
 // produces, which is how server/tokenRefresh.ts tells it apart from a 403

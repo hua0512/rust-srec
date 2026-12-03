@@ -20,8 +20,10 @@ import {
   Languages,
   KeyRound,
   Network,
+  BadgeCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useHasBackendCapability } from '@/hooks/use-backend-capabilities';
 import { isTauriRuntime } from '@/utils/tauri';
 import { motion } from 'motion/react';
 import { Separator } from '@/components/ui/separator';
@@ -37,9 +39,10 @@ interface SidebarItem {
   description: string;
 }
 
-function ConfigLayout() {
+export function ConfigLayout() {
   const { pathname } = useLocation();
   const { i18n } = useLingui();
+  const hasLicenseManagement = useHasBackendCapability('license_management');
 
   const sidebarItems: SidebarItem[] = [
     {
@@ -88,6 +91,16 @@ function ConfigLayout() {
       icon: KeyRound,
       description: i18n._(msg`Programmatic & MCP access`),
     },
+    ...(hasLicenseManagement
+      ? [
+          {
+            title: i18n._(msg`License`),
+            href: '/config/license',
+            icon: BadgeCheck,
+            description: i18n._(msg`Subscription & license status`),
+          },
+        ]
+      : []),
     {
       title: i18n._(msg`Logging`),
       href: '/config/logging',

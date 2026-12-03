@@ -53,6 +53,9 @@ const AuthedDashboardConfigDesktopLazyRouteImport = createFileRoute(
 const AuthedDashboardConfigLanguageLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/config/language',
 )()
+const AuthedDashboardConfigLicenseLazyRouteImport = createFileRoute(
+  '/_authed/_dashboard/config/license',
+)()
 const AuthedDashboardConfigLoggingLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/config/logging',
 )()
@@ -214,6 +217,16 @@ const AuthedDashboardConfigLanguageLazyRoute =
     getParentRoute: () => AuthedDashboardConfigRouteRoute,
   } as any).lazy(() =>
     import('./routes/_authed/_dashboard/config/language.lazy').then(
+      (d) => d.Route,
+    ),
+  )
+const AuthedDashboardConfigLicenseLazyRoute =
+  AuthedDashboardConfigLicenseLazyRouteImport.update({
+    id: '/license',
+    path: '/license',
+    getParentRoute: () => AuthedDashboardConfigRouteRoute,
+  } as any).lazy(() =>
+    import('./routes/_authed/_dashboard/config/license.lazy').then(
       (d) => d.Route,
     ),
   )
@@ -579,6 +592,7 @@ export interface FileRoutesByFullPath {
   '/config/backup': typeof AuthedDashboardConfigBackupLazyRoute
   '/config/desktop': typeof AuthedDashboardConfigDesktopLazyRoute
   '/config/language': typeof AuthedDashboardConfigLanguageLazyRoute
+  '/config/license': typeof AuthedDashboardConfigLicenseLazyRoute
   '/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
   '/config/theme': typeof AuthedDashboardConfigThemeLazyRoute
@@ -628,6 +642,7 @@ export interface FileRoutesByTo {
   '/config/backup': typeof AuthedDashboardConfigBackupLazyRoute
   '/config/desktop': typeof AuthedDashboardConfigDesktopLazyRoute
   '/config/language': typeof AuthedDashboardConfigLanguageLazyRoute
+  '/config/license': typeof AuthedDashboardConfigLicenseLazyRoute
   '/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
   '/config/theme': typeof AuthedDashboardConfigThemeLazyRoute
@@ -681,6 +696,7 @@ export interface FileRoutesById {
   '/_authed/_dashboard/config/backup': typeof AuthedDashboardConfigBackupLazyRoute
   '/_authed/_dashboard/config/desktop': typeof AuthedDashboardConfigDesktopLazyRoute
   '/_authed/_dashboard/config/language': typeof AuthedDashboardConfigLanguageLazyRoute
+  '/_authed/_dashboard/config/license': typeof AuthedDashboardConfigLicenseLazyRoute
   '/_authed/_dashboard/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/_authed/_dashboard/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
   '/_authed/_dashboard/config/theme': typeof AuthedDashboardConfigThemeLazyRoute
@@ -732,6 +748,7 @@ export interface FileRouteTypes {
     | '/config/backup'
     | '/config/desktop'
     | '/config/language'
+    | '/config/license'
     | '/config/logging'
     | '/config/proxies'
     | '/config/theme'
@@ -781,6 +798,7 @@ export interface FileRouteTypes {
     | '/config/backup'
     | '/config/desktop'
     | '/config/language'
+    | '/config/license'
     | '/config/logging'
     | '/config/proxies'
     | '/config/theme'
@@ -833,6 +851,7 @@ export interface FileRouteTypes {
     | '/_authed/_dashboard/config/backup'
     | '/_authed/_dashboard/config/desktop'
     | '/_authed/_dashboard/config/language'
+    | '/_authed/_dashboard/config/license'
     | '/_authed/_dashboard/config/logging'
     | '/_authed/_dashboard/config/proxies'
     | '/_authed/_dashboard/config/theme'
@@ -981,6 +1000,13 @@ declare module '@tanstack/react-router' {
       path: '/language'
       fullPath: '/config/language'
       preLoaderRoute: typeof AuthedDashboardConfigLanguageLazyRouteImport
+      parentRoute: typeof AuthedDashboardConfigRouteRoute
+    }
+    '/_authed/_dashboard/config/license': {
+      id: '/_authed/_dashboard/config/license'
+      path: '/license'
+      fullPath: '/config/license'
+      preLoaderRoute: typeof AuthedDashboardConfigLicenseLazyRouteImport
       parentRoute: typeof AuthedDashboardConfigRouteRoute
     }
     '/_authed/_dashboard/config/logging': {
@@ -1237,6 +1263,7 @@ interface AuthedDashboardConfigRouteRouteChildren {
   AuthedDashboardConfigBackupLazyRoute: typeof AuthedDashboardConfigBackupLazyRoute
   AuthedDashboardConfigDesktopLazyRoute: typeof AuthedDashboardConfigDesktopLazyRoute
   AuthedDashboardConfigLanguageLazyRoute: typeof AuthedDashboardConfigLanguageLazyRoute
+  AuthedDashboardConfigLicenseLazyRoute: typeof AuthedDashboardConfigLicenseLazyRoute
   AuthedDashboardConfigLoggingLazyRoute: typeof AuthedDashboardConfigLoggingLazyRoute
   AuthedDashboardConfigProxiesLazyRoute: typeof AuthedDashboardConfigProxiesLazyRoute
   AuthedDashboardConfigThemeLazyRoute: typeof AuthedDashboardConfigThemeLazyRoute
@@ -1260,6 +1287,8 @@ const AuthedDashboardConfigRouteRouteChildren: AuthedDashboardConfigRouteRouteCh
       AuthedDashboardConfigDesktopLazyRoute,
     AuthedDashboardConfigLanguageLazyRoute:
       AuthedDashboardConfigLanguageLazyRoute,
+    AuthedDashboardConfigLicenseLazyRoute:
+      AuthedDashboardConfigLicenseLazyRoute,
     AuthedDashboardConfigLoggingLazyRoute:
       AuthedDashboardConfigLoggingLazyRoute,
     AuthedDashboardConfigProxiesLazyRoute:

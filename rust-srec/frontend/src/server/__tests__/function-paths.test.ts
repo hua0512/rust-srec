@@ -1,4 +1,5 @@
 import { updateGlobalConfig, updatePlatformConfig } from '../functions/config';
+import { updateLicense } from '../functions/license';
 import { createChannel } from '../functions/notifications';
 import { testProxy, updateProxy } from '../functions/proxies';
 import { updateStreamer } from '../functions/streamers';
@@ -143,6 +144,22 @@ describe('server function request bodies', () => {
         },
       }),
     );
+  });
+
+  it('rejects empty license updates and trims tokens before PUT /license', async () => {
+    await expectNoRequest(() => updateLicense({ data: {} }));
+    await expectNoRequest(() => updateLicense({ data: { token: '   ' } }));
+    await expect(
+      requestedBody(() => updateLicense({ data: { token: '  srec_tok  ' } })),
+    ).resolves.toBe('{"token":"srec_tok"}');
+    expect(fetchBackendMock.mock.calls[0][0]).toBe('/license');
+    expect((fetchBackendMock.mock.calls[0][1] as RequestInit).method).toBe(
+      'PUT',
+    );
+    fetchBackendMock.mockClear();
+    await expect(
+      requestedBody(() => updateLicense({ data: { network_route: 'asia' } })),
+    ).resolves.toBe('{"network_route":"asia"}');
   });
 
   // The channel editor submits `settings` as the object it built, which is what

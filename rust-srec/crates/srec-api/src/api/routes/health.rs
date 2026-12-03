@@ -102,6 +102,7 @@ pub async fn health_check(
         cpu_usage: system_health.cpu_usage,
         memory_usage: system_health.memory_usage,
         capabilities: active_capabilities(),
+        license: None,
     }))
 }
 

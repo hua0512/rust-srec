@@ -1286,6 +1286,41 @@ pub struct SessionFilterParams {
 // Health DTOs
 // ============================================================================
 
+/// Optional license status advertised on `/api/health` when a backend enables
+/// the `license_management` capability.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct LicenseStatus {
+    /// License state (`"active"`, `"updates_expired"`, `"revoked"`, `"invalid"`, or `"none"`).
+    pub status: String,
+    /// Optional subscription or edition plan name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan: Option<String>,
+    /// Entitled feature keys unlocked by this license.
+    #[serde(default)]
+    pub features: Vec<String>,
+    /// Unix timestamp (seconds) until which software updates are included.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updates_until: Option<i64>,
+    /// Unix timestamp (seconds) until which cloud features remain active.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<i64>,
+    /// Unix timestamp (seconds) of the last successful online license refresh.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refreshed_at: Option<i64>,
+    /// Where the active license was loaded from (`"env"`, `"file"`, or `"none"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    /// Redacted license identifier for display only (for example a prefix; never raw credentials).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub license_id: Option<String>,
+    /// Preferred license verification network route (`"auto"`, `"global"`, or `"asia"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub network_route: Option<String>,
+    /// True when the license is currently operating from cached offline validation.
+    #[serde(default)]
+    pub offline: bool,
+}
+
 /// Health check response.
 #[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
 pub struct HealthResponse {
@@ -1298,6 +1333,9 @@ pub struct HealthResponse {
     /// Optional backend capabilities active in this server instance.
     #[serde(default)]
     pub capabilities: Vec<String>,
+    /// Optional license status when the server enables license management.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub license: Option<LicenseStatus>,
 }
 
 /// Component health status.

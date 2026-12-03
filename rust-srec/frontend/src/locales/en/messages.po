@@ -888,7 +888,7 @@ msgstr "Action"
 msgid "Action is required"
 msgstr "Action is required"
 
-#: src/components/layout/site-header.tsx:75
+#: src/components/layout/site-header.tsx:76
 #: src/components/pipeline/workflows/step-library.tsx:713
 #: src/components/proxies/proxy-references.tsx:164
 #: src/lib/menu-list.ts:88
@@ -900,6 +900,14 @@ msgstr "Action presets"
 msgid "Actions"
 msgstr "Actions"
 
+#: src/components/config/license/license-panel.tsx:539
+msgid "Activate license"
+msgstr "Activate license"
+
+#: src/components/config/license/license-panel.tsx:490
+msgid "Activate or replace your license token and select the verification network route."
+msgstr "Activate or replace your license token and select the verification network route."
+
 #: src/components/config/desktop/backend-security-card.tsx:121
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:232
 #: src/routes/_authed/_dashboard/config/language.lazy.tsx:113
@@ -909,6 +917,11 @@ msgstr "Active"
 
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:474
 msgctxt "downloads"
+msgid "Active"
+msgstr "Active"
+
+#: src/components/config/license/license-panel.tsx:79
+msgctxt "license-status"
 msgid "Active"
 msgstr "Active"
 
@@ -1482,7 +1495,7 @@ msgstr "API key revoked"
 
 #: src/components/sidebar/user-menu.tsx:119
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:133
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:86
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:89
 msgid "API Keys"
 msgstr "API Keys"
 
@@ -1514,7 +1527,7 @@ msgstr "App Token"
 msgid "App uses anonymous playback. Web is retained for compatibility. Audio only always uses Web."
 msgstr "App uses anonymous playback. Web is retained for compatibility. Audio only always uses Web."
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:101
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:114
 msgid "Appearance & style"
 msgstr "Appearance & style"
 
@@ -1621,6 +1634,11 @@ msgstr "Arguments require program mode"
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:182
 msgid "Artist"
 msgstr "Artist"
+
+#: src/components/config/license/license-panel.tsx:583
+msgctxt "license-network-route"
+msgid "Asia"
+msgstr "Asia"
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:689
 msgid "Ask for confirmation before quitting when recordings are currently in progress."
@@ -1762,6 +1780,11 @@ msgstr "Authorize in your browser using the link below, then return here and con
 #: src/components/config/engines/forms/mesio-sections.tsx:257
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:70
 #: src/components/player/player-card.tsx:290
+msgid "Auto"
+msgstr "Auto"
+
+#: src/components/config/license/license-panel.tsx:577
+msgctxt "license-network-route"
 msgid "Auto"
 msgstr "Auto"
 
@@ -1955,8 +1978,8 @@ msgid "Backup"
 msgstr "Backup"
 
 #: src/components/config/global/backup-restore-card.tsx:266
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:104
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:107
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:117
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:120
 msgid "Backup & Restore"
 msgstr "Backup & Restore"
 
@@ -2767,7 +2790,7 @@ msgstr "Choose which accounts sign in to the platform."
 msgid "Choose which Aliyun Drive space receives uploaded files, or follow the account's default drive."
 msgstr "Choose which Aliyun Drive space receives uploaded files, or follow the account's default drive."
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:113
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:126
 msgid "Choose your display language"
 msgstr "Choose your display language"
 
@@ -2921,6 +2944,10 @@ msgstr "Cloud (Rclone)"
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:223
 msgid "Cloud (Rship)"
 msgstr "Cloud (Rship)"
+
+#: src/components/config/license/license-panel.tsx:449
+msgid "Cloud features active until"
+msgstr "Cloud features active until"
 
 #: src/components/player/playback-details.tsx:56
 #: src/components/player/stream-info-card.tsx:33
@@ -4498,7 +4525,7 @@ msgstr "Deselect All"
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:196
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:525
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:54
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:57
 msgid "Desktop"
 msgstr "Desktop"
 
@@ -5120,7 +5147,7 @@ msgstr "Earlier steps pass no files on, so it receives nothing to work on."
 #: src/components/config/templates/template-card.tsx:150
 #: src/components/credentials/account-row.tsx:222
 #: src/components/credentials/account-row.tsx:280
-#: src/components/layout/site-header.tsx:80
+#: src/components/layout/site-header.tsx:81
 #: src/components/notifications/channel-card.tsx:145
 #: src/components/pipeline/presets/preset-card.tsx:106
 #: src/components/pipeline/recipes/recipe-card.tsx:320
@@ -5331,7 +5358,7 @@ msgstr "Engine, Output & Workflow"
 #: src/components/config/global/backup-restore-card.tsx:437
 #: src/components/config/templates/template-editor.tsx:290
 #: src/components/layout/site-header.tsx:66
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:74
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:77
 msgid "Engines"
 msgstr "Engines"
 
@@ -5416,6 +5443,11 @@ msgstr "Enter the new credentials in full. Token and login fields left empty are
 #: src/routes/_public/login.lazy.tsx:149
 msgid "Enter your credentials to access your account"
 msgstr "Enter your credentials to access your account"
+
+#: src/components/config/license/license-panel.tsx:125
+msgctxt "license-source"
+msgid "Environment variable"
+msgstr "Environment variable"
 
 #: src/components/config/desktop/external-tools-card.tsx:62
 #: src/components/notifications/events/payload-preview.tsx:34
@@ -5560,7 +5592,7 @@ msgstr "Execution Settings"
 msgid "Execution time (default)"
 msgstr "Execution time (default)"
 
-#: src/components/layout/site-header.tsx:72
+#: src/components/layout/site-header.tsx:73
 msgid "Executions"
 msgstr "Executions"
 
@@ -5935,6 +5967,11 @@ msgstr "Failed to load events"
 msgid "Failed to load jobs"
 msgstr "Failed to load jobs"
 
+#: src/components/config/license/license-panel.tsx:249
+#: src/components/config/license/license-panel.tsx:291
+msgid "Failed to load license status"
+msgstr "Failed to load license status"
+
 #: src/components/logging/log-file-browser.tsx:292
 msgid "Failed to load log files"
 msgstr "Failed to load log files"
@@ -6043,6 +6080,10 @@ msgstr "Failed to query BaiduPCS-Go status."
 msgid "Failed to reconnect"
 msgstr "Failed to reconnect"
 
+#: src/components/config/license/license-panel.tsx:212
+msgid "Failed to remove license"
+msgstr "Failed to remove license"
+
 #: src/components/config/desktop/backend-security-card.tsx:298
 msgid "Failed to restart Rust-Srec"
 msgstr "Failed to restart Rust-Srec"
@@ -6141,9 +6182,17 @@ msgstr "Failed to update filter"
 msgid "Failed to update launch at login setting"
 msgstr "Failed to update launch at login setting"
 
+#: src/components/config/license/license-panel.tsx:188
+msgid "Failed to update license"
+msgstr "Failed to update license"
+
 #: src/routes/_authed/_dashboard/config/logging.lazy.tsx:125
 msgid "Failed to update logging configuration"
 msgstr "Failed to update logging configuration"
+
+#: src/components/config/license/license-panel.tsx:200
+msgid "Failed to update network route"
+msgstr "Failed to update network route"
 
 #. placeholder {0}: error.message
 #: src/routes/_authed/_dashboard/config/platforms/$platformId.lazy.tsx:67
@@ -6784,11 +6833,16 @@ msgid "Gift items"
 msgstr "Gift items"
 
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:120
-#: src/components/layout/site-header.tsx:71
+#: src/components/layout/site-header.tsx:72
 #: src/components/pipeline/review/review-entry-card.tsx:89
 #: src/components/pipeline/step-in-use-dialog.tsx:110
 #: src/components/proxies/proxy-references.tsx:82
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:46
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:49
+msgid "Global"
+msgstr "Global"
+
+#: src/components/config/license/license-panel.tsx:580
+msgctxt "license-network-route"
 msgid "Global"
 msgstr "Global"
 
@@ -6976,7 +7030,7 @@ msgstr "Headers ({0})"
 msgid "Headers & Proxy"
 msgstr "Headers & Proxy"
 
-#: src/components/layout/site-header.tsx:78
+#: src/components/layout/site-header.tsx:79
 msgid "Health"
 msgstr "Health"
 
@@ -7106,7 +7160,7 @@ msgid "HLS stream fixing pipeline"
 msgstr "HLS stream fixing pipeline"
 
 #: src/components/default-catch-boundary.tsx:47
-#: src/components/layout/site-header.tsx:109
+#: src/components/layout/site-header.tsx:110
 msgid "Home"
 msgstr "Home"
 
@@ -7390,6 +7444,10 @@ msgstr "Include original files in outputs"
 msgid "Include Recording Metadata"
 msgstr "Include Recording Metadata"
 
+#: src/components/config/license/license-panel.tsx:469
+msgid "Included features"
+msgstr "Included features"
+
 #: src/components/pipeline/workflows/flow-editor/start-node.tsx:53
 msgid "Incoming files"
 msgstr "Incoming files"
@@ -7520,6 +7578,11 @@ msgstr "Interval between checks to see if a streamer is live."
 msgid "Interval between offline checks."
 msgstr "Interval between offline checks."
 
+#: src/components/config/license/license-panel.tsx:106
+msgctxt "license-status"
+msgid "Invalid"
+msgstr "Invalid"
+
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:289
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:277
 msgid "Invalid download URL"
@@ -7602,7 +7665,7 @@ msgstr "Job cancelled"
 msgid "Job Configuration"
 msgstr "Job Configuration"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:71
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:74
 msgid "Job configurations"
 msgstr "Job configurations"
 
@@ -7634,7 +7697,7 @@ msgstr "Job retry initiated"
 msgid "Job Timeouts"
 msgstr "Job Timeouts"
 
-#: src/components/layout/site-header.tsx:73
+#: src/components/layout/site-header.tsx:74
 #: src/lib/menu-list.ts:98
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:410
 msgid "Jobs"
@@ -7791,7 +7854,7 @@ msgstr "Keyword"
 msgid "Label"
 msgstr "Label"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:110
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:123
 msgid "Language"
 msgstr "Language"
 
@@ -7836,6 +7899,10 @@ msgstr "Last refreshed"
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:194
 msgid "Last used"
 msgstr "Last used"
+
+#: src/components/config/license/license-panel.tsx:459
+msgid "Last verified"
+msgstr "Last verified"
 
 #: src/components/player/player-card.tsx:310
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:236
@@ -7923,6 +7990,46 @@ msgstr "Level"
 #: src/components/pipeline/preset-summary.ts:351
 msgid "level {level}"
 msgstr "level {level}"
+
+#: src/components/config/license/license-panel.tsx:219
+#: src/components/config/license/license-panel.tsx:239
+#: src/components/config/license/license-panel.tsx:261
+#: src/components/config/license/license-panel.tsx:281
+#: src/components/config/license/license-panel.tsx:303
+#: src/components/config/license/license-panel.tsx:349
+#: src/components/layout/site-header.tsx:67
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:97
+msgid "License"
+msgstr "License"
+
+#: src/components/config/license/license-panel.tsx:405
+msgid "License change rejected"
+msgstr "License change rejected"
+
+#: src/components/config/license/license-panel.tsx:414
+msgid "License ID"
+msgstr "License ID"
+
+#: src/components/config/license/license-panel.tsx:488
+msgid "License key & verification"
+msgstr "License key & verification"
+
+#: src/components/config/license/license-panel.tsx:263
+msgid "License management is not enabled on this server instance."
+msgstr "License management is not enabled on this server instance."
+
+#: src/components/config/license/license-panel.tsx:209
+msgid "License removed"
+msgstr "License removed"
+
+#: src/components/config/license/license-panel.tsx:500
+#: src/components/config/license/license-panel.tsx:504
+msgid "License token"
+msgstr "License token"
+
+#: src/components/config/license/license-panel.tsx:185
+msgid "License updated"
+msgstr "License updated"
 
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:137
 msgid "Light"
@@ -8128,7 +8235,7 @@ msgstr "Log level"
 msgid "Log level for {module}"
 msgstr "Log level for {module}"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:95
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:108
 msgid "Log levels & modules"
 msgstr "Log levels & modules"
 
@@ -8170,7 +8277,7 @@ msgstr "Logged out of Aliyun Drive"
 msgid "Logged out of Baidu Netdisk"
 msgstr "Logged out of Baidu Netdisk"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:92
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:105
 msgid "Logging"
 msgstr "Logging"
 
@@ -8311,6 +8418,14 @@ msgstr "Manage your application configuration."
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:298
 msgid "Manage your monitored channels and downloads"
 msgstr "Manage your monitored channels and downloads"
+
+#: src/components/config/license/license-panel.tsx:388
+msgid "Managed by environment variable"
+msgstr "Managed by environment variable"
+
+#: src/components/config/license/license-panel.tsx:519
+msgid "Managed by server environment variable"
+msgstr "Managed by server environment variable"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:817
 msgid "Manifest refresh"
@@ -8928,6 +9043,15 @@ msgstr "Network & Content"
 msgid "Network & System"
 msgstr "Network & System"
 
+#: src/components/config/license/license-panel.tsx:562
+#: src/components/config/license/license-panel.tsx:570
+msgid "Network route"
+msgstr "Network route"
+
+#: src/components/config/license/license-panel.tsx:197
+msgid "Network route updated"
+msgstr "Network route updated"
+
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:252
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:259
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:479
@@ -8940,7 +9064,7 @@ msgctxt "an account never used or checked"
 msgid "Never"
 msgstr "Never"
 
-#: src/components/layout/site-header.tsx:79
+#: src/components/layout/site-header.tsx:80
 msgid "New"
 msgstr "New"
 
@@ -9143,6 +9267,11 @@ msgstr "No keyframe arrived in time, so no safe cut boundary was found. Recordin
 #: src/components/filters/FilterCard.tsx:94
 msgid "No keywords set"
 msgstr "No keywords set"
+
+#: src/components/config/license/license-panel.tsx:112
+msgctxt "license-status"
+msgid "No license"
+msgstr "No license"
 
 #: src/components/streamers/config/stream-selection-input.tsx:175
 #: src/components/streamers/config/stream-selection-input.tsx:199
@@ -9430,6 +9559,11 @@ msgstr "Nobody chatted during this part, so there was nothing to turn into subti
 #: src/components/downloads/quick-download-bar.tsx:803
 #: src/components/notifications/forms/webhook-form.tsx:184
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:365
+msgid "None"
+msgstr "None"
+
+#: src/components/config/license/license-panel.tsx:129
+msgctxt "license-source"
 msgid "None"
 msgstr "None"
 
@@ -9773,6 +9907,10 @@ msgstr "Offline Detection"
 msgid "Offline Detection Count"
 msgstr "Offline Detection Count"
 
+#: src/components/config/license/license-panel.tsx:373
+msgid "Offline mode"
+msgstr "Offline mode"
+
 #: src/components/config/shared/monitoring-check-card.tsx:143
 msgid "Offline signals needed to confirm offline. A recording that ends cleanly counts as the first."
 msgstr "Offline signals needed to confirm offline. A recording that ends cleanly counts as the first."
@@ -10084,7 +10222,7 @@ msgstr "Output retention (days)"
 msgid "Output Settings"
 msgstr "Output Settings"
 
-#: src/components/layout/site-header.tsx:74
+#: src/components/layout/site-header.tsx:75
 #: src/components/sessions/overview-tab.tsx:162
 #: src/lib/menu-list.ts:103
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:438
@@ -10369,6 +10507,10 @@ msgstr "Paste cookies"
 #: src/components/layout/themes/import-modal.tsx:71
 msgid "Paste your CSS theme below. Include both <0>:root</0> (light mode) and <1>.dark</1> (dark mode) sections with CSS variables like <2>--primary</2>, <3>--background</3>, etc. The theme will automatically switch between light and dark modes."
 msgstr "Paste your CSS theme below. Include both <0>:root</0> (light mode) and <1>.dark</1> (dark mode) sections with CSS variables like <2>--primary</2>, <3>--background</3>, etc. The theme will automatically switch between light and dark modes."
+
+#: src/components/config/license/license-panel.tsx:520
+msgid "Paste your license token"
+msgstr "Paste your license token"
 
 #: src/components/notifications/events/payload-preview.tsx:73
 msgid "Path"
@@ -10656,10 +10798,10 @@ msgstr "platforms"
 
 #: src/components/config/global/backup-restore-card.tsx:444
 #: src/components/config/templates/template-editor.tsx:301
-#: src/components/layout/site-header.tsx:68
+#: src/components/layout/site-header.tsx:69
 #: src/components/pipeline/step-in-use-dialog.tsx:111
 #: src/components/proxies/proxy-references.tsx:91
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:62
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:65
 msgid "Platforms"
 msgstr "Platforms"
 
@@ -10866,6 +11008,10 @@ msgstr "Preferred Qualities"
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:86
 msgid "Preferred Quality (QN)"
 msgstr "Preferred Quality (QN)"
+
+#: src/components/config/license/license-panel.tsx:588
+msgid "Preferred route used by the server when verifying or refreshing the license."
+msgstr "Preferred route used by the server when verifying or refreshing the license."
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:119
 msgid "Preferred Video Codec"
@@ -11076,7 +11222,7 @@ msgstr "Processing"
 msgid "Processing Behavior"
 msgstr "Processing Behavior"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:77
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:80
 msgid "Processing nodes"
 msgstr "Processing nodes"
 
@@ -11101,7 +11247,7 @@ msgstr "Program and arguments"
 msgid "Program is required"
 msgstr "Program is required"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:89
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:92
 msgid "Programmatic & MCP access"
 msgstr "Programmatic & MCP access"
 
@@ -11135,9 +11281,9 @@ msgstr "Protection Settings"
 msgid "Protocol Settings"
 msgstr "Protocol Settings"
 
-#: src/components/layout/site-header.tsx:67
+#: src/components/layout/site-header.tsx:68
 #: src/components/proxies/proxies-panel.tsx:241
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:80
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:83
 msgid "Proxies"
 msgstr "Proxies"
 
@@ -11640,6 +11786,7 @@ msgid "Remote rust-srec server"
 msgstr "Remote rust-srec server"
 
 #: src/components/config/engines/forms/setting-fields.tsx:1018
+#: src/components/config/license/license-panel.tsx:607
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:164
 msgid "Remove"
 msgstr "Remove"
@@ -11691,6 +11838,14 @@ msgstr "Remove header"
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:551
 msgid "Remove Input on Success"
 msgstr "Remove Input on Success"
+
+#: src/components/config/license/license-panel.tsx:552
+msgid "Remove license"
+msgstr "Remove license"
+
+#: src/components/config/license/license-panel.tsx:600
+msgid "Remove license?"
+msgstr "Remove license?"
 
 #: src/components/proxies/proxy-editor-dialog.tsx:291
 msgid "Remove login"
@@ -11768,6 +11923,10 @@ msgstr "Removes outputs from the library but keeps their files on disk. Once a r
 #: src/components/config/engines/forms/mesio-sections.tsx:107
 msgid "Removes redundant headers that can make players stutter."
 msgstr "Removes redundant headers that can make players stutter."
+
+#: src/components/config/license/license-panel.tsx:602
+msgid "Removing the license will immediately disable licensed features on this server until another license is activated."
+msgstr "Removing the license will immediately disable licensed features on this server until another license is activated."
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:5
 #: src/components/pipeline/presets/default-presets-i18n.ts:56
@@ -11858,6 +12017,10 @@ msgstr "Replace credentials"
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:108
 msgid "Replace destination files if they exist"
 msgstr "Replace destination files if they exist"
+
+#: src/components/config/license/license-panel.tsx:537
+msgid "Replace license"
+msgstr "Replace license"
 
 #: src/components/pipeline/presets/processors/compression-config-form.tsx:75
 msgid "Replace output files"
@@ -12146,7 +12309,7 @@ msgstr "Retrying..."
 msgid "Review recorded streams and manage archives"
 msgstr "Review recorded streams and manage archives"
 
-#: src/components/layout/site-header.tsx:77
+#: src/components/layout/site-header.tsx:78
 #: src/components/pipeline/review/review-setups-notice.tsx:42
 #: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:42
 msgid "Review setups"
@@ -12165,6 +12328,11 @@ msgid "Revoke API key?"
 msgstr "Revoke API key?"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:237
+msgid "Revoked"
+msgstr "Revoked"
+
+#: src/components/config/license/license-panel.tsx:97
+msgctxt "license-status"
 msgid "Revoked"
 msgstr "Revoked"
 
@@ -12446,11 +12614,16 @@ msgstr "Saved as {normalized}"
 msgid "Saved headers ({0}) will be reused."
 msgstr "Saved headers ({0}) will be reused."
 
+#: src/components/config/license/license-panel.tsx:127
+msgctxt "license-source"
+msgid "Saved on server"
+msgstr "Saved on server"
+
 #: src/components/config/shared/proxy-route-picker.tsx:246
 msgid "Saved proxies"
 msgstr "Saved proxies"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:83
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:86
 msgid "Saved proxies & system proxy"
 msgstr "Saved proxies & system proxy"
 
@@ -12508,6 +12681,7 @@ msgstr "Saving changes updates every pipeline below. Duplicate this built-in pre
 msgid "Saving..."
 msgstr "Saving..."
 
+#: src/components/config/license/license-panel.tsx:535
 #: src/components/credentials/account-row.tsx:66
 msgid "Saving…"
 msgstr "Saving…"
@@ -13073,7 +13247,7 @@ msgstr "Set up live notifications."
 #: src/components/filters/FilterDialog.tsx:268
 #: src/components/layout/site-header.tsx:54
 #: src/lib/menu-list.ts:118
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:126
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:139
 msgid "Settings"
 msgstr "Settings"
 
@@ -13367,6 +13541,10 @@ msgstr "Something went wrong!"
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:506
 msgid "Sort by"
 msgstr "Sort by"
+
+#: src/components/config/license/license-panel.tsx:429
+msgid "Source"
+msgstr "Source"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:85
 msgid "Source chat (.xml)"
@@ -13839,7 +14017,7 @@ msgstr "Streamers on these sites that don't choose an account use this one. A si
 msgid "Streamers that select only these accounts stop recording until one works again."
 msgstr "Streamers that select only these accounts stop recording until one works again."
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:65
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:68
 msgid "Streaming services"
 msgstr "Streaming services"
 
@@ -13875,6 +14053,10 @@ msgstr "Streams per file (--multi-thread-streams)."
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:366
 msgid "Subscribed streamers"
 msgstr "Subscribed streamers"
+
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:100
+msgid "Subscription & license status"
+msgstr "Subscription & license status"
 
 #: src/components/notifications/channel-card.tsx:149
 msgid "Subscriptions"
@@ -14008,7 +14190,7 @@ msgstr "System started"
 msgid "System Status"
 msgstr "System Status"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:49
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:52
 msgid "System-wide preferences"
 msgstr "System-wide preferences"
 
@@ -14109,10 +14291,10 @@ msgstr "templates"
 #: src/components/config/global/backup-restore-card.tsx:393
 #: src/components/config/global/backup-restore-card.tsx:398
 #: src/components/config/global/backup-restore-card.tsx:403
-#: src/components/layout/site-header.tsx:69
+#: src/components/layout/site-header.tsx:70
 #: src/components/pipeline/step-in-use-dialog.tsx:112
 #: src/components/proxies/proxy-references.tsx:107
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:68
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:71
 msgid "Templates"
 msgstr "Templates"
 
@@ -14336,8 +14518,8 @@ msgstr "The underlying tool used for downloading."
 msgid "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 msgstr "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 
-#: src/components/layout/site-header.tsx:70
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:98
+#: src/components/layout/site-header.tsx:71
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:111
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:111
 msgid "Theme"
 msgstr "Theme"
@@ -14456,6 +14638,10 @@ msgstr "This job has ended, but a file operation it started has not returned. Th
 msgid "This job is a workflow step, so it restarts together with the rest of the workflow."
 msgstr "This job is a workflow step, so it restarts together with the rest of the workflow."
 
+#: src/components/config/license/license-panel.tsx:391
+msgid "This license is configured through a server environment variable. License activation and removal are read-only here; update the environment variable and restart the server to make changes."
+msgstr "This license is configured through a server environment variable. License activation and removal are read-only here; update the environment variable and restart the server to make changes."
+
 #: src/components/player/playback-state.ts:32
 msgid "This media format is not supported by your browser. Choose another format or browser."
 msgstr "This media format is not supported by your browser. Choose another format or browser."
@@ -14496,6 +14682,10 @@ msgstr "This removes {countLabel} from the recording's file list. This action ca
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:238
 msgid "This removes the recipe “{0}”. Its stage workflows and any existing streamer or template settings stay intact."
 msgstr "This removes the recipe “{0}”. Its stage workflows and any existing streamer or template settings stay intact."
+
+#: src/components/config/license/license-panel.tsx:270
+msgid "This server does not expose license management endpoints."
+msgstr "This server does not expose license management endpoints."
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:559
 msgid "This server exposes a built-in MCP endpoint (streamable HTTP). Add it to Claude, Cursor, or any MCP client with an API key to let the assistant inspect recordings, analyze danmu, and manage configuration."
@@ -14708,7 +14898,7 @@ msgstr "To stop using it right away, disable it instead."
 msgid "Today"
 msgstr "Today"
 
-#: src/components/layout/site-header.tsx:97
+#: src/components/layout/site-header.tsx:98
 msgid "Toggle navigation menu"
 msgstr "Toggle navigation menu"
 
@@ -14835,7 +15025,7 @@ msgstr "Transient monitoring errors are being preserved until sustained download
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:197
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:526
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:57
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:60
 msgid "Tray, startup & window behavior"
 msgstr "Tray, startup & window behavior"
 
@@ -15147,6 +15337,15 @@ msgstr "Updates"
 #: src/components/config/global/import-mode-radio-group.tsx:99
 msgid "Updates existing items and creates new ones. Nothing is deleted."
 msgstr "Updates existing items and creates new ones. Nothing is deleted."
+
+#: src/components/config/license/license-panel.tsx:88
+msgctxt "license-status"
+msgid "Updates expired"
+msgstr "Updates expired"
+
+#: src/components/config/license/license-panel.tsx:438
+msgid "Updates included until"
+msgstr "Updates included until"
 
 #: src/lib/upload-format.ts:30
 msgid "upload"
@@ -15467,6 +15666,10 @@ msgstr "Uses the streamer's setting"
 msgid "Uses the template's setting"
 msgstr "Uses the template's setting"
 
+#: src/components/config/license/license-panel.tsx:376
+msgid "Using cached license verification because the verification service could not be reached."
+msgstr "Using cached license verification because the verification service could not be reached."
+
 #: src/routes/_public/login.lazy.tsx:193
 msgid "Using remote server"
 msgstr "Using remote server"
@@ -15694,6 +15897,14 @@ msgstr "View processing jobs"
 #: src/components/downloads/download-card.tsx:393
 msgid "View Workflow Jobs"
 msgstr "View Workflow Jobs"
+
+#: src/components/config/license/license-panel.tsx:221
+#: src/components/config/license/license-panel.tsx:241
+#: src/components/config/license/license-panel.tsx:283
+#: src/components/config/license/license-panel.tsx:305
+#: src/components/config/license/license-panel.tsx:351
+msgid "View your license status, update eligibility, and verification settings."
+msgstr "View your license status, update eligibility, and verification settings."
 
 #: src/components/downloads/download-card.tsx:147
 #: src/components/downloads/quick-download-bar.tsx:489
@@ -15936,7 +16147,7 @@ msgstr "Workflow updated successfully"
 msgid "workflows"
 msgstr "workflows"
 
-#: src/components/layout/site-header.tsx:76
+#: src/components/layout/site-header.tsx:77
 #: src/components/pipeline/step-in-use-dialog.tsx:114
 #: src/components/pipeline/workflows/step-library.tsx:716
 #: src/lib/menu-list.ts:93

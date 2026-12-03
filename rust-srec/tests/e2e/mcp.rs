@@ -129,7 +129,7 @@ async fn tools_are_listed_for_any_key_but_write_tools_need_a_full_key() {
     );
     assert_eq!(downloads().await, before);
 
-    // A read-only key still runs query tools.
+    // A read-only key still runs query tools; system_health never exposes license metadata.
     let sessions = mcp(
         &app,
         &reader.raw,
@@ -138,6 +138,21 @@ async fn tools_are_listed_for_any_key_but_write_tools_need_a_full_key() {
     )
     .await;
     assert_eq!(sessions["result"]["isError"], false, "{sessions}");
+
+    let health = mcp(
+        &app,
+        &reader.raw,
+        "tools/call",
+        json!({ "name": "system_health", "arguments": {} }),
+    )
+    .await;
+    assert_eq!(health["result"]["isError"], false, "{health}");
+    let health_text = health["result"]["content"][0]["text"]
+        .as_str()
+        .expect("system_health JSON text");
+    let health_payload: Value =
+        serde_json::from_str(health_text).expect("valid system_health JSON");
+    assert!(health_payload.get("license").is_none(), "{health_payload}");
 
     let updated = mcp(&app, &writer.raw, "tools/call", update).await;
     assert_eq!(updated["result"]["isError"], false, "{updated}");

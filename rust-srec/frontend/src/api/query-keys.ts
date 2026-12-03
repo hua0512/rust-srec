@@ -171,6 +171,7 @@ const ffmpeg = {
 export const queryKeys = {
   session: ['session'] as const,
   health: ['health'] as const,
+  license: ['license'] as const,
   apiKeys: ['auth', 'api-keys'] as const,
   webPushPublicKey: ['web-push', 'public-key'] as const,
   platformDetection: (url: string) => ['platform-detection', url] as const,

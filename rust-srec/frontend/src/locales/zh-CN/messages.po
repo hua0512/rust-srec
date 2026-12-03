@@ -888,7 +888,7 @@ msgstr "操作"
 msgid "Action is required"
 msgstr "请选择操作"
 
-#: src/components/layout/site-header.tsx:75
+#: src/components/layout/site-header.tsx:76
 #: src/components/pipeline/workflows/step-library.tsx:713
 #: src/components/proxies/proxy-references.tsx:164
 #: src/lib/menu-list.ts:88
@@ -899,6 +899,14 @@ msgstr "操作预设"
 #: src/components/streamers/card/stream-actions-menu.tsx:59
 msgid "Actions"
 msgstr "操作"
+
+#: src/components/config/license/license-panel.tsx:539
+msgid "Activate license"
+msgstr "激活许可证"
+
+#: src/components/config/license/license-panel.tsx:490
+msgid "Activate or replace your license token and select the verification network route."
+msgstr "激活或替换你的许可证令牌，并选择用于校验的网络线路。"
 
 #: src/components/config/desktop/backend-security-card.tsx:121
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:232
@@ -911,6 +919,11 @@ msgstr "启用"
 msgctxt "downloads"
 msgid "Active"
 msgstr "进行中"
+
+#: src/components/config/license/license-panel.tsx:79
+msgctxt "license-status"
+msgid "Active"
+msgstr "有效"
 
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:129
 msgid "Active Days"
@@ -1482,7 +1495,7 @@ msgstr "API 密钥已吊销"
 
 #: src/components/sidebar/user-menu.tsx:119
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:133
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:86
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:89
 msgid "API Keys"
 msgstr "API 密钥"
 
@@ -1514,7 +1527,7 @@ msgstr "应用令牌"
 msgid "App uses anonymous playback. Web is retained for compatibility. Audio only always uses Web."
 msgstr "App 使用匿名播放。Web 为兼容旧配置而保留。仅音频始终使用 Web。"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:101
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:114
 msgid "Appearance & style"
 msgstr "外观与样式"
 
@@ -1621,6 +1634,11 @@ msgstr "只有程序模式才能设置参数"
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:182
 msgid "Artist"
 msgstr "艺术家"
+
+#: src/components/config/license/license-panel.tsx:583
+msgctxt "license-network-route"
+msgid "Asia"
+msgstr "亚洲"
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:689
 msgid "Ask for confirmation before quitting when recordings are currently in progress."
@@ -1762,6 +1780,11 @@ msgstr "请使用下方链接在浏览器中完成授权，然后返回此处确
 #: src/components/config/engines/forms/mesio-sections.tsx:257
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:70
 #: src/components/player/player-card.tsx:290
+msgid "Auto"
+msgstr "自动"
+
+#: src/components/config/license/license-panel.tsx:577
+msgctxt "license-network-route"
 msgid "Auto"
 msgstr "自动"
 
@@ -1955,8 +1978,8 @@ msgid "Backup"
 msgstr "备份"
 
 #: src/components/config/global/backup-restore-card.tsx:266
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:104
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:107
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:117
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:120
 msgid "Backup & Restore"
 msgstr "备份与恢复"
 
@@ -2767,7 +2790,7 @@ msgstr "选择用于登录平台的账号。"
 msgid "Choose which Aliyun Drive space receives uploaded files, or follow the account's default drive."
 msgstr "选择接收上传文件的阿里云盘空间，或跟随账号当前默认网盘。"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:113
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:126
 msgid "Choose your display language"
 msgstr "选择你的显示语言"
 
@@ -2921,6 +2944,10 @@ msgstr "云端（Rclone）"
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:223
 msgid "Cloud (Rship)"
 msgstr "云端（Rship）"
+
+#: src/components/config/license/license-panel.tsx:449
+msgid "Cloud features active until"
+msgstr "云端功能有效期至"
 
 #: src/components/player/playback-details.tsx:56
 #: src/components/player/stream-info-card.tsx:33
@@ -4498,7 +4525,7 @@ msgstr "取消全选"
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:196
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:525
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:54
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:57
 msgid "Desktop"
 msgstr "桌面"
 
@@ -5120,7 +5147,7 @@ msgstr "前面的步骤不会把文件传下去，所以它拿不到任何可处
 #: src/components/config/templates/template-card.tsx:150
 #: src/components/credentials/account-row.tsx:222
 #: src/components/credentials/account-row.tsx:280
-#: src/components/layout/site-header.tsx:80
+#: src/components/layout/site-header.tsx:81
 #: src/components/notifications/channel-card.tsx:145
 #: src/components/pipeline/presets/preset-card.tsx:106
 #: src/components/pipeline/recipes/recipe-card.tsx:320
@@ -5331,7 +5358,7 @@ msgstr "引擎、输出与工作流"
 #: src/components/config/global/backup-restore-card.tsx:437
 #: src/components/config/templates/template-editor.tsx:290
 #: src/components/layout/site-header.tsx:66
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:74
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:77
 msgid "Engines"
 msgstr "引擎列表"
 
@@ -5416,6 +5443,11 @@ msgstr "请完整填写新的凭据。留空的令牌和登录字段会被清除
 #: src/routes/_public/login.lazy.tsx:149
 msgid "Enter your credentials to access your account"
 msgstr "输入你的凭据以登录账户"
+
+#: src/components/config/license/license-panel.tsx:125
+msgctxt "license-source"
+msgid "Environment variable"
+msgstr "环境变量"
 
 #: src/components/config/desktop/external-tools-card.tsx:62
 #: src/components/notifications/events/payload-preview.tsx:34
@@ -5560,7 +5592,7 @@ msgstr "执行设置"
 msgid "Execution time (default)"
 msgstr "执行时间（默认）"
 
-#: src/components/layout/site-header.tsx:72
+#: src/components/layout/site-header.tsx:73
 msgid "Executions"
 msgstr "执行记录"
 
@@ -5935,6 +5967,11 @@ msgstr "加载事件失败"
 msgid "Failed to load jobs"
 msgstr "加载任务失败"
 
+#: src/components/config/license/license-panel.tsx:249
+#: src/components/config/license/license-panel.tsx:291
+msgid "Failed to load license status"
+msgstr "加载许可证状态失败"
+
 #: src/components/logging/log-file-browser.tsx:292
 msgid "Failed to load log files"
 msgstr "加载日志文件失败"
@@ -6043,6 +6080,10 @@ msgstr "查询 BaiduPCS-Go 状态失败。"
 msgid "Failed to reconnect"
 msgstr "重新连接失败"
 
+#: src/components/config/license/license-panel.tsx:212
+msgid "Failed to remove license"
+msgstr "移除许可证失败"
+
 #: src/components/config/desktop/backend-security-card.tsx:298
 msgid "Failed to restart Rust-Srec"
 msgstr "重启 Rust-Srec 失败"
@@ -6141,9 +6182,17 @@ msgstr "更新过滤器失败"
 msgid "Failed to update launch at login setting"
 msgstr "更新开机自启设置失败"
 
+#: src/components/config/license/license-panel.tsx:188
+msgid "Failed to update license"
+msgstr "更新许可证失败"
+
 #: src/routes/_authed/_dashboard/config/logging.lazy.tsx:125
 msgid "Failed to update logging configuration"
 msgstr "更新日志配置失败"
+
+#: src/components/config/license/license-panel.tsx:200
+msgid "Failed to update network route"
+msgstr "更新网络线路失败"
 
 #. placeholder {0}: error.message
 #: src/routes/_authed/_dashboard/config/platforms/$platformId.lazy.tsx:67
@@ -6784,13 +6833,18 @@ msgid "Gift items"
 msgstr "礼物数"
 
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:120
-#: src/components/layout/site-header.tsx:71
+#: src/components/layout/site-header.tsx:72
 #: src/components/pipeline/review/review-entry-card.tsx:89
 #: src/components/pipeline/step-in-use-dialog.tsx:110
 #: src/components/proxies/proxy-references.tsx:82
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:46
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:49
 msgid "Global"
 msgstr "全局"
+
+#: src/components/config/license/license-panel.tsx:580
+msgctxt "license-network-route"
+msgid "Global"
+msgstr "全球"
 
 #: src/components/config/shared/pipeline-scope-strip.tsx:237
 msgid "Global default"
@@ -6976,7 +7030,7 @@ msgstr "请求头 ({0})"
 msgid "Headers & Proxy"
 msgstr "请求头与代理"
 
-#: src/components/layout/site-header.tsx:78
+#: src/components/layout/site-header.tsx:79
 msgid "Health"
 msgstr "健康"
 
@@ -7106,7 +7160,7 @@ msgid "HLS stream fixing pipeline"
 msgstr "HLS 流修复管道"
 
 #: src/components/default-catch-boundary.tsx:47
-#: src/components/layout/site-header.tsx:109
+#: src/components/layout/site-header.tsx:110
 msgid "Home"
 msgstr "主页"
 
@@ -7390,6 +7444,10 @@ msgstr "在输出中包含原始文件"
 msgid "Include Recording Metadata"
 msgstr "包含录制元数据"
 
+#: src/components/config/license/license-panel.tsx:469
+msgid "Included features"
+msgstr "包含的功能"
+
 #: src/components/pipeline/workflows/flow-editor/start-node.tsx:53
 msgid "Incoming files"
 msgstr "传入文件"
@@ -7520,6 +7578,11 @@ msgstr "检查主播是否开播的时间间隔。"
 msgid "Interval between offline checks."
 msgstr "离线检查之间的间隔。"
 
+#: src/components/config/license/license-panel.tsx:106
+msgctxt "license-status"
+msgid "Invalid"
+msgstr "无效"
+
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:289
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:277
 msgid "Invalid download URL"
@@ -7602,7 +7665,7 @@ msgstr "处理任务已取消"
 msgid "Job Configuration"
 msgstr "处理任务配置"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:71
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:74
 msgid "Job configurations"
 msgstr "任务配置"
 
@@ -7634,7 +7697,7 @@ msgstr "已开始重试处理任务"
 msgid "Job Timeouts"
 msgstr "任务超时"
 
-#: src/components/layout/site-header.tsx:73
+#: src/components/layout/site-header.tsx:74
 #: src/lib/menu-list.ts:98
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:410
 msgid "Jobs"
@@ -7791,7 +7854,7 @@ msgstr "关键字"
 msgid "Label"
 msgstr "名称"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:110
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:123
 msgid "Language"
 msgstr "语言"
 
@@ -7836,6 +7899,10 @@ msgstr "最近刷新"
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:194
 msgid "Last used"
 msgstr "最近使用"
+
+#: src/components/config/license/license-panel.tsx:459
+msgid "Last verified"
+msgstr "上次校验"
 
 #: src/components/player/player-card.tsx:310
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:236
@@ -7923,6 +7990,46 @@ msgstr "级别"
 #: src/components/pipeline/preset-summary.ts:351
 msgid "level {level}"
 msgstr "级别 {level}"
+
+#: src/components/config/license/license-panel.tsx:219
+#: src/components/config/license/license-panel.tsx:239
+#: src/components/config/license/license-panel.tsx:261
+#: src/components/config/license/license-panel.tsx:281
+#: src/components/config/license/license-panel.tsx:303
+#: src/components/config/license/license-panel.tsx:349
+#: src/components/layout/site-header.tsx:67
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:97
+msgid "License"
+msgstr "许可证"
+
+#: src/components/config/license/license-panel.tsx:405
+msgid "License change rejected"
+msgstr "许可证修改被拒绝"
+
+#: src/components/config/license/license-panel.tsx:414
+msgid "License ID"
+msgstr "许可证编号"
+
+#: src/components/config/license/license-panel.tsx:488
+msgid "License key & verification"
+msgstr "许可证密钥与校验"
+
+#: src/components/config/license/license-panel.tsx:263
+msgid "License management is not enabled on this server instance."
+msgstr "当前服务端实例未启用许可证管理。"
+
+#: src/components/config/license/license-panel.tsx:209
+msgid "License removed"
+msgstr "已移除许可证"
+
+#: src/components/config/license/license-panel.tsx:500
+#: src/components/config/license/license-panel.tsx:504
+msgid "License token"
+msgstr "许可证令牌"
+
+#: src/components/config/license/license-panel.tsx:185
+msgid "License updated"
+msgstr "许可证已更新"
 
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:137
 msgid "Light"
@@ -8128,7 +8235,7 @@ msgstr "日志级别"
 msgid "Log level for {module}"
 msgstr "{module} 的日志级别"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:95
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:108
 msgid "Log levels & modules"
 msgstr "日志级别与模块"
 
@@ -8170,7 +8277,7 @@ msgstr "已退出阿里云盘登录"
 msgid "Logged out of Baidu Netdisk"
 msgstr "已退出百度网盘"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:92
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:105
 msgid "Logging"
 msgstr "日志"
 
@@ -8311,6 +8418,14 @@ msgstr "管理应用配置。"
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:298
 msgid "Manage your monitored channels and downloads"
 msgstr "管理你监控的主播及录制"
+
+#: src/components/config/license/license-panel.tsx:388
+msgid "Managed by environment variable"
+msgstr "由环境变量托管"
+
+#: src/components/config/license/license-panel.tsx:519
+msgid "Managed by server environment variable"
+msgstr "由服务端环境变量托管"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:817
 msgid "Manifest refresh"
@@ -8928,6 +9043,15 @@ msgstr "网络与内容"
 msgid "Network & System"
 msgstr "网络与系统"
 
+#: src/components/config/license/license-panel.tsx:562
+#: src/components/config/license/license-panel.tsx:570
+msgid "Network route"
+msgstr "网络线路"
+
+#: src/components/config/license/license-panel.tsx:197
+msgid "Network route updated"
+msgstr "网络线路已更新"
+
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:252
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:259
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:479
@@ -8940,7 +9064,7 @@ msgctxt "an account never used or checked"
 msgid "Never"
 msgstr "从未"
 
-#: src/components/layout/site-header.tsx:79
+#: src/components/layout/site-header.tsx:80
 msgid "New"
 msgstr "新建"
 
@@ -9143,6 +9267,11 @@ msgstr "未在时限内收到关键帧，未找到安全分割点，录制仍在
 #: src/components/filters/FilterCard.tsx:94
 msgid "No keywords set"
 msgstr "未设置关键字"
+
+#: src/components/config/license/license-panel.tsx:112
+msgctxt "license-status"
+msgid "No license"
+msgstr "未激活"
 
 #: src/components/streamers/config/stream-selection-input.tsx:175
 #: src/components/streamers/config/stream-selection-input.tsx:199
@@ -9430,6 +9559,11 @@ msgstr "这个分段里没有人发弹幕，所以没有可转成字幕的内容
 #: src/components/downloads/quick-download-bar.tsx:803
 #: src/components/notifications/forms/webhook-form.tsx:184
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:365
+msgid "None"
+msgstr "无"
+
+#: src/components/config/license/license-panel.tsx:129
+msgctxt "license-source"
 msgid "None"
 msgstr "无"
 
@@ -9773,6 +9907,10 @@ msgstr "离线检测"
 msgid "Offline Detection Count"
 msgstr "离线检测次数"
 
+#: src/components/config/license/license-panel.tsx:373
+msgid "Offline mode"
+msgstr "离线模式"
+
 #: src/components/config/shared/monitoring-check-card.tsx:143
 msgid "Offline signals needed to confirm offline. A recording that ends cleanly counts as the first."
 msgstr "确认离线所需的离线信号次数。正常结束的录制计为第一次。"
@@ -10084,7 +10222,7 @@ msgstr "输出保留时间（天）"
 msgid "Output Settings"
 msgstr "输出设置"
 
-#: src/components/layout/site-header.tsx:74
+#: src/components/layout/site-header.tsx:75
 #: src/components/sessions/overview-tab.tsx:162
 #: src/lib/menu-list.ts:103
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:438
@@ -10369,6 +10507,10 @@ msgstr "粘贴 Cookie"
 #: src/components/layout/themes/import-modal.tsx:71
 msgid "Paste your CSS theme below. Include both <0>:root</0> (light mode) and <1>.dark</1> (dark mode) sections with CSS variables like <2>--primary</2>, <3>--background</3>, etc. The theme will automatically switch between light and dark modes."
 msgstr "在下方粘贴你的 CSS 主题。请同时包含 <0>:root</0>（浅色模式）和 <1>.dark</1>（深色模式）部分，并使用 <2>--primary</2>、<3>--background</3> 等 CSS 变量。主题会在浅色和深色模式之间自动切换。"
+
+#: src/components/config/license/license-panel.tsx:520
+msgid "Paste your license token"
+msgstr "粘贴你的许可证令牌"
 
 #: src/components/notifications/events/payload-preview.tsx:73
 msgid "Path"
@@ -10656,10 +10798,10 @@ msgstr "平台"
 
 #: src/components/config/global/backup-restore-card.tsx:444
 #: src/components/config/templates/template-editor.tsx:301
-#: src/components/layout/site-header.tsx:68
+#: src/components/layout/site-header.tsx:69
 #: src/components/pipeline/step-in-use-dialog.tsx:111
 #: src/components/proxies/proxy-references.tsx:91
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:62
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:65
 msgid "Platforms"
 msgstr "平台"
 
@@ -10866,6 +11008,10 @@ msgstr "首选画质"
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:86
 msgid "Preferred Quality (QN)"
 msgstr "首选画质 (QN)"
+
+#: src/components/config/license/license-panel.tsx:588
+msgid "Preferred route used by the server when verifying or refreshing the license."
+msgstr "服务端在校验或刷新许可证时优先使用的网络线路。"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:119
 msgid "Preferred Video Codec"
@@ -11076,7 +11222,7 @@ msgstr "处理中"
 msgid "Processing Behavior"
 msgstr "处理行为"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:77
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:80
 msgid "Processing nodes"
 msgstr "处理节点"
 
@@ -11101,7 +11247,7 @@ msgstr "程序和参数"
 msgid "Program is required"
 msgstr "必须填写程序"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:89
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:92
 msgid "Programmatic & MCP access"
 msgstr "编程与 MCP 访问"
 
@@ -11135,9 +11281,9 @@ msgstr "保护设置"
 msgid "Protocol Settings"
 msgstr "协议设置"
 
-#: src/components/layout/site-header.tsx:67
+#: src/components/layout/site-header.tsx:68
 #: src/components/proxies/proxies-panel.tsx:241
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:80
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:83
 msgid "Proxies"
 msgstr "代理"
 
@@ -11640,6 +11786,7 @@ msgid "Remote rust-srec server"
 msgstr "远程 rust-srec 服务器"
 
 #: src/components/config/engines/forms/setting-fields.tsx:1018
+#: src/components/config/license/license-panel.tsx:607
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:164
 msgid "Remove"
 msgstr "移除"
@@ -11691,6 +11838,14 @@ msgstr "移除请求头"
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:551
 msgid "Remove Input on Success"
 msgstr "成功后移除输入"
+
+#: src/components/config/license/license-panel.tsx:552
+msgid "Remove license"
+msgstr "移除许可证"
+
+#: src/components/config/license/license-panel.tsx:600
+msgid "Remove license?"
+msgstr "确定移除许可证吗？"
 
 #: src/components/proxies/proxy-editor-dialog.tsx:291
 msgid "Remove login"
@@ -11768,6 +11923,10 @@ msgstr "从媒体库移除输出记录，但保留磁盘上的文件。记录删
 #: src/components/config/engines/forms/mesio-sections.tsx:107
 msgid "Removes redundant headers that can make players stutter."
 msgstr "移除可能导致播放器卡顿的冗余头部。"
+
+#: src/components/config/license/license-panel.tsx:602
+msgid "Removing the license will immediately disable licensed features on this server until another license is activated."
+msgstr "移除许可证后，当前服务端上依赖许可证的功能会立即停用，直到重新激活其他许可证。"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:5
 #: src/components/pipeline/presets/default-presets-i18n.ts:56
@@ -11858,6 +12017,10 @@ msgstr "替换凭据"
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:108
 msgid "Replace destination files if they exist"
 msgstr "如果目标文件已存在则替换"
+
+#: src/components/config/license/license-panel.tsx:537
+msgid "Replace license"
+msgstr "替换许可证"
 
 #: src/components/pipeline/presets/processors/compression-config-form.tsx:75
 msgid "Replace output files"
@@ -12146,7 +12309,7 @@ msgstr "等待重试…"
 msgid "Review recorded streams and manage archives"
 msgstr "查看录制内容并管理归档"
 
-#: src/components/layout/site-header.tsx:77
+#: src/components/layout/site-header.tsx:78
 #: src/components/pipeline/review/review-setups-notice.tsx:42
 #: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:42
 msgid "Review setups"
@@ -12165,6 +12328,11 @@ msgid "Revoke API key?"
 msgstr "吊销 API 密钥？"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:237
+msgid "Revoked"
+msgstr "已吊销"
+
+#: src/components/config/license/license-panel.tsx:97
+msgctxt "license-status"
 msgid "Revoked"
 msgstr "已吊销"
 
@@ -12446,11 +12614,16 @@ msgstr "将保存为 {normalized}"
 msgid "Saved headers ({0}) will be reused."
 msgstr "将沿用已保存的请求头（{0}）。"
 
+#: src/components/config/license/license-panel.tsx:127
+msgctxt "license-source"
+msgid "Saved on server"
+msgstr "服务端本地文件"
+
 #: src/components/config/shared/proxy-route-picker.tsx:246
 msgid "Saved proxies"
 msgstr "已保存的代理"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:83
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:86
 msgid "Saved proxies & system proxy"
 msgstr "已保存的代理与系统代理"
 
@@ -12508,6 +12681,7 @@ msgstr "保存更改会同步更新下方的每一条处理管道。复制此内
 msgid "Saving..."
 msgstr "保存中..."
 
+#: src/components/config/license/license-panel.tsx:535
 #: src/components/credentials/account-row.tsx:66
 msgid "Saving…"
 msgstr "正在保存…"
@@ -13073,7 +13247,7 @@ msgstr "设置开播通知。"
 #: src/components/filters/FilterDialog.tsx:268
 #: src/components/layout/site-header.tsx:54
 #: src/lib/menu-list.ts:118
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:126
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:139
 msgid "Settings"
 msgstr "设置"
 
@@ -13367,6 +13541,10 @@ msgstr "发生错误！"
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:506
 msgid "Sort by"
 msgstr "排序方式"
+
+#: src/components/config/license/license-panel.tsx:429
+msgid "Source"
+msgstr "来源"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:85
 msgid "Source chat (.xml)"
@@ -13839,7 +14017,7 @@ msgstr "这些网站上未选择账号的主播会使用此账号。网站也包
 msgid "Streamers that select only these accounts stop recording until one works again."
 msgstr "仅选择这些账号的主播会停止录制，直到其中一个账号恢复可用。"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:65
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:68
 msgid "Streaming services"
 msgstr "流媒体服务"
 
@@ -13875,6 +14053,10 @@ msgstr "每个文件的流数（--multi-thread-streams）。"
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:366
 msgid "Subscribed streamers"
 msgstr "已订阅主播"
+
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:100
+msgid "Subscription & license status"
+msgstr "订阅与许可证状态"
 
 #: src/components/notifications/channel-card.tsx:149
 msgid "Subscriptions"
@@ -14008,7 +14190,7 @@ msgstr "系统已启动"
 msgid "System Status"
 msgstr "系统状态"
 
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:49
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:52
 msgid "System-wide preferences"
 msgstr "系统级偏好设置"
 
@@ -14109,10 +14291,10 @@ msgstr "模板"
 #: src/components/config/global/backup-restore-card.tsx:393
 #: src/components/config/global/backup-restore-card.tsx:398
 #: src/components/config/global/backup-restore-card.tsx:403
-#: src/components/layout/site-header.tsx:69
+#: src/components/layout/site-header.tsx:70
 #: src/components/pipeline/step-in-use-dialog.tsx:112
 #: src/components/proxies/proxy-references.tsx:107
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:68
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:71
 msgid "Templates"
 msgstr "模板"
 
@@ -14336,8 +14518,8 @@ msgstr "用于录制的底层工具。"
 msgid "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 msgstr "{name} 的上传将立即停止。已完成的文件会保留在目标位置，之后可以重试该任务。"
 
-#: src/components/layout/site-header.tsx:70
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:98
+#: src/components/layout/site-header.tsx:71
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:111
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:111
 msgid "Theme"
 msgstr "主题"
@@ -14456,6 +14638,10 @@ msgstr "此任务已经结束，但它发起的文件操作还没有返回。所
 msgid "This job is a workflow step, so it restarts together with the rest of the workflow."
 msgstr "此处理任务是工作流中的一个步骤，将与工作流的其余部分一同重新开始。"
 
+#: src/components/config/license/license-panel.tsx:391
+msgid "This license is configured through a server environment variable. License activation and removal are read-only here; update the environment variable and restart the server to make changes."
+msgstr "当前许可证通过服务端环境变量配置，此处不支持激活或移除。如需变更，请修改对应环境变量并重启服务端。"
+
 #: src/components/player/playback-state.ts:32
 msgid "This media format is not supported by your browser. Choose another format or browser."
 msgstr "浏览器不支持此媒体格式。请选择其他格式或使用其他浏览器。"
@@ -14496,6 +14682,10 @@ msgstr "这会从录制的文件列表中移除 {countLabel}。此操作无法�
 #: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:238
 msgid "This removes the recipe “{0}”. Its stage workflows and any existing streamer or template settings stay intact."
 msgstr "这将移除配方“{0}”。其关联的阶段工作流以及现有主播或模板配置都会保留不变。"
+
+#: src/components/config/license/license-panel.tsx:270
+msgid "This server does not expose license management endpoints."
+msgstr "当前服务端未提供许可证管理接口。"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:559
 msgid "This server exposes a built-in MCP endpoint (streamable HTTP). Add it to Claude, Cursor, or any MCP client with an API key to let the assistant inspect recordings, analyze danmu, and manage configuration."
@@ -14708,7 +14898,7 @@ msgstr "如需立即停止使用，请改为禁用它。"
 msgid "Today"
 msgstr "今天"
 
-#: src/components/layout/site-header.tsx:97
+#: src/components/layout/site-header.tsx:98
 msgid "Toggle navigation menu"
 msgstr "切换导航菜单"
 
@@ -14835,7 +15025,7 @@ msgstr "在持续的下载进度确认流状态健康之前，暂时的监控错
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:197
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:526
-#: src/routes/_authed/_dashboard/config/route.lazy.tsx:57
+#: src/routes/_authed/_dashboard/config/route.lazy.tsx:60
 msgid "Tray, startup & window behavior"
 msgstr "托盘、启动与窗口行为"
 
@@ -15147,6 +15337,15 @@ msgstr "更新"
 #: src/components/config/global/import-mode-radio-group.tsx:99
 msgid "Updates existing items and creates new ones. Nothing is deleted."
 msgstr "更新现有项目并创建新项目，不会删除任何内容。"
+
+#: src/components/config/license/license-panel.tsx:88
+msgctxt "license-status"
+msgid "Updates expired"
+msgstr "更新服务已到期"
+
+#: src/components/config/license/license-panel.tsx:438
+msgid "Updates included until"
+msgstr "版本更新有效期至"
 
 #: src/lib/upload-format.ts:30
 msgid "upload"
@@ -15467,6 +15666,10 @@ msgstr "使用主播的设置"
 msgid "Uses the template's setting"
 msgstr "使用模板的设置"
 
+#: src/components/config/license/license-panel.tsx:376
+msgid "Using cached license verification because the verification service could not be reached."
+msgstr "无法连接校验服务，当前正在使用本地缓存的离线校验状态。"
+
 #: src/routes/_public/login.lazy.tsx:193
 msgid "Using remote server"
 msgstr "当前使用远程服务器"
@@ -15694,6 +15897,14 @@ msgstr "查看处理中的任务"
 #: src/components/downloads/download-card.tsx:393
 msgid "View Workflow Jobs"
 msgstr "查看处理任务"
+
+#: src/components/config/license/license-panel.tsx:221
+#: src/components/config/license/license-panel.tsx:241
+#: src/components/config/license/license-panel.tsx:283
+#: src/components/config/license/license-panel.tsx:305
+#: src/components/config/license/license-panel.tsx:351
+msgid "View your license status, update eligibility, and verification settings."
+msgstr "查看当前许可证状态、版本更新期限及校验设置。"
 
 #: src/components/downloads/download-card.tsx:147
 #: src/components/downloads/quick-download-bar.tsx:489
@@ -15936,7 +16147,7 @@ msgstr "工作流更新成功"
 msgid "workflows"
 msgstr "工作流"
 
-#: src/components/layout/site-header.tsx:76
+#: src/components/layout/site-header.tsx:77
 #: src/components/pipeline/step-in-use-dialog.tsx:114
 #: src/components/pipeline/workflows/step-library.tsx:716
 #: src/lib/menu-list.ts:93

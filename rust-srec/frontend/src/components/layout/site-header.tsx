@@ -64,6 +64,7 @@ export function SiteHeader() {
     system: <Trans>System</Trans>,
     backup: <Trans>Backup</Trans>,
     engines: <Trans>Engines</Trans>,
+    license: <Trans>License</Trans>,
     proxies: <Trans>Proxies</Trans>,
     platforms: <Trans>Platforms</Trans>,
     templates: <Trans>Templates</Trans>,
