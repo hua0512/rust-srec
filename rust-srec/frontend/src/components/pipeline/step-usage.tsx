@@ -1,11 +1,9 @@
-import { ArrowRight, CopyPlus, Link2, Sparkles } from 'lucide-react';
+import { ArrowRight, Link2 } from 'lucide-react';
 import type { I18n } from '@lingui/core';
 import { plural, t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import type { StepUser } from '@/api/schemas';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   Popover,
   PopoverContent,
@@ -157,107 +155,33 @@ export function StepUsageBadge({
   );
 }
 
-function calloutDescription(
-  kind: 'preset' | 'workflow',
-  isBuiltIn: boolean,
-  hasUsers: boolean,
-) {
-  if (isBuiltIn && hasUsers) {
-    return (
-      <Trans>
-        Saving changes updates every pipeline below. Duplicate this built-in
-        preset to customise your own copy without affecting them.
-      </Trans>
-    );
-  }
-  if (isBuiltIn) {
-    return (
-      <Trans>
-        This is a built-in preset. Duplicate it to create your own variant while
-        keeping the default settings intact.
-      </Trans>
-    );
-  }
-  if (kind === 'preset') {
-    return (
-      <Trans>
-        Saving changes here applies to every pipeline referencing this preset.
-      </Trans>
-    );
-  }
-  return (
-    <Trans>
-      Saving changes here applies to every pipeline referencing this workflow.
-    </Trans>
-  );
-}
-
 /**
- * Editor banner explaining how many pipelines an edit affects, plus a
- * "Duplicate to customise" shortcut for built-in presets.
+ * Editor banner explaining how many pipelines an edit to a workflow affects.
  */
 export function StepUsageCallout({
-  kind,
   users,
-  isBuiltIn = false,
-  onDuplicate,
-  isDuplicating = false,
 }: {
-  kind: 'preset' | 'workflow';
   users: readonly StepUser[] | undefined;
-  isBuiltIn?: boolean;
-  onDuplicate?: () => void;
-  isDuplicating?: boolean;
 }) {
   const { i18n } = useLingui();
-  const hasUsers = !!users && users.length > 0;
-  if (!hasUsers && !isBuiltIn) return null;
+  if (!users || users.length === 0) return null;
 
-  const summary = hasUsers ? formatUsageCounts(i18n, users) : '';
+  const summary = formatUsageCounts(i18n, users);
 
   return (
     <div className="rounded-xl border border-border/60 bg-muted/20 p-4 space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            {isBuiltIn && (
-              <Badge
-                variant="secondary"
-                className="gap-1 text-[10px] font-medium"
-              >
-                <Sparkles className="h-3 w-3" />
-                <Trans>Built-in</Trans>
-              </Badge>
-            )}
-            {hasUsers && (
-              <span className="text-sm font-medium text-foreground">
-                {kind === 'preset' ? (
-                  <Trans>Affects {summary}</Trans>
-                ) : (
-                  <Trans>Used by {summary}</Trans>
-                )}
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            {calloutDescription(kind, isBuiltIn, hasUsers)}
-          </p>
-        </div>
-        {isBuiltIn && onDuplicate && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onDuplicate}
-            disabled={isDuplicating}
-            className="gap-1.5 shrink-0"
-          >
-            <CopyPlus className="h-3.5 w-3.5" />
-            <Trans>Duplicate to customise</Trans>
-          </Button>
-        )}
+      <div className="min-w-0 space-y-1">
+        <span className="text-sm font-medium text-foreground">
+          <Trans>Used by {summary}</Trans>
+        </span>
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          <Trans>
+            Saving changes here applies to every pipeline referencing this
+            workflow.
+          </Trans>
+        </p>
       </div>
-      {hasUsers && <StepUsersList users={[...users]} />}
+      <StepUsersList users={[...users]} />
     </div>
   );
 }

@@ -28,15 +28,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  CONFIG_SELECT_CONTENT,
-  CONFIG_SELECT_TRIGGER,
-  ConfigFieldLabel,
-} from '@/components/config/shared/config-field';
+import { CONFIG_SELECT_CONTENT } from '@/components/config/shared/config-field';
 import { queryKeys } from '@/api/query-keys';
 import { getFfmpegCapabilities } from '@/server/functions/ffmpeg';
 import { cn } from '@/lib/utils';
-import { ProcessorTextField } from './processor-form-layout';
+import {
+  stripPathPrefix,
+  useProcessorFormContext,
+} from './processor-form-context';
+import {
+  PROCESSOR_INPUT,
+  PROCESSOR_SELECT_TRIGGER,
+  ProcessorFieldLabel,
+  ProcessorFilterField,
+  ProcessorTextField,
+} from './processor-form-layout';
 import {
   HWACCEL_OPTIONS,
   getCodecFamily,
@@ -86,7 +92,9 @@ export function useVideoEncodingForm({
 }) {
   const { setValue, getValues } = useFormContext();
   const queryClient = useQueryClient();
-  const [customCodecSelected, setCustomCodecSelected] = useState(false);
+  const [customCodecSource, setCustomCodecSource] = useState<string | null>(
+    null,
+  );
   const [isRefreshingCapabilities, setIsRefreshingCapabilities] =
     useState(false);
 
@@ -114,6 +122,7 @@ export function useVideoEncodingForm({
   const videoCodec = useWatch({ control, name: paths.videoCodec });
   const hwaccel = useWatch({ control, name: paths.hwaccel });
 
+  const rawCodec = typeof videoCodec === 'string' ? videoCodec : '';
   const normalizedHwaccel = normalizeHwaccel(hwaccel);
   const normalizedCodec = normalizeFormCodecValue(videoCodec, mode);
   const isVideoCopy =
@@ -127,7 +136,7 @@ export function useVideoEncodingForm({
     capabilities?.dri_devices,
   );
   const isCustomCodecMode =
-    customCodecSelected ||
+    customCodecSource === rawCodec ||
     !isKnownCodecOption(normalizedCodec, normalizedHwaccel, mode);
   const hasKnownHwaccel = HWACCEL_OPTIONS.some(
     (opt) => opt.value === normalizedHwaccel,
@@ -161,7 +170,7 @@ export function useVideoEncodingForm({
 
   const handleHwaccelChange = (newHwaccel: string) => {
     if (!isCodecCompatibleWithHwaccel(normalizedCodec, newHwaccel)) {
-      setCustomCodecSelected(false);
+      setCustomCodecSource(null);
       if (mode === 'remux') {
         setValue(paths.videoCodec, 'copy');
         setValue(paths.preset, undefined);
@@ -185,6 +194,7 @@ export function useVideoEncodingForm({
     refreshCapabilities,
     normalizedHwaccel,
     normalizedCodec,
+    rawCodec,
     isVideoCopy,
     codecFamily,
     presetOptions,
@@ -193,16 +203,17 @@ export function useVideoEncodingForm({
     devicePlaceholder,
     isCustomCodecMode,
     hasKnownHwaccel,
-    setCustomCodecSelected,
+    setCustomCodecSource,
     handleVideoCodecChange,
     handleHwaccelChange,
   };
 }
 
-export type VideoEncodingFormState = ReturnType<typeof useVideoEncodingForm>;
+type VideoEncodingFormState = ReturnType<typeof useVideoEncodingForm>;
 
 export function HwaccelFields({ state }: { state: VideoEncodingFormState }) {
   const { i18n } = useLingui();
+  const ctx = useProcessorFormContext();
   const {
     control,
     paths,
@@ -218,77 +229,83 @@ export function HwaccelFields({ state }: { state: VideoEncodingFormState }) {
     normalizedHwaccel,
     capabilities,
   );
+  const hwaccelKey = stripPathPrefix(paths.hwaccel, ctx?.pathPrefix);
 
   return (
     <>
-      <FormField
-        control={control}
-        name={paths.hwaccel}
-        render={({ field }) => (
-          <FormItem>
-            <div className="flex items-center justify-between gap-2">
-              <ConfigFieldLabel>
-                <Trans>Hardware Acceleration</Trans>
-              </ConfigFieldLabel>
-              {capabilities && (
-                <button
-                  type="button"
-                  onClick={() => void refreshCapabilities()}
-                  disabled={isProbingCapabilities}
-                  title={i18n._(msg`Re-detect host hardware encoders`)}
-                  aria-label={i18n._(msg`Re-detect host hardware encoders`)}
-                  className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors"
-                >
-                  <RefreshCw
-                    className={cn(
-                      'size-3',
-                      isProbingCapabilities && 'animate-spin',
-                    )}
+      <ProcessorFilterField fieldKeys={[hwaccelKey]}>
+        <FormField
+          control={control}
+          name={paths.hwaccel}
+          render={({ field }) => (
+            <FormItem className="gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <ProcessorFieldLabel
+                    label={<Trans>Hardware Acceleration</Trans>}
+                    fieldKey={hwaccelKey}
                   />
-                </button>
-              )}
-            </div>
-            <Select
-              onValueChange={(v) => {
-                if (!v) return;
-                handleHwaccelChange(v);
-                field.onChange(v === 'none' ? undefined : v);
-              }}
-              value={normalizedHwaccel}
-            >
-              <FormControl>
-                <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
-                  <SelectValue placeholder={i18n._(msg`None (CPU)`)} />
-                </SelectTrigger>
-              </FormControl>
-              <SelectContent className={CONFIG_SELECT_CONTENT}>
-                {HWACCEL_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    <span className="truncate">{i18n._(opt.label)}</span>
-                    {isHwaccelAvailable(opt.value, capabilities) === true && (
-                      <AvailableBadge />
-                    )}
-                  </SelectItem>
-                ))}
-                {!hasKnownHwaccel && (
-                  <SelectItem value={normalizedHwaccel}>
-                    {normalizedHwaccel}
-                  </SelectItem>
+                </div>
+                {capabilities && (
+                  <button
+                    type="button"
+                    onClick={() => void refreshCapabilities()}
+                    disabled={isProbingCapabilities}
+                    title={i18n._(msg`Re-detect host hardware encoders`)}
+                    aria-label={i18n._(msg`Re-detect host hardware encoders`)}
+                    className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors"
+                  >
+                    <RefreshCw
+                      className={cn(
+                        'size-3',
+                        isProbingCapabilities && 'animate-spin',
+                      )}
+                    />
+                  </button>
                 )}
-              </SelectContent>
-            </Select>
-            {selectedHwaccelAvailable === false && (
-              <FormDescription className="text-[11px] text-amber-600 dark:text-amber-400">
-                <Trans>
-                  Not detected as available on this host. You can still save
-                  this configuration.
-                </Trans>
-              </FormDescription>
-            )}
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+              </div>
+              <Select
+                onValueChange={(v) => {
+                  if (!v) return;
+                  handleHwaccelChange(v);
+                  field.onChange(v === 'none' ? undefined : v);
+                }}
+                value={normalizedHwaccel}
+              >
+                <FormControl>
+                  <SelectTrigger className={PROCESSOR_SELECT_TRIGGER}>
+                    <SelectValue placeholder={i18n._(msg`None (CPU)`)} />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent className={CONFIG_SELECT_CONTENT}>
+                  {HWACCEL_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      <span className="truncate">{i18n._(opt.label)}</span>
+                      {isHwaccelAvailable(opt.value, capabilities) === true && (
+                        <AvailableBadge />
+                      )}
+                    </SelectItem>
+                  ))}
+                  {!hasKnownHwaccel && (
+                    <SelectItem value={normalizedHwaccel}>
+                      {normalizedHwaccel}
+                    </SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+              {selectedHwaccelAvailable === false && (
+                <FormDescription className="text-[11px] text-amber-600 dark:text-amber-400">
+                  <Trans>
+                    Not detected as available on this host. You can still save
+                    this configuration.
+                  </Trans>
+                </FormDescription>
+              )}
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </ProcessorFilterField>
 
       {devicePlaceholder && (
         <ProcessorTextField
@@ -310,66 +327,86 @@ export function HwaccelFields({ state }: { state: VideoEncodingFormState }) {
 
 export function VideoCodecField({ state }: { state: VideoEncodingFormState }) {
   const { i18n } = useLingui();
+  const ctx = useProcessorFormContext();
   const {
     control,
     paths,
     mode,
     capabilities,
     normalizedCodec,
+    rawCodec,
     hwCodecs,
     isCustomCodecMode,
-    setCustomCodecSelected,
+    setCustomCodecSource,
     handleVideoCodecChange,
   } = state;
   const softwareCodecs = getSoftwareCodecs(mode);
   const selectedCodecAvailable = isCustomCodecMode
     ? undefined
     : isCodecAvailable(normalizedCodec, capabilities);
+  const codecKey = stripPathPrefix(paths.videoCodec, ctx?.pathPrefix);
 
   return (
-    <FormField
-      control={control}
-      name={paths.videoCodec}
-      render={({ field }) => (
-        <FormItem>
-          <ConfigFieldLabel>
-            <Trans>Video Codec</Trans>
-          </ConfigFieldLabel>
-          <Select
-            onValueChange={(v) => {
-              // Radix can emit '' while a reset mounts the options.
-              if (!v) return;
-              if (v === CUSTOM_CODEC_SENTINEL) {
-                setCustomCodecSelected(true);
-                return;
+    <ProcessorFilterField fieldKeys={[codecKey]}>
+      <FormField
+        control={control}
+        name={paths.videoCodec}
+        render={({ field }) => (
+          <FormItem className="gap-1.5">
+            <ProcessorFieldLabel
+              label={<Trans>Video Codec</Trans>}
+              fieldKey={codecKey}
+            />
+            <Select
+              onValueChange={(v) => {
+                // Radix can emit '' while a reset mounts the options.
+                if (!v) return;
+                if (v === CUSTOM_CODEC_SENTINEL) {
+                  setCustomCodecSource(rawCodec);
+                  return;
+                }
+                setCustomCodecSource(null);
+                handleVideoCodecChange(v);
+                field.onChange(v);
+              }}
+              value={
+                isCustomCodecMode ? CUSTOM_CODEC_SENTINEL : normalizedCodec
               }
-              setCustomCodecSelected(false);
-              handleVideoCodecChange(v);
-              field.onChange(v);
-            }}
-            value={isCustomCodecMode ? CUSTOM_CODEC_SENTINEL : normalizedCodec}
-          >
-            <FormControl>
-              <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
-                <SelectValue
-                  placeholder={
-                    mode === 'remux' ? i18n._(msg`Select codec`) : 'libx264'
-                  }
-                />
-              </SelectTrigger>
-            </FormControl>
-            <SelectContent className={CONFIG_SELECT_CONTENT}>
-              {mode === 'remux' && (
-                <SelectItem value="copy">
-                  <Trans>Copy (Passthrough)</Trans>
-                </SelectItem>
-              )}
-              {hwCodecs.length > 0 && (
+            >
+              <FormControl>
+                <SelectTrigger className={PROCESSOR_SELECT_TRIGGER}>
+                  <SelectValue
+                    placeholder={
+                      mode === 'remux' ? i18n._(msg`Select codec`) : 'libx264'
+                    }
+                  />
+                </SelectTrigger>
+              </FormControl>
+              <SelectContent className={CONFIG_SELECT_CONTENT}>
+                {mode === 'remux' && (
+                  <SelectItem value="copy">
+                    <Trans>Copy (Passthrough)</Trans>
+                  </SelectItem>
+                )}
+                {hwCodecs.length > 0 && (
+                  <SelectGroup>
+                    <SelectLabel>
+                      <Trans>Hardware Encoders</Trans>
+                    </SelectLabel>
+                    {hwCodecs.map((codec) => (
+                      <SelectItem key={codec.value} value={codec.value}>
+                        <span className="truncate">{codec.label}</span>
+                        {isCodecAvailable(codec.value, capabilities) ===
+                          true && <AvailableBadge />}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                )}
                 <SelectGroup>
                   <SelectLabel>
-                    <Trans>Hardware Encoders</Trans>
+                    <Trans>Software (CPU)</Trans>
                   </SelectLabel>
-                  {hwCodecs.map((codec) => (
+                  {softwareCodecs.map((codec) => (
                     <SelectItem key={codec.value} value={codec.value}>
                       <span className="truncate">{codec.label}</span>
                       {isCodecAvailable(codec.value, capabilities) === true && (
@@ -378,44 +415,35 @@ export function VideoCodecField({ state }: { state: VideoEncodingFormState }) {
                     </SelectItem>
                   ))}
                 </SelectGroup>
-              )}
-              <SelectGroup>
-                <SelectLabel>
-                  <Trans>Software (CPU)</Trans>
-                </SelectLabel>
-                {softwareCodecs.map((codec) => (
-                  <SelectItem key={codec.value} value={codec.value}>
-                    <span className="truncate">{codec.label}</span>
-                    {isCodecAvailable(codec.value, capabilities) === true && (
-                      <AvailableBadge />
-                    )}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-              <SelectItem value={CUSTOM_CODEC_SENTINEL}>
-                <Trans>Custom FFmpeg encoder…</Trans>
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          {selectedCodecAvailable === false && (
-            <FormDescription className="text-[11px] text-amber-600 dark:text-amber-400">
-              <Trans>
-                This encoder was not detected as working on this host.
-              </Trans>
-            </FormDescription>
-          )}
-          {isCustomCodecMode && (
-            <Input
-              value={field.value ?? ''}
-              onChange={(e) => field.onChange(e.target.value)}
-              placeholder={mode === 'remux' ? 'h264_v4l2m2m' : 'libx264'}
-              className="mt-2 h-9 bg-background/50 font-mono text-xs"
-            />
-          )}
-          <FormMessage />
-        </FormItem>
-      )}
-    />
+                <SelectItem value={CUSTOM_CODEC_SENTINEL}>
+                  <Trans>Custom FFmpeg encoder…</Trans>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            {selectedCodecAvailable === false && (
+              <FormDescription className="text-[11px] text-amber-600 dark:text-amber-400">
+                <Trans>
+                  This encoder was not detected as working on this host.
+                </Trans>
+              </FormDescription>
+            )}
+            {isCustomCodecMode && (
+              <Input
+                value={rawCodec}
+                aria-label={i18n._(msg`Custom FFmpeg encoder`)}
+                onChange={(e) => {
+                  setCustomCodecSource(e.target.value);
+                  field.onChange(e.target.value);
+                }}
+                placeholder={mode === 'remux' ? 'h264_v4l2m2m' : 'libx264'}
+                className={cn(PROCESSOR_INPUT, 'mt-1.5 font-mono text-xs')}
+              />
+            )}
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </ProcessorFilterField>
   );
 }
 
@@ -431,63 +459,73 @@ export function EncodingPresetField({
   showActiveBadge?: boolean;
 }) {
   const { i18n } = useLingui();
+  const ctx = useProcessorFormContext();
   const { control, paths, isVideoCopy, codecFamily, presetOptions } = state;
+  const watchedPreset = useWatch({ control, name: paths.preset }) as
+    | string
+    | undefined;
 
   if (isVideoCopy || presetOptions.length === 0) {
     return null;
   }
 
   const fallbackPreset = getDefaultPresetForCodecFamily(codecFamily) || '';
+  const presetKey = stripPathPrefix(paths.preset, ctx?.pathPrefix);
 
   return (
-    <FormField
-      control={control}
-      name={paths.preset}
-      render={({ field }) => {
-        const currentValue = field.value || fallbackPreset;
-        const hasCurrentOption =
-          !currentValue || presetOptions.some((p) => p.value === currentValue);
-        return (
-          <FormItem>
-            {showActiveBadge ? (
-              <div className="flex justify-between items-center">
-                <ConfigFieldLabel>{label}</ConfigFieldLabel>
-                <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider">
-                  {currentValue || 'medium'}
-                </span>
-              </div>
-            ) : (
-              <ConfigFieldLabel>{label}</ConfigFieldLabel>
-            )}
-            <Select
-              onValueChange={(v) => {
-                if (!v) return;
-                field.onChange(v);
-              }}
-              value={currentValue}
-            >
-              <FormControl>
-                <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
-                  <SelectValue placeholder={placeholder} />
-                </SelectTrigger>
-              </FormControl>
-              <SelectContent className={CONFIG_SELECT_CONTENT}>
-                {presetOptions.map((p) => (
-                  <SelectItem key={p.value} value={p.value}>
-                    {p.hint ? `${p.label} (${i18n._(p.hint)})` : p.label}
-                  </SelectItem>
-                ))}
-                {!hasCurrentOption && (
-                  <SelectItem value={currentValue}>
-                    {currentValue.toUpperCase()}
-                  </SelectItem>
-                )}
-              </SelectContent>
-            </Select>
-            <FormMessage />
-          </FormItem>
-        );
-      }}
-    />
+    <ProcessorFilterField fieldKeys={[presetKey]}>
+      <FormField
+        control={control}
+        name={paths.preset}
+        render={({ field }) => {
+          const currentValue = watchedPreset || fallbackPreset;
+          const hasCurrentOption =
+            !currentValue ||
+            presetOptions.some((p) => p.value === currentValue);
+          return (
+            <FormItem className="gap-1.5">
+              {showActiveBadge ? (
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <ProcessorFieldLabel label={label} fieldKey={presetKey} />
+                  </div>
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70">
+                    {currentValue || 'medium'}
+                  </span>
+                </div>
+              ) : (
+                <ProcessorFieldLabel label={label} fieldKey={presetKey} />
+              )}
+              <Select
+                onValueChange={(v) => {
+                  if (!v) return;
+                  field.onChange(v);
+                }}
+                value={currentValue}
+              >
+                <FormControl>
+                  <SelectTrigger className={PROCESSOR_SELECT_TRIGGER}>
+                    <SelectValue placeholder={placeholder} />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent className={CONFIG_SELECT_CONTENT}>
+                  {presetOptions.map((p) => (
+                    <SelectItem key={p.value} value={p.value}>
+                      {p.hint ? `${p.label} (${i18n._(p.hint)})` : p.label}
+                    </SelectItem>
+                  ))}
+                  {!hasCurrentOption && (
+                    <SelectItem value={currentValue}>
+                      {currentValue.toUpperCase()}
+                    </SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          );
+        }}
+      />
+    </ProcessorFilterField>
   );
 }

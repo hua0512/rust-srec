@@ -1,12 +1,20 @@
-import type { ComponentProps, ComponentType, ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  type ComponentProps,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
 import {
   get,
   useFormState,
+  useWatch,
   type Control,
   type FieldPath,
   type FieldValues,
 } from 'react-hook-form';
-import { motion } from 'motion/react';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
@@ -15,12 +23,18 @@ import {
   FormDescription,
   FormField,
   FormItem,
+  FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import {
+  Disclosure,
+  DisclosureContent,
+  DisclosureTrigger,
+} from '@/components/ui/disclosure';
+import { FlagFormField } from '@/components/ui/flag-form-field';
 import { Input } from '@/components/ui/input';
 import { ListInput } from '@/components/ui/list-input';
 import { NumberInput } from '@/components/ui/number-input';
-import { TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
   SelectContent,
@@ -30,130 +44,293 @@ import {
 } from '@/components/ui/select';
 import {
   CONFIG_DESCRIPTION,
-  CONFIG_INPUT,
   CONFIG_SELECT_CONTENT,
-  CONFIG_SELECT_TRIGGER,
-  ConfigFieldLabel,
 } from '@/components/config/shared/config-field';
 import {
   GLOBAL_ROUTE_INHERIT,
   ProxyRoutePicker,
 } from '@/components/config/shared/proxy-route-picker';
+import {
+  routeName,
+  useSavedProxies,
+} from '@/components/proxies/proxy-route-label';
 import type { ProxyRoute } from '@/api/schemas/proxies';
 import { Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { TimeAnchorSchema, type TimeAnchor } from '../processor-schemas';
+import {
+  SectionTitleMatchProvider,
+  stripPathPrefix,
+  useLocalizedSearchMatch,
+  useProcessorFormContext,
+  useReportSectionVisibility,
+  useSectionTitleMatched,
+} from './processor-form-context';
 
 type IconComponent = ComponentType<{ className?: string }>;
 
-const shellVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
-};
+/** Compact input styling shared across processor configuration forms. */
+export const PROCESSOR_INPUT =
+  'h-9 rounded-lg border-border/60 bg-background/80 text-sm shadow-2xs transition-colors focus-visible:bg-background';
 
-/** Fade-and-rise entrance shared by the processor config forms. */
-export function ProcessorFormShell({ children }: { children: ReactNode }) {
-  return (
-    <motion.div
-      variants={shellVariants}
-      initial="hidden"
-      animate="visible"
-      className="w-full"
-    >
-      {children}
-    </motion.div>
-  );
-}
+/** Compact select trigger styling matching `PROCESSOR_INPUT`. */
+export const PROCESSOR_SELECT_TRIGGER =
+  'w-full h-9 rounded-lg border-border/60 bg-background/80 text-sm shadow-2xs transition-colors focus-visible:bg-background';
 
-/** Bordered group of fields under an icon heading. */
-export function ProcessorSection({
-  icon: Icon,
-  iconClassName,
-  title,
-  actions,
+/**
+ * Container-aware 2-column Bento grid for core processor sections.
+ * Hides itself cleanly when all child sections are filtered out.
+ */
+export function ProcessorBentoGrid({
+  className,
   children,
 }: {
-  icon: IconComponent;
-  /** Accent colour of the heading icon. */
-  iconClassName?: string;
-  title: ReactNode;
-  /** Rendered at the trailing end of the heading row. */
-  actions?: ReactNode;
+  className?: string;
   children: ReactNode;
 }) {
   return (
-    <div className="p-4 rounded-xl bg-muted/10 border border-border/40 space-y-4">
-      <div className="flex items-center gap-2 pb-2 border-b border-border/40 mb-2">
-        <Icon className={cn('w-4 h-4', iconClassName)} />
-        <h3 className="font-semibold text-sm mr-auto">{title}</h3>
-        {actions}
-      </div>
+    <div
+      className={cn(
+        'grid grid-cols-1 @3xl:grid-cols-2 gap-4 items-stretch [&:not(:has(>:not(.hidden)))]:hidden',
+        className,
+      )}
+    >
       {children}
     </div>
   );
 }
 
-/** Icon tab of a processor form's `TabsList`; the label hides on narrow screens. */
-export function ProcessorTabTrigger({
-  value,
+/** Bordered Bento card grouping related core fields under an icon heading. */
+export function ProcessorSection({
   icon: Icon,
+  iconClassName,
+  title,
+  fields,
+  className,
   children,
 }: {
-  value: string;
   icon: IconComponent;
+  iconClassName?: string;
+  title: ReactNode;
+  /** Schema field keys inside this section, used for "Modified only" filtering. */
+  fields?: readonly string[];
+  className?: string;
   children: ReactNode;
 }) {
+  const id = useId();
+  const ctx = useProcessorFormContext();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  const query = ctx?.searchQuery ?? '';
+  const onlyModified = ctx?.onlyModified ?? false;
+  const titleMatched = useLocalizedSearchMatch(titleRef, query);
+  const bodyMatched = useLocalizedSearchMatch(
+    containerRef,
+    query,
+    fields?.join(' '),
+  );
+  const hasModified = !fields || !ctx || ctx.hasAnyModified(fields);
+  const isVisible =
+    (!onlyModified || hasModified) &&
+    (!query.trim() || titleMatched || bodyMatched);
+
+  useReportSectionVisibility(id, isVisible);
+
   return (
-    <TabsTrigger
-      value={value}
-      className="flex-1 min-w-[100px] flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 h-auto py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:text-primary data-[state=active]:shadow-sm transition-all duration-300 relative overflow-hidden group"
-    >
-      <Icon className="w-4 h-4 shrink-0 transition-transform duration-300 group-data-[state=active]:scale-110" />
-      <span className="text-xs font-medium hidden sm:inline">{children}</span>
-    </TabsTrigger>
+    <SectionTitleMatchProvider matched={titleMatched}>
+      <section
+        ref={containerRef}
+        className={cn(
+          'flex flex-col gap-3.5 rounded-xl border border-border/60 bg-card/90 p-4 shadow-xs',
+          !isVisible && 'hidden',
+          className,
+        )}
+      >
+        <div className="flex items-center gap-2 border-b border-border/50 pb-2.5">
+          <Icon className={cn('size-4 shrink-0 text-primary', iconClassName)} />
+          <h3
+            ref={titleRef}
+            className="mr-auto text-sm font-semibold tracking-tight text-foreground"
+          >
+            {title}
+          </h3>
+        </div>
+        <div className="space-y-3.5">{children}</div>
+      </section>
+    </SectionTitleMatchProvider>
   );
 }
 
-/** True when any field in `fields` currently has a react-hook-form validation error. */
-export function useTabValidationError<T extends FieldValues>(
-  control: Control<FieldValues>,
-  fieldPath: (key: keyof T & string) => string,
-  fields: ReadonlyArray<keyof T & string>,
-): boolean {
-  const { errors } = useFormState({ control });
-  return fields.some((key) => Boolean(get(errors, fieldPath(key))));
+export interface DisclosureSummaryChip {
+  label: ReactNode;
+  /** Highlights the chip when it reflects a non-default override. */
+  modified?: boolean;
 }
 
-/** Tab trigger that marks `aria-invalid` and renders a red dot when fields on that tab fail validation. */
-export function ErrorDotTabsTrigger({
-  value,
-  hasError,
+/**
+ * Collapsible secondary/advanced configuration group with inline summary chips.
+ *
+ * Keeps fields mounted (`Disclosure` applies `inert` while closed) so form
+ * registration and localized search work even when collapsed, and automatically
+ * opens when a contained field fails validation or matches an active filter.
+ */
+export function ProcessorDisclosure<T extends FieldValues = FieldValues>({
+  id: explicitId,
+  icon: Icon,
+  iconClassName,
+  title,
+  summary,
+  fields,
+  control,
+  fieldPath,
+  defaultOpen = false,
+  className,
   children,
 }: {
-  value: string;
-  hasError: boolean;
+  id?: string;
+  icon: IconComponent;
+  iconClassName?: string;
+  title: ReactNode;
+  /** Compact chips previewing current values while collapsed. */
+  summary?: readonly DisclosureSummaryChip[];
+  /** Schema keys inside this panel for error dots, auto-open, and filtering. */
+  fields?: ReadonlyArray<keyof T & string>;
+  control?: Control<FieldValues>;
+  fieldPath?: (key: keyof T & string) => string;
+  defaultOpen?: boolean;
+  className?: string;
   children: ReactNode;
 }) {
+  const autoId = useId();
+  const disclosureId = explicitId ?? autoId;
+  const ctx = useProcessorFormContext();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLSpanElement>(null);
+
+  const registerDisclosure = ctx?.registerDisclosure;
+  const setDisclosureOpen = ctx?.setDisclosureOpen;
+
+  useEffect(() => {
+    if (!registerDisclosure) return;
+    return registerDisclosure(disclosureId, defaultOpen);
+  }, [registerDisclosure, disclosureId, defaultOpen]);
+
+  const { errors, submitCount } = useFormState(
+    control ? { control } : undefined,
+  );
+  const hasError = useMemo(() => {
+    if (!fields || !fieldPath) return false;
+    return fields.some((key) => Boolean(get(errors, fieldPath(key))));
+  }, [errors, fields, fieldPath]);
+
+  // Auto-open the panel when a validation error appears inside it or persists
+  // across another submit attempt after the user collapsed the section.
+  const prevErrorRef = useRef(false);
+  const prevSubmitCountRef = useRef(submitCount);
+  useEffect(() => {
+    const newSubmit = submitCount !== prevSubmitCountRef.current;
+    if (hasError && (!prevErrorRef.current || newSubmit) && setDisclosureOpen) {
+      setDisclosureOpen(disclosureId, true);
+    }
+    prevErrorRef.current = hasError;
+    prevSubmitCountRef.current = submitCount;
+  }, [hasError, submitCount, setDisclosureOpen, disclosureId]);
+
+  const query = ctx?.searchQuery ?? '';
+  const onlyModified = ctx?.onlyModified ?? false;
+  const isFiltering = ctx?.isFiltering ?? false;
+
+  const titleMatched = useLocalizedSearchMatch(titleRef, query);
+  const bodyMatched = useLocalizedSearchMatch(
+    containerRef,
+    query,
+    fields?.join(' '),
+  );
+  const hasModified = !fields || !ctx || ctx.hasAnyModified(fields);
+  const isVisible =
+    (!onlyModified || hasModified) &&
+    (!query.trim() || titleMatched || bodyMatched);
+
+  useReportSectionVisibility(disclosureId, isVisible);
+
+  const storedOpen = ctx ? ctx.openDisclosures.has(disclosureId) : defaultOpen;
+  const effectiveOpen = isFiltering ? true : storedOpen;
+
+  const handleOpenChange = (next: boolean) => {
+    setDisclosureOpen?.(disclosureId, next);
+  };
+
   return (
-    <TabsTrigger
-      value={value}
-      aria-invalid={hasError || undefined}
-      className="data-[state=active]:bg-background data-[state=active]:shadow-sm"
-    >
-      {children}
-      {hasError && (
-        <span
-          className="ml-1.5 size-2 rounded-full bg-destructive"
-          aria-hidden="true"
-        />
-      )}
-    </TabsTrigger>
+    <SectionTitleMatchProvider matched={titleMatched}>
+      <div ref={containerRef} className={cn(!isVisible && 'hidden', className)}>
+        <Disclosure
+          open={effectiveOpen}
+          onOpenChange={handleOpenChange}
+          className={cn(
+            'rounded-xl border bg-card/90 shadow-xs transition-colors',
+            hasError
+              ? 'border-destructive/50'
+              : effectiveOpen
+                ? 'border-primary/30'
+                : 'border-border/60',
+          )}
+        >
+          <DisclosureTrigger
+            data-preview-interactive="true"
+            aria-invalid={hasError || undefined}
+            icon={
+              <Icon
+                className={cn('size-4 shrink-0 text-primary', iconClassName)}
+              />
+            }
+            className="gap-2.5 px-4 py-3 text-sm hover:bg-muted/40 rounded-xl data-[state=open]:rounded-b-none"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span
+                ref={titleRef}
+                data-filter-text=""
+                className="inline-flex items-center gap-2 font-semibold text-foreground"
+              >
+                {title}
+                {hasError && (
+                  <span
+                    className="size-2 rounded-full bg-destructive"
+                    aria-hidden="true"
+                  />
+                )}
+              </span>
+              {summary && summary.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {summary.map((chip, index) => (
+                    <span
+                      key={index}
+                      className={cn(
+                        'inline-flex max-w-[200px] items-center truncate rounded-md px-2 py-0.5 text-[11px] font-medium',
+                        chip.modified
+                          ? 'bg-primary/12 text-primary'
+                          : 'bg-muted/80 text-muted-foreground',
+                      )}
+                    >
+                      {chip.label}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </DisclosureTrigger>
+          <DisclosureContent className="space-y-4 border-t border-border/50 bg-muted/15 px-4 py-4">
+            {children}
+          </DisclosureContent>
+        </Disclosure>
+      </div>
+    </SectionTitleMatchProvider>
   );
 }
 
 /**
- * Subtle subsection heading inside a `ProcessorSection`, grouping related
- * fields without another bordered box.
+ * Subtle subsection heading inside a `ProcessorSection` or `ProcessorDisclosure`,
+ * grouping related fields without another bordered box.
  */
 export function ProcessorSubsectionHeader({
   icon: Icon,
@@ -164,10 +341,113 @@ export function ProcessorSubsectionHeader({
 }) {
   return (
     <div className="flex items-center gap-2 pb-1">
-      <Icon className="h-3.5 w-3.5 text-muted-foreground/70" />
-      <h4 className="text-xs font-medium uppercase tracking-wider text-muted-foreground/80">
+      <Icon className="size-3.5 text-muted-foreground/70" />
+      <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">
         {children}
       </h4>
+    </div>
+  );
+}
+
+/**
+ * Wraps any custom field block so it participates in search highlighting and
+ * "Modified only" filtering.
+ */
+export function ProcessorFilterField({
+  fieldKeys,
+  className,
+  children,
+}: {
+  fieldKeys: readonly string[];
+  className?: string;
+  children: ReactNode;
+}) {
+  const ctx = useProcessorFormContext();
+  const sectionTitleMatched = useSectionTitleMatched();
+  const ref = useRef<HTMLDivElement>(null);
+
+  const query = ctx?.searchQuery ?? '';
+  const onlyModified = ctx?.onlyModified ?? false;
+  const matchedText = useLocalizedSearchMatch(ref, query, fieldKeys.join(' '));
+  const modified = !ctx || ctx.hasAnyModified(fieldKeys);
+
+  const hiddenByModified = onlyModified && !modified;
+  const hiddenBySearch =
+    query.trim().length > 0 && !sectionTitleMatched && !matchedText;
+  const highlighted =
+    query.trim().length > 0 && !sectionTitleMatched && matchedText;
+
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        (hiddenByModified || hiddenBySearch) && 'hidden',
+        highlighted &&
+          'rounded-lg bg-primary/[0.05] p-2 -m-2 ring-1 ring-primary/25',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Inline field heading with optional modified dot, tooltip hint, and 1-click
+ * reset back to the processor schema default.
+ */
+export function ProcessorFieldLabel({
+  label,
+  hint,
+  fieldKey,
+  htmlFor,
+  plain = false,
+}: {
+  label: ReactNode;
+  hint?: ReactNode;
+  /** Schema key for modified-dot indicator and inline single-field reset. */
+  fieldKey?: string;
+  /** Optional explicit target ID when the control does not wrap `FormControl`. */
+  htmlFor?: string;
+  plain?: boolean;
+}) {
+  const ctx = useProcessorFormContext();
+  const modified = Boolean(fieldKey && ctx?.isFieldModified(fieldKey));
+  const canReset = modified && Boolean(fieldKey && ctx && !ctx.isReadOnly);
+
+  return (
+    <div className="flex items-center gap-1.5 min-h-5">
+      {modified && (
+        <span
+          className="size-1.5 shrink-0 rounded-full bg-primary"
+          aria-hidden="true"
+        />
+      )}
+      {plain ? (
+        <span
+          data-slot="form-label"
+          className="text-xs font-medium text-foreground/90"
+        >
+          {label}
+        </span>
+      ) : (
+        <FormLabel
+          {...(htmlFor !== undefined ? { htmlFor } : {})}
+          className="text-xs font-medium text-foreground/90"
+        >
+          {label}
+        </FormLabel>
+      )}
+      {hint}
+      {canReset && fieldKey && ctx && (
+        <button
+          type="button"
+          onClick={() => ctx.resetField(fieldKey)}
+          className="ml-auto inline-flex h-4.5 items-center rounded px-1.5 text-[10px] font-medium text-primary bg-primary/10 hover:bg-primary/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Trans context="field action">Reset</Trans>
+        </button>
+      )}
     </div>
   );
 }
@@ -181,60 +461,66 @@ interface ProcessorFieldProps {
   description?: ReactNode;
 }
 
-/** Label and hint above a field; the hint stays outside the label so it is not read as part of the field's name. */
-function ProcessorFieldLabel({
-  label,
-  hint,
-}: Pick<ProcessorFieldProps, 'label' | 'hint'>) {
-  if (!hint) return <ConfigFieldLabel>{label}</ConfigFieldLabel>;
-  return (
-    <div className="flex items-center gap-1.5">
-      <ConfigFieldLabel>{label}</ConfigFieldLabel>
-      {hint}
-    </div>
-  );
-}
-
 function ProcessorFieldDescription({ children }: { children?: ReactNode }) {
   return children ? (
-    <FormDescription className={CONFIG_DESCRIPTION}>{children}</FormDescription>
+    <FormDescription
+      className={cn(CONFIG_DESCRIPTION, 'px-0 pt-0.5 leading-relaxed')}
+    >
+      {children}
+    </FormDescription>
   ) : null;
 }
 
-/** Text input bound to a config string; an emptied box stores `''`. */
+/** Text input bound to a config string; reads live value via `useWatch` so resetting an optional saved field to `undefined` clears the box. */
 export function ProcessorTextField({
   control,
   name,
   label,
   hint,
   description,
+  footer,
+  containerClassName,
   className,
   ...inputProps
-}: ProcessorFieldProps &
-  Omit<
+}: ProcessorFieldProps & {
+  /** Extra controls (e.g. quick-pick chips) hidden together with the field under filters. */
+  footer?: ReactNode;
+  containerClassName?: string;
+} & Omit<
     ComponentProps<typeof Input>,
     'name' | 'value' | 'onChange' | 'onBlur' | 'ref'
   >) {
+  const ctx = useProcessorFormContext();
+  const fieldKey = stripPathPrefix(name, ctx?.pathPrefix);
+  const watchedValue = useWatch({ control, name }) as string | null | undefined;
+
   return (
-    <FormField
-      control={control}
-      name={name}
-      render={({ field }) => (
-        <FormItem>
-          <ProcessorFieldLabel label={label} hint={hint} />
-          <FormControl>
-            <Input
-              {...inputProps}
-              {...field}
-              value={field.value ?? ''}
-              className={cn(CONFIG_INPUT, className)}
+    <ProcessorFilterField fieldKeys={[fieldKey]} className={containerClassName}>
+      <FormField
+        control={control}
+        name={name}
+        render={({ field }) => (
+          <FormItem className="gap-1.5">
+            <ProcessorFieldLabel
+              label={label}
+              hint={hint}
+              fieldKey={fieldKey}
             />
-          </FormControl>
-          <ProcessorFieldDescription>{description}</ProcessorFieldDescription>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
+            <FormControl>
+              <Input
+                {...inputProps}
+                {...field}
+                value={watchedValue ?? ''}
+                className={cn(PROCESSOR_INPUT, className)}
+              />
+            </FormControl>
+            <ProcessorFieldDescription>{description}</ProcessorFieldDescription>
+            {footer}
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </ProcessorFilterField>
   );
 }
 
@@ -245,28 +531,44 @@ export function ProcessorNumberField({
   label,
   hint,
   description,
+  footer,
+  containerClassName,
   className,
   ...inputProps
-}: ProcessorFieldProps & Omit<ComponentProps<typeof NumberInput>, 'field'>) {
+}: ProcessorFieldProps & {
+  /** Extra controls (e.g. quick-pick chips) hidden together with the field under filters. */
+  footer?: ReactNode;
+  containerClassName?: string;
+} & Omit<ComponentProps<typeof NumberInput>, 'field'>) {
+  const ctx = useProcessorFormContext();
+  const fieldKey = stripPathPrefix(name, ctx?.pathPrefix);
+
   return (
-    <FormField
-      control={control}
-      name={name}
-      render={({ field }) => (
-        <FormItem>
-          <ProcessorFieldLabel label={label} hint={hint} />
-          <FormControl>
-            <NumberInput
-              {...inputProps}
-              field={field}
-              className={cn(CONFIG_INPUT, className)}
+    <ProcessorFilterField fieldKeys={[fieldKey]} className={containerClassName}>
+      <FormField
+        control={control}
+        name={name}
+        render={({ field }) => (
+          <FormItem className="gap-1.5">
+            <ProcessorFieldLabel
+              label={label}
+              hint={hint}
+              fieldKey={fieldKey}
             />
-          </FormControl>
-          <ProcessorFieldDescription>{description}</ProcessorFieldDescription>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
+            <FormControl>
+              <NumberInput
+                {...inputProps}
+                field={field}
+                className={cn(PROCESSOR_INPUT, className)}
+              />
+            </FormControl>
+            <ProcessorFieldDescription>{description}</ProcessorFieldDescription>
+            {footer}
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </ProcessorFilterField>
   );
 }
 
@@ -281,25 +583,31 @@ export function ProcessorListField({
   label?: ReactNode;
   placeholder?: string;
 }) {
+  const ctx = useProcessorFormContext();
+  const fieldKey = stripPathPrefix(name, ctx?.pathPrefix);
+  const watchedValue = useWatch({ control, name }) as string[] | undefined;
+
   return (
-    <FormField
-      control={control}
-      name={name}
-      render={({ field }) => (
-        <FormItem>
-          {label && <ConfigFieldLabel>{label}</ConfigFieldLabel>}
-          <FormControl>
-            <ListInput
-              value={field.value || []}
-              onChange={field.onChange}
-              placeholder={placeholder}
-            />
-          </FormControl>
-          <ProcessorFieldDescription>{description}</ProcessorFieldDescription>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
+    <ProcessorFilterField fieldKeys={[fieldKey]}>
+      <FormField
+        control={control}
+        name={name}
+        render={({ field }) => (
+          <FormItem className="gap-1.5">
+            {label && <ProcessorFieldLabel label={label} fieldKey={fieldKey} />}
+            <FormControl>
+              <ListInput
+                value={Array.isArray(watchedValue) ? watchedValue : []}
+                onChange={field.onChange}
+                placeholder={placeholder}
+              />
+            </FormControl>
+            <ProcessorFieldDescription>{description}</ProcessorFieldDescription>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </ProcessorFilterField>
   );
 }
 
@@ -321,32 +629,113 @@ export function ProcessorSelectField({
   placeholder?: string;
   options: readonly ProcessorSelectOption[];
 }) {
+  const ctx = useProcessorFormContext();
+  const fieldKey = stripPathPrefix(name, ctx?.pathPrefix);
+  const watchedValue = useWatch({ control, name }) as string | null | undefined;
+
   return (
-    <FormField
-      control={control}
-      name={name}
-      render={({ field }) => (
-        <FormItem>
-          <ProcessorFieldLabel label={label} hint={hint} />
-          <Select onValueChange={field.onChange} value={field.value ?? ''}>
-            <FormControl>
-              <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
-                <SelectValue placeholder={placeholder} />
-              </SelectTrigger>
-            </FormControl>
-            <SelectContent className={CONFIG_SELECT_CONTENT}>
-              {options.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <ProcessorFieldDescription>{description}</ProcessorFieldDescription>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
+    <ProcessorFilterField fieldKeys={[fieldKey]}>
+      <FormField
+        control={control}
+        name={name}
+        render={({ field }) => (
+          <FormItem className="gap-1.5">
+            <ProcessorFieldLabel
+              label={label}
+              hint={hint}
+              fieldKey={fieldKey}
+            />
+            <Select onValueChange={field.onChange} value={watchedValue ?? ''}>
+              <FormControl>
+                <SelectTrigger className={PROCESSOR_SELECT_TRIGGER}>
+                  <SelectValue placeholder={placeholder} />
+                </SelectTrigger>
+              </FormControl>
+              <SelectContent className={CONFIG_SELECT_CONTENT}>
+                {options.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <ProcessorFieldDescription>{description}</ProcessorFieldDescription>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </ProcessorFilterField>
+  );
+}
+
+/**
+ * Compact switch row for processor boolean flags.
+ *
+ * When `danger` is set, the row stays calm while off and switches to a
+ * destructive tint once armed so destructive flags stand out only when active.
+ */
+export function ProcessorFlagField({
+  control,
+  name,
+  title,
+  description,
+  danger = false,
+  disabled = false,
+  checked,
+  className,
+}: {
+  control?: Control<FieldValues>;
+  name: FieldPath<FieldValues>;
+  title: ReactNode;
+  description?: ReactNode;
+  danger?: boolean;
+  disabled?: boolean;
+  checked?: (value: unknown) => boolean;
+  className?: string;
+}) {
+  const ctx = useProcessorFormContext();
+  const fieldKey = stripPathPrefix(name, ctx?.pathPrefix);
+  const value = useWatch({ control, name });
+  const armed = danger && Boolean(value);
+  const modified = Boolean(ctx?.isFieldModified(fieldKey));
+
+  return (
+    <ProcessorFilterField fieldKeys={[fieldKey]}>
+      <FlagFormField
+        control={control}
+        fieldName={name}
+        disabled={disabled}
+        checked={checked}
+        title={
+          <span
+            className={cn(
+              'inline-flex items-center gap-1.5 text-xs font-medium',
+              armed && 'text-destructive font-semibold',
+            )}
+          >
+            {modified && (
+              <span
+                className={cn(
+                  'size-1.5 shrink-0 rounded-full',
+                  armed ? 'bg-destructive' : 'bg-primary',
+                )}
+                aria-hidden="true"
+              />
+            )}
+            {title}
+          </span>
+        }
+        description={description}
+        className={cn(
+          'rounded-lg px-3 py-2.5 shadow-none transition-colors',
+          armed
+            ? 'border-destructive/40 bg-destructive/8'
+            : 'border-border/50 bg-muted/25',
+          disabled && 'opacity-50',
+          className,
+        )}
+      />
+    </ProcessorFilterField>
   );
 }
 
@@ -373,50 +762,59 @@ export function TimeAnchorField({
   executionTime?: boolean;
 }) {
   const { i18n } = useLingui();
+  const ctx = useProcessorFormContext();
+  const fieldKey = stripPathPrefix(name, ctx?.pathPrefix);
+  const watchedValue = useWatch({ control, name }) as string | null | undefined;
+
   return (
-    <FormField
-      control={control}
-      name={name}
-      render={({ field }) => (
-        <FormItem>
-          <ConfigFieldLabel>
-            <Trans>Date placeholder anchor</Trans>
-          </ConfigFieldLabel>
-          <Select
-            onValueChange={(value) =>
-              field.onChange(
-                value === EXECUTION_TIME_ANCHOR ? undefined : value,
-              )
-            }
-            value={field.value ?? (executionTime ? EXECUTION_TIME_ANCHOR : '')}
-          >
-            <FormControl>
-              <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
-                <SelectValue placeholder={i18n._(msg`Select date anchor`)} />
-              </SelectTrigger>
-            </FormControl>
-            <SelectContent className={CONFIG_SELECT_CONTENT}>
-              {executionTime && (
-                <SelectItem value={EXECUTION_TIME_ANCHOR}>
-                  <Trans>Execution time (default)</Trans>
-                </SelectItem>
-              )}
-              {TimeAnchorSchema.options.map((anchor) => (
-                <SelectItem key={anchor} value={anchor}>
-                  {anchor === 'job_created' && !executionTime ? (
-                    <Trans>Job creation time (default)</Trans>
-                  ) : (
-                    TIME_ANCHOR_LABELS[anchor]
-                  )}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <ProcessorFieldDescription>{description}</ProcessorFieldDescription>
-          <FormMessage />
-        </FormItem>
-      )}
-    />
+    <ProcessorFilterField fieldKeys={[fieldKey]}>
+      <FormField
+        control={control}
+        name={name}
+        render={({ field }) => (
+          <FormItem className="gap-1.5">
+            <ProcessorFieldLabel
+              label={<Trans>Date placeholder anchor</Trans>}
+              fieldKey={fieldKey}
+            />
+            <Select
+              onValueChange={(value) =>
+                field.onChange(
+                  value === EXECUTION_TIME_ANCHOR ? undefined : value,
+                )
+              }
+              value={
+                watchedValue ?? (executionTime ? EXECUTION_TIME_ANCHOR : '')
+              }
+            >
+              <FormControl>
+                <SelectTrigger className={PROCESSOR_SELECT_TRIGGER}>
+                  <SelectValue placeholder={i18n._(msg`Select date anchor`)} />
+                </SelectTrigger>
+              </FormControl>
+              <SelectContent className={CONFIG_SELECT_CONTENT}>
+                {executionTime && (
+                  <SelectItem value={EXECUTION_TIME_ANCHOR}>
+                    <Trans>Execution time (default)</Trans>
+                  </SelectItem>
+                )}
+                {TimeAnchorSchema.options.map((anchor) => (
+                  <SelectItem key={anchor} value={anchor}>
+                    {anchor === 'job_created' && !executionTime ? (
+                      <Trans>Job creation time (default)</Trans>
+                    ) : (
+                      TIME_ANCHOR_LABELS[anchor]
+                    )}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <ProcessorFieldDescription>{description}</ProcessorFieldDescription>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </ProcessorFilterField>
   );
 }
 
@@ -428,32 +826,63 @@ export function UploadProxySection({
   control,
   name,
 }: Pick<ProcessorFieldProps, 'control' | 'name'>) {
+  const { i18n } = useLingui();
+  const pickerId = useId();
+  const ctx = useProcessorFormContext();
+  const fieldKey = stripPathPrefix(name, ctx?.pathPrefix);
+  const route = useWatch({ control, name }) as ProxyRoute | null | undefined;
+  const { data: savedProxies } = useSavedProxies();
+
+  const summaryChip = useMemo<DisclosureSummaryChip>(() => {
+    if (!route || route.kind === 'inherit') {
+      return {
+        label: i18n._(msg`Follow global default`),
+        modified: false,
+      };
+    }
+    return {
+      label: routeName(i18n, route, savedProxies),
+      modified: true,
+    };
+  }, [i18n, route, savedProxies]);
+
   return (
-    <ProcessorSection
+    <ProcessorDisclosure
       icon={Shield}
-      iconClassName="text-primary"
       title={<Trans>Proxy</Trans>}
+      summary={[summaryChip]}
+      fields={[fieldKey]}
+      control={control}
+      fieldPath={() => name}
     >
-      <FormField
-        control={control}
-        name={name}
-        render={({ field }) => (
-          <FormItem>
-            <ProxyRoutePicker
-              value={field.value as ProxyRoute | undefined}
-              onChange={field.onChange}
-              inherit={GLOBAL_ROUTE_INHERIT}
-            />
-            <ProcessorFieldDescription>
-              <Trans>
-                How the upload connects. Platform and streamer proxies do not
-                apply to uploads.
-              </Trans>
-            </ProcessorFieldDescription>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-    </ProcessorSection>
+      <ProcessorFilterField fieldKeys={[fieldKey]}>
+        <FormField
+          control={control}
+          name={name}
+          render={({ field }) => (
+            <FormItem className="gap-1.5">
+              <ProcessorFieldLabel
+                label={<Trans>Proxy</Trans>}
+                fieldKey={fieldKey}
+                htmlFor={pickerId}
+              />
+              <ProxyRoutePicker
+                id={pickerId}
+                value={route ?? undefined}
+                onChange={field.onChange}
+                inherit={GLOBAL_ROUTE_INHERIT}
+              />
+              <ProcessorFieldDescription>
+                <Trans>
+                  How the upload connects. Platform and streamer proxies do not
+                  apply to uploads.
+                </Trans>
+              </ProcessorFieldDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </ProcessorFilterField>
+    </ProcessorDisclosure>
   );
 }
