@@ -2269,17 +2269,21 @@ impl ActorRegistry {
                 if let DanmuControlEvent::RoomInfoChanged {
                     title: Some(title), ..
                 } = control
-                    && let Err(error) = self
-                        .deps
-                        .store
-                        .commit(DbCommitOp::AddSessionTitle {
-                            session_id,
-                            title,
-                            now: Timestamp::now(),
-                        })
-                        .await
                 {
-                    warn!(%streamer_id, ?error, "Failed to persist trailing danmu title update");
+                    let trimmed = title.trim();
+                    if !trimmed.is_empty()
+                        && let Err(error) = self
+                            .deps
+                            .store
+                            .commit(DbCommitOp::AddSessionTitle {
+                                session_id,
+                                title: trimmed.to_owned(),
+                                now: Timestamp::now(),
+                            })
+                            .await
+                    {
+                        warn!(%streamer_id, ?error, "Failed to persist trailing danmu title update");
+                    }
                 }
                 Ok(())
             }

@@ -1072,13 +1072,7 @@ async fn run_startup_task(
         session_id.clone(),
     )
     .with_initial_segment_index(initial_segment_index)
-    .with_filename_template(
-        merged_config
-            .output_filename_template
-            .replace("{streamer}", &sanitized_streamer)
-            .replace("{title}", &sanitized_title)
-            .replace("{platform}", platform),
-    )
+    .with_recording_template(&merged_config.output_filename_template, platform, &title)
     .with_output_format(&merged_config.output_file_format)
     .with_protocol(protocol)
     .with_max_segment_duration(merged_config.max_download_duration_secs as u64)

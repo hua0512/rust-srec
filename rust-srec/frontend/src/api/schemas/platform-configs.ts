@@ -59,6 +59,7 @@ export const BilibiliConfigSchema = z
   .object({
     quality: z.number().nullable().optional(),
     end_stream_on_danmu_stream_closed: z.boolean().nullable().optional(),
+    split_on_title_change: z.boolean().nullable().optional(),
     batch_detection: z.boolean().nullable().optional(),
   })
   .strict();
@@ -118,6 +119,7 @@ export const TwitcastingConfigSchema = z
 export const SoopConfigSchema = z
   .object({
     stream_password: z.string().nullable().optional(),
+    split_on_title_change: z.boolean().nullable().optional(),
   })
   .strict();
 

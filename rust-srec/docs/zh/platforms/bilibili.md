@@ -57,6 +57,10 @@ https://live.bilibili.com/{房间号}
 
 在平台的 **特定** 标签页中开启 **批量检测**，即可在单次请求中检查最多 100 个未开播直播间；具体行为与注意事项详见[批量检测](./index.md#batch-detection)。
 
+## 标题变化时分段
+
+在平台的 **特定** 标签页（或模板、主播覆盖设置）中开启 **标题变化时分段**（`split_on_title_change`），并同时开启 **录制弹幕** 后，直播间标题变更时会自动切分并开启新的录制文件；详见[标题变化时分段](./index.md#split-on-title-change)。
+
 ## 注意事项
 
 <Callout type="warning">

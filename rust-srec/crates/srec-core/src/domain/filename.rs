@@ -92,6 +92,45 @@ pub fn sanitize_title_for_template(title: &str) -> String {
     shortened.replace('%', "%%")
 }
 
+/// Render `{streamer}`, `{title}`, and `{platform}` placeholders in a recording
+/// filename template in a single pass so literal `{...}` text inside metadata is
+/// never re-expanded, while escaping percent signs for later time/sequence expansion.
+pub fn render_recording_filename_template(
+    template: &str,
+    streamer_name: &str,
+    title: &str,
+    platform: &str,
+) -> String {
+    let sanitized_streamer = sanitize_filename_for_template(streamer_name);
+    let sanitized_title = sanitize_title_for_template(title);
+    let sanitized_platform = sanitize_filename_for_template(platform);
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template;
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        let after_open = &rest[open + 1..];
+        let Some(close) = after_open.find('}') else {
+            out.push_str(&rest[open..]);
+            return out;
+        };
+        match &after_open[..close] {
+            "streamer" => out.push_str(&sanitized_streamer),
+            "title" => out.push_str(&sanitized_title),
+            "platform" => out.push_str(&sanitized_platform),
+            _ => {
+                // Keep unrecognized tokens literal and only advance past `{` so
+                // patterns like `{{title}}` still expand the inner placeholder.
+                out.push('{');
+                rest = after_open;
+                continue;
+            }
+        }
+        rest = &after_open[close + 1..];
+    }
+    out.push_str(rest);
+    out
+}
+
 /// Expand placeholders in a path template.
 ///
 /// This function handles both curly-brace placeholders (e.g., `{streamer}`) and
@@ -239,5 +278,27 @@ mod tests {
         ] {
             assert_eq!(sanitize_filename(input), sanitized, "{input:?}");
         }
+    }
+
+    #[test]
+    fn render_recording_filename_template_is_single_pass_and_escapes_percent() {
+        let rendered = render_recording_filename_template(
+            "{streamer}-{title}-{platform}-%i",
+            "Host {title} 100%",
+            "Show {platform} %Y",
+            "bilibili",
+        );
+        assert_eq!(
+            rendered,
+            "Host {title} 100%%-Show {platform} %%Y-bilibili-%i"
+        );
+        assert_eq!(
+            pipeline_common::expand_filename_template(&rendered, Some(2)),
+            "Host {title} 100%-Show {platform} %Y-bilibili-002"
+        );
+        assert_eq!(
+            render_recording_filename_template("{{title}}-{unknown}-{", "s", "Show", "p"),
+            "{Show}-{unknown}-{"
+        );
     }
 }

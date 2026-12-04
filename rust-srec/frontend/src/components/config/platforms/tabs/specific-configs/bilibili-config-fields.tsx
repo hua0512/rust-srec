@@ -19,6 +19,7 @@ import { useLingui } from '@lingui/react';
 import { Radar, Tv } from 'lucide-react';
 import { FlagFormField } from '@/components/ui/flag-form-field';
 import { EndStreamOnDanmuCloseField } from '@/components/config/shared/end-stream-on-danmu-close-field';
+import { SplitOnTitleChangeField } from '@/components/config/shared/split-on-title-change-field';
 import {
   ConfigFieldLabel,
   ConfigSectionHeading,
@@ -135,6 +136,11 @@ export function BilibiliConfigFields<TFieldValues extends FieldValues>({
               fieldName,
               'end_stream_on_danmu_stream_closed',
             )}
+            inherited={inherited}
+          />
+
+          <SplitOnTitleChangeField
+            name={configPath<TFieldValues>(fieldName, 'split_on_title_change')}
             inherited={inherited}
           />
         </div>

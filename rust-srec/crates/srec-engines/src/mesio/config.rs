@@ -545,27 +545,17 @@ mod tests {
     use crate::DownloadProtocol;
 
     fn create_test_download_config() -> DownloadConfig {
-        DownloadConfig {
-            managed_credentials: false,
-            credential_binding: None,
-            url: "https://example.com/stream.m3u8".to_string(),
-            output_dir: PathBuf::from("/tmp/downloads"),
-            filename_template: "test-stream".to_string(),
-            output_format: "ts".to_string(),
-            max_segment_duration_secs: 0,
-            max_segment_size_bytes: 0,
-            proxy: ProxyTarget::Direct,
-            cookies: None,
-            headers: Vec::new(),
-            streamer_id: "test-streamer".to_string(),
-            streamer_name: "test-streamer".to_string(),
-            session_id: "test-session".to_string(),
-            initial_segment_index: 0,
-            protocol: DownloadProtocol::Hls,
-            force_protocol: false,
-            enable_processing: false,
-            engines_override: None,
-        }
+        DownloadConfig::new(
+            "https://example.com/stream.m3u8",
+            PathBuf::from("/tmp/downloads"),
+            "test-streamer",
+            "test-streamer",
+            "test-session",
+        )
+        .with_filename_template("test-stream")
+        .with_output_format("ts")
+        .with_protocol(DownloadProtocol::Hls)
+        .with_processing_enabled(false)
     }
 
     #[test]

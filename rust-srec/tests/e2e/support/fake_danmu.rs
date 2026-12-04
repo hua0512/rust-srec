@@ -143,6 +143,16 @@ impl FakeDanmu {
         self.send(DanmuItem::Message(message));
     }
 
+    /// Send a mid-stream room title change on the newest connection.
+    #[track_caller]
+    pub fn change_title(&self, title: &str) {
+        self.send(DanmuItem::Control(DanmuControlEvent::RoomInfoChanged {
+            title: Some(title.to_owned()),
+            category: None,
+            parent_category: None,
+        }));
+    }
+
     /// Send the platform's signal that the stream was closed on the newest
     /// connection, as a platform's chat does when the broadcast ends.
     #[track_caller]

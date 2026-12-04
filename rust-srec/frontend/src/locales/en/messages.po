@@ -788,7 +788,7 @@ msgstr "4. Where to keep it"
 msgid "404"
 msgstr "404"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:40
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:41
 msgid "4K (20000)"
 msgstr "4K (20000)"
 
@@ -969,7 +969,7 @@ msgstr "Accounts failing"
 msgid "Accounts, in the order they are tried"
 msgstr "Accounts, in the order they are tried"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:93
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:96
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:531
 msgid "Action"
 msgstr "Action"
@@ -2202,7 +2202,7 @@ msgid "Basic settings for the streamer."
 msgstr "Basic settings for the streamer."
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:141
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:150
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:156
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:178
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:134
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:47
@@ -2336,11 +2336,11 @@ msgstr "Blocked Danmaku Categories"
 msgid "Blocklist"
 msgstr "Blocklist"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:43
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:44
 msgid "Blu-ray (400)"
 msgstr "Blu-ray (400)"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:42
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:43
 msgid "Blu-ray Dolby (401)"
 msgstr "Blu-ray Dolby (401)"
 
@@ -2661,7 +2661,7 @@ msgid "Case Insensitive"
 msgstr "Case Insensitive"
 
 #: src/components/notifications/events/payload-preview.tsx:46
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:189
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:192
 msgid "Category"
 msgstr "Category"
 
@@ -2739,7 +2739,7 @@ msgstr "channels"
 #: src/components/config/global/backup-restore-card.tsx:456
 #: src/components/config/global/backup-restore-card.tsx:461
 #: src/components/pipeline/presets/processors/audio-extract-config-form.tsx:83
-#: src/lib/split-reason.ts:231
+#: src/lib/split-reason.ts:233
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:373
 msgid "Channels"
 msgstr "Channels"
@@ -2840,7 +2840,7 @@ msgstr "Check the status and versions of local recording and media tools."
 msgid "Check this streamer and record when it goes live."
 msgstr "Check this streamer and record when it goes live."
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:152
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:158
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:136
 msgid "Check up to 100 streamers in one request and skip the individual check of those still offline. Uses fewer requests, but a stream start can be noticed up to a quarter of the check interval later."
 msgstr "Check up to 100 streamers in one request and skip the individual check of those still offline. Uses fewer requests, but a stream start can be noticed up to a quarter of the check interval later."
@@ -3128,8 +3128,8 @@ msgstr "Cloud features active until"
 #: src/components/player/playback-details.tsx:56
 #: src/components/player/stream-info-card.tsx:33
 #: src/lib/__tests__/split-reason.test.tsx:11
-#: src/lib/split-reason.ts:153
-#: src/lib/split-reason.ts:207
+#: src/lib/split-reason.ts:155
+#: src/lib/split-reason.ts:209
 msgid "Codec"
 msgstr "Codec"
 
@@ -4422,7 +4422,7 @@ msgstr "default folder"
 msgid "Default is 1 (no burst). Increase if the provider tolerates short bursts of activity."
 msgstr "Default is 1 (no burst). Increase if the provider tolerates short bursts of activity."
 
-#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:57
+#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:65
 msgid "Default password for password-protected rooms (can be overridden per-streamer with ?pwd= in the URL)."
 msgstr "Default password for password-protected rooms (can be overridden per-streamer with ?pwd= in the URL)."
 
@@ -4452,7 +4452,7 @@ msgstr "Default workflow: Remux to MP4 (deletes original), generate native-resol
 msgid "Default: {value}"
 msgstr "Default: {value}"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:58
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:59
 msgid "Default: Dolby Vision (30000)"
 msgstr "Default: Dolby Vision (30000)"
 
@@ -4794,7 +4794,7 @@ msgstr "Derived from URL if empty"
 msgid "Describe what this workflow does..."
 msgstr "Describe what this workflow does..."
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:228
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:231
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:112
 #: src/components/pipeline/workflows/workflow-editor.tsx:228
 msgid "Description"
@@ -4805,7 +4805,7 @@ msgstr "Description"
 msgid "Description (optional)"
 msgstr "Description (optional)"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:242
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:245
 msgid "Description is managed by the system"
 msgstr "Description is managed by the system"
 
@@ -5071,7 +5071,7 @@ msgstr "Does not fit this stage — drop to move anyway"
 msgid "Does not fit this stage."
 msgstr "Does not fit this stage."
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:39
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:40
 msgid "Dolby Vision (30000)"
 msgstr "Dolby Vision (30000)"
 
@@ -5425,11 +5425,11 @@ msgstr "e.g. MP4 + Cloud Archive"
 msgid "e.g. My Favorite Streamer"
 msgstr "e.g. My Favorite Streamer"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:170
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:173
 msgid "e.g. Remux to H.264"
 msgstr "e.g. Remux to H.264"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:142
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:145
 msgid "e.g. remux-h264"
 msgstr "e.g. remux-h264"
 
@@ -6047,7 +6047,7 @@ msgstr "Extraction API Mode"
 msgid "Extraction Method"
 msgstr "Extraction Method"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:65
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:66
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:40
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:68
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:47
@@ -7022,7 +7022,7 @@ msgid "Friday"
 msgstr "Friday"
 
 #: src/lib/__tests__/split-reason.test.tsx:13
-#: src/lib/split-reason.ts:119
+#: src/lib/split-reason.ts:121
 msgctxt "Comparison table column"
 msgid "From"
 msgstr "From"
@@ -7394,7 +7394,7 @@ msgstr "Hardware-accelerated HEVC/H.265 encoding using Apple VideoToolbox (quali
 msgid "HD"
 msgstr "HD"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:45
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:46
 msgid "HD (150)"
 msgstr "HD (150)"
 
@@ -7720,7 +7720,7 @@ msgstr "https://twitch.tv/..."
 msgid "Icon"
 msgstr "Icon"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:136
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:139
 msgid "ID"
 msgstr "ID"
 
@@ -7888,7 +7888,7 @@ msgstr "Inherit — each streamer's platform setting"
 msgid "Inherit (the site's account)"
 msgstr "Inherit (the site's account)"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:57
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:58
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:61
 #: src/components/config/shared/monitoring-check-card.tsx:47
 msgid "Inherited"
@@ -8412,7 +8412,7 @@ msgstr "Legacy C formula"
 msgid "Let the player proxy sources on private or local networks."
 msgstr "Let the player proxy sources on private or local networks."
 
-#: src/lib/split-reason.ts:183
+#: src/lib/split-reason.ts:185
 msgid "Level"
 msgstr "Level"
 
@@ -8790,7 +8790,7 @@ msgctxt "priority"
 msgid "Low"
 msgstr "Low"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:46
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:47
 msgid "Low (80)"
 msgstr "Low (80)"
 
@@ -8806,7 +8806,7 @@ msgstr "Lower value = Higher Quality"
 msgid "Lowering Max Uploads, Max CPU Jobs or Max IO Jobs applies right away. Raising one above the value rust-srec started with takes effect after a restart."
 msgstr "Lowering Max Uploads, Max CPU Jobs or Max IO Jobs applies right away. Raising one above the value rust-srec started with takes effect after a restart."
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:47
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:48
 msgid "Lowest (0)"
 msgstr "Lowest (0)"
 
@@ -8872,7 +8872,7 @@ msgstr "Managed by environment variable"
 msgid "Managed by server environment variable"
 msgstr "Managed by server environment variable"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:232
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:235
 msgid "Managed by the system"
 msgstr "Managed by the system"
 
@@ -9437,7 +9437,7 @@ msgstr "My Template"
 
 #: src/components/config/engines/forms/setting-fields.tsx:997
 #: src/components/notifications/channel-form.tsx:350
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:165
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:168
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:199
 #: src/components/pipeline/workflows/workflow-editor.tsx:208
 #: src/components/proxies/proxy-editor-dialog.tsx:233
@@ -10576,7 +10576,7 @@ msgstr "Operation Type"
 msgid "Optional"
 msgstr "Optional"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:243
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:246
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:118
 msgid "Optional description for this preset"
 msgstr "Optional description for this preset"
@@ -10613,7 +10613,7 @@ msgctxt "step intent"
 msgid "Organise"
 msgstr "Organise"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:41
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:42
 msgid "Original (10000)"
 msgstr "Original (10000)"
 
@@ -11010,7 +11010,7 @@ msgid "Password sign-in needs a password of your own. After you set it, this ses
 msgstr "Password sign-in needs a password of your own. After you set it, this session ends and Rust-Srec asks you to sign in with the new password."
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:119
-#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:53
+#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:61
 #: src/components/config/platforms/tabs/specific-configs/twitcasting-config-fields.tsx:27
 msgid "Password..."
 msgstr "Password..."
@@ -11540,7 +11540,7 @@ msgstr "Preferred Formats"
 msgid "Preferred Qualities"
 msgstr "Preferred Qualities"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:86
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:87
 msgid "Preferred Quality (QN)"
 msgstr "Preferred Quality (QN)"
 
@@ -11761,7 +11761,7 @@ msgstr "Processing nodes"
 msgid "Processing steps that have run for more than 10 seconds."
 msgstr "Processing steps that have run for more than 10 seconds."
 
-#: src/lib/split-reason.ts:168
+#: src/lib/split-reason.ts:170
 msgid "Profile"
 msgstr "Profile"
 
@@ -11812,6 +11812,7 @@ msgid "Proportional Unicode (default)"
 msgstr "Proportional Unicode (default)"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:100
+#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:38
 #: src/components/config/platforms/tabs/specific-configs/twitcasting-config-fields.tsx:25
 msgid "Protection Settings"
 msgstr "Protection Settings"
@@ -12154,6 +12155,7 @@ msgid "Record Video"
 msgstr "Record Video"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:70
+#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:77
 #: src/components/streamers/config/streamer-recording-fields.tsx:49
 #: src/components/streamers/edit/streamer-header.tsx:87
 msgid "Recording"
@@ -12689,7 +12691,7 @@ msgid "Reset view"
 msgstr "Reset view"
 
 #: src/components/player/playback-details.tsx:79
-#: src/lib/split-reason.ts:189
+#: src/lib/split-reason.ts:191
 msgid "Resolution"
 msgstr "Resolution"
 
@@ -13045,7 +13047,7 @@ msgid "Same-name policy"
 msgstr "Same-name policy"
 
 #: src/lib/__tests__/split-reason.test.tsx:12
-#: src/lib/split-reason.ts:215
+#: src/lib/split-reason.ts:217
 msgid "Sample Rate"
 msgstr "Sample Rate"
 
@@ -13556,7 +13558,7 @@ msgstr "Select behavior"
 msgid "Select categories to filter out before track layout."
 msgstr "Select categories to filter out before track layout."
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:203
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:206
 msgid "Select category"
 msgstr "Select category"
 
@@ -13654,7 +13656,7 @@ msgstr "Select the days required for this filter to apply."
 msgid "Select the events that should trigger notifications for <0>{0}</0>."
 msgstr "Select the events that should trigger notifications for <0>{0}</0>."
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:123
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:124
 msgid "Select the highest quality level you want to attempt capturing."
 msgstr "Select the highest quality level you want to attempt capturing."
 
@@ -13664,7 +13666,7 @@ msgstr "Select the steps that must complete successfully before this step runs."
 
 #: src/components/config/engines/engine-editor.tsx:252
 #: src/components/notifications/channel-form.tsx:381
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:109
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:112
 msgid "Select type"
 msgstr "Select type"
 
@@ -13977,8 +13979,8 @@ msgstr "Sign in to the server before using the stream proxy."
 msgid "Sign out"
 msgstr "Sign out"
 
-#: src/lib/split-reason.ts:195
-#: src/lib/split-reason.ts:237
+#: src/lib/split-reason.ts:197
+#: src/lib/split-reason.ts:239
 msgid "Signature"
 msgstr "Signature"
 
@@ -14197,6 +14199,10 @@ msgstr "Split file now"
 msgid "Split Files On"
 msgstr "Split Files On"
 
+#: src/components/config/shared/split-on-title-change-field.tsx:18
+msgid "Split On Title Change"
+msgstr "Split On Title Change"
+
 #: src/components/sessions/recordings-tab.tsx:133
 msgid "Split Reason: {formattedReason}"
 msgstr "Split Reason: {formattedReason}"
@@ -14249,6 +14255,10 @@ msgstr "Start a new file on incompatible stream changes in the merged output, an
 #: src/components/config/engines/forms/mesio-sections.tsx:274
 msgid "Start a new file when the codec, resolution or initialization data changes, and apply file size and duration limits. The settings below apply either way."
 msgstr "Start a new file when the codec, resolution or initialization data changes, and apply file size and duration limits. The settings below apply either way."
+
+#: src/components/config/shared/split-on-title-change-field.tsx:20
+msgid "Start a new recording file when the live stream title changes."
+msgstr "Start a new recording file when the live stream title changes."
 
 #: src/components/downloads/quick-download-bar.tsx:610
 msgid "Start Batch"
@@ -14336,7 +14346,7 @@ msgid "Status"
 msgstr "Status"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:136
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:145
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:151
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:159
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:129
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:28
@@ -14489,8 +14499,7 @@ msgid "Stream parsed successfully"
 msgstr "Stream parsed successfully"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:110
-#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:35
-#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:44
+#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:47
 #: src/components/config/platforms/tabs/specific-configs/twitcasting-config-fields.tsx:26
 msgid "Stream Password"
 msgstr "Stream Password"
@@ -15530,12 +15539,16 @@ msgstr "Tip: 1 Mbit/s ≈ 0.125M (divide bits by 8)."
 msgid "Title"
 msgstr "Title"
 
+#: src/lib/split-reason.ts:63
+msgid "Title change"
+msgstr "Title change"
+
 #: src/components/notifications/channel-card.tsx:94
 msgid "To"
 msgstr "To"
 
 #: src/lib/__tests__/split-reason.test.tsx:14
-#: src/lib/split-reason.ts:127
+#: src/lib/split-reason.ts:129
 msgctxt "Comparison table column"
 msgid "To"
 msgstr "To"
@@ -15856,7 +15869,7 @@ msgstr "Typography & Appearance"
 msgid "UI: {UI_BUILD}"
 msgstr "UI: {UI_BUILD}"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:44
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:45
 msgid "Ultra (250)"
 msgstr "Ultra (250)"
 

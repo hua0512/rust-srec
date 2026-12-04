@@ -76,6 +76,9 @@ pub struct BilibiliConfig {
     pub quality: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub end_stream_on_danmu_stream_closed: Option<bool>,
+    /// Split the recording into a new segment when the live stream title changes (default: false)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub split_on_title_change: Option<bool>,
 }
 
 /// Douyu playback API. The web method is retained for compatibility but deprecated.
@@ -218,6 +221,9 @@ pub struct SoopConfig {
     /// Password for password-protected rooms
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stream_password: Option<String>,
+    /// Split the recording into a new segment when the live stream title changes (default: false)
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub split_on_title_change: Option<bool>,
 }
 
 impl fmt::Debug for SoopConfig {
@@ -226,6 +232,7 @@ impl fmt::Debug for SoopConfig {
             .field("username", &self.username)
             .field("password", &redact_opt(&self.password))
             .field("stream_password", &redact_opt(&self.stream_password))
+            .field("split_on_title_change", &self.split_on_title_change)
             .finish()
     }
 }

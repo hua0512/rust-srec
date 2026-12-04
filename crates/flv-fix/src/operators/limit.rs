@@ -398,8 +398,10 @@ impl Processor<FlvData> for LimitOperator {
                     } else {
                         tag.is_audio_tag() && self.state.cache.audio_sequence_tag.is_some()
                     };
-                let manual_request = match context.manual_split.as_ref() {
-                    Some(control) if manual_boundary => control.begin(),
+                let requested_split = match context.manual_split.as_ref() {
+                    Some(control) if manual_boundary && control.has_pending_split() => {
+                        control.claim_split()
+                    }
                     // A waiting request records why this media tag could not
                     // start a file, so an expiry can explain itself.
                     Some(control) if is_media && has_video && control.is_pending() => {
@@ -409,11 +411,10 @@ impl Processor<FlvData> for LimitOperator {
                     _ => None,
                 };
 
-                if manual_request.is_some() || (should_split && can_split_on_tag) {
+                if requested_split.is_some() || (should_split && can_split_on_tag) {
                     // Direct splitting - no retrospective logic
-                    let split_reason = manual_request
-                        .map(|request_id| SplitReason::Manual { request_id })
-                        .unwrap_or_else(|| self.determine_split_reason());
+                    let split_reason =
+                        requested_split.unwrap_or_else(|| self.determine_split_reason());
 
                     // Report the split with current stats
                     if let Some(callback) = &self.config.on_split {
@@ -435,6 +436,12 @@ impl Processor<FlvData> for LimitOperator {
                 }
             }
             FlvData::EndOfSequence(_) | FlvData::Split(_) => {
+                if let FlvData::Split(reason) = &input
+                    && self.state.media_tags > 0
+                    && let Some(control) = context.manual_split.as_ref()
+                {
+                    control.absorb_into_split(reason);
+                }
                 self.state.media_tags = 0;
                 // Forward other data types
                 output(input)?;

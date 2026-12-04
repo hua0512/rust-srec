@@ -1,8 +1,11 @@
 //! Manual file rotation shared by recorders and their ordered media pipelines.
 
+use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 use tokio::sync::watch;
+
+use crate::split_reason::SplitReason;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ManualSplitStatus {
@@ -102,6 +105,12 @@ impl State {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PreemptKey {
+    Manual(u64),
+    SplitCode(&'static str),
+}
+
 #[derive(Debug, Clone, Default)]
 struct State {
     snapshot: ManualSplitSnapshot,
@@ -109,6 +118,12 @@ struct State {
     /// The most recent reason a waiting request was not honoured. Kept out of
     /// the snapshot so per-packet deferrals publish nothing until expiry.
     deferral: Option<ManualSplitExpiryReason>,
+    /// Queued mid-stream title change `(from, to)` waiting for a safe boundary.
+    /// Kept out of the snapshot so automatic cuts never emit manual-split updates.
+    pending_title_change: Option<(String, String)>,
+    /// Stream titles absorbed by a manual, format, or limit split so the writer
+    /// still opens the next segment with the updated `{title}`.
+    preempted_titles: VecDeque<(PreemptKey, String)>,
     closed: bool,
     acquisition_ended: bool,
 }
@@ -139,9 +154,146 @@ impl ManualSplitControl {
         self.state.borrow().snapshot.status == ManualSplitStatus::Pending
     }
 
+    /// Whether either a manual cut or a title-change split is waiting for the
+    /// next safe media boundary.
+    pub fn has_pending_split(&self) -> bool {
+        let state = self.state.borrow();
+        state.snapshot.status == ManualSplitStatus::Pending || state.pending_title_change.is_some()
+    }
+
+    /// Queue a mid-stream title-change split for the next safe media boundary
+    /// without mutating `ManualSplitSnapshot` or waking `ManualSplitUpdates` subscribers.
+    ///
+    /// Consecutive title updates coalesce while waiting (`A -> B` then `B -> C`
+    /// becomes `A -> C`, and reverting `A -> B -> A` cancels the pending cut).
+    /// Returns whether a title-change split remains queued after applying this update.
+    pub fn request_title_change(&self, from: &str, to: &str) -> bool {
+        if from == to {
+            return self.state.borrow().pending_title_change.is_some();
+        }
+        let mut queued = false;
+        self.state.send_if_modified(|state| {
+            if state.closed || state.acquisition_ended {
+                return false;
+            }
+            state.pending_title_change = match state.pending_title_change.take() {
+                Some((orig_from, _)) if orig_from == to => None,
+                Some((orig_from, _)) => Some((orig_from, to.to_owned())),
+                None => Some((from.to_owned(), to.to_owned())),
+            };
+            queued = state.pending_title_change.is_some();
+            false
+        });
+        queued
+    }
+
+    /// Claim either a waiting manual cut or a queued title-change split at a safe
+    /// media boundary. Manual cuts take priority and retain any queued new title
+    /// for [`Self::take_split_title`] so the newly opened segment uses it.
+    pub fn claim_split(&self) -> Option<SplitReason> {
+        if !self.has_pending_split() {
+            return None;
+        }
+        let mut reason = None;
+        self.state.send_if_modified(|state| {
+            if state.closed || state.acquisition_ended {
+                return false;
+            }
+            let mut modified = false;
+            if state.snapshot.status == ManualSplitStatus::Pending {
+                if state
+                    .deadline
+                    .is_some_and(|deadline| Instant::now() >= deadline)
+                {
+                    state.expire();
+                    state.deadline = None;
+                    state.deferral = None;
+                    state.snapshot.revision += 1;
+                    modified = true;
+                } else {
+                    let request_id = state.snapshot.request_id;
+                    state.snapshot.status = ManualSplitStatus::Finalizing;
+                    state.deadline = None;
+                    state.deferral = None;
+                    state.snapshot.revision += 1;
+                    if let Some((_, to)) = state.pending_title_change.take() {
+                        state
+                            .preempted_titles
+                            .push_back((PreemptKey::Manual(request_id), to));
+                    }
+                    reason = Some(SplitReason::Manual { request_id });
+                    return true;
+                }
+            }
+            reason = state
+                .pending_title_change
+                .take()
+                .map(|(from, to)| SplitReason::TitleChange { from, to });
+            modified
+        });
+        reason
+    }
+
+    /// Fold any pending title-change split into an already-occurring boundary
+    /// `reason` so the stream does not cut a second time one GOP later, while
+    /// retaining the new title for the segment opened after `reason`.
+    pub fn absorb_into_split(&self, reason: &SplitReason) {
+        if matches!(
+            reason,
+            SplitReason::EndOfStream | SplitReason::TitleChange { .. }
+        ) || self.state.borrow().pending_title_change.is_none()
+        {
+            return;
+        }
+        self.state.send_if_modified(|state| {
+            if state.closed || state.acquisition_ended {
+                return false;
+            }
+            if let Some((_, to)) = state.pending_title_change.take() {
+                let key = match reason {
+                    SplitReason::Manual { request_id } => PreemptKey::Manual(*request_id),
+                    other => PreemptKey::SplitCode(other.code()),
+                };
+                state.preempted_titles.push_back((key, to));
+            }
+            false
+        });
+    }
+
+    /// Return the new stream title to apply to files opened after `reason`,
+    /// whether `reason` is a direct [`SplitReason::TitleChange`] or a manual,
+    /// format, or limit split that absorbed a queued title change.
+    pub fn take_split_title(&self, reason: &SplitReason) -> Option<String> {
+        if let SplitReason::TitleChange { to, .. } = reason {
+            return Some(to.clone());
+        }
+        if self.state.borrow().preempted_titles.is_empty() {
+            return None;
+        }
+        let expected = match reason {
+            SplitReason::Manual { request_id } => PreemptKey::Manual(*request_id),
+            other => PreemptKey::SplitCode(other.code()),
+        };
+        let mut matched = None;
+        self.state.send_if_modified(|state| {
+            if state
+                .preempted_titles
+                .front()
+                .is_some_and(|(key, _)| *key == expected)
+            {
+                matched = state.preempted_titles.pop_front().map(|(_, title)| title);
+            }
+            false
+        });
+        matched
+    }
+
     /// Record why the media path could not honour a waiting request here.
     /// Publishes nothing; the reason is reported if the request expires.
     pub fn defer(&self, reason: ManualSplitExpiryReason) {
+        if !self.is_pending() {
+            return;
+        }
         self.state.send_if_modified(|state| {
             if state.snapshot.status == ManualSplitStatus::Pending {
                 state.deferral = Some(reason);
@@ -188,34 +340,6 @@ impl ManualSplitControl {
         result
     }
 
-    /// Called only when the ordered media path can split safely. Once claimed,
-    /// the request cannot expire while the writer finalizes its output.
-    pub fn begin(&self) -> Option<u64> {
-        let mut request_id = None;
-        self.state.send_if_modified(|state| {
-            if state.closed
-                || state.acquisition_ended
-                || state.snapshot.status != ManualSplitStatus::Pending
-            {
-                return false;
-            }
-            if state
-                .deadline
-                .is_some_and(|deadline| Instant::now() >= deadline)
-            {
-                state.expire();
-            } else {
-                state.snapshot.status = ManualSplitStatus::Finalizing;
-                request_id = Some(state.snapshot.request_id);
-            }
-            state.deadline = None;
-            state.deferral = None;
-            state.snapshot.revision += 1;
-            true
-        });
-        request_id
-    }
-
     pub fn complete(&self, request_id: u64) {
         self.state.send_if_modified(|state| {
             if state.closed
@@ -258,6 +382,7 @@ impl ManualSplitControl {
                 state.snapshot.status = ManualSplitStatus::Cancelled;
             }
             state.deadline = None;
+            state.pending_title_change = None;
             state.snapshot.revision += 1;
             true
         });
@@ -271,6 +396,8 @@ impl ManualSplitControl {
             }
             state.closed = true;
             state.deadline = None;
+            state.pending_title_change = None;
+            state.preempted_titles.clear();
             state.snapshot.supported = false;
             state.snapshot.unavailable_reason = "recording_ended";
             if state.snapshot.status.is_pending() {
@@ -332,8 +459,13 @@ mod tests {
         control.enable();
         let first = control.request(Duration::from_secs(30)).unwrap();
         assert_eq!(first, control.request(Duration::from_secs(30)).unwrap());
-        assert_eq!(control.begin(), Some(first.request_id));
-        assert_eq!(control.begin(), None);
+        assert_eq!(
+            control.claim_split(),
+            Some(SplitReason::Manual {
+                request_id: first.request_id,
+            })
+        );
+        assert_eq!(control.claim_split(), None);
         control.complete(first.request_id + 1);
         assert_eq!(control.snapshot().status, ManualSplitStatus::Finalizing);
         control.complete(first.request_id);
@@ -346,12 +478,12 @@ mod tests {
         let control = ManualSplitControl::default();
         control.enable();
         control.request(Duration::ZERO).unwrap();
-        assert_eq!(control.begin(), None);
+        assert_eq!(control.claim_split(), None);
         assert_eq!(control.snapshot().status, ManualSplitStatus::Expired);
         control.request(Duration::from_secs(30)).unwrap();
         control.close(false);
         control.enable();
-        assert_eq!(control.begin(), None);
+        assert_eq!(control.claim_split(), None);
         assert_eq!(control.snapshot().status, ManualSplitStatus::Cancelled);
         assert_eq!(
             control.request(Duration::from_secs(30)),
@@ -367,7 +499,7 @@ mod tests {
         control.expire();
         assert_eq!(control.snapshot().status, ManualSplitStatus::Expired);
         let request = control.request(Duration::from_secs(30)).unwrap();
-        control.begin();
+        control.claim_split();
         control.close(true);
         control.complete(request.request_id);
         assert_eq!(control.snapshot().status, ManualSplitStatus::Failed);
@@ -393,7 +525,7 @@ mod tests {
 
         control.request(Duration::ZERO).unwrap();
         assert_eq!(control.snapshot().expiry_reason, None);
-        assert_eq!(control.begin(), None);
+        assert_eq!(control.claim_split(), None);
         assert_eq!(
             control.snapshot().expiry_reason,
             Some(ManualSplitExpiryReason::NoMedia)
@@ -405,7 +537,7 @@ mod tests {
         let control = ManualSplitControl::default();
         control.enable();
         let request = control.request(Duration::from_secs(30)).unwrap();
-        control.begin();
+        control.claim_split();
         control.end_acquisition();
         control.enable();
         assert!(!control.snapshot().supported);
@@ -415,5 +547,68 @@ mod tests {
         );
         control.complete(request.request_id);
         assert_eq!(control.snapshot().status, ManualSplitStatus::Completed);
+    }
+
+    #[test]
+    fn title_change_splits_coalesce_and_preserve_title_across_preemption() {
+        let control = ManualSplitControl::default();
+        control.enable();
+        let initial_revision = control.snapshot().revision;
+
+        assert!(!control.request_title_change("A", "A"));
+        assert!(control.request_title_change("A", "B"));
+        assert!(control.has_pending_split());
+        assert!(!control.is_pending());
+        assert_eq!(control.snapshot().revision, initial_revision);
+
+        assert!(control.request_title_change("B", "C"));
+        let claimed = control.claim_split().unwrap();
+        assert_eq!(
+            claimed,
+            SplitReason::TitleChange {
+                from: "A".into(),
+                to: "C".into(),
+            }
+        );
+        assert_eq!(control.take_split_title(&claimed).as_deref(), Some("C"));
+        assert!(!control.has_pending_split());
+        assert_eq!(control.snapshot().revision, initial_revision);
+
+        // Reverting to the original title before a boundary cancels the pending cut.
+        assert!(control.request_title_change("A", "B"));
+        assert!(!control.request_title_change("B", "A"));
+        assert!(!control.has_pending_split());
+        assert_eq!(control.claim_split(), None);
+        assert_eq!(control.snapshot().revision, initial_revision);
+
+        // A pending manual cut takes priority at the boundary while retaining the
+        // new title for the segment opened after that manual cut.
+        assert!(control.request_title_change("A", "B"));
+        let req = control.request(Duration::from_secs(30)).unwrap();
+        let manual = SplitReason::Manual {
+            request_id: req.request_id,
+        };
+        assert_eq!(control.claim_split(), Some(manual.clone()));
+        assert!(!control.has_pending_split());
+        assert_eq!(control.claim_split(), None);
+        assert_eq!(control.take_split_title(&SplitReason::SizeLimit), None);
+        assert_eq!(control.take_split_title(&manual).as_deref(), Some("B"));
+        assert_eq!(control.take_split_title(&manual), None);
+        control.complete(req.request_id);
+
+        // An upstream format/discontinuity split absorbs a queued title change without
+        // emitting a second cut, and surfaces the updated title for that split.
+        assert!(control.request_title_change("B", "C"));
+        let res_split = SplitReason::ResolutionChange {
+            from: (1920, 1080),
+            to: (1280, 720),
+        };
+        control.absorb_into_split(&res_split);
+        assert!(!control.has_pending_split());
+        assert_eq!(control.claim_split(), None);
+        assert_eq!(control.take_split_title(&res_split).as_deref(), Some("C"));
+
+        control.end_acquisition();
+        assert!(!control.request_title_change("C", "D"));
     }
 }

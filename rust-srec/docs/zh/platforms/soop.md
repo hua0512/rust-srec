@@ -35,6 +35,7 @@ https://play.sooplive.com/{channel_id}/{broadcast_number}
 | 选项 | 默认 | 说明 |
 |------|------|------|
 | **直播密码**（`stream_password`） | 空 | 密码锁房的默认密码，可在主播 URL 中用 `?pwd=...` 覆盖。 |
+| **标题变化时分段**（`split_on_title_change`） | 关闭 | 直播标题发生变化时切分并开启新的录制文件（需同时开启 **录制弹幕**）。详见[标题变化时分段](./index.md#split-on-title-change)。 |
 
 需要登录的直播（例如 19+ 直播间）需配置一个填写了 SOOP 用户名和密码、或粘贴了 Cookie 的[账号配置](../concepts/configuration.md#账号配置与选择)；对于长期受限的频道，建议优先使用 Cookie。详见下方 **认证**。
 

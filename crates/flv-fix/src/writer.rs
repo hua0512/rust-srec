@@ -23,6 +23,14 @@ impl FlvWriter {
         Self { writer_task }
     }
 
+    /// Set a resolver that updates the filename template for files opened after a split.
+    pub fn set_split_template_resolver<F>(&mut self, resolver: F)
+    where
+        F: Fn(&SplitReason) -> Option<String> + Send + Sync + 'static,
+    {
+        self.writer_task.set_split_template_resolver(resolver);
+    }
+
     /// Set a progress callback with custom intervals.
     pub fn set_progress_callback_with_config<F>(&mut self, callback: F, config: ProgressConfig)
     where

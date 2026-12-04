@@ -39,6 +39,8 @@ pub struct AudioCodecInfo {
 pub enum SplitReason {
     /// User requested rotation; the identifier belongs to one recording attempt.
     Manual { request_id: u64 },
+    /// Live stream title changed mid-recording.
+    TitleChange { from: String, to: String },
     /// Video codec configuration changed.
     VideoCodecChange {
         /// Previous configuration (before the change).
@@ -72,10 +74,30 @@ pub enum SplitReason {
     EndOfStream,
 }
 
+impl SplitReason {
+    /// Stable lowercase identifier for this split reason.
+    pub const fn code(&self) -> &'static str {
+        match self {
+            Self::Manual { .. } => "manual",
+            Self::TitleChange { .. } => "title_change",
+            Self::VideoCodecChange { .. } => "video_codec_change",
+            Self::AudioCodecChange { .. } => "audio_codec_change",
+            Self::SizeLimit => "size_limit",
+            Self::DurationLimit => "duration_limit",
+            Self::HeaderReceived => "header_received",
+            Self::ResolutionChange { .. } => "resolution_change",
+            Self::StreamStructureChange { .. } => "stream_structure_change",
+            Self::Discontinuity => "discontinuity",
+            Self::EndOfStream => "end_of_stream",
+        }
+    }
+}
+
 impl fmt::Display for SplitReason {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Manual { .. } => write!(f, "manual cut"),
+            Self::TitleChange { from, to } => write!(f, "title change: {from} -> {to}"),
             Self::VideoCodecChange { from, to } => {
                 write!(f, "video codec change: {} -> {}", from.codec, to.codec)?;
                 if let (Some(w), Some(h)) = (from.width, from.height) {

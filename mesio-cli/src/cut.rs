@@ -605,13 +605,15 @@ mod tests {
 
         writer.open("a.flv");
         target.trigger(CutSource::Key);
-        let request_id = control.begin().expect("the pipeline claims the request");
+        let claimed = control
+            .claim_split()
+            .expect("the pipeline claims the request");
         // An automatic rotation is not a cut.
         writer.close("a.flv", Some(&SplitReason::SizeLimit));
         writer.open("b.flv");
         assert_eq!(control.snapshot().status, ManualSplitStatus::Finalizing);
 
-        writer.close("b.flv", Some(&SplitReason::Manual { request_id }));
+        writer.close("b.flv", Some(&claimed));
         assert_eq!(control.snapshot().status, ManualSplitStatus::Finalizing);
         writer.open("c.flv");
         assert_eq!(control.snapshot().status, ManualSplitStatus::Completed);
@@ -629,8 +631,10 @@ mod tests {
 
         writer.open("a.m4s");
         target.trigger(CutSource::Key);
-        let request_id = control.begin().expect("the pipeline claims the request");
-        writer.close("a.m4s", Some(&SplitReason::Manual { request_id }));
+        let claimed = control
+            .claim_split()
+            .expect("the pipeline claims the request");
+        writer.close("a.m4s", Some(&claimed));
         session.finish(false).await;
         assert_eq!(control.snapshot().status, ManualSplitStatus::Cancelled);
     }

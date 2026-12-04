@@ -348,7 +348,7 @@ async fn ingest(
                 if let Some(current) = &mut group
                     && !current.chunks.is_empty()
                 {
-                    let request = if backlog.load(Ordering::Acquire) >= MANUAL_CUT_BACKLOG {
+                    let requested_split = if backlog.load(Ordering::Acquire) >= MANUAL_CUT_BACKLOG {
                         if handle.manual_split.is_pending() {
                             handle.manual_split.defer(
                                 pipeline_common::ManualSplitExpiryReason::FinalizationBacklog,
@@ -356,10 +356,10 @@ async fn ingest(
                         }
                         None
                     } else {
-                        handle.manual_split.begin()
+                        handle.manual_split.claim_split()
                     };
-                    current.reason = if let Some(request_id) = request {
-                        Some(SplitReason::Manual { request_id })
+                    current.reason = if let Some(reason) = requested_split {
+                        Some(reason)
                     } else if config.max_segment_duration_secs > 0
                         && current.duration() >= config.max_segment_duration_secs as f64
                     {
@@ -371,13 +371,18 @@ async fn ingest(
                     } else {
                         None
                     };
-                    if current.reason.is_some()
+                    if let Some(reason) = current.reason.clone()
                         && let Some(finished) = group.take()
                     {
+                        handle.manual_split.absorb_into_split(&reason);
+                        let next_title = handle.manual_split.take_split_title(&reason);
                         backlog.fetch_add(1, Ordering::AcqRel);
                         jobs.send(finished).map_err(|_| {
                             failure("Recording finalizer stopped; recovery files retained")
                         })?;
+                        if let Some(title) = next_title {
+                            handle.update_config(|cfg| cfg.set_stream_title(&title));
+                        }
                         index += 1;
                     }
                 }

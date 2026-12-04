@@ -113,6 +113,8 @@ pub struct ResolvedActorConfig {
     pub record_danmu: bool,
     /// Whether a danmu `StreamClosed` control event authoritatively ends the session.
     pub end_stream_on_danmu_stream_closed: bool,
+    /// Whether mid-stream title changes trigger a lossless segment split.
+    pub split_on_title_change: bool,
     /// Whether managed credentials govern extraction and recording for this streamer.
     pub managed_credentials: bool,
     /// Active credential policy generation digest, if managed.
@@ -137,6 +139,7 @@ impl Default for ResolvedActorConfig {
             min_segment_size_bytes: 0,
             record_danmu: false,
             end_stream_on_danmu_stream_closed: true,
+            split_on_title_change: false,
             managed_credentials: false,
             credential_policy_generation: None,
             download_retry_policy: RetryPolicy::default(),
@@ -154,6 +157,12 @@ impl ResolvedActorConfig {
             .and_then(|extras| extras.get("end_stream_on_danmu_stream_closed"))
             .and_then(serde_json::Value::as_bool)
             .unwrap_or(true);
+        let split_on_title_change = merged
+            .platform_extras
+            .as_ref()
+            .and_then(|extras| extras.get("split_on_title_change"))
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false);
         let batch_detection_enabled = merged
             .platform_extras
             .as_ref()
@@ -173,6 +182,7 @@ impl ResolvedActorConfig {
             min_segment_size_bytes: u64::try_from(merged.min_segment_size_bytes).unwrap_or(0),
             record_danmu: merged.record_danmu,
             end_stream_on_danmu_stream_closed,
+            split_on_title_change,
             managed_credentials: merged.credential_policy.is_some(),
             credential_policy_generation: merged
                 .credential_policy

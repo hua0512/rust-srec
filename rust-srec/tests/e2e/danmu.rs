@@ -8,7 +8,7 @@
 //! XML exists, and switch the room offline before ending its body (see
 //! `recording.rs`).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use reqwest::StatusCode;
 use serde_json::{Value, json};
@@ -307,5 +307,190 @@ async fn a_streamer_that_turns_off_end_stream_on_danmu_close_keeps_recording() {
 
     kept_room.broadcast_ends(1);
     app.ended_session_id(&token, &kept).await;
+    app.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn title_change_splits_segment_with_new_filename_only_when_enabled() {
+    let fake = FakePlatform::start().await;
+    let split_room = fake.room("split-title");
+    let split_danmu = FakeDanmu::of(&split_room);
+    split_room.set_live(split_room.live("Part One"));
+
+    let ctrl_room = fake.room("keep-title");
+    let ctrl_danmu = FakeDanmu::of(&ctrl_room);
+    ctrl_room.set_live(ctrl_room.live("Part One"));
+
+    let app = TestApp::start_with(Seed::live()).await;
+    let token = app.admin_token().await;
+
+    let split_streamer = app
+        .watch(
+            &token,
+            "Splitter",
+            &split_room,
+            json!({
+                "record_danmu": true,
+                "output_filename_template": "{streamer}-{title}-%i",
+                "platform_extras": { "split_on_title_change": true },
+            }),
+        )
+        .await;
+    let ctrl_streamer = app
+        .watch(
+            &token,
+            "Keeper",
+            &ctrl_room,
+            json!({
+                "record_danmu": true,
+                "output_filename_template": "{streamer}-{title}-%i",
+            }),
+        )
+        .await;
+
+    let mut split_flv = FlvLoop::tiny();
+    let mut ctrl_flv = FlvLoop::tiny();
+    for (room, danmu, flv) in [
+        (&split_room, &split_danmu, &mut split_flv),
+        (&ctrl_room, &ctrl_danmu, &mut ctrl_flv),
+    ] {
+        room.wait_for_media_connection(1).await;
+        danmu.wait_for_connection(1).await;
+        room.push(flv.stream(1));
+    }
+
+    eventually(WAIT, "initial danmu XML files for both rooms", || async {
+        let xmls = xml_files(app.output_dir());
+        let has_split = xmls.iter().any(|p| p.contains("Splitter-Part One"));
+        let has_ctrl = xmls.iter().any(|p| p.contains("Keeper-Part One"));
+        (has_split && has_ctrl).then_some(())
+    })
+    .await;
+
+    split_danmu.chat("viewer-1", "first part");
+    ctrl_danmu.chat("viewer-1", "first part");
+
+    split_danmu.change_title("Part Two");
+    ctrl_danmu.change_title("Part Two");
+
+    // `AddSessionTitle` commits right after `SplitOnTitleChange` is dispatched,
+    // so once both sessions report "Part Two", the split request is queued.
+    eventually(WAIT, "both sessions to record Part Two", || async {
+        let split_sessions = app.sessions(&token, &split_streamer).await;
+        let ctrl_sessions = app.sessions(&token, &ctrl_streamer).await;
+        let split_updated = split_sessions
+            .first()
+            .is_some_and(|s| s["title"] == "Part Two");
+        let ctrl_updated = ctrl_sessions
+            .first()
+            .is_some_and(|s| s["title"] == "Part Two");
+        (split_updated && ctrl_updated).then_some(())
+    })
+    .await;
+
+    split_room.push(split_flv.next_loop());
+    ctrl_room.push(ctrl_flv.next_loop());
+
+    eventually(WAIT, "second danmu XML file with Part Two", || async {
+        xml_files(app.output_dir())
+            .iter()
+            .any(|p| p.contains("Splitter-Part Two"))
+            .then_some(())
+    })
+    .await;
+
+    split_danmu.chat("viewer-2", "second part");
+    ctrl_danmu.chat("viewer-2", "second part");
+    split_room.push(split_flv.next_loop());
+    ctrl_room.push(ctrl_flv.next_loop());
+
+    for room in [&split_room, &ctrl_room] {
+        room.set_offline();
+        room.end();
+    }
+
+    let split_session_id = app.ended_session_id(&token, &split_streamer).await;
+    let ctrl_session_id = app.ended_session_id(&token, &ctrl_streamer).await;
+
+    let split_outputs = outputs(&app, &token, &split_session_id, 4).await;
+    assert_eq!(
+        split_outputs
+            .iter()
+            .filter(|o| o["format"] == "VIDEO")
+            .count(),
+        2,
+        "{split_outputs:?}"
+    );
+    assert_eq!(
+        split_outputs
+            .iter()
+            .filter(|o| o["format"] == "DANMU_XML")
+            .count(),
+        2,
+        "{split_outputs:?}"
+    );
+
+    let split_segments = app.segments(&token, &split_session_id).await;
+    assert_eq!(split_segments.len(), 2, "{split_segments:?}");
+    assert_eq!(split_segments[0]["segment_index"], 0);
+    assert_eq!(split_segments[0]["split_reason_code"], "title_change");
+    assert_eq!(
+        split_segments[0]["split_reason_details"],
+        json!({ "from": "Part One", "to": "Part Two" })
+    );
+    let seg0_path = split_segments[0]["file_path"]
+        .as_str()
+        .expect("segment 0 path");
+    assert!(seg0_path.contains("Part One"), "{seg0_path}");
+    assert!(split_segments[0]["size_bytes"].as_u64().unwrap_or(0) > 0);
+    let seg0_xml = Path::new(seg0_path).with_extension("xml");
+    let seg0_xml_body = std::fs::read_to_string(&seg0_xml).expect("read segment 0 XML");
+    assert!(seg0_xml_body.contains("first part"), "{seg0_xml_body}");
+    assert!(!seg0_xml_body.contains("second part"), "{seg0_xml_body}");
+
+    assert_eq!(split_segments[1]["segment_index"], 1);
+    assert!(
+        split_segments[1]["split_reason_code"].is_null(),
+        "{split_segments:?}"
+    );
+    let seg1_path = split_segments[1]["file_path"]
+        .as_str()
+        .expect("segment 1 path");
+    assert!(seg1_path.contains("Part Two"), "{seg1_path}");
+    assert!(split_segments[1]["size_bytes"].as_u64().unwrap_or(0) > 0);
+    let seg1_xml = Path::new(seg1_path).with_extension("xml");
+    let seg1_xml_body = std::fs::read_to_string(&seg1_xml).expect("read segment 1 XML");
+    assert!(seg1_xml_body.contains("second part"), "{seg1_xml_body}");
+    assert!(!seg1_xml_body.contains("first part"), "{seg1_xml_body}");
+
+    let persisted_xml_paths: Vec<_> = split_outputs
+        .iter()
+        .filter(|o| o["format"] == "DANMU_XML")
+        .filter_map(|o| o["file_path"].as_str())
+        .map(PathBuf::from)
+        .collect();
+    assert!(persisted_xml_paths.contains(&seg0_xml), "{split_outputs:?}");
+    assert!(persisted_xml_paths.contains(&seg1_xml), "{split_outputs:?}");
+
+    // Control streamer with split_on_title_change disabled stays on one segment
+    // while still persisting the updated session title and keeping all chat in one XML.
+    let ctrl_outputs = outputs(&app, &token, &ctrl_session_id, 2).await;
+    assert_eq!(ctrl_outputs[0]["format"], "DANMU_XML", "{ctrl_outputs:?}");
+    assert_eq!(ctrl_outputs[1]["format"], "VIDEO", "{ctrl_outputs:?}");
+    let ctrl_xml_path = ctrl_outputs[0]["file_path"]
+        .as_str()
+        .expect("control XML path");
+    let ctrl_xml_body = std::fs::read_to_string(ctrl_xml_path).expect("read control XML");
+    assert!(ctrl_xml_body.contains("first part"), "{ctrl_xml_body}");
+    assert!(ctrl_xml_body.contains("second part"), "{ctrl_xml_body}");
+    let ctrl_segments = app.segments(&token, &ctrl_session_id).await;
+    assert_eq!(ctrl_segments.len(), 1, "{ctrl_segments:?}");
+    assert!(
+        ctrl_segments[0]["split_reason_code"].is_null(),
+        "{ctrl_segments:?}"
+    );
+    let ctrl_session = app.session(&token, &ctrl_session_id).await;
+    assert_eq!(ctrl_session["title"], "Part Two", "{ctrl_session}");
+
     app.shutdown().await;
 }

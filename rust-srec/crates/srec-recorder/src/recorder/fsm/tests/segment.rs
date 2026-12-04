@@ -5,13 +5,15 @@ use crate::downloader::{DownloadStopCause, EngineEndSignal};
 use crate::recorder::fsm::state::{
     DanmuSessionState, FsmEffect, FsmInput, MonitorPhase, SessionSlot,
 };
-use crate::recorder::ports::{DanmuStopResult, DbCommitOp, DbCommitOutcome, PipelineNotification};
+use crate::recorder::ports::{
+    DanmuStopResult, DbCommitOp, DbCommitOutcome, PipelineNotification, ProbeStatus,
+};
 use crate::session::{OfflineSignal, TerminalCause};
 use srec_core::domain::StreamerState;
 
 use super::{
-    TestClock, base_config, completed_event, find_db_commit, open_running_session,
-    session_ended_outcome,
+    TestClock, base_config, completed_event, find_db_commit, find_probe, live_payload,
+    open_running_session, session_ended_outcome,
 };
 
 #[test]
@@ -436,4 +438,139 @@ fn danmu_collection_start_replays_the_open_video_segment() {
             .iter()
             .any(|e| matches!(e, FsmEffect::StartDanmuSegment { .. }))
     );
+}
+
+#[test]
+fn title_change_emits_split_only_when_enabled_and_a_video_segment_is_open() {
+    let clock = TestClock::new();
+
+    // Enabled, but before any video segment opens: records the title without splitting.
+    let mut enabled_cfg = base_config();
+    enabled_cfg.record_danmu = true;
+    enabled_cfg.split_on_title_change = true;
+    let (mut fsm, attempt_id) = open_running_session(&clock, enabled_cfg, "sess-title", None);
+    let effects = fsm.step(
+        clock.ctx(),
+        FsmInput::DanmuControl {
+            session_id: "sess-title".into(),
+            control: DanmuControlEvent::RoomInfoChanged {
+                title: Some("Pre-segment Title".into()),
+                category: None,
+                parent_category: None,
+            },
+        },
+    );
+    assert!(
+        !effects
+            .iter()
+            .any(|e| matches!(e, FsmEffect::SplitOnTitleChange { .. }))
+    );
+    let (op_id, _) = find_db_commit(&effects).expect("AddSessionTitle commit");
+    fsm.step(
+        clock.ctx(),
+        FsmInput::DbCommitted {
+            op_id,
+            result: Ok(DbCommitOutcome::SessionTitleAdded { changed: true }),
+        },
+    );
+
+    // Once a video segment is open, changing the title emits SplitOnTitleChange.
+    fsm.step(
+        clock.ctx(),
+        FsmInput::SegmentStarted {
+            attempt_id,
+            session_id: "sess-title".into(),
+            download_id: "dl-1".into(),
+            segment_index: 0,
+            segment_path: "/rec/seg0.flv".into(),
+            started_at: clock.wall,
+        },
+    );
+    let effects = fsm.step(
+        clock.ctx(),
+        FsmInput::DanmuControl {
+            session_id: "sess-title".into(),
+            control: DanmuControlEvent::RoomInfoChanged {
+                title: Some("Part Two".into()),
+                category: None,
+                parent_category: None,
+            },
+        },
+    );
+    assert!(effects.iter().any(|e| matches!(
+        e,
+        FsmEffect::SplitOnTitleChange {
+            download_id,
+            from,
+            to,
+        } if download_id == "dl-1" && from == "Pre-segment Title" && to == "Part Two"
+    )));
+    let (op_id, _) = find_db_commit(&effects).expect("AddSessionTitle commit");
+    fsm.step(
+        clock.ctx(),
+        FsmInput::DbCommitted {
+            op_id,
+            result: Ok(DbCommitOutcome::SessionTitleAdded { changed: true }),
+        },
+    );
+
+    // Unchanged, surrounding-whitespace-equivalent, and whitespace-only titles
+    // are ignored without splitting or committing.
+    for ignored in ["Part Two", "  Part Two  ", "   \t  "] {
+        let effects = fsm.step(
+            clock.ctx(),
+            FsmInput::DanmuControl {
+                session_id: "sess-title".into(),
+                control: DanmuControlEvent::RoomInfoChanged {
+                    title: Some(ignored.into()),
+                    category: None,
+                    parent_category: None,
+                },
+            },
+        );
+        assert!(
+            !effects
+                .iter()
+                .any(|e| matches!(e, FsmEffect::SplitOnTitleChange { .. }))
+        );
+        assert!(find_db_commit(&effects).is_none());
+    }
+
+    // A non-stalled bound poll returning the current title with trailing spaces
+    // must not ping-pong against trimmed danmu titles, whereas a real title
+    // change trims and routes through the same split path.
+    fsm.step(clock.ctx(), FsmInput::CheckNow);
+    let effects = fsm.step(clock.ctx(), FsmInput::TimerFired);
+    let probe_id = find_probe(&effects).expect("bound poll probe").probe_id;
+    let effects = fsm.step(
+        clock.ctx(),
+        FsmInput::ProbeCompleted {
+            probe_id,
+            result: Ok(ProbeStatus::Live(live_payload("Part Two   "))),
+        },
+    );
+    assert!(
+        !effects
+            .iter()
+            .any(|e| matches!(e, FsmEffect::SplitOnTitleChange { .. }))
+    );
+
+    fsm.step(clock.ctx(), FsmInput::CheckNow);
+    let effects = fsm.step(clock.ctx(), FsmInput::TimerFired);
+    let probe_id = find_probe(&effects).expect("bound poll probe").probe_id;
+    let effects = fsm.step(
+        clock.ctx(),
+        FsmInput::ProbeCompleted {
+            probe_id,
+            result: Ok(ProbeStatus::Live(live_payload("  Part Three  "))),
+        },
+    );
+    assert!(effects.iter().any(|e| matches!(
+        e,
+        FsmEffect::SplitOnTitleChange {
+            download_id,
+            from,
+            to,
+        } if download_id == "dl-1" && from == "Part Two" && to == "Part Three"
+    )));
 }

@@ -653,6 +653,12 @@ pub enum FsmEffect {
         download_id: Option<String>,
         cause: DownloadStopCause,
     },
+    /// Request a lossless segment split on the running download after a title change.
+    SplitOnTitleChange {
+        download_id: String,
+        from: String,
+        to: String,
+    },
     /// Start a paired danmu XML segment.
     StartDanmuSegment {
         session_id: String,

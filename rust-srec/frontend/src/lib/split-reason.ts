@@ -59,6 +59,8 @@ function formatSplitReasonFromCode(i18n: I18n, code: string): string | null {
       return i18n._(msg`Video codec change`);
     case 'audio_codec_change':
       return i18n._(msg`Audio codec change`);
+    case 'title_change':
+      return i18n._(msg`Title change`);
     default:
       return code;
   }
@@ -303,6 +305,22 @@ export function SplitReasonDetails({
             'mt-2 rounded-md border border-border/60 bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground break-words',
         },
         desc,
+      );
+    }
+    case 'title_change': {
+      if (!isObject(details)) return null;
+      const from = isNonEmptyString(details.from) ? details.from : null;
+      const to = isNonEmptyString(details.to) ? details.to : null;
+      if (!from && !to) return null;
+      return h(
+        'div',
+        {
+          className:
+            'mt-2 flex flex-wrap items-center gap-1.5 rounded-md border border-border/60 bg-muted/30 px-3 py-1.5 text-[11px] break-words',
+        },
+        h('span', { className: 'text-muted-foreground' }, from ?? '—'),
+        h('span', { className: 'text-muted-foreground/70' }, '→'),
+        h('span', { className: 'font-medium text-foreground' }, to ?? '—'),
       );
     }
     default:

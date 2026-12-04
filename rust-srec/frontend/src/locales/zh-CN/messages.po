@@ -788,7 +788,7 @@ msgstr "4. 保存位置"
 msgid "404"
 msgstr "404"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:40
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:41
 msgid "4K (20000)"
 msgstr "4K (20000)"
 
@@ -969,7 +969,7 @@ msgstr "账号均不可用"
 msgid "Accounts, in the order they are tried"
 msgstr "账号（按尝试顺序）"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:93
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:96
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:531
 msgid "Action"
 msgstr "操作"
@@ -2202,7 +2202,7 @@ msgid "Basic settings for the streamer."
 msgstr "主播的基础设置。"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:141
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:150
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:156
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:178
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:134
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:47
@@ -2336,11 +2336,11 @@ msgstr "屏蔽弹幕类型"
 msgid "Blocklist"
 msgstr "屏蔽列表"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:43
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:44
 msgid "Blu-ray (400)"
 msgstr "蓝光 (400)"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:42
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:43
 msgid "Blu-ray Dolby (401)"
 msgstr "蓝光杜比 (401)"
 
@@ -2661,7 +2661,7 @@ msgid "Case Insensitive"
 msgstr "不区分大小写"
 
 #: src/components/notifications/events/payload-preview.tsx:46
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:189
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:192
 msgid "Category"
 msgstr "分类"
 
@@ -2739,7 +2739,7 @@ msgstr "个渠道"
 #: src/components/config/global/backup-restore-card.tsx:456
 #: src/components/config/global/backup-restore-card.tsx:461
 #: src/components/pipeline/presets/processors/audio-extract-config-form.tsx:83
-#: src/lib/split-reason.ts:231
+#: src/lib/split-reason.ts:233
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:373
 msgid "Channels"
 msgstr "声道"
@@ -2840,7 +2840,7 @@ msgstr "检查本地录制和媒体处理工具的状态与版本。"
 msgid "Check this streamer and record when it goes live."
 msgstr "检查该主播，并在开播时自动录制。"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:152
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:158
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:136
 msgid "Check up to 100 streamers in one request and skip the individual check of those still offline. Uses fewer requests, but a stream start can be noticed up to a quarter of the check interval later."
 msgstr "每次请求最多检测 100 位主播，并跳过对仍未开播主播的单独检测。请求更少，但开播最多可能晚四分之一个检查间隔才被发现。"
@@ -3128,8 +3128,8 @@ msgstr "云端功能有效期至"
 #: src/components/player/playback-details.tsx:56
 #: src/components/player/stream-info-card.tsx:33
 #: src/lib/__tests__/split-reason.test.tsx:11
-#: src/lib/split-reason.ts:153
-#: src/lib/split-reason.ts:207
+#: src/lib/split-reason.ts:155
+#: src/lib/split-reason.ts:209
 msgid "Codec"
 msgstr "编解码器"
 
@@ -4422,7 +4422,7 @@ msgstr "默认文件夹"
 msgid "Default is 1 (no burst). Increase if the provider tolerates short bursts of activity."
 msgstr "默认值为 1（无突发）。当服务方容忍短时突发流量时可适当调高。"
 
-#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:57
+#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:65
 msgid "Default password for password-protected rooms (can be overridden per-streamer with ?pwd= in the URL)."
 msgstr "密码锁房的默认密码（可在主播 URL 上用 ?pwd= 覆盖）。"
 
@@ -4452,7 +4452,7 @@ msgstr "默认工作流：重封装为 MP4（删除原始文件），生成原�
 msgid "Default: {value}"
 msgstr "默认值：{value}"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:58
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:59
 msgid "Default: Dolby Vision (30000)"
 msgstr "默认：杜比视界 (30000)"
 
@@ -4794,7 +4794,7 @@ msgstr "留空则从链接自动提取"
 msgid "Describe what this workflow does..."
 msgstr "描述此工作流的用途..."
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:228
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:231
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:112
 #: src/components/pipeline/workflows/workflow-editor.tsx:228
 msgid "Description"
@@ -4805,7 +4805,7 @@ msgstr "描述"
 msgid "Description (optional)"
 msgstr "描述（可选）"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:242
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:245
 msgid "Description is managed by the system"
 msgstr "描述由系统管理"
 
@@ -5071,7 +5071,7 @@ msgstr "不适合此阶段——松开仍会移动"
 msgid "Does not fit this stage."
 msgstr "不适合这个阶段。"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:39
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:40
 msgid "Dolby Vision (30000)"
 msgstr "杜比视界 (30000)"
 
@@ -5425,11 +5425,11 @@ msgstr "例如：MP4 + 云盘归档"
 msgid "e.g. My Favorite Streamer"
 msgstr "例如 我喜欢的主播"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:170
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:173
 msgid "e.g. Remux to H.264"
 msgstr "例如：重封装为 H.264"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:142
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:145
 msgid "e.g. remux-h264"
 msgstr "例如 remux-h264"
 
@@ -6047,7 +6047,7 @@ msgstr "API 模式"
 msgid "Extraction Method"
 msgstr "提取方式"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:65
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:66
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:40
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:68
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:47
@@ -7022,7 +7022,7 @@ msgid "Friday"
 msgstr "星期五"
 
 #: src/lib/__tests__/split-reason.test.tsx:13
-#: src/lib/split-reason.ts:119
+#: src/lib/split-reason.ts:121
 msgctxt "Comparison table column"
 msgid "From"
 msgstr "变更前"
@@ -7394,7 +7394,7 @@ msgstr "使用 Apple VideoToolbox 的硬件加速 HEVC/H.265 编码（质量 65�
 msgid "HD"
 msgstr "高清"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:45
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:46
 msgid "HD (150)"
 msgstr "高清 (150)"
 
@@ -7720,7 +7720,7 @@ msgstr "https://twitch.tv/..."
 msgid "Icon"
 msgstr "图标"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:136
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:139
 msgid "ID"
 msgstr "ID"
 
@@ -7888,7 +7888,7 @@ msgstr "继承 — 各主播所在平台的设置"
 msgid "Inherit (the site's account)"
 msgstr "继承（该网站的账号）"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:57
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:58
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:61
 #: src/components/config/shared/monitoring-check-card.tsx:47
 msgid "Inherited"
@@ -8412,7 +8412,7 @@ msgstr "原版 C 兼容公式"
 msgid "Let the player proxy sources on private or local networks."
 msgstr "允许播放器代理位于私有或本地网络上的源。"
 
-#: src/lib/split-reason.ts:183
+#: src/lib/split-reason.ts:185
 msgid "Level"
 msgstr "级别"
 
@@ -8790,7 +8790,7 @@ msgctxt "priority"
 msgid "Low"
 msgstr "低"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:46
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:47
 msgid "Low (80)"
 msgstr "流畅 (80)"
 
@@ -8806,7 +8806,7 @@ msgstr "数值越低 = 质量越高"
 msgid "Lowering Max Uploads, Max CPU Jobs or Max IO Jobs applies right away. Raising one above the value rust-srec started with takes effect after a restart."
 msgstr "调低最大上传数、最大 CPU 任务数或最大 IO 任务数会立即生效；调高到超过 rust-srec 启动时的值则需要重启后才生效。"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:47
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:48
 msgid "Lowest (0)"
 msgstr "最低画质 (0)"
 
@@ -8872,7 +8872,7 @@ msgstr "由环境变量托管"
 msgid "Managed by server environment variable"
 msgstr "由服务端环境变量托管"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:232
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:235
 msgid "Managed by the system"
 msgstr "由系统维护"
 
@@ -9437,7 +9437,7 @@ msgstr "我的模板"
 
 #: src/components/config/engines/forms/setting-fields.tsx:997
 #: src/components/notifications/channel-form.tsx:350
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:165
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:168
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:199
 #: src/components/pipeline/workflows/workflow-editor.tsx:208
 #: src/components/proxies/proxy-editor-dialog.tsx:233
@@ -10576,7 +10576,7 @@ msgstr "操作类型"
 msgid "Optional"
 msgstr "可选"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:243
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:246
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:118
 msgid "Optional description for this preset"
 msgstr "此预设的可选描述"
@@ -10613,7 +10613,7 @@ msgctxt "step intent"
 msgid "Organise"
 msgstr "整理"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:41
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:42
 msgid "Original (10000)"
 msgstr "原画 (10000)"
 
@@ -11010,7 +11010,7 @@ msgid "Password sign-in needs a password of your own. After you set it, this ses
 msgstr "启用密码登录前，需要先设置你自己的密码。设置后，当前会话会结束，Rust-Srec 会要求你用新密码登录。"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:119
-#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:53
+#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:61
 #: src/components/config/platforms/tabs/specific-configs/twitcasting-config-fields.tsx:27
 msgid "Password..."
 msgstr "密码…"
@@ -11540,7 +11540,7 @@ msgstr "首选格式"
 msgid "Preferred Qualities"
 msgstr "首选画质"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:86
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:87
 msgid "Preferred Quality (QN)"
 msgstr "首选画质 (QN)"
 
@@ -11761,7 +11761,7 @@ msgstr "处理节点"
 msgid "Processing steps that have run for more than 10 seconds."
 msgstr "已运行超过 10 秒的处理步骤。"
 
-#: src/lib/split-reason.ts:168
+#: src/lib/split-reason.ts:170
 msgid "Profile"
 msgstr "档次"
 
@@ -11812,6 +11812,7 @@ msgid "Proportional Unicode (default)"
 msgstr "Unicode 比例字宽（默认）"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:100
+#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:38
 #: src/components/config/platforms/tabs/specific-configs/twitcasting-config-fields.tsx:25
 msgid "Protection Settings"
 msgstr "保护设置"
@@ -12154,6 +12155,7 @@ msgid "Record Video"
 msgstr "录制视频"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:70
+#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:77
 #: src/components/streamers/config/streamer-recording-fields.tsx:49
 #: src/components/streamers/edit/streamer-header.tsx:87
 msgid "Recording"
@@ -12689,7 +12691,7 @@ msgid "Reset view"
 msgstr "重置视图"
 
 #: src/components/player/playback-details.tsx:79
-#: src/lib/split-reason.ts:189
+#: src/lib/split-reason.ts:191
 msgid "Resolution"
 msgstr "分辨率"
 
@@ -13045,7 +13047,7 @@ msgid "Same-name policy"
 msgstr "同名文件策略"
 
 #: src/lib/__tests__/split-reason.test.tsx:12
-#: src/lib/split-reason.ts:215
+#: src/lib/split-reason.ts:217
 msgid "Sample Rate"
 msgstr "采样率"
 
@@ -13556,7 +13558,7 @@ msgstr "选择行为"
 msgid "Select categories to filter out before track layout."
 msgstr "选择在轨道排版前直接屏蔽过滤的弹幕类别。"
 
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:203
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:206
 msgid "Select category"
 msgstr "选择类别"
 
@@ -13654,7 +13656,7 @@ msgstr "选择此过滤器生效的日期。"
 msgid "Select the events that should trigger notifications for <0>{0}</0>."
 msgstr "选择会为 <0>{0}</0> 触发通知的事件。"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:123
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:124
 msgid "Select the highest quality level you want to attempt capturing."
 msgstr "选择你想要尝试采集的最高质量等级。"
 
@@ -13664,7 +13666,7 @@ msgstr "选择必须在此步骤运行前成功完成的步骤。"
 
 #: src/components/config/engines/engine-editor.tsx:252
 #: src/components/notifications/channel-form.tsx:381
-#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:109
+#: src/components/pipeline/presets/editor/preset-meta-fields.tsx:112
 msgid "Select type"
 msgstr "选择类型"
 
@@ -13977,8 +13979,8 @@ msgstr "使用直播代理前，请先登录服务器。"
 msgid "Sign out"
 msgstr "退出登录"
 
-#: src/lib/split-reason.ts:195
-#: src/lib/split-reason.ts:237
+#: src/lib/split-reason.ts:197
+#: src/lib/split-reason.ts:239
 msgid "Signature"
 msgstr "签名"
 
@@ -14197,6 +14199,10 @@ msgstr "立即分割文件"
 msgid "Split Files On"
 msgstr "分割文件的条件"
 
+#: src/components/config/shared/split-on-title-change-field.tsx:18
+msgid "Split On Title Change"
+msgstr "标题变化时分段"
+
 #: src/components/sessions/recordings-tab.tsx:133
 msgid "Split Reason: {formattedReason}"
 msgstr "分割原因：{formattedReason}"
@@ -14249,6 +14255,10 @@ msgstr "合并输出中出现不兼容的流变化时开始新文件，并应用
 #: src/components/config/engines/forms/mesio-sections.tsx:274
 msgid "Start a new file when the codec, resolution or initialization data changes, and apply file size and duration limits. The settings below apply either way."
 msgstr "在编码、分辨率或初始化数据变化时开始新文件，并应用文件大小和时长限制。无论是否开启，下方设置都会生效。"
+
+#: src/components/config/shared/split-on-title-change-field.tsx:20
+msgid "Start a new recording file when the live stream title changes."
+msgstr "直播标题发生变化时切分并开启新的录制文件。"
 
 #: src/components/downloads/quick-download-bar.tsx:610
 msgid "Start Batch"
@@ -14336,7 +14346,7 @@ msgid "Status"
 msgstr "状态"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:136
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:145
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:151
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:159
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:129
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:28
@@ -14489,8 +14499,7 @@ msgid "Stream parsed successfully"
 msgstr "流解析成功"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:110
-#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:35
-#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:44
+#: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:47
 #: src/components/config/platforms/tabs/specific-configs/twitcasting-config-fields.tsx:26
 msgid "Stream Password"
 msgstr "直播密码"
@@ -15530,12 +15539,16 @@ msgstr "提示：1 Mbit/s ≈ 0.125M（将比特数除以 8）。"
 msgid "Title"
 msgstr "标题"
 
+#: src/lib/split-reason.ts:63
+msgid "Title change"
+msgstr "标题变更"
+
 #: src/components/notifications/channel-card.tsx:94
 msgid "To"
 msgstr "收件人"
 
 #: src/lib/__tests__/split-reason.test.tsx:14
-#: src/lib/split-reason.ts:127
+#: src/lib/split-reason.ts:129
 msgctxt "Comparison table column"
 msgid "To"
 msgstr "变更后"
@@ -15856,7 +15869,7 @@ msgstr "字体与外观"
 msgid "UI: {UI_BUILD}"
 msgstr "界面：{UI_BUILD}"
 
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:44
+#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:45
 msgid "Ultra (250)"
 msgstr "超清 (250)"
 
