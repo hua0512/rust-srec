@@ -168,10 +168,17 @@ const ffmpeg = {
   capabilities: () => [...ffmpeg.all, 'capabilities'] as const,
 };
 
+const cloudBackups = {
+  all: ['cloud-backups'] as const,
+  status: () => [...cloudBackups.all, 'status'] as const,
+  list: () => [...cloudBackups.all, 'list'] as const,
+};
+
 export const queryKeys = {
   session: ['session'] as const,
   health: ['health'] as const,
   license: ['license'] as const,
+  cloudBackups,
   apiKeys: ['auth', 'api-keys'] as const,
   webPushPublicKey: ['web-push', 'public-key'] as const,
   platformDetection: (url: string) => ['platform-detection', url] as const,

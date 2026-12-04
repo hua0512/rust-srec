@@ -1,3 +1,9 @@
+import {
+  deleteCloudBackup,
+  restoreCloudBackup,
+  setupCloudBackup,
+  updateCloudBackupSettings,
+} from '../functions/cloudBackups';
 import { updateGlobalConfig, updatePlatformConfig } from '../functions/config';
 import { updateLicense } from '../functions/license';
 import { createChannel } from '../functions/notifications';
@@ -14,6 +20,7 @@ vi.mock('@/server/createServerFn', async () => ({
 
 vi.mock('../api', async () => ({
   fetchBackend: fetchBackendMock,
+  LONG_BACKEND_TIMEOUT_MS: 120_000,
   BackendApiError: (await import('@/lib/api-error')).BackendApiError,
 }));
 
@@ -160,6 +167,85 @@ describe('server function request bodies', () => {
     await expect(
       requestedBody(() => updateLicense({ data: { network_route: 'asia' } })),
     ).resolves.toBe('{"network_route":"asia"}');
+  });
+
+  it('validates cloud backup payloads, keeps restore id out of JSON body, and blocks path traversal', async () => {
+    await expectNoRequest(() => updateCloudBackupSettings({ data: {} }));
+    await expect(
+      requestedBody(() =>
+        updateCloudBackupSettings({
+          data: { install_label: '  Home NAS  ' },
+        }),
+      ),
+    ).resolves.toBe('{"install_label":"Home NAS"}');
+    expect(fetchBackendMock.mock.calls[0][0]).toBe('/cloud-backups/settings');
+    expect((fetchBackendMock.mock.calls[0][1] as RequestInit).method).toBe(
+      'PATCH',
+    );
+
+    fetchBackendMock.mockClear();
+    await expectNoRequest(() =>
+      setupCloudBackup({
+        data: { mode: 'create', passphrase: 'too-short' },
+      }),
+    );
+    await expect(
+      requestedBody(() =>
+        setupCloudBackup({
+          data: {
+            mode: 'unlock_recovery_key',
+            recovery_key: '  SRK1-ABCD  ',
+          },
+        }),
+      ),
+    ).resolves.toBe(
+      '{"mode":"unlock_recovery_key","recovery_key":"SRK1-ABCD"}',
+    );
+
+    fetchBackendMock.mockClear();
+    await expectNoRequest(() =>
+      restoreCloudBackup({
+        data: {
+          id: '..',
+          mode: 'merge',
+          include_users: false,
+          preserve_output_folder: true,
+        },
+      }),
+    );
+    const restoreBody = JSON.parse(
+      await requestedBody(() =>
+        restoreCloudBackup({
+          data: {
+            id: 'bk/01jf8k4m',
+            mode: 'merge',
+            include_users: false,
+            preserve_output_folder: true,
+          },
+        }),
+      ),
+    );
+    expect(fetchBackendMock.mock.calls[0][0]).toBe(
+      '/cloud-backups/bk%2F01jf8k4m/restore',
+    );
+    expect(restoreBody).toEqual({
+      mode: 'merge',
+      include_users: false,
+      preserve_output_folder: true,
+    });
+    expect(restoreBody).not.toHaveProperty('id');
+
+    fetchBackendMock.mockClear();
+    await expectNoRequest(() => deleteCloudBackup({ data: { id: '..' } }));
+    await deleteCloudBackup({ data: { id: 'bk/special' } }).catch(
+      () => undefined,
+    );
+    expect(fetchBackendMock.mock.calls[0][0]).toBe(
+      '/cloud-backups/bk%2Fspecial',
+    );
+    expect((fetchBackendMock.mock.calls[0][1] as RequestInit).method).toBe(
+      'DELETE',
+    );
   });
 
   // The channel editor submits `settings` as the object it built, which is what
