@@ -149,10 +149,20 @@ async function bootstrap() {
     console.info('[desktop] activating locale', locale);
   }
 
-  // Activate immediately so Lingui's provider does not render `null`.
-  // We load catalogs asynchronously after the initial render.
-  i18n.load(locale, {});
-  i18n.activate(locale);
+  // Load the compiled catalog before the first render so the initial desktop
+  // paint is already translated and does not emit Lingui uncompiled-message
+  // warnings. Fall back to an empty catalog if loading fails so I18nProvider
+  // still mounts.
+  try {
+    await dynamicActivate(i18n, locale);
+  } catch (error) {
+    console.error(
+      `[desktop] failed to load locale catalog "${locale}", falling back to empty catalog:`,
+      error,
+    );
+    i18n.load(locale, {});
+    i18n.activate(locale);
+  }
 
   if (import.meta.env.DEV) {
     console.info('[desktop] active locale', i18n.locale);
@@ -200,9 +210,6 @@ async function bootstrap() {
   ]);
 
   await notifyFrontendReady();
-
-  // Load the catalog after the shell is visible.
-  dynamicActivate(i18n, locale).catch(() => undefined);
 }
 
 bootstrap().catch((e) => {

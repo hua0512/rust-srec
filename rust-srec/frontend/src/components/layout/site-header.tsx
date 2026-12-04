@@ -56,6 +56,7 @@ export function SiteHeader() {
     config: <Trans>Config</Trans>,
     logs: <Trans>Logs</Trans>,
     'change-password': <Trans>Change Password</Trans>,
+    logout: <Trans>Sign out</Trans>,
     users: <Trans>Users</Trans>,
     pipeline: <Trans>Pipeline</Trans>,
     notifications: <Trans>Notifications</Trans>,

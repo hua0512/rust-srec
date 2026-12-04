@@ -1,6 +1,6 @@
 import { memo, useCallback, useState } from 'react';
 import { createLazyFileRoute, useRouter } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Trans } from '@lingui/react/macro';
@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import type { z } from 'zod';
 
 import { LoginRequestSchema } from '@/api/schemas';
+import { sessionQueryOptions } from '@/api/session';
 import { AuthInput, PasswordInput } from '@/components/auth/auth-input';
 import {
   AuthProviderSection,
@@ -49,6 +50,7 @@ const EMPTY_AUTH_PROVIDERS: readonly AuthProviderOption[] = [];
 
 function LoginPage() {
   const { i18n } = useLingui();
+  const queryClient = useQueryClient();
   const router = useRouter();
   const search = Route.useSearch();
 
@@ -78,11 +80,36 @@ function LoginPage() {
 
   const handleLoginSuccess = useCallback(
     async (mustChangePassword: boolean) => {
-      await router.invalidate();
+      // Confirm the session actually persisted before announcing success or
+      // navigating: on plain HTTP outside localhost, browsers silently drop a
+      // `Secure` session cookie and `/_authed` would bounce right back here.
+      // Priming the session cache here also lets the `/_authed` guard reuse
+      // the verified session without a second check.
+      const verifiedSession = await queryClient.fetchQuery({
+        ...sessionQueryOptions,
+        staleTime: 0,
+      });
 
-      if (mustChangePassword) {
+      if (!verifiedSession) {
+        const isInsecureHttp =
+          !isDesktopBuild() &&
+          typeof window !== 'undefined' &&
+          window.location.protocol === 'http:';
+        toast.error(
+          isInsecureHttp
+            ? i18n._(
+                msg`Sign-in succeeded, but the browser did not save the session cookie. Use HTTPS, configure your reverse proxy to send X-Forwarded-Proto: http, or set COOKIE_SECURE=false.`,
+              )
+            : i18n._(
+                msg`Sign-in succeeded, but the browser did not save the session cookie. Check that cookies are enabled for this site and try again.`,
+              ),
+        );
+        return;
+      }
+
+      if (mustChangePassword || verifiedSession.mustChangePassword) {
         toast.warning(i18n._(msg`Password change required`));
-        void router.navigate({ to: '/change-password', replace: true });
+        await router.navigate({ to: '/change-password', replace: true });
         return;
       }
 
@@ -93,12 +120,12 @@ function LoginPage() {
       // pathname instead of parsing it.
       const target = safeRedirectPath(search.redirect);
       if (target) {
-        void router.navigate({ href: target, replace: true });
+        await router.navigate({ href: target, replace: true });
         return;
       }
-      void router.navigate({ to: '/dashboard', replace: true });
+      await router.navigate({ to: '/dashboard', replace: true });
     },
-    [i18n, router, search.redirect],
+    [i18n, queryClient, router, search.redirect],
   );
 
   return (

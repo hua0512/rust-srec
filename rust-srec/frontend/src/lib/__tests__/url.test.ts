@@ -32,6 +32,19 @@ describe('safeRedirectPath', () => {
     expect(safeRedirectPath('/\n/evil.example')).toBeNull();
     expect(safeRedirectPath('/\r/evil.example')).toBeNull();
   });
+
+  it('rejects auth routes and dot-segment protocol-relative bypasses', () => {
+    expect(safeRedirectPath('/login?redirect=/dashboard')).toBeNull();
+    expect(safeRedirectPath('/Logout')).toBeNull();
+    expect(safeRedirectPath('/%6cogout')).toBeNull();
+    expect(safeRedirectPath('/logout/confirm')).toBeNull();
+    expect(safeRedirectPath('/a/..//logout')).toBeNull();
+    expect(safeRedirectPath('/a/..%2flogout')).toBeNull();
+    expect(safeRedirectPath('/a/..//evil.example')).toBeNull();
+    expect(safeRedirectPath('/a/../\\evil.example')).toBeNull();
+    expect(safeRedirectPath('/login-help')).toBe('/login-help');
+    expect(safeRedirectPath('/sessions/100%25')).toBe('/sessions/100%25');
+  });
 });
 
 describe('getMediaDownloadUrl', () => {

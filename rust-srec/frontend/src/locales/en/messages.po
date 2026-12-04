@@ -70,7 +70,7 @@ msgstr "“{stage}” did not run for {count, plural, one {# part} other {# part
 msgid "“{stage}” did not run for {count, plural, one {# part} other {# parts}} because they had no chat."
 msgstr "“{stage}” did not run for {count, plural, one {# part} other {# parts}} because they had no chat."
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:114
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:136
 msgid "“{stageTitle}” has no steps of its own here. Adding this there makes it use its own steps instead of inheriting."
 msgstr "“{stageTitle}” has no steps of its own here. Adding this there makes it use its own steps instead of inheriting."
 
@@ -126,7 +126,7 @@ msgid "[Video Subtitle] What a clutch play right there!"
 msgstr "[Video Subtitle] What a clutch play right there!"
 
 #. placeholder {0}: presetsData?.pages[0]?.total ?? 0
-#: src/components/pipeline/workflows/step-library.tsx:671
+#: src/components/pipeline/workflows/step-library.tsx:682
 msgid "{0, plural, one {# Action Preset Available} other {# Action Presets Available}}"
 msgstr "{0, plural, one {# Action Preset Available} other {# Action Presets Available}}"
 
@@ -1004,8 +1004,8 @@ msgstr "Action is required"
 #: src/components/config/backup/restore-shared.tsx:179
 #: src/components/config/backup/restore-shared.tsx:184
 #: src/components/config/backup/restore-shared.tsx:189
-#: src/components/layout/site-header.tsx:76
-#: src/components/pipeline/workflows/step-library.tsx:713
+#: src/components/layout/site-header.tsx:77
+#: src/components/pipeline/workflows/step-library.tsx:746
 #: src/components/proxies/proxy-references.tsx:164
 #: src/lib/menu-list.ts:88
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:213
@@ -1189,7 +1189,7 @@ msgstr "Add Filter"
 msgid "Add Header"
 msgstr "Add Header"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:135
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:157
 msgid "Add here anyway"
 msgstr "Add here anyway"
 
@@ -1258,7 +1258,7 @@ msgid "Add rship argument"
 msgstr "Add rship argument"
 
 #: src/components/pipeline/workflows/pipeline-workflow-editor.tsx:46
-#: src/components/pipeline/workflows/step-library.tsx:695
+#: src/components/pipeline/workflows/step-library.tsx:708
 msgid "Add Step"
 msgstr "Add Step"
 
@@ -1285,7 +1285,7 @@ msgstr "Add the recorded title, streamer, and UTC recording date during remux."
 msgid "Add them in the platform settings."
 msgstr "Add them in the platform settings."
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:37
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:39
 msgid "Add there instead"
 msgstr "Add there instead"
 
@@ -1418,7 +1418,7 @@ msgstr "aliyunpan binary not available at <0>{0}</0>. Install it or set the bina
 msgid "Aliyunpan Executable (Optional)"
 msgstr "Aliyunpan Executable (Optional)"
 
-#: src/components/pipeline/workflows/step-library.tsx:136
+#: src/components/pipeline/workflows/step-library.tsx:142
 #: src/lib/priority.ts:48
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:371
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:171
@@ -1531,7 +1531,7 @@ msgid "Also set a new sync passphrase"
 msgstr "Also set a new sync passphrase"
 
 #: src/components/config/shared/pipeline-lifecycle-canvas.tsx:586
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:814
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:815
 msgid "Also turned on Record Danmu so chat steps can run."
 msgstr "Also turned on Record Danmu so chat steps can run."
 
@@ -1664,7 +1664,7 @@ msgid "Appended before output filename"
 msgstr "Appended before output filename"
 
 #: src/components/config/shared/pipeline-lifecycle-canvas.tsx:584
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:812
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:813
 msgid "Applied “{label}”"
 msgstr "Applied “{label}”"
 
@@ -2007,7 +2007,7 @@ msgstr "Automatic (match the site)"
 msgid "Automatic follows the delay the stream suggests, else three segments behind the live edge. Finished streams are always recorded from the beginning."
 msgstr "Automatic follows the delay the stream suggests, else three segments behind the live edge. Finished streams are always recorded from the beginning."
 
-#: src/routes/_public/login.lazy.tsx:246
+#: src/routes/_public/login.lazy.tsx:273
 msgid "Automatic sign-in failed"
 msgstr "Automatic sign-in failed"
 
@@ -2133,7 +2133,7 @@ msgstr "Background"
 msgid "Backoff Multiplier"
 msgstr "Backoff Multiplier"
 
-#: src/components/layout/site-header.tsx:65
+#: src/components/layout/site-header.tsx:66
 msgid "Backup"
 msgstr "Backup"
 
@@ -2474,7 +2474,7 @@ msgstr "Bright"
 msgid "Browse"
 msgstr "Browse"
 
-#: src/components/pipeline/workflows/step-library.tsx:664
+#: src/components/pipeline/workflows/step-library.tsx:675
 msgid "Browse action presets and workflows to add as steps."
 msgstr "Browse action presets and workflows to add as steps."
 
@@ -2979,11 +2979,11 @@ msgstr "Choose an account or custom request headers, not both"
 msgid "Choose an account or raw cookies, not both"
 msgstr "Choose an account or raw cookies, not both"
 
-#: src/components/pipeline/workflows/step-library.tsx:704
+#: src/components/pipeline/workflows/step-library.tsx:737
 msgid "Choose an action preset or workflow to add as a step."
 msgstr "Choose an action preset or workflow to add as a step."
 
-#: src/components/pipeline/workflows/step-library.tsx:700
+#: src/components/pipeline/workflows/step-library.tsx:733
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "Choose an action preset or workflow to use for this step."
 
@@ -3112,7 +3112,7 @@ msgstr "CLI defaults"
 msgid "Click Back up now above to upload your first encrypted snapshot."
 msgstr "Click Back up now above to upload your first encrypted snapshot."
 
-#: src/components/pipeline/workflows/step-library.tsx:947
+#: src/components/pipeline/workflows/step-library.tsx:983
 msgid "Click to add. You can reorder steps in the editor."
 msgstr "Click to add. You can reorder steps in the editor."
 
@@ -3653,7 +3653,7 @@ msgstr "Context"
 msgid "Continue"
 msgstr "Continue"
 
-#: src/routes/_public/login.lazy.tsx:339
+#: src/routes/_public/login.lazy.tsx:366
 msgid "Continue without password"
 msgstr "Continue without password"
 
@@ -4238,7 +4238,7 @@ msgstr "custom"
 #: src/components/config/engines/forms/setting-fields.tsx:1216
 #: src/components/config/engines/forms/setting-fields.tsx:1238
 #: src/components/pipeline/presets/default-presets-i18n.ts:72
-#: src/components/pipeline/workflows/step-library.tsx:241
+#: src/components/pipeline/workflows/step-library.tsx:247
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:312
 msgid "Custom"
 msgstr "Custom"
@@ -5277,7 +5277,7 @@ msgstr "Do not process chat files"
 msgid "Does not fit this stage — drop to move anyway"
 msgstr "Does not fit this stage — drop to move anyway"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:84
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:106
 msgid "Does not fit this stage."
 msgstr "Does not fit this stage."
 
@@ -5688,7 +5688,7 @@ msgstr "Earlier steps pass no files on, so it receives nothing to work on."
 #: src/components/config/templates/template-card.tsx:150
 #: src/components/credentials/account-row.tsx:232
 #: src/components/credentials/account-row.tsx:290
-#: src/components/layout/site-header.tsx:81
+#: src/components/layout/site-header.tsx:82
 #: src/components/notifications/channel-card.tsx:145
 #: src/components/pipeline/presets/preset-card.tsx:106
 #: src/components/pipeline/recipes/recipe-card.tsx:320
@@ -5923,7 +5923,7 @@ msgstr "Engine, Output & Workflow"
 #: src/components/config/backup/restore-shared.tsx:151
 #: src/components/config/engines/engines-panel.tsx:358
 #: src/components/config/templates/template-editor.tsx:290
-#: src/components/layout/site-header.tsx:66
+#: src/components/layout/site-header.tsx:67
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:77
 msgid "Engines"
 msgstr "Engines"
@@ -6006,7 +6006,7 @@ msgstr "Enter the credentials of this one account. Never mix cookies from differ
 msgid "Enter the new credentials in full. Token and login fields left empty are cleared. Saved credentials are never shown."
 msgstr "Enter the new credentials in full. Token and login fields left empty are cleared. Saved credentials are never shown."
 
-#: src/routes/_public/login.lazy.tsx:107
+#: src/routes/_public/login.lazy.tsx:134
 msgid "Enter your credentials to access your account"
 msgstr "Enter your credentials to access your account"
 
@@ -6014,7 +6014,7 @@ msgstr "Enter your credentials to access your account"
 msgid "Enter your existing sync passphrase"
 msgstr "Enter your existing sync passphrase"
 
-#: src/routes/_public/login.lazy.tsx:268
+#: src/routes/_public/login.lazy.tsx:295
 msgid "Enter your username"
 msgstr "Enter your username"
 
@@ -6081,7 +6081,7 @@ msgstr "Event Type"
 msgid "Event Types"
 msgstr "Event Types"
 
-#: src/components/layout/site-header.tsx:62
+#: src/components/layout/site-header.tsx:63
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:188
 msgid "Events"
 msgstr "Events"
@@ -6170,7 +6170,7 @@ msgstr "Execution Settings"
 msgid "Execution time (default)"
 msgstr "Execution time (default)"
 
-#: src/components/layout/site-header.tsx:73
+#: src/components/layout/site-header.tsx:74
 msgid "Executions"
 msgstr "Executions"
 
@@ -6771,7 +6771,7 @@ msgstr "Failed to stop download"
 msgid "Failed to switch Aliyun Drive space"
 msgstr "Failed to switch Aliyun Drive space"
 
-#: src/routes/_public/login.lazy.tsx:139
+#: src/routes/_public/login.lazy.tsx:166
 msgid "Failed to switch to local backend"
 msgstr "Failed to switch to local backend"
 
@@ -7118,7 +7118,7 @@ msgstr "First input file path"
 msgid "First output file path"
 msgstr "First output file path"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:100
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:122
 msgid "Fits “{stageTitle}” better."
 msgstr "Fits “{stageTitle}” better."
 
@@ -7127,7 +7127,7 @@ msgstr "Fits “{stageTitle}” better."
 msgid "Fits {0} better — drop to move anyway"
 msgstr "Fits {0} better — drop to move anyway"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:60
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:62
 msgid "Fits another stage better"
 msgstr "Fits another stage better"
 
@@ -7426,7 +7426,7 @@ msgstr "Full-screen danmaku with SuperChat, gift, and membership cards rendered 
 msgid "Future edits to the preset will update this step automatically."
 msgstr "Future edits to the preset will update this step automatically."
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:830
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:831
 msgid "Future edits to this recipe's workflows will update this configuration."
 msgstr "Future edits to this recipe's workflows will update this configuration."
 
@@ -7501,7 +7501,7 @@ msgid "Gift items"
 msgstr "Gift items"
 
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:120
-#: src/components/layout/site-header.tsx:72
+#: src/components/layout/site-header.tsx:73
 #: src/components/pipeline/review/review-entry-card.tsx:89
 #: src/components/pipeline/step-in-use-dialog.tsx:110
 #: src/components/proxies/proxy-references.tsx:82
@@ -7544,7 +7544,7 @@ msgstr "Global settings"
 msgid "Go back"
 msgstr "Go back"
 
-#: src/components/default-catch-boundary.tsx:58
+#: src/components/default-catch-boundary.tsx:97
 msgid "Go Back"
 msgstr "Go Back"
 
@@ -7732,7 +7732,7 @@ msgstr "Headers ({0})"
 msgid "Headers & Proxy"
 msgstr "Headers & Proxy"
 
-#: src/components/layout/site-header.tsx:79
+#: src/components/layout/site-header.tsx:80
 msgid "Health"
 msgstr "Health"
 
@@ -7757,6 +7757,10 @@ msgstr "Hide"
 #: src/components/player/player-danmu.tsx:28
 msgid "Hide danmu"
 msgstr "Hide danmu"
+
+#: src/components/default-catch-boundary.tsx:55
+msgid "Hide details"
+msgstr "Hide details"
 
 #: src/components/config/backup/passphrase-input.tsx:38
 msgid "Hide passphrase"
@@ -7867,8 +7871,8 @@ msgstr "HLS parser"
 msgid "HLS stream fixing pipeline"
 msgstr "HLS stream fixing pipeline"
 
-#: src/components/default-catch-boundary.tsx:47
-#: src/components/layout/site-header.tsx:110
+#: src/components/default-catch-boundary.tsx:86
+#: src/components/layout/site-header.tsx:111
 msgid "Home"
 msgstr "Home"
 
@@ -8409,7 +8413,7 @@ msgstr "Job retry initiated"
 msgid "Job Timeouts"
 msgstr "Job Timeouts"
 
-#: src/components/layout/site-header.tsx:74
+#: src/components/layout/site-header.tsx:75
 #: src/lib/menu-list.ts:98
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:410
 msgid "Jobs"
@@ -8747,7 +8751,7 @@ msgstr "level {level}"
 #: src/components/config/license/license-panel.tsx:281
 #: src/components/config/license/license-panel.tsx:303
 #: src/components/config/license/license-panel.tsx:349
-#: src/components/layout/site-header.tsx:67
+#: src/components/layout/site-header.tsx:68
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:97
 msgid "License"
 msgstr "License"
@@ -8821,7 +8825,7 @@ msgid "Link up to three stage workflows under one outcome-focused name."
 msgstr "Link up to three stage workflows under one outcome-focused name."
 
 #. placeholder {0}: created.name
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:828
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:829
 msgid "Linked recipe “{0}”"
 msgstr "Linked recipe “{0}”"
 
@@ -8923,8 +8927,8 @@ msgstr "Loading logs..."
 msgid "Loading more logs..."
 msgstr "Loading more logs..."
 
-#: src/components/pipeline/workflows/step-library.tsx:805
-#: src/components/pipeline/workflows/step-library.tsx:935
+#: src/components/pipeline/workflows/step-library.tsx:841
+#: src/components/pipeline/workflows/step-library.tsx:971
 msgid "Loading more..."
 msgstr "Loading more..."
 
@@ -8941,11 +8945,11 @@ msgstr "Loading preset details..."
 msgid "Loading presets: {0}"
 msgstr "Loading presets: {0}"
 
-#: src/components/pipeline/workflows/step-library.tsx:742
+#: src/components/pipeline/workflows/step-library.tsx:778
 msgid "Loading presets..."
 msgstr "Loading presets..."
 
-#: src/components/pipeline/workflows/step-library.tsx:823
+#: src/components/pipeline/workflows/step-library.tsx:862
 msgid "Loading workflows..."
 msgstr "Loading workflows..."
 
@@ -9020,7 +9024,7 @@ msgstr "Log out"
 msgid "Logged in"
 msgstr "Logged in"
 
-#: src/routes/_public/login.lazy.tsx:89
+#: src/routes/_public/login.lazy.tsx:116
 msgid "Logged in successfully"
 msgstr "Logged in successfully"
 
@@ -9066,7 +9070,7 @@ msgstr "Logging paused"
 msgid "Login"
 msgstr "Login"
 
-#: src/routes/_public/login.lazy.tsx:226
+#: src/routes/_public/login.lazy.tsx:253
 msgid "Login failed"
 msgstr "Login failed"
 
@@ -9844,11 +9848,11 @@ msgstr "Native Resolution Thumbnail"
 msgid "Needs a new login"
 msgstr "Needs a new login"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:86
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:108
 msgid "Needs a video and its chat together, which only “{stageTitle}” provides."
 msgstr "Needs a video and its chat together, which only “{stageTitle}” provides."
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:91
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:113
 msgid "Needs all parts of the stream together, which only “{stageTitle}” provides."
 msgstr "Needs all parts of the stream together, which only “{stageTitle}” provides."
 
@@ -9898,7 +9902,7 @@ msgctxt "cloud-backup"
 msgid "Never backed up"
 msgstr "Never backed up"
 
-#: src/components/layout/site-header.tsx:80
+#: src/components/layout/site-header.tsx:81
 msgid "New"
 msgstr "New"
 
@@ -10262,7 +10266,7 @@ msgstr "No post-processing configured yet — original recordings stay in your o
 msgid "No preset named <0>{presetName}</0> is defined. If an action goes by that name, this step runs it with its default settings; otherwise the post-processing fails to start. Point the step at an existing preset to see and edit its settings here."
 msgstr "No preset named <0>{presetName}</0> is defined. If an action goes by that name, this step runs it with its default settings; otherwise the post-processing fails to start. Point the step at an existing preset to see and edit its settings here."
 
-#: src/components/pipeline/workflows/step-library.tsx:788
+#: src/components/pipeline/workflows/step-library.tsx:824
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:328
 msgid "No presets found"
 msgstr "No presets found"
@@ -10409,7 +10413,7 @@ msgstr "No uploads or copies"
 msgid "No word data"
 msgstr "No word data"
 
-#: src/components/pipeline/workflows/step-library.tsx:918
+#: src/components/pipeline/workflows/step-library.tsx:954
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:224
 msgid "No workflows found"
 msgstr "No workflows found"
@@ -10648,7 +10652,7 @@ msgstr "Notification Retention"
 msgid "Notification Service"
 msgstr "Notification Service"
 
-#: src/components/layout/site-header.tsx:61
+#: src/components/layout/site-header.tsx:62
 #: src/lib/menu-list.ts:132
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:178
 msgid "Notifications"
@@ -11129,7 +11133,7 @@ msgstr "Output retention (days)"
 msgid "Output Settings"
 msgstr "Output Settings"
 
-#: src/components/layout/site-header.tsx:75
+#: src/components/layout/site-header.tsx:76
 #: src/components/sessions/overview-tab.tsx:162
 #: src/lib/menu-list.ts:103
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:438
@@ -11357,12 +11361,12 @@ msgstr "Passthrough Inputs"
 #: src/components/notifications/forms/webhook-form.tsx:272
 #: src/components/notifications/forms/webhook-form.tsx:280
 #: src/components/proxies/proxy-editor-dialog.tsx:314
-#: src/routes/_public/login.lazy.tsx:288
+#: src/routes/_public/login.lazy.tsx:315
 msgid "Password"
 msgstr "Password"
 
 #: src/lib/password-change-redirect.ts:56
-#: src/routes/_public/login.lazy.tsx:84
+#: src/routes/_public/login.lazy.tsx:111
 msgid "Password change required"
 msgstr "Password change required"
 
@@ -11398,7 +11402,7 @@ msgstr "Password sign-in enabled. Please sign in to continue."
 msgid "Password sign-in is on, but this session could not be signed out."
 msgstr "Password sign-in is on, but this session could not be signed out."
 
-#: src/routes/_public/login.lazy.tsx:240
+#: src/routes/_public/login.lazy.tsx:267
 msgid "Password sign-in is required to access this server"
 msgstr "Password sign-in is required to access this server"
 
@@ -11559,7 +11563,7 @@ msgid "Pick one or more ready-made recipes, or answer a few quick questions to b
 msgstr "Pick one or more ready-made recipes, or answer a few quick questions to build a tailored plan."
 
 #: src/components/config/shared-config-editor.tsx:376
-#: src/components/layout/site-header.tsx:60
+#: src/components/layout/site-header.tsx:61
 #: src/lib/menu-list.ts:78
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
 msgid "Pipeline"
@@ -11730,7 +11734,7 @@ msgstr "platforms"
 
 #: src/components/config/backup/restore-shared.tsx:157
 #: src/components/config/templates/template-editor.tsx:301
-#: src/components/layout/site-header.tsx:69
+#: src/components/layout/site-header.tsx:70
 #: src/components/pipeline/step-in-use-dialog.tsx:111
 #: src/components/proxies/proxy-references.tsx:91
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:65
@@ -11770,7 +11774,7 @@ msgstr "Playback Error"
 msgid "Playback stalled while seeking. Retry to reload the video."
 msgstr "Playback stalled while seeking. Retry to reload the video."
 
-#: src/components/layout/site-header.tsx:63
+#: src/components/layout/site-header.tsx:64
 #: src/lib/menu-list.ts:110
 msgid "Player"
 msgstr "Player"
@@ -12223,7 +12227,7 @@ msgstr "Protection Settings"
 msgid "Protocol Settings"
 msgstr "Protocol Settings"
 
-#: src/components/layout/site-header.tsx:68
+#: src/components/layout/site-header.tsx:69
 #: src/components/proxies/proxies-panel.tsx:241
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:83
 msgid "Proxies"
@@ -13019,7 +13023,7 @@ msgstr "Replace output files if they already exist"
 
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:145
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:146
-#: src/components/pipeline/workflows/step-library.tsx:693
+#: src/components/pipeline/workflows/step-library.tsx:706
 #: src/components/pipeline/workflows/steps-list.tsx:210
 #: src/components/pipeline/workflows/steps-list.tsx:211
 msgid "Replace Step"
@@ -13317,7 +13321,7 @@ msgstr "Retrying..."
 msgid "Review recorded streams and manage archives"
 msgstr "Review recorded streams and manage archives"
 
-#: src/components/layout/site-header.tsx:78
+#: src/components/layout/site-header.tsx:79
 #: src/components/pipeline/review/review-setups-notice.tsx:42
 #: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:42
 msgid "Review setups"
@@ -13813,7 +13817,7 @@ msgstr "Scrolling Area (0–1)"
 msgid "SD / Low"
 msgstr "SD / Low"
 
-#: src/components/pipeline/workflows/step-library.tsx:723
+#: src/components/pipeline/workflows/step-library.tsx:756
 msgid "Search by name or description..."
 msgstr "Search by name or description..."
 
@@ -14372,7 +14376,7 @@ msgstr "Shell command"
 msgid "Show"
 msgstr "Show"
 
-#: src/components/pipeline/workflows/step-library.tsx:282
+#: src/components/pipeline/workflows/step-library.tsx:288
 msgid "Show {hiddenCount} more"
 msgstr "Show {hiddenCount} more"
 
@@ -14390,11 +14394,15 @@ msgstr "Show all {0}"
 msgid "Show danmu"
 msgstr "Show danmu"
 
+#: src/components/default-catch-boundary.tsx:60
+msgid "Show details"
+msgstr "Show details"
+
 #: src/components/streamers/progress-indicator.tsx:67
 msgid "Show download details"
 msgstr "Show download details"
 
-#: src/components/pipeline/workflows/step-library.tsx:277
+#: src/components/pipeline/workflows/step-library.tsx:283
 msgid "Show fewer"
 msgstr "Show fewer"
 
@@ -14441,7 +14449,7 @@ msgid "Sidebar Layout"
 msgstr "Sidebar Layout"
 
 #: src/integrations/lingui/router-plugin.test.tsx:42
-#: src/routes/_public/login.lazy.tsx:316
+#: src/routes/_public/login.lazy.tsx:343
 msgid "Sign In"
 msgstr "Sign In"
 
@@ -14457,9 +14465,18 @@ msgstr "Sign in by scanning a QR code with the platform's app. Nothing to copy o
 msgid "Sign in to the server before using the stream proxy."
 msgstr "Sign in to the server before using the stream proxy."
 
+#: src/components/layout/site-header.tsx:59
 #: src/components/sidebar/user-menu.tsx:136
 msgid "Sign out"
 msgstr "Sign out"
+
+#: src/routes/_public/login.lazy.tsx:104
+msgid "Sign-in succeeded, but the browser did not save the session cookie. Check that cookies are enabled for this site and try again."
+msgstr "Sign-in succeeded, but the browser did not save the session cookie. Check that cookies are enabled for this site and try again."
+
+#: src/routes/_public/login.lazy.tsx:101
+msgid "Sign-in succeeded, but the browser did not save the session cookie. Use HTTPS, configure your reverse proxy to send X-Forwarded-Proto: http, or set COOKIE_SECURE=false."
+msgstr "Sign-in succeeded, but the browser did not save the session cookie. Use HTTPS, configure your reverse proxy to send X-Forwarded-Proto: http, or set COOKIE_SECURE=false."
 
 #: src/lib/split-reason.ts:197
 #: src/lib/split-reason.ts:239
@@ -14474,8 +14491,8 @@ msgstr "Signing in is temporarily unavailable. Check the account status and try 
 msgid "Signing in with this account kept failing. Check its status or log in again."
 msgstr "Signing in with this account kept failing. Check its status or log in again."
 
-#: src/routes/_public/login.lazy.tsx:313
-#: src/routes/_public/login.lazy.tsx:334
+#: src/routes/_public/login.lazy.tsx:340
+#: src/routes/_public/login.lazy.tsx:361
 msgid "Signing in..."
 msgstr "Signing in..."
 
@@ -14570,7 +14587,7 @@ msgstr "Skipped files"
 #. placeholder {0}: formatKinds(i18n, action.skips)
 #. placeholder {0}: formatKinds(i18n, skipsAtSegment)
 #: src/components/pipeline/stage-chips.tsx:34
-#: src/components/pipeline/workflows/step-library.tsx:196
+#: src/components/pipeline/workflows/step-library.tsx:202
 msgid "Skips {0} files"
 msgstr "Skips {0} files"
 
@@ -14623,7 +14640,7 @@ msgstr "Soft Default"
 msgid "Software (CPU)"
 msgstr "Software (CPU)"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:96
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:118
 msgid "Some of its steps fit “{stageTitle}” better."
 msgstr "Some of its steps fit “{stageTitle}” better."
 
@@ -14635,7 +14652,7 @@ msgstr "Some referenced presets could not be resolved. This step may delete a co
 msgid "Some setups may be doing nothing"
 msgstr "Some setups may be doing nothing"
 
-#: src/components/default-catch-boundary.tsx:27
+#: src/components/default-catch-boundary.tsx:41
 msgid "Something went wrong!"
 msgstr "Something went wrong!"
 
@@ -14868,7 +14885,7 @@ msgstr "Step ID must be unique."
 msgid "Step Identifier (Unique)"
 msgstr "Step Identifier (Unique)"
 
-#: src/components/pipeline/workflows/step-library.tsx:656
+#: src/components/pipeline/workflows/step-library.tsx:667
 msgid "Step Library"
 msgstr "Step Library"
 
@@ -15265,7 +15282,7 @@ msgstr "Switch language"
 msgid "Switch Theme"
 msgstr "Switch Theme"
 
-#: src/routes/_public/login.lazy.tsx:179
+#: src/routes/_public/login.lazy.tsx:206
 msgid "Switch to local backend"
 msgstr "Switch to local backend"
 
@@ -15294,7 +15311,7 @@ msgstr "Switching back to the built-in local backend requires restarting Rust-Sr
 msgid "Switching modes clears the previous command or program and arguments."
 msgstr "Switching modes clears the previous command or program and arguments."
 
-#: src/routes/_public/login.lazy.tsx:176
+#: src/routes/_public/login.lazy.tsx:203
 msgid "Switching to local backend..."
 msgstr "Switching to local backend..."
 
@@ -15317,7 +15334,7 @@ msgstr "Sync passphrase"
 msgid "Sync passphrase updated"
 msgstr "Sync passphrase updated"
 
-#: src/components/layout/site-header.tsx:64
+#: src/components/layout/site-header.tsx:65
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:142
 msgid "System"
 msgstr "System"
@@ -15446,7 +15463,7 @@ msgstr "templates"
 #: src/components/config/backup/restore-shared.tsx:109
 #: src/components/config/backup/restore-shared.tsx:114
 #: src/components/config/backup/restore-shared.tsx:119
-#: src/components/layout/site-header.tsx:70
+#: src/components/layout/site-header.tsx:71
 #: src/components/pipeline/step-in-use-dialog.tsx:112
 #: src/components/proxies/proxy-references.tsx:107
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:71
@@ -15685,7 +15702,7 @@ msgstr "The underlying tool used for downloading."
 msgid "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 msgstr "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 
-#: src/components/layout/site-header.tsx:71
+#: src/components/layout/site-header.tsx:72
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:111
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:111
 msgid "Theme"
@@ -16103,7 +16120,7 @@ msgstr "To stop using it right away, disable it instead."
 msgid "Today"
 msgstr "Today"
 
-#: src/components/layout/site-header.tsx:98
+#: src/components/layout/site-header.tsx:99
 msgid "Toggle navigation menu"
 msgstr "Toggle navigation menu"
 
@@ -16319,8 +16336,8 @@ msgstr "Try adjusting the date range"
 msgid "Try adjusting your filters or limit"
 msgstr "Try adjusting your filters or limit"
 
-#: src/components/pipeline/workflows/step-library.tsx:791
-#: src/components/pipeline/workflows/step-library.tsx:921
+#: src/components/pipeline/workflows/step-library.tsx:827
+#: src/components/pipeline/workflows/step-library.tsx:957
 msgid "Try adjusting your search or filters"
 msgstr "Try adjusting your search or filters"
 
@@ -16350,7 +16367,7 @@ msgid "Try again"
 msgstr "Try again"
 
 #: src/components/config/templates/template-card.tsx:290
-#: src/components/default-catch-boundary.tsx:42
+#: src/components/default-catch-boundary.tsx:81
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:85
 msgid "Try Again"
 msgstr "Try Again"
@@ -16826,7 +16843,7 @@ msgstr "Use engine setting ({inherited})"
 msgid "Use engine settings"
 msgstr "Use engine settings"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:133
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:155
 msgid "Use here anyway"
 msgstr "Use here anyway"
 
@@ -16909,7 +16926,7 @@ msgstr "User-Agent"
 #: src/components/notifications/forms/webhook-form.tsx:251
 #: src/components/notifications/forms/webhook-form.tsx:257
 #: src/components/proxies/proxy-editor-dialog.tsx:277
-#: src/routes/_public/login.lazy.tsx:263
+#: src/routes/_public/login.lazy.tsx:290
 msgid "Username"
 msgstr "Username"
 
@@ -16924,7 +16941,7 @@ msgstr "Username is required"
 #: src/components/config/backup/restore-shared.tsx:227
 #: src/components/config/backup/restore-shared.tsx:232
 #: src/components/config/backup/restore-shared.tsx:237
-#: src/components/layout/site-header.tsx:59
+#: src/components/layout/site-header.tsx:60
 msgid "Users"
 msgstr "Users"
 
@@ -16956,7 +16973,7 @@ msgstr "Uses the template's setting"
 msgid "Using cached license verification because the verification service could not be reached."
 msgstr "Using cached license verification because the verification service could not be reached."
 
-#: src/routes/_public/login.lazy.tsx:156
+#: src/routes/_public/login.lazy.tsx:183
 msgid "Using remote server"
 msgstr "Using remote server"
 
@@ -17331,7 +17348,7 @@ msgstr "Weekdays"
 msgid "Weekends"
 msgstr "Weekends"
 
-#: src/routes/_public/login.lazy.tsx:106
+#: src/routes/_public/login.lazy.tsx:133
 msgid "Welcome back"
 msgstr "Welcome back"
 
@@ -17448,9 +17465,9 @@ msgstr "workflows"
 #: src/components/config/backup/restore-shared.tsx:195
 #: src/components/config/backup/restore-shared.tsx:200
 #: src/components/config/backup/restore-shared.tsx:205
-#: src/components/layout/site-header.tsx:77
+#: src/components/layout/site-header.tsx:78
 #: src/components/pipeline/step-in-use-dialog.tsx:114
-#: src/components/pipeline/workflows/step-library.tsx:716
+#: src/components/pipeline/workflows/step-library.tsx:749
 #: src/lib/menu-list.ts:93
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:136
 msgid "Workflows"
