@@ -17,3 +17,4 @@ export * from './proxies';
 export * from './credential-profiles';
 export * from './direct-downloads';
 export * from './license';
+export * from './cloudBackups';
