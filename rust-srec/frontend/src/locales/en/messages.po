@@ -90,7 +90,7 @@ msgstr "\"Record Danmu\" collects nothing here, and \"When a part's chat is read
 msgid "\"Record Danmu\" is off here, so no part ever has its chat ready."
 msgstr "\"Record Danmu\" is off here, so no part ever has its chat ready."
 
-#: src/components/logging/log-viewer.tsx:452
+#: src/components/logging/log-viewer.tsx:440
 msgid "(+{pausedCount} paused)"
 msgstr "(+{pausedCount} paused)"
 
@@ -104,7 +104,7 @@ msgstr "(being removed)"
 msgid "(Delete source)"
 msgstr "(Delete source)"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:314
+#: src/components/logging/module-log-levels-card.tsx:724
 msgid "(empty)"
 msgstr "(empty)"
 
@@ -295,7 +295,7 @@ msgstr "{0} (Copy)"
 
 #. placeholder {0}: filteredLogs.length
 #. placeholder {1}: logs.length
-#: src/components/logging/log-viewer.tsx:447
+#: src/components/logging/log-viewer.tsx:435
 msgid "{0} / {1, plural, one {# entry} other {# entries}}"
 msgstr "{0} / {1, plural, one {# entry} other {# entries}}"
 
@@ -384,6 +384,10 @@ msgstr "{blockingCount, plural, one {\"{name}\" is used by # streamer. Change it
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:131
 msgid "{cancellableCount, plural, one {Cancel # running pipeline} other {Cancel # running pipelines}}"
 msgstr "{cancellableCount, plural, one {Cancel # running pipeline} other {Cancel # running pipelines}}"
+
+#: src/components/logging/module-log-levels-card.tsx:1148
+msgid "{changeCount, plural, one {# unsaved change} other {# unsaved changes}}"
+msgstr "{changeCount, plural, one {# unsaved change} other {# unsaved changes}}"
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:354
 #: src/components/config/backup/cloud-backup-setup.tsx:396
@@ -680,6 +684,10 @@ msgstr "^Started.*"
 #: src/components/shared/batch-action-bar.tsx:55
 msgid "<0>{selectedCount}</0><1>selected</1>"
 msgstr "<0>{selectedCount}</0><1>selected</1>"
+
+#: src/components/logging/module-log-levels-card.tsx:661
+msgid "<0>{trimmed}</0> is already in the list."
+msgstr "<0>{trimmed}</0> is already in the list."
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:450
 msgid "<0>0</0> means unlimited (rclone default). Example: set to <1>10</1> if the provider caps you at 10 requests/second."
@@ -1085,9 +1093,13 @@ msgstr "Adaptive Refresh"
 msgid "Add"
 msgstr "Add"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:302
-msgid "Add a module above to configure its log level"
-msgstr "Add a module above to configure its log level"
+#: src/components/logging/module-log-levels-card.tsx:587
+msgid "Add <0>{trimmed}</0>"
+msgstr "Add <0>{trimmed}</0>"
+
+#: src/components/logging/module-log-levels-card.tsx:1399
+msgid "Add a module above or apply a preset to configure log levels."
+msgstr "Add a module above or apply a preset to configure log levels."
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:279
 msgid "Add a signed-in BIGO account on the Network tab first."
@@ -1143,6 +1155,10 @@ msgstr "Add argument template"
 #: src/lib/zod-i18n.ts:62
 msgid "Add at least {count, plural, one {# item} other {# items}}"
 msgstr "Add at least {count, plural, one {# item} other {# items}}"
+
+#: src/components/logging/module-log-levels-card.tsx:1591
+msgid "Add at least one module or discard changes before saving."
+msgstr "Add at least one module or discard changes before saving."
 
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:60
 msgid "Add at least one step"
@@ -1209,10 +1225,9 @@ msgstr "Add Metadata"
 msgid "Add metadata tags (title, artist, date) to the video file."
 msgstr "Add metadata tags (title, artist, date) to the video file."
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:196
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:200
-msgid "Add module..."
-msgstr "Add module..."
+#: src/components/logging/module-log-levels-card.tsx:519
+msgid "Add module"
+msgstr "Add module"
 
 #: src/components/credentials/platform-accounts-section.tsx:143
 msgid "Add one by scanning a QR code with the platform's app or by pasting its cookies."
@@ -1293,6 +1308,12 @@ msgstr "Add them in the platform settings."
 msgid "Add there instead"
 msgstr "Add there instead"
 
+#: src/components/logging/module-log-levels-card.tsx:1248
+#: src/components/logging/module-log-levels-card.tsx:1345
+msgctxt "change status"
+msgid "Added"
+msgstr "Added"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:301
 msgid "Added to every HLS request, for example for signed URLs or CDN routing."
 msgstr "Added to every HLS request, for example for signed URLs or CDN routing."
@@ -1347,6 +1368,10 @@ msgstr "Advanced Configuration"
 #: src/components/player/url-input-form.tsx:463
 msgid "Advanced Options"
 msgstr "Advanced Options"
+
+#: src/components/logging/module-log-levels-card.tsx:1420
+msgid "Advanced rules:"
+msgstr "Advanced rules:"
 
 #: src/components/filters/filter-types.ts:48
 msgid "Advanced scheduling"
@@ -1443,6 +1468,10 @@ msgctxt "day-of-week preset"
 msgid "All"
 msgstr "All"
 
+#: src/components/logging/module-log-levels-card.tsx:685
+msgid "All built-in modules are added. Type a crate or module path to add a custom target."
+msgstr "All built-in modules are added. Type a crate or module path to add a custom target."
+
 #. placeholder {0}: sortedBackups.length
 #: src/components/config/backup/cloud-backup-panel.tsx:755
 msgid "All devices · {0}"
@@ -1458,7 +1487,7 @@ msgstr "all files"
 msgid "All files from stream"
 msgstr "All files from stream"
 
-#: src/components/logging/log-viewer.tsx:395
+#: src/components/logging/log-viewer.tsx:386
 msgid "All Levels"
 msgstr "All Levels"
 
@@ -1671,6 +1700,11 @@ msgstr "Appearance & style"
 msgid "Appended before output filename"
 msgstr "Appended before output filename"
 
+#: src/components/logging/module-log-levels-card.tsx:221
+msgctxt "log-module-group"
+msgid "Application"
+msgstr "Application"
+
 #: src/components/config/shared/pipeline-lifecycle-canvas.tsx:584
 #: src/components/config/shared/pipeline-lifecycle-canvas.tsx:813
 msgid "Applied “{label}”"
@@ -1684,9 +1718,18 @@ msgstr "Applied to all URLs"
 msgid "Applies only to MP4, MKV, FLV, TS, or MOV output. Recordings in other formats use normal recording."
 msgstr "Applies only to MP4, MKV, FLV, TS, or MOV output. Recordings in other formats use normal recording."
 
+#: src/components/logging/module-log-levels-card.tsx:1493
+msgctxt "filter directive"
+msgid "Apply"
+msgstr "Apply"
+
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:638
 msgid "Apply a starting style with one click, then fine-tune any field below."
 msgstr "Apply a starting style with one click, then fine-tune any field below."
+
+#: src/components/logging/module-log-levels-card.tsx:1411
+msgid "Apply default preset"
+msgstr "Apply default preset"
 
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:271
 msgid "Apply recipe"
@@ -1994,11 +2037,11 @@ msgstr "Auto-generated if empty"
 msgid "Auto-rename on conflict"
 msgstr "Auto-rename on conflict"
 
-#: src/components/logging/log-viewer.tsx:411
+#: src/components/logging/log-viewer.tsx:402
 msgid "Auto-scroll disabled"
 msgstr "Auto-scroll disabled"
 
-#: src/components/logging/log-viewer.tsx:410
+#: src/components/logging/log-viewer.tsx:401
 msgid "Auto-scroll enabled"
 msgstr "Auto-scroll enabled"
 
@@ -2501,7 +2544,7 @@ msgstr "Browse"
 msgid "Browse action presets and workflows to add as steps."
 msgstr "Browse action presets and workflows to add as steps."
 
-#: src/components/logging/log-file-browser.tsx:162
+#: src/components/logging/log-file-browser.tsx:153
 msgid "Browse and download application log files. Filter by date range or download all."
 msgstr "Browse and download application log files. Filter by date range or download all."
 
@@ -2634,6 +2677,7 @@ msgstr "Caching and progress"
 #: src/components/downloads/retry-download-dialog.tsx:378
 #: src/components/filters/FilterDialog.tsx:285
 #: src/components/layout/themes/import-modal.tsx:107
+#: src/components/logging/module-log-levels-card.tsx:1483
 #: src/components/notifications/channel-card.tsx:178
 #: src/components/notifications/channel-form.tsx:519
 #: src/components/notifications/subscription-manager.tsx:477
@@ -3095,7 +3139,7 @@ msgstr "Clean up"
 msgid "Cleanup"
 msgstr "Cleanup"
 
-#: src/components/logging/log-viewer.tsx:362
+#: src/components/logging/log-viewer.tsx:352
 #: src/components/notifications/desktop-channel-dialog.tsx:177
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:263
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:248
@@ -3103,7 +3147,7 @@ msgstr "Cleanup"
 msgid "Clear"
 msgstr "Clear"
 
-#: src/components/logging/log-file-browser.tsx:220
+#: src/components/logging/log-file-browser.tsx:213
 msgid "Clear date range"
 msgstr "Clear date range"
 
@@ -3322,6 +3366,10 @@ msgstr "Coming soon"
 #: src/components/config/engines/forms/streamlink-form.tsx:82
 msgid "Comma-separated list of channels to exclude from proxy"
 msgstr "Comma-separated list of channels to exclude from proxy"
+
+#: src/components/logging/module-log-levels-card.tsx:1503
+msgid "Comma-separated rules (for example, <0>rust_srec=debug,sqlx=warn</0>). Press Enter to apply."
+msgstr "Comma-separated rules (for example, <0>rust_srec=debug,sqlx=warn</0>). Press Enter to apply."
 
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:285
 msgid "Command"
@@ -3615,7 +3663,7 @@ msgstr "Connect to existing backups"
 
 #: src/components/config/desktop/backend-security-card.tsx:527
 #: src/components/connection-status-indicator.tsx:22
-#: src/components/logging/log-viewer.tsx:324
+#: src/components/logging/log-viewer.tsx:314
 msgid "Connected"
 msgstr "Connected"
 
@@ -3700,7 +3748,7 @@ msgstr "Continue without password"
 msgid "Control how Rust-Srec launches and behaves in the system tray."
 msgstr "Control how Rust-Srec launches and behaves in the system tray."
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:184
+#: src/components/logging/module-log-levels-card.tsx:1159
 msgid "Control verbosity for each module. Lower levels include higher ones."
 msgstr "Control verbosity for each module. Lower levels include higher ones."
 
@@ -3775,6 +3823,7 @@ msgstr "Cookies (recommended)"
 msgid "Cooling down"
 msgstr "Cooling down"
 
+#: src/components/logging/module-log-levels-card.tsx:1541
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:492
 msgid "Copied"
 msgstr "Copied"
@@ -3792,6 +3841,7 @@ msgstr "Copied the inherited steps so you can edit them for this scope only."
 msgid "Copied!"
 msgstr "Copied!"
 
+#: src/components/logging/module-log-levels-card.tsx:1541
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:54
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:54
 msgid "Copy"
@@ -3895,6 +3945,10 @@ msgstr "Copy this key now. For security reasons it is shown only once and cannot
 #: src/components/downloads/download-card.tsx:256
 msgid "Copy URL"
 msgstr "Copy URL"
+
+#: src/components/logging/module-log-levels-card.tsx:263
+msgid "Core domain models & utilities"
+msgstr "Core domain models & utilities"
 
 #: src/components/config/engines/engines-panel.tsx:205
 msgid "Could not check whether this tool is installed."
@@ -4249,7 +4303,7 @@ msgstr "Cron Expression"
 msgid "CUDA (NVIDIA)"
 msgstr "CUDA (NVIDIA)"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:311
+#: src/components/logging/module-log-levels-card.tsx:1516
 msgid "Current Filter Directive"
 msgstr "Current Filter Directive"
 
@@ -4276,6 +4330,7 @@ msgstr "custom"
 #: src/components/config/engines/forms/setting-fields.tsx:1151
 #: src/components/config/engines/forms/setting-fields.tsx:1216
 #: src/components/config/engines/forms/setting-fields.tsx:1238
+#: src/components/logging/module-log-levels-card.tsx:1340
 #: src/components/pipeline/presets/default-presets-i18n.ts:72
 #: src/components/pipeline/workflows/step-library.tsx:247
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:312
@@ -4394,6 +4449,11 @@ msgstr "Custom state dir"
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:218
 msgid "Custom Tags"
 msgstr "Custom Tags"
+
+#: src/components/logging/module-log-levels-card.tsx:571
+#: src/components/logging/module-log-levels-card.tsx:1355
+msgid "Custom target"
+msgstr "Custom target"
 
 #: src/components/config/engines/forms/ffmpeg-form.tsx:33
 msgid "Custom User-Agent string (Optional)"
@@ -4539,9 +4599,13 @@ msgstr "Data Folder"
 msgid "Database"
 msgstr "Database"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:67
+#: src/components/logging/module-log-levels-card.tsx:283
 msgid "Database queries"
 msgstr "Database queries"
+
+#: src/components/logging/module-log-levels-card.tsx:261
+msgid "Database repositories & persistence"
+msgstr "Database repositories & persistence"
 
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:202
 msgid "Date"
@@ -4551,7 +4615,7 @@ msgstr "Date"
 msgid "Date placeholder anchor"
 msgstr "Date placeholder anchor"
 
-#: src/components/logging/log-file-browser.tsx:259
+#: src/components/logging/log-file-browser.tsx:250
 msgid "Date range:"
 msgstr "Date range:"
 
@@ -4562,6 +4626,11 @@ msgstr "Day (01-31)"
 #: src/components/ui/input-with-unit.tsx:39
 msgid "Days"
 msgstr "Days"
+
+#: src/components/logging/module-log-levels-card.tsx:1105
+msgctxt "log-preset"
+msgid "Debug"
+msgstr "Debug"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:569
 msgid "Decrypt on Worker Threads"
@@ -4588,6 +4657,11 @@ msgstr "default"
 #: src/components/player/stream-info-card.tsx:47
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:340
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:528
+msgid "Default"
+msgstr "Default"
+
+#: src/components/logging/module-log-levels-card.tsx:1100
+msgctxt "log-preset"
 msgid "Default"
 msgstr "Default"
 
@@ -5132,6 +5206,10 @@ msgstr "Detailed health checks for internal services and resources."
 msgid "Detailed per-stage list and graph editor for branching flows."
 msgstr "Detailed per-stage list and graph editor for branching flows."
 
+#: src/components/logging/module-log-levels-card.tsx:1107
+msgid "Detailed troubleshooting logs while keeping database queries quiet"
+msgstr "Detailed troubleshooting logs while keeping database queries quiet"
+
 #: src/components/pipeline/presets/editor/preset-hero.tsx:243
 msgctxt "preset header"
 msgid "Details"
@@ -5257,6 +5335,11 @@ msgctxt "boolean select"
 msgid "Disabled"
 msgstr "Disabled"
 
+#: src/components/logging/module-log-levels-card.tsx:338
+msgctxt "log-level-hint"
+msgid "Disabled"
+msgstr "Disabled"
+
 #: src/components/config/backup/cloud-backup-panel.tsx:701
 msgid "Disabled (read-only)"
 msgstr "Disabled (read-only)"
@@ -5269,6 +5352,7 @@ msgstr "Disabled accounts are not used, checked or refreshed. You can still edit
 msgid "Disabled here"
 msgstr "Disabled here"
 
+#: src/components/logging/module-log-levels-card.tsx:1607
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:76
 msgctxt "form action"
 msgid "Discard"
@@ -5279,7 +5363,7 @@ msgid "Discard unsaved changes?"
 msgstr "Discard unsaved changes?"
 
 #: src/components/connection-status-indicator.tsx:32
-#: src/components/logging/log-viewer.tsx:329
+#: src/components/logging/log-viewer.tsx:319
 msgid "Disconnected"
 msgstr "Disconnected"
 
@@ -5390,7 +5474,7 @@ msgid "Download .txt"
 msgstr "Download .txt"
 
 #. placeholder {0}: file.filename
-#: src/components/logging/log-file-browser.tsx:338
+#: src/components/logging/log-file-browser.tsx:329
 msgid "Download {0}"
 msgstr "Download {0}"
 
@@ -5398,7 +5482,7 @@ msgstr "Download {0}"
 msgid "Download activity looks healthy"
 msgstr "Download activity looks healthy"
 
-#: src/components/logging/log-file-browser.tsx:237
+#: src/components/logging/log-file-browser.tsx:231
 msgid "Download All"
 msgstr "Download All"
 
@@ -5422,9 +5506,13 @@ msgstr "Download deleted"
 msgid "Download Engine"
 msgstr "Download Engine"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:60
+#: src/components/logging/module-log-levels-card.tsx:265
 msgid "Download engine (mesio)"
 msgstr "Download engine (mesio)"
+
+#: src/components/logging/module-log-levels-card.tsx:251
+msgid "Download engines (FFmpeg, Streamlink, Mesio)"
+msgstr "Download engines (FFmpeg, Streamlink, Mesio)"
 
 #. placeholder {0}: error.message
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:315
@@ -5476,11 +5564,11 @@ msgid "Downloading"
 msgstr "Downloading"
 
 #. placeholder {0}: file.filename
-#: src/components/logging/log-file-browser.tsx:135
+#: src/components/logging/log-file-browser.tsx:129
 msgid "Downloading {0}"
 msgstr "Downloading {0}"
 
-#: src/components/logging/log-file-browser.tsx:121
+#: src/components/logging/log-file-browser.tsx:115
 msgid "Downloading..."
 msgstr "Downloading..."
 
@@ -5753,6 +5841,7 @@ msgstr "Earlier steps pass no files on, so it receives nothing to work on."
 #: src/components/credentials/account-row.tsx:232
 #: src/components/credentials/account-row.tsx:290
 #: src/components/layout/site-header.tsx:82
+#: src/components/logging/module-log-levels-card.tsx:1553
 #: src/components/notifications/channel-card.tsx:145
 #: src/components/pipeline/presets/preset-card.tsx:106
 #: src/components/pipeline/recipes/recipe-card.tsx:320
@@ -6005,6 +6094,10 @@ msgstr "Engines & proxies"
 msgid "English (International)"
 msgstr "English (International)"
 
+#: src/components/logging/module-log-levels-card.tsx:674
+msgid "Enter a crate or module path, such as <0>srec_recorder::monitor</0>."
+msgstr "Enter a crate or module path, such as <0>srec_recorder::monitor</0>."
+
 #: src/lib/zod-i18n.ts:92
 msgid "Enter a number"
 msgstr "Enter a number"
@@ -6148,6 +6241,11 @@ msgstr "Error loading workflow"
 #: src/components/streamers/edit/status-check-history.tsx:316
 msgid "Error:"
 msgstr "Error:"
+
+#: src/components/logging/module-log-levels-card.tsx:336
+msgctxt "log-level-hint"
+msgid "Errors only"
+msgstr "Errors only"
 
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:303
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:310
@@ -6328,6 +6426,10 @@ msgstr "External Access"
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1216
 msgid "External Binary Path"
 msgstr "External Binary Path"
+
+#: src/components/logging/module-log-levels-card.tsx:281
+msgid "External process execution"
+msgstr "External process execution"
 
 #: src/components/config/desktop/external-tools-card.tsx:89
 msgid "External Tools"
@@ -6589,11 +6691,11 @@ msgid "Failed to disable Web Push"
 msgstr "Failed to disable Web Push"
 
 #: src/components/logging/__tests__/log-file-browser.test.tsx:33
-#: src/components/logging/log-file-browser.tsx:137
+#: src/components/logging/log-file-browser.tsx:131
 msgid "Failed to download file"
 msgstr "Failed to download file"
 
-#: src/components/logging/log-file-browser.tsx:124
+#: src/components/logging/log-file-browser.tsx:118
 msgid "Failed to download logs"
 msgstr "Failed to download logs"
 
@@ -6670,9 +6772,13 @@ msgstr "Failed to load jobs"
 msgid "Failed to load license status"
 msgstr "Failed to load license status"
 
-#: src/components/logging/log-file-browser.tsx:292
+#: src/components/logging/log-file-browser.tsx:283
 msgid "Failed to load log files"
 msgstr "Failed to load log files"
+
+#: src/components/logging/module-log-levels-card.tsx:1082
+msgid "Failed to load logging configuration"
+msgstr "Failed to load logging configuration"
 
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:318
 msgid "Failed to load outputs"
@@ -6900,7 +7006,7 @@ msgstr "Failed to update launch at login setting"
 msgid "Failed to update license"
 msgstr "Failed to update license"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:125
+#: src/components/logging/module-log-levels-card.tsx:967
 msgid "Failed to update logging configuration"
 msgstr "Failed to update logging configuration"
 
@@ -6964,6 +7070,16 @@ msgstr "Failover off"
 #: src/components/credentials/account-selection-section.tsx:268
 msgid "Failover on"
 msgstr "Failover on"
+
+#: src/components/logging/module-log-levels-card.tsx:1242
+msgctxt "log fallback"
+msgid "Fallback"
+msgstr "Fallback"
+
+#: src/components/logging/module-log-levels-card.tsx:645
+#: src/components/logging/module-log-levels-card.tsx:1256
+msgid "Fallback level for unlisted modules"
+msgstr "Fallback level for unlisted modules"
 
 #: src/components/notifications/forms/telegram-form.tsx:369
 msgid "Fallback topic thread ID in a Telegram Forum supergroup."
@@ -7101,7 +7217,7 @@ msgstr "Filename (Optional)"
 msgid "Filename Template"
 msgstr "Filename Template"
 
-#: src/components/logging/log-file-browser.tsx:157
+#: src/components/logging/log-file-browser.tsx:147
 msgid "files"
 msgstr "files"
 
@@ -7133,6 +7249,18 @@ msgstr "Filter created successfully"
 #: src/routes/_authed/_dashboard/streamers/$id.edit.lazy.tsx:91
 msgid "Filter deleted successfully"
 msgstr "Filter deleted successfully"
+
+#: src/components/logging/module-log-levels-card.tsx:1454
+msgid "Filter directive"
+msgstr "Filter directive"
+
+#: src/components/logging/module-log-levels-card.tsx:311
+msgid "Filter directive cannot be empty."
+msgstr "Filter directive cannot be empty."
+
+#: src/components/logging/module-log-levels-card.tsx:1071
+msgid "Filter directive copied"
+msgstr "Filter directive copied"
 
 #: src/components/notifications/forms/channel-delivery-fields.tsx:100
 msgid "Filter events below this priority"
@@ -7281,11 +7409,11 @@ msgstr "Floating"
 msgid "Flow & Dependencies"
 msgstr "Flow & Dependencies"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:61
+#: src/components/logging/module-log-levels-card.tsx:269
 msgid "FLV parser"
 msgstr "FLV parser"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:62
+#: src/components/logging/module-log-levels-card.tsx:271
 msgid "FLV stream fixing pipeline"
 msgstr "FLV stream fixing pipeline"
 
@@ -7628,6 +7756,9 @@ msgid "Global"
 msgstr "Global"
 
 #: src/components/config/shared/pipeline-scope-strip.tsx:237
+#: src/components/logging/module-log-levels-card.tsx:490
+#: src/components/logging/module-log-levels-card.tsx:642
+#: src/components/logging/module-log-levels-card.tsx:1239
 msgid "Global default"
 msgstr "Global default"
 
@@ -7638,6 +7769,15 @@ msgstr "Global default"
 #: src/components/config/shared/record-danmu-card.tsx:101
 msgid "Global Default"
 msgstr "Global Default"
+
+#: src/components/logging/module-log-levels-card.tsx:1265
+msgid "Global default log level"
+msgstr "Global default log level"
+
+#: src/components/logging/module-log-levels-card.tsx:597
+#: src/components/logging/module-log-levels-card.tsx:625
+msgid "Global fallback"
+msgstr "Global fallback"
 
 #: src/components/pipeline/presets/processors/video-encoding.ts:400
 msgid "Global Quality (CQP)"
@@ -7981,11 +8121,11 @@ msgstr "History Size (bytes)"
 msgid "History Size (packets)"
 msgstr "History Size (packets)"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:63
+#: src/components/logging/module-log-levels-card.tsx:273
 msgid "HLS parser"
 msgstr "HLS parser"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:64
+#: src/components/logging/module-log-levels-card.tsx:275
 msgid "HLS stream fixing pipeline"
 msgstr "HLS stream fixing pipeline"
 
@@ -8106,11 +8246,15 @@ msgstr "How to pair video files with .ass subtitles"
 msgid "HTTP connection"
 msgstr "HTTP connection"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:69
+#: src/components/logging/module-log-levels-card.tsx:295
+msgid "HTTP connection pool"
+msgstr "HTTP connection pool"
+
+#: src/components/logging/module-log-levels-card.tsx:287
 msgid "HTTP middleware"
 msgstr "HTTP middleware"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:68
+#: src/components/logging/module-log-levels-card.tsx:285
 msgid "HTTP requests"
 msgstr "HTTP requests"
 
@@ -8133,6 +8277,10 @@ msgstr "HTTP/2 Keep-Alive (ms)"
 #: src/components/config/engines/forms/mesio-sections.tsx:258
 msgid "HTTP/2 only"
 msgstr "HTTP/2 only"
+
+#: src/components/logging/module-log-levels-card.tsx:297
+msgid "HTTP/2 protocol"
+msgstr "HTTP/2 protocol"
 
 #: src/components/streamers/config/streamer-identity-fields.tsx:78
 msgid "https://twitch.tv/..."
@@ -8429,6 +8577,10 @@ msgstr "Invalid"
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:277
 msgid "Invalid download URL"
 msgstr "Invalid download URL"
+
+#: src/components/logging/module-log-levels-card.tsx:316
+msgid "Invalid filter entry “{token}”. Use module=level (for example, rust_srec=debug)."
+msgstr "Invalid filter entry “{token}”. Use module=level (for example, rust_srec=debug)."
 
 #: src/components/config/platforms/tabs/platform-specific-tab.tsx:184
 msgid "Invalid JSON: {error}"
@@ -9128,7 +9280,7 @@ msgstr "Local generation"
 msgid "Lock Uniform Font Size"
 msgstr "Lock Uniform Font Size"
 
-#: src/components/logging/log-file-browser.tsx:154
+#: src/components/logging/log-file-browser.tsx:144
 msgid "Log Files"
 msgstr "Log Files"
 
@@ -9153,11 +9305,11 @@ msgstr "Log in to “{accountLabel}”"
 msgid "Log in with QR code"
 msgstr "Log in with QR code"
 
-#: src/components/logging/log-viewer.tsx:388
+#: src/components/logging/log-viewer.tsx:379
 msgid "Log level"
 msgstr "Log level"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:260
+#: src/components/logging/module-log-levels-card.tsx:1367
 msgid "Log level for {module}"
 msgstr "Log level for {module}"
 
@@ -9207,11 +9359,11 @@ msgstr "Logged out of Baidu Netdisk"
 msgid "Logging"
 msgstr "Logging"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:117
+#: src/components/logging/module-log-levels-card.tsx:963
 msgid "Logging configuration updated"
 msgstr "Logging configuration updated"
 
-#: src/components/logging/log-viewer.tsx:458
+#: src/components/logging/log-viewer.tsx:446
 msgid "Logging paused"
 msgstr "Logging paused"
 
@@ -9305,9 +9457,9 @@ msgctxt "Monday initial"
 msgid "M"
 msgstr "M"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:59
-msgid "Main application"
-msgstr "Main application"
+#: src/components/logging/module-log-levels-card.tsx:247
+msgid "Main application (all backend modules)"
+msgstr "Main application (all backend modules)"
 
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:359
 msgid "Maintenance"
@@ -9552,6 +9704,10 @@ msgstr "Maximum quality compression with HEVC, then upload to cloud storage."
 msgid "MB"
 msgstr "MB"
 
+#: src/components/logging/module-log-levels-card.tsx:291
+msgid "MCP protocol server"
+msgstr "MCP protocol server"
+
 #: src/components/player/playback-details.tsx:76
 msgid "Measured by player"
 msgstr "Measured by player"
@@ -9716,6 +9872,12 @@ msgctxt "danmaku block mode"
 msgid "Mode-7 special"
 msgstr "Mode-7 special"
 
+#: src/components/logging/module-log-levels-card.tsx:1250
+#: src/components/logging/module-log-levels-card.tsx:1350
+msgctxt "change status"
+msgid "Modified"
+msgstr "Modified"
+
 #: src/components/pipeline/presets/processors/processor-form-context.tsx:489
 msgid "Modified only"
 msgstr "Modified only"
@@ -9724,7 +9886,7 @@ msgstr "Modified only"
 msgid "Modify the parameters for this processing step."
 msgstr "Modify the parameters for this processing step."
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:181
+#: src/components/logging/module-log-levels-card.tsx:1136
 msgid "Module Log Levels"
 msgstr "Module Log Levels"
 
@@ -9786,6 +9948,11 @@ msgstr "More pages"
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:45
 msgid "Morning"
 msgstr "Morning"
+
+#: src/components/logging/module-log-levels-card.tsx:325
+msgctxt "log-level-hint"
+msgid "Most verbose"
+msgstr "Most verbose"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:68
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:68
@@ -9865,6 +10032,10 @@ msgstr "MP"
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:169
 msgid "MP4 (fast)"
 msgstr "MP4 (fast)"
+
+#: src/components/logging/module-log-levels-card.tsx:277
+msgid "MP4 / fMP4 parser"
+msgstr "MP4 / fMP4 parser"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:189
 msgid "MP4 + Thumbnail"
@@ -10021,6 +10192,11 @@ msgstr "Network"
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:314
 msgid "Network & Content"
 msgstr "Network & Content"
+
+#: src/components/logging/module-log-levels-card.tsx:229
+msgctxt "log-module-group"
+msgid "Network & Infrastructure"
+msgstr "Network & Infrastructure"
 
 #: src/components/config/global/network-system-card.tsx:49
 msgid "Network & System"
@@ -10291,7 +10467,7 @@ msgstr "No limit"
 msgid "No local copies left"
 msgstr "No local copies left"
 
-#: src/components/logging/log-file-browser.tsx:299
+#: src/components/logging/log-file-browser.tsx:290
 msgid "No log files found"
 msgstr "No log files found"
 
@@ -10299,7 +10475,7 @@ msgstr "No log files found"
 msgid "No logs available for this execution."
 msgstr "No logs available for this execution."
 
-#: src/components/logging/log-viewer.tsx:429
+#: src/components/logging/log-viewer.tsx:417
 msgid "No logs to display"
 msgstr "No logs to display"
 
@@ -10327,7 +10503,7 @@ msgstr "No media outputs yet"
 msgid "No metadata tags added"
 msgstr "No metadata tags added"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:299
+#: src/components/logging/module-log-levels-card.tsx:1396
 msgid "No modules configured"
 msgstr "No modules configured"
 
@@ -10644,6 +10820,11 @@ msgctxt "danmu speed"
 msgid "Normal"
 msgstr "Normal"
 
+#: src/components/logging/module-log-levels-card.tsx:332
+msgctxt "log-level-hint"
+msgid "Normal"
+msgstr "Normal"
+
 #: src/lib/priority.ts:16
 msgctxt "priority"
 msgid "Normal"
@@ -10785,6 +10966,10 @@ msgstr "Notification Account"
 #: src/components/proxies/proxy-references.tsx:147
 msgid "Notification channels"
 msgstr "Notification channels"
+
+#: src/components/logging/module-log-levels-card.tsx:259
+msgid "Notification channels & alerts"
+msgstr "Notification channels & alerts"
 
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:269
 msgid "Notification Events"
@@ -11198,6 +11383,11 @@ msgstr "Original video"
 msgctxt "file kind"
 msgid "other"
 msgstr "other"
+
+#: src/components/logging/module-log-levels-card.tsx:236
+msgctxt "log-module-group"
+msgid "Other Modules"
+msgstr "Other Modules"
 
 #: src/lib/notification-event-types.ts:36
 msgid "Out of disk space"
@@ -11644,7 +11834,7 @@ msgstr "Path to rship's config.toml (--config). Uses RSHIP_CONFIG or rship's def
 msgid "Path Variables"
 msgstr "Path Variables"
 
-#: src/components/logging/log-viewer.tsx:356
+#: src/components/logging/log-viewer.tsx:346
 msgid "Pause"
 msgstr "Pause"
 
@@ -11912,7 +12102,7 @@ msgstr "Platform rate limited"
 msgid "Platform Specific Configuration"
 msgstr "Platform Specific Configuration"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:65
+#: src/components/logging/module-log-levels-card.tsx:267
 msgid "Platform URL extractors"
 msgstr "Platform URL extractors"
 
@@ -12069,9 +12259,17 @@ msgstr "Position"
 msgid "Post-processing"
 msgstr "Post-processing"
 
+#: src/components/logging/module-log-levels-card.tsx:255
+msgid "Post-processing actions (remux, transcode, uploads)"
+msgstr "Post-processing actions (remux, transcode, uploads)"
+
 #: src/components/config/shared/pipeline-tabs-section.tsx:473
 msgid "Post-processing editor view"
 msgstr "Post-processing editor view"
+
+#: src/components/logging/module-log-levels-card.tsx:253
+msgid "Post-processing job queue & workflows"
+msgstr "Post-processing job queue & workflows"
 
 #: src/components/pipeline/workflows/workflow-structure-panel.tsx:144
 msgid "Post-processing steps"
@@ -12203,6 +12401,7 @@ msgstr "presets"
 
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:146
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:225
+#: src/components/logging/module-log-levels-card.tsx:1170
 msgid "Presets"
 msgstr "Presets"
 
@@ -12526,6 +12725,11 @@ msgstr "Quick Share"
 msgid "Quick-start recipes"
 msgstr "Quick-start recipes"
 
+#: src/components/logging/module-log-levels-card.tsx:1112
+msgctxt "log-preset"
+msgid "Quiet"
+msgstr "Quiet"
+
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:197
 msgid "RAM utilization"
 msgstr "RAM utilization"
@@ -12664,7 +12868,7 @@ msgstr "Ready-made post-processing bundles linking stages together by outcome"
 msgid "Real-time"
 msgstr "Real-time"
 
-#: src/components/logging/log-viewer.tsx:311
+#: src/components/logging/log-viewer.tsx:301
 msgid "Real-Time Logs"
 msgstr "Real-Time Logs"
 
@@ -13001,7 +13205,8 @@ msgstr "Remove “{0}” from download history?"
 msgid "Remove {item}"
 msgstr "Remove {item}"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:284
+#: src/components/logging/module-log-levels-card.tsx:1377
+#: src/components/logging/module-log-levels-card.tsx:1430
 msgid "Remove {module}"
 msgstr "Remove {module}"
 
@@ -13029,6 +13234,10 @@ msgstr "Remove engine override"
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:456
 msgid "Remove files from the recording folder"
 msgstr "Remove files from the recording folder"
+
+#: src/components/logging/module-log-levels-card.tsx:1273
+msgid "Remove global default"
+msgstr "Remove global default"
 
 #: src/components/downloads/headers-editor.tsx:161
 #: src/components/notifications/forms/webhook-form.tsx:433
@@ -13323,7 +13532,6 @@ msgstr "Requires a Premium backend."
 msgid "Requires Record Danmu enabled"
 msgstr "Requires Record Danmu enabled"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:345
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:125
 msgid "Reset"
 msgstr "Reset"
@@ -13429,7 +13637,7 @@ msgstr "Restoring user accounts replaces matching passwords (and removes omitted
 msgid "Restoring…"
 msgstr "Restoring…"
 
-#: src/components/logging/log-viewer.tsx:351
+#: src/components/logging/log-viewer.tsx:341
 msgid "Resume"
 msgstr "Resume"
 
@@ -13797,10 +14005,10 @@ msgstr "Save changes"
 
 #: src/components/config/platforms/platform-editor.tsx:248
 #: src/components/config/templates/template-editor.tsx:247
+#: src/components/logging/module-log-levels-card.tsx:1627
 #: src/components/notifications/subscription-manager.tsx:487
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:95
 #: src/components/pipeline/workflows/step-config-dialog.tsx:846
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:356
 msgid "Save Changes"
 msgstr "Save Changes"
 
@@ -13928,9 +14136,9 @@ msgstr "Saving changes here applies to every pipeline referencing this workflow.
 
 #: src/components/config/platforms/platform-editor.tsx:246
 #: src/components/config/templates/template-editor.tsx:243
+#: src/components/logging/module-log-levels-card.tsx:1625
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:152
 #: src/components/pipeline/workflows/workflow-editor.tsx:169
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:355
 msgid "Saving..."
 msgstr "Saving..."
 
@@ -14066,10 +14274,14 @@ msgstr "Search for a command to run..."
 msgid "Search jobs..."
 msgstr "Search jobs..."
 
-#: src/components/logging/log-viewer.tsx:376
-#: src/components/logging/log-viewer.tsx:377
+#: src/components/logging/log-viewer.tsx:367
+#: src/components/logging/log-viewer.tsx:368
 msgid "Search logs..."
 msgstr "Search logs..."
+
+#: src/components/logging/module-log-levels-card.tsx:530
+msgid "Search or enter module..."
+msgstr "Search or enter module..."
 
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:253
 msgid "Search outputs..."
@@ -14264,7 +14476,7 @@ msgstr "Select current page"
 msgid "Select date anchor"
 msgstr "Select date anchor"
 
-#: src/components/logging/log-file-browser.tsx:191
+#: src/components/logging/log-file-browser.tsx:184
 msgid "Select date range"
 msgstr "Select date range"
 
@@ -14531,6 +14743,10 @@ msgstr "Set both a username and a password, or leave both empty"
 msgid "Set constraints on downloads."
 msgstr "Set constraints on downloads."
 
+#: src/components/logging/module-log-levels-card.tsx:613
+msgid "Set global default to <0>{typedBareLevel}</0>"
+msgstr "Set global default to <0>{typedBareLevel}</0>"
+
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:177
 msgid "Set password and require sign-in"
 msgstr "Set password and require sign-in"
@@ -14599,7 +14815,7 @@ msgstr "Setup wizard plan"
 msgid "Shadcn UI Theme Presets"
 msgstr "Shadcn UI Theme Presets"
 
-#: src/routes/_authed/_dashboard/config/logging.lazy.tsx:66
+#: src/components/logging/module-log-levels-card.tsx:279
 msgid "Shared pipeline utilities"
 msgstr "Shared pipeline utilities"
 
@@ -15006,6 +15222,10 @@ msgstr "Standard"
 msgid "Standard cron expression (sec min hour day mon dow)."
 msgstr "Standard cron expression (sec min hour day mon dow)."
 
+#: src/components/logging/module-log-levels-card.tsx:1101
+msgid "Standard operational logs (info, sqlx=warn)"
+msgstr "Standard operational logs (info, sqlx=warn)"
+
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:325
 #: src/components/pipeline/workflows/flow-editor/start-node.tsx:43
 msgid "Start"
@@ -15368,6 +15588,10 @@ msgstr "Streamer ID is required"
 msgid "Streamer is on cooldown"
 msgstr "Streamer is on cooldown"
 
+#: src/components/logging/module-log-levels-card.tsx:249
+msgid "Streamer monitoring, recording, credentials & danmu"
+msgstr "Streamer monitoring, recording, credentials & danmu"
+
 #: src/components/streamers/card/use-streamer-status.tsx:271
 msgid "Streamer no longer exists on the platform"
 msgstr "Streamer no longer exists on the platform"
@@ -15418,6 +15642,11 @@ msgstr "Streamers on these sites that don't choose an account use this one. A si
 #: src/components/credential-attention-indicator.tsx:84
 msgid "Streamers that select only these accounts stop recording until one works again."
 msgstr "Streamers that select only these accounts stop recording until one works again."
+
+#: src/components/logging/module-log-levels-card.tsx:225
+msgctxt "log-module-group"
+msgid "Streaming & Media"
+msgstr "Streaming & Media"
 
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:68
 msgid "Streaming services"
@@ -16379,6 +16608,10 @@ msgstr "Title"
 msgid "Title change"
 msgstr "Title change"
 
+#: src/components/logging/module-log-levels-card.tsx:293
+msgid "TLS / SSL connections"
+msgstr "TLS / SSL connections"
+
 #: src/components/notifications/channel-card.tsx:94
 msgid "To"
 msgstr "To"
@@ -16484,7 +16717,7 @@ msgstr "Total Danmu"
 msgid "Total Size"
 msgstr "Total Size"
 
-#: src/components/logging/log-file-browser.tsx:251
+#: src/components/logging/log-file-browser.tsx:242
 msgid "Total size:"
 msgstr "Total size:"
 
@@ -16617,7 +16850,12 @@ msgstr "Trimmed"
 msgid "Trimming & Filters"
 msgstr "Trimming & Filters"
 
-#: src/components/logging/log-file-browser.tsx:302
+#: src/components/logging/module-log-levels-card.tsx:329
+msgctxt "log-level-hint"
+msgid "Troubleshooting"
+msgstr "Troubleshooting"
+
+#: src/components/logging/log-file-browser.tsx:293
 msgid "Try adjusting the date range"
 msgstr "Try adjusting the date range"
 
@@ -16837,6 +17075,10 @@ msgstr "Unlock method"
 msgid "Unlocking…"
 msgstr "Unlocking…"
 
+#: src/components/logging/module-log-levels-card.tsx:313
+msgid "Unmatched brackets or braces in filter directive."
+msgstr "Unmatched brackets or braces in filter directive."
+
 #: src/components/config/backup/cloud-backup-dialogs.tsx:533
 #: src/components/config/backup/cloud-backup-panel.tsx:893
 msgctxt "cloud-backup"
@@ -16854,6 +17096,10 @@ msgstr "Unrecognised event kind."
 #: src/components/credentials/account-selection-section.tsx:375
 msgid "Unsaved"
 msgstr "Unsaved"
+
+#: src/components/logging/module-log-levels-card.tsx:1153
+msgid "Unsaved changes"
+msgstr "Unsaved changes"
 
 #: src/components/streamers/config/streamer-identity-fields.tsx:191
 msgid "Unsupported link"
@@ -17470,7 +17716,7 @@ msgstr "View"
 msgid "View All"
 msgstr "View All"
 
-#: src/components/logging/log-viewer.tsx:335
+#: src/components/logging/log-viewer.tsx:325
 msgid "View application logs in real-time. Logs are limited to the last {MAX_LOG_ENTRIES, plural, one {# entry} other {# entries}}."
 msgstr "View application logs in real-time. Logs are limited to the last {MAX_LOG_ENTRIES, plural, one {# entry} other {# entries}}."
 
@@ -17548,7 +17794,7 @@ msgstr "Waiting for a safe cut..."
 msgid "Waiting for BIGO to confirm the follow"
 msgstr "Waiting for BIGO to confirm the follow"
 
-#: src/components/logging/log-viewer.tsx:433
+#: src/components/logging/log-viewer.tsx:421
 msgid "Waiting for connection..."
 msgstr "Waiting for connection..."
 
@@ -17563,6 +17809,15 @@ msgstr "Waiting since"
 #: src/components/notifications/subscription-manager.tsx:186
 msgid "Warning when the processing queue gets too long."
 msgstr "Warning when the processing queue gets too long."
+
+#: src/components/logging/module-log-levels-card.tsx:1113
+msgid "Warnings and errors only"
+msgstr "Warnings and errors only"
+
+#: src/components/logging/module-log-levels-card.tsx:334
+msgctxt "log-level-hint"
+msgid "Warnings+"
+msgstr "Warnings+"
 
 #: src/components/streamers/card/stream-actions-menu.tsx:92
 msgid "Watch"
@@ -17579,6 +17834,10 @@ msgstr "Web (deprecated)"
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:76
 msgid "Web API"
 msgstr "Web API"
+
+#: src/components/logging/module-log-levels-card.tsx:257
+msgid "Web API, WebSocket & MCP server"
+msgstr "Web API, WebSocket & MCP server"
 
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:111
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:553
@@ -17615,11 +17874,19 @@ msgstr "Web Push is not supported in this browser"
 msgid "Web Push priority updated"
 msgstr "Web Push priority updated"
 
+#: src/components/logging/module-log-levels-card.tsx:289
+msgid "Web server framework"
+msgstr "Web server framework"
+
 #: src/components/notifications/channel-card.tsx:87
 #: src/components/notifications/forms/discord-form.tsx:32
 #: src/components/notifications/forms/webhook-form.tsx:90
 msgid "Webhook URL"
 msgstr "Webhook URL"
+
+#: src/components/logging/module-log-levels-card.tsx:299
+msgid "WebSocket connections"
+msgstr "WebSocket connections"
 
 #: src/components/filters/filter-types.ts:94
 msgid "Wednesday"
@@ -17810,6 +18077,7 @@ msgstr "You are up to date"
 msgid "You end up with"
 msgstr "You end up with"
 
+#: src/components/logging/module-log-levels-card.tsx:1589
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:49
 msgid "You have unsaved changes."
 msgstr "You have unsaved changes."
