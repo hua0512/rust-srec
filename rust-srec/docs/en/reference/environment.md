@@ -133,7 +133,7 @@ The heuristic groups deep paths under broader keys: `/var/lib/rust-srec/output` 
 | `BAIDUPCS_GO_CONFIG_DIR` | Config directory where BaiduPCS-Go stores its session and `pcs_config.json` (used when the preset sets no `config_dir`) | BaiduPCS-Go default (`/app/config/BaiduPCS-Go` in Docker) |
 | `ALIYUNPAN_PATH` | `aliyunpan` binary, used when the preset sets no `binary_path` | `aliyunpan` |
 | `ALIYUNPAN_CONFIG_DIR` | Config directory where `aliyunpan` stores its OAuth session and `aliyunpan_config.json` (used when the preset sets no `config_dir`) | `aliyunpan` default (`/app/config/aliyunpan` in Docker) |
-| `DANMAKU_FACTORY_PATH` | Optional external DanmakuFactory binary used when the preset sets no `binary_path`; when unset, **Chat to subtitles** runs built-in without an external binary | Built-in |
+| `DANMAKU_FACTORY_PATH` | **Deprecated.** Optional external DanmakuFactory binary used when the step sets no `binary_path`. **Chat to subtitles** converts built-in by default; external DanmakuFactory CLI support will be removed in a future release. Unset this variable to use the built-in converter. | Built-in |
 
 A bare name is looked up on `PATH`. The Docker image bundles these tools.
 

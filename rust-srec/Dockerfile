@@ -174,6 +174,10 @@ RUN set -eux; \
     install -Dm0755 "$bin" /out/rship; \
     rm -f "$bin"
 
+# DEPRECATED: Built-in danmaku XML-to-ASS conversion is enabled by default.
+# External DanmakuFactory bundling is kept temporarily for compatibility with
+# explicit `binary_path` / `DANMAKU_FACTORY_PATH` overrides and will be removed
+# in a future release.
 FROM tools-base AS fetch-danmaku
 ARG DANMAKU_FACTORY_VERSION=2.0.0
 RUN set -eux; \
@@ -263,6 +267,9 @@ RUN --mount=type=cache,id=pip-cache-trixie-${TARGETARCH},target=/root/.cache/pip
 COPY --link --from=fetch-ffmpeg /out/ /usr/local/bin/
 COPY --link --from=fetch-rclone /out/rclone /usr/local/bin/rclone
 COPY --link --from=fetch-rship /out/rship /usr/local/bin/rship
+# DEPRECATED: Kept temporarily for compatibility with explicit external
+# DanmakuFactory overrides (`binary_path` / `DANMAKU_FACTORY_PATH`); built-in
+# conversion is enabled by default and this binary will be removed in a future release.
 COPY --link --from=fetch-danmaku /out/DanmakuFactory /usr/local/bin/DanmakuFactory
 COPY --link --from=fetch-baidupcs /out/BaiduPCS-Go /usr/local/bin/BaiduPCS-Go
 COPY --link --from=fetch-aliyunpan /out/aliyunpan /usr/local/bin/aliyunpan

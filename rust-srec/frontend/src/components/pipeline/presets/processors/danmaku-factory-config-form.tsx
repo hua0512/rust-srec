@@ -12,6 +12,7 @@ import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
 import {
+  AlertTriangle,
   Filter,
   LayoutGrid,
   MessageSquare,
@@ -20,6 +21,7 @@ import {
   Terminal,
   Type,
 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import {
   FormControl,
   FormDescription,
@@ -591,14 +593,16 @@ export function DanmakuFactoryConfigForm({
     return chips;
   }, [i18n, watchedConfig]);
 
+  const externalBinaryPath =
+    typeof watchedConfig?.binary_path === 'string'
+      ? watchedConfig.binary_path.trim()
+      : '';
+
   const executionSummary = useMemo<DisclosureSummaryChip[]>(() => {
     const chips: DisclosureSummaryChip[] = [];
-    const bin =
-      typeof watchedConfig?.binary_path === 'string'
-        ? watchedConfig.binary_path.trim()
-        : '';
-    if (bin) {
-      chips.push({ label: bin, modified: true });
+    if (externalBinaryPath) {
+      chips.push({ label: externalBinaryPath, modified: true });
+      chips.push({ label: i18n._(msg`Deprecated`), modified: true });
     } else {
       chips.push({ label: i18n._(msg`Built-in native engine`) });
     }
@@ -612,7 +616,7 @@ export function DanmakuFactoryConfigForm({
       });
     }
     return chips;
-  }, [i18n, watchedConfig]);
+  }, [externalBinaryPath, i18n, watchedConfig]);
 
   return (
     <ProcessorFormRoot
@@ -1209,16 +1213,48 @@ export function DanmakuFactoryConfigForm({
           <ProcessorTextField
             control={control}
             name={fieldPath('binary_path')}
-            label={<Trans>External Binary Path (Optional)</Trans>}
+            label={<Trans>External Binary Path</Trans>}
+            hint={
+              <Badge
+                variant="outline"
+                className="h-4.5 px-1.5 text-[10px] font-medium border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+              >
+                <Trans>Deprecated</Trans>
+              </Badge>
+            }
             description={
               <Trans>
-                Leave empty to run the built-in native Rust engine in-process.
-                Set a path or DANMAKU_FACTORY_PATH only to invoke an external
-                binary.
+                Leave empty to use the built-in Rust engine (default). External
+                DanmakuFactory binaries and DANMAKU_FACTORY_PATH are deprecated
+                and will be removed in a future release.
               </Trans>
             }
+            footer={
+              externalBinaryPath ? (
+                <div
+                  role="status"
+                  className="flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/8 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:text-amber-300"
+                >
+                  <AlertTriangle
+                    aria-hidden="true"
+                    className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400"
+                  />
+                  <p className="min-w-0">
+                    <Trans>
+                      This step is configured to run an external DanmakuFactory
+                      binary, which is deprecated and will be removed in a
+                      future release. Clear this field to switch to the built-in
+                      Rust engine.
+                    </Trans>
+                  </p>
+                </div>
+              ) : undefined
+            }
             placeholder={i18n._(msg`Built-in native engine`)}
-            className="font-mono text-xs"
+            className={cn(
+              'font-mono text-xs',
+              externalBinaryPath && 'border-amber-500/50',
+            )}
           />
           <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-4">
             <ProcessorListField

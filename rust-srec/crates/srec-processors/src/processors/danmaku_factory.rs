@@ -3,7 +3,9 @@
 //! Designed for paired/session DAG pipelines where `inputs[]` may contain video and danmu files.
 //! This processor:
 //! - Selects danmu XML inputs (the session pairing's danmu files when the job carries one)
-//! - Runs DanmakuFactory to generate `.ass` files, staged and published together
+//! - Converts them to `.ass` files natively in-process using the built-in `danmaku` Rust engine by
+//!   default (external `DanmakuFactory` CLI execution via `binary_path` or `DANMAKU_FACTORY_PATH`
+//!   is deprecated and will be removed in a future release), staged and published together
 //! - Returns outputs that include the original inputs plus generated `.ass` paths for downstream steps
 
 use async_trait::async_trait;
@@ -43,9 +45,13 @@ fn default_false() -> bool {
 /// Configuration for DanmakuFactory conversion.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DanmakuFactoryConfig {
-    /// Optional path to an external DanmakuFactory binary (or command name in PATH).
-    /// If omitted and `DANMAKU_FACTORY_PATH` is unset, conversion runs natively in-process
-    /// using the built-in `danmaku` crate.
+    /// **Deprecated:** Optional path to an external `DanmakuFactory` binary (or command name in
+    /// `PATH`).
+    ///
+    /// External `DanmakuFactory` CLI support (`binary_path` and `DANMAKU_FACTORY_PATH`) is
+    /// deprecated and will be removed in a future release. Leave this unset (along with
+    /// `DANMAKU_FACTORY_PATH`) to run conversion natively in-process using the built-in `danmaku`
+    /// Rust engine, which is enabled by default.
     #[serde(default)]
     pub binary_path: Option<String>,
 
@@ -345,6 +351,27 @@ impl DanmakuFactoryConfig {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ExternalBinarySource {
+    Config,
+    Env,
+}
+
+impl ExternalBinarySource {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Config => "binary_path",
+            Self::Env => "DANMAKU_FACTORY_PATH",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ExternalBinarySelection {
+    binary: String,
+    source: ExternalBinarySource,
+}
+
 pub struct DanmakuFactoryProcessor;
 
 impl DanmakuFactoryProcessor {
@@ -352,24 +379,38 @@ impl DanmakuFactoryProcessor {
         Self
     }
 
+    /// Resolve an explicit external `DanmakuFactory` CLI binary and where it was configured.
+    ///
+    /// **Deprecated:** External `DanmakuFactory` CLI execution (`binary_path` and
+    /// `DANMAKU_FACTORY_PATH`) is deprecated and will be removed in a future release. When
+    /// neither is set, conversion runs natively in-process via the built-in `danmaku` Rust
+    /// engine.
     fn explicit_external_binary_with_env(
         config: &DanmakuFactoryConfig,
         env_binary: Option<&str>,
-    ) -> Option<String> {
-        config
+    ) -> Option<ExternalBinarySelection> {
+        if let Some(binary) = config
             .binary_path
             .as_deref()
             .map(str::trim)
             .filter(|s| !s.is_empty())
-            .map(str::to_owned)
-            .or_else(|| {
-                env_binary
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty())
-                    .map(str::to_owned)
+        {
+            return Some(ExternalBinarySelection {
+                binary: binary.to_owned(),
+                source: ExternalBinarySource::Config,
+            });
+        }
+        env_binary
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|binary| ExternalBinarySelection {
+                binary: binary.to_owned(),
+                source: ExternalBinarySource::Env,
             })
     }
 
+    /// Return the external command path only when the deprecated external `DanmakuFactory` CLI
+    /// override is explicitly configured via `binary_path` or `DANMAKU_FACTORY_PATH`.
     fn tool_command_with_env(
         &self,
         tool: Tool,
@@ -382,7 +423,7 @@ impl DanmakuFactoryProcessor {
         let config: DanmakuFactoryConfig = config
             .and_then(|raw| serde_json::from_str(raw).ok())
             .unwrap_or_default();
-        Self::explicit_external_binary_with_env(&config, env_binary)
+        Self::explicit_external_binary_with_env(&config, env_binary).map(|sel| sel.binary)
     }
 
     fn substitute_args(template: &[String], input: &str, output: &str) -> Vec<String> {
@@ -392,9 +433,10 @@ impl DanmakuFactoryProcessor {
             .collect()
     }
 
-    /// Append structured CLI flags for an external C `DanmakuFactory` binary.
+    /// Append structured CLI flags for the deprecated external `DanmakuFactory` binary path.
     ///
     /// Native-only extensions (`width_mode` and `scroll_speed`) are intentionally omitted.
+    /// External CLI support is deprecated and will be removed in a future release.
     fn append_structured_args(config: &DanmakuFactoryConfig, args: &mut Vec<String>) {
         fn push_kv(args: &mut Vec<String>, flag: &str, val: impl ToString) {
             args.push(flag.to_string());
@@ -720,6 +762,7 @@ impl DanmakuFactoryProcessor {
             .collect();
 
         let external_binary = Self::explicit_external_binary_with_env(&config, env_binary);
+        let mut warned_external = false;
         let mut duration_secs = 0.0;
         let mut delete_warnings: Vec<String> = Vec::new();
 
@@ -771,12 +814,37 @@ impl DanmakuFactoryProcessor {
             let temp_path = batch.stage(&ass, config.overwrite).await?;
             let temp = temp_path.to_string_lossy().into_owned();
 
-            if let Some(ref binary) = external_binary {
+            if let Some(ref external) = external_binary {
+                if !warned_external {
+                    warned_external = true;
+                    let source = external.source.as_str();
+                    let recommendation = match external.source {
+                        ExternalBinarySource::Config => {
+                            "Clear `binary_path` to use the built-in Rust engine."
+                        }
+                        ExternalBinarySource::Env => {
+                            "Unset `DANMAKU_FACTORY_PATH` to use the built-in Rust engine."
+                        }
+                    };
+                    let deprecation_msg = format!(
+                        "External DanmakuFactory CLI configured via `{source}` is deprecated and will be removed in a future release. {recommendation}"
+                    );
+                    warn!(
+                        job_id = %ctx.job_id,
+                        source,
+                        binary = %external.binary,
+                        "{deprecation_msg}"
+                    );
+                    let warn_entry = JobLogEntry::warn(deprecation_msg);
+                    ctx.log_sink.try_send(warn_entry.clone());
+                    logs.push(warn_entry);
+                }
+
                 let mut args = Self::substitute_args(&config.args, xml_path, &temp);
                 Self::append_structured_args(&config, &mut args);
                 args.extend(config.extra_args.iter().cloned());
 
-                let mut cmd = Command::new(binary);
+                let mut cmd = Command::new(&external.binary);
                 cmd.args(&args);
 
                 debug!("DanmakuFactory args: {:?}", args);
@@ -1343,6 +1411,13 @@ mod tests {
                 .any(|entry| entry.message.contains("giftmergetolerance")),
             "deprecated flag warning should be recorded in job logs"
         );
+        assert!(
+            !output
+                .logs
+                .iter()
+                .any(|entry| entry.message.contains("External DanmakuFactory CLI")),
+            "native conversion should not emit external CLI deprecation warning"
+        );
 
         // 2. Empty XML with default verify_output_exists=true writes valid header-only ASS.
         let empty_keep = ProcessorInput {
@@ -1380,5 +1455,100 @@ mod tests {
                 true
             )]
         );
+    }
+
+    #[tokio::test]
+    async fn external_binary_emits_single_deprecation_warning_to_logs_and_sink() {
+        use std::sync::Arc;
+        use std::sync::atomic::AtomicUsize;
+
+        use srec_core::domain::processor::{LogLevel, ProgressReporter};
+        use tokio_util::sync::CancellationToken;
+
+        use super::super::traits::JobLogSink;
+
+        let temp = TempDir::new().unwrap();
+        let binary = fake_danmaku_factory(temp.path());
+        let first = temp.path().join("first.xml");
+        let second = temp.path().join("second.xml");
+        tokio::fs::write(&first, "<i></i>").await.unwrap();
+        tokio::fs::write(&second, "<i></i>").await.unwrap();
+
+        let processor = DanmakuFactoryProcessor::new();
+        let cases = [
+            (
+                "config",
+                Some(serde_json::json!({ "binary_path": binary }).to_string()),
+                None,
+                "binary_path",
+                "DANMAKU_FACTORY_PATH",
+            ),
+            (
+                "env",
+                None,
+                Some(binary.as_str()),
+                "DANMAKU_FACTORY_PATH",
+                "binary_path",
+            ),
+            (
+                "config_overrides_env",
+                Some(serde_json::json!({ "binary_path": binary }).to_string()),
+                Some("/ignored/env/DanmakuFactory"),
+                "binary_path",
+                "DANMAKU_FACTORY_PATH",
+            ),
+        ];
+
+        for (label, config, env_binary, expected_source, unexpected_source) in cases {
+            let (log_tx, mut log_rx) = tokio::sync::mpsc::channel(32);
+            let ctx = ProcessorContext::new(
+                format!("deprecation-{label}"),
+                ProgressReporter::noop(format!("deprecation-{label}")),
+                JobLogSink::new(log_tx, Arc::new(AtomicUsize::new(0))),
+                CancellationToken::new(),
+            );
+            let input = ProcessorInput {
+                inputs: strings(&[&first.to_string_lossy(), &second.to_string_lossy()]),
+                config,
+                ..Default::default()
+            };
+
+            let output = processor
+                .process_with_env(&input, &ctx, env_binary)
+                .await
+                .unwrap();
+
+            let mut sink_logs = Vec::new();
+            while let Ok(entry) = log_rx.try_recv() {
+                sink_logs.push(entry);
+            }
+
+            for (channel_name, entries) in [("output.logs", &output.logs), ("log_sink", &sink_logs)]
+            {
+                let warnings: Vec<_> = entries
+                    .iter()
+                    .filter(|entry| {
+                        entry.level == LogLevel::Warn
+                            && entry.message.contains("External DanmakuFactory CLI")
+                            && entry.message.contains("deprecated")
+                    })
+                    .collect();
+                assert_eq!(
+                    warnings.len(),
+                    1,
+                    "{label}/{channel_name} should record exactly one deprecation warning per job: {entries:?}"
+                );
+                assert!(
+                    warnings[0].message.contains(expected_source),
+                    "{label}/{channel_name} should identify {expected_source}: {}",
+                    warnings[0].message
+                );
+                assert!(
+                    !warnings[0].message.contains(unexpected_source),
+                    "{label}/{channel_name} should not name {unexpected_source}: {}",
+                    warnings[0].message
+                );
+            }
+        }
     }
 }

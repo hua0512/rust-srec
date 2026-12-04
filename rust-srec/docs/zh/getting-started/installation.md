@@ -69,7 +69,7 @@ systemctl daemon-reload && systemctl enable --now rust-srec
 
 `StateDirectory=` 和 `LogsDirectory=` 会在每次启动时自动创建 `/var/lib/rust-srec`、`/var/lib/rust-srec/output` 和 `/var/log/rust-srec`，全新主机无需提前手动建目录。
 
-`/etc/rust-srec/rust-srec.env` 通过 `EnvironmentFile=` 加载。缺少 `JWT_SECRET` 时服务会拒绝启动，因此该文件在实际部署中是必需的。Web 推送（VAPID）密钥，以及 ffmpeg、rclone、rship、streamlink 或 DanmakuFactory 的 `*_PATH` 路径覆盖项也都应写在这个文件中。文件里的每一项配置都会覆盖服务单元自身的 `Environment=` 默认值。
+`/etc/rust-srec/rust-srec.env` 通过 `EnvironmentFile=` 加载。缺少 `JWT_SECRET` 时服务会拒绝启动，因此该文件在实际部署中是必需的。Web 推送（VAPID）密钥，以及外部工具（如 ffmpeg、rclone、rship、streamlink、BaiduPCS-Go 或 aliyunpan）的 `*_PATH` 路径覆盖项也都应写在这个文件中。文件里的每一项配置都会覆盖服务单元自身的 `Environment=` 默认值。
 
 Docker Compose 安装脚本默认将 `RUST_SREC_DIR` 设为 `./rust-srec`，但 [Docker 部署指南](./docker.md#安装脚本) 中也以 `/opt/rust-srec` 作为示例。如果两种部署方式共用一台主机，且 Docker 安装在了 `/opt/rust-srec`，请为这里的二进制文件另选安装路径。
 
@@ -194,13 +194,12 @@ pnpm dev
 
 ## 外部工具
 
-内置的 Mesio 下载引擎不依赖 Streamlink。只有用到对应功能时，才需要安装以下外部工具：
+内置的 Mesio 下载引擎不依赖 Streamlink，**弹幕转字幕**（`danmaku_factory`）也已内置弹幕 XML 转 ASS 字幕能力，无需额外安装外部 DanmakuFactory 程序（外部 DanmakuFactory CLI 覆盖选项已弃用）。只有用到对应功能时，才需要安装以下外部工具：
 
 - 非 Docker 环境下使用 FFmpeg 操作或基于 FFmpeg 的工作流时，请安装 `ffmpeg` 并加入 `PATH`（或通过 `FFMPEG_PATH` 指定路径）。
 - 选择 Streamlink 下载引擎或直播地址获取方式时，请安装 `streamlink` 并加入 `PATH`。
 - 使用 `rclone` 云存储上传操作时，请安装 [rclone](https://rclone.org/) 并加入 `PATH`（或通过 `RCLONE_PATH` 指定路径）。
 - 使用 `rship` 多云上传操作时，请安装 [rship](https://hua0512.github.io/rship/) 并加入 `PATH`（或通过 `RSHIP_PATH` 指定路径）。
-- 使用 `danmaku_factory` 弹幕 XML 转 ASS 字幕操作时，请安装 [DanmakuFactory](https://github.com/hihkm/DanmakuFactory) 并加入 `PATH`（或通过 `DANMAKU_FACTORY_PATH` 指定路径）。
 - 使用 `baidupcs` 百度网盘上传操作时，请安装 [BaiduPCS-Go](https://github.com/qjfoidnh/BaiduPCS-Go) 并加入 `PATH`（或通过 `BAIDUPCS_PATH` 指定路径）。
 - 使用 `aliyunpan` 阿里云盘上传操作时，请安装 [aliyunpan](https://github.com/tickstep/aliyunpan) 并加入 `PATH`（或通过 `ALIYUNPAN_PATH` 指定路径）。
 - Docker 镜像已内置上述受支持的运行时工具，标准 Docker 部署无需在宿主机重复安装。
