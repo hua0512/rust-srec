@@ -207,7 +207,7 @@ msgstr "{0, plural, one {# run} other {# runs}}"
 
 #. placeholder {0}: timelineGroups.length
 #. placeholder {1}: outputs.length
-#: src/components/sessions/recordings-tab.tsx:537
+#: src/components/sessions/recordings-tab.tsx:591
 msgid "{0, plural, one {# Segment} other {# Segments}} ({1, plural, one {# File} other {# Files}})"
 msgstr "{0, plural, one {# Segment} other {# Segments}} ({1, plural, one {# File} other {# Files}})"
 
@@ -2400,7 +2400,7 @@ msgstr "Brand Colors"
 msgid "Breadcrumb"
 msgstr "Breadcrumb"
 
-#: src/components/sessions/recordings-tab.tsx:286
+#: src/components/sessions/recordings-tab.tsx:296
 msgid "Break"
 msgstr "Break"
 
@@ -5034,7 +5034,9 @@ msgstr "Discard unsaved changes?"
 msgid "Disconnected"
 msgstr "Disconnected"
 
-#: src/components/sessions/recordings-tab.tsx:297
+#: src/components/sessions/recordings-tab.tsx:310
+#: src/components/sessions/recordings-tab.tsx:319
+#: src/components/sessions/recordings-tab.tsx:334
 #: src/lib/split-reason.ts:53
 msgid "Discontinuity"
 msgstr "Discontinuity"
@@ -5112,7 +5114,7 @@ msgid "Douyu UHD rate"
 msgstr "Douyu UHD rate"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:163
-#: src/components/sessions/recordings-tab.tsx:195
+#: src/components/sessions/recordings-tab.tsx:201
 #: src/components/streamers/progress-indicator.tsx:79
 #: src/desktop/desktop-update-listener.tsx:47
 msgid "Download"
@@ -8779,7 +8781,7 @@ msgstr "Loop Protection"
 msgid "Lossless cutting will not be used"
 msgstr "Lossless cutting will not be used"
 
-#: src/components/sessions/recordings-tab.tsx:305
+#: src/components/sessions/recordings-tab.tsx:343
 msgid "Lossless Split"
 msgstr "Lossless Split"
 
@@ -9083,7 +9085,7 @@ msgstr "Media outputs will appear here when pipeline jobs complete."
 msgid "Media Player"
 msgstr "Media Player"
 
-#: src/components/sessions/recordings-tab.tsx:534
+#: src/components/sessions/recordings-tab.tsx:588
 msgid "Media Timeline"
 msgstr "Media Timeline"
 
@@ -9807,7 +9809,7 @@ msgstr "No matching events found"
 msgid "No matching recipes found."
 msgstr "No matching recipes found."
 
-#: src/components/sessions/recordings-tab.tsx:551
+#: src/components/sessions/recordings-tab.tsx:605
 msgid "No media outputs generated yet."
 msgstr "No media outputs generated yet."
 
@@ -10525,7 +10527,7 @@ msgstr "Open Global post-processing"
 msgid "Open in external player"
 msgstr "Open in external player"
 
-#: src/components/sessions/recordings-tab.tsx:224
+#: src/components/sessions/recordings-tab.tsx:230
 msgid "Open in player"
 msgstr "Open in player"
 
@@ -11348,7 +11350,7 @@ msgstr "Platforms"
 #: src/components/downloads/download-card.tsx:454
 #: src/components/downloads/download-card.tsx:550
 #: src/components/sessions/overview-tab.tsx:219
-#: src/components/sessions/recordings-tab.tsx:237
+#: src/components/sessions/recordings-tab.tsx:243
 msgid "Play"
 msgstr "Play"
 
@@ -12704,6 +12706,7 @@ msgstr "Resolution"
 msgid "Resolution (Scale)"
 msgstr "Resolution (Scale)"
 
+#: src/lib/__tests__/split-reason.test.tsx:17
 #: src/lib/split-reason.ts:57
 msgid "Resolution change"
 msgstr "Resolution change"
@@ -13924,7 +13927,7 @@ msgstr "Show fewer"
 
 #: src/components/downloads/download-card.tsx:577
 #: src/components/downloads/download-card.tsx:582
-#: src/components/sessions/recordings-tab.tsx:191
+#: src/components/sessions/recordings-tab.tsx:197
 msgid "Show in folder"
 msgstr "Show in folder"
 
@@ -14208,7 +14211,7 @@ msgstr "Split Files On"
 msgid "Split On Title Change"
 msgstr "Split On Title Change"
 
-#: src/components/sessions/recordings-tab.tsx:133
+#: src/components/sessions/recordings-tab.tsx:139
 msgid "Split Reason: {formattedReason}"
 msgstr "Split Reason: {formattedReason}"
 
@@ -15530,6 +15533,16 @@ msgstr "Timeouts"
 msgid "Timestamp"
 msgstr "Timestamp"
 
+#: src/lib/__tests__/split-reason.test.tsx:15
+#: src/lib/split-reason.ts:392
+msgid "Timestamp jump"
+msgstr "Timestamp jump"
+
+#: src/lib/__tests__/split-reason.test.tsx:16
+#: src/lib/split-reason.ts:380
+msgid "Timestamp reset"
+msgstr "Timestamp reset"
+
 #: src/components/filters/forms/TimezoneField.tsx:36
 msgid "Timezone"
 msgstr "Timezone"
@@ -16568,7 +16581,7 @@ msgstr "View All"
 msgid "View application logs in real-time. Logs are limited to the last {MAX_LOG_ENTRIES, plural, one {# entry} other {# entries}}."
 msgstr "View application logs in real-time. Logs are limited to the last {MAX_LOG_ENTRIES, plural, one {# entry} other {# entries}}."
 
-#: src/components/sessions/recordings-tab.tsx:210
+#: src/components/sessions/recordings-tab.tsx:216
 msgid "View Danmu"
 msgstr "View Danmu"
 

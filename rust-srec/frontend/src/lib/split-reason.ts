@@ -242,6 +242,47 @@ function audioCodecRows(details: Record<string, unknown>): Row[] {
   return rows;
 }
 
+export interface DiscontinuityDetailsView {
+  timestampDeltaMs: number | null;
+  timestampReset: boolean;
+  formatChange: { code: string; details?: unknown } | null;
+}
+
+export function parseDiscontinuityDetails(
+  details: unknown,
+): DiscontinuityDetailsView | null {
+  if (!isObject(details)) return null;
+  const timestampReset = details.timestamp_reset === true;
+  const timestampDeltaMs =
+    typeof details.timestamp_delta_ms === 'number' &&
+    Number.isFinite(details.timestamp_delta_ms)
+      ? details.timestamp_delta_ms
+      : null;
+  let formatChange: { code: string; details?: unknown } | null = null;
+  if (
+    isObject(details.format_change) &&
+    isNonEmptyString(details.format_change.code)
+  ) {
+    formatChange = {
+      code: details.format_change.code.trim(),
+      details: details.format_change.details,
+    };
+  }
+  if (!timestampReset && timestampDeltaMs === null && !formatChange) {
+    return null;
+  }
+  return { timestampDeltaMs, timestampReset, formatChange };
+}
+
+function formatSignedDeltaMs(ms: number): string {
+  const sign = ms >= 0 ? '+' : '-';
+  const abs = Math.abs(ms);
+  if (abs >= 1000) {
+    return `${sign}${(abs / 1000).toFixed(1)}s`;
+  }
+  return `${sign}${Math.round(abs)}ms`;
+}
+
 export function SplitReasonDetails({
   i18n,
   code,
@@ -322,6 +363,73 @@ export function SplitReasonDetails({
         h('span', { className: 'text-muted-foreground/70' }, '→'),
         h('span', { className: 'font-medium text-foreground' }, to ?? '—'),
       );
+    }
+    case 'discontinuity': {
+      const parsed = parseDiscontinuityDetails(details);
+      if (!parsed) return null;
+      const children: React.ReactElement[] = [];
+
+      if (parsed.timestampReset) {
+        children.push(
+          h(
+            'div',
+            {
+              key: 'timing',
+              className: 'text-[11px] text-muted-foreground',
+            },
+            i18n._(msg`Timestamp reset`),
+          ),
+        );
+      } else if (parsed.timestampDeltaMs !== null) {
+        children.push(
+          h(
+            'div',
+            {
+              key: 'timing',
+              className:
+                'flex items-center gap-1.5 text-[11px] text-muted-foreground',
+            },
+            h('span', null, i18n._(msg`Timestamp jump`)),
+            h(
+              'span',
+              { className: 'font-mono text-foreground' },
+              formatSignedDeltaMs(parsed.timestampDeltaMs),
+            ),
+          ),
+        );
+      }
+
+      if (parsed.formatChange) {
+        const changeLabel = formatSplitReasonFromCode(
+          i18n,
+          parsed.formatChange.code,
+        );
+        const nested = SplitReasonDetails({
+          i18n,
+          code: parsed.formatChange.code,
+          details: parsed.formatChange.details,
+        });
+        children.push(
+          h(
+            'div',
+            {
+              key: 'format-change',
+              className: children.length > 0 ? 'mt-1.5' : '',
+            },
+            changeLabel
+              ? h(
+                  'div',
+                  { className: 'text-[11px] font-medium text-foreground' },
+                  changeLabel,
+                )
+              : null,
+            nested,
+          ),
+        );
+      }
+
+      if (children.length === 0) return null;
+      return h('div', { className: 'mt-1.5' }, ...children);
     }
     default:
       return null;

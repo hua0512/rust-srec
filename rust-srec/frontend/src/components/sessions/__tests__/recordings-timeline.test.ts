@@ -93,6 +93,44 @@ describe('recordings timeline boundaries', () => {
     );
   });
 
+  it('uses segment completed_at instead of later post-processed output timestamps', () => {
+    const outputs = [
+      output('/recordings/first.jpg', '2026-01-01T00:55:33Z', 'THUMBNAIL'),
+      output('/recordings/first.m4s', '2026-01-01T00:55:18Z'),
+      output('/recordings/first.xml', '2026-01-01T00:55:19Z', 'DANMU_XML'),
+      output('/recordings/second.m4s', '2026-01-01T01:02:01Z'),
+      output('/recordings/second.jpg', '2026-01-01T01:02:04Z', 'THUMBNAIL'),
+    ];
+    const segments = [
+      segment(
+        '/recordings/first.m4s',
+        0,
+        '2026-01-01T00:00:43Z',
+        '2026-01-01T00:55:18Z',
+        'discontinuity',
+      ),
+      segment(
+        '/recordings/second.m4s',
+        1,
+        '2026-01-01T00:55:26Z',
+        '2026-01-01T01:02:01Z',
+      ),
+    ];
+
+    const groups = buildTimelineGroups(outputs, segments);
+
+    expect(groups).toHaveLength(2);
+    expect(groups[0].endTimeMs).toBe(Date.parse('2026-01-01T00:55:18Z'));
+    expect(groups[1].endTimeMs).toBe(Date.parse('2026-01-01T01:02:01Z'));
+    expect(groups[1].gapSecsBefore).toBe(8);
+    expect(
+      classifyTimelineBoundary(
+        groups[1].boundaryReasonBefore,
+        groups[1].gapSecsBefore,
+      ),
+    ).toBe('break');
+  });
+
   it('groups historical Windows verbatim and regular drive paths', () => {
     const verbatimStem = String.raw`\\?\G:\recordings\stream`;
     const regularStem = String.raw`G:\recordings\stream`;

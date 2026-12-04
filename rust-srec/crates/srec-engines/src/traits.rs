@@ -3,8 +3,8 @@
 use async_trait::async_trait;
 use jiff::Timestamp;
 use parking_lot::RwLock;
-use pipeline_common::SplitReason;
 use pipeline_common::config::PipelineConfig;
+use pipeline_common::{AudioCodecInfo, DiscontinuityChange, SplitReason, VideoCodecInfo};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -442,48 +442,102 @@ impl SegmentInfo {
     }
 }
 
+fn video_codec_change_json(from: &VideoCodecInfo, to: &VideoCodecInfo) -> serde_json::Value {
+    serde_json::json!({
+        "from": {
+            "codec": from.codec,
+            "profile": from.profile,
+            "level": from.level,
+            "width": from.width,
+            "height": from.height,
+            "signature": from.signature,
+        },
+        "to": {
+            "codec": to.codec,
+            "profile": to.profile,
+            "level": to.level,
+            "width": to.width,
+            "height": to.height,
+            "signature": to.signature,
+        },
+    })
+}
+
+fn audio_codec_change_json(from: &AudioCodecInfo, to: &AudioCodecInfo) -> serde_json::Value {
+    serde_json::json!({
+        "from": {
+            "codec": from.codec,
+            "sample_rate": from.sample_rate,
+            "channels": from.channels,
+            "signature": from.signature,
+        },
+        "to": {
+            "codec": to.codec,
+            "sample_rate": to.sample_rate,
+            "channels": to.channels,
+            "signature": to.signature,
+        },
+    })
+}
+
+fn discontinuity_change_json(change: &DiscontinuityChange) -> serde_json::Value {
+    match change {
+        DiscontinuityChange::VideoCodec { from, to } => serde_json::json!({
+            "code": "video_codec_change",
+            "details": video_codec_change_json(from, to),
+        }),
+        DiscontinuityChange::AudioCodec { from, to } => serde_json::json!({
+            "code": "audio_codec_change",
+            "details": audio_codec_change_json(from, to),
+        }),
+        DiscontinuityChange::Resolution { from, to } => serde_json::json!({
+            "code": "resolution_change",
+            "details": {
+                "from": { "width": from.0, "height": from.1 },
+                "to": { "width": to.0, "height": to.1 },
+            },
+        }),
+        DiscontinuityChange::StreamStructure { description } => serde_json::json!({
+            "code": "stream_structure_change",
+            "details": { "description": description },
+        }),
+    }
+}
+
 fn split_reason_details_json(reason: &SplitReason) -> Option<String> {
     let details = match reason {
         SplitReason::Manual { request_id } => serde_json::json!({ "request_id": request_id }),
         SplitReason::TitleChange { from, to } => serde_json::json!({ "from": from, "to": to }),
-        SplitReason::VideoCodecChange { from, to } => serde_json::json!({
-            "from": {
-                "codec": from.codec.clone(),
-                "profile": from.profile,
-                "level": from.level,
-                "width": from.width,
-                "height": from.height,
-                "signature": from.signature,
-            },
-            "to": {
-                "codec": to.codec.clone(),
-                "profile": to.profile,
-                "level": to.level,
-                "width": to.width,
-                "height": to.height,
-                "signature": to.signature,
-            },
-        }),
-        SplitReason::AudioCodecChange { from, to } => serde_json::json!({
-            "from": {
-                "codec": from.codec.clone(),
-                "sample_rate": from.sample_rate,
-                "channels": from.channels,
-                "signature": from.signature,
-            },
-            "to": {
-                "codec": to.codec.clone(),
-                "sample_rate": to.sample_rate,
-                "channels": to.channels,
-                "signature": to.signature,
-            },
-        }),
+        SplitReason::VideoCodecChange { from, to } => video_codec_change_json(from, to),
+        SplitReason::AudioCodecChange { from, to } => audio_codec_change_json(from, to),
         SplitReason::ResolutionChange { from, to } => serde_json::json!({
             "from": { "width": from.0, "height": from.1 },
             "to": { "width": to.0, "height": to.1 },
         }),
         SplitReason::StreamStructureChange { description } => {
             serde_json::json!({ "description": description })
+        }
+        SplitReason::DiscontinuityWithDetails(details) => {
+            let mut obj = serde_json::Map::new();
+            if let Some(delta_ms) = details.timestamp_delta_ms {
+                obj.insert(
+                    "timestamp_delta_ms".to_string(),
+                    serde_json::json!(delta_ms),
+                );
+            }
+            if details.timestamp_reset {
+                obj.insert("timestamp_reset".to_string(), serde_json::json!(true));
+            }
+            if let Some(change) = &details.format_change {
+                obj.insert(
+                    "format_change".to_string(),
+                    discontinuity_change_json(change),
+                );
+            }
+            if obj.is_empty() {
+                return None;
+            }
+            serde_json::Value::Object(obj)
         }
         SplitReason::SizeLimit
         | SplitReason::DurationLimit
@@ -1137,6 +1191,37 @@ mod tests {
         assert!(segment(Some(SplitReason::Manual { request_id: 1 })).split_by_format_change());
         assert!(!segment(Some(SplitReason::SizeLimit)).split_by_format_change());
         assert!(!segment(Some(SplitReason::EndOfStream)).split_by_format_change());
+        let detailed_discontinuity = segment(Some(SplitReason::DiscontinuityWithDetails(
+            Box::new(pipeline_common::DiscontinuityDetails {
+                timestamp_delta_ms: Some(4_200),
+                timestamp_reset: false,
+                format_change: Some(DiscontinuityChange::Resolution {
+                    from: (1920, 1080),
+                    to: (1600, 1280),
+                }),
+            }),
+        )));
+        assert!(!detailed_discontinuity.split_by_format_change());
+        assert_eq!(
+            detailed_discontinuity.split_reason_code(),
+            Some("discontinuity")
+        );
+        let details_json: serde_json::Value = serde_json::from_str(
+            &detailed_discontinuity
+                .split_reason_details_json()
+                .expect("discontinuity details json"),
+        )
+        .unwrap();
+        assert_eq!(details_json["timestamp_delta_ms"], 4_200);
+        assert_eq!(details_json["format_change"]["code"], "resolution_change");
+        assert_eq!(
+            details_json["format_change"]["details"]["from"]["width"],
+            1920
+        );
+        assert_eq!(
+            details_json["format_change"]["details"]["to"]["width"],
+            1600
+        );
         assert!(!segment(None).split_by_format_change());
 
         let (events, _rx) = mpsc::channel(1);

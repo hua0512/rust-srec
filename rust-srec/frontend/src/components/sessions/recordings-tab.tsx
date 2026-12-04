@@ -27,7 +27,11 @@ import { ListPanelEmpty } from '@/components/shared/list-panel';
 import { getMediaFileTypeMeta } from '@/lib/media-file-type';
 import { MediaOutput } from '@/api/schemas/system';
 import type { SessionSegment } from '@/api/schemas/session';
-import { formatSplitReason, SplitReasonDetails } from '@/lib/split-reason';
+import {
+  formatSplitReason,
+  parseDiscontinuityDetails,
+  SplitReasonDetails,
+} from '@/lib/split-reason';
 import {
   Tooltip,
   TooltipContent,
@@ -76,6 +80,8 @@ interface TimelineGroupBuilder {
   id: string;
   baseName: string;
   startTimeMs?: number;
+  /** Authoritative segment completion timestamp from `SessionSegment.completed_at`. */
+  segmentCompletedAtMs?: number;
   endTimeMs: number;
   durationSecs: number | null;
   sizeBytes: number;
@@ -263,6 +269,10 @@ const TimelineNode = memo(function TimelineNode({
     group.boundaryReasonBefore,
     group.gapSecsBefore,
   );
+  const discontinuityDetails =
+    boundaryKind === 'discontinuity'
+      ? parseDiscontinuityDetails(group.boundaryReasonBefore?.details)
+      : null;
 
   return (
     <motion.div
@@ -289,13 +299,41 @@ const TimelineNode = memo(function TimelineNode({
                 : ''}
             </Badge>
           ) : boundaryKind === 'discontinuity' ? (
-            <Badge
-              variant="destructive"
-              className="h-5 px-1.5 gap-1 font-mono text-[10px]"
-            >
-              <Unlink className="h-3 w-3" />
-              <Trans>Discontinuity</Trans>
-            </Badge>
+            discontinuityDetails ? (
+              <Tooltip delayDuration={200}>
+                <TooltipTrigger asChild>
+                  <Badge
+                    variant="destructive"
+                    className="h-5 px-1.5 gap-1 font-mono text-[10px] cursor-help"
+                  >
+                    <Unlink className="h-3 w-3" />
+                    <Trans>Discontinuity</Trans>
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent
+                  side="bottom"
+                  sideOffset={6}
+                  className="max-w-[min(720px,calc(100vw-2rem))] px-3 py-2 bg-background text-foreground border shadow-xl z-[100]"
+                >
+                  <div className="text-xs font-medium">
+                    <Trans>Discontinuity</Trans>
+                  </div>
+                  <SplitReasonDetails
+                    i18n={i18n}
+                    code="discontinuity"
+                    details={group.boundaryReasonBefore?.details}
+                  />
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <Badge
+                variant="destructive"
+                className="h-5 px-1.5 gap-1 font-mono text-[10px]"
+              >
+                <Unlink className="h-3 w-3" />
+                <Trans>Discontinuity</Trans>
+              </Badge>
+            )
           ) : (
             <Badge
               variant="secondary"
@@ -308,7 +346,7 @@ const TimelineNode = memo(function TimelineNode({
           <SplitReasonBadge
             splitReason={
               boundaryKind === 'discontinuity'
-                ? undefined
+                ? (discontinuityDetails?.formatChange ?? undefined)
                 : group.boundaryReasonBefore
             }
             isSegmentsLoading={isSegmentsLoading}
@@ -463,8 +501,12 @@ export function buildTimelineGroups(
     ) {
       group.startTimeMs = segInfo.startedAtMs;
     }
-    if (segInfo?.completedAtMs) {
-      group.endTimeMs = Math.max(group.endTimeMs, segInfo.completedAtMs);
+    if (
+      segInfo?.completedAtMs &&
+      (!group.segmentCompletedAtMs ||
+        segInfo.completedAtMs > group.segmentCompletedAtMs)
+    ) {
+      group.segmentCompletedAtMs = segInfo.completedAtMs;
     }
 
     const effectiveDur = segInfo?.durationSecs ?? output.duration_secs ?? null;
@@ -484,11 +526,23 @@ export function buildTimelineGroups(
   }
 
   const finalized: TimelineGroup[] = Array.from(groupsMap.values()).map(
-    (group) => ({
-      ...group,
-      startTimeMs: group.startTimeMs ?? group.endTimeMs,
-      gapSecsBefore: 0,
-    }),
+    (group) => {
+      // Post-processed outputs (such as thumbnails created after remuxing) carry
+      // later `created_at` timestamps than the segment itself, so prefer the
+      // segment's recorded completion time whenever available.
+      const endTimeMs = group.segmentCompletedAtMs ?? group.endTimeMs;
+      return {
+        id: group.id,
+        baseName: group.baseName,
+        startTimeMs: group.startTimeMs ?? endTimeMs,
+        endTimeMs,
+        durationSecs: group.durationSecs,
+        sizeBytes: group.sizeBytes,
+        outputs: group.outputs,
+        splitReason: group.splitReason,
+        gapSecsBefore: 0,
+      };
+    },
   );
 
   finalized.sort((a, b) => a.startTimeMs - b.startTimeMs);

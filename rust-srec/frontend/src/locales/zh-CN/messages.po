@@ -207,7 +207,7 @@ msgstr "{0, plural, other {运行 # 次}}"
 
 #. placeholder {0}: timelineGroups.length
 #. placeholder {1}: outputs.length
-#: src/components/sessions/recordings-tab.tsx:537
+#: src/components/sessions/recordings-tab.tsx:591
 msgid "{0, plural, one {# Segment} other {# Segments}} ({1, plural, one {# File} other {# Files}})"
 msgstr "{0, plural, other {# 个分段}}（{1, plural, other {# 个文件}}）"
 
@@ -2400,7 +2400,7 @@ msgstr "品牌颜色"
 msgid "Breadcrumb"
 msgstr "面包屑导航"
 
-#: src/components/sessions/recordings-tab.tsx:286
+#: src/components/sessions/recordings-tab.tsx:296
 msgid "Break"
 msgstr "中断"
 
@@ -5034,7 +5034,9 @@ msgstr "放弃未保存的更改？"
 msgid "Disconnected"
 msgstr "已断开"
 
-#: src/components/sessions/recordings-tab.tsx:297
+#: src/components/sessions/recordings-tab.tsx:310
+#: src/components/sessions/recordings-tab.tsx:319
+#: src/components/sessions/recordings-tab.tsx:334
 #: src/lib/split-reason.ts:53
 msgid "Discontinuity"
 msgstr "不连续"
@@ -5112,7 +5114,7 @@ msgid "Douyu UHD rate"
 msgstr "斗鱼超清画质值"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:163
-#: src/components/sessions/recordings-tab.tsx:195
+#: src/components/sessions/recordings-tab.tsx:201
 #: src/components/streamers/progress-indicator.tsx:79
 #: src/desktop/desktop-update-listener.tsx:47
 msgid "Download"
@@ -8779,7 +8781,7 @@ msgstr "循环保护"
 msgid "Lossless cutting will not be used"
 msgstr "不会使用无损分段"
 
-#: src/components/sessions/recordings-tab.tsx:305
+#: src/components/sessions/recordings-tab.tsx:343
 msgid "Lossless Split"
 msgstr "无损分割"
 
@@ -9083,7 +9085,7 @@ msgstr "处理任务完成后，媒体文件将显示在此处。"
 msgid "Media Player"
 msgstr "媒体播放器"
 
-#: src/components/sessions/recordings-tab.tsx:534
+#: src/components/sessions/recordings-tab.tsx:588
 msgid "Media Timeline"
 msgstr "媒体时间线"
 
@@ -9807,7 +9809,7 @@ msgstr "未找到匹配的事件"
 msgid "No matching recipes found."
 msgstr "未找到匹配的配方。"
 
-#: src/components/sessions/recordings-tab.tsx:551
+#: src/components/sessions/recordings-tab.tsx:605
 msgid "No media outputs generated yet."
 msgstr "尚未生成媒体输出。"
 
@@ -10525,7 +10527,7 @@ msgstr "前往编辑全局后处理"
 msgid "Open in external player"
 msgstr "在外部播放器中打开"
 
-#: src/components/sessions/recordings-tab.tsx:224
+#: src/components/sessions/recordings-tab.tsx:230
 msgid "Open in player"
 msgstr "用系统播放器打开"
 
@@ -11348,7 +11350,7 @@ msgstr "平台"
 #: src/components/downloads/download-card.tsx:454
 #: src/components/downloads/download-card.tsx:550
 #: src/components/sessions/overview-tab.tsx:219
-#: src/components/sessions/recordings-tab.tsx:237
+#: src/components/sessions/recordings-tab.tsx:243
 msgid "Play"
 msgstr "播放"
 
@@ -12704,6 +12706,7 @@ msgstr "分辨率"
 msgid "Resolution (Scale)"
 msgstr "分辨率（缩放）"
 
+#: src/lib/__tests__/split-reason.test.tsx:17
 #: src/lib/split-reason.ts:57
 msgid "Resolution change"
 msgstr "分辨率变化"
@@ -13924,7 +13927,7 @@ msgstr "收起"
 
 #: src/components/downloads/download-card.tsx:577
 #: src/components/downloads/download-card.tsx:582
-#: src/components/sessions/recordings-tab.tsx:191
+#: src/components/sessions/recordings-tab.tsx:197
 msgid "Show in folder"
 msgstr "在文件夹中显示"
 
@@ -14208,7 +14211,7 @@ msgstr "分割文件的条件"
 msgid "Split On Title Change"
 msgstr "标题变化时分段"
 
-#: src/components/sessions/recordings-tab.tsx:133
+#: src/components/sessions/recordings-tab.tsx:139
 msgid "Split Reason: {formattedReason}"
 msgstr "分割原因：{formattedReason}"
 
@@ -15530,6 +15533,16 @@ msgstr "超时"
 msgid "Timestamp"
 msgstr "时间戳"
 
+#: src/lib/__tests__/split-reason.test.tsx:15
+#: src/lib/split-reason.ts:392
+msgid "Timestamp jump"
+msgstr "时间戳跳变"
+
+#: src/lib/__tests__/split-reason.test.tsx:16
+#: src/lib/split-reason.ts:380
+msgid "Timestamp reset"
+msgstr "时间戳重置"
+
 #: src/components/filters/forms/TimezoneField.tsx:36
 msgid "Timezone"
 msgstr "时区"
@@ -16568,7 +16581,7 @@ msgstr "查看全部"
 msgid "View application logs in real-time. Logs are limited to the last {MAX_LOG_ENTRIES, plural, one {# entry} other {# entries}}."
 msgstr "实时查看应用日志。日志最多保留最近 {MAX_LOG_ENTRIES, plural, other {# 条}}。"
 
-#: src/components/sessions/recordings-tab.tsx:210
+#: src/components/sessions/recordings-tab.tsx:216
 msgid "View Danmu"
 msgstr "查看弹幕"
 

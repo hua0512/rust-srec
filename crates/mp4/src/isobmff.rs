@@ -5,6 +5,7 @@
 //! to find sample entries in the `stsd` box and identifies codecs by FourCC.
 
 use bytes::Bytes;
+use media_types::{AudioCodecInfo, VideoCodecInfo};
 use tracing::debug;
 
 use crate::Resolution;
@@ -23,6 +24,23 @@ const CONTAINER_BOXES: &[[u8; 4]] = &[*b"moov", *b"trak", *b"mdia", *b"minf", *b
 ///   2 frame_count + 32 compressor_name + 2 depth + 2 pre-defined = 78 bytes,
 /// counted from the end of the box header.
 const VISUAL_SAMPLE_ENTRY_HEADER: usize = 78;
+
+/// Bytes of an audio sample entry body before its child boxes begin
+/// (ISO/IEC 14496-12 §8.5.2.2 SampleEntry and §12.2.3 AudioSampleEntry):
+///   6 reserved + 2 data_reference_index + 8 reserved +
+///   2 channelcount + 2 samplesize + 4 pre-defined/reserved +
+///   4 samplerate (16.16 fixed-point) = 28 bytes,
+/// counted from the end of the box header.
+const AUDIO_SAMPLE_ENTRY_HEADER: usize = 28;
+
+/// Extra header bytes in QuickTime SoundDescription v1 (version == 1).
+const QUICKTIME_AUDIO_V1_EXTRA: usize = 16;
+
+/// ISO/IEC 14496-3 Table 1.22 standard AAC sampling frequencies indexed by the
+/// 4-bit `samplingFrequencyIndex`.
+const AAC_SAMPLE_RATES: [u32; 13] = [
+    96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
+];
 
 /// Options for parsing and profiling fMP4 init segments.
 #[derive(Debug, Clone, Copy, Default)]
@@ -46,8 +64,20 @@ pub struct InitSegmentInfo {
     pub avcc_data: Option<Bytes>,
     /// Raw `hvcC` box payload (`HEVCDecoderConfigurationRecord` bytes), if found.
     pub hvcc_data: Option<Bytes>,
-    /// Best-effort video resolution extracted from codec configuration, if available.
+    /// Best-effort video resolution extracted from codec configuration (falling
+    /// back to `VisualSampleEntry` width/height), if available.
     pub video_resolution: Option<Resolution>,
+    /// Fallback video resolution read from `VisualSampleEntry` width/height.
+    sample_entry_resolution: Option<Resolution>,
+    /// Normalized audio codec identifier (`"AAC"`, `"AC3"`, `"EAC3"`, `"Opus"`).
+    pub audio_codec: Option<&'static str>,
+    /// Best-effort audio sample rate in Hz.
+    pub audio_sample_rate: Option<u32>,
+    /// Best-effort audio channel count.
+    pub audio_channels: Option<u8>,
+    /// Raw codec-specific audio configuration bytes (`AudioSpecificConfig`
+    /// extracted from `esds`, or `dac3`/`dec3`/`dOps` payload).
+    pub audio_config_data: Option<Bytes>,
 }
 
 /// Parse an fMP4 init segment.
@@ -63,7 +93,9 @@ pub fn parse_init_segment_with_options(data: &Bytes, options: ParseOptions) -> I
     let mut info = InitSegmentInfo::default();
     walk_boxes_bytes(data, 0, data.len(), &mut info);
     if options.include_resolution {
-        info.video_resolution = info.video_resolution_from_codec_config();
+        info.video_resolution = info
+            .video_resolution_from_codec_config()
+            .or(info.sample_entry_resolution);
     }
     info
 }
@@ -116,6 +148,7 @@ fn parse_stsd_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegme
         match &parsed.fourcc {
             b"av01" => {
                 info.has_av1 = true;
+                parse_visual_entry_dimensions(data, parsed.body_start, parsed.body_end, info);
                 let inner_offset = parsed.header_size + VISUAL_SAMPLE_ENTRY_HEADER;
                 if inner_offset < parsed.size {
                     let inner_start = offset + inner_offset;
@@ -125,6 +158,7 @@ fn parse_stsd_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegme
             }
             b"avc1" | b"avc3" => {
                 info.has_h264 = true;
+                parse_visual_entry_dimensions(data, parsed.body_start, parsed.body_end, info);
                 let inner_offset = parsed.header_size + VISUAL_SAMPLE_ENTRY_HEADER;
                 if inner_offset < parsed.size {
                     let inner_start = offset + inner_offset;
@@ -134,6 +168,7 @@ fn parse_stsd_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegme
             }
             b"hvc1" | b"hev1" => {
                 info.has_h265 = true;
+                parse_visual_entry_dimensions(data, parsed.body_start, parsed.body_end, info);
                 let inner_offset = parsed.header_size + VISUAL_SAMPLE_ENTRY_HEADER;
                 if inner_offset < parsed.size {
                     let inner_start = offset + inner_offset;
@@ -143,11 +178,45 @@ fn parse_stsd_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegme
             }
             b"mp4a" => {
                 info.has_aac = true;
+                info.audio_codec = Some("AAC");
+                parse_audio_sample_entry(data, parsed.body_start, parsed.body_end, *b"esds", info);
+                if let Some(esds) = info.audio_config_data.clone()
+                    && let Some(asc) = extract_asc_from_esds(&esds)
+                {
+                    if let Some((sr, ch)) = parse_audio_specific_config(&asc) {
+                        info.audio_sample_rate = Some(sr);
+                        if let Some(ch) = ch {
+                            info.audio_channels = Some(ch);
+                        }
+                    }
+                    info.audio_config_data = Some(asc);
+                }
             }
-            b"ac-3" | b"ec-3" => {
+            b"ac-3" => {
                 info.has_ac3 = true;
+                info.audio_codec = Some("AC3");
+                parse_audio_sample_entry(data, parsed.body_start, parsed.body_end, *b"dac3", info);
             }
-            b"Opus" => {}
+            b"ec-3" => {
+                info.has_ac3 = true;
+                info.audio_codec = Some("EAC3");
+                parse_audio_sample_entry(data, parsed.body_start, parsed.body_end, *b"dec3", info);
+            }
+            b"Opus" => {
+                info.audio_codec = Some("Opus");
+                parse_audio_sample_entry(data, parsed.body_start, parsed.body_end, *b"dOps", info);
+                if let Some(dops) = info.audio_config_data.as_ref()
+                    && dops.len() >= 8
+                {
+                    // Opus in ISOBMFF §4.3.2: byte 1 is OutputChannelCount,
+                    // bytes 4..8 are InputSampleRate (Opus decodes at 48 kHz).
+                    if dops[1] > 0 {
+                        info.audio_channels = Some(dops[1]);
+                    }
+                    let input_sr = u32::from_be_bytes([dops[4], dops[5], dops[6], dops[7]]);
+                    info.audio_sample_rate = Some(if input_sr > 0 { input_sr } else { 48_000 });
+                }
+            }
             _ => {
                 debug!(
                     "Unknown sample entry FourCC: {}",
@@ -158,6 +227,169 @@ fn parse_stsd_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegme
 
         offset = parsed.end;
     }
+}
+
+/// Extract fallback `width`/`height` from `VisualSampleEntry` (ISO/IEC 14496-12 §12.1.3).
+fn parse_visual_entry_dimensions(
+    data: &Bytes,
+    body_start: usize,
+    body_end: usize,
+    info: &mut InitSegmentInfo,
+) {
+    if body_end.saturating_sub(body_start) < 28 {
+        return;
+    }
+    let body = &data[body_start..body_end];
+    let width = u16::from_be_bytes([body[24], body[25]]) as u32;
+    let height = u16::from_be_bytes([body[26], body[27]]) as u32;
+    if width > 0 && height > 0 {
+        info.sample_entry_resolution = Some(Resolution::new(width, height));
+    }
+}
+
+/// Extract `channelcount`, `samplerate`, and codec-specific child box from
+/// `AudioSampleEntry` (ISO/IEC 14496-12 §12.2.3).
+fn parse_audio_sample_entry(
+    data: &Bytes,
+    body_start: usize,
+    body_end: usize,
+    config_fourcc: [u8; 4],
+    info: &mut InitSegmentInfo,
+) {
+    if body_end.saturating_sub(body_start) < AUDIO_SAMPLE_ENTRY_HEADER {
+        return;
+    }
+    let body = &data[body_start..body_end];
+    let entry_version = u16::from_be_bytes([body[8], body[9]]);
+    let channels = u16::from_be_bytes([body[16], body[17]]);
+    if channels > 0
+        && let Ok(ch) = u8::try_from(channels)
+    {
+        info.audio_channels = Some(ch);
+    }
+    let sr_fixed = u32::from_be_bytes([body[24], body[25], body[26], body[27]]);
+    let sample_rate = sr_fixed >> 16;
+    if sample_rate > 0 {
+        info.audio_sample_rate = Some(sample_rate);
+    }
+
+    let inner_start = body_start + AUDIO_SAMPLE_ENTRY_HEADER;
+    let mut cfg = find_first_box_payload(data, inner_start, body_end, config_fourcc);
+    if cfg.is_none() && entry_version == 1 && inner_start + QUICKTIME_AUDIO_V1_EXTRA < body_end {
+        cfg = find_first_box_payload(
+            data,
+            inner_start + QUICKTIME_AUDIO_V1_EXTRA,
+            body_end,
+            config_fourcc,
+        );
+    }
+    info.audio_config_data = cfg;
+}
+
+/// Read an ISO/IEC 14496-1 §8.3.3 expandable descriptor size (up to 4 bytes).
+fn read_descriptor_len(data: &[u8], mut pos: usize) -> Option<(usize, usize)> {
+    let mut len = 0usize;
+    for _ in 0..4 {
+        let byte = *data.get(pos)?;
+        pos += 1;
+        len = (len << 7) | usize::from(byte & 0x7F);
+        if byte & 0x80 == 0 {
+            return Some((len, pos));
+        }
+    }
+    None
+}
+
+/// Extract `DecoderSpecificInfo` (`AudioSpecificConfig`) bytes from an `esds`
+/// FullBox payload (ISO/IEC 14496-14 §5.6 & ISO/IEC 14496-1 §7.2.6.5).
+fn extract_asc_from_esds(esds: &Bytes) -> Option<Bytes> {
+    // Skip 4-byte FullBox version/flags.
+    let mut pos = 4usize;
+    let data = esds.as_ref();
+    // Optional ES_DescrTag (0x03).
+    if data.get(pos) == Some(&0x03) {
+        pos += 1;
+        let (es_len, next) = read_descriptor_len(data, pos)?;
+        let es_end = next.checked_add(es_len)?.min(data.len());
+        pos = next;
+        // 2-byte ES_ID + 1-byte flags.
+        let flags = *data.get(pos.checked_add(2)?)?;
+        pos += 3;
+        if flags & 0x80 != 0 {
+            pos = pos.checked_add(2)?;
+        }
+        if flags & 0x40 != 0 {
+            let url_len = usize::from(*data.get(pos)?);
+            pos = pos.checked_add(1)?.checked_add(url_len)?;
+        }
+        if flags & 0x20 != 0 {
+            pos = pos.checked_add(2)?;
+        }
+        if pos > es_end {
+            return None;
+        }
+    }
+    // DecoderConfigDescrTag (0x04).
+    if data.get(pos) != Some(&0x04) {
+        return None;
+    }
+    pos += 1;
+    let (dc_len, next) = read_descriptor_len(data, pos)?;
+    let dc_end = next.checked_add(dc_len)?.min(data.len());
+    // 13-byte DecoderConfigDescriptor header.
+    pos = next.checked_add(13)?;
+    while pos < dc_end {
+        let tag = *data.get(pos)?;
+        pos += 1;
+        let (desc_len, payload_start) = read_descriptor_len(data, pos)?;
+        let payload_end = payload_start.checked_add(desc_len)?;
+        if payload_end > dc_end {
+            return None;
+        }
+        if tag == 0x05 {
+            return Some(esds.slice(payload_start..payload_end));
+        }
+        pos = payload_end;
+    }
+    None
+}
+
+/// Parse `sampling_frequency` and `channel_configuration` from an AAC
+/// `AudioSpecificConfig` (ISO/IEC 14496-3 §1.6.2.1 Table 1.19).
+fn parse_audio_specific_config(asc: &[u8]) -> Option<(u32, Option<u8>)> {
+    let read_bits = |bit_offset: &mut usize, count: usize| -> Option<u32> {
+        let mut val = 0u32;
+        for _ in 0..count {
+            let byte_idx = *bit_offset / 8;
+            let bit_in_byte = 7 - (*bit_offset % 8);
+            let bit = u32::from((*asc.get(byte_idx)? >> bit_in_byte) & 1);
+            val = (val << 1) | bit;
+            *bit_offset += 1;
+        }
+        Some(val)
+    };
+
+    let mut bit_offset = 0usize;
+    let object_type = read_bits(&mut bit_offset, 5)?;
+    if object_type == 31 {
+        let _ext = read_bits(&mut bit_offset, 6)?;
+    }
+    let freq_index = read_bits(&mut bit_offset, 4)? as usize;
+    let sample_rate = if freq_index == 0x0F {
+        read_bits(&mut bit_offset, 24)?
+    } else {
+        *AAC_SAMPLE_RATES.get(freq_index)?
+    };
+    if sample_rate == 0 {
+        return None;
+    }
+    let ch_cfg = read_bits(&mut bit_offset, 4)? as u8;
+    let channels = match ch_cfg {
+        1..=6 => Some(ch_cfg),
+        7 => Some(8),
+        _ => None,
+    };
+    Some((sample_rate, channels))
 }
 
 fn fourcc_to_string(fourcc: &[u8; 4]) -> String {
@@ -174,6 +406,83 @@ fn fourcc_to_string(fourcc: &[u8; 4]) -> String {
 }
 
 impl InitSegmentInfo {
+    /// Raw video codec configuration bytes (`av1C` / `hvcC` / `avcC`) for the
+    /// primary recognized video codec, if present.
+    pub fn video_config_bytes(&self) -> Option<&[u8]> {
+        if self.has_av1 {
+            self.av1c_data.as_deref()
+        } else if self.has_h265 {
+            self.hvcc_data.as_deref()
+        } else if self.has_h264 {
+            self.avcc_data.as_deref()
+        } else {
+            None
+        }
+    }
+
+    /// Raw audio codec configuration bytes (`AudioSpecificConfig` / `dac3` /
+    /// `dec3` / `dOps`), if present.
+    pub fn audio_config_bytes(&self) -> Option<&[u8]> {
+        self.audio_config_data.as_deref()
+    }
+
+    /// Build a [`VideoCodecInfo`] snapshot from this parsed init segment.
+    ///
+    /// Uses normalized codec family names (`"AVC"`, `"HEVC"`, `"AV1"`) matching
+    /// `flv-fix`. Callers supply the CRC32 `signature` of [`Self::video_config_bytes`].
+    pub fn video_codec_info(&self, signature: u32) -> Option<VideoCodecInfo> {
+        let (codec, profile, level) = if self.has_av1 {
+            let (p, l) = self
+                .av1c_data
+                .as_deref()
+                .filter(|b| b.len() >= 2)
+                .map(|b| (Some((b[1] >> 5) & 0x07), Some(b[1] & 0x1F)))
+                .unwrap_or((None, None));
+            ("AV1", p, l)
+        } else if self.has_h265 {
+            let (p, l) = self
+                .hvcc_data
+                .as_deref()
+                .filter(|b| b.len() >= 13)
+                .map(|b| (Some(b[1] & 0x1F), Some(b[12])))
+                .unwrap_or((None, None));
+            ("HEVC", p, l)
+        } else if self.has_h264 {
+            let (p, l) = self
+                .avcc_data
+                .as_deref()
+                .filter(|b| b.len() >= 4)
+                .map(|b| (Some(b[1]), Some(b[3])))
+                .unwrap_or((None, None));
+            ("AVC", p, l)
+        } else {
+            return None;
+        };
+
+        let resolution = self.video_resolution.or(self.sample_entry_resolution);
+        Some(VideoCodecInfo {
+            codec: codec.to_string(),
+            profile,
+            level,
+            width: resolution.map(|r| r.width),
+            height: resolution.map(|r| r.height),
+            signature,
+        })
+    }
+
+    /// Build an [`AudioCodecInfo`] snapshot from this parsed init segment.
+    ///
+    /// Callers supply the CRC32 `signature` of [`Self::audio_config_bytes`].
+    pub fn audio_codec_info(&self, signature: u32) -> Option<AudioCodecInfo> {
+        let codec = self.audio_codec?;
+        Some(AudioCodecInfo {
+            codec: codec.to_string(),
+            sample_rate: self.audio_sample_rate,
+            channels: self.audio_channels,
+            signature,
+        })
+    }
+
     fn video_resolution_from_codec_config(&self) -> Option<Resolution> {
         if self.has_av1 {
             let av1c = self.av1c_data.as_ref()?;
@@ -254,6 +563,27 @@ mod tests {
 
         let aac = parse_init_segment(&fixture!("init/aac-mono.mp4"));
         assert!(aac.has_aac && !aac.has_h264);
+        let aac_info = aac.audio_codec_info(0x1234).expect("aac info");
+        assert_eq!(aac_info.codec, "AAC");
+        assert_eq!(aac_info.sample_rate, Some(48_000));
+        assert_eq!(aac_info.channels, Some(1));
+        assert_eq!(
+            aac.audio_config_bytes(),
+            Some(&[0x11, 0x88, 0x56, 0xe5, 0x00][..])
+        );
+
+        let h264_info = h264.video_codec_info(0xabcd).expect("h264 info");
+        assert_eq!(h264_info.codec, "AVC");
+        assert_eq!((h264_info.profile, h264_info.level), (Some(100), Some(10)));
+        assert_eq!((h264_info.width, h264_info.height), (Some(112), Some(64)));
+
+        let h265_info = h265.video_codec_info(0).expect("h265 info");
+        assert_eq!(h265_info.codec, "HEVC");
+        assert_eq!((h265_info.profile, h265_info.level), (Some(1), Some(30)));
+
+        let av1_info = av1.video_codec_info(0).expect("av1 info");
+        assert_eq!(av1_info.codec, "AV1");
+        assert_eq!((av1_info.profile, av1_info.level), (Some(0), Some(0)));
     }
 
     #[test]

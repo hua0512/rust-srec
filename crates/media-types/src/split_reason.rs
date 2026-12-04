@@ -34,6 +34,88 @@ pub struct AudioCodecInfo {
     pub signature: u32,
 }
 
+/// Media format change observed across a discontinuity boundary.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DiscontinuityChange {
+    /// Video codec configuration changed across the discontinuity.
+    VideoCodec {
+        from: VideoCodecInfo,
+        to: VideoCodecInfo,
+    },
+    /// Audio codec configuration changed across the discontinuity.
+    AudioCodec {
+        from: AudioCodecInfo,
+        to: AudioCodecInfo,
+    },
+    /// Video resolution changed across the discontinuity.
+    Resolution { from: (u32, u32), to: (u32, u32) },
+    /// Structural change (program layout, init segment bytes, etc.) across the discontinuity.
+    StreamStructure { description: String },
+}
+
+impl DiscontinuityChange {
+    /// Convert a format-change [`SplitReason`] into a [`DiscontinuityChange`],
+    /// returning `None` for non-format split reasons.
+    pub fn from_split_reason(reason: SplitReason) -> Option<Self> {
+        match reason {
+            SplitReason::VideoCodecChange { from, to } => Some(Self::VideoCodec { from, to }),
+            SplitReason::AudioCodecChange { from, to } => Some(Self::AudioCodec { from, to }),
+            SplitReason::ResolutionChange { from, to } => Some(Self::Resolution { from, to }),
+            SplitReason::StreamStructureChange { description } => {
+                Some(Self::StreamStructure { description })
+            }
+            _ => None,
+        }
+    }
+}
+
+impl fmt::Display for DiscontinuityChange {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::VideoCodec { from, to } => {
+                write!(f, "video codec change: {} -> {}", from.codec, to.codec)?;
+                if let (Some(w), Some(h)) = (from.width, from.height) {
+                    write!(f, " (from {w}x{h}")?;
+                    if let (Some(w2), Some(h2)) = (to.width, to.height) {
+                        write!(f, " to {w2}x{h2}")?;
+                    }
+                    write!(f, ")")?;
+                } else if let (Some(w2), Some(h2)) = (to.width, to.height) {
+                    write!(f, " (to {w2}x{h2})")?;
+                }
+                Ok(())
+            }
+            Self::AudioCodec { from, to } => {
+                write!(f, "audio codec change: {} -> {}", from.codec, to.codec)
+            }
+            Self::Resolution { from, to } => {
+                write!(
+                    f,
+                    "resolution change: {}x{} -> {}x{}",
+                    from.0, from.1, to.0, to.1
+                )
+            }
+            Self::StreamStructure { description } => {
+                write!(f, "stream structure change: {description}")
+            }
+        }
+    }
+}
+
+/// Diagnostic context attached to a discontinuity when media timestamps jumped
+/// or reset, or when stream format parameters changed across the boundary.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiscontinuityDetails {
+    /// Signed media timestamp jump (`new_start - prev_end`) in milliseconds,
+    /// when both sides of the boundary exposed parseable media timestamps.
+    pub timestamp_delta_ms: Option<i64>,
+    /// Whether post-boundary media timestamps reset near zero after the
+    /// preceding segment ended well past zero.
+    pub timestamp_reset: bool,
+    /// Format/codec/resolution change observed across the discontinuity, if any.
+    pub format_change: Option<DiscontinuityChange>,
+}
+
 /// Reason why a stream split occurred.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SplitReason {
@@ -67,6 +149,9 @@ pub enum SplitReason {
     StreamStructureChange { description: String },
     /// HLS playlist discontinuity tag encountered.
     Discontinuity,
+    /// Discontinuity enriched with observed timeline jump/reset and/or format
+    /// change details.
+    DiscontinuityWithDetails(Box<DiscontinuityDetails>),
     /// HLS playlist `#EXT-X-ENDLIST` tag encountered — authoritative end of
     /// the live stream. Surfaced as the final `HlsData::EndMarker` so the
     /// engine wrapper can promote the terminal event to
@@ -87,7 +172,7 @@ impl SplitReason {
             Self::HeaderReceived => "header_received",
             Self::ResolutionChange { .. } => "resolution_change",
             Self::StreamStructureChange { .. } => "stream_structure_change",
-            Self::Discontinuity => "discontinuity",
+            Self::Discontinuity | Self::DiscontinuityWithDetails(_) => "discontinuity",
             Self::EndOfStream => "end_of_stream",
         }
     }
@@ -128,6 +213,33 @@ impl fmt::Display for SplitReason {
                 write!(f, "stream structure change: {description}")
             }
             Self::Discontinuity => write!(f, "discontinuity"),
+            Self::DiscontinuityWithDetails(details) => {
+                write!(f, "discontinuity")?;
+                let mut has_part = false;
+                let mut sep = |f: &mut fmt::Formatter<'_>| {
+                    if has_part {
+                        write!(f, ", ")
+                    } else {
+                        has_part = true;
+                        write!(f, " (")
+                    }
+                };
+                if let Some(change) = &details.format_change {
+                    sep(f)?;
+                    write!(f, "{change}")?;
+                }
+                if details.timestamp_reset {
+                    sep(f)?;
+                    write!(f, "timestamp reset")?;
+                } else if let Some(delta_ms) = details.timestamp_delta_ms {
+                    sep(f)?;
+                    write!(f, "timestamp jump: {delta_ms:+}ms")?;
+                }
+                if has_part {
+                    write!(f, ")")?;
+                }
+                Ok(())
+            }
             Self::EndOfStream => write!(f, "end of stream"),
         }
     }
