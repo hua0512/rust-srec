@@ -230,8 +230,12 @@ export function isSameOriginUrl(url: string): boolean {
   }
 }
 
+const AUTH_REDIRECT_EXCLUDED_PATHS = ['/login', '/logout'] as const;
+
 /**
- * Narrow a post-login redirect target to a path on this application.
+ * Narrow a post-login redirect target to a path on this application, excluding
+ * auth routes (`/login`, `/logout`) so sign-in cannot loop or immediately sign
+ * back out.
  *
  * The value reaches us through the `redirect` search param, so it is attacker
  * controllable: anything that could resolve to another origin has to be
@@ -251,5 +255,53 @@ export function safeRedirectPath(value: unknown): string | null {
   if (value.includes('\t') || value.includes('\n') || value.includes('\r')) {
     return null;
   }
+
+  let normalizedPath: string;
+  try {
+    const parsed = new URL(value, 'https://srec.invalid');
+    if (
+      parsed.origin !== 'https://srec.invalid' ||
+      parsed.pathname.startsWith('//')
+    ) {
+      return null;
+    }
+
+    const decoded = decodeURIComponent(parsed.pathname);
+    if (decoded.startsWith('//') || decoded.includes('\\')) return null;
+
+    // Re-resolve after percent-decoding so encoded slashes next to dot-segments
+    // (e.g. `/a/..%2flogout` or `/a/..%2f/evil.example`) cannot smuggle a
+    // leading `//` or excluded auth route past the first URL pass. Escape
+    // literal `%` first so valid paths such as `/sessions/100%25` survive.
+    const resolved = new URL(
+      decoded.replace(/%/g, '%25'),
+      'https://srec.invalid',
+    );
+    if (
+      resolved.origin !== 'https://srec.invalid' ||
+      resolved.pathname.startsWith('//')
+    ) {
+      return null;
+    }
+
+    normalizedPath =
+      decodeURIComponent(resolved.pathname)
+        .replace(/\/+/g, '/')
+        .replace(/\/+$/, '')
+        .toLowerCase() || '/';
+  } catch {
+    return null;
+  }
+
+  if (
+    AUTH_REDIRECT_EXCLUDED_PATHS.some(
+      (excluded) =>
+        normalizedPath === excluded ||
+        normalizedPath.startsWith(`${excluded}/`),
+    )
+  ) {
+    return null;
+  }
+
   return value;
 }

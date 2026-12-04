@@ -19,6 +19,18 @@ export const LoginResponseSchema = z.object({
   must_change_password: z.boolean(),
 });
 
+export const PASSWORD_MIN_LENGTH = 8;
+const PASSWORD_LETTER_REGEX = /\p{Alphabetic}/u;
+const PASSWORD_NUMBER_REGEX = /\p{N}/u;
+
+export function evaluatePasswordStrength(password: string) {
+  return {
+    hasMinLength: password.length >= PASSWORD_MIN_LENGTH,
+    hasLetter: PASSWORD_LETTER_REGEX.test(password),
+    hasNumber: PASSWORD_NUMBER_REGEX.test(password),
+  };
+}
+
 // The backend's `validate_password_strength` rules, checked here so the form
 // reports them in the user's language instead of the backend's English error.
 // `\p{Alphabetic}` and `\p{N}` match Rust's `char::is_alphabetic` and
@@ -26,12 +38,18 @@ export const LoginResponseSchema = z.object({
 const newPasswordFields = {
   new_password: z
     .string()
-    .min(8, zodError(msg`Password must be at least 8 characters`))
+    .min(
+      PASSWORD_MIN_LENGTH,
+      zodError(msg`Password must be at least 8 characters`),
+    )
     .regex(
-      /\p{Alphabetic}/u,
+      PASSWORD_LETTER_REGEX,
       zodError(msg`Password must contain at least one letter`),
     )
-    .regex(/\p{N}/u, zodError(msg`Password must contain at least one number`)),
+    .regex(
+      PASSWORD_NUMBER_REGEX,
+      zodError(msg`Password must contain at least one number`),
+    ),
   confirm_password: z
     .string()
     .min(1, zodError(msg`Confirm password is required`)),

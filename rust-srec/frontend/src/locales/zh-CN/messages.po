@@ -70,7 +70,7 @@ msgstr "“{stage}”有 {count, plural, other {# 个分段}}没有运行，因�
 msgid "“{stage}” did not run for {count, plural, one {# part} other {# parts}} because they had no chat."
 msgstr "“{stage}”有 {count, plural, other {# 个分段}}没有运行，因为这些分段没有弹幕。"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:114
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:136
 msgid "“{stageTitle}” has no steps of its own here. Adding this there makes it use its own steps instead of inheriting."
 msgstr "“{stageTitle}”在这里还没有自己的步骤。添加过去后，它会改用自己的步骤，不再继承上层设置。"
 
@@ -126,7 +126,7 @@ msgid "[Video Subtitle] What a clutch play right there!"
 msgstr "【画面字幕】刚才那波极限操作也太帅了吧！"
 
 #. placeholder {0}: presetsData?.pages[0]?.total ?? 0
-#: src/components/pipeline/workflows/step-library.tsx:671
+#: src/components/pipeline/workflows/step-library.tsx:682
 msgid "{0, plural, one {# Action Preset Available} other {# Action Presets Available}}"
 msgstr "{0, plural, other {共 # 个操作预设}}"
 
@@ -815,6 +815,10 @@ msgstr "5. 清理本地文件"
 msgid "7 days"
 msgstr "7 天"
 
+#: src/routes/_authed/change-password.lazy.tsx:229
+msgid "8+ characters"
+msgstr "至少 8 个字符"
+
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:488
 msgid "90 days"
 msgstr "90 天"
@@ -1000,13 +1004,17 @@ msgstr "请选择操作"
 #: src/components/config/backup/restore-shared.tsx:179
 #: src/components/config/backup/restore-shared.tsx:184
 #: src/components/config/backup/restore-shared.tsx:189
-#: src/components/layout/site-header.tsx:76
-#: src/components/pipeline/workflows/step-library.tsx:713
+#: src/components/layout/site-header.tsx:77
+#: src/components/pipeline/workflows/step-library.tsx:746
 #: src/components/proxies/proxy-references.tsx:164
 #: src/lib/menu-list.ts:88
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:213
 msgid "Action presets"
 msgstr "操作预设"
+
+#: src/routes/_authed/change-password.lazy.tsx:155
+msgid "Action required"
+msgstr "需要处理"
 
 #: src/components/streamers/card/stream-actions-menu.tsx:59
 msgid "Actions"
@@ -1181,7 +1189,7 @@ msgstr "添加过滤器"
 msgid "Add Header"
 msgstr "添加请求头"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:135
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:157
 msgid "Add here anyway"
 msgstr "仍然添加到这里"
 
@@ -1250,7 +1258,7 @@ msgid "Add rship argument"
 msgstr "添加 rship 参数"
 
 #: src/components/pipeline/workflows/pipeline-workflow-editor.tsx:46
-#: src/components/pipeline/workflows/step-library.tsx:695
+#: src/components/pipeline/workflows/step-library.tsx:708
 msgid "Add Step"
 msgstr "添加步骤"
 
@@ -1277,7 +1285,7 @@ msgstr "重封装时写入录制的标题、主播和 UTC 录制日期。"
 msgid "Add them in the platform settings."
 msgstr "请在平台设置中添加。"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:37
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:39
 msgid "Add there instead"
 msgstr "改为添加到那里"
 
@@ -1410,7 +1418,7 @@ msgstr "未在 <0>{0}</0> 找到 aliyunpan 可执行文件。请先安装，或�
 msgid "Aliyunpan Executable (Optional)"
 msgstr "aliyunpan 可执行文件（可选）"
 
-#: src/components/pipeline/workflows/step-library.tsx:136
+#: src/components/pipeline/workflows/step-library.tsx:142
 #: src/lib/priority.ts:48
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:371
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:171
@@ -1523,7 +1531,7 @@ msgid "Also set a new sync passphrase"
 msgstr "同时设置新的同步口令"
 
 #: src/components/config/shared/pipeline-lifecycle-canvas.tsx:586
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:814
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:815
 msgid "Also turned on Record Danmu so chat steps can run."
 msgstr "已同时开启录制弹幕，以便弹幕相关步骤正常运行。"
 
@@ -1656,7 +1664,7 @@ msgid "Appended before output filename"
 msgstr "追加到输出文件名之前"
 
 #: src/components/config/shared/pipeline-lifecycle-canvas.tsx:584
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:812
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:813
 msgid "Applied “{label}”"
 msgstr "已应用“{label}”"
 
@@ -1979,9 +1987,9 @@ msgstr "已开启自动滚动"
 msgid "Autofill name from URL"
 msgstr "从 URL 自动填充名称"
 
-#: src/routes/_public/login.lazy.tsx:134
+#: src/components/auth/auth-shell.tsx:102
 msgid "Automate your stream recordings with ease and reliability."
-msgstr "轻松自动化您的直播录制。"
+msgstr "轻松可靠地自动化你的直播录制。"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:713
 msgid "Automatic"
@@ -1999,7 +2007,7 @@ msgstr "自动（按站点匹配）"
 msgid "Automatic follows the delay the stream suggests, else three segments behind the live edge. Finished streams are always recorded from the beginning."
 msgstr "自动：采用流建议的延迟，否则落后直播边缘三个分段。已结束的流始终从头录制。"
 
-#: src/routes/_public/login.lazy.tsx:285
+#: src/routes/_public/login.lazy.tsx:273
 msgid "Automatic sign-in failed"
 msgstr "自动登录失败"
 
@@ -2045,6 +2053,10 @@ msgstr "等待首次检查"
 #: src/components/config/templates/template-editor.tsx:226
 msgid "Back"
 msgstr "返回"
+
+#: src/routes/_authed/change-password.lazy.tsx:143
+msgid "Back to dashboard"
+msgstr "返回仪表盘"
 
 #: src/components/config/engines/engine-editor.tsx:328
 #: src/routes/_authed/_dashboard/config/engines/$engineId.lazy.tsx:50
@@ -2121,7 +2133,7 @@ msgstr "后台"
 msgid "Backoff Multiplier"
 msgstr "退避倍率"
 
-#: src/components/layout/site-header.tsx:65
+#: src/components/layout/site-header.tsx:66
 msgid "Backup"
 msgstr "备份"
 
@@ -2462,7 +2474,7 @@ msgstr "亮景"
 msgid "Browse"
 msgstr "浏览"
 
-#: src/components/pipeline/workflows/step-library.tsx:664
+#: src/components/pipeline/workflows/step-library.tsx:675
 msgid "Browse action presets and workflows to add as steps."
 msgstr "浏览操作预设和工作流，添加为步骤。"
 
@@ -2729,12 +2741,12 @@ msgstr "更改"
 
 #: src/components/layout/site-header.tsx:58
 #: src/components/sidebar/user-menu.tsx:125
-#: src/routes/_authed/change-password.lazy.tsx:131
-#: src/routes/_authed/change-password.lazy.tsx:291
+#: src/routes/_authed/change-password.lazy.tsx:163
+#: src/routes/_authed/change-password.lazy.tsx:279
 msgid "Change Password"
 msgstr "修改密码"
 
-#: src/routes/_authed/change-password.lazy.tsx:129
+#: src/routes/_authed/change-password.lazy.tsx:161
 msgid "Change Password Required"
 msgstr "需要修改密码"
 
@@ -2759,7 +2771,7 @@ msgstr "更改会在所有使用此代理的地方于下一次连接时生效。
 msgid "Changes to accounts are saved right away."
 msgstr "账号的修改会立即保存。"
 
-#: src/routes/_authed/change-password.lazy.tsx:289
+#: src/routes/_authed/change-password.lazy.tsx:276
 msgid "Changing Password..."
 msgstr "正在修改密码..."
 
@@ -2967,11 +2979,11 @@ msgstr "账号配置和自定义请求头不能同时使用"
 msgid "Choose an account or raw cookies, not both"
 msgstr "请选择账号或手动 Cookie，不能同时使用"
 
-#: src/components/pipeline/workflows/step-library.tsx:704
+#: src/components/pipeline/workflows/step-library.tsx:737
 msgid "Choose an action preset or workflow to add as a step."
 msgstr "选择要添加为步骤的操作预设或工作流。"
 
-#: src/components/pipeline/workflows/step-library.tsx:700
+#: src/components/pipeline/workflows/step-library.tsx:733
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "选择这个步骤要使用的操作预设或工作流。"
 
@@ -3100,7 +3112,7 @@ msgstr "CLI 默认值"
 msgid "Click Back up now above to upload your first encrypted snapshot."
 msgstr "点击上方的「立即备份」上传你的第一份加密快照。"
 
-#: src/components/pipeline/workflows/step-library.tsx:947
+#: src/components/pipeline/workflows/step-library.tsx:983
 msgid "Click to add. You can reorder steps in the editor."
 msgstr "点击添加。你可以在编辑器中重新排序步骤。"
 
@@ -3516,7 +3528,7 @@ msgid "Confirm Import"
 msgstr "确认导入"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:151
-#: src/routes/_authed/change-password.lazy.tsx:250
+#: src/routes/_authed/change-password.lazy.tsx:256
 msgid "Confirm new password"
 msgstr "确认新密码"
 
@@ -3526,11 +3538,11 @@ msgid "Confirm new sync passphrase"
 msgstr "确认新同步口令"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:146
-#: src/routes/_authed/change-password.lazy.tsx:244
+#: src/routes/_authed/change-password.lazy.tsx:251
 msgid "Confirm Password"
 msgstr "确认密码"
 
-#: src/api/schemas/auth.ts:37
+#: src/api/schemas/auth.ts:55
 msgid "Confirm password is required"
 msgstr "必须填写确认密码"
 
@@ -3641,7 +3653,7 @@ msgstr "上下文"
 msgid "Continue"
 msgstr "继续"
 
-#: src/routes/_public/login.lazy.tsx:401
+#: src/routes/_public/login.lazy.tsx:366
 msgid "Continue without password"
 msgstr "免密码继续进入"
 
@@ -4202,15 +4214,15 @@ msgstr "CUDA (NVIDIA)"
 msgid "Current Filter Directive"
 msgstr "当前过滤指令"
 
-#: src/routes/_authed/change-password.lazy.tsx:162
+#: src/routes/_authed/change-password.lazy.tsx:198
 msgid "Current password"
 msgstr "当前密码"
 
-#: src/routes/_authed/change-password.lazy.tsx:156
+#: src/routes/_authed/change-password.lazy.tsx:193
 msgid "Current Password"
 msgstr "当前密码"
 
-#: src/api/schemas/auth.ts:54
+#: src/api/schemas/auth.ts:72
 msgid "Current password is required"
 msgstr "必须填写当前密码"
 
@@ -4226,7 +4238,7 @@ msgstr "自定义"
 #: src/components/config/engines/forms/setting-fields.tsx:1216
 #: src/components/config/engines/forms/setting-fields.tsx:1238
 #: src/components/pipeline/presets/default-presets-i18n.ts:72
-#: src/components/pipeline/workflows/step-library.tsx:241
+#: src/components/pipeline/workflows/step-library.tsx:247
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:312
 msgid "Custom"
 msgstr "自定义"
@@ -5265,7 +5277,7 @@ msgstr "不处理弹幕文件"
 msgid "Does not fit this stage — drop to move anyway"
 msgstr "不适合此阶段——松开仍会移动"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:84
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:106
 msgid "Does not fit this stage."
 msgstr "不适合这个阶段。"
 
@@ -5676,7 +5688,7 @@ msgstr "前面的步骤不会把文件传下去，所以它拿不到任何可处
 #: src/components/config/templates/template-card.tsx:150
 #: src/components/credentials/account-row.tsx:232
 #: src/components/credentials/account-row.tsx:290
-#: src/components/layout/site-header.tsx:81
+#: src/components/layout/site-header.tsx:82
 #: src/components/notifications/channel-card.tsx:145
 #: src/components/pipeline/presets/preset-card.tsx:106
 #: src/components/pipeline/recipes/recipe-card.tsx:320
@@ -5911,7 +5923,7 @@ msgstr "引擎、输出与工作流"
 #: src/components/config/backup/restore-shared.tsx:151
 #: src/components/config/engines/engines-panel.tsx:358
 #: src/components/config/templates/template-editor.tsx:290
-#: src/components/layout/site-header.tsx:66
+#: src/components/layout/site-header.tsx:67
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:77
 msgid "Engines"
 msgstr "引擎列表"
@@ -5994,13 +6006,17 @@ msgstr "只填写这一个账号的凭据。切勿混用不同账号的 Cookie�
 msgid "Enter the new credentials in full. Token and login fields left empty are cleared. Saved credentials are never shown."
 msgstr "请完整填写新的凭据。留空的令牌和登录字段会被清除。已保存的凭据不会显示。"
 
-#: src/routes/_public/login.lazy.tsx:149
+#: src/routes/_public/login.lazy.tsx:134
 msgid "Enter your credentials to access your account"
 msgstr "输入你的凭据以登录账户"
 
 #: src/components/config/backup/cloud-backup-setup.tsx:578
 msgid "Enter your existing sync passphrase"
 msgstr "输入已有同步口令"
+
+#: src/routes/_public/login.lazy.tsx:295
+msgid "Enter your username"
+msgstr "输入用户名"
 
 #: src/components/config/license/license-panel.tsx:125
 msgctxt "license-source"
@@ -6065,7 +6081,7 @@ msgstr "事件类型"
 msgid "Event Types"
 msgstr "事件类型"
 
-#: src/components/layout/site-header.tsx:62
+#: src/components/layout/site-header.tsx:63
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:188
 msgid "Events"
 msgstr "事件"
@@ -6154,7 +6170,7 @@ msgstr "执行设置"
 msgid "Execution time (default)"
 msgstr "执行时间（默认）"
 
-#: src/components/layout/site-header.tsx:73
+#: src/components/layout/site-header.tsx:74
 msgid "Executions"
 msgstr "执行记录"
 
@@ -6340,7 +6356,7 @@ msgstr "取消处理管道失败"
 msgid "Failed to cancel upload"
 msgstr "取消上传失败"
 
-#: src/routes/_authed/change-password.lazy.tsx:82
+#: src/routes/_authed/change-password.lazy.tsx:126
 msgid "Failed to change password"
 msgstr "修改密码失败"
 
@@ -6755,7 +6771,7 @@ msgstr "停止下载失败"
 msgid "Failed to switch Aliyun Drive space"
 msgstr "切换阿里云盘空间失败"
 
-#: src/routes/_public/login.lazy.tsx:178
+#: src/routes/_public/login.lazy.tsx:166
 msgid "Failed to switch to local backend"
 msgstr "切换到本地后端失败"
 
@@ -7102,7 +7118,7 @@ msgstr "第一个输入文件路径"
 msgid "First output file path"
 msgstr "第一个输出文件路径"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:100
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:122
 msgid "Fits “{stageTitle}” better."
 msgstr "更适合放在“{stageTitle}”。"
 
@@ -7111,7 +7127,7 @@ msgstr "更适合放在“{stageTitle}”。"
 msgid "Fits {0} better — drop to move anyway"
 msgstr "更适合 {0}——松开仍会移动"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:60
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:62
 msgid "Fits another stage better"
 msgstr "更适合其他阶段"
 
@@ -7410,7 +7426,7 @@ msgstr "全屏弹幕并在左下角消息框渲染礼物、舰长与醒目留言
 msgid "Future edits to the preset will update this step automatically."
 msgstr "以后修改此预设时，该步骤会自动同步更新。"
 
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:830
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:831
 msgid "Future edits to this recipe's workflows will update this configuration."
 msgstr "后续修改此配方关联的工作流时，此配置会自动同步更新。"
 
@@ -7485,7 +7501,7 @@ msgid "Gift items"
 msgstr "礼物数"
 
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:120
-#: src/components/layout/site-header.tsx:72
+#: src/components/layout/site-header.tsx:73
 #: src/components/pipeline/review/review-entry-card.tsx:89
 #: src/components/pipeline/step-in-use-dialog.tsx:110
 #: src/components/proxies/proxy-references.tsx:82
@@ -7528,7 +7544,7 @@ msgstr "全局设置"
 msgid "Go back"
 msgstr "返回"
 
-#: src/components/default-catch-boundary.tsx:58
+#: src/components/default-catch-boundary.tsx:97
 msgid "Go Back"
 msgstr "返回"
 
@@ -7716,7 +7732,7 @@ msgstr "请求头 ({0})"
 msgid "Headers & Proxy"
 msgstr "请求头与代理"
 
-#: src/components/layout/site-header.tsx:79
+#: src/components/layout/site-header.tsx:80
 msgid "Health"
 msgstr "健康"
 
@@ -7742,14 +7758,15 @@ msgstr "屏蔽类型"
 msgid "Hide danmu"
 msgstr "隐藏弹幕"
 
+#: src/components/default-catch-boundary.tsx:55
+msgid "Hide details"
+msgstr "隐藏详情"
+
 #: src/components/config/backup/passphrase-input.tsx:38
 msgid "Hide passphrase"
 msgstr "隐藏口令"
 
-#: src/routes/_authed/change-password.lazy.tsx:184
-#: src/routes/_authed/change-password.lazy.tsx:227
-#: src/routes/_authed/change-password.lazy.tsx:272
-#: src/routes/_public/login.lazy.tsx:354
+#: src/components/auth/auth-input.tsx:89
 msgid "Hide password"
 msgstr "隐藏密码"
 
@@ -7854,8 +7871,8 @@ msgstr "HLS 解析器"
 msgid "HLS stream fixing pipeline"
 msgstr "HLS 流修复管道"
 
-#: src/components/default-catch-boundary.tsx:47
-#: src/components/layout/site-header.tsx:110
+#: src/components/default-catch-boundary.tsx:86
+#: src/components/layout/site-header.tsx:111
 msgid "Home"
 msgstr "主页"
 
@@ -8396,7 +8413,7 @@ msgstr "已开始重试处理任务"
 msgid "Job Timeouts"
 msgstr "任务超时"
 
-#: src/components/layout/site-header.tsx:74
+#: src/components/layout/site-header.tsx:75
 #: src/lib/menu-list.ts:98
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:410
 msgid "Jobs"
@@ -8734,7 +8751,7 @@ msgstr "级别 {level}"
 #: src/components/config/license/license-panel.tsx:281
 #: src/components/config/license/license-panel.tsx:303
 #: src/components/config/license/license-panel.tsx:349
-#: src/components/layout/site-header.tsx:67
+#: src/components/layout/site-header.tsx:68
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:97
 msgid "License"
 msgstr "许可证"
@@ -8808,7 +8825,7 @@ msgid "Link up to three stage workflows under one outcome-focused name."
 msgstr "将最多三个阶段的工作流以结果导向的名称关联在一起。"
 
 #. placeholder {0}: created.name
-#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:828
+#: src/components/config/shared/pipeline-lifecycle-canvas.tsx:829
 msgid "Linked recipe “{0}”"
 msgstr "已关联配方“{0}”"
 
@@ -8910,8 +8927,8 @@ msgstr "正在加载日志..."
 msgid "Loading more logs..."
 msgstr "正在加载更多日志..."
 
-#: src/components/pipeline/workflows/step-library.tsx:805
-#: src/components/pipeline/workflows/step-library.tsx:935
+#: src/components/pipeline/workflows/step-library.tsx:841
+#: src/components/pipeline/workflows/step-library.tsx:971
 msgid "Loading more..."
 msgstr "正在加载更多..."
 
@@ -8928,11 +8945,11 @@ msgstr "正在加载预设详情..."
 msgid "Loading presets: {0}"
 msgstr "正在加载预设：{0}"
 
-#: src/components/pipeline/workflows/step-library.tsx:742
+#: src/components/pipeline/workflows/step-library.tsx:778
 msgid "Loading presets..."
 msgstr "正在加载预设..."
 
-#: src/components/pipeline/workflows/step-library.tsx:823
+#: src/components/pipeline/workflows/step-library.tsx:862
 msgid "Loading workflows..."
 msgstr "正在加载工作流..."
 
@@ -9007,7 +9024,7 @@ msgstr "退出登录"
 msgid "Logged in"
 msgstr "已登录"
 
-#: src/routes/_public/login.lazy.tsx:99
+#: src/routes/_public/login.lazy.tsx:116
 msgid "Logged in successfully"
 msgstr "登录成功"
 
@@ -9053,7 +9070,7 @@ msgstr "日志已暂停"
 msgid "Login"
 msgstr "登录信息"
 
-#: src/routes/_public/login.lazy.tsx:265
+#: src/routes/_public/login.lazy.tsx:253
 msgid "Login failed"
 msgstr "登录失败"
 
@@ -9811,10 +9828,6 @@ msgstr "必须填写名称"
 msgid "Name Z-A"
 msgstr "名称 Z-A"
 
-#: src/routes/_public/login.lazy.tsx:309
-msgid "name@example.com"
-msgstr "name@example.com"
-
 #: src/components/notifications/desktop-channel-dialog.tsx:103
 msgid "Native"
 msgstr "原生"
@@ -9835,11 +9848,11 @@ msgstr "原始分辨率缩略图"
 msgid "Needs a new login"
 msgstr "需要重新登录"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:86
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:108
 msgid "Needs a video and its chat together, which only “{stageTitle}” provides."
 msgstr "需要同时拿到视频和对应的弹幕，只有“{stageTitle}”能提供。"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:91
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:113
 msgid "Needs all parts of the stream together, which only “{stageTitle}” provides."
 msgstr "需要同时拿到本场直播的所有分段，只有“{stageTitle}”能提供。"
 
@@ -9889,7 +9902,7 @@ msgctxt "cloud-backup"
 msgid "Never backed up"
 msgstr "尚未备份"
 
-#: src/components/layout/site-header.tsx:80
+#: src/components/layout/site-header.tsx:81
 msgid "New"
 msgstr "新建"
 
@@ -9902,12 +9915,12 @@ msgid "New notification channel"
 msgstr "新建通知渠道"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:125
-#: src/routes/_authed/change-password.lazy.tsx:201
+#: src/routes/_authed/change-password.lazy.tsx:215
 msgid "New Password"
 msgstr "新密码"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:130
-#: src/routes/_authed/change-password.lazy.tsx:207
+#: src/routes/_authed/change-password.lazy.tsx:220
 msgid "New password (min 8 chars)"
 msgstr "新密码（至少 8 个字符）"
 
@@ -10253,7 +10266,7 @@ msgstr "尚未配置后处理——原始录制文件会原样保留在输出文
 msgid "No preset named <0>{presetName}</0> is defined. If an action goes by that name, this step runs it with its default settings; otherwise the post-processing fails to start. Point the step at an existing preset to see and edit its settings here."
 msgstr "没有名为 <0>{presetName}</0> 的预设。如果有同名的操作，这个步骤会以默认设置运行它；否则后处理将无法启动。把步骤指向一个已有的预设，即可在这里查看和编辑它的设置。"
 
-#: src/components/pipeline/workflows/step-library.tsx:788
+#: src/components/pipeline/workflows/step-library.tsx:824
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:328
 msgid "No presets found"
 msgstr "未找到预设"
@@ -10400,7 +10413,7 @@ msgstr "无上传或复制"
 msgid "No word data"
 msgstr "暂无词频数据"
 
-#: src/components/pipeline/workflows/step-library.tsx:918
+#: src/components/pipeline/workflows/step-library.tsx:954
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:224
 msgid "No workflows found"
 msgstr "未找到工作流"
@@ -10639,7 +10652,7 @@ msgstr "通知保留"
 msgid "Notification Service"
 msgstr "通知服务"
 
-#: src/components/layout/site-header.tsx:61
+#: src/components/layout/site-header.tsx:62
 #: src/lib/menu-list.ts:132
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:178
 msgid "Notifications"
@@ -10812,9 +10825,17 @@ msgstr "开"
 msgid "Once this streamer has at least one recorded stream, you can simulate your post-processing steps against its real files here."
 msgstr "当该主播至少有一场录制记录后，你可以在这里用真实文件模拟后处理步骤的执行效果。"
 
+#: src/routes/_authed/change-password.lazy.tsx:233
+msgid "One letter"
+msgstr "包含字母"
+
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:179
 msgid "One merged MP4"
 msgstr "合并为单个 MP4"
+
+#: src/routes/_authed/change-password.lazy.tsx:237
+msgid "One number"
+msgstr "包含数字"
 
 #: src/components/config/shared/danmu-statistics-card.tsx:87
 msgid "One word per line"
@@ -10963,6 +10984,10 @@ msgstr "可选。"
 msgid "Options"
 msgstr "选项"
 
+#: src/components/auth/auth-provider-section.tsx:75
+msgid "Or continue with"
+msgstr "或使用以下方式登录"
+
 #: src/components/streamers/config/streamer-recording-fields.tsx:118
 msgid "Order this streamer is checked in."
 msgstr "该主播的检查优先顺序。"
@@ -11108,7 +11133,7 @@ msgstr "输出保留时间（天）"
 msgid "Output Settings"
 msgstr "输出设置"
 
-#: src/components/layout/site-header.tsx:75
+#: src/components/layout/site-header.tsx:76
 #: src/components/sessions/overview-tab.tsx:162
 #: src/lib/menu-list.ts:103
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:438
@@ -11336,16 +11361,16 @@ msgstr "透传输入"
 #: src/components/notifications/forms/webhook-form.tsx:272
 #: src/components/notifications/forms/webhook-form.tsx:280
 #: src/components/proxies/proxy-editor-dialog.tsx:314
-#: src/routes/_public/login.lazy.tsx:328
+#: src/routes/_public/login.lazy.tsx:315
 msgid "Password"
 msgstr "密码"
 
 #: src/lib/password-change-redirect.ts:56
-#: src/routes/_public/login.lazy.tsx:94
+#: src/routes/_public/login.lazy.tsx:111
 msgid "Password change required"
 msgstr "请修改密码"
 
-#: src/routes/_authed/change-password.lazy.tsx:70
+#: src/routes/_authed/change-password.lazy.tsx:111
 msgid "Password changed successfully. Please login with your new password."
 msgstr "密码修改成功。请使用新密码登录。"
 
@@ -11353,15 +11378,15 @@ msgstr "密码修改成功。请使用新密码登录。"
 msgid "Password is required"
 msgstr "必须填写密码"
 
-#: src/api/schemas/auth.ts:29
+#: src/api/schemas/auth.ts:43
 msgid "Password must be at least 8 characters"
 msgstr "密码至少需要 8 个字符"
 
-#: src/api/schemas/auth.ts:32
+#: src/api/schemas/auth.ts:47
 msgid "Password must contain at least one letter"
 msgstr "密码至少需要包含一个字母"
 
-#: src/api/schemas/auth.ts:34
+#: src/api/schemas/auth.ts:51
 msgid "Password must contain at least one number"
 msgstr "密码至少需要包含一个数字"
 
@@ -11377,7 +11402,7 @@ msgstr "已启用密码登录，请重新登录后继续。"
 msgid "Password sign-in is on, but this session could not be signed out."
 msgstr "已开启密码登录，但无法退出当前会话。"
 
-#: src/routes/_public/login.lazy.tsx:279
+#: src/routes/_public/login.lazy.tsx:267
 msgid "Password sign-in is required to access this server"
 msgstr "访问此服务器需要输入密码登录"
 
@@ -11391,7 +11416,7 @@ msgstr "启用密码登录前，需要先设置你自己的密码。设置后，
 msgid "Password..."
 msgstr "密码…"
 
-#: src/api/schemas/auth.ts:46
+#: src/api/schemas/auth.ts:64
 msgid "Passwords don't match"
 msgstr "两次输入的密码不一致"
 
@@ -11538,7 +11563,7 @@ msgid "Pick one or more ready-made recipes, or answer a few quick questions to b
 msgstr "选择一个或多个现成配方，或回答几个简单问题自动生成专属方案。"
 
 #: src/components/config/shared-config-editor.tsx:376
-#: src/components/layout/site-header.tsx:60
+#: src/components/layout/site-header.tsx:61
 #: src/lib/menu-list.ts:78
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
 msgid "Pipeline"
@@ -11709,7 +11734,7 @@ msgstr "平台"
 
 #: src/components/config/backup/restore-shared.tsx:157
 #: src/components/config/templates/template-editor.tsx:301
-#: src/components/layout/site-header.tsx:69
+#: src/components/layout/site-header.tsx:70
 #: src/components/pipeline/step-in-use-dialog.tsx:111
 #: src/components/proxies/proxy-references.tsx:91
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:65
@@ -11749,7 +11774,7 @@ msgstr "播放错误"
 msgid "Playback stalled while seeking. Retry to reload the video."
 msgstr "跳转时播放停滞。请重试以重新加载视频。"
 
-#: src/components/layout/site-header.tsx:63
+#: src/components/layout/site-header.tsx:64
 #: src/lib/menu-list.ts:110
 msgid "Player"
 msgstr "播放器"
@@ -11794,7 +11819,7 @@ msgstr "请至少输入一个流链接"
 msgid "Please enter at least one URL"
 msgstr "请至少输入一个 URL"
 
-#: src/routes/_authed/change-password.lazy.tsx:135
+#: src/routes/_authed/change-password.lazy.tsx:170
 msgid "Please enter your new password details"
 msgstr "请输入你的新密码信息"
 
@@ -12202,7 +12227,7 @@ msgstr "保护设置"
 msgid "Protocol Settings"
 msgstr "协议设置"
 
-#: src/components/layout/site-header.tsx:68
+#: src/components/layout/site-header.tsx:69
 #: src/components/proxies/proxies-panel.tsx:241
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:83
 msgid "Proxies"
@@ -12998,7 +13023,7 @@ msgstr "若输出文件已存在则替换"
 
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:145
 #: src/components/pipeline/workflows/flow-editor/step-node.tsx:146
-#: src/components/pipeline/workflows/step-library.tsx:693
+#: src/components/pipeline/workflows/step-library.tsx:706
 #: src/components/pipeline/workflows/steps-list.tsx:210
 #: src/components/pipeline/workflows/steps-list.tsx:211
 msgid "Replace Step"
@@ -13174,10 +13199,6 @@ msgstr "从备份文件恢复"
 msgid "Restore Options"
 msgstr "恢复选项"
 
-#: src/routes/_public/login.lazy.tsx:370
-msgid "Restore password"
-msgstr "重置密码"
-
 #: src/components/config/backup/cloud-backup-dialogs.tsx:421
 msgid "Restore Successful"
 msgstr "恢复成功"
@@ -13300,7 +13321,7 @@ msgstr "等待重试…"
 msgid "Review recorded streams and manage archives"
 msgstr "查看录制内容并管理归档"
 
-#: src/components/layout/site-header.tsx:78
+#: src/components/layout/site-header.tsx:79
 #: src/components/pipeline/review/review-setups-notice.tsx:42
 #: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:42
 msgid "Review setups"
@@ -13796,7 +13817,7 @@ msgstr "滚动区域比例（0–1）"
 msgid "SD / Low"
 msgstr "标清 / 低清"
 
-#: src/components/pipeline/workflows/step-library.tsx:723
+#: src/components/pipeline/workflows/step-library.tsx:756
 msgid "Search by name or description..."
 msgstr "按名称或描述搜索..."
 
@@ -14355,7 +14376,7 @@ msgstr "Shell 命令"
 msgid "Show"
 msgstr "定位文件"
 
-#: src/components/pipeline/workflows/step-library.tsx:282
+#: src/components/pipeline/workflows/step-library.tsx:288
 msgid "Show {hiddenCount} more"
 msgstr "展开其余 {hiddenCount} 项"
 
@@ -14373,11 +14394,15 @@ msgstr "显示全部 {0} 位"
 msgid "Show danmu"
 msgstr "显示弹幕"
 
+#: src/components/default-catch-boundary.tsx:60
+msgid "Show details"
+msgstr "显示详情"
+
 #: src/components/streamers/progress-indicator.tsx:67
 msgid "Show download details"
 msgstr "显示录制下载详情"
 
-#: src/components/pipeline/workflows/step-library.tsx:277
+#: src/components/pipeline/workflows/step-library.tsx:283
 msgid "Show fewer"
 msgstr "收起"
 
@@ -14395,10 +14420,7 @@ msgstr "收起"
 msgid "Show passphrase"
 msgstr "显示口令"
 
-#: src/routes/_authed/change-password.lazy.tsx:186
-#: src/routes/_authed/change-password.lazy.tsx:229
-#: src/routes/_authed/change-password.lazy.tsx:274
-#: src/routes/_public/login.lazy.tsx:356
+#: src/components/auth/auth-input.tsx:91
 msgid "Show password"
 msgstr "显示密码"
 
@@ -14427,7 +14449,7 @@ msgid "Sidebar Layout"
 msgstr "侧边栏布局"
 
 #: src/integrations/lingui/router-plugin.test.tsx:42
-#: src/routes/_public/login.lazy.tsx:381
+#: src/routes/_public/login.lazy.tsx:343
 msgid "Sign In"
 msgstr "登录"
 
@@ -14443,9 +14465,18 @@ msgstr "使用平台 App 扫描二维码登录，无需复制粘贴。"
 msgid "Sign in to the server before using the stream proxy."
 msgstr "使用直播代理前，请先登录服务器。"
 
+#: src/components/layout/site-header.tsx:59
 #: src/components/sidebar/user-menu.tsx:136
 msgid "Sign out"
 msgstr "退出登录"
+
+#: src/routes/_public/login.lazy.tsx:104
+msgid "Sign-in succeeded, but the browser did not save the session cookie. Check that cookies are enabled for this site and try again."
+msgstr "登录已通过验证，但浏览器未保存会话 Cookie。请检查浏览器是否允许此站点保存 Cookie 后重试。"
+
+#: src/routes/_public/login.lazy.tsx:101
+msgid "Sign-in succeeded, but the browser did not save the session cookie. Use HTTPS, configure your reverse proxy to send X-Forwarded-Proto: http, or set COOKIE_SECURE=false."
+msgstr "登录已通过验证，但浏览器未保存会话 Cookie。请改用 HTTPS、在反向代理中透传 X-Forwarded-Proto: http，或设置 COOKIE_SECURE=false。"
 
 #: src/lib/split-reason.ts:197
 #: src/lib/split-reason.ts:239
@@ -14460,8 +14491,8 @@ msgstr "暂时无法登录。请检查账号状态后重试。"
 msgid "Signing in with this account kept failing. Check its status or log in again."
 msgstr "该账号多次登录失败。请检查其状态，或重新登录。"
 
-#: src/routes/_public/login.lazy.tsx:379
-#: src/routes/_public/login.lazy.tsx:398
+#: src/routes/_public/login.lazy.tsx:340
+#: src/routes/_public/login.lazy.tsx:361
 msgid "Signing in..."
 msgstr "正在登录..."
 
@@ -14556,7 +14587,7 @@ msgstr "跳过的文件"
 #. placeholder {0}: formatKinds(i18n, action.skips)
 #. placeholder {0}: formatKinds(i18n, skipsAtSegment)
 #: src/components/pipeline/stage-chips.tsx:34
-#: src/components/pipeline/workflows/step-library.tsx:196
+#: src/components/pipeline/workflows/step-library.tsx:202
 msgid "Skips {0} files"
 msgstr "跳过{0}文件"
 
@@ -14609,7 +14640,7 @@ msgstr "默认轻柔风"
 msgid "Software (CPU)"
 msgstr "软件编码 (CPU)"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:96
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:118
 msgid "Some of its steps fit “{stageTitle}” better."
 msgstr "其中部分步骤更适合放在“{stageTitle}”。"
 
@@ -14621,7 +14652,7 @@ msgstr "部分引用的预设无法解析。此步骤可能删除转换后的结
 msgid "Some setups may be doing nothing"
 msgstr "部分设置可能没有起作用"
 
-#: src/components/default-catch-boundary.tsx:27
+#: src/components/default-catch-boundary.tsx:41
 msgid "Something went wrong!"
 msgstr "发生错误！"
 
@@ -14854,7 +14885,7 @@ msgstr "步骤 ID 必须唯一。"
 msgid "Step Identifier (Unique)"
 msgstr "步骤标识符（唯一）"
 
-#: src/components/pipeline/workflows/step-library.tsx:656
+#: src/components/pipeline/workflows/step-library.tsx:667
 msgid "Step Library"
 msgstr "步骤库"
 
@@ -15251,7 +15282,7 @@ msgstr "切换语言"
 msgid "Switch Theme"
 msgstr "切换主题"
 
-#: src/routes/_public/login.lazy.tsx:219
+#: src/routes/_public/login.lazy.tsx:206
 msgid "Switch to local backend"
 msgstr "切换到本地后端"
 
@@ -15280,7 +15311,7 @@ msgstr "切换回内置本地后端需要重启 Rust-Srec。"
 msgid "Switching modes clears the previous command or program and arguments."
 msgstr "切换模式会清除之前的命令，或程序和参数。"
 
-#: src/routes/_public/login.lazy.tsx:216
+#: src/routes/_public/login.lazy.tsx:203
 msgid "Switching to local backend..."
 msgstr "正在切换到本地后端…"
 
@@ -15303,7 +15334,7 @@ msgstr "同步口令"
 msgid "Sync passphrase updated"
 msgstr "同步口令已更新"
 
-#: src/components/layout/site-header.tsx:64
+#: src/components/layout/site-header.tsx:65
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:142
 msgid "System"
 msgstr "系统"
@@ -15432,7 +15463,7 @@ msgstr "模板"
 #: src/components/config/backup/restore-shared.tsx:109
 #: src/components/config/backup/restore-shared.tsx:114
 #: src/components/config/backup/restore-shared.tsx:119
-#: src/components/layout/site-header.tsx:70
+#: src/components/layout/site-header.tsx:71
 #: src/components/pipeline/step-in-use-dialog.tsx:112
 #: src/components/proxies/proxy-references.tsx:107
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:71
@@ -15671,7 +15702,7 @@ msgstr "用于录制的底层工具。"
 msgid "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 msgstr "{name} 的上传将立即停止。已完成的文件会保留在目标位置，之后可以重试该任务。"
 
-#: src/components/layout/site-header.tsx:71
+#: src/components/layout/site-header.tsx:72
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:111
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:111
 msgid "Theme"
@@ -16089,7 +16120,7 @@ msgstr "如需立即停止使用，请改为禁用它。"
 msgid "Today"
 msgstr "今天"
 
-#: src/components/layout/site-header.tsx:98
+#: src/components/layout/site-header.tsx:99
 msgid "Toggle navigation menu"
 msgstr "切换导航菜单"
 
@@ -16305,8 +16336,8 @@ msgstr "尝试调整日期范围"
 msgid "Try adjusting your filters or limit"
 msgstr "尝试调整过滤器或限制"
 
-#: src/components/pipeline/workflows/step-library.tsx:791
-#: src/components/pipeline/workflows/step-library.tsx:921
+#: src/components/pipeline/workflows/step-library.tsx:827
+#: src/components/pipeline/workflows/step-library.tsx:957
 msgid "Try adjusting your search or filters"
 msgstr "尝试调整搜索或过滤器"
 
@@ -16336,7 +16367,7 @@ msgid "Try again"
 msgstr "重试"
 
 #: src/components/config/templates/template-card.tsx:290
-#: src/components/default-catch-boundary.tsx:42
+#: src/components/default-catch-boundary.tsx:81
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:85
 msgid "Try Again"
 msgstr "重试"
@@ -16566,6 +16597,10 @@ msgstr "更新口令"
 #: src/components/config/desktop/external-tools-card.tsx:48
 msgid "Update recommended"
 msgstr "建议升级"
+
+#: src/routes/_authed/change-password.lazy.tsx:168
+msgid "Update your password before continuing to your account."
+msgstr "继续使用账户前，请先修改密码。"
 
 #: src/components/config/backup/restore-shared.tsx:69
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:529
@@ -16808,7 +16843,7 @@ msgstr "使用引擎设置（{inherited}）"
 msgid "Use engine settings"
 msgstr "使用引擎设置"
 
-#: src/components/pipeline/workflows/misplaced-steps-group.tsx:133
+#: src/components/pipeline/workflows/misplaced-steps-group.tsx:155
 msgid "Use here anyway"
 msgstr "仍然用在这里"
 
@@ -16891,7 +16926,7 @@ msgstr "User-Agent"
 #: src/components/notifications/forms/webhook-form.tsx:251
 #: src/components/notifications/forms/webhook-form.tsx:257
 #: src/components/proxies/proxy-editor-dialog.tsx:277
-#: src/routes/_public/login.lazy.tsx:305
+#: src/routes/_public/login.lazy.tsx:290
 msgid "Username"
 msgstr "用户名"
 
@@ -16906,7 +16941,7 @@ msgstr "必须填写用户名"
 #: src/components/config/backup/restore-shared.tsx:227
 #: src/components/config/backup/restore-shared.tsx:232
 #: src/components/config/backup/restore-shared.tsx:237
-#: src/components/layout/site-header.tsx:59
+#: src/components/layout/site-header.tsx:60
 msgid "Users"
 msgstr "用户"
 
@@ -16938,7 +16973,7 @@ msgstr "使用模板的设置"
 msgid "Using cached license verification because the verification service could not be reached."
 msgstr "无法连接校验服务，当前正在使用本地缓存的离线校验状态。"
 
-#: src/routes/_public/login.lazy.tsx:193
+#: src/routes/_public/login.lazy.tsx:183
 msgid "Using remote server"
 msgstr "当前使用远程服务器"
 
@@ -17313,7 +17348,7 @@ msgstr "工作日"
 msgid "Weekends"
 msgstr "周末"
 
-#: src/routes/_public/login.lazy.tsx:146
+#: src/routes/_public/login.lazy.tsx:133
 msgid "Welcome back"
 msgstr "欢迎回来"
 
@@ -17430,9 +17465,9 @@ msgstr "工作流"
 #: src/components/config/backup/restore-shared.tsx:195
 #: src/components/config/backup/restore-shared.tsx:200
 #: src/components/config/backup/restore-shared.tsx:205
-#: src/components/layout/site-header.tsx:77
+#: src/components/layout/site-header.tsx:78
 #: src/components/pipeline/step-in-use-dialog.tsx:114
-#: src/components/pipeline/workflows/step-library.tsx:716
+#: src/components/pipeline/workflows/step-library.tsx:749
 #: src/lib/menu-list.ts:93
 #: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:136
 msgid "Workflows"

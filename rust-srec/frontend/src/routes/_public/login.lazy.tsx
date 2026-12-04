@@ -1,12 +1,24 @@
+import { memo, useCallback, useState } from 'react';
 import { createLazyFileRoute, useRouter } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { LoginRequestSchema } from '../../api/schemas';
-
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
+import { Trans } from '@lingui/react/macro';
+import { useLingui } from '@lingui/react';
+import { msg } from '@lingui/core/macro';
+import { KeyRound, Loader2, Lock, Server, User } from 'lucide-react';
 import { toast } from 'sonner';
+import type { z } from 'zod';
+
+import { LoginRequestSchema } from '@/api/schemas';
+import { sessionQueryOptions } from '@/api/session';
+import { AuthInput, PasswordInput } from '@/components/auth/auth-input';
+import {
+  AuthProviderSection,
+  type AuthProviderOption,
+} from '@/components/auth/auth-provider-section';
+import { AuthShell } from '@/components/auth/auth-shell';
+import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
@@ -14,51 +26,31 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '../../components/ui/form';
-import { z } from 'zod';
-import { Trans } from '@lingui/react/macro';
-import { useLingui } from '@lingui/react';
-import { msg } from '@lingui/core/macro';
-import { useState, useCallback, memo } from 'react';
-import { Eye, EyeOff, Loader2, Server } from 'lucide-react';
-import { desktopAutoLoginFn, loginFn } from '@/server/functions';
-import { safeRedirectPath } from '@/lib/url';
-import { isLoginFailedError } from '@/lib/api-error';
-import { isDesktopBuild } from '@/utils/desktop';
-import { isTauriRuntime } from '@/utils/tauri';
+} from '@/components/ui/form';
 import { switchDesktopToLocalBackend } from '@/desktop/desktop-backend-switch';
 import { getDesktopSettings } from '@/desktop/desktop-settings';
+import { isLoginFailedError } from '@/lib/api-error';
+import { safeRedirectPath } from '@/lib/url';
+import { desktopAutoLoginFn, loginFn } from '@/server/functions';
+import { isDesktopBuild } from '@/utils/desktop';
 import {
   getDesktopBackendMode,
   getDesktopRemoteUrl,
 } from '@/utils/session-storage';
+import { isTauriRuntime } from '@/utils/tauri';
 
 export const Route = createLazyFileRoute('/_public/login')({
-  component: LoginComp,
+  component: LoginPage,
 });
 
-const LoginFormSchema = LoginRequestSchema.extend({
-  remember: z.boolean().default(false).optional(),
-});
+type LoginFormValues = z.infer<typeof LoginRequestSchema>;
 
-type LoginFormValues = z.infer<typeof LoginFormSchema>;
-
-const LoginBackground = memo(() => (
-  <div className="absolute inset-0 z-0 overflow-hidden bg-zinc-950">
-    <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-orange-600/95 via-orange-500/90 to-amber-600/90 opacity-95 lg:opacity-100">
-      <div className="absolute top-0 -left-4 w-72 h-72 bg-amber-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
-      <div className="absolute top-0 -right-4 w-72 h-72 bg-orange-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
-      <div className="absolute -bottom-8 left-20 w-72 h-72 bg-rose-400 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
-      <div className="absolute bottom-40 -right-10 w-72 h-72 bg-red-500 rounded-full mix-blend-multiply filter blur-xl opacity-60 animate-blob animation-delay-2000"></div>
-      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-amber-400 rounded-full mix-blend-multiply filter blur-xl opacity-60 animate-blob animation-delay-4000"></div>
-    </div>
-  </div>
-));
-
-LoginBackground.displayName = 'LoginBackground';
+// Populated once backend OAuth/OIDC provider discovery is enabled.
+const EMPTY_AUTH_PROVIDERS: readonly AuthProviderOption[] = [];
 
 function LoginPage() {
   const { i18n } = useLingui();
+  const queryClient = useQueryClient();
   const router = useRouter();
   const search = Route.useSearch();
 
@@ -88,11 +80,36 @@ function LoginPage() {
 
   const handleLoginSuccess = useCallback(
     async (mustChangePassword: boolean) => {
-      await router.invalidate();
+      // Confirm the session actually persisted before announcing success or
+      // navigating: on plain HTTP outside localhost, browsers silently drop a
+      // `Secure` session cookie and `/_authed` would bounce right back here.
+      // Priming the session cache here also lets the `/_authed` guard reuse
+      // the verified session without a second check.
+      const verifiedSession = await queryClient.fetchQuery({
+        ...sessionQueryOptions,
+        staleTime: 0,
+      });
 
-      if (mustChangePassword) {
+      if (!verifiedSession) {
+        const isInsecureHttp =
+          !isDesktopBuild() &&
+          typeof window !== 'undefined' &&
+          window.location.protocol === 'http:';
+        toast.error(
+          isInsecureHttp
+            ? i18n._(
+                msg`Sign-in succeeded, but the browser did not save the session cookie. Use HTTPS, configure your reverse proxy to send X-Forwarded-Proto: http, or set COOKIE_SECURE=false.`,
+              )
+            : i18n._(
+                msg`Sign-in succeeded, but the browser did not save the session cookie. Check that cookies are enabled for this site and try again.`,
+              ),
+        );
+        return;
+      }
+
+      if (mustChangePassword || verifiedSession.mustChangePassword) {
         toast.warning(i18n._(msg`Password change required`));
-        void router.navigate({ to: '/change-password', replace: true });
+        await router.navigate({ to: '/change-password', replace: true });
         return;
       }
 
@@ -103,197 +120,165 @@ function LoginPage() {
       // pathname instead of parsing it.
       const target = safeRedirectPath(search.redirect);
       if (target) {
-        void router.navigate({ href: target, replace: true });
+        await router.navigate({ href: target, replace: true });
         return;
       }
-      void router.navigate({ to: '/dashboard', replace: true });
+      await router.navigate({ to: '/dashboard', replace: true });
     },
-    [i18n, router, search.redirect],
+    [i18n, queryClient, router, search.redirect],
   );
 
   return (
-    <div className="container relative min-h-screen flex-col items-center justify-center grid lg:max-w-none lg:grid-cols-2 lg:px-0">
-      {/* Background for Mobile */}
-      <div className="lg:hidden">
-        <LoginBackground />
-      </div>
-
-      <div className="relative hidden w-full h-full flex-col p-10 text-white dark:border-r lg:flex overflow-hidden z-10">
-        <LoginBackground />
-        <div className="relative z-20 flex items-center text-lg font-medium">
-          <img
-            src="/stream-rec-white.svg"
-            alt="Rust-Srec Logo"
-            className="mr-2 h-8 w-8"
-          />
-          Rust-Srec
-        </div>
-        <div className="relative z-20 mt-auto">
-          <blockquote className="space-y-2">
-            <p className="text-lg">
-              <Trans>
-                Automate your stream recordings with ease and reliability.
-              </Trans>
-            </p>
-          </blockquote>
-        </div>
-      </div>
-
-      <div className="relative z-10 w-full h-full flex items-center justify-center p-4 lg:p-8">
-        <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px] bg-background/60 backdrop-blur-md lg:bg-transparent lg:backdrop-blur-none p-8 rounded-xl border border-white/20 shadow-xl lg:border-none lg:shadow-none lg:p-0">
-          <div className="flex flex-col space-y-2 text-center">
-            <h1 className="text-2xl font-semibold tracking-tight">
-              <Trans>Welcome back</Trans>
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              <Trans>Enter your credentials to access your account</Trans>
-            </p>
-          </div>
-          <LoginForm
-            onSuccess={handleLoginSuccess}
-            showContinueWithoutPassword={showContinueWithoutPassword}
-          />
-          {isDesktopRuntime && desktopBackendMode === 'remote' && (
-            <RemoteBackendEscapeHatch remoteUrl={desktopRemoteUrl} />
-          )}
-        </div>
-      </div>
-    </div>
+    <AuthShell
+      title={<Trans>Welcome back</Trans>}
+      description={<Trans>Enter your credentials to access your account</Trans>}
+      afterCard={
+        isDesktopRuntime && desktopBackendMode === 'remote' ? (
+          <RemoteBackendEscapeHatch remoteUrl={desktopRemoteUrl} />
+        ) : undefined
+      }
+    >
+      <LoginForm
+        onSuccess={handleLoginSuccess}
+        showContinueWithoutPassword={showContinueWithoutPassword}
+        providers={EMPTY_AUTH_PROVIDERS}
+      />
+    </AuthShell>
   );
 }
 
-const RemoteBackendEscapeHatch = memo(
-  ({ remoteUrl }: { remoteUrl: string | null }) => {
-    const { i18n } = useLingui();
-    const [isSwitching, setIsSwitching] = useState(false);
+const RemoteBackendEscapeHatch = memo(function RemoteBackendEscapeHatch({
+  remoteUrl,
+}: {
+  remoteUrl: string | null;
+}) {
+  const { i18n } = useLingui();
+  const [isSwitching, setIsSwitching] = useState(false);
 
-    const handleSwitchToLocal = useCallback(async () => {
-      setIsSwitching(true);
-      try {
-        await switchDesktopToLocalBackend();
-      } catch (error: unknown) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : i18n._(msg`Failed to switch to local backend`);
-        toast.error(message);
-        setIsSwitching(false);
-      }
-    }, [i18n]);
+  const handleSwitchToLocal = useCallback(async () => {
+    setIsSwitching(true);
+    try {
+      await switchDesktopToLocalBackend();
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : i18n._(msg`Failed to switch to local backend`);
+      toast.error(message);
+      setIsSwitching(false);
+    }
+  }, [i18n]);
 
-    return (
-      <div className="rounded-lg border border-border/70 bg-muted/40 p-3.5 space-y-3">
-        <div className="flex items-start gap-2.5">
-          <Server
-            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <p className="text-xs font-medium text-foreground">
-              <Trans>Using remote server</Trans>
-            </p>
-            {remoteUrl && (
-              <p className="font-mono text-xs text-muted-foreground break-all">
-                {remoteUrl}
-              </p>
-            )}
-          </div>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="w-full"
-          disabled={isSwitching}
-          onClick={() => void handleSwitchToLocal()}
+  return (
+    <div className="space-y-3 rounded-xl border border-border/80 bg-card/85 p-4 shadow-xs backdrop-blur-md dark:border-white/[0.08] dark:bg-card/70">
+      <div className="flex items-start gap-3">
+        <div
+          aria-hidden="true"
+          className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
         >
-          {isSwitching ? (
-            <>
-              <Loader2
-                className="mr-2 size-4 animate-spin"
-                aria-hidden="true"
-              />
-              <Trans>Switching to local backend...</Trans>
-            </>
-          ) : (
-            <Trans>Switch to local backend</Trans>
+          <Server className="size-4" />
+        </div>
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <p className="text-xs font-medium text-foreground">
+            <Trans>Using remote server</Trans>
+          </p>
+          {remoteUrl && (
+            <p className="font-mono text-xs text-muted-foreground break-all">
+              {remoteUrl}
+            </p>
           )}
-        </Button>
+        </div>
       </div>
-    );
-  },
-);
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="h-9 w-full rounded-lg"
+        disabled={isSwitching}
+        onClick={() => void handleSwitchToLocal()}
+      >
+        {isSwitching ? (
+          <>
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            <Trans>Switching to local backend...</Trans>
+          </>
+        ) : (
+          <Trans>Switch to local backend</Trans>
+        )}
+      </Button>
+    </div>
+  );
+});
 
-RemoteBackendEscapeHatch.displayName = 'RemoteBackendEscapeHatch';
+const LoginForm = memo(function LoginForm({
+  onSuccess,
+  showContinueWithoutPassword,
+  providers = EMPTY_AUTH_PROVIDERS,
+  loadingProviderId = null,
+}: {
+  onSuccess: (mustChangePassword: boolean) => Promise<void> | void;
+  showContinueWithoutPassword: boolean;
+  providers?: readonly AuthProviderOption[];
+  loadingProviderId?: string | null;
+}) {
+  const { i18n } = useLingui();
+  const [isAutoLoggingIn, setIsAutoLoggingIn] = useState(false);
 
-const LoginForm = memo(
-  ({
-    onSuccess,
-    showContinueWithoutPassword,
-  }: {
-    onSuccess: (mustChangePassword: boolean) => Promise<void> | void;
-    showContinueWithoutPassword: boolean;
-  }) => {
-    const { i18n } = useLingui();
-    const [showPassword, setShowPassword] = useState(false);
-    const [isAutoLoggingIn, setIsAutoLoggingIn] = useState(false);
+  const form = useForm<LoginFormValues>({
+    resolver: zodResolver(LoginRequestSchema),
+    defaultValues: {
+      username: '',
+      password: '',
+    },
+  });
 
-    const form = useForm<LoginFormValues>({
-      resolver: zodResolver(LoginFormSchema),
-      defaultValues: {
-        username: '',
-        password: '',
-        remember: false,
-      },
-    });
+  const isCredentialBusy = form.formState.isSubmitting || isAutoLoggingIn;
+  const isBusy = isCredentialBusy || loadingProviderId !== null;
 
-    const onSubmit = async (values: LoginFormValues) => {
-      try {
-        const response = await loginFn({
-          data: {
-            username: values.username,
-            password: values.password,
-            device_info: navigator.userAgent,
-          },
-        });
+  const onSubmit = async (values: LoginFormValues) => {
+    try {
+      const response = await loginFn({
+        data: {
+          username: values.username,
+          password: values.password,
+          device_info: navigator.userAgent,
+        },
+      });
 
-        await onSuccess(!!response.mustChangePassword);
-      } catch (error: unknown) {
-        const errorMessage =
-          error instanceof Error && !isLoginFailedError(error)
-            ? error.message
-            : i18n._(msg`Login failed`);
-        toast.error(errorMessage);
+      await onSuccess(!!response.mustChangePassword);
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error && !isLoginFailedError(error)
+          ? error.message
+          : i18n._(msg`Login failed`);
+      toast.error(errorMessage);
+    }
+  };
+
+  const handleContinueWithoutPassword = useCallback(async () => {
+    setIsAutoLoggingIn(true);
+    try {
+      const session = await desktopAutoLoginFn();
+      if (session) {
+        await onSuccess(!!session.mustChangePassword);
+        return;
       }
-    };
+      toast.info(
+        i18n._(msg`Password sign-in is required to access this server`),
+      );
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : i18n._(msg`Automatic sign-in failed`);
+      toast.error(errorMessage);
+    } finally {
+      setIsAutoLoggingIn(false);
+    }
+  }, [i18n, onSuccess]);
 
-    const handleContinueWithoutPassword = useCallback(async () => {
-      setIsAutoLoggingIn(true);
-      try {
-        const session = await desktopAutoLoginFn();
-        if (session) {
-          await onSuccess(!!session.mustChangePassword);
-          return;
-        }
-        toast.info(
-          i18n._(msg`Password sign-in is required to access this server`),
-        );
-      } catch (error: unknown) {
-        const errorMessage =
-          error instanceof Error
-            ? error.message
-            : i18n._(msg`Automatic sign-in failed`);
-        toast.error(errorMessage);
-      } finally {
-        setIsAutoLoggingIn(false);
-      }
-    }, [i18n, onSuccess]);
-
-    const togglePasswordVisibility = useCallback(() => {
-      setShowPassword((prev) => !prev);
-    }, []);
-
-    return (
+  return (
+    <div className="space-y-5">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FormField
@@ -305,20 +290,22 @@ const LoginForm = memo(
                   <Trans>Username</Trans>
                 </FormLabel>
                 <FormControl>
-                  <Input
-                    placeholder={i18n._(msg`name@example.com`)}
-                    {...field}
-                    className="bg-background/50 lg:bg-background"
+                  <AuthInput
+                    leadingIcon={<User />}
+                    placeholder={i18n._(msg`Enter your username`)}
+                    disabled={isBusy}
                     autoComplete="username"
                     autoCapitalize="none"
                     autoCorrect="off"
                     spellCheck={false}
+                    {...field}
                   />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
+
           <FormField
             control={form.control}
             name="password"
@@ -327,89 +314,69 @@ const LoginForm = memo(
                 <FormLabel>
                   <Trans>Password</Trans>
                 </FormLabel>
-                <div className="relative">
-                  <FormControl>
-                    <Input
-                      type={showPassword ? 'text' : 'password'}
-                      placeholder="••••••"
-                      {...field}
-                      className="bg-background/50 lg:bg-background pr-10"
-                      autoComplete="current-password"
-                    />
-                  </FormControl>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                    onClick={togglePasswordVisibility}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4 text-muted-foreground" />
-                    ) : (
-                      <Eye className="h-4 w-4 text-muted-foreground" />
-                    )}
-                    <span className="sr-only">
-                      {showPassword ? (
-                        <Trans>Hide password</Trans>
-                      ) : (
-                        <Trans>Show password</Trans>
-                      )}
-                    </span>
-                  </Button>
-                </div>
+                <FormControl>
+                  <PasswordInput
+                    leadingIcon={<Lock />}
+                    placeholder="••••••••"
+                    disabled={isBusy}
+                    autoComplete="current-password"
+                    {...field}
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-          <div className="flex items-center justify-between">
-            <a
-              href="#"
-              className="text-sm font-medium text-primary hover:text-primary/80 underline-offset-4 hover:underline"
-            >
-              <Trans>Restore password</Trans>
-            </a>
-          </div>
-          <Button
-            type="submit"
-            className="w-full"
-            disabled={form.formState.isSubmitting || isAutoLoggingIn}
-          >
-            {form.formState.isSubmitting ? (
-              <Trans>Signing in...</Trans>
-            ) : (
-              <Trans>Sign In</Trans>
-            )}
-          </Button>
-          {showContinueWithoutPassword && (
+
+          <div className="space-y-2.5 pt-1">
             <Button
-              type="button"
-              variant="secondary"
-              className="w-full"
-              disabled={form.formState.isSubmitting || isAutoLoggingIn}
-              onClick={() => void handleContinueWithoutPassword()}
+              type="submit"
+              className="h-10 w-full rounded-lg font-medium shadow-sm shadow-primary/20"
+              disabled={isBusy}
             >
-              {isAutoLoggingIn ? (
+              {form.formState.isSubmitting ? (
                 <>
-                  <Loader2
-                    className="mr-2 size-4 animate-spin"
-                    aria-hidden="true"
-                  />
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                   <Trans>Signing in...</Trans>
                 </>
               ) : (
-                <Trans>Continue without password</Trans>
+                <Trans>Sign In</Trans>
               )}
             </Button>
-          )}
+
+            {showContinueWithoutPassword && (
+              <Button
+                type="button"
+                variant="secondary"
+                className="h-10 w-full rounded-lg font-medium"
+                disabled={isBusy}
+                onClick={() => void handleContinueWithoutPassword()}
+              >
+                {isAutoLoggingIn ? (
+                  <>
+                    <Loader2
+                      className="size-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                    <Trans>Signing in...</Trans>
+                  </>
+                ) : (
+                  <>
+                    <KeyRound className="size-4" aria-hidden="true" />
+                    <Trans>Continue without password</Trans>
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
         </form>
       </Form>
-    );
-  },
-);
 
-LoginForm.displayName = 'LoginForm';
-
-function LoginComp() {
-  return <LoginPage />;
-}
+      <AuthProviderSection
+        providers={providers}
+        loadingProviderId={loadingProviderId}
+        disabled={isCredentialBusy}
+      />
+    </div>
+  );
+});
