@@ -1,22 +1,21 @@
+import { useEffect, useMemo } from 'react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { JobPresetSchema } from '@/api/schemas';
-import { Form } from '@/components/ui/form';
+import type { Control, FieldValues } from 'react-hook-form';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
-import { useMemo, useEffect } from 'react';
 import { toast } from 'sonner';
-import { PresetMetaForm } from './editor/preset-meta-form';
-import { PresetConfigForm } from './editor/preset-config-form';
-import { PresetSaveFab } from './editor/preset-save-fab';
+import { JobPresetSchema } from '@/api/schemas';
+import { Form } from '@/components/ui/form';
+import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
+import { PresetHero } from './editor/preset-hero';
+import { PresetActionBar } from './editor/preset-action-bar';
+import { ProcessorConfigManager } from './processors/processor-config-manager';
 import {
   getProcessorDefinition,
   getProcessorFormValues,
 } from './processors/registry';
-import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
-import { isDefaultPreset } from './default-presets-i18n';
-import { StepUsageCallout } from '../step-usage';
 
 const BasePresetFormSchema = z.object({
   id: z.string().min(1),
@@ -36,6 +35,32 @@ interface PresetEditorProps {
   title: React.ReactNode;
   onDuplicate?: () => void;
   isDuplicating?: boolean;
+}
+
+function buildInitialValues(
+  initialData?: z.infer<typeof JobPresetSchema> | null,
+): PresetFormValues {
+  if (!initialData) {
+    return {
+      id: '',
+      name: '',
+      description: '',
+      category: 'remux',
+      processor: 'remux',
+      config: getProcessorFormValues(getProcessorDefinition('remux')),
+    };
+  }
+  return {
+    id: initialData.id,
+    name: initialData.name,
+    description: initialData.description || '',
+    category: initialData.category || '',
+    processor: initialData.processor,
+    config: getProcessorFormValues(
+      getProcessorDefinition(initialData.processor),
+      initialData.config,
+    ),
+  };
 }
 
 export function PresetEditor({
@@ -63,33 +88,21 @@ export function PresetEditor({
 
   const form = useForm<PresetFormValues>({
     resolver: zodResolver(PresetFormSchema),
-    defaultValues: {
-      id: '',
-      name: '',
-      description: '',
-      category: '',
-      processor: 'remux',
-      config: getProcessorFormValues(getProcessorDefinition('remux')),
-    },
+    defaultValues: buildInitialValues(initialData),
   });
+
   useEffect(() => {
     if (initialData) {
-      form.reset({
-        id: initialData.id,
-        name: initialData.name,
-        description: initialData.description || '',
-        category: initialData.category || '',
-        processor: initialData.processor,
-        config: getProcessorFormValues(
-          getProcessorDefinition(initialData.processor),
-          initialData.config,
-        ),
-      });
+      form.reset(buildInitialValues(initialData));
     }
   }, [initialData, form]);
 
   const currentProcessor = form.watch('processor');
   const { isDirty } = form.formState;
+
+  const handleDiscard = () => {
+    form.reset(buildInitialValues(initialData));
+  };
 
   const handleSave = form.handleSubmit((values) => {
     form.clearErrors('config');
@@ -121,49 +134,44 @@ export function PresetEditor({
   });
 
   return (
-    <div className="min-h-screen pb-20 pt-4">
-      <div className="max-w-6xl mx-auto p-4 md:p-6 relative space-y-6">
-        {initialData && (
-          <StepUsageCallout
-            kind="preset"
-            users={initialData.used_by}
-            isBuiltIn={isDefaultPreset(initialData.id)}
-            onDuplicate={onDuplicate}
-            isDuplicating={isDuplicating}
-          />
-        )}
+    <div className="min-h-screen pb-16 pt-4">
+      <div className="mx-auto max-w-6xl space-y-5 p-4 md:px-6">
         <Form {...form}>
           <UnsavedChangesGuard when={isDirty && !isUpdating} />
-          {/* Two columns only when the editor itself is wide enough: the app sidebar takes a share
-              of the viewport that a breakpoint cannot see. The query container wraps only the
-              form, so the fixed save button is never inside it. */}
-          <div className="@container">
-            <form className="grid grid-cols-1 @3xl:grid-cols-12 gap-6 @3xl:gap-8 items-start">
-              {/* Left Column: Meta Info */}
-              <div className="@3xl:col-span-4 min-w-0 space-y-6">
-                <PresetMetaForm
-                  form={form}
-                  initialData={initialData}
-                  title={title}
-                />
-              </div>
+          <form
+            className="@container space-y-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleSave(event);
+            }}
+          >
+            <PresetHero
+              form={form}
+              initialData={initialData}
+              title={title}
+              onDuplicate={onDuplicate}
+              isDuplicating={isDuplicating}
+            />
 
-              {/* Right Column: Configuration */}
-              <div className="@3xl:col-span-8 min-w-0 space-y-6">
-                <PresetConfigForm
-                  form={form}
-                  currentProcessor={currentProcessor}
-                />
-              </div>
-            </form>
-          </div>
+            <ProcessorConfigManager
+              processorType={currentProcessor}
+              // Each processor form in the registry is typed against its own config object and
+              // addresses it relative to `pathPrefix`. That relation between a prefix and the
+              // surrounding form is not expressible here, so the control crosses the boundary
+              // under the base form type.
+              control={form.control as unknown as Control<FieldValues>}
+              pathPrefix="config"
+            />
+
+            <PresetActionBar
+              isCreate={!initialData}
+              isDirty={isDirty}
+              isUpdating={isUpdating}
+              onDiscard={handleDiscard}
+              onSave={() => void handleSave()}
+            />
+          </form>
         </Form>
-
-        <PresetSaveFab
-          isDirty={isDirty}
-          isUpdating={isUpdating}
-          onSave={handleSave}
-        />
       </div>
     </div>
   );

@@ -1,27 +1,28 @@
-import { Trans } from '@lingui/react/macro';
-import { FlagFormField } from '@/components/ui/flag-form-field';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import {
-  ProcessorConfigFormProps,
-  useProcessorFieldPath,
-} from './common-props';
-import {
-  ProcessorFormShell,
-  ProcessorSection,
-  ProcessorTextField,
-} from './processor-form-layout';
-import { MetadataConfigSchema } from '../processor-schemas';
-import { z } from 'zod';
 import { useEffect, useRef, useState } from 'react';
 import {
   useFormContext,
   type FieldPath,
   type FieldValues,
 } from 'react-hook-form';
-import { PlusCircle, Trash2, Tags, Mic2, Settings2 } from 'lucide-react';
+import { z } from 'zod';
+import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
+import { Mic2, PlusCircle, Settings2, Tags, Trash2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import {
+  ProcessorConfigFormProps,
+  useProcessorFieldPath,
+} from './common-props';
+import { ProcessorFormRoot } from './processor-form-context';
+import {
+  ProcessorBentoGrid,
+  ProcessorFlagField,
+  ProcessorSection,
+  ProcessorTextField,
+} from './processor-form-layout';
+import { MetadataConfigSchema } from '../processor-schemas';
 
 type MetadataConfig = z.infer<typeof MetadataConfigSchema>;
 
@@ -109,38 +110,38 @@ function CustomMetadataFields({ path }: { path: FieldPath<FieldValues> }) {
     <div className="space-y-3">
       <div className="grid grid-cols-1 gap-2">
         {rows.map((row) => (
-          <div key={row.id} className="flex gap-2 items-center group">
+          <div key={row.id} className="flex items-center gap-2">
             <Input
               placeholder={i18n._(msg`Key`)}
               aria-label={i18n._(msg`Key`)}
               value={row.key}
               onChange={(e) => updateRow(row.id, { key: e.target.value })}
-              className="w-1/3 bg-background/50 border-border/50 focus:bg-background h-9 text-sm"
+              className="h-9 w-1/3 border-border/60 bg-background/80 text-sm"
             />
             <Input
               placeholder={i18n._(msg`Value`)}
               aria-label={i18n._(msg`Value`)}
               value={row.value}
               onChange={(e) => updateRow(row.id, { value: e.target.value })}
-              className="flex-1 bg-background/50 border-border/50 focus:bg-background h-9 text-sm"
+              className="h-9 flex-1 border-border/60 bg-background/80 text-sm"
             />
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="h-9 w-9 text-muted-foreground/50 hover:text-destructive hover:bg-destructive/10"
+              className="size-9 text-muted-foreground/50 hover:bg-destructive/10 hover:text-destructive"
               onClick={() =>
                 writeRows(rows.filter((entry) => entry.id !== row.id))
               }
               aria-label={i18n._(msg`Remove custom tag`)}
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="size-4" />
             </Button>
           </div>
         ))}
       </div>
       {rows.length === 0 && (
-        <div className="text-xs text-muted-foreground text-center py-4 border border-dashed border-border/50 rounded-lg">
+        <div className="rounded-lg border border-dashed border-border/50 py-4 text-center text-xs text-muted-foreground">
           <Trans>No custom tags added</Trans>
         </div>
       )}
@@ -148,10 +149,10 @@ function CustomMetadataFields({ path }: { path: FieldPath<FieldValues> }) {
         type="button"
         variant="outline"
         size="sm"
-        className="w-full border-dashed border-border/60 hover:border-primary/50 hover:bg-primary/5 text-muted-foreground hover:text-primary h-9"
+        className="h-9 w-full border-dashed border-border/60 text-muted-foreground hover:border-primary/50 hover:bg-primary/5 hover:text-primary"
         onClick={addEntry}
       >
-        <PlusCircle className="mr-2 h-3.5 w-3.5" />
+        <PlusCircle className="mr-2 size-3.5" />
         <Trans>Add Custom Tag</Trans>
       </Button>
     </div>
@@ -166,15 +167,18 @@ export function MetadataConfigForm({
   const fieldPath = useProcessorFieldPath<MetadataConfig>(pathPrefix);
 
   return (
-    <ProcessorFormShell>
-      <div className="space-y-6">
-        {/* Track Info Section */}
+    <ProcessorFormRoot
+      schema={MetadataConfigSchema}
+      control={control}
+      pathPrefix={pathPrefix}
+    >
+      <ProcessorBentoGrid>
         <ProcessorSection
           icon={Mic2}
           iconClassName="text-pink-500"
           title={<Trans>Track Information</Trans>}
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <ProcessorTextField
               control={control}
               name={fieldPath('artist')}
@@ -198,7 +202,7 @@ export function MetadataConfigForm({
               label={<Trans>Date</Trans>}
               placeholder={i18n._(msg`YYYY-MM-DD`)}
             />
-            <div className="md:col-span-2">
+            <div className="sm:col-span-2">
               <ProcessorTextField
                 control={control}
                 name={fieldPath('comment')}
@@ -208,7 +212,6 @@ export function MetadataConfigForm({
           </div>
         </ProcessorSection>
 
-        {/* Custom Fields Section */}
         <ProcessorSection
           icon={Tags}
           iconClassName="text-purple-500"
@@ -216,27 +219,31 @@ export function MetadataConfigForm({
         >
           <CustomMetadataFields path={fieldPath('custom')} />
         </ProcessorSection>
+      </ProcessorBentoGrid>
 
-        {/* Options Section */}
-        <ProcessorSection
-          icon={Settings2}
-          iconClassName="text-gray-500"
-          title={<Trans>File Operations</Trans>}
-        >
-          <FlagFormField
-            fieldName={fieldPath('overwrite')}
+      <ProcessorSection
+        icon={Settings2}
+        iconClassName="text-muted-foreground"
+        title={<Trans>File Operations</Trans>}
+      >
+        <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-3">
+          <ProcessorFlagField
+            control={control}
+            name={fieldPath('overwrite')}
             title={<Trans>Overwrite</Trans>}
             description={<Trans>Overwrite existing files</Trans>}
           />
-          <FlagFormField
-            fieldName={fieldPath('remove_input_on_success')}
+          <ProcessorFlagField
+            control={control}
+            name={fieldPath('remove_input_on_success')}
+            danger
             title={<Trans>Remove source on success</Trans>}
             description={
               <Trans>Delete source file after successful processing</Trans>
             }
           />
-        </ProcessorSection>
-      </div>
-    </ProcessorFormShell>
+        </div>
+      </ProcessorSection>
+    </ProcessorFormRoot>
   );
 }

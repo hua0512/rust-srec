@@ -1,28 +1,34 @@
-import { type RshipConfigSchema } from '../processor-schemas';
+import { useMemo } from 'react';
+import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
-import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
-import { FlagFormField } from '@/components/ui/flag-form-field';
 import {
+  Activity,
   Cloud,
-  Settings2,
-  Terminal,
-  ArrowRightLeft,
   Copy,
+  FolderOpen,
+  Gauge,
+  HardDrive,
+  Layers,
   Move,
   RefreshCw,
-  Gauge,
-  Activity,
-  Layers,
-  Timer,
-  HardDrive,
-  FolderOpen,
+  Settings2,
 } from 'lucide-react';
+import { Trans } from '@lingui/react/macro';
+import { useLingui } from '@lingui/react';
+import { msg } from '@lingui/core/macro';
+import { RshipConfigSchema } from '../processor-schemas';
 import {
   ProcessorConfigFormProps,
   useProcessorFieldPath,
 } from './common-props';
 import {
-  ErrorDotTabsTrigger,
+  ProcessorFormRoot,
+  ProcessorOptionsToolbar,
+} from './processor-form-context';
+import {
+  ProcessorBentoGrid,
+  ProcessorDisclosure,
+  ProcessorFlagField,
   ProcessorListField,
   ProcessorNumberField,
   ProcessorSection,
@@ -31,11 +37,8 @@ import {
   ProcessorTextField,
   TimeAnchorField,
   UploadProxySection,
-  useTabValidationError,
+  type DisclosureSummaryChip,
 } from './processor-form-layout';
-import { Trans } from '@lingui/react/macro';
-import { useLingui } from '@lingui/react';
-import { msg } from '@lingui/core/macro';
 import { FieldHint } from './field-hint';
 import { PLACEHOLDER_TOKENS } from '../../constants';
 
@@ -46,11 +49,11 @@ const OPERATIONS = [
     value: 'copy',
     label: (
       <div className="flex items-center gap-2">
-        <Copy className="h-4 w-4 text-green-400" />
+        <Copy className="size-3.5 text-emerald-500" />
         <span>
           <Trans>Copy</Trans>
         </span>
-        <span className="ml-2 text-xs text-muted-foreground/50">
+        <span className="text-xs text-muted-foreground">
           <Trans>(Preserve source)</Trans>
         </span>
       </div>
@@ -60,11 +63,11 @@ const OPERATIONS = [
     value: 'move',
     label: (
       <div className="flex items-center gap-2">
-        <Move className="h-4 w-4 text-orange-400" />
+        <Move className="size-3.5 text-orange-500" />
         <span>
           <Trans>Move</Trans>
         </span>
-        <span className="ml-2 text-xs text-muted-foreground/50">
+        <span className="text-xs text-muted-foreground">
           <Trans>(Delete source)</Trans>
         </span>
       </div>
@@ -74,11 +77,11 @@ const OPERATIONS = [
     value: 'sync',
     label: (
       <div className="flex items-center gap-2">
-        <RefreshCw className="h-4 w-4 text-blue-400" />
+        <RefreshCw className="size-3.5 text-blue-500" />
         <span>
           <Trans>Sync</Trans>
         </span>
-        <span className="ml-2 text-xs text-muted-foreground/50">
+        <span className="text-xs text-muted-foreground">
           <Trans>(Update batch)</Trans>
         </span>
       </div>
@@ -86,21 +89,20 @@ const OPERATIONS = [
   },
 ];
 
-const GENERAL_FIELDS: ReadonlyArray<keyof RshipConfig> = [
+const TARGET_FIELDS: ReadonlyArray<keyof RshipConfig> = [
   'operation',
   'destination_root',
   'time_anchor',
-  'checksum',
-  'strict_source',
-  'proxy_route',
 ];
 
-const ADVANCED_FIELDS: ReadonlyArray<keyof RshipConfig> = [
-  'binary_path',
-  'config_path',
-  'state_dir',
+const SAFETY_FIELDS: ReadonlyArray<keyof RshipConfig> = [
   'max_retries',
+  'checksum',
+  'strict_source',
   'drive_stop_on_upload_limit',
+];
+
+const THROUGHPUT_FIELDS: ReadonlyArray<keyof RshipConfig> = [
   'bwlimit',
   'transfers',
   'part_concurrency',
@@ -108,6 +110,12 @@ const ADVANCED_FIELDS: ReadonlyArray<keyof RshipConfig> = [
   'chunk_size',
   'max_buffer_mem',
   'tpslimit',
+];
+
+const TOOL_FIELDS: ReadonlyArray<keyof RshipConfig> = [
+  'binary_path',
+  'config_path',
+  'state_dir',
   'args',
 ];
 
@@ -117,33 +125,99 @@ export function RshipConfigForm({
 }: ProcessorConfigFormProps) {
   const { i18n } = useLingui();
   const fieldPath = useProcessorFieldPath<RshipConfig>(pathPrefix);
-  const hasGeneralError = useTabValidationError<RshipConfig>(
+
+  const [
+    bwlimit,
+    transfers,
+    adaptive,
+    maxBufferMem,
+    binaryPath,
+    configPath,
+    stateDir,
+    args,
+  ] = useWatch({
     control,
-    fieldPath,
-    GENERAL_FIELDS,
-  );
-  const hasAdvancedError = useTabValidationError<RshipConfig>(
-    control,
-    fieldPath,
-    ADVANCED_FIELDS,
-  );
+    name: [
+      fieldPath('bwlimit'),
+      fieldPath('transfers'),
+      fieldPath('adaptive'),
+      fieldPath('max_buffer_mem'),
+      fieldPath('binary_path'),
+      fieldPath('config_path'),
+      fieldPath('state_dir'),
+      fieldPath('args'),
+    ],
+  }) as [
+    string | undefined,
+    number | undefined,
+    boolean | undefined,
+    string | undefined,
+    string | undefined,
+    string | undefined,
+    string | undefined,
+    string[] | undefined,
+  ];
+
+  const throughputSummary = useMemo<DisclosureSummaryChip[]>(() => {
+    const chips: DisclosureSummaryChip[] = [];
+    if (bwlimit?.trim()) {
+      chips.push({ label: bwlimit.trim(), modified: true });
+    }
+    if (transfers != null) {
+      chips.push({
+        label: i18n._(msg`${transfers} transfers`),
+        modified: true,
+      });
+    }
+    if (adaptive) {
+      chips.push({ label: i18n._(msg`Adaptive`), modified: true });
+    }
+    if (maxBufferMem?.trim()) {
+      chips.push({ label: maxBufferMem.trim(), modified: true });
+    }
+    if (chips.length === 0) {
+      chips.push({ label: i18n._(msg`rship defaults`) });
+    }
+    return chips;
+  }, [i18n, bwlimit, transfers, adaptive, maxBufferMem]);
+
+  const toolSummary = useMemo<DisclosureSummaryChip[]>(() => {
+    const chips: DisclosureSummaryChip[] = [];
+    if (binaryPath?.trim()) {
+      chips.push({ label: binaryPath.trim(), modified: true });
+    }
+    if (configPath?.trim()) {
+      chips.push({ label: i18n._(msg`Custom config`), modified: true });
+    }
+    if (stateDir?.trim()) {
+      chips.push({ label: i18n._(msg`Custom state dir`), modified: true });
+    }
+    const count = Array.isArray(args) ? args.length : 0;
+    if (count > 0) {
+      chips.push({
+        label: i18n._(msg`${count} extra args`),
+        modified: true,
+      });
+    }
+    if (chips.length === 0) {
+      chips.push({ label: i18n._(msg`Default paths`) });
+    }
+    return chips;
+  }, [i18n, binaryPath, configPath, stateDir, args]);
 
   return (
-    <Tabs defaultValue="general" className="w-full">
-      <TabsList className="grid w-full grid-cols-2 mb-4 bg-muted/20 p-1">
-        <ErrorDotTabsTrigger value="general" hasError={hasGeneralError}>
-          <Trans>General</Trans>
-        </ErrorDotTabsTrigger>
-        <ErrorDotTabsTrigger value="advanced" hasError={hasAdvancedError}>
-          <Trans>Advanced</Trans>
-        </ErrorDotTabsTrigger>
-      </TabsList>
+    <ProcessorFormRoot
+      schema={RshipConfigSchema}
+      control={control}
+      pathPrefix={pathPrefix}
+    >
+      <ProcessorOptionsToolbar />
 
-      <TabsContent value="general" className="space-y-4">
+      <ProcessorBentoGrid>
         <ProcessorSection
-          icon={ArrowRightLeft}
-          iconClassName="text-primary"
-          title={<Trans>Operation Mode</Trans>}
+          icon={Cloud}
+          title={<Trans>Target Configuration</Trans>}
+          fields={TARGET_FIELDS}
         >
           <ProcessorSelectField
             control={control}
@@ -159,13 +233,6 @@ export function RshipConfigForm({
             }
             options={OPERATIONS}
           />
-        </ProcessorSection>
-
-        <ProcessorSection
-          icon={Cloud}
-          iconClassName="text-primary"
-          title={<Trans>Target Configuration</Trans>}
-        >
           <ProcessorTextField
             control={control}
             name={fieldPath('destination_root')}
@@ -193,7 +260,7 @@ export function RshipConfigForm({
               </Trans>
             }
             placeholder={i18n._(msg`e.g. gdrive:archive`)}
-            className="font-mono text-sm"
+            className="font-mono text-xs"
           />
           <TimeAnchorField
             control={control}
@@ -205,85 +272,12 @@ export function RshipConfigForm({
               </Trans>
             }
           />
-          <FlagFormField
-            control={control}
-            fieldName={fieldPath('checksum')}
-            title={<Trans>Compare by checksum</Trans>}
-            description={
-              <Trans>
-                Compare existing files by hash instead of size and modification
-                time (--checksum).
-              </Trans>
-            }
-          />
-          <FlagFormField
-            control={control}
-            fieldName={fieldPath('strict_source')}
-            title={<Trans>Snapshot source files before upload</Trans>}
-            description={
-              <Trans>
-                Freeze source files into temporary local snapshots so concurrent
-                writes cannot mutate an upload in flight (--strict-source).
-              </Trans>
-            }
-          />
-        </ProcessorSection>
-
-        <UploadProxySection control={control} name={fieldPath('proxy_route')} />
-      </TabsContent>
-
-      <TabsContent value="advanced" className="space-y-4">
-        <ProcessorSection
-          icon={FolderOpen}
-          iconClassName="text-primary"
-          title={<Trans>Tool Location</Trans>}
-        >
-          <ProcessorTextField
-            control={control}
-            name={fieldPath('binary_path')}
-            label={<Trans>rship Executable (Optional)</Trans>}
-            description={
-              <Trans>
-                Falls back to the RSHIP_PATH environment variable, then PATH
-                lookup.
-              </Trans>
-            }
-            placeholder="rship"
-            className="font-mono text-sm"
-          />
-          <ProcessorTextField
-            control={control}
-            name={fieldPath('config_path')}
-            label={<Trans>Config Path (Optional)</Trans>}
-            description={
-              <Trans>
-                Path to rship's config.toml (--config). Uses RSHIP_CONFIG or
-                rship's default location when empty.
-              </Trans>
-            }
-            placeholder="/app/config/rship/config.toml"
-            className="font-mono text-sm"
-          />
-          <ProcessorTextField
-            control={control}
-            name={fieldPath('state_dir')}
-            label={<Trans>State Directory (Optional)</Trans>}
-            description={
-              <Trans>
-                Directory for rship's SQLite WAL resume checkpoints and OAuth
-                tokens (--state-dir). Uses RSHIP_STATE_DIR or rship's default
-                location when empty.
-              </Trans>
-            }
-            placeholder="/app/config/rship/state"
-            className="font-mono text-sm"
-          />
         </ProcessorSection>
 
         <ProcessorSection
           icon={Settings2}
-          iconClassName="text-primary"
-          title={<Trans>Retry Policy</Trans>}
+          title={<Trans>Safety & Retry Policy</Trans>}
+          fields={SAFETY_FIELDS}
         >
           <ProcessorNumberField
             control={control}
@@ -299,9 +293,31 @@ export function RshipConfigForm({
             step={1}
             placeholder="3"
           />
-          <FlagFormField
+          <ProcessorFlagField
             control={control}
-            fieldName={fieldPath('drive_stop_on_upload_limit')}
+            name={fieldPath('checksum')}
+            title={<Trans>Compare by checksum</Trans>}
+            description={
+              <Trans>
+                Compare existing files by hash instead of size and modification
+                time (--checksum).
+              </Trans>
+            }
+          />
+          <ProcessorFlagField
+            control={control}
+            name={fieldPath('strict_source')}
+            title={<Trans>Snapshot source files before upload</Trans>}
+            description={
+              <Trans>
+                Freeze source files into temporary local snapshots so concurrent
+                writes cannot mutate an upload in flight (--strict-source).
+              </Trans>
+            }
+          />
+          <ProcessorFlagField
+            control={control}
+            name={fieldPath('drive_stop_on_upload_limit')}
             title={<Trans>Stop on Google Drive daily upload limit</Trans>}
             description={
               <Trans>
@@ -312,33 +328,55 @@ export function RshipConfigForm({
             }
           />
         </ProcessorSection>
+      </ProcessorBentoGrid>
 
-        <ProcessorSection
+      <div className="space-y-3">
+        <ProcessorDisclosure<RshipConfig>
+          id="rship-throughput"
           icon={Gauge}
-          iconClassName="text-primary"
           title={<Trans>Throughput</Trans>}
+          summary={throughputSummary}
+          fields={THROUGHPUT_FIELDS}
+          control={control}
+          fieldPath={fieldPath}
         >
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div className="space-y-3">
               <ProcessorSubsectionHeader icon={Activity}>
-                <Trans>Bandwidth</Trans>
+                <Trans>Bandwidth & Rate Limiting</Trans>
               </ProcessorSubsectionHeader>
-              <ProcessorTextField
-                control={control}
-                name={fieldPath('bwlimit')}
-                label={<Trans>Bandwidth Limit</Trans>}
-                description={
-                  <Trans>
-                    Sustained transfer bandwidth cap (--bwlimit), e.g. 20M,
-                    500K, 1G.
-                  </Trans>
-                }
-                placeholder={i18n._(msg`e.g. 20M`)}
-                className="font-mono text-sm"
-              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <ProcessorTextField
+                  control={control}
+                  name={fieldPath('bwlimit')}
+                  label={<Trans>Bandwidth Limit</Trans>}
+                  description={
+                    <Trans>
+                      Sustained transfer bandwidth cap (--bwlimit), e.g. 20M,
+                      500K, 1G.
+                    </Trans>
+                  }
+                  placeholder={i18n._(msg`e.g. 20M`)}
+                  className="font-mono text-xs"
+                />
+                <ProcessorNumberField
+                  control={control}
+                  name={fieldPath('tpslimit')}
+                  label={<Trans>TPS Limit</Trans>}
+                  description={
+                    <Trans>
+                      Max API requests per second (--tpslimit). Leave empty or
+                      set to 0 for unlimited.
+                    </Trans>
+                  }
+                  min={0}
+                  step="any"
+                  placeholder={i18n._(msg`0 = unlimited`)}
+                />
+              </div>
             </div>
 
-            <div className="space-y-3 border-t border-border/30 pt-5">
+            <div className="space-y-3 border-t border-border/40 pt-4">
               <ProcessorSubsectionHeader icon={Layers}>
                 <Trans>Concurrency</Trans>
               </ProcessorSubsectionHeader>
@@ -369,9 +407,9 @@ export function RshipConfigForm({
                   placeholder={i18n._(msg`e.g. 4`)}
                 />
               </div>
-              <FlagFormField
+              <ProcessorFlagField
                 control={control}
-                fieldName={fieldPath('adaptive')}
+                name={fieldPath('adaptive')}
                 title={<Trans>Adaptive concurrency</Trans>}
                 description={
                   <Trans>
@@ -382,7 +420,7 @@ export function RshipConfigForm({
               />
             </div>
 
-            <div className="space-y-3 border-t border-border/30 pt-5">
+            <div className="space-y-3 border-t border-border/40 pt-4">
               <ProcessorSubsectionHeader icon={HardDrive}>
                 <Trans>Memory & Chunking</Trans>
               </ProcessorSubsectionHeader>
@@ -395,7 +433,7 @@ export function RshipConfigForm({
                     <Trans>Upload chunk size override (--chunk-size).</Trans>
                   }
                   placeholder={i18n._(msg`e.g. 64M`)}
-                  className="font-mono text-sm"
+                  className="font-mono text-xs"
                 />
                 <ProcessorTextField
                   control={control}
@@ -408,46 +446,75 @@ export function RshipConfigForm({
                     </Trans>
                   }
                   placeholder={i18n._(msg`e.g. 64M`)}
-                  className="font-mono text-sm"
+                  className="font-mono text-xs"
                 />
               </div>
             </div>
-
-            <div className="space-y-3 border-t border-border/30 pt-5">
-              <ProcessorSubsectionHeader icon={Timer}>
-                <Trans>Rate Limiting</Trans>
-              </ProcessorSubsectionHeader>
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('tpslimit')}
-                label={<Trans>TPS Limit</Trans>}
-                description={
-                  <Trans>
-                    Max API requests per second (--tpslimit). Leave empty or set
-                    to 0 for unlimited.
-                  </Trans>
-                }
-                min={0}
-                step="any"
-                placeholder={i18n._(msg`0 = unlimited`)}
-              />
-            </div>
           </div>
-        </ProcessorSection>
+        </ProcessorDisclosure>
 
-        <ProcessorSection
-          icon={Terminal}
-          iconClassName="text-primary"
-          title={<Trans>Extra Arguments</Trans>}
+        <UploadProxySection control={control} name={fieldPath('proxy_route')} />
+
+        <ProcessorDisclosure<RshipConfig>
+          id="rship-tool"
+          icon={FolderOpen}
+          title={<Trans>Tool Location & Extra Arguments</Trans>}
+          summary={toolSummary}
+          fields={TOOL_FIELDS}
+          control={control}
+          fieldPath={fieldPath}
         >
-          <ProcessorListField
-            control={control}
-            name={fieldPath('args')}
-            description={<Trans>Double click to edit items.</Trans>}
-            placeholder={i18n._(msg`Add rship argument`)}
-          />
-        </ProcessorSection>
-      </TabsContent>
-    </Tabs>
+          <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-4">
+            <ProcessorTextField
+              control={control}
+              name={fieldPath('binary_path')}
+              label={<Trans>rship Executable (Optional)</Trans>}
+              description={
+                <Trans>
+                  Falls back to the RSHIP_PATH environment variable, then PATH
+                  lookup.
+                </Trans>
+              }
+              placeholder="rship"
+              className="font-mono text-xs"
+            />
+            <ProcessorTextField
+              control={control}
+              name={fieldPath('config_path')}
+              label={<Trans>Config Path (Optional)</Trans>}
+              description={
+                <Trans>
+                  Path to rship's config.toml (--config). Uses RSHIP_CONFIG or
+                  rship's default location when empty.
+                </Trans>
+              }
+              placeholder="/app/config/rship/config.toml"
+              className="font-mono text-xs"
+            />
+            <ProcessorTextField
+              control={control}
+              name={fieldPath('state_dir')}
+              label={<Trans>State Directory (Optional)</Trans>}
+              description={
+                <Trans>
+                  Directory for rship's SQLite WAL resume checkpoints and OAuth
+                  tokens (--state-dir). Uses RSHIP_STATE_DIR or rship's default
+                  location when empty.
+                </Trans>
+              }
+              placeholder="/app/config/rship/state"
+              className="font-mono text-xs"
+            />
+            <ProcessorListField
+              control={control}
+              name={fieldPath('args')}
+              label={<Trans>Extra Arguments</Trans>}
+              description={<Trans>Double click to edit items.</Trans>}
+              placeholder={i18n._(msg`Add rship argument`)}
+            />
+          </div>
+        </ProcessorDisclosure>
+      </div>
+    </ProcessorFormRoot>
   );
 }

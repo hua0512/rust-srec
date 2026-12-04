@@ -176,9 +176,7 @@ export function WorkflowEditor({
       </div>
 
       <div className="@container flex-1 max-w-[1600px] mx-auto w-full px-4 md:px-8 py-8 space-y-6">
-        {initialData && (
-          <StepUsageCallout kind="workflow" users={initialData.used_by} />
-        )}
+        {initialData && <StepUsageCallout users={initialData.used_by} />}
         <Form {...form}>
           <UnsavedChangesGuard when={form.formState.isDirty && !isUpdating} />
           <form

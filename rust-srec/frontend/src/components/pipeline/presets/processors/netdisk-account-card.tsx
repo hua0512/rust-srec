@@ -15,10 +15,10 @@ import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
 import { formatBytes } from '@/lib/format';
-import { ProcessorSection } from './processor-form-layout';
+import { cn } from '@/lib/utils';
 
 /** Trimmed binary/config-dir overrides passed to netdisk tool endpoints. */
-export interface NetdiskToolOverrides {
+interface NetdiskToolOverrides {
   binary_path: string | undefined;
   config_dir: string | undefined;
 }
@@ -65,7 +65,7 @@ export function useDebouncedToolOverrides(
 }
 
 /** Base account/binary status fields shared by netdisk tool status responses. */
-export interface NetdiskAccountStatus {
+interface NetdiskAccountStatus {
   resolved_binary_path: string;
   binary_ok: boolean;
   version?: string | null;
@@ -97,7 +97,7 @@ interface NetdiskAccountCardProps<T extends NetdiskAccountStatus> {
 }
 
 /**
- * Shared live CLI status, storage quota, and login/logout card for netdisk
+ * Compact live CLI status, storage quota, and login/logout strip for netdisk
  * uploaders (`BaiduPCS-Go`, `aliyunpan`). Provider-specific copy is passed via
  * `ReactNode` slots so Lingui macros stay statically extractable at each call site.
  */
@@ -131,42 +131,145 @@ export function NetdiskAccountCard<T extends NetdiskAccountStatus>({
         )
       : null;
 
+  const isMissingOrError =
+    !isPending && (isError || (status != null && !status.binary_ok));
+  const isUnauthenticated =
+    !isPending && !isError && Boolean(status?.binary_ok && !status.logged_in);
+
   return (
-    <ProcessorSection
-      icon={UserRound}
-      iconClassName="text-primary"
-      title={title}
-      actions={
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          aria-label={i18n._(msg`Refresh status`)}
-          onClick={onRefresh}
-          disabled={isFetching}
-        >
-          <RefreshCw
-            className={`h-4 w-4 ${isFetching ? 'animate-spin' : ''}`}
-          />
-        </Button>
-      }
+    <div
+      className={cn(
+        'rounded-xl border bg-card/90 px-4 py-3 shadow-xs space-y-2.5',
+        isMissingOrError
+          ? 'border-destructive/40 bg-destructive/5'
+          : isUnauthenticated
+            ? 'border-amber-500/35'
+            : 'border-border/60',
+      )}
     >
-      {isPending ? (
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-2/3" />
-          <Skeleton className="h-4 w-1/2" />
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <div
+            className={cn(
+              'flex size-8 shrink-0 items-center justify-center rounded-lg border',
+              isMissingOrError
+                ? 'border-destructive/30 bg-destructive/10 text-destructive'
+                : isUnauthenticated
+                  ? 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                  : 'border-primary/20 bg-primary/10 text-primary',
+            )}
+          >
+            <UserRound className="size-4" />
+          </div>
+
+          <span className="text-sm font-semibold text-foreground">{title}</span>
+
+          {isPending ? (
+            <Skeleton className="h-5 w-36 rounded-md" />
+          ) : isError ? (
+            <span className="inline-flex items-center gap-1.5 text-xs text-destructive">
+              <TriangleAlert className="size-3.5 shrink-0" />
+              {queryErrorMessage}
+            </span>
+          ) : !status?.binary_ok ? (
+            <Badge variant="destructive" className="text-[11px]">
+              <Trans>Not installed</Trans>
+            </Badge>
+          ) : (
+            <>
+              {status.logged_in ? (
+                <>
+                  <Badge className="bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15">
+                    <Trans>Logged in</Trans>
+                  </Badge>
+                  {renderLoggedInMeta?.(status)}
+                </>
+              ) : (
+                <Badge
+                  variant="secondary"
+                  className="bg-amber-500/12 text-amber-700 dark:text-amber-400"
+                >
+                  <Trans>Not logged in</Trans>
+                </Badge>
+              )}
+              {status.version && (
+                <Badge variant="outline" className="font-mono text-[11px]">
+                  {status.version}
+                </Badge>
+              )}
+              {renderExtraBadges?.(status)}
+              {status.logged_in && quotaPercent != null && (
+                <div className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                  <Progress value={quotaPercent} className="h-1.5 w-20" />
+                  <span className="tabular-nums whitespace-nowrap">
+                    <Trans>
+                      {formatBytes(status.quota_used_bytes)} /{' '}
+                      {formatBytes(status.quota_total_bytes)}
+                    </Trans>
+                  </span>
+                </div>
+              )}
+            </>
+          )}
         </div>
-      ) : isError ? (
-        <p className="flex items-start gap-2 text-sm text-destructive">
-          <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-          {queryErrorMessage}
-        </p>
-      ) : !status?.binary_ok ? (
-        <div className="space-y-2">
-          <p className="flex items-start gap-2 text-sm text-destructive">
-            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-            {binaryMissingMessage}
+
+        <div className="ml-auto flex flex-wrap items-center gap-2 shrink-0">
+          {!isPending && !isError && status?.binary_ok && (
+            <>
+              {status.logged_in ? (
+                <>
+                  {renderExtraLoggedInActions?.(status)}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-xs"
+                    onClick={onLogout}
+                    disabled={actionsDisabled || isLoggingOut}
+                  >
+                    {isLoggingOut ? (
+                      <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                    ) : (
+                      <LogOut className="mr-1.5 size-3.5" />
+                    )}
+                    <Trans>Log out</Trans>
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-8 text-xs"
+                  onClick={onOpenLogin}
+                  disabled={actionsDisabled}
+                >
+                  <LogIn className="mr-1.5 size-3.5" />
+                  <Trans>Log in</Trans>
+                </Button>
+              )}
+            </>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-8 text-muted-foreground hover:text-foreground"
+            aria-label={i18n._(msg`Refresh status`)}
+            onClick={onRefresh}
+            disabled={isFetching}
+          >
+            <RefreshCw
+              className={cn('size-3.5', isFetching && 'animate-spin')}
+            />
+          </Button>
+        </div>
+      </div>
+
+      {!isPending && !isError && !status?.binary_ok && (
+        <div className="space-y-1 pl-10">
+          <p className="flex items-start gap-1.5 text-xs text-destructive">
+            <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+            <span>{binaryMissingMessage}</span>
           </p>
           {status?.detail && (
             <p className="break-all font-mono text-xs text-muted-foreground">
@@ -174,94 +277,31 @@ export function NetdiskAccountCard<T extends NetdiskAccountStatus>({
             </p>
           )}
         </div>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            {status.version && (
-              <Badge variant="outline" className="font-mono text-xs">
-                {status.version}
-              </Badge>
-            )}
-            {status.logged_in ? (
-              <>
-                <Badge className="bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/15">
-                  <Trans>Logged in</Trans>
-                </Badge>
-                {renderLoggedInMeta?.(status)}
-              </>
-            ) : (
-              <Badge variant="secondary">
-                <Trans>Not logged in</Trans>
-              </Badge>
-            )}
-            {renderExtraBadges?.(status)}
-          </div>
-
-          {status.logged_in && quotaPercent != null && (
-            <div className="space-y-1.5">
-              <Progress value={quotaPercent} className="h-2" />
-              <p className="text-xs text-muted-foreground">
-                <Trans>
-                  {formatBytes(status.quota_used_bytes)} of{' '}
-                  {formatBytes(status.quota_total_bytes)} used
-                </Trans>
-              </p>
-            </div>
-          )}
-
-          {status.logged_in && status.quota_error && (
-            <div className="space-y-1">
-              <p className="flex items-start gap-2 text-xs text-destructive">
-                <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <Trans>Could not read the storage quota.</Trans>
-              </p>
-              <p className="break-all font-mono text-xs text-muted-foreground">
-                {status.quota_error}
-              </p>
-            </div>
-          )}
-
-          {!status.logged_in && status.detail && (
-            <p className="break-all font-mono text-xs text-muted-foreground">
-              {status.detail}
-            </p>
-          )}
-
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            {status.logged_in ? (
-              <>
-                {renderExtraLoggedInActions?.(status)}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={onLogout}
-                  disabled={actionsDisabled || isLoggingOut}
-                >
-                  {isLoggingOut ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <LogOut className="mr-2 h-4 w-4" />
-                  )}
-                  <Trans>Log out</Trans>
-                </Button>
-              </>
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                onClick={onOpenLogin}
-                disabled={actionsDisabled}
-              >
-                <LogIn className="mr-2 h-4 w-4" />
-                <Trans>Log in</Trans>
-              </Button>
-            )}
-          </div>
-        </>
       )}
 
+      {status?.logged_in && status.quota_error && (
+        <div className="space-y-1 pl-10">
+          <p className="flex items-start gap-1.5 text-xs text-destructive">
+            <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+            <Trans>Could not read the storage quota.</Trans>
+          </p>
+          <p className="break-all font-mono text-xs text-muted-foreground">
+            {status.quota_error}
+          </p>
+        </div>
+      )}
+
+      {!isPending &&
+        !isError &&
+        status?.binary_ok &&
+        !status.logged_in &&
+        status.detail && (
+          <p className="break-all pl-10 font-mono text-xs text-muted-foreground">
+            {status.detail}
+          </p>
+        )}
+
       {loginDialog}
-    </ProcessorSection>
+    </div>
   );
 }

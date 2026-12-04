@@ -1,21 +1,19 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
+import { z } from 'zod';
 import { queryKeys } from '@/api/query-keys';
 import { Badge } from '@/components/ui/badge';
-import { FlagFormField } from '@/components/ui/flag-form-field';
-import { type BaiduPcsConfigSchema } from '../processor-schemas';
-import { z } from 'zod';
-import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
-import { Cloud, CloudUpload, Settings2, Terminal } from 'lucide-react';
+import { Cloud, CloudUpload, Settings2 } from 'lucide-react';
+import { Trans } from '@lingui/react/macro';
+import { useLingui } from '@lingui/react';
+import { msg } from '@lingui/core/macro';
+import { BaiduPcsConfigSchema } from '../processor-schemas';
 import {
   ProcessorConfigFormProps,
   useProcessorFieldPath,
 } from './common-props';
-import { Trans } from '@lingui/react/macro';
-import { useLingui } from '@lingui/react';
-import { msg } from '@lingui/core/macro';
 import { FieldHint } from './field-hint';
 import { PLACEHOLDER_TOKENS } from '../../constants';
 import { getBaiduPcsStatus, baiduPcsLogout } from '@/server/functions/baidupcs';
@@ -25,15 +23,21 @@ import {
   useDebouncedToolOverrides,
 } from './netdisk-account-card';
 import {
-  ErrorDotTabsTrigger,
+  ProcessorFormRoot,
+  ProcessorOptionsToolbar,
+} from './processor-form-context';
+import {
+  ProcessorBentoGrid,
+  ProcessorDisclosure,
+  ProcessorFlagField,
   ProcessorListField,
   ProcessorNumberField,
   ProcessorSection,
-  UploadProxySection,
   ProcessorSelectField,
   ProcessorTextField,
   TimeAnchorField,
-  useTabValidationError,
+  UploadProxySection,
+  type DisclosureSummaryChip,
 } from './processor-form-layout';
 
 type BaiduPcsConfig = z.infer<typeof BaiduPcsConfigSchema>;
@@ -44,17 +48,19 @@ const POLICIES = [
   { value: 'rsync', label: <Trans>Overwrite only when size changed</Trans> },
 ];
 
-const GENERAL_FIELDS: ReadonlyArray<keyof BaiduPcsConfig> = [
+const DESTINATION_FIELDS: ReadonlyArray<keyof BaiduPcsConfig> = [
   'destination_root',
   'time_anchor',
-  'policy',
-  'norapid',
-  'remove_source_after_upload',
-  'max_retries',
-  'proxy_route',
 ];
 
-const ADVANCED_FIELDS: ReadonlyArray<keyof BaiduPcsConfig> = [
+const BEHAVIOR_FIELDS: ReadonlyArray<keyof BaiduPcsConfig> = [
+  'policy',
+  'max_retries',
+  'norapid',
+  'remove_source_after_upload',
+];
+
+const TOOL_FIELDS: ReadonlyArray<keyof BaiduPcsConfig> = [
   'binary_path',
   'config_dir',
   'args',
@@ -133,12 +139,14 @@ function BaiduPcsAccountCard({
           <code className="rounded bg-muted px-1 font-mono text-xs">
             {status?.resolved_binary_path}
           </code>
-          . Install it or set the binary path in the Advanced tab.
+          . Install it or set the binary path under Tool Location below.
         </Trans>
       }
       renderLoggedInMeta={(current) => (
         <>
-          <span className="text-sm font-medium">{current.username}</span>
+          <span className="text-xs font-medium text-foreground">
+            {current.username}
+          </span>
           {current.uid != null && (
             <span className="text-xs text-muted-foreground">
               UID {current.uid}
@@ -148,7 +156,10 @@ function BaiduPcsAccountCard({
       )}
       renderExtraBadges={(current) =>
         current.has_stored_credentials ? (
-          <Badge variant="outline" className="border-sky-500/30 text-sky-500">
+          <Badge
+            variant="outline"
+            className="border-sky-500/30 text-sky-500 text-[11px]"
+          >
             <Trans>Auto re-login</Trans>
           </Badge>
         ) : null
@@ -171,91 +182,99 @@ export function BaiduPcsConfigForm({
 }: ProcessorConfigFormProps) {
   const { i18n } = useLingui();
   const fieldPath = useProcessorFieldPath<BaiduPcsConfig>(pathPrefix);
-  const hasGeneralError = useTabValidationError<BaiduPcsConfig>(
-    control,
-    fieldPath,
-    GENERAL_FIELDS,
-  );
-  const hasAdvancedError = useTabValidationError<BaiduPcsConfig>(
-    control,
-    fieldPath,
-    ADVANCED_FIELDS,
-  );
 
-  const binaryPath = useWatch({
+  const [binaryPath, configDir, args] = useWatch({
     control,
-    name: fieldPath('binary_path'),
-  }) as string | undefined;
-  const configDir = useWatch({
-    control,
-    name: fieldPath('config_dir'),
-  }) as string | undefined;
+    name: [
+      fieldPath('binary_path'),
+      fieldPath('config_dir'),
+      fieldPath('args'),
+    ],
+  }) as [string | undefined, string | undefined, string[] | undefined];
+
+  const toolSummary = useMemo<DisclosureSummaryChip[]>(() => {
+    const chips: DisclosureSummaryChip[] = [];
+    if (binaryPath?.trim()) {
+      chips.push({ label: binaryPath.trim(), modified: true });
+    }
+    if (configDir?.trim()) {
+      chips.push({ label: i18n._(msg`Custom config dir`), modified: true });
+    }
+    const count = Array.isArray(args) ? args.length : 0;
+    if (count > 0) {
+      chips.push({
+        label: i18n._(msg`${count} extra args`),
+        modified: true,
+      });
+    }
+    if (chips.length === 0) {
+      chips.push({ label: i18n._(msg`Default paths`) });
+    }
+    return chips;
+  }, [i18n, binaryPath, configDir, args]);
 
   return (
-    <div className="w-full space-y-4">
+    <ProcessorFormRoot
+      schema={BaiduPcsConfigSchema}
+      control={control}
+      pathPrefix={pathPrefix}
+    >
       <BaiduPcsAccountCard binaryPath={binaryPath} configDir={configDir} />
 
-      <Tabs defaultValue="general" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 mb-4 bg-muted/20 p-1">
-          <ErrorDotTabsTrigger value="general" hasError={hasGeneralError}>
-            <Trans>General</Trans>
-          </ErrorDotTabsTrigger>
-          <ErrorDotTabsTrigger value="advanced" hasError={hasAdvancedError}>
-            <Trans>Advanced</Trans>
-          </ErrorDotTabsTrigger>
-        </TabsList>
+      <ProcessorOptionsToolbar />
 
-        <TabsContent value="general" className="space-y-4">
-          <ProcessorSection
-            icon={Cloud}
-            iconClassName="text-primary"
-            title={<Trans>Destination</Trans>}
-          >
-            <ProcessorTextField
-              control={control}
-              name={fieldPath('destination_root')}
-              label={<Trans>Destination Folder</Trans>}
-              hint={
-                <FieldHint label={i18n._(msg`Destination Folder help`)}>
-                  <p>
-                    <Trans>
-                      Netdisk folder path. Supports placeholders:{' '}
-                      {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d.
-                    </Trans>
-                  </p>
-                  <p>
-                    <Trans>
-                      Missing folders are created by BaiduPCS-Go during upload.
-                    </Trans>
-                  </p>
-                </FieldHint>
-              }
-              description={
-                <Trans>
-                  Baidu Netdisk folder the files are uploaded into. Defaults to
-                  the netdisk root when empty.
-                </Trans>
-              }
-              placeholder={i18n._(msg`e.g. /rust-srec/{streamer}/%Y-%m`)}
-              className="font-mono text-sm"
-            />
-            <TimeAnchorField
-              control={control}
-              name={fieldPath('time_anchor')}
-              description={
-                <Trans>
-                  Use stream start time to keep a midnight-crossing stream in
-                  one dated folder and group all segments of a session together.
-                </Trans>
-              }
-            />
-          </ProcessorSection>
+      <ProcessorBentoGrid>
+        <ProcessorSection
+          icon={Cloud}
+          title={<Trans>Destination</Trans>}
+          fields={DESTINATION_FIELDS}
+        >
+          <ProcessorTextField
+            control={control}
+            name={fieldPath('destination_root')}
+            label={<Trans>Destination Folder</Trans>}
+            hint={
+              <FieldHint label={i18n._(msg`Destination Folder help`)}>
+                <p>
+                  <Trans>
+                    Netdisk folder path. Supports placeholders:{' '}
+                    {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d.
+                  </Trans>
+                </p>
+                <p>
+                  <Trans>
+                    Missing folders are created by BaiduPCS-Go during upload.
+                  </Trans>
+                </p>
+              </FieldHint>
+            }
+            description={
+              <Trans>
+                Baidu Netdisk folder the files are uploaded into. Defaults to
+                the netdisk root when empty.
+              </Trans>
+            }
+            placeholder={i18n._(msg`e.g. /rust-srec/{streamer}/%Y-%m`)}
+            className="font-mono text-xs"
+          />
+          <TimeAnchorField
+            control={control}
+            name={fieldPath('time_anchor')}
+            description={
+              <Trans>
+                Use stream start time to keep a midnight-crossing stream in one
+                dated folder and group all segments of a session together.
+              </Trans>
+            }
+          />
+        </ProcessorSection>
 
-          <ProcessorSection
-            icon={CloudUpload}
-            iconClassName="text-primary"
-            title={<Trans>Upload Behavior</Trans>}
-          >
+        <ProcessorSection
+          icon={CloudUpload}
+          title={<Trans>Upload Behavior</Trans>}
+          fields={BEHAVIOR_FIELDS}
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px] gap-3">
             <ProcessorSelectField
               control={control}
               name={fieldPath('policy')}
@@ -269,58 +288,68 @@ export function BaiduPcsConfigForm({
               }
               options={POLICIES}
             />
-            <FlagFormField
-              fieldName={fieldPath('norapid')}
-              title={<Trans>Disable rapid upload</Trans>}
-              description={
-                <Trans>
-                  Skips the rapid-upload (秒传) hash check before transferring
-                  (--norapid).
-                </Trans>
-              }
-            />
-            <FlagFormField
-              fieldName={fieldPath('remove_source_after_upload')}
-              title={<Trans>Delete local files after upload</Trans>}
-              className="border-destructive/30 bg-destructive/5"
-              description={
-                <Trans>
-                  Removes each local file once its upload (or skip) is
-                  confirmed. The local copy is gone afterwards — keep this off
-                  unless Netdisk is the final destination.
-                </Trans>
-              }
-            />
             <ProcessorNumberField
               control={control}
               name={fieldPath('max_retries')}
               label={<Trans>Max Attempts</Trans>}
-              description={
-                <Trans>
-                  Upload attempts per job before failing. Retries only re-send
-                  files without a confirmed result. Ignored when the workflow
-                  step sets Attempts above 1.
-                </Trans>
+              hint={
+                <FieldHint label={i18n._(msg`Max Attempts help`)}>
+                  <p>
+                    <Trans>
+                      Upload attempts per job before failing. Retries only
+                      re-send files without a confirmed result. Ignored when the
+                      workflow step sets Attempts above 1.
+                    </Trans>
+                  </p>
+                </FieldHint>
               }
               min={1}
               max={10}
               step={1}
               placeholder="3"
             />
-          </ProcessorSection>
+          </div>
 
-          <UploadProxySection
+          <ProcessorFlagField
             control={control}
-            name={fieldPath('proxy_route')}
+            name={fieldPath('norapid')}
+            title={<Trans>Disable rapid upload</Trans>}
+            description={
+              <Trans>
+                Skips the rapid-upload (秒传) hash check before transferring
+                (--norapid).
+              </Trans>
+            }
           />
-        </TabsContent>
+          <ProcessorFlagField
+            control={control}
+            name={fieldPath('remove_source_after_upload')}
+            danger
+            title={<Trans>Delete local files after upload</Trans>}
+            description={
+              <Trans>
+                Removes each local file once its upload (or skip) is confirmed.
+                The local copy is gone afterwards — keep this off unless Netdisk
+                is the final destination.
+              </Trans>
+            }
+          />
+        </ProcessorSection>
+      </ProcessorBentoGrid>
 
-        <TabsContent value="advanced" className="space-y-4">
-          <ProcessorSection
-            icon={Settings2}
-            iconClassName="text-primary"
-            title={<Trans>Tool Location</Trans>}
-          >
+      <div className="space-y-3">
+        <UploadProxySection control={control} name={fieldPath('proxy_route')} />
+
+        <ProcessorDisclosure<BaiduPcsConfig>
+          id="baidupcs-tool"
+          icon={Settings2}
+          title={<Trans>Tool Location & Extra Arguments</Trans>}
+          summary={toolSummary}
+          fields={TOOL_FIELDS}
+          control={control}
+          fieldPath={fieldPath}
+        >
+          <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-4">
             <ProcessorTextField
               control={control}
               name={fieldPath('binary_path')}
@@ -332,7 +361,7 @@ export function BaiduPcsConfigForm({
                 </Trans>
               }
               placeholder="BaiduPCS-Go"
-              className="font-mono text-sm"
+              className="font-mono text-xs"
             />
             <ProcessorTextField
               control={control}
@@ -351,24 +380,18 @@ export function BaiduPcsConfigForm({
                 </FieldHint>
               }
               placeholder={i18n._(msg`e.g. /app/config/BaiduPCS-Go`)}
-              className="font-mono text-sm"
+              className="font-mono text-xs"
             />
-          </ProcessorSection>
-
-          <ProcessorSection
-            icon={Terminal}
-            iconClassName="text-primary"
-            title={<Trans>Extra Arguments</Trans>}
-          >
-            <ProcessorListField
-              control={control}
-              name={fieldPath('args')}
-              description={<Trans>Double click to edit items.</Trans>}
-              placeholder={i18n._(msg`Add BaiduPCS-Go argument`)}
-            />
-          </ProcessorSection>
-        </TabsContent>
-      </Tabs>
-    </div>
+          </div>
+          <ProcessorListField
+            control={control}
+            name={fieldPath('args')}
+            label={<Trans>Extra Arguments</Trans>}
+            description={<Trans>Double click to edit items.</Trans>}
+            placeholder={i18n._(msg`Add BaiduPCS-Go argument`)}
+          />
+        </ProcessorDisclosure>
+      </div>
+    </ProcessorFormRoot>
   );
 }

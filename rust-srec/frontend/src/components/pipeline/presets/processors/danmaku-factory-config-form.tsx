@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import {
   get,
   useFormContext,
@@ -18,10 +18,8 @@ import {
   Settings,
   Sparkles,
   Terminal,
-  Trash2,
   Type,
 } from 'lucide-react';
-import { FlagFormField } from '@/components/ui/flag-form-field';
 import {
   FormControl,
   FormDescription,
@@ -36,28 +34,34 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
 import {
   CONFIG_DESCRIPTION,
   CONFIG_SELECT_CONTENT,
-  CONFIG_SELECT_TRIGGER,
-  ConfigFieldLabel,
 } from '@/components/config/shared/config-field';
-import { COMPACT_CARD_GRID } from '@/lib/grid';
 import { cn } from '@/lib/utils';
 import {
   ProcessorConfigFormProps,
   useProcessorFieldPath,
 } from './common-props';
 import {
-  ErrorDotTabsTrigger,
-  ProcessorFormShell,
+  ProcessorFormRoot,
+  ProcessorOptionsToolbar,
+  stripPathPrefix,
+  useProcessorFormContext,
+} from './processor-form-context';
+import {
+  PROCESSOR_SELECT_TRIGGER,
+  ProcessorBentoGrid,
+  ProcessorDisclosure,
+  ProcessorFieldLabel,
+  ProcessorFilterField,
+  ProcessorFlagField,
   ProcessorListField,
   ProcessorNumberField,
   ProcessorSection,
   ProcessorSubsectionHeader,
   ProcessorTextField,
-  useTabValidationError,
+  type DisclosureSummaryChip,
 } from './processor-form-layout';
 import { DanmakuFactoryConfigSchema } from '../processor-schemas';
 import { DanmakuLivePreview } from './danmaku-live-preview';
@@ -133,15 +137,53 @@ const STYLE_FIELDS: ReadonlyArray<StyleFieldKey> = [
   'stat_modes',
 ];
 
-const ADVANCED_FIELDS: ReadonlyArray<keyof DanmakuFactoryConfig> = [
-  'binary_path',
-  'args',
-  'extra_args',
+const TYPOGRAPHY_FIELDS: ReadonlyArray<keyof DanmakuFactoryConfig> = [
+  'font_name',
+  'font_size',
+  'bold',
+  'opacity',
+  'outline',
+  'shadow',
+  'outline_blur',
+  'outline_opacity',
+];
+
+const LAYOUT_FIELDS: ReadonlyArray<keyof DanmakuFactoryConfig> = [
+  'width',
+  'height',
+  'display_area',
+  'scroll_area',
+  'scroll_time',
+  'scroll_speed',
+  'fix_time',
+  'density',
+  'line_spacing',
+  'width_mode',
+];
+
+const FILTER_FIELDS: ReadonlyArray<keyof DanmakuFactoryConfig> = [
+  'block_modes',
+  'show_usernames',
+  'font_size_strict',
+  'save_blocked',
+  'show_msgbox',
+  'msgbox_font_size',
+  'gift_min_price',
+  'stat_modes',
+];
+
+const PIPELINE_FIELDS: ReadonlyArray<keyof DanmakuFactoryConfig> = [
   'overwrite',
   'verify_output_exists',
   'prefer_manifest',
   'passthrough_inputs',
   'delete_source_xml_on_success',
+];
+
+const EXECUTION_FIELDS: ReadonlyArray<keyof DanmakuFactoryConfig> = [
+  'binary_path',
+  'args',
+  'extra_args',
 ];
 
 interface DanmakuVisualPreset {
@@ -197,9 +239,7 @@ const VISUAL_PRESETS: readonly DanmakuVisualPreset[] = [
         enabled.
       </Trans>
     ),
-    values: {
-      ...EMPTY_STYLE_VALUES,
-    },
+    values: { ...EMPTY_STYLE_VALUES },
   },
   {
     id: 'bilibili_web',
@@ -324,55 +364,64 @@ function OptionalBooleanField({
   defaultLabel: ReactNode;
   description?: ReactNode;
 }) {
+  const ctx = useProcessorFormContext();
+  const fieldKey = stripPathPrefix(name, ctx?.pathPrefix);
+  const watchedValue = useWatch({ control, name }) as
+    | boolean
+    | null
+    | undefined;
+
   return (
-    <FormField
-      control={control}
-      name={name}
-      render={({ field }) => {
-        const current =
-          field.value === true
-            ? 'true'
-            : field.value === false
-              ? 'false'
-              : UNSET_SELECT_VALUE;
-        return (
-          <FormItem>
-            <ConfigFieldLabel>{label}</ConfigFieldLabel>
-            <Select
-              value={current}
-              onValueChange={(val) => {
-                if (val === 'true') field.onChange(true);
-                else if (val === 'false') field.onChange(false);
-                else field.onChange(undefined);
-              }}
-            >
-              <FormControl>
-                <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
-                  <SelectValue />
-                </SelectTrigger>
-              </FormControl>
-              <SelectContent className={CONFIG_SELECT_CONTENT}>
-                <SelectItem value={UNSET_SELECT_VALUE}>
-                  {defaultLabel}
-                </SelectItem>
-                <SelectItem value="true">
-                  <Trans context="boolean select">Enabled</Trans>
-                </SelectItem>
-                <SelectItem value="false">
-                  <Trans context="boolean select">Disabled</Trans>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            {description && (
-              <FormDescription className={CONFIG_DESCRIPTION}>
-                {description}
-              </FormDescription>
-            )}
-            <FormMessage />
-          </FormItem>
-        );
-      }}
-    />
+    <ProcessorFilterField fieldKeys={[fieldKey]}>
+      <FormField
+        control={control}
+        name={name}
+        render={({ field }) => {
+          const current =
+            watchedValue === true
+              ? 'true'
+              : watchedValue === false
+                ? 'false'
+                : UNSET_SELECT_VALUE;
+          return (
+            <FormItem className="gap-1.5">
+              <ProcessorFieldLabel label={label} fieldKey={fieldKey} />
+              <Select
+                value={current}
+                onValueChange={(val) => {
+                  if (val === 'true') field.onChange(true);
+                  else if (val === 'false') field.onChange(false);
+                  else field.onChange(undefined);
+                }}
+              >
+                <FormControl>
+                  <SelectTrigger className={PROCESSOR_SELECT_TRIGGER}>
+                    <SelectValue />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent className={CONFIG_SELECT_CONTENT}>
+                  <SelectItem value={UNSET_SELECT_VALUE}>
+                    {defaultLabel}
+                  </SelectItem>
+                  <SelectItem value="true">
+                    <Trans context="boolean select">Enabled</Trans>
+                  </SelectItem>
+                  <SelectItem value="false">
+                    <Trans context="boolean select">Disabled</Trans>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              {description && (
+                <FormDescription className={CONFIG_DESCRIPTION}>
+                  {description}
+                </FormDescription>
+              )}
+              <FormMessage />
+            </FormItem>
+          );
+        }}
+      />
+    </ProcessorFilterField>
   );
 }
 
@@ -389,55 +438,60 @@ function ToggleChipGroupField({
   description?: ReactNode;
   options: ReadonlyArray<{ flag: string; label: ReactNode }>;
 }) {
+  const ctx = useProcessorFormContext();
+  const fieldKey = stripPathPrefix(name, ctx?.pathPrefix);
+
   return (
-    <FormField
-      control={control}
-      name={name}
-      render={({ field }) => {
-        const selected: string[] = Array.isArray(field.value)
-          ? field.value
-          : [];
-        const toggle = (flag: string) => {
-          const exists = selected.includes(flag);
-          const next = exists
-            ? selected.filter((item) => item !== flag)
-            : [...selected, flag];
-          field.onChange(next);
-        };
-        return (
-          <FormItem>
-            <ConfigFieldLabel>{label}</ConfigFieldLabel>
-            <div className="flex flex-wrap gap-2 pt-1">
-              {options.map((opt) => {
-                const active = selected.includes(opt.flag);
-                return (
-                  <button
-                    key={opt.flag}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => toggle(opt.flag)}
-                    className={cn(
-                      'rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      active
-                        ? 'border-primary bg-primary/15 text-primary shadow-xs'
-                        : 'border-border/60 bg-background/60 text-muted-foreground hover:border-border hover:text-foreground',
-                    )}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-            {description && (
-              <FormDescription className={CONFIG_DESCRIPTION}>
-                {description}
-              </FormDescription>
-            )}
-            <FormMessage />
-          </FormItem>
-        );
-      }}
-    />
+    <ProcessorFilterField fieldKeys={[fieldKey]}>
+      <FormField
+        control={control}
+        name={name}
+        render={({ field }) => {
+          const selected: string[] = Array.isArray(field.value)
+            ? field.value
+            : [];
+          const toggle = (flag: string) => {
+            const exists = selected.includes(flag);
+            const next = exists
+              ? selected.filter((item) => item !== flag)
+              : [...selected, flag];
+            field.onChange(next);
+          };
+          return (
+            <FormItem className="gap-1.5">
+              <ProcessorFieldLabel label={label} fieldKey={fieldKey} plain />
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
+                {options.map((opt) => {
+                  const active = selected.includes(opt.flag);
+                  return (
+                    <button
+                      key={opt.flag}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggle(opt.flag)}
+                      className={cn(
+                        'rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        active
+                          ? 'border-primary/60 bg-primary/12 text-primary shadow-2xs'
+                          : 'border-border/60 bg-background/80 text-muted-foreground hover:border-border hover:text-foreground',
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+              {description && (
+                <FormDescription className={CONFIG_DESCRIPTION}>
+                  {description}
+                </FormDescription>
+              )}
+              <FormMessage />
+            </FormItem>
+          );
+        }}
+      />
+    </ProcessorFilterField>
   );
 }
 
@@ -471,17 +525,6 @@ export function DanmakuFactoryConfigForm({
   const { setValue } = useFormContext();
   const fieldPath = useProcessorFieldPath<DanmakuFactoryConfig>(pathPrefix);
 
-  const hasStyleError = useTabValidationError<DanmakuFactoryConfig>(
-    control,
-    fieldPath,
-    STYLE_FIELDS,
-  );
-  const hasAdvancedError = useTabValidationError<DanmakuFactoryConfig>(
-    control,
-    fieldPath,
-    ADVANCED_FIELDS,
-  );
-
   const allValues = useWatch({ control });
   const watchedConfig = (
     pathPrefix ? get(allValues, pathPrefix) : allValues
@@ -508,81 +551,145 @@ export function DanmakuFactoryConfigForm({
     });
   };
 
+  const filterSummary = useMemo<DisclosureSummaryChip[]>(() => {
+    const chips: DisclosureSummaryChip[] = [];
+    const blocks = Array.isArray(watchedConfig?.block_modes)
+      ? (watchedConfig.block_modes as string[])
+      : [];
+    if (blocks.length > 0) {
+      chips.push({
+        label: i18n._(msg`${blocks.length} blocked`),
+        modified: true,
+      });
+    }
+    if (watchedConfig?.show_msgbox === false) {
+      chips.push({ label: i18n._(msg`Paid box hidden`), modified: true });
+    }
+    const stats = Array.isArray(watchedConfig?.stat_modes)
+      ? (watchedConfig.stat_modes as string[])
+      : [];
+    if (stats.length > 0) {
+      chips.push({ label: i18n._(msg`Stats overlay`), modified: true });
+    }
+    if (chips.length === 0) {
+      chips.push({ label: i18n._(msg`Defaults`) });
+    }
+    return chips;
+  }, [i18n, watchedConfig]);
+
+  const pipelineSummary = useMemo<DisclosureSummaryChip[]>(() => {
+    const chips: DisclosureSummaryChip[] = [];
+    if (watchedConfig?.delete_source_xml_on_success) {
+      chips.push({ label: i18n._(msg`Deletes source XML`), modified: true });
+    }
+    if (watchedConfig?.passthrough_inputs === false) {
+      chips.push({ label: i18n._(msg`Subtitles only`), modified: true });
+    }
+    if (chips.length === 0) {
+      chips.push({ label: i18n._(msg`Keeps source XML`) });
+    }
+    return chips;
+  }, [i18n, watchedConfig]);
+
+  const executionSummary = useMemo<DisclosureSummaryChip[]>(() => {
+    const chips: DisclosureSummaryChip[] = [];
+    const bin =
+      typeof watchedConfig?.binary_path === 'string'
+        ? watchedConfig.binary_path.trim()
+        : '';
+    if (bin) {
+      chips.push({ label: bin, modified: true });
+    } else {
+      chips.push({ label: i18n._(msg`Built-in native engine`) });
+    }
+    const count = Array.isArray(watchedConfig?.extra_args)
+      ? watchedConfig.extra_args.length
+      : 0;
+    if (count > 0) {
+      chips.push({
+        label: i18n._(msg`${count} extra args`),
+        modified: true,
+      });
+    }
+    return chips;
+  }, [i18n, watchedConfig]);
+
   return (
-    <ProcessorFormShell>
-      <Tabs defaultValue="style" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 mb-4 bg-muted/20 p-1">
-          <ErrorDotTabsTrigger value="style" hasError={hasStyleError}>
-            <Trans>Style & Layout</Trans>
-          </ErrorDotTabsTrigger>
-          <ErrorDotTabsTrigger value="advanced" hasError={hasAdvancedError}>
-            <Trans>Pipeline & Advanced</Trans>
-          </ErrorDotTabsTrigger>
-        </TabsList>
+    <ProcessorFormRoot
+      schema={DanmakuFactoryConfigSchema}
+      control={control}
+      pathPrefix={pathPrefix}
+    >
+      <DanmakuLivePreview config={watchedConfig} />
 
-        <TabsContent value="style" className="space-y-6">
-          <DanmakuLivePreview config={watchedConfig} />
+      <div className="rounded-xl border border-border/60 bg-card/90 p-3.5 shadow-xs space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="size-4 text-amber-500" />
+            <h3 className="text-sm font-semibold">
+              <Trans>Style Presets</Trans>
+            </h3>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            <Trans>
+              Apply a starting style with one click, then fine-tune any field
+              below.
+            </Trans>
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 @4xl:grid-cols-4 gap-2.5">
+          {VISUAL_PRESETS.map((preset) => {
+            const active = watchedConfig
+              ? matchesPreset(watchedConfig, preset)
+              : preset.id === 'soft_default';
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => applyPreset(preset)}
+                className={cn(
+                  'flex min-w-0 flex-col items-start gap-1 rounded-lg border p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  active
+                    ? 'border-primary bg-primary/10 shadow-2xs'
+                    : 'border-border/50 bg-background/60 hover:border-border hover:bg-muted/30',
+                )}
+              >
+                <span className="text-xs font-semibold text-foreground">
+                  {preset.title}
+                </span>
+                <span className="text-[11px] leading-snug text-muted-foreground">
+                  {preset.description}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-          <ProcessorSection
-            icon={Sparkles}
-            iconClassName="text-amber-500"
-            title={<Trans>Style Presets</Trans>}
-          >
-            <p className={CONFIG_DESCRIPTION}>
-              <Trans>
-                Apply a starting style with one click, then fine-tune any field
-                below.
-              </Trans>
-            </p>
-            <div className={cn(COMPACT_CARD_GRID, 'gap-3')}>
-              {VISUAL_PRESETS.map((preset) => {
-                const active = watchedConfig
-                  ? matchesPreset(watchedConfig, preset)
-                  : preset.id === 'soft_default';
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => applyPreset(preset)}
-                    className={cn(
-                      'flex flex-col items-start gap-1.5 rounded-xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring min-w-0',
-                      active
-                        ? 'border-primary bg-primary/10 shadow-xs'
-                        : 'border-border/50 bg-background/50 hover:border-border hover:bg-muted/30',
-                    )}
-                  >
-                    <span className="text-sm font-semibold text-foreground">
-                      {preset.title}
-                    </span>
-                    <span className="text-xs leading-relaxed text-muted-foreground">
-                      {preset.description}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </ProcessorSection>
+      <ProcessorOptionsToolbar />
 
-          <ProcessorSection
-            icon={Type}
-            iconClassName="text-violet-500"
-            title={<Trans>Typography & Appearance</Trans>}
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <ProcessorTextField
-                  control={control}
-                  name={fieldPath('font_name')}
-                  label={<Trans>Font Family</Trans>}
-                  placeholder="Microsoft YaHei"
-                  description={
-                    <Trans>
-                      Subtitle font name (on Linux/Docker without YaHei, libass
-                      falls back to WenQuanYi Micro Hei or Noto Sans CJK).
-                    </Trans>
-                  }
-                />
+      <ProcessorBentoGrid>
+        <ProcessorSection
+          icon={Type}
+          iconClassName="text-violet-500"
+          title={<Trans>Typography & Appearance</Trans>}
+          fields={TYPOGRAPHY_FIELDS}
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <ProcessorTextField
+              control={control}
+              name={fieldPath('font_name')}
+              label={<Trans>Font Family</Trans>}
+              placeholder="Microsoft YaHei"
+              containerClassName="sm:col-span-2"
+              description={
+                <Trans>
+                  Subtitle font name (on Linux/Docker without YaHei, libass
+                  falls back to WenQuanYi Micro Hei or Noto Sans CJK).
+                </Trans>
+              }
+              footer={
                 <div className="flex flex-wrap gap-1.5">
                   {[
                     { label: 'Microsoft YaHei', value: 'Microsoft YaHei' },
@@ -621,111 +728,113 @@ export function DanmakuFactoryConfigForm({
                     );
                   })}
                 </div>
-              </div>
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('font_size')}
-                label={<Trans>Font Size (px)</Trans>}
-                placeholder="38"
-                min={1}
-                max={4096}
-                description={
-                  <Trans>Baseline font height at 1080p (default: 38).</Trans>
-                }
-              />
-              <OptionalBooleanField
-                control={control}
-                name={fieldPath('bold')}
-                label={<Trans>Bold Text</Trans>}
-                defaultLabel={<Trans>Default (Off)</Trans>}
-              />
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('opacity')}
-                label={<Trans>Text Opacity (1–255)</Trans>}
-                placeholder="180"
-                min={1}
-                max={255}
-                description={
-                  <Trans>180 ≈ 70% default, 204 = 80%, 255 = opaque.</Trans>
-                }
-              />
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('outline')}
-                label={<Trans>Outline Width (0–4)</Trans>}
-                placeholder="0"
-                min={0}
-                max={4}
-                step={0.1}
-              />
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('shadow')}
-                label={<Trans>Drop Shadow (0–4)</Trans>}
-                placeholder="1"
-                min={0}
-                max={4}
-                step={0.1}
-              />
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('outline_blur')}
-                label={<Trans>Outline Blur</Trans>}
-                placeholder="0"
-                min={0}
-                max={100}
-                step={0.1}
-              />
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('outline_opacity')}
-                label={<Trans>Outline Opacity (0–255)</Trans>}
-                placeholder="255"
-                min={0}
-                max={255}
-              />
-            </div>
-          </ProcessorSection>
+              }
+            />
 
-          <ProcessorSection
-            icon={LayoutGrid}
-            iconClassName="text-emerald-500"
-            title={<Trans>Canvas & Screen Layout</Trans>}
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('width')}
-                label={<Trans>Canvas Width</Trans>}
-                placeholder="1920"
-                min={1}
-                max={16384}
-              />
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('height')}
-                label={<Trans>Canvas Height</Trans>}
-                placeholder="1080"
-                min={1}
-                max={16384}
-              />
-              <div className="space-y-2">
-                <ProcessorNumberField
-                  control={control}
-                  name={fieldPath('display_area')}
-                  label={<Trans>Display Area (0–1)</Trans>}
-                  placeholder="1.0"
-                  min={0.05}
-                  max={1}
-                  step={0.05}
-                  description={
-                    <Trans>
-                      Fraction of screen height used (e.g. 0.75 keeps bottom 25%
-                      clear).
-                    </Trans>
-                  }
-                />
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('font_size')}
+              label={<Trans>Font Size (px)</Trans>}
+              placeholder="38"
+              min={1}
+              max={4096}
+              description={
+                <Trans>Baseline font height at 1080p (default: 38).</Trans>
+              }
+            />
+            <OptionalBooleanField
+              control={control}
+              name={fieldPath('bold')}
+              label={<Trans>Bold Text</Trans>}
+              defaultLabel={<Trans>Default (Off)</Trans>}
+            />
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('opacity')}
+              label={<Trans>Text Opacity (1–255)</Trans>}
+              placeholder="180"
+              min={1}
+              max={255}
+              description={
+                <Trans>180 ≈ 70% default, 204 = 80%, 255 = opaque.</Trans>
+              }
+            />
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('outline')}
+              label={<Trans>Outline Width (0–4)</Trans>}
+              placeholder="0"
+              min={0}
+              max={4}
+              step={0.1}
+            />
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('shadow')}
+              label={<Trans>Drop Shadow (0–4)</Trans>}
+              placeholder="1"
+              min={0}
+              max={4}
+              step={0.1}
+            />
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('outline_blur')}
+              label={<Trans>Outline Blur</Trans>}
+              placeholder="0"
+              min={0}
+              max={100}
+              step={0.1}
+            />
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('outline_opacity')}
+              label={<Trans>Outline Opacity (0–255)</Trans>}
+              placeholder="255"
+              min={0}
+              max={255}
+            />
+          </div>
+        </ProcessorSection>
+
+        <ProcessorSection
+          icon={LayoutGrid}
+          iconClassName="text-emerald-500"
+          title={<Trans>Canvas & Screen Layout</Trans>}
+          fields={LAYOUT_FIELDS}
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('width')}
+              label={<Trans>Canvas Width</Trans>}
+              placeholder="1920"
+              min={1}
+              max={16384}
+            />
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('height')}
+              label={<Trans>Canvas Height</Trans>}
+              placeholder="1080"
+              min={1}
+              max={16384}
+            />
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('display_area')}
+              label={<Trans>Display Area (0–1)</Trans>}
+              placeholder="1.0"
+              min={0.05}
+              max={1}
+              step={0.05}
+              description={
+                <Trans>
+                  Fraction of screen height used (e.g. 0.75 keeps bottom 25%
+                  clear).
+                </Trans>
+              }
+              footer={
                 <div className="flex flex-wrap gap-1.5">
                   {[
                     {
@@ -769,35 +878,41 @@ export function DanmakuFactoryConfigForm({
                     );
                   })}
                 </div>
-              </div>
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('scroll_area')}
-                label={<Trans>Scrolling Area (0–1)</Trans>}
-                placeholder="1.0"
-                min={0.05}
-                max={1}
-                step={0.05}
-              />
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('scroll_time')}
-                label={<Trans>Scroll Duration (s)</Trans>}
-                placeholder="12"
-                min={0.1}
-                max={3600}
-                step={0.5}
-              />
+              }
+            />
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('scroll_area')}
+              label={<Trans>Scrolling Area (0–1)</Trans>}
+              placeholder="1.0"
+              min={0.05}
+              max={1}
+              step={0.05}
+            />
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('scroll_time')}
+              label={<Trans>Scroll Duration (s)</Trans>}
+              placeholder="12"
+              min={0.1}
+              max={3600}
+              step={0.5}
+            />
+            <ProcessorFilterField fieldKeys={['scroll_speed']}>
               <FormField
                 control={control}
                 name={fieldPath('scroll_speed')}
                 render={({ field }) => (
-                  <FormItem>
-                    <ConfigFieldLabel>
-                      <Trans>Scroll Speed Curve</Trans>
-                    </ConfigFieldLabel>
+                  <FormItem className="gap-1.5">
+                    <ProcessorFieldLabel
+                      label={<Trans>Scroll Speed Curve</Trans>}
+                      fieldKey="scroll_speed"
+                    />
                     <Select
-                      value={field.value ?? UNSET_SELECT_VALUE}
+                      value={
+                        (watchedConfig?.scroll_speed as string | undefined) ??
+                        UNSET_SELECT_VALUE
+                      }
                       onValueChange={(val) =>
                         field.onChange(
                           val === UNSET_SELECT_VALUE ? undefined : val,
@@ -805,7 +920,7 @@ export function DanmakuFactoryConfigForm({
                       }
                     >
                       <FormControl>
-                        <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
+                        <SelectTrigger className={PROCESSOR_SELECT_TRIGGER}>
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
@@ -831,29 +946,29 @@ export function DanmakuFactoryConfigForm({
                   </FormItem>
                 )}
               />
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('fix_time')}
-                label={<Trans>Fixed Duration (s)</Trans>}
-                placeholder="5"
-                min={0.1}
-                max={3600}
-                step={0.5}
-              />
-              <div className="space-y-2">
-                <ProcessorNumberField
-                  control={control}
-                  name={fieldPath('density')}
-                  label={<Trans>Screen Density</Trans>}
-                  placeholder="0"
-                  min={-1}
-                  description={
-                    <Trans>
-                      -1 = non-overlapping, 0 = unlimited, &gt;0 = max on-screen
-                      items.
-                    </Trans>
-                  }
-                />
+            </ProcessorFilterField>
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('fix_time')}
+              label={<Trans>Fixed Duration (s)</Trans>}
+              placeholder="5"
+              min={0.1}
+              max={3600}
+              step={0.5}
+            />
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('density')}
+              label={<Trans>Screen Density</Trans>}
+              placeholder="0"
+              min={-1}
+              description={
+                <Trans>
+                  -1 = non-overlapping, 0 = unlimited, &gt;0 = max on-screen
+                  items.
+                </Trans>
+              }
+              footer={
                 <div className="flex flex-wrap gap-1.5">
                   {[
                     { label: msg`No Overlap (-1)`, value: -1 },
@@ -885,23 +1000,29 @@ export function DanmakuFactoryConfigForm({
                     );
                   })}
                 </div>
-              </div>
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('line_spacing')}
-                label={<Trans>Line Spacing (px)</Trans>}
-                placeholder="0"
-              />
+              }
+            />
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('line_spacing')}
+              label={<Trans>Line Spacing (px)</Trans>}
+              placeholder="0"
+            />
+            <ProcessorFilterField fieldKeys={['width_mode']}>
               <FormField
                 control={control}
                 name={fieldPath('width_mode')}
                 render={({ field }) => (
-                  <FormItem>
-                    <ConfigFieldLabel>
-                      <Trans>Text Width Estimation</Trans>
-                    </ConfigFieldLabel>
+                  <FormItem className="gap-1.5">
+                    <ProcessorFieldLabel
+                      label={<Trans>Text Width Estimation</Trans>}
+                      fieldKey="width_mode"
+                    />
                     <Select
-                      value={field.value ?? UNSET_SELECT_VALUE}
+                      value={
+                        (watchedConfig?.width_mode as string | undefined) ??
+                        UNSET_SELECT_VALUE
+                      }
                       onValueChange={(val) =>
                         field.onChange(
                           val === UNSET_SELECT_VALUE ? undefined : val,
@@ -909,7 +1030,7 @@ export function DanmakuFactoryConfigForm({
                       }
                     >
                       <FormControl>
-                        <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
+                        <SelectTrigger className={PROCESSOR_SELECT_TRIGGER}>
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
@@ -929,201 +1050,206 @@ export function DanmakuFactoryConfigForm({
                   </FormItem>
                 )}
               />
-            </div>
-          </ProcessorSection>
+            </ProcessorFilterField>
+          </div>
+        </ProcessorSection>
+      </ProcessorBentoGrid>
 
-          <ProcessorSection
-            icon={Filter}
-            iconClassName="text-sky-500"
-            title={<Trans>Filtering, Paid Events & Stats</Trans>}
-          >
-            <div className="space-y-5">
-              <ToggleChipGroupField
-                control={control}
-                name={fieldPath('block_modes')}
-                label={<Trans>Blocked Danmaku Categories</Trans>}
-                description={
-                  <Trans>
-                    Select categories to filter out before track layout.
-                  </Trans>
-                }
-                options={BLOCK_MODE_OPTIONS}
-              />
+      <div className="space-y-3">
+        <ProcessorDisclosure<DanmakuFactoryConfig>
+          id="danmaku-filtering"
+          icon={Filter}
+          iconClassName="text-sky-500"
+          title={<Trans>Filtering, Paid Events & Stats</Trans>}
+          summary={filterSummary}
+          fields={FILTER_FIELDS}
+          control={control}
+          fieldPath={fieldPath}
+        >
+          <ToggleChipGroupField
+            control={control}
+            name={fieldPath('block_modes')}
+            label={<Trans>Blocked Danmaku Categories</Trans>}
+            description={
+              <Trans>
+                Select categories to filter out before track layout.
+              </Trans>
+            }
+            options={BLOCK_MODE_OPTIONS}
+          />
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <OptionalBooleanField
-                  control={control}
-                  name={fieldPath('show_usernames')}
-                  label={<Trans>Show Sender Names</Trans>}
-                  defaultLabel={<Trans>Default (Off)</Trans>}
-                />
-                <OptionalBooleanField
-                  control={control}
-                  name={fieldPath('font_size_strict')}
-                  label={<Trans>Lock Uniform Font Size</Trans>}
-                  defaultLabel={<Trans>Default (Off)</Trans>}
-                />
-                <OptionalBooleanField
-                  control={control}
-                  name={fieldPath('save_blocked')}
-                  label={<Trans>Save Blocked as Comments</Trans>}
-                  defaultLabel={<Trans>Default (On)</Trans>}
-                />
-              </div>
-
-              <div className="pt-2 border-t border-border/40 space-y-4">
-                <ProcessorSubsectionHeader icon={MessageSquare}>
-                  <Trans>SuperChat, Gift & Guard Box</Trans>
-                </ProcessorSubsectionHeader>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <OptionalBooleanField
-                    control={control}
-                    name={fieldPath('show_msgbox')}
-                    label={<Trans>Paid Message Box</Trans>}
-                    defaultLabel={<Trans>Default (On)</Trans>}
-                  />
-                  <ProcessorNumberField
-                    control={control}
-                    name={fieldPath('msgbox_font_size')}
-                    label={<Trans>Message Box Font Size</Trans>}
-                    placeholder="38"
-                    min={1}
-                    max={4096}
-                  />
-                  <ProcessorNumberField
-                    control={control}
-                    name={fieldPath('gift_min_price')}
-                    label={<Trans>Minimum Gift Price (CNY)</Trans>}
-                    placeholder="0"
-                    min={0}
-                    step={0.1}
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-border/40">
-                <ToggleChipGroupField
-                  control={control}
-                  name={fieldPath('stat_modes')}
-                  label={<Trans>Statistics Overlay</Trans>}
-                  description={
-                    <Trans>
-                      Optional HUD summary table and live density chart rendered
-                      into the subtitle stream.
-                    </Trans>
-                  }
-                  options={STAT_MODE_OPTIONS}
-                />
-              </div>
-            </div>
-          </ProcessorSection>
-        </TabsContent>
-
-        <TabsContent value="advanced" className="space-y-6">
-          <ProcessorSection
-            icon={Settings}
-            iconClassName="text-orange-500"
-            title={<Trans>Processing Behavior</Trans>}
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <FlagFormField
-                control={control}
-                fieldName={fieldPath('overwrite')}
-                title={<Trans>Overwrite Output</Trans>}
-                description={<Trans>Overwrite existing .ass files</Trans>}
-              />
-              <FlagFormField
-                control={control}
-                fieldName={fieldPath('verify_output_exists')}
-                title={<Trans>Verify Output</Trans>}
-                description={
-                  <Trans>Check if file exists after conversion</Trans>
-                }
-              />
-              <FlagFormField
-                control={control}
-                fieldName={fieldPath('prefer_manifest')}
-                title={<Trans>Prefer session pairing</Trans>}
-                description={
-                  <Trans>
-                    Convert only the danmu recorded for this session's segments
-                  </Trans>
-                }
-              />
-              <FlagFormField
-                control={control}
-                fieldName={fieldPath('passthrough_inputs')}
-                title={<Trans>Passthrough Inputs</Trans>}
-                description={<Trans>Include original files in outputs</Trans>}
-              />
-            </div>
-          </ProcessorSection>
-
-          <ProcessorSection
-            icon={Trash2}
-            iconClassName="text-red-500"
-            title={<Trans>Cleanup</Trans>}
-          >
-            <FlagFormField
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <OptionalBooleanField
               control={control}
-              fieldName={fieldPath('delete_source_xml_on_success')}
+              name={fieldPath('show_usernames')}
+              label={<Trans>Show Sender Names</Trans>}
+              defaultLabel={<Trans>Default (Off)</Trans>}
+            />
+            <OptionalBooleanField
+              control={control}
+              name={fieldPath('font_size_strict')}
+              label={<Trans>Lock Uniform Font Size</Trans>}
+              defaultLabel={<Trans>Default (Off)</Trans>}
+            />
+            <OptionalBooleanField
+              control={control}
+              name={fieldPath('save_blocked')}
+              label={<Trans>Save Blocked as Comments</Trans>}
+              defaultLabel={<Trans>Default (On)</Trans>}
+            />
+          </div>
+
+          <div className="space-y-3 border-t border-border/40 pt-4">
+            <ProcessorSubsectionHeader icon={MessageSquare}>
+              <Trans>SuperChat, Gift & Guard Box</Trans>
+            </ProcessorSubsectionHeader>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <OptionalBooleanField
+                control={control}
+                name={fieldPath('show_msgbox')}
+                label={<Trans>Paid Message Box</Trans>}
+                defaultLabel={<Trans>Default (On)</Trans>}
+              />
+              <ProcessorNumberField
+                control={control}
+                name={fieldPath('msgbox_font_size')}
+                label={<Trans>Message Box Font Size</Trans>}
+                placeholder="38"
+                min={1}
+                max={4096}
+              />
+              <ProcessorNumberField
+                control={control}
+                name={fieldPath('gift_min_price')}
+                label={<Trans>Minimum Gift Price (CNY)</Trans>}
+                placeholder="0"
+                min={0}
+                step={0.1}
+              />
+            </div>
+          </div>
+
+          <div className="border-t border-border/40 pt-4">
+            <ToggleChipGroupField
+              control={control}
+              name={fieldPath('stat_modes')}
+              label={<Trans>Statistics Overlay</Trans>}
+              description={
+                <Trans>
+                  Optional HUD summary table and live density chart rendered
+                  into the subtitle stream.
+                </Trans>
+              }
+              options={STAT_MODE_OPTIONS}
+            />
+          </div>
+        </ProcessorDisclosure>
+
+        <ProcessorDisclosure<DanmakuFactoryConfig>
+          id="danmaku-pipeline"
+          icon={Settings}
+          iconClassName="text-orange-500"
+          title={<Trans>Processing Behavior & Cleanup</Trans>}
+          summary={pipelineSummary}
+          fields={PIPELINE_FIELDS}
+          control={control}
+          fieldPath={fieldPath}
+        >
+          <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-3">
+            <ProcessorFlagField
+              control={control}
+              name={fieldPath('overwrite')}
+              title={<Trans>Overwrite Output</Trans>}
+              description={<Trans>Overwrite existing .ass files</Trans>}
+            />
+            <ProcessorFlagField
+              control={control}
+              name={fieldPath('verify_output_exists')}
+              title={<Trans>Verify Output</Trans>}
+              description={<Trans>Check if file exists after conversion</Trans>}
+            />
+            <ProcessorFlagField
+              control={control}
+              name={fieldPath('prefer_manifest')}
+              title={<Trans>Prefer session pairing</Trans>}
+              description={
+                <Trans>
+                  Convert only the danmu recorded for this session's segments
+                </Trans>
+              }
+            />
+            <ProcessorFlagField
+              control={control}
+              name={fieldPath('passthrough_inputs')}
+              title={<Trans>Passthrough Inputs</Trans>}
+              description={<Trans>Include original files in outputs</Trans>}
+            />
+            <ProcessorFlagField
+              control={control}
+              name={fieldPath('delete_source_xml_on_success')}
+              danger
               title={<Trans>Delete Source XML</Trans>}
               description={
                 <Trans>Delete XML files after successful conversion</Trans>
               }
             />
-          </ProcessorSection>
+          </div>
+        </ProcessorDisclosure>
 
-          <ProcessorSection
-            icon={Terminal}
-            iconClassName="text-blue-500"
-            title={<Trans>Execution Settings</Trans>}
-          >
-            <div className="grid grid-cols-1 gap-6">
-              <ProcessorTextField
-                control={control}
-                name={fieldPath('binary_path')}
-                label={<Trans>External Binary Path (Optional)</Trans>}
-                description={
-                  <Trans>
-                    Leave empty to run the built-in native Rust engine
-                    in-process. Set a path or DANMAKU_FACTORY_PATH only to
-                    invoke an external binary.
-                  </Trans>
-                }
-                placeholder={i18n._(msg`Built-in native engine`)}
-                className="font-mono text-sm"
-              />
-              <ProcessorListField
-                control={control}
-                name={fieldPath('args')}
-                label={<Trans>Command Arguments</Trans>}
-                // Tokens are bound values: literal `{...}` inlined into a lingui message becomes
-                // an unbound ICU placeholder and renders as an empty string.
-                description={
-                  <Trans>
-                    Command template args. Use {INPUT_TOKEN} and {OUTPUT_TOKEN}{' '}
-                    placeholders.
-                  </Trans>
-                }
-                placeholder={i18n._(msg`Add argument template`)}
-              />
-              <ProcessorListField
-                control={control}
-                name={fieldPath('extra_args')}
-                label={<Trans>Extra Arguments</Trans>}
-                description={
-                  <Trans>
-                    Additional CLI flags appended last (overrides visual fields
-                    above, e.g. --blacklist).
-                  </Trans>
-                }
-                placeholder={i18n._(msg`Add extra argument`)}
-              />
-            </div>
-          </ProcessorSection>
-        </TabsContent>
-      </Tabs>
-    </ProcessorFormShell>
+        <ProcessorDisclosure<DanmakuFactoryConfig>
+          id="danmaku-execution"
+          icon={Terminal}
+          iconClassName="text-blue-500"
+          title={<Trans>Execution Settings</Trans>}
+          summary={executionSummary}
+          fields={EXECUTION_FIELDS}
+          control={control}
+          fieldPath={fieldPath}
+        >
+          <ProcessorTextField
+            control={control}
+            name={fieldPath('binary_path')}
+            label={<Trans>External Binary Path (Optional)</Trans>}
+            description={
+              <Trans>
+                Leave empty to run the built-in native Rust engine in-process.
+                Set a path or DANMAKU_FACTORY_PATH only to invoke an external
+                binary.
+              </Trans>
+            }
+            placeholder={i18n._(msg`Built-in native engine`)}
+            className="font-mono text-xs"
+          />
+          <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-4">
+            <ProcessorListField
+              control={control}
+              name={fieldPath('args')}
+              label={<Trans>Command Arguments</Trans>}
+              // Tokens are bound values: literal `{...}` inlined into a Lingui message becomes
+              // an unbound ICU placeholder and renders as an empty string.
+              description={
+                <Trans>
+                  Command template args. Use {INPUT_TOKEN} and {OUTPUT_TOKEN}{' '}
+                  placeholders.
+                </Trans>
+              }
+              placeholder={i18n._(msg`Add argument template`)}
+            />
+            <ProcessorListField
+              control={control}
+              name={fieldPath('extra_args')}
+              label={<Trans>Extra Arguments</Trans>}
+              description={
+                <Trans>
+                  Additional CLI flags appended last (overrides visual fields
+                  above, e.g. --blacklist).
+                </Trans>
+              }
+              placeholder={i18n._(msg`Add extra argument`)}
+            />
+          </div>
+        </ProcessorDisclosure>
+      </div>
+    </ProcessorFormRoot>
   );
 }

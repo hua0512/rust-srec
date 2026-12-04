@@ -1,30 +1,28 @@
-import { InputWithUnit } from '@/components/ui/input-with-unit';
+import { useWatch } from 'react-hook-form';
+import { z } from 'zod';
 import { Trans } from '@lingui/react/macro';
+import { Camera } from 'lucide-react';
+import { InputWithUnit } from '@/components/ui/input-with-unit';
 import {
+  FormControl,
+  FormDescription,
   FormField,
   FormItem,
-  FormControl,
   FormMessage,
-  FormDescription,
 } from '@/components/ui/form';
-import { SwitchCard } from '@/components/ui/switch-card';
-import {
-  CONFIG_DESCRIPTION,
-  ConfigFieldLabel,
-} from '@/components/config/shared/config-field';
+import { CONFIG_DESCRIPTION } from '@/components/config/shared/config-field';
 import {
   ProcessorConfigFormProps,
   useProcessorFieldPath,
 } from './common-props';
+import { ProcessorFormRoot } from './processor-form-context';
 import {
-  ProcessorFormShell,
+  ProcessorFieldLabel,
+  ProcessorFlagField,
   ProcessorNumberField,
   ProcessorSection,
 } from './processor-form-layout';
 import { ThumbnailConfigSchema } from '../processor-schemas';
-import { z } from 'zod';
-import { Camera } from 'lucide-react';
-import { useWatch } from 'react-hook-form';
 
 type ThumbnailConfig = z.infer<typeof ThumbnailConfigSchema>;
 
@@ -39,39 +37,37 @@ export function ThumbnailConfigForm({
   });
 
   return (
-    <ProcessorFormShell>
+    <ProcessorFormRoot
+      schema={ThumbnailConfigSchema}
+      control={control}
+      pathPrefix={pathPrefix}
+    >
       <ProcessorSection
         icon={Camera}
         iconClassName="text-indigo-500"
         title={<Trans>Capture Settings</Trans>}
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <FormField
-            control={control}
-            name={fieldPath('preserve_resolution')}
-            render={({ field }) => (
-              <SwitchCard
-                className="md:col-span-2"
-                label={<Trans>Native resolution</Trans>}
-                description={
-                  <Trans>
-                    Keep the original frame size instead of scaling to a width
-                  </Trans>
-                }
-                checked={field.value}
-                onCheckedChange={field.onChange}
-              />
-            )}
-          />
+        <ProcessorFlagField
+          control={control}
+          name={fieldPath('preserve_resolution')}
+          title={<Trans>Native resolution</Trans>}
+          description={
+            <Trans>
+              Keep the original frame size instead of scaling to a width
+            </Trans>
+          }
+        />
 
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <FormField
             control={control}
             name={fieldPath('timestamp_secs')}
             render={({ field }) => (
-              <FormItem>
-                <ConfigFieldLabel>
-                  <Trans>Timestamp</Trans>
-                </ConfigFieldLabel>
+              <FormItem className="gap-1.5">
+                <ProcessorFieldLabel
+                  label={<Trans>Timestamp</Trans>}
+                  fieldKey="timestamp_secs"
+                />
                 <FormControl>
                   <InputWithUnit
                     unitType="duration"
@@ -79,7 +75,7 @@ export function ThumbnailConfigForm({
                     step={1}
                     value={field.value}
                     onChange={(val) => field.onChange(val ?? 0)}
-                    className="bg-background/50"
+                    className="bg-background/80"
                   />
                 </FormControl>
                 <FormDescription className={CONFIG_DESCRIPTION}>
@@ -118,6 +114,6 @@ export function ThumbnailConfigForm({
           />
         </div>
       </ProcessorSection>
-    </ProcessorFormShell>
+    </ProcessorFormRoot>
   );
 }

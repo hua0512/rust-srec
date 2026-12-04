@@ -122,22 +122,16 @@ function EditPresetPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 max-w-6xl mx-auto p-6 md:p-10">
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-10 w-1/3" />
-          <Skeleton className="h-6 w-1/2" />
-        </div>
-        {/* Mirrors the editor's columns, which follow its own width. */}
+      <div className="mx-auto max-w-6xl space-y-5 p-4 pt-8 md:px-6">
+        <Skeleton className="h-36 w-full rounded-2xl" />
         <div className="@container">
-          <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-6 @3xl:gap-8">
-            <div className="@3xl:col-span-4">
-              <Skeleton className="h-[400px] w-full rounded-xl" />
-            </div>
-            <div className="@3xl:col-span-8">
-              <Skeleton className="h-[600px] w-full rounded-xl" />
-            </div>
+          <div className="grid grid-cols-1 @3xl:grid-cols-2 gap-4">
+            <Skeleton className="h-64 w-full rounded-xl" />
+            <Skeleton className="h-64 w-full rounded-xl" />
           </div>
         </div>
+        <Skeleton className="h-14 w-full rounded-xl" />
+        <Skeleton className="h-14 w-full rounded-xl" />
       </div>
     );
   }

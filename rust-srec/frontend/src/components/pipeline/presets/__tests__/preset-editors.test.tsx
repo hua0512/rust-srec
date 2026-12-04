@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 import type { DagStepDefinition, JobPreset } from '@/api/schemas';
 import { StepConfigDialog } from '@/components/pipeline/workflows/step-config-dialog';
@@ -81,8 +81,17 @@ function selectMode(name: 'Shell command' | 'Program and arguments') {
   );
 }
 
+function openPresetDetails(editor: Editor) {
+  if (editor !== 'preset') return;
+  const trigger = screen.queryByRole('button', { name: /Details/i });
+  if (trigger && trigger.getAttribute('aria-expanded') !== 'true') {
+    fireEvent.click(trigger);
+  }
+}
+
 function makePresetDirty(editor: Editor) {
   if (editor === 'preset') {
+    openPresetDetails(editor);
     fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
       target: { value: 'Edited execute example' },
     });
@@ -304,6 +313,7 @@ describe('Preset editor', () => {
     'has no unsaved changes once an edit to a saved %s preset is undone',
     async (processor, config) => {
       renderEditor('preset', config, processor);
+      openPresetDetails('preset');
       const name = await screen.findByRole('textbox', { name: 'Name' });
       // The processor form's fields register once its lazily loaded module renders.
       await waitFor(() =>
@@ -369,7 +379,7 @@ describe.each<Editor>(['preset', 'workflow'])('Rship %s editor', (editor) => {
     );
   });
 
-  it('flags validation errors on the unmounted Advanced tab so invalid saves are visible', async () => {
+  it('re-expands a collapsed invalid disclosure on repeated submit attempts', async () => {
     const { onSave } = renderEditor(
       editor,
       {
@@ -380,21 +390,60 @@ describe.each<Editor>(['preset', 'workflow'])('Rship %s editor', (editor) => {
     );
 
     await screen.findByRole('textbox', { name: 'Destination Root' });
+    const throughputTrigger = screen.getByRole('button', {
+      name: /Throughput/i,
+    });
+    expect(throughputTrigger).toHaveAttribute('aria-expanded', 'false');
+
     makePresetDirty(editor);
     fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
-    const advancedTab = screen.getByRole('tab', { name: 'Advanced' });
+    await waitFor(() => {
+      expect(throughputTrigger).toHaveAttribute('aria-invalid', 'true');
+      expect(throughputTrigger).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    // Manually collapse the invalid disclosure and submit again; it must re-expand.
+    fireEvent.click(throughputTrigger);
     await waitFor(() =>
-      expect(advancedTab).toHaveAttribute('aria-invalid', 'true'),
+      expect(throughputTrigger).toHaveAttribute('aria-expanded', 'false'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() =>
+      expect(throughputTrigger).toHaveAttribute('aria-expanded', 'true'),
     );
     expect(onSave).not.toHaveBeenCalled();
+
+    if (editor === 'preset') {
+      // Metadata errors must also re-expand Details when collapsed between submits.
+      const detailsTrigger = screen.getByRole('button', { name: /Details/i });
+      openPresetDetails(editor);
+      fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
+        target: { value: '' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() => {
+        expect(detailsTrigger).toHaveAttribute('aria-invalid', 'true');
+        expect(detailsTrigger).toHaveAttribute('aria-expanded', 'true');
+      });
+
+      fireEvent.click(detailsTrigger);
+      await waitFor(() =>
+        expect(detailsTrigger).toHaveAttribute('aria-expanded', 'false'),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() =>
+        expect(detailsTrigger).toHaveAttribute('aria-expanded', 'true'),
+      );
+    }
   });
 });
 
 describe.each<Editor>(['preset', 'workflow'])(
   'Aliyunpan %s editor',
   (editor) => {
-    it('normalizes API null optionals and flags out-of-range parallel on the Advanced tab', async () => {
+    it('normalizes API null optionals, auto-expands invalid Transfer Tuning, and saves after fix', async () => {
       const { onSave } = renderEditor(
         editor,
         {
@@ -412,20 +461,26 @@ describe.each<Editor>(['preset', 'workflow'])(
       );
 
       await screen.findByRole('textbox', { name: 'Destination Folder' });
+      const tuningTrigger = screen.getByRole('button', {
+        name: /Transfer Tuning/i,
+      });
+      const toolTrigger = screen.getByRole('button', {
+        name: /Tool Location & Extra Arguments/i,
+      });
+      expect(tuningTrigger).toHaveAttribute('aria-expanded', 'false');
+
       makePresetDirty(editor);
       fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
-      const generalTab = screen.getByRole('tab', { name: 'General' });
-      const advancedTab = screen.getByRole('tab', { name: 'Advanced' });
-      await waitFor(() =>
-        expect(advancedTab).toHaveAttribute('aria-invalid', 'true'),
-      );
-      expect(generalTab).not.toHaveAttribute('aria-invalid', 'true');
+      await waitFor(() => {
+        expect(tuningTrigger).toHaveAttribute('aria-invalid', 'true');
+        expect(tuningTrigger).toHaveAttribute('aria-expanded', 'true');
+      });
+      expect(toolTrigger).not.toHaveAttribute('aria-invalid', 'true');
+      expect(toolTrigger).toHaveAttribute('aria-expanded', 'false');
       expect(onSave).not.toHaveBeenCalled();
 
-      // Fix the invalid Advanced field and verify null optionals normalize cleanly on save.
-      fireEvent.mouseDown(advancedTab);
-      fireEvent.click(advancedTab);
+      // Fix the invalid field inside the auto-expanded section and verify null optionals normalize cleanly on save.
       const parallelInput = await screen.findByLabelText('Concurrent Workers');
       fireEvent.change(parallelInput, { target: { value: '4' } });
       fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
@@ -467,7 +522,10 @@ describe.each<Editor>(['preset', 'workflow'])(
       fireEvent.click(biliPreset);
       expect(biliPreset).toHaveAttribute('aria-pressed', 'true');
 
-      // Toggle an extra block mode chip ('Top') on top of the preset's 'REPEAT'.
+      // Open the Filtering disclosure and toggle an extra block mode chip ('Top') on top of 'REPEAT'.
+      fireEvent.click(
+        screen.getByRole('button', { name: /Filtering, Paid Events & Stats/i }),
+      );
       fireEvent.click(screen.getByRole('button', { name: 'Top' }));
       fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
@@ -515,3 +573,166 @@ describe.each<Editor>(['preset', 'workflow'])(
     });
   },
 );
+
+describe('Preset editor filtering, resets, and codec transitions', () => {
+  it('filters disclosures by search or modified state, resets text and proxy fields, and discards unsaved edits', async () => {
+    renderEditor(
+      'preset',
+      {
+        drive: 'backup',
+        destination_root: '/records',
+        parallel: 4,
+        proxy_route: { kind: 'direct' },
+      },
+      'aliyunpan',
+    );
+
+    const destInput = await screen.findByRole('textbox', {
+      name: 'Destination Folder',
+    });
+    const tuningTrigger = screen.getByRole('button', {
+      name: /Transfer Tuning/i,
+    });
+    const toolTrigger = screen.getByRole('button', {
+      name: /Tool Location & Extra Arguments/i,
+    });
+    expect(tuningTrigger).toHaveAttribute('aria-expanded', 'false');
+
+    // Searching for a field inside a collapsed disclosure auto-expands it and hides unrelated sections.
+    const filterInput = screen.getByRole('searchbox', {
+      name: 'Filter settings',
+    });
+    fireEvent.change(filterInput, { target: { value: 'Concurrent Workers' } });
+
+    await waitFor(() =>
+      expect(tuningTrigger).toHaveAttribute('aria-expanded', 'true'),
+    );
+    expect(destInput.closest('section')).toHaveClass('hidden');
+
+    // Unmatched query renders the empty filter state and Clear filters restores everything.
+    fireEvent.change(filterInput, { target: { value: 'no-such-setting-xyz' } });
+    expect(
+      await screen.findByText('No settings match the current filter.'),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() =>
+      expect(tuningTrigger).toHaveAttribute('aria-expanded', 'false'),
+    );
+    expect(destInput.closest('section')).not.toHaveClass('hidden');
+
+    // Modified only expands disclosures with overrides and hides untouched disclosures.
+    const modifiedToggle = screen.getByRole('button', {
+      name: /Modified only/i,
+    });
+    fireEvent.click(modifiedToggle);
+    await waitFor(() =>
+      expect(tuningTrigger).toHaveAttribute('aria-expanded', 'true'),
+    );
+    expect(toolTrigger.closest('div.hidden')).toBeInTheDocument();
+    fireEvent.click(modifiedToggle);
+
+    // Single-field reset on UploadProxySection clears Direct back to Inherit in the combobox UI.
+    const proxyTrigger = screen.getByRole('button', { name: /Proxy/i });
+    fireEvent.click(proxyTrigger);
+    const proxyCombo = screen.getByRole('combobox', { name: 'Proxy' });
+    expect(proxyCombo).toHaveTextContent(/Direct/i);
+    const proxyReset = within(
+      proxyCombo.closest('[data-slot="form-item"]') as HTMLElement,
+    ).getByRole('button', { name: 'Reset' });
+    fireEvent.click(proxyReset);
+    await waitFor(() => expect(proxyCombo).toHaveTextContent(/Inherit/i));
+
+    // Single-field reset clears Destination Folder to its schema default and enables Save / Discard.
+    fireEvent.change(destInput, { target: { value: '/changed' } });
+    expect(
+      screen.getByRole('button', { name: 'Save Changes' }),
+    ).toBeInTheDocument();
+
+    const destReset = within(
+      destInput.closest('[data-slot="form-item"]') as HTMLElement,
+    ).getByRole('button', { name: 'Reset' });
+    fireEvent.click(destReset);
+    expect(destInput).toHaveValue('');
+
+    // Discarding restores the initial saved values and clears dirty state.
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(destInput).toHaveValue('/records');
+    await waitFor(() => expect(proxyCombo).toHaveTextContent(/Direct/i));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Save Changes' }),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
+  it('switches remux codecs via H.264 recipe, clears trim bounds without saving 0, and exits custom encoder mode on reset', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    try {
+      const { onSave } = renderEditor(
+        'preset',
+        {
+          video_codec: 'copy',
+          audio_codec: 'copy',
+          start_time: 30,
+          duration: 60,
+        },
+        'remux',
+      );
+
+      // Clicking H.264 switches from Copy to h264 (mounting Encoding Preset + CRF cleanly)
+      // and clears the saved trim bounds in the UI.
+      await screen.findByRole('button', { name: 'H.264' });
+      fireEvent.click(screen.getByRole('button', { name: 'H.264' }));
+      expect(await screen.findByText('Encoding Preset')).toBeInTheDocument();
+      expect(
+        screen.getByText('CRF (Constant Rate Factor)'),
+      ).toBeInTheDocument();
+      expect(consoleError).not.toHaveBeenCalled();
+
+      // Open Trimming & Filters: saved values were cleared; typing and clearing Duration omits duration (never 0).
+      fireEvent.click(
+        screen.getByRole('button', { name: /Trimming & Filters/i }),
+      );
+      const startInput = screen.getByLabelText('Start Time');
+      const durationInput = screen.getByLabelText('Duration');
+      expect(startInput).toHaveValue(null);
+      expect(durationInput).toHaveValue(null);
+
+      fireEvent.change(durationInput, { target: { value: '15' } });
+      expect(durationInput).toHaveValue(15);
+      fireEvent.change(durationInput, { target: { value: '' } });
+      expect(durationInput).toHaveValue(null);
+
+      // Entering custom encoder mode and clicking single-field Reset exits custom mode cleanly.
+      await chooseOption(
+        screen.getByRole('combobox', { name: 'Video Codec' }),
+        'Custom FFmpeg encoder…',
+      );
+      const customInput = screen.getByRole('textbox', {
+        name: 'Custom FFmpeg encoder',
+      });
+      fireEvent.change(customInput, { target: { value: 'h264_v4l2m2m' } });
+      const codecReset = within(
+        customInput.closest('[data-slot="form-item"]') as HTMLElement,
+      ).getByRole('button', { name: 'Reset' });
+      fireEvent.click(codecReset);
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('textbox', { name: 'Custom FFmpeg encoder' }),
+        ).not.toBeInTheDocument(),
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+      const saved = onSave.mock.calls[0]?.[0] as Record<string, unknown>;
+      expect(saved.video_codec).toBe('copy');
+      expect(saved.duration).toBeUndefined();
+      expect(saved.start_time).toBeUndefined();
+      expect(consoleError).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+});

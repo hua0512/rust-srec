@@ -59,6 +59,7 @@ import { MetadataConfigForm } from './metadata-config-form';
 import { ExecuteConfigForm } from './execute-config-form';
 
 import { ProcessorConfigFormProps } from './common-props';
+import { getSchemaDefaultValues } from './processor-form-context';
 import {
   PROCESSOR_META,
   resolveProcessorType,
@@ -170,17 +171,7 @@ export function getProcessorFormValues(
   definition: ProcessorDefinition | null | undefined,
   config?: unknown,
 ): Record<string, unknown> {
-  const schema =
-    definition?.schema instanceof z.ZodPipe
-      ? definition.schema.in
-      : definition?.schema;
-  const seeded: Record<string, unknown> = {};
-  if (schema instanceof z.ZodObject) {
-    for (const [key, field] of Object.entries(schema.shape)) {
-      const result = field.safeParse(undefined);
-      seeded[key] = result.success ? result.data : undefined;
-    }
-  }
+  const seeded = getSchemaDefaultValues(definition?.schema);
   return config !== null && typeof config === 'object' && !Array.isArray(config)
     ? { ...seeded, ...config }
     : seeded;

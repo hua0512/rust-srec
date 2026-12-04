@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { queryKeys } from '@/api/query-keys';
 import { Badge } from '@/components/ui/badge';
-import { FlagFormField } from '@/components/ui/flag-form-field';
 import {
   Select,
   SelectContent,
@@ -13,19 +12,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Tabs, TabsContent, TabsList } from '@/components/ui/tabs';
-import {
-  Cloud,
-  CloudUpload,
-  Gauge,
-  HardDrive,
-  Settings2,
-  Terminal,
-} from 'lucide-react';
+import { Cloud, CloudUpload, Gauge, HardDrive, Settings2 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
-import { type AliyunPanConfigSchema } from '../processor-schemas';
+import { AliyunPanConfigSchema } from '../processor-schemas';
 import {
   ProcessorConfigFormProps,
   useProcessorFieldPath,
@@ -43,7 +34,13 @@ import {
   useDebouncedToolOverrides,
 } from './netdisk-account-card';
 import {
-  ErrorDotTabsTrigger,
+  ProcessorFormRoot,
+  ProcessorOptionsToolbar,
+} from './processor-form-context';
+import {
+  ProcessorBentoGrid,
+  ProcessorDisclosure,
+  ProcessorFlagField,
   ProcessorListField,
   ProcessorNumberField,
   ProcessorSection,
@@ -51,7 +48,7 @@ import {
   ProcessorTextField,
   TimeAnchorField,
   UploadProxySection,
-  useTabValidationError,
+  type DisclosureSummaryChip,
 } from './processor-form-layout';
 
 type AliyunPanConfig = z.infer<typeof AliyunPanConfigSchema>;
@@ -71,24 +68,29 @@ const DRIVES = [
   { value: 'resource', label: <Trans>Resource library</Trans> },
 ];
 
-const GENERAL_FIELDS: ReadonlyArray<keyof AliyunPanConfig> = [
+const DESTINATION_FIELDS: ReadonlyArray<keyof AliyunPanConfig> = [
   'drive',
   'destination_root',
   'time_anchor',
-  'policy',
-  'norapid',
-  'remove_source_after_upload',
-  'max_retries',
-  'proxy_route',
 ];
 
-const ADVANCED_FIELDS: ReadonlyArray<keyof AliyunPanConfig> = [
-  'binary_path',
-  'config_dir',
-  'drive_id',
+const BEHAVIOR_FIELDS: ReadonlyArray<keyof AliyunPanConfig> = [
+  'policy',
+  'max_retries',
+  'norapid',
+  'remove_source_after_upload',
+];
+
+const TUNING_FIELDS: ReadonlyArray<keyof AliyunPanConfig> = [
   'parallel',
   'block_size_kb',
   'timeout_secs',
+];
+
+const TOOL_FIELDS: ReadonlyArray<keyof AliyunPanConfig> = [
+  'binary_path',
+  'config_dir',
+  'drive_id',
   'args',
 ];
 
@@ -192,17 +194,19 @@ function AliyunPanAccountCard({
           <code className="rounded bg-muted px-1 font-mono text-xs">
             {status?.resolved_binary_path}
           </code>
-          . Install it or set the binary path in the Advanced tab.
+          . Install it or set the binary path under Tool Location below.
         </Trans>
       }
       renderLoggedInMeta={(current) => (
         <>
           {current.nickname && (
-            <span className="text-sm font-medium">{current.nickname}</span>
+            <span className="text-xs font-medium text-foreground">
+              {current.nickname}
+            </span>
           )}
           {current.active_drive_name && (
-            <Badge variant="secondary" className="gap-1 text-xs">
-              <HardDrive className="h-3 w-3" />
+            <Badge variant="secondary" className="gap-1 text-[11px]">
+              <HardDrive className="size-3" />
               {current.active_drive_name}
             </Badge>
           )}
@@ -212,7 +216,7 @@ function AliyunPanAccountCard({
         current.busy ? (
           <Badge
             variant="outline"
-            className="border-amber-500/40 text-amber-500"
+            className="border-amber-500/40 text-amber-500 text-[11px]"
           >
             <Trans>Upload or login in progress</Trans>
           </Badge>
@@ -226,7 +230,7 @@ function AliyunPanAccountCard({
             disabled={current.busy || switchDriveMutation.isPending}
           >
             <SelectTrigger
-              className="h-8 w-auto min-w-[180px] text-xs"
+              className="h-8 w-auto min-w-[160px] text-xs"
               aria-label={i18n._(msg`Account default drive`)}
             >
               <SelectValue placeholder={i18n._(msg`Switch default drive`)} />
@@ -259,104 +263,161 @@ export function AliyunPanConfigForm({
 }: ProcessorConfigFormProps) {
   const { i18n } = useLingui();
   const fieldPath = useProcessorFieldPath<AliyunPanConfig>(pathPrefix);
-  const hasGeneralError = useTabValidationError<AliyunPanConfig>(
-    control,
-    fieldPath,
-    GENERAL_FIELDS,
-  );
-  const hasAdvancedError = useTabValidationError<AliyunPanConfig>(
-    control,
-    fieldPath,
-    ADVANCED_FIELDS,
-  );
 
-  const binaryPath = useWatch({
+  const [
+    binaryPath,
+    configDir,
+    driveId,
+    parallel,
+    blockSizeKb,
+    timeoutSecs,
+    args,
+  ] = useWatch({
     control,
-    name: fieldPath('binary_path'),
-  }) as string | undefined;
-  const configDir = useWatch({
-    control,
-    name: fieldPath('config_dir'),
-  }) as string | undefined;
+    name: [
+      fieldPath('binary_path'),
+      fieldPath('config_dir'),
+      fieldPath('drive_id'),
+      fieldPath('parallel'),
+      fieldPath('block_size_kb'),
+      fieldPath('timeout_secs'),
+      fieldPath('args'),
+    ],
+  }) as [
+    string | undefined,
+    string | undefined,
+    string | undefined,
+    number | undefined,
+    number | undefined,
+    number | undefined,
+    string[] | undefined,
+  ];
+
+  const tuningSummary = useMemo<DisclosureSummaryChip[]>(() => {
+    const chips: DisclosureSummaryChip[] = [];
+    if (parallel != null) {
+      chips.push({
+        label: i18n._(msg`${parallel} workers`),
+        modified: true,
+      });
+    }
+    if (blockSizeKb != null) {
+      chips.push({
+        label: `${blockSizeKb} KB`,
+        modified: true,
+      });
+    }
+    if (timeoutSecs != null) {
+      chips.push({
+        label: `${timeoutSecs}s`,
+        modified: true,
+      });
+    }
+    if (chips.length === 0) {
+      chips.push({ label: i18n._(msg`CLI defaults`) });
+    }
+    return chips;
+  }, [i18n, parallel, blockSizeKb, timeoutSecs]);
+
+  const toolSummary = useMemo<DisclosureSummaryChip[]>(() => {
+    const chips: DisclosureSummaryChip[] = [];
+    if (binaryPath?.trim()) {
+      chips.push({ label: binaryPath.trim(), modified: true });
+    }
+    if (configDir?.trim()) {
+      chips.push({ label: i18n._(msg`Custom config dir`), modified: true });
+    }
+    if (driveId?.trim()) {
+      chips.push({ label: i18n._(msg`Custom drive ID`), modified: true });
+    }
+    const count = Array.isArray(args) ? args.length : 0;
+    if (count > 0) {
+      chips.push({
+        label: i18n._(msg`${count} extra args`),
+        modified: true,
+      });
+    }
+    if (chips.length === 0) {
+      chips.push({ label: i18n._(msg`Default paths`) });
+    }
+    return chips;
+  }, [i18n, binaryPath, configDir, driveId, args]);
 
   return (
-    <div className="w-full space-y-4">
+    <ProcessorFormRoot
+      schema={AliyunPanConfigSchema}
+      control={control}
+      pathPrefix={pathPrefix}
+    >
       <AliyunPanAccountCard binaryPath={binaryPath} configDir={configDir} />
 
-      <Tabs defaultValue="general" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 mb-4 bg-muted/20 p-1">
-          <ErrorDotTabsTrigger value="general" hasError={hasGeneralError}>
-            <Trans>General</Trans>
-          </ErrorDotTabsTrigger>
-          <ErrorDotTabsTrigger value="advanced" hasError={hasAdvancedError}>
-            <Trans>Advanced</Trans>
-          </ErrorDotTabsTrigger>
-        </TabsList>
+      <ProcessorOptionsToolbar />
 
-        <TabsContent value="general" className="space-y-4">
-          <ProcessorSection
-            icon={Cloud}
-            iconClassName="text-primary"
-            title={<Trans>Destination</Trans>}
-          >
-            <ProcessorSelectField
-              control={control}
-              name={fieldPath('drive')}
-              label={<Trans>Target Drive</Trans>}
-              placeholder={i18n._(msg`Select drive`)}
-              description={
-                <Trans>
-                  Choose which Aliyun Drive space receives uploaded files, or
-                  follow the account's default drive.
-                </Trans>
-              }
-              options={DRIVES}
-            />
-            <ProcessorTextField
-              control={control}
-              name={fieldPath('destination_root')}
-              label={<Trans>Destination Folder</Trans>}
-              hint={
-                <FieldHint label={i18n._(msg`Destination Folder help`)}>
-                  <p>
-                    <Trans>
-                      Aliyun Drive folder path. Supports placeholders:{' '}
-                      {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d.
-                    </Trans>
-                  </p>
-                  <p>
-                    <Trans>
-                      Missing folders are created by aliyunpan during upload.
-                    </Trans>
-                  </p>
-                </FieldHint>
-              }
-              description={
-                <Trans>
-                  Aliyun Drive folder the files are uploaded into. Defaults to
-                  the drive root when empty.
-                </Trans>
-              }
-              placeholder={i18n._(msg`e.g. /rust-srec/{streamer}/%Y-%m`)}
-              className="font-mono text-sm"
-            />
-            <TimeAnchorField
-              control={control}
-              name={fieldPath('time_anchor')}
-              description={
-                <Trans>
-                  Use stream start time to keep a midnight-crossing stream in
-                  one dated folder and group all segments of a session together.
-                </Trans>
-              }
-            />
-          </ProcessorSection>
+      <ProcessorBentoGrid>
+        <ProcessorSection
+          icon={Cloud}
+          title={<Trans>Destination</Trans>}
+          fields={DESTINATION_FIELDS}
+        >
+          <ProcessorSelectField
+            control={control}
+            name={fieldPath('drive')}
+            label={<Trans>Target Drive</Trans>}
+            placeholder={i18n._(msg`Select drive`)}
+            description={
+              <Trans>
+                Choose which Aliyun Drive space receives uploaded files, or
+                follow the account's default drive.
+              </Trans>
+            }
+            options={DRIVES}
+          />
+          <ProcessorTextField
+            control={control}
+            name={fieldPath('destination_root')}
+            label={<Trans>Destination Folder</Trans>}
+            hint={
+              <FieldHint label={i18n._(msg`Destination Folder help`)}>
+                <p>
+                  <Trans>
+                    Aliyun Drive folder path. Supports placeholders:{' '}
+                    {PLACEHOLDER_TOKENS} and time tokens like %Y/%m/%d.
+                  </Trans>
+                </p>
+                <p>
+                  <Trans>
+                    Missing folders are created by aliyunpan during upload.
+                  </Trans>
+                </p>
+              </FieldHint>
+            }
+            description={
+              <Trans>
+                Aliyun Drive folder the files are uploaded into. Defaults to the
+                drive root when empty.
+              </Trans>
+            }
+            placeholder={i18n._(msg`e.g. /rust-srec/{streamer}/%Y-%m`)}
+            className="font-mono text-xs"
+          />
+          <TimeAnchorField
+            control={control}
+            name={fieldPath('time_anchor')}
+            description={
+              <Trans>
+                Use stream start time to keep a midnight-crossing stream in one
+                dated folder and group all segments of a session together.
+              </Trans>
+            }
+          />
+        </ProcessorSection>
 
-          <ProcessorSection
-            icon={CloudUpload}
-            iconClassName="text-primary"
-            title={<Trans>Upload Behavior</Trans>}
-          >
+        <ProcessorSection
+          icon={CloudUpload}
+          title={<Trans>Upload Behavior</Trans>}
+          fields={BEHAVIOR_FIELDS}
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_110px] gap-3">
             <ProcessorSelectField
               control={control}
               name={fieldPath('policy')}
@@ -370,58 +431,109 @@ export function AliyunPanConfigForm({
               }
               options={POLICIES}
             />
-            <FlagFormField
-              fieldName={fieldPath('norapid')}
-              title={<Trans>Disable rapid upload</Trans>}
-              description={
-                <Trans>
-                  Skips the rapid-upload (秒传) hash check before transferring
-                  (-norapid).
-                </Trans>
-              }
-            />
-            <FlagFormField
-              fieldName={fieldPath('remove_source_after_upload')}
-              title={<Trans>Delete local files after upload</Trans>}
-              className="border-destructive/30 bg-destructive/5"
-              description={
-                <Trans>
-                  Removes each local file once its upload (or skip) is
-                  confirmed. The local copy is gone afterwards — keep this off
-                  unless Aliyun Drive is the final destination.
-                </Trans>
-              }
-            />
             <ProcessorNumberField
               control={control}
               name={fieldPath('max_retries')}
               label={<Trans>Max Attempts</Trans>}
-              description={
-                <Trans>
-                  Upload attempts per job before failing. Retries only re-send
-                  files without a confirmed result. Ignored when the workflow
-                  step sets Attempts above 1.
-                </Trans>
+              hint={
+                <FieldHint label={i18n._(msg`Max Attempts help`)}>
+                  <p>
+                    <Trans>
+                      Upload attempts per job before failing. Retries only
+                      re-send files without a confirmed result. Ignored when the
+                      workflow step sets Attempts above 1.
+                    </Trans>
+                  </p>
+                </FieldHint>
               }
               min={1}
               max={10}
               step={1}
               placeholder="3"
             />
-          </ProcessorSection>
+          </div>
 
-          <UploadProxySection
+          <ProcessorFlagField
             control={control}
-            name={fieldPath('proxy_route')}
+            name={fieldPath('norapid')}
+            title={<Trans>Disable rapid upload</Trans>}
+            description={
+              <Trans>
+                Skips the rapid-upload (秒传) hash check before transferring
+                (-norapid).
+              </Trans>
+            }
           />
-        </TabsContent>
+          <ProcessorFlagField
+            control={control}
+            name={fieldPath('remove_source_after_upload')}
+            danger
+            title={<Trans>Delete local files after upload</Trans>}
+            description={
+              <Trans>
+                Removes each local file once its upload (or skip) is confirmed.
+                The local copy is gone afterwards — keep this off unless Aliyun
+                Drive is the final destination.
+              </Trans>
+            }
+          />
+        </ProcessorSection>
+      </ProcessorBentoGrid>
 
-        <TabsContent value="advanced" className="space-y-4">
-          <ProcessorSection
-            icon={Settings2}
-            iconClassName="text-primary"
-            title={<Trans>Tool Location</Trans>}
-          >
+      <div className="space-y-3">
+        <ProcessorDisclosure<AliyunPanConfig>
+          id="aliyunpan-tuning"
+          icon={Gauge}
+          title={<Trans>Transfer Tuning</Trans>}
+          summary={tuningSummary}
+          fields={TUNING_FIELDS}
+          control={control}
+          fieldPath={fieldPath}
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('parallel')}
+              label={<Trans>Concurrent Workers</Trans>}
+              description={<Trans>Upload concurrency (-p, 1–20).</Trans>}
+              min={1}
+              max={20}
+              step={1}
+              placeholder={i18n._(msg`CLI default`)}
+            />
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('block_size_kb')}
+              label={<Trans>Chunk Size (KB)</Trans>}
+              description={<Trans>Part size (-bs, default 10240).</Trans>}
+              min={1}
+              step={1024}
+              placeholder="10240"
+            />
+            <ProcessorNumberField
+              control={control}
+              name={fieldPath('timeout_secs')}
+              label={<Trans>Chunk Timeout (s)</Trans>}
+              description={<Trans>Per-chunk timeout (-timeout).</Trans>}
+              min={1}
+              step={10}
+              placeholder={i18n._(msg`CLI default`)}
+            />
+          </div>
+        </ProcessorDisclosure>
+
+        <UploadProxySection control={control} name={fieldPath('proxy_route')} />
+
+        <ProcessorDisclosure<AliyunPanConfig>
+          id="aliyunpan-tool"
+          icon={Settings2}
+          title={<Trans>Tool Location & Extra Arguments</Trans>}
+          summary={toolSummary}
+          fields={TOOL_FIELDS}
+          control={control}
+          fieldPath={fieldPath}
+        >
+          <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-4">
             <ProcessorTextField
               control={control}
               name={fieldPath('binary_path')}
@@ -433,7 +545,7 @@ export function AliyunPanConfigForm({
                 </Trans>
               }
               placeholder="aliyunpan"
-              className="font-mono text-sm"
+              className="font-mono text-xs"
             />
             <ProcessorTextField
               control={control}
@@ -458,7 +570,7 @@ export function AliyunPanConfigForm({
                 </Trans>
               }
               placeholder={i18n._(msg`e.g. /app/config/aliyunpan`)}
-              className="font-mono text-sm"
+              className="font-mono text-xs"
             />
             <ProcessorTextField
               control={control}
@@ -467,56 +579,12 @@ export function AliyunPanConfigForm({
               description={
                 <Trans>
                   Explicit drive ID passed via -driveId. Overrides the Target
-                  Drive selection in General when set.
+                  Drive selection when set.
                 </Trans>
               }
               placeholder={i18n._(msg`Optional explicit drive ID`)}
-              className="font-mono text-sm"
+              className="font-mono text-xs"
             />
-          </ProcessorSection>
-
-          <ProcessorSection
-            icon={Gauge}
-            iconClassName="text-primary"
-            title={<Trans>Transfer Tuning</Trans>}
-          >
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('parallel')}
-                label={<Trans>Concurrent Workers</Trans>}
-                description={<Trans>Upload concurrency (-p, 1–20).</Trans>}
-                min={1}
-                max={20}
-                step={1}
-                placeholder={i18n._(msg`CLI default`)}
-              />
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('block_size_kb')}
-                label={<Trans>Chunk Size (KB)</Trans>}
-                description={<Trans>Part size (-bs, default 10240).</Trans>}
-                min={1}
-                step={1024}
-                placeholder="10240"
-              />
-              <ProcessorNumberField
-                control={control}
-                name={fieldPath('timeout_secs')}
-                label={<Trans>Chunk Timeout (s)</Trans>}
-                description={<Trans>Per-chunk timeout (-timeout).</Trans>}
-                min={1}
-                step={10}
-                placeholder={i18n._(msg`CLI default`)}
-              />
-            </div>
-          </ProcessorSection>
-
-          <ProcessorSection
-            icon={Terminal}
-            iconClassName="text-primary"
-            title={<Trans>Extra Arguments</Trans>}
-          >
             <ProcessorListField
               control={control}
               name={fieldPath('args')}
@@ -529,9 +597,9 @@ export function AliyunPanConfigForm({
               }
               placeholder={i18n._(msg`Add aliyunpan argument`)}
             />
-          </ProcessorSection>
-        </TabsContent>
-      </Tabs>
-    </div>
+          </div>
+        </ProcessorDisclosure>
+      </div>
+    </ProcessorFormRoot>
   );
 }

@@ -1,25 +1,34 @@
-import { type RcloneConfigSchema } from '../processor-schemas';
+import { useMemo } from 'react';
+import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
+  Activity,
   Cloud,
-  Settings2,
-  Terminal,
-  ArrowRightLeft,
   Copy,
+  Gauge,
+  Layers,
   Move,
   RefreshCw,
-  Gauge,
-  Activity,
-  Layers,
-  Timer,
+  Settings2,
   Split,
+  Terminal,
+  Timer,
 } from 'lucide-react';
+import { Trans } from '@lingui/react/macro';
+import { useLingui } from '@lingui/react';
+import { msg } from '@lingui/core/macro';
+import { RcloneConfigSchema } from '../processor-schemas';
 import {
   ProcessorConfigFormProps,
   useProcessorFieldPath,
 } from './common-props';
 import {
+  ProcessorFormRoot,
+  ProcessorOptionsToolbar,
+} from './processor-form-context';
+import {
+  ProcessorBentoGrid,
+  ProcessorDisclosure,
   ProcessorListField,
   ProcessorNumberField,
   ProcessorSection,
@@ -28,10 +37,8 @@ import {
   ProcessorTextField,
   TimeAnchorField,
   UploadProxySection,
+  type DisclosureSummaryChip,
 } from './processor-form-layout';
-import { Trans } from '@lingui/react/macro';
-import { useLingui } from '@lingui/react';
-import { msg } from '@lingui/core/macro';
 import { FieldHint } from './field-hint';
 import { PLACEHOLDER_TOKENS } from '../../constants';
 
@@ -42,11 +49,11 @@ const OPERATIONS = [
     value: 'copy',
     label: (
       <div className="flex items-center gap-2">
-        <Copy className="h-4 w-4 text-green-400" />
+        <Copy className="size-3.5 text-emerald-500" />
         <span>
           <Trans>Copy</Trans>
         </span>
-        <span className="ml-2 text-xs text-muted-foreground/50">
+        <span className="text-xs text-muted-foreground">
           <Trans>(Preserve source)</Trans>
         </span>
       </div>
@@ -56,11 +63,11 @@ const OPERATIONS = [
     value: 'move',
     label: (
       <div className="flex items-center gap-2">
-        <Move className="h-4 w-4 text-orange-400" />
+        <Move className="size-3.5 text-orange-500" />
         <span>
           <Trans>Move</Trans>
         </span>
-        <span className="ml-2 text-xs text-muted-foreground/50">
+        <span className="text-xs text-muted-foreground">
           <Trans>(Delete source)</Trans>
         </span>
       </div>
@@ -70,17 +77,41 @@ const OPERATIONS = [
     value: 'sync',
     label: (
       <div className="flex items-center gap-2">
-        <RefreshCw className="h-4 w-4 text-blue-400" />
+        <RefreshCw className="size-3.5 text-blue-500" />
         <span>
           <Trans>Sync</Trans>
         </span>
-        <span className="ml-2 text-xs text-muted-foreground/50">
+        <span className="text-xs text-muted-foreground">
           <Trans>(Mirror source)</Trans>
         </span>
       </div>
     ),
   },
 ];
+
+const TARGET_FIELDS: ReadonlyArray<keyof RcloneConfig> = [
+  'operation',
+  'destination_root',
+  'time_anchor',
+];
+
+const CONFIG_RETRY_FIELDS: ReadonlyArray<keyof RcloneConfig> = [
+  'config_path',
+  'max_retries',
+];
+
+const THROUGHPUT_FIELDS: ReadonlyArray<keyof RcloneConfig> = [
+  'bwlimit',
+  'bwlimit_file',
+  'transfers',
+  'checkers',
+  'tpslimit',
+  'tpslimit_burst',
+  'multi_thread_streams',
+  'multi_thread_cutoff',
+];
+
+const ARGS_FIELDS: ReadonlyArray<keyof RcloneConfig> = ['args'];
 
 export function RcloneConfigForm({
   control,
@@ -89,28 +120,71 @@ export function RcloneConfigForm({
   const { i18n } = useLingui();
   const fieldPath = useProcessorFieldPath<RcloneConfig>(pathPrefix);
 
-  return (
-    <Tabs defaultValue="general" className="w-full">
-      <TabsList className="grid w-full grid-cols-2 mb-4 bg-muted/20 p-1">
-        <TabsTrigger
-          value="general"
-          className="data-[state=active]:bg-background data-[state=active]:shadow-sm"
-        >
-          <Trans>General</Trans>
-        </TabsTrigger>
-        <TabsTrigger
-          value="advanced"
-          className="data-[state=active]:bg-background data-[state=active]:shadow-sm"
-        >
-          <Trans>Advanced</Trans>
-        </TabsTrigger>
-      </TabsList>
+  const [bwlimit, transfers, tpslimit, multiThreadStreams, args] = useWatch({
+    control,
+    name: [
+      fieldPath('bwlimit'),
+      fieldPath('transfers'),
+      fieldPath('tpslimit'),
+      fieldPath('multi_thread_streams'),
+      fieldPath('args'),
+    ],
+  }) as [
+    string | undefined,
+    number | undefined,
+    number | undefined,
+    number | undefined,
+    string[] | undefined,
+  ];
 
-      <TabsContent value="general" className="space-y-4">
+  const throughputSummary = useMemo<DisclosureSummaryChip[]>(() => {
+    const chips: DisclosureSummaryChip[] = [];
+    if (bwlimit?.trim()) {
+      chips.push({ label: bwlimit.trim(), modified: true });
+    }
+    if (transfers != null) {
+      chips.push({
+        label: i18n._(msg`${transfers} transfers`),
+        modified: true,
+      });
+    }
+    if (tpslimit != null) {
+      chips.push({ label: `${tpslimit} TPS`, modified: true });
+    }
+    if (multiThreadStreams != null) {
+      chips.push({
+        label: i18n._(msg`${multiThreadStreams} streams`),
+        modified: true,
+      });
+    }
+    if (chips.length === 0) {
+      chips.push({ label: i18n._(msg`rclone defaults`) });
+    }
+    return chips;
+  }, [i18n, bwlimit, transfers, tpslimit, multiThreadStreams]);
+
+  const argsSummary = useMemo<DisclosureSummaryChip[]>(() => {
+    const count = Array.isArray(args) ? args.length : 0;
+    return [
+      count > 0
+        ? { label: i18n._(msg`${count} extra args`), modified: true }
+        : { label: i18n._(msg`None`) },
+    ];
+  }, [i18n, args]);
+
+  return (
+    <ProcessorFormRoot
+      schema={RcloneConfigSchema}
+      control={control}
+      pathPrefix={pathPrefix}
+    >
+      <ProcessorOptionsToolbar />
+
+      <ProcessorBentoGrid>
         <ProcessorSection
-          icon={ArrowRightLeft}
-          iconClassName="text-primary"
-          title={<Trans>Operation Mode</Trans>}
+          icon={Cloud}
+          title={<Trans>Target Configuration</Trans>}
+          fields={TARGET_FIELDS}
         >
           <ProcessorSelectField
             control={control}
@@ -122,13 +196,6 @@ export function RcloneConfigForm({
             }
             options={OPERATIONS}
           />
-        </ProcessorSection>
-
-        <ProcessorSection
-          icon={Cloud}
-          iconClassName="text-primary"
-          title={<Trans>Target Configuration</Trans>}
-        >
           <ProcessorTextField
             control={control}
             name={fieldPath('destination_root')}
@@ -156,7 +223,7 @@ export function RcloneConfigForm({
               </Trans>
             }
             placeholder={i18n._(msg`e.g. gdrive:/videos`)}
-            className="font-mono text-sm"
+            className="font-mono text-xs"
           />
           <TimeAnchorField
             control={control}
@@ -168,23 +235,26 @@ export function RcloneConfigForm({
               </Trans>
             }
           />
+        </ProcessorSection>
+
+        <ProcessorSection
+          icon={Settings2}
+          title={<Trans>Config & Retry Policy</Trans>}
+          fields={CONFIG_RETRY_FIELDS}
+        >
           <ProcessorTextField
             control={control}
             name={fieldPath('config_path')}
             label={<Trans>Config Path (Optional)</Trans>}
+            description={
+              <Trans>
+                Path to a custom rclone.conf file. Leave empty to use rclone's
+                default configuration.
+              </Trans>
+            }
             placeholder="/path/to/rclone.conf"
+            className="font-mono text-xs"
           />
-        </ProcessorSection>
-
-        <UploadProxySection control={control} name={fieldPath('proxy_route')} />
-      </TabsContent>
-
-      <TabsContent value="advanced" className="space-y-4">
-        <ProcessorSection
-          icon={Settings2}
-          iconClassName="text-primary"
-          title={<Trans>Retry Policy</Trans>}
-        >
           <ProcessorNumberField
             control={control}
             name={fieldPath('max_retries')}
@@ -200,96 +270,108 @@ export function RcloneConfigForm({
             placeholder="3"
           />
         </ProcessorSection>
+      </ProcessorBentoGrid>
 
-        <ProcessorSection
+      <div className="space-y-3">
+        <ProcessorDisclosure<RcloneConfig>
+          id="rclone-throughput"
           icon={Gauge}
-          iconClassName="text-primary"
           title={<Trans>Throughput</Trans>}
+          summary={throughputSummary}
+          fields={THROUGHPUT_FIELDS}
+          control={control}
+          fieldPath={fieldPath}
         >
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div className="space-y-3">
               <ProcessorSubsectionHeader icon={Activity}>
                 <Trans>Bandwidth</Trans>
               </ProcessorSubsectionHeader>
-              <ProcessorTextField
-                control={control}
-                name={fieldPath('bwlimit')}
-                label={<Trans>Bandwidth Limit</Trans>}
-                hint={
-                  <FieldHint label={i18n._(msg`Bandwidth Limit help`)}>
-                    <p>
-                      <Trans>
-                        Units are bytes (default base KiB/s). Use suffixes B, K,
-                        M, G, T, P for larger sizes.
-                      </Trans>
-                    </p>
-                    <p>
-                      <Trans>Examples:</Trans>
-                    </p>
-                    <ul className="list-disc space-y-0.5 pl-4">
-                      <li>
-                        <code>10M</code> —{' '}
-                        <Trans>both directions at 10 MiB/s</Trans>
-                      </li>
-                      <li>
-                        <code>10M:100k</code> —{' '}
-                        <Trans>upload : download (asymmetric)</Trans>
-                      </li>
-                      <li>
-                        <code>08:00,512k 23:00,off</code> —{' '}
-                        <Trans>time-of-day timetable</Trans>
-                      </li>
-                    </ul>
-                    <p className="text-muted-foreground/70">
-                      <Trans>Tip: 1 Mbit/s ≈ 0.125M (divide bits by 8).</Trans>
-                    </p>
-                  </FieldHint>
-                }
-                description={
-                  <Trans>
-                    Caps overall transfer bandwidth (rclone --bwlimit).
-                  </Trans>
-                }
-                placeholder={i18n._(msg`e.g. 10M`)}
-                className="font-mono text-sm"
-              />
-              <ProcessorTextField
-                control={control}
-                name={fieldPath('bwlimit_file')}
-                label={<Trans>Per-File Bandwidth Limit</Trans>}
-                hint={
-                  <FieldHint label={i18n._(msg`Per-File Bandwidth Limit help`)}>
-                    <p>
-                      <Trans>
-                        Limits each individual file's transfer rate rather than
-                        the overall total.
-                      </Trans>
-                    </p>
-                    <p>
-                      <Trans>
-                        Composes with Bandwidth Limit — useful to keep one big
-                        file from saturating the whole link while still allowing
-                        many small ones to run in parallel.
-                      </Trans>
-                    </p>
-                  </FieldHint>
-                }
-                description={
-                  <Trans>
-                    Per-file cap (rclone --bwlimit-file). Same syntax as
-                    Bandwidth Limit; composes with it.
-                  </Trans>
-                }
-                placeholder={i18n._(msg`e.g. 1M`)}
-                className="font-mono text-sm"
-              />
+              <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-4">
+                <ProcessorTextField
+                  control={control}
+                  name={fieldPath('bwlimit')}
+                  label={<Trans>Bandwidth Limit</Trans>}
+                  hint={
+                    <FieldHint label={i18n._(msg`Bandwidth Limit help`)}>
+                      <p>
+                        <Trans>
+                          Units are bytes (default base KiB/s). Use suffixes B,
+                          K, M, G, T, P for larger sizes.
+                        </Trans>
+                      </p>
+                      <p>
+                        <Trans>Examples:</Trans>
+                      </p>
+                      <ul className="list-disc space-y-0.5 pl-4">
+                        <li>
+                          <code>10M</code> —{' '}
+                          <Trans>both directions at 10 MiB/s</Trans>
+                        </li>
+                        <li>
+                          <code>10M:100k</code> —{' '}
+                          <Trans>upload : download (asymmetric)</Trans>
+                        </li>
+                        <li>
+                          <code>08:00,512k 23:00,off</code> —{' '}
+                          <Trans>time-of-day timetable</Trans>
+                        </li>
+                      </ul>
+                      <p className="text-muted-foreground/70">
+                        <Trans>
+                          Tip: 1 Mbit/s ≈ 0.125M (divide bits by 8).
+                        </Trans>
+                      </p>
+                    </FieldHint>
+                  }
+                  description={
+                    <Trans>
+                      Caps overall transfer bandwidth (rclone --bwlimit).
+                    </Trans>
+                  }
+                  placeholder={i18n._(msg`e.g. 10M`)}
+                  className="font-mono text-xs"
+                />
+                <ProcessorTextField
+                  control={control}
+                  name={fieldPath('bwlimit_file')}
+                  label={<Trans>Per-File Bandwidth Limit</Trans>}
+                  hint={
+                    <FieldHint
+                      label={i18n._(msg`Per-File Bandwidth Limit help`)}
+                    >
+                      <p>
+                        <Trans>
+                          Limits each individual file's transfer rate rather
+                          than the overall total.
+                        </Trans>
+                      </p>
+                      <p>
+                        <Trans>
+                          Composes with Bandwidth Limit — useful to keep one big
+                          file from saturating the whole link while still
+                          allowing many small ones to run in parallel.
+                        </Trans>
+                      </p>
+                    </FieldHint>
+                  }
+                  description={
+                    <Trans>
+                      Per-file cap (rclone --bwlimit-file). Same syntax as
+                      Bandwidth Limit; composes with it.
+                    </Trans>
+                  }
+                  placeholder={i18n._(msg`e.g. 1M`)}
+                  className="font-mono text-xs"
+                />
+              </div>
             </div>
 
-            <div className="space-y-3 border-t border-border/30 pt-5">
+            <div className="space-y-3 border-t border-border/40 pt-4">
               <ProcessorSubsectionHeader icon={Layers}>
                 <Trans>Concurrency</Trans>
               </ProcessorSubsectionHeader>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <ProcessorNumberField
                   control={control}
                   name={fieldPath('transfers')}
@@ -346,11 +428,11 @@ export function RcloneConfigForm({
               </div>
             </div>
 
-            <div className="space-y-3 border-t border-border/30 pt-5">
+            <div className="space-y-3 border-t border-border/40 pt-4">
               <ProcessorSubsectionHeader icon={Timer}>
                 <Trans>Rate Limiting</Trans>
               </ProcessorSubsectionHeader>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <ProcessorNumberField
                   control={control}
                   name={fieldPath('tpslimit')}
@@ -414,11 +496,11 @@ export function RcloneConfigForm({
               </div>
             </div>
 
-            <div className="space-y-3 border-t border-border/30 pt-5">
+            <div className="space-y-3 border-t border-border/40 pt-4">
               <ProcessorSubsectionHeader icon={Split}>
                 <Trans>Multi-Thread Copy</Trans>
               </ProcessorSubsectionHeader>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <ProcessorNumberField
                   control={control}
                   name={fieldPath('multi_thread_streams')}
@@ -471,17 +553,23 @@ export function RcloneConfigForm({
                     <Trans>File size threshold (--multi-thread-cutoff).</Trans>
                   }
                   placeholder={i18n._(msg`e.g. 250M`)}
-                  className="font-mono text-sm"
+                  className="font-mono text-xs"
                 />
               </div>
             </div>
           </div>
-        </ProcessorSection>
+        </ProcessorDisclosure>
 
-        <ProcessorSection
+        <UploadProxySection control={control} name={fieldPath('proxy_route')} />
+
+        <ProcessorDisclosure<RcloneConfig>
+          id="rclone-args"
           icon={Terminal}
-          iconClassName="text-primary"
           title={<Trans>Extra Arguments</Trans>}
+          summary={argsSummary}
+          fields={ARGS_FIELDS}
+          control={control}
+          fieldPath={fieldPath}
         >
           <ProcessorListField
             control={control}
@@ -489,8 +577,8 @@ export function RcloneConfigForm({
             description={<Trans>Double click to edit items.</Trans>}
             placeholder={i18n._(msg`Add rclone argument`)}
           />
-        </ProcessorSection>
-      </TabsContent>
-    </Tabs>
+        </ProcessorDisclosure>
+      </div>
+    </ProcessorFormRoot>
   );
 }

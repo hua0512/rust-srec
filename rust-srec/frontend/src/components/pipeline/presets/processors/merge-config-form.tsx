@@ -1,29 +1,23 @@
+import { useMemo } from 'react';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
 import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { Combine, Settings2, Sliders } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import {
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-} from '@/components/ui/form';
-import { Switch } from '@/components/ui/switch';
-import { SETTING_ROW_CLASS } from '@/components/ui/switch-card';
-import { FlagFormField } from '@/components/ui/flag-form-field';
 import {
   ProcessorConfigFormProps,
   useProcessorFieldPath,
 } from './common-props';
+import { ProcessorFormRoot } from './processor-form-context';
 import {
-  ProcessorFormShell,
+  ProcessorBentoGrid,
+  ProcessorDisclosure,
+  ProcessorFlagField,
   ProcessorListField,
   ProcessorSection,
   ProcessorTextField,
+  type DisclosureSummaryChip,
 } from './processor-form-layout';
 import { MergeConfigSchema } from '../processor-schemas';
 
@@ -32,6 +26,8 @@ type MergeConfig = z.infer<typeof MergeConfigSchema>;
 const STREAMER_TOKEN = '{streamer}';
 const TITLE_TOKEN = '{title}';
 
+const EXTRA_ARGS_FIELDS: ReadonlyArray<keyof MergeConfig> = ['extra_args'];
+
 export function MergeConfigForm({
   control,
   pathPrefix,
@@ -39,10 +35,10 @@ export function MergeConfigForm({
   const { i18n } = useLingui();
   const fieldPath = useProcessorFieldPath<MergeConfig>(pathPrefix);
 
-  const format = useWatch({
+  const [format, extraArgs] = useWatch({
     control,
-    name: fieldPath('format'),
-  });
+    name: [fieldPath('format'), fieldPath('extra_args')],
+  }) as [string | undefined, string[] | undefined];
 
   // The backend adds `-movflags +faststart` only for MP4-family containers;
   // for other formats the switch shows off and is locked while keeping its value.
@@ -51,134 +47,135 @@ export function MergeConfigForm({
     !trimmedFormat ||
     ['mp4', 'mov', 'm4v'].includes(trimmedFormat.toLowerCase());
 
+  const extraArgsSummary = useMemo<DisclosureSummaryChip[]>(() => {
+    const count = Array.isArray(extraArgs) ? extraArgs.length : 0;
+    return [
+      count > 0
+        ? { label: i18n._(msg`${count} custom flags`), modified: true }
+        : { label: i18n._(msg`None`) },
+    ];
+  }, [i18n, extraArgs]);
+
   return (
-    <ProcessorFormShell>
-      <div className="space-y-6">
+    <ProcessorFormRoot
+      schema={MergeConfigSchema}
+      control={control}
+      pathPrefix={pathPrefix}
+    >
+      <ProcessorBentoGrid>
         <ProcessorSection
           icon={Combine}
           iconClassName="text-violet-500"
           title={<Trans>Output Settings</Trans>}
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <ProcessorTextField
-              control={control}
-              name={fieldPath('format')}
-              label={<Trans>Output Format</Trans>}
-              description={
-                <Trans>
-                  Leave empty to keep the first video part's container format.
-                </Trans>
-              }
-              placeholder="mp4"
-              className="font-mono text-sm"
-            />
-            <ProcessorTextField
-              control={control}
-              name={fieldPath('output_path')}
-              label={<Trans>Output Path (Optional)</Trans>}
-              // Tokens are bound values: literal `{...}` inlined into a Lingui message becomes
-              // an unbound ICU placeholder and renders as an empty string.
-              description={
-                <Trans>
-                  Custom output file template (supports {STREAMER_TOKEN},{' '}
-                  {TITLE_TOKEN}, %Y%m%d). Defaults to *_merged next to the first
-                  part.
-                </Trans>
-              }
-              placeholder={i18n._(msg`Leave empty for automatic naming`)}
-              className="font-mono text-sm"
-            />
-          </div>
+          <ProcessorTextField
+            control={control}
+            name={fieldPath('format')}
+            label={<Trans>Output Format</Trans>}
+            description={
+              <Trans>
+                Leave empty to keep the first video part's container format.
+              </Trans>
+            }
+            placeholder="mp4"
+            className="font-mono text-xs"
+          />
+          <ProcessorTextField
+            control={control}
+            name={fieldPath('output_path')}
+            label={<Trans>Output Path (Optional)</Trans>}
+            // Tokens are bound values: literal `{...}` inlined into a Lingui message becomes
+            // an unbound ICU placeholder and renders as an empty string.
+            description={
+              <Trans>
+                Custom output file template (supports {STREAMER_TOKEN},{' '}
+                {TITLE_TOKEN}, %Y%m%d). Defaults to *_merged next to the first
+                part.
+              </Trans>
+            }
+            placeholder={i18n._(msg`Leave empty for automatic naming`)}
+            className="font-mono text-xs"
+          />
         </ProcessorSection>
 
         <ProcessorSection
           icon={Settings2}
-          iconClassName="text-gray-500"
+          iconClassName="text-muted-foreground"
           title={<Trans>Options</Trans>}
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <FormField
-              control={control}
-              name={fieldPath('faststart')}
-              render={({ field }) => (
-                <FormItem
-                  className={cn(
-                    SETTING_ROW_CLASS,
-                    !faststartSupported && 'opacity-50',
-                  )}
-                >
-                  <div className="min-w-0 space-y-1">
-                    <FormLabel>
-                      <Trans>Web Optimize</Trans>
-                    </FormLabel>
-                    <FormDescription className="text-xs leading-relaxed">
-                      <Trans>
-                        Use <code>-movflags +faststart</code>
-                      </Trans>
-                      {!faststartSupported && (
-                        <span className="block text-destructive/70 mt-1">
-                          <Trans>Only supported for MP4/MOV/M4V</Trans>
-                        </span>
-                      )}
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      className="shrink-0"
-                      checked={faststartSupported && field.value}
-                      onCheckedChange={field.onChange}
-                      disabled={!faststartSupported}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-            <FlagFormField
-              fieldName={fieldPath('overwrite')}
-              title={<Trans>Overwrite Files</Trans>}
-              description={<Trans>Force overwrite if output exists</Trans>}
-            />
-            <FlagFormField
-              fieldName={fieldPath('passthrough_non_video')}
-              title={<Trans>Pass Non-Video Files On</Trans>}
-              description={
-                <Trans>
-                  Forward companion chat, subtitle, and thumbnail files to later
-                  steps
-                </Trans>
-              }
-            />
-            <FlagFormField
-              fieldName={fieldPath('remove_input_on_success')}
-              title={<Trans>Remove Input on Success</Trans>}
-              description={
-                <Trans>
-                  Delete the merged source video parts after the merged video is
-                  written
-                </Trans>
-              }
-            />
-          </div>
-        </ProcessorSection>
-
-        <ProcessorSection
-          icon={Sliders}
-          iconClassName="text-amber-500"
-          title={<Trans>Custom Flags</Trans>}
-        >
-          <ProcessorListField
+          <ProcessorFlagField
             control={control}
-            name={fieldPath('extra_args')}
-            label={<Trans>Extra Arguments</Trans>}
+            name={fieldPath('faststart')}
+            disabled={!faststartSupported}
+            checked={(val) => faststartSupported && Boolean(val)}
+            title={<Trans>Web Optimize</Trans>}
+            description={
+              <>
+                <Trans>
+                  Use <code>-movflags +faststart</code>
+                </Trans>
+                {!faststartSupported && (
+                  <span className="mt-0.5 block text-destructive/80">
+                    <Trans>Only supported for MP4/MOV/M4V</Trans>
+                  </span>
+                )}
+              </>
+            }
+          />
+          <ProcessorFlagField
+            control={control}
+            name={fieldPath('overwrite')}
+            title={<Trans>Overwrite Files</Trans>}
+            description={<Trans>Force overwrite if output exists</Trans>}
+          />
+          <ProcessorFlagField
+            control={control}
+            name={fieldPath('passthrough_non_video')}
+            title={<Trans>Pass Non-Video Files On</Trans>}
             description={
               <Trans>
-                Additional FFmpeg arguments appended before the output.
+                Forward companion chat, subtitle, and thumbnail files to later
+                steps
               </Trans>
             }
-            placeholder={i18n._(msg`Add extra argument`)}
+          />
+          <ProcessorFlagField
+            control={control}
+            name={fieldPath('remove_input_on_success')}
+            danger
+            title={<Trans>Remove Input on Success</Trans>}
+            description={
+              <Trans>
+                Delete the merged source video parts after the merged video is
+                written
+              </Trans>
+            }
           />
         </ProcessorSection>
-      </div>
-    </ProcessorFormShell>
+      </ProcessorBentoGrid>
+
+      <ProcessorDisclosure<MergeConfig>
+        id="merge-extra-args"
+        icon={Sliders}
+        iconClassName="text-amber-500"
+        title={<Trans>Custom Flags</Trans>}
+        summary={extraArgsSummary}
+        fields={EXTRA_ARGS_FIELDS}
+        control={control}
+        fieldPath={fieldPath}
+      >
+        <ProcessorListField
+          control={control}
+          name={fieldPath('extra_args')}
+          label={<Trans>Extra Arguments</Trans>}
+          description={
+            <Trans>
+              Additional FFmpeg arguments appended before the output.
+            </Trans>
+          }
+          placeholder={i18n._(msg`Add extra argument`)}
+        />
+      </ProcessorDisclosure>
+    </ProcessorFormRoot>
   );
 }
