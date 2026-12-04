@@ -73,6 +73,10 @@ Checks answered by a batch request appear in the streamer's check history as sho
 
 When **End stream on danmu stream closed** (`end_stream_on_danmu_stream_closed`) is enabled alongside danmu collection, rust-srec treats a platform's explicit stream-closed signal on the danmu channel as the end of the broadcast so recording wraps up promptly instead of waiting for stalled media timeouts. Supported on **Bilibili**, **Douyin**, **Douyu**, **Huya**, **Twitch**, **TikTok**, and **Twitcasting**.
 
+### Splitting recordings on title change {#split-on-title-change}
+
+When **Split On Title Change** (`split_on_title_change`, off by default) is enabled alongside **Record Danmu**, rust-srec starts a new recording file cleanly at the next safe cut point whenever the platform's danmu channel reports a new stream title while keeping the same session. Splitting uses the **Mesio** engine (with stream processing enabled) or **FFmpeg** / **Streamlink** with **Enable lossless cutting** turned on. If your filename template uses `{title}`, the new file picks up the updated title automatically. Supported on **Bilibili** and **SOOP**, and configurable per platform, template or streamer.
+
 ### Stream Inspection
 
 You can use the built-in player to inspect available stream details for any live streamer:

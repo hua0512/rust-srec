@@ -57,8 +57,8 @@ pub use utils::{
 };
 
 pub use writer_task::{
-    FormatStrategy, PostWriteAction, ProgressCallback, ProgressConfig, WriterConfig, WriterError,
-    WriterProgress, WriterState, WriterStats, WriterTask,
+    FormatStrategy, PostWriteAction, ProgressCallback, ProgressConfig, SplitTemplateResolver,
+    WriterConfig, WriterError, WriterProgress, WriterState, WriterStats, WriterTask,
 };
 
 pub use split_reason::{AudioCodecInfo, SplitReason, VideoCodecInfo};

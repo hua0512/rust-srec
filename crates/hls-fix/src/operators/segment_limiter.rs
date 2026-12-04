@@ -56,20 +56,20 @@ impl SegmentLimiterOperator {
         self.output_state.reset_file();
     }
 
-    /// Claims a waiting manual cut at this segment when it starts
-    /// independently. A dependent segment is recorded as the reason the
+    /// Claims a waiting manual or automatic split at this segment when it starts
+    /// independently. A dependent segment is recorded as the reason a manual
     /// request is still waiting, so an expiry can explain itself.
-    fn manual_boundary(
+    fn requested_boundary(
         context: &StreamerContext,
         media_written: bool,
         independent: impl FnOnce() -> bool,
-    ) -> Option<u64> {
+    ) -> Option<SplitReason> {
         let control = context.manual_split.as_ref()?;
-        if !media_written || !control.is_pending() {
+        if !media_written || !control.has_pending_split() {
             return None;
         }
         if independent() {
-            control.begin()
+            control.claim_split()
         } else {
             control.defer(pipeline_common::ManualSplitExpiryReason::NoIndependentSegment);
             None
@@ -80,13 +80,10 @@ impl SegmentLimiterOperator {
         &mut self,
         item: HlsData,
         duration: f32,
-        manual: Option<u64>,
+        requested: Option<SplitReason>,
         output: &mut dyn FnMut(HlsData) -> Result<(), PipelineError>,
     ) -> Result<(), PipelineError> {
-        if let Some(reason) = manual
-            .map(|request_id| SplitReason::Manual { request_id })
-            .or_else(|| self.check_limit_reached(&item, duration))
-        {
+        if let Some(reason) = requested.or_else(|| self.check_limit_reached(&item, duration)) {
             debug!(?reason, "Splitting HLS recording");
             output(HlsData::end_marker_with_reason(reason))?;
             self.reset_counters();
@@ -116,24 +113,26 @@ impl Processor<HlsData> for SegmentLimiterOperator {
         }
         match &input {
             HlsData::TsData(segment) => {
-                let manual = Self::manual_boundary(context, self.output_state.has_media(), || {
-                    segment
-                        .analysis(hls::StreamProfileOptions {
-                            include_resolution: false,
-                        })
-                        .is_ok_and(|analysis| analysis.independent_start)
-                });
+                let requested =
+                    Self::requested_boundary(context, self.output_state.has_media(), || {
+                        segment
+                            .analysis(hls::StreamProfileOptions {
+                                include_resolution: false,
+                            })
+                            .is_ok_and(|analysis| analysis.independent_start)
+                    });
                 let duration = segment.segment.duration;
-                self.process_media(input, duration, manual, output)
+                self.process_media(input, duration, requested, output)
             }
             HlsData::M4sData(M4sData::Segment(segment)) => {
-                let manual = Self::manual_boundary(context, self.output_state.has_media(), || {
-                    self.fragment_check
-                        .as_ref()
-                        .is_some_and(|check| check.is_independent(&segment.data))
-                });
+                let requested =
+                    Self::requested_boundary(context, self.output_state.has_media(), || {
+                        self.fragment_check
+                            .as_ref()
+                            .is_some_and(|check| check.is_independent(&segment.data))
+                    });
                 let duration = segment.segment.duration;
-                self.process_media(input, duration, manual, output)
+                self.process_media(input, duration, requested, output)
             }
             HlsData::M4sData(M4sData::InitSegment(init)) => {
                 if !self.output_state.is_repeated_init(init) {
@@ -143,6 +142,12 @@ impl Processor<HlsData> for SegmentLimiterOperator {
                 output(input)
             }
             HlsData::EndMarker(_) => {
+                if let HlsData::EndMarker(Some(reason)) = &input
+                    && self.output_state.has_media()
+                    && let Some(control) = context.manual_split.as_ref()
+                {
+                    control.absorb_into_split(reason);
+                }
                 output(input)?;
                 self.reset_counters();
                 Ok(())

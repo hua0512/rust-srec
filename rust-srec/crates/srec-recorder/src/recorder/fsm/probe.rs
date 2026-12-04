@@ -227,23 +227,7 @@ impl StreamerFsm {
                 return;
             }
 
-            if let SessionSlot::Open(open) = &mut self.session {
-                let title_changed = !payload.title.is_empty() && open.title != payload.title;
-                if title_changed {
-                    open.title = payload.title.clone();
-                    let sid = open.session_id.clone();
-                    let title = payload.title.clone();
-                    self.enqueue_or_dispatch_db(
-                        PendingDbKind::AddSessionTitle,
-                        DbCommitOp::AddSessionTitle {
-                            session_id: sid,
-                            title,
-                            now: ctx.wall_now,
-                        },
-                        effects,
-                    );
-                }
-            }
+            self.apply_open_session_title_change(ctx, None, &payload.title, effects);
 
             self.offline_confirmation.mark_live();
             self.monitor = MonitorPhase::LiveWatchdog {

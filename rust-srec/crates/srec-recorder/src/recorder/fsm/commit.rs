@@ -273,7 +273,7 @@ impl StreamerFsm {
 
                 let open = match prior_open {
                     Some(mut existing) if existing.session_id == session_id => {
-                        existing.title = probe_payload.title.clone();
+                        existing.title = probe_payload.title.trim().to_owned();
                         existing.credential_binding = credential_binding;
                         existing.quiet_period = None;
                         existing
@@ -285,7 +285,7 @@ impl StreamerFsm {
                         Box::new(OpenSession {
                             session_id: session_id.clone(),
                             started_at,
-                            title: probe_payload.title.clone(),
+                            title: probe_payload.title.trim().to_owned(),
                             credential_binding,
                             recovered_media: None,
                             diagnostic_attempts: 0,

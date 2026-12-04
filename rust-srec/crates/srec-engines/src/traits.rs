@@ -95,6 +95,12 @@ impl DownloadProtocol {
     }
 }
 
+#[derive(Clone)]
+struct TitleTemplateSource {
+    raw_template: String,
+    platform: String,
+}
+
 /// Configuration for a download.
 #[derive(Clone)]
 pub struct DownloadConfig {
@@ -106,6 +112,7 @@ pub struct DownloadConfig {
     pub output_dir: PathBuf,
     /// Output filename template.
     pub filename_template: String,
+    title_template: Option<TitleTemplateSource>,
     /// Output file format (e.g., "flv", "mp4").
     pub output_format: String,
     /// Maximum segment duration in seconds (0 = no limit).
@@ -160,6 +167,7 @@ impl DownloadConfig {
             url: url.into(),
             output_dir: output_dir.into(),
             filename_template: "{streamer}-%Y%m%d-%H%M%S-{title}".to_string(),
+            title_template: None,
             output_format: "flv".to_string(),
             max_segment_duration_secs: 0,
             max_segment_size_bytes: 0,
@@ -180,7 +188,45 @@ impl DownloadConfig {
     /// Set the filename template.
     pub fn with_filename_template(mut self, template: impl Into<String>) -> Self {
         self.filename_template = template.into();
+        self.title_template = None;
         self
+    }
+
+    /// Render the initial recording filename template from `{streamer}`, `{title}`,
+    /// and `{platform}`, retaining the template source so mid-stream title-change
+    /// splits can re-render `{title}` for subsequent segment files.
+    pub fn with_recording_template(
+        mut self,
+        raw_template: impl Into<String>,
+        platform: impl Into<String>,
+        title: &str,
+    ) -> Self {
+        let raw_template = raw_template.into();
+        let platform = platform.into();
+        self.filename_template = srec_core::domain::filename::render_recording_filename_template(
+            &raw_template,
+            &self.streamer_name,
+            title,
+            &platform,
+        );
+        self.title_template = Some(TitleTemplateSource {
+            raw_template,
+            platform,
+        });
+        self
+    }
+
+    /// Update `filename_template` for a new live stream title.
+    pub(crate) fn set_stream_title(&mut self, title: &str) {
+        if let Some(source) = &self.title_template {
+            self.filename_template =
+                srec_core::domain::filename::render_recording_filename_template(
+                    &source.raw_template,
+                    &self.streamer_name,
+                    title,
+                    &source.platform,
+                );
+        }
     }
 
     /// Set the output format.
@@ -361,7 +407,7 @@ pub struct SegmentInfo {
 impl SegmentInfo {
     /// Code persisted as the segment's `split_reason_code`.
     pub fn split_reason_code(&self) -> Option<&'static str> {
-        self.split_reason.as_ref().map(split_reason_code)
+        self.split_reason.as_ref().map(SplitReason::code)
     }
 
     /// Details persisted as the segment's `split_reason_details_json`.
@@ -379,9 +425,9 @@ impl SegmentInfo {
         }
     }
 
-    /// Whether the writer closed this segment because the stream's video
-    /// codec, audio codec or resolution changed while it kept running, as it
-    /// does when the source switches quality.
+    /// Whether the writer closed this segment for a mid-stream split that
+    /// preserves live continuity (codec/resolution change, manual cut, or
+    /// stream title change) and must not be discarded as a stray short clip.
     pub fn split_by_format_change(&self) -> bool {
         matches!(
             self.split_reason,
@@ -389,29 +435,17 @@ impl SegmentInfo {
                 SplitReason::VideoCodecChange { .. }
                     | SplitReason::AudioCodecChange { .. }
                     | SplitReason::ResolutionChange { .. }
+                    | SplitReason::Manual { .. }
+                    | SplitReason::TitleChange { .. }
             )
         )
-    }
-}
-
-fn split_reason_code(reason: &SplitReason) -> &'static str {
-    match reason {
-        SplitReason::Manual { .. } => "manual",
-        SplitReason::VideoCodecChange { .. } => "video_codec_change",
-        SplitReason::AudioCodecChange { .. } => "audio_codec_change",
-        SplitReason::SizeLimit => "size_limit",
-        SplitReason::DurationLimit => "duration_limit",
-        SplitReason::HeaderReceived => "header_received",
-        SplitReason::ResolutionChange { .. } => "resolution_change",
-        SplitReason::StreamStructureChange { .. } => "stream_structure_change",
-        SplitReason::Discontinuity => "discontinuity",
-        SplitReason::EndOfStream => "end_of_stream",
     }
 }
 
 fn split_reason_details_json(reason: &SplitReason) -> Option<String> {
     let details = match reason {
         SplitReason::Manual { request_id } => serde_json::json!({ "request_id": request_id }),
+        SplitReason::TitleChange { from, to } => serde_json::json!({ "from": from, "to": to }),
         SplitReason::VideoCodecChange { from, to } => serde_json::json!({
             "from": {
                 "codec": from.codec.clone(),
@@ -897,6 +931,29 @@ impl DownloadHandle {
         self.stop_deadline.subscribe()
     }
 
+    /// Build a writer callback that re-renders `{title}` for files opened after
+    /// a title-change split (including manual or format splits that absorbed one).
+    pub(crate) fn split_template_resolver(
+        &self,
+    ) -> Option<impl Fn(&SplitReason) -> Option<String> + Send + Sync + 'static + use<>> {
+        let (source, streamer_name) = {
+            let config = self.config.read();
+            (config.title_template.clone()?, config.streamer_name.clone())
+        };
+        let manual_split = self.manual_split.clone();
+        Some(move |reason: &SplitReason| {
+            let title = manual_split.take_split_title(reason)?;
+            Some(
+                srec_core::domain::filename::render_recording_filename_template(
+                    &source.raw_template,
+                    &streamer_name,
+                    &title,
+                    &source.platform,
+                ),
+            )
+        })
+    }
+
     /// The graceful-stop window this engine may actually use.
     ///
     /// `configured` is clamped to whatever remains before the deadline set by
@@ -1057,5 +1114,56 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn mid_stream_cuts_exempt_short_segments_and_resolve_preempted_titles() {
+        let segment = |split_reason| SegmentInfo {
+            path: PathBuf::from("seg.flv"),
+            duration_secs: 2.0,
+            size_bytes: 64 * 1024,
+            index: 0,
+            started_at: None,
+            completed_at: Timestamp::UNIX_EPOCH,
+            split_reason,
+        };
+        assert!(
+            segment(Some(SplitReason::TitleChange {
+                from: "Old".into(),
+                to: "New".into(),
+            }))
+            .split_by_format_change()
+        );
+        assert!(segment(Some(SplitReason::Manual { request_id: 1 })).split_by_format_change());
+        assert!(!segment(Some(SplitReason::SizeLimit)).split_by_format_change());
+        assert!(!segment(Some(SplitReason::EndOfStream)).split_by_format_change());
+        assert!(!segment(None).split_by_format_change());
+
+        let (events, _rx) = mpsc::channel(1);
+        let config =
+            DownloadConfig::new("https://invalid.test/live.flv", ".", "s1", "Alice", "sess1")
+                .with_recording_template("{streamer}-{title}", "bilibili", "Opening");
+        let handle = DownloadHandle::new("dl1", EngineType::Mesio, config, events);
+        handle.manual_split.enable();
+        let resolver = handle.split_template_resolver().expect("template resolver");
+
+        assert!(
+            handle
+                .manual_split
+                .request_title_change("Opening", "Main Game")
+        );
+        let req = handle
+            .manual_split
+            .request(Duration::from_secs(30))
+            .unwrap();
+        let claimed = handle.manual_split.claim_split().unwrap();
+        assert_eq!(
+            claimed,
+            SplitReason::Manual {
+                request_id: req.request_id,
+            }
+        );
+        assert_eq!(resolver(&claimed).as_deref(), Some("Alice-Main Game"));
+        assert_eq!(resolver(&SplitReason::SizeLimit), None);
     }
 }

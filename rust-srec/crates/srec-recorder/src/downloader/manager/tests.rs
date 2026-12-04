@@ -179,7 +179,10 @@ async fn manual_cut_completes_after_both_segment_events_in_either_order() {
             manager.request_manual_split("stale-attempt"),
             Err(crate::Error::Core(CoreError::NotFound { .. }))
         ));
-        assert_eq!(handle.manual_split.begin(), Some(1));
+        assert_eq!(
+            handle.manual_split.claim_split(),
+            Some(pipeline_common::SplitReason::Manual { request_id: 1 })
+        );
         release.notify_one();
         let mut revisions = Vec::new();
         let mut terminal = false;
@@ -238,7 +241,7 @@ async fn manual_cut_is_rejected_after_stop_and_does_not_survive_the_attempt() {
             pipeline_common::ManualSplitError::Closed
         ))
     ));
-    assert_eq!(handle.manual_split.begin(), None);
+    assert_eq!(handle.manual_split.claim_split(), None);
     release.notify_one();
     wait_for_download_terminal(&mut events).await;
     assert_eq!(

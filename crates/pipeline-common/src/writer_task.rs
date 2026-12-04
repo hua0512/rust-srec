@@ -340,6 +340,9 @@ pub type FileOpenCallback = Box<dyn Fn(&Path, u32) + Send + Sync>;
 /// Callback type for file close events (path, sequence_number, duration_secs, size_bytes, split_reason).
 pub type FileCloseCallback = Box<dyn Fn(&Path, u32, f64, u64, Option<&SplitReason>) + Send + Sync>;
 
+/// Resolves an updated `WriterConfig::file_name_template` for files opened after a split.
+pub type SplitTemplateResolver = Box<dyn Fn(&SplitReason) -> Option<String> + Send + Sync>;
+
 /// Generic writer task.
 pub struct WriterTask<D, S: FormatStrategy<D>> {
     config: WriterConfig,
@@ -347,6 +350,7 @@ pub struct WriterTask<D, S: FormatStrategy<D>> {
     strategy: S,
     writer: Option<S::Writer>,
     pending_rotation: bool,
+    split_template_resolver: Option<SplitTemplateResolver>,
     on_file_open_callback: Option<FileOpenCallback>,
     on_file_close_callback: Option<FileCloseCallback>,
     on_progress_callback: Option<ProgressCallback>,
@@ -422,6 +426,7 @@ impl<D, S: FormatStrategy<D>> WriterTask<D, S> {
             strategy,
             writer: None,
             pending_rotation: false,
+            split_template_resolver: None,
             on_file_open_callback: None,
             on_file_close_callback: None,
             on_progress_callback: None,
@@ -430,6 +435,13 @@ impl<D, S: FormatStrategy<D>> WriterTask<D, S> {
             last_progress_bytes: 0,
             last_progress_time_ms: 0,
         }
+    }
+
+    pub fn set_split_template_resolver<F>(&mut self, resolver: F)
+    where
+        F: Fn(&SplitReason) -> Option<String> + Send + Sync + 'static,
+    {
+        self.split_template_resolver = Some(Box::new(resolver));
     }
 
     pub fn set_on_file_open_callback<F>(&mut self, callback: F)
@@ -527,38 +539,52 @@ impl<D, S: FormatStrategy<D>> WriterTask<D, S> {
         Ok(())
     }
 
+    fn close_active_writer(
+        &mut self,
+        mut writer: S::Writer,
+    ) -> Result<(), TaskError<S::StrategyError>> {
+        let Some(path) = self.state.current_file_path.clone() else {
+            return Ok(());
+        };
+        let bytes_closed = self
+            .strategy
+            .on_file_close(&mut writer, &path, &self.config, &self.state)
+            .map_err(TaskError::Strategy)?;
+        self.state.bytes_written_current_file += bytes_closed;
+        self.state.bytes_written_total += bytes_closed;
+        writer.flush().map_err(TaskError::Io)?;
+
+        let duration_secs = self.state.media_duration_secs_current_file;
+        let size_bytes = self.state.bytes_written_current_file;
+        let split_reason = self.strategy.close_context();
+
+        if let Some(cb) = &self.on_file_close_callback {
+            cb(
+                &path,
+                self.state.file_sequence_number,
+                duration_secs,
+                size_bytes,
+                split_reason.as_ref(),
+            );
+        }
+
+        if let Some(reason) = &split_reason
+            && let Some(resolver) = &self.split_template_resolver
+            && let Some(next_template) = resolver(reason)
+        {
+            self.config.file_name_template = next_template;
+        }
+        Ok(())
+    }
+
     fn rotate_file(&mut self) -> Result<(), TaskError<S::StrategyError>> {
         // close the existing writer
-        if let Some(mut writer) = self.writer.take() {
+        if let Some(writer) = self.writer.take() {
             debug!(
                 "Closing file for rotation: {:?}",
                 self.state.current_file_path
             );
-            if let Some(path) = &self.state.current_file_path {
-                let bytes_closed = self
-                    .strategy
-                    .on_file_close(&mut writer, path, &self.config, &self.state)
-                    .map_err(TaskError::Strategy)?;
-                self.state.bytes_written_current_file += bytes_closed;
-                self.state.bytes_written_total += bytes_closed;
-
-                writer.flush().map_err(TaskError::Io)?;
-
-                // Capture duration before callback (current file duration)
-                let duration_secs = self.state.media_duration_secs_current_file;
-                let size_bytes = self.state.bytes_written_current_file;
-                let split_reason = self.strategy.close_context();
-
-                if let Some(cb) = &self.on_file_close_callback {
-                    cb(
-                        path,
-                        self.state.file_sequence_number,
-                        duration_secs,
-                        size_bytes,
-                        split_reason.as_ref(),
-                    );
-                }
-            }
+            self.close_active_writer(writer)?;
         } else {
             // This should not happen if called from ensure_writer_open
             return Err(TaskError::Internal(
@@ -695,31 +721,8 @@ impl<D, S: FormatStrategy<D>> WriterTask<D, S> {
     }
 
     fn close_inner(&mut self) -> Result<(), TaskError<S::StrategyError>> {
-        if let Some(mut writer) = self.writer.take()
-            && let Some(path) = &self.state.current_file_path
-        {
-            let bytes_closed = self
-                .strategy
-                .on_file_close(&mut writer, path, &self.config, &self.state)
-                .map_err(TaskError::Strategy)?;
-            self.state.bytes_written_current_file += bytes_closed;
-            self.state.bytes_written_total += bytes_closed;
-            writer.flush().map_err(TaskError::Io)?;
-
-            // Capture duration before callback (current file duration)
-            let duration_secs = self.state.media_duration_secs_current_file;
-            let size_bytes = self.state.bytes_written_current_file;
-            let split_reason = self.strategy.close_context();
-
-            if let Some(cb) = &self.on_file_close_callback {
-                cb(
-                    path,
-                    self.state.file_sequence_number,
-                    duration_secs,
-                    size_bytes,
-                    split_reason.as_ref(),
-                );
-            }
+        if let Some(writer) = self.writer.take() {
+            self.close_active_writer(writer)?;
         }
 
         self.state.current_file_path = None;

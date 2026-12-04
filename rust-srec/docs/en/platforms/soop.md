@@ -35,6 +35,7 @@ Platform options are under **Settings** → **Platforms** → **SOOP**. Public r
 | Option | Default | Description |
 |--------|---------|-------------|
 | **Stream Password** (`stream_password`) | empty | Default password for locked rooms. Override per streamer with `?pwd=...` on the URL. |
+| **Split On Title Change** (`split_on_title_change`) | off | Start a new recording file when the live stream title changes (requires **Record Danmu**). See [Splitting recordings on title change](./index.md#split-on-title-change). |
 
 Login-required (e.g. 19+) broadcasts need an [account profile](../concepts/configuration.md#account-profiles-and-selection) with a SOOP username and password, or pasted cookies; prefer cookies for permanently restricted channels. See **Authentication** below.
 

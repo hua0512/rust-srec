@@ -1027,6 +1027,19 @@ impl DownloadManager {
             .map_err(crate::Error::ManualSplit)
     }
 
+    /// Request safe file rotation when the stream title changes without stopping
+    /// this recording attempt.
+    pub fn request_title_change_split(&self, download_id: &str, from: &str, to: &str) -> bool {
+        let Some(download) = self.active_downloads.get(download_id) else {
+            return false;
+        };
+        let phase = download.phase.lock();
+        if !matches!(*phase, AttemptPhase::Running) || download.handle.is_cancelled() {
+            return false;
+        }
+        download.handle.manual_split.request_title_change(from, to)
+    }
+
     /// Get information about active downloads.
     pub fn get_active_downloads(&self) -> Vec<DownloadInfo> {
         self.active_downloads

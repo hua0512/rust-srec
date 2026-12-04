@@ -31,8 +31,9 @@ pub const RECOVERY_PROGRESS_MIN_BYTES: u64 = 8 * 1024 * 1024;
 /// Decide whether a completed video segment should be discarded for being
 /// smaller than `min_segment_size_bytes`.
 ///
-/// Segments closed due to a format/codec/resolution change are always exempt
-/// because they contain live stream continuity rather than stray start/end clips.
+/// Segments closed for an intentional mid-stream split (codec/resolution
+/// change, manual cut, or live title change) are exempt because they contain
+/// active broadcast continuity rather than stray start/end clips.
 pub fn should_discard_segment(
     effective_size_bytes: u64,
     min_segment_size_bytes: u64,
@@ -508,6 +509,49 @@ impl StreamerFsm {
         effects.push(FsmEffect::NotifyPipeline(notification));
     }
 
+    /// Record a mid-session title change on the matching open session (`None`
+    /// targets any currently open session) and, when configured and a video
+    /// segment is open on a running attempt, request a lossless split.
+    pub(super) fn apply_open_session_title_change(
+        &mut self,
+        ctx: StepContext,
+        session_id: Option<&str>,
+        new_title: &str,
+        effects: &mut Vec<FsmEffect>,
+    ) {
+        let new_title = new_title.trim();
+        if new_title.is_empty() {
+            return;
+        }
+        if let SessionSlot::Open(open) = &mut self.session
+            && session_id.is_none_or(|id| open.session_id == id)
+            && open.title.trim() != new_title
+        {
+            let updated = new_title.to_owned();
+            let previous_title = std::mem::replace(&mut open.title, updated.clone());
+            let sid = open.session_id.clone();
+            if self.config.split_on_title_change
+                && open.open_video_segment.is_some()
+                && let AttemptPhase::Running { download_id, .. } = &open.attempt
+            {
+                effects.push(FsmEffect::SplitOnTitleChange {
+                    download_id: download_id.clone(),
+                    from: previous_title.trim().to_owned(),
+                    to: updated.clone(),
+                });
+            }
+            self.enqueue_or_dispatch_db(
+                PendingDbKind::AddSessionTitle,
+                DbCommitOp::AddSessionTitle {
+                    session_id: sid,
+                    title: updated,
+                    now: ctx.wall_now,
+                },
+                effects,
+            );
+        }
+    }
+
     /// Handle `DanmuControl` (`RoomInfoChanged` title update or `StreamClosed`).
     pub(super) fn on_danmu_control(
         &mut self,
@@ -521,21 +565,7 @@ impl StreamerFsm {
                 title: Some(new_title),
                 ..
             } => {
-                if let SessionSlot::Open(open) = &mut self.session
-                    && open.session_id == session_id
-                    && open.title != new_title
-                {
-                    open.title = new_title.clone();
-                    self.enqueue_or_dispatch_db(
-                        PendingDbKind::AddSessionTitle,
-                        DbCommitOp::AddSessionTitle {
-                            session_id,
-                            title: new_title,
-                            now: ctx.wall_now,
-                        },
-                        effects,
-                    );
-                }
+                self.apply_open_session_title_change(ctx, Some(&session_id), &new_title, effects);
             }
             DanmuControlEvent::StreamClosed { .. } => {
                 if !self.config.end_stream_on_danmu_stream_closed {

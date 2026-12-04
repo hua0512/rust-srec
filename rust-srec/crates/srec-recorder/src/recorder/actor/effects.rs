@@ -71,6 +71,14 @@ pub(super) fn dispatch_effects(
             } => {
                 stop_attempt_nonblocking(streamer_id, attempt_id, download_id, cause, deps);
             }
+            FsmEffect::SplitOnTitleChange {
+                download_id,
+                from,
+                to,
+            } => {
+                deps.download_manager
+                    .request_title_change_split(&download_id, &from, &to);
+            }
             FsmEffect::StopDanmu { session_id, reason } => {
                 spawn_stop_danmu(
                     session_id,

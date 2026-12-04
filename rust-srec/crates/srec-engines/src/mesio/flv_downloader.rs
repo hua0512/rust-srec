@@ -143,6 +143,9 @@ impl FlvDownloader {
             output_dir: config.output_dir.clone(),
             base_name: config.filename_template.clone(),
         });
+        if let Some(resolver) = self.handle.split_template_resolver() {
+            writer.set_split_template_resolver(resolver);
+        }
 
         let reporter = ProgressReporter::start(
             self.handle.event_tx.clone(),

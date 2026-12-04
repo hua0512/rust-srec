@@ -17,7 +17,7 @@ use crate::danmaku::websocket::ws_headers_origin_ua;
 use crate::danmaku::websocket::{
     DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, WebSocketDanmuProvider,
 };
-use crate::danmaku::{DanmuItem, DanmuMessage};
+use crate::danmaku::{DanmuControlEvent, DanmuItem, DanmuMessage};
 use crate::extractor::default::DEFAULT_UA;
 use crate::extractor::platforms::soop::URL_REGEX;
 use crate::extractor::utils::capture_group_1_owned;
@@ -31,6 +31,7 @@ const SVC_KEEPALIVE: i32 = 0;
 const SVC_LOGIN: i32 = 1;
 const SVC_JOINCH: i32 = 2;
 const SVC_CHATMESG: i32 = 5;
+const SVC_SETCHNAME: i32 = 6;
 const SVC_SENDBALLOON: i32 = 18;
 const SVC_SENDFANLETTER: i32 = 20;
 const SVC_SENDBALLOONSUB: i32 = 33;
@@ -158,6 +159,18 @@ impl SoopDanmuProtocol {
             SVC_GEM_ITEM_SEND => Some("gem"),
             _ => None,
         }
+    }
+
+    fn parse_title_change(fields: &[String]) -> Option<DanmuControlEvent> {
+        let title = fields.first()?.trim();
+        if title.is_empty() {
+            return None;
+        }
+        Some(DanmuControlEvent::RoomInfoChanged {
+            title: Some(title.to_string()),
+            category: None,
+            parent_category: None,
+        })
     }
 
     fn parse_chat(fields: &[String]) -> Option<DanmuMessage> {
@@ -435,6 +448,11 @@ impl DanmuProtocol for SoopDanmuProtocol {
                                 items.push(DanmuItem::Message(msg));
                             }
                         }
+                        SVC_SETCHNAME => {
+                            if let Some(ev) = Self::parse_title_change(&fields) {
+                                items.push(DanmuItem::Control(ev));
+                            }
+                        }
                         SVC_SENDBALLOON | SVC_SENDBALLOONSUB | SVC_SENDFANLETTER
                         | SVC_SENDFANLETTERSUB | SVC_CHOCOLATE | SVC_CHOCOLATESUB
                         | SVC_SUPERCHAT | SVC_SENDSUBSCRIPTION | SVC_GEM_ITEM_SEND => {
@@ -584,5 +602,34 @@ mod tests {
         assert_eq!(parsed[0].1[0], "7604");
         assert_eq!(parsed[0].1[1], "ticket");
         assert_ne!(parsed[0].1[0], "example");
+    }
+
+    #[tokio::test]
+    async fn setchname_emits_trimmed_title_change_and_ignores_blank_payloads() {
+        let mut p = SoopDanmuProtocol::new();
+
+        let title_pkt = SoopDanmuProtocol::make_packet(SVC_SETCHNAME, &["  New Broadcast Title  "]);
+        let output = p
+            .decode_message(&Message::Binary(title_pkt), "example")
+            .await
+            .expect("decode title change");
+        let (items, outbound) = output.into_parts();
+        assert!(outbound.is_empty());
+        assert_eq!(items.len(), 1);
+        assert!(matches!(
+            &items[0],
+            DanmuItem::Control(DanmuControlEvent::RoomInfoChanged {
+                title: Some(title),
+                category: None,
+                parent_category: None,
+            }) if title == "New Broadcast Title"
+        ));
+
+        let blank_pkt = SoopDanmuProtocol::make_packet(SVC_SETCHNAME, &["   \t\n  "]);
+        let blank_output = p
+            .decode_message(&Message::Binary(blank_pkt), "example")
+            .await
+            .expect("decode blank title change");
+        assert!(blank_output.into_parts().0.is_empty());
     }
 }

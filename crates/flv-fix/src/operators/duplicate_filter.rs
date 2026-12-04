@@ -416,6 +416,7 @@ impl Processor<FlvData> for DuplicateTagFilterOperator {
                         SplitReason::SizeLimit
                             | SplitReason::DurationLimit
                             | SplitReason::Manual { .. }
+                            | SplitReason::TitleChange { .. }
                     ),
                     // Control/config/opaque A/V packets are barriers: don't infer
                     // replay across unexamined tracks or decoder state changes.
@@ -1015,6 +1016,13 @@ mod tests {
             (FlvData::Split(SplitReason::SizeLimit), false),
             (FlvData::Split(SplitReason::DurationLimit), false),
             (FlvData::Split(SplitReason::Manual { request_id: 1 }), false),
+            (
+                FlvData::Split(SplitReason::TitleChange {
+                    from: "a".into(),
+                    to: "b".into(),
+                }),
+                false,
+            ),
         ] {
             let input = vec![pcm(0, 1), marker.clone(), pcm(0, 1)];
             let expected = if resets {

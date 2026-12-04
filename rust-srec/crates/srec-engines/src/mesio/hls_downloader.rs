@@ -507,6 +507,9 @@ impl HlsDownloader {
             extension: extension.to_string(),
             max_file_size,
         });
+        if let Some(resolver) = self.handle.split_template_resolver() {
+            writer.set_split_template_resolver(resolver);
+        }
 
         helpers::setup_segment_callbacks(&mut writer, &self.handle.event_tx);
         // Report every non-empty written media segment to the progress tracker
