@@ -815,6 +815,10 @@ msgstr "5. Clean up local files"
 msgid "7 days"
 msgstr "7 days"
 
+#: src/routes/_authed/change-password.lazy.tsx:229
+msgid "8+ characters"
+msgstr "8+ characters"
+
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:488
 msgid "90 days"
 msgstr "90 days"
@@ -1007,6 +1011,10 @@ msgstr "Action is required"
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:213
 msgid "Action presets"
 msgstr "Action presets"
+
+#: src/routes/_authed/change-password.lazy.tsx:155
+msgid "Action required"
+msgstr "Action required"
 
 #: src/components/streamers/card/stream-actions-menu.tsx:59
 msgid "Actions"
@@ -1979,7 +1987,7 @@ msgstr "Auto-scroll enabled"
 msgid "Autofill name from URL"
 msgstr "Autofill name from URL"
 
-#: src/routes/_public/login.lazy.tsx:134
+#: src/components/auth/auth-shell.tsx:102
 msgid "Automate your stream recordings with ease and reliability."
 msgstr "Automate your stream recordings with ease and reliability."
 
@@ -1999,7 +2007,7 @@ msgstr "Automatic (match the site)"
 msgid "Automatic follows the delay the stream suggests, else three segments behind the live edge. Finished streams are always recorded from the beginning."
 msgstr "Automatic follows the delay the stream suggests, else three segments behind the live edge. Finished streams are always recorded from the beginning."
 
-#: src/routes/_public/login.lazy.tsx:285
+#: src/routes/_public/login.lazy.tsx:246
 msgid "Automatic sign-in failed"
 msgstr "Automatic sign-in failed"
 
@@ -2045,6 +2053,10 @@ msgstr "Awaiting first check"
 #: src/components/config/templates/template-editor.tsx:226
 msgid "Back"
 msgstr "Back"
+
+#: src/routes/_authed/change-password.lazy.tsx:143
+msgid "Back to dashboard"
+msgstr "Back to dashboard"
 
 #: src/components/config/engines/engine-editor.tsx:328
 #: src/routes/_authed/_dashboard/config/engines/$engineId.lazy.tsx:50
@@ -2729,12 +2741,12 @@ msgstr "Change"
 
 #: src/components/layout/site-header.tsx:58
 #: src/components/sidebar/user-menu.tsx:125
-#: src/routes/_authed/change-password.lazy.tsx:131
-#: src/routes/_authed/change-password.lazy.tsx:291
+#: src/routes/_authed/change-password.lazy.tsx:163
+#: src/routes/_authed/change-password.lazy.tsx:279
 msgid "Change Password"
 msgstr "Change Password"
 
-#: src/routes/_authed/change-password.lazy.tsx:129
+#: src/routes/_authed/change-password.lazy.tsx:161
 msgid "Change Password Required"
 msgstr "Change Password Required"
 
@@ -2759,7 +2771,7 @@ msgstr "Changes apply to the next connection everywhere this proxy is used."
 msgid "Changes to accounts are saved right away."
 msgstr "Changes to accounts are saved right away."
 
-#: src/routes/_authed/change-password.lazy.tsx:289
+#: src/routes/_authed/change-password.lazy.tsx:276
 msgid "Changing Password..."
 msgstr "Changing Password..."
 
@@ -3516,7 +3528,7 @@ msgid "Confirm Import"
 msgstr "Confirm Import"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:151
-#: src/routes/_authed/change-password.lazy.tsx:250
+#: src/routes/_authed/change-password.lazy.tsx:256
 msgid "Confirm new password"
 msgstr "Confirm new password"
 
@@ -3526,11 +3538,11 @@ msgid "Confirm new sync passphrase"
 msgstr "Confirm new sync passphrase"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:146
-#: src/routes/_authed/change-password.lazy.tsx:244
+#: src/routes/_authed/change-password.lazy.tsx:251
 msgid "Confirm Password"
 msgstr "Confirm Password"
 
-#: src/api/schemas/auth.ts:37
+#: src/api/schemas/auth.ts:55
 msgid "Confirm password is required"
 msgstr "Confirm password is required"
 
@@ -3641,7 +3653,7 @@ msgstr "Context"
 msgid "Continue"
 msgstr "Continue"
 
-#: src/routes/_public/login.lazy.tsx:401
+#: src/routes/_public/login.lazy.tsx:339
 msgid "Continue without password"
 msgstr "Continue without password"
 
@@ -4202,15 +4214,15 @@ msgstr "CUDA (NVIDIA)"
 msgid "Current Filter Directive"
 msgstr "Current Filter Directive"
 
-#: src/routes/_authed/change-password.lazy.tsx:162
+#: src/routes/_authed/change-password.lazy.tsx:198
 msgid "Current password"
 msgstr "Current password"
 
-#: src/routes/_authed/change-password.lazy.tsx:156
+#: src/routes/_authed/change-password.lazy.tsx:193
 msgid "Current Password"
 msgstr "Current Password"
 
-#: src/api/schemas/auth.ts:54
+#: src/api/schemas/auth.ts:72
 msgid "Current password is required"
 msgstr "Current password is required"
 
@@ -5994,13 +6006,17 @@ msgstr "Enter the credentials of this one account. Never mix cookies from differ
 msgid "Enter the new credentials in full. Token and login fields left empty are cleared. Saved credentials are never shown."
 msgstr "Enter the new credentials in full. Token and login fields left empty are cleared. Saved credentials are never shown."
 
-#: src/routes/_public/login.lazy.tsx:149
+#: src/routes/_public/login.lazy.tsx:107
 msgid "Enter your credentials to access your account"
 msgstr "Enter your credentials to access your account"
 
 #: src/components/config/backup/cloud-backup-setup.tsx:578
 msgid "Enter your existing sync passphrase"
 msgstr "Enter your existing sync passphrase"
+
+#: src/routes/_public/login.lazy.tsx:268
+msgid "Enter your username"
+msgstr "Enter your username"
 
 #: src/components/config/license/license-panel.tsx:125
 msgctxt "license-source"
@@ -6340,7 +6356,7 @@ msgstr "Failed to cancel pipeline"
 msgid "Failed to cancel upload"
 msgstr "Failed to cancel upload"
 
-#: src/routes/_authed/change-password.lazy.tsx:82
+#: src/routes/_authed/change-password.lazy.tsx:126
 msgid "Failed to change password"
 msgstr "Failed to change password"
 
@@ -6755,7 +6771,7 @@ msgstr "Failed to stop download"
 msgid "Failed to switch Aliyun Drive space"
 msgstr "Failed to switch Aliyun Drive space"
 
-#: src/routes/_public/login.lazy.tsx:178
+#: src/routes/_public/login.lazy.tsx:139
 msgid "Failed to switch to local backend"
 msgstr "Failed to switch to local backend"
 
@@ -7746,10 +7762,7 @@ msgstr "Hide danmu"
 msgid "Hide passphrase"
 msgstr "Hide passphrase"
 
-#: src/routes/_authed/change-password.lazy.tsx:184
-#: src/routes/_authed/change-password.lazy.tsx:227
-#: src/routes/_authed/change-password.lazy.tsx:272
-#: src/routes/_public/login.lazy.tsx:354
+#: src/components/auth/auth-input.tsx:89
 msgid "Hide password"
 msgstr "Hide password"
 
@@ -9007,7 +9020,7 @@ msgstr "Log out"
 msgid "Logged in"
 msgstr "Logged in"
 
-#: src/routes/_public/login.lazy.tsx:99
+#: src/routes/_public/login.lazy.tsx:89
 msgid "Logged in successfully"
 msgstr "Logged in successfully"
 
@@ -9053,7 +9066,7 @@ msgstr "Logging paused"
 msgid "Login"
 msgstr "Login"
 
-#: src/routes/_public/login.lazy.tsx:265
+#: src/routes/_public/login.lazy.tsx:226
 msgid "Login failed"
 msgstr "Login failed"
 
@@ -9811,10 +9824,6 @@ msgstr "Name is required"
 msgid "Name Z-A"
 msgstr "Name Z-A"
 
-#: src/routes/_public/login.lazy.tsx:309
-msgid "name@example.com"
-msgstr "name@example.com"
-
 #: src/components/notifications/desktop-channel-dialog.tsx:103
 msgid "Native"
 msgstr "Native"
@@ -9902,12 +9911,12 @@ msgid "New notification channel"
 msgstr "New notification channel"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:125
-#: src/routes/_authed/change-password.lazy.tsx:201
+#: src/routes/_authed/change-password.lazy.tsx:215
 msgid "New Password"
 msgstr "New Password"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:130
-#: src/routes/_authed/change-password.lazy.tsx:207
+#: src/routes/_authed/change-password.lazy.tsx:220
 msgid "New password (min 8 chars)"
 msgstr "New password (min 8 chars)"
 
@@ -10812,9 +10821,17 @@ msgstr "On"
 msgid "Once this streamer has at least one recorded stream, you can simulate your post-processing steps against its real files here."
 msgstr "Once this streamer has at least one recorded stream, you can simulate your post-processing steps against its real files here."
 
+#: src/routes/_authed/change-password.lazy.tsx:233
+msgid "One letter"
+msgstr "One letter"
+
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:179
 msgid "One merged MP4"
 msgstr "One merged MP4"
+
+#: src/routes/_authed/change-password.lazy.tsx:237
+msgid "One number"
+msgstr "One number"
 
 #: src/components/config/shared/danmu-statistics-card.tsx:87
 msgid "One word per line"
@@ -10962,6 +10979,10 @@ msgstr "Optional."
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:104
 msgid "Options"
 msgstr "Options"
+
+#: src/components/auth/auth-provider-section.tsx:75
+msgid "Or continue with"
+msgstr "Or continue with"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:118
 msgid "Order this streamer is checked in."
@@ -11336,16 +11357,16 @@ msgstr "Passthrough Inputs"
 #: src/components/notifications/forms/webhook-form.tsx:272
 #: src/components/notifications/forms/webhook-form.tsx:280
 #: src/components/proxies/proxy-editor-dialog.tsx:314
-#: src/routes/_public/login.lazy.tsx:328
+#: src/routes/_public/login.lazy.tsx:288
 msgid "Password"
 msgstr "Password"
 
 #: src/lib/password-change-redirect.ts:56
-#: src/routes/_public/login.lazy.tsx:94
+#: src/routes/_public/login.lazy.tsx:84
 msgid "Password change required"
 msgstr "Password change required"
 
-#: src/routes/_authed/change-password.lazy.tsx:70
+#: src/routes/_authed/change-password.lazy.tsx:111
 msgid "Password changed successfully. Please login with your new password."
 msgstr "Password changed successfully. Please login with your new password."
 
@@ -11353,15 +11374,15 @@ msgstr "Password changed successfully. Please login with your new password."
 msgid "Password is required"
 msgstr "Password is required"
 
-#: src/api/schemas/auth.ts:29
+#: src/api/schemas/auth.ts:43
 msgid "Password must be at least 8 characters"
 msgstr "Password must be at least 8 characters"
 
-#: src/api/schemas/auth.ts:32
+#: src/api/schemas/auth.ts:47
 msgid "Password must contain at least one letter"
 msgstr "Password must contain at least one letter"
 
-#: src/api/schemas/auth.ts:34
+#: src/api/schemas/auth.ts:51
 msgid "Password must contain at least one number"
 msgstr "Password must contain at least one number"
 
@@ -11377,7 +11398,7 @@ msgstr "Password sign-in enabled. Please sign in to continue."
 msgid "Password sign-in is on, but this session could not be signed out."
 msgstr "Password sign-in is on, but this session could not be signed out."
 
-#: src/routes/_public/login.lazy.tsx:279
+#: src/routes/_public/login.lazy.tsx:240
 msgid "Password sign-in is required to access this server"
 msgstr "Password sign-in is required to access this server"
 
@@ -11391,7 +11412,7 @@ msgstr "Password sign-in needs a password of your own. After you set it, this se
 msgid "Password..."
 msgstr "Password..."
 
-#: src/api/schemas/auth.ts:46
+#: src/api/schemas/auth.ts:64
 msgid "Passwords don't match"
 msgstr "Passwords don't match"
 
@@ -11794,7 +11815,7 @@ msgstr "Please enter at least one stream URL"
 msgid "Please enter at least one URL"
 msgstr "Please enter at least one URL"
 
-#: src/routes/_authed/change-password.lazy.tsx:135
+#: src/routes/_authed/change-password.lazy.tsx:170
 msgid "Please enter your new password details"
 msgstr "Please enter your new password details"
 
@@ -13174,10 +13195,6 @@ msgstr "Restore from a backup file"
 msgid "Restore Options"
 msgstr "Restore Options"
 
-#: src/routes/_public/login.lazy.tsx:370
-msgid "Restore password"
-msgstr "Restore password"
-
 #: src/components/config/backup/cloud-backup-dialogs.tsx:421
 msgid "Restore Successful"
 msgstr "Restore Successful"
@@ -14395,10 +14412,7 @@ msgstr "Show less"
 msgid "Show passphrase"
 msgstr "Show passphrase"
 
-#: src/routes/_authed/change-password.lazy.tsx:186
-#: src/routes/_authed/change-password.lazy.tsx:229
-#: src/routes/_authed/change-password.lazy.tsx:274
-#: src/routes/_public/login.lazy.tsx:356
+#: src/components/auth/auth-input.tsx:91
 msgid "Show password"
 msgstr "Show password"
 
@@ -14427,7 +14441,7 @@ msgid "Sidebar Layout"
 msgstr "Sidebar Layout"
 
 #: src/integrations/lingui/router-plugin.test.tsx:42
-#: src/routes/_public/login.lazy.tsx:381
+#: src/routes/_public/login.lazy.tsx:316
 msgid "Sign In"
 msgstr "Sign In"
 
@@ -14460,8 +14474,8 @@ msgstr "Signing in is temporarily unavailable. Check the account status and try 
 msgid "Signing in with this account kept failing. Check its status or log in again."
 msgstr "Signing in with this account kept failing. Check its status or log in again."
 
-#: src/routes/_public/login.lazy.tsx:379
-#: src/routes/_public/login.lazy.tsx:398
+#: src/routes/_public/login.lazy.tsx:313
+#: src/routes/_public/login.lazy.tsx:334
 msgid "Signing in..."
 msgstr "Signing in..."
 
@@ -15251,7 +15265,7 @@ msgstr "Switch language"
 msgid "Switch Theme"
 msgstr "Switch Theme"
 
-#: src/routes/_public/login.lazy.tsx:219
+#: src/routes/_public/login.lazy.tsx:179
 msgid "Switch to local backend"
 msgstr "Switch to local backend"
 
@@ -15280,7 +15294,7 @@ msgstr "Switching back to the built-in local backend requires restarting Rust-Sr
 msgid "Switching modes clears the previous command or program and arguments."
 msgstr "Switching modes clears the previous command or program and arguments."
 
-#: src/routes/_public/login.lazy.tsx:216
+#: src/routes/_public/login.lazy.tsx:176
 msgid "Switching to local backend..."
 msgstr "Switching to local backend..."
 
@@ -16567,6 +16581,10 @@ msgstr "Update passphrase"
 msgid "Update recommended"
 msgstr "Update recommended"
 
+#: src/routes/_authed/change-password.lazy.tsx:168
+msgid "Update your password before continuing to your account."
+msgstr "Update your password before continuing to your account."
+
 #: src/components/config/backup/restore-shared.tsx:69
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:529
 msgid "Updated"
@@ -16891,7 +16909,7 @@ msgstr "User-Agent"
 #: src/components/notifications/forms/webhook-form.tsx:251
 #: src/components/notifications/forms/webhook-form.tsx:257
 #: src/components/proxies/proxy-editor-dialog.tsx:277
-#: src/routes/_public/login.lazy.tsx:305
+#: src/routes/_public/login.lazy.tsx:263
 msgid "Username"
 msgstr "Username"
 
@@ -16938,7 +16956,7 @@ msgstr "Uses the template's setting"
 msgid "Using cached license verification because the verification service could not be reached."
 msgstr "Using cached license verification because the verification service could not be reached."
 
-#: src/routes/_public/login.lazy.tsx:193
+#: src/routes/_public/login.lazy.tsx:156
 msgid "Using remote server"
 msgstr "Using remote server"
 
@@ -17313,7 +17331,7 @@ msgstr "Weekdays"
 msgid "Weekends"
 msgstr "Weekends"
 
-#: src/routes/_public/login.lazy.tsx:146
+#: src/routes/_public/login.lazy.tsx:106
 msgid "Welcome back"
 msgstr "Welcome back"
 

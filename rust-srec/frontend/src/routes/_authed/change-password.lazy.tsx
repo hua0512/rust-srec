@@ -1,13 +1,24 @@
-import { createLazyFileRoute, useRouter } from '@tanstack/react-router';
+import { useEffect, type ReactNode } from 'react';
+import { createLazyFileRoute, Link, useRouter } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ChangePasswordRequestSchema } from '../../api/schemas';
-import { sessionQueryOptions } from '@/api/session';
-
+import { Trans } from '@lingui/react/macro';
+import { msg } from '@lingui/core/macro';
+import { useLingui } from '@lingui/react';
+import { ArrowLeft, Check, Loader2, Lock, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
+import type { z } from 'zod';
+
+import {
+  ChangePasswordRequestSchema,
+  evaluatePasswordStrength,
+} from '@/api/schemas';
+import { sessionQueryOptions } from '@/api/session';
+import { PasswordInput } from '@/components/auth/auth-input';
+import { AuthShell } from '@/components/auth/auth-shell';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
@@ -15,19 +26,45 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '../../components/ui/form';
-import { z } from 'zod';
-import { Trans } from '@lingui/react/macro';
-import { msg } from '@lingui/core/macro';
-import { useLingui } from '@lingui/react';
-import { useState, useEffect } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+} from '@/components/ui/form';
+import { cn } from '@/lib/utils';
+import { changePassword } from '@/server/functions';
 
 export const Route = createLazyFileRoute('/_authed/change-password')({
   component: ChangePasswordPage,
 });
 
-import { changePassword } from '../../server/functions';
+function PasswordRequirement({
+  met,
+  label,
+}: {
+  met: boolean;
+  label: ReactNode;
+}) {
+  return (
+    <li
+      className={cn(
+        'flex items-center gap-1.5 text-xs transition-colors',
+        met
+          ? 'text-emerald-600 dark:text-emerald-400'
+          : 'text-muted-foreground',
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          'flex size-3.5 shrink-0 items-center justify-center rounded-full border transition-colors',
+          met
+            ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+            : 'border-border bg-muted/40',
+        )}
+      >
+        {met && <Check className="size-2.5 stroke-[2.75]" />}
+      </span>
+      <span>{label}</span>
+    </li>
+  );
+}
 
 function ChangePasswordPage() {
   const { user } = Route.useRouteContext();
@@ -35,9 +72,6 @@ function ChangePasswordPage() {
   const { i18n } = useLingui();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Client-side redirect check after hydration
   useEffect(() => {
@@ -57,6 +91,13 @@ function ChangePasswordPage() {
       confirm_password: '',
     },
   });
+
+  const watchedNewPassword = useWatch({
+    control: form.control,
+    name: 'new_password',
+  });
+  const { hasMinLength, hasLetter, hasNumber } =
+    evaluatePasswordStrength(watchedNewPassword);
 
   const onSubmit = async (
     values: z.infer<typeof ChangePasswordRequestSchema>,
@@ -78,223 +119,169 @@ function ChangePasswordPage() {
       queryClient.setQueryData(sessionQueryOptions.queryKey, null);
       await router.invalidate();
       void router.navigate({ to: '/login', replace: true });
-    } catch (error: any) {
-      toast.error(error?.message || i18n._(msg`Failed to change password`));
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : i18n._(msg`Failed to change password`);
+      toast.error(message);
     }
   };
 
   return (
-    <div className="container relative min-h-screen flex-col items-center justify-center grid lg:max-w-none lg:grid-cols-2 lg:px-0">
-      {/* Background for Mobile - Absolute positioning to cover entire screen */}
-      <div className="absolute inset-0 z-0 lg:hidden overflow-hidden bg-zinc-950">
-        <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-orange-600/95 via-orange-500/90 to-amber-600/90">
-          <div className="absolute top-0 -left-4 w-72 h-72 bg-amber-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
-          <div className="absolute top-0 -right-4 w-72 h-72 bg-orange-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
-          <div className="absolute -bottom-8 left-20 w-72 h-72 bg-rose-400 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
-          <div className="absolute bottom-40 -right-10 w-72 h-72 bg-red-500 rounded-full mix-blend-multiply filter blur-xl opacity-60 animate-blob animation-delay-2000"></div>
-          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-amber-400 rounded-full mix-blend-multiply filter blur-xl opacity-60 animate-blob animation-delay-4000"></div>
-        </div>
-      </div>
-
-      <div className="relative hidden w-full h-full flex-col bg-zinc-950 p-10 text-white dark:border-r lg:flex overflow-hidden z-10">
-        <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-orange-600 via-orange-500 to-amber-600 opacity-95">
-          <div className="absolute top-0 -left-4 w-72 h-72 bg-amber-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob"></div>
-          <div className="absolute top-0 -right-4 w-72 h-72 bg-orange-300 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-2000"></div>
-          <div className="absolute -bottom-8 left-20 w-72 h-72 bg-rose-400 rounded-full mix-blend-multiply filter blur-xl opacity-70 animate-blob animation-delay-4000"></div>
-          <div className="absolute bottom-40 -right-10 w-72 h-72 bg-red-500 rounded-full mix-blend-multiply filter blur-xl opacity-60 animate-blob animation-delay-2000"></div>
-          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-amber-400 rounded-full mix-blend-multiply filter blur-xl opacity-60 animate-blob animation-delay-4000"></div>
-        </div>
-        <div className="relative z-20 flex items-center text-lg font-medium">
-          <img
-            src="/stream-rec-white.svg"
-            alt="Rust-Srec Logo"
-            className="mr-2 h-8 w-8"
+    <AuthShell
+      topLeft={
+        !mustChangePassword ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            asChild
+            className="gap-1.5 rounded-full text-muted-foreground hover:text-foreground"
+          >
+            <Link to="/dashboard">
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              <Trans>Back to dashboard</Trans>
+            </Link>
+          </Button>
+        ) : undefined
+      }
+      badge={
+        mustChangePassword ? (
+          <Badge
+            variant="outline"
+            className="gap-1.5 rounded-full border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-amber-700 dark:text-amber-400"
+          >
+            <ShieldAlert className="size-3.5" aria-hidden="true" />
+            <Trans>Action required</Trans>
+          </Badge>
+        ) : undefined
+      }
+      title={
+        mustChangePassword ? (
+          <Trans>Change Password Required</Trans>
+        ) : (
+          <Trans>Change Password</Trans>
+        )
+      }
+      description={
+        mustChangePassword ? (
+          <Trans>Update your password before continuing to your account.</Trans>
+        ) : (
+          <Trans>Please enter your new password details</Trans>
+        )
+      }
+    >
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          {/* Lets password managers file the new password under this
+              account's saved login. */}
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            value={user?.username ?? ''}
+            readOnly
+            hidden
           />
-          Rust-Srec
-        </div>
-        <div className="relative z-20 mt-auto">
-          <blockquote className="space-y-2">
-            <p className="text-lg">
-              &ldquo;Automate your stream recordings with ease and
-              reliability.&rdquo;
-            </p>
-          </blockquote>
-        </div>
-      </div>
-      <div className="relative z-10 w-full h-full flex items-center justify-center p-4 lg:p-8">
-        <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px] bg-background/60 backdrop-blur-md lg:bg-transparent lg:backdrop-blur-none p-8 rounded-xl border border-white/20 shadow-xl lg:border-none lg:shadow-none lg:p-0">
-          <div className="flex flex-col space-y-2 text-center">
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {mustChangePassword ? (
-                <Trans>Change Password Required</Trans>
+
+          <FormField
+            control={form.control}
+            name="current_password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  <Trans>Current Password</Trans>
+                </FormLabel>
+                <FormControl>
+                  <PasswordInput
+                    leadingIcon={<Lock />}
+                    placeholder={i18n._(msg`Current password`)}
+                    disabled={form.formState.isSubmitting}
+                    autoComplete="current-password"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="new_password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  <Trans>New Password</Trans>
+                </FormLabel>
+                <FormControl>
+                  <PasswordInput
+                    leadingIcon={<Lock />}
+                    placeholder={i18n._(msg`New password (min 8 chars)`)}
+                    disabled={form.formState.isSubmitting}
+                    autoComplete="new-password"
+                    {...field}
+                  />
+                </FormControl>
+                <ul className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5">
+                  <PasswordRequirement
+                    met={hasMinLength}
+                    label={<Trans>8+ characters</Trans>}
+                  />
+                  <PasswordRequirement
+                    met={hasLetter}
+                    label={<Trans>One letter</Trans>}
+                  />
+                  <PasswordRequirement
+                    met={hasNumber}
+                    label={<Trans>One number</Trans>}
+                  />
+                </ul>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <FormField
+            control={form.control}
+            name="confirm_password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  <Trans>Confirm Password</Trans>
+                </FormLabel>
+                <FormControl>
+                  <PasswordInput
+                    leadingIcon={<Lock />}
+                    placeholder={i18n._(msg`Confirm new password`)}
+                    disabled={form.formState.isSubmitting}
+                    autoComplete="new-password"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className="pt-1">
+            <Button
+              type="submit"
+              className="h-10 w-full rounded-lg font-medium shadow-sm shadow-primary/20"
+              disabled={form.formState.isSubmitting}
+            >
+              {form.formState.isSubmitting ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  <Trans>Changing Password...</Trans>
+                </>
               ) : (
                 <Trans>Change Password</Trans>
               )}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              <Trans>Please enter your new password details</Trans>
-            </p>
+            </Button>
           </div>
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              {/* Lets password managers file the new password under this
-                  account's saved login. */}
-              <input
-                type="text"
-                name="username"
-                autoComplete="username"
-                value={user?.username ?? ''}
-                readOnly
-                hidden
-              />
-              <FormField
-                control={form.control}
-                name="current_password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      <Trans>Current Password</Trans>
-                    </FormLabel>
-                    <div className="relative">
-                      <FormControl>
-                        <Input
-                          type={showCurrentPassword ? 'text' : 'password'}
-                          placeholder={i18n._(msg`Current password`)}
-                          {...field}
-                          autoComplete="current-password"
-                          className="bg-background/50 lg:bg-background pr-10"
-                        />
-                      </FormControl>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                        onClick={() =>
-                          setShowCurrentPassword(!showCurrentPassword)
-                        }
-                      >
-                        {showCurrentPassword ? (
-                          <EyeOff className="h-4 w-4 text-muted-foreground" />
-                        ) : (
-                          <Eye className="h-4 w-4 text-muted-foreground" />
-                        )}
-                        <span className="sr-only">
-                          {showCurrentPassword ? (
-                            <Trans>Hide password</Trans>
-                          ) : (
-                            <Trans>Show password</Trans>
-                          )}
-                        </span>
-                      </Button>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="new_password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      <Trans>New Password</Trans>
-                    </FormLabel>
-                    <div className="relative">
-                      <FormControl>
-                        <Input
-                          type={showNewPassword ? 'text' : 'password'}
-                          placeholder={i18n._(msg`New password (min 8 chars)`)}
-                          {...field}
-                          autoComplete="new-password"
-                          className="bg-background/50 lg:bg-background pr-10"
-                        />
-                      </FormControl>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                        onClick={() => setShowNewPassword(!showNewPassword)}
-                      >
-                        {showNewPassword ? (
-                          <EyeOff className="h-4 w-4 text-muted-foreground" />
-                        ) : (
-                          <Eye className="h-4 w-4 text-muted-foreground" />
-                        )}
-                        <span className="sr-only">
-                          {showNewPassword ? (
-                            <Trans>Hide password</Trans>
-                          ) : (
-                            <Trans>Show password</Trans>
-                          )}
-                        </span>
-                      </Button>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="confirm_password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      <Trans>Confirm Password</Trans>
-                    </FormLabel>
-                    <div className="relative">
-                      <FormControl>
-                        <Input
-                          type={showConfirmPassword ? 'text' : 'password'}
-                          placeholder={i18n._(msg`Confirm new password`)}
-                          {...field}
-                          autoComplete="new-password"
-                          className="bg-background/50 lg:bg-background pr-10"
-                        />
-                      </FormControl>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                        onClick={() =>
-                          setShowConfirmPassword(!showConfirmPassword)
-                        }
-                      >
-                        {showConfirmPassword ? (
-                          <EyeOff className="h-4 w-4 text-muted-foreground" />
-                        ) : (
-                          <Eye className="h-4 w-4 text-muted-foreground" />
-                        )}
-                        <span className="sr-only">
-                          {showConfirmPassword ? (
-                            <Trans>Hide password</Trans>
-                          ) : (
-                            <Trans>Show password</Trans>
-                          )}
-                        </span>
-                      </Button>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={form.formState.isSubmitting}
-              >
-                {form.formState.isSubmitting ? (
-                  <Trans>Changing Password...</Trans>
-                ) : (
-                  <Trans>Change Password</Trans>
-                )}
-              </Button>
-            </form>
-          </Form>
-        </div>
-      </div>
-    </div>
+        </form>
+      </Form>
+    </AuthShell>
   );
 }

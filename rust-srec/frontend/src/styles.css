@@ -221,35 +221,115 @@ html {
   display: none;
 }
 
-/* Animations */
-@keyframes blob {
-  0% {
-    transform: translate(0px, 0px) scale(1);
+/* Auth screen silky theme-adaptive mesh aura, sheen, grain, and card entrance */
+.rs-auth-mesh {
+  --rs-auth-mesh-1: var(--primary);
+  --rs-auth-mesh-2: var(--ring);
+  --rs-auth-mesh-3: var(--primary);
+  --rs-auth-mesh-a1: 22%;
+  --rs-auth-mesh-a2: 17%;
+  --rs-auth-mesh-a3: 15%;
+  background:
+    radial-gradient(
+      ellipse 58% 52% at 18% 18%,
+      color-mix(
+        in oklab,
+        var(--rs-auth-mesh-1) var(--rs-auth-mesh-a1),
+        transparent
+      ),
+      transparent 68%
+    ),
+    radial-gradient(
+      ellipse 52% 48% at 84% 22%,
+      color-mix(
+        in oklab,
+        var(--rs-auth-mesh-2) var(--rs-auth-mesh-a2),
+        transparent
+      ),
+      transparent 66%
+    ),
+    radial-gradient(
+      ellipse 62% 52% at 50% 94%,
+      color-mix(
+        in oklab,
+        var(--rs-auth-mesh-3) var(--rs-auth-mesh-a3),
+        transparent
+      ),
+      transparent 72%
+    );
+}
+
+.dark .rs-auth-mesh {
+  --rs-auth-mesh-a1: 26%;
+  --rs-auth-mesh-a2: 19%;
+  --rs-auth-mesh-a3: 17%;
+}
+
+.rs-auth-sheen {
+  --rs-auth-sheen-1: var(--primary);
+  --rs-auth-sheen-2: var(--ring);
+  --rs-auth-sheen-a1: 15%;
+  --rs-auth-sheen-a2: 13%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(
+      in oklab,
+      var(--rs-auth-sheen-1) var(--rs-auth-sheen-a1),
+      transparent
+    ),
+    color-mix(
+      in oklab,
+      var(--rs-auth-sheen-2) var(--rs-auth-sheen-a2),
+      transparent
+    ),
+    transparent
+  );
+}
+
+.dark .rs-auth-sheen {
+  --rs-auth-sheen-a1: 20%;
+  --rs-auth-sheen-a2: 16%;
+}
+
+/* Derive analogous companion hues directly from --primary in OKLCH so colored
+   presets shift smoothly across neighboring hues while achromatic presets
+   (Zinc / Black, c ≈ 0) stay neutral without introducing stray color. */
+@supports (color: oklch(from red l c h)) {
+  .rs-auth-mesh {
+    --rs-auth-mesh-2: oklch(from var(--primary) l c calc(h + 28));
+    --rs-auth-mesh-3: oklch(from var(--primary) l c calc(h - 24));
   }
 
-  33% {
-    transform: translate(50px, -80px) scale(1.2);
-  }
-
-  66% {
-    transform: translate(-40px, 40px) scale(0.8);
-  }
-
-  100% {
-    transform: translate(0px, 0px) scale(1);
+  .rs-auth-sheen {
+    --rs-auth-sheen-2: oklch(from var(--primary) l c calc(h + 28));
   }
 }
 
-.animate-blob {
-  animation: blob 5s infinite;
+.rs-auth-grain {
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
 }
 
-.animation-delay-2000 {
-  animation-delay: 2s;
+.dark .rs-auth-grain {
+  opacity: 0.06;
 }
 
-.animation-delay-4000 {
-  animation-delay: 4s;
+@keyframes rs-auth-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rs-auth-card-enter {
+  animation: rs-auth-card-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes rs-connection-ping {
@@ -585,7 +665,8 @@ html {
   .rs-dashboard-grid,
   .rs-dashboard-grid-item,
   .rs-dashboard-empty-enter,
-  .rs-download-flow {
+  .rs-download-flow,
+  .rs-auth-card-enter {
     animation: none;
   }
 

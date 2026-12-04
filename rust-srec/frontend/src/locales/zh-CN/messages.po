@@ -815,6 +815,10 @@ msgstr "5. 清理本地文件"
 msgid "7 days"
 msgstr "7 天"
 
+#: src/routes/_authed/change-password.lazy.tsx:229
+msgid "8+ characters"
+msgstr "至少 8 个字符"
+
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:488
 msgid "90 days"
 msgstr "90 天"
@@ -1007,6 +1011,10 @@ msgstr "请选择操作"
 #: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:213
 msgid "Action presets"
 msgstr "操作预设"
+
+#: src/routes/_authed/change-password.lazy.tsx:155
+msgid "Action required"
+msgstr "需要处理"
 
 #: src/components/streamers/card/stream-actions-menu.tsx:59
 msgid "Actions"
@@ -1979,9 +1987,9 @@ msgstr "已开启自动滚动"
 msgid "Autofill name from URL"
 msgstr "从 URL 自动填充名称"
 
-#: src/routes/_public/login.lazy.tsx:134
+#: src/components/auth/auth-shell.tsx:102
 msgid "Automate your stream recordings with ease and reliability."
-msgstr "轻松自动化您的直播录制。"
+msgstr "轻松可靠地自动化你的直播录制。"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:713
 msgid "Automatic"
@@ -1999,7 +2007,7 @@ msgstr "自动（按站点匹配）"
 msgid "Automatic follows the delay the stream suggests, else three segments behind the live edge. Finished streams are always recorded from the beginning."
 msgstr "自动：采用流建议的延迟，否则落后直播边缘三个分段。已结束的流始终从头录制。"
 
-#: src/routes/_public/login.lazy.tsx:285
+#: src/routes/_public/login.lazy.tsx:246
 msgid "Automatic sign-in failed"
 msgstr "自动登录失败"
 
@@ -2045,6 +2053,10 @@ msgstr "等待首次检查"
 #: src/components/config/templates/template-editor.tsx:226
 msgid "Back"
 msgstr "返回"
+
+#: src/routes/_authed/change-password.lazy.tsx:143
+msgid "Back to dashboard"
+msgstr "返回仪表盘"
 
 #: src/components/config/engines/engine-editor.tsx:328
 #: src/routes/_authed/_dashboard/config/engines/$engineId.lazy.tsx:50
@@ -2729,12 +2741,12 @@ msgstr "更改"
 
 #: src/components/layout/site-header.tsx:58
 #: src/components/sidebar/user-menu.tsx:125
-#: src/routes/_authed/change-password.lazy.tsx:131
-#: src/routes/_authed/change-password.lazy.tsx:291
+#: src/routes/_authed/change-password.lazy.tsx:163
+#: src/routes/_authed/change-password.lazy.tsx:279
 msgid "Change Password"
 msgstr "修改密码"
 
-#: src/routes/_authed/change-password.lazy.tsx:129
+#: src/routes/_authed/change-password.lazy.tsx:161
 msgid "Change Password Required"
 msgstr "需要修改密码"
 
@@ -2759,7 +2771,7 @@ msgstr "更改会在所有使用此代理的地方于下一次连接时生效。
 msgid "Changes to accounts are saved right away."
 msgstr "账号的修改会立即保存。"
 
-#: src/routes/_authed/change-password.lazy.tsx:289
+#: src/routes/_authed/change-password.lazy.tsx:276
 msgid "Changing Password..."
 msgstr "正在修改密码..."
 
@@ -3516,7 +3528,7 @@ msgid "Confirm Import"
 msgstr "确认导入"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:151
-#: src/routes/_authed/change-password.lazy.tsx:250
+#: src/routes/_authed/change-password.lazy.tsx:256
 msgid "Confirm new password"
 msgstr "确认新密码"
 
@@ -3526,11 +3538,11 @@ msgid "Confirm new sync passphrase"
 msgstr "确认新同步口令"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:146
-#: src/routes/_authed/change-password.lazy.tsx:244
+#: src/routes/_authed/change-password.lazy.tsx:251
 msgid "Confirm Password"
 msgstr "确认密码"
 
-#: src/api/schemas/auth.ts:37
+#: src/api/schemas/auth.ts:55
 msgid "Confirm password is required"
 msgstr "必须填写确认密码"
 
@@ -3641,7 +3653,7 @@ msgstr "上下文"
 msgid "Continue"
 msgstr "继续"
 
-#: src/routes/_public/login.lazy.tsx:401
+#: src/routes/_public/login.lazy.tsx:339
 msgid "Continue without password"
 msgstr "免密码继续进入"
 
@@ -4202,15 +4214,15 @@ msgstr "CUDA (NVIDIA)"
 msgid "Current Filter Directive"
 msgstr "当前过滤指令"
 
-#: src/routes/_authed/change-password.lazy.tsx:162
+#: src/routes/_authed/change-password.lazy.tsx:198
 msgid "Current password"
 msgstr "当前密码"
 
-#: src/routes/_authed/change-password.lazy.tsx:156
+#: src/routes/_authed/change-password.lazy.tsx:193
 msgid "Current Password"
 msgstr "当前密码"
 
-#: src/api/schemas/auth.ts:54
+#: src/api/schemas/auth.ts:72
 msgid "Current password is required"
 msgstr "必须填写当前密码"
 
@@ -5994,13 +6006,17 @@ msgstr "只填写这一个账号的凭据。切勿混用不同账号的 Cookie�
 msgid "Enter the new credentials in full. Token and login fields left empty are cleared. Saved credentials are never shown."
 msgstr "请完整填写新的凭据。留空的令牌和登录字段会被清除。已保存的凭据不会显示。"
 
-#: src/routes/_public/login.lazy.tsx:149
+#: src/routes/_public/login.lazy.tsx:107
 msgid "Enter your credentials to access your account"
 msgstr "输入你的凭据以登录账户"
 
 #: src/components/config/backup/cloud-backup-setup.tsx:578
 msgid "Enter your existing sync passphrase"
 msgstr "输入已有同步口令"
+
+#: src/routes/_public/login.lazy.tsx:268
+msgid "Enter your username"
+msgstr "输入用户名"
 
 #: src/components/config/license/license-panel.tsx:125
 msgctxt "license-source"
@@ -6340,7 +6356,7 @@ msgstr "取消处理管道失败"
 msgid "Failed to cancel upload"
 msgstr "取消上传失败"
 
-#: src/routes/_authed/change-password.lazy.tsx:82
+#: src/routes/_authed/change-password.lazy.tsx:126
 msgid "Failed to change password"
 msgstr "修改密码失败"
 
@@ -6755,7 +6771,7 @@ msgstr "停止下载失败"
 msgid "Failed to switch Aliyun Drive space"
 msgstr "切换阿里云盘空间失败"
 
-#: src/routes/_public/login.lazy.tsx:178
+#: src/routes/_public/login.lazy.tsx:139
 msgid "Failed to switch to local backend"
 msgstr "切换到本地后端失败"
 
@@ -7746,10 +7762,7 @@ msgstr "隐藏弹幕"
 msgid "Hide passphrase"
 msgstr "隐藏口令"
 
-#: src/routes/_authed/change-password.lazy.tsx:184
-#: src/routes/_authed/change-password.lazy.tsx:227
-#: src/routes/_authed/change-password.lazy.tsx:272
-#: src/routes/_public/login.lazy.tsx:354
+#: src/components/auth/auth-input.tsx:89
 msgid "Hide password"
 msgstr "隐藏密码"
 
@@ -9007,7 +9020,7 @@ msgstr "退出登录"
 msgid "Logged in"
 msgstr "已登录"
 
-#: src/routes/_public/login.lazy.tsx:99
+#: src/routes/_public/login.lazy.tsx:89
 msgid "Logged in successfully"
 msgstr "登录成功"
 
@@ -9053,7 +9066,7 @@ msgstr "日志已暂停"
 msgid "Login"
 msgstr "登录信息"
 
-#: src/routes/_public/login.lazy.tsx:265
+#: src/routes/_public/login.lazy.tsx:226
 msgid "Login failed"
 msgstr "登录失败"
 
@@ -9811,10 +9824,6 @@ msgstr "必须填写名称"
 msgid "Name Z-A"
 msgstr "名称 Z-A"
 
-#: src/routes/_public/login.lazy.tsx:309
-msgid "name@example.com"
-msgstr "name@example.com"
-
 #: src/components/notifications/desktop-channel-dialog.tsx:103
 msgid "Native"
 msgstr "原生"
@@ -9902,12 +9911,12 @@ msgid "New notification channel"
 msgstr "新建通知渠道"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:125
-#: src/routes/_authed/change-password.lazy.tsx:201
+#: src/routes/_authed/change-password.lazy.tsx:215
 msgid "New Password"
 msgstr "新密码"
 
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:130
-#: src/routes/_authed/change-password.lazy.tsx:207
+#: src/routes/_authed/change-password.lazy.tsx:220
 msgid "New password (min 8 chars)"
 msgstr "新密码（至少 8 个字符）"
 
@@ -10812,9 +10821,17 @@ msgstr "开"
 msgid "Once this streamer has at least one recorded stream, you can simulate your post-processing steps against its real files here."
 msgstr "当该主播至少有一场录制记录后，你可以在这里用真实文件模拟后处理步骤的执行效果。"
 
+#: src/routes/_authed/change-password.lazy.tsx:233
+msgid "One letter"
+msgstr "包含字母"
+
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:179
 msgid "One merged MP4"
 msgstr "合并为单个 MP4"
+
+#: src/routes/_authed/change-password.lazy.tsx:237
+msgid "One number"
+msgstr "包含数字"
 
 #: src/components/config/shared/danmu-statistics-card.tsx:87
 msgid "One word per line"
@@ -10962,6 +10979,10 @@ msgstr "可选。"
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:104
 msgid "Options"
 msgstr "选项"
+
+#: src/components/auth/auth-provider-section.tsx:75
+msgid "Or continue with"
+msgstr "或使用以下方式登录"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:118
 msgid "Order this streamer is checked in."
@@ -11336,16 +11357,16 @@ msgstr "透传输入"
 #: src/components/notifications/forms/webhook-form.tsx:272
 #: src/components/notifications/forms/webhook-form.tsx:280
 #: src/components/proxies/proxy-editor-dialog.tsx:314
-#: src/routes/_public/login.lazy.tsx:328
+#: src/routes/_public/login.lazy.tsx:288
 msgid "Password"
 msgstr "密码"
 
 #: src/lib/password-change-redirect.ts:56
-#: src/routes/_public/login.lazy.tsx:94
+#: src/routes/_public/login.lazy.tsx:84
 msgid "Password change required"
 msgstr "请修改密码"
 
-#: src/routes/_authed/change-password.lazy.tsx:70
+#: src/routes/_authed/change-password.lazy.tsx:111
 msgid "Password changed successfully. Please login with your new password."
 msgstr "密码修改成功。请使用新密码登录。"
 
@@ -11353,15 +11374,15 @@ msgstr "密码修改成功。请使用新密码登录。"
 msgid "Password is required"
 msgstr "必须填写密码"
 
-#: src/api/schemas/auth.ts:29
+#: src/api/schemas/auth.ts:43
 msgid "Password must be at least 8 characters"
 msgstr "密码至少需要 8 个字符"
 
-#: src/api/schemas/auth.ts:32
+#: src/api/schemas/auth.ts:47
 msgid "Password must contain at least one letter"
 msgstr "密码至少需要包含一个字母"
 
-#: src/api/schemas/auth.ts:34
+#: src/api/schemas/auth.ts:51
 msgid "Password must contain at least one number"
 msgstr "密码至少需要包含一个数字"
 
@@ -11377,7 +11398,7 @@ msgstr "已启用密码登录，请重新登录后继续。"
 msgid "Password sign-in is on, but this session could not be signed out."
 msgstr "已开启密码登录，但无法退出当前会话。"
 
-#: src/routes/_public/login.lazy.tsx:279
+#: src/routes/_public/login.lazy.tsx:240
 msgid "Password sign-in is required to access this server"
 msgstr "访问此服务器需要输入密码登录"
 
@@ -11391,7 +11412,7 @@ msgstr "启用密码登录前，需要先设置你自己的密码。设置后，
 msgid "Password..."
 msgstr "密码…"
 
-#: src/api/schemas/auth.ts:46
+#: src/api/schemas/auth.ts:64
 msgid "Passwords don't match"
 msgstr "两次输入的密码不一致"
 
@@ -11794,7 +11815,7 @@ msgstr "请至少输入一个流链接"
 msgid "Please enter at least one URL"
 msgstr "请至少输入一个 URL"
 
-#: src/routes/_authed/change-password.lazy.tsx:135
+#: src/routes/_authed/change-password.lazy.tsx:170
 msgid "Please enter your new password details"
 msgstr "请输入你的新密码信息"
 
@@ -13174,10 +13195,6 @@ msgstr "从备份文件恢复"
 msgid "Restore Options"
 msgstr "恢复选项"
 
-#: src/routes/_public/login.lazy.tsx:370
-msgid "Restore password"
-msgstr "重置密码"
-
 #: src/components/config/backup/cloud-backup-dialogs.tsx:421
 msgid "Restore Successful"
 msgstr "恢复成功"
@@ -14395,10 +14412,7 @@ msgstr "收起"
 msgid "Show passphrase"
 msgstr "显示口令"
 
-#: src/routes/_authed/change-password.lazy.tsx:186
-#: src/routes/_authed/change-password.lazy.tsx:229
-#: src/routes/_authed/change-password.lazy.tsx:274
-#: src/routes/_public/login.lazy.tsx:356
+#: src/components/auth/auth-input.tsx:91
 msgid "Show password"
 msgstr "显示密码"
 
@@ -14427,7 +14441,7 @@ msgid "Sidebar Layout"
 msgstr "侧边栏布局"
 
 #: src/integrations/lingui/router-plugin.test.tsx:42
-#: src/routes/_public/login.lazy.tsx:381
+#: src/routes/_public/login.lazy.tsx:316
 msgid "Sign In"
 msgstr "登录"
 
@@ -14460,8 +14474,8 @@ msgstr "暂时无法登录。请检查账号状态后重试。"
 msgid "Signing in with this account kept failing. Check its status or log in again."
 msgstr "该账号多次登录失败。请检查其状态，或重新登录。"
 
-#: src/routes/_public/login.lazy.tsx:379
-#: src/routes/_public/login.lazy.tsx:398
+#: src/routes/_public/login.lazy.tsx:313
+#: src/routes/_public/login.lazy.tsx:334
 msgid "Signing in..."
 msgstr "正在登录..."
 
@@ -15251,7 +15265,7 @@ msgstr "切换语言"
 msgid "Switch Theme"
 msgstr "切换主题"
 
-#: src/routes/_public/login.lazy.tsx:219
+#: src/routes/_public/login.lazy.tsx:179
 msgid "Switch to local backend"
 msgstr "切换到本地后端"
 
@@ -15280,7 +15294,7 @@ msgstr "切换回内置本地后端需要重启 Rust-Srec。"
 msgid "Switching modes clears the previous command or program and arguments."
 msgstr "切换模式会清除之前的命令，或程序和参数。"
 
-#: src/routes/_public/login.lazy.tsx:216
+#: src/routes/_public/login.lazy.tsx:176
 msgid "Switching to local backend..."
 msgstr "正在切换到本地后端…"
 
@@ -16567,6 +16581,10 @@ msgstr "更新口令"
 msgid "Update recommended"
 msgstr "建议升级"
 
+#: src/routes/_authed/change-password.lazy.tsx:168
+msgid "Update your password before continuing to your account."
+msgstr "继续使用账户前，请先修改密码。"
+
 #: src/components/config/backup/restore-shared.tsx:69
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:529
 msgid "Updated"
@@ -16891,7 +16909,7 @@ msgstr "User-Agent"
 #: src/components/notifications/forms/webhook-form.tsx:251
 #: src/components/notifications/forms/webhook-form.tsx:257
 #: src/components/proxies/proxy-editor-dialog.tsx:277
-#: src/routes/_public/login.lazy.tsx:305
+#: src/routes/_public/login.lazy.tsx:263
 msgid "Username"
 msgstr "用户名"
 
@@ -16938,7 +16956,7 @@ msgstr "使用模板的设置"
 msgid "Using cached license verification because the verification service could not be reached."
 msgstr "无法连接校验服务，当前正在使用本地缓存的离线校验状态。"
 
-#: src/routes/_public/login.lazy.tsx:193
+#: src/routes/_public/login.lazy.tsx:156
 msgid "Using remote server"
 msgstr "当前使用远程服务器"
 
@@ -17313,7 +17331,7 @@ msgstr "工作日"
 msgid "Weekends"
 msgstr "周末"
 
-#: src/routes/_public/login.lazy.tsx:146
+#: src/routes/_public/login.lazy.tsx:106
 msgid "Welcome back"
 msgstr "欢迎回来"
 
