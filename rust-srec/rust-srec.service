@@ -128,8 +128,8 @@ Environment=RUST_SREC_SHUTDOWN_FORCE_RESERVE_SECS=2
 # refuses to start without JWT_SECRET, so this file is mandatory in practice;
 # the leading `-` makes systemd ignore errors reading it silently, so
 # `systemctl start` still reaches the binary's own diagnostics.
-# Web Push (VAPID) keys and any *_PATH override for ffmpeg, rclone, rship,
-# streamlink or DanmakuFactory belong here too.
+# Web Push (VAPID) keys and any *_PATH override for external tools (such as
+# ffmpeg, rclone, rship, streamlink, BaiduPCS-Go or aliyunpan) belong here too.
 #
 # Every assignment here overrides Environment=, regardless of which appears
 # first in the file — so an Environment= line added below this one is dead.

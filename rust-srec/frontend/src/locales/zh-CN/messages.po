@@ -24,7 +24,7 @@ msgstr " - 会话：{0}"
 msgid "--flag value"
 msgstr "--flag value"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:966
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:970
 msgid "-1 = non-overlapping, 0 = unlimited, >0 = max on-screen items."
 msgstr "-1 = 严格不重叠，0 = 不限制，>0 = 同屏最大弹幕数。"
 
@@ -306,7 +306,7 @@ msgid "{0} / {1}"
 msgstr "{0} / {1}"
 
 #. placeholder {0}: blocks.length
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:561
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:563
 msgid "{0} blocked"
 msgstr "已屏蔽 {0} 项"
 
@@ -435,7 +435,7 @@ msgstr "{count} 个自定义参数"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:336
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:206
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:610
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:614
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:170
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:198
 msgid "{count} extra args"
@@ -734,7 +734,7 @@ msgctxt "danmu area"
 msgid "1/2"
 msgstr "半屏"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:841
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:845
 #: src/components/player/danmu-settings-panel.tsx:33
 msgctxt "danmu area"
 msgid "1/4"
@@ -745,7 +745,7 @@ msgctxt "danmaku preview zoom"
 msgid "1× Frame"
 msgstr "1× 全屏"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:759
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:763
 msgid "180 ≈ 70% default, 204 = 80%, 255 = opaque."
 msgstr "180 ≈ 默认 70%，204 = 80%，255 = 完全不透明。"
 
@@ -766,7 +766,7 @@ msgstr "24 小时时间线"
 msgid "3. Extras (optional)"
 msgstr "3. 附加项（可选）"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:849
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:853
 #: src/components/player/danmu-settings-panel.tsx:35
 msgctxt "danmu area"
 msgid "3/4"
@@ -776,7 +776,7 @@ msgstr "3/4 屏"
 msgid "30 days"
 msgstr "30 天"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:292
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:294
 msgid "36px outlined chat across full canvas, non-overlapping lanes, SuperChat & Guard cards kept."
 msgstr "全屏 36px 细描边防重叠弹幕，完整保留醒目留言、礼物与上舰卡片。"
 
@@ -1106,7 +1106,7 @@ msgstr "仍然添加"
 msgid "Add argument"
 msgstr "添加参数"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1236
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1272
 msgid "Add argument template"
 msgstr "添加参数模板"
 
@@ -1146,7 +1146,7 @@ msgstr "添加引擎"
 msgid "Add exclude regex pattern"
 msgstr "添加排除正则模式"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1248
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1284
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:176
 msgid "Add extra argument"
 msgstr "添加额外参数"
@@ -1267,7 +1267,7 @@ msgstr "附加到每个 HLS 请求，例如用于签名 URL 或 CDN 路由。"
 msgid "Additional CLI Flags"
 msgstr "额外命令行参数"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1243
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1279
 msgid "Additional CLI flags appended last (overrides visual fields above, e.g. --blacklist)."
 msgstr "追加在最后的额外命令行标志（优先级高于上方可视化字段，如 --blacklist）。"
 
@@ -1633,7 +1633,7 @@ msgstr "应用于所有链接"
 msgid "Applies only to MP4, MKV, FLV, TS, or MOV output. Recordings in other formats use normal recording."
 msgstr "仅适用于 MP4、MKV、FLV、TS 或 MOV 输出。其他格式的录制使用普通录制方式。"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:634
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:638
 msgid "Apply a starting style with one click, then fine-tune any field below."
 msgstr "一键应用起始视觉风格，随后可在下方按需微调任意参数。"
 
@@ -2177,7 +2177,7 @@ msgstr "重试之间的基础延迟"
 msgid "Base path for remote storage. Supports metadata and time placeholders."
 msgstr "远端存储的基础路径。支持元数据和时间占位符。"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:742
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:746
 msgid "Baseline font height at 1080p (default: 38)."
 msgstr "1080p 画布下的基准字高（默认：38）。"
 
@@ -2289,15 +2289,15 @@ msgstr "收到开播通知之前，Bigo 主播改为轮询检测，开播会较�
 msgid "BIGO tells rust-srec when this streamer goes live, and it is checked at once. Offline checks need no request of their own, apart from a real check at least every 10 minutes."
 msgstr "该主播开播时 BIGO 会通知 rust-srec，随即立刻检查。离线时的例行检查无需单独请求，但至少每 10 分钟仍会真正检查一次。"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:932
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:936
 msgid "Bilibili smooth curve"
 msgstr "B 站平滑速度曲线"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:929
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:933
 msgid "Bilibili smooth curve (default)"
 msgstr "B 站平滑速度曲线（默认）"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:246
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:248
 msgid "Bilibili Web Style"
 msgstr "B 站网页粗体黑边风"
 
@@ -2328,7 +2328,7 @@ msgstr "已阻止"
 msgid "Blocked by browser"
 msgstr "被浏览器阻止"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1072
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1076
 msgid "Blocked Danmaku Categories"
 msgstr "屏蔽弹幕类型"
 
@@ -2348,11 +2348,11 @@ msgstr "蓝光杜比 (401)"
 msgid "Bold outlined danmaku matching Bilibili's web player (SimHei 38px, 80% opacity, 75% screen, no overlap, deduplicate repeats)."
 msgstr "贴近 B 站网页播放器的粗体黑边弹幕（黑体 38px、80% 不透明度、75% 屏显、不重叠并合并刷屏）。"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:248
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:250
 msgid "Bold SimHei with 1px dark outline, 80% opacity, 75% upper screen, no overlap, repeat dedup."
 msgstr "黑体加粗配 1px 黑描边、80% 不透明度、3/4 屏防挡字幕、防重叠与刷屏去重。"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:748
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:752
 msgid "Bold Text"
 msgstr "粗体文字"
 
@@ -2373,7 +2373,7 @@ msgstr "机器人令牌"
 msgid "both directions at 10 MiB/s"
 msgstr "双向均为 10 MiB/s"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:327
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:329
 msgctxt "danmaku block mode"
 msgid "Bottom"
 msgstr "底部固定"
@@ -2485,8 +2485,8 @@ msgstr "内置"
 msgid "Built-in local backend"
 msgstr "内置本地后端"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:603
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1220
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:607
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1253
 msgid "Built-in native engine"
 msgstr "内置原生引擎"
 
@@ -2624,15 +2624,15 @@ msgctxt "terminal-cause"
 msgid "Cancelled"
 msgstr "已取消"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:803
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:807
 msgid "Canvas & Screen Layout"
 msgstr "画布与屏幕布局"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:818
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:822
 msgid "Canvas Height"
 msgstr "画布高度"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:810
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:814
 msgid "Canvas Width"
 msgstr "画布宽度"
 
@@ -2812,7 +2812,7 @@ msgstr "检查更新"
 msgid "Check for updates automatically"
 msgstr "启动时自动检查更新"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1169
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1173
 msgid "Check if file exists after conversion"
 msgstr "转换后检查文件是否存在"
 
@@ -3153,7 +3153,7 @@ msgstr "折叠方式"
 msgid "Collect statistics"
 msgstr "收集统计"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:319
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:321
 msgctxt "danmaku block mode"
 msgid "Colored"
 msgstr "彩色弹幕"
@@ -3179,7 +3179,7 @@ msgstr "用于排除代理的频道列表（逗号分隔）"
 msgid "Command"
 msgstr "命令"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1227
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1263
 msgid "Command Arguments"
 msgstr "命令参数"
 
@@ -3187,7 +3187,7 @@ msgstr "命令参数"
 msgid "Command Palette"
 msgstr "命令面板"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1231
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1267
 msgid "Command template args. Use {INPUT_TOKEN} and {OUTPUT_TOKEN} placeholders."
 msgstr "命令模板参数。可使用 {INPUT_TOKEN} 和 {OUTPUT_TOKEN} 占位符。"
 
@@ -3503,7 +3503,7 @@ msgctxt "terminal-cause"
 msgid "Consecutive Failures"
 msgstr "连续失败"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:935
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:939
 msgid "Constant duration (legacy)"
 msgstr "固定存活时长（原版兼容）"
 
@@ -3576,7 +3576,7 @@ msgstr "将每个录制分段转为 MP4 并生成预览缩略图。"
 msgid "Convert each recorded part to MP4 without re-encoding and keep the original file."
 msgstr "将每个录制分段无损转为 MP4，同时保留原始文件。"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1176
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1180
 msgid "Convert only the danmu recorded for this session's segments"
 msgstr "只转换本次会话各分段录制的弹幕"
 
@@ -4240,7 +4240,7 @@ msgstr "DAG 配置"
 msgid "DAG Graph"
 msgstr "DAG 图"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:940
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:944
 msgid "Dampens speed on long sentences so viewers have time to read them."
 msgstr "平滑压制长句弹幕的飞行增速，避免字数较多的长弹幕过快飞出画面。"
 
@@ -4395,14 +4395,14 @@ msgstr "默认（{fallback}）"
 msgid "Default (Mesio)"
 msgstr "默认（Mesio）"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:749
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1086
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1092
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:753
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1090
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1096
 msgid "Default (Off)"
 msgstr "默认（关闭）"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1098
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1111
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1102
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1115
 msgid "Default (On)"
 msgstr "默认（开启）"
 
@@ -4457,7 +4457,7 @@ msgid "Default: Dolby Vision (30000)"
 msgstr "默认：杜比视界 (30000)"
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:122
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:575
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:577
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:373
 msgid "Defaults"
 msgstr "默认配置"
@@ -4659,7 +4659,7 @@ msgstr "处理成功后删除源文件"
 msgid "Delete Source Videos"
 msgstr "删除源视频文件"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1191
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1195
 msgid "Delete Source XML"
 msgstr "删除源 XML 文件"
 
@@ -4695,7 +4695,7 @@ msgstr "连同文件一起删除"
 msgid "Delete Workflow?"
 msgstr "删除工作流？"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1193
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1197
 msgid "Delete XML files after successful conversion"
 msgstr "转换成功后删除 XML 文件"
 
@@ -4755,7 +4755,7 @@ msgstr "删除源视频"
 msgid "deletes source XML"
 msgstr "删除源 XML"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:583
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:585
 msgid "Deletes source XML"
 msgstr "删除源 XML"
 
@@ -4777,7 +4777,7 @@ msgstr "正在删除…"
 msgid "Delivery Policy"
 msgstr "投递策略"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:350
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:352
 msgctxt "danmaku stat mode"
 msgid "Density histogram"
 msgstr "密度直方图"
@@ -4785,6 +4785,11 @@ msgstr "密度直方图"
 #: src/components/pipeline/workflows/step-config-dialog.tsx:657
 msgid "Depends On (Ancestors)"
 msgstr "依赖于（前辈节点）"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:605
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1222
+msgid "Deprecated"
+msgstr "已弃用"
 
 #: src/components/downloads/quick-download-bar.tsx:660
 msgid "Derived from URL if empty"
@@ -5002,7 +5007,7 @@ msgstr "禁用所选"
 msgid "Disabled"
 msgstr "已禁用"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:410
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:412
 msgctxt "boolean select"
 msgid "Disabled"
 msgstr "关闭"
@@ -5051,7 +5056,7 @@ msgstr "忽略"
 msgid "Display area"
 msgstr "显示区域"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:826
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:830
 msgid "Display Area (0–1)"
 msgstr "显示区域比例（0–1）"
 
@@ -5240,7 +5245,7 @@ msgstr "松开即可用此操作替换继承的步骤"
 msgid "Drop Repeated Stream Headers"
 msgstr "丢弃重复的流头部"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:774
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:778
 msgid "Drop Shadow (0–4)"
 msgstr "阴影深度（0–4）"
 
@@ -5268,7 +5273,7 @@ msgstr "复制"
 msgid "Duplicate recipe"
 msgstr "复制配方"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:315
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:317
 msgctxt "danmaku block mode"
 msgid "Duplicate text"
 msgstr "重复内容"
@@ -5563,7 +5568,7 @@ msgstr "启用所选"
 msgid "Enabled"
 msgstr "启用"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:407
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:409
 msgctxt "boolean select"
 msgid "Enabled"
 msgstr "开启"
@@ -5639,7 +5644,7 @@ msgstr "引擎与硬件"
 msgid "Engine created successfully"
 msgstr "引擎创建成功"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:237
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:239
 msgid "Engine defaults: 38px light shadow, 70% opacity, full screen, paid cards enabled."
 msgstr "引擎默认轻柔风：38px 轻阴影、70% 不透明度、全屏显示、开启付费消息框。"
 
@@ -5907,7 +5912,7 @@ msgstr "执行"
 msgid "Execution mode"
 msgstr "执行模式"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1203
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1207
 msgid "Execution Settings"
 msgstr "执行设置"
 
@@ -5981,9 +5986,9 @@ msgstr "导出配置"
 msgid "Exports include all global settings, platforms, templates, streamers, engines, and notification channels. Sensitive data like passwords might be redacted or encrypted depending on platform settings."
 msgstr "导出内容包含所有全局设置、平台、模板、主播、引擎和通知渠道。敏感数据（如密码）可能会根据平台设置被脱敏或加密。"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1212
-msgid "External Binary Path (Optional)"
-msgstr "外部可执行文件路径（可选）"
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1216
+msgid "External Binary Path"
+msgstr "外部可执行文件路径"
 
 #: src/components/config/desktop/external-tools-card.tsx:89
 msgid "External Tools"
@@ -5991,7 +5996,7 @@ msgstr "外部工具"
 
 #: src/components/config/engines/forms/streamlink-form.tsx:30
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:389
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1241
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1277
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:170
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:568
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:511
@@ -6776,7 +6781,7 @@ msgstr "已过滤"
 msgid "Filtered:"
 msgstr "过滤原因："
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1063
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1067
 msgid "Filtering, Paid Events & Stats"
 msgstr "过滤、付费卡片与统计图表"
 
@@ -6857,7 +6862,7 @@ msgstr "固定账号"
 msgid "Fixed delay"
 msgstr "固定延迟"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:953
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:957
 msgid "Fixed Duration (s)"
 msgstr "固定弹幕停留时长（秒）"
 
@@ -6910,7 +6915,7 @@ msgstr "跟随录制的代理"
 msgid "Follows the recording"
 msgstr "跟随录制"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:683
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:687
 msgid "Font Family"
 msgstr "字体名称"
 
@@ -6918,7 +6923,7 @@ msgstr "字体名称"
 msgid "Font size"
 msgstr "字号"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:737
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:741
 msgid "Font Size (px)"
 msgstr "字号大小（px）"
 
@@ -6980,7 +6985,7 @@ msgstr "格式"
 msgid "Forward companion chat, subtitle, and thumbnail files to later steps"
 msgstr "将附带的弹幕、字幕和缩略图文件一并传给后续步骤"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:832
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:836
 msgid "Fraction of screen height used (e.g. 0.75 keeps bottom 25% clear)."
 msgstr "占用的屏幕高度比例（例如 0.75 可留出底部 25% 避开画面字幕）。"
 
@@ -7081,7 +7086,7 @@ msgstr "来自主播"
 msgid "from the template"
 msgstr "来自模板"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:853
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:857
 #: src/components/player/danmu-settings-panel.tsx:36
 msgctxt "danmu area"
 msgid "Full"
@@ -7353,12 +7358,12 @@ msgstr "H.264"
 msgid "H.264 medium compression (CRF 23) optimized for long-term storage."
 msgstr "面向长期存储优化的 H.264 中等压缩（CRF 23）。"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:845
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:849
 msgctxt "danmu area"
 msgid "Half"
 msgstr "半屏"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:268
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:270
 msgid "Half-Screen Subtitle Safe"
 msgstr "半屏清爽防挡字幕"
 
@@ -7844,7 +7849,7 @@ msgstr "包含"
 msgid "Include Keywords"
 msgstr "包含关键字"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1185
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1189
 msgid "Include original files in outputs"
 msgstr "在输出中包含原始文件"
 
@@ -8229,7 +8234,7 @@ msgstr "保留分段"
 msgid "keeps source XML"
 msgstr "保留源 XML"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:589
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:591
 msgid "Keeps source XML"
 msgstr "保留源 XML"
 
@@ -8362,13 +8367,13 @@ msgstr "留空则沿用首个视频分段的封装格式。"
 msgid "Leave empty to retry without custom HTTP headers."
 msgstr "留空则不使用自定义 HTTP 请求头重试。"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1214
-msgid "Leave empty to run the built-in native Rust engine in-process. Set a path or DANMAKU_FACTORY_PATH only to invoke an external binary."
-msgstr "留空即在进程内直接运行内置 Rust 引擎；仅在需要调用外部程序时填写路径或设置 DANMAKU_FACTORY_PATH。"
-
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:567
 msgid "Leave empty to use ALIYUNPAN_CONFIG_DIR or aliyunpan's default location."
 msgstr "留空则使用 ALIYUNPAN_CONFIG_DIR 或 aliyunpan 的默认配置位置。"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1226
+msgid "Leave empty to use the built-in Rust engine (default). External DanmakuFactory binaries and DANMAKU_FACTORY_PATH are deprecated and will be removed in a future release."
+msgstr "留空以使用默认启用的内置 Rust 引擎。外部 DanmakuFactory 可执行文件及 DANMAKU_FACTORY_PATH 已弃用，将在后续版本中移除。"
 
 #: src/components/player/url-input-form.tsx:371
 #: src/components/player/url-input-form.tsx:486
@@ -8399,12 +8404,12 @@ msgstr "不勾选则仅删除记录，磁盘上的文件保持原样。"
 msgid "Left"
 msgstr "左侧"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:335
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:337
 msgctxt "danmaku block mode"
 msgid "Left-to-right"
 msgstr "逆向滚动"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1045
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1049
 msgid "Legacy C formula"
 msgstr "原版 C 兼容公式"
 
@@ -8476,7 +8481,7 @@ msgstr "限制与校验"
 msgid "Limits each individual file's transfer rate rather than the overall total."
 msgstr "限制单个文件的传输速率，而非整体总量。"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1008
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1012
 msgid "Line Spacing (px)"
 msgstr "行间距（px）"
 
@@ -8575,7 +8580,7 @@ msgstr "实时画面预览"
 msgid "Live Start Position"
 msgstr "直播录制起点"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:290
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:292
 msgid "Live Stream Full Archive"
 msgstr "直播全屏完整归档"
 
@@ -8643,7 +8648,7 @@ msgstr "本地文件夹"
 msgid "Local generation"
 msgstr "本地生成"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1091
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1095
 msgid "Lock Uniform Font Size"
 msgstr "强制统一字号"
 
@@ -8917,11 +8922,11 @@ msgstr "上限 {0} 条"
 msgid "max {density}"
 msgstr "同屏最多 {density} 条"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:976
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:980
 msgid "Max 30"
 msgstr "最多 30 条"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:977
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:981
 msgid "Max 50"
 msgstr "最多 50 条"
 
@@ -9128,7 +9133,7 @@ msgstr "合并后的视频（{0}）"
 msgid "Message"
 msgstr "消息"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1116
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1120
 msgid "Message Box Font Size"
 msgstr "消息框字号"
 
@@ -9169,7 +9174,7 @@ msgstr "最小分段大小"
 msgid "Minimize to system tray"
 msgstr "最小化到系统托盘"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1124
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1128
 msgid "Minimum Gift Price (CNY)"
 msgstr "最低显示礼物金额（元）"
 
@@ -9212,7 +9217,7 @@ msgstr "缺失的预设：{0}"
 msgid "Missing tools on server"
 msgstr "服务器缺少所需工具"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:339
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:341
 msgctxt "danmaku block mode"
 msgid "Mode-7 special"
 msgstr "高级弹幕（Mode 7）"
@@ -9846,7 +9851,7 @@ msgstr "防重叠"
 msgid "No overlap"
 msgstr "防重叠"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:974
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:978
 msgid "No Overlap (-1)"
 msgstr "防重叠 (-1)"
 
@@ -10589,7 +10594,7 @@ msgstr "可选设备路径或 GPU 索引（留空使用默认值）"
 msgid "Optional explicit drive ID"
 msgstr "可选的指定网盘 ID"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1138
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1142
 msgid "Optional HUD summary table and live density chart rendered into the subtitle stream."
 msgstr "可选在字幕画面中渲染半透明实时弹幕统计表与密度曲线仪表盘。"
 
@@ -10656,15 +10661,15 @@ msgstr "空间不足"
 msgid "Out: {outputSize}"
 msgstr "输出：{outputSize}"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:783
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:787
 msgid "Outline Blur"
 msgstr "描边模糊半径"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:792
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:796
 msgid "Outline Opacity (0–255)"
 msgstr "描边不透明度（0–255）"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:765
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:769
 msgid "Outline Width (0–4)"
 msgstr "描边宽度（0–4）"
 
@@ -10829,7 +10834,7 @@ msgstr "覆盖"
 msgid "Overwrite Existing"
 msgstr "覆盖已存在文件"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1163
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1167
 msgid "Overwrite existing .ass files"
 msgstr "覆盖现有的 .ass 文件"
 
@@ -10849,7 +10854,7 @@ msgstr "覆盖文件"
 msgid "Overwrite only when size changed"
 msgstr "仅在文件大小变化时覆盖"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1162
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1166
 msgid "Overwrite Output"
 msgstr "覆盖输出"
 
@@ -10865,11 +10870,11 @@ msgstr "页码"
 msgid "pagination"
 msgstr "分页"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:566
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:568
 msgid "Paid box hidden"
 msgstr "隐藏付费消息框"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1110
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1114
 msgid "Paid Message Box"
 msgstr "付费消息框"
 
@@ -10950,7 +10955,7 @@ msgid "Passed on unchanged to the next steps."
 msgstr "已原样传给后续步骤。"
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:259
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1184
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1188
 msgid "Passthrough Inputs"
 msgstr "透传输入"
 
@@ -11512,7 +11517,7 @@ msgstr "精确时间表"
 msgid "Prefer HEVC when available, with AVC fallback. Ignored for audio only."
 msgstr "优先使用可用的 HEVC，否则回退到 AVC。仅音频模式忽略此设置。"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1174
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1178
 msgid "Prefer session pairing"
 msgstr "优先使用会话配对"
 
@@ -11749,7 +11754,7 @@ msgstr "已处理分段 TTL（毫秒）"
 msgid "Processing"
 msgstr "处理中"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1152
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1156
 msgid "Processing Behavior & Cleanup"
 msgstr "处理行为与清理"
 
@@ -11803,11 +11808,11 @@ msgstr "进度更新间隔（毫秒）"
 msgid "Progress:"
 msgstr "进度："
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1042
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1046
 msgid "Proportional Unicode"
 msgstr "Unicode 比例字宽"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1039
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1043
 msgid "Proportional Unicode (default)"
 msgstr "Unicode 比例字宽（默认）"
 
@@ -12896,7 +12901,7 @@ msgstr "已吊销"
 msgid "Right"
 msgstr "右侧"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:331
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:333
 msgctxt "danmaku block mode"
 msgid "Right-to-left"
 msgstr "正向滚动"
@@ -13101,7 +13106,7 @@ msgstr "另存为配方"
 msgid "Save as reusable recipe"
 msgstr "另存为可复用配方"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1097
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1101
 msgid "Save Blocked as Comments"
 msgstr "屏蔽项存为注释"
 
@@ -13312,7 +13317,7 @@ msgstr "已计划"
 msgid "Scheduler"
 msgstr "调度器"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:962
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:966
 msgid "Screen Density"
 msgstr "同屏密度限制"
 
@@ -13326,11 +13331,11 @@ msgstr "滚动"
 msgid "Scroll {0}%"
 msgstr "滚动区 {0}%"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:895
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:899
 msgid "Scroll Duration (s)"
 msgstr "滚动弹幕时长（秒）"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:908
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:912
 msgid "Scroll Speed Curve"
 msgstr "滚动速度策略"
 
@@ -13344,7 +13349,7 @@ msgctxt "danmu"
 msgid "Scrolling"
 msgstr "滚动"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:886
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:890
 msgid "Scrolling Area (0–1)"
 msgstr "滚动区域比例（0–1）"
 
@@ -13554,7 +13559,7 @@ msgstr "请至少选择一天。"
 msgid "Select behavior"
 msgstr "选择行为"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1074
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1078
 msgid "Select categories to filter out before track layout."
 msgstr "选择在轨道排版前直接屏蔽过滤的弹幕类别。"
 
@@ -13938,7 +13943,7 @@ msgstr "显示密码"
 msgid "Show QR code"
 msgstr "显示二维码"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1085
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1089
 msgid "Show Sender Names"
 msgstr "显示发言者昵称"
 
@@ -14129,7 +14134,7 @@ msgstr "SMTP 主机"
 msgid "Snapshot source files before upload"
 msgstr "上传前为源文件创建快照"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:235
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:237
 msgid "Soft Default"
 msgstr "默认轻柔风"
 
@@ -14328,11 +14333,11 @@ msgstr "状态"
 msgid "State Directory (Optional)"
 msgstr "状态目录（可选）"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1136
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1140
 msgid "Statistics Overlay"
 msgstr "统计图表叠加层"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:572
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:574
 msgid "Stats overlay"
 msgstr "统计叠加层"
 
@@ -14684,7 +14689,7 @@ msgstr "每个文件的流数（--multi-thread-streams）。"
 msgid "Streams, Tags & Custom Flags"
 msgstr "流映射、标签与自定义参数"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:630
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:634
 msgid "Style Presets"
 msgstr "快捷风格预设"
 
@@ -14713,7 +14718,7 @@ msgstr "字幕"
 msgid "Subtitle"
 msgstr "字幕"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:687
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:691
 msgid "Subtitle font name (on Linux/Docker without YaHei, libass falls back to WenQuanYi Micro Hei or Noto Sans CJK)."
 msgstr "字幕字体名（在未装微软雅黑的 Linux/Docker 环境中，libass 会自动回退至文泉驿微米黑或思源黑体）。"
 
@@ -14729,11 +14734,11 @@ msgstr "字幕文件（.ass）"
 msgid "Subtitles (ASS)"
 msgstr "字幕（ASS）"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:586
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:588
 msgid "Subtitles only"
 msgstr "仅输出字幕"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:346
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:348
 msgctxt "danmaku stat mode"
 msgid "Summary table"
 msgstr "统计表格"
@@ -14747,7 +14752,7 @@ msgctxt "danmu"
 msgid "Super chats"
 msgstr "醒目留言"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1104
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1108
 msgid "SuperChat, Gift & Guard Box"
 msgstr "醒目留言、礼物与上舰消息框"
 
@@ -14985,11 +14990,11 @@ msgstr "测试通知已发送"
 msgid "Testing…"
 msgstr "测试中…"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:754
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:758
 msgid "Text Opacity (1–255)"
 msgstr "文字不透明度（1–255）"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1018
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1022
 msgid "Text Width Estimation"
 msgstr "字宽估算模式"
 
@@ -15374,6 +15379,10 @@ msgstr "此步骤 ID 为保留名称。"
 msgid "This step is a sub-workflow: <0>{workflowName}</0>."
 msgstr "此步骤是一个子工作流：<0>{workflowName}</0>。"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1243
+msgid "This step is configured to run an external DanmakuFactory binary, which is deprecated and will be removed in a future release. Clear this field to switch to the built-in Rust engine."
+msgstr "此步骤当前配置为调用外部 DanmakuFactory 可执行文件；该方式已弃用，将在后续版本中移除。清空此字段即可切换为内置 Rust 引擎。"
+
 #: src/components/pipeline/workflows/step-config-dialog.tsx:419
 msgid "This step is linked to the preset <0>{presetName}</0>."
 msgstr "此步骤已关联到预设 <0>{presetName}</0>。"
@@ -15585,7 +15594,7 @@ msgstr "令牌"
 msgid "Tool Location & Extra Arguments"
 msgstr "工具位置与额外参数"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:323
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:325
 msgctxt "danmaku block mode"
 msgid "Top"
 msgstr "顶部固定"
@@ -15595,7 +15604,7 @@ msgctxt "danmu"
 msgid "Top"
 msgstr "顶部"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:270
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:272
 msgid "Top 50% only to keep bottom subtitles clear, blocks bottom & duplicate chat, hides paid box."
 msgstr "仅使用上半屏 50% 避开底部字幕，自动屏蔽底部与重复弹幕并隐藏消息框。"
 
@@ -15861,7 +15870,7 @@ msgstr "类型"
 msgid "Type something..."
 msgstr "输入内容..."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:676
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:680
 msgid "Typography & Appearance"
 msgstr "字体与外观"
 
@@ -15969,7 +15978,7 @@ msgstr "未知的过滤器类型"
 msgid "Unlimited"
 msgstr "不限"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:975
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:979
 msgid "Unlimited (0)"
 msgstr "不限制 (0)"
 
@@ -16418,7 +16427,7 @@ msgstr "变量：'{streamer}'、'{title}'、'{platform}' | 时间：%Y、%m、%d
 msgid "Verify Integrity"
 msgstr "校验完整性"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1168
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1172
 msgid "Verify Output"
 msgstr "验证输出"
 

@@ -75,7 +75,7 @@ The thumbnail step receives the converted video and outputs only the thumbnail. 
 
 ## Example: burn chat into the video {#example-burn-chat-in}
 
-1. Turn on **Record Danmu** for the streamer, or for its template, platform or global settings, and check in the [platform guide](../platforms/) that the platform records chat. Burning in needs FFmpeg and DanmakuFactory (both are included in the Docker image).
+1. Turn on **Record Danmu** for the streamer, or for its template, platform or global settings, and check in the [platform guide](../platforms/) that the platform records chat. Converting chat to subtitles is built in; burning subtitles into video needs FFmpeg (included in the Docker image).
 2. On the streamer's **Pipeline** tab, open **Part + chat ready**.
 3. Add the **Danmaku to ASS Subtitles** action preset, then add **ASS Subtitle Burn-in** and make it depend on the first step.
 4. Save. After the next part is recorded, its video is re-encoded with the chat drawn on the picture and saved as a new file ending in `_burnin.mp4`. The original video is kept.
@@ -121,7 +121,7 @@ You are warned when:
 - **A step never receives a kind of file it works on**, such as **Remux** after **Thumbnail**, which outputs only the picture.
 - **An upload receives only thumbnails, subtitles or archives** although the stage has videos to upload.
 - **A step comes after one that leaves no files behind**, such as a step after **Delete** or after an upload that moves the files.
-- **A required tool is not installed**: FFmpeg, rclone, rship, BaiduPCS-Go, aliyunpan or DanmakuFactory cannot be found using the step's own path setting, the tool's [path variable](../reference/environment.md#external-tools) or `PATH`.
+- **A required tool is not installed**: FFmpeg, rclone, rship, BaiduPCS-Go or aliyunpan (or an explicitly configured deprecated external DanmakuFactory binary) cannot be found using the step's own path setting, the tool's [path variable](../reference/environment.md#external-tools) or `PATH`.
 
 Under **Every part**, actions that work on one kind of file show a muted note such as "skips chat files" instead of a warning, because skipping the other kind is expected there. **Run command** steps, and the steps after them, are not checked, because rust-srec cannot know which files a command produces.
 
