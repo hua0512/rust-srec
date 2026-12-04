@@ -16,9 +16,20 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
-        className="focus-visible:ring-ring/50 size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:outline-1"
+        disableImplicitContentElement
+        className="focus-visible:ring-ring/50 size-full overscroll-contain rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:outline-1"
       >
-        {children}
+        {/* Radix defaults its content wrapper to `display: table`, which grows
+            past 100% for wide flex/truncated children and gets clipped on the
+            right by this vertical-only viewport's `overflow-x: hidden`.
+            `flow-root` locks width to the viewport while keeping a BFC so child
+            margins stay inside ResizeObserver's measured height. */}
+        <ScrollAreaPrimitive.Content
+          data-slot="scroll-area-content"
+          style={{ display: 'flow-root' }}
+        >
+          {children}
+        </ScrollAreaPrimitive.Content>
       </ScrollAreaPrimitive.Viewport>
       <ScrollBar />
       <ScrollAreaPrimitive.Corner />

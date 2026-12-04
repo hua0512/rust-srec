@@ -778,6 +778,7 @@ export function PipelineLifecycleCanvas<TFieldValues extends FieldValues>({
       />
 
       <StepLibrary
+        trigger={null}
         open={libraryStage !== null}
         onOpenChange={(open) => {
           if (!open) setLibraryStage(null);

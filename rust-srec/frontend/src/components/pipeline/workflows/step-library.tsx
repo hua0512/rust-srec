@@ -47,10 +47,12 @@ import {
   findContract,
   formatKinds,
   partitionByFit,
+  STAGE_LABELS,
   stageFit,
   useProcessorContracts,
   workflowStageFit,
 } from '@/components/pipeline/stage-fit';
+import { STAGE_VISUALS } from '@/components/pipeline/stage-visuals';
 import {
   getPresetIoFlow,
   getProcessorIntent,
@@ -79,6 +81,10 @@ const INITIAL_VARIANTS_PER_ACTION = 4;
 interface StepLibraryProps {
   onAddStep: (step: PipelineStep) => void;
   currentSteps: string[];
+  /**
+   * Custom trigger element. Omit to render the default Step Library card; pass
+   * `null` for externally controlled drawers with no trigger element.
+   */
   trigger?: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -117,15 +123,15 @@ function IntentFilterPills({
   const { i18n } = useLingui();
   const pillClass = (active: boolean) =>
     cn(
-      'h-8 rounded-full px-4 text-xs font-medium transition-all shadow-sm shrink-0',
+      'h-7 rounded-full px-3 text-xs font-medium transition-all shadow-sm shrink-0',
       active
         ? 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-md ring-2 ring-primary/20 ring-offset-1 ring-offset-background'
         : 'bg-background border border-border/50 hover:bg-muted',
     );
 
   return (
-    <div className="-mx-6 px-6 overflow-hidden">
-      <div className="flex gap-2 pb-1 overflow-x-auto no-scrollbar mask-gradient-r py-1">
+    <div className="-mx-5 px-5 overflow-hidden">
+      <div className="flex gap-1.5 overflow-x-auto no-scrollbar mask-gradient-r py-1">
         <Button
           type="button"
           variant={selected === null ? 'secondary' : 'ghost'}
@@ -177,7 +183,7 @@ function ActionPresetCard({
 
   return (
     <div className="rounded-2xl border border-border/50 bg-card/80 overflow-hidden shadow-sm">
-      <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border/40 bg-muted/20">
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-border/40 bg-muted/20">
         <div className="flex items-center gap-2.5 min-w-0">
           <div
             className={cn(
@@ -224,13 +230,13 @@ function ActionPresetCard({
               key={preset.id}
               onClick={() => onAddPreset(preset.name)}
               className={cn(
-                'group w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent/40',
+                'group w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-accent/40',
                 isAdded && 'bg-green-50/40 dark:bg-green-950/15',
               )}
             >
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-sm font-medium text-foreground truncate">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                  <span className="max-w-full text-sm font-medium text-foreground truncate">
                     {getJobPresetName(preset, i18n)}
                   </span>
                   {isCustom && (
@@ -341,7 +347,9 @@ export const StepLibrary = memo(function StepLibrary({
       return nextOffset < lastPage.total ? nextOffset : undefined;
     },
     initialPageParam: 0,
-    enabled: activeTab === 'presets',
+    // Keep the initial fetch eager when rendering the default trigger card so its
+    // available-presets count populates; externally triggered drawers load on open.
+    enabled: (trigger === undefined || isOpen) && activeTab === 'presets',
   });
 
   // Fetch Pipeline Presets (Workflows)
@@ -366,7 +374,7 @@ export const StepLibrary = memo(function StepLibrary({
       return nextOffset < lastPage.total ? nextOffset : undefined;
     },
     initialPageParam: 0,
-    enabled: activeTab === 'workflows',
+    enabled: isOpen && activeTab === 'workflows',
   });
 
   useEffect(() => {
@@ -638,64 +646,89 @@ export const StepLibrary = memo(function StepLibrary({
         exit: { opacity: 0, scale: 0.93, transition: { duration: 0.15 } },
       };
 
+  const stageVisual = stage ? STAGE_VISUALS[stage] : null;
+
   return (
     <Sheet open={isOpen} onOpenChange={handleOpenChange}>
-      <SheetTrigger asChild>
-        {trigger ? (
-          trigger
-        ) : (
-          <div className="group relative overflow-hidden rounded-2xl border border-border/40 bg-gradient-to-br from-background/50 to-background/20 backdrop-blur-xl transition-all hover:border-primary/20 cursor-pointer hover:shadow-lg hover:shadow-primary/5">
-            <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-primary/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
-            <div className="p-6 space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-border/40">
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-md bg-primary/10 ring-1 ring-primary/20">
-                    <LayoutGrid className="h-4 w-4 text-primary" />
+      {trigger !== null && (
+        <SheetTrigger asChild>
+          {trigger ? (
+            trigger
+          ) : (
+            <div className="group relative overflow-hidden rounded-2xl border border-border/40 bg-gradient-to-br from-background/50 to-background/20 backdrop-blur-xl transition-all hover:border-primary/20 cursor-pointer hover:shadow-lg hover:shadow-primary/5">
+              <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-primary/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+              <div className="p-6 space-y-4">
+                <div className="flex items-center justify-between pb-2 border-b border-border/40">
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 rounded-md bg-primary/10 ring-1 ring-primary/20">
+                      <LayoutGrid className="h-4 w-4 text-primary" />
+                    </div>
+                    <h3 className="font-semibold tracking-tight text-foreground">
+                      <Trans>Step Library</Trans>
+                    </h3>
                   </div>
-                  <h3 className="font-semibold tracking-tight text-foreground">
-                    <Trans>Step Library</Trans>
-                  </h3>
+                  <div className="h-6 w-6 rounded-full bg-muted/50 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+                    <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+                  </div>
                 </div>
-                <div className="h-6 w-6 rounded-full bg-muted/50 flex items-center justify-center group-hover:bg-primary/10 transition-colors">
-                  <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+                <div className="text-sm text-muted-foreground leading-relaxed">
+                  <Trans>
+                    Browse action presets and workflows to add as steps.
+                  </Trans>
                 </div>
-              </div>
-              <div className="text-sm text-muted-foreground leading-relaxed">
-                <Trans>
-                  Browse action presets and workflows to add as steps.
-                </Trans>
-              </div>
-              <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground/70 pt-1">
-                <Tag className="h-3 w-3" />
-                <span>
-                  {t(
-                    i18n,
-                  )`${plural(presetsData?.pages[0]?.total ?? 0, { one: '# Action Preset Available', other: '# Action Presets Available' })}`}
-                </span>
+                <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground/70 pt-1">
+                  <Tag className="h-3 w-3" />
+                  <span>
+                    {t(
+                      i18n,
+                    )`${plural(presetsData?.pages[0]?.total ?? 0, { one: '# Action Preset Available', other: '# Action Presets Available' })}`}
+                  </span>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </SheetTrigger>
+          )}
+        </SheetTrigger>
+      )}
       <SheetContent
         side="left"
-        className="w-full sm:max-w-[640px] flex flex-col p-0 gap-0 border-r border-border/60 bg-background/95 backdrop-blur-2xl shadow-2xl"
+        className="w-full sm:max-w-[640px] flex flex-col p-0 gap-0 border-r border-border/60 bg-background/95 backdrop-blur-2xl shadow-2xl overflow-hidden"
       >
         <Tabs
           value={activeTab}
           onValueChange={setActiveTab}
-          className="h-full flex flex-col"
+          className="flex-1 min-h-0 flex flex-col gap-0 overflow-hidden"
         >
-          <SheetHeader className="px-6 py-6 border-b border-border/40 space-y-4 bg-muted/5">
-            <div className="space-y-1">
-              <SheetTitle className="text-2xl font-bold tracking-tight">
-                {selectionMode === 'replace' ? (
-                  <Trans>Replace Step</Trans>
-                ) : (
-                  <Trans>Add Step</Trans>
+          <SheetHeader className="shrink-0 px-5 py-4 border-b border-border/40 gap-3 bg-muted/5">
+            <div className="space-y-1 pr-7">
+              <div className="flex flex-wrap items-center gap-2">
+                <SheetTitle className="text-lg font-bold tracking-tight">
+                  {selectionMode === 'replace' ? (
+                    <Trans>Replace Step</Trans>
+                  ) : (
+                    <Trans>Add Step</Trans>
+                  )}
+                </SheetTitle>
+                {stage && stageVisual && (
+                  <span
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full border pl-1 pr-2.5 py-0.5 text-[11px] font-semibold leading-snug',
+                      stageVisual.badgeClass,
+                    )}
+                  >
+                    <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-current/15 text-[10px] font-bold">
+                      {stageVisual.number}
+                    </span>
+                    <span>{i18n._(STAGE_LABELS[stage])}</span>
+                    <span aria-hidden="true" className="opacity-45 font-normal">
+                      ·
+                    </span>
+                    <span className="font-normal opacity-85">
+                      {i18n._(stageVisual.arrivesLabel)}
+                    </span>
+                  </span>
                 )}
-              </SheetTitle>
-              <SheetDescription className="text-base">
+              </div>
+              <SheetDescription className="text-xs">
                 {selectionMode === 'replace' ? (
                   <Trans>
                     Choose an action preset or workflow to use for this step.
@@ -732,9 +765,12 @@ export const StepLibrary = memo(function StepLibrary({
             )}
           </SheetHeader>
 
-          <TabsContent value="presets" className="flex-1 bg-muted/5 min-h-0">
-            <ScrollArea className="h-full">
-              <div className="p-6 space-y-6">
+          <TabsContent
+            value="presets"
+            className="flex-1 min-h-0 flex flex-col bg-muted/5 data-[state=inactive]:hidden"
+          >
+            <ScrollArea className="flex-1 min-h-0">
+              <div className="@container px-5 py-4 space-y-5">
                 {isLoadingPresets ? (
                   <div className="flex flex-col items-center justify-center py-20 space-y-4">
                     <Loader2 className="h-8 w-8 text-primary animate-spin" />
@@ -813,9 +849,12 @@ export const StepLibrary = memo(function StepLibrary({
             </ScrollArea>
           </TabsContent>
 
-          <TabsContent value="workflows" className="flex-1 bg-muted/5 min-h-0">
-            <ScrollArea className="h-full">
-              <div className="p-6">
+          <TabsContent
+            value="workflows"
+            className="flex-1 min-h-0 flex flex-col bg-muted/5 data-[state=inactive]:hidden"
+          >
+            <ScrollArea className="flex-1 min-h-0">
+              <div className="@container px-5 py-4">
                 {isLoadingWorkflows ? (
                   <div className="flex flex-col items-center justify-center py-20 space-y-4">
                     <Loader2 className="h-8 w-8 text-primary animate-spin" />
@@ -825,7 +864,7 @@ export const StepLibrary = memo(function StepLibrary({
                   </div>
                 ) : (
                   <>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 @md:grid-cols-2 gap-3.5">
                       <AnimatePresence mode="popLayout" initial={false}>
                         {workflowGroups.fitting.map(({ item: workflow }) => {
                           const isAdded = currentStepSet.has(workflow.name);
@@ -838,36 +877,39 @@ export const StepLibrary = memo(function StepLibrary({
                               {...workflowItemMotion}
                               onClick={() => handleAddWorkflow(workflow.name)}
                               className={cn(
-                                'group flex flex-col text-left gap-4 p-5 rounded-2xl border bg-card hover:bg-accent/5 transition-all relative overflow-hidden',
+                                'group flex flex-col text-left gap-3 p-4 rounded-2xl border bg-card hover:bg-accent/5 transition-all relative overflow-hidden min-w-0',
                                 'border-border/50 hover:border-primary/30',
                                 'shadow-sm hover:shadow-md hover:shadow-primary/5',
                                 isAdded &&
                                   'ring-1 ring-green-500/30 bg-green-50/50 dark:bg-green-950/10',
                               )}
                             >
-                              <div className="flex items-start justify-between w-full relative z-10">
+                              <div className="flex items-center justify-between w-full relative z-10">
                                 <div
                                   className={cn(
-                                    'p-2.5 rounded-xl border shadow-sm transition-transform group-hover:scale-110 duration-300',
+                                    'p-2 rounded-xl border shadow-sm transition-transform group-hover:scale-105 duration-300',
                                     'bg-gradient-to-br from-background to-muted',
                                     isAdded
                                       ? 'border-green-200 dark:border-green-800 text-green-600 dark:text-green-400'
                                       : 'border-border/50 text-foreground/80',
                                   )}
                                 >
-                                  <Workflow className="h-5 w-5" />
+                                  <Workflow className="h-4 w-4" />
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1.5 shrink-0">
                                   {isAdded && (
-                                    <div className="h-5 w-5 rounded-full bg-green-500 flex items-center justify-center text-white shadow-sm">
+                                    <span className="h-5 w-5 rounded-full bg-green-500 flex items-center justify-center text-white shadow-sm">
                                       <CheckCircle2 className="h-3 w-3" />
-                                    </div>
+                                    </span>
                                   )}
+                                  <span className="h-7 w-7 rounded-full border border-border/60 bg-background flex items-center justify-center text-muted-foreground group-hover:border-primary/40 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                                    <Plus className="h-3.5 w-3.5" />
+                                  </span>
                                 </div>
                               </div>
 
-                              <div className="space-y-1.5 relative z-10">
-                                <div className="font-semibold text-base tracking-tight text-foreground flex items-center justify-between">
+                              <div className="space-y-1 relative z-10 w-full min-w-0">
+                                <div className="font-semibold text-sm tracking-tight text-foreground truncate">
                                   {getPipelinePresetName(workflow, i18n)}
                                 </div>
                                 {getPipelinePresetDescription(
@@ -885,12 +927,6 @@ export const StepLibrary = memo(function StepLibrary({
                                   workflow,
                                   i18n,
                                 ) && <div className="h-9" />}
-                              </div>
-
-                              <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-all transform group-hover:translate-x-0 translate-x-4">
-                                <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/20 text-primary-foreground">
-                                  <Plus className="h-4 w-4" />
-                                </div>
                               </div>
 
                               <div
@@ -943,7 +979,7 @@ export const StepLibrary = memo(function StepLibrary({
             </ScrollArea>
           </TabsContent>
         </Tabs>
-        <div className="p-4 border-t border-border/40 bg-muted/10 text-xs text-center text-muted-foreground/60">
+        <div className="shrink-0 px-5 py-2.5 border-t border-border/40 bg-muted/10 text-xs text-center text-muted-foreground/70">
           <Trans>Click to add. You can reorder steps in the editor.</Trans>
         </div>
       </SheetContent>

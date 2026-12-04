@@ -271,4 +271,45 @@ describe('StepLibrary', () => {
       within(misplacedSection!).getByText(/Merge Parts/i),
     ).toBeInTheDocument();
   });
+
+  it('omits the default trigger card and defers preset fetching while closed when trigger is null', async () => {
+    presetStore = [
+      makePreset({
+        id: 'preset-default-remux',
+        name: 'remux',
+        processor: 'remux',
+        config: { format: 'mp4' },
+      }),
+    ];
+
+    const { rerender } = renderWithProviders(
+      <StepLibrary
+        trigger={null}
+        open={false}
+        onOpenChange={() => {}}
+        onAddStep={() => {}}
+        currentSteps={[]}
+        stage="segment"
+      />,
+    );
+
+    expect(screen.queryByText(/Step Library/i)).not.toBeInTheDocument();
+    expect(listJobPresets).not.toHaveBeenCalled();
+
+    rerender(
+      <StepLibrary
+        trigger={null}
+        open
+        onOpenChange={() => {}}
+        onAddStep={() => {}}
+        currentSteps={[]}
+        stage="segment"
+      />,
+    );
+
+    expect(
+      await screen.findByRole('button', { name: /Remux/i }),
+    ).toBeInTheDocument();
+    expect(listJobPresets).toHaveBeenCalledTimes(1);
+  });
 });

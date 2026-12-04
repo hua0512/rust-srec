@@ -126,7 +126,7 @@ function MenuComponent({ isOpen, className }: MenuProps) {
   const handleDotEntered = React.useCallback(() => setDotEntering(false), []);
 
   return (
-    <ScrollArea className={cn('[&>div>div[style]]:!block', className)}>
+    <ScrollArea className={className}>
       <nav className="mt-8 h-full w-full">
         <ul className="flex flex-col min-h-[calc(100vh-48px-36px-16px-32px)] lg:min-h-[calc(100vh-32px-40px-32px)] items-start space-y-1">
           {menuList.map(({ groupLabel, menus }, index) => (
