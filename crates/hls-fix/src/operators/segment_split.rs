@@ -190,7 +190,7 @@ impl SegmentSplitOperator {
                     to: (tw, th),
                 });
             }
-            if from_v != to_v {
+            if (from_v.profile, from_v.level) != (to_v.profile, to_v.level) {
                 return Some(SplitReason::VideoCodecChange {
                     from: from_v,
                     to: to_v,
@@ -203,7 +203,9 @@ impl SegmentSplitOperator {
         let next_audio =
             next.audio_codec_info(next.audio_config_bytes().map_or(0, Self::calculate_crc));
         if let (Some(from_a), Some(to_a)) = (prev_audio, next_audio)
-            && from_a != to_a
+            && (from_a.codec != to_a.codec
+                || from_a.sample_rate != to_a.sample_rate
+                || from_a.channels != to_a.channels)
         {
             return Some(SplitReason::AudioCodecChange {
                 from: from_a,
@@ -451,6 +453,9 @@ impl SegmentSplitOperator {
             Ok(analysis) => analysis,
             Err(error) => {
                 warn!(stream = %self.context.name, %error, "Failed to analyze TS segment");
+                if across_boundary {
+                    self.reset_ts_baselines();
+                }
                 return (None, None);
             }
         };
@@ -462,6 +467,9 @@ impl SegmentSplitOperator {
                 "{} TS segment has no PSI tables, skipping analysis",
                 self.context.name
             );
+            if across_boundary {
+                self.reset_ts_baselines();
+            }
             return (None, timing);
         }
 
@@ -474,16 +482,18 @@ impl SegmentSplitOperator {
                 "{} TS segment has PAT but no parsed PMT, skipping structural comparison",
                 self.context.name
             );
+            if across_boundary {
+                self.reset_ts_baselines();
+            }
             return (None, timing);
         }
 
         let current_stream_info = &analysis.stream_info;
         // Once a baseline exists, only a random-access segment may move it
         // mid-stream; after an explicit boundary, also accept PSI-bearing
-        // independent starts for muxers that omit random_access_indicator.
-        let allow_resolution = self.last_resolution.is_none()
-            || analysis.has_random_access
-            || (across_boundary && (analysis.independent_start || analysis.has_psi));
+        // segments for muxers that omit random_access_indicator.
+        let allow_resolution =
+            self.last_resolution.is_none() || analysis.has_random_access || across_boundary;
         let resolution = analysis.resolution.filter(|_| allow_resolution);
         if self.last_resolution.is_none()
             && resolution.is_none()
@@ -509,6 +519,10 @@ impl SegmentSplitOperator {
 
         // Update the baseline even if a codec/program change already selected a
         // split. Otherwise the following unchanged segment would split again.
+        // Across a held boundary, if this segment carries no SPS resolution,
+        // drop the stale pre-boundary resolution and refill the probe budget so
+        // the next complete segment establishes the new baseline without
+        // cutting the recording a second time.
         if let Some(current_resolution) = resolution {
             if split_reason.is_none()
                 && let Some(previous) = self.last_resolution
@@ -526,6 +540,9 @@ impl SegmentSplitOperator {
                 });
             }
             self.last_resolution = Some(current_resolution);
+        } else if across_boundary {
+            self.last_resolution = None;
+            self.resolution_probe_remaining = 50;
         }
         // The analysis owns metadata only, not the segment bytes. Sharing it
         // avoids cloning every program, stream, language and splice event.
@@ -627,6 +644,12 @@ impl SegmentSplitOperator {
         })
     }
 
+    fn reset_ts_baselines(&mut self) {
+        self.last_ts_analysis = None;
+        self.last_resolution = None;
+        self.resolution_probe_remaining = 50;
+    }
+
     /// Flush any held upstream boundary unchanged. When `preserve_init` is true
     /// (a mid-stream `EndMarker`, rather than `finish()`), any captured
     /// post-boundary init segment is committed to the baseline and held in
@@ -649,6 +672,7 @@ impl SegmentSplitOperator {
             self.has_media_in_file = false;
             self.last_fmp4_timing = None;
             self.last_ts_end_secs = None;
+            self.reset_ts_baselines();
             output(HlsData::end_marker_with_reason(pending.reason))?;
         }
         Ok(())
@@ -660,9 +684,7 @@ impl SegmentSplitOperator {
         self.last_init_info = None;
         self.last_init_timing = None;
         self.last_init_segment = None;
-        self.last_ts_analysis = None;
-        self.last_resolution = None;
-        self.resolution_probe_remaining = 50;
+        self.reset_ts_baselines();
         self.has_media_in_file = false;
         self.last_fmp4_timing = None;
         self.last_ts_end_secs = None;
@@ -700,15 +722,16 @@ impl Processor<HlsData> for SegmentSplitOperator {
                     return Ok(());
                 }
 
-                // Do not clear codec/init baselines across file boundaries:
+                // Keep the fMP4 init baseline across file boundaries because
                 // mesio omits re-sending an unchanged `#EXT-X-MAP` across a
-                // discontinuity, so keeping the baseline ensures any later
-                // map-only rotation still splits before writing a new `moov`.
-                // Timing baselines are per-epoch and must be cleared on every
-                // non-deferred boundary so stale timestamps never leak across.
+                // discontinuity, so a later map-only rotation still splits
+                // before writing a new `moov`. Clear per-epoch timing and TS
+                // baselines on every non-deferred boundary so stale state never
+                // leaks across.
                 self.has_media_in_file = false;
                 self.last_fmp4_timing = None;
                 self.last_ts_end_secs = None;
+                self.reset_ts_baselines();
                 output(HlsData::EndMarker(reason))?;
                 Ok(())
             }
@@ -738,10 +761,11 @@ impl Processor<HlsData> for SegmentSplitOperator {
                 if let Some(reason) = split_reason {
                     self.last_fmp4_timing = None;
                     self.last_ts_end_secs = None;
+                    self.reset_ts_baselines();
                     if !superseded_deferred {
                         debug!(
-                            "{} Emitting end marker for segment split",
-                            self.context.name
+                            stream = %self.context.name,
+                            "Emitting end marker for segment split"
                         );
                         self.has_media_in_file = false;
                         output(HlsData::end_marker_with_reason(reason))?;
@@ -751,6 +775,7 @@ impl Processor<HlsData> for SegmentSplitOperator {
                 Ok(())
             }
             HlsData::M4sData(M4sData::Segment(segment)) => {
+                self.reset_ts_baselines();
                 if let Some(pending) = self.pending_boundary.take() {
                     let (format_diff, pending_init_data) = match pending.pending_init {
                         Some(pi) => {
@@ -830,8 +855,8 @@ impl Processor<HlsData> for SegmentSplitOperator {
                 let (split_reason, ts_timing) = self.handle_ts_segment(&segment, false);
                 if let Some(reason) = split_reason {
                     debug!(
-                        "{} Emitting end marker for segment split",
-                        self.context.name
+                        stream = %self.context.name,
+                        "Emitting end marker for segment split"
                     );
                     output(HlsData::end_marker_with_reason(reason))?;
                 }
@@ -1178,6 +1203,34 @@ mod tests {
             }
             other => panic!("expected DiscontinuityWithDetails, got {other:?}"),
         }
+
+        // 5. Signature-only avcC PPS change (same codec, profile, level, and
+        // resolution) must not promote a continuous discontinuity into a
+        // VideoCodecChange.
+        let mut pps_tweaked = INIT.to_vec();
+        let avcc_pos = pps_tweaked
+            .windows(4)
+            .position(|w| w == b"avcC")
+            .expect("avcC box in INIT");
+        let avcc_size = u32::from_be_bytes(
+            pps_tweaked[avcc_pos - 4..avcc_pos]
+                .try_into()
+                .expect("avcC size"),
+        ) as usize;
+        pps_tweaked[avcc_pos - 4 + avcc_size - 1] ^= 0x01;
+        let same_scale_tfdt = (seg0_end_ns * ticks_per_sec / 1_000_000_000) as u64;
+        let sig_only = process(vec![
+            init(INIT),
+            media(MEDIA0),
+            HlsData::end_marker_with_reason(SplitReason::Discontinuity),
+            HlsData::mp4_init(MediaSegment::empty(), Bytes::from(pps_tweaked)),
+            m4s_at_tfdt(1, same_scale_tfdt, ticks_per_sec as u32),
+        ]);
+        assert_eq!(sig_only.len(), 5);
+        assert!(matches!(
+            &sig_only[2],
+            HlsData::EndMarker(Some(SplitReason::Discontinuity))
+        ));
     }
 
     #[test]
@@ -1221,6 +1274,63 @@ mod tests {
             HlsData::EndMarker(Some(SplitReason::ResolutionChange {
                 from: (640, 352),
                 to: (1280, 720)
+            }))
+        ));
+    }
+
+    #[test]
+    fn ts_discontinuity_with_uncomparable_first_segment_clears_stale_baselines() {
+        let mut no_psi = vec![0xff; 188];
+        no_psi[..4].copy_from_slice(&[0x47, 0x01, 0x00, 0x10]);
+
+        // 1. First post-boundary segment has no PSI; the following 1280x720
+        // segment must establish the new baseline instead of cutting a second
+        // time against the stale pre-boundary 640x352 baseline.
+        let out = process(vec![
+            video(640, true),
+            HlsData::end_marker_with_reason(SplitReason::Discontinuity),
+            ts(no_psi),
+            video(1280, true),
+            video(640, true),
+        ]);
+        assert_eq!(out.len(), 6);
+        assert!(matches!(
+            &out[1],
+            HlsData::EndMarker(Some(SplitReason::Discontinuity))
+        ));
+        assert!(out[2].is_ts());
+        assert!(out[3].is_ts());
+        assert!(matches!(
+            &out[4],
+            HlsData::EndMarker(Some(SplitReason::ResolutionChange {
+                from: (1280, 720),
+                to: (640, 352),
+            }))
+        ));
+
+        // 2. First post-boundary segment has PSI/PMT but no SPS; clearing
+        // last_resolution and refilling the probe budget lets a non-RAI
+        // 1280x720 segment establish the new baseline instead of keeping the
+        // stale 640x352 baseline.
+        let psi_no_sps = process(vec![
+            video(640, true),
+            HlsData::end_marker_with_reason(SplitReason::Discontinuity),
+            ts(tables(0x1b, 0x0f, 1)),
+            video(1280, false),
+            video(640, true),
+        ]);
+        assert_eq!(psi_no_sps.len(), 6);
+        assert!(matches!(
+            &psi_no_sps[1],
+            HlsData::EndMarker(Some(SplitReason::Discontinuity))
+        ));
+        assert!(psi_no_sps[2].is_ts());
+        assert!(psi_no_sps[3].is_ts());
+        assert!(matches!(
+            &psi_no_sps[4],
+            HlsData::EndMarker(Some(SplitReason::ResolutionChange {
+                from: (1280, 720),
+                to: (640, 352),
             }))
         ));
     }
