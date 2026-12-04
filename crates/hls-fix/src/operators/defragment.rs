@@ -37,9 +37,10 @@ pub struct DefragmentOperator {
 }
 
 impl DefragmentOperator {
-    // The minimum number of fMP4 items (init + trailing media) buffered before a gathered
-    // segment is flushed mid-stream.
-    const MIN_TAGS_NUM: usize = 5;
+    // Flush once an init segment is paired with its first media segment (2 items),
+    // proving the init was not superseded before any media while avoiding extra
+    // live-edge buffering delay across startup and discontinuity boundaries.
+    const MIN_TAGS_NUM: usize = 2;
 
     const DEFAULT_PRE_INIT_BUFFER_LIMIT: usize = 64 * 1024 * 1024;
 
@@ -576,73 +577,66 @@ mod tests {
     }
 
     #[test]
-    fn flushes_short_fmp4_buffer_on_playlist_end() {
-        let token = CancellationToken::new();
-        let context = StreamerContext::arc_new(token);
-        let mut operator = DefragmentOperator::new(context.clone());
+    fn flushes_short_fmp4_buffer_on_sequence_end() {
+        for use_end_marker in [true, false] {
+            let context = StreamerContext::arc_new(CancellationToken::new());
+            let mut operator = DefragmentOperator::new(context.clone());
+            let mut out = Vec::new();
 
-        let mut out = Vec::new();
-        {
-            let mut output = |item: HlsData| -> Result<(), PipelineError> {
-                out.push(item);
-                Ok(())
-            };
-            // Init + two media items: fewer than MIN_TAGS_NUM, so still buffered.
+            // Init alone: fewer than MIN_TAGS_NUM (2), so still buffered.
             operator
-                .process(&context, make_m4s_init(4), &mut output)
+                .process(&context, make_m4s_init(4), &mut |item| {
+                    out.push(item);
+                    Ok(())
+                })
                 .unwrap();
-            operator
-                .process(&context, make_m4s_media(4), &mut output)
-                .unwrap();
-            operator
-                .process(&context, make_m4s_media(4), &mut output)
-                .unwrap();
+            assert!(out.is_empty());
+
+            if use_end_marker {
+                operator
+                    .process(&context, HlsData::end_marker(), &mut |item| {
+                        out.push(item);
+                        Ok(())
+                    })
+                    .unwrap();
+                assert_eq!(out.len(), 2);
+                assert!(out[0].is_mp4_init());
+                assert!(matches!(out[1], HlsData::EndMarker(_)));
+            } else {
+                operator
+                    .finish(&context, &mut |item| {
+                        out.push(item);
+                        Ok(())
+                    })
+                    .unwrap();
+                assert_eq!(out.len(), 1);
+                assert!(out[0].is_mp4_init());
+            }
         }
-        assert!(out.is_empty());
-
-        {
-            let mut output = |item: HlsData| -> Result<(), PipelineError> {
-                out.push(item);
-                Ok(())
-            };
-            operator
-                .process(&context, HlsData::end_marker(), &mut output)
-                .unwrap();
-        }
-
-        assert_eq!(out.len(), 4);
-        assert!(out[0].is_mp4_init());
-        assert!(out[1..3].iter().all(HlsData::is_mp4_media));
-        assert!(matches!(out[3], HlsData::EndMarker(_)));
     }
 
     #[test]
-    fn flushes_short_fmp4_buffer_on_finish() {
-        let token = CancellationToken::new();
-        let context = StreamerContext::arc_new(token);
+    fn flushes_fmp4_init_immediately_on_first_media_segment() {
+        let context = StreamerContext::arc_new(CancellationToken::new());
         let mut operator = DefragmentOperator::new(context.clone());
-
         let mut out = Vec::new();
-        let mut output = |item: HlsData| -> Result<(), PipelineError> {
-            out.push(item);
-            Ok(())
-        };
 
-        // Init + two media items: fewer than MIN_TAGS_NUM, so still buffered.
         operator
-            .process(&context, make_m4s_init(4), &mut output)
+            .process(&context, make_m4s_init(4), &mut |item| {
+                out.push(item);
+                Ok(())
+            })
             .unwrap();
-        operator
-            .process(&context, make_m4s_media(4), &mut output)
-            .unwrap();
-        operator
-            .process(&context, make_m4s_media(4), &mut output)
-            .unwrap();
+        assert!(out.is_empty());
 
-        operator.finish(&context, &mut output).unwrap();
-
-        assert_eq!(out.len(), 3);
+        operator
+            .process(&context, make_m4s_media(4), &mut |item| {
+                out.push(item);
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(out.len(), 2);
         assert!(out[0].is_mp4_init());
-        assert!(out[1..].iter().all(HlsData::is_mp4_media));
+        assert!(out[1].is_mp4_media());
     }
 }

@@ -49,3 +49,10 @@ path = "fuzz_targets/sidx.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "init_and_timing"
+path = "fuzz_targets/init_and_timing.rs"
+test = false
+doc = false
+bench = false

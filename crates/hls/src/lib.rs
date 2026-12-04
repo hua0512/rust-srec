@@ -8,7 +8,7 @@ pub mod ts;
 
 // Export common types for ease of use
 pub use media_types::Resolution;
-pub use media_types::split_reason::SplitReason;
+pub use media_types::split_reason::{DiscontinuityChange, DiscontinuityDetails, SplitReason};
 pub use mp4::{M4sData, M4sInitSegmentData, M4sSegmentData};
 pub use playlist::{
     AlternativeMedia, AlternativeMediaType, ByteRange, ClosedCaptions, DateRange, ExtTag,

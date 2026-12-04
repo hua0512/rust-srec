@@ -12,6 +12,9 @@ const codec = msg`Codec`;
 const sampleRate = msg`Sample Rate`;
 const from = msg({ message: 'From', context: 'Comparison table column' });
 const to = msg({ message: 'To', context: 'Comparison table column' });
+const timestampJump = msg`Timestamp jump`;
+const timestampReset = msg`Timestamp reset`;
+const resolutionChange = msg`Resolution change`;
 
 const i18n = setupI18n({
   locale: 'xx',
@@ -21,6 +24,9 @@ const i18n = setupI18n({
       [String(sampleRate.id)]: 'SAMPLE RATE',
       [String(from.id)]: 'BEFORE',
       [String(to.id)]: 'AFTER',
+      [String(timestampJump.id)]: 'TIMESTAMP JUMP',
+      [String(timestampReset.id)]: 'TIMESTAMP RESET',
+      [String(resolutionChange.id)]: 'RESOLUTION CHANGE',
     },
   },
 });
@@ -57,5 +63,42 @@ describe('SplitReasonDetails', () => {
     expect(screen.getByText('SAMPLE RATE')).toBeInTheDocument();
     expect(screen.getByText('44.1kHz')).toBeInTheDocument();
     expect(screen.getByText('48kHz')).toBeInTheDocument();
+  });
+
+  it('renders discontinuity jump, accompanying format change, and reset precedence', () => {
+    const { rerender } = render(
+      <SplitReasonDetails
+        i18n={i18n}
+        code="discontinuity"
+        details={{
+          timestamp_delta_ms: 4200,
+          format_change: {
+            code: 'resolution_change',
+            details: {
+              from: { width: 1920, height: 1080 },
+              to: { width: 1600, height: 1280 },
+            },
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText('TIMESTAMP JUMP')).toBeInTheDocument();
+    expect(screen.getByText('+4.2s')).toBeInTheDocument();
+    expect(screen.getByText('RESOLUTION CHANGE')).toBeInTheDocument();
+    expect(screen.getByText('1920×1080')).toBeInTheDocument();
+    expect(screen.getByText('1600×1280')).toBeInTheDocument();
+
+    rerender(
+      <SplitReasonDetails
+        i18n={i18n}
+        code="discontinuity"
+        details={{ timestamp_reset: true, timestamp_delta_ms: -60000 }}
+      />,
+    );
+
+    expect(screen.getByText('TIMESTAMP RESET')).toBeInTheDocument();
+    expect(screen.queryByText('TIMESTAMP JUMP')).not.toBeInTheDocument();
+    expect(screen.queryByText('-60.0s')).not.toBeInTheDocument();
   });
 });

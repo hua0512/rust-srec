@@ -1,6 +1,8 @@
 pub mod split_reason;
 
-pub use split_reason::{AudioCodecInfo, SplitReason, VideoCodecInfo};
+pub use split_reason::{
+    AudioCodecInfo, DiscontinuityChange, DiscontinuityDetails, SplitReason, VideoCodecInfo,
+};
 
 /// Video resolution information.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

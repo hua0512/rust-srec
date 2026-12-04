@@ -61,7 +61,9 @@ pub use writer_task::{
     WriterConfig, WriterError, WriterProgress, WriterState, WriterStats, WriterTask,
 };
 
-pub use split_reason::{AudioCodecInfo, SplitReason, VideoCodecInfo};
+pub use split_reason::{
+    AudioCodecInfo, DiscontinuityChange, DiscontinuityDetails, SplitReason, VideoCodecInfo,
+};
 
 use crate::config::PipelineConfig;
 pub use cancellation::CancellationToken;
