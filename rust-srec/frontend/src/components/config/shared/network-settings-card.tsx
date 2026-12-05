@@ -43,7 +43,7 @@ function NetworkSettingsCardImpl<TFieldValues extends FieldValues>({
   return (
     <div className="grid gap-6">
       {/* Authentication Card */}
-      <Card className="border-border/50 shadow-sm hover:shadow-md transition-all">
+      <Card>
         <CardHeader className="pb-3 px-4 pt-6 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400">
@@ -79,7 +79,7 @@ function NetworkSettingsCardImpl<TFieldValues extends FieldValues>({
       </Card>
 
       {/* Retry Policy Card */}
-      <Card className="border-border/50 shadow-sm hover:shadow-md transition-all">
+      <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-green-500/10 text-green-600 dark:text-green-400">

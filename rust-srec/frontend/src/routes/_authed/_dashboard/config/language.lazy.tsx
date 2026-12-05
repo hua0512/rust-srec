@@ -5,7 +5,7 @@ import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
-import { Card } from '@/components/ui/card';
+import { DecoratedCard } from '@/components/shared/decorated-card';
 import {
   dynamicActivate,
   Locale,
@@ -72,24 +72,19 @@ function LanguageSettings() {
                 transition={{ duration: 0.4, delay: index * 0.1 }}
                 onClick={() => changeLocale(locale.code)}
               >
-                <Card
+                <DecoratedCard
+                  hover="interactive"
                   className={cn(
-                    'group relative overflow-hidden cursor-pointer transition-all duration-300 border-2',
-                    'hover:shadow-2xl hover:shadow-primary/5 hover:-translate-y-1',
-                    'backdrop-blur-xl bg-background/40 dark:bg-card/30',
-                    isActive
-                      ? 'border-primary ring-1 ring-primary/20 bg-primary/[0.03] dark:bg-primary/[0.05]'
-                      : 'border-white/5 hover:border-primary/30',
+                    isActive &&
+                      'border-primary ring-1 ring-primary/20 bg-primary/[0.03] dark:bg-primary/[0.05]',
                   )}
                 >
-                  <div
-                    className={cn(
-                      'absolute inset-0 bg-gradient-to-br transition-opacity duration-500',
-                      isActive
-                        ? 'from-primary/10 via-transparent to-transparent opacity-100'
-                        : 'from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100',
-                    )}
-                  />
+                  {isActive && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-transparent"
+                    />
+                  )}
 
                   <div className="relative z-10 p-3 sm:p-6 flex items-center gap-3 sm:gap-6">
                     <div
@@ -130,7 +125,7 @@ function LanguageSettings() {
                       <Check className="w-3 h-3 sm:w-5 sm:h-5" />
                     </div>
                   </div>
-                </Card>
+                </DecoratedCard>
               </motion.div>
             );
           })}

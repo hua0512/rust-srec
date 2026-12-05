@@ -476,7 +476,10 @@ export function TimelineTab({ session }: TimelineTabProps) {
 
                   {/* Content Card */}
                   <div className={cn('w-full md:w-1/2 pl-20 md:pl-0 md:px-12')}>
-                    <Card className="bg-card/40 backdrop-blur-sm border-border/40 hover:border-primary/20 hover:bg-card/60 transition-all duration-300 group-hover:shadow-lg relative overflow-hidden">
+                    <Card
+                      hover="lift"
+                      className="relative overflow-hidden hover:border-primary/20 group-hover:shadow-lg"
+                    >
                       {/* Mobile Time Stamp */}
                       <div className="md:hidden absolute top-3 right-3 text-[10px] font-mono text-muted-foreground/60 bg-muted/30 px-1.5 py-0.5 rounded">
                         {formatDate(i18n.locale, new Date(entry.timestamp), {

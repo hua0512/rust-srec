@@ -10,7 +10,8 @@ import {
   stepTitle,
 } from '@/components/pipeline/step-activity';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Card, CardContent } from '@/components/ui/card';
+import { CardContent } from '@/components/ui/card';
+import { DecoratedCard } from '@/components/shared/decorated-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -352,7 +353,7 @@ const StepCard = memo(function StepCard({ step }: { step: DagStep }) {
   const StatusIcon = jobConfig.icon;
 
   return (
-    <Card className="group relative overflow-hidden border-border/40 bg-card/40 backdrop-blur-md transition-all duration-500 hover:shadow-2xl hover:-translate-y-1 hover:border-primary/30 hover:bg-card/60">
+    <DecoratedCard className="hover:border-primary/30">
       {percent != null && (
         <Progress
           value={percent}
@@ -467,7 +468,7 @@ const StepCard = memo(function StepCard({ step }: { step: DagStep }) {
           </motion.div>
         </div>
       )}
-    </Card>
+    </DecoratedCard>
   );
 });
 
@@ -495,7 +496,7 @@ function StatsCard({
         stiffness: 100,
         damping: 15,
       }}
-      className="h-full group"
+      className="h-full"
     >
       {/*
         Content is top-aligned (no justify-center): the KPI grid stretches every
@@ -503,10 +504,7 @@ function StatsCard({
         Centering each card's content independently would drop the shorter cards'
         icons below the `Created` icon; top-aligning keeps every icon on one edge.
       */}
-      <Card className="relative overflow-hidden bg-card/30 backdrop-blur-xl border-border/40 hover:bg-card/50 hover:border-primary/20 transition-all duration-500 h-full flex flex-col">
-        {/* Subtle hover glow */}
-        <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 blur-2xl transition-opacity duration-700 pointer-events-none" />
-
+      <DecoratedCard className="hover:border-primary/20">
         <CardContent className="p-4 sm:p-6 flex items-start justify-between gap-3 relative z-10">
           <div className="space-y-1 min-w-0">
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground/60 mb-1.5 sm:mb-2 truncate">
@@ -524,11 +522,11 @@ function StatsCard({
               </div>
             )}
           </div>
-          <div className="shrink-0 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-gradient-to-br from-background/80 to-background/20 ring-1 ring-white/10 shadow-xl group-hover:scale-110 group-hover:rotate-3 transition-transform duration-500 bg-background/50">
+          <div className="shrink-0 p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl bg-muted/40 ring-1 ring-inset ring-black/5 dark:ring-white/5 shadow-sm group-hover:scale-110 group-hover:rotate-3 transition-transform duration-500">
             {icon}
           </div>
         </CardContent>
-      </Card>
+      </DecoratedCard>
     </motion.div>
   );
 }

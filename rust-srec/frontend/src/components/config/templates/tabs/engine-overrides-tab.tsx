@@ -68,7 +68,7 @@ export function EngineOverridesTab({ form }: EngineOverridesTabProps) {
   };
 
   return (
-    <Card className="border-border/50 shadow-sm hover:shadow-md transition-all">
+    <Card>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">

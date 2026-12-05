@@ -32,6 +32,7 @@ import {
   DisclosureTrigger,
 } from '@/components/ui/disclosure';
 import { FlagFormField } from '@/components/ui/flag-form-field';
+import { cardSurfaceVariants } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { ListInput } from '@/components/ui/list-input';
 import { NumberInput } from '@/components/ui/number-input';
@@ -142,7 +143,8 @@ export function ProcessorSection({
       <section
         ref={containerRef}
         className={cn(
-          'flex flex-col gap-3.5 rounded-xl border border-border/60 bg-card/90 p-4 shadow-xs',
+          cardSurfaceVariants(),
+          'flex flex-col gap-3.5 p-4',
           !isVisible && 'hidden',
           className,
         )}
@@ -268,12 +270,11 @@ export function ProcessorDisclosure<T extends FieldValues = FieldValues>({
           open={effectiveOpen}
           onOpenChange={handleOpenChange}
           className={cn(
-            'rounded-xl border bg-card/90 shadow-xs transition-colors',
+            cardSurfaceVariants(),
+            'transition-colors',
             hasError
               ? 'border-destructive/50'
-              : effectiveOpen
-                ? 'border-primary/30'
-                : 'border-border/60',
+              : effectiveOpen && 'border-primary/30',
           )}
         >
           <DisclosureTrigger

@@ -198,9 +198,7 @@ function CreatePipelineJobPage() {
           <form className="grid grid-cols-1 @3xl:grid-cols-12 gap-8">
             {/* Left Column: Configuration */}
             <div className="@3xl:col-span-4 min-w-0 space-y-6">
-              <Card className="p-6 border-white/5 bg-background/40 backdrop-blur-xl dark:bg-card/30 shadow-2xl relative overflow-hidden group">
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
+              <Card className="p-6 relative overflow-hidden">
                 <div className="relative z-10 space-y-6">
                   <div className="flex items-center gap-2 mb-2 text-primary">
                     <Info className="h-4 w-4" />
@@ -222,7 +220,7 @@ function CreatePipelineJobPage() {
                           <Input
                             placeholder={i18n._(msg`My Archiving Workflow`)}
                             {...field}
-                            className="bg-background/50 border-white/10 focus:ring-primary/20"
+                            className="bg-background/50 border-border/60 focus:ring-primary/20"
                           />
                         </FormControl>
                         <FormMessage />
@@ -244,7 +242,7 @@ function CreatePipelineJobPage() {
                           value={field.value ?? ''}
                         >
                           <FormControl>
-                            <SelectTrigger className="bg-background/50 border-white/10">
+                            <SelectTrigger className="bg-background/50 border-border/60">
                               <SelectValue
                                 placeholder={i18n._(msg`Select a streamer`)}
                               />
@@ -277,7 +275,7 @@ function CreatePipelineJobPage() {
                           value={field.value ?? ''}
                         >
                           <FormControl>
-                            <SelectTrigger className="bg-background/50 border-white/10">
+                            <SelectTrigger className="bg-background/50 border-border/60">
                               <SelectValue
                                 placeholder={i18n._(msg`Select a session`)}
                               />
@@ -317,7 +315,7 @@ function CreatePipelineJobPage() {
                                   .filter((s) => s !== ''),
                               )
                             }
-                            className="bg-background/50 border-white/10"
+                            className="bg-background/50 border-border/60"
                           />
                         </FormControl>
                         <p className="text-[0.8rem] text-muted-foreground mt-1">
@@ -333,7 +331,7 @@ function CreatePipelineJobPage() {
 
             {/* Right Column: Workflow Editor */}
             <div className="@3xl:col-span-8 min-w-0">
-              <Card className="p-6 border-white/5 bg-background/40 backdrop-blur-xl dark:bg-card/30 shadow-2xl relative overflow-hidden h-full">
+              <Card className="p-6 relative overflow-hidden h-full">
                 <div className="relative z-10 flex flex-col h-full">
                   <PipelineWorkflowEditor
                     steps={form.watch('steps') as DagStepDefinition[]}

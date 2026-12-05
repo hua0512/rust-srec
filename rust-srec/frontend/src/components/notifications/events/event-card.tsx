@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
+import { DecoratedCard } from '@/components/shared/decorated-card';
 import { Globe, Activity, Link2 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
@@ -79,15 +80,13 @@ export const EventCard = memo(({ event, onViewDetails }: EventCardProps) => {
   const displayTitle = i18n._(eventTypeLabel(event.event_type));
 
   return (
-    <div
+    <DecoratedCard
       className={cn(
-        'group relative flex flex-col gap-4 p-5 rounded-4xl border transition-all duration-500 overflow-hidden',
-        styles.bg,
+        'gap-4 p-5',
         styles.border,
         styles.glow,
-        event.read
-          ? 'opacity-70 grayscale-[0.2]'
-          : 'bg-card ring-1 ring-primary/5 shadow-sm',
+        event.priority >= 7 && styles.bg,
+        event.read ? 'opacity-70 grayscale-[0.2]' : 'ring-1 ring-primary/5',
       )}
     >
       {/* Background Flare */}
@@ -168,7 +167,7 @@ export const EventCard = memo(({ event, onViewDetails }: EventCardProps) => {
           </Button>
         </div>
       </div>
-    </div>
+    </DecoratedCard>
   );
 });
 EventCard.displayName = 'EventCard';

@@ -16,12 +16,8 @@ import {
   Check,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from '@/components/ui/card';
+import { CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { DecoratedCard } from '@/components/shared/decorated-card';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -96,9 +92,8 @@ export const SessionCard = memo(
 
     return (
       <>
-        <Card
+        <DecoratedCard
           className={cn(
-            'flex flex-col h-full bg-card border border-border/50 shadow-[0_2px_12px_rgba(0,0,0,0.08)] hover:shadow-[0_8px_30px_rgba(0,0,0,0.15)] hover:-translate-y-0.5 hover:border-primary/25 transition-[transform,box-shadow,border-color] duration-300 ease-out group relative overflow-hidden rounded-2xl',
             selectionMode &&
               'cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
             isSelected && 'ring-2 ring-primary border-primary/50',
@@ -118,9 +113,6 @@ export const SessionCard = memo(
             }
           }}
         >
-          {/* Subtle corner tint */}
-          <div className="absolute top-0 left-0 w-1/2 h-1/2 bg-gradient-to-br from-primary/[0.03] to-transparent pointer-events-none" />
-
           {/* Selection Checkbox Indicator */}
           {selectionMode && (
             <div className="absolute top-3.5 right-3.5 z-30">
@@ -153,7 +145,7 @@ export const SessionCard = memo(
               <StreamerAvatar
                 src={session.streamer_avatar}
                 name={session.streamer_name}
-                className="h-10 w-10 border-2 border-white/10 shadow-xl transition-colors duration-300 group-hover:border-primary/30 ring-4 ring-black/5"
+                className="h-10 w-10 border-2 border-border/60 shadow-xl transition-colors duration-300 group-hover:border-primary/30 ring-4 ring-black/5 dark:ring-white/5"
                 fallbackClassName="text-[9px] font-black bg-gradient-to-br from-muted to-muted/50 tracking-tighter"
               />
             </div>
@@ -174,7 +166,7 @@ export const SessionCard = memo(
                     </span>
                   </div>
                 ) : (
-                  <div className="px-1.5 py-0.5 rounded-full bg-muted/10 border border-white/5">
+                  <div className="px-1.5 py-0.5 rounded-full bg-muted/10 border border-border/50">
                     <span className="text-[7.5px] font-black tracking-widest text-muted-foreground/50">
                       <Trans>ENDED</Trans>
                     </span>
@@ -211,7 +203,7 @@ export const SessionCard = memo(
                   <span className="truncate">{duration}</span>
                 </div>
 
-                <div className="w-[1px] h-2.5 bg-white/5 shrink-0" />
+                <div className="w-[1px] h-2.5 bg-border/40 shrink-0" />
 
                 <div className="flex items-center gap-1.5 min-w-0">
                   <HardDrive className="h-3 w-3 text-amber-400/70 shrink-0" />
@@ -253,7 +245,7 @@ export const SessionCard = memo(
                     ref={menuButtonRef}
                     variant="ghost"
                     size="icon"
-                    className="h-9 w-9 text-muted-foreground/30 hover:text-foreground hover:bg-white/5 rounded-xl transition-all duration-500"
+                    className="h-9 w-9 text-muted-foreground/30 hover:text-foreground hover:bg-muted/50 rounded-xl transition-all duration-500"
                     aria-label={i18n._(msg`Open menu`)}
                   >
                     <MoreHorizontal className="h-4.5 w-4.5" />
@@ -262,12 +254,12 @@ export const SessionCard = memo(
                 <DropdownMenuContent
                   align="end"
                   onCloseAutoFocus={onCloseAutoFocus}
-                  className="w-52 p-1.5 bg-card/40 backdrop-blur-3xl border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.3)] animate-in fade-in zoom-in-95 duration-200"
+                  className="w-52 p-1.5 bg-popover/95 backdrop-blur-xl border-border/60 rounded-2xl shadow-lg animate-in fade-in zoom-in-95 duration-200"
                 >
                   <DropdownMenuLabel className="px-3 py-2 text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">
                     <Trans>Session Menu</Trans>
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-white/5 mx-1 my-1" />
+                  <DropdownMenuSeparator className="mx-1 my-1" />
 
                   <DropdownMenuItem asChild>
                     <Link
@@ -286,7 +278,7 @@ export const SessionCard = memo(
                     </Link>
                   </DropdownMenuItem>
 
-                  <DropdownMenuSeparator className="bg-white/5 mx-1 my-1" />
+                  <DropdownMenuSeparator className="mx-1 my-1" />
 
                   <DropdownMenuItem
                     className="flex items-center justify-between px-3 py-2.5 rounded-xl text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer group/del"
@@ -305,7 +297,7 @@ export const SessionCard = memo(
               </DropdownMenu>
             </div>
           </CardFooter>
-        </Card>
+        </DecoratedCard>
         {/* Outside the card: React events bubble through the dialog's portal,
           and the card treats a click as a selection toggle. */}
         <ConfirmDialog

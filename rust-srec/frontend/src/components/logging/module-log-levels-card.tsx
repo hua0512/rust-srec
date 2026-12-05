@@ -60,6 +60,7 @@ import { LOG_LEVEL_STYLE } from '@/components/logging/log-level-style';
 import { QueryError } from '@/components/shared/query-error';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
 import { Button } from '@/components/ui/button';
+import { cardSurfaceVariants } from '@/components/ui/card';
 import {
   Command,
   CommandGroup,
@@ -771,8 +772,8 @@ function FilterDirectiveDisplay({ state }: { state: ParsedLogFilter }) {
 
 function ModuleLogLevelsSkeleton() {
   return (
-    <div className="@container overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/50 bg-gradient-to-br from-primary/[0.06] via-card to-card px-5 py-4">
+    <div className={cn(cardSurfaceVariants(), '@container overflow-hidden')}>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/50 bg-gradient-to-br from-primary/[0.06] via-transparent to-transparent px-5 py-4">
         <div className="flex items-center gap-3">
           <Skeleton className="size-10 rounded-xl" />
           <div className="space-y-1.5">
@@ -1077,7 +1078,7 @@ export function ModuleLogLevelsCard() {
 
   if (error && !config) {
     return (
-      <div className="overflow-hidden rounded-2xl border border-border/60 bg-card p-5 shadow-xs">
+      <div className={cn(cardSurfaceVariants(), 'overflow-hidden p-5')}>
         <QueryError
           title={<Trans>Failed to load logging configuration</Trans>}
           error={error}
@@ -1120,9 +1121,11 @@ export function ModuleLogLevelsCard() {
     <>
       <UnsavedChangesGuard when={isDirty && !updateMutation.isPending} />
 
-      <section className="@container overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs">
+      <section
+        className={cn(cardSurfaceVariants(), '@container overflow-hidden')}
+      >
         {/* Soft-gradient Hero Header with integrated presets & Add module */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/50 bg-gradient-to-br from-primary/[0.06] via-card to-card px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/50 bg-gradient-to-br from-primary/[0.06] via-transparent to-transparent px-5 py-4">
           <div className="flex min-w-0 items-center gap-3">
             <div
               className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-2xs"

@@ -112,7 +112,7 @@ export function OverviewTab({
     >
       {/* Columns follow this tab's own width: the page pads itself heavily and sits beside the
           app sidebar, so viewport breakpoints overestimate the room. */}
-      <Card className="overflow-hidden border-border/50 shadow-lg bg-card/40 backdrop-blur-xl">
+      <Card className="relative overflow-hidden">
         <div className="absolute top-0 right-0 p-32 bg-primary/5 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none" />
         <CardContent className="p-4 md:p-8">
           <div className="flex flex-col @4xl:flex-row gap-6 md:gap-8 items-start @4xl:items-center justify-between">
@@ -177,7 +177,7 @@ export function OverviewTab({
 
       <div className="grid grid-cols-1 @4xl:grid-cols-3 gap-8">
         <div className="@4xl:col-span-2 space-y-8">
-          <Card className="overflow-hidden border-border/50 shadow-lg bg-card/40 backdrop-blur-xs p-0 gap-0">
+          <Card className="overflow-hidden p-0 gap-0">
             <CardContent className="p-0">
               <div className="aspect-video w-full bg-muted/30 flex items-center justify-center relative group/preview overflow-hidden">
                 <div
@@ -252,7 +252,7 @@ export function OverviewTab({
         </div>
 
         <div className="space-y-8 flex flex-col">
-          <Card className="bg-gradient-to-b from-card/50 to-card/30 backdrop-blur-sm border-border/40 shadow-sm relative overflow-hidden">
+          <Card className="relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl -mr-10 -mt-10" />
             <CardHeader className="pb-2">
               <CardTitle className="text-lg font-semibold flex items-center gap-2">
@@ -300,7 +300,7 @@ export function OverviewTab({
 
       <Suspense
         fallback={
-          <Card className="overflow-hidden border-border/50 shadow-lg bg-card/40 backdrop-blur-xl relative">
+          <Card className="relative overflow-hidden">
             <div className="absolute top-0 right-0 w-40 h-40 bg-primary/5 rounded-full blur-3xl -mr-12 -mt-12 pointer-events-none" />
             <CardHeader className="pb-3">
               <CardTitle className="text-lg font-semibold flex items-center gap-2">

@@ -1,5 +1,12 @@
 import { memo, useMemo } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  cardSurfaceVariants,
+} from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -355,7 +362,12 @@ const TimelineNode = memo(function TimelineNode({
       )}
 
       {/* Group Card */}
-      <div className="bg-card w-full border border-border/40 hover:border-border/80 transition-colors rounded-xl overflow-hidden shadow-sm hover:shadow-md">
+      <div
+        className={cn(
+          cardSurfaceVariants({ hover: 'lift' }),
+          'w-full overflow-hidden hover:border-border/80',
+        )}
+      >
         <div className="bg-muted/30 px-4 py-3 border-b border-border/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="min-w-0">
             <h4
@@ -581,7 +593,7 @@ export function RecordingsTab({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 }}
     >
-      <Card className="bg-card/40 backdrop-blur-sm border-border/40 shadow-sm">
+      <Card>
         <CardHeader className="border-b border-border/40 pb-4 flex flex-row items-center justify-between">
           <CardTitle className="text-lg font-semibold flex items-center gap-2">
             <FileVideo className="h-5 w-5 text-primary/70" />

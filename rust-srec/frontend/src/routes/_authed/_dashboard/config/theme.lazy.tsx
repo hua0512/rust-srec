@@ -20,7 +20,7 @@ import { ImportModal } from '@/components/layout/themes/import-modal';
 import { ThemePresetPicker } from '@/components/layout/themes/theme-preset-picker';
 import { useTheme } from '@/components/providers/theme-provider';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Card, cardSurfaceVariants } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -215,7 +215,7 @@ function ConfigTheme() {
                     </div>
                   </div>
 
-                  <div className="rounded-xl border bg-card p-4">
+                  <div className={cn(cardSurfaceVariants(), 'p-4')}>
                     <ThemePresetPicker
                       themes={colorThemes}
                       value={
@@ -499,7 +499,7 @@ function ThemePreview({
   i18n: ReturnType<typeof useLingui>['i18n'];
 }) {
   return (
-    <Card className="overflow-hidden border-2 shadow-xl bg-background/50 backdrop-blur-xl">
+    <Card className="overflow-hidden border-border/60">
       <div className="border-b bg-muted/30 p-4 flex items-center gap-2">
         <div className="flex gap-1.5">
           <div className="w-3 h-3 rounded-full bg-red-500/50" />
@@ -512,7 +512,7 @@ function ThemePreview({
       </div>
       <div className="p-6 space-y-6">
         <div className="grid grid-cols-2 gap-4">
-          <Card className="bg-card shadow-sm border p-4 space-y-3">
+          <Card surface="solid" className="p-4 space-y-3">
             <div className="space-y-1">
               <div className="text-xs text-muted-foreground">
                 <Trans>Status</Trans>
@@ -525,7 +525,7 @@ function ThemePreview({
               <Trans>Primary</Trans>
             </Button>
           </Card>
-          <Card className="bg-card shadow-sm border p-4 space-y-3">
+          <Card surface="solid" className="p-4 space-y-3">
             <div className="space-y-1">
               <div className="text-xs text-muted-foreground">
                 <Trans>Action</Trans>

@@ -62,7 +62,10 @@ export function EngineOverrideCard({
   };
 
   return (
-    <Card className="relative overflow-hidden transition-all duration-200 border-border/50 shadow-sm hover:shadow-md hover:border-primary/20">
+    <Card
+      hover="lift"
+      className="relative overflow-hidden hover:border-primary/20"
+    >
       <CardHeader className="pb-3 border-b flex flex-row items-center justify-between space-y-0 bg-muted/5">
         <div className="flex items-center gap-3">
           <CardTitle className="text-base font-semibold">

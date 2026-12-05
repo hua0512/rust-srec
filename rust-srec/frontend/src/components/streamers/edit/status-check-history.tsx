@@ -6,6 +6,7 @@ import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
 
 import { queryKeys } from '@/api/query-keys';
+import { cardSurfaceVariants } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import {
   Tooltip,
@@ -83,7 +84,7 @@ export const StatusCheckHistory = memo(function StatusCheckHistory({
   );
 
   return (
-    <div className="p-6 rounded-xl border bg-card/50 shadow-sm space-y-3">
+    <div className={cn(cardSurfaceVariants(), 'p-6 space-y-3')}>
       {/* `flex-wrap` so the right-side indicator drops below the label on
           narrow widths (sidebar collapsed, mobile) instead of forcing both
           to wrap mid-word. `min-w-0` + `whitespace-nowrap` on each child

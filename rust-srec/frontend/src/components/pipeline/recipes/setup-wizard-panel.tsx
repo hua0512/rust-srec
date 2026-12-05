@@ -85,7 +85,7 @@ function ChoiceCard({
         disabled && 'opacity-50 cursor-not-allowed',
         selected
           ? 'border-primary bg-primary/[0.06] ring-1 ring-primary/25'
-          : 'border-border/60 bg-card/60 hover:border-primary/40',
+          : 'border-border/60 bg-card-surface hover:border-primary/40',
       )}
     >
       <span

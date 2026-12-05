@@ -32,7 +32,7 @@ export function GeneralTab({ form }: GeneralTabProps) {
   return (
     <div className="grid gap-6">
       {/* Template Information */}
-      <Card className="border-border/50 shadow-sm hover:shadow-md transition-all">
+      <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-primary/10 text-primary">

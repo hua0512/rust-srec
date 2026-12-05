@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import { StreamerSchema } from '../../api/schemas';
 import { z } from 'zod';
 import { CardHeader } from '../ui/card';
+import { DecoratedCard } from '../shared/decorated-card';
 import { cn } from '../../lib/utils';
 import { useShallow } from 'zustand/react/shallow';
 import { ProgressIndicator } from './progress-indicator';
@@ -11,7 +12,6 @@ import { MonitoringMethodBadge } from './card/monitoring-method-badge';
 import { StreamActionsMenu } from './card/stream-actions-menu';
 import { LosslessCutBadge } from './card/lossless-cut-action';
 import { StreamAvatarInfo } from './card/stream-avatar-info';
-import { DashboardCard } from '../dashboard/dashboard-card';
 import { useDownloadStore } from '@/store/downloads';
 import { useUploadStore } from '@/store/uploads';
 import { Check } from 'lucide-react';
@@ -89,9 +89,8 @@ export const StreamerCard = memo(
     };
 
     return (
-      <DashboardCard
+      <DecoratedCard
         className={cn(
-          'flex flex-col h-full',
           selectionMode &&
             'cursor-pointer select-none [&_a]:pointer-events-none',
           isSelected && 'border-primary/50 ring-2 ring-primary',
@@ -166,7 +165,7 @@ export const StreamerCard = memo(
             </div>
           </div>
         </CardHeader>
-      </DashboardCard>
+      </DecoratedCard>
     );
   },
 );

@@ -443,7 +443,7 @@ export function ProxyRouteCard<T extends FieldValues>({
     enginePath !== undefined &&
     isFfmpegEngine(typeof engine === 'string' ? engine : undefined, engines);
   return (
-    <Card className="border-border/50 shadow-sm">
+    <Card>
       <CardHeader className="px-6 pt-6 pb-3">
         <div className="flex items-center gap-3">
           <div className="rounded-lg bg-indigo-500/10 p-2 text-indigo-600 dark:text-indigo-400">

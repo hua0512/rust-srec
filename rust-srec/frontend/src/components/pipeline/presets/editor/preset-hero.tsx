@@ -16,6 +16,7 @@ import {
 import type { JobPreset } from '@/api/schemas';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { cardSurfaceVariants } from '@/components/ui/card';
 import { Disclosure, DisclosureContent } from '@/components/ui/disclosure';
 import {
   AlertDialog,
@@ -170,8 +171,8 @@ export function PresetHero({
 
   return (
     <>
-      <div className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-xs">
-        <div className="bg-gradient-to-br from-primary/[0.06] via-card to-card px-4 py-4 sm:px-6">
+      <div className={cn(cardSurfaceVariants(), 'overflow-hidden')}>
+        <div className="bg-gradient-to-br from-primary/[0.06] via-transparent to-transparent px-4 py-4 sm:px-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex min-w-0 flex-1 items-start gap-3">
               <Button

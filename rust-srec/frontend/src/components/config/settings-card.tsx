@@ -31,12 +31,7 @@ export function SettingsCard({
   action,
 }: SettingsCardProps) {
   return (
-    <Card
-      className={cn(
-        'h-full border-white/10 bg-background/30 backdrop-blur-xl shadow-xl hover:shadow-2xl transition-[background-color,box-shadow] duration-300 hover:bg-background/40',
-        className,
-      )}
-    >
+    <Card className={cn('h-full', className)}>
       <CardHeader className="space-y-1">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3">

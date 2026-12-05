@@ -45,7 +45,7 @@ export function RetryPolicyForm<TFieldValues extends FieldValues>({
   );
 
   return (
-    <Card className="border-muted/40 shadow-none bg-muted/20">
+    <Card surface="inset">
       <CardContent className="p-4 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <FormItem className="space-y-2">

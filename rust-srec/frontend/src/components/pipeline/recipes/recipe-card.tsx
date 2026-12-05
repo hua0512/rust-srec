@@ -18,6 +18,7 @@ import { useLingui } from '@lingui/react';
 import type { JobPreset, PipelineRecipe, Stage } from '@/api/schemas';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DecoratedCard } from '@/components/shared/decorated-card';
 import { cn } from '@/lib/utils';
 import { computePipelineOutcome } from '@/components/pipeline/pipeline-outcome';
 import { PipelineOutcomeBar } from '@/components/pipeline/pipeline-outcome-bar';
@@ -125,12 +126,11 @@ export function RecipeCard({
   );
 
   return (
-    <div
+    <DecoratedCard
       className={cn(
-        'group relative flex flex-col rounded-2xl border bg-card/80 transition-all',
         selected
           ? 'border-primary ring-2 ring-primary/20 bg-primary/[0.03]'
-          : 'border-border/60 hover:border-primary/40 hover:shadow-sm',
+          : 'hover:border-primary/40',
         compact ? 'p-3.5 gap-2.5' : 'p-4 gap-3.5',
       )}
     >
@@ -336,6 +336,6 @@ export function RecipeCard({
           </div>
         </div>
       )}
-    </div>
+    </DecoratedCard>
   );
 }

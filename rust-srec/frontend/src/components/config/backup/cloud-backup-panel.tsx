@@ -248,7 +248,7 @@ export function CloudBackupPanel() {
 
   if (statusQuery.isLoading) {
     return (
-      <Card className="border-white/10 bg-background/30 backdrop-blur-xl shadow-xl overflow-hidden">
+      <Card className="overflow-hidden">
         <div className="p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-3">
             <Skeleton className="h-11 w-11 rounded-xl" />
@@ -265,7 +265,7 @@ export function CloudBackupPanel() {
 
   if (statusQuery.error || !status) {
     return (
-      <Card className="border-white/10 bg-background/30 backdrop-blur-xl shadow-xl overflow-hidden p-5 sm:p-6">
+      <Card className="overflow-hidden p-5 sm:p-6">
         <QueryError
           title={<Trans>Failed to load cloud backup status</Trans>}
           error={statusQuery.error}
@@ -345,7 +345,7 @@ export function CloudBackupPanel() {
 
   return (
     <>
-      <Card className="@container border-white/10 bg-background/30 backdrop-blur-xl shadow-xl overflow-hidden py-0 gap-0">
+      <Card className="@container overflow-hidden py-0 gap-0">
         {/* Vault Hero Header */}
         <div
           className={cn(

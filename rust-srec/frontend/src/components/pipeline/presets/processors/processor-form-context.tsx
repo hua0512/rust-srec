@@ -24,6 +24,7 @@ import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { ChevronsDownUp, ChevronsUpDown, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cardSurfaceVariants } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
 /**
@@ -393,7 +394,7 @@ export function ProcessorFormRoot({
       <div className={cn('@container w-full space-y-4', className)}>
         {children}
         {showEmptyFilterState && (
-          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border/70 bg-card/50 px-6 py-8 text-center">
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border/70 bg-card-surface px-6 py-8 text-center">
             <p className="text-sm text-muted-foreground">
               <Trans>No settings match the current filter.</Trans>
             </p>
@@ -438,7 +439,12 @@ export function ProcessorOptionsToolbar() {
   const anyOpen = openDisclosures.size > 0;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-card/80 p-2 shadow-xs">
+    <div
+      className={cn(
+        cardSurfaceVariants(),
+        'flex flex-wrap items-center gap-2 p-2',
+      )}
+    >
       <div className="relative min-w-[160px] flex-1 max-w-xs">
         <Search
           className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"

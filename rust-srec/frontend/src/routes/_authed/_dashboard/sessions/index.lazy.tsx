@@ -44,6 +44,7 @@ import { SearchInput } from '@/components/shared/search-input';
 import { useUpdateSearch } from '@/hooks/use-update-search';
 import { useBatchSelection } from '@/hooks/use-batch-selection';
 import { toast } from 'sonner';
+import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDate } from '@/lib/datetime';
 import { COMPACT_CARD_GRID } from '@/lib/grid';
@@ -393,10 +394,7 @@ function SessionsPage() {
         ) : query.isPending ? (
           <div className={cn(COMPACT_CARD_GRID, 'gap-4')}>
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div
-                key={i}
-                className="flex flex-col h-full gap-6 py-6 bg-card border border-border/50 rounded-2xl overflow-hidden shadow-[0_2px_12px_rgba(0,0,0,0.08)] animate-pulse"
-              >
+              <Card key={i} className="h-full overflow-hidden animate-pulse">
                 {/* Header — matches CardHeader p-3.5 pb-0 */}
                 <div className="p-3.5 pb-0 flex flex-row gap-3 items-start">
                   <Skeleton className="h-10 w-10 rounded-full shrink-0" />
@@ -432,7 +430,7 @@ function SessionsPage() {
                   <Skeleton className="h-9 w-28 rounded-xl" />
                   <Skeleton className="h-9 w-9 rounded-xl" />
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         ) : query.data?.items && query.data.items.length > 0 ? (

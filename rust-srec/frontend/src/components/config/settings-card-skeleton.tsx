@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { cardSurfaceVariants } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
@@ -33,10 +34,7 @@ export function SettingsCardSkeleton({
   return (
     <div
       aria-hidden
-      className={cn(
-        'h-full rounded-xl border border-white/10 bg-background/30 py-6 shadow-xl',
-        className,
-      )}
+      className={cn(cardSurfaceVariants(), 'h-full py-6', className)}
     >
       <div className="flex items-center gap-3 px-6">
         <Skeleton className="h-10 w-10 rounded-xl" />

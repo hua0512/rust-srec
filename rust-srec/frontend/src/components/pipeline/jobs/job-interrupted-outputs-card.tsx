@@ -29,7 +29,7 @@ export function JobInterruptedOutputsCard({ jobId }: { jobId: string }) {
   const totalBytes = data?.total_size_bytes ?? 0;
 
   return (
-    <Card className="overflow-hidden border-amber-500/30 bg-amber-500/5 shadow-sm backdrop-blur-sm">
+    <Card className="overflow-hidden border-amber-500/30 bg-amber-500/5">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-base text-amber-700 dark:text-amber-400">
           <FileWarning className="h-5 w-5" />

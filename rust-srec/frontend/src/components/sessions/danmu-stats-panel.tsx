@@ -173,7 +173,7 @@ function downsampleTimeseries<T extends { count: number }>(
 
 function PanelShell({ children }: { children: ReactNode }) {
   return (
-    <Card className="overflow-hidden border-border/50 shadow-lg bg-card/40 backdrop-blur-xl relative">
+    <Card className="relative overflow-hidden">
       <div className="absolute top-0 right-0 w-40 h-40 bg-primary/5 rounded-full blur-3xl -mr-12 -mt-12 pointer-events-none" />
       <CardHeader className="pb-3">
         <CardTitle className="text-lg font-semibold flex items-center gap-2">

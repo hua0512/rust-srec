@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { DecoratedCard } from '@/components/shared/decorated-card';
 import {
   Table,
   TableBody,
@@ -207,7 +208,7 @@ function SystemHealthPage() {
 
             {/* Detailed Components Table */}
             <motion.div variants={itemVariants}>
-              <Card className="overflow-hidden border-white/10 bg-background/30 backdrop-blur-xl shadow-2xl">
+              <Card className="overflow-hidden">
                 <CardHeader>
                   <CardTitle>
                     <Trans>Component Status</Trans>
@@ -249,7 +250,7 @@ function SystemHealthPage() {
                         .map((component) => (
                           <TableRow
                             key={component.name}
-                            className="hover:bg-white/5 transition-colors border-white/5"
+                            className="hover:bg-muted/40 transition-colors border-border/50"
                           >
                             <TableCell className="font-medium">
                               {formatComponentName(component.name, i18n)}
@@ -327,7 +328,7 @@ function MetricCard({
   color?: string;
 }) {
   return (
-    <Card className="border-white/10 bg-background/30 backdrop-blur-xl shadow-xl transition-colors hover:bg-background/40">
+    <DecoratedCard>
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           {title}
@@ -338,7 +339,7 @@ function MetricCard({
         <div className="text-2xl font-bold">{content}</div>
         <p className="text-xs text-muted-foreground mt-1">{description}</p>
       </CardContent>
-    </Card>
+    </DecoratedCard>
   );
 }
 

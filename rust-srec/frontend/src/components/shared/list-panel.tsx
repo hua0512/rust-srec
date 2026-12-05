@@ -5,6 +5,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { AlertCircle, ChevronDown } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Callout } from '@/components/shared/callout';
+import { cardSurfaceVariants } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Tooltip,
@@ -36,7 +37,9 @@ export function ListPanel({
   children: ReactNode;
 }) {
   return (
-    <section className="@container overflow-hidden rounded-xl border border-border/50 bg-card">
+    <section
+      className={cn(cardSurfaceVariants(), '@container overflow-hidden')}
+    >
       {/* A narrow panel wraps the action under the title instead of squeezing
           the description into a sliver beside it. */}
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3 sm:px-4">

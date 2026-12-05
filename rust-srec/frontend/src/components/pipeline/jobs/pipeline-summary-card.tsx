@@ -129,6 +129,7 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
 
   return (
     <DecoratedCard
+      hover="interactive"
       onClick={handleCardClick}
       role={selectionMode ? 'checkbox' : undefined}
       aria-checked={selectionMode ? isSelected : undefined}
@@ -140,7 +141,6 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
         }
       }}
       className={cn(
-        'cursor-pointer',
         selectionMode && 'select-none [&_a]:pointer-events-none',
         isSelected && 'border-primary/50 ring-2 ring-primary',
       )}

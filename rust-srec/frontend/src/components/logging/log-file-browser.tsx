@@ -156,7 +156,6 @@ export function LogFileBrowser() {
         </Trans>
       }
       icon={Archive}
-      className="border-border/50 dark:border-white/10"
       action={
         <div className="flex flex-wrap items-center gap-2">
           {/* Date Range Picker */}

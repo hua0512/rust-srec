@@ -10,6 +10,8 @@ import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import type { I18n } from '@lingui/core';
 import { Badge } from '@/components/ui/badge';
+import { cardSurfaceVariants } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import {
   artifactKey,
   destinationKey,
@@ -129,7 +131,7 @@ export function PipelineOutcomeBar({
   }
 
   return (
-    <div className="rounded-xl border border-border/60 bg-card/70 px-4 py-3.5 space-y-2.5 shadow-sm">
+    <div className={cn(cardSurfaceVariants(), 'px-4 py-3.5 space-y-2.5')}>
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="inline-flex items-center gap-1.5 font-medium text-foreground shrink-0">
           <FileOutput className="h-3.5 w-3.5 text-primary" />

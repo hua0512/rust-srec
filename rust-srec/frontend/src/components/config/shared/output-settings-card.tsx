@@ -44,7 +44,7 @@ function OutputSettingsCardImpl<TFieldValues extends FieldValues>({
 }: OutputSettingsCardProps<TFieldValues>) {
   const { i18n } = useLingui();
   return (
-    <Card className="border-border/50 shadow-sm hover:shadow-md transition-all">
+    <Card>
       <CardHeader className="pb-3">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400">

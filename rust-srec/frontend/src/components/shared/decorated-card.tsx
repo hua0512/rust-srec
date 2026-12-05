@@ -3,77 +3,38 @@ import { MoreHorizontal } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 
 import { Button } from '@/components/ui/button';
-import { Card, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  type CardGlowAccent,
+} from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
-const ACCENTS = {
-  primary: {
-    line: 'via-primary/40',
-    glow: 'from-primary/5',
-  },
-  purple: {
-    line: 'via-purple-500/40',
-    glow: 'from-purple-500/5',
-  },
-} as const;
-
-type CardAccent = keyof typeof ACCENTS;
-
-interface CardDecorationProps {
-  accent?: CardAccent;
-  /** The gradient line along the top edge that appears on hover. */
-  line?: boolean;
+interface DecoratedCardProps extends Omit<
+  ComponentProps<typeof Card>,
+  'hover' | 'glow'
+> {
+  accent?: CardGlowAccent;
+  hover?: 'lift' | 'interactive';
 }
 
-/**
- * The hover line and glow of a decorated card. The parent must be `relative`,
- * `overflow-hidden` and a `group`; content drawn above it needs `relative z-10`.
- */
-export function CardDecoration({
-  accent = 'primary',
-  line = true,
-}: CardDecorationProps) {
-  const colors = ACCENTS[accent];
-  return (
-    <>
-      {line && (
-        <div
-          className={cn(
-            'absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700',
-            colors.line,
-          )}
-        />
-      )}
-      <div
-        className={cn(
-          'absolute -inset-0.5 bg-gradient-to-br to-transparent opacity-0 group-hover:opacity-100 blur-2xl transition-opacity duration-500 pointer-events-none',
-          colors.glow,
-        )}
-      />
-    </>
-  );
-}
-
-interface DecoratedCardProps extends ComponentProps<typeof Card> {
-  accent?: CardAccent;
-}
-
-/** A full-height grid card that lifts and glows on hover. */
+/** Full-height grid card with unified surface, hover elevation, and corner glow. */
 export function DecoratedCard({
-  accent,
+  accent = 'primary',
+  hover = 'lift',
   className,
   children,
   ...props
 }: DecoratedCardProps) {
   return (
     <Card
-      className={cn(
-        'relative h-full flex flex-col transition-all duration-500 hover:-translate-y-1 hover:shadow-2xl hover:shadow-primary/10 group overflow-hidden bg-gradient-to-br from-background/80 to-background/40 border-border/40 hover:border-primary/20',
-        className,
-      )}
+      hover={hover}
+      glow={accent}
+      className={cn('group h-full', className)}
       {...props}
     >
-      <CardDecoration accent={accent} />
       {children}
     </Card>
   );

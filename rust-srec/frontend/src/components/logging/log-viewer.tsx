@@ -326,7 +326,6 @@ export function LogViewer() {
         i18n,
       )`View application logs in real-time. Logs are limited to the last ${plural(MAX_LOG_ENTRIES, { one: '# entry', other: '# entries' })}.`}
       icon={Terminal}
-      className="border-border/50 dark:border-white/10"
       action={
         <div className="flex items-center gap-2">
           <Button

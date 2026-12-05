@@ -3,6 +3,7 @@ import { FileVideo, Calendar, Clock, HardDrive } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { Trans } from '@lingui/react/macro';
 import { cn } from '@/lib/utils';
+import { cardSurfaceVariants } from '@/components/ui/card';
 import { ListPanelEmpty } from '@/components/shared/list-panel';
 import { useLingui } from '@lingui/react';
 import { formatDate, formatLocalizedDuration } from '@/lib/datetime';
@@ -32,7 +33,7 @@ export const RecentSessionsList = memo(function RecentSessionsList({
   );
 
   return (
-    <div className="p-6 rounded-xl border bg-card/50 shadow-sm space-y-4">
+    <div className={cn(cardSurfaceVariants(), 'p-6 space-y-4')}>
       <div className="flex items-center gap-2 font-semibold text-lg text-primary">
         <FileVideo className="w-5 h-5" /> <Trans>Recent Sessions</Trans>
       </div>
