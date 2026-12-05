@@ -25,13 +25,13 @@ pub use gotify::{GotifyChannel, GotifyConfig};
 pub use http::DeliveryRoute;
 #[doc(hidden)]
 pub use telegram::override_telegram_api_base;
-pub use telegram::{TelegramChannel, TelegramConfig};
+pub use telegram::{TelegramChannel, TelegramConfig, TelegramMessageStyle, TelegramTopicRoutes};
 pub use webhook::{WebhookAuth, WebhookChannel, WebhookConfig};
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
-use super::events::{NotificationEvent, NotificationPriority, RenderedEvent};
+use super::events::{NotificationEvent, NotificationPriority, RenderContext, RenderedEvent};
 use crate::NotifyResult as Result;
 
 /// Trait for notification channels.
@@ -49,6 +49,12 @@ pub trait NotificationChannel: Send + Sync {
     /// Test the channel configuration. The test is an explicit request, so it is sent whatever
     /// the channel's `min_priority`.
     async fn test(&self) -> Result<()> {
+        self.test_with_context(&RenderContext::from_public_url(None))
+            .await
+    }
+
+    /// Test the channel configuration with an explicit [`RenderContext`].
+    async fn test_with_context(&self, context: &RenderContext) -> Result<()> {
         if !self.is_enabled() {
             return Ok(());
         }
@@ -56,7 +62,7 @@ pub trait NotificationChannel: Send + Sync {
             version: "test".to_string(),
             timestamp: jiff::Timestamp::now(),
         };
-        self.send_rendered(&event, &rendered_for(self, &event))
+        self.send_rendered(&event, &rendered_for(self, &event, context))
             .await
     }
 
@@ -165,12 +171,13 @@ impl ChannelConfig {
 fn rendered_for<C: NotificationChannel + ?Sized>(
     channel: &C,
     event: &NotificationEvent,
+    context: &RenderContext,
 ) -> RenderedEvent {
     let locale = channel
         .locale()
         .map(str::to_owned)
         .unwrap_or_else(crate::i18n::current_locale);
-    RenderedEvent::new(event, &locale)
+    RenderedEvent::new_with_context(event, &locale, context)
 }
 
 /// Direct sends use the same filtering and payload path as service deliveries.
@@ -178,7 +185,8 @@ async fn send_direct(channel: &dyn NotificationChannel, event: &NotificationEven
     if !channel.accepts(event) {
         return Ok(());
     }
+    let context = RenderContext::from_public_url(None);
     channel
-        .send_rendered(event, &rendered_for(channel, event))
+        .send_rendered(event, &rendered_for(channel, event, &context))
         .await
 }

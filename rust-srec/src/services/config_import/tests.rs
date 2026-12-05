@@ -108,6 +108,7 @@ fn import_config(global: &GlobalConfigDbModel) -> ConfigExport {
             queue_freshness_threshold_ms: global.queue_freshness_threshold_ms,
             gpu_health_probe_interval_secs: global.gpu_health_probe_interval_secs,
             stream_proxy_allow_private_targets: global.stream_proxy_allow_private_targets,
+            public_url: global.public_url.clone(),
         },
         templates: Vec::new(),
         streamers: Vec::new(),

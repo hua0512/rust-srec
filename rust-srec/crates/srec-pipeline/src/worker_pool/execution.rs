@@ -69,6 +69,8 @@ enum JobOutcome {
 pub(super) struct JobFacts {
     pub(super) id: String,
     pub(super) job_type: String,
+    pub(super) session_id: Option<String>,
+    pub(super) streamer_name: Option<String>,
     pub(super) processor_name: &'static str,
     pub(super) dag_step_execution_id: Option<String>,
     /// Retries this attempt already sits on top of; decides whether a step's
@@ -156,6 +158,8 @@ impl JobRunner {
                     job_id: job.id,
                     job_type: job.job_type,
                     error: NO_PROCESSOR_ERROR.to_string(),
+                    session_id: (!job.session_id.is_empty()).then_some(job.session_id),
+                    streamer_name: job.streamer_name,
                 }),
                 Ok(JobFailureOutcome::Unchanged) => {}
                 Err(error) => error!(job_id = %job.id, %error, "Failed to mark job as failed"),
@@ -204,6 +208,8 @@ impl JobRunner {
             }
             let job_id = job.id.clone();
             let job_type = job.job_type.clone();
+            let job_session_id = (!job.session_id.is_empty()).then(|| job.session_id.clone());
+            let job_streamer_name = job.streamer_name.clone();
             let reason = reason.as_str();
             let attempt_ref = &job_token;
             // `ExecutionStart` is never retried, so no retry is planned.
@@ -219,6 +225,8 @@ impl JobRunner {
                         job_id,
                         job_type,
                         error: reason.to_string(),
+                        session_id: job_session_id,
+                        streamer_name: job_streamer_name,
                     });
                 }
                 Ok(outcome)
@@ -268,6 +276,8 @@ impl JobRunner {
         let facts = JobFacts {
             id: job.id.clone(),
             job_type: job.job_type.clone(),
+            session_id: (!job.session_id.is_empty()).then(|| job.session_id.clone()),
+            streamer_name: job.streamer_name.clone(),
             processor_name: processor.name(),
             dag_step_execution_id: job.dag_step_execution_id.take(),
             retry_count: job.retry_count,
@@ -292,6 +302,8 @@ impl JobRunner {
             job_id: facts.id.clone(),
             job_type: facts.job_type.clone(),
             streamer_id: input.streamer_id.clone(),
+            session_id: facts.session_id.clone(),
+            streamer_name: facts.streamer_name.clone(),
         });
 
         let (log_tx, log_rx) = tokio::sync::mpsc::channel(LOG_CHANNEL_CAPACITY);
@@ -624,6 +636,9 @@ impl JobRunner {
             job_id: facts.id.clone(),
             job_type: facts.job_type.clone(),
             duration_secs: completed_duration,
+            output_path: completed_outputs.first().cloned(),
+            session_id: facts.session_id.clone(),
+            streamer_name: facts.streamer_name.clone(),
         });
 
         // `JobQueue::complete_attempt` persists outputs before
@@ -703,6 +718,8 @@ impl JobRunner {
                     job_id: facts.id.clone(),
                     job_type: facts.job_type.clone(),
                     error: error.to_string(),
+                    session_id: facts.session_id.clone(),
+                    streamer_name: facts.streamer_name.clone(),
                 }
             };
             let outcome = self

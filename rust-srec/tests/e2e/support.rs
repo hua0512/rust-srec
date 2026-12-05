@@ -103,7 +103,7 @@ const SHUTDOWN_GRACE_PERIOD: Duration = Duration::from_secs(20);
 /// claims tests decode, whether Web Push is configured, the locale of the
 /// messages some tests pin, and the browser origins an app without
 /// authentication allows.
-const DEFAULT_ONLY_ENV: [&str; 14] = [
+const DEFAULT_ONLY_ENV: [&str; 15] = [
     "ACCESS_TOKEN_EXPIRATION_SECS",
     "REFRESH_TOKEN_EXPIRATION_SECS",
     "REFRESH_TOKEN_REUSE_GRACE_SECS",
@@ -117,6 +117,7 @@ const DEFAULT_ONLY_ENV: [&str; 14] = [
     "WEB_PUSH_VAPID_PUBLIC_KEY",
     "WEB_PUSH_VAPID_PRIVATE_KEY",
     "RUST_SREC_LOCALE",
+    "RUST_SREC_PUBLIC_URL",
     "API_CORS_ORIGINS",
 ];
 

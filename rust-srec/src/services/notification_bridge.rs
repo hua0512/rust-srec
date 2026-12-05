@@ -66,6 +66,7 @@ pub(crate) fn download_notification(
         DownloadManagerEvent::Terminal(DownloadTerminalEvent::Failed {
             streamer_id,
             streamer_name,
+            session_id,
             error,
             recoverable,
             ..
@@ -75,6 +76,7 @@ pub(crate) fn download_notification(
             error_message: error,
             recoverable,
             timestamp: now,
+            session_id: (!session_id.is_empty()).then_some(session_id),
         }),
         DownloadManagerEvent::Progress(DownloadProgressEvent::SegmentStarted {
             streamer_id,
@@ -141,8 +143,15 @@ pub(crate) fn download_notification(
 }
 
 #[derive(Default)]
+struct CachedJobContext {
+    streamer_id: String,
+    session_id: Option<String>,
+    streamer_name: Option<String>,
+}
+
+#[derive(Default)]
 pub(crate) struct PipelineNotifications {
-    job_to_streamer: HashMap<String, String>,
+    job_context: HashMap<String, CachedJobContext>,
 }
 
 impl PipelineNotifications {
@@ -155,68 +164,96 @@ impl PipelineNotifications {
             PipelineEvent::JobEnqueued {
                 job_id,
                 streamer_id,
+                session_id,
+                streamer_name,
                 ..
             } => {
-                self.job_to_streamer.insert(job_id, streamer_id);
+                self.job_context.insert(
+                    job_id,
+                    CachedJobContext {
+                        streamer_id,
+                        session_id,
+                        streamer_name,
+                    },
+                );
                 None
             }
             PipelineEvent::JobStarted {
                 job_id,
                 job_type,
                 streamer_id,
+                session_id,
+                streamer_name,
             } => {
                 // DAG step jobs are enqueued through
                 // JobQueue::enqueue_existing and never produce a
-                // JobEnqueued event, so self.job_to_streamer has no entry
-                // for them; the worker's own streamer_id is the
-                // reliable source.
+                // JobEnqueued event, so self.job_context has no entry
+                // for them; the worker's own fields are the reliable source.
+                let cached = self.job_context.get(&job_id);
                 let streamer_id = if streamer_id.is_empty() {
-                    self.job_to_streamer
-                        .get(&job_id)
-                        .cloned()
-                        .unwrap_or_default()
+                    cached.map(|c| c.streamer_id.clone()).unwrap_or_default()
                 } else {
                     streamer_id
                 };
+                let session_id = session_id.or_else(|| cached.and_then(|c| c.session_id.clone()));
+                let streamer_name =
+                    streamer_name.or_else(|| cached.and_then(|c| c.streamer_name.clone()));
                 Some(NotificationEvent::PipelineStarted {
                     job_id,
                     job_type,
                     streamer_id,
                     timestamp: now,
+                    session_id,
+                    streamer_name,
                 })
             }
             PipelineEvent::JobCompleted {
                 job_id,
                 job_type,
                 duration_secs,
+                output_path,
+                session_id,
+                streamer_name,
             } => {
-                self.job_to_streamer.remove(&job_id);
+                let cached = self.job_context.remove(&job_id);
+                let session_id =
+                    session_id.or_else(|| cached.as_ref().and_then(|c| c.session_id.clone()));
+                let streamer_name = streamer_name.or_else(|| cached.and_then(|c| c.streamer_name));
                 Some(NotificationEvent::PipelineCompleted {
                     job_id,
                     job_type,
-                    output_path: None,
+                    output_path,
                     duration_secs,
                     timestamp: now,
+                    session_id,
+                    streamer_name,
                 })
             }
             PipelineEvent::JobFailed {
                 job_id,
                 job_type,
                 error,
+                session_id,
+                streamer_name,
             } => {
-                self.job_to_streamer.remove(&job_id);
+                let cached = self.job_context.remove(&job_id);
+                let session_id =
+                    session_id.or_else(|| cached.as_ref().and_then(|c| c.session_id.clone()));
+                let streamer_name = streamer_name.or_else(|| cached.and_then(|c| c.streamer_name));
                 Some(NotificationEvent::PipelineFailed {
                     job_id,
                     job_type,
                     error_message: error,
                     timestamp: now,
+                    session_id,
+                    streamer_name,
                 })
             }
             PipelineEvent::JobRetryScheduled { job_id } => {
                 // Drop cached enqueue metadata while the job waits in backoff so
                 // cancelling or deleting it never leaks entries; the next retry
                 // re-emits JobEnqueued before starting.
-                self.job_to_streamer.remove(&job_id);
+                self.job_context.remove(&job_id);
                 None
             }
             PipelineEvent::QueueWarning { depth, threshold } => {
@@ -256,7 +293,9 @@ mod tests {
                         PipelineEvent::JobEnqueued {
                             job_id: "job".into(),
                             job_type: "remux".into(),
-                            streamer_id: "queued-owner".into()
+                            streamer_id: "queued-owner".into(),
+                            session_id: Some("sess-1".into()),
+                            streamer_name: Some("Alice".into()),
                         },
                         source
                     )
@@ -269,6 +308,8 @@ mod tests {
                             job_id: "job".into(),
                             job_type: "remux".into(),
                             streamer_id: owner.into(),
+                            session_id: None,
+                            streamer_name: None,
                         },
                         source,
                     )
@@ -282,12 +323,17 @@ mod tests {
                     job_id: "job".into(),
                     job_type: "remux".into(),
                     error: "failure".into(),
+                    session_id: None,
+                    streamer_name: None,
                 }
             } else {
                 PipelineEvent::JobCompleted {
                     job_id: "job".into(),
                     job_type: "remux".into(),
                     duration_secs: 12.5,
+                    output_path: None,
+                    session_id: None,
+                    streamer_name: None,
                 }
             };
             let event = mapper.map(terminal, source).unwrap();
@@ -306,6 +352,8 @@ mod tests {
                         job_id: "job".into(),
                         job_type: "remux".into(),
                         streamer_id: String::new(),
+                        session_id: None,
+                        streamer_name: None,
                     },
                     source,
                 )
@@ -329,6 +377,8 @@ mod tests {
                         job_id: "retrying-job".into(),
                         job_type: "rclone".into(),
                         streamer_id: "owner".into(),
+                        session_id: None,
+                        streamer_name: None,
                     },
                     source
                 )
@@ -350,6 +400,8 @@ mod tests {
                     job_id: "retrying-job".into(),
                     job_type: "rclone".into(),
                     streamer_id: String::new(),
+                    session_id: None,
+                    streamer_name: None,
                 },
                 source,
             )
@@ -365,6 +417,8 @@ mod tests {
                 job_id: "retry-ok".into(),
                 job_type: "flaky".into(),
                 streamer_id: "owner".into(),
+                session_id: None,
+                streamer_name: None,
             },
             PipelineEvent::JobRetryScheduled {
                 job_id: "retry-ok".into(),
@@ -373,16 +427,23 @@ mod tests {
                 job_id: "retry-ok".into(),
                 job_type: "flaky".into(),
                 streamer_id: "owner".into(),
+                session_id: None,
+                streamer_name: None,
             },
             PipelineEvent::JobStarted {
                 job_id: "retry-ok".into(),
                 job_type: "flaky".into(),
                 streamer_id: "owner".into(),
+                session_id: None,
+                streamer_name: None,
             },
             PipelineEvent::JobCompleted {
                 job_id: "retry-ok".into(),
                 job_type: "flaky".into(),
                 duration_secs: 0.01,
+                output_path: None,
+                session_id: None,
+                streamer_name: None,
             },
         ] {
             if let Some(notice) = mapper.map(event, source) {
@@ -395,6 +456,8 @@ mod tests {
                     job_id: "retry-ok".into(),
                     job_type: "flaky".into(),
                     streamer_id: String::new(),
+                    session_id: None,
+                    streamer_name: None,
                 },
                 source,
             )

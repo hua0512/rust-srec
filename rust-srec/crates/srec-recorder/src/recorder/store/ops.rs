@@ -73,6 +73,7 @@ pub(super) async fn execute_commit_op(
             category,
             current_avatar,
             new_avatar,
+            cover_url,
             credential_binding,
             now,
         } => {
@@ -85,6 +86,7 @@ pub(super) async fn execute_commit_op(
                     category,
                     current_avatar,
                     new_avatar,
+                    cover_url,
                     credential_binding,
                     now,
                 },
@@ -97,6 +99,7 @@ pub(super) async fn execute_commit_op(
             session_id,
             title,
             category,
+            cover_url,
             hysteresis_duration_secs,
             now,
         } => {
@@ -108,6 +111,7 @@ pub(super) async fn execute_commit_op(
                     session_id,
                     title,
                     category,
+                    cover_url,
                     hysteresis_duration_secs,
                     now,
                 },
@@ -267,6 +271,7 @@ struct StartOrResumeParams {
     category: Option<String>,
     current_avatar: Option<String>,
     new_avatar: Option<String>,
+    cover_url: Option<String>,
     credential_binding: Option<CredentialBinding>,
     now: Timestamp,
 }
@@ -277,6 +282,7 @@ struct ResumeHysteresisParams {
     session_id: String,
     title: String,
     category: Option<String>,
+    cover_url: Option<String>,
     hysteresis_duration_secs: u64,
     now: Timestamp,
 }
@@ -492,6 +498,8 @@ async fn start_or_resume_session(
         None
     };
 
+    let (streamer_url, platform) =
+        streamer_notification_context(&mut *tx, &params.streamer_id).await?;
     let outbox_event = OutboxEvent::StreamOnline {
         streamer_id: params.streamer_id.clone(),
         streamer_name: params.streamer_name,
@@ -499,6 +507,9 @@ async fn start_or_resume_session(
         title: params.title,
         category: params.category,
         started_at_ms: now_ms,
+        streamer_url,
+        platform,
+        cover_url: params.cover_url,
     };
     enqueue_outbox_event(&mut *tx, Some(&params.streamer_id), &outbox_event, now_ms).await?;
 
@@ -585,6 +596,8 @@ async fn resume_hysteresis(
     )?;
     SessionEventTxOps::insert(&mut *tx, &started_row).await?;
 
+    let (streamer_url, platform) =
+        streamer_notification_context(&mut *tx, &params.streamer_id).await?;
     let outbox_event = OutboxEvent::StreamOnline {
         streamer_id: params.streamer_id.clone(),
         streamer_name: params.streamer_name,
@@ -592,6 +605,9 @@ async fn resume_hysteresis(
         title: params.title,
         category: params.category,
         started_at_ms: now_ms,
+        streamer_url,
+        platform,
+        cover_url: params.cover_url,
     };
     enqueue_outbox_event(&mut *tx, Some(&params.streamer_id), &outbox_event, now_ms).await?;
 
@@ -778,12 +794,16 @@ async fn end_session(
     {
         let duration_secs =
             started_at_ms.map(|start_ms| (now_ms - start_ms).max(0) as f64 / 1000.0);
+        let (streamer_url, platform) =
+            streamer_notification_context(&mut *tx, &params.streamer_id).await?;
         let event = OutboxEvent::StreamOffline {
             streamer_id: params.streamer_id.clone(),
             streamer_name: params.streamer_name,
             session_id: sid.clone(),
             duration_secs,
             ended_at_ms: now_ms,
+            streamer_url,
+            platform,
         };
         enqueue_outbox_event(&mut *tx, Some(&params.streamer_id), &event, now_ms).await?;
         outbox_enqueued = true;
@@ -1211,4 +1231,30 @@ async fn record_hysteresis_entered(
     Ok(TxCommitPayload::plain(
         DbCommitOutcome::HysteresisEnteredRecorded,
     ))
+}
+
+/// Resolve optional room URL and platform display name for outbox notifications
+/// inside the same transaction. Missing or empty columns stay `None`.
+async fn streamer_notification_context(
+    tx: &mut SqliteConnection,
+    streamer_id: &str,
+) -> Result<(Option<String>, Option<String>)> {
+    let row: Option<(String, Option<String>)> = sqlx::query_as(
+        "SELECT s.url, p.platform_name \
+         FROM streamers s \
+         LEFT JOIN platform_config p ON p.id = s.platform_config_id \
+         WHERE s.id = ? \
+         LIMIT 1",
+    )
+    .bind(streamer_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+
+    Ok(match row {
+        Some((url, platform)) => (
+            (!url.trim().is_empty()).then_some(url),
+            platform.filter(|p| !p.trim().is_empty()),
+        ),
+        None => (None, None),
+    })
 }

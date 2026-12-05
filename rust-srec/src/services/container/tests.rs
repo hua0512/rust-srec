@@ -535,6 +535,7 @@ async fn graceful_shutdown_flushes_and_persists_the_final_segment_before_pool_cl
             category: None,
             current_avatar: None,
             new_avatar: None,
+            cover_url: None,
             credential_binding: None,
             now: jiff::Timestamp::now(),
         })
@@ -565,6 +566,7 @@ async fn graceful_shutdown_flushes_and_persists_the_final_segment_before_pool_cl
                 title: "Resumed shutdown tracer".to_string(),
                 category: None,
                 avatar: None,
+                cover_url: None,
                 streams: resume_streams,
                 media_headers: None,
                 media_extras: None,

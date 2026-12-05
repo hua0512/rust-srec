@@ -985,7 +985,7 @@ impl PipelineManager {
             result.root_job_ids.len(),
             session_id,
             streamer_id,
-            streamer_name.unwrap_or_default(),
+            streamer_name.as_deref().unwrap_or_default(),
             session_title.unwrap_or_default(),
         );
 
@@ -995,6 +995,8 @@ impl PipelineManager {
                 job_id: job_id.clone(),
                 job_type: "dag_step".to_string(),
                 streamer_id: streamer_id.to_string(),
+                session_id: (!session_id.is_empty()).then(|| session_id.to_string()),
+                streamer_name: streamer_name.clone(),
             });
         }
 

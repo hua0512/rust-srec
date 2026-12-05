@@ -74,6 +74,7 @@ fn global_export(config: GlobalConfigDbModel, route: BackupRoute) -> GlobalConfi
         queue_freshness_threshold_ms,
         gpu_health_probe_interval_secs,
         stream_proxy_allow_private_targets,
+        public_url,
     } = config;
     GlobalConfigExport {
         output_folder,
@@ -110,6 +111,7 @@ fn global_export(config: GlobalConfigDbModel, route: BackupRoute) -> GlobalConfi
         queue_freshness_threshold_ms,
         gpu_health_probe_interval_secs,
         stream_proxy_allow_private_targets,
+        public_url,
     }
 }
 

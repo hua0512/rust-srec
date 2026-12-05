@@ -93,13 +93,53 @@ const WebhookSettingsSchema = z.object({
   timeout_secs: ChannelTimeoutSchema,
 });
 
-const TelegramSettingsSchema = z.object({
+const OptionalTopicIdSchema = z.preprocess(
+  (value) => {
+    if (value === '' || value === null || value === undefined) return null;
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (!trimmed) return null;
+      return Number(trimmed);
+    }
+    return value;
+  },
+  z
+    .number()
+    .int(zodError(msg`Topic ID must be a whole number`))
+    .positive(zodError(msg`Topic ID must be greater than zero`))
+    .nullable(),
+);
+
+export const TelegramMessageStyleSchema = z.enum(['card', 'compact', 'plain']);
+export type TelegramMessageStyle = z.infer<typeof TelegramMessageStyleSchema>;
+
+export const TelegramTopicRoutesSchema = z.object({
+  stream: OptionalTopicIdSchema.optional(),
+  download: OptionalTopicIdSchema.optional(),
+  pipeline: OptionalTopicIdSchema.optional(),
+  system: OptionalTopicIdSchema.optional(),
+});
+
+export const TelegramSilentBelowSchema = z.union([
+  z.literal('none'),
+  z.number().int().min(0).max(10),
+]);
+
+export const TelegramSettingsSchema = z.object({
   bot_token: z.string().min(1),
   chat_id: z.string().min(1),
-  parse_mode: z.enum(['HTML', 'Markdown', 'MarkdownV2']).default('HTML'),
+  parse_mode: z.enum(['', 'HTML', 'Markdown', 'MarkdownV2']).default('HTML'),
+  style: TelegramMessageStyleSchema.default('card'),
   min_priority: z.number().int().min(0).max(10).default(5),
   locale: NotificationLocaleSchema,
   enabled: z.boolean().default(true),
+  message_thread_id: OptionalTopicIdSchema.optional(),
+  topic_routes: TelegramTopicRoutesSchema.optional(),
+  silent_below_priority: TelegramSilentBelowSchema.default(5),
+  disable_link_preview: z.boolean().default(true),
+  send_cover_photo: z.boolean().default(true),
+  session_live_card: z.boolean().default(true),
+  show_action_buttons: z.boolean().default(true),
 });
 
 const GotifySettingsSchema = z.object({

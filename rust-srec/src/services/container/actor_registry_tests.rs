@@ -181,6 +181,7 @@ fn dummy_live_payload(title: &str) -> Box<LiveProbePayload> {
         title: title.to_owned(),
         category: None,
         avatar: None,
+        cover_url: None,
         streams: vec![crate::monitor::StreamInfo {
             url: "http://127.0.0.1:9/live.flv".to_owned(),
             stream_format: platforms_parser::media::StreamFormat::Flv,

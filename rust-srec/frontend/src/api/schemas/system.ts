@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { msg } from '@lingui/core/macro';
+import { zodText } from '@/lib/zod-i18n';
 import {
   DanmuStatisticsObjectSchema,
   MAX_CHECK_DELAY_MS,
@@ -13,6 +15,34 @@ import { DagPipelineDefinitionSchema } from './pipeline';
 import { ProxyRouteSchema } from './proxies';
 import { DirectStreamFormatSchema } from './direct-downloads';
 import { LicenseStatusSchema } from './license';
+
+function isValidPublicUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      Boolean(parsed.hostname) &&
+      !parsed.username &&
+      !parsed.password &&
+      !parsed.search &&
+      !parsed.hash
+    );
+  } catch {
+    return false;
+  }
+}
+
+const PublicUrlFormSchema = z
+  .string()
+  .trim()
+  .refine(
+    isValidPublicUrl,
+    zodText(
+      msg`Enter an http(s) URL without credentials, query parameters, or fragments`,
+    ),
+  );
 
 // --- System Schemas ---
 
@@ -55,6 +85,7 @@ export const GlobalConfigSchema = z.object({
   queue_freshness_threshold_ms: z.number(),
   gpu_health_probe_interval_secs: z.number(),
   stream_proxy_allow_private_targets: z.boolean().default(false),
+  public_url: z.string().nullable().optional(),
   // JSON text the global PATCH stores verbatim and the backend ignores when it cannot read it.
   // Saving the form never deletes a degraded value, because that PATCH treats `null` as omitted.
   pipeline: jsonTextField('pipeline', DagPipelineDefinitionSchema),
@@ -107,6 +138,7 @@ export const GlobalConfigFormSchema = z.object({
   queue_freshness_threshold_ms: z.number().int().min(0),
   gpu_health_probe_interval_secs: z.number().int().min(1),
   stream_proxy_allow_private_targets: z.boolean().default(false),
+  public_url: PublicUrlFormSchema.nullable().optional(),
   // Form works with object directly (already parsed from API response)
   pipeline: DagPipelineDefinitionSchema.nullable().optional(),
   session_complete_pipeline: DagPipelineDefinitionSchema.nullable().optional(),
@@ -154,6 +186,7 @@ export const GlobalConfigWriteSchema = z.object({
   queue_freshness_threshold_ms: z.number().int().min(0),
   gpu_health_probe_interval_secs: z.number().int().min(1),
   stream_proxy_allow_private_targets: z.boolean().optional(),
+  public_url: z.string().nullable().optional(),
 
   // Stringified by config.ts when sending to the backend.
   pipeline: DagPipelineDefinitionSchema.nullable().optional(),

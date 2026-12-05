@@ -12,7 +12,15 @@ import { InputWithUnit } from '@/components/ui/input-with-unit';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
-import { Activity, Database, Network, ShieldAlert, Timer } from 'lucide-react';
+import {
+  Activity,
+  Database,
+  Globe,
+  Network,
+  ShieldAlert,
+  Timer,
+} from 'lucide-react';
+import { IconInput } from '@/components/ui/icon-input';
 import { useQuery } from '@tanstack/react-query';
 import { useWatch } from 'react-hook-form';
 import { ProxyRouteField, isFfmpegEngine } from '../shared/proxy-route-picker';
@@ -196,6 +204,50 @@ export const NetworkSystemCard = memo(() => {
                 </Trans>
               </FieldInfo>
             }
+          />
+        </section>
+
+        <Separator />
+
+        <section className="space-y-4">
+          <ConfigSectionHeading icon={Globe} accent="emerald">
+            <Trans>External Access</Trans>
+          </ConfigSectionHeading>
+
+          <FormField
+            name="public_url"
+            render={({ field }) => (
+              <FormItem className="space-y-2">
+                <ConfigFieldLabel>
+                  <Trans>Public Web URL</Trans>
+                  <FieldInfo
+                    icon={<Globe className="h-4 w-4" />}
+                    title={<Trans>Public Web URL</Trans>}
+                  >
+                    <Trans>
+                      Used by Telegram buttons, Discord embeds, and Email
+                      notifications to link directly to sessions, jobs, and
+                      settings. Leave blank to fall back to
+                      RUST_SREC_PUBLIC_URL. Telegram inline buttons require a
+                      domain or non-loopback address.
+                    </Trans>
+                  </FieldInfo>
+                </ConfigFieldLabel>
+                <FormControl>
+                  <IconInput
+                    icon={Globe}
+                    placeholder="https://srec.example.com"
+                    className={CONFIG_INPUT}
+                    {...field}
+                    value={field.value ?? ''}
+                  />
+                </FormControl>
+                <p className={CONFIG_DESCRIPTION}>
+                  <Trans>Base URL where you reach this rust-srec Web UI.</Trans>
+                </p>
+                <FormMessage />
+              </FormItem>
+            )}
           />
         </section>
       </div>

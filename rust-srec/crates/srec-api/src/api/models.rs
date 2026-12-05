@@ -408,6 +408,11 @@ pub struct GlobalConfigResponse {
     /// Read per request by the stream-proxy route, so changes apply
     /// without a restart.
     pub stream_proxy_allow_private_targets: bool,
+
+    /// Optional externally reachable base URL of the rust-srec Web UI used to
+    /// build deep links in external notifications.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub public_url: Option<String>,
 }
 
 /// Request to update global configuration.
@@ -463,6 +468,17 @@ pub struct UpdateGlobalConfigRequest {
     pub gpu_health_probe_interval_secs: Option<serde_json::Value>,
     /// Whether the stream proxy may fetch targets on private networks.
     pub stream_proxy_allow_private_targets: Option<serde_json::Value>,
+    /// Optional externally reachable base URL of the rust-srec Web UI.
+    /// Omitting keeps the stored value; `null` or empty string clears it.
+    #[serde(default, deserialize_with = "deserialize_present_value")]
+    pub public_url: Option<serde_json::Value>,
+}
+
+fn deserialize_present_value<'de, D>(deserializer: D) -> Result<Option<serde_json::Value>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    serde_json::Value::deserialize(deserializer).map(Some)
 }
 
 /// Platform configuration response.

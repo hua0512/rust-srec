@@ -187,24 +187,33 @@ pub enum PipelineEvent {
         job_id: String,
         job_type: String,
         streamer_id: String,
+        session_id: Option<String>,
+        streamer_name: Option<String>,
     },
     /// Job started processing.
     JobStarted {
         job_id: String,
         job_type: String,
         streamer_id: String,
+        session_id: Option<String>,
+        streamer_name: Option<String>,
     },
     /// Job completed successfully.
     JobCompleted {
         job_id: String,
         job_type: String,
         duration_secs: f64,
+        output_path: Option<String>,
+        session_id: Option<String>,
+        streamer_name: Option<String>,
     },
     /// Job failed terminally.
     JobFailed {
         job_id: String,
         job_type: String,
         error: String,
+        session_id: Option<String>,
+        streamer_name: Option<String>,
     },
     /// Job failed an intermediate attempt and was scheduled for automatic retry.
     JobRetryScheduled { job_id: String },

@@ -220,6 +220,9 @@ pub struct GlobalConfigExport {
     /// Whether the stream proxy may fetch targets on private networks.
     #[serde(default)]
     pub stream_proxy_allow_private_targets: bool,
+    /// Optional externally reachable Web UI URL for notification links.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub public_url: Option<String>,
 }
 
 /// Template for export (uses name as identifier).

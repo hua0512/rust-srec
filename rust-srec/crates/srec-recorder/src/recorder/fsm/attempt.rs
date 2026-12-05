@@ -140,6 +140,7 @@ impl StreamerFsm {
                             title: open.title.clone(),
                             category: None,
                             avatar: None,
+                            cover_url: None,
                             streams: media.streams,
                             media_headers: media.media_headers,
                             media_extras: media.media_extras,

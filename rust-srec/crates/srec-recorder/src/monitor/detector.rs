@@ -61,12 +61,14 @@ pub enum LiveStatus {
         viewer_count: Option<u64>,
         // Avatar url (if available)
         avatar: Option<String>,
+        /// Live stream cover image URL (if available).
+        cover_url: Option<String>,
         /// Stream information from platform parser (URLs, format, quality, headers).
         /// Note: Some platforms require calling get_url() to resolve the final URL.
         streams: Vec<StreamInfo>,
         /// HTTP headers extracted from MediaInfo.headers (user-agent, referer, etc.).
         /// These should be passed to download engines for platforms that require specific headers.
-        media_headers: Option<HashMap<String, String>>,
+        media_headers: Option<Box<HashMap<String, String>>>,
         /// Additional platform-specific metadata extracted from MediaInfo.extras.
         media_extras: Option<Box<HashMap<String, String>>>,
 
@@ -607,10 +609,11 @@ impl StreamDetector {
                 title: media_info.title,
                 category,
                 avatar: media_info.artist_url.clone(),
+                cover_url: media_info.cover_url.clone(),
                 started_at: None, // TODO: platforms crate doesn't provide start time
                 viewer_count,
                 streams,
-                media_headers,
+                media_headers: media_headers.map(Box::new),
                 media_extras: media_extras.map(Box::new),
                 next_check_hint: None,
                 candidates,
@@ -699,6 +702,7 @@ impl StreamDetector {
                 started_at,
                 viewer_count,
                 avatar,
+                cover_url,
                 streams,
                 media_headers,
                 media_extras,
@@ -714,6 +718,7 @@ impl StreamDetector {
                     started_at,
                     viewer_count,
                     avatar,
+                    cover_url,
                     streams,
                     media_headers,
                     media_extras,

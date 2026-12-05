@@ -182,3 +182,14 @@ pub async fn delete_channel_dead_letters(
         .await?;
     Ok(())
 }
+
+pub async fn delete_channel_telegram_cards(
+    connection: &mut sqlx::SqliteConnection,
+    id: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query("DELETE FROM telegram_session_cards WHERE channel_id = ?")
+        .bind(id)
+        .execute(connection)
+        .await?;
+    Ok(())
+}

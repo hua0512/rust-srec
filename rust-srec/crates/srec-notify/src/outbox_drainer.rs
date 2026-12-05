@@ -174,28 +174,40 @@ pub fn outbox_event_to_notification(event: OutboxEvent) -> NotificationEvent {
         OutboxEvent::StreamOnline {
             streamer_id,
             streamer_name,
+            session_id,
             title,
             category,
             started_at_ms,
-            ..
+            streamer_url,
+            platform,
+            cover_url,
         } => NotificationEvent::StreamOnline {
             streamer_id,
             streamer_name,
             title,
             category,
             timestamp: ms_to_datetime(started_at_ms),
+            session_id: (!session_id.is_empty()).then_some(session_id),
+            streamer_url,
+            platform,
+            cover_url,
         },
         OutboxEvent::StreamOffline {
             streamer_id,
             streamer_name,
+            session_id,
             duration_secs,
             ended_at_ms,
-            ..
+            streamer_url,
+            platform,
         } => NotificationEvent::StreamOffline {
             streamer_id,
             streamer_name,
             duration_secs,
             timestamp: ms_to_datetime(ended_at_ms),
+            session_id: (!session_id.is_empty()).then_some(session_id),
+            streamer_url,
+            platform,
         },
         OutboxEvent::FatalError {
             streamer_id,

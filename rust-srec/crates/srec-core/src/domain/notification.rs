@@ -84,6 +84,9 @@ pub enum OutboxEvent {
         title: String,
         category: Option<String>,
         started_at_ms: i64,
+        streamer_url: Option<String>,
+        platform: Option<String>,
+        cover_url: Option<String>,
     },
     StreamOffline {
         streamer_id: String,
@@ -91,6 +94,8 @@ pub enum OutboxEvent {
         session_id: String,
         duration_secs: Option<f64>,
         ended_at_ms: i64,
+        streamer_url: Option<String>,
+        platform: Option<String>,
     },
     FatalError {
         streamer_id: String,
@@ -137,6 +142,12 @@ enum OutboxEventWire {
         title: String,
         category: Option<String>,
         started_at_ms: i64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        streamer_url: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        platform: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        cover_url: Option<String>,
     },
     StreamOffline {
         streamer_id: String,
@@ -144,6 +155,10 @@ enum OutboxEventWire {
         session_id: String,
         duration_secs: Option<f64>,
         ended_at_ms: i64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        streamer_url: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        platform: Option<String>,
     },
     FatalError {
         streamer_id: String,
@@ -187,6 +202,9 @@ impl Serialize for OutboxEvent {
                 title,
                 category,
                 started_at_ms,
+                streamer_url,
+                platform,
+                cover_url,
             } => OutboxEventWire::StreamOnline {
                 streamer_id: streamer_id.clone(),
                 streamer_name: streamer_name.clone(),
@@ -194,6 +212,9 @@ impl Serialize for OutboxEvent {
                 title: title.clone(),
                 category: category.clone(),
                 started_at_ms: *started_at_ms,
+                streamer_url: streamer_url.clone(),
+                platform: platform.clone(),
+                cover_url: cover_url.clone(),
             },
             Self::StreamOffline {
                 streamer_id,
@@ -201,12 +222,16 @@ impl Serialize for OutboxEvent {
                 session_id,
                 duration_secs,
                 ended_at_ms,
+                streamer_url,
+                platform,
             } => OutboxEventWire::StreamOffline {
                 streamer_id: streamer_id.clone(),
                 streamer_name: streamer_name.clone(),
                 session_id: session_id.clone(),
                 duration_secs: *duration_secs,
                 ended_at_ms: *ended_at_ms,
+                streamer_url: streamer_url.clone(),
+                platform: platform.clone(),
             },
             Self::FatalError {
                 streamer_id,
@@ -269,6 +294,9 @@ impl<'de> Deserialize<'de> for OutboxEvent {
                 title,
                 category,
                 started_at_ms,
+                streamer_url,
+                platform,
+                cover_url,
             } => Self::StreamOnline {
                 streamer_id,
                 streamer_name,
@@ -276,6 +304,9 @@ impl<'de> Deserialize<'de> for OutboxEvent {
                 title,
                 category,
                 started_at_ms,
+                streamer_url,
+                platform,
+                cover_url,
             },
             OutboxEventWire::StreamOffline {
                 streamer_id,
@@ -283,12 +314,16 @@ impl<'de> Deserialize<'de> for OutboxEvent {
                 session_id,
                 duration_secs,
                 ended_at_ms,
+                streamer_url,
+                platform,
             } => Self::StreamOffline {
                 streamer_id,
                 streamer_name,
                 session_id,
                 duration_secs,
                 ended_at_ms,
+                streamer_url,
+                platform,
             },
             OutboxEventWire::FatalError {
                 streamer_id,

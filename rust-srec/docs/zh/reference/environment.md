@@ -114,6 +114,7 @@
 | `RUST_LOG` | 日志过滤指令（`trace`、`debug`、`info`、`warn`、`error` 或按模块指定的过滤规则）。Docker Compose 默认设为 `info`；独立二进制默认值为 `rust_srec=info,sqlx=warn,mesio_engine=info,flv=info,hls=info`。 | `rust_srec=info,sqlx=warn,mesio_engine=info,flv=info,hls=info`（独立二进制）/ `info`（Docker） |
 | `DATABASE_URL` | SQL 数据库连接字符串。表中所列是 Docker `.env` 设置的值。未设置时后端回退到 `sqlite:srec.db?mode=rwc`，相对工作目录解析；随附的系统服务单元则设为 `sqlite:///var/lib/rust-srec/rust-srec.db`。运行时恢复标记文件由该 URL 推导，保存在数据库文件同级目录下。 | `sqlite:///app/data/rust-srec.db`（Docker） |
 | `RUST_SREC_LOCALE` | 后端通知字符串的语言环境。影响所有通知事件——直播上/下线、录制生命周期、分段、处理管道任务、系统告警、凭据事件。支持：`en`、`zh-CN`。 | `en` |
+| `RUST_SREC_PUBLIC_URL` | 可选的 rust-srec Web 界面公网基础地址（例如 `https://srec.example.com`）。当 **设置 → 全局 → 公网 Web 地址** 留空时作为回退值，用于为 Telegram 直达按钮、Discord 嵌入卡片、Gotify 点击跳转与邮件通知生成会话、任务与设置页直达链接。 | - |
 | `MIMALLOC_ALLOW_THP` | 仅限 Linux。后端自身的内存是否可以使用透明大页（THP）。未设置该变量时，后端会为自己关闭透明大页，因为在 `transparent_hugepage` 为 `always` 的主机上，透明大页会让后端占用远超实际需要的内存。后端启动的 FFmpeg、rclone 等工具仍沿用系统设置。设为 `1` 可让后端重新使用透明大页。 | `0` |
 | `RUST_SREC_OUTPUT_ROOTS` | 以逗号分隔的 **绝对** 路径列表，用于指定输出目录写入保护的输出根目录边界。未设置时，写入保护默认取每个解析后输出路径的前 **两级目录** 作为分组边界（例如 `/rec/huya/X/20260415` 归入 `/rec/huya`，`/home/user/recordings/X/20260415` 归入 `/home/user`）。取前两级目录是兼顾安全的最小默认值——可避免在 `/home/...` 布局下把不同用户目录误归入同一个输出根目录。如果你采用 `/rec` 这类单挂载点布局，希望整个挂载点共用同一个输出根目录（从而在写入故障时只收到一条聚合通知，而不是按平台分别通知），请显式设置：`RUST_SREC_OUTPUT_ROOTS=/rec`。 | - |
 

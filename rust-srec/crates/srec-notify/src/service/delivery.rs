@@ -13,7 +13,7 @@ use srec_core::utils::task_supervisor::TaskSupervisor;
 use srec_sqlite::models::notification::NotificationDeadLetterDbModel;
 use srec_sqlite::repositories::NotificationRepository;
 
-use crate::events::RenderCache;
+use crate::events::{RenderCache, RenderContext};
 
 use super::{
     DeadLetterEntry, DeliveryStatus, DurableDeliveryError, DurableSettlement, NotificationService,
@@ -199,7 +199,12 @@ impl NotificationService {
             _ => return,
         };
         let mut circuit_blocked = false;
-        let mut rendered = RenderCache::new();
+        let public_url = match ctx.notification_repo.as_ref() {
+            Some(repo) => repo.get_global_public_url().await.ok().flatten(),
+            None => None,
+        };
+        let mut rendered =
+            RenderCache::with_context(RenderContext::from_public_url(public_url.as_deref()));
 
         {
             // The futures stay owned by this pass: eviction drops in-flight

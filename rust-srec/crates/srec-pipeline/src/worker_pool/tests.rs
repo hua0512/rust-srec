@@ -1051,6 +1051,8 @@ async fn late_failures_preserve_terminal_jobs_and_do_not_emit_events() {
         let facts = JobFacts {
             id: job.id.clone(),
             job_type: job.job_type,
+            session_id: None,
+            streamer_name: None,
             processor_name: "noop",
             dag_step_execution_id: None,
             retry_count: 0,
@@ -1818,6 +1820,8 @@ async fn zero_backoff_retry_orders_retry_scheduled_before_reenqueue() {
                                 job_id: due_job.id.clone(),
                                 job_type: due_job.job_type.clone(),
                                 streamer_id: due_job.streamer_id.clone(),
+                                session_id: None,
+                                streamer_name: None,
                             });
                         })
                         .await

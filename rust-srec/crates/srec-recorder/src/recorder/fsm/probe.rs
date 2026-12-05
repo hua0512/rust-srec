@@ -179,6 +179,7 @@ impl StreamerFsm {
                 session_id,
                 title: payload.title.clone(),
                 category: payload.category.clone(),
+                cover_url: payload.cover_url.clone(),
                 hysteresis_duration_secs,
                 now: ctx.wall_now,
             };
@@ -260,6 +261,7 @@ impl StreamerFsm {
             category: payload.category.clone(),
             current_avatar: self.config.avatar_url.clone(),
             new_avatar: payload.avatar.clone(),
+            cover_url: payload.cover_url.clone(),
             credential_binding: payload.credential_binding.clone(),
             now: ctx.wall_now,
         };
