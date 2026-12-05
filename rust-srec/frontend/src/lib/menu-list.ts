@@ -115,7 +115,7 @@ export function getMenuList(_pathname: string, i18n: I18n): Group[] {
     },
 
     {
-      groupLabel: i18n._(msg`Settings`),
+      groupLabel: i18n._(msg`System`),
       menus: [
         {
           href: '/system/health',
@@ -124,7 +124,7 @@ export function getMenuList(_pathname: string, i18n: I18n): Group[] {
         },
         {
           href: '/config',
-          label: i18n._(msg`Configuration`),
+          label: i18n._(msg`Settings`),
           icon: Settings,
         },
         {

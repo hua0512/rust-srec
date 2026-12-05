@@ -35,6 +35,7 @@ import { InputWithUnit } from '@/components/ui/input-with-unit';
 import {
   CONFIG_DESCRIPTION,
   CONFIG_INPUT,
+  CONFIG_SELECT_CONTENT,
   CONFIG_SELECT_TRIGGER,
   ConfigFieldLabel,
   ConfigSectionHeading,
@@ -91,14 +92,14 @@ export const ConcurrencyCard = memo(() => {
       iconColor="text-green-500"
       iconBgColor="bg-green-500/10"
     >
-      <div className="space-y-8">
+      <div className="space-y-6">
         <section className="space-y-4">
           <ConfigSectionHeading icon={Gauge}>
             <Trans>Concurrency</Trans>
           </ConfigSectionHeading>
 
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 gap-6 @sm:grid-cols-2 @3xl:grid-cols-4">
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 gap-5 @sm:grid-cols-2 @3xl:grid-cols-4">
               <FormField
                 name="max_concurrent_downloads"
                 render={({ field }) => (
@@ -289,7 +290,7 @@ export const ConcurrencyCard = memo(() => {
           </ConfigSectionHeading>
 
           <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-6 @md:grid-cols-2 @2xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 @md:grid-cols-2 @2xl:grid-cols-3">
               <FormField
                 name="pipeline_cpu_job_timeout_secs"
                 render={({ field }) => (
@@ -404,7 +405,7 @@ export const ConcurrencyCard = memo(() => {
             <Trans>Engine & Hardware</Trans>
           </ConfigSectionHeading>
 
-          <div className="grid grid-cols-1 gap-6 @md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 @md:grid-cols-2">
             <FormField
               name="default_download_engine"
               render={({ field }) => (
@@ -424,7 +425,7 @@ export const ConcurrencyCard = memo(() => {
                         />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
+                    <SelectContent className={CONFIG_SELECT_CONTENT}>
                       {engines?.map((engine) => (
                         <SelectItem key={engine.id} value={engine.name}>
                           {engine.name} ({engine.engine_type})

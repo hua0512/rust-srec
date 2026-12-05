@@ -1,22 +1,24 @@
 import { memo } from 'react';
-import { getRouteApi } from '@tanstack/react-router';
 import { useFormContext } from 'react-hook-form';
 import { Trans } from '@lingui/react/macro';
 import { Layers } from 'lucide-react';
+import type { Stage } from '@/api/schemas';
 import { SettingsCard } from '../settings-card';
 import { PipelineTabsSection } from '../shared/pipeline-tabs-section';
 
 /** The global value is the last layer, so it inherits from nothing. */
 const GLOBAL_RECORD_DANMU = { field: 'record_danmu', inherits: [] } as const;
 
-const globalRoute = getRouteApi('/_authed/_dashboard/config/global');
+interface PipelineConfigCardProps {
+  initialStage?: Stage;
+  onInitialStageShown?: () => void;
+}
 
-export const PipelineConfigCard = memo(() => {
-  const form = useFormContext();
-  const { stage } = globalRoute.useSearch();
+export const PipelineConfigCard = memo(
+  ({ initialStage, onInitialStageShown }: PipelineConfigCardProps) => {
+    const form = useFormContext();
 
-  return (
-    <div className="space-y-6">
+    return (
       <SettingsCard
         title={<Trans>Post-processing</Trans>}
         description={
@@ -43,13 +45,14 @@ export const PipelineConfigCard = memo(() => {
               session: 'global_session_pipeline',
             }}
             recordDanmu={GLOBAL_RECORD_DANMU}
-            initialStage={stage}
+            initialStage={initialStage}
+            onInitialStageShown={onInitialStageShown}
             scope="global"
           />
         </div>
       </SettingsCard>
-    </div>
-  );
-});
+    );
+  },
+);
 
 PipelineConfigCard.displayName = 'PipelineConfigCard';

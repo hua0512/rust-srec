@@ -6,9 +6,9 @@ import {
   FormItem,
   FormMessage,
 } from '@/components/ui/form';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import { SETTING_ROW_CLASS } from '@/components/ui/switch-card';
 import { Textarea } from '@/components/ui/textarea';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
@@ -16,6 +16,7 @@ import { useLingui } from '@lingui/react';
 import { ChartColumn } from 'lucide-react';
 import { useWatch } from 'react-hook-form';
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
+import { SettingsCard } from '../settings-card';
 import {
   CONFIG_DESCRIPTION,
   CONFIG_INPUT,
@@ -84,6 +85,7 @@ function IgnoredWordsField<TFieldValues extends FieldValues>({
           <FormControl>
             <Textarea
               rows={3}
+              className="rounded-lg border-border/70 bg-background/80 shadow-none focus:bg-background transition-colors"
               placeholder={i18n._(msg`One word per line`)}
               value={draft}
               onChange={(event) => {
@@ -164,31 +166,22 @@ function DanmuStatisticsCardImpl<TFieldValues extends FieldValues>({
   );
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
-            <ChartColumn className="w-5 h-5" />
-          </div>
-          <div className="space-y-1">
-            <CardTitle className="text-lg">
-              <Trans>Danmu Statistics</Trans>
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">
-              <Trans>
-                How chat activity is summarised on the session page.
-              </Trans>
-            </p>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="@container space-y-6">
+    <SettingsCard
+      title={<Trans>Danmu Statistics</Trans>}
+      description={
+        <Trans>How chat activity is summarised on the session page.</Trans>
+      }
+      icon={ChartColumn}
+      iconColor="text-blue-600 dark:text-blue-400"
+      iconBgColor="bg-blue-500/10"
+    >
+      <div className="space-y-5">
         <FormField
           control={form.control}
           name={path('enabled')}
           render={({ field }) => (
-            <FormItem className="flex items-center justify-between gap-4">
-              <div className="space-y-1">
+            <FormItem className={SETTING_ROW_CLASS}>
+              <div className="min-w-0 space-y-1">
                 <ConfigFieldLabel>
                   <Trans>Collect statistics</Trans>
                 </ConfigFieldLabel>
@@ -201,6 +194,7 @@ function DanmuStatisticsCardImpl<TFieldValues extends FieldValues>({
               </div>
               <FormControl>
                 <Switch
+                  className="shrink-0"
                   checked={field.value ?? true}
                   onCheckedChange={field.onChange}
                 />
@@ -209,7 +203,7 @@ function DanmuStatisticsCardImpl<TFieldValues extends FieldValues>({
           )}
         />
 
-        <div className="grid grid-cols-1 @md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 @md:grid-cols-2 gap-5">
           {numberField(
             'top_talkers',
             <Trans>Top chatters to keep</Trans>,
@@ -247,8 +241,8 @@ function DanmuStatisticsCardImpl<TFieldValues extends FieldValues>({
         </div>
 
         <IgnoredWordsField form={form} name={path('extra_stop_words')} />
-      </CardContent>
-    </Card>
+      </div>
+    </SettingsCard>
   );
 }
 

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 
 /** The bordered label-and-control row shared by switch-style settings. */
 export const SETTING_ROW_CLASS =
-  'flex flex-row items-center justify-between gap-4 rounded-xl border border-border/50 bg-background/50 px-4 py-3 shadow-sm';
+  'flex flex-row items-center justify-between gap-4 rounded-xl border border-border/60 bg-muted/20 px-4 py-3 transition-colors hover:bg-muted/35';
 
 export interface SwitchCardProps {
   label: React.ReactNode;

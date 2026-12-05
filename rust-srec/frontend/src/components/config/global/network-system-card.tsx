@@ -52,14 +52,14 @@ export const NetworkSystemCard = memo(() => {
       iconColor="text-purple-500"
       iconBgColor="bg-purple-500/10"
     >
-      <div className="space-y-8">
+      <div className="space-y-6">
         <section className="space-y-4">
           <ConfigSectionHeading icon={Activity}>
             <Trans>Monitoring</Trans>
           </ConfigSectionHeading>
 
           {/* Three fields, so a three-up grid — a two-up left the last one beside an empty cell. */}
-          <div className="grid grid-cols-1 gap-6 @md:grid-cols-2 @2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 @md:grid-cols-2 @2xl:grid-cols-3">
             <FormField
               name="streamer_check_delay_ms"
               render={({ field }) => (

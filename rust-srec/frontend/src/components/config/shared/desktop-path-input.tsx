@@ -107,7 +107,7 @@ export const DesktopPathInput = React.forwardRef<
       <Button
         type="button"
         variant="outline"
-        className="h-11 shrink-0 px-3"
+        className="h-10 shrink-0 rounded-lg px-3"
         disabled={disabled || isPicking}
         aria-label={browseTitle}
         title={browseTitle}
@@ -123,7 +123,7 @@ export const DesktopPathInput = React.forwardRef<
           type="button"
           variant="outline"
           size="icon"
-          className="h-11 w-11 shrink-0"
+          className="h-10 w-10 shrink-0 rounded-lg"
           disabled={disabled || isOpening || existingFolder.length === 0}
           aria-label={openFolderLabel}
           title={openFolderLabel}

@@ -10,7 +10,10 @@ import {
 import { InputWithUnit } from '@/components/ui/input-with-unit';
 import { HardDrive } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
-import { ConfigFieldLabel } from '@/components/config/shared/config-field';
+import {
+  CONFIG_DESCRIPTION,
+  ConfigFieldLabel,
+} from '@/components/config/shared/config-field';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 
@@ -24,7 +27,7 @@ export const ResourceLimitsCard = memo(() => {
       iconColor="text-orange-500"
       iconBgColor="bg-orange-500/10"
     >
-      <div className="space-y-6">
+      <div className="grid grid-cols-1 @md:grid-cols-3 gap-5">
         <FormField
           name="min_segment_size_bytes"
           render={({ field }) => (
@@ -40,6 +43,12 @@ export const ResourceLimitsCard = memo(() => {
                   placeholder="0"
                 />
               </FormControl>
+              <FormDescription className={CONFIG_DESCRIPTION}>
+                <Trans>
+                  Smaller files are deleted unless ended by a stream resolution
+                  or codec change.
+                </Trans>
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -59,8 +68,10 @@ export const ResourceLimitsCard = memo(() => {
                   placeholder={i18n._(msg`Unlimited`)}
                 />
               </FormControl>
-              <FormDescription className="text-xs">
-                <Trans>0 = Unlimited</Trans>
+              <FormDescription className={CONFIG_DESCRIPTION}>
+                <Trans>
+                  Split recording after this duration. 0 = Unlimited.
+                </Trans>
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -81,6 +92,12 @@ export const ResourceLimitsCard = memo(() => {
                   placeholder="0"
                 />
               </FormControl>
+              <FormDescription className={CONFIG_DESCRIPTION}>
+                <Trans>
+                  Split recording into a new file after this size. 0 =
+                  Unlimited.
+                </Trans>
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}

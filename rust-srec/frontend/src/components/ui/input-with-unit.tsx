@@ -181,7 +181,7 @@ export function InputWithUnit({
   return (
     <div
       className={cn(
-        'flex h-11 items-center rounded-xl border border-input bg-transparent shadow-sm ring-offset-background focus-within:border-primary focus-within:ring-1 focus-within:ring-ring',
+        'flex h-10 items-center rounded-lg border border-border/70 bg-background/80 shadow-none ring-offset-background transition-colors focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50',
         className,
       )}
       {...props}

@@ -9,6 +9,7 @@ import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
 import { CardSkeleton } from '@/components/shared/card-skeleton';
+import { SettingsCard } from '@/components/config/settings-card';
 import { TemplateCard } from '@/components/config/templates/template-card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -112,27 +113,38 @@ function TemplatesConfigPage() {
 
   return (
     <div className="space-y-6">
-      {/* Search Bar and Create Button */}
-      <div className="flex items-center gap-4">
-        <SearchInput
-          defaultValue={debouncedSearch}
-          onSearch={(value) => updateSearch({ q: value || undefined })}
-          placeholder={i18n._(msg`Search templates...`)}
-          className="flex-1 max-w-sm"
-        />
-        <Badge
-          variant="secondary"
-          className="h-9 px-3 text-sm whitespace-nowrap"
-        >
-          {filteredTemplates.length} <Trans>templates</Trans>
-        </Badge>
-        <Link to="/config/templates/create">
-          <Button className="gap-2">
-            <Plus className="w-4 h-4" />
-            <Trans>Create</Trans>
-          </Button>
-        </Link>
-      </div>
+      <SettingsCard
+        title={<Trans>Templates</Trans>}
+        description={
+          <Trans>
+            Reusable recording, engine, and post-processing presets shared
+            across streamers.
+          </Trans>
+        }
+        icon={LayoutTemplate}
+        tone="hero"
+        badge={
+          <Badge variant="secondary" className="text-xs font-mono h-5 px-2">
+            {filteredTemplates.length}
+          </Badge>
+        }
+        action={
+          <div className="flex flex-wrap items-center gap-2.5 w-full @lg:w-auto shrink-0">
+            <SearchInput
+              defaultValue={debouncedSearch}
+              onSearch={(value) => updateSearch({ q: value || undefined })}
+              placeholder={i18n._(msg`Search templates...`)}
+              className="flex-1 min-w-[200px] @lg:w-60"
+            />
+            <Button asChild className="gap-2 shrink-0">
+              <Link to="/config/templates/create">
+                <Plus className="w-4 h-4" />
+                <Trans>Create</Trans>
+              </Link>
+            </Button>
+          </div>
+        }
+      />
 
       <AnimatePresence mode="wait">
         {error && !templates ? (
