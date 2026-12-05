@@ -12,11 +12,7 @@ import {
   updateLicense,
 } from '@/server/functions/license';
 import { getSystemHealth } from '@/server/functions/system';
-import {
-  chooseOption,
-  newQueryClient,
-  renderWithProviders,
-} from '@/test/render';
+import { newQueryClient, renderWithProviders } from '@/test/render';
 import { LicensePanel } from '../license-panel';
 
 vi.mock('sonner', () => ({
@@ -205,7 +201,8 @@ describe('Settings License capability gating and management', () => {
       ).toHaveTextContent('enabled');
     });
 
-    expect(tokenInput).toHaveValue('');
+    // Activation collapses the key drawer once the license becomes active.
+    expect(screen.queryByLabelText('License token')).not.toBeInTheDocument();
     expect(screen.getByText('lic_abcd')).toBeInTheDocument();
   });
 
@@ -237,6 +234,7 @@ describe('Settings License capability gating and management', () => {
       { client },
     );
 
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage key' }));
     const removeButton = await screen.findByRole('button', {
       name: 'Remove license',
     });
@@ -258,7 +256,7 @@ describe('Settings License capability gating and management', () => {
     });
   });
 
-  it('skips redundant PUT when re-selecting the active network route and clears stale conflict notices on route change', async () => {
+  it('skips redundant PUT when re-selecting the active network route, disables unavailable Asia route, and clears stale conflict notices on route change', async () => {
     const client = newQueryClient();
     const initial = makeLicense({
       status: 'active',
@@ -268,7 +266,7 @@ describe('Settings License capability gating and management', () => {
     const updated = makeLicense({
       status: 'active',
       source: 'file',
-      network_route: 'asia',
+      network_route: 'global',
     });
     client.setQueryData(
       queryKeys.health,
@@ -289,62 +287,45 @@ describe('Settings License capability gating and management', () => {
 
     renderWithProviders(<LicensePanel />, { client });
 
-    const routeTrigger = await screen.findByRole('combobox', {
-      name: 'Network route',
-    });
-    await chooseOption(routeTrigger, 'Auto');
+    const autoBtn = await screen.findByRole('button', { name: 'Auto' });
+    const globalBtn = screen.getByRole('button', { name: 'Global' });
+    const asiaBtn = screen.getByRole('button', { name: /Asia/ });
+
+    expect(autoBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(asiaBtn).toBeDisabled();
+
+    fireEvent.click(autoBtn);
     expect(updateLicense).not.toHaveBeenCalled();
 
-    await chooseOption(routeTrigger, 'Global');
+    fireEvent.click(globalBtn);
     expect(
       await screen.findByText('Route locked by pending verification'),
     ).toBeInTheDocument();
 
-    await chooseOption(routeTrigger, 'Asia');
+    fireEvent.click(globalBtn);
     await waitFor(() => {
       expect(updateLicense).toHaveBeenLastCalledWith({
-        data: { network_route: 'asia' },
+        data: { network_route: 'global' },
       });
       expect(
         screen.queryByText('License change rejected'),
       ).not.toBeInTheDocument();
     });
+    expect(globalBtn).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('marks the token input read-only for env-managed licenses and drops the conflict banner once 409 resyncs to env', async () => {
-    const envClient = newQueryClient();
+  it('hides key mutation controls for env-managed licenses and drops the conflict banner once 409 resyncs to env', async () => {
     const envLicense = makeLicense({
       status: 'updates_expired',
       source: 'env',
       license_id: 'lic_env01',
       offline: true,
     });
-    envClient.setQueryData(
-      queryKeys.health,
-      makeHealth(['license_management'], envLicense),
-    );
-    vi.mocked(getLicenseStatus).mockResolvedValue(envLicense);
 
-    const first = renderWithProviders(<LicensePanel />, { client: envClient });
-
-    const envInput = await screen.findByLabelText('License token');
-    expect(envInput).toHaveAttribute('readonly');
-    expect(
-      screen.getByText('Managed by environment variable'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Offline mode')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: 'Replace license' }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole('button', { name: 'Remove license' }),
-    ).toBeDisabled();
-    first.unmount();
-
-    // A stale UI that sends a write against an env-managed server receives 409,
-    // resyncs to the server's read-only env state, and does not leave a
+    // A stale UI with the key drawer open that sends a write against an
+    // env-managed server receives 409, resyncs to the server's read-only env
+    // state, force-closes the drawer, hides Manage key, and does not leave a
     // duplicate red conflict alert stacked under the env-managed notice.
-    vi.mocked(getLicenseStatus).mockReset();
     const conflictClient = newQueryClient();
     const fileLicense = makeLicense({
       status: 'active',
@@ -369,6 +350,7 @@ describe('Settings License capability gating and management', () => {
 
     renderWithProviders(<LicensePanel />, { client: conflictClient });
 
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage key' }));
     const tokenInput = await screen.findByLabelText('License token');
     fireEvent.change(tokenInput, { target: { value: 'srec_new_token' } });
     fireEvent.click(screen.getByRole('button', { name: 'Replace license' }));
@@ -376,9 +358,10 @@ describe('Settings License capability gating and management', () => {
     await waitFor(() => {
       expect(getLicenseStatus).toHaveBeenCalledTimes(2);
       expect(getSystemHealth).toHaveBeenCalledTimes(1);
-      expect(screen.getByLabelText('License token')).toHaveAttribute(
-        'readonly',
-      );
+      expect(screen.queryByLabelText('License token')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Manage key' }),
+      ).not.toBeInTheDocument();
       expect(
         screen.getByText('Managed by environment variable'),
       ).toBeInTheDocument();
