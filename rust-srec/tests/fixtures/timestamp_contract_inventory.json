@@ -288,7 +288,8 @@
       "default_extractor",
       "danmu_statistics",
       "proxy_route",
-      "proxy_id"
+      "proxy_id",
+      "public_url"
     ]
   },
   "job": {
@@ -647,6 +648,21 @@
       "avatar",
       "proxy_route",
       "proxy_id"
+    ]
+  },
+  "telegram_session_cards": {
+    "required_epoch_ms": [
+      "updated_at"
+    ],
+    "nullable_epoch_ms": [],
+    "non_timestamp_columns": [
+      "channel_id",
+      "session_id",
+      "chat_id",
+      "message_id",
+      "message_thread_id",
+      "has_photo",
+      "state_json"
     ]
   },
   "template_config": {

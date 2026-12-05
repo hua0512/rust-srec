@@ -156,7 +156,14 @@ impl NotificationService {
         let mut subscriptions_by_event: HashMap<String, Vec<String>> = HashMap::new();
         let mut migrations = Vec::new();
         for db_channel in db_channels {
-            let runtime = match self.build_runtime_channel_from_db(&db_channel) {
+            let raw_subscriptions = repo.get_subscriptions_for_channel(&db_channel.id).await?;
+            let subscribed_to_stream_online = raw_subscriptions
+                .iter()
+                .filter_map(|raw| canonicalize_subscription_event_name(raw))
+                .any(|canonical| canonical == "stream_online");
+            let runtime = match self
+                .build_runtime_channel_from_db(&db_channel, subscribed_to_stream_online)
+            {
                 Ok(Some(channel)) => channel,
                 Ok(None) => continue,
                 Err(error) => {
@@ -165,7 +172,7 @@ impl NotificationService {
                     continue;
                 }
             };
-            for raw_event in repo.get_subscriptions_for_channel(&db_channel.id).await? {
+            for raw_event in raw_subscriptions {
                 let Some(canonical) = canonicalize_subscription_event_name(&raw_event) else {
                     warn!(channel_id = %db_channel.id, event = %raw_event, "Skipping unknown notification subscription");
                     continue;
@@ -230,6 +237,7 @@ impl NotificationService {
     fn build_runtime_channel_from_db(
         &self,
         db_channel: &NotificationChannelDbModel,
+        subscribed_to_stream_online: bool,
     ) -> Result<Option<Arc<RuntimeChannel>>> {
         let settings_json: Value = serde_json::from_str(&db_channel.settings)?;
         let enabled = settings_json
@@ -378,6 +386,9 @@ impl NotificationService {
                         show_action_buttons,
                     },
                     route.clone(),
+                )
+                .with_stream_online_handoff(
+                    subscribed_to_stream_online && min_priority <= NotificationPriority::Normal,
                 );
                 if let Some(repo) = self.notification_repo.as_ref() {
                     channel = channel.with_persistence(db_channel.id.clone(), repo.clone());

@@ -276,7 +276,7 @@ impl SessionCardState {
                 if cover_url.is_some() {
                     self.cover_url = cover_url.clone();
                 }
-                if self.phase != SessionCardPhase::Recording {
+                if matches!(self.phase, SessionCardPhase::Live | SessionCardPhase::Ended) {
                     self.phase = SessionCardPhase::Live;
                 }
                 self.ended_at = None;

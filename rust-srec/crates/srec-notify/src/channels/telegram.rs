@@ -21,6 +21,7 @@ mod media;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
+use std::time::Duration;
 
 use async_trait::async_trait;
 use dashmap::DashMap;
@@ -50,6 +51,13 @@ const TELEGRAM_API_BASE: &str = "https://api.telegram.org";
 const CARD_RETENTION_MS: i64 = 7 * 24 * 60 * 60 * 1000;
 const CARD_PRUNE_INTERVAL_MS: i64 = 60 * 60 * 1000;
 const MAX_IN_MEMORY_CARDS: usize = 256;
+/// Maximum time a fast in-memory download event waits for a concurrent durable
+/// `StreamOnline` outbox event to create the initial session live card (cover
+/// photo and stream topic) before creating a fallback card itself.
+const STREAM_ONLINE_HANDOFF_TIMEOUT: Duration = Duration::from_secs(2);
+/// Cap concurrent handoff waiters well below `NotificationService`'s channel
+/// send limit so a burst of starting sessions cannot starve `StreamOnline`.
+const MAX_STREAM_ONLINE_HANDOFF_WAITERS: usize = 4;
 
 /// Bot API origins that replace [`TELEGRAM_API_BASE`], by bot token.
 static API_BASE_OVERRIDES: RwLock<BTreeMap<String, String>> = RwLock::new(BTreeMap::new());
@@ -236,6 +244,9 @@ pub struct TelegramChannel {
     channel_id: Option<String>,
     repo: Option<Arc<dyn NotificationRepository>>,
     session_locks: DashMap<String, Arc<tokio::sync::Mutex<()>>>,
+    session_card_ready: DashMap<String, Arc<tokio::sync::Notify>>,
+    handoff_waiters: tokio::sync::Semaphore,
+    expect_stream_online_card: bool,
     memory_cards: DashMap<String, StoredCard>,
     last_prune_ms: AtomicI64,
 }
@@ -249,6 +260,9 @@ impl TelegramChannel {
             channel_id: None,
             repo: None,
             session_locks: DashMap::new(),
+            session_card_ready: DashMap::new(),
+            handoff_waiters: tokio::sync::Semaphore::new(MAX_STREAM_ONLINE_HANDOFF_WAITERS),
+            expect_stream_online_card: false,
             memory_cards: DashMap::new(),
             last_prune_ms: AtomicI64::new(0),
         }
@@ -262,6 +276,14 @@ impl TelegramChannel {
     ) -> Self {
         self.channel_id = Some(channel_id);
         self.repo = Some(repo);
+        self
+    }
+
+    /// Enable brief handoff waiting so fast in-memory download progress events
+    /// let a concurrent durable `StreamOnline` event create the initial session
+    /// card (with cover photo and stream topic) first.
+    pub fn with_stream_online_handoff(mut self, enabled: bool) -> Self {
+        self.expect_stream_online_card = enabled;
         self
     }
 
@@ -320,6 +342,28 @@ impl TelegramChannel {
             .entry(session_id.to_owned())
             .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(())))
             .clone()
+    }
+
+    fn session_card_notifier(&self, session_id: &str) -> Arc<tokio::sync::Notify> {
+        if self.session_card_ready.len() > MAX_IN_MEMORY_CARDS {
+            self.session_card_ready
+                .retain(|_, notifier| Arc::strong_count(notifier) > 1);
+        }
+        self.session_card_ready
+            .entry(session_id.to_owned())
+            .or_insert_with(|| Arc::new(tokio::sync::Notify::new()))
+            .clone()
+    }
+
+    fn should_wait_for_stream_online(&self, event: &NotificationEvent) -> bool {
+        self.expect_stream_online_card
+            && matches!(
+                event,
+                NotificationEvent::DownloadStarted { .. }
+                    | NotificationEvent::SegmentStarted { .. }
+                    | NotificationEvent::SegmentCompleted { .. }
+                    | NotificationEvent::DownloadCompleted { .. }
+            )
     }
 
     /// Build a standalone `sendMessage` JSON payload for `event`.
@@ -578,12 +622,35 @@ impl TelegramChannel {
             public_url: rendered.public_url.clone(),
         };
         let lock = self.session_lock(session_id);
-        let _guard = lock.lock().await;
+        let mut guard = lock.lock().await;
 
-        let existing = self
+        let mut existing = self
             .load_card(session_id)
             .await
             .filter(|c| c.chat_id == self.config.chat_id);
+
+        if existing.is_none()
+            && self.should_wait_for_stream_online(event)
+            && let Ok(handoff_permit) = self.handoff_waiters.try_acquire()
+        {
+            let ready = self.session_card_notifier(session_id);
+            let notified = ready.notified();
+            tokio::pin!(notified);
+            // Register the waiter before releasing `session_lock` so a concurrent
+            // `StreamOnline` cannot save the card and notify between unlock and await.
+            notified.as_mut().enable();
+            drop(guard);
+
+            let _ = tokio::time::timeout(STREAM_ONLINE_HANDOFF_TIMEOUT, notified).await;
+            drop(handoff_permit);
+
+            guard = lock.lock().await;
+            existing = self
+                .load_card(session_id)
+                .await
+                .filter(|c| c.chat_id == self.config.chat_id);
+        }
+        let _guard = guard;
         let mut state = existing
             .as_ref()
             .map(|c| c.state.clone())
@@ -699,6 +766,9 @@ impl TelegramChannel {
                     state,
                 };
                 self.save_card(session_id, &card).await;
+                if let Some((_, notifier)) = self.session_card_ready.remove(session_id) {
+                    notifier.notify_waiters();
+                }
                 active_card = Some(card);
             }
         }
@@ -947,5 +1017,136 @@ mod tests {
         let (text, retained) = truncate_message(&"😀".repeat(3000), TELEGRAM_MESSAGE_LIMIT);
         assert!(text.ends_with(TRUNCATION_SUFFIX));
         assert_eq!(retained % 2, 0, "no surrogate pair is split");
+    }
+
+    #[tokio::test]
+    async fn download_started_waits_for_concurrent_stream_online_card_handoff() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let recorded = Arc::new(tokio::sync::Mutex::new(Vec::<(String, Value)>::new()));
+        let recorded_srv = recorded.clone();
+        let server = tokio::spawn(async move {
+            for _ in 0..2 {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut buf = Vec::new();
+                let mut chunk = [0u8; 4096];
+                let mut expected_len = None;
+                let mut header_end = None;
+                loop {
+                    let n = socket.read(&mut chunk).await.unwrap();
+                    if n == 0 {
+                        break;
+                    }
+                    buf.extend_from_slice(&chunk[..n]);
+                    if header_end.is_none()
+                        && let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n")
+                    {
+                        header_end = Some(pos + 4);
+                        let headers = String::from_utf8_lossy(&buf[..pos]);
+                        for line in headers.lines() {
+                            if let Some((name, val)) = line.split_once(':')
+                                && name.eq_ignore_ascii_case("content-length")
+                            {
+                                expected_len = val.trim().parse::<usize>().ok();
+                            }
+                        }
+                    }
+                    if let (Some(h_end), Some(len)) = (header_end, expected_len)
+                        && buf.len() >= h_end + len
+                    {
+                        break;
+                    }
+                }
+                let h_end = header_end.unwrap_or(buf.len());
+                let req_line = String::from_utf8_lossy(&buf[..h_end])
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned();
+                let path = req_line
+                    .split_whitespace()
+                    .nth(1)
+                    .unwrap_or_default()
+                    .to_owned();
+                let body: Value = serde_json::from_slice(&buf[h_end..]).unwrap_or(Value::Null);
+                recorded_srv.lock().await.push((path, body));
+
+                let resp_body = r#"{"ok":true,"result":{"message_id":42,"chat":{"id":-100123}}}"#;
+                let resp = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    resp_body.len(),
+                    resp_body
+                );
+                let _ = socket.write_all(resp.as_bytes()).await;
+            }
+        });
+
+        let bot_token = "9999:unit-handoff-race-token";
+        override_telegram_api_base(bot_token, &format!("http://{addr}"));
+        let ch = Arc::new(
+            TelegramChannel::new(
+                TelegramConfig {
+                    enabled: true,
+                    bot_token: bot_token.to_string(),
+                    chat_id: "-100123".to_string(),
+                    min_priority: NotificationPriority::Low,
+                    locale: Some("en".to_string()),
+                    session_live_card: true,
+                    send_cover_photo: false,
+                    topic_routes: TelegramTopicRoutes {
+                        stream: Some(10),
+                        download: Some(20),
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                },
+                crate::channels::DeliveryRoute::Fixed(
+                    srec_core::domain::proxy::ProxyTarget::Direct,
+                ),
+            )
+            .with_stream_online_handoff(true),
+        );
+
+        let started = NotificationEvent::DownloadStarted {
+            streamer_id: "s1".into(),
+            streamer_name: "Ace".into(),
+            session_id: "sess-race".into(),
+            timestamp: jiff::Timestamp::now(),
+        };
+        let online = NotificationEvent::StreamOnline {
+            streamer_id: "s1".into(),
+            streamer_name: "Ace".into(),
+            title: "Live now".into(),
+            category: Some("Games".into()),
+            timestamp: jiff::Timestamp::now(),
+            session_id: Some("sess-race".into()),
+            streamer_url: None,
+            platform: Some("twitch".into()),
+            cover_url: None,
+        };
+
+        let ch_dl = ch.clone();
+        let dl_task = tokio::spawn(async move { ch_dl.send(&started).await });
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        ch.send(&online).await.unwrap();
+        tokio::time::timeout(Duration::from_secs(5), dl_task)
+            .await
+            .expect("download task finishes promptly")
+            .unwrap()
+            .unwrap();
+        tokio::time::timeout(Duration::from_secs(5), server)
+            .await
+            .expect("mock Bot API receives both requests")
+            .unwrap();
+
+        let calls = recorded.lock().await;
+        assert_eq!(calls.len(), 2, "{calls:?}");
+        assert!(calls[0].0.ends_with("/sendMessage"), "{calls:?}");
+        assert_eq!(calls[0].1["message_thread_id"], 10);
+        assert!(calls[1].0.ends_with("/editMessageText"), "{calls:?}");
+        assert_eq!(calls[1].1["message_id"], 42);
     }
 }
