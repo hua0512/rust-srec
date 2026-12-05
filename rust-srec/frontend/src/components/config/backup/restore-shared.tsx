@@ -25,6 +25,22 @@ const STAT_CHANGE_COLORS: Record<StatChange, string> = {
 };
 
 /**
+ * Triggers a browser file download from an in-memory Blob.
+ * Delays revoking the object URL because older Safari versions can abort the
+ * download if the URL is revoked synchronously after `.click()`.
+ */
+export function triggerFileDownload(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
  * Invalidate every query root that a configuration import or cloud restore can write.
  * Imports are not broadcast on the live event stream, so this is the only refresh these views get.
  */

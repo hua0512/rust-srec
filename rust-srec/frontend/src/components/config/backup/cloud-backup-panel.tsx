@@ -76,7 +76,11 @@ function isFeatureNotEnabledError(error: unknown): boolean {
 }
 
 function shortBackupId(id: string): string {
-  return id.length > 14 ? id.slice(0, 14) : id;
+  const firstSegment = id.split('-')[0];
+  if (firstSegment && firstSegment.length >= 6 && firstSegment.length <= 12) {
+    return firstSegment;
+  }
+  return id.length > 12 ? id.slice(0, 12).replace(/-+$/, '') : id;
 }
 
 /**
@@ -322,14 +326,20 @@ export function CloudBackupPanel() {
   };
 
   const versionPercent =
-    quota && quota.max_versions > 0
-      ? Math.min(100, Math.round((quota.count / quota.max_versions) * 100))
+    quota && quota.max_versions > 0 && quota.count > 0
+      ? Math.max(
+          2,
+          Math.min(100, Math.round((quota.count / quota.max_versions) * 100)),
+        )
       : 0;
   const bytesPercent =
-    quota && quota.max_total_bytes > 0
-      ? Math.min(
-          100,
-          Math.round((quota.total_bytes / quota.max_total_bytes) * 100),
+    quota && quota.max_total_bytes > 0 && quota.total_bytes > 0
+      ? Math.max(
+          2,
+          Math.min(
+            100,
+            Math.round((quota.total_bytes / quota.max_total_bytes) * 100),
+          ),
         )
       : 0;
 
@@ -403,6 +413,16 @@ export function CloudBackupPanel() {
                       <Trans context="cloud-backup">Setup required</Trans>
                     </Badge>
                   )}
+
+                  {status.configured && status.install_label && (
+                    <Badge
+                      variant="secondary"
+                      className="font-mono text-[11px] h-5 max-w-[180px] truncate"
+                      title={status.install_label}
+                    >
+                      {status.install_label}
+                    </Badge>
+                  )}
                 </div>
 
                 <p className="text-xs text-muted-foreground leading-snug">
@@ -415,19 +435,6 @@ export function CloudBackupPanel() {
                           <Trans>No snapshots uploaded yet</Trans>
                         )}
                       </span>
-                      {status.install_label && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            <Trans>
-                              Device{' '}
-                              <strong className="font-medium text-foreground">
-                                {status.install_label}
-                              </strong>
-                            </Trans>
-                          </span>
-                        </>
-                      )}
                       {!isReadOnly && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -499,7 +506,7 @@ export function CloudBackupPanel() {
                   <Trans>
                     Offline license mode is active, so no remote cloud backup
                     requests will be sent. You can continue using local JSON
-                    export and import above.
+                    export and import below.
                   </Trans>
                 </AlertDescription>
               </Alert>
@@ -911,7 +918,7 @@ export function CloudBackupPanel() {
                           <span aria-hidden="true">·</span>
                           <code
                             title={item.id}
-                            className="font-mono text-[11px]"
+                            className="font-mono text-[11px] rounded bg-muted/70 px-1.5 py-0.5 text-foreground/80"
                           >
                             {shortBackupId(item.id)}
                           </code>
@@ -975,12 +982,9 @@ export function CloudBackupPanel() {
               remotely.
             </Trans>
           </span>
-          {status.configured && !status.offline && !isReadOnly && (
+          {quota && (
             <span>
-              <Trans>
-                Use Settings above to rename this device or change your sync
-                passphrase.
-              </Trans>
+              <Trans>Retains up to {quota.max_versions} snapshots</Trans>
             </span>
           )}
         </div>

@@ -136,6 +136,7 @@
 - Fixed a session's **Media Timeline** showing a part's end time later than the next part's start time—and hiding real gaps between parts—when post-processing created a thumbnail after the part finished recording.
 - Redesigned the sign-in and **Change Password** pages with a cleaner centred layout that adapts to your chosen theme preset and light or dark mode, adds **Switch language** and **Switch Theme** controls directly on the page, removes the unused password-restore link, and shows live password requirements alongside a **Back to dashboard** link when changing your password voluntarily.
 - Fixed signing in over plain HTTP when the browser drops the session cookie (or following a link that redirects back to sign-in or sign-out) showing a success message while staying on the sign-in page; signing in now reports when the session cookie was not saved, keeps a loading indicator on **Sign In** until the next page opens, and localises the sign-out breadcrumb, error details and initial desktop startup screen.
+- Redesigned the **Backup & Restore** settings page with a cleaner **Local File Backup** card: you can now drag and drop a `.json` backup file straight onto the import area alongside **Select File** and **Export JSON**, invalid JSON files report a clear error before upload, and the page clearly warns that exported files contain platform cookies and saved credentials in plain text.
 
 ## Deployment and desktop
 

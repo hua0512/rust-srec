@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Cloud,
   Copy,
+  Download,
   KeyRound,
   Loader2,
   ShieldCheck,
@@ -54,7 +55,50 @@ import {
   ImportResultSummary,
   RestoreSafetyOptions,
   invalidateAfterConfigImport,
+  triggerFileDownload,
 } from './restore-shared';
+
+export const MAX_RECOVERY_KEY_FILE_BYTES = 64 * 1024;
+
+export function formatRecoveryKeyFile(
+  recoveryKey: string,
+  createdAt = new Date(),
+): string {
+  return [
+    'rust-srec Cloud Backup Recovery Key',
+    `Generated: ${createdAt.toISOString()}`,
+    '',
+    recoveryKey,
+    '',
+    'Store this file in a password manager or offline backup.',
+    'If you forget your sync passphrase, this recovery key is the only way to decrypt your cloud backups.',
+    '',
+  ].join('\n');
+}
+
+/**
+ * Extracts a `SRK1-...` recovery key from a downloaded `.txt` recovery file
+ * or a plain-text file containing only the key (tolerant of spaces/case).
+ */
+export function extractRecoveryKeyFromText(text: string): string | null {
+  for (const rawLine of text.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (/^SRK1(?:[\s-]+[0-9A-Fa-f]{4,})+$/i.test(trimmed)) {
+      return trimmed;
+    }
+  }
+  const inlineMatch = /\bSRK1(?:-[A-Za-z0-9]{2,}){2,}\b/i.exec(text);
+  return inlineMatch ? inlineMatch[0] : null;
+}
+
+function downloadRecoveryKeyFile(recoveryKey: string): void {
+  const now = new Date();
+  const date = now.toISOString().slice(0, 10);
+  const blob = new Blob([formatRecoveryKeyFile(recoveryKey, now)], {
+    type: 'text/plain;charset=utf-8',
+  });
+  triggerFileDownload(blob, `rust-srec-recovery-key-${date}.txt`);
+}
 
 /** One-time modal presenting the generated `SRK1-...` recovery key after initial setup. */
 export function RecoveryKeyDialog({
@@ -67,6 +111,7 @@ export function RecoveryKeyDialog({
   const { i18n } = useLingui();
   const [acknowledged, setAcknowledged] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
   const ackId = useId();
 
   const handleCopy = async () => {
@@ -80,10 +125,22 @@ export function RecoveryKeyDialog({
     }
   };
 
+  const handleDownload = () => {
+    if (!recoveryKey) return;
+    try {
+      downloadRecoveryKeyFile(recoveryKey);
+      setDownloaded(true);
+      toast.success(i18n._(msg`Recovery key downloaded`));
+    } catch {
+      toast.error(i18n._(msg`Failed to download recovery key`));
+    }
+  };
+
   const handleClose = () => {
     if (!acknowledged) return;
     setAcknowledged(false);
     setCopied(false);
+    setDownloaded(false);
     onClose();
   };
 
@@ -128,32 +185,53 @@ export function RecoveryKeyDialog({
           </AlertDescription>
         </Alert>
 
-        <div className="rounded-xl border border-dashed border-primary/40 bg-muted/40 p-3.5 flex items-start justify-between gap-3">
+        <div className="rounded-xl border border-dashed border-primary/40 bg-muted/40 p-3.5 space-y-3">
           <code
             data-testid="cloud-backup-recovery-key"
-            className="font-mono text-xs break-all select-all leading-relaxed"
+            className="block font-mono text-xs break-all select-all leading-relaxed"
           >
             {recoveryKey}
           </code>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void handleCopy()}
-            className="shrink-0 gap-1.5"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                <Trans context="cloud-backup">Copied</Trans>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                <Trans context="cloud-backup">Copy</Trans>
-              </>
-            )}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/50">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void handleCopy()}
+              className="gap-1.5"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <Trans context="cloud-backup">Copied</Trans>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  <Trans context="cloud-backup">Copy</Trans>
+                </>
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleDownload}
+              className="gap-1.5"
+            >
+              {downloaded ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <Trans context="cloud-backup">Downloaded</Trans>
+                </>
+              ) : (
+                <>
+                  <Download className="h-3.5 w-3.5" />
+                  <Trans context="cloud-backup">Download .txt</Trans>
+                </>
+              )}
+            </Button>
+          </div>
         </div>
 
         <div className="flex items-start gap-2.5 rounded-lg border border-border/60 bg-muted/20 p-3">
