@@ -152,6 +152,12 @@ pub struct GlobalConfigDbModel {
     /// non-public address. Runtime-mutable; `stream_proxy_get` reads it per
     /// request, so no restart is required.
     pub stream_proxy_allow_private_targets: bool,
+
+    /// Optional externally reachable base URL of the rust-srec Web UI (for
+    /// example `https://srec.example.com`). External notification channels use
+    /// it to generate deep links to sessions, jobs, and settings. `None` falls
+    /// back to `RUST_SREC_PUBLIC_URL` when set.
+    pub public_url: Option<String>,
 }
 
 impl Default for GlobalConfigDbModel {
@@ -194,6 +200,7 @@ impl Default for GlobalConfigDbModel {
             queue_freshness_threshold_ms: 60_000, // 1 minute
             gpu_health_probe_interval_secs: 30,   // matches DEFAULT_GATE_COOLDOWN_SECS
             stream_proxy_allow_private_targets: false,
+            public_url: None,
         }
     }
 }

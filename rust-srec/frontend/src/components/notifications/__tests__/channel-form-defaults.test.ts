@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS } from '../channel-form';
-import { EmailSettingsSchema } from '@/api/schemas/notifications';
+import {
+  EmailSettingsSchema,
+  TelegramSettingsSchema,
+} from '@/api/schemas/notifications';
 
 describe('channel form defaults', () => {
   it('seeds Email with the keys EmailChannelSettings requires', () => {
@@ -14,6 +17,35 @@ describe('channel form defaults', () => {
     });
 
     expect(result.success).toBe(true);
+  });
+
+  it('seeds Telegram defaults that round-trip and coerces topic ID inputs', () => {
+    const base = {
+      ...DEFAULT_SETTINGS.Telegram,
+      bot_token: '123456:ABC-DEF',
+      chat_id: '-1001234567890',
+    };
+
+    expect(TelegramSettingsSchema.safeParse(base).success).toBe(true);
+
+    // Topic IDs coerce numeric form strings to integers and empty strings to null
+    // (avoiding JS `Number('') === 0` which would fail `.positive()` when clearing a field).
+    const validTopics = TelegramSettingsSchema.safeParse({
+      ...base,
+      message_thread_id: '42',
+      topic_routes: {
+        stream: '101',
+        download: '',
+      },
+    });
+    expect(validTopics.success).toBe(true);
+    if (validTopics.success) {
+      expect(validTopics.data.message_thread_id).toBe(42);
+      expect(validTopics.data.topic_routes).toEqual({
+        stream: 101,
+        download: null,
+      });
+    }
   });
 });
 

@@ -25,7 +25,7 @@ notification:
       unrecoverable: "%{error_message}"
   download_cancelled:
     title: "⏹️ 已取消 %{streamer_name} 的录制"
-    description: "会话:%{session_id}"
+    description: "会话：%{session_id}"
   download_rejected:
     title: "🚫 %{streamer_name} 的录制被拒绝"
     description: "%{reason}"
@@ -33,19 +33,19 @@ notification:
   # ============ 分段事件 ============
   segment_started:
     title: "📼 开始录制 %{streamer_name} 的分段 %{segment_index}"
-    description: "路径:%{segment_path}"
+    description: "路径：%{segment_path}"
   segment_completed:
     title: "✅ 完成录制 %{streamer_name} 的分段 %{segment_index}"
-    description: "路径:%{segment_path},大小:%{size},时长:%{duration}"
+    description: "路径：%{segment_path}，大小：%{size}，时长：%{duration}"
 
   # ============ 流水线事件 ============
   pipeline_started:
     title: "⚙️ 开始 %{job_type} 任务"
-    description: "任务 ID:%{job_id}"
+    description: "任务 ID：%{job_id}"
   pipeline_completed:
     title: "✅ 完成 %{job_type} 任务"
     description:
-      with_output: "输出:%{output_path}(%{duration})"
+      with_output: "输出：%{output_path}（%{duration}）"
       without_output: "完成耗时 %{duration}"
   pipeline_failed:
     title: "❌ %{job_type} 任务失败"
@@ -53,33 +53,33 @@ notification:
   pipeline_cancelled:
     title: "⚪ 已取消 %{job_type} 任务"
     description:
-      with_pipeline: "任务 %{job_id} 已取消(流水线:%{pipeline_id})"
+      with_pipeline: "任务 %{job_id} 已取消（流水线：%{pipeline_id}）"
       plain: "任务 %{job_id} 已取消"
   pipeline_queue_warning:
-    title: "⚠️ 流水线队列告警:积压 %{queue_depth} 个任务"
+    title: "⚠️ 流水线队列告警：积压 %{queue_depth} 个任务"
     description: "队列深度 %{queue_depth} 超过告警阈值 %{threshold}"
   pipeline_queue_critical:
-    title: "🚨 流水线队列严重告警:积压 %{queue_depth} 个任务"
+    title: "🚨 流水线队列严重告警：积压 %{queue_depth} 个任务"
     description: "队列深度 %{queue_depth} 超过严重阈值 %{threshold}"
 
   # ============ 系统事件 ============
   fatal_error:
-    title: "🚨 %{streamer_name} 致命错误:%{error_type}"
+    title: "🚨 %{streamer_name} 致命错误：%{error_type}"
     description: "%{message}"
   streamer_checks_failing:
     title: "⚠️ %{streamer_name} 的检测持续失败"
-    description: "%{platform} 上已连续 %{count} 次尝试失败,rust-srec 会逐步拉长重试间隔(最长 1 小时),直到成功为止。最后的错误:%{last_error}"
+    description: "%{platform} 上已连续 %{count} 次尝试失败，rust-srec 会逐步拉长重试间隔（最长 1 小时），直到成功为止。最后的错误：%{last_error}"
   streamer_checks_restored:
     title: "✅ %{streamer_name} 的检测已恢复"
-    description: "连续失败后状态检测已成功,监控恢复正常间隔。"
+    description: "连续失败后状态检测已成功，监控恢复正常间隔。"
   out_of_space:
     title: "💾 %{path} 磁盘空间不足"
-    description: "可用空间:%{available}(阈值:%{threshold})"
+    description: "可用空间：%{available}（阈值：%{threshold}）"
   system_startup:
     title: "🚀 系统已启动 (v%{version})"
     description: "系统初始化成功 (v%{version})"
   system_shutdown:
-    title: "🛑 系统正在关闭:%{reason}"
+    title: "🛑 系统正在关闭：%{reason}"
     description: "%{reason}"
 
   platform_throttled:
@@ -221,7 +221,124 @@ notification:
         错误:%{error}
   # ============ External tool events ============
   baidupcs_relogin_failed:
-    title: "🔐 百度网盘自动重新登录失败(%{config_dir})"
+    title: "🔐 百度网盘自动重新登录失败（%{config_dir}）"
     description: |-
-      保存的凭据已被拒绝, 在 baidupcs 预设中重新登录之前, 上传会持续失败。
-      输出: %{message}
+      保存的凭据已被拒绝，在 baidupcs 预设中重新登录之前，上传会持续失败。
+      输出：%{message}
+
+  # ============ 结构化通知标签 ============
+  priority:
+    low: "低"
+    normal: "普通"
+    high: "高"
+    critical: "紧急"
+
+  event_label:
+    stream_online: "开播"
+    stream_offline: "下播"
+    download_started: "开始录制"
+    download_completed: "录制完成"
+    download_error: "录制出错"
+    segment_started: "分段开始"
+    segment_completed: "分段完成"
+    download_cancelled: "录制取消"
+    download_rejected: "录制被拒"
+    pipeline_started: "任务开始"
+    pipeline_completed: "任务完成"
+    pipeline_failed: "任务失败"
+    pipeline_cancelled: "任务取消"
+    fatal_error: "致命错误"
+    streamer_checks_failing: "检测失败"
+    streamer_checks_restored: "检测恢复"
+    out_of_space: "磁盘空间不足"
+    output_path_inaccessible: "输出目录不可用"
+    gpu_unavailable: "GPU 不可用"
+    pipeline_queue_warning: "队列告警"
+    pipeline_queue_critical: "队列严重告警"
+    system_startup: "系统启动"
+    system_shutdown: "系统关闭"
+    platform_throttled: "平台限流"
+    bigo_notifications_failing: "Bigo 通知异常"
+    bigo_notifications_restored: "Bigo 通知恢复"
+    credential_refreshed: "凭据已刷新"
+    credential_refresh_failed: "凭据刷新失败"
+    credential_invalid: "凭据无效"
+    credential_unavailable: "凭据暂不可用"
+    credential_expiring: "凭据即将过期"
+    credential_session_save_failed: "会话保存失败"
+    baidupcs_relogin_failed: "网盘重登失败"
+
+  fields:
+    streamer: "主播"
+    platform: "平台"
+    category: "分区"
+    session: "会话"
+    duration: "时长"
+    size: "大小"
+    segment: "分段"
+    path: "路径"
+    output: "输出"
+    job: "任务"
+    job_id: "任务 ID"
+    pipeline: "流水线"
+    status: "状态"
+    error_type: "错误类型"
+    error: "错误"
+    reason: "原因"
+    failures: "失败次数"
+    available: "可用空间"
+    threshold: "阈值"
+    queue_depth: "队列深度"
+    version: "版本"
+    connection: "连接"
+    resume_at: "恢复时间"
+    scope: "范围"
+    error_code: "错误码"
+    expires_at: "过期时间"
+    config_dir: "配置目录"
+    action: "建议"
+
+  details:
+    error_details: "错误详情"
+    probe_details: "排查建议与探测详情"
+    guidance: "详情与恢复建议"
+    output_tail: "命令输出"
+
+  progress:
+    disk_free: "可用空间 / 阈值"
+    queue_depth: "队列深度 / 阈值"
+
+  status_values:
+    will_retry: "将自动重试"
+    unrecoverable: "需要处理"
+    manual_relogin: "需要手动重新登录"
+    retrying: "正在自动重试"
+    refresh_soon: "请尽快刷新凭据"
+    expires_in_days: "%{days} 天后（%{expires_at}）"
+
+  actions:
+    open_stream: "打开直播间"
+    view_session: "查看会话"
+    view_job: "查看任务"
+    view_streamer: "查看主播"
+    view_health: "系统健康"
+    view_credentials: "凭据设置"
+    view_presets: "流水线预设"
+    view_jobs: "处理任务"
+
+  live_card:
+    phase:
+      live: "正在直播"
+      recording: "正在录制"
+      recorded: "录制完成"
+      processing: "正在处理"
+      archived: "已归档"
+      ended: "已下播"
+      cancelled: "已取消"
+    started_at: "开始时间"
+    ended_at: "结束时间"
+    segments: "分段"
+    segment_unit: "%{count} 段"
+    timeline: "处理进度"
+    recording_step: "录制"
+    latest_issue: "最近异常"

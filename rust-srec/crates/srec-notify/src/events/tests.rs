@@ -95,12 +95,19 @@ fn sample_events() -> Vec<NotificationEvent> {
             title: "Test title".into(),
             category: Some("Gaming".into()),
             timestamp: now,
+            session_id: Some("sess-1".into()),
+            streamer_url: Some("https://live.example.com/s1".into()),
+            platform: Some("twitch".into()),
+            cover_url: Some("https://cdn.example.com/cover.jpg".into()),
         },
         NotificationEvent::StreamOffline {
             streamer_id: "s1".into(),
             streamer_name: "TestStreamer".into(),
             duration_secs: Some(1234.0),
             timestamp: now,
+            session_id: Some("sess-1".into()),
+            streamer_url: Some("https://live.example.com/s1".into()),
+            platform: Some("twitch".into()),
         },
         NotificationEvent::DownloadStarted {
             streamer_id: "s1".into(),
@@ -122,6 +129,7 @@ fn sample_events() -> Vec<NotificationEvent> {
             error_message: "timeout".into(),
             recoverable: true,
             timestamp: now,
+            session_id: Some("sess-1".into()),
         },
         NotificationEvent::SegmentStarted {
             streamer_id: "s1".into(),
@@ -159,6 +167,8 @@ fn sample_events() -> Vec<NotificationEvent> {
             job_type: "remux".into(),
             streamer_id: "s1".into(),
             timestamp: now,
+            session_id: Some("sess-1".into()),
+            streamer_name: Some("TestStreamer".into()),
         },
         NotificationEvent::PipelineCompleted {
             job_id: "job-1".into(),
@@ -166,18 +176,24 @@ fn sample_events() -> Vec<NotificationEvent> {
             output_path: Some("/out/final.mp4".into()),
             duration_secs: 42.0,
             timestamp: now,
+            session_id: Some("sess-1".into()),
+            streamer_name: Some("TestStreamer".into()),
         },
         NotificationEvent::PipelineFailed {
             job_id: "job-1".into(),
             job_type: "remux".into(),
             error_message: "ffmpeg exited with code 1".into(),
             timestamp: now,
+            session_id: Some("sess-1".into()),
+            streamer_name: Some("TestStreamer".into()),
         },
         NotificationEvent::PipelineCancelled {
             job_id: "job-1".into(),
             job_type: "remux".into(),
             pipeline_id: Some("pipeline-xyz".into()),
             timestamp: now,
+            session_id: Some("sess-1".into()),
+            streamer_name: Some("TestStreamer".into()),
         },
         NotificationEvent::FatalError {
             streamer_id: "s1".into(),
@@ -406,17 +422,52 @@ fn all_notification_variants_localize_in_both_locales() {
         "sample_events must cover every pattern in sample_kinds!"
     );
 
+    let ctx = RenderContext {
+        public_url: Some("https://srec.example.com".into()),
+    };
     for event in &events {
         let event_type = event.event_type();
         for locale in ["en", "zh-CN"] {
+            let rendered = RenderedEvent::new_with_context(event, locale, &ctx);
             for (part, text) in [
-                ("title", event.title_in(locale)),
-                ("description", event.description_in(locale)),
+                ("title", rendered.title.as_str()),
+                ("description", rendered.description.as_str()),
+                ("heading", rendered.heading.as_str()),
+                ("event_label", rendered.event_label.as_str()),
+                ("priority_label", rendered.priority_label.as_str()),
             ] {
                 assert!(!text.is_empty(), "{locale} {event_type}: empty {part}");
                 assert!(
                     !text.starts_with("notification."),
                     "{locale} {event_type}: {part} is the raw key {text:?}"
+                );
+            }
+            for field in &rendered.fields {
+                assert!(
+                    !field.label.is_empty() && !field.label.starts_with("notification."),
+                    "{locale} {event_type}: invalid field label {:?}",
+                    field.label
+                );
+            }
+            if let Some(detail) = &rendered.details {
+                assert!(
+                    !detail.label.is_empty() && !detail.label.starts_with("notification."),
+                    "{locale} {event_type}: invalid detail label {:?}",
+                    detail.label
+                );
+            }
+            if let Some(progress) = &rendered.progress {
+                assert!(
+                    !progress.label.is_empty() && !progress.label.starts_with("notification."),
+                    "{locale} {event_type}: invalid progress label {:?}",
+                    progress.label
+                );
+            }
+            for action in &rendered.actions {
+                assert!(
+                    !action.label.is_empty() && !action.label.starts_with("notification."),
+                    "{locale} {event_type}: invalid action label {:?}",
+                    action.label
                 );
             }
         }

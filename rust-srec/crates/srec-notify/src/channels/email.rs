@@ -10,7 +10,7 @@ use tracing::debug;
 
 use super::{NotificationChannel, send_direct};
 use crate::NotifyResult as Result;
-use crate::events::{NotificationEvent, NotificationPriority, RenderedEvent};
+use crate::events::{NotificationEvent, NotificationPriority, RenderedEvent, render_progress_bar};
 
 /// Email channel configuration.
 #[derive(Clone, Serialize, Deserialize)]
@@ -105,14 +105,6 @@ pub struct EmailChannel {
     transport: OnceCell<AsyncSmtpTransport<Tokio1Executor>>,
 }
 
-struct EmailContent {
-    title: String,
-    description: String,
-    priority: NotificationPriority,
-    event_type: &'static str,
-    timestamp: String,
-}
-
 impl EmailChannel {
     /// Create a new Email channel.
     pub fn new(config: EmailConfig) -> Self {
@@ -123,80 +115,220 @@ impl EmailChannel {
     }
 
     /// Build the email subject.
-    fn build_subject(&self, content: &EmailContent) -> String {
-        format!("[rust-srec] {}", content.title)
+    fn build_subject(&self, rendered: &RenderedEvent) -> String {
+        match &rendered.severity_badge {
+            Some(badge) => format!(
+                "[rust-srec · {badge}] {} {}",
+                rendered.icon, rendered.heading
+            ),
+            None => format!("[rust-srec] {} {}", rendered.icon, rendered.heading),
+        }
     }
 
     /// Build the email body (plain text).
-    fn build_body_text(&self, content: &EmailContent) -> String {
-        format!(
-            "{}\n\n{}\n\nPriority: {}\nType: {}\nTime: {}",
-            content.title,
-            content.description,
-            content.priority,
-            content.event_type,
-            content.timestamp
-        )
+    fn build_body_text(&self, rendered: &RenderedEvent) -> String {
+        let mut lines = vec![format!("{} {}", rendered.icon, rendered.heading)];
+        if let Some(summary) = &rendered.summary
+            && !summary.trim().is_empty()
+        {
+            lines.push(String::new());
+            lines.push(summary.trim().to_owned());
+        }
+        if let Some(progress) = &rendered.progress {
+            lines.push(String::new());
+            lines.push(format!(
+                "{}: {} {}",
+                progress.label,
+                render_progress_bar(progress.ratio, 10),
+                progress.caption
+            ));
+        }
+        if !rendered.fields.is_empty() {
+            lines.push(String::new());
+            for field in &rendered.fields {
+                lines.push(format!("{}: {}", field.label, field.value));
+            }
+        }
+        if let Some(details) = &rendered.details
+            && !details.body.trim().is_empty()
+        {
+            lines.push(String::new());
+            lines.push(format!("--- {} ---", details.label));
+            lines.push(details.body.trim().to_owned());
+        }
+        if !rendered.actions.is_empty() {
+            lines.push(String::new());
+            for action in &rendered.actions {
+                lines.push(format!("{}: {}", action.label, action.url));
+            }
+        }
+        lines.push(String::new());
+        lines.push(format!(
+            "{} · {} · {}",
+            rendered.priority_label, rendered.event_label, rendered.formatted_datetime
+        ));
+        lines.join("\n")
     }
 
     /// Build the email body (HTML).
-    fn build_body_html(&self, content: &EmailContent) -> String {
-        let priority_color = match content.priority {
-            NotificationPriority::Low => "#808080",
-            NotificationPriority::Normal => "#3498db",
-            NotificationPriority::High => "#f39c12",
-            NotificationPriority::Critical => "#e74c3c",
+    fn build_body_html(&self, rendered: &RenderedEvent) -> String {
+        let accent = rendered.tone.css_color();
+        let heading = escape_html(&format!("{} {}", rendered.icon, rendered.heading));
+        let badge_html = rendered
+            .severity_badge
+            .as_deref()
+            .map(|badge| {
+                format!(
+                    r#"<span style="display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:{accent};color:#ffffff;font-size:12px;font-weight:600;vertical-align:middle;">{}</span>"#,
+                    escape_html(badge)
+                )
+            })
+            .unwrap_or_default();
+
+        let summary_html = rendered
+            .summary
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| {
+                format!(
+                    r#"<div style="margin:16px 0;padding:12px 14px;border-left:3px solid {accent};background:#f8fafc;border-radius:0 6px 6px 0;color:#0f172a;font-size:14px;line-height:1.5;white-space:pre-wrap;">{}</div>"#,
+                    escape_html(s)
+                )
+            })
+            .unwrap_or_default();
+
+        let progress_html = rendered
+            .progress
+            .as_ref()
+            .map(|p| {
+                let pct = ((p.ratio.clamp(0.0, 1.0)) * 100.0).round() as u8;
+                format!(
+                    r#"<div style="margin:16px 0;">
+                        <div style="font-size:12px;color:#475569;margin-bottom:6px;font-weight:600;">{} · <span style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">{}</span></div>
+                        <div style="height:8px;width:100%;background:#e2e8f0;border-radius:999px;overflow:hidden;">
+                            <div style="height:8px;width:{pct}%;background:{accent};border-radius:999px;"></div>
+                        </div>
+                    </div>"#,
+                    escape_html(&p.label),
+                    escape_html(&p.caption)
+                )
+            })
+            .unwrap_or_default();
+
+        let fields_html = if rendered.fields.is_empty() {
+            String::new()
+        } else {
+            let mut rows = String::new();
+            for field in &rendered.fields {
+                let value_html = if field.code {
+                    format!(
+                        r#"<code style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:12px;color:#0f172a;word-break:break-all;">{}</code>"#,
+                        escape_html(&field.value)
+                    )
+                } else {
+                    escape_html(&field.value)
+                };
+                rows.push_str(&format!(
+                    r#"<tr><td style="padding:6px 12px 6px 0;color:#64748b;font-size:13px;white-space:nowrap;vertical-align:top;">{}</td><td style="padding:6px 0;color:#0f172a;font-size:13px;vertical-align:top;">{value_html}</td></tr>"#,
+                    escape_html(&field.label)
+                ));
+            }
+            format!(
+                r#"<table role="presentation" style="width:100%;border-collapse:collapse;margin:14px 0;">{rows}</table>"#
+            )
         };
 
-        let title = escape_html(&content.title);
-        let description = escape_html(&content.description);
-        let priority = escape_html(&content.priority.to_string());
-        let event_type = escape_html(content.event_type);
-        let timestamp = escape_html(&content.timestamp);
+        let details_html = rendered
+            .details
+            .as_ref()
+            .filter(|d| !d.body.trim().is_empty())
+            .map(|d| {
+                let font = if d.monospace {
+                    "font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;"
+                } else {
+                    "font-size:13px;"
+                };
+                let body_trimmed = d.body.trim();
+                let is_long = body_trimmed.contains('\n') || body_trimmed.chars().count() > 240;
+                if is_long {
+                    format!(
+                        r#"<details style="margin:16px 0;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
+                            <summary style="padding:8px 12px;background:#f8fafc;font-size:12px;font-weight:600;color:#334155;cursor:pointer;">{}</summary>
+                            <div style="padding:12px;background:#ffffff;border-top:1px solid #e2e8f0;color:#1e293b;line-height:1.55;white-space:pre-wrap;word-break:break-word;{font}">{}</div>
+                        </details>"#,
+                        escape_html(&d.label),
+                        escape_html(body_trimmed)
+                    )
+                } else {
+                    format!(
+                        r#"<div style="margin:16px 0;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
+                            <div style="padding:8px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:12px;font-weight:600;color:#334155;">{}</div>
+                            <div style="padding:12px;background:#ffffff;color:#1e293b;line-height:1.55;white-space:pre-wrap;word-break:break-word;{font}">{}</div>
+                        </div>"#,
+                        escape_html(&d.label),
+                        escape_html(body_trimmed)
+                    )
+                }
+            })
+            .unwrap_or_default();
+
+        let actions_html = if rendered.actions.is_empty() {
+            String::new()
+        } else {
+            let mut buttons = String::new();
+            for (idx, action) in rendered.actions.iter().enumerate() {
+                let (bg, fg, border) = if idx == 0 {
+                    (accent, "#ffffff", accent)
+                } else {
+                    ("#ffffff", "#0f172a", "#cbd5e1")
+                };
+                buttons.push_str(&format!(
+                    r#"<a href="{}" style="display:inline-block;margin-right:8px;margin-top:8px;padding:8px 14px;border-radius:6px;background:{bg};color:{fg};border:1px solid {border};text-decoration:none;font-size:13px;font-weight:600;">{}</a>"#,
+                    escape_html(&action.url),
+                    escape_html(&action.label)
+                ));
+            }
+            format!(r#"<div style="margin:12px 0 4px;">{buttons}</div>"#)
+        };
+
+        let footer = escape_html(&format!(
+            "{} · {} · {}",
+            rendered.priority_label, rendered.event_label, rendered.formatted_datetime
+        ));
 
         format!(
             r#"<!DOCTYPE html>
 <html>
-<head>
-    <style>
-        body {{ font-family: Arial, sans-serif; margin: 20px; }}
-        .header {{ background-color: {}; color: white; padding: 15px; border-radius: 5px; }}
-        .content {{ padding: 20px; background-color: #f9f9f9; border-radius: 5px; margin-top: 10px; }}
-        .footer {{ color: #666; font-size: 12px; margin-top: 20px; }}
-    </style>
-</head>
-<body>
-    <div class="header">
-        <h2>{}</h2>
+<body style="margin:0;padding:24px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,0.06);">
+    <div style="height:4px;background:{accent};"></div>
+    <div style="padding:20px 24px;">
+      <h2 style="margin:0;font-size:18px;line-height:1.35;color:#0f172a;">{heading}{badge_html}</h2>
+      {summary_html}
+      {progress_html}
+      {fields_html}
+      {details_html}
+      {actions_html}
     </div>
-    <div class="content">
-        <p>{}</p>
+    <div style="padding:12px 24px;background:#f8fafc;border-top:1px solid #e2e8f0;color:#64748b;font-size:12px;">
+      rust-srec · {footer}
     </div>
-    <div class="footer">
-        <p>Priority: {} | Type: {} | Time: {}</p>
-    </div>
+  </div>
 </body>
-</html>"#,
-            priority_color, title, description, priority, event_type, timestamp
+</html>"#
         )
     }
 
     fn build_rendered_message(
         &self,
-        event: &NotificationEvent,
+        _event: &NotificationEvent,
         rendered: &RenderedEvent,
     ) -> Result<Message> {
         let from = parse_mailbox(&self.config.from_address, "sender")?;
-        let content = EmailContent {
-            title: rendered.title.clone(),
-            description: rendered.description.clone(),
-            priority: event.priority(),
-            event_type: event.event_type(),
-            timestamp: event.timestamp().to_string(),
-        };
         let mut builder = Message::builder()
             .from(from)
-            .subject(self.build_subject(&content));
+            .subject(self.build_subject(rendered));
 
         for address in &self.config.to_addresses {
             builder = builder.to(parse_mailbox(address, "recipient")?);
@@ -204,8 +336,8 @@ impl EmailChannel {
 
         builder
             .multipart(MultiPart::alternative_plain_html(
-                self.build_body_text(&content),
-                self.build_body_html(&content),
+                self.build_body_text(rendered),
+                self.build_body_html(rendered),
             ))
             .map_err(|error| crate::NotifyError::config(format!("Invalid email message: {error}")))
     }

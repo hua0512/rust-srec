@@ -270,6 +270,7 @@ fn start_op() -> crate::recorder::DbCommitOp {
         category: None,
         current_avatar: None,
         new_avatar: Some("avatar".into()),
+        cover_url: None,
         credential_binding: None,
         now: jiff::Timestamp::now(),
     }

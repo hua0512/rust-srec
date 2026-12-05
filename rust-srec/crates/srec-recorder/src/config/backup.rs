@@ -600,6 +600,9 @@ pub struct GlobalConfigExport {
     /// Defaults to false so backups from older versions import fail-closed.
     #[serde(default)]
     pub stream_proxy_allow_private_targets: bool,
+    /// Optional externally reachable Web UI URL for notification links.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub public_url: Option<String>,
 }
 
 fn default_pipeline_job_timeout_secs() -> i64 {

@@ -9,11 +9,17 @@ use srec_core::domain::credential::CredentialEvent;
 pub use srec_core::domain::notification::BigoNotificationProblem;
 
 mod catalog;
+pub mod presentation;
 mod render;
 
 pub use catalog::{
     NotificationEventTypeInfo, canonicalize_subscription_event_name,
     is_retired_subscription_event_name, notification_event_types,
+};
+pub use presentation::{
+    ActionKind, EventTone, RenderContext, RenderedAction, RenderedDetail, RenderedField,
+    RenderedProgress, format_local_datetime, format_local_time, localized_event_label,
+    localized_priority_label, render_progress_bar, short_id,
 };
 pub(crate) use render::RenderCache;
 pub use render::RenderedEvent;
@@ -125,6 +131,15 @@ impl std::fmt::Display for NotificationPriority {
     }
 }
 
+/// Broad event domain used for channel routing (such as Telegram Forum topics).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum NotificationEventCategory {
+    Stream,
+    Download,
+    Pipeline,
+    System,
+}
+
 /// Events that can trigger notifications.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum NotificationEvent {
@@ -136,6 +151,14 @@ pub enum NotificationEvent {
         title: String,
         category: Option<String>,
         timestamp: Timestamp,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        session_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        streamer_url: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        platform: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        cover_url: Option<String>,
     },
     /// Streamer went offline.
     StreamOffline {
@@ -143,6 +166,12 @@ pub enum NotificationEvent {
         streamer_name: String,
         duration_secs: Option<f64>,
         timestamp: Timestamp,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        session_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        streamer_url: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        platform: Option<String>,
     },
 
     // ========== Download Events ==========
@@ -169,6 +198,8 @@ pub enum NotificationEvent {
         error_message: String,
         recoverable: bool,
         timestamp: Timestamp,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        session_id: Option<String>,
     },
     /// Segment started - a new segment file has begun recording.
     SegmentStarted {
@@ -213,6 +244,10 @@ pub enum NotificationEvent {
         job_type: String,
         streamer_id: String,
         timestamp: Timestamp,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        session_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        streamer_name: Option<String>,
     },
     /// Pipeline job completed.
     PipelineCompleted {
@@ -221,6 +256,10 @@ pub enum NotificationEvent {
         output_path: Option<String>,
         duration_secs: f64,
         timestamp: Timestamp,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        session_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        streamer_name: Option<String>,
     },
     /// Pipeline job failed.
     PipelineFailed {
@@ -228,6 +267,10 @@ pub enum NotificationEvent {
         job_type: String,
         error_message: String,
         timestamp: Timestamp,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        session_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        streamer_name: Option<String>,
     },
     /// Pipeline job cancelled.
     PipelineCancelled {
@@ -235,6 +278,10 @@ pub enum NotificationEvent {
         job_type: String,
         pipeline_id: Option<String>,
         timestamp: Timestamp,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        session_id: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        streamer_name: Option<String>,
     },
 
     // ========== System Events ==========
@@ -512,6 +559,95 @@ impl NotificationEvent {
             | Self::StreamerChecksFailing { streamer_id, .. }
             | Self::StreamerChecksRestored { streamer_id, .. } => Some(streamer_id),
             _ => None,
+        }
+    }
+
+    /// Get the recording session ID when this event belongs to a live session.
+    pub fn session_id(&self) -> Option<&str> {
+        match self {
+            Self::StreamOnline { session_id, .. }
+            | Self::StreamOffline { session_id, .. }
+            | Self::DownloadError { session_id, .. }
+            | Self::PipelineStarted { session_id, .. }
+            | Self::PipelineCompleted { session_id, .. }
+            | Self::PipelineFailed { session_id, .. }
+            | Self::PipelineCancelled { session_id, .. } => {
+                session_id.as_deref().filter(|s| !s.is_empty())
+            }
+            Self::DownloadStarted { session_id, .. }
+            | Self::DownloadCompleted { session_id, .. }
+            | Self::SegmentStarted { session_id, .. }
+            | Self::SegmentCompleted { session_id, .. }
+            | Self::DownloadCancelled { session_id, .. }
+            | Self::DownloadRejected { session_id, .. } => {
+                (!session_id.is_empty()).then_some(session_id.as_str())
+            }
+            _ => None,
+        }
+    }
+
+    /// Stream room URL when known for this event.
+    pub fn streamer_url(&self) -> Option<&str> {
+        match self {
+            Self::StreamOnline { streamer_url, .. } | Self::StreamOffline { streamer_url, .. } => {
+                streamer_url.as_deref().filter(|s| !s.is_empty())
+            }
+            _ => None,
+        }
+    }
+
+    /// Platform identifier when known for this event.
+    pub fn platform(&self) -> Option<&str> {
+        match self {
+            Self::StreamOnline { platform, .. } | Self::StreamOffline { platform, .. } => {
+                platform.as_deref().filter(|s| !s.is_empty())
+            }
+            Self::StreamerChecksFailing { platform, .. }
+            | Self::PlatformThrottled { platform, .. } => Some(platform.as_str()),
+            _ => None,
+        }
+    }
+
+    /// Live stream cover image URL when known.
+    pub fn cover_url(&self) -> Option<&str> {
+        match self {
+            Self::StreamOnline { cover_url, .. } => cover_url.as_deref().filter(|s| !s.is_empty()),
+            _ => None,
+        }
+    }
+
+    /// Broad category used for topic routing.
+    pub fn category(&self) -> NotificationEventCategory {
+        match self {
+            Self::StreamOnline { .. } | Self::StreamOffline { .. } => {
+                NotificationEventCategory::Stream
+            }
+            Self::DownloadStarted { .. }
+            | Self::DownloadCompleted { .. }
+            | Self::DownloadError { .. }
+            | Self::SegmentStarted { .. }
+            | Self::SegmentCompleted { .. }
+            | Self::DownloadCancelled { .. }
+            | Self::DownloadRejected { .. } => NotificationEventCategory::Download,
+            Self::PipelineStarted { .. }
+            | Self::PipelineCompleted { .. }
+            | Self::PipelineFailed { .. }
+            | Self::PipelineCancelled { .. }
+            | Self::PipelineQueueWarning { .. }
+            | Self::PipelineQueueCritical { .. } => NotificationEventCategory::Pipeline,
+            Self::FatalError { .. }
+            | Self::StreamerChecksFailing { .. }
+            | Self::StreamerChecksRestored { .. }
+            | Self::OutOfSpace { .. }
+            | Self::OutputPathInaccessible { .. }
+            | Self::GpuUnavailable { .. }
+            | Self::SystemStartup { .. }
+            | Self::SystemShutdown { .. }
+            | Self::PlatformThrottled { .. }
+            | Self::BigoNotificationsFailing { .. }
+            | Self::BigoNotificationsRestored { .. }
+            | Self::Credential { .. }
+            | Self::BaiduPcsReloginFailed { .. } => NotificationEventCategory::System,
         }
     }
 

@@ -11,7 +11,8 @@ use tracing::debug;
 use super::http::{DeliveryRoute, HttpDelivery, RetryPolicy};
 use super::{NotificationChannel, send_direct};
 use crate::NotifyResult as Result;
-use crate::events::{NotificationEvent, NotificationPriority, RenderedEvent};
+use crate::events::presentation::{format_markdown_code_block, format_markdown_inline_code};
+use crate::events::{NotificationEvent, NotificationPriority, RenderedEvent, render_progress_bar};
 
 /// Gotify channel configuration.
 #[derive(Clone, Serialize, Deserialize)]
@@ -103,10 +104,85 @@ impl GotifyChannel {
         event: &NotificationEvent,
         rendered: &RenderedEvent,
     ) -> serde_json::Value {
+        let title = match &rendered.severity_badge {
+            Some(badge) => format!("{} {} · {badge}", rendered.icon, rendered.heading),
+            None => format!("{} {}", rendered.icon, rendered.heading),
+        };
+
+        let mut sections: Vec<String> = Vec::new();
+        if let Some(summary) = &rendered.summary
+            && !summary.trim().is_empty()
+        {
+            sections.push(format!("> {}", summary.trim().replace('\n', "\n> ")));
+        }
+        if let Some(progress) = &rendered.progress {
+            sections.push(format!(
+                "**{}**\n{} `{}`",
+                progress.label,
+                render_progress_bar(progress.ratio, 10),
+                progress.caption
+            ));
+        }
+        if !rendered.fields.is_empty() {
+            let rows: Vec<String> = rendered
+                .fields
+                .iter()
+                .map(|f| {
+                    if f.code {
+                        format!(
+                            "- **{}**: {}",
+                            f.label,
+                            format_markdown_inline_code(&f.value)
+                        )
+                    } else {
+                        format!("- **{}**: {}", f.label, f.value)
+                    }
+                })
+                .collect();
+            sections.push(rows.join("\n"));
+        }
+        if let Some(details) = &rendered.details
+            && !details.body.trim().is_empty()
+        {
+            if details.monospace {
+                sections.push(format!(
+                    "**{}**\n{}",
+                    details.label,
+                    format_markdown_code_block(details.body.trim())
+                ));
+            } else {
+                sections.push(format!("**{}**\n\n{}", details.label, details.body.trim()));
+            }
+        }
+        if !rendered.actions.is_empty() {
+            let links: Vec<String> = rendered
+                .actions
+                .iter()
+                .map(|a| format!("[{}](<{}>)", a.label, a.url))
+                .collect();
+            sections.push(links.join(" · "));
+        }
+        sections.push(format!(
+            "*{} · {} · {}*",
+            rendered.formatted_time, rendered.event_label, rendered.priority_label
+        ));
+
+        let mut extras = json!({
+            "client::display": {
+                "contentType": "text/markdown"
+            }
+        });
+        if let Some(url) = rendered.primary_url() {
+            extras["client::notification"] = json!({
+                "click": { "url": url }
+            });
+        }
+
         json!({
-            "title": rendered.title,
-            "message": rendered.description,
+            "title": title,
+            "message": sections.join("\n\n"),
             "priority": event.priority().as_int(),
+            "extras": extras,
         })
     }
 }

@@ -66,6 +66,7 @@
 | `offline_check_count` | 确认主播离线所需的连续离线信号次数。正常结束的录制计为第一次，因此按默认值会话会在第二次离线检查时结束，详见[离线判定](./configuration-overrides.md#离线判定和下载失败恢复共用同一个次数)。同一个生效配置值也决定连续下载失败多少次后进入临时冷却；下载失败阈值最低为 `2`。 | `3` |
 | `proxy_route` | **默认代理**：平台、模板、主播或账号未自行设置时的连接方式。可选 **直连**、**系统代理** 或[已保存的代理](#代理-proxies)。详见[代理](../concepts/configuration.md#proxies)。 | **直连**；首次启动或升级时设置了代理环境变量则为 **系统代理** |
 | `stream_proxy_allow_private_targets` | 允许播放器的 **服务器代理**、代理测试、直接下载以及直接流 URL 解析访问私有或本地网络上的地址 | `false` |
+| `public_url` | **公网 Web 地址**：访问当前 rust-srec Web 界面的基础地址（例如 `https://srec.example.com`），供 Telegram **直达按钮**、Discord 嵌入卡片、Gotify 点击跳转与邮件通知直达会话、任务与设置页。留空时回退到 `RUST_SREC_PUBLIC_URL`。 | `null` |
 | `log_filter_directive` | 持久化的后端日志过滤指令（启动时应用，并可通过日志设置或日志 API 实时更新） | `rust_srec=info,sqlx=warn,mesio_engine=info,flv=info,hls=info` |
 
 ### 代理 {#代理-proxies}

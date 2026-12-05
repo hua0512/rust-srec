@@ -358,6 +358,10 @@ pub(super) fn validate_import(
             ))
         })?;
     }
+    if let Some(public_url) = config.global_config.public_url.as_deref() {
+        srec_core::utils::url::normalize_public_url(public_url)
+            .map_err(|reason| validation_error(format!("Invalid global public_url: {reason}")))?;
+    }
 
     validate_pipeline_values(
         "global config",

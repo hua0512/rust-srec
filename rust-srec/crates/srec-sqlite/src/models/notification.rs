@@ -251,6 +251,21 @@ pub struct WebPushSubscriptionDbModel {
     pub last_429_at: Option<i64>,
 }
 
+/// Persisted state for a Telegram live session card tracked across lifecycle updates.
+#[derive(Debug, Clone, FromRow, Serialize, Deserialize)]
+pub struct TelegramSessionCardDbModel {
+    pub channel_id: String,
+    pub session_id: String,
+    pub chat_id: String,
+    pub message_id: i64,
+    pub message_thread_id: Option<i64>,
+    pub has_photo: bool,
+    /// Serialized session card snapshot used to re-render edits across restarts.
+    pub state_json: String,
+    /// Unix epoch milliseconds (UTC) of the most recent update.
+    pub updated_at: i64,
+}
+
 /// System event names for notifications.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SystemEvent {

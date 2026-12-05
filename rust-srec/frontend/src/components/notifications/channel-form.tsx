@@ -52,7 +52,9 @@ import { DiscordForm } from './forms/discord-form';
 import { EmailForm } from './forms/email-form';
 import { GotifyForm } from './forms/gotify-form';
 import { TelegramForm } from './forms/telegram-form';
+import { TelegramPreview } from './forms/telegram-preview';
 import { AUTH_DEFAULTS, WebhookForm } from './forms/webhook-form';
+import { cn } from '@/lib/utils';
 import { removeEmpty } from '@/lib/format';
 import {
   CONFIG_INPUT,
@@ -106,9 +108,22 @@ export const DEFAULT_SETTINGS: Record<ChannelType, Record<string, unknown>> = {
     bot_token: '',
     chat_id: '',
     parse_mode: 'HTML',
+    style: 'card',
     min_priority: 5,
     locale: '',
     enabled: true,
+    message_thread_id: null,
+    topic_routes: {
+      stream: null,
+      download: null,
+      pipeline: null,
+      system: null,
+    },
+    silent_below_priority: 5,
+    disable_link_preview: true,
+    send_cover_photo: true,
+    session_live_card: true,
+    show_action_buttons: true,
   },
   Gotify: {
     server_url: '',
@@ -216,6 +231,31 @@ export function ChannelForm({ channel, open, onOpenChange }: ChannelFormProps) {
         settings.auth = webhookFormAuth(stored.auth);
         settings.headers = webhookFormHeaders(stored.headers);
       }
+      if (channel.channel_type === 'Telegram') {
+        const storedStyle =
+          stored.style === 'card' ||
+          stored.style === 'compact' ||
+          stored.style === 'plain'
+            ? stored.style
+            : stored.parse_mode === ''
+              ? 'plain'
+              : 'card';
+        settings.style = storedStyle;
+        const storedTopics =
+          stored.topic_routes !== null &&
+          typeof stored.topic_routes === 'object'
+            ? (stored.topic_routes as Record<string, unknown>)
+            : {};
+        settings.topic_routes = {
+          stream: storedTopics.stream ?? null,
+          download: storedTopics.download ?? null,
+          pipeline: storedTopics.pipeline ?? null,
+          system: storedTopics.system ?? null,
+        };
+        if (stored.silent_below_priority === null) {
+          settings.silent_below_priority = 'none';
+        }
+      }
       form.reset({
         name: channel.name,
         channel_type: channel.channel_type,
@@ -289,6 +329,16 @@ export function ChannelForm({ channel, open, onOpenChange }: ChannelFormProps) {
       };
     }
 
+    if (data.channel_type === 'Telegram') {
+      const topicRoutes = removeEmpty(data.settings.topic_routes ?? {});
+      settings = {
+        ...data.settings,
+        parse_mode: data.settings.style === 'plain' ? '' : 'HTML',
+        topic_routes:
+          Object.keys(topicRoutes).length > 0 ? topicRoutes : undefined,
+      };
+    }
+
     const payload: ChannelPayload = {
       name: data.name,
       channel_type: data.channel_type,
@@ -307,7 +357,12 @@ export function ChannelForm({ channel, open, onOpenChange }: ChannelFormProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[600px]">
+      <DialogContent
+        className={cn(
+          'flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0',
+          selectedType === 'Telegram' ? 'sm:max-w-[960px]' : 'sm:max-w-[600px]',
+        )}
+      >
         <DialogHeader className="shrink-0 border-b px-6 py-5">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
@@ -335,103 +390,124 @@ export function ChannelForm({ channel, open, onOpenChange }: ChannelFormProps) {
             onSubmit={form.handleSubmit(onSubmit)}
             className="flex min-h-0 flex-1 flex-col"
           >
-            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-6">
-              <section className="space-y-4">
-                <ConfigSectionHeading icon={Bell}>
-                  <Trans>Channel</Trans>
-                </ConfigSectionHeading>
-                <div className="grid items-start gap-4 md:grid-cols-2">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <ConfigFieldLabel>
-                          <Trans>Name</Trans>
-                        </ConfigFieldLabel>
-                        <FormControl>
-                          <IconInput
-                            icon={Box}
-                            placeholder={i18n._(msg`My Channel`)}
-                            className={CONFIG_INPUT}
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="channel_type"
-                    render={({ field }) => (
-                      <FormItem className="space-y-2">
-                        <ConfigFieldLabel>
-                          <Trans>Type</Trans>
-                        </ConfigFieldLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          value={field.value}
-                          disabled={isEditing}
-                        >
-                          <FormControl>
-                            <SelectTrigger className={CONFIG_SELECT_TRIGGER}>
-                              <SelectValue
-                                placeholder={i18n._(msg`Select type`)}
-                              />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent className={CONFIG_SELECT_CONTENT}>
-                            <SelectItem value="Webhook">Webhook</SelectItem>
-                            <SelectItem value="Telegram">Telegram</SelectItem>
-                            <SelectItem value="Gotify">Gotify</SelectItem>
-                            <SelectItem value="Email">Email</SelectItem>
-                            {/* Not offered for new channels yet. An existing Discord channel,
-                              such as one imported or created through the API, still opens here
-                              with its type shown. */}
-                            <SelectItem value="Discord" disabled>
-                              Discord <ComingSoon />
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </section>
-
-              <section className="space-y-4">
-                <ConfigSectionHeading icon={SlidersHorizontal}>
-                  <Trans>Configuration</Trans>
-                </ConfigSectionHeading>
-                {selectedType === 'Webhook' && <WebhookForm />}
-                {selectedType === 'Discord' && <DiscordForm />}
-                {selectedType === 'Email' && <EmailForm />}
-                {selectedType === 'Gotify' && <GotifyForm />}
-                {selectedType === 'Telegram' && <TelegramForm />}
-              </section>
-
-              <section className="space-y-4">
-                <ConfigSectionHeading icon={Shield}>
-                  <Trans>Proxy</Trans>
-                </ConfigSectionHeading>
-                {selectedType === 'Email' ? (
-                  <Callout tone="info" icon={Info}>
-                    <Trans>
-                      Email always connects to the mail server directly; proxy
-                      settings do not apply to it.
-                    </Trans>
-                  </Callout>
-                ) : (
-                  <ProxyRoutePicker
-                    value={proxyRoute}
-                    onChange={setProxyRoute}
-                    inherit={GLOBAL_ROUTE_INHERIT}
-                  />
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
+              <div
+                className={cn(
+                  'gap-6',
+                  selectedType === 'Telegram'
+                    ? 'grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start'
+                    : 'space-y-6',
                 )}
-              </section>
+              >
+                <div className="min-w-0 space-y-6">
+                  <section className="space-y-4">
+                    <ConfigSectionHeading icon={Bell}>
+                      <Trans>Channel</Trans>
+                    </ConfigSectionHeading>
+                    <div className="grid items-start gap-4 md:grid-cols-2">
+                      <FormField
+                        control={form.control}
+                        name="name"
+                        render={({ field }) => (
+                          <FormItem className="space-y-2">
+                            <ConfigFieldLabel>
+                              <Trans>Name</Trans>
+                            </ConfigFieldLabel>
+                            <FormControl>
+                              <IconInput
+                                icon={Box}
+                                placeholder={i18n._(msg`My Channel`)}
+                                className={CONFIG_INPUT}
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="channel_type"
+                        render={({ field }) => (
+                          <FormItem className="space-y-2">
+                            <ConfigFieldLabel>
+                              <Trans>Type</Trans>
+                            </ConfigFieldLabel>
+                            <Select
+                              onValueChange={field.onChange}
+                              value={field.value}
+                              disabled={isEditing}
+                            >
+                              <FormControl>
+                                <SelectTrigger
+                                  className={CONFIG_SELECT_TRIGGER}
+                                >
+                                  <SelectValue
+                                    placeholder={i18n._(msg`Select type`)}
+                                  />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent className={CONFIG_SELECT_CONTENT}>
+                                <SelectItem value="Webhook">Webhook</SelectItem>
+                                <SelectItem value="Telegram">
+                                  Telegram
+                                </SelectItem>
+                                <SelectItem value="Gotify">Gotify</SelectItem>
+                                <SelectItem value="Email">Email</SelectItem>
+                                {/* Not offered for new channels yet. An existing Discord channel,
+                                  such as one imported or created through the API, still opens here
+                                  with its type shown. */}
+                                <SelectItem value="Discord" disabled>
+                                  Discord <ComingSoon />
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                  </section>
+
+                  <section className="space-y-4">
+                    <ConfigSectionHeading icon={SlidersHorizontal}>
+                      <Trans>Configuration</Trans>
+                    </ConfigSectionHeading>
+                    {selectedType === 'Webhook' && <WebhookForm />}
+                    {selectedType === 'Discord' && <DiscordForm />}
+                    {selectedType === 'Email' && <EmailForm />}
+                    {selectedType === 'Gotify' && <GotifyForm />}
+                    {selectedType === 'Telegram' && <TelegramForm />}
+                  </section>
+
+                  <section className="space-y-4">
+                    <ConfigSectionHeading icon={Shield}>
+                      <Trans>Proxy</Trans>
+                    </ConfigSectionHeading>
+                    {selectedType === 'Email' ? (
+                      <Callout tone="info" icon={Info}>
+                        <Trans>
+                          Email always connects to the mail server directly;
+                          proxy settings do not apply to it.
+                        </Trans>
+                      </Callout>
+                    ) : (
+                      <ProxyRoutePicker
+                        value={proxyRoute}
+                        onChange={setProxyRoute}
+                        inherit={GLOBAL_ROUTE_INHERIT}
+                      />
+                    )}
+                  </section>
+                </div>
+
+                {selectedType === 'Telegram' && (
+                  <div className="lg:sticky lg:top-0">
+                    <TelegramPreview />
+                  </div>
+                )}
+              </div>
             </div>
 
             <DialogFooter className="shrink-0 gap-2 border-t px-6 py-4">

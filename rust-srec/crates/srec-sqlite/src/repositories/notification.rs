@@ -3,8 +3,8 @@
 mod writes;
 pub use writes::ChannelPatch;
 pub use writes::{
-    SubscriptionInsert, delete_channel_dead_letters, delete_channel_row, delete_subscriptions,
-    import_channel, insert_subscription,
+    SubscriptionInsert, delete_channel_dead_letters, delete_channel_row,
+    delete_channel_telegram_cards, delete_subscriptions, import_channel, insert_subscription,
 };
 
 use std::collections::HashMap;
@@ -14,6 +14,7 @@ use sqlx::SqlitePool;
 
 use crate::models::{
     NotificationChannelDbModel, NotificationDeadLetterDbModel, NotificationEventLogDbModel,
+    TelegramSessionCardDbModel,
 };
 use crate::{DbError as Error, DbResult as Result};
 
@@ -82,6 +83,40 @@ pub trait NotificationRepository: Send + Sync {
     /// Insert `entry` unless an entry with its `id` exists; returns whether it
     /// was inserted. Callers that may replay a notification give it a stable id.
     async fn add_event_log(&self, entry: &NotificationEventLogDbModel) -> Result<bool>;
+
+    // Telegram live session cards
+    async fn get_telegram_session_card(
+        &self,
+        _channel_id: &str,
+        _session_id: &str,
+    ) -> Result<Option<TelegramSessionCardDbModel>> {
+        Ok(None)
+    }
+
+    async fn upsert_telegram_session_card(&self, _card: &TelegramSessionCardDbModel) -> Result<()> {
+        Ok(())
+    }
+
+    async fn delete_telegram_session_card(
+        &self,
+        _channel_id: &str,
+        _session_id: &str,
+    ) -> Result<()> {
+        Ok(())
+    }
+
+    async fn prune_telegram_session_cards(&self, _older_than_ms: i64) -> Result<u64> {
+        Ok(0)
+    }
+
+    // Global presentation / egress settings read on demand by notification delivery.
+    async fn get_global_public_url(&self) -> Result<Option<String>> {
+        Ok(None)
+    }
+
+    async fn get_allow_private_targets(&self) -> Result<bool> {
+        Ok(false)
+    }
 }
 
 /// SQLx implementation of NotificationRepository.
@@ -181,6 +216,7 @@ impl NotificationRepository for SqlxNotificationRepository {
             }
             writes::delete_subscriptions(&mut tx, id).await?;
             writes::delete_channel_dead_letters(&mut tx, id).await?;
+            writes::delete_channel_telegram_cards(&mut tx, id).await?;
             writes::delete_channel_row(&mut tx, id).await?;
             tx.commit().await?;
             Ok(())
@@ -340,5 +376,86 @@ impl NotificationRepository for SqlxNotificationRepository {
         .rows_affected()
             > 0;
         Ok(inserted)
+    }
+
+    async fn get_telegram_session_card(
+        &self,
+        channel_id: &str,
+        session_id: &str,
+    ) -> Result<Option<TelegramSessionCardDbModel>> {
+        let card = sqlx::query_as::<_, TelegramSessionCardDbModel>(
+            "SELECT * FROM telegram_session_cards WHERE channel_id = ? AND session_id = ? LIMIT 1",
+        )
+        .bind(channel_id)
+        .bind(session_id)
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(card)
+    }
+
+    async fn upsert_telegram_session_card(&self, card: &TelegramSessionCardDbModel) -> Result<()> {
+        sqlx::query(
+            r#"
+            INSERT INTO telegram_session_cards (
+                channel_id, session_id, chat_id, message_id, message_thread_id,
+                has_photo, state_json, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(channel_id, session_id) DO UPDATE SET
+                chat_id = excluded.chat_id,
+                message_id = excluded.message_id,
+                message_thread_id = excluded.message_thread_id,
+                has_photo = excluded.has_photo,
+                state_json = excluded.state_json,
+                updated_at = excluded.updated_at
+            "#,
+        )
+        .bind(&card.channel_id)
+        .bind(&card.session_id)
+        .bind(&card.chat_id)
+        .bind(card.message_id)
+        .bind(card.message_thread_id)
+        .bind(card.has_photo)
+        .bind(&card.state_json)
+        .bind(card.updated_at)
+        .execute(&self.write_pool)
+        .await?;
+        Ok(())
+    }
+
+    async fn delete_telegram_session_card(&self, channel_id: &str, session_id: &str) -> Result<()> {
+        sqlx::query("DELETE FROM telegram_session_cards WHERE channel_id = ? AND session_id = ?")
+            .bind(channel_id)
+            .bind(session_id)
+            .execute(&self.write_pool)
+            .await?;
+        Ok(())
+    }
+
+    async fn prune_telegram_session_cards(&self, older_than_ms: i64) -> Result<u64> {
+        let deleted = sqlx::query("DELETE FROM telegram_session_cards WHERE updated_at < ?")
+            .bind(older_than_ms)
+            .execute(&self.write_pool)
+            .await?
+            .rows_affected();
+        Ok(deleted)
+    }
+
+    async fn get_global_public_url(&self) -> Result<Option<String>> {
+        let value =
+            sqlx::query_scalar::<_, Option<String>>("SELECT public_url FROM global_config LIMIT 1")
+                .fetch_optional(&self.pool)
+                .await?
+                .flatten();
+        Ok(value)
+    }
+
+    async fn get_allow_private_targets(&self) -> Result<bool> {
+        let allow = sqlx::query_scalar::<_, bool>(
+            "SELECT stream_proxy_allow_private_targets FROM global_config LIMIT 1",
+        )
+        .fetch_optional(&self.pool)
+        .await?
+        .unwrap_or(false);
+        Ok(allow)
     }
 }

@@ -1,13 +1,17 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use super::presentation::{
+    ActionKind, EventTone, RenderContext, RenderedAction, RenderedDetail, RenderedField,
+    RenderedProgress, build_presentation, format_local_datetime,
+};
 use super::{BigoNotificationProblem, NotificationEvent};
 use crate::i18n::t_str_in;
 use srec_core::domain::credential::{CredentialEvent, UnavailableReason};
 use srec_core::utils::text::{format_bytes, format_duration};
 
 /// The paused connection as the description names it.
-fn throttled_route(locale: &str, route: &str, proxy_name: Option<&str>) -> String {
+pub(crate) fn throttled_route(locale: &str, route: &str, proxy_name: Option<&str>) -> String {
     match (route, proxy_name) {
         ("proxy", Some(name)) => t_str_in!(
             locale,
@@ -472,10 +476,7 @@ impl NotificationEvent {
                 "notification.platform_throttled.description",
                 platform = platform.as_str(),
                 route = throttled_route(locale, route, proxy_name.as_deref()).as_str(),
-                retry_at = retry_at
-                    .strftime("%Y-%m-%d %H:%M:%S UTC")
-                    .to_string()
-                    .as_str(),
+                retry_at = format_local_datetime(*retry_at).as_str(),
             ),
             Self::BigoNotificationsFailing {
                 problem, message, ..
@@ -515,7 +516,7 @@ impl NotificationEvent {
 }
 
 /// The scope as shown to users, naming the account for profile events.
-fn credential_scope_text(event: &CredentialEvent, locale: &str) -> String {
+pub(crate) fn credential_scope_text(event: &CredentialEvent, locale: &str) -> String {
     let (scope, label) = event.scope_and_label();
     match label {
         Some(label) => t_str_in!(
@@ -529,7 +530,7 @@ fn credential_scope_text(event: &CredentialEvent, locale: &str) -> String {
 }
 
 /// Notification text key for each unavailable reason.
-fn unavailable_reason_key(reason: UnavailableReason) -> &'static str {
+pub(crate) fn unavailable_reason_key(reason: UnavailableReason) -> &'static str {
     match reason {
         UnavailableReason::LoginRequired => {
             "notification.credential.unavailable.reason.login_required"
@@ -704,34 +705,90 @@ fn credential_title(event: &CredentialEvent, locale: &str) -> String {
     }
 }
 
-/// Localized text shared by recipients of an event. Transport-specific escaping,
-/// markup and truncation are applied by the channel, after rendering.
+/// Localized text and structured presentation shared by recipients of an event.
+/// Transport-specific escaping, markup, entities, and truncation are applied by
+/// each channel after rendering.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RenderedEvent {
+    pub locale: String,
+    pub public_url: Option<String>,
     pub title: String,
     pub description: String,
+    pub icon: &'static str,
+    pub tone: EventTone,
+    pub heading: String,
+    pub severity_badge: Option<String>,
+    pub summary: Option<String>,
+    pub progress: Option<RenderedProgress>,
+    pub fields: Vec<RenderedField>,
+    pub details: Option<RenderedDetail>,
+    pub priority_label: String,
+    pub event_label: String,
+    pub hashtag: &'static str,
+    pub formatted_time: String,
+    pub formatted_datetime: String,
+    pub actions: Vec<RenderedAction>,
 }
 
 impl RenderedEvent {
     pub fn new(event: &NotificationEvent, locale: &str) -> Self {
+        Self::new_with_context(event, locale, &RenderContext::default())
+    }
+
+    pub fn new_with_context(
+        event: &NotificationEvent,
+        locale: &str,
+        context: &RenderContext,
+    ) -> Self {
+        let title = event.title_in(locale);
+        let description = event.description_in(locale);
+        let presentation = build_presentation(event, locale, &title, &description, context);
         Self {
-            title: event.title_in(locale),
-            description: event.description_in(locale),
+            locale: locale.to_owned(),
+            public_url: context.public_url.clone(),
+            title,
+            description,
+            icon: presentation.icon,
+            tone: presentation.tone,
+            heading: presentation.heading,
+            severity_badge: presentation.severity_badge,
+            summary: presentation.summary,
+            progress: presentation.progress,
+            fields: presentation.fields,
+            details: presentation.details,
+            priority_label: presentation.priority_label,
+            event_label: presentation.event_label,
+            hashtag: presentation.hashtag,
+            formatted_time: presentation.formatted_time,
+            formatted_datetime: presentation.formatted_datetime,
+            actions: presentation.actions,
         }
+    }
+
+    /// Primary stream or console URL when one is attached.
+    pub fn primary_url(&self) -> Option<&str> {
+        self.actions
+            .iter()
+            .find(|a| a.kind == ActionKind::StreamRoom)
+            .or_else(|| self.actions.first())
+            .map(|a| a.url.as_str())
     }
 }
 
-/// One delivery pass owns its locale snapshot and cache. Retrying starts a new
-/// pass, while every title/body pair within a pass uses the same resolved locale.
+/// One delivery pass owns its locale snapshot, runtime context, and cache.
+/// Retrying starts a new pass, while every recipient within a pass shares the
+/// same resolved locale and context.
 pub(crate) struct RenderCache {
     process_locale: String,
+    context: RenderContext,
     rendered: HashMap<String, Arc<RenderedEvent>>,
 }
 
 impl RenderCache {
-    pub(crate) fn new() -> Self {
+    pub(crate) fn with_context(context: RenderContext) -> Self {
         Self {
             process_locale: crate::i18n::current_locale(),
+            context,
             rendered: HashMap::new(),
         }
     }
@@ -742,9 +799,10 @@ impl RenderCache {
         locale: Option<&str>,
     ) -> Arc<RenderedEvent> {
         let locale = locale.unwrap_or(&self.process_locale);
+        let context = &self.context;
         self.rendered
             .entry(locale.to_owned())
-            .or_insert_with(|| Arc::new(RenderedEvent::new(event, locale)))
+            .or_insert_with(|| Arc::new(RenderedEvent::new_with_context(event, locale, context)))
             .clone()
     }
 }

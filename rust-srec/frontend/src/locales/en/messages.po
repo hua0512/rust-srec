@@ -997,6 +997,10 @@ msgstr "Accounts, in the order they are tried"
 msgid "Action"
 msgstr "Action"
 
+#: src/components/notifications/forms/telegram-form.tsx:296
+msgid "Action buttons"
+msgstr "Action buttons"
+
 #: src/components/pipeline/presets/preset-editor.tsx:83
 msgid "Action is required"
 msgstr "Action is required"
@@ -1268,6 +1272,10 @@ msgstr "Add Step"
 msgid "Add Stream"
 msgstr "Add Stream"
 
+#: src/components/notifications/forms/telegram-form.tsx:298
+msgid "Add stream room and Web UI quick-open links below cards."
+msgstr "Add stream room and Web UI quick-open links below cards."
+
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:697
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:716
 msgid "Add Streamer"
@@ -1365,6 +1373,10 @@ msgstr "AFTER: {0}"
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:197
 msgid "Album"
 msgstr "Album"
+
+#: src/components/notifications/forms/telegram-preview.tsx:148
+msgid "Alert"
+msgstr "Alert"
 
 #: src/components/notifications/subscription-manager.tsx:176
 msgid "Alerts when disk space is running low."
@@ -1495,11 +1507,11 @@ msgstr "Allow H.265 (HEVC)"
 msgid "Allow more startup buffering. Playback may start later and add delay."
 msgstr "Allow more startup buffering. Playback may start later and add delay."
 
-#: src/components/config/global/network-system-card.tsx:32
+#: src/components/config/global/network-system-card.tsx:40
 msgid "Allow private stream proxy targets"
 msgstr "Allow private stream proxy targets"
 
-#: src/components/config/global/network-system-card.tsx:179
+#: src/components/config/global/network-system-card.tsx:187
 msgid "Allow Private Stream Proxy Targets"
 msgstr "Allow Private Stream Proxy Targets"
 
@@ -1727,6 +1739,10 @@ msgstr "Archive Settings"
 msgid "Archive to Cloud"
 msgstr "Archive to Cloud"
 
+#: src/components/notifications/forms/telegram-preview.tsx:178
+msgid "Archived"
+msgstr "Archived"
+
 #. placeholder {0}: template.name
 #: src/components/config/templates/template-card.tsx:274
 msgid "Are you sure you want to delete the template \"{0}\"? This action cannot be undone."
@@ -1828,6 +1844,10 @@ msgstr "At least one step is required"
 #: src/components/player/url-input-form.tsx:192
 msgid "At most {MAX_CUSTOM_HEADERS} custom headers are allowed"
 msgstr "At most {MAX_CUSTOM_HEADERS} custom headers are allowed"
+
+#: src/components/notifications/forms/telegram-form.tsx:282
+msgid "Attach stream cover art on live alerts, with text fallback."
+msgstr "Attach stream cover art on live alerts, with text fallback."
 
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:681
 msgid "Attempt {attempt}"
@@ -2234,6 +2254,10 @@ msgstr "Base delay between retries"
 msgid "Base path for remote storage. Supports metadata and time placeholders."
 msgstr "Base path for remote storage. Supports metadata and time placeholders."
 
+#: src/components/config/global/network-system-card.tsx:246
+msgid "Base URL where you reach this rust-srec Web UI."
+msgstr "Base URL where you reach this rust-srec Web UI."
+
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:746
 msgid "Baseline font height at 1080p (default: 38)."
 msgstr "Baseline font height at 1080p (default: 38)."
@@ -2422,7 +2446,7 @@ msgid "Bot Name"
 msgstr "Bot Name"
 
 #: src/components/notifications/channel-card.tsx:108
-#: src/components/notifications/forms/telegram-form.tsx:44
+#: src/components/notifications/forms/telegram-form.tsx:117
 msgid "Bot Token"
 msgstr "Bot Token"
 
@@ -2608,7 +2632,7 @@ msgstr "Caching and progress"
 #: src/components/filters/FilterDialog.tsx:285
 #: src/components/layout/themes/import-modal.tsx:107
 #: src/components/notifications/channel-card.tsx:178
-#: src/components/notifications/channel-form.tsx:443
+#: src/components/notifications/channel-form.tsx:519
 #: src/components/notifications/subscription-manager.tsx:477
 #: src/components/pipeline/interrupted-output-list.tsx:259
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:118
@@ -2715,6 +2739,14 @@ msgstr "Capture separate stream data."
 msgid "Capture Settings"
 msgstr "Capture Settings"
 
+#: src/components/notifications/forms/telegram-form.tsx:184
+msgid "Card (rich layout)"
+msgstr "Card (rich layout)"
+
+#: src/components/notifications/forms/telegram-preview.tsx:171
+msgid "Card stage"
+msgstr "Card stage"
+
 #: src/components/filters/forms/RegexFilterForm.tsx:77
 msgid "Case Insensitive"
 msgstr "Case Insensitive"
@@ -2779,11 +2811,11 @@ msgstr "Changing Password..."
 msgid "Changing this restarts the player."
 msgstr "Changing this restarts the player."
 
-#: src/components/notifications/channel-form.tsx:341
+#: src/components/notifications/channel-form.tsx:405
 msgid "Channel"
 msgstr "Channel"
 
-#: src/components/notifications/channel-form.tsx:238
+#: src/components/notifications/channel-form.tsx:278
 msgid "Channel created"
 msgstr "Channel created"
 
@@ -2791,7 +2823,7 @@ msgstr "Channel created"
 msgid "Channel deleted"
 msgstr "Channel deleted"
 
-#: src/components/notifications/channel-form.tsx:267
+#: src/components/notifications/channel-form.tsx:307
 msgid "Channel updated"
 msgstr "Channel updated"
 
@@ -2836,7 +2868,7 @@ msgid "Chat files are still recorded when this is off; only the per-session summ
 msgstr "Chat files are still recorded when this is off; only the per-session summary, which stores viewer names, is skipped."
 
 #: src/components/notifications/channel-card.tsx:115
-#: src/components/notifications/forms/telegram-form.tsx:66
+#: src/components/notifications/forms/telegram-form.tsx:139
 msgid "Chat ID"
 msgstr "Chat ID"
 
@@ -3280,7 +3312,7 @@ msgstr "Coloured"
 msgid "Combine & apply"
 msgstr "Combine & apply"
 
-#: src/components/notifications/channel-form.tsx:465
+#: src/components/notifications/channel-form.tsx:541
 msgid "Coming soon"
 msgstr "Coming soon"
 
@@ -3307,6 +3339,10 @@ msgstr "Command template args. Use {INPUT_TOKEN} and {OUTPUT_TOKEN} placeholders
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:209
 msgid "Comment"
 msgstr "Comment"
+
+#: src/components/notifications/forms/telegram-form.tsx:187
+msgid "Compact"
+msgstr "Compact"
 
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:299
 msgid "Compare by checksum"
@@ -3427,7 +3463,7 @@ msgstr "Config Directory help"
 msgid "Config Path (Optional)"
 msgstr "Config Path (Optional)"
 
-#: src/components/notifications/channel-form.tsx:407
+#: src/components/notifications/channel-form.tsx:475
 #: src/components/pipeline/workflows/step-config-dialog.tsx:493
 #: src/components/pipeline/workflows/workflow-editor.tsx:198
 #: src/lib/menu-list.ts:127
@@ -3511,7 +3547,7 @@ msgstr "Configure Step"
 msgid "Configure this preset and save when ready."
 msgstr "Configure this preset and save when ready."
 
-#: src/components/notifications/channel-form.tsx:325
+#: src/components/notifications/channel-form.tsx:380
 msgid "Configure where and how you receive notifications."
 msgstr "Configure where and how you receive notifications."
 
@@ -3948,7 +3984,7 @@ msgstr "Count"
 msgid "Counts stay exact while a stream has fewer distinct chatters than this. 64–8192."
 msgstr "Counts stay exact while a stream has fewer distinct chatters than this. 64–8192."
 
-#: src/components/config/global/network-system-card.tsx:192
+#: src/components/config/global/network-system-card.tsx:200
 msgid "Covers LAN restreamers, cameras and tailnet addresses. Leave this off unless you stream from local sources: it re-opens requests to internal addresses for any signed-in user."
 msgstr "Covers LAN restreamers, cameras and tailnet addresses. Leave this off unless you stream from local sources: it re-opens requests to internal addresses for any signed-in user."
 
@@ -4009,7 +4045,7 @@ msgstr "Create a ZIP archive of the file. Good for bundling with metadata."
 msgid "Create API key"
 msgstr "Create API key"
 
-#: src/components/notifications/channel-form.tsx:450
+#: src/components/notifications/channel-form.tsx:526
 msgid "Create channel"
 msgstr "Create channel"
 
@@ -4606,9 +4642,13 @@ msgstr "Default paths"
 msgid "Default post-processing for every recording. Choose the actions to run at each stage."
 msgstr "Default post-processing for every recording. Choose the actions to run at each stage."
 
-#: src/components/config/global/network-system-card.tsx:168
+#: src/components/config/global/network-system-card.tsx:176
 msgid "Default proxy"
 msgstr "Default proxy"
+
+#: src/components/notifications/forms/telegram-form.tsx:356
+msgid "Default topic ID"
+msgstr "Default topic ID"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:177
 msgid "Default workflow: Remux to MP4 (deletes original), generate native-resolution thumbnail, upload both to cloud and delete local files."
@@ -4653,7 +4693,7 @@ msgstr "Degraded"
 msgid "Delay behind the live edge"
 msgstr "Delay behind the live edge"
 
-#: src/components/config/global/network-system-card.tsx:100
+#: src/components/config/global/network-system-card.tsx:108
 msgid "Delay between the re-checks used to confirm a streamer has really gone offline."
 msgstr "Delay between the re-checks used to confirm a streamer has really gone offline."
 
@@ -4948,6 +4988,10 @@ msgstr "deletes the previous step's output"
 msgid "Deleting…"
 msgstr "Deleting…"
 
+#: src/components/notifications/forms/telegram-form.tsx:247
+msgid "Deliver quieter events without sound or vibration."
+msgstr "Deliver quieter events without sound or vibration."
+
 #: src/components/notifications/forms/webhook-form.tsx:138
 msgid "Delivery Policy"
 msgstr "Delivery Policy"
@@ -5181,6 +5225,10 @@ msgstr "Directory to scan for new files after command execution"
 #: src/components/streamers/streamer-batch-action-bar.tsx:95
 msgid "Disable"
 msgstr "Disable"
+
+#: src/components/notifications/forms/telegram-form.tsx:312
+msgid "Disable link previews"
+msgstr "Disable link previews"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:459
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:316
@@ -5702,7 +5750,7 @@ msgstr "Edit"
 msgid "Edit account"
 msgstr "Edit account"
 
-#: src/components/notifications/channel-form.tsx:319
+#: src/components/notifications/channel-form.tsx:374
 msgid "Edit channel"
 msgstr "Edit channel"
 
@@ -5718,6 +5766,10 @@ msgstr "Edit filter"
 #: src/components/config/shared/pipeline-stage-column.tsx:465
 msgid "Edit in Graph"
 msgstr "Edit in Graph"
+
+#: src/components/notifications/forms/telegram-form.tsx:266
+msgid "Edit one message per stream session as recording progresses."
+msgstr "Edit one message per stream session as recording progresses."
 
 #. placeholder {0}: preset.name
 #: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:157
@@ -5745,7 +5797,7 @@ msgstr "Editing Mode"
 msgid "Edits here will no longer affect other streamers."
 msgstr "Edits here will no longer affect other streamers."
 
-#: src/components/notifications/channel-form.tsx:422
+#: src/components/notifications/channel-form.tsx:490
 msgid "Email always connects to the mail server directly; proxy settings do not apply to it."
 msgstr "Email always connects to the mail server directly; proxy settings do not apply to it."
 
@@ -5966,6 +6018,10 @@ msgstr "Enter a whole number"
 #: src/components/proxies/proxy-editor-dialog.tsx:64
 msgid "Enter an address such as http://proxy.example:8080."
 msgstr "Enter an address such as http://proxy.example:8080."
+
+#: src/api/schemas/system.ts:43
+msgid "Enter an http(s) URL without credentials, query parameters, or fragments"
+msgstr "Enter an http(s) URL without credentials, query parameters, or fragments"
 
 #: src/lib/zod-i18n.ts:53
 msgid "Enter at least {count, plural, one {# character} other {# characters}}"
@@ -6236,6 +6292,10 @@ msgstr "Export Configuration"
 msgid "Exports include all global settings, platforms, templates, streamers, engines, and notification channels. Sensitive data like passwords might be redacted or encrypted depending on platform settings."
 msgstr "Exports include all global settings, platforms, templates, streamers, engines, and notification channels. Sensitive data like passwords might be redacted or encrypted depending on platform settings."
 
+#: src/components/config/global/network-system-card.tsx:214
+msgid "External Access"
+msgstr "External Access"
+
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1216
 msgid "External Binary Path"
 msgstr "External Binary Path"
@@ -6396,7 +6456,7 @@ msgstr "Failed to copy recovery key"
 msgid "Failed to create API key"
 msgstr "Failed to create API key"
 
-#: src/components/notifications/channel-form.tsx:247
+#: src/components/notifications/channel-form.tsx:287
 msgid "Failed to create channel"
 msgstr "Failed to create channel"
 
@@ -6775,7 +6835,7 @@ msgstr "Failed to switch Aliyun Drive space"
 msgid "Failed to switch to local backend"
 msgstr "Failed to switch to local backend"
 
-#: src/components/notifications/channel-form.tsx:276
+#: src/components/notifications/channel-form.tsx:316
 msgid "Failed to update channel"
 msgstr "Failed to update channel"
 
@@ -6821,7 +6881,7 @@ msgstr "Failed to update preset: {0}"
 msgid "Failed to update priority"
 msgstr "Failed to update priority"
 
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:203
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:204
 msgid "Failed to update settings"
 msgstr "Failed to update settings"
 
@@ -6863,6 +6923,10 @@ msgstr "Failover off"
 #: src/components/credentials/account-selection-section.tsx:268
 msgid "Failover on"
 msgstr "Failover on"
+
+#: src/components/notifications/forms/telegram-form.tsx:369
+msgid "Fallback topic thread ID in a Telegram Forum supergroup."
+msgstr "Fallback topic thread ID in a Telegram Forum supergroup."
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:542
 msgid "Falls back to the ALIYUNPAN_PATH environment variable, then PATH lookup."
@@ -7275,6 +7339,14 @@ msgstr "Form"
 msgid "Format"
 msgstr "Format"
 
+#: src/components/notifications/forms/telegram-form.tsx:195
+msgid "Formatted styles use Telegram entities so titles stay literal."
+msgstr "Formatted styles use Telegram entities so titles stay literal."
+
+#: src/components/notifications/forms/telegram-form.tsx:335
+msgid "Forum topic routing (optional)"
+msgstr "Forum topic routing (optional)"
+
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:136
 msgid "Forward companion chat, subtitle, and thumbnail files to later steps"
 msgstr "Forward companion chat, subtitle, and thumbnail files to later steps"
@@ -7544,7 +7616,7 @@ msgstr "Global settings"
 msgid "Go back"
 msgstr "Go back"
 
-#: src/components/default-catch-boundary.tsx:97
+#: src/components/default-catch-boundary.tsx:92
 msgid "Go Back"
 msgstr "Go Back"
 
@@ -7758,7 +7830,7 @@ msgstr "Hide"
 msgid "Hide danmu"
 msgstr "Hide danmu"
 
-#: src/components/default-catch-boundary.tsx:55
+#: src/components/default-catch-boundary.tsx:50
 msgid "Hide details"
 msgstr "Hide details"
 
@@ -7773,6 +7845,10 @@ msgstr "Hide password"
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:637
 msgid "Hide the main window to the system tray instead of the taskbar or Dock when minimized."
 msgstr "Hide the main window to the system tray instead of the taskbar or Dock when minimized."
+
+#: src/components/notifications/forms/telegram-form.tsx:314
+msgid "Hide web page preview cards in text notifications."
+msgstr "Hide web page preview cards in text notifications."
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:107
 #: src/components/streamers/streamer-batch-action-bar.tsx:172
@@ -7871,7 +7947,7 @@ msgstr "HLS parser"
 msgid "HLS stream fixing pipeline"
 msgstr "HLS stream fixing pipeline"
 
-#: src/components/default-catch-boundary.tsx:86
+#: src/components/default-catch-boundary.tsx:81
 #: src/components/layout/site-header.tsx:111
 msgid "Home"
 msgstr "Home"
@@ -8282,7 +8358,7 @@ msgstr "Internal"
 msgid "Interrupted {0}"
 msgstr "Interrupted {0}"
 
-#: src/components/config/global/network-system-card.tsx:65
+#: src/components/config/global/network-system-card.tsx:73
 msgid "Interval between checks to see if a streamer is currently live. Slower intervals reduce API usage but might delay recording starts."
 msgstr "Interval between checks to see if a streamer is currently live. Slower intervals reduce API usage but might delay recording starts."
 
@@ -8733,7 +8809,7 @@ msgstr "Left-to-right"
 msgid "Legacy C formula"
 msgstr "Legacy C formula"
 
-#: src/components/config/global/network-system-card.tsx:182
+#: src/components/config/global/network-system-card.tsx:190
 msgid "Let the player proxy sources on private or local networks."
 msgstr "Let the player proxy sources on private or local networks."
 
@@ -8835,6 +8911,7 @@ msgstr "List"
 
 #: src/components/downloads/download-card.tsx:145
 #: src/components/downloads/quick-download-bar.tsx:483
+#: src/components/notifications/forms/telegram-preview.tsx:146
 #: src/components/streamers/card/use-streamer-status.tsx:432
 #: src/components/streamers/edit/recent-sessions-list.tsx:76
 #: src/components/streamers/edit/status-check-history.tsx:403
@@ -8851,6 +8928,10 @@ msgstr "Live"
 #: src/components/sessions/session-header.tsx:15
 msgid "LIVE"
 msgstr "LIVE"
+
+#: src/components/notifications/forms/telegram-form.tsx:280
+msgid "Live cover photo"
+msgstr "Live cover photo"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:714
 msgid "Live edge"
@@ -8891,9 +8972,17 @@ msgstr "Live Polling"
 msgid "Live polling notifications enabled"
 msgstr "Live polling notifications enabled"
 
+#: src/components/notifications/forms/telegram-preview.tsx:124
+msgid "Live preview"
+msgstr "Live preview"
+
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:451
 msgid "Live Preview"
 msgstr "Live Preview"
+
+#: src/components/notifications/forms/telegram-form.tsx:264
+msgid "Live session card"
+msgstr "Live session card"
 
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:482
 msgid "Live Speed"
@@ -9481,6 +9570,10 @@ msgstr "Message"
 msgid "Message Box Font Size"
 msgstr "Message Box Font Size"
 
+#: src/components/notifications/forms/telegram-form.tsx:162
+msgid "Message style"
+msgstr "Message style"
+
 #: src/components/sessions/danmu-stats-panel.tsx:390
 msgid "Messages"
 msgstr "Messages"
@@ -9586,12 +9679,12 @@ msgstr "Monday"
 msgid "Monitor and manage processing jobs"
 msgstr "Monitor and manage processing jobs"
 
-#: src/components/config/global/network-system-card.tsx:50
+#: src/components/config/global/network-system-card.tsx:58
 #: src/components/config/shared/monitoring-check-card.tsx:58
 msgid "Monitoring"
 msgstr "Monitoring"
 
-#: src/components/config/global/network-system-card.tsx:42
+#: src/components/config/global/network-system-card.tsx:50
 msgid "Monitoring intervals and the default proxy."
 msgstr "Monitoring intervals and the default proxy."
 
@@ -9776,7 +9869,7 @@ msgstr "Must be less than {count}"
 msgid "My Archiving Workflow"
 msgstr "My Archiving Workflow"
 
-#: src/components/notifications/channel-form.tsx:355
+#: src/components/notifications/channel-form.tsx:419
 msgid "My Channel"
 msgstr "My Channel"
 
@@ -9785,7 +9878,7 @@ msgid "My Template"
 msgstr "My Template"
 
 #: src/components/config/engines/forms/setting-fields.tsx:997
-#: src/components/notifications/channel-form.tsx:350
+#: src/components/notifications/channel-form.tsx:414
 #: src/components/pipeline/presets/editor/preset-meta-fields.tsx:168
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:199
 #: src/components/pipeline/workflows/workflow-editor.tsx:208
@@ -9811,11 +9904,11 @@ msgstr "Name autofilled successfully"
 
 #: src/api/schemas/engine.ts:650
 #: src/api/schemas/engine.ts:662
-#: src/api/schemas/notifications.ts:174
-#: src/api/schemas/notifications.ts:180
-#: src/api/schemas/notifications.ts:186
-#: src/api/schemas/notifications.ts:192
-#: src/api/schemas/notifications.ts:198
+#: src/api/schemas/notifications.ts:214
+#: src/api/schemas/notifications.ts:220
+#: src/api/schemas/notifications.ts:226
+#: src/api/schemas/notifications.ts:232
+#: src/api/schemas/notifications.ts:238
 #: src/api/schemas/streamer.ts:296
 #: src/api/schemas/streamer.ts:331
 #: src/api/schemas/template.ts:84
@@ -9872,7 +9965,7 @@ msgstr "Network"
 msgid "Network & Content"
 msgstr "Network & Content"
 
-#: src/components/config/global/network-system-card.tsx:41
+#: src/components/config/global/network-system-card.tsx:49
 msgid "Network & System"
 msgstr "Network & System"
 
@@ -9902,6 +9995,10 @@ msgctxt "cloud-backup"
 msgid "Never backed up"
 msgstr "Never backed up"
 
+#: src/components/notifications/forms/telegram-form.tsx:233
+msgid "Never silent (always alert)"
+msgstr "Never silent (always alert)"
+
 #: src/components/layout/site-header.tsx:81
 msgid "New"
 msgstr "New"
@@ -9910,7 +10007,7 @@ msgstr "New"
 msgid "New Download"
 msgstr "New Download"
 
-#: src/components/notifications/channel-form.tsx:321
+#: src/components/notifications/channel-form.tsx:376
 msgid "New notification channel"
 msgstr "New notification channel"
 
@@ -10680,7 +10777,7 @@ msgstr "Nth output: {output0}, {output1}..."
 msgid "Number of attempts per job run before failing the upload. Ignored when the workflow step sets Attempts above 1."
 msgstr "Number of attempts per job run before failing the upload. Ignored when the workflow step sets Attempts above 1."
 
-#: src/components/config/global/network-system-card.tsx:134
+#: src/components/config/global/network-system-card.tsx:142
 msgid "Number of consecutive offline signals required to confirm a streamer has gone offline. A recording that ends cleanly counts as the first, and each later offline check adds one. Higher values prevent \"fake\" offline detection."
 msgstr "Number of consecutive offline signals required to confirm a streamer has gone offline. A recording that ends cleanly counts as the first, and each later offline check adds one. Higher values prevent \"fake\" offline detection."
 
@@ -10775,18 +10872,18 @@ msgstr "Offline"
 msgid "OFFLINE"
 msgstr "OFFLINE"
 
-#: src/components/config/global/network-system-card.tsx:94
-#: src/components/config/global/network-system-card.tsx:97
+#: src/components/config/global/network-system-card.tsx:102
+#: src/components/config/global/network-system-card.tsx:105
 #: src/components/config/platforms/platform-card.tsx:111
 #: src/components/config/shared/monitoring-check-card.tsx:103
 msgid "Offline Check"
 msgstr "Offline Check"
 
-#: src/components/config/global/network-system-card.tsx:131
+#: src/components/config/global/network-system-card.tsx:139
 msgid "Offline Detection"
 msgstr "Offline Detection"
 
-#: src/components/config/global/network-system-card.tsx:128
+#: src/components/config/global/network-system-card.tsx:136
 #: src/components/config/shared/monitoring-check-card.tsx:127
 msgid "Offline Detection Count"
 msgstr "Offline Detection Count"
@@ -10848,6 +10945,14 @@ msgstr "One-shot downloads for live and VOD FLV or HLS (M3U8) streams"
 #: src/components/sessions/session-card.tsx:94
 msgid "Ongoing"
 msgstr "Ongoing"
+
+#: src/components/notifications/forms/telegram-preview.tsx:176
+msgid "Online"
+msgstr "Online"
+
+#: src/components/notifications/forms/telegram-form.tsx:242
+msgid "Only alert on Critical"
+msgstr "Only alert on Critical"
 
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:406
 msgid "Only include files with this extension (without dot)"
@@ -11290,10 +11395,6 @@ msgstr "Parse Batch"
 msgid "Parse error: {0}"
 msgstr "Parse error: {0}"
 
-#: src/components/notifications/forms/telegram-form.tsx:87
-msgid "Parse Mode"
-msgstr "Parse Mode"
-
 #: src/components/player/url-input-form.tsx:415
 msgid "Parse Stream"
 msgstr "Parse Stream"
@@ -11659,9 +11760,17 @@ msgstr "Pipeline Statistics"
 msgid "Pipeline Timeouts"
 msgstr "Pipeline Timeouts"
 
+#: src/components/notifications/forms/telegram-form.tsx:389
+msgid "Pipeline topic ID"
+msgstr "Pipeline topic ID"
+
 #: src/components/proxies/proxy-references.tsx:185
 msgid "Pipeline upload steps"
 msgstr "Pipeline upload steps"
+
+#: src/components/notifications/forms/telegram-form.tsx:190
+msgid "Plain text"
+msgstr "Plain text"
 
 #: src/components/config/shared/pipeline-stage-column.tsx:106
 msgid "platform"
@@ -12115,7 +12224,7 @@ msgstr "Priority high-low"
 msgid "Priority low-high"
 msgstr "Priority low-high"
 
-#: src/components/config/global/network-system-card.tsx:189
+#: src/components/config/global/network-system-card.tsx:197
 msgid "Private Network Access"
 msgstr "Private Network Access"
 
@@ -12233,18 +12342,23 @@ msgstr "Protocol Settings"
 msgid "Proxies"
 msgstr "Proxies"
 
-#: src/components/config/global/network-system-card.tsx:162
+#: src/components/config/global/network-system-card.tsx:170
 #: src/components/config/shared-config-editor.tsx:352
 #: src/components/config/shared/proxy-route-picker.tsx:454
 #: src/components/credentials/account-usage.tsx:442
 #: src/components/credentials/profile-editor-dialog.tsx:373
 #: src/components/downloads/quick-download-bar.tsx:635
 #: src/components/downloads/retry-download-dialog.tsx:274
-#: src/components/notifications/channel-form.tsx:418
+#: src/components/notifications/channel-form.tsx:486
 #: src/components/pipeline/presets/processors/processor-form-layout.tsx:852
 #: src/components/pipeline/presets/processors/processor-form-layout.tsx:865
 msgid "Proxy"
 msgstr "Proxy"
+
+#: src/components/config/global/network-system-card.tsx:222
+#: src/components/config/global/network-system-card.tsx:225
+msgid "Public Web URL"
+msgstr "Public Web URL"
 
 #: src/components/proxies/proxy-editor-dialog.tsx:66
 msgid "Put the login in the username and password fields instead."
@@ -12582,8 +12696,13 @@ msgstr "Record the qualities some channels stream only in H.265. H.264 qualities
 msgid "Record Video"
 msgstr "Record Video"
 
+#: src/components/notifications/forms/telegram-preview.tsx:147
+msgid "Recorded"
+msgstr "Recorded"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:70
 #: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:77
+#: src/components/notifications/forms/telegram-preview.tsx:177
 #: src/components/streamers/config/streamer-recording-fields.tsx:49
 #: src/components/streamers/edit/streamer-header.tsx:87
 msgid "Recording"
@@ -12641,6 +12760,10 @@ msgstr "Recording split successfully."
 #: src/lib/notification-event-types.ts:20
 msgid "Recording started"
 msgstr "Recording started"
+
+#: src/components/notifications/forms/telegram-form.tsx:385
+msgid "Recording topic ID"
+msgstr "Recording topic ID"
 
 #: src/components/config/engines/forms/lossless-cutting-field.tsx:88
 msgid "Recording uses temporary chunks"
@@ -13568,7 +13691,7 @@ msgstr "Save Blocked as Comments"
 
 #: src/components/config/engines/engine-editor.tsx:292
 #: src/components/filters/FilterDialog.tsx:299
-#: src/components/notifications/channel-form.tsx:448
+#: src/components/notifications/channel-form.tsx:524
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:272
 #: src/components/proxies/proxy-editor-dialog.tsx:363
 #: src/components/shared/save-fab.tsx:93
@@ -14061,6 +14184,10 @@ msgstr "Select File"
 msgid "Select format"
 msgstr "Select format"
 
+#: src/components/notifications/forms/telegram-form.tsx:178
+msgid "Select message style"
+msgstr "Select message style"
+
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:74
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:193
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:226
@@ -14074,10 +14201,6 @@ msgstr "Select or type a rate"
 #: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:278
 msgid "Select outputs"
 msgstr "Select outputs"
-
-#: src/components/notifications/forms/telegram-form.tsx:95
-msgid "Select parse mode"
-msgstr "Select parse mode"
 
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:391
 msgid "Select pipelines"
@@ -14130,7 +14253,7 @@ msgid "Select the steps that must complete successfully before this step runs."
 msgstr "Select the steps that must complete successfully before this step runs."
 
 #: src/components/config/engines/engine-editor.tsx:252
-#: src/components/notifications/channel-form.tsx:381
+#: src/components/notifications/channel-form.tsx:447
 #: src/components/pipeline/presets/editor/preset-meta-fields.tsx:112
 msgid "Select type"
 msgstr "Select type"
@@ -14342,7 +14465,7 @@ msgstr "Settings"
 msgid "Settings being removed let go of it once the recordings using them finish."
 msgstr "Settings being removed let go of it once the recordings using them finish."
 
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:194
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:195
 msgid "Settings updated successfully"
 msgstr "Settings updated successfully"
 
@@ -14394,7 +14517,7 @@ msgstr "Show all {0}"
 msgid "Show danmu"
 msgstr "Show danmu"
 
-#: src/components/default-catch-boundary.tsx:60
+#: src/components/default-catch-boundary.tsx:55
 msgid "Show details"
 msgstr "Show details"
 
@@ -14495,6 +14618,22 @@ msgstr "Signing in with this account kept failing. Check its status or log in ag
 #: src/routes/_public/login.lazy.tsx:361
 msgid "Signing in..."
 msgstr "Signing in..."
+
+#: src/components/notifications/forms/telegram-form.tsx:239
+msgid "Silence Low & Normal"
+msgstr "Silence Low & Normal"
+
+#: src/components/notifications/forms/telegram-form.tsx:236
+msgid "Silence Low priority"
+msgstr "Silence Low priority"
+
+#: src/components/notifications/forms/telegram-preview.tsx:136
+msgid "Silent"
+msgstr "Silent"
+
+#: src/components/notifications/forms/telegram-form.tsx:214
+msgid "Silent delivery"
+msgstr "Silent delivery"
 
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:425
 msgid "Simulated outcome"
@@ -14652,7 +14791,7 @@ msgstr "Some referenced presets could not be resolved. This step may delete a co
 msgid "Some setups may be doing nothing"
 msgstr "Some setups may be doing nothing"
 
-#: src/components/default-catch-boundary.tsx:41
+#: src/components/default-catch-boundary.tsx:36
 msgid "Something went wrong!"
 msgstr "Something went wrong!"
 
@@ -15027,6 +15166,10 @@ msgstr "Stream start time"
 msgid "Stream structure change"
 msgstr "Stream structure change"
 
+#: src/components/notifications/forms/telegram-form.tsx:381
+msgid "Stream topic ID"
+msgstr "Stream topic ID"
+
 #: src/components/streamers/edit/active-download-card.tsx:117
 msgid "Stream URL"
 msgstr "Stream URL"
@@ -15064,8 +15207,8 @@ msgstr "STREAMER"
 msgid "Streamer {name}"
 msgstr "Streamer {name}"
 
-#: src/components/config/global/network-system-card.tsx:60
-#: src/components/config/global/network-system-card.tsx:63
+#: src/components/config/global/network-system-card.tsx:68
+#: src/components/config/global/network-system-card.tsx:71
 #: src/components/config/platforms/platform-card.tsx:104
 #: src/components/config/shared/monitoring-check-card.tsx:77
 msgid "Streamer Check"
@@ -15342,6 +15485,10 @@ msgstr "System"
 #: src/components/notifications/events/event-card.tsx:148
 msgid "SYSTEM"
 msgstr "SYSTEM"
+
+#: src/components/notifications/forms/telegram-form.tsx:393
+msgid "System & alerts topic ID"
+msgstr "System & alerts topic ID"
 
 #: src/lib/menu-list.ts:122
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:125
@@ -16179,6 +16326,14 @@ msgstr "Top Talkers"
 msgid "Top Words"
 msgstr "Top Words"
 
+#: src/api/schemas/notifications.ts:108
+msgid "Topic ID must be a whole number"
+msgstr "Topic ID must be a whole number"
+
+#: src/api/schemas/notifications.ts:109
+msgid "Topic ID must be greater than zero"
+msgstr "Topic ID must be greater than zero"
+
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:314
 msgid "total"
 msgstr "total"
@@ -16367,7 +16522,7 @@ msgid "Try again"
 msgstr "Try again"
 
 #: src/components/config/templates/template-card.tsx:290
-#: src/components/default-catch-boundary.tsx:81
+#: src/components/default-catch-boundary.tsx:76
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:85
 msgid "Try Again"
 msgstr "Try Again"
@@ -16408,7 +16563,7 @@ msgstr "Twitch Proxy Playlist"
 msgid "Twitch Proxy Playlist Exclude"
 msgstr "Twitch Proxy Playlist Exclude"
 
-#: src/components/notifications/channel-form.tsx:371
+#: src/components/notifications/channel-form.tsx:435
 msgid "Type"
 msgstr "Type"
 
@@ -16896,7 +17051,11 @@ msgstr "Used by {summary}"
 msgid "used by {usage}"
 msgstr "used by {usage}"
 
-#: src/components/config/global/network-system-card.tsx:171
+#: src/components/config/global/network-system-card.tsx:227
+msgid "Used by Telegram buttons, Discord embeds, and Email notifications to link directly to sessions, jobs, and settings. Leave blank to fall back to RUST_SREC_PUBLIC_URL. Telegram inline buttons require a domain or non-loopback address."
+msgstr "Used by Telegram buttons, Discord embeds, and Email notifications to link directly to sessions, jobs, and settings. Leave blank to fall back to RUST_SREC_PUBLIC_URL. Telegram inline buttons require a domain or non-loopback address."
+
+#: src/components/config/global/network-system-card.tsx:179
 msgid "Used wherever a platform, template, streamer or account does not choose its own."
 msgstr "Used wherever a platform, template, streamer or account does not choose its own."
 

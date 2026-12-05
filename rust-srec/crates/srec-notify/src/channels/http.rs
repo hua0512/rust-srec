@@ -16,11 +16,22 @@ const MAX_TIMEOUT: Duration = Duration::from_secs(300);
 const MAX_RETRY_DELAY: Duration = Duration::from_secs(30);
 const MAX_ATTEMPTS: usize = 3;
 const MAX_RETRY_BODY_BYTES: usize = 8192;
+const MAX_TELEGRAM_RESPONSE_BYTES: usize = 65_536;
+
+/// Outcome of a Telegram Bot API call, classified without echoing raw upstream
+/// response bodies (which may reflect tokens or chat IDs) into errors.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum TelegramApiOutcome {
+    Ok { message_id: Option<i64> },
+    NotModified,
+    MessageUneditable,
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum RetryPolicy {
     None,
     Discord,
+    #[cfg(test)]
     Telegram,
 }
 
@@ -76,22 +87,104 @@ impl HttpDelivery {
         }
     }
 
+    /// Resolve the current [`ProxyTarget`] for this channel's route.
+    pub(super) async fn resolve_proxy_target(&self) -> Result<ProxyTarget> {
+        match &self.route {
+            DeliveryRoute::Fixed(target) => Ok(target.clone()),
+            DeliveryRoute::Stored { routes, route } => {
+                routes.target(route).await.map_err(|error| {
+                    warn!(channel = self.channel, %error, "Notification proxy route unavailable");
+                    self.failure(format!("proxy route unavailable: {error}"))
+                })
+            }
+        }
+    }
+
     /// A request on the channel's current route. A route naming a saved
     /// proxy that no longer exists fails rather than connecting directly.
     pub(super) async fn request(&self, method: Method, url: &str) -> Result<RequestBuilder> {
-        let client = match &self.route {
-            DeliveryRoute::Fixed(target) => service_client(target)
-                .map_err(|_| self.failure("HTTP client initialization failed"))?,
-            DeliveryRoute::Stored { routes, route } => {
-                let target = routes.target(route).await.map_err(|error| {
-                    warn!(channel = self.channel, %error, "Notification proxy route unavailable");
-                    self.failure(format!("proxy route unavailable: {error}"))
-                })?;
-                service_client(&target)
-                    .map_err(|_| self.failure("HTTP client initialization failed"))?
-            }
-        };
+        let target = self.resolve_proxy_target().await?;
+        let client = service_client(&target)
+            .map_err(|_| self.failure("HTTP client initialization failed"))?;
         Ok(client.request(method, url).timeout(self.timeout))
+    }
+
+    /// Execute a Telegram Bot API request with 429 retry handling, extracting
+    /// `result.message_id` on success and recognizing benign edit conditions
+    /// without ever exposing raw response text in errors.
+    pub(super) async fn send_telegram(
+        &self,
+        request: RequestBuilder,
+    ) -> Result<TelegramApiOutcome> {
+        for attempt in 1..=MAX_ATTEMPTS {
+            let request = request
+                .try_clone()
+                .ok_or_else(|| self.failure("request cannot be retried"))?;
+            let step = tokio::time::timeout(self.timeout, self.attempt_telegram(request))
+                .await
+                .map_err(|_| self.failure("request timed out"))??;
+            match step {
+                TelegramAttempt::Done(outcome) => return Ok(outcome),
+                TelegramAttempt::RetryAfter(delay) => {
+                    if attempt == MAX_ATTEMPTS {
+                        return Err(self.failure("rate limit exceeded after 3 attempts"));
+                    }
+                    debug!(
+                        channel = self.channel,
+                        attempt,
+                        ?delay,
+                        "Notification rate limited"
+                    );
+                    tokio::time::sleep(delay).await;
+                }
+            }
+        }
+        Err(self.failure("rate limit exceeded"))
+    }
+
+    async fn attempt_telegram(&self, request: RequestBuilder) -> Result<TelegramAttempt> {
+        let response = request
+            .send()
+            .await
+            .map_err(|error| self.request_failure(error))?;
+        let status = response.status();
+        if status.is_success() {
+            let body = read_bounded_body(response, MAX_TELEGRAM_RESPONSE_BYTES)
+                .await
+                .map_err(|error| self.request_failure(error))?;
+            let message_id = body
+                .as_deref()
+                .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(bytes).ok())
+                .and_then(|val| val.get("result")?.get("message_id")?.as_i64());
+            return Ok(TelegramAttempt::Done(TelegramApiOutcome::Ok { message_id }));
+        }
+        if status == StatusCode::TOO_MANY_REQUESTS {
+            let delay = telegram_retry_after(response)
+                .await
+                .map_err(|error| self.request_failure(error))?;
+            return Ok(TelegramAttempt::RetryAfter(
+                delay.unwrap_or(Duration::from_secs(1)),
+            ));
+        }
+        if status == StatusCode::BAD_REQUEST {
+            if let Ok(Some(bytes)) = read_bounded_body(response, MAX_RETRY_BODY_BYTES).await
+                && let Ok(val) = serde_json::from_slice::<serde_json::Value>(&bytes)
+                && let Some(desc) = val.get("description").and_then(|v| v.as_str())
+            {
+                let lower = desc.to_ascii_lowercase();
+                if lower.contains("message is not modified") {
+                    return Ok(TelegramAttempt::Done(TelegramApiOutcome::NotModified));
+                }
+                if lower.contains("message to edit not found")
+                    || lower.contains("message can't be edited")
+                    || lower.contains("message_id_invalid")
+                {
+                    return Ok(TelegramAttempt::Done(TelegramApiOutcome::MessageUneditable));
+                }
+            }
+            return Err(self.failure("HTTP 400"));
+        }
+        Err(self.failure(format!("HTTP {}", status.as_u16())))
     }
 
     pub(super) async fn send(&self, request: RequestBuilder, retry: RetryPolicy) -> Result<()> {
@@ -139,6 +232,7 @@ impl HttpDelivery {
         }
         let delay = match retry {
             RetryPolicy::Discord => retry_headers(response.headers()),
+            #[cfg(test)]
             RetryPolicy::Telegram => telegram_retry_after(response)
                 .await
                 .map_err(|error| self.request_failure(error))?,
@@ -175,16 +269,31 @@ fn retry_headers(headers: &HeaderMap) -> Option<Duration> {
         .find_map(|name| retry_seconds(headers.get(name)?.to_str().ok()?.parse().ok()?))
 }
 
-async fn telegram_retry_after(
+enum TelegramAttempt {
+    Done(TelegramApiOutcome),
+    RetryAfter(Duration),
+}
+
+async fn read_bounded_body(
     mut response: Response,
-) -> std::result::Result<Option<Duration>, reqwest::Error> {
+    limit: usize,
+) -> std::result::Result<Option<Vec<u8>>, reqwest::Error> {
     let mut body = Vec::new();
     while let Some(chunk) = response.chunk().await? {
-        if body.len().saturating_add(chunk.len()) > MAX_RETRY_BODY_BYTES {
+        if body.len().saturating_add(chunk.len()) > limit {
             return Ok(None);
         }
         body.extend_from_slice(&chunk);
     }
+    Ok(Some(body))
+}
+
+async fn telegram_retry_after(
+    response: Response,
+) -> std::result::Result<Option<Duration>, reqwest::Error> {
+    let Some(body) = read_bounded_body(response, MAX_RETRY_BODY_BYTES).await? else {
+        return Ok(None);
+    };
     let delay = serde_json::from_slice::<serde_json::Value>(&body)
         .ok()
         .and_then(|body| retry_seconds(body.get("parameters")?.get("retry_after")?.as_f64()?));

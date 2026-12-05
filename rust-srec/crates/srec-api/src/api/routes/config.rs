@@ -179,6 +179,17 @@ fn validate_global_config_request(request: &UpdateGlobalConfigRequest) -> ApiRes
     typed_fields!(is_boolean, "a boolean";
         record_danmu, auto_thumbnail, stream_proxy_allow_private_targets,
     );
+    if let Some(value) = &request.public_url {
+        match value {
+            serde_json::Value::Null => {}
+            serde_json::Value::String(text) => {
+                srec_core::utils::url::normalize_public_url(text).map_err(ApiError::bad_request)?;
+            }
+            _ => {
+                return Err(ApiError::bad_request("public_url must be a string or null"));
+            }
+        }
+    }
     reject_proxy_config(request.proxy_config.as_ref())?;
     Ok(())
 }
@@ -291,6 +302,7 @@ fn map_global_config_to_response(
         queue_freshness_threshold_ms: config.queue_freshness_threshold_ms.max(0) as u64,
         gpu_health_probe_interval_secs: config.gpu_health_probe_interval_secs.max(0) as u64,
         stream_proxy_allow_private_targets: config.stream_proxy_allow_private_targets,
+        public_url: config.public_url,
     })
 }
 
@@ -425,6 +437,17 @@ pub async fn update_global_config(
         gpu_health_probe_interval_secs: |v: serde_json::Value| v.as_i64().map(|n| n.max(1)),
         stream_proxy_allow_private_targets: |v: serde_json::Value| v.as_bool(),
     ]);
+
+    if let Some(value) = &request.public_url {
+        config.public_url = match value {
+            serde_json::Value::Null => None,
+            serde_json::Value::String(text) => {
+                srec_core::utils::url::normalize_public_url(text).map_err(ApiError::bad_request)?
+            }
+            _ => None,
+        };
+        updated_fields.push("public_url");
+    }
 
     if request.proxy_route.is_some() {
         updated_fields.push("proxy_route");

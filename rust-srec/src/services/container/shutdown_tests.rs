@@ -507,6 +507,7 @@ async fn actor_runtime_hard_cap_retains_recorder_store_commit_across_force_shutd
                             category: None,
                             current_avatar: None,
                             new_avatar: None,
+                            cover_url: None,
                             credential_binding: None,
                             now: jiff::Timestamp::now(),
                         })

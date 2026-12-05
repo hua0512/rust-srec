@@ -156,7 +156,14 @@ impl NotificationService {
         let mut subscriptions_by_event: HashMap<String, Vec<String>> = HashMap::new();
         let mut migrations = Vec::new();
         for db_channel in db_channels {
-            let runtime = match self.build_runtime_channel_from_db(&db_channel) {
+            let raw_subscriptions = repo.get_subscriptions_for_channel(&db_channel.id).await?;
+            let subscribed_to_stream_online = raw_subscriptions
+                .iter()
+                .filter_map(|raw| canonicalize_subscription_event_name(raw))
+                .any(|canonical| canonical == "stream_online");
+            let runtime = match self
+                .build_runtime_channel_from_db(&db_channel, subscribed_to_stream_online)
+            {
                 Ok(Some(channel)) => channel,
                 Ok(None) => continue,
                 Err(error) => {
@@ -165,7 +172,7 @@ impl NotificationService {
                     continue;
                 }
             };
-            for raw_event in repo.get_subscriptions_for_channel(&db_channel.id).await? {
+            for raw_event in raw_subscriptions {
                 let Some(canonical) = canonicalize_subscription_event_name(&raw_event) else {
                     warn!(channel_id = %db_channel.id, event = %raw_event, "Skipping unknown notification subscription");
                     continue;
@@ -230,6 +237,7 @@ impl NotificationService {
     fn build_runtime_channel_from_db(
         &self,
         db_channel: &NotificationChannelDbModel,
+        subscribed_to_stream_online: bool,
     ) -> Result<Option<Arc<RuntimeChannel>>> {
         let settings_json: Value = serde_json::from_str(&db_channel.settings)?;
         let enabled = settings_json
@@ -314,10 +322,50 @@ impl NotificationService {
             ChannelType::Telegram => {
                 let settings: TelegramChannelSettings =
                     serde_json::from_value(settings_json.clone())?;
-                Arc::new(TelegramChannel::new(
+                let style = settings_json.get("style").and_then(|v| {
+                    serde_json::from_value::<channels::TelegramMessageStyle>(v.clone()).ok()
+                });
+                let message_thread_id =
+                    parse_optional_thread_id(settings_json.get("message_thread_id"));
+                let topic_routes = settings_json
+                    .get("topic_routes")
+                    .map(parse_topic_routes)
+                    .unwrap_or_default();
+                let silent_below_priority = match settings_json.get("silent_below_priority") {
+                    None => Some(NotificationPriority::Normal),
+                    Some(Value::Null) => None,
+                    Some(Value::Number(n)) => n.as_u64().and_then(|v| {
+                        NotificationPriority::from_int(u8::try_from(v).unwrap_or(u8::MAX))
+                    }),
+                    Some(Value::String(s))
+                        if s.trim().is_empty() || s.eq_ignore_ascii_case("none") =>
+                    {
+                        None
+                    }
+                    Some(Value::String(s)) => parse_notification_priority(s),
+                    _ => Some(NotificationPriority::Normal),
+                };
+                let disable_link_preview = settings_json
+                    .get("disable_link_preview")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true);
+                let send_cover_photo = settings_json
+                    .get("send_cover_photo")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true);
+                let session_live_card = settings_json
+                    .get("session_live_card")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true);
+                let show_action_buttons = settings_json
+                    .get("show_action_buttons")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true);
+
+                let mut channel = TelegramChannel::new(
                     channels::TelegramConfig {
-                        id: None,
-                        name: None,
+                        id: Some(db_channel.id.clone()),
+                        name: Some(db_channel.name.clone()),
                         enabled: true,
                         bot_token: settings.bot_token,
                         chat_id: settings.chat_id,
@@ -326,11 +374,26 @@ impl NotificationService {
                             .and_then(|v| v.as_str())
                             .unwrap_or("HTML")
                             .to_string(),
+                        style,
                         min_priority,
                         locale: locale.clone(),
+                        message_thread_id,
+                        topic_routes,
+                        silent_below_priority,
+                        disable_link_preview,
+                        send_cover_photo,
+                        session_live_card,
+                        show_action_buttons,
                     },
                     route.clone(),
-                ))
+                )
+                .with_stream_online_handoff(
+                    subscribed_to_stream_online && min_priority <= NotificationPriority::Normal,
+                );
+                if let Some(repo) = self.notification_repo.as_ref() {
+                    channel = channel.with_persistence(db_channel.id.clone(), repo.clone());
+                }
+                Arc::new(channel)
             }
             ChannelType::Webhook => {
                 let settings: WebhookChannelSettings =
@@ -441,7 +504,12 @@ impl NotificationService {
             .ok_or_else(|| {
                 crate::NotifyError::not_found("NotificationChannelInstance", key.to_string())
             })?;
-        channel.channel.test().await
+        let public_url = match self.notification_repo.as_ref() {
+            Some(repo) => repo.get_global_public_url().await.ok().flatten(),
+            None => None,
+        };
+        let context = crate::events::RenderContext::from_public_url(public_url.as_deref());
+        channel.channel.test_with_context(&context).await
     }
 }
 
@@ -493,6 +561,23 @@ fn parse_notification_priority(value: &str) -> Option<NotificationPriority> {
         "high" => Some(NotificationPriority::High),
         "critical" => Some(NotificationPriority::Critical),
         _ => None,
+    }
+}
+
+fn parse_optional_thread_id(value: Option<&Value>) -> Option<i64> {
+    match value? {
+        Value::Number(n) => n.as_i64().filter(|id| *id > 0),
+        Value::String(s) => s.trim().parse::<i64>().ok().filter(|id| *id > 0),
+        _ => None,
+    }
+}
+
+fn parse_topic_routes(value: &Value) -> channels::TelegramTopicRoutes {
+    channels::TelegramTopicRoutes {
+        stream: parse_optional_thread_id(value.get("stream")),
+        download: parse_optional_thread_id(value.get("download")),
+        pipeline: parse_optional_thread_id(value.get("pipeline")),
+        system: parse_optional_thread_id(value.get("system")),
     }
 }
 

@@ -102,7 +102,7 @@ const SECTIONS: {
     ),
   },
   { Card: ConcurrencyCard, skeletonRows: [3, 2, 1] },
-  { Card: NetworkSystemCard, skeletonRows: [2, 2] },
+  { Card: NetworkSystemCard, skeletonRows: [2, 2, 1] },
   { Card: RetentionCard, skeletonRows: [2] },
   // One switch row, a 2x2 numeric grid, then the ignored-words textarea.
   { Card: GlobalDanmuStatisticsCard, skeletonRows: [1, 2, 2, 1] },
@@ -165,6 +165,7 @@ function toFormValues(config: GlobalConfig) {
   return {
     ...config,
     danmu_statistics: danmuStatisticsFormValue(config.danmu_statistics),
+    public_url: config.public_url ?? '',
     pipeline: config.pipeline ?? null,
     session_complete_pipeline: config.session_complete_pipeline ?? null,
     paired_segment_pipeline: config.paired_segment_pipeline ?? null,

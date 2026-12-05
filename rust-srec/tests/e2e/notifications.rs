@@ -289,10 +289,16 @@ async fn discord_and_gotify_test_sends_reach_their_documented_endpoints() {
     assert_eq!(received.len(), 2);
     assert_eq!(received[1].method, "POST");
     assert_eq!(received[1].path, "/gotify/message?token=gotify-token");
+    let gotify_body = received[1].json();
+    assert_eq!(gotify_body["title"], EN_TITLE);
+    assert_eq!(gotify_body["priority"], 5);
     assert_eq!(
-        received[1].json(),
-        json!({ "title": EN_TITLE, "message": EN_DESCRIPTION, "priority": 5 })
+        gotify_body["extras"]["client::display"]["contentType"],
+        "text/markdown"
     );
+    let gotify_message = gotify_body["message"].as_str().expect("gotify message");
+    assert!(gotify_message.contains(EN_DESCRIPTION), "{gotify_body}");
+    assert!(gotify_message.contains("`vtest`"), "{gotify_body}");
 
     // A configured username and avatar override the webhook's own.
     let settings = json!({
@@ -1670,15 +1676,17 @@ async fn a_stream_online_email_escapes_the_live_title_in_its_html_part() {
         smtp.messages().pop()
     })
     .await;
-    // The zh-CN description wraps the category in full-width parentheses.
+    // Structured email separates title, category field, and escapes HTML in the HTML part.
     let plain = email_part(&message.data, "text/plain");
     assert!(plain.contains("Mailed 开播了"), "{plain}");
-    assert!(plain.contains(r#"<b>Tom & "Jerry"</b>（Talk）"#), "{plain}");
+    assert!(plain.contains(r#"<b>Tom & "Jerry"</b>"#), "{plain}");
+    assert!(plain.contains("分区: Talk"), "{plain}");
     let html = email_part(&message.data, "text/html");
     assert!(
-        html.contains("&lt;b&gt;Tom &amp; &quot;Jerry&quot;&lt;/b&gt;（Talk）"),
+        html.contains("&lt;b&gt;Tom &amp; &quot;Jerry&quot;&lt;/b&gt;"),
         "{html}"
     );
+    assert!(html.contains("Talk"), "{html}");
     assert!(!html.contains("<b>Tom"), "{html}");
 
     app.shutdown().await;

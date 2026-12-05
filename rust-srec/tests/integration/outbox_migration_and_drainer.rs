@@ -600,6 +600,9 @@ async fn drainer_delivers_mixed_legacy_and_v2_in_streamer_order_and_handles_dele
                 title: "V2 Live".into(),
                 category: Some("Music".into()),
                 started_at_ms: base_ms + 3,
+                streamer_url: None,
+                platform: None,
+                cover_url: None,
             },
             base_ms + 3,
         )
@@ -710,6 +713,8 @@ async fn drainer_delivers_mixed_legacy_and_v2_in_streamer_order_and_handles_dele
                 session_id: "del-sess".into(),
                 duration_secs: Some(123.5),
                 ended_at_ms: base_ms + 11,
+                streamer_url: None,
+                platform: None,
             },
             base_ms + 11,
         )
@@ -945,6 +950,9 @@ async fn drainer_keeps_streamer_order_across_shutdown_and_cancellation() {
                     title: title.into(),
                     category: None,
                     started_at_ms: t1 + offset,
+                    streamer_url: None,
+                    platform: None,
+                    cover_url: None,
                 },
                 t1 + offset,
             )
@@ -1092,6 +1100,9 @@ async fn drainer_fast_fails_circuit_open_channel_without_blocking_healthy_channe
                     title: format!("Event {idx}"),
                     category: None,
                     started_at_ms: base_ms + idx * 1000,
+                    streamer_url: None,
+                    platform: None,
+                    cover_url: None,
                 },
                 base_ms + idx * 1000,
             )

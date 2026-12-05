@@ -159,6 +159,7 @@ pub(super) fn global_model(
         queue_freshness_threshold_ms,
         gpu_health_probe_interval_secs,
         stream_proxy_allow_private_targets,
+        public_url,
     } = &config.global_config;
     let mut model = existing.clone();
     if !preserve_output_folder {
@@ -197,6 +198,11 @@ pub(super) fn global_model(
     model.queue_freshness_threshold_ms = *queue_freshness_threshold_ms;
     model.gpu_health_probe_interval_secs = *gpu_health_probe_interval_secs;
     model.stream_proxy_allow_private_targets = *stream_proxy_allow_private_targets;
+    model.public_url = public_url.as_deref().and_then(|raw| {
+        srec_core::utils::url::normalize_public_url(raw)
+            .ok()
+            .flatten()
+    });
     model
 }
 

@@ -6,6 +6,8 @@ impl PipelineManager {
         let job_id = job.id.clone();
         let job_type = job.job_type.clone();
         let streamer_id = job.streamer_id.clone();
+        let session_id = (!job.session_id.is_empty()).then(|| job.session_id.clone());
+        let streamer_name = job.streamer_name.clone();
 
         self.job_queue.enqueue(job).await?;
 
@@ -14,6 +16,8 @@ impl PipelineManager {
             job_id: job_id.clone(),
             job_type,
             streamer_id,
+            session_id,
+            streamer_name,
         });
 
         // Check queue depth
@@ -208,6 +212,8 @@ impl PipelineManager {
                     job_id: queued.id.clone(),
                     job_type: queued.job_type.clone(),
                     streamer_id: queued.streamer_id.clone(),
+                    session_id: (!queued.session_id.is_empty()).then(|| queued.session_id.clone()),
+                    streamer_name: queued.streamer_name.clone(),
                 });
             })
             .await?;
@@ -252,6 +258,8 @@ impl PipelineManager {
                 job_id: job.id.clone(),
                 job_type: job.job_type.clone(),
                 streamer_id: job.streamer_id.clone(),
+                session_id: (!job.session_id.is_empty()).then(|| job.session_id.clone()),
+                streamer_name: job.streamer_name.clone(),
             });
         }
         if !update.restarted_jobs.is_empty() {
@@ -340,6 +348,9 @@ impl PipelineManager {
             job_id: cancelled_job.id.clone(),
             job_type: cancelled_job.job_type.clone(),
             error: "Job cancelled".to_string(),
+            session_id: (!cancelled_job.session_id.is_empty())
+                .then(|| cancelled_job.session_id.clone()),
+            streamer_name: cancelled_job.streamer_name.clone(),
         });
 
         Ok(())
@@ -379,6 +390,8 @@ impl PipelineManager {
                 job_id: job.id.clone(),
                 job_type: job.job_type.clone(),
                 error: "Pipeline cancelled".to_string(),
+                session_id: (!job.session_id.is_empty()).then(|| job.session_id.clone()),
+                streamer_name: job.streamer_name.clone(),
             });
         }
 

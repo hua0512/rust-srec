@@ -128,6 +128,7 @@ fn alice_goes_live(now: Timestamp) -> DbCommitOp {
         category: Some("Gaming".into()),
         current_avatar: None,
         new_avatar: Some("https://cdn.example/avatar.png".into()),
+        cover_url: Some("https://cdn.example/cover.jpg".into()),
         credential_binding: None,
         now,
     }
@@ -214,6 +215,9 @@ async fn created_session_shares_its_start_millisecond_across_rows_outbox_and_cac
                 title: "Initial Title".into(),
                 category: Some("Gaming".into()),
                 started_at_ms: t_start.as_millisecond(),
+                streamer_url: Some("https://example.test/s1".into()),
+                platform: Some("bilibili".into()),
+                cover_url: Some("https://cdn.example/cover.jpg".into()),
             }
         );
     })
@@ -243,6 +247,7 @@ async fn start_on_an_open_session_reuses_it_and_enqueues_stream_online_at_the_re
                 category: None,
                 current_avatar: Some("https://cdn.example/avatar.png".into()),
                 new_avatar: Some("https://cdn.example/avatar.png".into()),
+                cover_url: None,
                 credential_binding: None,
                 now: t_reuse,
             })
@@ -296,6 +301,7 @@ async fn hysteresis_resume_records_its_events_and_titles_are_kept_once_in_order(
                 category: None,
                 current_avatar: Some("https://cdn.example/avatar.png".into()),
                 new_avatar: Some("https://cdn.example/avatar.png".into()),
+                cover_url: None,
                 credential_binding: None,
                 now: Timestamp::from_millisecond(1_735_000_200_000).unwrap(),
             })
@@ -327,6 +333,7 @@ async fn hysteresis_resume_records_its_events_and_titles_are_kept_once_in_order(
                     session_id: session_id.clone(),
                     title: "Resumed Title".into(),
                     category: Some("Chatting".into()),
+                    cover_url: None,
                     hysteresis_duration_secs: 30,
                     now: t_resume,
                 })
@@ -520,6 +527,8 @@ async fn ending_a_session_enqueues_stream_offline_once_and_the_offline_check_res
                 session_id: session_id.clone(),
                 duration_secs: Some(300.0),
                 ended_at_ms: t_end.as_millisecond(),
+                streamer_url: Some("https://example.test/s1".into()),
+                platform: Some("bilibili".into()),
             }
         );
         assert_eq!(outbox[2].created_at, t_second_end.as_millisecond());
@@ -565,6 +574,7 @@ async fn an_ended_session_cannot_resume_hysteresis_or_gain_a_title() {
                     session_id: session_id.clone(),
                     title: "Too Late".into(),
                     category: None,
+                    cover_url: None,
                     hysteresis_duration_secs: 10,
                     now: t_resume,
                 })
@@ -631,6 +641,7 @@ async fn stale_session_ids_cannot_end_a_successor_and_suppressed_ends_skip_strea
                     category: None,
                     current_avatar: None,
                     new_avatar: None,
+                    cover_url: None,
                     credential_binding: None,
                     now: t_s,
                 })
@@ -737,6 +748,7 @@ async fn start_and_resume_are_suppressed_while_disabled_deleted_out_of_space_or_
                     category: None,
                     current_avatar: None,
                     new_avatar: None,
+                    cover_url: None,
                     credential_binding: None,
                     now: t_now,
                 })
@@ -762,6 +774,7 @@ async fn start_and_resume_are_suppressed_while_disabled_deleted_out_of_space_or_
                     session_id: "any".into(),
                     title: "Suppressed".into(),
                     category: None,
+                    cover_url: None,
                     hysteresis_duration_secs: 5,
                     now: t_now,
                 })
@@ -809,6 +822,7 @@ async fn start_reuses_the_newest_open_session_and_closes_older_ones_without_stre
                 category: None,
                 current_avatar: None,
                 new_avatar: None,
+                cover_url: None,
                 credential_binding: None,
                 now: t_heal,
             })
@@ -867,6 +881,7 @@ async fn rewriting_a_hysteresis_completed_end_changes_only_its_cause_and_only_on
                 category: None,
                 current_avatar: None,
                 new_avatar: None,
+                cover_url: None,
                 credential_binding: None,
                 now: t0,
             })
@@ -1171,6 +1186,7 @@ async fn fatal_error_ends_the_open_session_and_enqueues_fatal_error_without_stre
                 category: None,
                 current_avatar: None,
                 new_avatar: None,
+                cover_url: None,
                 credential_binding: None,
                 now: Timestamp::from_millisecond(1_735_010_400_000).unwrap(),
             })
@@ -1410,6 +1426,7 @@ async fn start_bound_session() -> BoundSession {
             category: None,
             current_avatar: None,
             new_avatar: None,
+            cover_url: None,
             credential_binding: Some(initial_binding),
             now: started_at,
         })
@@ -1734,6 +1751,7 @@ async fn dropping_a_commit_before_it_seals_releases_the_lease_and_leaves_no_sess
             category: None,
             current_avatar: None,
             new_avatar: None,
+            cover_url: None,
             credential_binding: None,
             now: t_aborted,
         }));
@@ -1818,6 +1836,7 @@ async fn commits_wake_the_outbox_and_run_the_listener_with_every_lock_released()
                 category: None,
                 current_avatar: None,
                 new_avatar: None,
+                cover_url: None,
                 credential_binding: None,
                 now: t_start,
             })
@@ -1898,6 +1917,7 @@ async fn out_of_space_cooldown_allows_recovery_after_expiry_and_offline_preserve
                 category: None,
                 current_avatar: None,
                 new_avatar: None,
+                cover_url: None,
                 credential_binding: None,
                 now: t_during,
             })
@@ -1944,6 +1964,7 @@ async fn out_of_space_cooldown_allows_recovery_after_expiry_and_offline_preserve
                 category: None,
                 current_avatar: None,
                 new_avatar: None,
+                cover_url: None,
                 credential_binding: None,
                 now: t_after,
             })

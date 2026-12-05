@@ -710,6 +710,7 @@ mod tests {
                 category: None,
                 current_avatar: None,
                 new_avatar: None,
+                cover_url: None,
                 credential_binding: None,
                 now: t_start,
             }));

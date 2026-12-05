@@ -127,6 +127,7 @@ pub async fn write_global(
         model.stream_proxy_allow_private_targets,
         true,
     )?;
+    row.field("public_url", &model.public_url, true)?;
     Ok(row.execute(connection).await?)
 }
 
