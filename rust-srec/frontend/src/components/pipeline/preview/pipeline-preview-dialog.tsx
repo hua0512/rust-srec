@@ -366,7 +366,7 @@ function PreviewResultContent({
   return (
     <div className="space-y-4">
       {/* Stream facts strip */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-border/50 bg-card/60 px-3.5 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-border/50 bg-card-surface px-3.5 py-2.5 text-xs">
         <span className="font-medium text-foreground">
           {formatDateTime(preview.session_start_time, i18n.locale)}
         </span>
@@ -553,7 +553,7 @@ function StagePreviewCard({ stage }: { stage: PreviewStage }) {
     <section
       aria-label={i18n._(STAGE_TITLES[stage.stage])}
       className={cn(
-        'rounded-xl border border-border/60 bg-card/60 p-3.5 space-y-2.5',
+        'rounded-xl border border-border/60 bg-card-surface p-3.5 space-y-2.5',
         (!stage.configured || stage.disabled_reason) && 'opacity-80',
       )}
     >

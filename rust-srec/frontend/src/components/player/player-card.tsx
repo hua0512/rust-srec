@@ -357,10 +357,7 @@ export function PlayerCard({
 
   return (
     <Card
-      className={cn(
-        'relative h-full gap-0 overflow-hidden border-border/40 bg-card/60 py-0 backdrop-blur-xl',
-        className,
-      )}
+      className={cn('relative h-full gap-0 overflow-hidden py-0', className)}
     >
       <CardHeader className="flex flex-row items-center gap-3 space-y-0 px-4 py-2.5">
         <div className="min-w-0 flex-1">

@@ -65,7 +65,7 @@ export function DetailLoadError({
     error instanceof Error && error.message ? error.message : notFound;
   return (
     <div className="flex min-h-[60vh] items-center justify-center p-6">
-      <Card className="w-full max-w-md border-destructive/20 bg-destructive/5 backdrop-blur-sm">
+      <Card className="w-full max-w-md border-destructive/20 bg-destructive/5">
         <CardHeader className="pb-2 text-center">
           <div className="mx-auto mb-2 w-fit rounded-full bg-destructive/10 p-3">
             <AlertCircle className="h-6 w-6 text-destructive" />

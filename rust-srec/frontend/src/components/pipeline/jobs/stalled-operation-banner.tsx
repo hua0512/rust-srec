@@ -31,7 +31,7 @@ export function StalledOperationBanner({
   return (
     <Card
       role="status"
-      className="border-orange-500/30 bg-orange-500/5 backdrop-blur-sm shadow-sm overflow-hidden"
+      className="overflow-hidden border-orange-500/30 bg-orange-500/5"
     >
       <div className="h-1 w-full bg-orange-500/40" />
       <CardHeader className="pb-2">

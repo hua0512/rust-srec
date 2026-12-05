@@ -173,9 +173,7 @@ function LicenseSourceBadge({
 
 function LicenseCardShell({ children }: { children: React.ReactNode }) {
   return (
-    <Card className="@container border-white/10 bg-background/30 backdrop-blur-xl shadow-xl overflow-hidden py-0 gap-0">
-      {children}
-    </Card>
+    <Card className="@container overflow-hidden py-0 gap-0">{children}</Card>
   );
 }
 

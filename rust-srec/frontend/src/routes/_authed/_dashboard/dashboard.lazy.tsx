@@ -1,8 +1,8 @@
-import { CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { DashboardCard } from '@/components/dashboard/dashboard-card';
+import { DecoratedCard } from '@/components/shared/decorated-card';
 import { QueryError } from '@/components/shared/query-error';
 import { StreamerCard } from '@/components/streamers/streamer-card';
 import { groupDisksByMountPoint } from '@/components/health/storage-usage-card';
@@ -71,8 +71,6 @@ const GRID_RECENT =
   'grid grid-cols-1 @xl:grid-cols-2 @6xl:grid-cols-4 @[96rem]:grid-cols-5 gap-4 md:gap-6';
 const CARD_LINK_CLASS =
   'block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const CLICKABLE_CARD_CLASS =
-  'hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5 cursor-pointer active:scale-[0.98]';
 
 function healthTone(status: string) {
   const normalized = status.toLowerCase();
@@ -102,9 +100,9 @@ function healthTone(status: string) {
 
 // --- Skeleton components ---
 
-function CardSkeleton() {
+function OverviewCardSkeleton() {
   return (
-    <DashboardCard className="h-full">
+    <Card className="h-full">
       <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
         <Skeleton className="h-3.5 w-24 rounded" />
         <Skeleton className="h-8 w-8 rounded-xl" />
@@ -113,13 +111,13 @@ function CardSkeleton() {
         <Skeleton className="h-7 w-16 rounded" />
         <Skeleton className="h-2.5 w-28 rounded" />
       </CardContent>
-    </DashboardCard>
+    </Card>
   );
 }
 
 function RecentSessionCardSkeleton() {
   return (
-    <DashboardCard className="h-full p-5 gap-3.5 justify-between">
+    <Card className="h-full p-5 gap-3.5 justify-between">
       <div className="space-y-3">
         <div className="flex items-center gap-3">
           <Skeleton className="size-9 rounded-full shrink-0" />
@@ -137,13 +135,13 @@ function RecentSessionCardSkeleton() {
         <Skeleton className="h-3.5 w-16 rounded" />
         <Skeleton className="h-3.5 w-24 rounded" />
       </div>
-    </DashboardCard>
+    </Card>
   );
 }
 
 function StreamerCardSkeleton() {
   return (
-    <DashboardCard>
+    <Card>
       <CardHeader className="pb-2">
         <div className="flex items-center gap-3">
           <Skeleton className="h-10 w-10 rounded-full" />
@@ -161,7 +159,7 @@ function StreamerCardSkeleton() {
           <Skeleton className="h-8 w-20 rounded-md" />
         </div>
       </CardContent>
-    </DashboardCard>
+    </Card>
   );
 }
 
@@ -455,7 +453,7 @@ function Dashboard() {
           </div>
           <div className="rs-dashboard-grid-item">
             {isHealthLoading && !health ? (
-              <CardSkeleton />
+              <OverviewCardSkeleton />
             ) : (
               <Link to="/system/health" className={CARD_LINK_CLASS}>
                 <DiskStatusCard
@@ -538,7 +536,7 @@ function Dashboard() {
             ))}
           </div>
         ) : (
-          <div className="rounded-2xl border border-dashed border-border/60 bg-card/40 backdrop-blur-sm px-5 py-4 text-sm text-muted-foreground">
+          <div className="rounded-xl border border-dashed border-border/60 bg-card-surface px-5 py-4 text-sm text-muted-foreground">
             <Trans>Completed recordings will appear here.</Trans>
           </div>
         )}
@@ -601,7 +599,7 @@ function Dashboard() {
           </div>
         ) : (
           <div className="rs-dashboard-empty-enter">
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-border/60 bg-card/40 backdrop-blur-sm px-5 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-dashed border-border/60 bg-card-surface px-5 py-4">
               <div className="flex items-center gap-3 min-w-0">
                 <span
                   className={cn(
@@ -699,9 +697,7 @@ const LiveBandwidthCard = memo(
         search={isDegradedOrUnhealthy ? undefined : { state: 'LIVE' }}
         className={CARD_LINK_CLASS}
       >
-        <DashboardCard
-          className={cn('h-full', CLICKABLE_CARD_CLASS, tone.cardClass)}
-        >
+        <DecoratedCard hover="interactive" className={tone.cardClass}>
           <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
             <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
               <Trans>Live Bandwidth</Trans>
@@ -781,7 +777,7 @@ const LiveBandwidthCard = memo(
               ) : null}
             </div>
           </CardContent>
-        </DashboardCard>
+        </DecoratedCard>
       </Link>
     );
   },
@@ -800,15 +796,13 @@ const MonitoredStreamersCard = memo(
     const { i18n } = useLingui();
 
     if (isLoading && !summary) {
-      return <CardSkeleton />;
+      return <OverviewCardSkeleton />;
     }
 
     if (!summary) {
       return (
         <Link to="/streamers" className={CARD_LINK_CLASS}>
-          <DashboardCard
-            className={cn('h-full opacity-60', CLICKABLE_CARD_CLASS)}
-          >
+          <DecoratedCard hover="interactive" className="opacity-60">
             <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
               <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
                 <Trans>Monitored Streamers</Trans>
@@ -822,7 +816,7 @@ const MonitoredStreamersCard = memo(
                 <Trans>Not available</Trans>
               </div>
             </CardContent>
-          </DashboardCard>
+          </DecoratedCard>
         </Link>
       );
     }
@@ -838,7 +832,7 @@ const MonitoredStreamersCard = memo(
 
     return (
       <Link to="/streamers" search={search} className={CARD_LINK_CLASS}>
-        <DashboardCard className={cn('h-full', CLICKABLE_CARD_CLASS)}>
+        <DecoratedCard hover="interactive">
           <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
             <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
               <Trans>Monitored Streamers</Trans>
@@ -900,7 +894,7 @@ const MonitoredStreamersCard = memo(
               )}
             </div>
           </CardContent>
-        </DashboardCard>
+        </DecoratedCard>
       </Link>
     );
   },
@@ -922,9 +916,7 @@ const DiskStatusCard = memo(
 
     if (!component) {
       return (
-        <DashboardCard
-          className={cn('h-full opacity-60', CLICKABLE_CARD_CLASS)}
-        >
+        <DecoratedCard hover="interactive" className="opacity-60">
           <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
             <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
               <Trans>Disk</Trans>
@@ -938,7 +930,7 @@ const DiskStatusCard = memo(
               <Trans>Not available</Trans>
             </div>
           </CardContent>
-        </DashboardCard>
+        </DecoratedCard>
       );
     }
 
@@ -955,9 +947,7 @@ const DiskStatusCard = memo(
       : undefined;
 
     return (
-      <DashboardCard
-        className={cn('h-full', CLICKABLE_CARD_CLASS, tone.cardClass)}
-      >
+      <DecoratedCard hover="interactive" className={tone.cardClass}>
         <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
             <Trans>Disk</Trans>
@@ -1012,7 +1002,7 @@ const DiskStatusCard = memo(
             ) : null}
           </div>
         </CardContent>
-      </DashboardCard>
+      </DecoratedCard>
     );
   },
 );
@@ -1098,15 +1088,13 @@ const PipelineStatusCard = memo(
     const { i18n } = useLingui();
 
     if (isLoading && !stats) {
-      return <CardSkeleton />;
+      return <OverviewCardSkeleton />;
     }
 
     if (!stats) {
       return (
         <Link to="/pipeline/jobs" className={CARD_LINK_CLASS}>
-          <DashboardCard
-            className={cn('h-full opacity-60', CLICKABLE_CARD_CLASS)}
-          >
+          <DecoratedCard hover="interactive" className="opacity-60">
             <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
               <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
                 <Trans>Pipeline</Trans>
@@ -1120,7 +1108,7 @@ const PipelineStatusCard = memo(
                 <Trans>Not available</Trans>
               </div>
             </CardContent>
-          </DashboardCard>
+          </DecoratedCard>
         </Link>
       );
     }
@@ -1152,9 +1140,7 @@ const PipelineStatusCard = memo(
 
     return (
       <Link to="/pipeline/jobs" search={search} className={CARD_LINK_CLASS}>
-        <DashboardCard
-          className={cn('h-full', CLICKABLE_CARD_CLASS, tone.cardClass)}
-        >
+        <DecoratedCard hover="interactive" className={tone.cardClass}>
           <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
             <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
               <Trans>Pipeline</Trans>
@@ -1239,7 +1225,7 @@ const PipelineStatusCard = memo(
               ) : null}
             </div>
           </CardContent>
-        </DashboardCard>
+        </DecoratedCard>
       </Link>
     );
   },
@@ -1294,11 +1280,9 @@ const RecentSessionCard = memo(
         params={{ sessionId: session.id }}
         className={CARD_LINK_CLASS}
       >
-        <DashboardCard
-          className={cn(
-            'h-full p-5 gap-3.5 justify-between',
-            CLICKABLE_CARD_CLASS,
-          )}
+        <DecoratedCard
+          hover="interactive"
+          className="p-5 gap-3.5 justify-between"
         >
           <div className="space-y-3 min-w-0">
             <div className="flex items-center gap-3 min-w-0">
@@ -1371,7 +1355,7 @@ const RecentSessionCard = memo(
               ) : null}
             </span>
           </div>
-        </DashboardCard>
+        </DecoratedCard>
       </Link>
     );
   },

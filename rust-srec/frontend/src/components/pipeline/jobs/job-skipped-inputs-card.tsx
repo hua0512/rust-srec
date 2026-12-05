@@ -25,7 +25,7 @@ export function JobSkippedInputsCard({
   if (inputs.length === 0) return null;
 
   return (
-    <Card className="bg-card/40 backdrop-blur-sm border-border/40 shadow-sm">
+    <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-base font-medium flex items-center gap-2">
           <CircleDashed className="h-4 w-4 text-muted-foreground" />

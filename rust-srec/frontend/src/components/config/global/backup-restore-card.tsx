@@ -183,7 +183,7 @@ export function BackupRestoreCard({ compact = false }: { compact?: boolean }) {
 
   return (
     <>
-      <Card className="@container border-white/10 bg-background/30 backdrop-blur-xl shadow-xl overflow-hidden py-0 gap-0">
+      <Card className="@container overflow-hidden py-0 gap-0">
         {/* Unified Header Band */}
         <div className="px-5 py-4 sm:px-6 border-b border-border/50 flex flex-col @md:flex-row @md:items-center justify-between gap-3">
           <div className="flex items-start @sm:items-center gap-3.5 min-w-0">

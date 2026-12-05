@@ -43,8 +43,8 @@ import { testDesktopNotifications } from '@/desktop/desktop-notifications';
 import { CARD_GRID } from '@/lib/grid';
 import { CardField } from '@/components/shared/card-field';
 import {
-  CardDecoration,
   CardIconTile,
+  DecoratedCard,
 } from '@/components/shared/decorated-card';
 
 const STATUS_VALUE_CLASS =
@@ -250,12 +250,11 @@ function NotificationsPage() {
                 {/* The whole card opens the settings for a pointer; the footer
                     button is the keyboard and screen-reader way in, and its
                     click bubbles to the same idempotent handler. */}
-                <div
+                <DecoratedCard
+                  hover="interactive"
                   onClick={openInternalChannelSettings}
-                  className="cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring relative overflow-hidden group border border-border/40 hover:border-primary/20 transition-all duration-500 hover:shadow-2xl hover:shadow-primary/10 bg-gradient-to-br from-background/80 to-background/40 backdrop-blur-xl rounded-3xl p-6 h-full flex flex-col justify-between min-h-[220px]"
+                  className="has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring p-6 gap-0 justify-between min-h-[220px]"
                 >
-                  <CardDecoration />
-
                   <div className="relative z-10">
                     <div className="flex justify-between items-start mb-4">
                       <CardIconTile
@@ -347,7 +346,7 @@ function NotificationsPage() {
                     </span>
                     <Settings2 className="h-3.5 w-3.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all translate-x-2 group-hover:translate-x-0 group-focus-within:translate-x-0 duration-300" />
                   </button>
-                </div>
+                </DecoratedCard>
               </motion.div>
 
               {/* Other Channels */}

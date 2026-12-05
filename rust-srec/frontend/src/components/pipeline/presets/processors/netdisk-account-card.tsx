@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { cardSurfaceVariants } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -139,12 +140,11 @@ export function NetdiskAccountCard<T extends NetdiskAccountStatus>({
   return (
     <div
       className={cn(
-        'rounded-xl border bg-card/90 px-4 py-3 shadow-xs space-y-2.5',
+        cardSurfaceVariants(),
+        'px-4 py-3 space-y-2.5',
         isMissingOrError
           ? 'border-destructive/40 bg-destructive/5'
-          : isUnauthenticated
-            ? 'border-amber-500/35'
-            : 'border-border/60',
+          : isUnauthenticated && 'border-amber-500/35',
       )}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

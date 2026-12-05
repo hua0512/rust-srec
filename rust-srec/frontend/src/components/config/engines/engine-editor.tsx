@@ -99,7 +99,7 @@ function EngineConfigCard() {
   });
 
   return (
-    <Card className="border-border/40 bg-gradient-to-br from-card to-card/50 backdrop-blur-sm shadow-sm hover:shadow-md transition-shadow duration-500">
+    <Card>
       <CardHeader className="border-b border-border/40 bg-muted/20 pb-4">
         <div className="flex flex-row items-center gap-3">
           <div className="p-2 rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
@@ -185,7 +185,7 @@ function EngineForm({
         className="space-y-8"
       >
         {/* Basic Info Card */}
-        <Card className="border-border/40 bg-gradient-to-br from-card to-card/50 backdrop-blur-sm shadow-sm hover:shadow-md transition-shadow duration-500">
+        <Card>
           <CardHeader className="pb-4">
             <div className="flex items-center gap-3">
               <div className="p-2 rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">

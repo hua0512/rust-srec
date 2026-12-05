@@ -12,7 +12,7 @@ import type { PipelineRecipe } from '@/api/schemas';
 import { deletePipelineRecipe } from '@/server/functions/pipeline';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { CardSkeleton } from '@/components/shared/card-skeleton';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -144,7 +144,7 @@ function RecipesPage() {
           ) : isLoading ? (
             <div className={cn(CARD_GRID, 'gap-5')}>
               {[1, 2, 3, 4, 5, 6].map((i) => (
-                <Skeleton key={i} className="h-52 rounded-2xl" />
+                <CardSkeleton key={i} className="h-52" />
               ))}
             </div>
           ) : recipes.length > 0 ? (

@@ -5,6 +5,8 @@ import { useLingui } from '@lingui/react';
 import type { LintReportEntry } from '@/api/schemas';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { cardSurfaceVariants } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { OWNER_ICONS } from '@/components/shared/owner-link';
 import { STAGE_TITLES } from '@/components/pipeline/stage-fit';
 import { issueText } from '@/components/pipeline/workflows/issue-text';
@@ -104,7 +106,7 @@ export function ReviewEntryCard({ entry }: { entry: LintReportEntry }) {
       : entry.scope_name;
 
   return (
-    <article className="rounded-xl border border-border/60 bg-card p-4 shadow-sm space-y-3">
+    <article className={cn(cardSurfaceVariants(), 'p-4 space-y-3')}>
       <header className="flex flex-wrap items-center gap-2">
         <Icon className="h-4 w-4 text-muted-foreground" />
         <h3 className="min-w-0 truncate font-semibold">{name}</h3>

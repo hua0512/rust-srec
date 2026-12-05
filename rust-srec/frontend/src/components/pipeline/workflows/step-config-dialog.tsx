@@ -1,5 +1,7 @@
 import { Button } from '@/components/ui/button';
+import { cardSurfaceVariants } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
+import { cn } from '@/lib/utils';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { msg } from '@lingui/core/macro';
@@ -493,7 +495,7 @@ function StepConfigDialogBody({
                         <Trans>Configuration</Trans>
                       </h3>
                     </div>
-                    <div className="rounded-xl border bg-card p-6 shadow-sm">
+                    <div className={cn(cardSurfaceVariants(), 'p-6')}>
                       <Form {...presetForm}>
                         <form
                           className="contents"

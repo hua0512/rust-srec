@@ -17,7 +17,8 @@ import {
   batchPipelines,
 } from '@/server/functions';
 import type { BatchDagAction, DagStatus, DagSummary } from '@/api/schemas';
-import { Card } from '@/components/ui/card';
+import { DecoratedCard } from '@/components/shared/decorated-card';
+import { CardSkeleton } from '@/components/shared/card-skeleton';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
@@ -605,7 +606,7 @@ const StatCard = memo(function StatCard({
   formatValue?: (v: number) => string;
 }) {
   return (
-    <Card className="flex flex-col p-4 space-y-2 ring-1 ring-border/50 shadow-sm hover:shadow-md transition-shadow duration-200">
+    <DecoratedCard className="p-4 gap-2">
       <div className="flex items-center justify-between text-xs sm:text-sm font-medium text-muted-foreground">
         {title}
         {icon}
@@ -621,7 +622,7 @@ const StatCard = memo(function StatCard({
           value || 0
         )}
       </div>
-    </Card>
+    </DecoratedCard>
   );
 });
 
@@ -638,10 +639,7 @@ const LoadingSkeleton = memo(function LoadingSkeleton() {
       className={cn(CARD_GRID, 'gap-6')}
     >
       {SKELETON_ITEMS.map((i) => (
-        <div
-          key={i}
-          className="border rounded-xl bg-muted/10 animate-pulse flex flex-col shadow-sm overflow-hidden"
-        >
+        <CardSkeleton key={i} className="p-0 space-y-0">
           {/* CardHeader */}
           <div className="flex items-center gap-4 p-4 sm:p-5 pb-3">
             <Skeleton className="h-11 w-11 rounded-2xl shrink-0" />
@@ -667,7 +665,7 @@ const LoadingSkeleton = memo(function LoadingSkeleton() {
             <Skeleton className="h-3 w-16" />
             <Skeleton className="h-3 w-10" />
           </div>
-        </div>
+        </CardSkeleton>
       ))}
     </motion.div>
   );

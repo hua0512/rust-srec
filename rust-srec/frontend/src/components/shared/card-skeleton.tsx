@@ -1,3 +1,4 @@
+import { cardSurfaceVariants } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
@@ -15,7 +16,8 @@ export function CardSkeleton({ children, className }: CardSkeletonProps) {
   return (
     <div
       className={cn(
-        'border rounded-xl bg-muted/10 animate-pulse flex flex-col p-6 space-y-4 shadow-sm overflow-hidden',
+        cardSurfaceVariants(),
+        'animate-pulse flex flex-col p-6 space-y-4 overflow-hidden',
         className,
       )}
     >

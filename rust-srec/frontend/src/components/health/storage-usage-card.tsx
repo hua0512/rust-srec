@@ -93,7 +93,7 @@ export function StorageUsageCard({
   if (groups.length === 0) return null;
 
   return (
-    <Card className="overflow-hidden border-white/10 bg-background/30 backdrop-blur-xl shadow-2xl">
+    <Card className="overflow-hidden">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <HardDrive className="h-4 w-4 text-muted-foreground" />

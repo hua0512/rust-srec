@@ -47,7 +47,7 @@ function MonitoringCheckCardImpl<TFieldValues extends FieldValues>({
   const inheritedPlaceholder = i18n._(msg`Inherited`);
 
   return (
-    <Card className="border-border/50 shadow-sm hover:shadow-md transition-all">
+    <Card>
       <CardHeader className="pb-3">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">

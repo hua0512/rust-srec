@@ -21,6 +21,7 @@ import { useInView } from '@/hooks/use-in-view';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 
 import { Button } from '@/components/ui/button';
+import { CardHoverGlow, cardSurfaceVariants } from '@/components/ui/card';
 import { SearchInput } from '@/components/shared/search-input';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -182,7 +183,7 @@ function ActionPresetCard({
   const hiddenCount = action.presets.length - visiblePresets.length;
 
   return (
-    <div className="rounded-2xl border border-border/50 bg-card/80 overflow-hidden shadow-sm">
+    <div className={cn(cardSurfaceVariants(), 'overflow-hidden')}>
       <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-border/40 bg-muted/20">
         <div className="flex items-center gap-2.5 min-w-0">
           <div
@@ -655,8 +656,13 @@ export const StepLibrary = memo(function StepLibrary({
           {trigger ? (
             trigger
           ) : (
-            <div className="group relative overflow-hidden rounded-2xl border border-border/40 bg-gradient-to-br from-background/50 to-background/20 backdrop-blur-xl transition-all hover:border-primary/20 cursor-pointer hover:shadow-lg hover:shadow-primary/5">
-              <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-primary/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+            <div
+              className={cn(
+                cardSurfaceVariants({ hover: 'interactive' }),
+                'group group/card relative overflow-hidden',
+              )}
+            >
+              <CardHoverGlow />
               <div className="p-6 space-y-4">
                 <div className="flex items-center justify-between pb-2 border-b border-border/40">
                   <div className="flex items-center gap-2">
@@ -877,13 +883,13 @@ export const StepLibrary = memo(function StepLibrary({
                               {...workflowItemMotion}
                               onClick={() => handleAddWorkflow(workflow.name)}
                               className={cn(
-                                'group flex flex-col text-left gap-3 p-4 rounded-2xl border bg-card hover:bg-accent/5 transition-all relative overflow-hidden min-w-0',
-                                'border-border/50 hover:border-primary/30',
-                                'shadow-sm hover:shadow-md hover:shadow-primary/5',
+                                cardSurfaceVariants({ hover: 'interactive' }),
+                                'group group/card relative overflow-hidden flex flex-col text-left gap-3 p-4 min-w-0',
                                 isAdded &&
                                   'ring-1 ring-green-500/30 bg-green-50/50 dark:bg-green-950/10',
                               )}
                             >
+                              <CardHoverGlow />
                               <div className="flex items-center justify-between w-full relative z-10">
                                 <div
                                   className={cn(

@@ -198,7 +198,7 @@ export const DownloadCard = memo(function DownloadCard({
     (download.status === 'DOWNLOADING' && segmentsCompleted > 0);
 
   return (
-    <DecoratedCard className="gap-0 rounded-2xl py-0">
+    <DecoratedCard className="gap-0 py-0">
       <CardHeader className="relative z-10 flex flex-row items-start gap-3 px-4 pt-4 pb-2.5 space-y-0">
         <span
           aria-hidden="true"

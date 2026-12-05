@@ -1,4 +1,4 @@
-import { Card, CardContent } from '@/components/ui/card';
+import { CardContent } from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,11 +17,11 @@ import {
 import { formatPlatformName } from '@/lib/platform';
 import { CardField } from '@/components/shared/card-field';
 import {
-  CardDecoration,
   CardHeaderRow,
   CardIconTile,
   CardMenuButton,
   CardMetaFooter,
+  DecoratedCard,
 } from '@/components/shared/decorated-card';
 
 interface PlatformCardProps {
@@ -44,9 +44,7 @@ export function PlatformCard({ platform, onEdit }: PlatformCardProps) {
   const colorClass = getPlatformColor(platform.name);
 
   return (
-    <Card className="h-full flex flex-col border-border/50 bg-card/50 shadow-sm hover:shadow-md transition-all duration-300 hover:border-primary/20 group relative overflow-hidden">
-      <CardDecoration line={false} />
-
+    <DecoratedCard>
       <CardHeaderRow
         className="px-4 pt-4"
         icon={
@@ -138,6 +136,6 @@ export function PlatformCard({ platform, onEdit }: PlatformCardProps) {
           #{platform.name.toLowerCase()}
         </span>
       </CardMetaFooter>
-    </Card>
+    </DecoratedCard>
   );
 }

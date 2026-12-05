@@ -22,6 +22,7 @@ import {
   Type,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { cardSurfaceVariants } from '@/components/ui/card';
 import {
   FormControl,
   FormDescription,
@@ -626,7 +627,7 @@ export function DanmakuFactoryConfigForm({
     >
       <DanmakuLivePreview config={watchedConfig} />
 
-      <div className="rounded-xl border border-border/60 bg-card/90 p-3.5 shadow-xs space-y-2.5">
+      <div className={cn(cardSurfaceVariants(), 'p-3.5 space-y-2.5')}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Sparkles className="size-4 text-amber-500" />

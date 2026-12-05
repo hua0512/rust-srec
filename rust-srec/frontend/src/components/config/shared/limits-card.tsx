@@ -31,7 +31,7 @@ function LimitsCardImpl<TFieldValues extends FieldValues>({
 }: LimitsCardProps<TFieldValues>) {
   const { i18n } = useLingui();
   return (
-    <Card className="border-border/50 shadow-sm hover:shadow-md transition-all">
+    <Card>
       <CardHeader className="pb-3">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400">

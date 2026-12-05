@@ -31,7 +31,7 @@ export function JobsTab({ isLoading, dags }: JobsTabProps) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 }}
     >
-      <Card className="bg-card/40 backdrop-blur-sm border-border/40 shadow-sm">
+      <Card>
         <CardHeader className="border-b border-border/40 pb-4">
           <CardTitle className="text-lg font-semibold flex items-center gap-2">
             <Server className="h-5 w-5 text-primary/70" />

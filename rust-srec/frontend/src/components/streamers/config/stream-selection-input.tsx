@@ -51,7 +51,7 @@ export function StreamSelectionInput({
 
   return (
     <div className="grid gap-6">
-      <Card className="border-border/50 shadow-sm hover:shadow-md transition-all">
+      <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400">
@@ -145,7 +145,7 @@ export function StreamSelectionInput({
         </CardContent>
       </Card>
 
-      <Card className="border-border/50 shadow-sm hover:shadow-md transition-all">
+      <Card>
         <CardHeader className="pb-3">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-yellow-500/10 text-yellow-600 dark:text-yellow-400">

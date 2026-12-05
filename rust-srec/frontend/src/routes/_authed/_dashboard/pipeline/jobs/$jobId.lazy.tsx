@@ -380,7 +380,7 @@ function JobDetailsPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
             >
-              <Card className="bg-card/40 backdrop-blur-sm border-border/40 shadow-sm">
+              <Card>
                 <CardHeader className="border-b border-border/40 pb-4">
                   <CardTitle className="text-lg font-semibold flex items-center gap-2">
                     <Box className="h-5 w-5 text-primary/70" />
@@ -445,7 +445,7 @@ function JobDetailsPage() {
               transition={{ delay: 0.4 }}
             >
               <div className="grid grid-cols-1 @xl:grid-cols-2 gap-6">
-                <Card className="bg-card/40 backdrop-blur-sm border-border/40 hover:bg-card/60 transition-colors">
+                <Card hover="lift">
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base font-medium flex items-center gap-2">
                       <FileCode className="h-4 w-4 text-blue-500" />{' '}
@@ -480,7 +480,7 @@ function JobDetailsPage() {
                   </CardContent>
                 </Card>
 
-                <Card className="bg-card/40 backdrop-blur-sm border-border/40 hover:bg-card/60 transition-colors">
+                <Card hover="lift">
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base font-medium flex items-center gap-2">
                       <FileOutput className="h-4 w-4 text-emerald-500" />{' '}
@@ -539,7 +539,7 @@ function JobDetailsPage() {
             transition={{ delay: 0.35 }}
             className="h-full"
           >
-            <Card className="h-full bg-card/40 backdrop-blur-sm border-border/40 shadow-sm flex flex-col">
+            <Card className="h-full">
               <CardHeader className="border-b border-border/40 pb-4">
                 <CardTitle className="text-lg font-semibold flex items-center gap-2">
                   <Calendar className="h-5 w-5 text-primary/70" />
@@ -601,7 +601,7 @@ function JobDetailsPage() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
               >
-                <Card className="border-destructive/30 bg-destructive/5 backdrop-blur-sm shadow-sm overflow-hidden">
+                <Card className="border-destructive/30 bg-destructive/5 overflow-hidden">
                   <div className="h-1 w-full bg-destructive/40" />
                   <CardHeader className="pb-2">
                     <CardTitle className="text-destructive flex items-center gap-2 text-base">

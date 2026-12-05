@@ -19,6 +19,7 @@ import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { cardSurfaceVariants } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -350,7 +351,7 @@ export function QuickDownloadBar({
   return (
     <form
       onSubmit={handleSubmit}
-      className="rounded-2xl border border-border/60 bg-card/80 p-3 shadow-sm backdrop-blur-sm space-y-3"
+      className={cn(cardSurfaceVariants(), 'p-3 space-y-3')}
     >
       {/* Single-line quick capture row */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

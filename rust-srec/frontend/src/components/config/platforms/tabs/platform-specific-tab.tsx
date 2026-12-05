@@ -256,7 +256,7 @@ export function PlatformSpecificTab<TFieldValues extends FieldValues>({
   };
 
   return (
-    <Card className="border-border/50 shadow-md overflow-hidden transition-all duration-300">
+    <Card className="overflow-hidden">
       {/* Premium Header Banner */}
       <div className="border-b border-border/40 px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">

@@ -8,7 +8,8 @@ import {
   normalizeFilterConfigForType,
 } from '../../api/schemas';
 import { z } from 'zod';
-import { Card, CardContent, CardHeader } from '../ui/card';
+import { CardContent, CardHeader } from '../ui/card';
+import { DecoratedCard } from '../shared/decorated-card';
 import { Badge } from '../ui/badge';
 import { Button } from '../ui/button';
 import { AlertTriangle, Pencil, Trash2 } from 'lucide-react';
@@ -175,7 +176,7 @@ export function FilterCard({ filter, onEdit, onDelete }: FilterCardProps) {
   };
 
   return (
-    <Card className="group flex h-full flex-col border-border/50 shadow-sm transition-all hover:shadow-md">
+    <DecoratedCard>
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -234,7 +235,7 @@ export function FilterCard({ filter, onEdit, onDelete }: FilterCardProps) {
         }
         onConfirm={() => onDelete(filter.id)}
       />
-    </Card>
+    </DecoratedCard>
   );
 }
 

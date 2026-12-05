@@ -216,7 +216,7 @@ export function StreamerEditor({
           <motion.div variants={itemVariants}>
             {/* `py-0` + `overflow-hidden` so the header's tint runs to the card's rounded top
                 edge instead of floating below the Card's own vertical padding. */}
-            <Card className="gap-0 overflow-hidden border-border/40 bg-card/80 py-0 shadow-sm backdrop-blur-sm">
+            <Card className="gap-0 overflow-hidden py-0">
               <CardHeader className="border-b border-border/40 bg-muted/10 py-5">
                 <div className="flex items-center gap-4">
                   <div className="flex flex-col gap-0.5">
@@ -367,7 +367,7 @@ function TabCard({
   children: ReactNode;
 }) {
   return (
-    <Card className="border-border/40 bg-card/80 shadow-sm backdrop-blur-sm">
+    <Card>
       {/* Phones keep the padding of the cards nested inside small. */}
       <CardHeader className="px-4 sm:px-6">
         <CardTitle>{title}</CardTitle>

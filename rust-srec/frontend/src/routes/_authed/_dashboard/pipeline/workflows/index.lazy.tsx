@@ -31,6 +31,7 @@ import {
 import { SearchInput } from '@/components/shared/search-input';
 import { useUpdateSearch } from '@/hooks/use-update-search';
 import { Skeleton } from '@/components/ui/skeleton';
+import { CardSkeleton } from '@/components/shared/card-skeleton';
 import { Badge } from '@/components/ui/badge';
 import { DashboardHeader } from '@/components/shared/dashboard-header';
 import { ReviewSetupsNotice } from '@/components/pipeline/review/review-setups-notice';
@@ -178,10 +179,7 @@ function WorkflowsPage() {
               className={cn(CARD_GRID, 'gap-6')}
             >
               {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="border rounded-xl bg-muted/10 animate-pulse flex flex-col p-6 space-y-4 shadow-sm overflow-hidden"
-                >
+                <CardSkeleton key={i}>
                   <div className="flex justify-between items-start">
                     <Skeleton className="h-10 w-10 rounded-full" />
                     <Skeleton className="h-6 w-8" />
@@ -193,7 +191,7 @@ function WorkflowsPage() {
                   <div className="pt-4 mt-auto">
                     <Skeleton className="h-8 w-full rounded-md" />
                   </div>
-                </div>
+                </CardSkeleton>
               ))}
             </motion.div>
           ) : workflows && workflows.length > 0 ? (

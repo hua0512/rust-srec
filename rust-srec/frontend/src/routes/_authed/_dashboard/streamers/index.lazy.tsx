@@ -49,6 +49,7 @@ import { CreateFab } from '@/components/shared/page-actions';
 import { QueryError } from '@/components/shared/query-error';
 import { useStreamerMutations } from '@/hooks/use-streamer-mutations';
 import { Skeleton } from '@/components/ui/skeleton';
+import { CardSkeleton } from '@/components/shared/card-skeleton';
 import { Badge } from '@/components/ui/badge';
 import { DashboardHeader } from '@/components/shared/dashboard-header';
 import { containerVariants, itemVariants } from '@/lib/animation';
@@ -640,10 +641,7 @@ function StreamersPage() {
               className={cn(CARD_GRID, 'gap-6')}
             >
               {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                <div
-                  key={i}
-                  className="border rounded-xl bg-muted/10 animate-pulse flex flex-col p-6 space-y-4 overflow-hidden"
-                >
+                <CardSkeleton key={i}>
                   <div className="flex items-center gap-3">
                     <Skeleton className="h-10 w-10 rounded-full" />
                     <div className="space-y-1 flex-1">
@@ -652,7 +650,7 @@ function StreamersPage() {
                     </div>
                   </div>
                   <Skeleton className="h-24 w-full rounded-md" />
-                </div>
+                </CardSkeleton>
               ))}
             </motion.div>
           ) : streamers.length > 0 ? (

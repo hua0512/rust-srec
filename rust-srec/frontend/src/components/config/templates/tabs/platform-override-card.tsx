@@ -130,11 +130,11 @@ export function PlatformOverrideCard({
 
   return (
     <Card
+      hover="lift"
       className={cn(
-        'border-border/50 transition-all duration-200',
         isOpen
-          ? 'shadow-md ring-1 ring-primary/5 border-primary/20'
-          : 'shadow-sm hover:shadow-md hover:border-primary/20',
+          ? 'shadow-md ring-1 ring-primary/10 border-primary/20'
+          : 'hover:border-primary/20',
       )}
     >
       <Collapsible open={isOpen} onOpenChange={setIsOpen}>

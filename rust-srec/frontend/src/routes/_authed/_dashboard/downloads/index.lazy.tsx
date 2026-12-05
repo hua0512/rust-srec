@@ -33,7 +33,7 @@ import { ListPagination } from '@/components/shared/list-pagination';
 import { PageEmptyState } from '@/components/shared/list-panel';
 import { QueryError } from '@/components/shared/query-error';
 import { CardSkeleton } from '@/components/shared/card-skeleton';
-import { DashboardCard } from '@/components/dashboard/dashboard-card';
+import { DecoratedCard } from '@/components/shared/decorated-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -143,10 +143,11 @@ function DownloadStatCard({
       onClick={onClick}
       className="text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
     >
-      <DashboardCard
+      <DecoratedCard
+        hover="interactive"
         className={cn(
-          'flex h-full flex-col justify-between gap-3 rounded-xl p-4 ring-1 ring-border/50 transition-all duration-200 hover:border-primary/30 active:scale-[0.99]',
-          isActive && 'border-primary/45 ring-primary/35',
+          'justify-between gap-3 p-4',
+          isActive && 'border-primary/45 ring-1 ring-primary/35',
         )}
       >
         <div className="flex items-center justify-between gap-2">
@@ -171,7 +172,7 @@ function DownloadStatCard({
         >
           {value}
         </div>
-      </DashboardCard>
+      </DecoratedCard>
     </button>
   );
 }

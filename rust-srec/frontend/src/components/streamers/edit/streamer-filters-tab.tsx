@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cardSurfaceVariants } from '@/components/ui/card';
 import { Trans } from '@lingui/react/macro';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FilterList } from '../../filters/FilterList';
@@ -30,7 +31,12 @@ export function StreamerFiltersTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-card p-4 rounded-lg border shadow-sm gap-4">
+      <div
+        className={cn(
+          cardSurfaceVariants(),
+          'flex flex-col sm:flex-row justify-between items-start sm:items-center p-4 gap-4',
+        )}
+      >
         <div className="space-y-1">
           <h3 className="text-lg font-medium">
             <Trans>Recording Filters</Trans>

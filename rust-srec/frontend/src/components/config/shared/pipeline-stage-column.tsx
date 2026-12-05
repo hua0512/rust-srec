@@ -23,6 +23,7 @@ import type {
 } from '@/api/schemas';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { cardSurfaceVariants } from '@/components/ui/card';
 import {
   Tooltip,
   TooltipContent,
@@ -234,10 +235,9 @@ export function PipelineStageColumn({
       onDragLeave={handleColumnDragLeave}
       onDrop={handleColumnDrop}
       className={cn(
-        'flex flex-col rounded-2xl border bg-card/60 transition-all min-w-0',
-        isFocused
-          ? 'border-primary/50 ring-2 ring-primary/15'
-          : 'border-border/60',
+        cardSurfaceVariants(),
+        'flex flex-col min-w-0',
+        isFocused && 'border-primary/50 ring-2 ring-primary/15',
         dimmed && 'opacity-75',
         isCrossStageDrag &&
           canEdit &&
