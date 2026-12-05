@@ -5,7 +5,7 @@ import { queryKeys } from '@/api/query-keys';
 import type { LicenseStatus } from '@/api/schemas/license';
 import { useHasBackendCapability } from '@/hooks/use-backend-capabilities';
 import { BackendApiError } from '@/lib/api-error';
-import { ConfigLayout } from '@/routes/_authed/_dashboard/config/route.lazy';
+import { SettingsMenu } from '@/components/sidebar/settings-menu';
 import {
   deleteLicense,
   getLicenseStatus,
@@ -21,9 +21,10 @@ vi.mock('sonner', () => ({
 
 vi.mock('@tanstack/react-router', async () => ({
   Link: (await import('@/test/router')).MockLink,
-  Outlet: () => null,
-  useLocation: () => ({ pathname: '/config/global' }),
-  createLazyFileRoute: () => (opts: unknown) => opts,
+  useLocation: (opts?: { select?: (loc: { pathname: string }) => unknown }) => {
+    const loc = { pathname: '/config/global' };
+    return opts?.select ? opts.select(loc) : loc;
+  },
 }));
 
 vi.mock('@/server/functions/license', () => ({
@@ -87,7 +88,9 @@ describe('Settings License capability gating and management', () => {
   it('hides the License settings link when license_management is absent and shows it when declared', () => {
     const ossClient = newQueryClient();
     ossClient.setQueryData(queryKeys.health, makeHealth([]));
-    const first = renderWithProviders(<ConfigLayout />, { client: ossClient });
+    const first = renderWithProviders(<SettingsMenu isOpen />, {
+      client: ossClient,
+    });
     expect(
       screen.queryByRole('link', { name: 'License' }),
     ).not.toBeInTheDocument();
@@ -98,7 +101,7 @@ describe('Settings License capability gating and management', () => {
       queryKeys.health,
       makeHealth(['license_management']),
     );
-    renderWithProviders(<ConfigLayout />, { client: licensedClient });
+    renderWithProviders(<SettingsMenu isOpen />, { client: licensedClient });
     expect(screen.getByRole('link', { name: 'License' })).toHaveAttribute(
       'href',
       '/config/license',

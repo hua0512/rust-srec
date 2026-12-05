@@ -36,6 +36,8 @@ interface CollapseMenuButtonProps {
   label: string;
   submenus: Submenu[];
   isOpen: boolean;
+  onNavigate?: () => void;
+  tooltipSide?: 'left' | 'right';
 }
 
 export const CollapseMenuButton = memo(function CollapseMenuButton({
@@ -43,6 +45,8 @@ export const CollapseMenuButton = memo(function CollapseMenuButton({
   label,
   submenus,
   isOpen,
+  onNavigate,
+  tooltipSide = 'right',
 }: CollapseMenuButtonProps) {
   const pathname = useLocation({
     select: (location) => location.pathname,
@@ -76,7 +80,7 @@ export const CollapseMenuButton = memo(function CollapseMenuButton({
           </span>
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          side="right"
+          side={tooltipSide}
           sideOffset={16}
           align="start"
           className="min-w-[180px] p-2 bg-popover/95 backdrop-blur-xl border border-border/50 shadow-xl shadow-black/5"
@@ -103,6 +107,7 @@ export const CollapseMenuButton = memo(function CollapseMenuButton({
                     : 'text-foreground/80 hover:bg-muted/50 hover:text-foreground',
                 )}
                 to={href}
+                onClick={onNavigate}
               >
                 {SubmenuIcon && (
                   <SubmenuIcon
@@ -173,7 +178,7 @@ export const CollapseMenuButton = memo(function CollapseMenuButton({
           </CollapsibleTrigger>
         </TooltipTrigger>
         {!isOpen && (
-          <TooltipContent side="right" align="start" alignOffset={2}>
+          <TooltipContent side={tooltipSide} align="start" alignOffset={2}>
             {label}
           </TooltipContent>
         )}
@@ -191,7 +196,7 @@ export const CollapseMenuButton = memo(function CollapseMenuButton({
             )}
             asChild
           >
-            <Link to={href}>
+            <Link to={href} onClick={onNavigate}>
               <span className="shrink-0 mr-4 ml-6 transition-transform duration-200 group-hover/row:scale-110">
                 {SubmenuIcon ? (
                   <SubmenuIcon size={16} />

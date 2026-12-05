@@ -17,6 +17,8 @@ import {
 } from '@/components/ui/select';
 import {
   CONFIG_INPUT,
+  CONFIG_SELECT_CONTENT,
+  CONFIG_SELECT_TRIGGER,
   ConfigFieldLabel,
   FieldInfo,
 } from '@/components/config/shared/config-field';
@@ -93,11 +95,15 @@ export function OutputRetentionFields() {
               disabled={!days}
             >
               <FormControl>
-                <SelectTrigger onBlur={field.onBlur} ref={field.ref}>
+                <SelectTrigger
+                  className={CONFIG_SELECT_TRIGGER}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                >
                   <SelectValue />
                 </SelectTrigger>
               </FormControl>
-              <SelectContent>
+              <SelectContent className={CONFIG_SELECT_CONTENT}>
                 <SelectItem value="records">
                   <Trans>Delete records only</Trans>
                 </SelectItem>

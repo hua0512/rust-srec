@@ -1,22 +1,18 @@
-import { ComponentProps, ReactNode } from 'react';
-import { CircleHelp } from 'lucide-react';
+import type { ComponentProps, ReactNode } from 'react';
+import { CircleHelp, type LucideIcon } from 'lucide-react';
+
+import { StatusInfoTooltip } from '@/components/shared/status-info-tooltip';
+import { FormLabel } from '@/components/ui/form';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { StatusInfoTooltip } from '@/components/shared/status-info-tooltip';
-import { LucideIcon } from 'lucide-react';
-import { FormLabel } from '@/components/ui/form';
 import { cn } from '@/lib/utils';
 
 /**
- * The field vocabulary used by the platform-specific configuration pages
- * (`config/platforms/tabs/specific-configs/*`): an accented section rule, uppercase tracked
- * labels marked with a small dot, and tall rounded selects.
- *
- * Extracted here so other configuration surfaces can match it without each one carrying its own
- * copy of the class strings.
+ * Shared field vocabulary used across configuration pages: accented section rules,
+ * clean labels with optional leading icons, and tall rounded inputs/selects.
  */
 
 /**
@@ -34,32 +30,25 @@ const ACCENT_TEXT: Record<ConfigAccent, string> = {
   sky: 'text-sky-500',
 };
 
-const ACCENT_DOT: Record<ConfigAccent, string> = {
-  theme: 'bg-primary',
-  indigo: 'bg-indigo-500',
-  emerald: 'bg-emerald-500',
-  sky: 'bg-sky-500',
-};
-
 /**
- * Class for a `SelectTrigger` so selects line up with the platform pages.
+ * Class for a `SelectTrigger` so selects line up with text inputs across config pages.
  *
  * `w-full` is load-bearing: the shadcn base is `w-fit`, so a trigger with an empty value would
- * otherwise collapse to just its chevron. `h-11` matches `CONFIG_INPUT`.
+ * otherwise collapse to just its chevron. `h-10` matches `CONFIG_INPUT`.
  */
 export const CONFIG_SELECT_TRIGGER =
-  'w-full h-11 bg-background/50 rounded-xl border-border/50 focus:bg-background transition-all shadow-sm';
+  'w-full h-10 bg-background/80 rounded-lg border-border/70 shadow-none focus:bg-background transition-colors';
 
 /** Class for a `SelectContent` dropdown panel. */
-export const CONFIG_SELECT_CONTENT = 'rounded-xl border-border/50 shadow-xl';
+export const CONFIG_SELECT_CONTENT = 'rounded-xl border-border/60 shadow-xl';
 
 /** Class for an `Input` so text fields line up with the selects. */
 export const CONFIG_INPUT =
-  'bg-background/50 h-11 rounded-xl border-border/50 focus:bg-background transition-all shadow-sm';
+  'bg-background/80 h-10 rounded-lg border-border/70 shadow-none focus:bg-background transition-colors';
 
 /** Class for a `FormDescription` under a config field. */
 export const CONFIG_DESCRIPTION =
-  'text-[11px] font-medium pt-1 px-1 text-muted-foreground/80';
+  'text-xs leading-relaxed text-muted-foreground';
 
 /**
  * The "what does this do?" hint beside a field label.
@@ -120,12 +109,12 @@ export function ConfigSectionHeading({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/40 pb-3">
-      <Icon className={cn('h-5 w-5 shrink-0', ACCENT_TEXT[accent])} />
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 border-b border-border/50 pb-2.5">
+      <Icon className={cn('h-4 w-4 shrink-0', ACCENT_TEXT[accent])} />
       {/* With an action, a narrow card wraps the action under the title instead of squeezing
           the title into a sliver beside it. */}
       <div className={cn('min-w-0 flex-1 space-y-1', action && 'basis-56')}>
-        <h4 className="text-sm font-bold uppercase tracking-[0.12em] text-foreground/80 sm:tracking-[0.2em]">
+        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {children}
         </h4>
         {description && (
@@ -137,16 +126,16 @@ export function ConfigSectionHeading({
   );
 }
 
-const LABEL_CLASS = 'font-bold uppercase tracking-wider text-muted-foreground';
+const LABEL_CLASS = 'font-medium text-foreground/90';
 
 /** `sm` is for labels nested inside an already-labelled group, where the default reads too heavy. */
-const LABEL_SIZE = { default: 'text-xs', sm: 'text-[11px]' } as const;
+const LABEL_SIZE = {
+  default: 'text-[13px] leading-snug',
+  sm: 'text-xs text-muted-foreground',
+} as const;
 
 /**
- * Uppercase field label, marked with a dot or an icon.
- *
- * `icon` replaces the dot rather than joining it: both are the same marker, and showing them
- * together reads as a bullet in front of the icon instead of one label mark.
+ * Field label with an optional leading icon.
  *
  * Pass `plain` for read-only rows that sit outside a `FormField`, where `FormLabel` has no field
  * context to bind to.
@@ -167,20 +156,19 @@ export function ConfigFieldLabel({
   children: ReactNode;
 }) {
   const labelClass = cn(LABEL_CLASS, LABEL_SIZE[size]);
-  const dotSize = size === 'sm' ? 'h-1 w-1' : 'h-1.5 w-1.5';
 
   return (
-    <div className={cn('flex items-center gap-2 px-1', className)}>
-      {Icon ? (
+    <div className={cn('flex items-center gap-2', className)}>
+      {Icon && (
         <Icon
           className={cn('h-3.5 w-3.5 shrink-0', ACCENT_TEXT[accent])}
           aria-hidden="true"
         />
-      ) : (
-        <div className={cn('rounded-full', dotSize, ACCENT_DOT[accent])} />
       )}
       {plain ? (
-        <span className={labelClass}>{children}</span>
+        <span className={cn('inline-flex items-center gap-2', labelClass)}>
+          {children}
+        </span>
       ) : (
         <FormLabel className={labelClass}>{children}</FormLabel>
       )}

@@ -3,7 +3,6 @@ import { createLazyFileRoute } from '@tanstack/react-router';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
-import { motion } from 'motion/react';
 import {
   Layout,
   Palette,
@@ -16,11 +15,13 @@ import {
 } from 'lucide-react';
 
 import { ColorPicker } from '@/components/color-picker';
+import { LanguageSettingsCard } from '@/components/config/appearance/language-settings-card';
+import { SettingsCard } from '@/components/config/settings-card';
 import { ImportModal } from '@/components/layout/themes/import-modal';
 import { ThemePresetPicker } from '@/components/layout/themes/theme-preset-picker';
 import { useTheme } from '@/components/providers/theme-provider';
 import { Button } from '@/components/ui/button';
-import { Card, cardSurfaceVariants } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -37,6 +38,16 @@ import { useShallow } from 'zustand/react/shallow';
 export const Route = createLazyFileRoute('/_authed/_dashboard/config/theme')({
   component: ConfigTheme,
 });
+
+function optionTileClass(active: boolean, className?: string) {
+  return cn(
+    'rounded-xl border p-3.5 cursor-pointer transition-colors hover:bg-muted/40 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+    active
+      ? 'border-primary bg-primary/[0.06] text-foreground'
+      : 'border-border/60 bg-background/50 text-muted-foreground',
+    className,
+  );
+}
 
 function ConfigTheme() {
   const { i18n } = useLingui();
@@ -95,110 +106,118 @@ function ConfigTheme() {
 
   return (
     <>
-      {/* The preview sits beside the form only when this page is wide: the settings nav and the
-          app sidebar take a share of the viewport that a breakpoint cannot see. */}
+      {/* The preview sits beside the form only when the content area is wide
+          enough beside the app sidebar. */}
       <div className="@container">
-        <div className="flex flex-col @4xl:flex-row gap-8 min-h-[calc(100vh-8rem)] px-4 md:px-0">
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.4 }}
-            className="@container flex-1 space-y-8 max-w-2xl w-full mx-auto"
-          >
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h2 className="text-xl font-semibold">
-                  <Trans>Theme</Trans>
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  <Trans>
-                    Customize the application theme and sidebar layout.
-                  </Trans>
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                onClick={handleReset}
-                className="cursor-pointer"
-              >
-                <RotateCcw className="h-4 w-4 mr-2" />
-                <Trans>Reset</Trans>
-              </Button>
-            </div>
-
-            <div className="grid gap-8">
-              <Section
-                title={<Trans>Theme Mode</Trans>}
-                description={<Trans>Select your preferred color scheme.</Trans>}
-                icon={Monitor}
-              >
-                <div className="grid grid-cols-3 gap-3">
-                  {[
-                    { value: 'light', icon: Sun, label: <Trans>Light</Trans> },
-                    { value: 'dark', icon: Moon, label: <Trans>Dark</Trans> },
-                    {
-                      value: 'system',
-                      icon: Monitor,
-                      label: <Trans>System</Trans>,
-                    },
-                  ].map(({ value, icon: Icon, label }) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={mode === value}
-                      onClick={(event) => {
-                        if (mode === value) return;
-                        setModeWithReveal(
-                          value as 'light' | 'dark' | 'system',
-                          event,
-                        );
-                      }}
-                      className={cn(
-                        'flex flex-col items-center justify-between rounded-xl border-2 p-4 cursor-pointer transition-all hover:bg-muted/50 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                        mode === value
-                          ? 'border-primary bg-primary/5'
-                          : 'border-muted bg-transparent',
-                      )}
-                    >
-                      <Icon
-                        className={cn(
-                          'w-6 h-6 mb-3',
-                          mode === value
-                            ? 'text-primary'
-                            : 'text-muted-foreground',
+        <div className="space-y-6 @4xl:grid @4xl:grid-cols-[minmax(0,1fr)_320px] @6xl:grid-cols-[minmax(0,1fr)_360px] @4xl:gap-6 items-start">
+          <div className="space-y-6 min-w-0">
+            <SettingsCard
+              title={<Trans>Appearance</Trans>}
+              description={
+                <Trans>
+                  Customize theme mode, color preset, brand accents, and corner
+                  radius.
+                </Trans>
+              }
+              icon={Palette}
+              tone="hero"
+              action={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleReset}
+                  className="cursor-pointer gap-1.5"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <Trans>Reset</Trans>
+                </Button>
+              }
+            >
+              <div className="space-y-6">
+                <section className="space-y-3">
+                  <div className="space-y-0.5">
+                    <h3 className="text-sm font-semibold">
+                      <Trans>Theme Mode</Trans>
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      <Trans>Select your preferred color scheme.</Trans>
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    {[
+                      {
+                        value: 'light',
+                        icon: Sun,
+                        label: <Trans>Light</Trans>,
+                      },
+                      { value: 'dark', icon: Moon, label: <Trans>Dark</Trans> },
+                      {
+                        value: 'system',
+                        icon: Monitor,
+                        label: <Trans>System</Trans>,
+                      },
+                    ].map(({ value, icon: Icon, label }) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={mode === value}
+                        onClick={(event) => {
+                          if (mode === value) return;
+                          setModeWithReveal(
+                            value as 'light' | 'dark' | 'system',
+                            event,
+                          );
+                        }}
+                        className={optionTileClass(
+                          mode === value,
+                          'flex flex-col items-center justify-between',
                         )}
-                      />
-                      <span className="text-sm font-medium">{label}</span>
-                    </button>
-                  ))}
-                </div>
-              </Section>
+                      >
+                        <Icon
+                          className={cn(
+                            'w-5 h-5 mb-2',
+                            mode === value
+                              ? 'text-primary'
+                              : 'text-muted-foreground',
+                          )}
+                          aria-hidden="true"
+                        />
+                        <span className="text-xs font-medium">{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
 
-              <Section
-                title={<Trans>Theme Preset</Trans>}
-                description={
-                  <Trans>Pick a preset theme or import a custom one.</Trans>
-                }
-                icon={Palette}
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <Label className="text-sm font-medium">
-                      <Trans>Shadcn UI Theme Presets</Trans>
-                    </Label>
+                <Separator />
+
+                <section className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <h3 className="text-sm font-semibold">
+                        <Trans>Theme Preset</Trans>
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        <Trans>
+                          Pick a preset theme or import a custom one.
+                        </Trans>
+                      </p>
+                    </div>
                     <div className="flex items-center gap-2">
                       <Button
                         type="button"
                         variant="outline"
+                        size="sm"
                         onClick={() => setImportModalOpen(true)}
-                        className="cursor-pointer"
+                        className="cursor-pointer gap-1.5"
                       >
-                        <Upload className="h-4 w-4 mr-2" />
+                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                         <Trans>Import</Trans>
                       </Button>
                       <Button
                         type="button"
                         variant="outline"
+                        size="sm"
                         onClick={() => {
                           const randomTheme =
                             colorThemes[
@@ -207,15 +226,15 @@ function ConfigTheme() {
                           themeSettings.setImportedTheme(null);
                           themeSettings.setPreset(randomTheme.value);
                         }}
-                        className="cursor-pointer"
+                        className="cursor-pointer gap-1.5"
                       >
-                        <Settings className="h-4 w-4 mr-2" />
+                        <Settings className="h-3.5 w-3.5" aria-hidden="true" />
                         <Trans>Random</Trans>
                       </Button>
                     </div>
                   </div>
 
-                  <div className={cn(cardSurfaceVariants(), 'p-4')}>
+                  <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5">
                     <ThemePresetPicker
                       themes={colorThemes}
                       value={
@@ -232,8 +251,8 @@ function ConfigTheme() {
 
                   {themeSettings.base === 'imported' &&
                   themeSettings.importedTheme ? (
-                    <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2">
-                      <p className="text-sm text-muted-foreground">
+                    <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/30 px-3 py-2">
+                      <p className="text-xs text-muted-foreground">
                         <Trans>Custom imported theme is active.</Trans>
                       </p>
                       <Button
@@ -243,217 +262,216 @@ function ConfigTheme() {
                         onClick={() => {
                           themeSettings.setImportedTheme(null);
                         }}
-                        className="cursor-pointer"
+                        className="cursor-pointer h-7 text-xs"
                       >
                         <Trans>Clear</Trans>
                       </Button>
                     </div>
                   ) : null}
-                </div>
-              </Section>
+                </section>
 
-              <Section
-                title={<Trans>Brand Colors</Trans>}
-                description={<Trans>Fine tune brand and surface colors.</Trans>}
-                icon={Palette}
-              >
-                <div className="grid @md:grid-cols-2 gap-4">
-                  {baseColors.map((color) => (
-                    <ColorPicker
-                      key={color.cssVar}
-                      label={color.name}
-                      cssVar={color.cssVar}
-                      value={
-                        themeSettings.overrides[color.cssVar.slice(2)] || ''
-                      }
-                      themeKey={themeKey}
-                      onChange={themeSettings.setOverride}
-                    />
-                  ))}
-                </div>
-              </Section>
+                <Separator />
 
-              <Section
-                title={<Trans>Border Radius</Trans>}
-                description={
-                  <Trans>Adjust the roundness of UI elements.</Trans>
-                }
-                icon={Layout}
-              >
-                <div className="grid grid-cols-3 @md:grid-cols-6 gap-2">
-                  {radiusOptions.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      aria-pressed={themeSettings.radius === option.value}
-                      className={cn(
-                        'relative cursor-pointer rounded-md p-3 border transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                        themeSettings.radius === option.value
-                          ? 'border-primary bg-primary/5'
-                          : 'border-border hover:border-border/60',
-                      )}
-                      onClick={() => {
-                        themeSettings.setRadius(option.value);
-                      }}
-                    >
-                      <span className="block text-center text-xs font-medium">
-                        {option.name}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </Section>
-
-              <Section
-                title={<Trans>Sidebar Layout</Trans>}
-                description={<Trans>Adjust sidebar style and behavior.</Trans>}
-                icon={Layout}
-              >
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium">
-                      <Trans>Variant</Trans>
-                    </Label>
-                    <div className="grid grid-cols-3 gap-3">
-                      {['sidebar', 'floating', 'inset'].map((value) => (
-                        <button
-                          key={value}
-                          type="button"
-                          aria-pressed={sidebarConfig.variant === value}
-                          onClick={() =>
-                            updateSidebarConfig({
-                              variant: value as
-                                | 'sidebar'
-                                | 'floating'
-                                | 'inset',
-                            })
-                          }
-                          className={cn(
-                            'rounded-xl border-2 p-4 cursor-pointer transition-all hover:bg-muted/50 text-center outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                            sidebarConfig.variant === value
-                              ? 'border-primary bg-primary/5'
-                              : 'border-muted bg-transparent',
-                          )}
-                        >
-                          <span className="text-sm font-medium capitalize">
-                            {value === 'sidebar' ? (
-                              <Trans>Default</Trans>
-                            ) : value === 'floating' ? (
-                              <Trans>Floating</Trans>
-                            ) : (
-                              <Trans>Inset</Trans>
-                            )}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
+                <section className="space-y-3">
+                  <div className="space-y-0.5">
+                    <h3 className="text-sm font-semibold">
+                      <Trans>Brand Colors</Trans>
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      <Trans>Fine tune brand and surface colors.</Trans>
+                    </p>
                   </div>
-
-                  <Separator />
-
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium">
-                      <Trans>Collapsible</Trans>
-                    </Label>
-                    <div className="grid grid-cols-3 gap-3">
-                      {[
-                        {
-                          value: 'offcanvas',
-                          label: <Trans>Off Canvas</Trans>,
-                        },
-                        { value: 'icon', label: <Trans>Icon</Trans> },
-                        { value: 'none', label: <Trans>None</Trans> },
-                      ].map((option) => (
-                        <button
-                          key={option.value}
-                          type="button"
-                          aria-pressed={
-                            sidebarConfig.collapsible === option.value
-                          }
-                          onClick={() => {
-                            updateSidebarConfig({
-                              collapsible: option.value as
-                                | 'offcanvas'
-                                | 'icon'
-                                | 'none',
-                            });
-                            if (
-                              option.value === 'icon' &&
-                              !isMobile &&
-                              sidebarState === 'expanded'
-                            ) {
-                              toggleSidebar();
-                            }
-                          }}
-                          className={cn(
-                            'rounded-xl border-2 p-4 cursor-pointer transition-all hover:bg-muted/50 text-center outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                            sidebarConfig.collapsible === option.value
-                              ? 'border-primary bg-primary/5'
-                              : 'border-muted bg-transparent',
-                          )}
-                        >
-                          <span className="text-sm font-medium">
-                            {option.label}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
+                  <div className="grid @md:grid-cols-2 gap-4">
+                    {baseColors.map((color) => (
+                      <ColorPicker
+                        key={color.cssVar}
+                        label={color.name}
+                        cssVar={color.cssVar}
+                        value={
+                          themeSettings.overrides[color.cssVar.slice(2)] || ''
+                        }
+                        themeKey={themeKey}
+                        onChange={themeSettings.setOverride}
+                      />
+                    ))}
                   </div>
+                </section>
 
-                  <Separator />
+                <Separator />
 
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium">
-                      <Trans>Position</Trans>
-                    </Label>
-                    <div className="grid grid-cols-2 gap-3">
-                      {[
-                        { value: 'left', label: <Trans>Left</Trans> },
-                        { value: 'right', label: <Trans>Right</Trans> },
-                      ].map((option) => (
-                        <button
-                          key={option.value}
-                          type="button"
-                          aria-pressed={sidebarConfig.side === option.value}
-                          onClick={() =>
-                            updateSidebarConfig({
-                              side: option.value as 'left' | 'right',
-                            })
-                          }
-                          className={cn(
-                            'rounded-xl border-2 p-4 cursor-pointer transition-all hover:bg-muted/50 text-center outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                            sidebarConfig.side === option.value
-                              ? 'border-primary bg-primary/5'
-                              : 'border-muted bg-transparent',
-                          )}
-                        >
-                          <span className="text-sm font-medium">
-                            {option.label}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
+                <section className="space-y-3">
+                  <div className="space-y-0.5">
+                    <h3 className="text-sm font-semibold">
+                      <Trans>Border Radius</Trans>
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      <Trans>Adjust the roundness of UI elements.</Trans>
+                    </p>
                   </div>
-                </div>
-              </Section>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.4, delay: 0.1 }}
-            className="flex-1 w-full max-w-2xl mx-auto @4xl:mx-0 @4xl:max-w-lg hidden lg:block"
-          >
-            <div className="sticky top-24 space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-                  <Trans>Live Preview</Trans>
-                </h2>
+                  <div className="grid grid-cols-3 @md:grid-cols-6 gap-2">
+                    {radiusOptions.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={themeSettings.radius === option.value}
+                        className={cn(
+                          'relative cursor-pointer rounded-lg p-2.5 border transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                          themeSettings.radius === option.value
+                            ? 'border-primary bg-primary/[0.06] text-primary'
+                            : 'border-border/60 text-muted-foreground hover:border-border hover:text-foreground',
+                        )}
+                        onClick={() => {
+                          themeSettings.setRadius(option.value);
+                        }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="mx-auto mb-1.5 block size-4 border-t-2 border-l-2 border-current"
+                          style={{ borderTopLeftRadius: option.value }}
+                        />
+                        <span className="block text-center text-xs font-medium">
+                          {option.name}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
               </div>
-              <ThemePreview i18n={i18n} />
-            </div>
-          </motion.div>
+            </SettingsCard>
+
+            <LanguageSettingsCard />
+
+            <SettingsCard
+              title={<Trans>Sidebar Layout</Trans>}
+              description={<Trans>Adjust sidebar style and behavior.</Trans>}
+              icon={Layout}
+            >
+              <div className="space-y-5">
+                <div className="space-y-2.5">
+                  <Label className="text-[13px] font-medium text-foreground/90">
+                    <Trans>Variant</Trans>
+                  </Label>
+                  <div className="grid grid-cols-3 gap-3">
+                    {['sidebar', 'floating', 'inset'].map((value) => (
+                      <button
+                        key={value}
+                        type="button"
+                        aria-pressed={sidebarConfig.variant === value}
+                        onClick={() =>
+                          updateSidebarConfig({
+                            variant: value as 'sidebar' | 'floating' | 'inset',
+                          })
+                        }
+                        className={optionTileClass(
+                          sidebarConfig.variant === value,
+                          'text-center',
+                        )}
+                      >
+                        <span className="text-xs font-medium capitalize">
+                          {value === 'sidebar' ? (
+                            <Trans>Default</Trans>
+                          ) : value === 'floating' ? (
+                            <Trans>Floating</Trans>
+                          ) : (
+                            <Trans>Inset</Trans>
+                          )}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-2.5">
+                  <Label className="text-[13px] font-medium text-foreground/90">
+                    <Trans>Collapsible</Trans>
+                  </Label>
+                  <div className="grid grid-cols-3 gap-3">
+                    {[
+                      {
+                        value: 'offcanvas',
+                        label: <Trans>Off Canvas</Trans>,
+                      },
+                      { value: 'icon', label: <Trans>Icon</Trans> },
+                      { value: 'none', label: <Trans>None</Trans> },
+                    ].map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={
+                          sidebarConfig.collapsible === option.value
+                        }
+                        onClick={() => {
+                          updateSidebarConfig({
+                            collapsible: option.value as
+                              | 'offcanvas'
+                              | 'icon'
+                              | 'none',
+                          });
+                          if (
+                            option.value === 'icon' &&
+                            !isMobile &&
+                            sidebarState === 'expanded'
+                          ) {
+                            toggleSidebar();
+                          }
+                        }}
+                        className={optionTileClass(
+                          sidebarConfig.collapsible === option.value,
+                          'text-center',
+                        )}
+                      >
+                        <span className="text-xs font-medium">
+                          {option.label}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <Separator />
+
+                <div className="space-y-2.5">
+                  <Label className="text-[13px] font-medium text-foreground/90">
+                    <Trans>Position</Trans>
+                  </Label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { value: 'left', label: <Trans>Left</Trans> },
+                      { value: 'right', label: <Trans>Right</Trans> },
+                    ].map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={sidebarConfig.side === option.value}
+                        onClick={() =>
+                          updateSidebarConfig({
+                            side: option.value as 'left' | 'right',
+                          })
+                        }
+                        className={optionTileClass(
+                          sidebarConfig.side === option.value,
+                          'text-center',
+                        )}
+                      >
+                        <span className="text-xs font-medium">
+                          {option.label}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </SettingsCard>
+          </div>
+
+          <div className="hidden @4xl:block sticky top-20 space-y-3">
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">
+              <Trans>Live Preview</Trans>
+            </h2>
+            <ThemePreview i18n={i18n} />
+          </div>
         </div>
       </div>
 
@@ -466,58 +484,31 @@ function ConfigTheme() {
   );
 }
 
-function Section({
-  title,
-  description,
-  icon: Icon,
-  children,
-}: {
-  title: React.ReactNode;
-  description: React.ReactNode;
-  icon: React.ComponentType<{ className?: string }>;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="space-y-4">
-      <div className="flex items-start gap-4">
-        <div className="p-2 rounded-lg bg-primary/10 text-primary mt-1">
-          <Icon className="w-5 h-5" />
-        </div>
-        <div className="space-y-1">
-          <h3 className="font-semibold text-lg">{title}</h3>
-          <p className="text-sm text-muted-foreground">{description}</p>
-        </div>
-      </div>
-      <div className="pl-0 sm:pl-[3.25rem] w-full">{children}</div>
-    </div>
-  );
-}
-
 function ThemePreview({
   i18n,
 }: {
   i18n: ReturnType<typeof useLingui>['i18n'];
 }) {
   return (
-    <Card className="overflow-hidden border-border/60">
-      <div className="border-b bg-muted/30 p-4 flex items-center gap-2">
+    <Card className="overflow-hidden border-border/60 py-0 gap-0">
+      <div className="border-b border-border/50 bg-muted/30 px-4 py-3 flex items-center gap-2">
         <div className="flex gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-red-500/50" />
-          <div className="w-3 h-3 rounded-full bg-amber-500/50" />
-          <div className="w-3 h-3 rounded-full bg-emerald-500/50" />
+          <div className="w-2.5 h-2.5 rounded-full bg-red-500/50" />
+          <div className="w-2.5 h-2.5 rounded-full bg-amber-500/50" />
+          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/50" />
         </div>
-        <div className="ml-4 h-6 w-full max-w-[200px] rounded-md bg-background/50 text-[10px] flex items-center px-3 text-muted-foreground font-mono">
+        <div className="ml-3 h-5 w-full max-w-[200px] rounded-md bg-background/60 text-[10px] flex items-center px-2.5 text-muted-foreground font-mono">
           dashboard.rust-srec.local
         </div>
       </div>
-      <div className="p-6 space-y-6">
-        <div className="grid grid-cols-2 gap-4">
-          <Card surface="solid" className="p-4 space-y-3">
-            <div className="space-y-1">
+      <div className="p-5 space-y-5">
+        <div className="grid grid-cols-2 gap-3">
+          <Card surface="solid" className="p-3.5 gap-2.5">
+            <div className="space-y-0.5">
               <div className="text-xs text-muted-foreground">
                 <Trans>Status</Trans>
               </div>
-              <div className="text-2xl font-bold">
+              <div className="text-xl font-bold">
                 <Trans>OK</Trans>
               </div>
             </div>
@@ -525,12 +516,12 @@ function ThemePreview({
               <Trans>Primary</Trans>
             </Button>
           </Card>
-          <Card surface="solid" className="p-4 space-y-3">
-            <div className="space-y-1">
+          <Card surface="solid" className="p-3.5 gap-2.5">
+            <div className="space-y-0.5">
               <div className="text-xs text-muted-foreground">
                 <Trans>Action</Trans>
               </div>
-              <div className="text-2xl font-bold">
+              <div className="text-xl font-bold">
                 <Trans>Run</Trans>
               </div>
             </div>
@@ -540,7 +531,7 @@ function ThemePreview({
           </Card>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <Label
             htmlFor="theme-preview-input"
             className="text-xs text-muted-foreground"

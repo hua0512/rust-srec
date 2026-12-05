@@ -185,12 +185,7 @@ function FolderRow({
 
 function DesktopUnavailableNotice() {
   return (
-    <motion.div
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-      className="max-w-3xl"
-    >
+    <motion.div variants={containerVariants} initial="hidden" animate="visible">
       <motion.div variants={itemVariants}>
         <SettingsCard
           title={<Trans>Desktop</Trans>}
@@ -508,7 +503,7 @@ function DesktopSettingsContent() {
 
   if (isLoading) {
     return (
-      <div className="max-w-3xl space-y-6">
+      <div className="space-y-6">
         <SettingsCardSkeleton sections={[4]} />
         <SettingsCardSkeleton sections={[2]} />
         <SettingsCardSkeleton sections={[2]} />
@@ -520,7 +515,7 @@ function DesktopSettingsContent() {
 
   if (isError || !snapshot) {
     return (
-      <div className="max-w-3xl">
+      <div>
         <SettingsCard
           title={<Trans>Desktop</Trans>}
           description={<Trans>Tray, startup &amp; window behavior</Trans>}
@@ -562,7 +557,7 @@ function DesktopSettingsContent() {
 
   return (
     <motion.div
-      className="max-w-3xl space-y-6"
+      className="space-y-6"
       variants={containerVariants}
       initial="hidden"
       animate="visible"

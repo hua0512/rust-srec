@@ -23,6 +23,7 @@ import {
 
 interface UserMenuProps {
   isOpen: boolean;
+  tooltipSide?: 'left' | 'right';
 }
 
 /**
@@ -32,6 +33,7 @@ interface UserMenuProps {
  */
 export const UserMenu = React.memo(function UserMenu({
   isOpen,
+  tooltipSide = 'right',
 }: UserMenuProps) {
   const { user } = useRouteContext({ from: '/_authed' }) as {
     user: { username: string; roles: string[] } | null;
@@ -42,7 +44,7 @@ export const UserMenu = React.memo(function UserMenu({
   const roles = user?.roles?.join(', ');
 
   return (
-    <li className="w-full grow flex items-end pb-10">
+    <div className="w-full">
       <DropdownMenu>
         <Tooltip delayDuration={100}>
           <TooltipTrigger asChild>
@@ -50,7 +52,7 @@ export const UserMenu = React.memo(function UserMenu({
               <Button
                 variant="ghost"
                 className={cn(
-                  'w-full h-12 mt-5 gap-0 justify-start group/row overflow-hidden rounded-xl transition-[padding,color,background-color] duration-(--sidebar-duration) ease-(--sidebar-ease)',
+                  'w-full h-12 gap-0 justify-start group/row overflow-hidden rounded-xl transition-[padding,color,background-color] duration-(--sidebar-duration) ease-(--sidebar-ease)',
                   isOpen
                     ? 'px-2.5 hover:bg-accent/60'
                     : 'pl-[calc(var(--sidebar-rail)/2-1.125rem)] pr-0',
@@ -86,7 +88,9 @@ export const UserMenu = React.memo(function UserMenu({
               </Button>
             </DropdownMenuTrigger>
           </TooltipTrigger>
-          {!isOpen && <TooltipContent side="right">{username}</TooltipContent>}
+          {!isOpen && (
+            <TooltipContent side={tooltipSide}>{username}</TooltipContent>
+          )}
         </Tooltip>
         <DropdownMenuContent
           side="top"
@@ -138,6 +142,6 @@ export const UserMenu = React.memo(function UserMenu({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </li>
+    </div>
   );
 });

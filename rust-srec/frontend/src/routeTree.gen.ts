@@ -21,6 +21,7 @@ import { Route as PublicLoginRouteImport } from './routes/_public/login'
 import { Route as AuthedDashboardConfigRouteRouteImport } from './routes/_authed/_dashboard/config/route'
 import { Route as AuthedDashboardDashboardRouteImport } from './routes/_authed/_dashboard/dashboard'
 import { Route as AuthedDashboardConfigGlobalRouteImport } from './routes/_authed/_dashboard/config/global'
+import { Route as AuthedDashboardConfigLanguageRouteImport } from './routes/_authed/_dashboard/config/language'
 import { Route as AuthedDashboardDownloadsIndexRouteImport } from './routes/_authed/_dashboard/downloads/index'
 import { Route as AuthedDashboardNotificationsEventsRouteImport } from './routes/_authed/_dashboard/notifications/events'
 import { Route as AuthedDashboardPipelineIndexRouteImport } from './routes/_authed/_dashboard/pipeline/index'
@@ -49,9 +50,6 @@ const AuthedDashboardConfigBackupLazyRouteImport = createFileRoute(
 )()
 const AuthedDashboardConfigDesktopLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/config/desktop',
-)()
-const AuthedDashboardConfigLanguageLazyRouteImport = createFileRoute(
-  '/_authed/_dashboard/config/language',
 )()
 const AuthedDashboardConfigLicenseLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/config/license',
@@ -210,16 +208,12 @@ const AuthedDashboardConfigGlobalRoute =
       (d) => d.Route,
     ),
   )
-const AuthedDashboardConfigLanguageLazyRoute =
-  AuthedDashboardConfigLanguageLazyRouteImport.update({
+const AuthedDashboardConfigLanguageRoute =
+  AuthedDashboardConfigLanguageRouteImport.update({
     id: '/language',
     path: '/language',
     getParentRoute: () => AuthedDashboardConfigRouteRoute,
-  } as any).lazy(() =>
-    import('./routes/_authed/_dashboard/config/language.lazy').then(
-      (d) => d.Route,
-    ),
-  )
+  } as any)
 const AuthedDashboardConfigLicenseLazyRoute =
   AuthedDashboardConfigLicenseLazyRouteImport.update({
     id: '/license',
@@ -586,12 +580,12 @@ export interface FileRoutesByFullPath {
   '/config': typeof AuthedDashboardConfigRouteRouteWithChildren
   '/dashboard': typeof AuthedDashboardDashboardRoute
   '/config/global': typeof AuthedDashboardConfigGlobalRoute
+  '/config/language': typeof AuthedDashboardConfigLanguageRoute
   '/notifications/events': typeof AuthedDashboardNotificationsEventsRoute
   '/pipeline/outputs': typeof AuthedDashboardPipelineOutputsRoute
   '/config/api-keys': typeof AuthedDashboardConfigApiKeysLazyRoute
   '/config/backup': typeof AuthedDashboardConfigBackupLazyRoute
   '/config/desktop': typeof AuthedDashboardConfigDesktopLazyRoute
-  '/config/language': typeof AuthedDashboardConfigLanguageLazyRoute
   '/config/license': typeof AuthedDashboardConfigLicenseLazyRoute
   '/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
@@ -636,12 +630,12 @@ export interface FileRoutesByTo {
   '/config': typeof AuthedDashboardConfigRouteRouteWithChildren
   '/dashboard': typeof AuthedDashboardDashboardRoute
   '/config/global': typeof AuthedDashboardConfigGlobalRoute
+  '/config/language': typeof AuthedDashboardConfigLanguageRoute
   '/notifications/events': typeof AuthedDashboardNotificationsEventsRoute
   '/pipeline/outputs': typeof AuthedDashboardPipelineOutputsRoute
   '/config/api-keys': typeof AuthedDashboardConfigApiKeysLazyRoute
   '/config/backup': typeof AuthedDashboardConfigBackupLazyRoute
   '/config/desktop': typeof AuthedDashboardConfigDesktopLazyRoute
-  '/config/language': typeof AuthedDashboardConfigLanguageLazyRoute
   '/config/license': typeof AuthedDashboardConfigLicenseLazyRoute
   '/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
@@ -690,12 +684,12 @@ export interface FileRoutesById {
   '/_authed/_dashboard/config': typeof AuthedDashboardConfigRouteRouteWithChildren
   '/_authed/_dashboard/dashboard': typeof AuthedDashboardDashboardRoute
   '/_authed/_dashboard/config/global': typeof AuthedDashboardConfigGlobalRoute
+  '/_authed/_dashboard/config/language': typeof AuthedDashboardConfigLanguageRoute
   '/_authed/_dashboard/notifications/events': typeof AuthedDashboardNotificationsEventsRoute
   '/_authed/_dashboard/pipeline/outputs': typeof AuthedDashboardPipelineOutputsRoute
   '/_authed/_dashboard/config/api-keys': typeof AuthedDashboardConfigApiKeysLazyRoute
   '/_authed/_dashboard/config/backup': typeof AuthedDashboardConfigBackupLazyRoute
   '/_authed/_dashboard/config/desktop': typeof AuthedDashboardConfigDesktopLazyRoute
-  '/_authed/_dashboard/config/language': typeof AuthedDashboardConfigLanguageLazyRoute
   '/_authed/_dashboard/config/license': typeof AuthedDashboardConfigLicenseLazyRoute
   '/_authed/_dashboard/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/_authed/_dashboard/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
@@ -742,12 +736,12 @@ export interface FileRouteTypes {
     | '/config'
     | '/dashboard'
     | '/config/global'
+    | '/config/language'
     | '/notifications/events'
     | '/pipeline/outputs'
     | '/config/api-keys'
     | '/config/backup'
     | '/config/desktop'
-    | '/config/language'
     | '/config/license'
     | '/config/logging'
     | '/config/proxies'
@@ -792,12 +786,12 @@ export interface FileRouteTypes {
     | '/config'
     | '/dashboard'
     | '/config/global'
+    | '/config/language'
     | '/notifications/events'
     | '/pipeline/outputs'
     | '/config/api-keys'
     | '/config/backup'
     | '/config/desktop'
-    | '/config/language'
     | '/config/license'
     | '/config/logging'
     | '/config/proxies'
@@ -845,12 +839,12 @@ export interface FileRouteTypes {
     | '/_authed/_dashboard/config'
     | '/_authed/_dashboard/dashboard'
     | '/_authed/_dashboard/config/global'
+    | '/_authed/_dashboard/config/language'
     | '/_authed/_dashboard/notifications/events'
     | '/_authed/_dashboard/pipeline/outputs'
     | '/_authed/_dashboard/config/api-keys'
     | '/_authed/_dashboard/config/backup'
     | '/_authed/_dashboard/config/desktop'
-    | '/_authed/_dashboard/config/language'
     | '/_authed/_dashboard/config/license'
     | '/_authed/_dashboard/config/logging'
     | '/_authed/_dashboard/config/proxies'
@@ -999,7 +993,7 @@ declare module '@tanstack/react-router' {
       id: '/_authed/_dashboard/config/language'
       path: '/language'
       fullPath: '/config/language'
-      preLoaderRoute: typeof AuthedDashboardConfigLanguageLazyRouteImport
+      preLoaderRoute: typeof AuthedDashboardConfigLanguageRouteImport
       parentRoute: typeof AuthedDashboardConfigRouteRoute
     }
     '/_authed/_dashboard/config/license': {
@@ -1259,10 +1253,10 @@ declare module '@tanstack/react-router' {
 
 interface AuthedDashboardConfigRouteRouteChildren {
   AuthedDashboardConfigGlobalRoute: typeof AuthedDashboardConfigGlobalRoute
+  AuthedDashboardConfigLanguageRoute: typeof AuthedDashboardConfigLanguageRoute
   AuthedDashboardConfigApiKeysLazyRoute: typeof AuthedDashboardConfigApiKeysLazyRoute
   AuthedDashboardConfigBackupLazyRoute: typeof AuthedDashboardConfigBackupLazyRoute
   AuthedDashboardConfigDesktopLazyRoute: typeof AuthedDashboardConfigDesktopLazyRoute
-  AuthedDashboardConfigLanguageLazyRoute: typeof AuthedDashboardConfigLanguageLazyRoute
   AuthedDashboardConfigLicenseLazyRoute: typeof AuthedDashboardConfigLicenseLazyRoute
   AuthedDashboardConfigLoggingLazyRoute: typeof AuthedDashboardConfigLoggingLazyRoute
   AuthedDashboardConfigProxiesLazyRoute: typeof AuthedDashboardConfigProxiesLazyRoute
@@ -1280,13 +1274,12 @@ interface AuthedDashboardConfigRouteRouteChildren {
 const AuthedDashboardConfigRouteRouteChildren: AuthedDashboardConfigRouteRouteChildren =
   {
     AuthedDashboardConfigGlobalRoute: AuthedDashboardConfigGlobalRoute,
+    AuthedDashboardConfigLanguageRoute: AuthedDashboardConfigLanguageRoute,
     AuthedDashboardConfigApiKeysLazyRoute:
       AuthedDashboardConfigApiKeysLazyRoute,
     AuthedDashboardConfigBackupLazyRoute: AuthedDashboardConfigBackupLazyRoute,
     AuthedDashboardConfigDesktopLazyRoute:
       AuthedDashboardConfigDesktopLazyRoute,
-    AuthedDashboardConfigLanguageLazyRoute:
-      AuthedDashboardConfigLanguageLazyRoute,
     AuthedDashboardConfigLicenseLazyRoute:
       AuthedDashboardConfigLicenseLazyRoute,
     AuthedDashboardConfigLoggingLazyRoute:

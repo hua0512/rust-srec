@@ -4,12 +4,13 @@ import { motion, AnimatePresence } from 'motion/react';
 import { platformConfigsQueryOptions } from '@/api/platform-configs';
 import { CardSkeleton } from '@/components/shared/card-skeleton';
 import { PlatformCard } from '@/components/config/platforms/platform-card';
+import { SettingsCard } from '@/components/config/settings-card';
 import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/shared/search-input';
 import { PageEmptyState } from '@/components/shared/list-panel';
 import { QueryError } from '@/components/shared/query-error';
 import { useUpdateSearch } from '@/hooks/use-update-search';
-import { Globe } from 'lucide-react';
+import { Globe, Share2 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
@@ -55,21 +56,31 @@ function PlatformsConfigPage() {
 
   return (
     <div className="space-y-6">
-      {/* Search Bar */}
-      <div className="flex items-center gap-4 px-1">
-        <SearchInput
-          defaultValue={debouncedSearch}
-          onSearch={(value) => updateSearch({ q: value || undefined })}
-          placeholder={i18n._(msg`Search platforms...`)}
-          className="flex-1 max-w-sm"
-        />
-        <Badge
-          variant="secondary"
-          className="h-7 px-3 text-sm whitespace-nowrap bg-muted/50 text-muted-foreground border-border/50"
-        >
-          {filteredPlatforms.length} <Trans>platforms</Trans>
-        </Badge>
-      </div>
+      <SettingsCard
+        title={<Trans>Platforms</Trans>}
+        description={
+          <Trans>
+            Streaming platform defaults for accounts, monitoring, and extractor
+            options.
+          </Trans>
+        }
+        icon={Share2}
+        tone="hero"
+        badge={
+          <Badge variant="secondary" className="text-xs font-mono h-5 px-2">
+            {filteredPlatforms.length}
+          </Badge>
+        }
+        action={
+          <div className="w-full @lg:w-64 shrink-0">
+            <SearchInput
+              defaultValue={debouncedSearch}
+              onSearch={(value) => updateSearch({ q: value || undefined })}
+              placeholder={i18n._(msg`Search platforms...`)}
+            />
+          </div>
+        }
+      />
 
       <AnimatePresence mode="wait">
         {error && !platforms ? (

@@ -22,7 +22,7 @@ interface SettingsCardSkeletonProps {
  *
  * Mirrors that component's spacing so the page keeps its height when the lazy card chunks
  * resolve. Heights here track the real controls: the 40px header chip is `SettingsCard`'s
- * `p-2.5` around a 20px icon, and each field row is a `text-sm` label over an `h-9` input.
+ * `h-10 w-10` icon box, and each field row is a `text-[13px]` label over an `h-10` input.
  */
 export function SettingsCardSkeleton({
   sections,
@@ -34,25 +34,29 @@ export function SettingsCardSkeleton({
   return (
     <div
       aria-hidden
-      className={cn(cardSurfaceVariants(), 'h-full py-6', className)}
+      className={cn(
+        cardSurfaceVariants(),
+        '@container overflow-hidden h-full py-0',
+        className,
+      )}
     >
-      <div className="flex items-center gap-3 px-6">
-        <Skeleton className="h-10 w-10 rounded-xl" />
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-44" />
-          <Skeleton className="h-3 w-60" />
+      <div className="flex items-center gap-3.5 px-5 py-4 sm:px-6 border-b border-border/50">
+        <Skeleton className="h-10 w-10 rounded-xl shrink-0" />
+        <div className="space-y-1.5">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-3 w-56" />
         </div>
       </div>
 
-      <div className="space-y-8 px-6 pt-8">
+      <div className="space-y-6 px-5 py-5 sm:px-6">
         {children ??
           sections.map((rows, section) => (
             <div key={section} className="space-y-4">
               {sectioned && section > 0 && (
                 <Skeleton className="h-px w-full rounded-none" />
               )}
-              {sectioned && <Skeleton className="h-4 w-36" />}
-              <div className="space-y-6">
+              {sectioned && <Skeleton className="h-3.5 w-32" />}
+              <div className="space-y-5">
                 {Array.from({ length: rows }, (_, row) => (
                   <SettingsFieldSkeleton key={row} />
                 ))}
@@ -69,7 +73,7 @@ function SettingsFieldSkeleton() {
   return (
     <div className="space-y-2">
       <Skeleton className="h-3.5 w-28" />
-      <Skeleton className="h-9 w-full rounded-md" />
+      <Skeleton className="h-10 w-full rounded-lg" />
     </div>
   );
 }

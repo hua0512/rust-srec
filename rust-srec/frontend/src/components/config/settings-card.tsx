@@ -1,22 +1,26 @@
+import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
+
 import {
   Card,
   CardContent,
   CardDescription,
-  CardHeader,
   CardTitle,
 } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import { LucideIcon } from 'lucide-react';
-import { ReactNode } from 'react';
 
 interface SettingsCardProps {
   title: ReactNode;
-  description: ReactNode;
+  description?: ReactNode;
   icon: LucideIcon;
   iconColor?: string;
   iconBgColor?: string;
-  children: ReactNode;
+  tone?: 'default' | 'hero';
+  badge?: ReactNode;
+  footer?: ReactNode;
+  children?: ReactNode;
   className?: string;
+  contentClassName?: string;
   action?: ReactNode;
 }
 
@@ -25,40 +29,65 @@ export function SettingsCard({
   description,
   icon: Icon,
   iconColor = 'text-primary',
-  iconBgColor = 'bg-primary/10',
+  iconBgColor,
+  tone = 'default',
+  badge,
+  footer,
   children,
   className,
+  contentClassName,
   action,
 }: SettingsCardProps) {
+  const hasBody = children !== undefined;
+
   return (
-    <Card className={cn('h-full', className)}>
-      <CardHeader className="space-y-1">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3">
-            <div
-              className={cn(
-                'p-2.5 rounded-xl ring-1 ring-inset ring-black/5 dark:ring-white/5 shrink-0',
-                iconBgColor,
-              )}
-            >
-              <Icon className={cn('w-5 h-5', iconColor)} aria-hidden="true" />
-            </div>
-            <div className="space-y-1">
-              <CardTitle className="text-lg font-semibold tracking-tight leading-none">
+    <Card className={cn('@container overflow-hidden py-0 gap-0', className)}>
+      <div
+        className={cn(
+          'px-5 py-4 sm:px-6 flex flex-col @lg:flex-row @lg:items-center justify-between gap-3.5',
+          hasBody && 'border-b border-border/50',
+          tone === 'hero' &&
+            'bg-[radial-gradient(640px_circle_at_0%_0%,color-mix(in_oklab,var(--primary)_9%,transparent),transparent_62%)]',
+        )}
+      >
+        <div className="flex items-start @sm:items-center gap-3.5 min-w-0">
+          <div
+            className={cn(
+              'h-10 w-10 rounded-xl border flex items-center justify-center shrink-0',
+              iconBgColor
+                ? cn('border-border/60', iconBgColor)
+                : 'border-primary/20 bg-primary/10',
+            )}
+          >
+            <Icon className={cn('w-5 h-5', iconColor)} aria-hidden="true" />
+          </div>
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle className="text-base font-semibold tracking-tight leading-snug">
                 {title}
               </CardTitle>
-              <CardDescription className="text-sm text-muted-foreground/80 leading-snug">
+              {badge}
+            </div>
+            {description && (
+              <CardDescription className="text-xs text-muted-foreground leading-relaxed">
                 {description}
               </CardDescription>
-            </div>
+            )}
           </div>
-          {action && <div className="self-end sm:self-auto">{action}</div>}
         </div>
-      </CardHeader>
+        {action && <div className="shrink-0">{action}</div>}
+      </div>
       {/* Establishes the container context the cards' `@md:`/`@2xl:` field grids query. The page
           lays these out one or two per row, so field columns have to respond to the card's own
           width rather than the viewport's. */}
-      <CardContent className="@container pt-2">{children}</CardContent>
+      {hasBody && (
+        <CardContent
+          className={cn('@container px-5 py-5 sm:px-6', contentClassName)}
+        >
+          {children}
+        </CardContent>
+      )}
+      {footer && <div className="border-t border-border/50">{footer}</div>}
     </Card>
   );
 }
