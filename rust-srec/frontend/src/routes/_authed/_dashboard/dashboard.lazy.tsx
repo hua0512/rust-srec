@@ -8,12 +8,10 @@ import { StreamerCard } from '@/components/streamers/streamer-card';
 import { groupDisksByMountPoint } from '@/components/health/storage-usage-card';
 import {
   Activity,
-  Clock,
   CloudUpload,
   Download,
   Film,
   HardDrive,
-  Layers,
   PlayCircle,
   Plus,
   RefreshCw,
@@ -29,7 +27,6 @@ import { useShallow } from 'zustand/react/shallow';
 import { toast } from 'sonner';
 import {
   liveStreamersQueryOptions,
-  outputSummaryQueryOptions,
   pipelineStatsQueryOptions,
   recentSessionsQueryOptions,
   streamerSummaryQueryOptions,
@@ -49,28 +46,87 @@ import {
   formatLocalizedDuration,
   formatShortRelativeTime,
 } from '@/lib/datetime';
-import { formatBytes, formatSpeed } from '@/lib/format';
+import { formatBytes, formatSpeed, formatTimecode } from '@/lib/format';
 import { getHealthStatusMeta } from '@/lib/health-status';
 import { getMediaUrl } from '@/lib/url';
 import type { ComponentHealth, PipelineStats } from '@/api/schemas/system';
 import type { Session } from '@/api/schemas/session';
-import { useMemo, useState, memo } from 'react';
+import { type ReactNode, memo, useMemo, useState } from 'react';
 import { useHydrated } from '@/hooks/use-hydrated';
 import { useStreamerMutations } from '@/hooks/use-streamer-mutations';
 import { useDownloadStore } from '@/store/downloads';
 import { useUploadStore } from '@/store/uploads';
 
 const SKELETON_COUNT = 4;
+const RECENT_SESSION_DEFAULT_COUNT = 4;
 const RECENT_SESSION_LIMIT = 5;
-const GRID_4 = cn(STAT_GRID, 'gap-4 md:gap-6');
-const GRID_STREAMERS = cn(CARD_GRID, 'gap-4 md:gap-6');
-// Steps from 4 to 5 columns at 96rem (5 * 18rem + 4 * 1.5rem), matching
-// CARD_GRID's 5-column breakpoint so recent cards stay the same width as live
-// streamer cards without leaving an empty trailing slot on wide monitors.
-const GRID_RECENT =
-  'grid grid-cols-1 @xl:grid-cols-2 @6xl:grid-cols-4 @[96rem]:grid-cols-5 gap-4 md:gap-6';
+const GRID_4 = cn(STAT_GRID, 'gap-4');
+const GRID_STREAMERS = cn(CARD_GRID, 'gap-4');
+// Aligns with GRID_4 (1 -> 2 -> 4 columns), then steps to 5 columns at 94rem
+// (5 * 18rem + 4 * 1rem) to match GRID_STREAMERS on wide monitors so recent
+// cards stay proportional instead of stretching wide.
+const GRID_RECENT = cn(GRID_4, '@[94rem]:grid-cols-5');
+const RECENT_WIDE_ONLY_CLASS = 'hidden @[94rem]:block';
 const CARD_LINK_CLASS =
   'block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const KPI_CARD_CLASS = 'py-5 gap-3';
+const KPI_HEADER_CLASS =
+  'px-5 py-0 flex flex-row items-center justify-between space-y-0';
+
+const compactNumberFormatters = new Map<string, Intl.NumberFormat>();
+
+function formatCompactNumber(value: number, locale: string): string {
+  let formatter = compactNumberFormatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    });
+    compactNumberFormatters.set(locale, formatter);
+  }
+  return formatter.format(value);
+}
+
+function OverviewStatCard({
+  title,
+  icon,
+  cardClass,
+  iconClass = 'bg-secondary/50 text-secondary-foreground',
+  unavailable = false,
+  children,
+}: {
+  title: ReactNode;
+  icon: ReactNode;
+  cardClass?: string;
+  iconClass?: string;
+  unavailable?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <DecoratedCard
+      hover="interactive"
+      className={cn(KPI_CARD_CLASS, unavailable && 'opacity-60', cardClass)}
+    >
+      <CardHeader className={KPI_HEADER_CLASS}>
+        <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
+          {title}
+        </CardTitle>
+        <div className={cn('p-1.5 rounded-md transition-colors', iconClass)}>
+          {icon}
+        </div>
+      </CardHeader>
+      <CardContent className="px-5 flex flex-1 flex-col">
+        {unavailable ? (
+          <div className="text-sm text-muted-foreground">
+            <Trans>Not available</Trans>
+          </div>
+        ) : (
+          children
+        )}
+      </CardContent>
+    </DecoratedCard>
+  );
+}
 
 function healthTone(status: string) {
   const normalized = status.toLowerCase();
@@ -102,13 +158,13 @@ function healthTone(status: string) {
 
 function OverviewCardSkeleton() {
   return (
-    <Card className="h-full">
-      <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
+    <Card className={cn('h-full', KPI_CARD_CLASS)}>
+      <CardHeader className={KPI_HEADER_CLASS}>
         <Skeleton className="h-3.5 w-24 rounded" />
-        <Skeleton className="h-8 w-8 rounded-xl" />
+        <Skeleton className="h-7 w-7 rounded-md" />
       </CardHeader>
-      <CardContent className="space-y-3">
-        <Skeleton className="h-7 w-16 rounded" />
+      <CardContent className="px-5 space-y-3">
+        <Skeleton className="h-7 w-20 rounded" />
         <Skeleton className="h-2.5 w-28 rounded" />
       </CardContent>
     </Card>
@@ -117,22 +173,17 @@ function OverviewCardSkeleton() {
 
 function RecentSessionCardSkeleton() {
   return (
-    <Card className="h-full p-5 gap-3.5 justify-between">
+    <Card className="h-full p-5 gap-4 justify-between">
       <div className="space-y-3">
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-9 rounded-full shrink-0" />
-          <div className="space-y-1.5 flex-1">
-            <Skeleton className="h-3.5 w-24 rounded" />
-            <Skeleton className="h-3 w-14 rounded" />
-          </div>
+        <div className="flex items-center gap-2.5">
+          <Skeleton className="size-8 rounded-full shrink-0" />
+          <Skeleton className="h-3.5 w-24 rounded" />
+          <Skeleton className="h-3 w-12 rounded ml-auto" />
         </div>
-        <div className="space-y-1.5 min-h-10">
-          <Skeleton className="h-3.5 w-4/5 rounded" />
-          <Skeleton className="h-3.5 w-3/5 rounded" />
-        </div>
+        <Skeleton className="h-4 w-4/5 rounded" />
       </div>
-      <div className="flex items-center justify-between border-t border-border/40 pt-3">
-        <Skeleton className="h-3.5 w-16 rounded" />
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-5 w-16 rounded-md" />
         <Skeleton className="h-3.5 w-24 rounded" />
       </div>
     </Card>
@@ -141,24 +192,24 @@ function RecentSessionCardSkeleton() {
 
 function StreamerCardSkeleton() {
   return (
-    <Card>
-      <CardHeader className="pb-2">
+    <Card className="p-5 gap-3.5 justify-between">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-6 w-14 rounded-full" />
+          <Skeleton className="h-6 w-6 rounded-md" />
+        </div>
         <div className="flex items-center gap-3">
-          <Skeleton className="h-10 w-10 rounded-full" />
-          <div className="space-y-2 flex-1">
+          <Skeleton className="h-10 w-10 rounded-full shrink-0" />
+          <div className="space-y-1.5 flex-1">
             <Skeleton className="h-4 w-28 rounded" />
-            <Skeleton className="h-3 w-20 rounded" />
+            <Skeleton className="h-5 w-16 rounded-md" />
           </div>
         </div>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <Skeleton className="h-3 w-full rounded" />
-        <Skeleton className="h-3 w-2/3 rounded" />
-        <div className="flex gap-2 pt-2">
-          <Skeleton className="h-8 w-20 rounded-md" />
-          <Skeleton className="h-8 w-20 rounded-md" />
-        </div>
-      </CardContent>
+      </div>
+      <div className="flex items-center justify-between border-t border-border/40 pt-3">
+        <Skeleton className="h-3.5 w-28 rounded" />
+        <Skeleton className="h-3.5 w-16 rounded" />
+      </div>
     </Card>
   );
 }
@@ -192,11 +243,6 @@ function Dashboard() {
   const { data: stats, isLoading: isStatsLoading } = useQuery({
     ...pipelineStatsQueryOptions,
     refetchInterval: 10000,
-  });
-
-  const { data: outputSummary } = useQuery({
-    ...outputSummaryQueryOptions,
-    refetchInterval: 30000,
   });
 
   const { data: recentSessionsData, isLoading: isRecentSessionsLoading } =
@@ -310,9 +356,9 @@ function Dashboard() {
   const overallMeta = health ? getHealthStatusMeta(health.status) : null;
 
   return (
-    <div className="@container space-y-10">
+    <div className="@container space-y-8">
       {/* System Overview Section */}
-      <section className="space-y-6">
+      <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 min-w-0">
             <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-3">
@@ -468,32 +514,14 @@ function Dashboard() {
       </section>
 
       {/* Recent Recordings Section */}
-      <section className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3 min-w-0">
-            <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                <Film className="h-5 w-5" />
-              </div>
-              <Trans>Recent Recordings</Trans>
-            </h2>
-            {outputSummary && outputSummary.total_count > 0 && (
-              <Link
-                to="/pipeline/outputs"
-                className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/60 backdrop-blur-sm px-3 py-1 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground transition-colors tabular-nums"
-              >
-                <Layers className="h-3 w-3 shrink-0" />
-                <span>
-                  {i18n._(
-                    msg`${plural(outputSummary.total_count, {
-                      one: '# output',
-                      other: '# outputs',
-                    })} · ${formatBytes(outputSummary.total_size_bytes)}`,
-                  )}
-                </span>
-              </Link>
-            )}
-          </div>
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+              <Film className="h-5 w-5" />
+            </div>
+            <Trans>Recent Recordings</Trans>
+          </h2>
           <Button
             variant="outline"
             size="sm"
@@ -511,7 +539,10 @@ function Dashboard() {
             {Array.from({ length: RECENT_SESSION_LIMIT }, (_, i) => (
               <div
                 key={i}
-                className={i >= 4 ? 'hidden @[96rem]:block' : undefined}
+                className={cn(
+                  'min-w-0',
+                  i >= RECENT_SESSION_DEFAULT_COUNT && RECENT_WIDE_ONLY_CLASS,
+                )}
               >
                 <RecentSessionCardSkeleton />
               </div>
@@ -523,8 +554,9 @@ function Dashboard() {
               <div
                 key={session.id}
                 className={cn(
-                  'rs-dashboard-grid-item',
-                  index >= 4 && 'hidden @[96rem]:block',
+                  'rs-dashboard-grid-item min-w-0',
+                  index >= RECENT_SESSION_DEFAULT_COUNT &&
+                    RECENT_WIDE_ONLY_CLASS,
                 )}
               >
                 <RecentSessionCard
@@ -543,7 +575,7 @@ function Dashboard() {
       </section>
 
       {/* Active Recordings Section */}
-      <section className="space-y-6">
+      <section className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-3">
@@ -697,87 +729,77 @@ const LiveBandwidthCard = memo(
         search={isDegradedOrUnhealthy ? undefined : { state: 'LIVE' }}
         className={CARD_LINK_CLASS}
       >
-        <DecoratedCard hover="interactive" className={tone.cardClass}>
-          <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-              <Trans>Live Bandwidth</Trans>
-            </CardTitle>
-            <div
-              className={cn(
-                'p-1.5 rounded-md transition-colors',
-                tone.iconClass,
-              )}
-            >
-              <Download className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-1 flex-col">
-            <div
-              className={cn(
-                'text-xl font-bold tracking-tight tabular-nums truncate',
-                isDegradedOrUnhealthy
-                  ? tone.textClass
-                  : activeCount > 0
-                    ? 'text-foreground'
-                    : 'text-muted-foreground',
-              )}
-            >
-              {activeCount > 0 ? downloadSpeedText : <Trans>Idle</Trans>}
-            </div>
+        <OverviewStatCard
+          title={<Trans>Live Bandwidth</Trans>}
+          icon={<Download className="h-4 w-4" />}
+          cardClass={tone.cardClass}
+          iconClass={tone.iconClass}
+        >
+          <div
+            className={cn(
+              'text-xl font-bold tracking-tight tabular-nums truncate',
+              isDegradedOrUnhealthy
+                ? tone.textClass
+                : activeCount > 0
+                  ? 'text-foreground'
+                  : 'text-muted-foreground',
+            )}
+          >
+            {activeCount > 0 ? downloadSpeedText : <Trans>Idle</Trans>}
+          </div>
 
-            <div className="mt-auto pt-3 space-y-1">
-              <p className="text-xs text-muted-foreground tabular-nums truncate">
-                {activeCount > 0 ? (
-                  <>
-                    <span>
-                      {i18n._(
-                        msg`${plural(activeCount, {
-                          one: '# active download',
-                          other: '# active downloads',
+          <div className="mt-auto pt-3 space-y-1">
+            <p className="text-xs text-muted-foreground tabular-nums truncate">
+              {activeCount > 0 ? (
+                <>
+                  <span>
+                    {i18n._(
+                      msg`${plural(activeCount, {
+                        one: '# active download',
+                        other: '# active downloads',
+                      })}`,
+                    )}
+                  </span>
+                  {queuedCount > 0 && (
+                    <span className="text-yellow-600 dark:text-yellow-400 font-medium">
+                      {' · '}
+                      {i18n._(msg`${queuedCount} queued`)}
+                    </span>
+                  )}
+                </>
+              ) : queuedCount > 0 ? (
+                <span className="text-yellow-600 dark:text-yellow-400 font-medium">
+                  {i18n._(msg`${queuedCount} queued`)}
+                </span>
+              ) : (
+                <Trans>No active downloads</Trans>
+              )}
+            </p>
+
+            {isDegradedOrUnhealthy && downloadMgrComponent?.message ? (
+              <p
+                className={cn('text-xs truncate', tone.textClass)}
+                title={downloadMgrComponent.message}
+              >
+                {downloadMgrComponent.message}
+              </p>
+            ) : activeUploads > 0 ? (
+              <p className="text-xs text-muted-foreground/75 flex items-center gap-1.5 tabular-nums truncate">
+                <CloudUpload className="h-3 w-3 shrink-0" />
+                <span>
+                  {uploadSpeedText
+                    ? i18n._(msg`Uploading ${uploadSpeedText}`)
+                    : i18n._(
+                        msg`${plural(activeUploads, {
+                          one: '# active upload',
+                          other: '# active uploads',
                         })}`,
                       )}
-                    </span>
-                    {queuedCount > 0 && (
-                      <span className="text-yellow-600 dark:text-yellow-400 font-medium">
-                        {' · '}
-                        {i18n._(msg`${queuedCount} queued`)}
-                      </span>
-                    )}
-                  </>
-                ) : queuedCount > 0 ? (
-                  <span className="text-yellow-600 dark:text-yellow-400 font-medium">
-                    {i18n._(msg`${queuedCount} queued`)}
-                  </span>
-                ) : (
-                  <Trans>No active downloads</Trans>
-                )}
+                </span>
               </p>
-
-              {isDegradedOrUnhealthy && downloadMgrComponent?.message ? (
-                <p
-                  className={cn('text-xs truncate', tone.textClass)}
-                  title={downloadMgrComponent.message}
-                >
-                  {downloadMgrComponent.message}
-                </p>
-              ) : activeUploads > 0 ? (
-                <p className="text-xs text-muted-foreground/75 flex items-center gap-1.5 tabular-nums truncate">
-                  <CloudUpload className="h-3 w-3 shrink-0" />
-                  <span>
-                    {uploadSpeedText
-                      ? i18n._(msg`Uploading ${uploadSpeedText}`)
-                      : i18n._(
-                          msg`${plural(activeUploads, {
-                            one: '# active upload',
-                            other: '# active uploads',
-                          })}`,
-                        )}
-                  </span>
-                </p>
-              ) : null}
-            </div>
-          </CardContent>
-        </DecoratedCard>
+            ) : null}
+          </div>
+        </OverviewStatCard>
       </Link>
     );
   },
@@ -802,21 +824,11 @@ const MonitoredStreamersCard = memo(
     if (!summary) {
       return (
         <Link to="/streamers" className={CARD_LINK_CLASS}>
-          <DecoratedCard hover="interactive" className="opacity-60">
-            <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-                <Trans>Monitored Streamers</Trans>
-              </CardTitle>
-              <div className="p-1.5 rounded-md bg-secondary/50 text-secondary-foreground">
-                <Users className="h-4 w-4" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-sm text-muted-foreground">
-                <Trans>Not available</Trans>
-              </div>
-            </CardContent>
-          </DecoratedCard>
+          <OverviewStatCard
+            title={<Trans>Monitored Streamers</Trans>}
+            icon={<Users className="h-4 w-4" />}
+            unavailable
+          />
         </Link>
       );
     }
@@ -832,69 +844,60 @@ const MonitoredStreamersCard = memo(
 
     return (
       <Link to="/streamers" search={search} className={CARD_LINK_CLASS}>
-        <DecoratedCard hover="interactive">
-          <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-              <Trans>Monitored Streamers</Trans>
-            </CardTitle>
-            <div className="p-1.5 rounded-md bg-secondary/50 text-secondary-foreground transition-colors">
-              <Users className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-1 flex-col">
-            <div className="flex items-center gap-2 min-w-0">
-              {summary.live > 0 && (
-                <span className="inline-flex h-2 w-2 rounded-full bg-red-500 shrink-0" />
+        <OverviewStatCard
+          title={<Trans>Monitored Streamers</Trans>}
+          icon={<Users className="h-4 w-4" />}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            {summary.live > 0 && (
+              <span className="inline-flex h-2 w-2 rounded-full bg-red-500 shrink-0" />
+            )}
+            <span
+              className={cn(
+                'text-xl font-bold tracking-tight tabular-nums truncate',
+                summary.live > 0 ? 'text-foreground' : 'text-muted-foreground',
               )}
-              <span
-                className={cn(
-                  'text-xl font-bold tracking-tight tabular-nums truncate',
-                  summary.live > 0
-                    ? 'text-foreground'
-                    : 'text-muted-foreground',
-                )}
-              >
-                {summary.total > 0 ? (
-                  i18n._(msg`${summary.live} live`)
-                ) : (
-                  <Trans>No streamers</Trans>
-                )}
-              </span>
-            </div>
-
-            <div className="mt-auto pt-3 space-y-1">
+            >
               {summary.total > 0 ? (
-                <>
-                  <p className="text-xs text-muted-foreground tabular-nums truncate">
-                    {summary.disabled > 0
-                      ? i18n._(
-                          msg`${monitoredCount} monitored · ${summary.disabled} disabled`,
-                        )
-                      : i18n._(msg`${monitoredCount} monitored`)}
-                  </p>
-                  {attentionCount > 0 ? (
-                    <p className="text-xs font-medium text-amber-600 dark:text-amber-400 tabular-nums truncate">
-                      {i18n._(
-                        msg`${plural(attentionCount, {
-                          one: '# needs attention',
-                          other: '# need attention',
-                        })}`,
-                      )}
-                    </p>
-                  ) : (
-                    <p className="text-xs text-muted-foreground/70 truncate">
-                      <Trans>All healthy</Trans>
-                    </p>
-                  )}
-                </>
+                i18n._(msg`${summary.live} live`)
               ) : (
-                <p className="text-xs text-muted-foreground truncate">
-                  <Trans>Add a streamer to start</Trans>
-                </p>
+                <Trans>No streamers</Trans>
               )}
-            </div>
-          </CardContent>
-        </DecoratedCard>
+            </span>
+          </div>
+
+          <div className="mt-auto pt-3 space-y-1">
+            {summary.total > 0 ? (
+              <>
+                <p className="text-xs text-muted-foreground tabular-nums truncate">
+                  {summary.disabled > 0
+                    ? i18n._(
+                        msg`${monitoredCount} monitored · ${summary.disabled} disabled`,
+                      )
+                    : i18n._(msg`${monitoredCount} monitored`)}
+                </p>
+                {attentionCount > 0 ? (
+                  <p className="text-xs font-medium text-amber-600 dark:text-amber-400 tabular-nums truncate">
+                    {i18n._(
+                      msg`${plural(attentionCount, {
+                        one: '# needs attention',
+                        other: '# need attention',
+                      })}`,
+                    )}
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground/70 truncate">
+                    <Trans>All healthy</Trans>
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground truncate">
+                <Trans>Add a streamer to start</Trans>
+              </p>
+            )}
+          </div>
+        </OverviewStatCard>
       </Link>
     );
   },
@@ -916,21 +919,11 @@ const DiskStatusCard = memo(
 
     if (!component) {
       return (
-        <DecoratedCard hover="interactive" className="opacity-60">
-          <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-              <Trans>Disk</Trans>
-            </CardTitle>
-            <div className="p-1.5 rounded-md bg-secondary/50 text-secondary-foreground">
-              <HardDrive className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-sm text-muted-foreground">
-              <Trans>Not available</Trans>
-            </div>
-          </CardContent>
-        </DecoratedCard>
+        <OverviewStatCard
+          title={<Trans>Disk</Trans>}
+          icon={<HardDrive className="h-4 w-4" />}
+          unavailable
+        />
       );
     }
 
@@ -947,62 +940,55 @@ const DiskStatusCard = memo(
       : undefined;
 
     return (
-      <DecoratedCard hover="interactive" className={tone.cardClass}>
-        <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-          <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-            <Trans>Disk</Trans>
-          </CardTitle>
-          <div
-            className={cn('p-1.5 rounded-md transition-colors', tone.iconClass)}
-          >
-            <HardDrive className="h-4 w-4" />
-          </div>
-        </CardHeader>
-        <CardContent className="flex flex-1 flex-col">
-          <div
-            className={cn(
-              'text-xl font-bold truncate tracking-tight tabular-nums',
-              !free && 'capitalize',
-              tone.textClass,
-            )}
-          >
-            {free ? i18n._(msg`${free} free`) : i18n._(statusMeta.label)}
-          </div>
+      <OverviewStatCard
+        title={<Trans>Disk</Trans>}
+        icon={<HardDrive className="h-4 w-4" />}
+        cardClass={tone.cardClass}
+        iconClass={tone.iconClass}
+      >
+        <div
+          className={cn(
+            'text-xl font-bold truncate tracking-tight tabular-nums',
+            !free && 'capitalize',
+            tone.textClass,
+          )}
+        >
+          {free ? i18n._(msg`${free} free`) : i18n._(statusMeta.label)}
+        </div>
 
-          <div className="mt-auto pt-3 space-y-1.5">
-            {usedPercent !== undefined && (
-              <Progress
-                value={usedPercent}
-                className="h-1.5 bg-muted"
-                indicatorClassName={
-                  tone.isFailing ? statusMeta.dot : 'bg-emerald-500'
-                }
-              />
-            )}
-            {tone.isFailing && component.message && !free ? (
-              <p
-                className={cn('text-xs truncate', tone.textClass)}
-                title={component.message}
-              >
-                {component.message}
-              </p>
-            ) : caption && disk ? (
-              <DiskRunwayCaption
-                baseCaption={caption}
-                availableBytes={disk.available_bytes}
-                usedPercent={disk.used_percent}
-              />
-            ) : caption ? (
-              <p
-                className="text-xs text-muted-foreground truncate tabular-nums"
-                title={caption}
-              >
-                {caption}
-              </p>
-            ) : null}
-          </div>
-        </CardContent>
-      </DecoratedCard>
+        <div className="mt-auto pt-3 space-y-1.5">
+          {usedPercent !== undefined && (
+            <Progress
+              value={usedPercent}
+              className="h-1.5 bg-muted"
+              indicatorClassName={
+                tone.isFailing ? statusMeta.dot : 'bg-emerald-500'
+              }
+            />
+          )}
+          {tone.isFailing && component.message && !free ? (
+            <p
+              className={cn('text-xs truncate', tone.textClass)}
+              title={component.message}
+            >
+              {component.message}
+            </p>
+          ) : caption && disk ? (
+            <DiskRunwayCaption
+              baseCaption={caption}
+              availableBytes={disk.available_bytes}
+              usedPercent={disk.used_percent}
+            />
+          ) : caption ? (
+            <p
+              className="text-xs text-muted-foreground truncate tabular-nums"
+              title={caption}
+            >
+              {caption}
+            </p>
+          ) : null}
+        </div>
+      </OverviewStatCard>
     );
   },
 );
@@ -1094,21 +1080,11 @@ const PipelineStatusCard = memo(
     if (!stats) {
       return (
         <Link to="/pipeline/jobs" className={CARD_LINK_CLASS}>
-          <DecoratedCard hover="interactive" className="opacity-60">
-            <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-              <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-                <Trans>Pipeline</Trans>
-              </CardTitle>
-              <div className="p-1.5 rounded-md bg-secondary/50 text-secondary-foreground">
-                <Workflow className="h-4 w-4" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-sm text-muted-foreground">
-                <Trans>Not available</Trans>
-              </div>
-            </CardContent>
-          </DecoratedCard>
+          <OverviewStatCard
+            title={<Trans>Pipeline</Trans>}
+            icon={<Workflow className="h-4 w-4" />}
+            unavailable
+          />
         </Link>
       );
     }
@@ -1140,107 +1116,88 @@ const PipelineStatusCard = memo(
 
     return (
       <Link to="/pipeline/jobs" search={search} className={CARD_LINK_CLASS}>
-        <DecoratedCard hover="interactive" className={tone.cardClass}>
-          <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-              <Trans>Pipeline</Trans>
-            </CardTitle>
-            <div
-              className={cn(
-                'p-1.5 rounded-md transition-colors',
-                tone.iconClass,
-              )}
-            >
-              <Workflow className="h-4 w-4" />
-            </div>
-          </CardHeader>
-          <CardContent className="flex flex-1 flex-col">
-            <div className="flex items-center gap-2 min-w-0">
-              {dotClass && (
-                <span
-                  className={cn(
-                    'inline-flex h-2 w-2 rounded-full shrink-0',
-                    dotClass,
-                  )}
-                />
-              )}
+        <OverviewStatCard
+          title={<Trans>Pipeline</Trans>}
+          icon={<Workflow className="h-4 w-4" />}
+          cardClass={tone.cardClass}
+          iconClass={tone.iconClass}
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            {dotClass && (
               <span
                 className={cn(
-                  'text-xl font-bold tracking-tight tabular-nums truncate',
-                  hasFailed
-                    ? tone.textClass
-                    : isActive || isQueuedOnly
-                      ? 'text-foreground'
-                      : 'text-muted-foreground',
+                  'inline-flex h-2 w-2 rounded-full shrink-0',
+                  dotClass,
+                )}
+              />
+            )}
+            <span
+              className={cn(
+                'text-xl font-bold tracking-tight tabular-nums truncate',
+                hasFailed
+                  ? tone.textClass
+                  : isActive || isQueuedOnly
+                    ? 'text-foreground'
+                    : 'text-muted-foreground',
+              )}
+            >
+              {hasFailed ? (
+                i18n._(
+                  msg`${plural(failed, {
+                    one: '# failed',
+                    other: '# failed',
+                  })}`,
+                )
+              ) : isActive ? (
+                i18n._(msg`${processing} processing`)
+              ) : isQueuedOnly ? (
+                i18n._(msg`${pending} pending`)
+              ) : (
+                <Trans>Queue idle</Trans>
+              )}
+            </span>
+          </div>
+
+          <div className="mt-auto pt-3 space-y-1">
+            <p className="text-xs text-muted-foreground tabular-nums truncate">
+              {hasFailed
+                ? processing > 0 || pending > 0
+                  ? i18n._(msg`${processing} processing · ${pending} pending`)
+                  : i18n._(msg`${completed} completed`)
+                : isActive
+                  ? i18n._(msg`${pending} pending · ${completed} completed`)
+                  : i18n._(msg`${completed} completed · 0 failed`)}
+            </p>
+
+            {hasFailed ? (
+              <p
+                className={cn(
+                  'text-xs font-medium tabular-nums truncate',
+                  tone.textClass,
                 )}
               >
-                {hasFailed ? (
-                  i18n._(
-                    msg`${plural(failed, {
-                      one: '# failed',
-                      other: '# failed',
-                    })}`,
-                  )
-                ) : isActive ? (
-                  i18n._(msg`${processing} processing`)
-                ) : isQueuedOnly ? (
-                  i18n._(msg`${pending} pending`)
-                ) : (
-                  <Trans>Queue idle</Trans>
-                )}
-              </span>
-            </div>
-
-            <div className="mt-auto pt-3 space-y-1">
-              <p className="text-xs text-muted-foreground tabular-nums truncate">
-                {hasFailed
-                  ? processing > 0 || pending > 0
-                    ? i18n._(msg`${processing} processing · ${pending} pending`)
-                    : i18n._(msg`${completed} completed`)
-                  : isActive
-                    ? i18n._(msg`${pending} pending · ${completed} completed`)
-                    : i18n._(msg`${completed} completed · 0 failed`)}
+                {i18n._(msg`${completed} completed · Click to inspect`)}
               </p>
-
-              {hasFailed ? (
-                <p
-                  className={cn(
-                    'text-xs font-medium tabular-nums truncate',
-                    tone.textClass,
+            ) : stats.avg_duration_secs != null &&
+              stats.avg_duration_secs > 0 ? (
+              <p className="text-xs text-muted-foreground/70 tabular-nums truncate">
+                <Trans>
+                  Avg.{' '}
+                  {formatLocalizedDuration(
+                    stats.avg_duration_secs,
+                    i18n.locale,
                   )}
-                >
-                  {i18n._(msg`${completed} completed · Click to inspect`)}
-                </p>
-              ) : stats.avg_duration_secs != null &&
-                stats.avg_duration_secs > 0 ? (
-                <p className="text-xs text-muted-foreground/70 tabular-nums truncate">
-                  <Trans>
-                    Avg.{' '}
-                    {formatLocalizedDuration(
-                      stats.avg_duration_secs,
-                      i18n.locale,
-                    )}
-                  </Trans>
-                </p>
-              ) : null}
-            </div>
-          </CardContent>
-        </DecoratedCard>
+                </Trans>
+              </p>
+            ) : null}
+          </div>
+        </OverviewStatCard>
       </Link>
     );
   },
 );
 
 PipelineStatusCard.displayName = 'PipelineStatusCard';
-
-function formatDurationClock(totalSecs: number): string {
-  const secs = Math.max(0, Math.floor(totalSecs));
-  const h = Math.floor(secs / 3600);
-  const m = Math.floor((secs % 3600) / 60);
-  const s = secs % 60;
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
-}
 
 const RecentSessionCard = memo(
   ({
@@ -1263,16 +1220,21 @@ const RecentSessionCard = memo(
     const endedAt = session.end_time ?? session.start_time;
     const durationClock =
       session.duration_secs && session.duration_secs > 0
-        ? formatDurationClock(session.duration_secs)
+        ? formatTimecode(session.duration_secs)
         : null;
-    const compactNumber = useMemo(
-      () =>
-        new Intl.NumberFormat(i18n.locale, {
-          notation: 'compact',
-          maximumFractionDigits: 1,
-        }),
-      [i18n.locale],
-    );
+    const secondaryMetric =
+      session.danmu_count != null && session.danmu_count > 0
+        ? i18n._(
+            msg`${formatCompactNumber(session.danmu_count, i18n.locale)} danmaku`,
+          )
+        : session.output_count > 0
+          ? i18n._(
+              msg`${plural(session.output_count, {
+                one: '# file',
+                other: '# files',
+              })}`,
+            )
+          : null;
 
     return (
       <Link
@@ -1282,32 +1244,34 @@ const RecentSessionCard = memo(
       >
         <DecoratedCard
           hover="interactive"
-          className="p-5 gap-3.5 justify-between"
+          className="p-5 gap-4 justify-between"
         >
           <div className="space-y-3 min-w-0">
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
               <StreamerAvatar
                 src={session.streamer_avatar}
                 name={session.streamer_name}
-                className="size-9 shrink-0 border border-border/60"
+                className="size-8 shrink-0 border border-border/60"
                 fallbackClassName="text-xs font-semibold"
               />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold leading-tight text-foreground truncate">
-                  {session.streamer_name}
-                </p>
-                <p className="mt-0.5 text-xs text-muted-foreground tabular-nums truncate">
-                  {mounted
-                    ? formatShortRelativeTime(endedAt, i18n.locale)
-                    : '-'}
-                </p>
-              </div>
+              <span
+                className="text-sm font-semibold leading-tight text-foreground truncate min-w-0 flex-1"
+                title={session.streamer_name}
+              >
+                {session.streamer_name}
+              </span>
+              <span className="text-xs text-muted-foreground/80 tabular-nums shrink-0">
+                {mounted ? formatShortRelativeTime(endedAt, i18n.locale) : '-'}
+              </span>
             </div>
 
-            <div className="flex items-start justify-between gap-3 min-w-0 min-h-10">
+            <div className="flex items-center justify-between gap-3 min-w-0">
               <p
-                className="text-sm leading-snug text-foreground/85 line-clamp-2 wrap-break-word group-hover:text-primary transition-colors"
-                title={session.title}
+                className={cn(
+                  'text-sm leading-snug text-foreground/80 group-hover/card:text-primary transition-colors min-w-0 flex-1',
+                  showThumbnail ? 'line-clamp-2 wrap-break-word' : 'truncate',
+                )}
+                title={session.title || undefined}
               >
                 {session.title || <Trans>Untitled Stream</Trans>}
               </p>
@@ -1318,41 +1282,21 @@ const RecentSessionCard = memo(
                   aria-hidden="true"
                   loading="lazy"
                   onError={() => setFailedThumbUrl(thumbnailUrl)}
-                  className="w-20 aspect-video rounded-md object-cover border border-border/50 bg-muted shrink-0 mt-0.5"
+                  className="w-16 aspect-video rounded-md object-cover border border-border/50 bg-muted shrink-0"
                 />
               )}
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 border-t border-border/40 pt-3 text-xs text-muted-foreground tabular-nums min-w-0">
-            {durationClock ? (
-              <span className="inline-flex items-center gap-1 font-medium text-foreground/80 shrink-0">
-                <Clock className="h-3.5 w-3.5 text-muted-foreground/70 shrink-0" />
+          <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums min-w-0">
+            {durationClock && (
+              <span className="inline-flex items-center rounded-md bg-secondary/80 px-2 py-0.5 font-mono text-xs font-medium text-foreground/85 shrink-0">
                 {durationClock}
               </span>
-            ) : (
-              <span />
             )}
-            <span className="truncate text-muted-foreground">
+            <span className="truncate ml-auto">
               {formatBytes(session.total_size_bytes)}
-              {session.danmu_count != null && session.danmu_count > 0 ? (
-                <>
-                  {' · '}
-                  {i18n._(
-                    msg`${compactNumber.format(session.danmu_count)} danmaku`,
-                  )}
-                </>
-              ) : session.output_count > 0 ? (
-                <>
-                  {' · '}
-                  {i18n._(
-                    msg`${plural(session.output_count, {
-                      one: '# file',
-                      other: '# files',
-                    })}`,
-                  )}
-                </>
-              ) : null}
+              {secondaryMetric ? ` · ${secondaryMetric}` : null}
             </span>
           </div>
         </DecoratedCard>

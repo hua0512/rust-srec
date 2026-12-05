@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
 import {
-  outputSummaryQueryOptions,
   pipelineStatsQueryOptions,
   streamerSummaryQueryOptions,
   systemHealthQueryOptions,
@@ -18,7 +17,6 @@ export const Route = createFileRoute('/_authed/_dashboard/dashboard')({
         queryClient.prefetchQuery(systemHealthQueryOptions),
         queryClient.prefetchQuery(streamerSummaryQueryOptions),
         queryClient.prefetchQuery(pipelineStatsQueryOptions),
-        queryClient.prefetchQuery(outputSummaryQueryOptions),
       ]),
     ),
 });

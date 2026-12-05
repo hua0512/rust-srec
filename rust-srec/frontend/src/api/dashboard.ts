@@ -1,10 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
 import { getSystemHealth } from '@/server/functions/system';
-import {
-  getPipelineOutputSummary,
-  getPipelineStats,
-} from '@/server/functions/pipeline';
+import { getPipelineStats } from '@/server/functions/pipeline';
 import { listSessions } from '@/server/functions/sessions';
 import {
   getStreamerSummary,
@@ -27,11 +24,6 @@ export const streamerSummaryQueryOptions = queryOptions({
 export const pipelineStatsQueryOptions = queryOptions({
   queryKey: queryKeys.pipeline.stats(),
   queryFn: () => getPipelineStats(),
-});
-
-export const outputSummaryQueryOptions = queryOptions({
-  queryKey: queryKeys.pipeline.outputs.summary(''),
-  queryFn: () => getPipelineOutputSummary({ data: {} }),
 });
 
 export const liveStreamersQueryOptions = queryOptions({

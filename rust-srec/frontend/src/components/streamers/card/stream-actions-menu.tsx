@@ -42,7 +42,7 @@ export const StreamActionsMenu = ({
             ref={menuButtonRef}
             variant="ghost"
             size="icon"
-            className="h-7 w-7 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 md:group-focus-within:opacity-100 transition-opacity -mr-2 text-muted-foreground hover:text-foreground"
+            className="h-7 w-7 -mr-1.5 text-muted-foreground/45 group-hover/card:text-muted-foreground hover:text-foreground focus-visible:text-foreground transition-colors"
           >
             <MoreHorizontal className="h-4 w-4" />
             <span className="sr-only">

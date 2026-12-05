@@ -1,7 +1,6 @@
 import { memo, useMemo } from 'react';
 import { StreamerSchema } from '../../api/schemas';
 import { z } from 'zod';
-import { CardHeader } from '../ui/card';
 import { DecoratedCard } from '../shared/decorated-card';
 import { cn } from '../../lib/utils';
 import { useShallow } from 'zustand/react/shallow';
@@ -91,12 +90,12 @@ export const StreamerCard = memo(
     return (
       <DecoratedCard
         className={cn(
+          'p-5 gap-3.5 justify-between',
           selectionMode &&
             'cursor-pointer select-none [&_a]:pointer-events-none',
           isSelected && 'border-primary/50 ring-2 ring-primary',
-          !streamer.enabled
-            ? 'opacity-60 grayscale-[0.8] hover:grayscale-0 hover:opacity-100'
-            : '',
+          !streamer.enabled &&
+            'opacity-60 grayscale-[0.8] hover:grayscale-0 hover:opacity-100',
         )}
         role={selectionMode ? 'checkbox' : undefined}
         aria-checked={selectionMode ? isSelected : undefined}
@@ -121,50 +120,51 @@ export const StreamerCard = memo(
             <Check className="h-3.5 w-3.5" />
           </div>
         )}
-        <CardHeader className="px-5 py-2">
-          <div className="flex min-w-0 justify-between items-start">
-            <div className="min-w-0 space-y-3 w-full">
-              <div className="flex items-center justify-between w-full">
-                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                  <StatusBadge status={status} />
-                  <MonitoringMethodBadge streamer={streamer} />
-                  {activeDownloadId !== undefined && (
-                    <LosslessCutBadge downloadId={activeDownloadId} />
-                  )}
-                  {hasActiveUploads && (
-                    <UploadIndicator streamerId={streamer.id} />
-                  )}
-                </div>
-
-                {!selectionMode && (
-                  <StreamActionsMenu
-                    downloadId={activeDownloadId}
-                    streamer={streamer}
-                    onDelete={onDelete}
-                    onToggle={onToggle}
-                  />
-                )}
-              </div>
-
-              <StreamAvatarInfo
-                streamer={streamer}
-                // The status badge already explains a paused, recovering,
-                // stopped or missing streamer's failures.
-                showErrorCount={
-                  !monitoring.isTemporarilyPaused &&
-                  !monitoring.isRecovering &&
-                  !monitoring.stopState &&
-                  streamer.state !== 'NOT_FOUND'
-                }
-              />
-
-              {/* Download progress indicator */}
+        <div className="min-w-0 space-y-3">
+          <div
+            className={cn(
+              'flex items-center justify-between gap-2 min-w-0',
+              selectionMode && 'pr-7',
+            )}
+          >
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <StatusBadge status={status} />
+              <MonitoringMethodBadge streamer={streamer} />
               {activeDownloadId !== undefined && (
-                <ProgressIndicator downloadId={activeDownloadId} />
+                <LosslessCutBadge downloadId={activeDownloadId} />
               )}
+              {hasActiveUploads && <UploadIndicator streamerId={streamer.id} />}
             </div>
+
+            {!selectionMode && (
+              <StreamActionsMenu
+                downloadId={activeDownloadId}
+                streamer={streamer}
+                onDelete={onDelete}
+                onToggle={onToggle}
+              />
+            )}
           </div>
-        </CardHeader>
+
+          <StreamAvatarInfo
+            streamer={streamer}
+            // The status badge already explains a paused, recovering,
+            // stopped or missing streamer's failures.
+            showErrorCount={
+              !monitoring.isTemporarilyPaused &&
+              !monitoring.isRecovering &&
+              !monitoring.stopState &&
+              streamer.state !== 'NOT_FOUND'
+            }
+          />
+        </div>
+
+        {/* Download progress indicator */}
+        {activeDownloadId !== undefined && (
+          <div className="border-t border-border/40 pt-3 min-w-0">
+            <ProgressIndicator downloadId={activeDownloadId} />
+          </div>
+        )}
       </DecoratedCard>
     );
   },

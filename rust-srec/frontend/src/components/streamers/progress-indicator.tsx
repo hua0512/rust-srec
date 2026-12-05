@@ -33,24 +33,29 @@ export function ProgressIndicator({ downloadId }: ProgressIndicatorProps) {
   );
 
   const trigger = (
-    <div className="flex min-w-0 items-center gap-2 whitespace-nowrap text-xs tabular-nums">
-      <div
-        className={cn(
-          'flex shrink-0 items-center gap-1',
-          isHealthy
-            ? 'text-green-600 dark:text-green-400'
-            : 'text-orange-600 dark:text-orange-400',
-        )}
-      >
-        <DownloadIcon className="h-3 w-3 shrink-0" />
-        {speedText}
-      </div>
-      <div className="shrink-0 text-muted-foreground">{sizeText}</div>
-      <div className="flex min-w-0 items-center gap-1 text-muted-foreground">
+    <span className="flex w-full min-w-0 items-center justify-between gap-2 whitespace-nowrap text-xs tabular-nums">
+      <span className="flex min-w-0 items-center gap-1.5">
+        <span
+          className={cn(
+            'inline-flex shrink-0 items-center gap-1',
+            isHealthy
+              ? 'text-green-600 dark:text-green-400'
+              : 'text-orange-600 dark:text-orange-400',
+          )}
+        >
+          <DownloadIcon className="h-3 w-3 shrink-0" />
+          {speedText}
+        </span>
+        <span aria-hidden="true" className="text-muted-foreground/50">
+          ·
+        </span>
+        <span className="shrink-0 text-muted-foreground">{sizeText}</span>
+      </span>
+      <span className="flex min-w-0 items-center gap-1 text-muted-foreground">
         <Clock className="h-3 w-3 shrink-0" />
         <span className="truncate">{durationText}</span>
-      </div>
-    </div>
+      </span>
+    </span>
   );
 
   return (
@@ -62,7 +67,7 @@ export function ProgressIndicator({ downloadId }: ProgressIndicatorProps) {
             // Reset native button styling to avoid unexpected padding/line-height differences.
             'appearance-none p-0 border-0 bg-transparent text-left rounded-md',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-            'inline-flex max-w-full overflow-hidden',
+            'flex w-full overflow-hidden',
           )}
           aria-label={i18n._(msg`Show download details`)}
         >
