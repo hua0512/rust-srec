@@ -129,7 +129,7 @@ function WorkflowsPage() {
   };
 
   return (
-    <div className="min-h-screen space-y-6">
+    <div className="space-y-6">
       {/* Header */}
       <DashboardHeader
         icon={Workflow}
@@ -159,7 +159,7 @@ function WorkflowsPage() {
         }
       />
 
-      <div className="p-4 md:px-8 pb-20 w-full">
+      <div className="pb-20 w-full">
         <ReviewSetupsNotice />
         <AnimatePresence mode="wait">
           {isError && !data ? (

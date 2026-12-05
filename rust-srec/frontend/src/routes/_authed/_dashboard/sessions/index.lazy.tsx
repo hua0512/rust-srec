@@ -251,7 +251,7 @@ function SessionsPage() {
   });
 
   return (
-    <div className="min-h-screen space-y-6 bg-gradient-to-br from-background via-background to-muted/20">
+    <div className="space-y-6">
       {/* Header */}
       <DashboardHeader
         icon={Film}
@@ -383,7 +383,7 @@ function SessionsPage() {
         }
       />
 
-      <div className="p-4 md:px-8 space-y-6 pb-20">
+      <div className="space-y-6 pb-20">
         {query.isError && !query.data ? (
           <QueryError
             title={<Trans>Failed to load sessions</Trans>}

@@ -356,7 +356,7 @@ function PipelineJobsPage() {
   );
 
   return (
-    <div className="min-h-screen space-y-6">
+    <div className="space-y-6">
       <DashboardHeader
         icon={ListTodo}
         title={<Trans>Pipeline Jobs</Trans>}
@@ -466,7 +466,7 @@ function PipelineJobsPage() {
         </div>
       </DashboardHeader>
 
-      <div className="p-4 md:px-8 pb-20 w-full">
+      <div className="pb-20 w-full">
         <ReviewSetupsNotice />
         <AnimatePresence mode="wait">
           {isError && !pipelinesData ? (

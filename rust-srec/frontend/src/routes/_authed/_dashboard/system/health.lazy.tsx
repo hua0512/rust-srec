@@ -89,7 +89,7 @@ function SystemHealthPage() {
   }
 
   return (
-    <div className="p-4 md:p-8 space-y-8">
+    <div className="space-y-8">
       <AnimatePresence mode="wait">
         {isLoading ? (
           <motion.div

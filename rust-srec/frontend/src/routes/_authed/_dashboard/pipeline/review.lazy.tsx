@@ -36,7 +36,7 @@ function ReviewSetupsPage() {
   );
 
   return (
-    <div className="min-h-screen space-y-6">
+    <div className="space-y-6">
       <DashboardHeader
         icon={ListChecks}
         title={<Trans>Review setups</Trans>}
@@ -53,7 +53,7 @@ function ReviewSetupsPage() {
         }
       />
 
-      <div className="p-4 md:px-8 pb-20 w-full max-w-4xl space-y-4">
+      <div className="pb-20 w-full max-w-4xl space-y-4">
         <Callout tone="info" icon={Info}>
           <Trans>
             rust-srec now checks what each step can work with. Nothing has

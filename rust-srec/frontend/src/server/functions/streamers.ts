@@ -42,6 +42,47 @@ const StreamerUpdateSchema = UpdateStreamerSchema.extend({
   priority: PrioritySchema.removeDefault().optional(),
 });
 
+export const EXCEPTIONAL_STREAMER_STATES = [
+  'OUT_OF_SPACE',
+  'FATAL_ERROR',
+  'NOT_FOUND',
+  'TEMPORAL_DISABLED',
+] as const;
+
+export interface StreamerSummary {
+  total: number;
+  live: number;
+  disabled: number;
+  error: number;
+  exceptional: number;
+}
+
+const StreamerCountSchema = z.object({
+  total: z.number(),
+});
+
+async function fetchStreamerCount(state?: string): Promise<number> {
+  // `limit=0` returns an empty page and skips per-row credential/proxy lookups
+  // on the backend while still reporting the exact in-memory total.
+  const params = new URLSearchParams({ limit: '0' });
+  if (state) params.set('state', state);
+  const json = await fetchBackend(withQuery('/streamers', params));
+  return StreamerCountSchema.parse(json).total;
+}
+
+export const getStreamerSummary = createServerFn({ method: 'GET' }).handler(
+  async (): Promise<StreamerSummary> => {
+    const [total, live, disabled, error, exceptional] = await Promise.all([
+      fetchStreamerCount(),
+      fetchStreamerCount('LIVE'),
+      fetchStreamerCount('DISABLED'),
+      fetchStreamerCount('ERROR'),
+      fetchStreamerCount(EXCEPTIONAL_STREAMER_STATES.join(',')),
+    ]);
+    return { total, live, disabled, error, exceptional };
+  },
+);
+
 export const listStreamers = createServerFn({ method: 'GET' })
   .validator(validateWith(StreamerFiltersSchema.default({})))
   .handler(async ({ data }) => {

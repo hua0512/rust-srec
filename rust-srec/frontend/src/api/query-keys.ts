@@ -13,6 +13,8 @@
 
 const streamers = {
   all: ['streamers'] as const,
+  /** Aggregate state counts shown on the dashboard. */
+  summary: () => [...streamers.all, 'summary'] as const,
   /** Every page of every streamer listing, whatever filters built it. */
   lists: () => [...streamers.all, 'list'] as const,
   list: (params: object) => [...streamers.lists(), params] as const,

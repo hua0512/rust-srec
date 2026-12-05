@@ -290,7 +290,7 @@ function StreamersPage() {
   );
 
   return (
-    <div className="min-h-screen space-y-6">
+    <div className="space-y-6">
       {/* Header */}
       <DashboardHeader
         icon={Video}
@@ -613,7 +613,7 @@ function StreamersPage() {
       </DashboardHeader>
 
       {/* Content Content */}
-      <div className="p-4 md:px-8 pb-20">
+      <div className="pb-20">
         <BigoNotificationsAlert
           hasBigoStreamers={streamers.some(
             (streamer) => getPlatformFromUrl(streamer.url) === 'bigo',
