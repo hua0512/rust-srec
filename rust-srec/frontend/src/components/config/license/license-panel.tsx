@@ -1,5 +1,12 @@
-import { useState, type FormEvent } from 'react';
+import {
+  useId,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { I18n } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
@@ -7,7 +14,12 @@ import { toast } from 'sonner';
 import {
   AlertCircle,
   BadgeCheck,
+  Check,
+  Clock,
+  FileUp,
+  Globe,
   KeyRound,
+  Loader2,
   Lock,
   Trash2,
   WifiOff,
@@ -21,26 +33,13 @@ import type {
   LicenseState,
   LicenseStatus,
 } from '@/api/schemas/license';
-import { SettingsCard } from '@/components/config/settings-card';
-import {
-  CONFIG_DESCRIPTION,
-  CONFIG_SELECT_CONTENT,
-  CONFIG_SELECT_TRIGGER,
-  ConfigFieldLabel,
-} from '@/components/config/shared/config-field';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { QueryError } from '@/components/shared/query-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
+import { Card } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { errorMessage, isConflictError } from '@/lib/api-error';
@@ -51,6 +50,8 @@ import {
   getLicenseStatus,
   updateLicense,
 } from '@/server/functions/license';
+
+const MAX_LICENSE_FILE_BYTES = 16 * 1024;
 
 function formatUnixDate(
   seconds: number | null | undefined,
@@ -68,14 +69,37 @@ function formatUnixDateTime(
   return formatDate(locale, seconds * 1000, NUMERIC_DATE_TIME);
 }
 
+function formatPlanName(plan: string): string {
+  const trimmed = plan.trim();
+  if (!trimmed) return trimmed;
+  return trimmed[0].toUpperCase() + trimmed.slice(1);
+}
+
+function formatFeatureLabel(feature: string, i18n: I18n): string {
+  switch (feature) {
+    case 'config_sync':
+      return i18n._(msg`Encrypted Cloud Backup`);
+    case 'douyin_batch_detection':
+      return i18n._(msg`Douyin Batch Detection`);
+    case 'weibo_batch_detection':
+      return i18n._(msg`Weibo Batch Detection`);
+    default:
+      return feature;
+  }
+}
+
 function LicenseStatusBadge({ status }: { status: LicenseState }) {
   switch (status) {
     case 'active':
       return (
         <Badge
           variant="outline"
-          className="border-emerald-500/40 text-emerald-600 dark:text-emerald-400"
+          className="border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 gap-1.5"
         >
+          <span
+            className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+            aria-hidden="true"
+          />
           <Trans context="license-status">Active</Trans>
         </Badge>
       );
@@ -83,8 +107,12 @@ function LicenseStatusBadge({ status }: { status: LicenseState }) {
       return (
         <Badge
           variant="outline"
-          className="border-amber-500/40 text-amber-600 dark:text-amber-400"
+          className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 gap-1.5"
         >
+          <span
+            className="h-1.5 w-1.5 rounded-full bg-amber-500"
+            aria-hidden="true"
+          />
           <Trans context="license-status">Updates expired</Trans>
         </Badge>
       );
@@ -92,7 +120,7 @@ function LicenseStatusBadge({ status }: { status: LicenseState }) {
       return (
         <Badge
           variant="outline"
-          className="border-destructive/40 text-destructive"
+          className="border-destructive/40 bg-destructive/10 text-destructive"
         >
           <Trans context="license-status">Revoked</Trans>
         </Badge>
@@ -101,38 +129,61 @@ function LicenseStatusBadge({ status }: { status: LicenseState }) {
       return (
         <Badge
           variant="outline"
-          className="border-destructive/40 text-destructive"
+          className="border-destructive/40 bg-destructive/10 text-destructive"
         >
           <Trans context="license-status">Invalid</Trans>
         </Badge>
       );
     case 'none':
       return (
-        <Badge variant="outline" className="opacity-70">
+        <Badge variant="outline" className="text-muted-foreground">
           <Trans context="license-status">No license</Trans>
         </Badge>
       );
   }
 }
 
-function LicenseSourceText({
+function LicenseSourceBadge({
   source,
 }: {
   source: LicenseSource | null | undefined;
 }) {
-  switch (source) {
-    case 'env':
-      return <Trans context="license-source">Environment variable</Trans>;
-    case 'file':
-      return <Trans context="license-source">Saved on server</Trans>;
-    default:
-      return <Trans context="license-source">None</Trans>;
+  if (source === 'env') {
+    return (
+      <Badge
+        variant="outline"
+        className="border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300 text-[11px] h-5"
+      >
+        <Trans context="license-source">Environment variable</Trans>
+      </Badge>
+    );
   }
+  if (source === 'file') {
+    return (
+      <Badge
+        variant="secondary"
+        className="text-[11px] h-5 font-normal text-muted-foreground"
+      >
+        <Trans context="license-source">Saved on server</Trans>
+      </Badge>
+    );
+  }
+  return null;
+}
+
+function LicenseCardShell({ children }: { children: React.ReactNode }) {
+  return (
+    <Card className="@container border-white/10 bg-background/30 backdrop-blur-xl shadow-xl overflow-hidden py-0 gap-0">
+      {children}
+    </Card>
+  );
 }
 
 export function LicensePanel() {
   const { i18n } = useLingui();
   const queryClient = useQueryClient();
+  const tokenInputId = useId();
+  const keyFileInputRef = useRef<HTMLInputElement>(null);
 
   const healthQuery = useQuery({
     ...systemHealthQueryOptions,
@@ -151,6 +202,7 @@ export function LicensePanel() {
   });
 
   const [token, setToken] = useState('');
+  const [manageOpen, setManageOpen] = useState(false);
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
   const [conflictMessage, setConflictMessage] = useState<string | null>(null);
 
@@ -181,6 +233,7 @@ export function LicensePanel() {
       updateLicense({ data: { token: nextToken } }),
     onSuccess: (nextStatus) => {
       setToken('');
+      setManageOpen(false);
       syncAfterLicenseChange(nextStatus);
       toast.success(i18n._(msg`License updated`));
     },
@@ -205,6 +258,7 @@ export function LicensePanel() {
     mutationFn: () => deleteLicense(),
     onSuccess: (nextStatus) => {
       setToken('');
+      setManageOpen(false);
       syncAfterLicenseChange(nextStatus);
       toast.success(i18n._(msg`License removed`));
     },
@@ -215,111 +269,103 @@ export function LicensePanel() {
 
   if (healthQuery.isPending) {
     return (
-      <SettingsCard
-        title={<Trans>License</Trans>}
-        description={
-          <Trans>
-            View your license status, update eligibility, and verification
-            settings.
-          </Trans>
-        }
-        icon={BadgeCheck}
-      >
-        <div className="space-y-3 pt-2">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-20 w-full" />
+      <LicenseCardShell>
+        <div className="p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-3.5">
+            <Skeleton className="h-11 w-11 rounded-xl" />
+            <div className="space-y-2 flex-1">
+              <Skeleton className="h-5 w-44" />
+              <Skeleton className="h-3.5 w-72" />
+            </div>
+          </div>
+          <Skeleton className="h-24 w-full rounded-xl" />
         </div>
-      </SettingsCard>
+      </LicenseCardShell>
     );
   }
 
   if (healthQuery.error && !healthQuery.data) {
     return (
-      <SettingsCard
-        title={<Trans>License</Trans>}
-        description={
-          <Trans>
-            View your license status, update eligibility, and verification
-            settings.
-          </Trans>
-        }
-        icon={BadgeCheck}
-      >
-        <QueryError
-          title={<Trans>Failed to load license status</Trans>}
-          error={healthQuery.error}
-          onRetry={() => void healthQuery.refetch()}
-          className="mt-2"
-        />
-      </SettingsCard>
+      <LicenseCardShell>
+        <div className="p-5 sm:p-6">
+          <QueryError
+            title={<Trans>Failed to load license status</Trans>}
+            error={healthQuery.error}
+            onRetry={() => void healthQuery.refetch()}
+          />
+        </div>
+      </LicenseCardShell>
     );
   }
 
   if (!hasLicenseManagement) {
     return (
-      <SettingsCard
-        title={<Trans>License</Trans>}
-        description={
-          <Trans>
-            License management is not enabled on this server instance.
-          </Trans>
-        }
-        icon={BadgeCheck}
-      >
-        <p className="text-sm text-muted-foreground">
-          <Trans>
-            This server does not expose license management endpoints.
-          </Trans>
-        </p>
-      </SettingsCard>
+      <LicenseCardShell>
+        <div className="px-5 py-5 sm:px-6 border-b border-border/50 flex items-center gap-3.5">
+          <div className="h-11 w-11 rounded-xl border border-border bg-muted/60 text-muted-foreground flex items-center justify-center shrink-0">
+            <BadgeCheck className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold tracking-tight leading-none">
+              <Trans>License</Trans>
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              <Trans>
+                License management is not enabled on this server instance.
+              </Trans>
+            </p>
+          </div>
+        </div>
+        <div className="px-5 py-4 sm:px-6">
+          <p className="text-sm text-muted-foreground">
+            <Trans>
+              This server does not expose license management endpoints.
+            </Trans>
+          </p>
+        </div>
+      </LicenseCardShell>
     );
   }
 
   if (licenseQuery.error && !licenseQuery.data) {
     return (
-      <SettingsCard
-        title={<Trans>License</Trans>}
-        description={
-          <Trans>
-            View your license status, update eligibility, and verification
-            settings.
-          </Trans>
-        }
-        icon={BadgeCheck}
-      >
-        <QueryError
-          title={<Trans>Failed to load license status</Trans>}
-          error={licenseQuery.error}
-          onRetry={() => void licenseQuery.refetch()}
-          className="mt-2"
-        />
-      </SettingsCard>
+      <LicenseCardShell>
+        <div className="p-5 sm:p-6">
+          <QueryError
+            title={<Trans>Failed to load license status</Trans>}
+            error={licenseQuery.error}
+            onRetry={() => void licenseQuery.refetch()}
+          />
+        </div>
+      </LicenseCardShell>
     );
   }
 
   if (licenseQuery.isLoading || !licenseQuery.data) {
     return (
-      <SettingsCard
-        title={<Trans>License</Trans>}
-        description={
-          <Trans>
-            View your license status, update eligibility, and verification
-            settings.
-          </Trans>
-        }
-        icon={BadgeCheck}
-      >
-        <div className="space-y-3 pt-2">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
+      <LicenseCardShell>
+        <div className="p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-3.5">
+            <Skeleton className="h-11 w-11 rounded-xl" />
+            <div className="space-y-2 flex-1">
+              <Skeleton className="h-5 w-44" />
+              <Skeleton className="h-3.5 w-72" />
+            </div>
+          </div>
+          <Skeleton className="h-24 w-full rounded-xl" />
         </div>
-      </SettingsCard>
+      </LicenseCardShell>
     );
   }
 
   const license = licenseQuery.data;
   const isEnvManaged = license.source === 'env';
   const hasInstalledLicense = license.status !== 'none';
+  const needsKeyAttention =
+    license.status === 'none' ||
+    license.status === 'invalid' ||
+    license.status === 'revoked';
+  const showKeyDrawer = !isEnvManaged && (needsKeyAttention || manageOpen);
   const isMutating =
     tokenMutation.isPending ||
     routeMutation.isPending ||
@@ -336,203 +382,274 @@ export function LicensePanel() {
     tokenMutation.mutate(trimmed);
   };
 
-  const handleRouteChange = (value: string) => {
-    const nextRoute = value as LicenseNetworkRoute;
-    if (nextRoute === selectedRoute || isMutating) return;
+  const handleKeyFileSelect = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (keyFileInputRef.current) {
+      keyFileInputRef.current.value = '';
+    }
+    if (!file || isEnvManaged) return;
+    if (file.size > MAX_LICENSE_FILE_BYTES) {
+      toast.error(i18n._(msg`Selected file is too large for a license token`));
+      return;
+    }
+    try {
+      const content = (await file.text()).trim();
+      if (!content) {
+        toast.error(i18n._(msg`Selected license file is empty`));
+        return;
+      }
+      setToken(content);
+      if (conflictMessage) setConflictMessage(null);
+      toast.success(i18n._(msg`License token loaded from file`));
+    } catch {
+      toast.error(i18n._(msg`Failed to read license file`));
+    }
+  };
+
+  const handleRouteSelect = (nextRoute: LicenseNetworkRoute) => {
+    if (nextRoute === 'asia' || nextRoute === selectedRoute || isMutating) {
+      return;
+    }
     if (conflictMessage) setConflictMessage(null);
     routeMutation.mutate(nextRoute);
   };
 
+  const heroTintClass =
+    license.status === 'revoked' || license.status === 'invalid'
+      ? 'bg-[radial-gradient(640px_circle_at_0%_0%,color-mix(in_oklab,var(--destructive)_10%,transparent),transparent_62%)]'
+      : license.status === 'updates_expired' || license.offline
+        ? 'bg-[radial-gradient(640px_circle_at_0%_0%,color-mix(in_oklab,#f59e0b_11%,transparent),transparent_62%)]'
+        : license.status === 'active'
+          ? 'bg-[radial-gradient(640px_circle_at_0%_0%,color-mix(in_oklab,var(--primary)_11%,transparent),transparent_62%)]'
+          : '';
+
   return (
-    <div className="flex flex-col gap-6">
-      <SettingsCard
-        title={<Trans>License</Trans>}
-        description={
-          <Trans>
-            View your license status, update eligibility, and verification
-            settings.
-          </Trans>
-        }
-        icon={BadgeCheck}
-        action={
-          <div className="flex flex-wrap items-center gap-2">
-            {license.plan && (
-              <Badge variant="secondary" className="font-medium">
-                {license.plan}
-              </Badge>
-            )}
-            <LicenseStatusBadge status={license.status} />
-          </div>
-        }
-      >
-        <div className="space-y-4">
-          {license.offline && (
-            <Alert className="border-amber-500/40 bg-amber-500/5 text-amber-700 dark:text-amber-300">
-              <WifiOff className="h-4 w-4" />
-              <AlertTitle>
-                <Trans>Offline mode</Trans>
-              </AlertTitle>
-              <AlertDescription className="text-amber-700/90 dark:text-amber-300/90">
-                <Trans>
-                  Using cached license verification because the verification
-                  service could not be reached.
-                </Trans>
-              </AlertDescription>
-            </Alert>
+    <>
+      <LicenseCardShell>
+        {/* Credential Hero Header */}
+        <div
+          className={cn(
+            'relative px-5 py-5 sm:px-6 border-b border-border/50',
+            heroTintClass,
           )}
-
-          {isEnvManaged && (
-            <Alert className="border-sky-500/40 bg-sky-500/5 text-sky-700 dark:text-sky-300">
-              <Lock className="h-4 w-4" />
-              <AlertTitle>
-                <Trans>Managed by environment variable</Trans>
-              </AlertTitle>
-              <AlertDescription className="text-sky-700/90 dark:text-sky-300/90">
-                <Trans>
-                  This license is configured through a server environment
-                  variable. License activation and removal are read-only here;
-                  update the environment variable and restart the server to make
-                  changes.
-                </Trans>
-              </AlertDescription>
-            </Alert>
-          )}
-
-          {conflictMessage && !isEnvManaged && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>
-                <Trans>License change rejected</Trans>
-              </AlertTitle>
-              <AlertDescription>{conflictMessage}</AlertDescription>
-            </Alert>
-          )}
-
-          <div className="grid grid-cols-1 @md:grid-cols-2 gap-3">
-            <div className="rounded-xl border border-border/50 bg-muted/20 p-3.5 space-y-1 min-w-0">
-              <div className="text-xs font-medium text-muted-foreground">
-                <Trans>License ID</Trans>
-              </div>
-              <div className="text-sm font-medium truncate">
-                {license.license_id ? (
-                  <code className="rounded bg-muted px-1.5 py-0.5 text-xs font-mono">
-                    {license.license_id}
-                  </code>
+        >
+          <div className="flex flex-col @lg:flex-row @lg:items-center justify-between gap-4">
+            <div className="flex items-start @sm:items-center gap-3.5 min-w-0">
+              <div
+                className={cn(
+                  'h-11 w-11 rounded-xl border flex items-center justify-center shrink-0 shadow-xs',
+                  license.status === 'revoked' || license.status === 'invalid'
+                    ? 'bg-destructive/10 border-destructive/30 text-destructive'
+                    : license.status === 'updates_expired' || license.offline
+                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
+                      : license.status === 'active'
+                        ? 'bg-primary/15 border-primary/30 text-primary'
+                        : 'bg-muted/60 border-border text-muted-foreground',
+                )}
+              >
+                {license.offline ? (
+                  <WifiOff className="h-5 w-5" aria-hidden="true" />
+                ) : license.status === 'revoked' ||
+                  license.status === 'invalid' ? (
+                  <AlertCircle className="h-5 w-5" aria-hidden="true" />
+                ) : license.status === 'updates_expired' ? (
+                  <Clock className="h-5 w-5" aria-hidden="true" />
+                ) : license.status === 'active' ? (
+                  <BadgeCheck className="h-5 w-5" aria-hidden="true" />
                 ) : (
-                  <span className="text-muted-foreground">—</span>
+                  <KeyRound className="h-5 w-5" aria-hidden="true" />
                 )}
               </div>
-            </div>
 
-            <div className="rounded-xl border border-border/50 bg-muted/20 p-3.5 space-y-1 min-w-0">
-              <div className="text-xs font-medium text-muted-foreground">
-                <Trans>Source</Trans>
-              </div>
-              <div className="text-sm font-medium">
-                <LicenseSourceText source={license.source} />
-              </div>
-            </div>
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg font-semibold tracking-tight leading-none">
+                    <Trans>License</Trans>
+                  </h2>
 
-            <div className="rounded-xl border border-border/50 bg-muted/20 p-3.5 space-y-1 min-w-0">
-              <div className="text-xs font-medium text-muted-foreground">
-                <Trans>Updates included until</Trans>
-              </div>
-              <div className="text-sm font-medium">
-                {updatesUntil ?? (
-                  <span className="text-muted-foreground">—</span>
-                )}
-              </div>
-            </div>
+                  {license.plan && (
+                    <Badge
+                      variant="outline"
+                      className="border-primary/35 bg-primary/10 text-primary font-semibold"
+                    >
+                      {formatPlanName(license.plan)}
+                    </Badge>
+                  )}
 
-            <div className="rounded-xl border border-border/50 bg-muted/20 p-3.5 space-y-1 min-w-0">
-              <div className="text-xs font-medium text-muted-foreground">
-                <Trans>Cloud features active until</Trans>
-              </div>
-              <div className="text-sm font-medium">
-                {expiresAt ?? <span className="text-muted-foreground">—</span>}
-              </div>
-            </div>
+                  <LicenseStatusBadge status={license.status} />
 
-            {refreshedAt && (
-              <div className="rounded-xl border border-border/50 bg-muted/20 p-3.5 space-y-1 min-w-0 @md:col-span-2">
-                <div className="text-xs font-medium text-muted-foreground">
-                  <Trans>Last verified</Trans>
+                  {license.license_id && (
+                    <code className="rounded-md bg-muted/70 px-1.5 py-0.5 text-[11px] font-mono text-foreground/80">
+                      {license.license_id}
+                    </code>
+                  )}
+
+                  <LicenseSourceBadge source={license.source} />
                 </div>
-                <div className="text-sm font-medium">{refreshedAt}</div>
+
+                <p className="text-xs text-muted-foreground leading-snug">
+                  {license.status === 'none' ? (
+                    <Trans>
+                      Paste a license token below to activate licensed server
+                      features.
+                    </Trans>
+                  ) : license.status === 'revoked' ? (
+                    <Trans>
+                      This license has been revoked. Activate a replacement
+                      license token to restore licensed features.
+                    </Trans>
+                  ) : license.status === 'invalid' ? (
+                    <Trans>
+                      The stored license token failed signature verification.
+                      Paste a valid token to replace it.
+                    </Trans>
+                  ) : license.status === 'updates_expired' ? (
+                    <Trans>
+                      This build is newer than your update window. Renew your
+                      plan or use an earlier build covered by your license.
+                    </Trans>
+                  ) : license.offline ? (
+                    <Trans>
+                      Verified locally in offline mode — automatic online
+                      refresh is paused.
+                    </Trans>
+                  ) : refreshedAt ? (
+                    <Trans>
+                      Signature verified locally · Last refreshed {refreshedAt}
+                    </Trans>
+                  ) : (
+                    <Trans>Signature verified locally</Trans>
+                  )}
+                </p>
               </div>
+            </div>
+
+            {hasInstalledLicense && !isEnvManaged && !needsKeyAttention && (
+              <Button
+                type="button"
+                variant={manageOpen ? 'secondary' : 'outline'}
+                aria-expanded={manageOpen}
+                onClick={() => setManageOpen((prev) => !prev)}
+                className="gap-1.5 shrink-0 self-start @lg:self-auto"
+              >
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                <Trans context="license">Manage key</Trans>
+              </Button>
             )}
           </div>
-
-          {license.features.length > 0 && (
-            <div className="space-y-2 pt-1">
-              <div className="text-xs font-medium text-muted-foreground">
-                <Trans>Included features</Trans>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {license.features.map((feature) => (
-                  <Badge
-                    key={feature}
-                    variant="secondary"
-                    className="font-mono text-xs"
-                  >
-                    {feature}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
-      </SettingsCard>
 
-      <SettingsCard
-        title={<Trans>License key & verification</Trans>}
-        description={
-          <Trans>
-            Activate or replace your license token and select the verification
-            network route.
-          </Trans>
-        }
-        icon={KeyRound}
-      >
-        <div className="space-y-6">
-          <form onSubmit={handleTokenSubmit} className="space-y-3">
-            <ConfigFieldLabel plain>
-              <Trans>License token</Trans>
-            </ConfigFieldLabel>
+        {/* Contextual Alerts */}
+        {(license.offline ||
+          isEnvManaged ||
+          (conflictMessage && !isEnvManaged)) && (
+          <div className="px-5 py-4 sm:px-6 space-y-3 border-b border-border/50">
+            {license.offline && (
+              <Alert className="border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-200">
+                <WifiOff className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                <AlertTitle>
+                  <Trans>Offline mode</Trans>
+                </AlertTitle>
+                <AlertDescription className="text-xs text-amber-800/90 dark:text-amber-200/90 leading-relaxed">
+                  <Trans>
+                    Offline license mode is active. Automatic license refresh
+                    and cloud features are paused while local signed features
+                    continue working normally.
+                  </Trans>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {isEnvManaged && (
+              <Alert className="border-sky-500/40 bg-sky-500/5 text-sky-800 dark:text-sky-200">
+                <Lock className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                <AlertTitle>
+                  <Trans>Managed by environment variable</Trans>
+                </AlertTitle>
+                <AlertDescription className="text-xs text-sky-800/90 dark:text-sky-200/90 leading-relaxed">
+                  <Trans>
+                    This license is configured through a server environment
+                    variable. License activation and removal are read-only here;
+                    update the environment variable and restart the server to
+                    make changes.
+                  </Trans>
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {conflictMessage && !isEnvManaged && (
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>
+                  <Trans>License change rejected</Trans>
+                </AlertTitle>
+                <AlertDescription className="text-xs leading-relaxed">
+                  {conflictMessage}
+                </AlertDescription>
+              </Alert>
+            )}
+          </div>
+        )}
+
+        {/* Collapsible Key Activation / Replacement Drawer */}
+        {showKeyDrawer && (
+          <form
+            onSubmit={handleTokenSubmit}
+            className="px-5 py-4 sm:px-6 bg-muted/25 border-b border-border/50 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor={tokenInputId} className="text-xs font-semibold">
+                <Trans>License token</Trans>
+              </Label>
+              <input
+                ref={keyFileInputRef}
+                type="file"
+                accept=".key,.txt,text/plain"
+                onChange={(event) => void handleKeyFileSelect(event)}
+                className="hidden"
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={isMutating}
+                onClick={() => keyFileInputRef.current?.click()}
+                className="h-6 px-2 text-xs gap-1 text-muted-foreground hover:text-foreground"
+              >
+                <FileUp className="h-3 w-3" aria-hidden="true" />
+                <Trans context="license">Load .key file</Trans>
+              </Button>
+            </div>
+
             <Textarea
-              id="license-token"
+              id={tokenInputId}
               aria-label={i18n._(msg`License token`)}
               value={token}
               onChange={(event) => {
                 setToken(event.target.value);
                 if (conflictMessage) setConflictMessage(null);
               }}
-              readOnly={isEnvManaged}
-              aria-readonly={isEnvManaged}
               rows={3}
               spellCheck={false}
               autoComplete="off"
               autoCapitalize="none"
               autoCorrect="off"
-              placeholder={
-                isEnvManaged
-                  ? i18n._(msg`Managed by server environment variable`)
-                  : i18n._(msg`Paste your license token`)
-              }
-              className={cn(
-                'font-mono text-xs bg-background/50 rounded-xl border-border/50 focus:bg-background transition-all shadow-sm resize-y',
-                isEnvManaged && 'opacity-60 cursor-not-allowed',
-              )}
+              placeholder={i18n._(msg`Paste your license token`)}
+              className="font-mono text-xs bg-background/80 rounded-xl border-border/60 focus:bg-background transition-all resize-y"
             />
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
               <Button
                 type="submit"
-                disabled={
-                  isEnvManaged || token.trim().length === 0 || isMutating
-                }
+                size="sm"
+                disabled={token.trim().length === 0 || isMutating}
+                className="gap-1.5"
               >
                 {tokenMutation.isPending ? (
-                  <Trans>Saving…</Trans>
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Trans>Saving…</Trans>
+                  </>
                 ) : hasInstalledLicense ? (
                   <Trans>Replace license</Trans>
                 ) : (
@@ -543,56 +660,206 @@ export function LicensePanel() {
               {hasInstalledLicense && (
                 <Button
                   type="button"
+                  size="sm"
                   variant="outline"
-                  className="gap-2 text-destructive hover:text-destructive border-destructive/30 hover:bg-destructive/10"
-                  disabled={isEnvManaged || isMutating}
+                  className="gap-1.5 text-destructive hover:text-destructive border-destructive/30 hover:bg-destructive/10"
+                  disabled={isMutating}
                   onClick={() => setRemoveDialogOpen(true)}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <Trans>Remove license</Trans>
                 </Button>
               )}
             </div>
           </form>
+        )}
 
-          <Separator className="opacity-50" />
+        {/* 3-Column Quiet Telemetry Strip (Installed License) */}
+        {hasInstalledLicense && (
+          <div className="grid grid-cols-1 @md:grid-cols-3 divide-y @md:divide-y-0 @md:divide-x divide-border/50 border-b border-border/50 bg-muted/15">
+            <div className="px-5 py-3.5 space-y-1 min-w-0">
+              <div className="text-xs text-muted-foreground">
+                <Trans>Updates included until</Trans>
+              </div>
+              <div className="text-sm font-semibold tabular-nums">
+                {updatesUntil ?? (
+                  <span className="text-muted-foreground">—</span>
+                )}
+              </div>
+              <div className="text-[11px] text-muted-foreground">
+                {license.status === 'updates_expired' ? (
+                  <Trans>Renewal required for newer builds</Trans>
+                ) : (
+                  <Trans>Builds released up to this date keep working</Trans>
+                )}
+              </div>
+            </div>
 
-          <div className="space-y-2 max-w-sm">
-            <ConfigFieldLabel plain>
-              <Trans>Network route</Trans>
-            </ConfigFieldLabel>
-            <Select
-              value={selectedRoute}
-              onValueChange={handleRouteChange}
+            <div className="px-5 py-3.5 space-y-1 min-w-0">
+              <div className="text-xs text-muted-foreground">
+                <Trans>Cloud features active until</Trans>
+              </div>
+              <div className="text-sm font-semibold tabular-nums">
+                {expiresAt ?? <span className="text-muted-foreground">—</span>}
+              </div>
+              <div className="text-[11px] text-muted-foreground">
+                {license.status === 'updates_expired' ? (
+                  <Trans>Lapsed · read-only backup recovery only</Trans>
+                ) : (
+                  <Trans>Includes 7-day grace window</Trans>
+                )}
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 space-y-1 min-w-0">
+              <div className="text-xs text-muted-foreground">
+                <Trans>Verification status</Trans>
+              </div>
+              <div className="text-sm font-semibold flex items-center gap-1.5">
+                <span
+                  className={cn(
+                    'h-2 w-2 rounded-full shrink-0',
+                    license.offline ? 'bg-amber-500' : 'bg-emerald-500',
+                  )}
+                  aria-hidden="true"
+                />
+                {license.offline ? (
+                  <Trans context="license-verification">Offline mode</Trans>
+                ) : (
+                  <Trans context="license-verification">Online refresh</Trans>
+                )}
+              </div>
+              <div className="text-[11px] text-muted-foreground truncate tabular-nums">
+                {refreshedAt ? (
+                  <Trans>Last: {refreshedAt}</Trans>
+                ) : (
+                  <Trans context="license-verification">
+                    Not refreshed yet
+                  </Trans>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Unlocked Capabilities */}
+        {license.features.length > 0 && (
+          <div className="px-5 py-4 sm:px-6 border-b border-border/50 space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+              <Trans>Included features</Trans>
+              <Badge variant="secondary" className="text-[10px] font-mono h-5">
+                {license.features.length}
+              </Badge>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {license.features.map((feature) => (
+                <span
+                  key={feature}
+                  title={feature}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-primary/25 bg-primary/[0.06] px-2.5 py-1 text-xs font-medium text-foreground"
+                >
+                  <Check
+                    className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
+                    aria-hidden="true"
+                  />
+                  {formatFeatureLabel(feature, i18n)}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Inline Network Route Segmented Control */}
+        <div className="px-5 py-4 sm:px-6 flex flex-col @lg:flex-row @lg:items-center justify-between gap-3">
+          <div className="flex items-start @sm:items-center gap-3 min-w-0">
+            <div className="h-9 w-9 rounded-lg border border-border/70 bg-muted/50 text-muted-foreground flex items-center justify-center shrink-0">
+              <Globe className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold leading-tight">
+                <Trans>Network route</Trans>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5 leading-snug">
+                <Trans>
+                  Preferred route used by the server when verifying or
+                  refreshing the license.
+                </Trans>
+              </p>
+            </div>
+          </div>
+
+          <div
+            role="group"
+            aria-label={i18n._(msg`Network route`)}
+            className="inline-flex flex-wrap items-center rounded-xl border border-border/60 bg-muted/40 p-1 gap-1 self-start @lg:self-auto shrink-0"
+          >
+            <button
+              type="button"
+              aria-pressed={selectedRoute === 'auto'}
               disabled={isMutating}
+              onClick={() => handleRouteSelect('auto')}
+              className={cn(
+                'px-3 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                selectedRoute === 'auto'
+                  ? 'bg-background text-foreground shadow-xs font-semibold'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
             >
-              <SelectTrigger
-                aria-label={i18n._(msg`Network route`)}
-                className={CONFIG_SELECT_TRIGGER}
+              <Trans context="license-network-route">Auto</Trans>
+            </button>
+            <button
+              type="button"
+              aria-pressed={selectedRoute === 'global'}
+              disabled={isMutating}
+              onClick={() => handleRouteSelect('global')}
+              className={cn(
+                'px-3 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                selectedRoute === 'global'
+                  ? 'bg-background text-foreground shadow-xs font-semibold'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <Trans context="license-network-route">Global</Trans>
+            </button>
+            <button
+              type="button"
+              aria-pressed={selectedRoute === 'asia'}
+              disabled
+              title={i18n._(msg`Asia route is not available yet`)}
+              className={cn(
+                'px-3 py-1.5 text-xs font-medium rounded-lg inline-flex items-center gap-1.5 cursor-not-allowed',
+                selectedRoute === 'asia'
+                  ? 'bg-background/70 text-foreground/75 shadow-xs'
+                  : 'text-muted-foreground/55',
+              )}
+            >
+              <Trans context="license-network-route">Asia</Trans>
+              <Badge
+                variant="outline"
+                className="text-[10px] h-4 px-1.5 font-normal border-border/70 text-muted-foreground/80"
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className={CONFIG_SELECT_CONTENT}>
-                <SelectItem value="auto">
-                  <Trans context="license-network-route">Auto</Trans>
-                </SelectItem>
-                <SelectItem value="global">
-                  <Trans context="license-network-route">Global</Trans>
-                </SelectItem>
-                <SelectItem value="asia">
-                  <Trans context="license-network-route">Asia</Trans>
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            <p className={CONFIG_DESCRIPTION}>
-              <Trans>
-                Preferred route used by the server when verifying or refreshing
-                the license.
-              </Trans>
-            </p>
+                <Trans context="license-network-route">Soon</Trans>
+              </Badge>
+            </button>
           </div>
         </div>
-      </SettingsCard>
+
+        {/* Calm Security Footer */}
+        <div className="px-5 py-2.5 sm:px-6 border-t border-border/50 bg-muted/15 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
+          <Lock
+            className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
+            aria-hidden="true"
+          />
+          <span>
+            <Trans>
+              Verified locally with signed offline tokens — covered builds keep
+              working even if the verification service is unreachable.
+            </Trans>
+          </span>
+        </div>
+      </LicenseCardShell>
 
       <ConfirmDialog
         open={removeDialogOpen}
@@ -607,6 +874,6 @@ export function LicensePanel() {
         confirmLabel={<Trans>Remove</Trans>}
         onConfirm={() => deleteMutation.mutate()}
       />
-    </div>
+    </>
   );
 }
