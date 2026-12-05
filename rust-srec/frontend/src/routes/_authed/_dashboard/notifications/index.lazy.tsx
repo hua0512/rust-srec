@@ -167,7 +167,7 @@ function NotificationsPage() {
 
   return (
     <motion.div
-      className="min-h-screen space-y-6"
+      className="space-y-6"
       variants={containerVariants}
       initial="hidden"
       animate="visible"
@@ -213,7 +213,7 @@ function NotificationsPage() {
         }
       />
 
-      <div className="p-4 md:px-8 pb-20 w-full">
+      <div className="pb-20 w-full">
         <AnimatePresence mode="wait">
           {isLoading ? (
             <motion.div

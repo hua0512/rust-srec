@@ -38,7 +38,7 @@ export function DashboardHeader({
         {/* Title Row: the actions share the title's row while both fit in the width the page
             is given and wrap below it otherwise. A viewport breakpoint cannot tell, since the
             sidebar takes part of the viewport. */}
-        <div className="flex flex-wrap gap-4 items-center justify-between p-4 md:px-8">
+        <div className="flex flex-wrap gap-4 items-center justify-between pb-4">
           <div className="flex min-w-0 flex-1 basis-64 items-center gap-4">
             <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 ring-1 ring-primary/10">
               <Icon className="h-6 w-6 text-primary" />
@@ -60,7 +60,7 @@ export function DashboardHeader({
         {children && (
           <div
             className={cn(
-              'px-4 md:px-8 pb-3 overflow-x-auto no-scrollbar',
+              'pb-3 overflow-x-auto no-scrollbar',
               childrenClassName,
             )}
           >

@@ -87,7 +87,7 @@ function DashboardLayout() {
     <SidebarInset>
       <SiteHeader />
       <div className="flex flex-1 flex-col">
-        <div className="w-full pt-8 pb-8 px-3 sm:px-8">
+        <div className="flex-1 w-full pt-8 pb-8 px-4 sm:px-8">
           <React.Suspense fallback={<DashboardSkeleton />}>
             <Outlet />
           </React.Suspense>

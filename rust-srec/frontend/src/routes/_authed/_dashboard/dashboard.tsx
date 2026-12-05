@@ -1,6 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
 import {
+  outputSummaryQueryOptions,
   pipelineStatsQueryOptions,
+  streamerSummaryQueryOptions,
   systemHealthQueryOptions,
 } from '@/api/dashboard';
 import { awaitOnServer } from '@/lib/route-prefetch';
@@ -14,7 +16,9 @@ export const Route = createFileRoute('/_authed/_dashboard/dashboard')({
     awaitOnServer(
       Promise.all([
         queryClient.prefetchQuery(systemHealthQueryOptions),
+        queryClient.prefetchQuery(streamerSummaryQueryOptions),
         queryClient.prefetchQuery(pipelineStatsQueryOptions),
+        queryClient.prefetchQuery(outputSummaryQueryOptions),
       ]),
     ),
 });

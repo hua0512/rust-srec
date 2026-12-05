@@ -103,6 +103,7 @@ export const SessionSchema = z.object({
     .nullish()
     .catch(null),
 });
+export type Session = z.infer<typeof SessionSchema>;
 
 export const DanmuRatePointSchema = z.object({
   ts: z.number(),

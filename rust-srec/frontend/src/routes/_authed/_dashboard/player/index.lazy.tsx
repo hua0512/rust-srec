@@ -423,10 +423,10 @@ function PlayerPage() {
   );
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden selection:bg-primary/20">
+    <div className="relative overflow-x-hidden selection:bg-primary/20">
       <AmbientBackground />
 
-      <div className="relative z-10 full-width px-6 py-8 pb-32">
+      <div className="relative z-10 w-full pb-20">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}

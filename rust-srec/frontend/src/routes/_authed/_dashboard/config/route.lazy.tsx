@@ -128,7 +128,7 @@ export function ConfigLayout() {
   ];
 
   return (
-    <div className="flex h-full flex-col space-y-6 xl:flex-row xl:space-x-8 xl:space-y-0 w-full min-h-[calc(100vh-4rem)] overflow-x-hidden xl:overflow-x-visible">
+    <div className="flex h-full flex-col space-y-6 xl:flex-row xl:space-x-8 xl:space-y-0 w-full overflow-x-hidden xl:overflow-x-visible">
       <aside className="w-full xl:w-64 shrink-0 self-start xl:sticky top-24 flex flex-col gap-4 sm:gap-6 xl:px-0 min-w-0">
         <div className="flex items-center gap-3 px-3 xl:px-2">
           <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 ring-1 ring-primary/10 shadow-sm">
@@ -143,7 +143,7 @@ export function ConfigLayout() {
 
         <Separator className="hidden xl:block opacity-50" />
 
-        <nav className="sticky top-[56px] z-20 xl:relative xl:top-0 -mx-3 px-3 xl:mx-0 xl:px-0 bg-background/95 xl:bg-transparent backdrop-blur-md xl:backdrop-blur-0 border-b xl:border-b-0 border-border/50 py-3 xl:py-0 flex w-full overflow-x-auto xl:overflow-visible no-scrollbar">
+        <nav className="sticky top-[56px] z-20 xl:relative xl:top-0 -mx-4 px-4 xl:mx-0 xl:px-0 bg-background/95 xl:bg-transparent backdrop-blur-md xl:backdrop-blur-0 border-b xl:border-b-0 border-border/50 py-3 xl:py-0 flex w-full overflow-x-auto xl:overflow-visible no-scrollbar">
           <div className="flex gap-2 min-w-0 xl:flex-col xl:w-full xl:gap-2 px-3 xl:px-0">
             {sidebarItems.map((item) => {
               const isActive = pathname.includes(item.href);

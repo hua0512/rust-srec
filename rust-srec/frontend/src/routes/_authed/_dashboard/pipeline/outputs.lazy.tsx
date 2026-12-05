@@ -235,7 +235,7 @@ function PipelineOutputsPage() {
   );
 
   return (
-    <div className="min-h-screen space-y-6">
+    <div className="space-y-6">
       {/* Header */}
       <DashboardHeader
         icon={Film}
@@ -310,7 +310,7 @@ function PipelineOutputsPage() {
         </nav>
       </DashboardHeader>
 
-      <div className="p-4 md:px-8 pb-20 w-full">
+      <div className="pb-20 w-full">
         <AnimatePresence mode="wait">
           {isError && !outputsData ? (
             <QueryError

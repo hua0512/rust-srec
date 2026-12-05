@@ -102,7 +102,7 @@ function RecipesPage() {
     setEditorState({ open: true, mode: 'create', recipe: null });
 
   return (
-    <div className="min-h-screen space-y-6">
+    <div className="space-y-6">
       <DashboardHeader
         icon={BookOpen}
         title={<Trans>Recipes</Trans>}
@@ -132,7 +132,7 @@ function RecipesPage() {
         }
       />
 
-      <div className="p-4 md:px-8 pb-20 w-full space-y-6">
+      <div className="pb-20 w-full space-y-6">
         <AnimatePresence mode="wait">
           {isError && !data ? (
             <QueryError

@@ -417,7 +417,7 @@ function DownloadsPage() {
   const totalDownloads = stats?.total ?? listQuery.data?.total ?? 0;
 
   return (
-    <div className="min-h-screen space-y-6">
+    <div className="space-y-6">
       <DashboardHeader
         icon={Download}
         title={<Trans>Downloads</Trans>}
@@ -529,7 +529,7 @@ function DownloadsPage() {
         </div>
       </DashboardHeader>
 
-      <div className="space-y-6 px-4 pb-10 md:px-8">
+      <div className="space-y-6 pb-10">
         <QuickDownloadBar
           inputRef={quickUrlRef}
           batchOpen={batchOpen}

@@ -140,6 +140,11 @@ msgstr "{0, plural, other {# 项可选}}"
 msgid "{0, plural, one {# chat file} other {# chat files}}"
 msgstr "{0, plural, other {# 个弹幕文件}}"
 
+#. placeholder {0}: componentSummary.failing.length
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:371
+msgid "{0, plural, one {# component needs attention} other {# components need attention}}"
+msgstr "{0, plural, other {# 项组件需要关注}}"
+
 #. placeholder {0}: pipeline.completed_steps
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:331
 msgid "{0, plural, one {# done} other {# done}}"
@@ -165,8 +170,10 @@ msgstr "{0, plural, other {# 失败}}"
 msgid "{0, plural, one {# file failed} other {# files failed}}"
 msgstr "{0, plural, other {# 个文件失败}}"
 
+#. placeholder {0}: session.output_count
 #. placeholder {0}: upload.filesTotal
 #: src/components/streamers/card/upload-indicator.tsx:84
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1365
 msgid "{0, plural, one {# file} other {# files}}"
 msgstr "{0, plural, other {# 个文件}}"
 
@@ -179,6 +186,12 @@ msgstr "{0, plural, other {# 项}}"
 #: src/components/danmu/danmu-viewer.tsx:198
 msgid "{0, plural, one {# message} other {# messages}}"
 msgstr "{0, plural, other {# 条弹幕}}"
+
+#. placeholder {0}: outputSummary.total_count
+#. placeholder {1}: formatBytes(outputSummary.total_size_bytes)
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:490
+msgid "{0, plural, one {# output} other {# outputs}} · {1}"
+msgstr "{0, plural, other {# 个产物}} · {1}"
 
 #. placeholder {0}: stage.invocations
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:591
@@ -279,6 +292,7 @@ msgid "{0, plural, one {file} other {files}}"
 msgstr "{0, plural, other {个文件}}"
 
 #. placeholder {0}: result.count
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:252
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:254
 msgid "{0, plural, one {Retried # pipeline} other {Retried # pipelines}}"
 msgstr "{0, plural, other {已重试 # 个处理任务}}"
@@ -315,6 +329,11 @@ msgstr "已屏蔽 {0} 项"
 msgid "{0} combined recipes"
 msgstr "已组合 {0} 个配方"
 
+#. placeholder {0}: compactNumber.format(session.danmu_count)
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1358
+msgid "{0} danmaku"
+msgstr "{0} 弹幕"
+
 #. placeholder {0}: files.length
 #: src/components/downloads/download-card.tsx:367
 msgid "{0} files"
@@ -324,6 +343,11 @@ msgstr "{0} 个文件"
 #: src/components/player/playback-details.tsx:61
 msgid "{0} fps"
 msgstr "{0} 帧/秒"
+
+#. placeholder {0}: summary.live
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:864
+msgid "{0} live"
+msgstr "{0} 直播中"
 
 #. placeholder {0}: quota.count
 #. placeholder {1}: quota.max_versions
@@ -367,15 +391,39 @@ msgstr "成功添加 {0} 个流"
 msgid "{0}/{1, plural, one {# step} other {# steps}}"
 msgstr "{0}/{1, plural, other {# 个步骤}}"
 
+#. placeholder {0}: componentSummary.healthy
+#. placeholder {1}: componentSummary.total
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:392
+msgid "{0}/{1} components"
+msgstr "{0}/{1} 组件"
+
+#. placeholder {0}: usedPercent.toFixed(0)
+#. placeholder {1}: formatLocalizedDuration(roundRunwaySecs(runwaySecs), i18n.locale)
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1068
+msgid "{0}% · ~{1} left"
+msgstr "{0}% · 约可录 {1}"
+
 #. placeholder {0}: duration.hours
 #. placeholder {1}: duration.minutes
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:347
 msgid "{0}h {1}m"
 msgstr "{0}小时{1}分"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:738
+msgid "{activeCount, plural, one {# active download} other {# active downloads}}"
+msgstr "{activeCount, plural, other {# 路下载中}}"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:774
+msgid "{activeUploads, plural, one {# active upload} other {# active uploads}}"
+msgstr "{activeUploads, plural, other {# 个上传中}}"
+
 #: src/components/credentials/account-selection-section.tsx:269
 msgid "{attempts, plural, one {up to # try} other {up to # tries}}"
 msgstr "{attempts, plural, other {最多尝试 # 次}}"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:884
+msgid "{attentionCount, plural, one {# needs attention} other {# need attention}}"
+msgstr "{attentionCount, plural, other {# 位需要关注}}"
 
 #: src/components/config/templates/template-card.tsx:114
 msgid "{blockingCount, plural, one {\"{name}\" is used by # streamer. Change its template or delete it before deleting this template.} other {\"{name}\" is used by # streamers. Change their template or delete them before deleting this template.}}"
@@ -397,6 +445,18 @@ msgstr "{charCount} / {MIN_CLOUD_BACKUP_PASSPHRASE_CHARS}+ 字符"
 #: src/components/sessions/danmu-stats-panel.tsx:333
 msgid "{chat} chat · {gift} gift"
 msgstr "{chat} 条弹幕 · {gift} 个礼物"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1213
+msgid "{completed} completed"
+msgstr "{completed} 已完成"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1216
+msgid "{completed} completed · 0 failed"
+msgstr "{completed} 已完成 · 0 失败"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1226
+msgid "{completed} completed · Click to inspect"
+msgstr "{completed} 已完成 · 点击排查"
 
 #: src/components/credential-attention-indicator.tsx:45
 msgid "{count, plural, one {# account needs attention} other {# accounts need attention}}"
@@ -476,6 +536,10 @@ msgstr "{engine} 设置"
 msgid "{existingBackupCount} snapshots found"
 msgstr "发现 {existingBackupCount} 份快照"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1193
+msgid "{failed, plural, one {# failed} other {# failed}}"
+msgstr "{failed, plural, other {# 个失败}}"
+
 #: src/components/credentials/account-usage.tsx:319
 msgid "{failures, plural, one {# failed refresh} other {# failed refreshes in a row}}"
 msgstr "{failures, plural, other {连续 # 次刷新失败}}"
@@ -491,7 +555,7 @@ msgstr "{first} 等 {others} 个文件"
 
 #: src/components/health/storage-usage-card.tsx:133
 #: src/components/notifications/browser-notification-listener.tsx:83
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:270
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:979
 msgid "{free} free"
 msgstr "剩余 {free}"
 
@@ -514,6 +578,19 @@ msgstr "{linesTotal, plural, other {# 行}}"
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:364
 msgid "{maps} stream maps"
 msgstr "{maps} 个流映射"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:879
+msgid "{monitoredCount} monitored"
+msgstr "共 {monitoredCount} 位监控中"
+
+#. placeholder {0}: summary.disabled
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:877
+msgid "{monitoredCount} monitored · {0} disabled"
+msgstr "{monitoredCount} 监控中 · {0} 已禁用"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:621
+msgid "{monitoredStreamerCount, plural, one {Monitoring # streamer for live streams} other {Monitoring # streamers for live streams}}"
+msgstr "{monitoredStreamerCount, plural, other {正在监控 # 位主播，开播后将自动开始录制}}"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:156
 msgid "{multiThreadStreams} streams"
@@ -556,13 +633,34 @@ msgstr "{pct}% 屏高"
 msgid "{pending, plural, one {# queued upload} other {# queued uploads}}"
 msgstr "{pending, plural, other {# 个上传排队中}}"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1201
+msgid "{pending} pending"
+msgstr "{pending} 待处理"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1215
+msgid "{pending} pending · {completed} completed"
+msgstr "{pending} 待处理 · {completed} 已完成"
+
 #: src/components/upload-status-indicator.tsx:135
 msgid "{pending} queued"
 msgstr "{pending} 个排队中"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1199
+msgid "{processing} processing"
+msgstr "{processing} 处理中"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1212
+msgid "{processing} processing · {pending} pending"
+msgstr "{processing} 处理中 · {pending} 待处理"
+
 #: src/components/notifications/browser-notification-listener.tsx:87
 msgid "{queued} jobs queued"
 msgstr "{queued} 个任务排队中"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:747
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:753
+msgid "{queuedCount} queued"
+msgstr "{queuedCount} 排队"
 
 #: src/components/credentials/account-usage.tsx:231
 msgid "{recordings, plural, one {# live recording} other {# live recordings}}"
@@ -1061,7 +1159,7 @@ msgstr "生效日期"
 msgid "Active Download"
 msgstr "正在录制"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:358
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:555
 msgid "Active Recordings"
 msgstr "正在录制"
 
@@ -1112,6 +1210,10 @@ msgstr "添加一个流以开始观看会话。"
 #: src/components/streamers/streamer-editor.tsx:224
 msgid "Add a streamer"
 msgstr "添加主播"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:898
+msgid "Add a streamer to start"
+msgstr "添加主播开始录制"
 
 #: src/components/credentials/credential-selection-editor.tsx:389
 #: src/components/credentials/credential-selection-editor.tsx:392
@@ -1287,6 +1389,7 @@ msgstr "添加流"
 msgid "Add stream room and Web UI quick-open links below cards."
 msgstr "在卡片底部添加直播间与 Web 界面快捷跳转按钮。"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:634
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:697
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:716
 msgid "Add Streamer"
@@ -1486,6 +1589,10 @@ msgstr "所有文件"
 #: src/components/pipeline/workflows/flow-editor/start-node.tsx:51
 msgid "All files from stream"
 msgstr "本场直播的全部文件"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:892
+msgid "All healthy"
+msgstr "全部状态正常"
 
 #: src/components/logging/log-viewer.tsx:386
 msgid "All Levels"
@@ -2102,6 +2209,11 @@ msgstr "均值 {averagePerMinute}"
 #: src/components/sessions/danmu-stats-panel.tsx:471
 msgid "Avg / min"
 msgstr "平均/分钟"
+
+#. placeholder {0}: formatLocalizedDuration( stats.avg_duration_secs, i18n.locale, )
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1231
+msgid "Avg. {0}"
+msgstr "平均耗时 {0}"
 
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:443
 msgid "Avg. Duration"
@@ -3413,7 +3525,6 @@ msgstr "完整流程：重封装、生成缩略图、添加元数据并上传。
 
 #: src/components/downloads/download-card.tsx:171
 #: src/components/pipeline/status-config.ts:179
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:327
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:389
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:494
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:272
@@ -3427,6 +3538,10 @@ msgstr "已完成"
 msgctxt "terminal-cause"
 msgid "Completed"
 msgstr "下载断开"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:542
+msgid "Completed recordings will appear here."
+msgstr "已完成的录制将显示在这里。"
 
 #: src/components/filters/filter-types.ts:57
 msgid "Complex patterns"
@@ -4594,7 +4709,6 @@ msgstr "仪表盘"
 msgid "Data Folder"
 msgstr "数据文件夹"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:250
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:353
 msgid "Database"
 msgstr "数据库"
@@ -5374,7 +5488,8 @@ msgstr "已断开"
 msgid "Discontinuity"
 msgstr "不连续"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:266
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:930
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:963
 msgid "Disk"
 msgstr "磁盘"
 
@@ -5519,7 +5634,6 @@ msgstr "录制引擎（FFmpeg、Streamlink、Mesio）"
 msgid "Download failed: {0}"
 msgstr "下载失败：{0}"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:258
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:354
 msgid "Download Manager"
 msgstr "下载管理"
@@ -6509,7 +6623,6 @@ msgstr "五"
 #: src/components/pipeline/jobs/job-uploads-card.tsx:52
 #: src/components/pipeline/status-config.ts:181
 #: src/components/upload-status-indicator.tsx:413
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:338
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:395
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:503
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:96
@@ -6719,7 +6832,7 @@ msgstr "从 URL 提取名称失败"
 msgid "Failed to import configuration"
 msgstr "导入配置失败"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:376
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:580
 msgid "Failed to load active recordings"
 msgstr "加载正在录制的主播失败"
 
@@ -6784,10 +6897,6 @@ msgstr "加载日志配置失败"
 msgid "Failed to load outputs"
 msgstr "加载媒体输出失败"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:291
-msgid "Failed to load pipeline statistics"
-msgstr "加载处理管道统计失败"
-
 #: src/routes/_authed/_dashboard/config/platforms/index.lazy.tsx:78
 msgid "Failed to load platforms"
 msgstr "加载平台失败"
@@ -6815,10 +6924,6 @@ msgstr "加载主播失败"
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:77
 msgid "Failed to load system health"
 msgstr "加载系统健康状态失败"
-
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:187
-msgid "Failed to load system status"
-msgstr "加载系统状态失败"
 
 #: src/components/config/templates/template-card.tsx:105
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:141
@@ -6915,6 +7020,10 @@ msgstr "重试下载失败"
 #: src/components/pipeline/jobs/use-job-actions.ts:37
 msgid "Failed to retry job"
 msgstr "重试处理任务失败"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:266
+msgid "Failed to retry pipelines"
+msgstr "重试管道失败"
 
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:95
 msgid "Failed to retry steps"
@@ -7990,6 +8099,10 @@ msgstr "请求头与代理"
 msgid "Health"
 msgstr "健康"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:408
+msgid "Health unavailable · Retry"
+msgstr "状态暂不可用 · 重试"
+
 #: src/lib/health-status.ts:31
 msgid "Healthy"
 msgstr "正常"
@@ -8309,6 +8422,10 @@ msgstr "ID：{jobId}"
 #: src/components/config/engines/engine-editor.tsx:199
 msgid "Identity and type of the engine."
 msgstr "引擎的身份与类型。"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:729
+msgid "Idle"
+msgstr "空闲"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:501
 msgid "Idle Connection Timeout (ms)"
@@ -9127,6 +9244,10 @@ msgstr "直播"
 msgid "LIVE"
 msgstr "直播中"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:707
+msgid "Live Bandwidth"
+msgstr "实时带宽"
+
 #: src/components/notifications/forms/telegram-form.tsx:280
 msgid "Live cover photo"
 msgstr "开播封面图"
@@ -9898,6 +10019,11 @@ msgstr "星期一"
 msgid "Monitor and manage processing jobs"
 msgstr "监控并管理处理任务"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:814
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:844
+msgid "Monitored Streamers"
+msgstr "监控主播"
+
 #: src/components/config/global/network-system-card.tsx:58
 #: src/components/config/shared/monitoring-check-card.tsx:58
 msgid "Monitoring"
@@ -10323,7 +10449,11 @@ msgstr "无操作"
 msgid "No actions in this stage"
 msgstr "此阶段暂无操作"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:410
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:756
+msgid "No active downloads"
+msgstr "当前无活跃下载"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:616
 msgid "No active recordings"
 msgstr "暂无正在录制"
 
@@ -10555,6 +10685,7 @@ msgstr "未发现处理管道 DAG。"
 msgid "No pipeline jobs yet"
 msgstr "暂无处理任务"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:248
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:250
 msgid "No pipelines were retried"
 msgstr "没有重试任何处理任务"
@@ -10695,6 +10826,7 @@ msgid "No steps defined here — recordings follow the platform or global post-p
 msgstr "此处未定义步骤——录制文件将沿用平台或全局的后处理设置。"
 
 #: src/components/config/templates/template-card.tsx:210
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:866
 msgid "No streamers"
 msgstr "无主播"
 
@@ -10835,7 +10967,9 @@ msgstr "普通"
 msgid "Normal+"
 msgstr "普通+"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:455
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:822
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:938
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1120
 msgid "Not available"
 msgstr "不可用"
 
@@ -11518,10 +11652,6 @@ msgstr "仅输出字幕"
 msgid "Outside Schedule"
 msgstr "不在计划时间内"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:203
-msgid "Overall Health"
-msgstr "总体健康"
-
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:161
 msgid "Overall system status"
 msgstr "整体系统状态"
@@ -11874,10 +12004,6 @@ msgstr "待确认"
 msgid "Pending Error Clears"
 msgstr "待清除错误"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:305
-msgid "Pending Jobs"
-msgstr "待处理任务"
-
 #: src/components/shared/list-pagination.tsx:105
 msgid "Per page:"
 msgstr "每页："
@@ -11935,6 +12061,8 @@ msgstr "选择一个或多个现成配方，或回答几个简单问题自动生
 #: src/components/config/shared-config-editor.tsx:376
 #: src/components/layout/site-header.tsx:61
 #: src/lib/menu-list.ts:78
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1112
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1160
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
 msgid "Pipeline"
 msgstr "处理管道"
@@ -12020,10 +12148,6 @@ msgstr "管道队列严重积压"
 #: src/lib/notification-event-types.ts:27
 msgid "Pipeline started"
 msgstr "管道开始"
-
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:285
-msgid "Pipeline Statistics"
-msgstr "处理管道统计"
 
 #: src/components/config/global/concurrency-card.tsx:277
 msgid "Pipeline Timeouts"
@@ -12535,7 +12659,6 @@ msgid "Processed Segment TTL (ms)"
 msgstr "已处理分段 TTL（毫秒）"
 
 #: src/components/pipeline/status-config.ts:173
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:316
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:88
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:422
 msgid "Processing"
@@ -12702,6 +12825,10 @@ msgstr "查询参数"
 #: src/components/pipeline/jobs/job-progress-panel.tsx:117
 msgid "Queue"
 msgstr "队列"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1203
+msgid "Queue idle"
+msgstr "队列空闲"
 
 #: src/components/pipeline/status-config.ts:175
 #: src/components/streamers/card/use-streamer-status.tsx:376
@@ -12896,6 +13023,10 @@ msgstr "没有从前面的步骤收到文件。"
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:271
 msgid "Recent notification events persisted by the backend"
 msgstr "后端持久化的最近通知事件"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:480
+msgid "Recent Recordings"
+msgstr "近期录播"
 
 #: src/components/streamers/edit/recent-sessions-list.tsx:37
 msgid "Recent Sessions"
@@ -13707,6 +13838,10 @@ msgstr "重试延迟（ms）"
 #: src/components/downloads/retry-download-dialog.tsx:199
 msgid "Retry Download"
 msgstr "重试下载"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:427
+msgid "Retry Failed"
+msgstr "重试失败"
 
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:334
 msgid "Retry Job"
@@ -15631,7 +15766,7 @@ msgstr "主播更新成功"
 msgid "Streamers"
 msgstr "主播"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:413
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:627
 msgid "Streamers currently live will appear here."
 msgstr "当前正在直播的主播会显示在这里。"
 
@@ -15842,9 +15977,14 @@ msgid "System & alerts topic ID"
 msgstr "系统与告警话题 ID"
 
 #: src/lib/menu-list.ts:122
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:437
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:125
 msgid "System Health"
 msgstr "系统健康"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:324
+msgid "System Overview"
+msgstr "系统概览"
 
 #: src/components/notifications/events/payload-preview.tsx:58
 #: src/components/proxies/proxies-panel.tsx:47
@@ -15859,10 +15999,6 @@ msgstr "系统正在关闭"
 #: src/lib/notification-event-types.ts:39
 msgid "System started"
 msgstr "系统已启动"
-
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:171
-msgid "System Status"
-msgstr "系统状态"
 
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:52
 msgid "System-wide preferences"
@@ -17110,6 +17246,7 @@ msgid "Until"
 msgstr "直到"
 
 #: src/components/sessions/session-card.tsx:188
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1328
 msgid "Untitled Stream"
 msgstr "无标题直播"
 
@@ -17138,7 +17275,6 @@ msgid "Update your password before continuing to your account."
 msgstr "继续使用账户前，请先修改密码。"
 
 #: src/components/config/backup/restore-shared.tsx:85
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:529
 msgid "Updated"
 msgstr "已更新"
 
@@ -17318,6 +17454,10 @@ msgstr "已上传 / 复制"
 msgid "Uploaded via {0}"
 msgstr "已通过 {0} 上传"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:772
+msgid "Uploading {uploadSpeedText}"
+msgstr "上传 {uploadSpeedText}"
+
 #: src/components/config/backup/cloud-backup-panel.tsx:472
 msgid "Uploading…"
 msgstr "正在上传…"
@@ -17331,9 +17471,9 @@ msgid "Uptime"
 msgstr "运行时间"
 
 #. placeholder {0}: formatLocalizedDuration( health.uptime_secs, i18n.locale, )
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:234
-msgid "Uptime <0>{0}</0>"
-msgstr "运行时间 <0>{0}</0>"
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:381
+msgid "Uptime {0}"
+msgstr "运行 {0}"
 
 #: src/components/notifications/channel-card.tsx:126
 #: src/components/streamers/config/streamer-identity-fields.tsx:73
@@ -17712,7 +17852,8 @@ msgstr "VideoToolbox HEVC"
 msgid "View"
 msgstr "查看"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:368
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:506
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:573
 msgid "View All"
 msgstr "查看全部"
 
@@ -17730,7 +17871,6 @@ msgstr "查看详细日志与输出"
 
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:210
 #: src/components/sessions/session-card.tsx:283
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:180
 msgid "View Details"
 msgstr "查看详情"
 

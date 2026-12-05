@@ -237,6 +237,7 @@ export const PipelineStatsSchema = z.object({
   cancelled_count: z.number(),
   avg_duration_secs: z.number().nullable().optional(),
 });
+export type PipelineStats = z.infer<typeof PipelineStatsSchema>;
 
 // Upload annotation attached to a media output (backend omits the array
 // entirely when empty, hence .default([])).
@@ -275,6 +276,7 @@ export const MediaOutputSummarySchema = z.object({
     )
     .default([]),
 });
+export type MediaOutputSummary = z.infer<typeof MediaOutputSummarySchema>;
 
 // NOTE: This ExtractMetadataResponse is for URL extraction, NOT media file metadata
 export const ExtractMetadataResponseSchema = z.object({

@@ -263,7 +263,7 @@ function NotificationEventsPage() {
   const hasPrev = page > 1;
 
   return (
-    <div className="min-h-screen space-y-6 bg-linear-to-br from-background via-background to-muted/20">
+    <div className="space-y-6">
       <DashboardHeader
         icon={Bell}
         title={<Trans>Notification Events</Trans>}
@@ -377,7 +377,7 @@ function NotificationEventsPage() {
         }
       />
 
-      <div className="p-4 md:px-8 pb-20 space-y-4">
+      <div className="pb-20 space-y-4">
         <AnimatePresence mode="wait">
           {error && !rawEvents ? (
             <QueryError
