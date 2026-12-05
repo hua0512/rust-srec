@@ -6,7 +6,7 @@ Prerequisites for building and testing rust-srec from a clone on Linux, Windows 
 
 | Component | Needs |
 |---|---|
-| Backend and CLIs (`rust-srec`, `strev`, `mesio`, `crates/*`) | Git, [rustup](https://rustup.rs/), a C/C++ compiler |
+| Backend and CLIs (`rust-srec`, `strev`, `mesio`, `danmaku`, `crates/*`) | Git, [rustup](https://rustup.rs/), a C/C++ compiler |
 | Web UI (`rust-srec/frontend`) and docs site (`rust-srec/docs`) | Node.js and pnpm |
 | Desktop app (`rust-srec/src-tauri`) | All of the above, plus the Tauri system libraries for your OS |
 | Tool-gated tests and local recording features | FFmpeg/FFprobe, optionally Streamlink and rclone ([below](#external-tools)) |

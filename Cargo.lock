@@ -1376,7 +1376,7 @@ dependencies = [
 
 [[package]]
 name = "danmaku"
-version = "0.8.0"
+version = "0.1.0"
 dependencies = [
  "bitflags 2.13.2",
  "criterion",
@@ -1396,7 +1396,7 @@ dependencies = [
 
 [[package]]
 name = "danmaku-cli"
-version = "0.8.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "danmaku",

@@ -1,6 +1,6 @@
 ---
 name: release-rust-srec
-description: Plan, draft notes for, prepare, or publish rust-srec application releases and version bumps. Excludes strev/mesio releases.
+description: Plan, draft notes for, prepare, or publish rust-srec application releases and version bumps. Excludes strev/mesio/danmaku releases.
 ---
 
 # Release rust-srec
@@ -18,7 +18,7 @@ This is the canonical application release procedure. Paths below are relative to
 
 - **Version**: root `Cargo.toml` `[workspace.package].version`. Backend and desktop manifests inherit it with `version.workspace = true`; Tauri uses the Cargo fallback. Preserve inheritance instead of adding downstream version literals.
 - **Notes**: `rust-srec/docs/{en,zh}/release-notes/unreleased.md` is the curated draft. Promote its relevant items, verifying them against the changes that will actually be released. Commit subjects alone are not a replacement for user-facing notes.
-- **Tags**: use `rust-srec-vX.Y.Z`. Bare `vX.Y.Z` tags are from another lineage; `strev-v*` and `mesio-v*` are separate releases.
+- **Tags**: use `rust-srec-vX.Y.Z`. Bare `vX.Y.Z` tags are from another lineage; `strev-v*`, `mesio-v*`, and `danmaku-v*` are separate releases.
 - **Release body**: `.github/workflows/release-rust-srec.yml` publishes `rust-srec/docs/release-notes-body.md` directly.
 
 List application tags with `git tag --list 'rust-srec-v*' --sort=-v:refname` and select the applicable release baseline for the target branch. Review `git log <last-tag>..HEAD`; inspect relevant changes and the previous versioned notes when needed. Confirm that claims are present in the target release and have not already been announced; resolve unsupported claims before presenting the notes as ready.

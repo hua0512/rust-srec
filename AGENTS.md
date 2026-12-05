@@ -50,6 +50,7 @@ Run/debug examples:
 cargo run --locked -p rust-srec --bin rust-srec
 cargo run --locked -p strev -- --help
 cargo run --locked -p mesio -- --help
+cargo run --locked -p danmaku-cli -- --help
 ```
 
 Frontend and docs commands are in their respective `AGENTS.md` files. [CONTRIBUTING.md](CONTRIBUTING.md) contains contributor setup and broader local command examples.

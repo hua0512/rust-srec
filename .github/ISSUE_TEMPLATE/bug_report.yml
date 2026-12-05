@@ -30,6 +30,7 @@ body:
         - Desktop (rust-srec/src-tauri)
         - CLI (strev)
         - CLI (mesio)
+        - CLI (danmaku)
         - Workspace crate (crates/*)
         - Docker / deployment
         - Other
