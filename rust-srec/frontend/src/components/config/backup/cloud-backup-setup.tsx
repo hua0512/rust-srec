@@ -1,4 +1,10 @@
-import { useId, useState, type FormEvent } from 'react';
+import {
+  useId,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { msg } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
@@ -6,6 +12,7 @@ import { useLingui } from '@lingui/react';
 import { toast } from 'sonner';
 import {
   AlertCircle,
+  FileUp,
   KeyRound,
   Loader2,
   Lock,
@@ -40,6 +47,10 @@ import {
 } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import { setupCloudBackup } from '@/server/functions/cloudBackups';
+import {
+  extractRecoveryKeyFromText,
+  MAX_RECOVERY_KEY_FILE_BYTES,
+} from './cloud-backup-dialogs';
 import { PassphraseInput } from './passphrase-input';
 
 type SetupPath = 'create' | 'unlock';
@@ -88,6 +99,7 @@ export function CloudBackupSetup({
   const [recoveryNewConfirm, setRecoveryNewConfirm] = useState('');
   const [unlockAutoBackup, setUnlockAutoBackup] = useState(true);
   const [unlockLabel, setUnlockLabel] = useState(initialInstallLabel);
+  const recoveryFileInputRef = useRef<HTMLInputElement>(null);
 
   const createPassId = useId();
   const createConfirmId = useId();
@@ -192,6 +204,32 @@ export function CloudBackupSetup({
   const handleCreateSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     submitCreate(false);
+  };
+
+  const handleRecoveryFileSelect = async (
+    event: ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    if (recoveryFileInputRef.current) {
+      recoveryFileInputRef.current.value = '';
+    }
+    if (!file) return;
+    if (file.size > MAX_RECOVERY_KEY_FILE_BYTES) {
+      toast.error(i18n._(msg`Selected file is too large for a recovery key`));
+      return;
+    }
+    try {
+      const content = await file.text();
+      const extracted = extractRecoveryKeyFromText(content);
+      if (!extracted) {
+        toast.error(i18n._(msg`No recovery key found in the selected file`));
+        return;
+      }
+      setRecoveryKey(extracted);
+      toast.success(i18n._(msg`Recovery key loaded from file`));
+    } catch {
+      toast.error(i18n._(msg`Failed to read recovery key file`));
+    }
   };
 
   const handleUnlockSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -581,12 +619,32 @@ export function CloudBackupSetup({
           ) : (
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <Label
-                  htmlFor={recoveryKeyId}
-                  className="text-xs font-semibold"
-                >
-                  <Trans>Recovery key</Trans>
-                </Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label
+                    htmlFor={recoveryKeyId}
+                    className="text-xs font-semibold"
+                  >
+                    <Trans>Recovery key</Trans>
+                  </Label>
+                  <input
+                    ref={recoveryFileInputRef}
+                    type="file"
+                    accept=".txt,text/plain"
+                    onChange={(event) => void handleRecoveryFileSelect(event)}
+                    className="hidden"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={offline || setupMutation.isPending}
+                    onClick={() => recoveryFileInputRef.current?.click()}
+                    className="h-6 px-2 text-xs gap-1 text-muted-foreground hover:text-foreground"
+                  >
+                    <FileUp className="h-3 w-3" aria-hidden="true" />
+                    <Trans context="cloud-backup">Load .txt</Trans>
+                  </Button>
+                </div>
                 <Input
                   id={recoveryKeyId}
                   value={recoveryKey}

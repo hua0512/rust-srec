@@ -327,7 +327,7 @@ msgstr "{0} fps"
 
 #. placeholder {0}: quota.count
 #. placeholder {1}: quota.max_versions
-#: src/components/config/backup/cloud-backup-panel.tsx:625
+#: src/components/config/backup/cloud-backup-panel.tsx:632
 msgid "{0} of {1} snapshots"
 msgstr "{0} of {1} snapshots"
 
@@ -385,8 +385,8 @@ msgstr "{blockingCount, plural, one {\"{name}\" is used by # streamer. Change it
 msgid "{cancellableCount, plural, one {Cancel # running pipeline} other {Cancel # running pipelines}}"
 msgstr "{cancellableCount, plural, one {Cancel # running pipeline} other {Cancel # running pipelines}}"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:276
-#: src/components/config/backup/cloud-backup-setup.tsx:358
+#: src/components/config/backup/cloud-backup-dialogs.tsx:367
+#: src/components/config/backup/cloud-backup-setup.tsx:390
 msgid "{charCount} / {MIN_CLOUD_BACKUP_PASSPHRASE_CHARS}+ chars"
 msgstr "{charCount} / {MIN_CLOUD_BACKUP_PASSPHRASE_CHARS}+ chars"
 
@@ -468,7 +468,7 @@ msgstr "{displayName} Configuration"
 msgid "{engine} Settings"
 msgstr "{engine} Settings"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:297
+#: src/components/config/backup/cloud-backup-setup.tsx:329
 msgid "{existingBackupCount} snapshots found"
 msgstr "{existingBackupCount} snapshots found"
 
@@ -847,7 +847,7 @@ msgstr "A crash or forced exit stopped these jobs before they could clean up. Th
 msgid "A language tag. Any language is used when none matches."
 msgstr "A language tag. Any language is used when none matches."
 
-#: src/components/config/backup/cloud-backup-setup.tsx:507
+#: src/components/config/backup/cloud-backup-setup.tsx:539
 msgid "A one-time recovery key will be displayed next."
 msgstr "A one-time recovery key will be displayed next."
 
@@ -1448,7 +1448,7 @@ msgid "All"
 msgstr "All"
 
 #. placeholder {0}: sortedBackups.length
-#: src/components/config/backup/cloud-backup-panel.tsx:748
+#: src/components/config/backup/cloud-backup-panel.tsx:755
 msgid "All devices · {0}"
 msgstr "All devices · {0}"
 
@@ -1538,7 +1538,7 @@ msgstr "Also send {0}"
 msgid "Also send video"
 msgstr "Also send video"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:626
+#: src/components/config/backup/cloud-backup-setup.tsx:678
 msgid "Also set a new sync passphrase"
 msgstr "Also set a new sync passphrase"
 
@@ -1559,7 +1559,7 @@ msgstr "AMF H.264"
 msgid "AMF HEVC"
 msgstr "AMF HEVC"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:467
+#: src/components/config/backup/cloud-backup-setup.tsx:499
 msgid "An encryption key already exists for this account"
 msgstr "An encryption key already exists for this account"
 
@@ -1824,9 +1824,9 @@ msgstr "Assign template"
 msgid "at {ts}s"
 msgstr "at {ts}s"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:287
-#: src/components/config/backup/cloud-backup-setup.tsx:372
-#: src/components/config/backup/cloud-backup-setup.tsx:654
+#: src/components/config/backup/cloud-backup-dialogs.tsx:378
+#: src/components/config/backup/cloud-backup-setup.tsx:404
+#: src/components/config/backup/cloud-backup-setup.tsx:706
 msgid "At least 12 characters"
 msgstr "At least 12 characters"
 
@@ -2125,7 +2125,7 @@ msgstr "Back to templates"
 msgid "Back to workflows"
 msgstr "Back to workflows"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:470
+#: src/components/config/backup/cloud-backup-panel.tsx:477
 msgid "Back up now"
 msgstr "Back up now"
 
@@ -2157,7 +2157,6 @@ msgstr "Backoff Multiplier"
 msgid "Backup"
 msgstr "Backup"
 
-#: src/components/config/global/backup-restore-card.tsx:154
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:117
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:120
 msgid "Backup & Restore"
@@ -2620,11 +2619,11 @@ msgstr "C:path1.flv,C:path2.flv"
 msgid "Caching and progress"
 msgstr "Caching and progress"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:324
-#: src/components/config/backup/cloud-backup-dialogs.tsx:514
+#: src/components/config/backup/cloud-backup-dialogs.tsx:415
+#: src/components/config/backup/cloud-backup-dialogs.tsx:605
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:168
 #: src/components/config/engines/engines-panel.tsx:305
-#: src/components/config/global/backup-restore-card.tsx:340
+#: src/components/config/global/backup-restore-card.tsx:445
 #: src/components/config/templates/template-card.tsx:283
 #: src/components/credentials/delete-profile-dialog.tsx:146
 #: src/components/downloads/quick-download-bar.tsx:581
@@ -2786,8 +2785,8 @@ msgstr "Change Password Required"
 msgid "Change source"
 msgstr "Change source"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:248
-#: src/components/config/backup/cloud-backup-panel.tsx:603
+#: src/components/config/backup/cloud-backup-dialogs.tsx:339
+#: src/components/config/backup/cloud-backup-panel.tsx:610
 msgid "Change sync passphrase"
 msgstr "Change sync passphrase"
 
@@ -2997,7 +2996,7 @@ msgstr "Chinese Simplified"
 msgid "Choose a single platform to manage its accounts."
 msgstr "Choose a single platform to manage its accounts."
 
-#: src/components/config/backup/cloud-backup-setup.tsx:266
+#: src/components/config/backup/cloud-backup-setup.tsx:298
 msgid "Choose a sync passphrase and generate a one-time recovery key to start end-to-end encrypted cloud backups."
 msgstr "Choose a sync passphrase and generate a one-time recovery key to start end-to-end encrypted cloud backups."
 
@@ -3031,7 +3030,7 @@ msgstr "Choose how files are transferred to the remote."
 msgid "Choose how files are transferred to the remote. Sync requires multiple batch inputs in a shared directory and updates those files on the remote; other remote files are left untouched."
 msgstr "Choose how files are transferred to the remote. Sync requires multiple batch inputs in a shared directory and updates those files on the remote; other remote files are left untouched."
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:434
+#: src/components/config/backup/cloud-backup-dialogs.tsx:525
 msgid "Choose how to apply this encrypted cloud snapshot to the current server."
 msgstr "Choose how to apply this encrypted cloud snapshot to the current server."
 
@@ -3140,7 +3139,7 @@ msgstr "CLI default"
 msgid "CLI defaults"
 msgstr "CLI defaults"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:825
+#: src/components/config/backup/cloud-backup-panel.tsx:832
 msgid "Click Back up now above to upload your first encrypted snapshot."
 msgstr "Click Back up now above to upload your first encrypted snapshot."
 
@@ -3177,8 +3176,8 @@ msgstr "Clone Template"
 msgid "Cloning..."
 msgstr "Cloning..."
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:504
-#: src/components/config/global/backup-restore-card.tsx:331
+#: src/components/config/backup/cloud-backup-dialogs.tsx:595
+#: src/components/config/global/backup-restore-card.tsx:436
 #: src/components/config/templates/template-card.tsx:250
 #: src/components/credentials/delete-profile-dialog.tsx:123
 #: src/components/notifications/browser-channel-dialog.tsx:206
@@ -3230,31 +3229,31 @@ msgstr "Cloud (Rclone)"
 msgid "Cloud (Rship)"
 msgstr "Cloud (Rship)"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:191
+#: src/components/config/backup/cloud-backup-panel.tsx:195
 msgid "Cloud backup deleted"
 msgstr "Cloud backup deleted"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:319
+#: src/components/config/backup/cloud-backup-panel.tsx:323
 msgid "Cloud backup encryption key created"
 msgstr "Cloud backup encryption key created"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:379
+#: src/components/config/backup/cloud-backup-dialogs.tsx:470
 msgid "Cloud backup restored successfully"
 msgstr "Cloud backup restored successfully"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:668
+#: src/components/config/backup/cloud-backup-panel.tsx:675
 msgid "Cloud backup storage quota"
 msgstr "Cloud backup storage quota"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:635
+#: src/components/config/backup/cloud-backup-panel.tsx:642
 msgid "Cloud backup version quota"
 msgstr "Cloud backup version quota"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:496
+#: src/components/config/backup/cloud-backup-panel.tsx:503
 msgid "Cloud backups paused in offline mode"
 msgstr "Cloud backups paused in offline mode"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:320
+#: src/components/config/backup/cloud-backup-panel.tsx:324
 msgid "Cloud backups unlocked on this device"
 msgstr "Cloud backups unlocked on this device"
 
@@ -3262,11 +3261,11 @@ msgstr "Cloud backups unlocked on this device"
 msgid "Cloud features active until"
 msgstr "Cloud features active until"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:775
+#: src/components/config/backup/cloud-backup-panel.tsx:782
 msgid "Cloud Snapshots"
 msgstr "Cloud Snapshots"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:642
+#: src/components/config/backup/cloud-backup-panel.tsx:649
 msgid "Cloud storage"
 msgstr "Cloud storage"
 
@@ -3474,11 +3473,11 @@ msgstr "Configuration"
 msgid "Configuration copied to clipboard"
 msgstr "Configuration copied to clipboard"
 
-#: src/components/config/global/backup-restore-card.tsx:76
+#: src/components/config/global/backup-restore-card.tsx:79
 msgid "Configuration exported successfully"
 msgstr "Configuration exported successfully"
 
-#: src/components/config/global/backup-restore-card.tsx:103
+#: src/components/config/global/backup-restore-card.tsx:111
 msgid "Configuration imported successfully"
 msgstr "Configuration imported successfully"
 
@@ -3519,7 +3518,7 @@ msgstr "Configure granular options for the selected engine."
 msgid "Configure how you receive alerts in this browser and via system push notifications."
 msgstr "Configure how you receive alerts in this browser and via system push notifications."
 
-#: src/components/config/global/backup-restore-card.tsx:262
+#: src/components/config/global/backup-restore-card.tsx:367
 msgid "Configure how you want to import data from the selected backup file."
 msgstr "Configure how you want to import data from the selected backup file."
 
@@ -3559,7 +3558,7 @@ msgstr "Configured Events"
 msgid "Confirm before quitting during recordings"
 msgstr "Confirm before quitting during recordings"
 
-#: src/components/config/global/backup-restore-card.tsx:355
+#: src/components/config/global/backup-restore-card.tsx:460
 msgid "Confirm Import"
 msgstr "Confirm Import"
 
@@ -3568,8 +3567,8 @@ msgstr "Confirm Import"
 msgid "Confirm new password"
 msgstr "Confirm new password"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:299
-#: src/components/config/backup/cloud-backup-setup.tsx:663
+#: src/components/config/backup/cloud-backup-dialogs.tsx:390
+#: src/components/config/backup/cloud-backup-setup.tsx:715
 msgid "Confirm new sync passphrase"
 msgstr "Confirm new sync passphrase"
 
@@ -3582,11 +3581,11 @@ msgstr "Confirm Password"
 msgid "Confirm password is required"
 msgstr "Confirm password is required"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:530
+#: src/components/config/backup/cloud-backup-dialogs.tsx:621
 msgid "Confirm Restore"
 msgstr "Confirm Restore"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:389
+#: src/components/config/backup/cloud-backup-setup.tsx:421
 msgid "Confirm sync passphrase"
 msgstr "Confirm sync passphrase"
 
@@ -3606,7 +3605,7 @@ msgstr "Connect the desktop app to an existing Rust-Srec server over HTTP or HTT
 msgid "Connect Timeout (ms)"
 msgstr "Connect Timeout (ms)"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:309
+#: src/components/config/backup/cloud-backup-setup.tsx:341
 msgid "Connect to existing backups"
 msgstr "Connect to existing backups"
 
@@ -3776,7 +3775,7 @@ msgstr "Cooling down"
 msgid "Copied"
 msgstr "Copied"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:148
+#: src/components/config/backup/cloud-backup-dialogs.tsx:219
 msgctxt "cloud-backup"
 msgid "Copied"
 msgstr "Copied"
@@ -3794,7 +3793,7 @@ msgstr "Copied!"
 msgid "Copy"
 msgstr "Copy"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:153
+#: src/components/config/backup/cloud-backup-dialogs.tsx:224
 msgctxt "cloud-backup"
 msgid "Copy"
 msgstr "Copy"
@@ -4057,7 +4056,7 @@ msgstr "Create copy"
 msgid "Create Directories"
 msgstr "Create Directories"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:518
+#: src/components/config/backup/cloud-backup-setup.tsx:550
 msgid "Create encryption key"
 msgstr "Create encryption key"
 
@@ -4148,7 +4147,7 @@ msgstr "Created"
 msgid "Created recipe “{0}”"
 msgstr "Created recipe “{0}”"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:513
+#: src/components/config/backup/cloud-backup-setup.tsx:545
 msgid "Creating key…"
 msgstr "Creating key…"
 
@@ -4424,21 +4423,21 @@ msgstr "DAG Configuration"
 msgid "DAG Graph"
 msgstr "DAG Graph"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:436
+#: src/components/config/backup/cloud-backup-panel.tsx:443
 msgid "Daily auto-backup on"
 msgstr "Daily auto-backup on"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:681
-#: src/components/config/backup/cloud-backup-setup.tsx:448
-#: src/components/config/backup/cloud-backup-setup.tsx:723
+#: src/components/config/backup/cloud-backup-panel.tsx:688
+#: src/components/config/backup/cloud-backup-setup.tsx:480
+#: src/components/config/backup/cloud-backup-setup.tsx:775
 msgid "Daily automatic backups"
 msgstr "Daily automatic backups"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:153
+#: src/components/config/backup/cloud-backup-panel.tsx:157
 msgid "Daily automatic backups disabled"
 msgstr "Daily automatic backups disabled"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:152
+#: src/components/config/backup/cloud-backup-panel.tsx:156
 msgid "Daily automatic backups enabled"
 msgstr "Daily automatic backups enabled"
 
@@ -4697,7 +4696,7 @@ msgstr "Delay behind the live edge"
 msgid "Delay between the re-checks used to confirm a streamer has really gone offline."
 msgstr "Delay between the re-checks used to confirm a streamer has really gone offline."
 
-#: src/components/config/backup/cloud-backup-panel.tsx:1016
+#: src/components/config/backup/cloud-backup-panel.tsx:1020
 #: src/components/config/engines/engines-panel.tsx:311
 #: src/components/config/templates/template-card.tsx:162
 #: src/components/config/templates/template-card.tsx:292
@@ -4761,11 +4760,11 @@ msgstr "Delete all"
 msgid "Delete Channel?"
 msgstr "Delete Channel?"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:951
+#: src/components/config/backup/cloud-backup-panel.tsx:958
 msgid "Delete cloud backup"
 msgstr "Delete cloud backup"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:1009
+#: src/components/config/backup/cloud-backup-panel.tsx:1013
 msgid "Delete cloud backup?"
 msgstr "Delete cloud backup?"
 
@@ -5162,31 +5161,26 @@ msgstr "Detecting…"
 msgid "Determined from the URL. Platform settings apply automatically."
 msgstr "Determined from the URL. Platform settings apply automatically."
 
-#. placeholder {0}: status.install_label
-#: src/components/config/backup/cloud-backup-panel.tsx:422
-msgid "Device <0>{0}</0>"
-msgstr "Device <0>{0}</0>"
-
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:269
 msgid "Device ID source"
 msgstr "Device ID source"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:562
+#: src/components/config/backup/cloud-backup-panel.tsx:569
 msgid "Device label"
 msgstr "Device label"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:422
-#: src/components/config/backup/cloud-backup-setup.tsx:697
+#: src/components/config/backup/cloud-backup-setup.tsx:454
+#: src/components/config/backup/cloud-backup-setup.tsx:749
 msgid "Device label (optional)"
 msgstr "Device label (optional)"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:585
-#: src/components/config/backup/cloud-backup-setup.tsx:434
-#: src/components/config/backup/cloud-backup-setup.tsx:709
+#: src/components/config/backup/cloud-backup-panel.tsx:592
+#: src/components/config/backup/cloud-backup-setup.tsx:466
+#: src/components/config/backup/cloud-backup-setup.tsx:761
 msgid "Device label must be at most 128 characters with no control characters."
 msgstr "Device label must be at most 128 characters with no control characters."
 
-#: src/components/config/backup/cloud-backup-panel.tsx:148
+#: src/components/config/backup/cloud-backup-panel.tsx:152
 msgid "Device label updated"
 msgstr "Device label updated"
 
@@ -5259,7 +5253,7 @@ msgctxt "boolean select"
 msgid "Disabled"
 msgstr "Disabled"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:694
+#: src/components/config/backup/cloud-backup-panel.tsx:701
 msgid "Disabled (read-only)"
 msgstr "Disabled (read-only)"
 
@@ -5329,9 +5323,9 @@ msgstr "Does not fit this stage — drop to move anyway"
 msgid "Does not fit this stage."
 msgstr "Does not fit this stage."
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:303
-#: src/components/config/backup/cloud-backup-setup.tsx:403
-#: src/components/config/backup/cloud-backup-setup.tsx:668
+#: src/components/config/backup/cloud-backup-dialogs.tsx:394
+#: src/components/config/backup/cloud-backup-setup.tsx:435
+#: src/components/config/backup/cloud-backup-setup.tsx:720
 msgid "Does not match"
 msgstr "Does not match"
 
@@ -5344,7 +5338,7 @@ msgstr "Dolby Vision (30000)"
 msgid "Done"
 msgstr "Done"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:179
+#: src/components/config/backup/cloud-backup-dialogs.tsx:270
 msgctxt "cloud-backup"
 msgid "Done"
 msgstr "Done"
@@ -5382,6 +5376,11 @@ msgstr "Douyu UHD rate"
 msgid "Download"
 msgstr "Download"
 
+#: src/components/config/backup/cloud-backup-dialogs.tsx:243
+msgctxt "cloud-backup"
+msgid "Download .txt"
+msgstr "Download .txt"
+
 #. placeholder {0}: file.filename
 #: src/components/logging/log-file-browser.tsx:338
 msgid "Download {0}"
@@ -5399,10 +5398,6 @@ msgstr "Download All"
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:247
 msgid "Download and {0} file(s) deleted"
 msgstr "Download and {0} file(s) deleted"
-
-#: src/components/config/global/backup-restore-card.tsx:189
-msgid "Download Backup"
-msgstr "Download Backup"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:315
 #: src/components/config/engines/forms/mesio-sections.tsx:797
@@ -5457,6 +5452,11 @@ msgstr "Download started"
 msgid "Download stream"
 msgstr "Download stream"
 
+#: src/components/config/backup/cloud-backup-dialogs.tsx:238
+msgctxt "cloud-backup"
+msgid "Downloaded"
+msgstr "Downloaded"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:642
 msgid "Downloaded bytes between progress updates. 0 updates on every chunk."
 msgstr "Downloaded bytes between progress updates. 0 updates on every chunk."
@@ -5493,6 +5493,10 @@ msgstr "Drag from edge to link steps"
 msgid "Drive ID Override (Optional)"
 msgstr "Drive ID Override (Optional)"
 
+#: src/components/config/global/backup-restore-card.tsx:306
+msgid "Drop a .json file here or browse"
+msgstr "Drop a .json file here or browse"
+
 #: src/components/config/shared/pipeline-stage-column.tsx:430
 msgid "Drop here to add as a new root step"
 msgstr "Drop here to add as a new root step"
@@ -5504,6 +5508,10 @@ msgstr "Drop here to move to this stage"
 #: src/components/config/shared/pipeline-stage-column.tsx:426
 msgid "Drop here to replace inherited steps with this action"
 msgstr "Drop here to replace inherited steps with this action"
+
+#: src/components/config/global/backup-restore-card.tsx:304
+msgid "Drop JSON backup file to restore"
+msgstr "Drop JSON backup file to restore"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:106
 msgid "Drop Repeated Stream Headers"
@@ -5682,9 +5690,9 @@ msgstr "e.g. hflip,noise=alls=20:allf=t+u"
 msgid "e.g. High Quality Streamlink"
 msgstr "e.g. High Quality Streamlink"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:571
-#: src/components/config/backup/cloud-backup-setup.tsx:430
-#: src/components/config/backup/cloud-backup-setup.tsx:705
+#: src/components/config/backup/cloud-backup-panel.tsx:578
+#: src/components/config/backup/cloud-backup-setup.tsx:462
+#: src/components/config/backup/cloud-backup-setup.tsx:757
 msgid "e.g. Home NAS or Production VPS"
 msgstr "e.g. Home NAS or Production VPS"
 
@@ -5859,11 +5867,11 @@ msgstr "Encoding Preset"
 msgid "Encoding Settings"
 msgstr "Encoding Settings"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:370
+#: src/components/config/backup/cloud-backup-panel.tsx:380
 msgid "Encrypted Cloud Backup"
 msgstr "Encrypted Cloud Backup"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:173
+#: src/components/config/backup/cloud-backup-panel.tsx:177
 msgid "Encrypted cloud backup uploaded"
 msgstr "Encrypted cloud backup uploaded"
 
@@ -5891,11 +5899,11 @@ msgstr "End Time"
 msgid "End time must differ from start time."
 msgstr "End time must differ from start time."
 
-#: src/components/config/backup/cloud-backup-panel.tsx:973
+#: src/components/config/backup/cloud-backup-panel.tsx:980
 msgid "End-to-end encrypted before upload — only ciphertext is stored remotely."
 msgstr "End-to-end encrypted before upload — only ciphertext is stored remotely."
 
-#: src/components/config/backup/cloud-backup-panel.tsx:445
+#: src/components/config/backup/cloud-backup-panel.tsx:452
 msgid "End-to-end encrypted configuration snapshots for safe cross-device migration and disaster recovery."
 msgstr "End-to-end encrypted configuration snapshots for safe cross-device migration and disaster recovery."
 
@@ -5979,6 +5987,10 @@ msgstr "Engine, Output & Workflow"
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:77
 msgid "Engines"
 msgstr "Engines"
+
+#: src/components/config/global/backup-restore-card.tsx:237
+msgid "Engines & proxies"
+msgstr "Engines & proxies"
 
 #: src/routes/_authed/_dashboard/config/language.lazy.tsx:39
 msgid "English (International)"
@@ -6066,7 +6078,7 @@ msgstr "Enter the new credentials in full. Token and login fields left empty are
 msgid "Enter your credentials to access your account"
 msgstr "Enter your credentials to access your account"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:578
+#: src/components/config/backup/cloud-backup-setup.tsx:610
 msgid "Enter your existing sync passphrase"
 msgstr "Enter your existing sync passphrase"
 
@@ -6142,7 +6154,7 @@ msgstr "Event Types"
 msgid "Events"
 msgstr "Events"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:696
+#: src/components/config/backup/cloud-backup-panel.tsx:703
 msgid "Every 24 hours"
 msgstr "Every 24 hours"
 
@@ -6284,13 +6296,21 @@ msgstr "Explicit drive ID passed via -driveId. Overrides the Target Drive select
 msgid "Explore"
 msgstr "Explore"
 
-#: src/components/config/global/backup-restore-card.tsx:170
+#: src/components/config/global/backup-restore-card.tsx:200
+msgid "Export a snapshot to your device or restore configuration from a local JSON file."
+msgstr "Export a snapshot to your device or restore configuration from a local JSON file."
+
+#: src/components/config/global/backup-restore-card.tsx:258
 msgid "Export Configuration"
 msgstr "Export Configuration"
 
-#: src/components/config/global/backup-restore-card.tsx:231
-msgid "Exports include all global settings, platforms, templates, streamers, engines, and notification channels. Sensitive data like passwords might be redacted or encrypted depending on platform settings."
-msgstr "Exports include all global settings, platforms, templates, streamers, engines, and notification channels. Sensitive data like passwords might be redacted or encrypted depending on platform settings."
+#: src/components/config/global/backup-restore-card.tsx:278
+msgid "Export JSON"
+msgstr "Export JSON"
+
+#: src/components/config/global/backup-restore-card.tsx:339
+msgid "Exported JSON files contain platform cookies and saved credentials in plain text — store them safely offline."
+msgstr "Exported JSON files contain platform cookies and saved credentials in plain text — store them safely offline."
 
 #: src/components/config/global/network-system-card.tsx:214
 msgid "External Access"
@@ -6444,11 +6464,11 @@ msgstr "Failed to clone preset: {0}"
 msgid "Failed to clone template: {0}"
 msgstr "Failed to clone template: {0}"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:128
+#: src/components/config/backup/cloud-backup-setup.tsx:134
 msgid "Failed to configure encrypted cloud backups"
 msgstr "Failed to configure encrypted cloud backups"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:79
+#: src/components/config/backup/cloud-backup-dialogs.tsx:137
 msgid "Failed to copy recovery key"
 msgstr "Failed to copy recovery key"
 
@@ -6491,7 +6511,7 @@ msgstr "Failed to create workflow: {0}"
 msgid "Failed to delete channel"
 msgstr "Failed to delete channel"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:195
+#: src/components/config/backup/cloud-backup-panel.tsx:199
 msgid "Failed to delete cloud backup"
 msgstr "Failed to delete cloud backup"
 
@@ -6568,11 +6588,15 @@ msgstr "Failed to download file"
 msgid "Failed to download logs"
 msgstr "Failed to download logs"
 
+#: src/components/config/backup/cloud-backup-dialogs.tsx:148
+msgid "Failed to download recovery key"
+msgstr "Failed to download recovery key"
+
 #: src/hooks/use-web-push-subscription.ts:156
 msgid "Failed to enable Web Push"
 msgstr "Failed to enable Web Push"
 
-#: src/components/config/global/backup-restore-card.tsx:79
+#: src/components/config/global/backup-restore-card.tsx:82
 msgid "Failed to export configuration"
 msgstr "Failed to export configuration"
 
@@ -6580,7 +6604,7 @@ msgstr "Failed to export configuration"
 msgid "Failed to extract name from URL"
 msgstr "Failed to extract name from URL"
 
-#: src/components/config/global/backup-restore-card.tsx:106
+#: src/components/config/global/backup-restore-card.tsx:114
 msgid "Failed to import configuration"
 msgstr "Failed to import configuration"
 
@@ -6596,11 +6620,11 @@ msgstr "Failed to load API keys"
 msgid "Failed to load check history"
 msgstr "Failed to load check history"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:266
+#: src/components/config/backup/cloud-backup-panel.tsx:270
 msgid "Failed to load cloud backup status"
 msgstr "Failed to load cloud backup status"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:809
+#: src/components/config/backup/cloud-backup-panel.tsx:816
 msgid "Failed to load cloud backups"
 msgstr "Failed to load cloud backups"
 
@@ -6741,6 +6765,10 @@ msgstr "Failed to query aliyunpan status."
 msgid "Failed to query BaiduPCS-Go status."
 msgstr "Failed to query BaiduPCS-Go status."
 
+#: src/components/config/backup/cloud-backup-setup.tsx:225
+msgid "Failed to read recovery key file"
+msgstr "Failed to read recovery key file"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:328
 msgid "Failed to reconnect"
 msgstr "Failed to reconnect"
@@ -6753,7 +6781,7 @@ msgstr "Failed to remove license"
 msgid "Failed to restart Rust-Srec"
 msgstr "Failed to restart Rust-Srec"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:383
+#: src/components/config/backup/cloud-backup-dialogs.tsx:474
 msgid "Failed to restore cloud backup"
 msgstr "Failed to restore cloud backup"
 
@@ -6839,7 +6867,7 @@ msgstr "Failed to switch to local backend"
 msgid "Failed to update channel"
 msgstr "Failed to update channel"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:161
+#: src/components/config/backup/cloud-backup-panel.tsx:165
 msgid "Failed to update cloud backup settings"
 msgstr "Failed to update cloud backup settings"
 
@@ -6898,7 +6926,7 @@ msgstr "Failed to update streamer"
 msgid "Failed to update subscriptions"
 msgstr "Failed to update subscriptions"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:226
+#: src/components/config/backup/cloud-backup-dialogs.tsx:317
 msgid "Failed to update sync passphrase"
 msgstr "Failed to update sync passphrase"
 
@@ -6912,7 +6940,7 @@ msgstr "Failed to update template: {0}"
 msgid "Failed to update workflow: {0}"
 msgstr "Failed to update workflow: {0}"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:179
+#: src/components/config/backup/cloud-backup-panel.tsx:183
 msgid "Failed to upload encrypted cloud backup"
 msgstr "Failed to upload encrypted cloud backup"
 
@@ -7109,7 +7137,7 @@ msgstr "Filter settings"
 msgid "Filter settings..."
 msgstr "Filter settings..."
 
-#: src/components/config/backup/cloud-backup-panel.tsx:734
+#: src/components/config/backup/cloud-backup-panel.tsx:741
 msgid "Filter snapshots by device"
 msgstr "Filter snapshots by device"
 
@@ -7166,7 +7194,7 @@ msgstr "Fine tune brand and surface colors."
 msgid "Finish this file and continue recording at the next safe boundary."
 msgstr "Finish this file and continue recording at the next safe boundary."
 
-#: src/components/config/backup/cloud-backup-setup.tsx:263
+#: src/components/config/backup/cloud-backup-setup.tsx:295
 msgid "First device · Create encryption key"
 msgstr "First device · Create encryption key"
 
@@ -7606,6 +7634,7 @@ msgstr "Global Quality (CQP)"
 msgid "Global Quality (ICQ)"
 msgstr "Global Quality (ICQ)"
 
+#: src/components/config/global/backup-restore-card.tsx:219
 #: src/components/pipeline/step-in-use-dialog.tsx:128
 #: src/components/pipeline/step-usage.tsx:78
 #: src/components/proxies/proxy-references.tsx:85
@@ -8096,7 +8125,7 @@ msgstr "HTTP/2 only"
 msgid "https://twitch.tv/..."
 msgstr "https://twitch.tv/..."
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:170
+#: src/components/config/backup/cloud-backup-dialogs.tsx:261
 msgid "I have saved this recovery key in a safe place and understand it will not be shown again."
 msgstr "I have saved this recovery key in a safe place and understand it will not be shown again."
 
@@ -8169,8 +8198,8 @@ msgstr "Immersive Mode"
 msgid "Import"
 msgstr "Import"
 
-#: src/components/config/global/backup-restore-card.tsx:201
-#: src/components/config/global/backup-restore-card.tsx:252
+#: src/components/config/global/backup-restore-card.tsx:300
+#: src/components/config/global/backup-restore-card.tsx:357
 msgid "Import Configuration"
 msgstr "Import Configuration"
 
@@ -8183,7 +8212,7 @@ msgstr "Import Custom CSS"
 msgid "Import Strategy"
 msgstr "Import Strategy"
 
-#: src/components/config/global/backup-restore-card.tsx:249
+#: src/components/config/global/backup-restore-card.tsx:354
 msgid "Import Successful"
 msgstr "Import Successful"
 
@@ -8195,7 +8224,7 @@ msgstr "Import Theme"
 msgid "Import user accounts and password hashes from the backup. Leave off when restoring across devices to keep existing accounts and passwords."
 msgstr "Import user accounts and password hashes from the backup. Leave off when restoring across devices to keep existing accounts and passwords."
 
-#: src/components/config/global/backup-restore-card.tsx:351
+#: src/components/config/global/backup-restore-card.tsx:456
 msgid "Importing..."
 msgstr "Importing..."
 
@@ -8239,6 +8268,10 @@ msgstr "Include Recording Metadata"
 #: src/components/config/license/license-panel.tsx:469
 msgid "Included features"
 msgstr "Included features"
+
+#: src/components/config/global/backup-restore-card.tsx:213
+msgid "Includes:"
+msgstr "Includes:"
 
 #: src/components/pipeline/workflows/flow-editor/start-node.tsx:53
 msgid "Incoming files"
@@ -8662,7 +8695,7 @@ msgstr "Language"
 msgid "Last Activity"
 msgstr "Last Activity"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:413
+#: src/components/config/backup/cloud-backup-panel.tsx:433
 msgid "Last backup {lastBackupRelative}"
 msgstr "Last backup {lastBackupRelative}"
 
@@ -8699,7 +8732,7 @@ msgstr "Last Error Log"
 msgid "Last refreshed"
 msgstr "Last refreshed"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:538
+#: src/components/config/backup/cloud-backup-panel.tsx:545
 msgid "Last scheduled backup failed"
 msgstr "Last scheduled backup failed"
 
@@ -8712,7 +8745,7 @@ msgstr "Last used"
 msgid "Last verified"
 msgstr "Last verified"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:703
+#: src/components/config/backup/cloud-backup-panel.tsx:710
 msgid "Last: {lastBackupExact}"
 msgstr "Last: {lastBackupExact}"
 
@@ -8721,7 +8754,7 @@ msgstr "Last: {lastBackupExact}"
 msgid "Latency"
 msgstr "Latency"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:896
+#: src/components/config/backup/cloud-backup-panel.tsx:903
 msgctxt "cloud-backup"
 msgid "Latest"
 msgstr "Latest"
@@ -8867,8 +8900,8 @@ msgstr "Light"
 
 #. placeholder {0}: formatBytes(quota.max_total_bytes)
 #. placeholder {0}: quota.max_versions
-#: src/components/config/backup/cloud-backup-panel.tsx:619
-#: src/components/config/backup/cloud-backup-panel.tsx:646
+#: src/components/config/backup/cloud-backup-panel.tsx:626
+#: src/components/config/backup/cloud-backup-panel.tsx:653
 msgid "Limit {0}"
 msgstr "Limit {0}"
 
@@ -9000,6 +9033,11 @@ msgstr "Live Start Position"
 msgid "Live Stream Full Archive"
 msgstr "Live Stream Full Archive"
 
+#: src/components/config/backup/cloud-backup-setup.tsx:639
+msgctxt "cloud-backup"
+msgid "Load .txt"
+msgstr "Load .txt"
+
 #: src/components/danmu/danmu-viewer.tsx:269
 msgid "Loading Danmu"
 msgstr "Loading Danmu"
@@ -9054,6 +9092,10 @@ msgstr "Local Archive"
 #: src/components/pipeline/pipeline-outcome-bar.tsx:89
 msgid "Local copies after upload"
 msgstr "Local copies after upload"
+
+#: src/components/config/global/backup-restore-card.tsx:190
+msgid "Local File Backup"
+msgstr "Local File Backup"
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:726
 msgid "Local Folders"
@@ -9277,10 +9319,6 @@ msgstr "Manage Subscriptions"
 msgid "Manage where system notifications are sent"
 msgstr "Manage where system notifications are sent"
 
-#: src/components/config/global/backup-restore-card.tsx:155
-msgid "Manage your application configuration."
-msgstr "Manage your application configuration."
-
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:298
 msgid "Manage your monitored channels and downloads"
 msgstr "Manage your monitored channels and downloads"
@@ -9305,7 +9343,7 @@ msgstr "Manifest refresh"
 msgid "Manifest Timeout (ms)"
 msgstr "Manifest Timeout (ms)"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:438
+#: src/components/config/backup/cloud-backup-panel.tsx:445
 msgid "Manual backups only"
 msgstr "Manual backups only"
 
@@ -9317,7 +9355,7 @@ msgstr "Manual cut"
 msgid "Manual job"
 msgstr "Manual job"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:698
+#: src/components/config/backup/cloud-backup-panel.tsx:705
 msgid "Manual only"
 msgstr "Manual only"
 
@@ -9333,7 +9371,7 @@ msgstr "Marked all as read"
 msgid "Match Strategy"
 msgstr "Match Strategy"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:401
+#: src/components/config/backup/cloud-backup-setup.tsx:433
 msgid "Matches"
 msgstr "Matches"
 
@@ -9347,7 +9385,7 @@ msgid "Max {0}"
 msgstr "Max {0}"
 
 #. placeholder {0}: formatBytes(quota.max_backup_bytes)
-#: src/components/config/backup/cloud-backup-panel.tsx:656
+#: src/components/config/backup/cloud-backup-panel.tsx:663
 msgid "max {0} each"
 msgstr "max {0} each"
 
@@ -9990,7 +10028,7 @@ msgctxt "an account never used or checked"
 msgid "Never"
 msgstr "Never"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:705
+#: src/components/config/backup/cloud-backup-panel.tsx:712
 msgctxt "cloud-backup"
 msgid "Never backed up"
 msgstr "Never backed up"
@@ -10030,8 +10068,8 @@ msgstr "New Preset Name"
 msgid "New recording filter"
 msgstr "New recording filter"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:263
-#: src/components/config/backup/cloud-backup-setup.tsx:644
+#: src/components/config/backup/cloud-backup-dialogs.tsx:354
+#: src/components/config/backup/cloud-backup-setup.tsx:696
 msgid "New sync passphrase"
 msgstr "New sync passphrase"
 
@@ -10122,7 +10160,7 @@ msgstr "No chat on this platform"
 msgid "No chat processing"
 msgstr "No chat processing"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:821
+#: src/components/config/backup/cloud-backup-panel.tsx:828
 msgid "No cloud backups yet"
 msgstr "No cloud backups yet"
 
@@ -10405,6 +10443,10 @@ msgstr "No recipes found"
 msgid "No recipes yet"
 msgstr "No recipes yet"
 
+#: src/components/config/backup/cloud-backup-setup.tsx:219
+msgid "No recovery key found in the selected file"
+msgstr "No recovery key found in the selected file"
+
 #: src/components/danmu/danmu-viewer.tsx:306
 msgid "No results found"
 msgstr "No results found"
@@ -10437,7 +10479,7 @@ msgstr "No sessions match the current search or filters."
 msgid "No settings match the current filter."
 msgstr "No settings match the current filter."
 
-#: src/components/config/backup/cloud-backup-panel.tsx:415
+#: src/components/config/backup/cloud-backup-panel.tsx:435
 msgid "No snapshots uploaded yet"
 msgstr "No snapshots uploaded yet"
 
@@ -10863,7 +10905,7 @@ msgstr "Office proxy"
 msgid "Offline"
 msgstr "Offline"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:378
+#: src/components/config/backup/cloud-backup-panel.tsx:388
 msgctxt "cloud-backup"
 msgid "Offline"
 msgstr "Offline"
@@ -10888,9 +10930,9 @@ msgstr "Offline Detection"
 msgid "Offline Detection Count"
 msgstr "Offline Detection Count"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:499
-msgid "Offline license mode is active, so no remote cloud backup requests will be sent. You can continue using local JSON export and import above."
-msgstr "Offline license mode is active, so no remote cloud backup requests will be sent. You can continue using local JSON export and import above."
+#: src/components/config/backup/cloud-backup-panel.tsx:506
+msgid "Offline license mode is active, so no remote cloud backup requests will be sent. You can continue using local JSON export and import below."
+msgstr "Offline license mode is active, so no remote cloud backup requests will be sent. You can continue using local JSON export and import below."
 
 #: src/components/config/license/license-panel.tsx:373
 msgid "Offline mode"
@@ -11322,7 +11364,7 @@ msgstr "Overwrite Existing"
 msgid "Overwrite existing .ass files"
 msgstr "Overwrite existing .ass files"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:760
+#: src/components/config/backup/cloud-backup-setup.tsx:812
 msgid "Overwrite existing cloud encryption key?"
 msgstr "Overwrite existing cloud encryption key?"
 
@@ -11332,7 +11374,7 @@ msgstr "Overwrite existing cloud encryption key?"
 msgid "Overwrite existing files"
 msgstr "Overwrite existing files"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:497
+#: src/components/config/backup/cloud-backup-setup.tsx:529
 msgid "Overwrite existing key…"
 msgstr "Overwrite existing key…"
 
@@ -11342,7 +11384,7 @@ msgstr "Overwrite existing key…"
 msgid "Overwrite Files"
 msgstr "Overwrite Files"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:768
+#: src/components/config/backup/cloud-backup-setup.tsx:820
 msgid "Overwrite key"
 msgstr "Overwrite key"
 
@@ -11446,8 +11488,8 @@ msgstr "Pass Non-Video Files On"
 msgid "Passed on unchanged to the next steps."
 msgstr "Passed on unchanged to the next steps."
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:291
-#: src/components/config/backup/cloud-backup-setup.tsx:376
+#: src/components/config/backup/cloud-backup-dialogs.tsx:382
+#: src/components/config/backup/cloud-backup-setup.tsx:408
 msgid "Passphrase exceeds the 1024-byte maximum length."
 msgstr "Passphrase exceeds the 1024-byte maximum length."
 
@@ -11850,6 +11892,10 @@ msgstr "platforms"
 msgid "Platforms"
 msgstr "Platforms"
 
+#: src/components/config/global/backup-restore-card.tsx:225
+msgid "Platforms & templates"
+msgstr "Platforms & templates"
+
 #: src/components/downloads/download-card.tsx:454
 #: src/components/downloads/download-card.tsx:550
 #: src/components/sessions/overview-tab.tsx:219
@@ -11940,7 +11986,7 @@ msgstr "Please fix validation errors"
 msgid "Please restart the system to ensure all configuration changes are fully applied."
 msgstr "Please restart the system to ensure all configuration changes are fully applied."
 
-#: src/components/config/global/backup-restore-card.tsx:115
+#: src/components/config/global/backup-restore-card.tsx:122
 msgid "Please select a JSON file"
 msgstr "Please select a JSON file"
 
@@ -12321,7 +12367,7 @@ msgstr "Proportional Unicode"
 msgid "Proportional Unicode (default)"
 msgstr "Proportional Unicode (default)"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:396
+#: src/components/config/backup/cloud-backup-panel.tsx:406
 msgctxt "cloud-backup"
 msgid "Protected"
 msgstr "Protected"
@@ -12506,12 +12552,12 @@ msgstr "Re-encode each part to compact H.265 MP4 and remove the original file to
 msgid "Re-encode for smaller files (uses more CPU)"
 msgstr "Re-encode for smaller files (uses more CPU)"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:313
-#: src/components/config/backup/cloud-backup-setup.tsx:680
+#: src/components/config/backup/cloud-backup-dialogs.tsx:404
+#: src/components/config/backup/cloud-backup-setup.tsx:732
 msgid "Re-enter new passphrase"
 msgstr "Re-enter new passphrase"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:414
+#: src/components/config/backup/cloud-backup-setup.tsx:446
 msgid "Re-enter sync passphrase"
 msgstr "Re-enter sync passphrase"
 
@@ -12519,7 +12565,7 @@ msgstr "Re-enter sync passphrase"
 msgid "Re-wrap into MP4 with no quality loss"
 msgstr "Re-wrap into MP4 with no quality loss"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:629
+#: src/components/config/backup/cloud-backup-setup.tsx:681
 msgid "Re-wrap your existing backup key with a new passphrase without affecting previously uploaded snapshots."
 msgstr "Re-wrap your existing backup key with a new passphrase without affecting previously uploaded snapshots."
 
@@ -12551,12 +12597,12 @@ msgstr "Read-only — sessions and non-sensitive status"
 msgid "Read-only keys can inspect sessions, danmu, pipeline totals, and notification events. Configuration and other sensitive tools require a full-access key."
 msgstr "Read-only keys can inspect sessions, danmu, pipeline totals, and notification events. Configuration and other sensitive tools require a full-access key."
 
-#: src/components/config/backup/cloud-backup-panel.tsx:385
+#: src/components/config/backup/cloud-backup-panel.tsx:395
 msgctxt "cloud-backup"
 msgid "Read-only recovery"
 msgstr "Read-only recovery"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:512
+#: src/components/config/backup/cloud-backup-panel.tsx:519
 msgid "Read-only recovery window"
 msgstr "Read-only recovery window"
 
@@ -12794,14 +12840,22 @@ msgstr "Records the broadcaster's own stream from BIGO's app servers, in its ori
 msgid "Recovering"
 msgstr "Recovering"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:562
-#: src/components/config/backup/cloud-backup-setup.tsx:588
+#: src/components/config/backup/cloud-backup-setup.tsx:594
+#: src/components/config/backup/cloud-backup-setup.tsx:621
 msgid "Recovery key"
 msgstr "Recovery key"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:77
+#: src/components/config/backup/cloud-backup-dialogs.tsx:135
 msgid "Recovery key copied"
 msgstr "Recovery key copied"
+
+#: src/components/config/backup/cloud-backup-dialogs.tsx:146
+msgid "Recovery key downloaded"
+msgstr "Recovery key downloaded"
+
+#: src/components/config/backup/cloud-backup-setup.tsx:223
+msgid "Recovery key loaded from file"
+msgstr "Recovery key loaded from file"
 
 #: src/components/downloads/headers-editor.tsx:61
 msgid "Referer"
@@ -12818,7 +12872,7 @@ msgstr "Refine and sort streamers"
 msgid "Refresh"
 msgstr "Refresh"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:797
+#: src/components/config/backup/cloud-backup-panel.tsx:804
 msgctxt "cloud-backup"
 msgid "Refresh"
 msgstr "Refresh"
@@ -13301,12 +13355,12 @@ msgstr "Restart rust-srec after saving for the new timeouts to take effect."
 msgid "Restart the download or replace an expired stream URL and custom headers."
 msgstr "Restart the download or replace an expired stream URL and custom headers."
 
-#: src/components/config/backup/cloud-backup-panel.tsx:944
+#: src/components/config/backup/cloud-backup-panel.tsx:951
 msgctxt "cloud-backup"
 msgid "Restore"
 msgstr "Restore"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:424
+#: src/components/config/backup/cloud-backup-dialogs.tsx:515
 msgid "Restore Cloud Backup"
 msgstr "Restore Cloud Backup"
 
@@ -13314,15 +13368,11 @@ msgstr "Restore Cloud Backup"
 msgid "Restore defaults"
 msgstr "Restore defaults"
 
-#: src/components/config/global/backup-restore-card.tsx:204
-msgid "Restore from a backup file"
-msgstr "Restore from a backup file"
-
 #: src/components/config/backup/restore-shared.tsx:293
 msgid "Restore Options"
 msgstr "Restore Options"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:421
+#: src/components/config/backup/cloud-backup-dialogs.tsx:512
 msgid "Restore Successful"
 msgstr "Restore Successful"
 
@@ -13334,7 +13384,7 @@ msgstr "Restore user accounts"
 msgid "Restoring user accounts replaces matching passwords (and removes omitted accounts in Replace All mode). Servers reject backups containing accounts whose default password has not been changed."
 msgstr "Restoring user accounts replaces matching passwords (and removes omitted accounts in Replace All mode). Servers reject backups containing accounts whose default password has not been changed."
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:526
+#: src/components/config/backup/cloud-backup-dialogs.tsx:617
 msgid "Restoring…"
 msgstr "Restoring…"
 
@@ -13358,6 +13408,11 @@ msgstr "RESUMED START"
 #: src/components/streamers/card/use-streamer-status.tsx:221
 msgid "Resuming in"
 msgstr "Resuming in"
+
+#. placeholder {0}: quota.max_versions
+#: src/components/config/backup/cloud-backup-panel.tsx:987
+msgid "Retains up to {0} snapshots"
+msgstr "Retains up to {0} snapshots"
 
 #: src/components/config/global/retention-card.tsx:20
 msgid "Retention"
@@ -13650,7 +13705,7 @@ msgstr "Saturday"
 msgid "Save"
 msgstr "Save"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:580
+#: src/components/config/backup/cloud-backup-panel.tsx:587
 msgctxt "cloud-backup"
 msgid "Save"
 msgstr "Save"
@@ -13721,7 +13776,7 @@ msgstr "Save preset"
 msgid "Save recipe"
 msgstr "Save recipe"
 
-#: src/components/config/global/backup-restore-card.tsx:173
+#: src/components/config/global/backup-restore-card.tsx:261
 msgid "Save settings to a JSON file"
 msgstr "Save settings to a JSON file"
 
@@ -13753,7 +13808,7 @@ msgstr "Save with incomplete delete checks?"
 msgid "Save Workflow"
 msgstr "Save Workflow"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:110
+#: src/components/config/backup/cloud-backup-dialogs.tsx:180
 msgid "Save your one-time recovery key"
 msgstr "Save your one-time recovery key"
 
@@ -14176,7 +14231,7 @@ msgstr "Select date range"
 msgid "Select drive"
 msgstr "Select drive"
 
-#: src/components/config/global/backup-restore-card.tsx:223
+#: src/components/config/global/backup-restore-card.tsx:327
 msgid "Select File"
 msgstr "Select File"
 
@@ -14266,8 +14321,8 @@ msgstr "Select your preferred color scheme."
 msgid "Selected"
 msgstr "Selected"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:258
-#: src/components/config/backup/cloud-backup-setup.tsx:304
+#: src/components/config/backup/cloud-backup-setup.tsx:290
+#: src/components/config/backup/cloud-backup-setup.tsx:336
 msgctxt "cloud-backup"
 msgid "Selected"
 msgstr "Selected"
@@ -14284,6 +14339,14 @@ msgstr "Selected accounts are temporarily cooling down after the platform turned
 #: src/components/credentials/account-usage.tsx:338
 msgid "Selected by"
 msgstr "Selected by"
+
+#: src/components/config/global/backup-restore-card.tsx:97
+msgid "Selected file is not valid JSON"
+msgstr "Selected file is not valid JSON"
+
+#: src/components/config/backup/cloud-backup-setup.tsx:212
+msgid "Selected file is too large for a recovery key"
+msgstr "Selected file is too large for a recovery key"
 
 #: src/components/streamers/edit/status-check-history.tsx:351
 msgid "Selected stream"
@@ -14445,7 +14508,7 @@ msgstr "Set up live notifications"
 msgid "Set up live notifications."
 msgstr "Set up live notifications."
 
-#: src/components/config/backup/cloud-backup-setup.tsx:312
+#: src/components/config/backup/cloud-backup-setup.tsx:344
 msgid "Setting up another device or restoring? Unlock your existing cloud backups with your sync passphrase or recovery key."
 msgstr "Setting up another device or restoring? Unlock your existing cloud backups with your sync passphrase or recovery key."
 
@@ -14456,7 +14519,7 @@ msgstr "Setting up another device or restoring? Unlock your existing cloud backu
 msgid "Settings"
 msgstr "Settings"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:482
+#: src/components/config/backup/cloud-backup-panel.tsx:489
 msgctxt "cloud-backup"
 msgid "Settings"
 msgstr "Settings"
@@ -14469,7 +14532,7 @@ msgstr "Settings being removed let go of it once the recordings using them finis
 msgid "Settings updated successfully"
 msgstr "Settings updated successfully"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:403
+#: src/components/config/backup/cloud-backup-panel.tsx:413
 msgctxt "cloud-backup"
 msgid "Setup required"
 msgstr "Setup required"
@@ -14767,7 +14830,7 @@ msgstr "SMTP Host"
 msgid "Snapshot source files before upload"
 msgstr "Snapshot source files before upload"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:830
+#: src/components/config/backup/cloud-backup-panel.tsx:837
 msgid "Snapshots uploaded from any connected device will appear here."
 msgstr "Snapshots uploaded from any connected device will appear here."
 
@@ -15081,7 +15144,7 @@ msgstr "Stopping and saving {0, plural, one {# active recording} other {# active
 msgid "Storage"
 msgstr "Storage"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:123
+#: src/components/config/backup/cloud-backup-dialogs.tsx:193
 msgid "Store it in a password manager or offline backup. If you forget your sync passphrase, this recovery key is the only way to decrypt your cloud backups."
 msgstr "Store it in a password manager or offline backup. If you forget your sync passphrase, this recovery key is the only way to decrypt your cloud backups."
 
@@ -15277,6 +15340,7 @@ msgstr "Streamer updated successfully"
 #: src/components/config/backup/restore-shared.tsx:125
 #: src/components/config/backup/restore-shared.tsx:130
 #: src/components/config/backup/restore-shared.tsx:135
+#: src/components/config/global/backup-restore-card.tsx:231
 #: src/components/layout/site-header.tsx:55
 #: src/components/pipeline/step-in-use-dialog.tsx:113
 #: src/components/proxies/proxy-references.tsx:119
@@ -15433,7 +15497,7 @@ msgstr "Switch to local backend"
 msgid "Switch to the next account when one stops working"
 msgstr "Switch to the next account when one stops working"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:487
+#: src/components/config/backup/cloud-backup-setup.tsx:519
 msgid "Switch to unlock"
 msgstr "Switch to unlock"
 
@@ -15467,13 +15531,13 @@ msgstr "sync"
 msgid "Sync"
 msgstr "Sync"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:345
-#: src/components/config/backup/cloud-backup-setup.tsx:549
-#: src/components/config/backup/cloud-backup-setup.tsx:570
+#: src/components/config/backup/cloud-backup-setup.tsx:377
+#: src/components/config/backup/cloud-backup-setup.tsx:581
+#: src/components/config/backup/cloud-backup-setup.tsx:602
 msgid "Sync passphrase"
 msgstr "Sync passphrase"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:221
+#: src/components/config/backup/cloud-backup-dialogs.tsx:312
 msgid "Sync passphrase updated"
 msgstr "Sync passphrase updated"
 
@@ -15701,11 +15765,11 @@ msgstr "The built-in local backend is saved and takes effect after Rust-Srec res
 msgid "The check failed"
 msgstr "The check failed"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:429
+#: src/components/config/backup/cloud-backup-dialogs.tsx:520
 msgid "The cloud snapshot has been decrypted and applied. Here is a summary of the changes:"
 msgstr "The cloud snapshot has been decrypted and applied. Here is a summary of the changes:"
 
-#: src/components/config/global/backup-restore-card.tsx:257
+#: src/components/config/global/backup-restore-card.tsx:362
 msgid "The configuration has been successfully processed. Here is a summary of the changes:"
 msgstr "The configuration has been successfully processed. Here is a summary of the changes:"
 
@@ -15887,7 +15951,7 @@ msgstr "These steps need {missingToolsLabel}, which were not found on the server
 msgid "These steps will not run"
 msgstr "These steps will not run"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:471
+#: src/components/config/backup/cloud-backup-setup.tsx:503
 msgid "This account already has a cloud backup key (likely set up on another device). Unlock with your existing passphrase or recovery key to keep access to previous snapshots, or overwrite the key to start fresh."
 msgstr "This account already has a cloud backup key (likely set up on another device). Unlock with your existing passphrase or recovery key to keep access to previous snapshots, or overwrite the key to start fresh."
 
@@ -15981,7 +16045,7 @@ msgstr "This license is configured through a server environment variable. Licens
 msgid "This media format is not supported by your browser. Choose another format or browser."
 msgstr "This media format is not supported by your browser. Choose another format or browser."
 
-#: src/components/config/backup/cloud-backup-panel.tsx:1011
+#: src/components/config/backup/cloud-backup-panel.tsx:1015
 msgid "This permanently deletes the selected encrypted snapshot from cloud storage. This action cannot be undone."
 msgstr "This permanently deletes the selected encrypted snapshot from cloud storage. This action cannot be undone."
 
@@ -16013,7 +16077,7 @@ msgstr "This proxy no longer exists. Requests fail until another is chosen."
 msgid "This proxy was changed elsewhere. Close the editor and open it again."
 msgstr "This proxy was changed elsewhere. Close the editor and open it again."
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:113
+#: src/components/config/backup/cloud-backup-dialogs.tsx:183
 msgid "This recovery key is shown only once. You will not be able to view it again after closing this dialog."
 msgstr "This recovery key is shown only once. You will not be able to view it again after closing this dialog."
 
@@ -16030,7 +16094,7 @@ msgstr "This removes {countLabel} from the recording's file list. This action ca
 msgid "This removes the recipe “{0}”. Its stage workflows and any existing streamer or template settings stay intact."
 msgstr "This removes the recipe “{0}”. Its stage workflows and any existing streamer or template settings stay intact."
 
-#: src/components/config/backup/cloud-backup-setup.tsx:762
+#: src/components/config/backup/cloud-backup-setup.tsx:814
 msgid "This replaces the wrapped encryption key stored for your account. Existing cloud backups encrypted with the previous key will no longer be decryptable with the new key."
 msgstr "This replaces the wrapped encryption key stored for your account. Existing cloud backups encrypted with the previous key will no longer be decryptable with the new key."
 
@@ -16683,33 +16747,33 @@ msgstr "Unlimited"
 msgid "Unlimited (0)"
 msgstr "Unlimited (0)"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:749
+#: src/components/config/backup/cloud-backup-setup.tsx:801
 msgid "Unlock cloud backups"
 msgstr "Unlock cloud backups"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:933
+#: src/components/config/backup/cloud-backup-panel.tsx:940
 msgid "Unlock cloud backups first to restore this snapshot"
 msgstr "Unlock cloud backups first to restore this snapshot"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:531
+#: src/components/config/backup/cloud-backup-setup.tsx:563
 msgid "Unlock existing cloud backups"
 msgstr "Unlock existing cloud backups"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:535
+#: src/components/config/backup/cloud-backup-setup.tsx:567
 msgid "Unlock method"
 msgstr "Unlock method"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:744
+#: src/components/config/backup/cloud-backup-setup.tsx:796
 msgid "Unlocking…"
 msgstr "Unlocking…"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:455
-#: src/components/config/backup/cloud-backup-panel.tsx:886
+#: src/components/config/backup/cloud-backup-dialogs.tsx:546
+#: src/components/config/backup/cloud-backup-panel.tsx:893
 msgctxt "cloud-backup"
 msgid "Unnamed device"
 msgstr "Unnamed device"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:768
+#: src/components/config/backup/cloud-backup-panel.tsx:775
 msgid "Unnamed device · {count}"
 msgstr "Unnamed device · {count}"
 
@@ -16745,7 +16809,7 @@ msgstr "Update available"
 msgid "Update notifications are skipped for v{skippedVersion}."
 msgstr "Update notifications are skipped for v{skippedVersion}."
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:336
+#: src/components/config/backup/cloud-backup-dialogs.tsx:427
 msgid "Update passphrase"
 msgstr "Update passphrase"
 
@@ -16784,11 +16848,11 @@ msgstr "Updates expired"
 msgid "Updates included until"
 msgstr "Updates included until"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:251
+#: src/components/config/backup/cloud-backup-dialogs.tsx:342
 msgid "Updating your sync passphrase re-wraps your encryption key. Existing cloud backups remain decryptable and your recovery key does not change."
 msgstr "Updating your sync passphrase re-wraps your encryption key. Existing cloud backups remain decryptable and your recovery key does not change."
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:333
+#: src/components/config/backup/cloud-backup-dialogs.tsx:424
 msgid "Updating…"
 msgstr "Updating…"
 
@@ -16911,8 +16975,8 @@ msgstr "Upload finished files via Rship"
 msgid "Upload finished stream files to cloud storage via rclone and remove local copies after upload."
 msgstr "Upload finished stream files to cloud storage via rclone and remove local copies after upload."
 
-#: src/components/config/backup/cloud-backup-setup.tsx:451
-#: src/components/config/backup/cloud-backup-setup.tsx:726
+#: src/components/config/backup/cloud-backup-setup.tsx:483
+#: src/components/config/backup/cloud-backup-setup.tsx:778
 msgid "Upload one encrypted snapshot every 24 hours"
 msgstr "Upload one encrypted snapshot every 24 hours"
 
@@ -16938,7 +17002,7 @@ msgstr "Uploaded / Copied"
 msgid "Uploaded via {0}"
 msgstr "Uploaded via {0}"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:465
+#: src/components/config/backup/cloud-backup-panel.tsx:472
 msgid "Uploading…"
 msgstr "Uploading…"
 
@@ -17005,10 +17069,6 @@ msgstr "Use here anyway"
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:73
 msgid "Use mobile endpoint for extraction."
 msgstr "Use mobile endpoint for extraction."
-
-#: src/components/config/backup/cloud-backup-panel.tsx:980
-msgid "Use Settings above to rename this device or change your sync passphrase."
-msgstr "Use Settings above to rename this device or change your sync passphrase."
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:407
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:264
@@ -17203,7 +17263,7 @@ msgstr "Version"
 msgid "Version skipped"
 msgstr "Version skipped"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:615
+#: src/components/config/backup/cloud-backup-panel.tsx:622
 msgid "Versions"
 msgstr "Versions"
 
@@ -17632,6 +17692,10 @@ msgstr "workflows"
 msgid "Workflows"
 msgstr "Workflows"
 
+#: src/components/config/global/backup-restore-card.tsx:243
+msgid "Workflows & notifications"
+msgstr "Workflows & notifications"
+
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:433
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:466
 msgctxt "quality"
@@ -17684,7 +17748,7 @@ msgstr "You have unsaved changes. Leave without saving?"
 msgid "Your changes to this configuration will be lost."
 msgstr "Your changes to this configuration will be lost."
 
-#: src/components/config/backup/cloud-backup-setup.tsx:332
+#: src/components/config/backup/cloud-backup-setup.tsx:364
 msgid "Your configuration is encrypted on this server before upload. Save the one-time recovery key shown next — if you lose both your sync passphrase and recovery key, cloud backups cannot be decrypted."
 msgstr "Your configuration is encrypted on this server before upload. Save the one-time recovery key shown next — if you lose both your sync passphrase and recovery key, cloud backups cannot be decrypted."
 
@@ -17696,11 +17760,11 @@ msgstr "Your digital library is currently empty. Start recording to populate you
 msgid "Your plan"
 msgstr "Your plan"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:523
+#: src/components/config/backup/cloud-backup-panel.tsx:530
 msgid "Your subscription is no longer active. Existing cloud backups remain available to unlock, restore, or delete during the retention period, but creating new backups and changing backup settings are disabled."
 msgstr "Your subscription is no longer active. Existing cloud backups remain available to unlock, restore, or delete during the retention period, but creating new backups and changing backup settings are disabled."
 
-#: src/components/config/backup/cloud-backup-panel.tsx:516
+#: src/components/config/backup/cloud-backup-panel.tsx:523
 msgid "Your subscription is no longer active. Existing cloud backups remain available to unlock, restore, or delete until {retentionUntil}, but creating new backups and changing backup settings are disabled."
 msgstr "Your subscription is no longer active. Existing cloud backups remain available to unlock, restore, or delete until {retentionUntil}, but creating new backups and changing backup settings are disabled."
 
@@ -17708,7 +17772,7 @@ msgstr "Your subscription is no longer active. Existing cloud backups remain ava
 msgid "YYYY-MM-DD"
 msgstr "YYYY-MM-DD"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:329
+#: src/components/config/backup/cloud-backup-setup.tsx:361
 msgid "Zero-knowledge end-to-end encryption"
 msgstr "Zero-knowledge end-to-end encryption"
 

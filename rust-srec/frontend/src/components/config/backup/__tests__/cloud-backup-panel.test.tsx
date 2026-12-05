@@ -18,6 +18,10 @@ import {
   setupCloudBackup,
 } from '@/server/functions/cloudBackups';
 import { newQueryClient, renderWithProviders } from '@/test/render';
+import {
+  extractRecoveryKeyFromText,
+  formatRecoveryKeyFile,
+} from '../cloud-backup-dialogs';
 import { CloudBackupPanel } from '../cloud-backup-panel';
 
 vi.mock('sonner', () => ({
@@ -505,5 +509,23 @@ describe('CloudBackupPanel', () => {
     expect(
       screen.queryByRole('button', { name: /MacBook Pro/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it('round-trips recovery key .txt files and rejects prose containing the SRK1 prefix', () => {
+    const sampleKey =
+      'SRK1-AABBCCDD-11223344-55667788-99AABBCC-DDEEFF00-12345678-9ABCDEF0-11223344-CAFEBABE';
+    const fileText = formatRecoveryKeyFile(
+      sampleKey,
+      new Date('2026-12-05T10:00:00.000Z'),
+    );
+    expect(extractRecoveryKeyFromText(fileText)).toBe(sampleKey);
+    expect(
+      extractRecoveryKeyFromText(sampleKey.toLowerCase().replaceAll('-', ' ')),
+    ).toBe(sampleKey.toLowerCase().replaceAll('-', ' '));
+    expect(
+      extractRecoveryKeyFromText(
+        'SRK1 is the prefix for cloud backup recovery keys.',
+      ),
+    ).toBeNull();
   });
 });

@@ -327,7 +327,7 @@ msgstr "{0} 帧/秒"
 
 #. placeholder {0}: quota.count
 #. placeholder {1}: quota.max_versions
-#: src/components/config/backup/cloud-backup-panel.tsx:625
+#: src/components/config/backup/cloud-backup-panel.tsx:632
 msgid "{0} of {1} snapshots"
 msgstr "{0} / {1} 个快照"
 
@@ -385,8 +385,8 @@ msgstr "{blockingCount, plural, other {“{name}”正被 # 个主播使用。�
 msgid "{cancellableCount, plural, one {Cancel # running pipeline} other {Cancel # running pipelines}}"
 msgstr "{cancellableCount, plural, other {取消 # 个运行中的流水线}}"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:276
-#: src/components/config/backup/cloud-backup-setup.tsx:358
+#: src/components/config/backup/cloud-backup-dialogs.tsx:367
+#: src/components/config/backup/cloud-backup-setup.tsx:390
 msgid "{charCount} / {MIN_CLOUD_BACKUP_PASSPHRASE_CHARS}+ chars"
 msgstr "{charCount} / {MIN_CLOUD_BACKUP_PASSPHRASE_CHARS}+ 字符"
 
@@ -468,7 +468,7 @@ msgstr "{displayName} 配置"
 msgid "{engine} Settings"
 msgstr "{engine} 设置"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:297
+#: src/components/config/backup/cloud-backup-setup.tsx:329
 msgid "{existingBackupCount} snapshots found"
 msgstr "发现 {existingBackupCount} 份快照"
 
@@ -847,7 +847,7 @@ msgstr "这些任务因崩溃或强制退出而中断，没来得及清理。这
 msgid "A language tag. Any language is used when none matches."
 msgstr "语言标签。没有匹配时使用任意语言。"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:507
+#: src/components/config/backup/cloud-backup-setup.tsx:539
 msgid "A one-time recovery key will be displayed next."
 msgstr "下一步将显示一次性恢复码。"
 
@@ -1448,7 +1448,7 @@ msgid "All"
 msgstr "全部"
 
 #. placeholder {0}: sortedBackups.length
-#: src/components/config/backup/cloud-backup-panel.tsx:748
+#: src/components/config/backup/cloud-backup-panel.tsx:755
 msgid "All devices · {0}"
 msgstr "全部设备 · {0}"
 
@@ -1538,7 +1538,7 @@ msgstr "同时发送 {0}"
 msgid "Also send video"
 msgstr "同时发送视频"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:626
+#: src/components/config/backup/cloud-backup-setup.tsx:678
 msgid "Also set a new sync passphrase"
 msgstr "同时设置新的同步口令"
 
@@ -1559,7 +1559,7 @@ msgstr "AMF H.264"
 msgid "AMF HEVC"
 msgstr "AMF HEVC"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:467
+#: src/components/config/backup/cloud-backup-setup.tsx:499
 msgid "An encryption key already exists for this account"
 msgstr "该账号已存在云端加密密钥"
 
@@ -1824,9 +1824,9 @@ msgstr "分配模板"
 msgid "at {ts}s"
 msgstr "第 {ts} 秒"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:287
-#: src/components/config/backup/cloud-backup-setup.tsx:372
-#: src/components/config/backup/cloud-backup-setup.tsx:654
+#: src/components/config/backup/cloud-backup-dialogs.tsx:378
+#: src/components/config/backup/cloud-backup-setup.tsx:404
+#: src/components/config/backup/cloud-backup-setup.tsx:706
 msgid "At least 12 characters"
 msgstr "至少 12 个字符"
 
@@ -2125,7 +2125,7 @@ msgstr "返回模板列表"
 msgid "Back to workflows"
 msgstr "返回工作流列表"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:470
+#: src/components/config/backup/cloud-backup-panel.tsx:477
 msgid "Back up now"
 msgstr "立即备份"
 
@@ -2157,7 +2157,6 @@ msgstr "退避倍率"
 msgid "Backup"
 msgstr "备份"
 
-#: src/components/config/global/backup-restore-card.tsx:154
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:117
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:120
 msgid "Backup & Restore"
@@ -2620,11 +2619,11 @@ msgstr "C:path1.flv,C:path2.flv"
 msgid "Caching and progress"
 msgstr "缓存与进度"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:324
-#: src/components/config/backup/cloud-backup-dialogs.tsx:514
+#: src/components/config/backup/cloud-backup-dialogs.tsx:415
+#: src/components/config/backup/cloud-backup-dialogs.tsx:605
 #: src/components/config/desktop/set-desktop-password-dialog.tsx:168
 #: src/components/config/engines/engines-panel.tsx:305
-#: src/components/config/global/backup-restore-card.tsx:340
+#: src/components/config/global/backup-restore-card.tsx:445
 #: src/components/config/templates/template-card.tsx:283
 #: src/components/credentials/delete-profile-dialog.tsx:146
 #: src/components/downloads/quick-download-bar.tsx:581
@@ -2786,8 +2785,8 @@ msgstr "需要修改密码"
 msgid "Change source"
 msgstr "切换直播源"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:248
-#: src/components/config/backup/cloud-backup-panel.tsx:603
+#: src/components/config/backup/cloud-backup-dialogs.tsx:339
+#: src/components/config/backup/cloud-backup-panel.tsx:610
 msgid "Change sync passphrase"
 msgstr "更改同步口令"
 
@@ -2997,7 +2996,7 @@ msgstr "简体中文"
 msgid "Choose a single platform to manage its accounts."
 msgstr "请选择单个平台以管理其账号。"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:266
+#: src/components/config/backup/cloud-backup-setup.tsx:298
 msgid "Choose a sync passphrase and generate a one-time recovery key to start end-to-end encrypted cloud backups."
 msgstr "设置同步口令并生成一次性恢复码，即可开启端到端加密云备份。"
 
@@ -3031,7 +3030,7 @@ msgstr "选择将文件传输到远程的方式。"
 msgid "Choose how files are transferred to the remote. Sync requires multiple batch inputs in a shared directory and updates those files on the remote; other remote files are left untouched."
 msgstr "选择将文件传输到远端的方式。同步模式要求同一目录下的多个批量输入文件，会将这些文件更新为与本地副本一致；批次之外的远端文件不会被改动。"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:434
+#: src/components/config/backup/cloud-backup-dialogs.tsx:525
 msgid "Choose how to apply this encrypted cloud snapshot to the current server."
 msgstr "选择如何将此加密云端快照应用到当前服务器。"
 
@@ -3140,7 +3139,7 @@ msgstr "CLI 默认"
 msgid "CLI defaults"
 msgstr "CLI 默认值"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:825
+#: src/components/config/backup/cloud-backup-panel.tsx:832
 msgid "Click Back up now above to upload your first encrypted snapshot."
 msgstr "点击上方的「立即备份」上传你的第一份加密快照。"
 
@@ -3177,8 +3176,8 @@ msgstr "克隆模板"
 msgid "Cloning..."
 msgstr "正在克隆..."
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:504
-#: src/components/config/global/backup-restore-card.tsx:331
+#: src/components/config/backup/cloud-backup-dialogs.tsx:595
+#: src/components/config/global/backup-restore-card.tsx:436
 #: src/components/config/templates/template-card.tsx:250
 #: src/components/credentials/delete-profile-dialog.tsx:123
 #: src/components/notifications/browser-channel-dialog.tsx:206
@@ -3230,31 +3229,31 @@ msgstr "云端（Rclone）"
 msgid "Cloud (Rship)"
 msgstr "云端（Rship）"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:191
+#: src/components/config/backup/cloud-backup-panel.tsx:195
 msgid "Cloud backup deleted"
 msgstr "已删除云端备份"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:319
+#: src/components/config/backup/cloud-backup-panel.tsx:323
 msgid "Cloud backup encryption key created"
 msgstr "已创建云备份加密密钥"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:379
+#: src/components/config/backup/cloud-backup-dialogs.tsx:470
 msgid "Cloud backup restored successfully"
 msgstr "云端备份已恢复成功"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:668
+#: src/components/config/backup/cloud-backup-panel.tsx:675
 msgid "Cloud backup storage quota"
 msgstr "云备份存储配额"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:635
+#: src/components/config/backup/cloud-backup-panel.tsx:642
 msgid "Cloud backup version quota"
 msgstr "云备份版本配额"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:496
+#: src/components/config/backup/cloud-backup-panel.tsx:503
 msgid "Cloud backups paused in offline mode"
 msgstr "离线模式下已暂停云备份"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:320
+#: src/components/config/backup/cloud-backup-panel.tsx:324
 msgid "Cloud backups unlocked on this device"
 msgstr "已在此设备上解锁云备份"
 
@@ -3262,11 +3261,11 @@ msgstr "已在此设备上解锁云备份"
 msgid "Cloud features active until"
 msgstr "云端功能有效期至"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:775
+#: src/components/config/backup/cloud-backup-panel.tsx:782
 msgid "Cloud Snapshots"
 msgstr "云端快照"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:642
+#: src/components/config/backup/cloud-backup-panel.tsx:649
 msgid "Cloud storage"
 msgstr "云端占用"
 
@@ -3474,11 +3473,11 @@ msgstr "配置"
 msgid "Configuration copied to clipboard"
 msgstr "配置已复制到剪贴板"
 
-#: src/components/config/global/backup-restore-card.tsx:76
+#: src/components/config/global/backup-restore-card.tsx:79
 msgid "Configuration exported successfully"
 msgstr "配置已成功导出"
 
-#: src/components/config/global/backup-restore-card.tsx:103
+#: src/components/config/global/backup-restore-card.tsx:111
 msgid "Configuration imported successfully"
 msgstr "配置已成功导入"
 
@@ -3519,7 +3518,7 @@ msgstr "配置所选引擎的详细选项。"
 msgid "Configure how you receive alerts in this browser and via system push notifications."
 msgstr "配置如何在此浏览器中以及通过系统推送通知接收警报。"
 
-#: src/components/config/global/backup-restore-card.tsx:262
+#: src/components/config/global/backup-restore-card.tsx:367
 msgid "Configure how you want to import data from the selected backup file."
 msgstr "配置从所选备份文件导入数据的方式。"
 
@@ -3559,7 +3558,7 @@ msgstr "已配置的事件"
 msgid "Confirm before quitting during recordings"
 msgstr "录制期间退出前确认"
 
-#: src/components/config/global/backup-restore-card.tsx:355
+#: src/components/config/global/backup-restore-card.tsx:460
 msgid "Confirm Import"
 msgstr "确认导入"
 
@@ -3568,8 +3567,8 @@ msgstr "确认导入"
 msgid "Confirm new password"
 msgstr "确认新密码"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:299
-#: src/components/config/backup/cloud-backup-setup.tsx:663
+#: src/components/config/backup/cloud-backup-dialogs.tsx:390
+#: src/components/config/backup/cloud-backup-setup.tsx:715
 msgid "Confirm new sync passphrase"
 msgstr "确认新同步口令"
 
@@ -3582,11 +3581,11 @@ msgstr "确认密码"
 msgid "Confirm password is required"
 msgstr "必须填写确认密码"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:530
+#: src/components/config/backup/cloud-backup-dialogs.tsx:621
 msgid "Confirm Restore"
 msgstr "确认恢复"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:389
+#: src/components/config/backup/cloud-backup-setup.tsx:421
 msgid "Confirm sync passphrase"
 msgstr "确认同步口令"
 
@@ -3606,7 +3605,7 @@ msgstr "通过 HTTP 或 HTTPS 将桌面应用连接到现有的 Rust-Srec 服务
 msgid "Connect Timeout (ms)"
 msgstr "连接超时 (ms)"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:309
+#: src/components/config/backup/cloud-backup-setup.tsx:341
 msgid "Connect to existing backups"
 msgstr "连接已有备份"
 
@@ -3776,7 +3775,7 @@ msgstr "冷却中"
 msgid "Copied"
 msgstr "已复制"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:148
+#: src/components/config/backup/cloud-backup-dialogs.tsx:219
 msgctxt "cloud-backup"
 msgid "Copied"
 msgstr "已复制"
@@ -3794,7 +3793,7 @@ msgstr "已复制！"
 msgid "Copy"
 msgstr "复制"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:153
+#: src/components/config/backup/cloud-backup-dialogs.tsx:224
 msgctxt "cloud-backup"
 msgid "Copy"
 msgstr "复制"
@@ -4057,7 +4056,7 @@ msgstr "创建副本"
 msgid "Create Directories"
 msgstr "创建目录"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:518
+#: src/components/config/backup/cloud-backup-setup.tsx:550
 msgid "Create encryption key"
 msgstr "创建加密密钥"
 
@@ -4148,7 +4147,7 @@ msgstr "已创建"
 msgid "Created recipe “{0}”"
 msgstr "已创建配方“{0}”"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:513
+#: src/components/config/backup/cloud-backup-setup.tsx:545
 msgid "Creating key…"
 msgstr "正在创建密钥…"
 
@@ -4424,21 +4423,21 @@ msgstr "DAG 配置"
 msgid "DAG Graph"
 msgstr "DAG 图"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:436
+#: src/components/config/backup/cloud-backup-panel.tsx:443
 msgid "Daily auto-backup on"
 msgstr "每日自动备份已开启"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:681
-#: src/components/config/backup/cloud-backup-setup.tsx:448
-#: src/components/config/backup/cloud-backup-setup.tsx:723
+#: src/components/config/backup/cloud-backup-panel.tsx:688
+#: src/components/config/backup/cloud-backup-setup.tsx:480
+#: src/components/config/backup/cloud-backup-setup.tsx:775
 msgid "Daily automatic backups"
 msgstr "每日自动备份"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:153
+#: src/components/config/backup/cloud-backup-panel.tsx:157
 msgid "Daily automatic backups disabled"
 msgstr "已关闭每日自动备份"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:152
+#: src/components/config/backup/cloud-backup-panel.tsx:156
 msgid "Daily automatic backups enabled"
 msgstr "已开启每日自动备份"
 
@@ -4697,7 +4696,7 @@ msgstr "落后直播边缘的延迟"
 msgid "Delay between the re-checks used to confirm a streamer has really gone offline."
 msgstr "用于确认主播确实已下播的复查之间的间隔。"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:1016
+#: src/components/config/backup/cloud-backup-panel.tsx:1020
 #: src/components/config/engines/engines-panel.tsx:311
 #: src/components/config/templates/template-card.tsx:162
 #: src/components/config/templates/template-card.tsx:292
@@ -4761,11 +4760,11 @@ msgstr "全部删除"
 msgid "Delete Channel?"
 msgstr "删除渠道？"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:951
+#: src/components/config/backup/cloud-backup-panel.tsx:958
 msgid "Delete cloud backup"
 msgstr "删除云端备份"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:1009
+#: src/components/config/backup/cloud-backup-panel.tsx:1013
 msgid "Delete cloud backup?"
 msgstr "确认删除此云端备份？"
 
@@ -5162,31 +5161,26 @@ msgstr "识别中…"
 msgid "Determined from the URL. Platform settings apply automatically."
 msgstr "根据链接自动识别，并自动应用该平台的设置。"
 
-#. placeholder {0}: status.install_label
-#: src/components/config/backup/cloud-backup-panel.tsx:422
-msgid "Device <0>{0}</0>"
-msgstr "设备 <0>{0}</0>"
-
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:269
 msgid "Device ID source"
 msgstr "设备 ID 来源"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:562
+#: src/components/config/backup/cloud-backup-panel.tsx:569
 msgid "Device label"
 msgstr "设备标签"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:422
-#: src/components/config/backup/cloud-backup-setup.tsx:697
+#: src/components/config/backup/cloud-backup-setup.tsx:454
+#: src/components/config/backup/cloud-backup-setup.tsx:749
 msgid "Device label (optional)"
 msgstr "设备标签（可选）"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:585
-#: src/components/config/backup/cloud-backup-setup.tsx:434
-#: src/components/config/backup/cloud-backup-setup.tsx:709
+#: src/components/config/backup/cloud-backup-panel.tsx:592
+#: src/components/config/backup/cloud-backup-setup.tsx:466
+#: src/components/config/backup/cloud-backup-setup.tsx:761
 msgid "Device label must be at most 128 characters with no control characters."
 msgstr "设备标签最多 128 个字符，且不能包含控制字符。"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:148
+#: src/components/config/backup/cloud-backup-panel.tsx:152
 msgid "Device label updated"
 msgstr "设备标签已更新"
 
@@ -5259,7 +5253,7 @@ msgctxt "boolean select"
 msgid "Disabled"
 msgstr "关闭"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:694
+#: src/components/config/backup/cloud-backup-panel.tsx:701
 msgid "Disabled (read-only)"
 msgstr "已禁用（只读）"
 
@@ -5329,9 +5323,9 @@ msgstr "不适合此阶段——松开仍会移动"
 msgid "Does not fit this stage."
 msgstr "不适合这个阶段。"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:303
-#: src/components/config/backup/cloud-backup-setup.tsx:403
-#: src/components/config/backup/cloud-backup-setup.tsx:668
+#: src/components/config/backup/cloud-backup-dialogs.tsx:394
+#: src/components/config/backup/cloud-backup-setup.tsx:435
+#: src/components/config/backup/cloud-backup-setup.tsx:720
 msgid "Does not match"
 msgstr "两次输入不一致"
 
@@ -5344,7 +5338,7 @@ msgstr "杜比视界 (30000)"
 msgid "Done"
 msgstr "已完成"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:179
+#: src/components/config/backup/cloud-backup-dialogs.tsx:270
 msgctxt "cloud-backup"
 msgid "Done"
 msgstr "完成"
@@ -5382,6 +5376,11 @@ msgstr "斗鱼超清画质值"
 msgid "Download"
 msgstr "下载"
 
+#: src/components/config/backup/cloud-backup-dialogs.tsx:243
+msgctxt "cloud-backup"
+msgid "Download .txt"
+msgstr "下载 .txt"
+
 #. placeholder {0}: file.filename
 #: src/components/logging/log-file-browser.tsx:338
 msgid "Download {0}"
@@ -5399,10 +5398,6 @@ msgstr "下载全部"
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:247
 msgid "Download and {0} file(s) deleted"
 msgstr "已删除下载记录及 {0} 个文件"
-
-#: src/components/config/global/backup-restore-card.tsx:189
-msgid "Download Backup"
-msgstr "下载备份"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:315
 #: src/components/config/engines/forms/mesio-sections.tsx:797
@@ -5457,6 +5452,11 @@ msgstr "下载已开始"
 msgid "Download stream"
 msgstr "下载此流"
 
+#: src/components/config/backup/cloud-backup-dialogs.tsx:238
+msgctxt "cloud-backup"
+msgid "Downloaded"
+msgstr "已下载"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:642
 msgid "Downloaded bytes between progress updates. 0 updates on every chunk."
 msgstr "两次进度更新之间下载的字节数。0 表示每个数据块都更新。"
@@ -5493,6 +5493,10 @@ msgstr "从边缘拖动以连接步骤"
 msgid "Drive ID Override (Optional)"
 msgstr "网盘 ID 覆盖（可选）"
 
+#: src/components/config/global/backup-restore-card.tsx:306
+msgid "Drop a .json file here or browse"
+msgstr "拖入 .json 文件，或点击选择"
+
 #: src/components/config/shared/pipeline-stage-column.tsx:430
 msgid "Drop here to add as a new root step"
 msgstr "松开即可添加为新的起始步骤"
@@ -5504,6 +5508,10 @@ msgstr "松开即可移动到此阶段"
 #: src/components/config/shared/pipeline-stage-column.tsx:426
 msgid "Drop here to replace inherited steps with this action"
 msgstr "松开即可用此操作替换继承的步骤"
+
+#: src/components/config/global/backup-restore-card.tsx:304
+msgid "Drop JSON backup file to restore"
+msgstr "松开即可恢复此 JSON 备份文件"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:106
 msgid "Drop Repeated Stream Headers"
@@ -5682,9 +5690,9 @@ msgstr "例如 hflip,noise=alls=20:allf=t+u"
 msgid "e.g. High Quality Streamlink"
 msgstr "例如 高质量 Streamlink"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:571
-#: src/components/config/backup/cloud-backup-setup.tsx:430
-#: src/components/config/backup/cloud-backup-setup.tsx:705
+#: src/components/config/backup/cloud-backup-panel.tsx:578
+#: src/components/config/backup/cloud-backup-setup.tsx:462
+#: src/components/config/backup/cloud-backup-setup.tsx:757
 msgid "e.g. Home NAS or Production VPS"
 msgstr "例如：家庭 NAS 或生产 VPS"
 
@@ -5859,11 +5867,11 @@ msgstr "编码预设"
 msgid "Encoding Settings"
 msgstr "编码设置"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:370
+#: src/components/config/backup/cloud-backup-panel.tsx:380
 msgid "Encrypted Cloud Backup"
 msgstr "加密云备份"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:173
+#: src/components/config/backup/cloud-backup-panel.tsx:177
 msgid "Encrypted cloud backup uploaded"
 msgstr "加密云备份已上传"
 
@@ -5891,11 +5899,11 @@ msgstr "结束时间"
 msgid "End time must differ from start time."
 msgstr "结束时间不能与开始时间相同。"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:973
+#: src/components/config/backup/cloud-backup-panel.tsx:980
 msgid "End-to-end encrypted before upload — only ciphertext is stored remotely."
 msgstr "上传前在本地完成端到端加密，云端仅存储密文。"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:445
+#: src/components/config/backup/cloud-backup-panel.tsx:452
 msgid "End-to-end encrypted configuration snapshots for safe cross-device migration and disaster recovery."
 msgstr "端到端加密的配置快照，支持跨设备安全迁移与灾难恢复。"
 
@@ -5979,6 +5987,10 @@ msgstr "引擎、输出与工作流"
 #: src/routes/_authed/_dashboard/config/route.lazy.tsx:77
 msgid "Engines"
 msgstr "引擎列表"
+
+#: src/components/config/global/backup-restore-card.tsx:237
+msgid "Engines & proxies"
+msgstr "引擎与代理"
 
 #: src/routes/_authed/_dashboard/config/language.lazy.tsx:39
 msgid "English (International)"
@@ -6066,7 +6078,7 @@ msgstr "请完整填写新的凭据。留空的令牌和登录字段会被清除
 msgid "Enter your credentials to access your account"
 msgstr "输入你的凭据以登录账户"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:578
+#: src/components/config/backup/cloud-backup-setup.tsx:610
 msgid "Enter your existing sync passphrase"
 msgstr "输入已有同步口令"
 
@@ -6142,7 +6154,7 @@ msgstr "事件类型"
 msgid "Events"
 msgstr "事件"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:696
+#: src/components/config/backup/cloud-backup-panel.tsx:703
 msgid "Every 24 hours"
 msgstr "每 24 小时"
 
@@ -6284,13 +6296,21 @@ msgstr "通过 -driveId 显式传入的网盘 ID。设置后会覆盖目标网�
 msgid "Explore"
 msgstr "浏览"
 
-#: src/components/config/global/backup-restore-card.tsx:170
+#: src/components/config/global/backup-restore-card.tsx:200
+msgid "Export a snapshot to your device or restore configuration from a local JSON file."
+msgstr "手动导出配置快照到本机，或从本地 JSON 文件恢复。"
+
+#: src/components/config/global/backup-restore-card.tsx:258
 msgid "Export Configuration"
 msgstr "导出配置"
 
-#: src/components/config/global/backup-restore-card.tsx:231
-msgid "Exports include all global settings, platforms, templates, streamers, engines, and notification channels. Sensitive data like passwords might be redacted or encrypted depending on platform settings."
-msgstr "导出内容包含所有全局设置、平台、模板、主播、引擎和通知渠道。敏感数据（如密码）可能会根据平台设置被脱敏或加密。"
+#: src/components/config/global/backup-restore-card.tsx:278
+msgid "Export JSON"
+msgstr "导出 JSON"
+
+#: src/components/config/global/backup-restore-card.tsx:339
+msgid "Exported JSON files contain platform cookies and saved credentials in plain text — store them safely offline."
+msgstr "导出的 JSON 文件以明文包含平台 Cookie 与已保存的凭证，请妥善离线保管。"
 
 #: src/components/config/global/network-system-card.tsx:214
 msgid "External Access"
@@ -6444,11 +6464,11 @@ msgstr "克隆预设失败：{0}"
 msgid "Failed to clone template: {0}"
 msgstr "克隆模板失败：{0}"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:128
+#: src/components/config/backup/cloud-backup-setup.tsx:134
 msgid "Failed to configure encrypted cloud backups"
 msgstr "配置加密云备份失败"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:79
+#: src/components/config/backup/cloud-backup-dialogs.tsx:137
 msgid "Failed to copy recovery key"
 msgstr "复制恢复码失败"
 
@@ -6491,7 +6511,7 @@ msgstr "创建工作流失败：{0}"
 msgid "Failed to delete channel"
 msgstr "删除渠道失败"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:195
+#: src/components/config/backup/cloud-backup-panel.tsx:199
 msgid "Failed to delete cloud backup"
 msgstr "删除云端备份失败"
 
@@ -6568,11 +6588,15 @@ msgstr "下载文件失败"
 msgid "Failed to download logs"
 msgstr "下载日志失败"
 
+#: src/components/config/backup/cloud-backup-dialogs.tsx:148
+msgid "Failed to download recovery key"
+msgstr "下载恢复码失败"
+
 #: src/hooks/use-web-push-subscription.ts:156
 msgid "Failed to enable Web Push"
 msgstr "启用 Web 推送失败"
 
-#: src/components/config/global/backup-restore-card.tsx:79
+#: src/components/config/global/backup-restore-card.tsx:82
 msgid "Failed to export configuration"
 msgstr "导出配置失败"
 
@@ -6580,7 +6604,7 @@ msgstr "导出配置失败"
 msgid "Failed to extract name from URL"
 msgstr "从 URL 提取名称失败"
 
-#: src/components/config/global/backup-restore-card.tsx:106
+#: src/components/config/global/backup-restore-card.tsx:114
 msgid "Failed to import configuration"
 msgstr "导入配置失败"
 
@@ -6596,11 +6620,11 @@ msgstr "加载 API 密钥失败"
 msgid "Failed to load check history"
 msgstr "加载检查历史失败"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:266
+#: src/components/config/backup/cloud-backup-panel.tsx:270
 msgid "Failed to load cloud backup status"
 msgstr "加载云备份状态失败"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:809
+#: src/components/config/backup/cloud-backup-panel.tsx:816
 msgid "Failed to load cloud backups"
 msgstr "加载云端备份列表失败"
 
@@ -6741,6 +6765,10 @@ msgstr "查询 aliyunpan 状态失败。"
 msgid "Failed to query BaiduPCS-Go status."
 msgstr "查询 BaiduPCS-Go 状态失败。"
 
+#: src/components/config/backup/cloud-backup-setup.tsx:225
+msgid "Failed to read recovery key file"
+msgstr "读取恢复码文件失败"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:328
 msgid "Failed to reconnect"
 msgstr "重新连接失败"
@@ -6753,7 +6781,7 @@ msgstr "移除许可证失败"
 msgid "Failed to restart Rust-Srec"
 msgstr "重启 Rust-Srec 失败"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:383
+#: src/components/config/backup/cloud-backup-dialogs.tsx:474
 msgid "Failed to restore cloud backup"
 msgstr "恢复云端备份失败"
 
@@ -6839,7 +6867,7 @@ msgstr "切换到本地后端失败"
 msgid "Failed to update channel"
 msgstr "更新渠道失败"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:161
+#: src/components/config/backup/cloud-backup-panel.tsx:165
 msgid "Failed to update cloud backup settings"
 msgstr "更新云备份设置失败"
 
@@ -6898,7 +6926,7 @@ msgstr "更新主播失败"
 msgid "Failed to update subscriptions"
 msgstr "更新订阅失败"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:226
+#: src/components/config/backup/cloud-backup-dialogs.tsx:317
 msgid "Failed to update sync passphrase"
 msgstr "更新同步口令失败"
 
@@ -6912,7 +6940,7 @@ msgstr "更新模板失败：{0}"
 msgid "Failed to update workflow: {0}"
 msgstr "更新工作流失败：{0}"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:179
+#: src/components/config/backup/cloud-backup-panel.tsx:183
 msgid "Failed to upload encrypted cloud backup"
 msgstr "上传加密云备份失败"
 
@@ -7109,7 +7137,7 @@ msgstr "筛选设置"
 msgid "Filter settings..."
 msgstr "搜索配置项..."
 
-#: src/components/config/backup/cloud-backup-panel.tsx:734
+#: src/components/config/backup/cloud-backup-panel.tsx:741
 msgid "Filter snapshots by device"
 msgstr "按设备筛选快照"
 
@@ -7166,7 +7194,7 @@ msgstr "微调品牌和表面颜色。"
 msgid "Finish this file and continue recording at the next safe boundary."
 msgstr "在下一个安全分割点结束当前文件，并继续录制到新文件。"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:263
+#: src/components/config/backup/cloud-backup-setup.tsx:295
 msgid "First device · Create encryption key"
 msgstr "首次使用 · 创建加密密钥"
 
@@ -7606,6 +7634,7 @@ msgstr "全局质量 (CQP)"
 msgid "Global Quality (ICQ)"
 msgstr "全局质量 (ICQ)"
 
+#: src/components/config/global/backup-restore-card.tsx:219
 #: src/components/pipeline/step-in-use-dialog.tsx:128
 #: src/components/pipeline/step-usage.tsx:78
 #: src/components/proxies/proxy-references.tsx:85
@@ -8096,7 +8125,7 @@ msgstr "仅 HTTP/2"
 msgid "https://twitch.tv/..."
 msgstr "https://twitch.tv/..."
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:170
+#: src/components/config/backup/cloud-backup-dialogs.tsx:261
 msgid "I have saved this recovery key in a safe place and understand it will not be shown again."
 msgstr "我已妥善保存此恢复码，并知晓关闭后将无法再次查看。"
 
@@ -8169,8 +8198,8 @@ msgstr "沉浸模式"
 msgid "Import"
 msgstr "导入"
 
-#: src/components/config/global/backup-restore-card.tsx:201
-#: src/components/config/global/backup-restore-card.tsx:252
+#: src/components/config/global/backup-restore-card.tsx:300
+#: src/components/config/global/backup-restore-card.tsx:357
 msgid "Import Configuration"
 msgstr "导入配置"
 
@@ -8183,7 +8212,7 @@ msgstr "导入自定义 CSS"
 msgid "Import Strategy"
 msgstr "导入策略"
 
-#: src/components/config/global/backup-restore-card.tsx:249
+#: src/components/config/global/backup-restore-card.tsx:354
 msgid "Import Successful"
 msgstr "导入成功"
 
@@ -8195,7 +8224,7 @@ msgstr "导入主题"
 msgid "Import user accounts and password hashes from the backup. Leave off when restoring across devices to keep existing accounts and passwords."
 msgstr "从备份导入用户账号和密码哈希。跨设备恢复时请保持关闭，以保留现有账号和密码。"
 
-#: src/components/config/global/backup-restore-card.tsx:351
+#: src/components/config/global/backup-restore-card.tsx:456
 msgid "Importing..."
 msgstr "正在导入..."
 
@@ -8239,6 +8268,10 @@ msgstr "包含录制元数据"
 #: src/components/config/license/license-panel.tsx:469
 msgid "Included features"
 msgstr "包含的功能"
+
+#: src/components/config/global/backup-restore-card.tsx:213
+msgid "Includes:"
+msgstr "包含内容："
 
 #: src/components/pipeline/workflows/flow-editor/start-node.tsx:53
 msgid "Incoming files"
@@ -8662,7 +8695,7 @@ msgstr "语言"
 msgid "Last Activity"
 msgstr "最后活动"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:413
+#: src/components/config/backup/cloud-backup-panel.tsx:433
 msgid "Last backup {lastBackupRelative}"
 msgstr "上次备份：{lastBackupRelative}"
 
@@ -8699,7 +8732,7 @@ msgstr "最后错误日志"
 msgid "Last refreshed"
 msgstr "最近刷新"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:538
+#: src/components/config/backup/cloud-backup-panel.tsx:545
 msgid "Last scheduled backup failed"
 msgstr "上次定时备份失败"
 
@@ -8712,7 +8745,7 @@ msgstr "最近使用"
 msgid "Last verified"
 msgstr "上次校验"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:703
+#: src/components/config/backup/cloud-backup-panel.tsx:710
 msgid "Last: {lastBackupExact}"
 msgstr "上次：{lastBackupExact}"
 
@@ -8721,7 +8754,7 @@ msgstr "上次：{lastBackupExact}"
 msgid "Latency"
 msgstr "延迟"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:896
+#: src/components/config/backup/cloud-backup-panel.tsx:903
 msgctxt "cloud-backup"
 msgid "Latest"
 msgstr "最新"
@@ -8867,8 +8900,8 @@ msgstr "浅色"
 
 #. placeholder {0}: formatBytes(quota.max_total_bytes)
 #. placeholder {0}: quota.max_versions
-#: src/components/config/backup/cloud-backup-panel.tsx:619
-#: src/components/config/backup/cloud-backup-panel.tsx:646
+#: src/components/config/backup/cloud-backup-panel.tsx:626
+#: src/components/config/backup/cloud-backup-panel.tsx:653
 msgid "Limit {0}"
 msgstr "上限 {0}"
 
@@ -9000,6 +9033,11 @@ msgstr "直播录制起点"
 msgid "Live Stream Full Archive"
 msgstr "直播全屏完整归档"
 
+#: src/components/config/backup/cloud-backup-setup.tsx:639
+msgctxt "cloud-backup"
+msgid "Load .txt"
+msgstr "导入 .txt"
+
 #: src/components/danmu/danmu-viewer.tsx:269
 msgid "Loading Danmu"
 msgstr "正在加载弹幕"
@@ -9054,6 +9092,10 @@ msgstr "本地归档"
 #: src/components/pipeline/pipeline-outcome-bar.tsx:89
 msgid "Local copies after upload"
 msgstr "上传后的本地副本"
+
+#: src/components/config/global/backup-restore-card.tsx:190
+msgid "Local File Backup"
+msgstr "本地文件备份"
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:726
 msgid "Local Folders"
@@ -9277,10 +9319,6 @@ msgstr "管理订阅"
 msgid "Manage where system notifications are sent"
 msgstr "管理系统通知发送到哪里"
 
-#: src/components/config/global/backup-restore-card.tsx:155
-msgid "Manage your application configuration."
-msgstr "管理应用配置。"
-
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:298
 msgid "Manage your monitored channels and downloads"
 msgstr "管理你监控的主播及录制"
@@ -9305,7 +9343,7 @@ msgstr "清单刷新"
 msgid "Manifest Timeout (ms)"
 msgstr "清单超时 (ms)"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:438
+#: src/components/config/backup/cloud-backup-panel.tsx:445
 msgid "Manual backups only"
 msgstr "仅手动备份"
 
@@ -9317,7 +9355,7 @@ msgstr "手动分段"
 msgid "Manual job"
 msgstr "手动任务"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:698
+#: src/components/config/backup/cloud-backup-panel.tsx:705
 msgid "Manual only"
 msgstr "仅手动"
 
@@ -9333,7 +9371,7 @@ msgstr "已全部标记为已读"
 msgid "Match Strategy"
 msgstr "匹配策略"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:401
+#: src/components/config/backup/cloud-backup-setup.tsx:433
 msgid "Matches"
 msgstr "已匹配"
 
@@ -9347,7 +9385,7 @@ msgid "Max {0}"
 msgstr "上限 {0} 条"
 
 #. placeholder {0}: formatBytes(quota.max_backup_bytes)
-#: src/components/config/backup/cloud-backup-panel.tsx:656
+#: src/components/config/backup/cloud-backup-panel.tsx:663
 msgid "max {0} each"
 msgstr "单份上限 {0}"
 
@@ -9990,7 +10028,7 @@ msgctxt "an account never used or checked"
 msgid "Never"
 msgstr "从未"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:705
+#: src/components/config/backup/cloud-backup-panel.tsx:712
 msgctxt "cloud-backup"
 msgid "Never backed up"
 msgstr "尚未备份"
@@ -10030,8 +10068,8 @@ msgstr "新预设名称"
 msgid "New recording filter"
 msgstr "新建录制过滤器"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:263
-#: src/components/config/backup/cloud-backup-setup.tsx:644
+#: src/components/config/backup/cloud-backup-dialogs.tsx:354
+#: src/components/config/backup/cloud-backup-setup.tsx:696
 msgid "New sync passphrase"
 msgstr "新同步口令"
 
@@ -10122,7 +10160,7 @@ msgstr "此平台不支持弹幕"
 msgid "No chat processing"
 msgstr "不处理弹幕"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:821
+#: src/components/config/backup/cloud-backup-panel.tsx:828
 msgid "No cloud backups yet"
 msgstr "暂无云端备份"
 
@@ -10405,6 +10443,10 @@ msgstr "未找到配方"
 msgid "No recipes yet"
 msgstr "暂无配方"
 
+#: src/components/config/backup/cloud-backup-setup.tsx:219
+msgid "No recovery key found in the selected file"
+msgstr "所选文件中未找到有效的恢复码"
+
 #: src/components/danmu/danmu-viewer.tsx:306
 msgid "No results found"
 msgstr "没有找到结果"
@@ -10437,7 +10479,7 @@ msgstr "没有符合当前搜索或筛选条件的会话。"
 msgid "No settings match the current filter."
 msgstr "没有匹配当前筛选条件的设置。"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:415
+#: src/components/config/backup/cloud-backup-panel.tsx:435
 msgid "No snapshots uploaded yet"
 msgstr "尚未上传任何快照"
 
@@ -10863,7 +10905,7 @@ msgstr "办公室代理"
 msgid "Offline"
 msgstr "离线"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:378
+#: src/components/config/backup/cloud-backup-panel.tsx:388
 msgctxt "cloud-backup"
 msgid "Offline"
 msgstr "离线"
@@ -10888,9 +10930,9 @@ msgstr "离线检测"
 msgid "Offline Detection Count"
 msgstr "离线检测次数"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:499
-msgid "Offline license mode is active, so no remote cloud backup requests will be sent. You can continue using local JSON export and import above."
-msgstr "当前已启用离线许可模式，不会向远端发送云备份请求。你仍可使用上方的本地 JSON 导出与导入功能。"
+#: src/components/config/backup/cloud-backup-panel.tsx:506
+msgid "Offline license mode is active, so no remote cloud backup requests will be sent. You can continue using local JSON export and import below."
+msgstr "当前处于离线许可证模式，不会向云端发送备份请求。你仍可使用下方的本地 JSON 导出与导入功能。"
 
 #: src/components/config/license/license-panel.tsx:373
 msgid "Offline mode"
@@ -11322,7 +11364,7 @@ msgstr "覆盖已存在文件"
 msgid "Overwrite existing .ass files"
 msgstr "覆盖现有的 .ass 文件"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:760
+#: src/components/config/backup/cloud-backup-setup.tsx:812
 msgid "Overwrite existing cloud encryption key?"
 msgstr "确认覆盖现有云端加密密钥？"
 
@@ -11332,7 +11374,7 @@ msgstr "确认覆盖现有云端加密密钥？"
 msgid "Overwrite existing files"
 msgstr "覆盖现有文件"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:497
+#: src/components/config/backup/cloud-backup-setup.tsx:529
 msgid "Overwrite existing key…"
 msgstr "覆盖现有密钥…"
 
@@ -11342,7 +11384,7 @@ msgstr "覆盖现有密钥…"
 msgid "Overwrite Files"
 msgstr "覆盖文件"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:768
+#: src/components/config/backup/cloud-backup-setup.tsx:820
 msgid "Overwrite key"
 msgstr "覆盖密钥"
 
@@ -11446,8 +11488,8 @@ msgstr "透传非视频文件"
 msgid "Passed on unchanged to the next steps."
 msgstr "已原样传给后续步骤。"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:291
-#: src/components/config/backup/cloud-backup-setup.tsx:376
+#: src/components/config/backup/cloud-backup-dialogs.tsx:382
+#: src/components/config/backup/cloud-backup-setup.tsx:408
 msgid "Passphrase exceeds the 1024-byte maximum length."
 msgstr "同步口令超出 1024 字节的最大长度限制。"
 
@@ -11850,6 +11892,10 @@ msgstr "平台"
 msgid "Platforms"
 msgstr "平台"
 
+#: src/components/config/global/backup-restore-card.tsx:225
+msgid "Platforms & templates"
+msgstr "平台与模板"
+
 #: src/components/downloads/download-card.tsx:454
 #: src/components/downloads/download-card.tsx:550
 #: src/components/sessions/overview-tab.tsx:219
@@ -11940,7 +11986,7 @@ msgstr "请修正校验错误"
 msgid "Please restart the system to ensure all configuration changes are fully applied."
 msgstr "请重启系统以确保所有配置更改已完全生效。"
 
-#: src/components/config/global/backup-restore-card.tsx:115
+#: src/components/config/global/backup-restore-card.tsx:122
 msgid "Please select a JSON file"
 msgstr "请选择一个 JSON 文件"
 
@@ -12321,7 +12367,7 @@ msgstr "Unicode 比例字宽"
 msgid "Proportional Unicode (default)"
 msgstr "Unicode 比例字宽（默认）"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:396
+#: src/components/config/backup/cloud-backup-panel.tsx:406
 msgctxt "cloud-backup"
 msgid "Protected"
 msgstr "已加密保护"
@@ -12506,12 +12552,12 @@ msgstr "将每个分段重新编码为更小体积的 H.265 MP4，并删除原�
 msgid "Re-encode for smaller files (uses more CPU)"
 msgstr "重新编码以减小文件体积（会占用更多 CPU）"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:313
-#: src/components/config/backup/cloud-backup-setup.tsx:680
+#: src/components/config/backup/cloud-backup-dialogs.tsx:404
+#: src/components/config/backup/cloud-backup-setup.tsx:732
 msgid "Re-enter new passphrase"
 msgstr "再次输入新口令"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:414
+#: src/components/config/backup/cloud-backup-setup.tsx:446
 msgid "Re-enter sync passphrase"
 msgstr "再次输入同步口令"
 
@@ -12519,7 +12565,7 @@ msgstr "再次输入同步口令"
 msgid "Re-wrap into MP4 with no quality loss"
 msgstr "无损重新封装为 MP4，不损失画质"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:629
+#: src/components/config/backup/cloud-backup-setup.tsx:681
 msgid "Re-wrap your existing backup key with a new passphrase without affecting previously uploaded snapshots."
 msgstr "使用新口令重新封装现有备份密钥，之前已上传的快照仍可正常解密。"
 
@@ -12551,12 +12597,12 @@ msgstr "只读 — 会话和非敏感状态"
 msgid "Read-only keys can inspect sessions, danmu, pipeline totals, and notification events. Configuration and other sensitive tools require a full-access key."
 msgstr "只读密钥可以查看会话、弹幕、处理管道汇总和通知事件。配置及其他敏感工具需要完全访问密钥。"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:385
+#: src/components/config/backup/cloud-backup-panel.tsx:395
 msgctxt "cloud-backup"
 msgid "Read-only recovery"
 msgstr "只读恢复期"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:512
+#: src/components/config/backup/cloud-backup-panel.tsx:519
 msgid "Read-only recovery window"
 msgstr "只读恢复窗口"
 
@@ -12794,14 +12840,22 @@ msgstr "从 BIGO 的 App 服务器录制主播推送的原始直播流，保持�
 msgid "Recovering"
 msgstr "恢复中"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:562
-#: src/components/config/backup/cloud-backup-setup.tsx:588
+#: src/components/config/backup/cloud-backup-setup.tsx:594
+#: src/components/config/backup/cloud-backup-setup.tsx:621
 msgid "Recovery key"
 msgstr "恢复码"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:77
+#: src/components/config/backup/cloud-backup-dialogs.tsx:135
 msgid "Recovery key copied"
 msgstr "已复制恢复码"
+
+#: src/components/config/backup/cloud-backup-dialogs.tsx:146
+msgid "Recovery key downloaded"
+msgstr "已下载恢复码"
+
+#: src/components/config/backup/cloud-backup-setup.tsx:223
+msgid "Recovery key loaded from file"
+msgstr "已从文件加载恢复码"
 
 #: src/components/downloads/headers-editor.tsx:61
 msgid "Referer"
@@ -12818,7 +12872,7 @@ msgstr "筛选并排序主播"
 msgid "Refresh"
 msgstr "刷新"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:797
+#: src/components/config/backup/cloud-backup-panel.tsx:804
 msgctxt "cloud-backup"
 msgid "Refresh"
 msgstr "刷新"
@@ -13301,12 +13355,12 @@ msgstr "保存后需重启 rust-srec，新的超时设置才会生效。"
 msgid "Restart the download or replace an expired stream URL and custom headers."
 msgstr "重新开始下载，或替换已过期的流链接和自定义请求头。"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:944
+#: src/components/config/backup/cloud-backup-panel.tsx:951
 msgctxt "cloud-backup"
 msgid "Restore"
 msgstr "恢复"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:424
+#: src/components/config/backup/cloud-backup-dialogs.tsx:515
 msgid "Restore Cloud Backup"
 msgstr "恢复云端备份"
 
@@ -13314,15 +13368,11 @@ msgstr "恢复云端备份"
 msgid "Restore defaults"
 msgstr "恢复默认值"
 
-#: src/components/config/global/backup-restore-card.tsx:204
-msgid "Restore from a backup file"
-msgstr "从备份文件恢复"
-
 #: src/components/config/backup/restore-shared.tsx:293
 msgid "Restore Options"
 msgstr "恢复选项"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:421
+#: src/components/config/backup/cloud-backup-dialogs.tsx:512
 msgid "Restore Successful"
 msgstr "恢复成功"
 
@@ -13334,7 +13384,7 @@ msgstr "恢复用户账号"
 msgid "Restoring user accounts replaces matching passwords (and removes omitted accounts in Replace All mode). Servers reject backups containing accounts whose default password has not been changed."
 msgstr "恢复用户账号会覆盖同名账号的密码（在“全部替换”模式下还会删除备份中未包含的账号）。服务端会拒绝导入包含未修改默认密码账号的备份。"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:526
+#: src/components/config/backup/cloud-backup-dialogs.tsx:617
 msgid "Restoring…"
 msgstr "正在恢复…"
 
@@ -13358,6 +13408,11 @@ msgstr "恢复启动"
 #: src/components/streamers/card/use-streamer-status.tsx:221
 msgid "Resuming in"
 msgstr "将在…后恢复"
+
+#. placeholder {0}: quota.max_versions
+#: src/components/config/backup/cloud-backup-panel.tsx:987
+msgid "Retains up to {0} snapshots"
+msgstr "最多保留 {0} 份快照"
 
 #: src/components/config/global/retention-card.tsx:20
 msgid "Retention"
@@ -13650,7 +13705,7 @@ msgstr "星期六"
 msgid "Save"
 msgstr "保存"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:580
+#: src/components/config/backup/cloud-backup-panel.tsx:587
 msgctxt "cloud-backup"
 msgid "Save"
 msgstr "保存"
@@ -13721,7 +13776,7 @@ msgstr "保存预设"
 msgid "Save recipe"
 msgstr "保存配方"
 
-#: src/components/config/global/backup-restore-card.tsx:173
+#: src/components/config/global/backup-restore-card.tsx:261
 msgid "Save settings to a JSON file"
 msgstr "将设置保存为 JSON 文件"
 
@@ -13753,7 +13808,7 @@ msgstr "删除检查尚未完成，仍要保存吗？"
 msgid "Save Workflow"
 msgstr "保存工作流"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:110
+#: src/components/config/backup/cloud-backup-dialogs.tsx:180
 msgid "Save your one-time recovery key"
 msgstr "保存你的一次性恢复码"
 
@@ -14176,7 +14231,7 @@ msgstr "选择日期范围"
 msgid "Select drive"
 msgstr "选择网盘"
 
-#: src/components/config/global/backup-restore-card.tsx:223
+#: src/components/config/global/backup-restore-card.tsx:327
 msgid "Select File"
 msgstr "选择文件"
 
@@ -14266,8 +14321,8 @@ msgstr "选择你偏好的配色方案。"
 msgid "Selected"
 msgstr "已选择"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:258
-#: src/components/config/backup/cloud-backup-setup.tsx:304
+#: src/components/config/backup/cloud-backup-setup.tsx:290
+#: src/components/config/backup/cloud-backup-setup.tsx:336
 msgctxt "cloud-backup"
 msgid "Selected"
 msgstr "已选择"
@@ -14284,6 +14339,14 @@ msgstr "所选账号因被平台暂时拒绝，正处于冷却中。系统会自
 #: src/components/credentials/account-usage.tsx:338
 msgid "Selected by"
 msgstr "选用者"
+
+#: src/components/config/global/backup-restore-card.tsx:97
+msgid "Selected file is not valid JSON"
+msgstr "所选文件不是有效的 JSON 格式"
+
+#: src/components/config/backup/cloud-backup-setup.tsx:212
+msgid "Selected file is too large for a recovery key"
+msgstr "所选文件过大，不是有效的恢复码文件"
 
 #: src/components/streamers/edit/status-check-history.tsx:351
 msgid "Selected stream"
@@ -14445,7 +14508,7 @@ msgstr "设置开播通知"
 msgid "Set up live notifications."
 msgstr "设置开播通知。"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:312
+#: src/components/config/backup/cloud-backup-setup.tsx:344
 msgid "Setting up another device or restoring? Unlock your existing cloud backups with your sync passphrase or recovery key."
 msgstr "正在迁移新设备或恢复配置？使用你的同步口令或恢复码解锁已有云端备份。"
 
@@ -14456,7 +14519,7 @@ msgstr "正在迁移新设备或恢复配置？使用你的同步口令或恢复
 msgid "Settings"
 msgstr "设置"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:482
+#: src/components/config/backup/cloud-backup-panel.tsx:489
 msgctxt "cloud-backup"
 msgid "Settings"
 msgstr "设置"
@@ -14469,7 +14532,7 @@ msgstr "正在移除的配置会在使用它们的录制结束后释放它。"
 msgid "Settings updated successfully"
 msgstr "设置更新成功"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:403
+#: src/components/config/backup/cloud-backup-panel.tsx:413
 msgctxt "cloud-backup"
 msgid "Setup required"
 msgstr "待初始化"
@@ -14767,7 +14830,7 @@ msgstr "SMTP 主机"
 msgid "Snapshot source files before upload"
 msgstr "上传前为源文件创建快照"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:830
+#: src/components/config/backup/cloud-backup-panel.tsx:837
 msgid "Snapshots uploaded from any connected device will appear here."
 msgstr "来自任意已连接设备的云端快照都会显示在这里。"
 
@@ -15081,7 +15144,7 @@ msgstr "正在安全停止并保存 {0, plural, other {# 个进行中的录制}}
 msgid "Storage"
 msgstr "存储"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:123
+#: src/components/config/backup/cloud-backup-dialogs.tsx:193
 msgid "Store it in a password manager or offline backup. If you forget your sync passphrase, this recovery key is the only way to decrypt your cloud backups."
 msgstr "请将其存入密码管理器或离线备份。如果你忘记了同步口令，此恢复码是解密云端备份的唯一方式。"
 
@@ -15277,6 +15340,7 @@ msgstr "主播更新成功"
 #: src/components/config/backup/restore-shared.tsx:125
 #: src/components/config/backup/restore-shared.tsx:130
 #: src/components/config/backup/restore-shared.tsx:135
+#: src/components/config/global/backup-restore-card.tsx:231
 #: src/components/layout/site-header.tsx:55
 #: src/components/pipeline/step-in-use-dialog.tsx:113
 #: src/components/proxies/proxy-references.tsx:119
@@ -15433,7 +15497,7 @@ msgstr "切换到本地后端"
 msgid "Switch to the next account when one stops working"
 msgstr "账号失效时切换到下一个账号"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:487
+#: src/components/config/backup/cloud-backup-setup.tsx:519
 msgid "Switch to unlock"
 msgstr "转到解锁"
 
@@ -15467,13 +15531,13 @@ msgstr "同步"
 msgid "Sync"
 msgstr "同步"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:345
-#: src/components/config/backup/cloud-backup-setup.tsx:549
-#: src/components/config/backup/cloud-backup-setup.tsx:570
+#: src/components/config/backup/cloud-backup-setup.tsx:377
+#: src/components/config/backup/cloud-backup-setup.tsx:581
+#: src/components/config/backup/cloud-backup-setup.tsx:602
 msgid "Sync passphrase"
 msgstr "同步口令"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:221
+#: src/components/config/backup/cloud-backup-dialogs.tsx:312
 msgid "Sync passphrase updated"
 msgstr "同步口令已更新"
 
@@ -15701,11 +15765,11 @@ msgstr "已保存为内置本地后端，重启 Rust-Srec 后生效。"
 msgid "The check failed"
 msgstr "检查失败"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:429
+#: src/components/config/backup/cloud-backup-dialogs.tsx:520
 msgid "The cloud snapshot has been decrypted and applied. Here is a summary of the changes:"
 msgstr "云端快照已解密并成功应用，变更摘要如下："
 
-#: src/components/config/global/backup-restore-card.tsx:257
+#: src/components/config/global/backup-restore-card.tsx:362
 msgid "The configuration has been successfully processed. Here is a summary of the changes:"
 msgstr "配置已成功处理。以下是更改摘要："
 
@@ -15887,7 +15951,7 @@ msgstr "这些步骤需要 {missingToolsLabel}，但服务器上未找到这些�
 msgid "These steps will not run"
 msgstr "这些步骤不会运行"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:471
+#: src/components/config/backup/cloud-backup-setup.tsx:503
 msgid "This account already has a cloud backup key (likely set up on another device). Unlock with your existing passphrase or recovery key to keep access to previous snapshots, or overwrite the key to start fresh."
 msgstr "该账号已存在云备份密钥（可能已在其他设备上设置）。建议用已有同步口令或恢复码解锁以保留对历史快照的访问，或覆盖密钥重新开始。"
 
@@ -15981,7 +16045,7 @@ msgstr "当前许可证通过服务端环境变量配置，此处不支持激活
 msgid "This media format is not supported by your browser. Choose another format or browser."
 msgstr "浏览器不支持此媒体格式。请选择其他格式或使用其他浏览器。"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:1011
+#: src/components/config/backup/cloud-backup-panel.tsx:1015
 msgid "This permanently deletes the selected encrypted snapshot from cloud storage. This action cannot be undone."
 msgstr "这会从云端永久删除所选加密快照，且操作无法撤销。"
 
@@ -16013,7 +16077,7 @@ msgstr "此代理已不存在。在改选其他代理前，请求都会失败。
 msgid "This proxy was changed elsewhere. Close the editor and open it again."
 msgstr "此代理已在别处被修改。请关闭编辑器后重新打开。"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:113
+#: src/components/config/backup/cloud-backup-dialogs.tsx:183
 msgid "This recovery key is shown only once. You will not be able to view it again after closing this dialog."
 msgstr "此恢复码仅显示这一次，关闭此弹窗后将无法再次查看。"
 
@@ -16030,7 +16094,7 @@ msgstr "这会从录制的文件列表中移除 {countLabel}。此操作无法�
 msgid "This removes the recipe “{0}”. Its stage workflows and any existing streamer or template settings stay intact."
 msgstr "这将移除配方“{0}”。其关联的阶段工作流以及现有主播或模板配置都会保留不变。"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:762
+#: src/components/config/backup/cloud-backup-setup.tsx:814
 msgid "This replaces the wrapped encryption key stored for your account. Existing cloud backups encrypted with the previous key will no longer be decryptable with the new key."
 msgstr "这会替换云端为你的账号保存的加密密钥。此前使用旧密钥加密的云端备份将无法再用新密钥解密。"
 
@@ -16683,33 +16747,33 @@ msgstr "不限"
 msgid "Unlimited (0)"
 msgstr "不限制 (0)"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:749
+#: src/components/config/backup/cloud-backup-setup.tsx:801
 msgid "Unlock cloud backups"
 msgstr "解锁云备份"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:933
+#: src/components/config/backup/cloud-backup-panel.tsx:940
 msgid "Unlock cloud backups first to restore this snapshot"
 msgstr "请先解锁云备份后再恢复此快照"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:531
+#: src/components/config/backup/cloud-backup-setup.tsx:563
 msgid "Unlock existing cloud backups"
 msgstr "解锁已有云备份"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:535
+#: src/components/config/backup/cloud-backup-setup.tsx:567
 msgid "Unlock method"
 msgstr "解锁方式"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:744
+#: src/components/config/backup/cloud-backup-setup.tsx:796
 msgid "Unlocking…"
 msgstr "正在解锁…"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:455
-#: src/components/config/backup/cloud-backup-panel.tsx:886
+#: src/components/config/backup/cloud-backup-dialogs.tsx:546
+#: src/components/config/backup/cloud-backup-panel.tsx:893
 msgctxt "cloud-backup"
 msgid "Unnamed device"
 msgstr "未命名设备"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:768
+#: src/components/config/backup/cloud-backup-panel.tsx:775
 msgid "Unnamed device · {count}"
 msgstr "未命名设备 · {count}"
 
@@ -16745,7 +16809,7 @@ msgstr "发现新版本"
 msgid "Update notifications are skipped for v{skippedVersion}."
 msgstr "已跳过 v{skippedVersion} 的更新提醒。"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:336
+#: src/components/config/backup/cloud-backup-dialogs.tsx:427
 msgid "Update passphrase"
 msgstr "更新口令"
 
@@ -16784,11 +16848,11 @@ msgstr "更新服务已到期"
 msgid "Updates included until"
 msgstr "版本更新有效期至"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:251
+#: src/components/config/backup/cloud-backup-dialogs.tsx:342
 msgid "Updating your sync passphrase re-wraps your encryption key. Existing cloud backups remain decryptable and your recovery key does not change."
 msgstr "更新同步口令只会重新封装你的备份密钥，已有云端备份仍可正常解密，恢复码也保持不变。"
 
-#: src/components/config/backup/cloud-backup-dialogs.tsx:333
+#: src/components/config/backup/cloud-backup-dialogs.tsx:424
 msgid "Updating…"
 msgstr "正在更新…"
 
@@ -16911,8 +16975,8 @@ msgstr "通过 Rship 上传至云存储"
 msgid "Upload finished stream files to cloud storage via rclone and remove local copies after upload."
 msgstr "通过 rclone 将直播成品上传至云存储，并在上传成功后删除本地副本。"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:451
-#: src/components/config/backup/cloud-backup-setup.tsx:726
+#: src/components/config/backup/cloud-backup-setup.tsx:483
+#: src/components/config/backup/cloud-backup-setup.tsx:778
 msgid "Upload one encrypted snapshot every 24 hours"
 msgstr "每 24 小时自动上传一份加密快照"
 
@@ -16938,7 +17002,7 @@ msgstr "已上传 / 复制"
 msgid "Uploaded via {0}"
 msgstr "已通过 {0} 上传"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:465
+#: src/components/config/backup/cloud-backup-panel.tsx:472
 msgid "Uploading…"
 msgstr "正在上传…"
 
@@ -17005,10 +17069,6 @@ msgstr "仍然用在这里"
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:73
 msgid "Use mobile endpoint for extraction."
 msgstr "使用移动端端点进行提取。"
-
-#: src/components/config/backup/cloud-backup-panel.tsx:980
-msgid "Use Settings above to rename this device or change your sync passphrase."
-msgstr "点击上方「设置」可修改设备标签或更改同步口令。"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:407
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:264
@@ -17203,7 +17263,7 @@ msgstr "版本"
 msgid "Version skipped"
 msgstr "已跳过该版本"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:615
+#: src/components/config/backup/cloud-backup-panel.tsx:622
 msgid "Versions"
 msgstr "版本配额"
 
@@ -17632,6 +17692,10 @@ msgstr "工作流"
 msgid "Workflows"
 msgstr "工作流"
 
+#: src/components/config/global/backup-restore-card.tsx:243
+msgid "Workflows & notifications"
+msgstr "工作流与通知渠道"
+
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:433
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:466
 msgctxt "quality"
@@ -17684,7 +17748,7 @@ msgstr "有未保存的更改，确定要离开吗？"
 msgid "Your changes to this configuration will be lost."
 msgstr "你对此配置所做的更改将会丢失。"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:332
+#: src/components/config/backup/cloud-backup-setup.tsx:364
 msgid "Your configuration is encrypted on this server before upload. Save the one-time recovery key shown next — if you lose both your sync passphrase and recovery key, cloud backups cannot be decrypted."
 msgstr "你的配置在上传前会先在此服务器完成加密。请务必保存下一步显示的一次性恢复码——如果同时遗忘同步口令并丢失恢复码，云端备份将无法解密。"
 
@@ -17696,11 +17760,11 @@ msgstr "你的数字库目前为空。开始录制以在此显示会话。"
 msgid "Your plan"
 msgstr "你的方案"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:523
+#: src/components/config/backup/cloud-backup-panel.tsx:530
 msgid "Your subscription is no longer active. Existing cloud backups remain available to unlock, restore, or delete during the retention period, but creating new backups and changing backup settings are disabled."
 msgstr "你的订阅已到期。在保留期内你仍可解锁、恢复或删除已有云端备份，但无法创建新备份或更改备份设置。"
 
-#: src/components/config/backup/cloud-backup-panel.tsx:516
+#: src/components/config/backup/cloud-backup-panel.tsx:523
 msgid "Your subscription is no longer active. Existing cloud backups remain available to unlock, restore, or delete until {retentionUntil}, but creating new backups and changing backup settings are disabled."
 msgstr "你的订阅已到期。在 {retentionUntil} 前你仍可解锁、恢复或删除已有云端备份，但无法创建新备份或更改备份设置。"
 
@@ -17708,7 +17772,7 @@ msgstr "你的订阅已到期。在 {retentionUntil} 前你仍可解锁、恢复
 msgid "YYYY-MM-DD"
 msgstr "YYYY-MM-DD"
 
-#: src/components/config/backup/cloud-backup-setup.tsx:329
+#: src/components/config/backup/cloud-backup-setup.tsx:361
 msgid "Zero-knowledge end-to-end encryption"
 msgstr "零知识端到端加密"
 

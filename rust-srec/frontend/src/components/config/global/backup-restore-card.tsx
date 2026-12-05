@@ -1,17 +1,17 @@
-import { useRef, useState } from 'react';
-import { SettingsCard } from '../settings-card';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { formatBytes } from '@/lib/format';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import {
-  Download,
-  Upload,
+  AlertTriangle,
   Archive,
-  Loader2,
-  CheckCircle2,
-  FileJson,
-  Info,
   ArrowRight,
+  CheckCircle2,
+  Download,
+  FileJson,
   FileUp,
+  Loader2,
+  Upload,
 } from 'lucide-react';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { exportConfig, importConfig } from '@/server/functions';
 import type { ImportResult } from '@/api/schemas/cloud-backup';
 import {
@@ -37,42 +38,40 @@ import {
   ImportResultSummary,
   RestoreSafetyOptions,
   invalidateAfterConfigImport,
+  triggerFileDownload,
 } from '../backup/restore-shared';
 import { motion, AnimatePresence } from 'motion/react';
 
-export function BackupRestoreCard() {
+export function BackupRestoreCard({ compact = false }: { compact?: boolean }) {
   const { i18n } = useLingui();
   const [showImportDialog, setShowImportDialog] = useState(false);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
   const [importMode, setImportMode] = useState<ImportMode>('merge');
   const [preserveOutputFolder, setPreserveOutputFolder] = useState(true);
   const [includeUsers, setIncludeUsers] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const queryClient = useQueryClient();
 
-  const exportMutation = useMutation({
-    mutationFn: async () => {
-      const configData = await exportConfig();
-      return configData;
+  useEffect(
+    () => () => {
+      if (closeTimerRef.current !== null) {
+        clearTimeout(closeTimerRef.current);
+      }
     },
+    [],
+  );
+
+  const exportMutation = useMutation({
+    mutationFn: () => exportConfig(),
     onSuccess: (data) => {
       const blob = new Blob([JSON.stringify(data, null, 2)], {
         type: 'application/json',
       });
-
       const date = new Date().toISOString().slice(0, 10);
-      const filename = `rust-srec-backup-${date}.json`;
-
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-
+      triggerFileDownload(blob, `rust-srec-backup-${date}.json`);
       toast.success(i18n._(msg`Configuration exported successfully`));
     },
     onError: (error: Error) => {
@@ -82,12 +81,18 @@ export function BackupRestoreCard() {
 
   const importMutation = useMutation({
     mutationFn: async (vars: {
-      fileContent: string;
+      file: File;
       mode: ImportMode;
       includeUsers: boolean;
       preserveOutputFolder: boolean;
     }) => {
-      const configData = JSON.parse(vars.fileContent);
+      const fileContent = await vars.file.text();
+      let configData: unknown;
+      try {
+        configData = JSON.parse(fileContent);
+      } catch {
+        throw new Error(i18n._(msg`Selected file is not valid JSON`));
+      }
       return await importConfig({
         data: {
           config: configData,
@@ -108,31 +113,54 @@ export function BackupRestoreCard() {
     },
   });
 
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      if (!file.name.endsWith('.json')) {
-        toast.error(i18n._(msg`Please select a JSON file`));
-        return;
-      }
-      setSelectedFile(file);
-      setImportMode('merge'); // Reset to safe cross-device defaults
-      setPreserveOutputFolder(true);
-      setIncludeUsers(false);
-      setShowImportDialog(true);
-      setImportResult(null); // Reset result
+  const acceptImportFile = (file: File | undefined) => {
+    if (!file || importMutation.isPending) return;
+    if (!file.name.toLowerCase().endsWith('.json')) {
+      toast.error(i18n._(msg`Please select a JSON file`));
+      return;
     }
-    // Reset file input
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    importMutation.reset();
+    setSelectedFile(file);
+    setImportMode('merge'); // Reset to safe cross-device defaults
+    setPreserveOutputFolder(true);
+    setIncludeUsers(false);
+    setShowImportDialog(true);
+    setImportResult(null);
+  };
+
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    acceptImportFile(event.target.files?.[0]);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   };
 
-  const handleImport = async () => {
-    if (!selectedFile) return;
-    const fileContent = await selectedFile.text();
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    if (!importMutation.isPending && !isDragOver) setIsDragOver(true);
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setIsDragOver(false);
+    }
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragOver(false);
+    acceptImportFile(event.dataTransfer.files?.[0]);
+  };
+
+  const handleImport = () => {
+    if (!selectedFile || importMutation.isPending) return;
     importMutation.mutate({
-      fileContent,
+      file: selectedFile,
       mode: importMode,
       includeUsers,
       preserveOutputFolder,
@@ -140,8 +168,13 @@ export function BackupRestoreCard() {
   };
 
   const closeDialog = () => {
+    if (importMutation.isPending) return;
     setShowImportDialog(false);
-    setTimeout(() => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+    }
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
       setSelectedFile(null);
       setImportResult(null);
       importMutation.reset();
@@ -150,94 +183,172 @@ export function BackupRestoreCard() {
 
   return (
     <>
-      <SettingsCard
-        title={<Trans>Backup & Restore</Trans>}
-        description={<Trans>Manage your application configuration.</Trans>}
-        icon={Archive}
-        iconColor="text-emerald-500"
-        iconBgColor="bg-emerald-500/10"
-      >
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Export Section */}
-            <div className="rounded-xl border bg-card p-4 space-y-4 hover:shadow-sm transition-all duration-300 group">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-600 group-hover:scale-110 transition-transform">
-                  <Download className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="font-medium text-sm">
-                    <Trans>Export Configuration</Trans>
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    <Trans>Save settings to a JSON file</Trans>
-                  </p>
-                </div>
-              </div>
-
-              <Button
-                variant="outline"
-                onClick={() => exportMutation.mutate()}
-                disabled={exportMutation.isPending}
-                className="w-full gap-2 hover:bg-emerald-500/5 hover:text-emerald-600 hover:border-emerald-200 dark:hover:border-emerald-800 transition-colors"
-              >
-                {exportMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <FileJson className="h-4 w-4" />
-                )}
-                <Trans>Download Backup</Trans>
-              </Button>
+      <Card className="@container border-white/10 bg-background/30 backdrop-blur-xl shadow-xl overflow-hidden py-0 gap-0">
+        {/* Unified Header Band */}
+        <div className="px-5 py-4 sm:px-6 border-b border-border/50 flex flex-col @md:flex-row @md:items-center justify-between gap-3">
+          <div className="flex items-start @sm:items-center gap-3.5 min-w-0">
+            <div className="h-10 w-10 rounded-xl border border-border/70 bg-muted/50 text-foreground flex items-center justify-center shrink-0">
+              <Archive className="h-5 w-5" aria-hidden="true" />
             </div>
-
-            {/* Import Section */}
-            <div className="rounded-xl border bg-card p-4 space-y-4 hover:shadow-sm transition-all duration-300 group">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
-                  <Upload className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="font-medium text-sm">
-                    <Trans>Import Configuration</Trans>
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    <Trans>Restore from a backup file</Trans>
-                  </p>
-                </div>
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base sm:text-lg font-semibold tracking-tight leading-none">
+                  <Trans>Local File Backup</Trans>
+                </h2>
+                <Badge
+                  variant="secondary"
+                  className="font-mono text-[10px] h-5"
+                >
+                  JSON
+                </Badge>
               </div>
-
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json"
-                onChange={handleFileSelect}
-                className="hidden"
-              />
-              <Button
-                variant="outline"
-                onClick={() => fileInputRef.current?.click()}
-                disabled={importMutation.isPending}
-                className="w-full gap-2 hover:bg-blue-500/5 hover:text-blue-600 hover:border-blue-200 dark:hover:border-blue-800 transition-colors"
-              >
-                <FileUp className="h-4 w-4" />
-                <Trans>Select File</Trans>
-              </Button>
+              <p className="text-xs text-muted-foreground leading-snug">
+                <Trans>
+                  Export a snapshot to your device or restore configuration from
+                  a local JSON file.
+                </Trans>
+              </p>
             </div>
-          </div>
-
-          <div className="rounded-lg bg-muted/40 p-4 text-xs text-muted-foreground flex gap-3 border border-dashed">
-            <Info className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
-            <p className="leading-relaxed">
-              <Trans>
-                Exports include all global settings, platforms, templates,
-                streamers, engines, and notification channels. Sensitive data
-                like passwords might be redacted or encrypted depending on
-                platform settings.
-              </Trans>
-            </p>
           </div>
         </div>
-      </SettingsCard>
+
+        {/* Scope summary tags when rendered standalone (OSS / no cloud backup) */}
+        {!compact && (
+          <div className="px-5 pt-4 sm:px-6 flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] font-medium text-muted-foreground mr-1">
+              <Trans>Includes:</Trans>
+            </span>
+            <Badge
+              variant="outline"
+              className="text-[11px] font-normal text-muted-foreground bg-muted/30"
+            >
+              <Trans>Global settings</Trans>
+            </Badge>
+            <Badge
+              variant="outline"
+              className="text-[11px] font-normal text-muted-foreground bg-muted/30"
+            >
+              <Trans>Platforms & templates</Trans>
+            </Badge>
+            <Badge
+              variant="outline"
+              className="text-[11px] font-normal text-muted-foreground bg-muted/30"
+            >
+              <Trans>Streamers</Trans>
+            </Badge>
+            <Badge
+              variant="outline"
+              className="text-[11px] font-normal text-muted-foreground bg-muted/30"
+            >
+              <Trans>Engines & proxies</Trans>
+            </Badge>
+            <Badge
+              variant="outline"
+              className="text-[11px] font-normal text-muted-foreground bg-muted/30"
+            >
+              <Trans>Workflows & notifications</Trans>
+            </Badge>
+          </div>
+        )}
+
+        {/* Compact 2-Pane Export & Dropzone Import */}
+        <div className="p-4 sm:px-6 sm:py-5 grid grid-cols-1 @lg:grid-cols-2 gap-3">
+          {/* Export Pane */}
+          <div className="rounded-xl border border-border/60 bg-muted/20 px-4 py-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-9 w-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                <Download className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold leading-tight">
+                  <Trans>Export Configuration</Trans>
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                  <Trans>Save settings to a JSON file</Trans>
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => exportMutation.mutate()}
+              disabled={exportMutation.isPending}
+              className="shrink-0 gap-1.5"
+            >
+              {exportMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <FileJson className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <Trans>Export JSON</Trans>
+            </Button>
+          </div>
+
+          {/* Import Dropzone Pane */}
+          <div
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            className={cn(
+              'rounded-xl border border-dashed px-4 py-3.5 flex items-center justify-between gap-3 transition-colors',
+              isDragOver
+                ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
+                : 'border-primary/35 bg-primary/[0.03] hover:border-primary/55',
+            )}
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-9 w-9 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
+                <Upload className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold leading-tight">
+                  <Trans>Import Configuration</Trans>
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                  {isDragOver ? (
+                    <Trans>Drop JSON backup file to restore</Trans>
+                  ) : (
+                    <Trans>Drop a .json file here or browse</Trans>
+                  )}
+                </p>
+              </div>
+            </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={handleFileSelect}
+              className="hidden"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={importMutation.isPending}
+              className="shrink-0 gap-1.5"
+            >
+              <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+              <Trans>Select File</Trans>
+            </Button>
+          </div>
+        </div>
+
+        {/* Accurate Security Notice Footer */}
+        <div className="px-5 py-2.5 sm:px-6 border-t border-amber-500/20 bg-amber-500/[0.06] text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2 leading-relaxed">
+          <AlertTriangle
+            className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0"
+            aria-hidden="true"
+          />
+          <span>
+            <Trans>
+              Exported JSON files contain platform cookies and saved credentials
+              in plain text — store them safely offline.
+            </Trans>
+          </span>
+        </div>
+      </Card>
 
       <Dialog open={showImportDialog} onOpenChange={closeDialog}>
         <DialogContent className="sm:max-w-lg">
