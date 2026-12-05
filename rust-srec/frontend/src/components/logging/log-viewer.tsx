@@ -18,13 +18,7 @@ import {
 import { fromBinary } from '@bufbuild/protobuf';
 import { sessionQueryOptions } from '@/api/session';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { SettingsCard } from '@/components/config/settings-card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import {
@@ -301,126 +295,120 @@ export function LogViewer() {
   }, [logs, filterLevel, searchQuery]);
 
   return (
-    <Card className="border-border/40 bg-linear-to-b from-card to-card/80 shadow-lg">
-      <CardHeader className="pb-4">
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Terminal className="h-5 w-5 text-primary" />
-                <Trans>Real-Time Logs</Trans>
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    'ml-2 text-[10px]',
-                    isConnected
-                      ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                      : 'bg-rose-500/10 text-rose-400 border-rose-500/20',
-                  )}
-                >
-                  {isConnected ? (
-                    <>
-                      <Wifi className="w-3 h-3 mr-1" />
-                      <Trans>Connected</Trans>
-                    </>
-                  ) : (
-                    <>
-                      <WifiOff className="w-3 h-3 mr-1" />
-                      <Trans>Disconnected</Trans>
-                    </>
-                  )}
-                </Badge>
-              </CardTitle>
-              <CardDescription className="mt-1.5">
-                {t(
-                  i18n,
-                )`View application logs in real-time. Logs are limited to the last ${plural(MAX_LOG_ENTRIES, { one: '# entry', other: '# entries' })}.`}
-              </CardDescription>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                variant={isPaused ? 'default' : 'outline'}
-                size="sm"
-                onClick={togglePause}
-                className={cn(isPaused && 'animate-pulse')}
-              >
-                {isPaused ? (
-                  <>
-                    <Play className="w-4 h-4 mr-1" />
-                    <Trans>Resume</Trans>
-                  </>
-                ) : (
-                  <>
-                    <Pause className="w-4 h-4 mr-1" />
-                    <Trans>Pause</Trans>
-                  </>
-                )}
-              </Button>
-              <Button variant="outline" size="sm" onClick={clearLogs}>
-                <Trash2 className="w-4 h-4 mr-1" />
-                <Trans>Clear</Trans>
-              </Button>
-            </div>
-          </div>
-
-          {/* Filters */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search
-                aria-hidden="true"
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground"
-              />
-              <Input
-                type="search"
-                placeholder={i18n._(msg`Search logs...`)}
-                aria-label={i18n._(msg`Search logs...`)}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
-              />
-            </div>
-            <Select
-              value={filterLevel}
-              onValueChange={(v) => setFilterLevel(v as FilterLevel)}
-            >
-              <SelectTrigger
-                aria-label={i18n._(msg`Log level`)}
-                className="w-full sm:w-35"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">
-                  <Trans>All Levels</Trans>
-                </SelectItem>
-                <SelectItem value="trace">TRACE+</SelectItem>
-                <SelectItem value="debug">DEBUG+</SelectItem>
-                <SelectItem value="info">INFO+</SelectItem>
-                <SelectItem value="warn">WARN+</SelectItem>
-                <SelectItem value="error">ERROR</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button
-              variant={autoScroll ? 'default' : 'outline'}
-              size="icon"
-              onClick={() => setAutoScroll(!autoScroll)}
-              title={
-                autoScroll
-                  ? i18n._(msg`Auto-scroll enabled`)
-                  : i18n._(msg`Auto-scroll disabled`)
-              }
-            >
-              <ArrowDown className="w-4 h-4" />
-            </Button>
-          </div>
+    <SettingsCard
+      title={
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <Trans>Real-Time Logs</Trans>
+          <Badge
+            variant="outline"
+            className={cn(
+              'text-[10px] font-medium',
+              isConnected
+                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
+                : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25',
+            )}
+          >
+            {isConnected ? (
+              <>
+                <Wifi className="w-3 h-3 mr-1" />
+                <Trans>Connected</Trans>
+              </>
+            ) : (
+              <>
+                <WifiOff className="w-3 h-3 mr-1" />
+                <Trans>Disconnected</Trans>
+              </>
+            )}
+          </Badge>
+        </span>
+      }
+      description={t(
+        i18n,
+      )`View application logs in real-time. Logs are limited to the last ${plural(MAX_LOG_ENTRIES, { one: '# entry', other: '# entries' })}.`}
+      icon={Terminal}
+      className="border-border/50 dark:border-white/10"
+      action={
+        <div className="flex items-center gap-2">
+          <Button
+            variant={isPaused ? 'default' : 'outline'}
+            size="sm"
+            onClick={togglePause}
+            className={cn(isPaused && 'animate-pulse')}
+          >
+            {isPaused ? (
+              <>
+                <Play className="w-4 h-4 mr-1" />
+                <Trans>Resume</Trans>
+              </>
+            ) : (
+              <>
+                <Pause className="w-4 h-4 mr-1" />
+                <Trans>Pause</Trans>
+              </>
+            )}
+          </Button>
+          <Button variant="outline" size="sm" onClick={clearLogs}>
+            <Trash2 className="w-4 h-4 mr-1" />
+            <Trans>Clear</Trans>
+          </Button>
         </div>
-      </CardHeader>
+      }
+    >
+      <div className="space-y-4">
+        {/* Filters */}
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search
+              aria-hidden="true"
+              className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground"
+            />
+            <Input
+              type="search"
+              placeholder={i18n._(msg`Search logs...`)}
+              aria-label={i18n._(msg`Search logs...`)}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9"
+            />
+          </div>
+          <Select
+            value={filterLevel}
+            onValueChange={(v) => setFilterLevel(v as FilterLevel)}
+          >
+            <SelectTrigger
+              aria-label={i18n._(msg`Log level`)}
+              className="w-full sm:w-35"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">
+                <Trans>All Levels</Trans>
+              </SelectItem>
+              <SelectItem value="trace">TRACE+</SelectItem>
+              <SelectItem value="debug">DEBUG+</SelectItem>
+              <SelectItem value="info">INFO+</SelectItem>
+              <SelectItem value="warn">WARN+</SelectItem>
+              <SelectItem value="error">ERROR</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button
+            variant={autoScroll ? 'default' : 'outline'}
+            size="icon"
+            onClick={() => setAutoScroll(!autoScroll)}
+            title={
+              autoScroll
+                ? i18n._(msg`Auto-scroll enabled`)
+                : i18n._(msg`Auto-scroll disabled`)
+            }
+          >
+            <ArrowDown className="w-4 h-4" />
+          </Button>
+        </div>
 
-      <CardContent>
         <div
           ref={logContainerRef}
-          className="h-100 overflow-y-auto rounded-lg border border-border/40 bg-black/20 font-mono text-xs"
+          className="h-100 overflow-y-auto rounded-lg border border-border/50 bg-muted/30 dark:bg-black/30 font-mono text-xs"
         >
           {filteredLogs.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
@@ -442,24 +430,24 @@ export function LogViewer() {
         </div>
 
         {/* Status bar */}
-        <div className="flex items-center justify-between mt-3 text-xs text-muted-foreground">
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>
             {t(
               i18n,
             )`${filteredLogs.length} / ${plural(logs.length, { one: '# entry', other: '# entries' })}`}
             {isPaused && pausedCount > 0 && (
-              <span className="ml-2 text-amber-400">
+              <span className="ml-2 text-amber-600 dark:text-amber-400">
                 {t(i18n)`(+${pausedCount} paused)`}
               </span>
             )}
           </span>
           {isPaused && (
-            <span className="text-amber-400 animate-pulse">
+            <span className="text-amber-600 dark:text-amber-400 animate-pulse">
               <Trans>Logging paused</Trans>
             </span>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </SettingsCard>
   );
 }

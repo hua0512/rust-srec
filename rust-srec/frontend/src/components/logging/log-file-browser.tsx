@@ -13,13 +13,7 @@ import { queryKeys } from '@/api/query-keys';
 import { listLogFiles, getLogsDownloadUrl } from '@/server/functions/logging';
 import type { LogFileInfo } from '@/api/schemas/logging';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { SettingsCard } from '@/components/config/settings-card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ListPanelEmpty } from '@/components/shared/list-panel';
@@ -144,206 +138,202 @@ export function LogFileBrowser() {
   const totalSize = data?.items?.reduce((sum, f) => sum + f.size_bytes, 0) || 0;
 
   return (
-    <Card className="border-border/40 bg-linear-to-b from-card to-card/80 shadow-lg">
-      <CardHeader className="pb-4">
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <Archive className="h-5 w-5 text-primary" />
-                <Trans>Log Files</Trans>
-                {data && (
-                  <Badge variant="outline" className="ml-2 text-xs">
-                    {data.total} <Trans>files</Trans>
-                  </Badge>
-                )}
-              </CardTitle>
-              <CardDescription className="mt-1.5">
-                <Trans>
-                  Browse and download application log files. Filter by date
-                  range or download all.
-                </Trans>
-              </CardDescription>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Date Range Picker */}
-              <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      'justify-start text-left font-normal',
-                      !dateRange?.from && 'text-muted-foreground',
-                    )}
-                  >
-                    <CalendarDays className="mr-2 h-4 w-4" />
-                    {dateRange?.from ? (
-                      dateRange.to ? (
-                        <>
-                          {formatDate(i18n.locale, dateRange.from, FULL_DATE)} -{' '}
-                          {formatDate(i18n.locale, dateRange.to, FULL_DATE)}
-                        </>
-                      ) : (
-                        formatDate(i18n.locale, dateRange.from, FULL_DATE)
-                      )
-                    ) : (
-                      <Trans>Select date range</Trans>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="end">
-                  <Calendar
-                    mode="range"
-                    selected={dateRange}
-                    onSelect={(range) => {
-                      setDateRange(range);
-                      if (range?.to) {
-                        setIsCalendarOpen(false);
-                      }
-                    }}
-                    disabled={(date) =>
-                      date > new Date() || date < new Date('2020-01-01')
-                    }
-                    numberOfMonths={2}
-                    autoFocus
-                  />
-                </PopoverContent>
-              </Popover>
-
-              {dateRange?.from && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={clearDateRange}
-                  className="h-9 w-9"
-                  aria-label={i18n._(msg`Clear date range`)}
-                >
-                  <X className="h-4 w-4" />
-                </Button>
-              )}
-
-              {/* Download All Button */}
+    <SettingsCard
+      title={
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <Trans>Log Files</Trans>
+          {data && (
+            <Badge variant="outline" className="text-xs font-normal">
+              {data.total} <Trans>files</Trans>
+            </Badge>
+          )}
+        </span>
+      }
+      description={
+        <Trans>
+          Browse and download application log files. Filter by date range or
+          download all.
+        </Trans>
+      }
+      icon={Archive}
+      className="border-border/50 dark:border-white/10"
+      action={
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Date Range Picker */}
+          <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
+            <PopoverTrigger asChild>
               <Button
-                onClick={handleDownloadArchive}
-                disabled={isDownloadingArchive || !data?.items?.length}
-                className="gap-2"
-              >
-                {isDownloadingArchive ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Download className="h-4 w-4" />
+                variant="outline"
+                size="sm"
+                className={cn(
+                  'h-9 justify-start text-left font-normal',
+                  !dateRange?.from && 'text-muted-foreground',
                 )}
-                <Trans>Download All</Trans>
+              >
+                <CalendarDays className="mr-2 h-4 w-4" />
+                {dateRange?.from ? (
+                  dateRange.to ? (
+                    <>
+                      {formatDate(i18n.locale, dateRange.from, FULL_DATE)} -{' '}
+                      {formatDate(i18n.locale, dateRange.to, FULL_DATE)}
+                    </>
+                  ) : (
+                    formatDate(i18n.locale, dateRange.from, FULL_DATE)
+                  )
+                ) : (
+                  <Trans>Select date range</Trans>
+                )}
               </Button>
-            </div>
-          </div>
-        </div>
-      </CardHeader>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <Calendar
+                mode="range"
+                selected={dateRange}
+                onSelect={(range) => {
+                  setDateRange(range);
+                  if (range?.to) {
+                    setIsCalendarOpen(false);
+                  }
+                }}
+                disabled={(date) =>
+                  date > new Date() || date < new Date('2020-01-01')
+                }
+                numberOfMonths={2}
+                autoFocus
+              />
+            </PopoverContent>
+          </Popover>
 
-      <CardContent>
-        {/* Summary Stats */}
-        {data && data.items.length > 0 && (
-          <div className="flex items-center gap-4 mb-4 p-3 rounded-lg bg-muted/20 border border-border/30">
-            <div className="flex items-center gap-2 text-sm">
-              <HardDrive className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">
-                <Trans>Total size:</Trans>
-              </span>
-              <span className="font-medium">{formatBytes(totalSize)}</span>
-            </div>
-            {dateRange?.from && (
-              <div className="flex items-center gap-2 text-sm">
-                <CalendarDays className="h-4 w-4 text-muted-foreground" />
-                <span className="text-muted-foreground">
-                  <Trans>Date range:</Trans>
-                </span>
-                <span className="font-medium">
-                  {formatDate(i18n.locale, dateRange.from, SHORT_DATE)}
-                  {dateRange.to &&
-                    ` - ${formatDate(i18n.locale, dateRange.to, SHORT_DATE)}`}
-                </span>
-              </div>
+          {dateRange?.from && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={clearDateRange}
+              className="h-9 w-9"
+              aria-label={i18n._(msg`Clear date range`)}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          )}
+
+          {/* Download All Button */}
+          <Button
+            size="sm"
+            onClick={handleDownloadArchive}
+            disabled={isDownloadingArchive || !data?.items?.length}
+            className="h-9 gap-2"
+          >
+            {isDownloadingArchive ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
             )}
+            <Trans>Download All</Trans>
+          </Button>
+        </div>
+      }
+    >
+      {/* Summary Stats */}
+      {data && data.items.length > 0 && (
+        <div className="flex items-center gap-4 mb-4 p-3 rounded-lg bg-muted/20 border border-border/30">
+          <div className="flex items-center gap-2 text-sm">
+            <HardDrive className="h-4 w-4 text-muted-foreground" />
+            <span className="text-muted-foreground">
+              <Trans>Total size:</Trans>
+            </span>
+            <span className="font-medium">{formatBytes(totalSize)}</span>
           </div>
-        )}
-
-        {/* File List */}
-        <div className="space-y-2 max-h-100 overflow-y-auto">
-          {isLoading ? (
-            // Loading skeletons
-            Array.from({ length: 5 }).map((_, i) => (
-              <div
-                key={i}
-                className="flex items-center justify-between p-3 rounded-lg border border-border/40"
-              >
-                <div className="flex items-center gap-3">
-                  <Skeleton className="h-8 w-8 rounded" />
-                  <div className="space-y-1">
-                    <Skeleton className="h-4 w-48" />
-                    <Skeleton className="h-3 w-24" />
-                  </div>
-                </div>
-                <Skeleton className="h-8 w-8 rounded" />
-              </div>
-            ))
-          ) : error && !data ? (
-            <QueryError
-              title={<Trans>Failed to load log files</Trans>}
-              error={error}
-              onRetry={() => void refetch()}
-            />
-          ) : data?.items?.length === 0 ? (
-            <ListPanelEmpty
-              icon={FileText}
-              title={<Trans>No log files found</Trans>}
-              help={
-                dateRange?.from ? (
-                  <Trans>Try adjusting the date range</Trans>
-                ) : undefined
-              }
-            />
-          ) : (
-            data?.items?.map((file, index) => (
-              <motion.div
-                key={file.filename}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.03 }}
-                className="group flex items-center justify-between p-3 rounded-lg border border-border/40 bg-muted/20 hover:bg-muted/40 transition-colors"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-primary/10 text-primary shrink-0">
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-mono text-sm font-medium truncate">
-                      {file.filename}
-                    </p>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span>{file.date}</span>
-                      <span className="flex items-center gap-1">
-                        <HardDrive className="h-3 w-3" />
-                        {formatBytes(file.size_bytes)}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => handleDownloadFile(file)}
-                  className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 transition-opacity h-9 w-9"
-                  title={i18n._(msg`Download ${file.filename}`)}
-                >
-                  <Download className="h-4 w-4" />
-                </Button>
-              </motion.div>
-            ))
+          {dateRange?.from && (
+            <div className="flex items-center gap-2 text-sm">
+              <CalendarDays className="h-4 w-4 text-muted-foreground" />
+              <span className="text-muted-foreground">
+                <Trans>Date range:</Trans>
+              </span>
+              <span className="font-medium">
+                {formatDate(i18n.locale, dateRange.from, SHORT_DATE)}
+                {dateRange.to &&
+                  ` - ${formatDate(i18n.locale, dateRange.to, SHORT_DATE)}`}
+              </span>
+            </div>
           )}
         </div>
-      </CardContent>
-    </Card>
+      )}
+
+      {/* File List */}
+      <div className="space-y-2 max-h-100 overflow-y-auto">
+        {isLoading ? (
+          // Loading skeletons
+          Array.from({ length: 5 }).map((_, i) => (
+            <div
+              key={i}
+              className="flex items-center justify-between p-3 rounded-lg border border-border/40"
+            >
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-8 w-8 rounded" />
+                <div className="space-y-1">
+                  <Skeleton className="h-4 w-48" />
+                  <Skeleton className="h-3 w-24" />
+                </div>
+              </div>
+              <Skeleton className="h-8 w-8 rounded" />
+            </div>
+          ))
+        ) : error && !data ? (
+          <QueryError
+            title={<Trans>Failed to load log files</Trans>}
+            error={error}
+            onRetry={() => void refetch()}
+          />
+        ) : data?.items?.length === 0 ? (
+          <ListPanelEmpty
+            icon={FileText}
+            title={<Trans>No log files found</Trans>}
+            help={
+              dateRange?.from ? (
+                <Trans>Try adjusting the date range</Trans>
+              ) : undefined
+            }
+          />
+        ) : (
+          data?.items?.map((file, index) => (
+            <motion.div
+              key={file.filename}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.03 }}
+              className="group/file flex items-center justify-between p-3 rounded-lg border border-border/40 bg-muted/20 hover:bg-muted/40 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-primary/10 text-primary shrink-0">
+                  <FileText className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-mono text-sm font-medium truncate">
+                    {file.filename}
+                  </p>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                    <span>{file.date}</span>
+                    <span className="flex items-center gap-1">
+                      <HardDrive className="h-3 w-3" />
+                      {formatBytes(file.size_bytes)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => handleDownloadFile(file)}
+                className="opacity-60 group-hover/file:opacity-100 group-focus-within/file:opacity-100 focus-visible:opacity-100 transition-opacity h-9 w-9"
+                title={i18n._(msg`Download ${file.filename}`)}
+              >
+                <Download className="h-4 w-4" />
+              </Button>
+            </motion.div>
+          ))
+        )}
+      </div>
+    </SettingsCard>
   );
 }

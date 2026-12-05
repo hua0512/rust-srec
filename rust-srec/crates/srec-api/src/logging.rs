@@ -592,17 +592,45 @@ fn build_file_appender(log_path: &Path) -> crate::Result<LogWriter> {
 /// Available logging modules for documentation/API responses.
 pub fn available_modules() -> Vec<(&'static str, &'static str)> {
     vec![
-        ("rust_srec", "Main application"),
+        // Application & backend subsystems
+        ("rust_srec", "Main application (all backend modules)"),
+        (
+            "srec_recorder",
+            "Streamer monitoring, recording, credentials & danmu",
+        ),
+        (
+            "srec_engines",
+            "Download engines (FFmpeg, Streamlink, Mesio)",
+        ),
+        ("srec_pipeline", "Post-processing job queue & workflows"),
+        (
+            "srec_processors",
+            "Post-processing actions (remux, transcode, uploads)",
+        ),
+        ("srec_api", "Web API, WebSocket & MCP server"),
+        ("srec_notify", "Notification channels & alerts"),
+        ("srec_sqlite", "Database repositories & persistence"),
+        ("srec_core", "Core domain models & utilities"),
+        // Streaming, parsing & media
         ("mesio_engine", "Download engine (mesio)"),
+        ("platforms_parser", "Platform URL extractors"),
         ("flv", "FLV parser"),
         ("flv_fix", "FLV stream fixing pipeline"),
         ("hls", "HLS parser"),
         ("hls_fix", "HLS stream fixing pipeline"),
-        ("platforms_parser", "Platform URL extractors"),
+        ("mp4", "MP4 / fMP4 parser"),
         ("pipeline_common", "Shared pipeline utilities"),
+        ("process_utils", "External process execution"),
+        // Network & infrastructure
         ("sqlx", "Database queries"),
         ("reqwest", "HTTP requests"),
         ("tower_http", "HTTP middleware"),
+        ("axum", "Web server framework"),
+        ("rmcp", "MCP protocol server"),
+        ("rustls", "TLS / SSL connections"),
+        ("hyper_util", "HTTP connection pool"),
+        ("h2", "HTTP/2 protocol"),
+        ("tokio_tungstenite", "WebSocket connections"),
     ]
 }
 
