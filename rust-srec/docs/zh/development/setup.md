@@ -6,7 +6,7 @@
 
 | 组件 | 所需环境 |
 |---|---|
-| 后端和命令行工具（`rust-srec`、`strev`、`mesio`、`crates/*`） | Git、[rustup](https://rustup.rs/)、C/C++ 编译器 |
+| 后端和命令行工具（`rust-srec`、`strev`、`mesio`、`danmaku`、`crates/*`） | Git、[rustup](https://rustup.rs/)、C/C++ 编译器 |
 | Web UI（`rust-srec/frontend`）和文档站（`rust-srec/docs`） | Node.js 和 pnpm |
 | 桌面应用（`rust-srec/src-tauri`） | 以上全部，外加所用操作系统的 Tauri 系统库 |
 | 依赖外部工具的测试和本地录制功能 | FFmpeg/FFprobe，可选 Streamlink 和 rclone（见[下文](#外部工具)） |

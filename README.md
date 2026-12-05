@@ -158,6 +158,7 @@ Next, follow [Your first recording](https://docs.srec.rs/en/getting-started/firs
 
 - **[strev](./strev-cli/README.md)** – look up a live-stream link from the command line and see its qualities and stream addresses.
 - **[mesio](./mesio-cli/README.md)** – download and repair live streams from the command line, without the full recorder.
+- **[danmaku](./danmaku-cli/README.md)** – convert livestream danmaku XML/JSON/ASS files into styled ASS subtitles from the command line (`DanmakuFactory`-compatible).
 
 ## Contributing
 

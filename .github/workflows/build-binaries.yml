@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       packages:
-        description: 'Cargo package/binary args, e.g. "-p mesio" or "-p mesio -p strev -p rust-srec --bins"'
+        description: 'Cargo package/binary args, e.g. "-p mesio" or "-p mesio -p strev -p danmaku-cli -p rust-srec --bins"'
         required: true
         type: string
       profile:
@@ -13,12 +13,12 @@ on:
         type: string
         default: 'release'
       features_normal:
-        description: 'Features for non-musl targets'
+        description: 'Features for non-musl targets (empty to build without --features)'
         required: false
         type: string
         default: 'tls-native-fallback'
       features_musl:
-        description: 'Features for musl targets'
+        description: 'Features for musl targets (empty to build without --features)'
         required: false
         type: string
         default: 'static-ssl'
@@ -66,7 +66,7 @@ jobs:
         with:
           target: ${{ matrix.target }}
       - uses: ./.github/actions/setup-linux-deps
-        if: contains(matrix.os, 'ubuntu') && !contains(matrix.target, 'musl')
+        if: contains(matrix.os, 'ubuntu') && !contains(matrix.target, 'musl') && inputs.features_normal != ''
         with:
           packages: libssl-dev pkg-config
       - uses: ./.github/actions/setup-linux-deps
@@ -75,12 +75,12 @@ jobs:
           packages: musl-tools musl-dev
       - name: Build
         if: "!contains(matrix.target, 'musl')"
-        run: cargo build --locked --profile ${{ inputs.profile }} --target ${{ matrix.target }} ${{ inputs.packages }} --features ${{ inputs.features_normal }}
+        run: cargo build --locked --profile ${{ inputs.profile }} --target ${{ matrix.target }} ${{ inputs.packages }}${{ inputs.features_normal != '' && format(' --features {0}', inputs.features_normal) || '' }}
       - name: Build (musl)
         if: contains(matrix.target, 'musl')
         env:
           CC: musl-gcc
-        run: cargo build --locked --profile ${{ inputs.profile }} --target ${{ matrix.target }} ${{ inputs.packages }} --features ${{ inputs.features_musl }}
+        run: cargo build --locked --profile ${{ inputs.profile }} --target ${{ matrix.target }} ${{ inputs.packages }}${{ inputs.features_musl != '' && format(' --features {0}', inputs.features_musl) || '' }}
       - name: Rename binaries
         shell: bash
         run: |

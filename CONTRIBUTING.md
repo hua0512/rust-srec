@@ -2,7 +2,7 @@
 
 Thanks for taking the time to contribute!
 
-This repository is a Rust workspace containing the recorder backend, two CLIs, and multiple library crates.
+This repository is a Rust workspace containing the recorder backend, three CLIs, and multiple library crates.
 The web UI and desktop wrapper live under `rust-srec/frontend` and `rust-srec/src-tauri`.
 
 ## Ways to contribute

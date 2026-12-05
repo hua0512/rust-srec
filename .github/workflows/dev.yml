@@ -82,11 +82,11 @@ jobs:
     if: github.repository == 'hua0512/rust-srec'
     uses: ./.github/workflows/build-binaries.yml
     with:
-      packages: '-p mesio -p strev -p rust-srec --bins'
+      packages: '-p mesio -p strev -p danmaku-cli -p rust-srec --bins'
       profile: 'release-dev'
       features_normal: 'mesio/tls-native-fallback,strev/tls-native-fallback,rust-srec/tls-native-fallback'
       features_musl: 'mesio/static-ssl,strev/static-ssl,rust-srec/static-ssl'
-      binaries: '["mesio", "strev", "rust-srec", "rust-srec-vapid"]'
+      binaries: '["mesio", "strev", "danmaku", "rust-srec", "rust-srec-vapid"]'
 
   docker-build:
     name: Build Docker

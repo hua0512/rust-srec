@@ -49,6 +49,8 @@ mesio-cli/*
 !mesio-cli/Cargo.toml
 strev-cli/*
 !strev-cli/Cargo.toml
+danmaku-cli/*
+!danmaku-cli/Cargo.toml
 rust-srec/src-tauri/*
 !rust-srec/src-tauri/Cargo.toml
 

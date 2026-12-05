@@ -1,0 +1,106 @@
+name: danmaku Release
+
+on:
+  push:
+    tags:
+      - "danmaku-v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., 0.1.0)'
+        required: true
+        type: string
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  check-and-test:
+    name: Check and Test
+    if: github.repository == 'hua0512/rust-srec'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-rust
+      - name: Verify release version matches Cargo
+        shell: bash
+        env:
+          RAW_INPUT: ${{ inputs.version || '' }}
+        run: |
+          set -euo pipefail
+
+          if [ -n "$RAW_INPUT" ]; then
+            EXPECTED="${RAW_INPUT#danmaku-v}"
+            EXPECTED="${EXPECTED#v}"
+          else
+            EXPECTED="${GITHUB_REF_NAME#danmaku-v}"
+          fi
+
+          CLI_VERSION=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "danmaku-cli") | .version')
+
+          if [ "$CLI_VERSION" != "$EXPECTED" ]; then
+            echo "danmaku-cli Cargo version mismatch: expected $EXPECTED, got $CLI_VERSION" >&2
+            exit 1
+          fi
+      - uses: taiki-e/install-action@nextest
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # Main saves this cache from the Linux Test Suite job in pr.yml.
+          shared-key: pr-test
+          save-if: false
+      - name: Clippy
+        run: cargo clippy -p danmaku -p danmaku-cli --locked --all-targets -- -D warnings
+      - name: Test
+        run: cargo nextest run -p danmaku -p danmaku-cli --locked --no-tests=pass
+      - name: Doctests
+        run: cargo test -p danmaku -p danmaku-cli --locked --doc
+
+  build:
+    needs: check-and-test
+    if: github.repository == 'hua0512/rust-srec'
+    uses: ./.github/workflows/build-binaries.yml
+    with:
+      packages: '-p danmaku-cli'
+      profile: 'release-cli'
+      features_normal: ''
+      features_musl: ''
+      binaries: '["danmaku"]'
+
+  release:
+    name: Release
+    needs: build
+    if: github.repository == 'hua0512/rust-srec'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          pattern: binaries-*
+          merge-multiple: true
+      - name: Resolve release tag
+        id: tag
+        shell: bash
+        env:
+          RAW_INPUT: ${{ inputs.version || '' }}
+        run: |
+          set -euo pipefail
+          if [ -n "$RAW_INPUT" ]; then
+            VERSION="${RAW_INPUT#danmaku-v}"
+            VERSION="${VERSION#v}"
+            echo "name=danmaku-v${VERSION}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Create release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.tag.outputs.name }}
+          target_commitish: ${{ github.sha }}
+          files: artifacts/**/*
+          generate_release_notes: true
+          make_latest: false

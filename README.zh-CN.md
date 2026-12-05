@@ -158,6 +158,7 @@ $env:SREC_LANG = "zh"; irm https://docs.srec.rs/install.ps1 | iex
 
 - **[strev](./strev-cli/README.md)**：在命令行中解析直播链接，查看可用清晰度和直播流地址。
 - **[mesio](./mesio-cli/README.md)**：在命令行中下载并修复直播流，无需运行完整的录制服务。
+- **[danmaku](./danmaku-cli/README.md)**：在命令行中将直播弹幕 XML/JSON/ASS 转换为 ASS 字幕（兼容 `DanmakuFactory` 参数）。
 
 ## 参与贡献
 
