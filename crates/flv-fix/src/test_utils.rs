@@ -30,7 +30,11 @@ pub fn create_video_tag(timestamp: u32, is_keyframe: bool) -> FlvData {
     // First byte: 4 bits frame type (1=keyframe, 2=inter), 4 bits codec id (7=AVC)
     let frame_type = if is_keyframe { 1 } else { 2 };
     let first_byte = (frame_type << 4) | 7; // AVC codec
-    create_test_tag(FlvTagType::Video, timestamp, vec![first_byte, 1, 0, 0, 0])
+    create_test_tag(
+        FlvTagType::Video,
+        timestamp,
+        vec![first_byte, 1, 0, 0, 0, 0],
+    )
 }
 
 /// Create a video tag with specified size (for testing size limits)

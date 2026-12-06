@@ -106,10 +106,11 @@ impl StreamState {
         }
     }
 
-    fn reset_counters(&mut self) {
+    fn reset_counters(&mut self, boundary_timestamp_ms: u32) {
         self.accumulated_size = 0;
         self.media_tags = 0;
-        self.start_timestamp = self.max_timestamp;
+        self.start_timestamp = boundary_timestamp_ms;
+        self.max_timestamp = boundary_timestamp_ms;
         self.split_count += 1;
     }
 
@@ -285,7 +286,7 @@ impl LimitOperator {
         }
 
         // Reset accumulated counters for the new segment
-        self.state.reset_counters();
+        self.state.reset_counters(boundary_timestamp_ms);
         self.last_split_time = Instant::now();
         Ok(())
     }
@@ -1650,5 +1651,45 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn split_resets_duration_baseline_to_boundary_timestamp_not_prior_max() {
+        let context = StreamerContext::arc_new(CancellationToken::new());
+        let config = LimitConfig {
+            max_size_bytes: Some(500),
+            max_duration_ms: Some(5_000),
+            split_at_keyframes_only: true,
+            on_split: None,
+        };
+        let mut operator = LimitOperator::with_config(context.clone(), config);
+        let mut splits = Vec::new();
+        let mut emit = |item: FlvData| -> Result<(), PipelineError> {
+            if let FlvData::Split(reason) = item {
+                splits.push(reason);
+            }
+            Ok(())
+        };
+
+        // Ahead-of-video audio pushes max_timestamp to 10_000ms before a size
+        // split lands on keyframe 2_000ms; the next duration split must fire
+        // 5_000ms after 2_000ms (at 7_000ms), not after 10_000ms.
+        for item in [
+            test_utils::create_test_header(),
+            test_utils::create_video_sequence_header(0, 1),
+            test_utils::create_audio_sequence_header(0, 1),
+            test_utils::create_video_tag_with_size(0, true, 600),
+            test_utils::create_audio_tag(10_000),
+            test_utils::create_video_tag(2_000, true),
+            test_utils::create_video_tag(7_000, true),
+        ] {
+            operator.process(&context, item, &mut emit).unwrap();
+        }
+        operator.finish(&context, &mut emit).unwrap();
+
+        assert_eq!(
+            splits,
+            vec![SplitReason::SizeLimit, SplitReason::DurationLimit]
+        );
     }
 }

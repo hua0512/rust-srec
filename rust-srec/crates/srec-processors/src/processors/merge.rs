@@ -15,6 +15,8 @@ use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 use tracing::{debug, info};
 
+mod flv_timing;
+
 use super::outputs::{OutputBatch, output_size};
 use super::paths::{
     CasePolicy, remux_command_path as make_absolute, remux_comparison_key as comparison_key,
@@ -177,6 +179,54 @@ impl MergeProcessor {
         };
         let escaped = cleaned.replace('\'', "'\\''");
         Ok(format!("file '{escaped}'\n"))
+    }
+
+    /// Build the FFmpeg `concat` manifest for `absolute_videos`.
+    ///
+    /// For `.flv` segments, probes each file's head and tail timestamps in O(1)
+    /// and emits an explicit `duration` for every non-final segment whose pair
+    /// probes cleanly. This prevents FFmpeg's `concat` demuxer from misaligning
+    /// joins when video carries a positive composition time offset (`CTS`) or
+    /// when container `onMetaData.duration` omits the final frame's span.
+    async fn build_concat_manifest(absolute_videos: &[String]) -> Result<String> {
+        let flv_paths: Vec<Option<PathBuf>> = absolute_videos
+            .iter()
+            .map(|path| {
+                get_extension(path)
+                    .filter(|ext| ext == "flv")
+                    .map(|_| PathBuf::from(path))
+            })
+            .collect();
+
+        let timings: Vec<Option<flv_timing::FlvBoundaryTiming>> =
+            if flv_paths.iter().any(Option::is_some) {
+                tokio::task::spawn_blocking(move || {
+                    flv_paths
+                        .into_iter()
+                        .map(|path| path.and_then(|p| flv_timing::probe_flv_boundary(&p)))
+                        .collect()
+                })
+                .await
+                .map_err(|error| {
+                    srec_core::CoreError::PipelineError(format!(
+                        "FLV boundary timing probe task failed: {error}"
+                    ))
+                })?
+            } else {
+                vec![None; absolute_videos.len()]
+            };
+
+        let mut list_body = String::new();
+        for (idx, abs) in absolute_videos.iter().enumerate() {
+            list_body.push_str(&Self::concat_list_line(abs)?);
+            if let (Some(Some(current)), Some(Some(next))) =
+                (timings.get(idx), timings.get(idx + 1))
+                && let Some(duration_secs) = flv_timing::concat_duration_secs(current, next)
+            {
+                list_body.push_str(&format!("duration {duration_secs:.6}\n"));
+            }
+        }
+        Ok(list_body)
     }
 
     /// Determine the destination path and normalized extension for the merged
@@ -460,15 +510,15 @@ impl Processor for MergeProcessor {
 
         let mut absolute_videos = Vec::with_capacity(ordered_videos.len());
         let mut total_input_size: u64 = 0;
-        let mut list_body = String::new();
         for video in &ordered_videos {
             let abs = make_absolute(video).await;
-            list_body.push_str(&Self::concat_list_line(&abs)?);
             if let Ok(meta) = tokio::fs::metadata(&abs).await {
                 total_input_size = total_input_size.saturating_add(meta.len());
             }
             absolute_videos.push(abs);
         }
+
+        let list_body = Self::build_concat_manifest(&absolute_videos).await?;
 
         let start_msg = format!(
             "Merging {} video parts -> {}",
@@ -1099,5 +1149,49 @@ mod tests {
         assert_eq!(output.outputs, vec![dest.to_string_lossy().into_owned()]);
         assert!(!part0.exists() && !part1.exists());
         assert!(chat.exists());
+    }
+
+    #[tokio::test]
+    async fn build_concat_manifest_emits_explicit_duration_for_flv_pairs_and_falls_back_otherwise()
+    {
+        let dir = tempfile::tempdir().unwrap();
+        let flv0 = dir.path().join("seg0.flv");
+        let flv1 = dir.path().join("seg1.flv");
+        let flv2 = dir.path().join("seg2.flv");
+        let fake_flv = dir.path().join("bad.flv");
+        std::fs::write(
+            &fake_flv,
+            b"NOT\x01\x05\x00\x00\x00\x09\x00\x00\x00\x00\x00",
+        )
+        .unwrap();
+
+        let v_dts: Vec<i32> = (0..24).map(|i| (i * 1000) / 24).collect();
+        flv_timing::test_helpers::write_hevc_aac_flv(&flv0, &v_dts, 84, &[2]);
+        flv_timing::test_helpers::write_hevc_aac_flv(&flv1, &v_dts, 84, &[39]);
+        flv_timing::test_helpers::write_hevc_aac_flv(&flv2, &v_dts, 84, &[10]);
+
+        let manifest = MergeProcessor::build_concat_manifest(&[
+            flv0.to_string_lossy().into_owned(),
+            flv1.to_string_lossy().into_owned(),
+            flv2.to_string_lossy().into_owned(),
+        ])
+        .await
+        .unwrap();
+        let lines: Vec<_> = manifest.lines().collect();
+        assert_eq!(lines.len(), 5, "{manifest}");
+        assert!(lines[0].starts_with("file '"), "{manifest}");
+        assert!(lines[1].starts_with("duration 1.03"), "{manifest}");
+        assert!(lines[2].starts_with("file '"), "{manifest}");
+        assert!(lines[3].starts_with("duration 0.97"), "{manifest}");
+        assert!(lines[4].starts_with("file '"), "{manifest}");
+
+        let fallback = MergeProcessor::build_concat_manifest(&[
+            flv0.to_string_lossy().into_owned(),
+            fake_flv.to_string_lossy().into_owned(),
+        ])
+        .await
+        .unwrap();
+        assert_eq!(fallback.lines().count(), 2, "{fallback}");
+        assert!(!fallback.contains("duration "), "{fallback}");
     }
 }
