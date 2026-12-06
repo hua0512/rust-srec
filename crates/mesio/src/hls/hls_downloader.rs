@@ -2,16 +2,15 @@ use std::sync::Arc;
 
 use futures::StreamExt;
 use hls::HlsData;
-use reqwest::Client;
 use tokio_stream::wrappers::ReceiverStream;
 use tracing::{debug, warn};
 
 use crate::cancel_stream::CancelOnDropStream;
 use crate::segment_engine::assembler::AssemblerExit;
+use crate::session::{EventSink, MediaEngine};
 use crate::{
     BoxMediaStream, DownloadError, DownloadEvent, DownloadHandle, DownloadRequest, DownloadSession,
-    DownloadTerminal, EventSink, MediaEngine, ProtocolSelection, ProtocolType,
-    downloader::create_client_pool,
+    DownloadTerminal, Protocol, ProtocolSelection, downloader::create_client_pool,
 };
 
 use super::engine::{self, EngineHandles, Terminal};
@@ -24,43 +23,38 @@ pub struct HlsDownloader {
 
 impl HlsDownloader {
     pub fn new(config: HlsConfig) -> Result<Self, DownloadError> {
-        Self::with_config(config)
-    }
-
-    /// Create a new HlsDownloader with custom configuration
-    pub fn with_config(config: HlsConfig) -> Result<Self, DownloadError> {
-        let downloader_config = config.base.clone();
-        let clients = Arc::new(create_client_pool(&downloader_config)?);
+        config.validate()?;
+        let clients = Arc::new(create_client_pool(&config.base)?);
         Ok(Self { clients, config })
     }
 
     pub(crate) fn with_clients(
         config: HlsConfig,
         clients: Arc<crate::downloader::ClientPool>,
-    ) -> Self {
-        Self { clients, config }
+    ) -> Result<Self, DownloadError> {
+        config.validate()?;
+        Ok(Self { clients, config })
     }
 
     pub fn config(&self) -> &HlsConfig {
         &self.config
     }
 
-    pub fn client(&self) -> &Client {
-        self.clients.default_client()
-    }
-
+    /// Starts a single-source HLS download session for `request.url`.
+    ///
+    /// Multi-source failover (`request.sources`) is handled by
+    /// [`crate::MesioDownloader`].
     pub async fn start_session(
         &self,
         request: DownloadRequest,
     ) -> Result<DownloadSession<HlsData>, DownloadError> {
         let token = request.cancel.unwrap_or_default();
         let engine_token = token.child_token();
-        let event_capacity =
-            (self.config.scheduler_config.download_concurrency.max(1) * 64).max(256);
+        let event_capacity = (self.config.scheduler.download_concurrency.max(1) * 64).max(256);
         let (events, event_stream) = EventSink::channel(event_capacity);
 
         events.emit(DownloadEvent::Started {
-            protocol: ProtocolType::Hls,
+            protocol: Protocol::Hls,
             url: Arc::from(request.url.as_str()),
         });
 
@@ -68,7 +62,7 @@ impl HlsDownloader {
         if let ProtocolSelection::Hls(options) = &request.protocol
             && let Some(policy) = options.variant_selection_policy.clone()
         {
-            config.playlist_config.variant_selection_policy = policy;
+            config.playlist.variant_selection_policy = policy;
         }
         let config = Arc::new(config);
         let (client_event_rx, handles) = engine::start_with_events(

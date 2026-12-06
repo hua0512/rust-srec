@@ -741,11 +741,14 @@ mod tests {
         task.set_on_file_open_callback(move |path, seq| {
             opened_cb.lock().unwrap().push((path.to_path_buf(), seq));
         });
-        task.set_on_file_close_callback(move |path, seq, dur, size, reason| {
-            closed_cb
-                .lock()
-                .unwrap()
-                .push((path.to_path_buf(), seq, dur, size, reason.cloned()));
+        task.set_on_file_close_callback(move |segment| {
+            closed_cb.lock().unwrap().push((
+                segment.path.to_path_buf(),
+                segment.sequence,
+                segment.duration_secs,
+                segment.size_bytes,
+                segment.split_reason.cloned(),
+            ));
         });
 
         for leading in [

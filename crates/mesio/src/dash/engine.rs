@@ -519,6 +519,7 @@ fn task_failure(
 fn terminal_label(terminal: &crate::DownloadTerminal) -> &'static str {
     match terminal {
         crate::DownloadTerminal::AuthoritativeEnd => "AuthoritativeEnd",
+        crate::DownloadTerminal::EndOfInput => "EndOfInput",
         crate::DownloadTerminal::Cancelled => "Cancelled",
         crate::DownloadTerminal::DownstreamClosed => "DownstreamClosed",
         crate::DownloadTerminal::PipelineError(_) => "PipelineError([redacted])",

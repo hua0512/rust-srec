@@ -401,7 +401,11 @@ async fn run_engine(
         ),
         Ok(Err(error)) => {
             let message = sanitize_engine_message(&error.message, managed_credentials);
-            error!(kind = ?error.kind, %message, "Download engine failed");
+            if error.kind == DownloadFailureKind::Cancelled {
+                debug!(kind = ?error.kind, %message, "Download engine stopped on cancellation");
+            } else {
+                error!(kind = ?error.kind, %message, "Download engine failed");
+            }
             (error.kind, message)
         }
         Err(payload) => {

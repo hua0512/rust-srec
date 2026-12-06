@@ -5,7 +5,8 @@ use futures::{Stream, StreamExt};
 use pipeline_common::{
     CancellationToken, ChannelSpec, FormatStrategy, PipelineError, PipelineProvider,
     ProtocolWriter, RunCompletionError, StreamerContext, WriterCallbacks, WriterConfig,
-    WriterStats, WriterTask, config::PipelineConfig, settle_run, spawn_pipeline,
+    WriterStats, WriterTask, config::PipelineConfig, passthrough_channel, settle_run,
+    spawn_pipeline,
 };
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -78,7 +79,7 @@ where
     let pipeline_common::SpawnedPipeline {
         input_tx,
         output_rx,
-        tasks: processing_tasks,
+        task: processing_task,
     } = spawn_pipeline(pipeline, channel_spec);
 
     // Initialize the writer using the provided span
@@ -107,13 +108,23 @@ where
 
     drop(input_tx); // Close the channel to signal completion to the processing task
 
-    let writer_result = writer_task
-        .await
-        .map_err(|e| AppError::Writer(e.to_string()))?;
+    let writer_result = match writer_task.await {
+        Ok(Ok(stats)) => Ok(stats),
+        Ok(Err(err)) => Err(AppError::Writer(err.to_string())),
+        Err(join_err) => Err(AppError::Writer(join_err.to_string())),
+    };
 
-    match settle_run(writer_result, processing_tasks).await {
+    match settle_run(writer_result, Some(processing_task)).await {
         Ok(stats) => Ok(stats),
-        Err(RunCompletionError::Writer(err)) => Err(AppError::Writer(err.to_string())),
+        Err(RunCompletionError::Writer {
+            error,
+            pipeline_error,
+        }) => {
+            if let Some(pipeline_error) = pipeline_error {
+                warn!(%pipeline_error, "Pipeline cleanup also failed after writer error");
+            }
+            Err(error)
+        }
         Err(RunCompletionError::Pipeline(err)) => Err(AppError::Pipeline(err)),
     }
 }
@@ -222,7 +233,7 @@ fn handle_pipe_writer_result(
 /// When a broken pipe is detected, upstream reading is stopped via cancellation.
 pub async fn process_pipe_stream<D, S>(
     stream: Pin<Box<dyn Stream<Item = Result<D, PipelineError>> + Send>>,
-    pipeline_config: &PipelineConfig,
+    channel_spec: ChannelSpec<D>,
     strategy: S,
     extension: &str,
     token: CancellationToken,
@@ -232,8 +243,8 @@ where
     S: FormatStrategy<D>,
     S::Writer: Send,
 {
-    let (tx, rx) = tokio::sync::mpsc::channel(pipeline_config.channel_size);
-    let writer_task = spawn_pipe_writer_task(rx.into(), strategy, extension, token.clone());
+    let (tx, rx) = passthrough_channel(channel_spec);
+    let writer_task = spawn_pipe_writer_task(rx, strategy, extension, token.clone());
 
     let mut stream = stream;
     loop {
@@ -261,6 +272,7 @@ pub async fn process_pipe_stream_with_processing<P, S>(
     stream: Pin<Box<dyn Stream<Item = Result<P::Item, PipelineError>> + Send>>,
     pipeline_config: &PipelineConfig,
     pipeline_type_config: P::Config,
+    channel_spec: ChannelSpec<P::Item>,
     strategy: S,
     extension: &str,
     token: CancellationToken,
@@ -283,8 +295,8 @@ where
     let pipeline_common::SpawnedPipeline {
         input_tx,
         output_rx,
-        tasks: processing_tasks,
-    } = spawn_pipeline(pipeline, ChannelSpec::items(pipeline_config.channel_size));
+        task: processing_task,
+    } = spawn_pipeline(pipeline, channel_spec);
 
     let writer_task = spawn_pipe_writer_task(output_rx, strategy, extension, pipe_token.clone());
 
@@ -307,9 +319,20 @@ where
 
     let writer_result = handle_pipe_writer_result(writer_task.await);
 
-    match settle_run(writer_result, processing_tasks).await {
+    match settle_run(writer_result, Some(processing_task)).await {
         Ok(stats) => Ok(stats),
-        Err(RunCompletionError::Writer(err)) => Err(err),
+        Err(RunCompletionError::Writer {
+            error,
+            pipeline_error,
+        }) => {
+            if let Some(pipeline_error) = pipeline_error
+                && !(matches!(error, AppError::BrokenPipe)
+                    && matches!(pipeline_error, PipelineError::ChannelClosed(_)))
+            {
+                warn!(%pipeline_error, "Pipeline cleanup also failed after pipe writer error");
+            }
+            Err(error)
+        }
         Err(RunCompletionError::Pipeline(err)) => Err(AppError::Pipeline(err)),
     }
 }

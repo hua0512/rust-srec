@@ -4,7 +4,7 @@ Mesio 是 rust-srec 内置的 **进程内 Rust 下载引擎**。与 `FFmpeg` 和
 
 ## 架构
 
-单一的 `MesioDownloader` 负责识别 HTTP 协议（HLS、MPEG-DASH 或 FLV）并选择流来源，随后无论底层使用哪种协议，都会产出统一的 **下载会话**。该会话暴露两条流——保证交付的 **items**（媒体数据与终止标记）流，以及尽力而为的 **events**（进度 / 遥测）流——外加一个用于取消任务和读取可选指标的控制句柄。对于原生 Bigo Live 流（`bigo://`），`rust-srec` 的 `MesioEngine` 包装层会直接将其分派给 `BigoDownloader`，与上述 HTTP 下载器并行提供支持。
+单一的 `MesioDownloader` 负责识别 HTTP 协议（HLS、MPEG-DASH 或 FLV）并选择流来源，随后无论底层使用哪种协议，都会产出统一的 **下载会话**。该会话暴露两条流——保证交付的 **items**（媒体数据与终止标记）流，以及尽力而为的 **events**（进度 / 遥测）流——外加一个用于取消任务和读取可选指标的控制句柄。对于原生 Bigo Live 流（`bigo://`），`rust-srec` 的 `MesioEngine` 包装层会通过可插拔的 `NativeFlvOpener` 打开 FLV 流，并复用 FLV 录制路径与上述 HTTP 下载器并行提供支持。
 
 ```mermaid
 flowchart LR
@@ -92,7 +92,7 @@ Mesio 支持录制 MPEG-DASH（`.mpd`）流，涵盖直播和已结束的点播�
 
 ## 原生 Bigo 协议 {#bigo-protocol}
 
-对于使用 Bigo 原生传输协议（`bigo://` URL）的 Bigo Live 直播间，`rust-srec` 的 `MesioEngine` 包装层会在进入 `MesioDownloader` 前拦截该协议，并直接分派给 `BigoDownloader`。它与 HLS、MPEG-DASH 和 FLV 下载器一样运行在进程内，通过同一套录制器流水线和下载引擎控制机制，对外输出媒体数据并上报进度。
+对于使用 Bigo 原生传输协议（`bigo://` URL）的 Bigo Live 直播间，`rust-srec` 的 `MesioEngine` 包装层会在进入 `MesioDownloader` 前拦截该协议，通过可插拔的 `NativeFlvOpener` 实现打开原生 FLV 流，并交由 `FlvDownloader` 录制。它与 HLS、MPEG-DASH 和 HTTP-FLV 下载器一样运行在进程内，通过同一套录制器流水线和下载引擎控制机制，对外输出媒体数据并上报进度。
 
 ## 下载会话
 

@@ -2,48 +2,51 @@ use tokio::task::JoinHandle;
 
 use crate::PipelineError;
 
-/// Unified completion error for a writer + pipeline-task run.
+/// Unified completion error for a writer + optional pipeline-task run.
 #[derive(Debug)]
 pub enum RunCompletionError<WriterErr> {
-    Writer(WriterErr),
+    /// The writer failed. `pipeline_error` carries any non-cancellation error
+    /// observed while settling the processing task.
+    Writer {
+        error: WriterErr,
+        pipeline_error: Option<PipelineError>,
+    },
+    /// The writer succeeded, but the processing task failed.
     Pipeline(PipelineError),
 }
 
-/// Wait for all processing tasks and resolve writer/pipeline outcome deterministically.
+/// Wait for an optional processing task and resolve writer/pipeline outcome
+/// deterministically.
 ///
 /// Semantics:
-/// - If writer succeeded and a pipeline task failed, return `Pipeline`.
-/// - If writer failed, return `Writer` (pipeline task failures are treated as secondary).
-/// - If both succeeded, return writer output.
+/// - Always awaits `processing_task` (when present) even if `writer_result` is `Err`.
+/// - Treats `PipelineError::Cancelled` and task cancellation as clean shutdown.
+/// - If writer succeeded and the pipeline task failed, returns `Pipeline`.
+/// - If writer failed, returns `Writer` together with any secondary `pipeline_error`.
+/// - If both succeeded, returns writer output.
 pub async fn settle_run<WriterOut, WriterErr>(
     writer_result: Result<WriterOut, WriterErr>,
-    processing_tasks: Vec<JoinHandle<Result<(), PipelineError>>>,
+    processing_task: Option<JoinHandle<Result<(), PipelineError>>>,
 ) -> Result<WriterOut, RunCompletionError<WriterErr>> {
-    let writer_ok = writer_result.is_ok();
-    let mut first_pipeline_error: Option<PipelineError> = None;
-
-    for task in processing_tasks {
-        let task_result = match task.await {
-            Ok(result) => result,
-            Err(join_error) if join_error.is_cancelled() => Err(PipelineError::Cancelled),
-            Err(join_error) => Err(PipelineError::Strategy(Box::new(std::io::Error::other(
+    let pipeline_error = match processing_task {
+        Some(task) => match task.await {
+            Ok(Ok(())) | Ok(Err(PipelineError::Cancelled)) => None,
+            Ok(Err(err)) => Some(err),
+            Err(join_error) if join_error.is_cancelled() => None,
+            Err(join_error) => Some(PipelineError::Strategy(Box::new(std::io::Error::other(
                 format!("Pipeline task panicked: {join_error}"),
             )))),
-        };
+        },
+        None => None,
+    };
 
-        if writer_ok
-            && let Err(err) = task_result
-            && !matches!(err, PipelineError::Cancelled)
-            && first_pipeline_error.is_none()
-        {
-            first_pipeline_error = Some(err);
-        }
-    }
-
-    match (writer_result, first_pipeline_error) {
+    match (writer_result, pipeline_error) {
         (Ok(_), Some(err)) => Err(RunCompletionError::Pipeline(err)),
         (Ok(output), None) => Ok(output),
-        (Err(err), _) => Err(RunCompletionError::Writer(err)),
+        (Err(error), pipeline_error) => Err(RunCompletionError::Writer {
+            error,
+            pipeline_error,
+        }),
     }
 }
 
@@ -54,13 +57,13 @@ mod tests {
 
     #[tokio::test]
     async fn settle_run_returns_pipeline_error_when_writer_succeeds() {
-        let tasks = vec![tokio::spawn(async {
+        let task = tokio::spawn(async {
             Err(PipelineError::Strategy(Box::new(std::io::Error::other(
                 "pipeline failed",
             ))))
-        })];
+        });
 
-        let result = settle_run::<usize, ()>(Ok(1), tasks).await;
+        let result = settle_run::<usize, ()>(Ok(1), Some(task)).await;
         match result {
             Err(RunCompletionError::Pipeline(err)) => {
                 assert_eq!(err.to_string(), "pipeline failed");
@@ -70,17 +73,26 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn settle_run_prioritizes_writer_error() {
-        let tasks = vec![tokio::spawn(async {
+    async fn settle_run_prioritizes_writer_error_and_preserves_secondary_pipeline_error() {
+        let task = tokio::spawn(async {
             Err(PipelineError::Strategy(Box::new(std::io::Error::other(
                 "pipeline failed",
             ))))
-        })];
+        });
 
-        let result = settle_run::<usize, &str>(Err("writer failed"), tasks).await;
+        let result = settle_run::<usize, &str>(Err("writer failed"), Some(task)).await;
         match result {
-            Err(RunCompletionError::Writer(err)) => {
-                assert_eq!(err, "writer failed");
+            Err(RunCompletionError::Writer {
+                error,
+                pipeline_error,
+            }) => {
+                assert_eq!(error, "writer failed");
+                assert_eq!(
+                    pipeline_error
+                        .expect("secondary error preserved")
+                        .to_string(),
+                    "pipeline failed"
+                );
             }
             other => panic!("expected writer error, got {:?}", other),
         }
@@ -88,22 +100,8 @@ mod tests {
 
     #[tokio::test]
     async fn settle_run_treats_cancelled_as_success() {
-        let tasks = vec![tokio::spawn(async { Err(PipelineError::Cancelled) })];
-        let result = settle_run::<usize, ()>(Ok(42), tasks).await;
+        let task = tokio::spawn(async { Err(PipelineError::Cancelled) });
+        let result = settle_run::<usize, ()>(Ok(42), Some(task)).await;
         assert!(matches!(result, Ok(42)));
-    }
-
-    #[tokio::test]
-    async fn settle_run_reports_real_error_even_with_cancelled() {
-        let tasks = vec![
-            tokio::spawn(async { Err(PipelineError::Cancelled) }),
-            tokio::spawn(async {
-                Err(PipelineError::Strategy(Box::new(std::io::Error::other(
-                    "real error",
-                ))))
-            }),
-        ];
-        let result = settle_run::<usize, ()>(Ok(42), tasks).await;
-        assert!(matches!(result, Err(RunCompletionError::Pipeline(_))));
     }
 }

@@ -144,7 +144,7 @@ pub struct DownloadConfig {
     // --- Pipeline Configuration Fields ---
     /// Whether to enable stream processing through fix pipelines (HlsPipeline/FlvPipeline).
     /// When false, stream data is written directly without pipeline processing.
-    /// Default: false
+    /// Default: true
     pub enable_processing: bool,
 
     /// Override configuration for engines.

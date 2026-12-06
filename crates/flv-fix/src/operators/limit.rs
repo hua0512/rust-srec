@@ -129,10 +129,9 @@ fn is_metadata_script(data: &[u8]) -> bool {
         (rest.len() >= len).then(|| rest.split_at(len))
     }
     match amf0_string(data) {
-        Some((name, _)) if name == crate::AMF0_ON_METADATA.as_bytes() => true,
-        Some((b"@setDataFrame", rest)) => {
-            amf0_string(rest).is_some_and(|(name, _)| name == crate::AMF0_ON_METADATA.as_bytes())
-        }
+        Some((name, _)) if name == crate::constants::AMF0_ON_METADATA.as_bytes() => true,
+        Some((b"@setDataFrame", rest)) => amf0_string(rest)
+            .is_some_and(|(name, _)| name == crate::constants::AMF0_ON_METADATA.as_bytes()),
         _ => false,
     }
 }

@@ -26,35 +26,6 @@ impl Default for HlsPipelineConfig {
     }
 }
 
-impl HlsPipelineConfig {
-    /// Create a new HLS pipeline configuration
-    pub fn builder() -> HlsPipelineConfigBuilder {
-        HlsPipelineConfigBuilder::new()
-    }
-}
-
-pub struct HlsPipelineConfigBuilder {
-    config: HlsPipelineConfig,
-}
-
-impl HlsPipelineConfigBuilder {
-    pub fn new() -> Self {
-        Self {
-            config: HlsPipelineConfig::default(),
-        }
-    }
-
-    pub fn build(self) -> HlsPipelineConfig {
-        self.config
-    }
-}
-
-impl Default for HlsPipelineConfigBuilder {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 /// Processes HLS items in download order.
 ///
 /// Input from mesio already pairs every fMP4 init with the media it governs:

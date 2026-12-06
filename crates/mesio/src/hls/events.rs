@@ -3,6 +3,7 @@ use std::time::Duration;
 
 pub use crate::segment_engine::assembler::GapSkipReason;
 
+#[doc(hidden)]
 #[derive(Debug, Clone)]
 pub enum HlsStreamEvent {
     Data(Box<HlsData>),

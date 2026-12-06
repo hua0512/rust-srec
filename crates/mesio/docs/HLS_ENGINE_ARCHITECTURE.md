@@ -1512,7 +1512,7 @@ Two channels report on a session, and they are kept separate:
 - `PerformanceMetrics` (`segment_engine/metrics.rs`): lossless atomic counters —
   segment downloads, bytes and latency, download errors, decryptions (count, bytes,
   time), cache hits/misses, prefetch initiated/used. `DownloadHandle::metrics()`
-  returns a `MetricsSnapshot`; `output_config.metrics_enabled` gates collection.
+  returns a `MetricsSnapshot`; `output.metrics_enabled` gates collection.
 - `DownloadEvent`s: best-effort telemetry derived at the same call sites —
   resource start/progress/finish for playlists, segments and keys,
   `RetryScheduled`, `GapSkipped`, `SegmentTimeout`, `PlaylistRefreshed`, and the

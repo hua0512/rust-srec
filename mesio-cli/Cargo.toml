@@ -33,7 +33,7 @@ flv = { path = "../crates/flv" }
 flv-fix = { path = "../crates/flv-fix", features = ["progress"] }
 hls = { path = "../crates/hls" }
 hls-fix = { path = "../crates/hls-fix", features = ["progress"] }
-mesio-engine = { path = "../crates/mesio", features = ["clap"] }
+mesio-engine = { path = "../crates/mesio" }
 indicatif = { workspace = true }
 thiserror = { workspace = true }
 mimalloc = { workspace = true }

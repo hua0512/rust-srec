@@ -3,11 +3,11 @@
 //! This module contains the Mesio download engine and its supporting components:
 //!
 //! - `MesioEngine` - The main engine that coordinates protocol detection and delegation
-//! - `HlsDownloader` - HLS-specific download orchestrator
-//! - `DashDownloader` - MPEG-DASH download orchestrator, writing through the
-//!   HLS fMP4 path
+//! - `HlsDownloader` - HLS session starter delegating to `SegmentedRecorder`
+//! - `DashDownloader` - MPEG-DASH session starter delegating to `SegmentedRecorder`
+//! - `segmented` - Shared segmented recording path (`SegmentedRecorder`) for HLS and DASH
 //! - `FlvDownloader` - FLV-specific download orchestrator
-//! - `BigoDownloader` - native Bigo rooms, recorded over BIGO's own protocol
+//! - `NativeFlvOpener` - pluggable opener for non-HTTP native FLV streams written
 //!   through the FLV writer
 //! - `config` - Configuration mapping utilities for mesio protocol configs
 //!
@@ -30,7 +30,7 @@
 //! best-effort segment download telemetry so segmented streams report smooth
 //! progress while segments are in flight.
 
-pub mod config;
+mod config;
 mod dash_downloader;
 mod engine;
 mod flv_downloader;
@@ -38,9 +38,9 @@ mod helpers;
 mod hls_downloader;
 mod native_flv;
 mod progress;
+mod segmented;
 
 pub use engine::MesioEngine;
-pub use helpers::DownloadStats;
 pub use native_flv::{NativeFlvOpener, NativeFlvStream, NativeStreamError};
 
 use crate::traits::DownloadFailureKind;

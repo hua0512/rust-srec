@@ -20,12 +20,10 @@ use tokio_util::sync::CancellationToken;
 
 use mesio_engine::flv::FlvProtocolConfig;
 use mesio_engine::hls::engine::{self, EngineHandles};
-use mesio_engine::hls::{
-    GapSkipReason, HlsConfig, HlsDownloaderError, HlsStreamEvent, IdentityPolicyConfig,
-};
+use mesio_engine::hls::{GapSkipReason, HlsConfig, HlsStreamEvent, IdentityPolicyConfig};
 use mesio_engine::{
-    ContentSource, DownloadEvent, DownloadRequest, DownloadTerminal, MesioConfig, MesioDownloader,
-    ProtocolSelection, ResourceId,
+    ContentSource, DownloadError, DownloadEvent, DownloadRequest, DownloadTerminal, MesioConfig,
+    MesioDownloader, ProtocolSelection, ResourceId,
 };
 
 // --- Mock origin ---
@@ -320,32 +318,24 @@ fn av1_flv_bytes() -> Vec<u8> {
 
 fn fast_config() -> HlsConfig {
     let mut config = HlsConfig::default();
-    config.playlist_config.live_refresh_interval = Duration::from_millis(20);
-    config.playlist_config.adaptive_refresh_enabled = false;
-    config.playlist_config.live_max_refresh_retries = 2;
-    config.playlist_config.live_refresh_retry_delay = Duration::from_millis(20);
-    config.fetcher_config.segment_retry_delay_base = Duration::from_millis(10);
-    config.fetcher_config.max_segment_retry_delay = Duration::from_millis(50);
-    config.fetcher_config.key_retry_delay_base = Duration::from_millis(10);
-    config.fetcher_config.max_key_retry_delay = Duration::from_millis(50);
-    config.output_config.live_max_overall_stall_duration = Some(Duration::from_secs(10));
+    config.playlist.live_refresh_interval = Duration::from_millis(20);
+    config.playlist.adaptive_refresh_enabled = false;
+    config.playlist.live_max_refresh_retries = 2;
+    config.playlist.live_refresh_retry_delay = Duration::from_millis(20);
+    config.fetcher.segment_retry_delay_base = Duration::from_millis(10);
+    config.fetcher.max_segment_retry_delay = Duration::from_millis(50);
+    config.decryption.key_retry_delay_base = Duration::from_millis(10);
+    config.decryption.max_key_retry_delay = Duration::from_millis(50);
+    config.output.live_max_overall_stall_duration = Some(Duration::from_secs(10));
     config
 }
 
-async fn run_engine(
-    base: &str,
-    config: HlsConfig,
-) -> Vec<Result<HlsStreamEvent, HlsDownloaderError>> {
+async fn run_engine(base: &str, config: HlsConfig) -> Vec<Result<HlsStreamEvent, DownloadError>> {
     let cancel = CancellationToken::new();
-    let (mut rx, handles): (_, EngineHandles) = engine::start_standalone(
-        format!("{base}/live.m3u8"),
-        config,
-        None,
-        cancel.clone(),
-        None,
-    )
-    .await
-    .expect("engine starts");
+    let (mut rx, handles): (_, EngineHandles) =
+        engine::start_standalone(format!("{base}/live.m3u8"), config, None, cancel.clone())
+            .await
+            .expect("engine starts");
 
     let mut events = Vec::new();
     let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
@@ -368,13 +358,11 @@ async fn run_engine(
         }
     }
     cancel.cancel();
-    let _ = handles.watcher.await;
-    let _ = handles.reactor.await;
-    let _ = handles.assembler.await;
+    handles.join_all().await;
     events
 }
 
-fn data_uris(events: &[Result<HlsStreamEvent, HlsDownloaderError>]) -> Vec<String> {
+fn data_uris(events: &[Result<HlsStreamEvent, DownloadError>]) -> Vec<String> {
     events
         .iter()
         .filter_map(|e| match e {
@@ -388,11 +376,11 @@ fn data_uris(events: &[Result<HlsStreamEvent, HlsDownloaderError>]) -> Vec<Strin
         .collect()
 }
 
-fn ends_with_stream_ended(events: &[Result<HlsStreamEvent, HlsDownloaderError>]) -> bool {
+fn ends_with_stream_ended(events: &[Result<HlsStreamEvent, DownloadError>]) -> bool {
     matches!(events.last(), Some(Ok(HlsStreamEvent::StreamEnded)))
 }
 
-fn saw_endlist(events: &[Result<HlsStreamEvent, HlsDownloaderError>]) -> bool {
+fn saw_endlist(events: &[Result<HlsStreamEvent, DownloadError>]) -> bool {
     events
         .iter()
         .any(|e| matches!(e, Ok(HlsStreamEvent::EndlistEncountered)))
@@ -523,7 +511,7 @@ async fn a_twitch_ad_break_longer_than_the_stall_deadline_keeps_recording() {
     origin.add_file("ttvnw.net/seg1.ts", b"one".to_vec());
 
     let mut config = fast_config();
-    config.output_config.live_max_overall_stall_duration = Some(Duration::from_secs(1));
+    config.output.live_max_overall_stall_duration = Some(Duration::from_secs(1));
 
     let base = origin.clone().serve().await;
     let events = run_engine(&base, config).await;
@@ -555,8 +543,7 @@ async fn rotated_auth_tokens_download_each_segment_once() {
     }
 
     let mut config = fast_config();
-    config.engine_config.identity_policy =
-        IdentityPolicyConfig::StripQueryKeys(vec!["token".to_string()]);
+    config.engine.identity_policy = IdentityPolicyConfig::StripQueryKeys(vec!["token".to_string()]);
 
     let base = origin.clone().serve().await;
     let events = run_engine(&base, config).await;
@@ -616,8 +603,8 @@ async fn a_vod_segment_retried_while_many_later_ones_complete_is_still_emitted()
     let mut config = fast_config();
     // Long enough for the later segments to be downloadable before the
     // retry, far more than the reorder buffer holds.
-    config.fetcher_config.segment_retry_delay_base = Duration::from_millis(300);
-    config.fetcher_config.max_segment_retry_delay = Duration::from_millis(300);
+    config.fetcher.segment_retry_delay_base = Duration::from_millis(300);
+    config.fetcher.max_segment_retry_delay = Duration::from_millis(300);
 
     let base = origin.clone().serve().await;
     let events = run_engine(&base, config).await;
@@ -642,12 +629,12 @@ async fn a_vod_segment_retried_while_later_ones_fill_the_byte_limit_is_still_emi
         }
     }
     let mut config = fast_config();
-    config.fetcher_config.segment_retry_delay_base = Duration::from_millis(300);
-    config.fetcher_config.max_segment_retry_delay = Duration::from_millis(300);
+    config.fetcher.segment_retry_delay_base = Duration::from_millis(300);
+    config.fetcher.max_segment_retry_delay = Duration::from_millis(300);
     // Eight segments fill the byte limit, long before the segment limit.
-    config.output_config.buffer_limits.max_segments = 1000;
-    config.output_config.buffer_limits.max_bytes = 8 * 1000;
-    config.engine_config.initial_segment_size_estimate = 1000;
+    config.output.buffer_limits.max_segments = 1000;
+    config.output.buffer_limits.max_bytes = 8 * 1000;
+    config.engine.initial_segment_size_estimate = 1000;
 
     let base = origin.clone().serve().await;
     let events = run_engine(&base, config).await;
@@ -685,7 +672,7 @@ async fn terminal_failure_skips_segment_instead_of_stalling() {
     origin.add_file("seg2.ts", b"two".to_vec());
 
     let mut config = fast_config();
-    config.fetcher_config.max_segment_retries = 1;
+    config.fetcher.max_segment_retries = 1;
 
     let base = origin.clone().serve().await;
     let events = run_engine(&base, config).await;
@@ -795,7 +782,7 @@ fn encrypted_origin(key_status: u16, key_failures: u32) -> Origin {
     origin
 }
 
-fn decrypted_payloads(events: &[Result<HlsStreamEvent, HlsDownloaderError>]) -> Vec<Bytes> {
+fn decrypted_payloads(events: &[Result<HlsStreamEvent, DownloadError>]) -> Vec<Bytes> {
     events
         .iter()
         .filter_map(|e| match e {
@@ -894,8 +881,8 @@ async fn transient_key_failures_are_retried_within_one_fetch() {
     let origin = encrypted_origin(503, 2);
     let mut config = fast_config();
     // No segment reschedules, so only key retries can absorb the failures.
-    config.fetcher_config.max_segment_retries = 0;
-    config.fetcher_config.max_key_retries = 2;
+    config.fetcher.max_segment_retries = 0;
+    config.decryption.max_key_retries = 2;
 
     let base = origin.clone().serve().await;
     let events = run_engine(&base, config).await;
@@ -913,8 +900,8 @@ async fn transient_key_failures_are_retried_within_one_fetch() {
 async fn key_client_errors_are_not_retried() {
     let origin = encrypted_origin(404, u32::MAX);
     let mut config = fast_config();
-    config.fetcher_config.max_segment_retries = 0;
-    config.fetcher_config.max_key_retries = 3;
+    config.fetcher.max_segment_retries = 0;
+    config.decryption.max_key_retries = 3;
 
     let base = origin.clone().serve().await;
     let events = run_engine(&base, config).await;
@@ -931,7 +918,7 @@ async fn key_client_errors_are_not_retried() {
     assert!(
         matches!(
             events.last(),
-            Some(Err(HlsDownloaderError::HttpStatus { status, url, .. }))
+            Some(Err(DownloadError::HttpStatus { status, url, .. }))
                 if status.as_u16() == 404 && url.ends_with("key.bin")
         ),
         "{events:?}"
@@ -983,8 +970,8 @@ async fn ignored_range_is_budgeted_by_the_range_not_the_whole_file() {
 
     let mut config = fast_config();
     // Far smaller than the file, ample for any one range.
-    config.engine_config.max_inflight_download_bytes = 64 * 1024;
-    config.engine_config.initial_segment_size_estimate = 1000;
+    config.engine.max_inflight_download_bytes = 64 * 1024;
+    config.engine.initial_segment_size_estimate = 1000;
 
     let base = origin.clone().serve().await;
     let events = run_engine(&base, config).await;
@@ -1019,7 +1006,7 @@ async fn rate_limiting_is_ridden_out_beyond_the_retry_budgets() {
     // The playlist and the segments share one origin, so its cool-downs
     // add up to about 7 s without new input.
     let mut config = fast_config();
-    config.output_config.live_max_overall_stall_duration = Some(Duration::from_secs(30));
+    config.output.live_max_overall_stall_duration = Some(Duration::from_secs(30));
 
     let events = run_engine(&base, config).await;
 
@@ -1130,7 +1117,7 @@ async fn fmp4_init_terminal_failure_before_any_media_fails_the_stream() {
     origin.add_file("seg1.m4s", b"media1".to_vec());
 
     let mut config = fast_config();
-    config.fetcher_config.max_segment_retries = 1;
+    config.fetcher.max_segment_retries = 1;
 
     let base = origin.clone().serve().await;
     let events = run_engine(&base, config).await;
@@ -1141,7 +1128,7 @@ async fn fmp4_init_terminal_failure_before_any_media_fails_the_stream() {
     assert!(
         matches!(
             events.last(),
-            Some(Err(HlsDownloaderError::HttpStatus { status, .. })) if status.as_u16() == 404
+            Some(Err(DownloadError::HttpStatus { status, .. })) if status.as_u16() == 404
         ),
         "stream must fail with the init's error: {events:?}"
     );
@@ -1634,7 +1621,7 @@ async fn mesio_downloader_flv_source_selection_emits_event() {
     let downloader = MesioDownloader::new(MesioConfig::default());
     let request = DownloadRequest::from_url(&format!("{base}/ignored.flv"))
         .expect("valid URL")
-        .with_protocol(ProtocolSelection::Flv(Default::default()))
+        .with_protocol(ProtocolSelection::Flv)
         .add_source(ContentSource::new(format!("{base}/stream.flv"), 7));
     let session = downloader
         .start_flv(request)
@@ -1673,7 +1660,7 @@ async fn flv_session_cancelled_while_its_items_are_not_read_still_finishes() {
     let downloader = MesioDownloader::new(MesioConfig::default());
     let request = DownloadRequest::from_url(&format!("{base}/stream.flv"))
         .expect("valid URL")
-        .with_protocol(ProtocolSelection::Flv(Default::default()));
+        .with_protocol(ProtocolSelection::Flv);
     let session = downloader
         .start_flv(request)
         .await
@@ -1702,62 +1689,40 @@ async fn flv_downloader_streams_enhanced_av1_tags() {
     origin.add_file("stream.flv", av1_flv_bytes());
     let base = origin.clone().serve().await;
 
-    let downloader = FlvDownloader::new().expect("downloader builds");
+    let downloader = FlvDownloader::new(FlvProtocolConfig::default()).expect("downloader builds");
     let request = DownloadRequest::from_url(&format!("{base}/stream.flv"))
         .expect("valid URL")
-        .with_protocol(ProtocolSelection::Flv(Default::default()));
-    let mut items = downloader
+        .with_protocol(ProtocolSelection::Flv);
+    let session = downloader
         .start_session(request)
         .await
-        .expect("download starts")
-        .items;
+        .expect("download starts");
+    let mut items = session.items;
+    let mut saw_av1 = false;
 
     while let Some(item) = tokio::time::timeout(Duration::from_secs(1), items.next())
         .await
         .expect("stream item")
     {
-        if let FlvData::Tag(tag) = item.expect("no stream error") {
-            assert!(tag.is_video_sequence_header());
+        if let FlvData::Tag(tag) = item.expect("no stream error")
+            && tag.is_video_sequence_header()
+        {
             assert_eq!(
                 tag.get_video_codec(),
                 Some(VideoCodec::Enhanced(VideoFourCC::Av01))
             );
-            return;
+            saw_av1 = true;
         }
     }
 
-    panic!("expected an AV1 video tag");
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn mesio_downloader_rejects_unimplemented_flv_reconnect_modes() {
-    let url = "http://127.0.0.1:9/stream.flv";
-    // Through the protocol selection and through the request options.
-    let selected = DownloadRequest::from_url(url)
-        .expect("valid URL")
-        .with_protocol(ProtocolSelection::Flv(mesio_engine::FlvRequestOptions {
-            reconnect: mesio_engine::FlvReconnect::ReconnectSameSourceWithDiscontinuity,
-        }));
-    let mut from_options = DownloadRequest::from_url(url).expect("valid URL");
-    from_options.options.flv.reconnect = mesio_engine::FlvReconnect::SwitchSourceWithDiscontinuity;
-
-    let downloader = MesioDownloader::new(MesioConfig::default());
-    for (case, request) in [("selection", selected), ("options", from_options)] {
-        let err = match downloader.start_flv(request).await {
-            Ok(_) => {
-                panic!("{case}: unsupported reconnect mode must be rejected before network I/O")
-            }
-            Err(err) => err,
-        };
-        assert!(
-            matches!(
-                &err,
-                mesio_engine::DownloadError::Configuration { reason }
-                    if reason.contains("FLV reconnect mode")
-            ),
-            "{case}: {err}"
-        );
-    }
+    assert!(saw_av1, "expected an AV1 video tag");
+    let terminal = tokio::time::timeout(Duration::from_secs(5), session.handle.join())
+        .await
+        .expect("FLV reader settles on EOF");
+    assert!(
+        matches!(terminal, Some(Ok(DownloadTerminal::EndOfInput))),
+        "{terminal:?}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1771,8 +1736,8 @@ async fn hls_progress_zero_threshold_emits_for_segment_chunk() {
     let base = origin.clone().serve().await;
 
     let mut config = fast_config();
-    config.fetcher_config.progress_emit_min_bytes = 0;
-    config.fetcher_config.progress_emit_min_interval = Duration::ZERO;
+    config.fetcher.progress_emit_min_bytes = 0;
+    config.fetcher.progress_emit_min_interval = Duration::ZERO;
     let downloader = HlsDownloader::new(config).expect("downloader builds");
     let request = DownloadRequest::from_url(&format!("{base}/live.m3u8"))
         .expect("valid URL")
@@ -1800,11 +1765,15 @@ async fn hls_progress_zero_threshold_emits_for_segment_chunk() {
     let deadline = tokio::time::Instant::now() + Duration::from_secs(1);
     while let Ok(Some(event)) = tokio::time::timeout_at(deadline, events.next()).await {
         if let DownloadEvent::Progress {
-            resource: ResourceId::HlsSegment { .. },
+            resource: ResourceId::HlsSegment { key },
             bytes_delta,
             bytes_total,
         } = event
         {
+            let key: mesio_engine::SegmentKey = key;
+            let byte_range: Option<mesio_engine::ByteRangeKey> = key.byte_range;
+            assert_eq!(key.kind, mesio_engine::SegmentKind::Media);
+            assert!(byte_range.is_none());
             saw_progress = bytes_delta == b"chunk-progress".len() as u64
                 && bytes_total == b"chunk-progress".len() as u64;
             if saw_progress {
@@ -1832,10 +1801,10 @@ async fn flv_progress_zero_threshold_emits_for_stream_chunk() {
         progress_emit_min_interval: Duration::ZERO,
         ..Default::default()
     };
-    let downloader = FlvDownloader::with_config(config).expect("downloader builds");
+    let downloader = FlvDownloader::new(config).expect("downloader builds");
     let request = DownloadRequest::from_url(&format!("{base}/stream.flv"))
         .expect("valid URL")
-        .with_protocol(ProtocolSelection::Flv(Default::default()));
+        .with_protocol(ProtocolSelection::Flv);
     let session = downloader
         .start_session(request)
         .await
@@ -1912,7 +1881,7 @@ async fn hls_download_handle_join_reports_authoritative_end() {
 
 /// Reads a session's items to their end without dropping the stream, then
 /// joins it: the session must settle on its own.
-async fn read_then_join(base: &str) -> (Option<HlsDownloaderError>, DownloadTerminal) {
+async fn read_then_join(base: &str) -> (Option<DownloadError>, DownloadTerminal) {
     use futures::StreamExt;
     use mesio_engine::hls::HlsDownloader;
 
@@ -1963,7 +1932,7 @@ async fn a_live_session_whose_map_fails_settles_with_the_failure() {
     let (error, terminal) = read_then_join(&base).await;
 
     assert!(
-        matches!(&error, Some(HlsDownloaderError::HttpStatus { url, .. }) if url.ends_with("/init.mp4")),
+        matches!(&error, Some(DownloadError::HttpStatus { url, .. }) if url.ends_with("/init.mp4")),
         "{error:?}"
     );
     assert!(
@@ -1987,7 +1956,7 @@ async fn a_failed_live_session_settles_during_a_hanging_playlist_refresh() {
     let (error, terminal) = read_then_join(&base).await;
 
     assert!(
-        matches!(&error, Some(HlsDownloaderError::HttpStatus { url, .. }) if url.ends_with("/init.mp4")),
+        matches!(&error, Some(DownloadError::HttpStatus { url, .. }) if url.ends_with("/init.mp4")),
         "{error:?}"
     );
     assert!(
@@ -2008,7 +1977,7 @@ async fn a_finished_session_that_delivered_nothing_settles_with_the_failure() {
     let (error, terminal) = read_then_join(&base).await;
 
     assert!(
-        matches!(&error, Some(HlsDownloaderError::HttpStatus { url, .. }) if url.ends_with("/init.mp4")),
+        matches!(&error, Some(DownloadError::HttpStatus { url, .. }) if url.ends_with("/init.mp4")),
         "{error:?}"
     );
     assert!(
@@ -2041,7 +2010,7 @@ async fn serve_flv_body(body: impl Fn() -> Body + Clone + Send + Sync + 'static)
 fn flv_request(url: &str) -> DownloadRequest {
     DownloadRequest::from_url(url)
         .expect("valid URL")
-        .with_protocol(ProtocolSelection::Flv(Default::default()))
+        .with_protocol(ProtocolSelection::Flv)
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -2054,7 +2023,7 @@ async fn flv_cancel_is_honoured_while_waiting_for_the_first_body_bytes() {
     })
     .await;
     let cancel = CancellationToken::new();
-    let downloader = FlvDownloader::new().expect("downloader builds");
+    let downloader = FlvDownloader::new(FlvProtocolConfig::default()).expect("downloader builds");
     let start = tokio::spawn({
         let request = flv_request(&url).with_cancel(cancel.clone());
         async move { downloader.start_session(request).await.map(|_| ()) }
@@ -2079,7 +2048,7 @@ async fn flv_text_error_body_without_content_type_is_rejected() {
 
     // 'I' carries tag type 9 in its low bits.
     let url = serve_flv_body(|| Body::from("Invalid token: signature expired")).await;
-    let downloader = FlvDownloader::new().expect("downloader builds");
+    let downloader = FlvDownloader::new(FlvProtocolConfig::default()).expect("downloader builds");
 
     let result = downloader.start_session(flv_request(&url)).await;
 
@@ -2112,7 +2081,7 @@ async fn flv_signature_split_across_tiny_first_chunks_is_accepted() {
         }))
     })
     .await;
-    let downloader = FlvDownloader::new().expect("downloader builds");
+    let downloader = FlvDownloader::new(FlvProtocolConfig::default()).expect("downloader builds");
     let mut items = downloader
         .start_session(flv_request(&url))
         .await
@@ -2146,7 +2115,7 @@ async fn flv_body_error_is_not_reported_as_a_finished_resource() {
         )
     })
     .await;
-    let downloader = FlvDownloader::new().expect("downloader builds");
+    let downloader = FlvDownloader::new(FlvProtocolConfig::default()).expect("downloader builds");
     let session = downloader
         .start_session(flv_request(&url))
         .await
@@ -2187,7 +2156,7 @@ async fn flv_http_errors_do_not_echo_signed_url_tokens() {
     let origin = Origin::new();
     origin.add_file_failing("stream.flv", minimal_flv_bytes(), 403, u32::MAX);
     let base = origin.clone().serve().await;
-    let downloader = FlvDownloader::new().expect("downloader builds");
+    let downloader = FlvDownloader::new(FlvProtocolConfig::default()).expect("downloader builds");
 
     let error = downloader
         .start_session(flv_request(&format!(
@@ -2240,7 +2209,7 @@ async fn flv_read_timeout_surfaces_as_a_stream_timeout() {
     .await;
     let mut config = FlvProtocolConfig::default();
     config.base.read_timeout = Duration::from_millis(200);
-    let downloader = FlvDownloader::with_config(config).expect("downloader builds");
+    let downloader = FlvDownloader::new(config).expect("downloader builds");
     let mut items = downloader
         .start_session(flv_request(&url))
         .await

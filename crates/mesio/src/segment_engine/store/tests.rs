@@ -1348,6 +1348,53 @@ fn a_failure_past_the_retry_deadline_is_terminal_with_retries_left() {
     ));
 }
 
+#[test]
+fn zero_retry_deadline_disables_the_time_cap() {
+    let mut s = SegmentStateStore::new(
+        StoreConfig {
+            retry_budget: 2,
+            retry_delay_base: Duration::from_millis(10),
+            retry_deadline: Some(Duration::ZERO),
+            ..StoreConfig::default()
+        },
+        Arc::new(RateLimitHolds::new()),
+    );
+    let b = budget_unlimited();
+    let start = Instant::now();
+    s.ingest(
+        vec![descriptor("https://e.com/1.m4s", 1, SegmentKind::Media)],
+        start,
+    );
+
+    assert!(
+        fail_at(&mut s, &b, FailureClass::Timeout, start)
+            .assembler_inputs
+            .is_empty(),
+        "zero retry_deadline disables the time cap instead of failing immediately"
+    );
+    assert!(
+        fail_at(
+            &mut s,
+            &b,
+            FailureClass::Timeout,
+            start + Duration::from_secs(100),
+        )
+        .assembler_inputs
+        .is_empty(),
+        "retry_budget still governs reschedules"
+    );
+    let effects = fail_at(
+        &mut s,
+        &b,
+        FailureClass::Timeout,
+        start + Duration::from_secs(200),
+    );
+    assert!(matches!(
+        effects.assembler_inputs.as_slice(),
+        [AssemblerInput::TerminalFailed { msn: 1, .. }]
+    ));
+}
+
 fn fail_at(
     s: &mut SegmentStateStore,
     b: &ByteBudget,

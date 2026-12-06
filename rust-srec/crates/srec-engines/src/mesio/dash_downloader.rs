@@ -2,8 +2,8 @@
 //!
 //! This module provides the `DashDownloader` struct which starts mesio DASH
 //! sessions. Their output is one fragmented MP4 stream of `HlsData` items,
-//! so it is processed and written by the HLS path
-//! ([`HlsDownloader::record`]) under the DASH label.
+//! so it is processed and written by [`super::segmented::SegmentedRecorder`]
+//! under the DASH label.
 
 use mesio::flv::FlvProtocolConfig;
 use mesio::{DownloadError, DownloadRequest, MesioConfig, MesioDownloader, ProtocolSelection};
@@ -11,8 +11,8 @@ use std::sync::Arc;
 
 use super::classify_download_error;
 use super::config::build_dash_config;
-use super::helpers::DownloadStats;
-use super::hls_downloader::{HlsDownloader, SegmentedProtocol, SessionLifecycle};
+use super::helpers::{DownloadStats, MesioFailure};
+use super::segmented::{SegmentedProtocol, SegmentedRecorder, SessionLifecycle};
 use crate::traits::{DownloadFailureKind, DownloadHandle, EngineStartError};
 use srec_core::domain::engine_config::MesioEngineConfig;
 
@@ -44,15 +44,15 @@ impl DashDownloader {
     /// Run the DASH download, consuming the stream and writing to files.
     ///
     /// Returns download statistics on success.
-    pub(super) async fn run(self) -> std::result::Result<DownloadStats, EngineStartError> {
+    pub(super) async fn run(self) -> std::result::Result<DownloadStats, MesioFailure> {
         let token = self.handle.cancellation_token.child_token();
         let config = self.handle.config_snapshot();
 
         let dash_config = build_dash_config(&config, &self.engine_config).map_err(|e| {
-            EngineStartError::new(
+            MesioFailure::pre_start(EngineStartError::new(
                 classify_download_error(&e),
                 format!("Invalid DASH configuration: {e}"),
-            )
+            ))
         })?;
         let downloader = MesioDownloader::new(MesioConfig {
             hls: Default::default(),
@@ -63,10 +63,10 @@ impl DashDownloader {
 
         let request = DownloadRequest::from_url(&config.url)
             .map_err(|e| {
-                EngineStartError::new(
+                MesioFailure::pre_start(EngineStartError::new(
                     classify_download_error(&e),
                     format!("Invalid DASH download URL: {e}"),
-                )
+                ))
             })?
             .with_protocol(ProtocolSelection::Dash(Default::default()))
             .with_cancel(token.clone());
@@ -80,10 +80,13 @@ impl DashDownloader {
             } else {
                 classify_download_error(&e)
             };
-            EngineStartError::new(kind, format!("Failed to start DASH download: {e}"))
+            MesioFailure::pre_start(EngineStartError::new(
+                kind,
+                format!("Failed to start DASH download: {e}"),
+            ))
         })?;
 
-        HlsDownloader::new(self.handle, self.engine_config)
+        SegmentedRecorder::new(self.handle, self.engine_config)
             .record(
                 SegmentedProtocol::Dash,
                 token,

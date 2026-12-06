@@ -13,7 +13,6 @@ bytes = { workspace = true }
 byteorder = { workspace = true }
 sha2 = { workspace = true }
 
-futures = { workspace = true }
 flv = { path = "../flv" }
 amf0 = { path = "../amf0" }
 pipeline-common = { path = "../pipeline-common" }
@@ -21,13 +20,11 @@ time = { version = "0.3.55", features = ["macros", "formatting", "parsing"] }
 tracing = { workspace = true }
 tracing-indicatif = { workspace = true, optional = true }
 thiserror = { workspace = true }
-tokio = { workspace = true, features = ["rt", "macros", "rt-multi-thread"] }
 
 [features]
-default = ["progress"]
+default = []
 # Decorate the FlvFormatStrategy writer span with a tracing-indicatif progress
-# bar. Disable (default-features = false) in headless library builds so
-# consumers do not pull in the terminal-UI dependency.
+# bar. Opt in (features = ["progress"]) for terminal CLI builds.
 progress = ["dep:tracing-indicatif"]
 
 [dev-dependencies]

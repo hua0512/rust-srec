@@ -22,9 +22,9 @@ use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, info, warn};
 use url::Url;
 
+use crate::DownloadError;
 use crate::downloader::ClientPool;
 use crate::error::SharedError;
-use crate::hls::HlsDownloaderError;
 use crate::hls::config::HlsConfig;
 use crate::hls::playlist::document_base_url;
 use crate::hls::twitch_processor::{TwitchPlaylistProcessor, preprocess_twitch_playlist};
@@ -67,24 +67,13 @@ impl PlaylistWatcher {
         base_url: Arc<str>,
         cancel: CancellationToken,
     ) -> Self {
-        Self::new_with_events(clients, config, playlist_url, base_url, cancel, None)
-    }
-
-    pub fn new_with_events(
-        clients: Arc<ClientPool>,
-        config: Arc<HlsConfig>,
-        playlist_url: Url,
-        base_url: Arc<str>,
-        cancel: CancellationToken,
-        events: Option<EventSink>,
-    ) -> Self {
         Self {
             clients,
             config,
             playlist_url,
             base_url,
             cancel,
-            events,
+            events: None,
         }
     }
 
@@ -149,15 +138,15 @@ impl PlaylistWatcher {
         };
 
         let mut tracker = AdaptiveRefreshTracker::new(
-            self.config.playlist_config.adaptive_refresh_enabled,
-            self.config.playlist_config.adaptive_refresh_min_interval,
-            self.config.playlist_config.adaptive_refresh_max_interval,
+            self.config.playlist.adaptive_refresh_enabled,
+            self.config.playlist.adaptive_refresh_min_interval,
+            self.config.playlist.adaptive_refresh_max_interval,
         );
 
         loop {
             let base_refresh_interval = Duration::try_from_secs_f64(current_target_duration * 0.5)
                 .unwrap_or(Duration::from_secs(1800))
-                .max(self.config.playlist_config.live_refresh_interval);
+                .max(self.config.playlist.live_refresh_interval);
             let mut refresh_delay = tracker.next_interval(base_refresh_interval);
             // While rate limited, the next refresh must not land past the
             // bound on it.
@@ -248,13 +237,13 @@ impl PlaylistWatcher {
                     tracker.record_refresh(0);
                 }
                 Err(e) => {
-                    if matches!(e, HlsDownloaderError::Cancelled) {
+                    if matches!(e, DownloadError::Cancelled) {
                         return;
                     }
                     let rate_limiter = self.clients.rate_limiter();
                     // Rate limiting does not spend the retry budget; it
                     // fails the stream only once it has lasted its bound.
-                    let delay = if let HlsDownloaderError::RateLimited { retry_in, .. } = &e {
+                    let delay = if let DownloadError::RateLimited { retry_in, .. } = &e {
                         let since = *throttled_since.get_or_insert(started);
                         warn!(
                             url = %Redacted(&self.playlist_url),
@@ -273,8 +262,8 @@ impl PlaylistWatcher {
                             crate::redact::redact_diagnostic(&e)
                         );
                         retries += 1;
-                        (retries <= self.config.playlist_config.live_max_refresh_retries)
-                            .then(|| self.config.playlist_config.live_refresh_retry_delay * retries)
+                        (retries <= self.config.playlist.live_max_refresh_retries)
+                            .then(|| self.config.playlist.live_refresh_retry_delay * retries)
                     };
                     let Some(delay) = delay else {
                         // Publish the explicit failure cause before dropping
@@ -302,9 +291,9 @@ impl PlaylistWatcher {
         last_playlist_bytes: &Option<bytes::Bytes>,
         last_base_url: &Arc<str>,
         throttle_deadline: Instant,
-    ) -> Result<Option<RefreshedPlaylist>, HlsDownloaderError> {
+    ) -> Result<Option<RefreshedPlaylist>, DownloadError> {
         if self.cancel.is_cancelled() {
-            return Err(HlsDownloaderError::Cancelled);
+            return Err(DownloadError::Cancelled);
         }
 
         let resource = ResourceId::HlsPlaylist {
@@ -322,7 +311,7 @@ impl PlaylistWatcher {
             &self.clients,
             &self.playlist_url,
             &self.config.base.params,
-            self.config.playlist_config.initial_playlist_fetch_timeout,
+            self.config.playlist.initial_playlist_fetch_timeout,
             crate::http_util::MAX_HLS_PLAYLIST_BYTES,
             "playlist refresh",
             crate::http_util::AdmissionMode::WaitUntil {
@@ -330,7 +319,7 @@ impl PlaylistWatcher {
                 deadline: throttle_deadline,
             },
             Some(&self.cancel),
-            |size| HlsDownloaderError::Playlist {
+            |size| DownloadError::Playlist {
                 reason: format!(
                     "Refreshed playlist {} exceeds {} bytes (got at least {size} bytes)",
                     Redacted(&self.playlist_url),
@@ -343,7 +332,7 @@ impl PlaylistWatcher {
             Ok(base) if base.as_str() == last_base_url.as_ref() => Arc::clone(last_base_url),
             Ok(base) => Arc::from(base),
             Err(e) => {
-                return Err(HlsDownloaderError::Playlist {
+                return Err(DownloadError::Playlist {
                     reason: format!("Bad base URL for refreshed playlist: {e}"),
                 });
             }
@@ -381,13 +370,13 @@ impl PlaylistWatcher {
                 bytes: playlist_bytes,
                 base_url,
             })),
-            Ok(hls::Playlist::MasterPlaylist(_)) => Err(HlsDownloaderError::Playlist {
+            Ok(hls::Playlist::MasterPlaylist(_)) => Err(DownloadError::Playlist {
                 reason: format!(
                     "Expected media playlist, got master for {}",
                     Redacted(&self.playlist_url)
                 ),
             }),
-            Err(e) => Err(HlsDownloaderError::Playlist {
+            Err(e) => Err(DownloadError::Playlist {
                 reason: format!(
                     "Failed to parse refreshed playlist {}: {e}",
                     Redacted(&self.playlist_url)
@@ -483,9 +472,9 @@ mod tests {
         let body = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:0\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:0.5,\nseg0.ts\n";
         let playlist_url = serve_frozen_playlist(body).await;
         let mut config = HlsConfig::default();
-        config.playlist_config.live_refresh_interval = Duration::from_millis(5);
-        config.playlist_config.adaptive_refresh_enabled = false;
-        config.playlist_config.initial_playlist_fetch_timeout = Duration::from_secs(1);
+        config.playlist.live_refresh_interval = Duration::from_millis(5);
+        config.playlist.adaptive_refresh_enabled = false;
+        config.playlist.initial_playlist_fetch_timeout = Duration::from_secs(1);
         let config = Arc::new(config);
         let clients =
             Arc::new(crate::downloader::create_client_pool(&config.base).expect("client pool"));

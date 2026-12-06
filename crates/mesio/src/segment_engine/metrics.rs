@@ -72,6 +72,7 @@ impl PerformanceMetrics {
     }
 
     /// Record HTTP version used for a request
+    #[cfg(test)]
     pub fn record_http_version(&self, is_http2: bool) {
         if is_http2 {
             self.http2_requests.fetch_add(1, Ordering::Relaxed);

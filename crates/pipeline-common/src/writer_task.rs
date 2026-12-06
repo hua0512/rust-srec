@@ -3,7 +3,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 use thiserror::Error;
-use tracing::{debug, warn};
+use tracing::debug;
 
 use crate::split_reason::SplitReason;
 use crate::{PipelineError, PipelineReceiver};
@@ -334,11 +334,21 @@ pub trait FormatStrategy<D>: Send + Sync + 'static {
     }
 }
 
+/// Details reported when a writer closes a completed output segment.
+#[derive(Debug, Clone, Copy)]
+pub struct SegmentCompleted<'a> {
+    pub path: &'a Path,
+    pub sequence: u32,
+    pub duration_secs: f64,
+    pub size_bytes: u64,
+    pub split_reason: Option<&'a SplitReason>,
+}
+
 /// Callback type for file open events (path, sequence_number).
 pub type FileOpenCallback = Box<dyn Fn(&Path, u32) + Send + Sync>;
 
-/// Callback type for file close events (path, sequence_number, duration_secs, size_bytes, split_reason).
-pub type FileCloseCallback = Box<dyn Fn(&Path, u32, f64, u64, Option<&SplitReason>) + Send + Sync>;
+/// Callback type for file close events.
+pub type FileCloseCallback = Box<dyn Fn(SegmentCompleted<'_>) + Send + Sync>;
 
 /// Resolves an updated `WriterConfig::file_name_template` for files opened after a split.
 pub type SplitTemplateResolver = Box<dyn Fn(&SplitReason) -> Option<String> + Send + Sync>;
@@ -413,13 +423,6 @@ impl<D, S: FormatStrategy<D>> WriterTask<D, S> {
     }
 
     pub fn new(config: WriterConfig, strategy: S) -> Self {
-        std::fs::create_dir_all(&config.base_path).unwrap_or_else(|e| {
-            warn!(
-                path = ?config.base_path,
-                error = %e,
-                "Failed to create writer base path"
-            );
-        });
         Self {
             config,
             state: WriterState::default(),
@@ -453,7 +456,7 @@ impl<D, S: FormatStrategy<D>> WriterTask<D, S> {
 
     pub fn set_on_file_close_callback<F>(&mut self, callback: F)
     where
-        F: Fn(&Path, u32, f64, u64, Option<&SplitReason>) + Send + Sync + 'static,
+        F: Fn(SegmentCompleted<'_>) + Send + Sync + 'static,
     {
         self.on_file_close_callback = Some(Box::new(callback));
     }
@@ -559,13 +562,13 @@ impl<D, S: FormatStrategy<D>> WriterTask<D, S> {
         let split_reason = self.strategy.close_context();
 
         if let Some(cb) = &self.on_file_close_callback {
-            cb(
-                &path,
-                self.state.file_sequence_number,
+            cb(SegmentCompleted {
+                path: &path,
+                sequence: self.state.file_sequence_number,
                 duration_secs,
                 size_bytes,
-                split_reason.as_ref(),
-            );
+                split_reason: split_reason.as_ref(),
+            });
         }
 
         if let Some(reason) = &split_reason
@@ -1067,5 +1070,24 @@ mod tests {
 
         assert_eq!(task.get_state().items_written_total, 5);
         assert_eq!(task.get_state().file_sequence_number, 2);
+    }
+
+    #[test]
+    fn writer_task_new_does_not_create_output_dir_before_first_file() {
+        let dir = tempdir().unwrap();
+        let nested = dir.path().join("not_created_yet");
+        let config = WriterConfig::new(nested.clone(), "seg_%i".to_string(), "txt".to_string());
+        let strategy = TestStrategy {
+            item_count_to_rotate: 5,
+            header_content: None,
+            footer_content: None,
+            items_written_for_rotation_check: 0,
+        };
+        let mut task = WriterTask::new(config, strategy);
+        assert!(!nested.exists(), "constructor must not perform disk I/O");
+
+        task.process_item(TestData("first".to_string())).unwrap();
+        task.close().unwrap();
+        assert!(nested.join("seg_0.txt").exists());
     }
 }

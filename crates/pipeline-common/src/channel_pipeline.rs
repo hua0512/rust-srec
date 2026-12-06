@@ -160,9 +160,13 @@ impl<T> PipelineSender<T> {
         item: Result<T, PipelineError>,
     ) -> Result<(), mpsc::error::SendError<Result<T, PipelineError>>> {
         let permit = if let Some(limiter) = &self.limiter {
-            match limiter.acquire(limiter.permits_for(&item)).await {
-                Ok(permit) => permit,
-                Err(_) => return Err(mpsc::error::SendError(item)),
+            tokio::select! {
+                biased;
+                _ = self.tx.closed() => return Err(mpsc::error::SendError(item)),
+                acquired = limiter.acquire(limiter.permits_for(&item)) => match acquired {
+                    Ok(permit) => permit,
+                    Err(_) => return Err(mpsc::error::SendError(item)),
+                },
             }
         } else {
             None
@@ -185,6 +189,7 @@ struct OutputBatch<T> {
 
 enum ReceiverKind<T> {
     Batched(mpsc::Receiver<OutputBatch<T>>),
+    Budgeted(mpsc::Receiver<BudgetedMessage<T>>),
     Items(mpsc::Receiver<Result<T, PipelineError>>),
 }
 
@@ -198,6 +203,14 @@ impl<T> PipelineReceiver<T> {
     fn batched(rx: mpsc::Receiver<OutputBatch<T>>) -> Self {
         Self {
             kind: ReceiverKind::Batched(rx),
+            pending: Vec::new().into_iter(),
+            pending_permit: None,
+        }
+    }
+
+    fn budgeted(rx: mpsc::Receiver<BudgetedMessage<T>>) -> Self {
+        Self {
+            kind: ReceiverKind::Budgeted(rx),
             pending: Vec::new().into_iter(),
             pending_permit: None,
         }
@@ -224,6 +237,11 @@ impl<T> PipelineReceiver<T> {
                     self.pending = batch.items.into_iter();
                     self.pending_permit = batch.permit;
                 }
+                ReceiverKind::Budgeted(rx) => {
+                    let message = rx.recv().await?;
+                    let (item, _permit) = message.into_parts();
+                    return Some(item);
+                }
                 ReceiverKind::Items(rx) => return rx.recv().await,
             }
         }
@@ -242,10 +260,27 @@ impl<T> PipelineReceiver<T> {
                     self.pending = batch.items.into_iter();
                     self.pending_permit = batch.permit;
                 }
+                ReceiverKind::Budgeted(rx) => {
+                    let message = rx.blocking_recv()?;
+                    let (item, _permit) = message.into_parts();
+                    return Some(item);
+                }
                 ReceiverKind::Items(rx) => return rx.blocking_recv(),
             }
         }
     }
+}
+
+/// Creates a bounded channel directly between a producer and a consumer
+/// without a processing task, enforcing the item capacity and byte budget in
+/// `spec`.
+pub fn passthrough_channel<T>(spec: ChannelSpec<T>) -> (PipelineSender<T>, PipelineReceiver<T>) {
+    let limiter = spec.byte_limiter();
+    let (tx, rx) = mpsc::channel::<BudgetedMessage<T>>(spec.capacity);
+    (
+        PipelineSender::new(tx, limiter),
+        PipelineReceiver::budgeted(rx),
+    )
 }
 
 impl<T> From<mpsc::Receiver<Result<T, PipelineError>>> for PipelineReceiver<T> {
@@ -257,7 +292,7 @@ impl<T> From<mpsc::Receiver<Result<T, PipelineError>>> for PipelineReceiver<T> {
 pub struct SpawnedPipeline<T> {
     pub input_tx: PipelineSender<T>,
     pub output_rx: PipelineReceiver<T>,
-    pub tasks: Vec<JoinHandle<Result<(), PipelineError>>>,
+    pub task: JoinHandle<Result<(), PipelineError>>,
 }
 
 pub fn spawn_pipeline<T>(mut pipeline: Pipeline<T>, spec: ChannelSpec<T>) -> SpawnedPipeline<T>
@@ -376,7 +411,7 @@ where
     SpawnedPipeline {
         input_tx: PipelineSender::new(input_tx, input_limiter),
         output_rx: PipelineReceiver::batched(output_rx),
-        tasks: vec![task],
+        task,
     }
 }
 
@@ -610,10 +645,9 @@ mod tests {
         let SpawnedPipeline {
             input_tx,
             mut output_rx,
-            tasks,
+            task,
         } = spawn_pipeline(pipeline, ChannelSpec::items(8).with_max_batch_items(4));
 
-        assert_eq!(tasks.len(), 1);
         for item in ["one", "two", "three"] {
             input_tx.send(Ok(item.to_string())).await.unwrap();
         }
@@ -623,9 +657,7 @@ mod tests {
         while let Some(item) = output_rx.recv().await {
             output.push(item.unwrap());
         }
-        for task in tasks {
-            task.await.unwrap().unwrap();
-        }
+        task.await.unwrap().unwrap();
 
         assert_eq!(
             output,
@@ -642,7 +674,7 @@ mod tests {
         let SpawnedPipeline {
             input_tx,
             mut output_rx,
-            tasks,
+            task,
         } = spawn_pipeline(
             pipeline,
             ChannelSpec::bytes(4, String::len).with_max_batch_items(1),
@@ -663,9 +695,7 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(output, "oversized-processed");
-        for task in tasks {
-            task.await.unwrap().unwrap();
-        }
+        task.await.unwrap().unwrap();
     }
 
     #[tokio::test]
@@ -677,7 +707,7 @@ mod tests {
         let SpawnedPipeline {
             input_tx,
             mut output_rx,
-            tasks,
+            task,
         } = spawn_pipeline(
             pipeline,
             ChannelSpec::bytes(4, String::len)
@@ -723,9 +753,7 @@ mod tests {
         drop(input_tx);
 
         while output_rx.recv().await.is_some() {}
-        for task in tasks {
-            task.await.unwrap().unwrap();
-        }
+        task.await.unwrap().unwrap();
         assert_eq!(counter.load(Ordering::SeqCst), 4);
     }
 
@@ -741,7 +769,7 @@ mod tests {
         let SpawnedPipeline {
             input_tx,
             mut output_rx,
-            tasks,
+            task,
         } = spawn_pipeline(
             pipeline,
             ChannelSpec::bytes(4, String::len)
@@ -781,9 +809,7 @@ mod tests {
 
         assert_eq!(output_rx.recv().await.unwrap().unwrap(), "bbbb");
         while output_rx.recv().await.is_some() {}
-        for task in tasks {
-            task.await.unwrap().unwrap();
-        }
+        task.await.unwrap().unwrap();
     }
 
     #[tokio::test]
@@ -793,7 +819,7 @@ mod tests {
         let SpawnedPipeline {
             input_tx,
             mut output_rx,
-            tasks,
+            task,
         } = spawn_pipeline(pipeline, ChannelSpec::items(2));
 
         input_tx.send(Ok("item".to_string())).await.unwrap();
@@ -805,7 +831,7 @@ mod tests {
             }
             other => panic!("expected strategy error, got {other:?}"),
         }
-        match tasks.into_iter().next().unwrap().await.unwrap() {
+        match task.await.unwrap() {
             Err(PipelineError::StageProcess { stage, source }) => {
                 assert_eq!(stage, "Pipeline");
                 assert_eq!(source.to_string(), "intentional failure");
@@ -821,7 +847,7 @@ mod tests {
         let SpawnedPipeline {
             input_tx,
             mut output_rx,
-            tasks,
+            task,
         } = spawn_pipeline(pipeline, ChannelSpec::items(2));
 
         input_tx.send(Ok("item".to_string())).await.unwrap();
@@ -834,12 +860,56 @@ mod tests {
             }
             other => panic!("expected strategy error, got {other:?}"),
         }
-        match tasks.into_iter().next().unwrap().await.unwrap() {
+        match task.await.unwrap() {
             Err(PipelineError::StageFinish { stage, source }) => {
                 assert_eq!(stage, "Pipeline");
                 assert_eq!(source.to_string(), "intentional finish failure");
             }
             other => panic!("expected stage finish error, got {other:?}"),
         }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn passthrough_channel_enforces_byte_budget_and_unblocks_on_recv_or_drop() {
+        let (tx, mut rx) =
+            passthrough_channel(ChannelSpec::bytes(4, String::len).with_item_capacity(8));
+
+        // First 4-byte item consumes the full byte budget even though item capacity is 8.
+        tx.send(Ok("aaaa".to_string())).await.unwrap();
+
+        let blocked_tx = tx.clone();
+        let mut blocked_send =
+            tokio::spawn(async move { blocked_tx.send(Ok("bbbb".to_string())).await });
+        assert!(
+            timeout(Duration::from_millis(50), &mut blocked_send)
+                .await
+                .is_err(),
+            "byte budget should backpressure before item capacity is hit"
+        );
+
+        assert_eq!(rx.recv().await.unwrap().unwrap(), "aaaa");
+        timeout(Duration::from_secs(1), &mut blocked_send)
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+
+        // Filling the budget again and dropping the receiver must unblock a waiting sender.
+        let closed_tx = tx.clone();
+        let mut closed_send =
+            tokio::spawn(async move { closed_tx.send(Ok("cccc".to_string())).await });
+        assert!(
+            timeout(Duration::from_millis(50), &mut closed_send)
+                .await
+                .is_err()
+        );
+        drop(rx);
+
+        let send_err = timeout(Duration::from_secs(1), &mut closed_send)
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(send_err.0.unwrap(), "cccc");
     }
 }

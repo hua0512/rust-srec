@@ -297,11 +297,11 @@ impl CutSession {
     /// writer may fail to open one, or the recording may end first.
     pub fn attach(&self, writer: &mut impl WriterCallbacks) {
         let manual_close = Arc::clone(&self.manual_close);
-        writer.set_on_segment_complete_callback(move |path, _, _, _, reason| {
-            if let Some(SplitReason::Manual { request_id }) = reason {
+        writer.set_on_segment_complete_callback(move |segment| {
+            if let Some(SplitReason::Manual { request_id }) = segment.split_reason {
                 *lock(&manual_close) = Some(ManualClose {
                     request_id: *request_id,
-                    path: path.to_path_buf(),
+                    path: segment.path.to_path_buf(),
                 });
             }
         });
@@ -424,6 +424,8 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 #[cfg(test)]
 mod tests {
     use std::path::Path;
+
+    use pipeline_common::SegmentCompleted;
 
     use super::*;
 
@@ -554,7 +556,7 @@ mod tests {
     }
 
     type OpenedCallback = Box<dyn Fn(&Path, u32) + Send + Sync>;
-    type ClosedCallback = Box<dyn Fn(&Path, u32, f64, u64, Option<&SplitReason>) + Send + Sync>;
+    type ClosedCallback = Box<dyn Fn(SegmentCompleted<'_>) + Send + Sync>;
 
     #[derive(Default)]
     struct FakeWriter {
@@ -572,7 +574,7 @@ mod tests {
 
         fn set_on_segment_complete_callback<F>(&mut self, callback: F)
         where
-            F: Fn(&Path, u32, f64, u64, Option<&SplitReason>) + Send + Sync + 'static,
+            F: Fn(SegmentCompleted<'_>) + Send + Sync + 'static,
         {
             self.closed = Some(Box::new(callback));
         }
@@ -580,6 +582,18 @@ mod tests {
         fn set_progress_callback<F>(&mut self, _: F)
         where
             F: Fn(pipeline_common::WriterProgress) + Send + Sync + 'static,
+        {
+        }
+
+        fn set_progress_callback_with_config<F>(&mut self, _: F, _: pipeline_common::ProgressConfig)
+        where
+            F: Fn(pipeline_common::WriterProgress) + Send + Sync + 'static,
+        {
+        }
+
+        fn set_split_template_resolver<F>(&mut self, _: F)
+        where
+            F: Fn(&SplitReason) -> Option<String> + Send + Sync + 'static,
         {
         }
     }
@@ -590,7 +604,13 @@ mod tests {
         }
 
         fn close(&self, path: &str, reason: Option<&SplitReason>) {
-            (self.closed.as_ref().unwrap())(Path::new(path), 0, 0.0, 0, reason);
+            (self.closed.as_ref().unwrap())(SegmentCompleted {
+                path: Path::new(path),
+                sequence: 0,
+                duration_secs: 0.0,
+                size_bytes: 0,
+                split_reason: reason,
+            });
         }
     }
 

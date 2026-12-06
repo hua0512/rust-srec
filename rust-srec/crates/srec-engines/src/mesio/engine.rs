@@ -7,20 +7,21 @@
 //! 1. Takes the protocol from the download configuration, or detects it from
 //!    the URL when the platform did not label the stream
 //! 2. Delegates to `HlsDownloader`, `DashDownloader` or `FlvDownloader` for
-//!    actual download logic, and a native Bigo room (`bigo://`) to
-//!    `BigoDownloader`
+//!    actual download logic, and to a pluggable [`NativeFlvOpener`] for
+//!    non-HTTP native FLV rooms
 //!
 //! Progress tracking is handled by the writers internally via `WriterTask` and
 //! `WriterState`, eliminating the need for duplicate tracking in the engine.
 
 use async_trait::async_trait;
 use futures::TryStreamExt;
-use mesio::{DownloadError, MesioDownloader, ProtocolType};
+use mesio::{DownloadError, MesioDownloader, Protocol};
 use std::sync::Arc;
 use tracing::{debug, error, info};
 
 use super::dash_downloader::DashDownloader;
 use super::flv_downloader::FlvDownloader;
+use super::helpers::MesioFailure;
 use super::hls_downloader::HlsDownloader;
 use super::native_flv::{NativeFlvOpener, NativeStreamError};
 use crate::traits::{
@@ -88,11 +89,11 @@ impl MesioEngine {
     /// label is used only when the URL is not recognised.
     fn resolve_protocol(
         config: &DownloadConfig,
-    ) -> std::result::Result<ProtocolType, EngineStartError> {
+    ) -> std::result::Result<Protocol, EngineStartError> {
         let labelled = match config.protocol {
-            DownloadProtocol::Hls => Some(ProtocolType::Hls),
-            DownloadProtocol::Flv => Some(ProtocolType::Flv),
-            DownloadProtocol::Dash => Some(ProtocolType::Dash),
+            DownloadProtocol::Hls => Some(Protocol::Hls),
+            DownloadProtocol::Flv => Some(Protocol::Flv),
+            DownloadProtocol::Dash => Some(Protocol::Dash),
             DownloadProtocol::Unknown => None,
         };
         if config.force_protocol
@@ -112,7 +113,7 @@ impl MesioEngine {
             );
         }
         match (labelled, detected) {
-            (Some(ProtocolType::Dash), _) => Ok(ProtocolType::Dash),
+            (Some(Protocol::Dash), _) => Ok(Protocol::Dash),
             (_, Ok(detected)) => Ok(detected),
             (Some(labelled), Err(_)) => Ok(labelled),
             (None, Err(e)) => Err(EngineStartError::new(
@@ -151,13 +152,18 @@ impl DownloadEngine for MesioEngine {
         {
             let token = handle.cancellation_token.child_token();
             let stream = opener.stream_name();
-            let flv = opener
-                .open(&config_snapshot.url, &config_snapshot.proxy)?
-                .map_err(move |error| map_native_stream_error(stream, error));
-            FlvDownloader::new(handle, self.config.clone())
-                .download(token, Box::pin(flv))
-                .await
-                .map(|_| ())
+            match opener.open(&config_snapshot.url, &config_snapshot.proxy) {
+                Ok(flv) => {
+                    let flv = flv.map_err(move |error| map_native_stream_error(stream, error));
+                    // `FlvDownloader::download` always emits a terminal SegmentEvent
+                    // (DownloadCompleted or DownloadFailed) before returning.
+                    let _ = FlvDownloader::new(handle, self.config.clone())
+                        .download(token, Box::pin(flv), None)
+                        .await;
+                    Ok(())
+                }
+                Err(error) => Err(error),
+            }
         } else {
             let protocol_type = Self::resolve_protocol(&config_snapshot)?;
 
@@ -172,27 +178,21 @@ impl DownloadEngine for MesioEngine {
             );
 
             // Delegate to appropriate downloader based on protocol type
-            match protocol_type {
-                ProtocolType::Hls => HlsDownloader::new(handle, self.config.clone())
-                    .run()
-                    .await
-                    .map(|_| ()),
-                ProtocolType::Dash => DashDownloader::new(handle, self.config.clone())
-                    .run()
-                    .await
-                    .map(|_| ()),
-                ProtocolType::Flv => FlvDownloader::new(handle, self.config.clone())
-                    .run()
-                    .await
-                    .map(|_| ()),
-                _ => {
-                    let error_msg = format!("Unsupported protocol type: {:?}", protocol_type);
-                    error!("{}", error_msg);
-                    return Err(EngineStartError::new(
-                        DownloadFailureKind::Configuration,
-                        error_msg,
-                    ));
-                }
+            let outcome = match protocol_type {
+                Protocol::Hls => HlsDownloader::new(handle, self.config.clone()).run().await,
+                Protocol::Dash => DashDownloader::new(handle, self.config.clone()).run().await,
+                Protocol::Flv => FlvDownloader::new(handle, self.config.clone()).run().await,
+            };
+            match outcome {
+                Ok(_)
+                | Err(MesioFailure {
+                    terminal_emitted: true,
+                    ..
+                }) => Ok(()),
+                Err(MesioFailure {
+                    error,
+                    terminal_emitted: false,
+                }) => Err(error),
             }
         };
 
@@ -202,9 +202,12 @@ impl DownloadEngine for MesioEngine {
             error
         });
 
-        // Log any errors (downloaders emit their own events internally)
         if let Err(e) = &download_result {
-            error!("Mesio download failed for {}: {}", streamer_id, e);
+            if e.kind == DownloadFailureKind::Cancelled {
+                debug!(streamer_id = %streamer_id, error = %e, "Mesio download cancelled before start");
+            } else {
+                error!("Mesio download failed to start for {}: {}", streamer_id, e);
+            }
         }
 
         download_result
@@ -236,11 +239,11 @@ mod tests {
                 "https://cdn.example/live/manifest?id=1",
                 DownloadProtocol::Dash
             ),
-            ProtocolType::Dash
+            Protocol::Dash
         );
         assert_eq!(
             resolve("https://cdn.example/live/stream", DownloadProtocol::Dash),
-            ProtocolType::Dash
+            Protocol::Dash
         );
     }
 
@@ -251,23 +254,23 @@ mod tests {
         // The URL wins, as before labels were consulted.
         assert_eq!(
             resolve("https://cdn.example/live/stream.flv", DownloadProtocol::Hls),
-            ProtocolType::Flv
+            Protocol::Flv
         );
         assert_eq!(
             resolve(
                 "https://cdn.example/live/stream.m3u8",
                 DownloadProtocol::Flv
             ),
-            ProtocolType::Hls
+            Protocol::Hls
         );
         // Unrecognised URL: the label decides instead of failing.
         assert_eq!(
             resolve("https://cdn.example/live/stream", DownloadProtocol::Hls),
-            ProtocolType::Hls
+            Protocol::Hls
         );
         assert_eq!(
             resolve("https://cdn.example/live/stream", DownloadProtocol::Flv),
-            ProtocolType::Flv
+            Protocol::Flv
         );
 
         let forced_flv =
@@ -275,7 +278,7 @@ mod tests {
                 .with_force_protocol(true);
         assert_eq!(
             MesioEngine::resolve_protocol(&forced_flv).unwrap(),
-            ProtocolType::Flv
+            Protocol::Flv
         );
     }
 
@@ -288,13 +291,72 @@ mod tests {
             |url| MesioEngine::resolve_protocol(&download_config(url, DownloadProtocol::Unknown));
         assert_eq!(
             resolve("https://cdn.example/live.mpd").unwrap(),
-            ProtocolType::Dash
+            Protocol::Dash
         );
         assert_eq!(
             resolve("https://cdn.example/live.m3u8").unwrap(),
-            ProtocolType::Hls
+            Protocol::Hls
         );
         let error = resolve("https://cdn.example/clip.mp4").unwrap_err();
         assert_eq!(error.kind, DownloadFailureKind::Configuration);
+    }
+
+    #[tokio::test]
+    async fn run_returns_ok_when_mid_stream_failure_already_emitted_terminal_event() {
+        struct FailingNativeFlv;
+        impl NativeFlvOpener for FailingNativeFlv {
+            fn stream_name(&self) -> &'static str {
+                "test native flv"
+            }
+            fn can_open(&self, url: &str) -> bool {
+                url.starts_with("native://")
+            }
+            fn open(
+                &self,
+                _url: &str,
+                _proxy: &srec_core::domain::proxy::ProxyTarget,
+            ) -> std::result::Result<super::super::NativeFlvStream, EngineStartError> {
+                Ok(Box::pin(futures::stream::iter([Err(
+                    NativeStreamError::Timeout("first frame".to_string()),
+                )])))
+            }
+        }
+
+        let temp = tempfile::tempdir().expect("tempdir");
+        let config = DownloadConfig::new(
+            "native://room/1",
+            temp.path(),
+            "streamer",
+            "streamer",
+            "session",
+        )
+        .with_processing_enabled(false);
+        let (event_tx, mut event_rx) = tokio::sync::mpsc::channel(8);
+        let handle = Arc::new(DownloadHandle::new(
+            "download",
+            EngineType::Mesio,
+            config,
+            event_tx,
+        ));
+
+        let result = MesioEngine::new()
+            .with_native_flv_opener(Arc::new(FailingNativeFlv))
+            .run(handle)
+            .await;
+        assert!(
+            result.is_ok(),
+            "post-start failure already emitted DownloadFailed: {result:?}"
+        );
+
+        let terminal = event_rx
+            .try_recv()
+            .expect("DownloadFailed event should be emitted");
+        assert!(matches!(
+            terminal,
+            crate::traits::SegmentEvent::DownloadFailed {
+                kind: DownloadFailureKind::Network,
+                ..
+            }
+        ));
     }
 }

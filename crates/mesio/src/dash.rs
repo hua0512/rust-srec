@@ -18,12 +18,11 @@ mod mux;
 mod planner;
 mod segment_index;
 mod selection;
-pub mod watcher;
+pub(crate) mod watcher;
 
-pub use crate::segment_engine::descriptor::{DashSegmentMeta, MediaTrack, WallClockAnchor};
+pub use crate::segment_engine::descriptor::MediaTrack;
 pub use config::{
     AudioSelection, DashBudgetSplit, DashConfig, DashManifestConfig, DashMuxConfig,
-    DashSelectionConfig, LiveStartPolicy, VideoSelection,
+    DashSelectionConfig, LiveStartPolicy, VideoSelection, is_valid_language_tag,
 };
 pub use dash_downloader::DashDownloader;
-pub use watcher::MpdSnapshot;

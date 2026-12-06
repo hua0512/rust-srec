@@ -1,34 +1,19 @@
 //! # Source Management
 //!
-//! This module provides functionality for managing multiple content sources.
-//! It supports different strategies for source selection, source health tracking,
-//! and automatic failover.
+//! This module provides [`ContentSource`] and internal source health tracking
+//! with priority-ordered failover.
+
+use std::collections::{HashMap, HashSet};
+use std::time::{Duration, Instant};
+
+use tracing::{debug, trace};
 
 use crate::DownloadError;
-use rand::RngExt;
-use std::collections::{HashMap, HashSet};
-use std::fmt::Debug;
-use std::time::{Duration, Instant};
-use tracing::{debug, trace};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SourceFailureDisposition {
     DeactivateSource,
     TryNextSource,
-}
-
-/// Strategy for selecting among multiple sources
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
-pub enum SourceSelectionStrategy {
-    /// Select sources in order of priority (lower number = higher priority)
-    #[default]
-    Priority,
-    /// Round-robin selection between sources
-    RoundRobin,
-    /// Select the source with the fastest response time
-    FastestResponse,
-    /// Select a random source each time
-    Random,
 }
 
 /// Source health status tracking
@@ -40,8 +25,6 @@ struct SourceHealth {
     failures: u32,
     /// Average response time in milliseconds
     avg_response_time: u64,
-    /// When the source was last used
-    last_used: Option<Instant>,
     /// Current health score (0-100)
     score: u8,
     /// Whether the source is currently considered active
@@ -58,7 +41,6 @@ impl Default for SourceHealth {
             successes: 0,
             failures: 0,
             avg_response_time: 0,
-            last_used: None,
             score: 100, // Start with full health
             active: true,
             consecutive_failures: 0,
@@ -113,25 +95,18 @@ impl ContentSource {
     }
 }
 
-/// Manager for handling multiple content sources
-pub struct SourceManager {
-    /// Available content sources
+/// Manager for handling multiple content sources in priority order.
+pub(crate) struct SourceManager {
+    /// Available content sources sorted by priority (lower = higher priority)
     sources: Vec<ContentSource>,
     /// Health tracking for each source
     health: HashMap<String, SourceHealth>,
-    /// Selection strategy
-    strategy: SourceSelectionStrategy,
-    /// Index for round-robin strategy
-    current_index: usize,
-    /// History of last selected sources (to avoid consecutive failures)
-    recent_selections: Vec<String>,
 }
 
 impl std::fmt::Debug for SourceManager {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("SourceManager")
             .field("source_count", &self.sources.len())
-            .field("strategy", &self.strategy)
             .finish_non_exhaustive()
     }
 }
@@ -143,56 +118,29 @@ impl Default for SourceManager {
 }
 
 impl SourceManager {
-    /// Create a new source manager with default strategy (Priority)
-    pub fn new() -> Self {
+    /// Create a new source manager ordered by priority.
+    pub(crate) fn new() -> Self {
         Self {
             sources: Vec::new(),
             health: HashMap::new(),
-            strategy: SourceSelectionStrategy::default(),
-            current_index: 0,
-            recent_selections: Vec::with_capacity(3),
-        }
-    }
-
-    /// Create a new source manager with the specified strategy
-    pub fn with_strategy(strategy: SourceSelectionStrategy) -> Self {
-        Self {
-            sources: Vec::new(),
-            health: HashMap::new(),
-            strategy,
-            current_index: 0,
-            recent_selections: Vec::with_capacity(3),
         }
     }
 
     /// Add a content source
-    pub fn add_source(&mut self, source: ContentSource) {
-        // Initialize health tracking for this source
+    pub(crate) fn add_source(&mut self, source: ContentSource) {
         self.health.entry(source.url.clone()).or_default();
-
-        // Add the source
         self.sources.push(source);
-
-        // Sort sources by priority
-        self.sort_sources();
-    }
-
-    /// Add a URL as a content source with the given priority
-    pub fn add_url(&mut self, url: impl Into<String>, priority: u8) {
-        let url_str = url.into();
-        self.add_source(ContentSource::new(url_str, priority));
+        self.sources.sort_by_key(|s| s.priority);
     }
 
     /// Check if a source is available (active and not in circuit breaker state)
     fn is_source_available(&self, url: &str) -> bool {
         match self.health.get(url) {
             Some(health) => {
-                // Check if source is active
                 if !health.active {
                     return false;
                 }
 
-                // Check circuit breaker state
                 if let Some(disabled_until) = health.disabled_until
                     && Instant::now() < disabled_until
                 {
@@ -205,165 +153,20 @@ impl SourceManager {
         }
     }
 
-    /// Sort sources according to the current strategy
-    fn sort_sources(&mut self) {
-        match self.strategy {
-            SourceSelectionStrategy::Priority => {
-                // Sort by priority (lower number = higher priority)
-                self.sources.sort_by_key(|s| s.priority);
-            }
-            SourceSelectionStrategy::FastestResponse => {
-                // Sort by average response time (lower = faster = better)
-                self.sources.sort_by_key(|s| {
-                    self.health
-                        .get(&s.url)
-                        .map(|h| h.avg_response_time)
-                        .unwrap_or(u64::MAX)
-                });
-            }
-            // For RoundRobin and Random, no sorting needed
-            _ => {}
-        }
-    }
-
-    /// Check if there are any sources configured
-    pub fn has_sources(&self) -> bool {
-        !self.sources.is_empty()
-    }
-
-    /// Get the number of configured sources
-    pub fn count(&self) -> usize {
-        self.sources.len()
-    }
-
-    /// Get the number of healthy sources
-    pub fn healthy_count(&self) -> usize {
-        self.sources
-            .iter()
-            .filter(|s| self.is_source_available(&s.url))
-            .count()
-    }
-
-    /// Select a source for the next request
-    pub fn select_source(&mut self) -> Option<ContentSource> {
-        self.select_source_excluding(&HashSet::new())
-    }
-
-    /// Select a source while skipping URLs already attempted in the current
-    /// failover sweep.
-    pub fn select_source_excluding(
+    /// Select the highest-priority available source while skipping URLs already
+    /// attempted in the current failover sweep.
+    pub(crate) fn select_source_excluding(
         &mut self,
-        excluded_urls: &HashSet<String>,
-    ) -> Option<ContentSource> {
-        if self.sources.is_empty() {
-            return None;
-        }
-
-        let source = if self.sources.len() == 1 {
-            let source = &self.sources[0];
-            (!excluded_urls.contains(&source.url) && self.is_source_available(&source.url))
-                .then(|| source.clone())
-        } else {
-            match self.strategy {
-                SourceSelectionStrategy::Priority => {
-                    self.select_by_priority_excluding(excluded_urls)
-                }
-                SourceSelectionStrategy::RoundRobin => {
-                    self.select_round_robin_excluding(excluded_urls)
-                }
-                SourceSelectionStrategy::FastestResponse => {
-                    self.select_fastest_excluding(excluded_urls)
-                }
-                SourceSelectionStrategy::Random => self.select_random_excluding(excluded_urls),
-            }
-        };
-
-        if let Some(ref src) = source {
-            self.record_selection(src);
-        }
-
-        source
-    }
-
-    fn record_selection(&mut self, source: &ContentSource) {
-        if self.recent_selections.len() >= 3 {
-            self.recent_selections.remove(0);
-        }
-        self.recent_selections.push(source.url.clone());
-
-        if let Some(health) = self.health.get_mut(&source.url) {
-            health.last_used = Some(Instant::now());
-        }
-    }
-
-    fn select_by_priority_excluding(
-        &self,
         excluded_urls: &HashSet<String>,
     ) -> Option<ContentSource> {
         self.sources
             .iter()
             .find(|s| !excluded_urls.contains(&s.url) && self.is_source_available(&s.url))
             .cloned()
-    }
-
-    fn select_round_robin_excluding(
-        &mut self,
-        excluded_urls: &HashSet<String>,
-    ) -> Option<ContentSource> {
-        if self.sources.is_empty() {
-            return None;
-        }
-
-        let mut checked = 0;
-        let mut index = self.current_index;
-
-        while checked < self.sources.len() {
-            let source = &self.sources[index];
-            index = (index + 1) % self.sources.len();
-            checked += 1;
-
-            if !excluded_urls.contains(&source.url) && self.is_source_available(&source.url) {
-                self.current_index = index;
-                return Some(source.clone());
-            }
-        }
-
-        None
-    }
-
-    fn select_fastest_excluding(
-        &mut self,
-        excluded_urls: &HashSet<String>,
-    ) -> Option<ContentSource> {
-        self.sort_sources();
-
-        self.sources
-            .iter()
-            .find(|s| !excluded_urls.contains(&s.url) && self.is_source_available(&s.url))
-            .cloned()
-    }
-
-    fn select_random_excluding(&self, excluded_urls: &HashSet<String>) -> Option<ContentSource> {
-        let mut rng = rand::rng();
-        let mut chosen: Option<&ContentSource> = None;
-
-        for (index, source) in self
-            .sources
-            .iter()
-            .filter(|s| !excluded_urls.contains(&s.url) && self.is_source_available(&s.url))
-            .enumerate()
-        {
-            let seen = index + 1;
-            if rng.random_range(0..seen) == 0 {
-                chosen = Some(source);
-            }
-        }
-
-        chosen.cloned()
     }
 
     /// Record a successful request to a source
-    pub fn record_success(&mut self, url: &str, response_time: Duration) {
+    pub(crate) fn record_success(&mut self, url: &str, response_time: Duration) {
         self.record_result(url, true, response_time);
     }
 
@@ -395,8 +198,12 @@ impl SourceManager {
     }
 
     /// Record a failed request to a source and update health
-    pub fn record_failure(&mut self, url: &str, error: &DownloadError, response_time: Duration) {
-        // Deactivate source permanently for non-recoverable errors
+    pub(crate) fn record_failure(
+        &mut self,
+        url: &str,
+        error: &DownloadError,
+        response_time: Duration,
+    ) {
         if Self::source_failure_disposition(error) == SourceFailureDisposition::DeactivateSource {
             self.set_source_active(url, false);
             return;
@@ -409,11 +216,10 @@ impl SourceManager {
     fn record_result(&mut self, url: &str, success: bool, response_time: Duration) {
         let health = self.health.entry(url.to_string()).or_default();
 
-        // Update success/failure counts
         if success {
             health.successes += 1;
-            health.consecutive_failures = 0; // Reset consecutive failures on success
-            health.disabled_until = None; // Clear any circuit breaker state
+            health.consecutive_failures = 0;
+            health.disabled_until = None;
         } else {
             health.failures += 1;
             health.consecutive_failures += 1;
@@ -431,15 +237,12 @@ impl SourceManager {
             }
         }
 
-        // Calculate health score
         Self::calculate_health_score(health);
 
         // Circuit breaker logic: disable source temporarily after repeated failures
         if !success && health.consecutive_failures >= 3 {
             const MAX_BACKOFF_SECS: u64 = 300; // 5 minutes
 
-            // Safe: consecutive_failures >= 3, so subtraction cannot underflow.
-            // Cap the exponent to avoid overflow and excessively long backoffs.
             let exp = (health.consecutive_failures - 3).min(31);
             let backoff_secs = (1_u64.checked_shl(exp).unwrap_or(u64::MAX)).min(MAX_BACKOFF_SECS);
             let backoff_duration = Duration::from_secs(backoff_secs);
@@ -468,22 +271,7 @@ impl SourceManager {
             consecutive_failures = health.consecutive_failures,
             "Source health updated"
         );
-
-        // If the strategy depends on health metrics, re-sort the sources
-        if self.strategy == SourceSelectionStrategy::FastestResponse {
-            self.sort_sources();
-        }
     }
-
-    // /// Update the health score for a source
-    // fn update_health_score(&mut self, url: &str) {
-    //     let health = match self.health.get_mut(url) {
-    //         Some(h) => h,
-    //         None => return,
-    //     };
-
-    //     Self::calculate_health_score(health);
-    // }
 
     /// Calculate and update health score for a health record
     fn calculate_health_score(health: &mut SourceHealth) {
@@ -493,22 +281,14 @@ impl SourceManager {
             return;
         }
 
-        // Calculate success rate (0-100)
         let success_rate = (health.successes as f32 * 100.0 / total as f32) as u8;
 
-        // If success rate is 0%, the health score should be very low regardless of response time
         if success_rate == 0 {
-            // Penalize consecutive failures even more
             let consecutive_penalty = (health.consecutive_failures * 5).min(255) as u8;
             health.score = (10_u8).saturating_sub(consecutive_penalty);
             return;
         }
 
-        // Response time score (faster = better)
-        // 0ms - 100ms: 100-80
-        // 100ms - 500ms: 80-60
-        // 500ms - 1s: 60-40
-        // >1s: <40
         let time_score = if health.avg_response_time < 100 {
             80 + (20 * (100 - health.avg_response_time) / 100) as u8
         } else if health.avg_response_time < 500 {
@@ -519,13 +299,12 @@ impl SourceManager {
             (40 * 1000 / health.avg_response_time.max(1)) as u8
         };
 
-        // For successful sources, final score is weighted average: 80% success rate, 20% time score
-        // This gives more weight to reliability than speed
+        // 80% success rate, 20% response-time score
         health.score = ((success_rate as u32 * 80 + time_score as u32 * 20) / 100) as u8;
     }
 
     /// Manually set the active status of a source
-    pub fn set_source_active(&mut self, url: &str, active: bool) {
+    pub(crate) fn set_source_active(&mut self, url: &str, active: bool) {
         if let Some(health) = self.health.get_mut(url) {
             health.active = active;
             debug!(
@@ -536,44 +315,29 @@ impl SourceManager {
         }
     }
 
-    /// Clear all source health data
-    pub fn reset_health(&mut self) {
-        self.health.clear();
-        for source in &self.sources {
-            self.health
-                .insert(source.url.clone(), SourceHealth::default());
-        }
+    #[cfg(test)]
+    fn add_url(&mut self, url: impl Into<String>, priority: u8) {
+        self.add_source(ContentSource::new(url.into(), priority));
     }
 
-    /// Get the current health information for a source
-    pub fn get_source_health(&self, url: &str) -> Option<(u8, u64, bool)> {
-        // Returns (health score, avg response time, active status)
+    #[cfg(test)]
+    fn healthy_count(&self) -> usize {
+        self.sources
+            .iter()
+            .filter(|s| self.is_source_available(&s.url))
+            .count()
+    }
+
+    #[cfg(test)]
+    fn select_source(&mut self) -> Option<ContentSource> {
+        self.select_source_excluding(&HashSet::new())
+    }
+
+    #[cfg(test)]
+    fn get_source_health(&self, url: &str) -> Option<(u8, u64, bool)> {
         self.health
             .get(url)
             .map(|h| (h.score, h.avg_response_time, h.active))
-    }
-
-    /// Get a list of all sources with their health information
-    pub fn get_all_sources_health(&self) -> Vec<(String, u8, u64, bool)> {
-        self.sources
-            .iter()
-            .filter_map(|s| {
-                self.health
-                    .get(&s.url)
-                    .map(|h| (s.url.clone(), h.score, h.avg_response_time, h.active))
-            })
-            .collect()
-    }
-
-    /// Change the source selection strategy
-    pub fn set_strategy(&mut self, strategy: SourceSelectionStrategy) {
-        self.strategy = strategy;
-        self.sort_sources();
-    }
-
-    /// Get the current source selection strategy
-    pub fn get_strategy(&self) -> &SourceSelectionStrategy {
-        &self.strategy
     }
 }
 

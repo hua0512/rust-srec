@@ -202,8 +202,8 @@ pub struct StoreConfig {
     /// Time budget for retrying one segment, measured from its first attempt
     /// and checked when an attempt fails: a failure past it is terminal
     /// instead of rescheduled, and a running attempt is never cut short.
-    /// Waiting out rate limiting restarts it. `None` removes the cap (the
-    /// retry count still applies).
+    /// Waiting out rate limiting restarts it. `None` or a zero duration
+    /// removes the cap (the retry count still applies).
     pub retry_deadline: Option<Duration>,
     /// How long after it was first held back by rate limiting a segment
     /// fails; rate-limited attempts do not spend `retry_budget`.
@@ -968,11 +968,15 @@ impl SegmentStateStore {
                         // full download timeout several times over, so the
                         // retry count alone lets a segment that never answers
                         // hold the recording for minutes.
-                        let within_deadline = self.config.retry_deadline.is_none_or(|deadline| {
-                            record
-                                .first_attempt_at
-                                .is_none_or(|first| now.saturating_duration_since(first) < deadline)
-                        });
+                        let within_deadline = self
+                            .config
+                            .retry_deadline
+                            .filter(|deadline| !deadline.is_zero())
+                            .is_none_or(|deadline| {
+                                record.first_attempt_at.is_none_or(|first| {
+                                    now.saturating_duration_since(first) < deadline
+                                })
+                            });
                         (retryable
                             && within_deadline
                             && record.reschedules < self.config.retry_budget)

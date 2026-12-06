@@ -42,7 +42,8 @@ mod writer_task;
 
 /// Re-export key traits and types
 pub use channel_pipeline::{
-    ChannelSpec, PipelineReceiver, PipelineSender, SpawnedPipeline, spawn_pipeline,
+    ChannelSpec, PipelineReceiver, PipelineSender, SpawnedPipeline, passthrough_channel,
+    spawn_pipeline,
 };
 pub use context::StreamerContext;
 pub use manual_split::{
@@ -57,16 +58,17 @@ pub use utils::{
 };
 
 pub use writer_task::{
-    FormatStrategy, PostWriteAction, ProgressCallback, ProgressConfig, SplitTemplateResolver,
-    WriterConfig, WriterError, WriterProgress, WriterState, WriterStats, WriterTask,
+    FormatStrategy, PostWriteAction, ProgressCallback, ProgressConfig, SegmentCompleted,
+    SplitTemplateResolver, WriterConfig, WriterError, WriterProgress, WriterState, WriterStats,
+    WriterTask,
 };
 
 pub use split_reason::{
     AudioCodecInfo, DiscontinuityChange, DiscontinuityDetails, SplitReason, VideoCodecInfo,
 };
 
-use crate::config::PipelineConfig;
 pub use cancellation::CancellationToken;
+pub use config::{PipelineConfig, PipelineConfigBuilder};
 
 /// Common error type for pipeline operations
 #[derive(Error, Debug)]
@@ -82,6 +84,9 @@ pub enum PipelineError {
 
     #[error("{0}")]
     Strategy(#[source] Box<dyn std::error::Error + Send + Sync>),
+
+    #[error("Upstream error: {0}")]
+    Upstream(#[source] Box<dyn std::error::Error + Send + Sync>),
 
     #[error("Stage process failed ({stage}): {source}")]
     StageProcess {
@@ -113,17 +118,25 @@ pub trait WriterCallbacks {
     where
         F: Fn(&Path, u32) + Send + Sync + 'static;
 
-    /// Called when a file is closed, with its path, sequence number, duration
-    /// in seconds, size in bytes, and the reason it was closed, if it was
-    /// split.
+    /// Called when a file is closed.
     fn set_on_segment_complete_callback<F>(&mut self, callback: F)
     where
-        F: Fn(&Path, u32, f64, u64, Option<&SplitReason>) + Send + Sync + 'static;
+        F: Fn(SegmentCompleted<'_>) + Send + Sync + 'static;
 
     /// Called with the writer's progress, at the default intervals.
     fn set_progress_callback<F>(&mut self, callback: F)
     where
         F: Fn(WriterProgress) + Send + Sync + 'static;
+
+    /// Called with the writer's progress, at custom intervals.
+    fn set_progress_callback_with_config<F>(&mut self, callback: F, config: ProgressConfig)
+    where
+        F: Fn(WriterProgress) + Send + Sync + 'static;
+
+    /// Resolves an updated filename template for files opened after a split.
+    fn set_split_template_resolver<F>(&mut self, resolver: F)
+    where
+        F: Fn(&SplitReason) -> Option<String> + Send + Sync + 'static;
 }
 
 pub trait PipelineProvider: Send + 'static {

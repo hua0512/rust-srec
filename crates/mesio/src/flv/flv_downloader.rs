@@ -22,11 +22,12 @@ use crate::bytes_stream::BytesStreamReader;
 use crate::cancel_stream::CancelOnDropStream;
 use crate::config::HttpVersionPreference;
 use crate::redact::Redacted;
+use crate::session::{EventSink, MediaEngine};
 use crate::watchdog::StallWatchdog;
 use crate::{BoxMediaStream, DownloadError, downloader::create_client_pool};
 use crate::{
-    DownloadEvent, DownloadRequest, DownloadSession, DownloadTerminal, EventSink, MediaEngine,
-    ProtocolSelection, ProtocolType, ResourceId,
+    DownloadEvent, DownloadRequest, DownloadSession, DownloadTerminal, Protocol, ProtocolSelection,
+    ResourceId,
 };
 use tokio_util::sync::CancellationToken;
 
@@ -58,13 +59,8 @@ impl FlvDownloader {
         }
     }
 
-    /// Create a new FlvDownloader with default configuration
-    pub fn new() -> Result<Self, DownloadError> {
-        Self::with_config(FlvProtocolConfig::default())
-    }
-
-    /// Create a new FlvDownloader with custom configuration
-    pub fn with_config(config: FlvProtocolConfig) -> Result<Self, DownloadError> {
+    pub fn new(config: FlvProtocolConfig) -> Result<Self, DownloadError> {
+        config.validate()?;
         let clients = Arc::new(create_client_pool(&connection_config(&config.base))?);
         Ok(Self { clients, config })
     }
@@ -72,8 +68,13 @@ impl FlvDownloader {
     pub(crate) fn with_clients(
         config: FlvProtocolConfig,
         clients: Arc<crate::downloader::ClientPool>,
-    ) -> Self {
-        Self { clients, config }
+    ) -> Result<Self, DownloadError> {
+        config.validate()?;
+        Ok(Self { clients, config })
+    }
+
+    pub fn config(&self) -> &FlvProtocolConfig {
+        &self.config
     }
 
     /// Core method to start a download request and return the response
@@ -228,7 +229,7 @@ impl FlvDownloader {
                     data = byte_stream.next() => {
                         let Some(item) = data else {
                             progress.finish();
-                            return DownloadTerminal::AuthoritativeEnd;
+                            return DownloadTerminal::EndOfInput;
                         };
                         match &item {
                             Ok(bytes) => progress.record(bytes.len()),
@@ -302,6 +303,10 @@ impl FlvDownloader {
         Ok((byte_stream, probe))
     }
 
+    /// Starts a single-source FLV download session for `request.url`.
+    ///
+    /// Multi-source selection (`request.sources`) is handled by
+    /// [`crate::MesioDownloader`], and `request.cache` is unused for FLV.
     pub async fn start_session(
         &self,
         request: DownloadRequest,
@@ -310,7 +315,7 @@ impl FlvDownloader {
         let stream_token = token.child_token();
         let (events, event_stream) = EventSink::channel(256);
         events.emit(DownloadEvent::Started {
-            protocol: ProtocolType::Flv,
+            protocol: Protocol::Flv,
             url: Arc::from(request.url.as_str()),
         });
 
@@ -488,7 +493,7 @@ impl MediaEngine for FlvDownloader {
         mut request: DownloadRequest,
     ) -> Result<DownloadSession<Self::Item>, DownloadError> {
         if matches!(request.protocol, ProtocolSelection::Auto) {
-            request.protocol = ProtocolSelection::Flv(Default::default());
+            request.protocol = ProtocolSelection::Flv;
         }
         self.start_session(request).await
     }

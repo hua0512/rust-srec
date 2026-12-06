@@ -133,7 +133,7 @@ mod tests {
         let raw =
             "https://user:password-sentinel@cdn.example/path-sentinel?key-sentinel=value-sentinel";
         let source = crate::ContentSource::new(raw, 1);
-        let mut manager = crate::SourceManager::new();
+        let mut manager = crate::source::SourceManager::new();
         manager.add_source(source.clone());
         let error =
             crate::DownloadError::http_status(reqwest::StatusCode::FORBIDDEN, raw, "segment");

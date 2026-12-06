@@ -7,7 +7,7 @@ use std::task::{Context, Poll};
 use std::time::Duration;
 use std::time::Instant;
 
-use futures::{Stream, StreamExt};
+use futures::{FutureExt, Stream, StreamExt};
 use hls::HlsData;
 use parking_lot::Mutex;
 use tokio::sync::mpsc;
@@ -23,26 +23,25 @@ use crate::downloader::ClientPool;
 use crate::flv::flv_downloader::connection_config as flv_connection_config;
 use crate::flv::{FlvDownloader, FlvProtocolConfig};
 use crate::hls::config::HlsVariantSelectionPolicy;
-use crate::hls::engine::identity::SegmentKey;
-use crate::hls::{GapSkipReason, MetricsSnapshot, PerformanceMetrics};
-use crate::hls::{HlsConfig, HlsDownloader};
+use crate::hls::{GapSkipReason, HlsConfig, HlsDownloader, MetricsSnapshot};
 use crate::rate_limit::RateLimiter;
+use crate::segment_engine::metrics::PerformanceMetrics;
 use crate::source::{ContentSource, SourceManager};
 use crate::{BoxMediaStream, DownloadError};
 
+pub use crate::segment_engine::identity::{ByteRangeKey, SegmentKey, SegmentKind};
+
 pub type DownloadEventStream = Pin<Box<dyn Stream<Item = DownloadEvent> + Send + 'static>>;
 
-/// Protocol type enumeration.
+/// Resolved streaming protocol.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ProtocolType {
+pub enum Protocol {
     /// FLV protocol.
     Flv,
     /// HLS protocol.
     Hls,
     /// MPEG-DASH protocol.
     Dash,
-    /// Auto-detect from URL.
-    Auto,
 }
 
 #[derive(Clone)]
@@ -52,7 +51,6 @@ pub struct DownloadRequest {
     pub sources: Vec<ContentSource>,
     pub cache: Option<Arc<CacheManager>>,
     pub cancel: Option<CancellationToken>,
-    pub options: DownloadOptions,
 }
 
 impl DownloadRequest {
@@ -63,7 +61,6 @@ impl DownloadRequest {
             sources: Vec::new(),
             cache: None,
             cancel: None,
-            options: DownloadOptions::default(),
         }
     }
 
@@ -94,18 +91,11 @@ impl DownloadRequest {
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct DownloadOptions {
-    pub hls: HlsRequestOptions,
-    pub flv: FlvRequestOptions,
-    pub dash: DashRequestOptions,
-}
-
-#[derive(Debug, Clone, Default)]
 pub enum ProtocolSelection {
     #[default]
     Auto,
     Hls(HlsRequestOptions),
-    Flv(FlvRequestOptions),
+    Flv,
     Dash(DashRequestOptions),
 }
 
@@ -120,26 +110,6 @@ pub struct DashRequestOptions {
     pub selection: Option<DashSelectionConfig>,
 }
 
-#[derive(Debug, Clone)]
-pub struct FlvRequestOptions {
-    pub reconnect: FlvReconnect,
-}
-
-impl Default for FlvRequestOptions {
-    fn default() -> Self {
-        Self {
-            reconnect: FlvReconnect::FailTerminal,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FlvReconnect {
-    FailTerminal,
-    ReconnectSameSourceWithDiscontinuity,
-    SwitchSourceWithDiscontinuity,
-}
-
 pub struct DownloadSession<T> {
     pub items: BoxMediaStream<T, DownloadError>,
     pub events: DownloadEventStream,
@@ -148,7 +118,10 @@ pub struct DownloadSession<T> {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DownloadTerminal {
+    /// Protocol-level authoritative end (HLS `#EXT-X-ENDLIST` or static/ended DASH presentation).
     AuthoritativeEnd,
+    /// Transport stream reached EOF without a protocol-level end marker (such as HTTP-FLV close).
+    EndOfInput,
     Cancelled,
     DownstreamClosed,
     PipelineError(Arc<str>),
@@ -163,11 +136,11 @@ pub enum DownloaderSession {
 }
 
 impl DownloaderSession {
-    pub fn protocol(&self) -> ProtocolType {
+    pub fn protocol(&self) -> Protocol {
         match self {
-            Self::Flv(_) => ProtocolType::Flv,
-            Self::Hls(_) => ProtocolType::Hls,
-            Self::Dash(_) => ProtocolType::Dash,
+            Self::Flv(_) => Protocol::Flv,
+            Self::Hls(_) => Protocol::Hls,
+            Self::Dash(_) => Protocol::Dash,
         }
     }
 
@@ -204,12 +177,29 @@ impl DownloaderSession {
     }
 }
 
+type SharedLifecycle = futures::future::Shared<
+    Pin<Box<dyn Future<Output = Result<DownloadTerminal, Arc<str>>> + Send>>,
+>;
+
+fn share_lifecycle(lifecycle: JoinHandle<DownloadTerminal>) -> SharedLifecycle {
+    let fut: Pin<Box<dyn Future<Output = Result<DownloadTerminal, Arc<str>>> + Send>> =
+        Box::pin(async move {
+            lifecycle.await.map_err(|e| {
+                Arc::from(format!(
+                    "download lifecycle task failed: {}",
+                    crate::redact::redact_diagnostic(&e)
+                ))
+            })
+        });
+    fut.shared()
+}
+
 #[derive(Clone)]
 pub struct DownloadHandle {
     cancel: CancellationToken,
     metrics: Arc<Mutex<Option<Arc<PerformanceMetrics>>>>,
     dropped_events: Arc<AtomicU64>,
-    lifecycle: Arc<Mutex<Option<JoinHandle<DownloadTerminal>>>>,
+    lifecycle: Option<SharedLifecycle>,
 }
 
 impl DownloadHandle {
@@ -223,7 +213,7 @@ impl DownloadHandle {
             cancel,
             metrics: Arc::new(Mutex::new(metrics)),
             dropped_events,
-            lifecycle: Arc::new(Mutex::new(lifecycle)),
+            lifecycle: lifecycle.map(share_lifecycle),
         }
     }
 
@@ -237,7 +227,7 @@ impl DownloadHandle {
             cancel,
             metrics,
             dropped_events,
-            lifecycle: Arc::new(Mutex::new(lifecycle)),
+            lifecycle: lifecycle.map(share_lifecycle),
         }
     }
 
@@ -264,18 +254,63 @@ impl DownloadHandle {
         self.dropped_events.load(Ordering::Relaxed)
     }
 
+    /// Waits for the session's background lifecycle task to finish and returns
+    /// its terminal outcome.
+    ///
+    /// Safe to call repeatedly or from cloned handles: every call observes the
+    /// same result, and dropping an in-progress `join()` future (for example on
+    /// timeout) leaves the underlying lifecycle intact for later calls.
     pub async fn join(&self) -> Option<Result<DownloadTerminal, DownloadError>> {
-        let lifecycle = self.lifecycle.lock().take()?;
-        Some(lifecycle.await.map_err(|e| DownloadError::Internal {
-            reason: format!("download lifecycle task failed: {e}"),
+        let lifecycle = self.lifecycle.clone()?;
+        Some(lifecycle.await.map_err(|reason| DownloadError::Internal {
+            reason: reason.to_string(),
         }))
+    }
+
+    /// Waits for the session's lifecycle task to finish within `grace`.
+    ///
+    /// If the session has not already been cancelled and is still running after
+    /// `grace`, cancels it and waits up to `grace` more. Returns `Ok(None)`
+    /// when the handle has no lifecycle task, or `Err(DownloadError::Timeout)`
+    /// if the lifecycle does not finish in time.
+    pub async fn settle_within(
+        &self,
+        grace: Duration,
+    ) -> Result<Option<DownloadTerminal>, DownloadError> {
+        if self.lifecycle.is_none() {
+            return Ok(None);
+        }
+        let already_cancelled = self.is_cancelled();
+        match tokio::time::timeout(grace, self.join()).await {
+            Ok(Some(res)) => res.map(Some),
+            Ok(None) => Ok(None),
+            Err(_) if !already_cancelled => {
+                self.cancel();
+                match tokio::time::timeout(grace, self.join()).await {
+                    Ok(Some(res)) => res.map(Some),
+                    Ok(None) => Ok(None),
+                    Err(_) => Err(DownloadError::Timeout {
+                        reason: format!(
+                            "download session did not finish within {}ms after cancellation",
+                            grace.as_millis()
+                        ),
+                    }),
+                }
+            }
+            Err(_) => Err(DownloadError::Timeout {
+                reason: format!(
+                    "download session did not finish within {}ms",
+                    grace.as_millis()
+                ),
+            }),
+        }
     }
 }
 
 #[derive(Debug, Clone)]
 pub enum DownloadEvent {
     Started {
-        protocol: ProtocolType,
+        protocol: Protocol,
         url: Arc<str>,
     },
     SourceSelected {
@@ -345,14 +380,14 @@ pub enum ResourceId {
 }
 
 #[derive(Clone)]
-pub struct EventSink {
+pub(crate) struct EventSink {
     tx: mpsc::Sender<DownloadEvent>,
     dropped: Arc<AtomicU64>,
     unreported_dropped: Arc<AtomicU64>,
 }
 
 impl EventSink {
-    pub fn channel(capacity: usize) -> (Self, DownloadEventStream) {
+    pub(crate) fn channel(capacity: usize) -> (Self, DownloadEventStream) {
         Self::channel_counting_into(capacity, Arc::new(AtomicU64::new(0)))
     }
 
@@ -374,7 +409,7 @@ impl EventSink {
         )
     }
 
-    pub fn emit(&self, event: DownloadEvent) {
+    pub(crate) fn emit(&self, event: DownloadEvent) {
         if !matches!(event, DownloadEvent::Lagged { .. }) {
             let dropped = self.unreported_dropped.swap(0, Ordering::Relaxed);
             if dropped > 0 && self.tx.try_send(DownloadEvent::Lagged { dropped }).is_err() {
@@ -390,16 +425,12 @@ impl EventSink {
         }
     }
 
-    pub fn dropped(&self) -> u64 {
-        self.dropped.load(Ordering::Relaxed)
-    }
-
     pub(crate) fn dropped_counter(&self) -> Arc<AtomicU64> {
         Arc::clone(&self.dropped)
     }
 }
 
-pub trait MediaEngine: Send + Sync + 'static {
+pub(crate) trait MediaEngine: Send + Sync + 'static {
     type Item: Send + 'static;
 
     fn start(
@@ -495,7 +526,7 @@ impl MesioDownloader {
         Ok(pool)
     }
 
-    pub fn detect_protocol(url: &str) -> Result<ProtocolType, DownloadError> {
+    pub fn detect_protocol(url: &str) -> Result<Protocol, DownloadError> {
         let url = Url::parse(url).map_err(|e| {
             DownloadError::invalid_url(url, format!("protocol detection failed: {e}"))
         })?;
@@ -504,26 +535,26 @@ impl MesioDownloader {
         // Checked first: an MPD URL can carry `manifest` or `playlist` in its
         // query or path, which the HLS heuristics below would claim.
         if path.ends_with(".mpd") {
-            return Ok(ProtocolType::Dash);
+            return Ok(Protocol::Dash);
         }
 
         if path.ends_with(".m3u8") || path.ends_with(".m3u") || path.contains("playlist") {
-            return Ok(ProtocolType::Hls);
+            return Ok(Protocol::Hls);
         }
 
         if path.ends_with(".flv") {
-            return Ok(ProtocolType::Flv);
+            return Ok(Protocol::Flv);
         }
 
         if let Some(query) = url.query() {
             let query = query.to_lowercase();
             if query.contains("playlist") || query.contains("manifest") || query.contains("hls") {
-                return Ok(ProtocolType::Hls);
+                return Ok(Protocol::Hls);
             }
         }
 
         if matches!(url.scheme(), "rtmp" | "rtmps" | "rtsp") {
-            return Ok(ProtocolType::Flv);
+            return Ok(Protocol::Flv);
         }
 
         Err(DownloadError::ProtocolDetectionFailed {
@@ -539,18 +570,15 @@ impl MesioDownloader {
 
         let protocol = match &request.protocol {
             ProtocolSelection::Auto => Self::detect_protocol(request.url.as_str())?,
-            ProtocolSelection::Hls(_) => ProtocolType::Hls,
-            ProtocolSelection::Flv(_) => ProtocolType::Flv,
-            ProtocolSelection::Dash(_) => ProtocolType::Dash,
+            ProtocolSelection::Hls(_) => Protocol::Hls,
+            ProtocolSelection::Flv => Protocol::Flv,
+            ProtocolSelection::Dash(_) => Protocol::Dash,
         };
 
         match protocol {
-            ProtocolType::Hls => Ok(DownloaderSession::Hls(self.start_hls(request).await?)),
-            ProtocolType::Flv => Ok(DownloaderSession::Flv(self.start_flv(request).await?)),
-            ProtocolType::Dash => Ok(DownloaderSession::Dash(self.start_dash(request).await?)),
-            ProtocolType::Auto => Err(DownloadError::ProtocolDetectionFailed {
-                url: crate::redact::redact_url(&request.url).to_string(),
-            }),
+            Protocol::Hls => Ok(DownloaderSession::Hls(self.start_hls(request).await?)),
+            Protocol::Flv => Ok(DownloaderSession::Flv(self.start_flv(request).await?)),
+            Protocol::Dash => Ok(DownloaderSession::Dash(self.start_dash(request).await?)),
         }
     }
 
@@ -560,20 +588,18 @@ impl MesioDownloader {
     ) -> Result<DownloadSession<hls::HlsData>, DownloadError> {
         self.apply_defaults(&mut request);
         if matches!(request.protocol, ProtocolSelection::Auto) {
-            request.protocol = ProtocolSelection::Hls(request.options.hls.clone());
+            request.protocol = ProtocolSelection::Hls(Default::default());
         }
+        self.config.hls.validate()?;
         let clients = self.hls_clients()?;
         if request.sources.is_empty() {
-            let downloader = HlsDownloader::with_clients(self.config.hls.clone(), clients);
+            let downloader = HlsDownloader::with_clients(self.config.hls.clone(), clients)?;
             return downloader.start(request).await;
         }
         let config = self.config.hls.clone();
-        let event_capacity = (config.scheduler_config.download_concurrency.max(1) * 64).max(256);
+        let event_capacity = (config.scheduler.download_concurrency.max(1) * 64).max(256);
         self.start_with_sources(request, "HLS", event_capacity, move || {
-            Ok(HlsDownloader::with_clients(
-                config.clone(),
-                Arc::clone(&clients),
-            ))
+            HlsDownloader::with_clients(config.clone(), Arc::clone(&clients))
         })
     }
 
@@ -585,15 +611,20 @@ impl MesioDownloader {
     ) -> Result<DownloadSession<hls::HlsData>, DownloadError> {
         self.apply_defaults(&mut request);
         if matches!(request.protocol, ProtocolSelection::Auto) {
-            request.protocol = ProtocolSelection::Dash(request.options.dash.clone());
+            request.protocol = ProtocolSelection::Dash(Default::default());
         }
-        self.config.dash.validate()?;
+        let mut config = self.config.dash.clone();
+        if let ProtocolSelection::Dash(options) = &request.protocol
+            && let Some(selection) = &options.selection
+        {
+            config.selection = selection.clone();
+        }
+        config.validate()?;
         let clients = self.dash_clients()?;
         if request.sources.is_empty() {
-            let downloader = DashDownloader::with_clients(self.config.dash.clone(), clients)?;
+            let downloader = DashDownloader::with_clients(config, clients)?;
             return downloader.start(request).await;
         }
-        let config = self.config.dash.clone();
         let event_capacity = (config.scheduler.download_concurrency.max(1) * 128).max(256);
         self.start_with_sources(request, "DASH", event_capacity, move || {
             DashDownloader::with_clients(config.clone(), Arc::clone(&clients))
@@ -606,23 +637,15 @@ impl MesioDownloader {
     ) -> Result<DownloadSession<flv::data::FlvData>, DownloadError> {
         self.apply_defaults(&mut request);
         if matches!(request.protocol, ProtocolSelection::Auto) {
-            request.protocol = ProtocolSelection::Flv(request.options.flv.clone());
+            request.protocol = ProtocolSelection::Flv;
         }
-        let reconnect = match &request.protocol {
-            ProtocolSelection::Flv(options) => options.reconnect,
-            _ => request.options.flv.reconnect,
-        };
-        if reconnect != FlvReconnect::FailTerminal {
-            return Err(DownloadError::Configuration {
-                reason: format!("FLV reconnect mode {reconnect:?} is declared but not implemented"),
-            });
-        }
+        self.config.flv.validate()?;
         let selected_source = Self::select_initial_source(&mut request)?;
         if let Some(source) = &selected_source {
             request.url = source.url.clone();
         }
         let clients = self.flv_clients()?;
-        let downloader = FlvDownloader::with_clients(self.config.flv.clone(), clients);
+        let downloader = FlvDownloader::with_clients(self.config.flv.clone(), clients)?;
         let session = downloader.start(request).await?;
         if let Some(source) = selected_source {
             return wrap_flv_source_session(session, source);
@@ -1089,17 +1112,15 @@ fn wrap_flv_source_session(
     let forward_events = events.clone();
     tokio::spawn(forward_event_stream(session.events, forward_events));
 
-    let lifecycle = session.handle.lifecycle.lock().take();
-
     Ok(DownloadSession {
         items: session.items,
         events: event_stream,
-        handle: DownloadHandle::new_with_metrics_slot(
-            session.handle.cancel.clone(),
-            session.handle.metrics.clone(),
-            dropped_counter,
-            lifecycle,
-        ),
+        handle: DownloadHandle {
+            cancel: session.handle.cancel.clone(),
+            metrics: session.handle.metrics.clone(),
+            dropped_events: dropped_counter,
+            lifecycle: session.handle.lifecycle.clone(),
+        },
     })
 }
 
@@ -1306,11 +1327,11 @@ mod tests {
     async fn event_sink_emits_coalesced_lagged_event_after_drop() {
         let (sink, mut events) = EventSink::channel(2);
         sink.emit(DownloadEvent::Started {
-            protocol: ProtocolType::Hls,
+            protocol: Protocol::Hls,
             url: Arc::from("https://example.test/live.m3u8"),
         });
         sink.emit(DownloadEvent::Started {
-            protocol: ProtocolType::Hls,
+            protocol: Protocol::Hls,
             url: Arc::from("https://example.test/live.m3u8"),
         });
         sink.emit(DownloadEvent::Progress {
@@ -1346,25 +1367,89 @@ mod tests {
     #[test]
     fn mpd_paths_are_detected_as_dash_before_hls_heuristics() {
         let detect = |url: &str| MesioDownloader::detect_protocol(url).unwrap();
-        assert_eq!(
-            detect("https://e.com/live/Manifest.mpd"),
-            ProtocolType::Dash
-        );
+        assert_eq!(detect("https://e.com/live/Manifest.mpd"), Protocol::Dash);
         // `manifest`/`playlist` in the query or path must not make them HLS.
         assert_eq!(
             detect("https://e.com/live/stream.mpd?type=manifest&token=x"),
-            ProtocolType::Dash
+            Protocol::Dash
         );
-        assert_eq!(
-            detect("https://e.com/playlist/stream.mpd"),
-            ProtocolType::Dash
-        );
-        assert_eq!(detect("https://e.com/live/index.m3u8"), ProtocolType::Hls);
+        assert_eq!(detect("https://e.com/playlist/stream.mpd"), Protocol::Dash);
+        assert_eq!(detect("https://e.com/live/index.m3u8"), Protocol::Hls);
         assert_eq!(
             detect("https://e.com/live/stream?manifest=1"),
-            ProtocolType::Hls
+            Protocol::Hls
         );
-        assert_eq!(detect("https://e.com/live/stream.flv"), ProtocolType::Flv);
+        assert_eq!(detect("https://e.com/live/stream.flv"), Protocol::Flv);
         assert!(MesioDownloader::detect_protocol("https://e.com/live/stream.mp4").is_err());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn download_handle_join_is_idempotent_across_clones_and_timeouts() {
+        let cancel = CancellationToken::new();
+        let (tx, rx) = tokio::sync::oneshot::channel::<DownloadTerminal>();
+        let lifecycle = tokio::spawn(async move { rx.await.unwrap() });
+        let handle =
+            DownloadHandle::new(cancel, None, Arc::new(AtomicU64::new(0)), Some(lifecycle));
+        let clone = handle.clone();
+
+        // Timing out on one join must not consume or detach the lifecycle.
+        assert!(
+            tokio::time::timeout(Duration::from_millis(10), handle.join())
+                .await
+                .is_err()
+        );
+
+        tx.send(DownloadTerminal::AuthoritativeEnd).unwrap();
+
+        assert_eq!(
+            handle.join().await.unwrap().unwrap(),
+            DownloadTerminal::AuthoritativeEnd
+        );
+        assert_eq!(
+            handle.join().await.unwrap().unwrap(),
+            DownloadTerminal::AuthoritativeEnd
+        );
+        assert_eq!(
+            clone.join().await.unwrap().unwrap(),
+            DownloadTerminal::AuthoritativeEnd
+        );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn download_handle_settle_within_cancels_after_grace_and_times_out_when_stuck() {
+        // Finishes after cancellation triggered by grace expiry.
+        let cancel = CancellationToken::new();
+        let task_cancel = cancel.clone();
+        let lifecycle = tokio::spawn(async move {
+            task_cancel.cancelled().await;
+            DownloadTerminal::Cancelled
+        });
+        let handle =
+            DownloadHandle::new(cancel, None, Arc::new(AtomicU64::new(0)), Some(lifecycle));
+        assert_eq!(
+            handle
+                .settle_within(Duration::from_millis(30))
+                .await
+                .unwrap(),
+            Some(DownloadTerminal::Cancelled)
+        );
+        assert!(handle.is_cancelled());
+
+        // Stuck task that ignores cancellation times out cleanly.
+        let stuck_cancel = CancellationToken::new();
+        let stuck_task = tokio::spawn(async move {
+            std::future::pending::<()>().await;
+            DownloadTerminal::Cancelled
+        });
+        let abort_guard = stuck_task.abort_handle();
+        let stuck = DownloadHandle::new(
+            stuck_cancel,
+            None,
+            Arc::new(AtomicU64::new(0)),
+            Some(stuck_task),
+        );
+        let result = stuck.settle_within(Duration::from_millis(20)).await;
+        abort_guard.abort();
+        assert!(matches!(result, Err(DownloadError::Timeout { .. })));
     }
 }

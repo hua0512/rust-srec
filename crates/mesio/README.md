@@ -30,11 +30,12 @@ runtime; a path ending in `.mpd` is detected as DASH.
 - `handle.metrics()` returns lossless HLS/DASH counters, or `None` when
   metrics are disabled (`metrics_enabled` in the HLS or DASH output config).
   Do not rebuild totals from `events`.
-- `handle.join()` waits for the session's `DownloadTerminal`.
+- `handle.join()` waits for the session's `DownloadTerminal` (idempotent across
+  repeated calls and cloned handles); `handle.settle_within(grace)` waits with a
+  grace period before cancelling.
 - With `DownloadRequest::sources`, HLS and DASH fail over by restarting on the
   next source, emitting `SourceSelected` and a `Discontinuity` end marker
-  between attempts. FLV picks a source at startup only; non-default
-  `FlvReconnect` modes are rejected with `DownloadError::Configuration`.
+  between attempts. FLV picks a source at startup only.
 
 ## Basic Usage
 
@@ -85,7 +86,7 @@ use mesio_engine::{
 # async fn example() -> Result<(), Box<dyn std::error::Error>> {
 let downloader = MesioDownloader::new(MesioConfig::default());
 let request = DownloadRequest::from_url("https://example.com/video.flv")?
-    .with_protocol(ProtocolSelection::Flv(Default::default()));
+    .with_protocol(ProtocolSelection::Flv);
 
 let mut session = downloader.start_flv(request).await?;
 let mut events = session.events;
@@ -114,19 +115,19 @@ while let Some(item) = session.items.next().await {
 ## Configuration
 
 Use `MesioConfig` for protocol configuration and cancellation defaults.
-`FlvProtocolBuilder`, `HlsProtocolBuilder` and `DashProtocolBuilder` build the
-`FlvProtocolConfig`, `HlsConfig` and `DashConfig` it holds.
+`FlvProtocolConfig`, `HlsConfig`, and `DashConfig` are plain data structs with
+`Default` and `.validate()`.
 
 ```rust
-use mesio_engine::{FlvProtocolBuilder, HlsProtocolBuilder, MesioConfig, MesioDownloader};
+use mesio_engine::{FlvProtocolConfig, HlsConfig, MesioConfig, MesioDownloader};
 
-let flv = FlvProtocolBuilder::new()
-    .buffer_size(128 * 1024)
-    .get_config();
+let flv = FlvProtocolConfig {
+    buffer_size: 128 * 1024,
+    ..FlvProtocolConfig::default()
+};
 
-let hls = HlsProtocolBuilder::new()
-    .download_concurrency(8)
-    .get_config();
+let mut hls = HlsConfig::default();
+hls.scheduler.download_concurrency = 8;
 
 let downloader = MesioDownloader::new(MesioConfig {
     flv,

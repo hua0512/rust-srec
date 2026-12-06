@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use pipeline_common::{
-    ProgressConfig, ProtocolWriter, SplitReason, WriterCallbacks, WriterError, WriterProgress,
-    WriterStats,
+    ProgressConfig, ProtocolWriter, SegmentCompleted, SplitReason, WriterCallbacks, WriterError,
+    WriterProgress, WriterStats,
 };
 
 use crate::writer_task::{FlvFormatStrategy, FlvWriterConfig};
@@ -23,23 +23,6 @@ impl FlvWriter {
         Self { writer_task }
     }
 
-    /// Set a resolver that updates the filename template for files opened after a split.
-    pub fn set_split_template_resolver<F>(&mut self, resolver: F)
-    where
-        F: Fn(&SplitReason) -> Option<String> + Send + Sync + 'static,
-    {
-        self.writer_task.set_split_template_resolver(resolver);
-    }
-
-    /// Set a progress callback with custom intervals.
-    pub fn set_progress_callback_with_config<F>(&mut self, callback: F, config: ProgressConfig)
-    where
-        F: Fn(WriterProgress) + Send + Sync + 'static,
-    {
-        self.writer_task
-            .set_progress_callback_with_config(callback, config);
-    }
-
     /// Get the total media duration in seconds across all files.
     pub fn media_duration_secs(&self) -> f64 {
         self.writer_task.get_state().media_duration_secs_total
@@ -56,7 +39,7 @@ impl WriterCallbacks for FlvWriter {
 
     fn set_on_segment_complete_callback<F>(&mut self, callback: F)
     where
-        F: Fn(&Path, u32, f64, u64, Option<&SplitReason>) + Send + Sync + 'static,
+        F: Fn(SegmentCompleted<'_>) + Send + Sync + 'static,
     {
         self.writer_task.set_on_file_close_callback(callback);
     }
@@ -66,6 +49,21 @@ impl WriterCallbacks for FlvWriter {
         F: Fn(WriterProgress) + Send + Sync + 'static,
     {
         self.writer_task.set_progress_callback(callback);
+    }
+
+    fn set_progress_callback_with_config<F>(&mut self, callback: F, config: ProgressConfig)
+    where
+        F: Fn(WriterProgress) + Send + Sync + 'static,
+    {
+        self.writer_task
+            .set_progress_callback_with_config(callback, config);
+    }
+
+    fn set_split_template_resolver<F>(&mut self, resolver: F)
+    where
+        F: Fn(&SplitReason) -> Option<String> + Send + Sync + 'static,
+    {
+        self.writer_task.set_split_template_resolver(resolver);
     }
 }
 

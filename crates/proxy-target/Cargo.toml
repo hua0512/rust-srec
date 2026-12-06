@@ -9,6 +9,10 @@ description = "How clients and helper processes reach an upstream server: direct
 [lints]
 workspace = true
 
+[features]
+default = ["process"]
+process = ["dep:tokio"]
+
 [dependencies]
 percent-encoding = { workspace = true }
 reqwest = { workspace = true, features = [
@@ -18,5 +22,5 @@ reqwest = { workspace = true, features = [
     "socks",
 ] }
 thiserror = { workspace = true }
-tokio = { workspace = true, features = ["process"] }
+tokio = { workspace = true, features = ["process"], optional = true }
 url = { workspace = true }

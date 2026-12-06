@@ -1,8 +1,8 @@
 use super::*;
-use crate::hls::HlsDownloaderError;
+use crate::DownloadError;
+use crate::hls::HlsStreamEvent;
 use crate::hls::config::HlsConfig;
 use crate::hls::engine::output::HlsEventSink;
-use crate::hls::events::HlsStreamEvent;
 use crate::segment_engine::config::GapSkipStrategy;
 use crate::segment_engine::descriptor::{SegmentDescriptor, SegmentMeta, SegmentSource};
 use crate::segment_engine::identity::SegmentKey;
@@ -98,14 +98,14 @@ fn mp4_media_keyed(msn: u64, init: &SegmentKey) -> AssemblerInput {
 
 struct Harness {
     input_tx: mpsc::Sender<AssemblerInput>,
-    event_rx: mpsc::Receiver<Result<HlsStreamEvent, HlsDownloaderError>>,
+    event_rx: mpsc::Receiver<Result<HlsStreamEvent, DownloadError>>,
     cancel: CancellationToken,
     join: tokio::task::JoinHandle<AssemblerExit>,
     holds: Arc<RateLimitHolds>,
 }
 
 fn spawn_assembler(mut config: HlsConfig, live: bool, initial_msn: u64) -> Harness {
-    config.output_config.live_max_overall_stall_duration = None;
+    config.output.live_max_overall_stall_duration = None;
     spawn_with_config(config, live, initial_msn)
 }
 
@@ -224,7 +224,7 @@ async fn rate_limited_gaps_do_not_skip_the_cursor_or_an_interior_held_segment() 
 #[tokio::test]
 async fn a_vod_segment_timeout_excludes_its_rate_limit_hold() {
     let mut config = HlsConfig::default();
-    config.output_config.vod_segment_timeout = Some(Duration::from_secs(5));
+    config.output.vod_segment_timeout = Some(Duration::from_secs(5));
     let (_input_tx, input_rx) = mpsc::channel(16);
     let (event_tx, mut event_rx) = mpsc::channel(16);
     let mut assembler = SequenceAssembler::new(
@@ -281,7 +281,7 @@ async fn a_vod_segment_timeout_excludes_its_rate_limit_hold() {
 #[tokio::test]
 async fn a_vod_segment_timeout_stops_before_held_media_inside_the_gap() {
     let mut config = HlsConfig::default();
-    config.output_config.vod_segment_timeout = Some(Duration::from_secs(5));
+    config.output.vod_segment_timeout = Some(Duration::from_secs(5));
     let (_input_tx, input_rx) = mpsc::channel(16);
     let (event_tx, mut event_rx) = mpsc::channel(16);
     let mut assembler = SequenceAssembler::new(
@@ -362,7 +362,7 @@ async fn init_rate_limit_holds_cover_startup_and_only_the_required_buffered_init
 async fn a_live_rate_limit_hold_defers_the_watchdog_but_not_cancellation_or_expiry() {
     for expired in [false, true] {
         let mut config = HlsConfig::default();
-        config.output_config.live_max_overall_stall_duration = Some(Duration::from_millis(1));
+        config.output.live_max_overall_stall_duration = Some(Duration::from_millis(1));
         let (_input_tx, input_rx) = mpsc::channel(16);
         let (event_tx, mut event_rx) = mpsc::channel(16);
         let cancel = CancellationToken::new();
@@ -394,7 +394,7 @@ async fn a_live_rate_limit_hold_defers_the_watchdog_but_not_cancellation_or_expi
                 tokio::time::timeout(Duration::from_secs(2), event_rx.recv())
                     .await
                     .unwrap(),
-                Some(Err(HlsDownloaderError::Timeout { .. }))
+                Some(Err(DownloadError::Timeout { .. }))
             ));
         } else {
             assert!(
@@ -415,7 +415,7 @@ async fn a_live_rate_limit_hold_defers_the_watchdog_but_not_cancellation_or_expi
 /// A live assembler that fails after `stall` without liveness.
 fn spawn_stalling_assembler(stall: Duration) -> Harness {
     let mut config = HlsConfig::default();
-    config.output_config.live_max_overall_stall_duration = Some(stall);
+    config.output.live_max_overall_stall_duration = Some(stall);
     spawn_with_config(config, true, 0)
 }
 
@@ -486,7 +486,7 @@ async fn a_track_absent_by_design_keeps_a_live_stream_alive() {
 #[tokio::test]
 async fn terminal_failure_unblocks_instead_of_stalling() {
     let mut config = HlsConfig::default();
-    config.output_config.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
+    config.output.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
     let mut h = spawn_assembler(config, true, 100);
 
     h.input_tx.send(ts_payload(101)).await.unwrap();
@@ -534,7 +534,7 @@ async fn terminal_failure_unblocks_instead_of_stalling() {
 #[tokio::test]
 async fn skipped_range_advances_even_with_empty_buffer() {
     let mut config = HlsConfig::default();
-    config.output_config.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
+    config.output.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
     let mut h = spawn_assembler(config, true, 100);
 
     // Window slid: 100..=104 are gone; 105 arrives later.
@@ -613,7 +613,7 @@ async fn fatal_drops_buffer_and_emits_error() {
     let mut h = spawn_assembler(HlsConfig::default(), true, 100);
     h.input_tx.send(ts_payload(101)).await.unwrap();
     h.input_tx
-        .send(AssemblerInput::Fatal(HlsDownloaderError::Playlist {
+        .send(AssemblerInput::Fatal(DownloadError::Playlist {
             reason: "watcher died".to_string(),
         }))
         .await
@@ -623,7 +623,7 @@ async fn fatal_drops_buffer_and_emits_error() {
         .await
         .expect("event")
         .expect("open");
-    assert!(matches!(evt, Err(HlsDownloaderError::Playlist { .. })));
+    assert!(matches!(evt, Err(DownloadError::Playlist { .. })));
     let next = h.event_rx.recv().await;
     assert!(next.is_none(), "no events after the terminal Err");
     let _ = h.join.await;
@@ -681,7 +681,7 @@ async fn no_more_inits_unblocks_vod_fmp4_media_with_missing_init_and_fails_empty
 #[tokio::test]
 async fn buffered_media_protects_its_init_from_lru_eviction() {
     let mut config = HlsConfig::default();
-    config.output_config.max_pending_init_segments = 1;
+    config.output.max_pending_init_segments = 1;
     let mut h = spawn_assembler(config, false, 100);
     let (init_a, key_a) = mp4_init_keyed("https://e.com/a.mp4", 99);
     let (init_b, key_b) = mp4_init_keyed("https://e.com/b.mp4", 102);
@@ -717,9 +717,9 @@ async fn buffered_media_protects_its_init_from_lru_eviction() {
 #[tokio::test]
 async fn buffer_pressure_forces_gap_skip() {
     let mut config = HlsConfig::default();
-    config.output_config.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
-    config.output_config.buffer_limits.max_segments = 2;
-    config.output_config.buffer_limits.max_bytes = 0;
+    config.output.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
+    config.output.buffer_limits.max_segments = 2;
+    config.output.buffer_limits.max_bytes = 0;
     let mut h = spawn_assembler(config, true, 100);
     h.holds.hold(
         &descriptor("https://e.com/seg100.ts", 100, SegmentKind::Media),
@@ -759,9 +759,9 @@ async fn buffer_pressure_forces_gap_skip() {
 #[tokio::test]
 async fn a_waiting_vod_stream_keeps_waiting_at_the_buffer_limit() {
     let mut config = HlsConfig::default();
-    config.output_config.vod_gap_strategy = GapSkipStrategy::WaitIndefinitely;
-    config.output_config.buffer_limits.max_segments = 2;
-    config.output_config.buffer_limits.max_bytes = 0;
+    config.output.vod_gap_strategy = GapSkipStrategy::WaitIndefinitely;
+    config.output.buffer_limits.max_segments = 2;
+    config.output.buffer_limits.max_bytes = 0;
     let mut h = spawn_assembler(config, false, 100);
 
     h.input_tx.send(ts_payload(101)).await.unwrap();
@@ -809,7 +809,7 @@ async fn a_waiting_vod_stream_keeps_waiting_at_the_buffer_limit() {
 #[tokio::test]
 async fn buffered_entries_the_cursor_passes_are_dropped_at_once() {
     let mut config = HlsConfig::default();
-    config.output_config.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
+    config.output.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
     let mut h = spawn_assembler(config, true, 100);
 
     // 101 and 102 wait behind 100; an upstream skip through 101 makes
@@ -860,7 +860,7 @@ async fn buffered_entries_the_cursor_passes_are_dropped_at_once() {
 #[tokio::test]
 async fn late_payload_for_skipped_msn_is_stale_rejected() {
     let mut config = HlsConfig::default();
-    config.output_config.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
+    config.output.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
     let mut h = spawn_assembler(config, true, 100);
 
     h.input_tx
@@ -1027,7 +1027,7 @@ async fn unreferenced_init_is_not_emitted_before_later_media() {
 #[tokio::test]
 async fn active_init_use_keeps_it_ahead_of_unused_inits_in_lru() {
     let mut config = HlsConfig::default();
-    config.output_config.max_pending_init_segments = 2;
+    config.output.max_pending_init_segments = 2;
     let mut h = spawn_assembler(config, true, 100);
     let (init_a, key_a) = mp4_init_keyed("https://e.com/a.mp4", 100);
     let (unused_init, _) = mp4_init_keyed("https://e.com/unused.mp4", 101);
@@ -1059,7 +1059,7 @@ async fn active_init_use_keeps_it_ahead_of_unused_inits_in_lru() {
 #[tokio::test]
 async fn inits_fetched_ahead_of_their_media_are_not_evicted_before_use() {
     let mut config = HlsConfig::default();
-    config.output_config.max_pending_init_segments = 2;
+    config.output.max_pending_init_segments = 2;
     let mut h = spawn_assembler(config, false, 100);
     let (init_a, key_a) = mp4_init_keyed("https://e.com/a.mp4", 100);
     let (init_b, key_b) = mp4_init_keyed("https://e.com/b.mp4", 101);
@@ -1331,7 +1331,7 @@ async fn a_live_stream_does_not_fail_on_an_init_of_media_it_already_passed() {
 #[tokio::test]
 async fn a_live_stream_whose_first_media_needs_a_failed_map_fails_with_that_map() {
     let mut config = HlsConfig::default();
-    config.output_config.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
+    config.output.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
     let mut h = spawn_assembler(config, true, 100);
     let first = init_key("https://e.com/a.mp4");
     // A later map fails first, with another error.
@@ -1439,7 +1439,7 @@ async fn an_init_sent_again_before_its_first_emission_keeps_its_discontinuity() 
 #[tokio::test]
 async fn init_terminal_failure_mid_stream_skips_dependent_media_not_stall() {
     let mut config = HlsConfig::default();
-    config.output_config.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
+    config.output.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
     let mut h = spawn_assembler(config, true, 100);
     let key = init_key("https://e.com/init.mp4");
 
@@ -1482,9 +1482,9 @@ async fn init_terminal_failure_mid_stream_skips_dependent_media_not_stall() {
 #[tokio::test]
 async fn gated_media_skips_under_live_buffer_pressure() {
     let mut config = HlsConfig::default();
-    config.output_config.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
-    config.output_config.buffer_limits.max_segments = 2;
-    config.output_config.buffer_limits.max_bytes = 0;
+    config.output.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
+    config.output.buffer_limits.max_segments = 2;
+    config.output.buffer_limits.max_bytes = 0;
     let mut h = spawn_assembler(config, true, 100);
     let unknown_init = init_key("https://e.com/forgotten-init.mp4");
 
@@ -1576,7 +1576,7 @@ async fn duplicate_msn_does_not_double_count_gap_skip_threshold() {
     // SkipAfterCount(3): the gap at 100 must only skip once THREE distinct
     // later MSNs have arrived. A duplicate-MSN replacement must not count.
     let mut config = HlsConfig::default();
-    config.output_config.live_gap_strategy = GapSkipStrategy::SkipAfterCount(3);
+    config.output.live_gap_strategy = GapSkipStrategy::SkipAfterCount(3);
     let mut h = spawn_assembler(config, true, 100);
 
     // Emit one media first so count-based skipping is enabled (TS streams
@@ -1626,9 +1626,9 @@ async fn duplicate_msn_insert_does_not_leak_buffer_bytes() {
     // Two distinct payloads at the same MSN (URI changed → new key →
     // store treats as fresh work) must not double-count buffer bytes.
     let mut config = HlsConfig::default();
-    config.output_config.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
-    config.output_config.buffer_limits.max_segments = 0;
-    config.output_config.buffer_limits.max_bytes = 32;
+    config.output.live_gap_strategy = GapSkipStrategy::WaitIndefinitely;
+    config.output.buffer_limits.max_segments = 0;
+    config.output.buffer_limits.max_bytes = 32;
     let mut h = spawn_assembler(config, true, 100);
 
     // Both buffer behind the missing 100..; second replaces first at 101.

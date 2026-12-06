@@ -26,8 +26,8 @@ use mesio_engine::dash::manifest::ManualClock;
 use mesio_engine::dash::{DashConfig, DashDownloader, LiveStartPolicy};
 use mesio_engine::{
     ContentSource, DashRequestOptions, DownloadError, DownloadEvent, DownloadRequest,
-    DownloadSession, DownloadTerminal, DownloaderSession, MediaEngine, MediaTrack, MesioConfig,
-    MesioDownloader, ProtocolSelection,
+    DownloadSession, DownloadTerminal, DownloaderSession, MediaTrack, MesioConfig, MesioDownloader,
+    ProtocolSelection,
 };
 
 const VIDEO_INIT: &[u8] = include_bytes!("../../mp4/tests/fixtures/dash/video-init.mp4");
@@ -508,7 +508,7 @@ fn live_clock(elapsed_secs: i64) -> Arc<ManualClock> {
 async fn start(url: &str, config: DashConfig) -> Result<DownloadSession<HlsData>, DownloadError> {
     let downloader = DashDownloader::new(config)?;
     downloader
-        .start(DownloadRequest::from_url(url).expect("valid URL"))
+        .start_session(DownloadRequest::from_url(url).expect("valid URL"))
         .await
 }
 
@@ -2016,7 +2016,10 @@ async fn request_options_override_the_track_selection() {
         .with_protocol(ProtocolSelection::Dash(DashRequestOptions {
             selection: Some(selection),
         }));
-    let session = downloader.start(request).await.expect("session starts");
+    let session = downloader
+        .start_session(request)
+        .await
+        .expect("session starts");
     let (items, error, _, _) = drain(session).await;
 
     assert!(error.is_none(), "{error:?}");
@@ -2845,4 +2848,60 @@ async fn a_numbering_restart_ends_the_session_through_the_stall_watchdog() {
     assert!(!media(&items).is_empty(), "{}", describe(&items));
     assert_eq!(origin.hits("v/1.m4s"), 0, "nothing below the frontier");
     assert_eq!(origin.hits("a/1.m4s"), 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn request_level_dash_selection_override_is_validated() {
+    use mesio_engine::dash::{DashSelectionConfig, VideoSelection};
+
+    let origin = Origin::default();
+    origin.add_av();
+    origin.set_mpd(static_timeline_mpd());
+    let base = origin.clone().serve().await;
+    let url = format!("{base}/manifest.mpd");
+
+    let downloader = DashDownloader::new(config(None)).expect("base config is valid");
+    let direct_req =
+        DownloadRequest::from_url(&url)
+            .unwrap()
+            .with_protocol(ProtocolSelection::Dash(DashRequestOptions {
+                selection: Some(DashSelectionConfig {
+                    include_video: false,
+                    include_audio: false,
+                    ..DashSelectionConfig::default()
+                }),
+            }));
+    let direct_err = downloader
+        .start_session(direct_req)
+        .await
+        .err()
+        .expect("empty selection override rejected");
+    assert!(
+        matches!(direct_err, DownloadError::Configuration { .. }),
+        "{direct_err:?}"
+    );
+
+    let mesio = MesioDownloader::new(MesioConfig {
+        dash: config(None),
+        ..MesioConfig::default()
+    });
+    let failover_req = DownloadRequest::from_url(&url)
+        .unwrap()
+        .add_source(ContentSource::new(url.clone(), 0))
+        .with_protocol(ProtocolSelection::Dash(DashRequestOptions {
+            selection: Some(DashSelectionConfig {
+                video: VideoSelection::MaxHeight(0),
+                ..DashSelectionConfig::default()
+            }),
+        }));
+    let failover_err = mesio
+        .start_dash(failover_req)
+        .await
+        .err()
+        .expect("invalid selection override rejected before failover spawns");
+    assert!(
+        matches!(failover_err, DownloadError::Configuration { .. }),
+        "{failover_err:?}"
+    );
+    assert_eq!(origin.mpd_serves(), 0);
 }

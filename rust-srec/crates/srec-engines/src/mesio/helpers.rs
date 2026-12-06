@@ -1,33 +1,65 @@
-//! Shared helpers for FLV and HLS download orchestrators.
+//! Shared helpers for FLV and segmented (HLS/DASH) download orchestrators.
 
 use std::fmt::Display;
-use std::future::Future;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use futures::StreamExt;
 use jiff::Timestamp;
-use pipeline_common::{PipelineError, PipelineSender, WriterCallbacks, WriterError, WriterStats};
+use pipeline_common::{
+    PipelineError, PipelineSender, ProgressConfig, RunCompletionError, WriterCallbacks,
+    WriterError, WriterStats, settle_run,
+};
 use tokio::sync::mpsc;
+use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, error, info, warn};
 
 use super::progress::ProgressReporter;
-use crate::traits::{DownloadFailureKind, SegmentEvent, SegmentInfo};
+use crate::traits::{
+    DownloadFailureKind, DownloadHandle, EngineStartError, SegmentEvent, SegmentInfo,
+};
 use crate::utils::{observe_segment_event_send, sanitize_engine_message};
 
+/// Failure returned by mesio protocol downloaders.
+///
+/// Separates pre-start failures (no terminal [`SegmentEvent`] was queued, so
+/// [`super::MesioEngine`] must return `Err(EngineStartError)`) from failures
+/// that already queued [`SegmentEvent::DownloadFailed`] (for which
+/// [`super::MesioEngine`] returns `Ok(())` to match the cross-engine
+/// `DownloadEngine::run` contract).
+#[derive(Debug)]
+pub(super) struct MesioFailure {
+    pub error: EngineStartError,
+    pub terminal_emitted: bool,
+}
+
+impl MesioFailure {
+    pub(super) fn pre_start(error: EngineStartError) -> Self {
+        Self {
+            error,
+            terminal_emitted: false,
+        }
+    }
+
+    pub(super) fn terminal_emitted(error: EngineStartError) -> Self {
+        Self {
+            error,
+            terminal_emitted: true,
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
-// DownloadStats (moved from hls_downloader)
+// DownloadStats
 // ---------------------------------------------------------------------------
 
 /// Statistics returned after download completes.
 #[derive(Debug, Clone, Default)]
-pub struct DownloadStats {
+pub(super) struct DownloadStats {
     /// Total bytes written across all files.
     pub total_bytes: u64,
-    /// Total items (segments/tags) written.
-    pub total_items: usize,
     /// Total media duration in seconds.
     pub total_duration_secs: f64,
     /// Number of files created.
@@ -35,8 +67,23 @@ pub struct DownloadStats {
 }
 
 // ---------------------------------------------------------------------------
-// setup_segment_callbacks
+// Writer callback wiring
 // ---------------------------------------------------------------------------
+
+/// Wire up split template resolution, segment start/complete events, and
+/// progress callbacks on a protocol writer.
+pub(super) fn wire_writer_callbacks(
+    writer: &mut impl WriterCallbacks,
+    handle: &DownloadHandle,
+    reporter: &ProgressReporter,
+    progress_config: ProgressConfig,
+) {
+    if let Some(resolver) = handle.split_template_resolver() {
+        writer.set_split_template_resolver(resolver);
+    }
+    setup_segment_callbacks(writer, &handle.event_tx);
+    writer.set_progress_callback_with_config(reporter.writer_progress_callback(), progress_config);
+}
 
 /// Wire up segment-start and segment-complete callbacks on the writer.
 ///
@@ -46,7 +93,7 @@ pub struct DownloadStats {
 ///
 /// Callbacks run on a blocking thread; `blocking_send` applies backpressure
 /// rather than unbounded buffering.
-pub(super) fn setup_segment_callbacks(
+fn setup_segment_callbacks(
     writer: &mut impl WriterCallbacks,
     event_tx: &mpsc::Sender<SegmentEvent>,
 ) {
@@ -73,68 +120,56 @@ pub(super) fn setup_segment_callbacks(
         }
     });
 
-    writer.set_on_segment_complete_callback(
-        move |path, sequence, duration_secs, size_bytes, split_reason| {
-            let event_path = path.to_path_buf();
+    writer.set_on_segment_complete_callback(move |segment| {
+        let event_path = segment.path.to_path_buf();
 
-            let ms = started_at_reader.swap(0, Ordering::Acquire);
-            let started_at = if ms != 0 {
-                Timestamp::from_millisecond(ms).ok()
-            } else {
-                None
-            };
+        let ms = started_at_reader.swap(0, Ordering::Acquire);
+        let started_at = if ms != 0 {
+            Timestamp::from_millisecond(ms).ok()
+        } else {
+            None
+        };
 
-            let event = SegmentEvent::SegmentCompleted(SegmentInfo {
-                path: event_path,
-                duration_secs,
-                size_bytes,
-                index: sequence,
-                started_at,
-                completed_at: Timestamp::now(),
-                split_reason: split_reason.cloned(),
-            });
-            if let Err(error) = event_tx_complete.blocking_send(event) {
-                debug!(%error, "segment-complete event receiver closed");
-            }
-        },
-    );
+        let event = SegmentEvent::SegmentCompleted(SegmentInfo {
+            path: event_path,
+            duration_secs: segment.duration_secs,
+            size_bytes: segment.size_bytes,
+            index: segment.sequence,
+            started_at,
+            completed_at: Timestamp::now(),
+            split_reason: segment.split_reason.cloned(),
+        });
+        if let Err(error) = event_tx_complete.blocking_send(event) {
+            debug!(%error, "segment-complete event receiver closed");
+        }
+    });
 }
 
 // ---------------------------------------------------------------------------
 // consume_stream
 // ---------------------------------------------------------------------------
 
-pub(super) trait StreamSender<T> {
-    fn send_item(
-        &self,
-        item: std::result::Result<T, PipelineError>,
-    ) -> impl Future<Output = Result<(), ()>> + Send;
+/// How [`consume_stream`] stopped reading its input stream.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum StreamOutcome {
+    /// The input stream yielded `None` without error or cancellation.
+    Exhausted,
+    /// Cancellation fired via the parent or child token.
+    Cancelled,
+    /// The downstream channel closed before the input stream ended.
+    SinkClosed,
+    /// The input stream yielded a classified error.
+    Failed {
+        kind: DownloadFailureKind,
+        message: String,
+    },
 }
 
-impl<T: Send> StreamSender<T> for mpsc::Sender<std::result::Result<T, PipelineError>> {
-    async fn send_item(&self, item: std::result::Result<T, PipelineError>) -> Result<(), ()> {
-        self.send(item).await.map_err(|_| ())
-    }
-}
-
-impl<T: Send> StreamSender<T> for PipelineSender<T> {
-    async fn send_item(&self, item: std::result::Result<T, PipelineError>) -> Result<(), ()> {
-        self.send(item).await.map_err(|_| ())
-    }
-}
-
-/// Where downloaded items go: into the processing pipeline, or straight to
-/// the writer.
-pub(super) enum WriterInput<T> {
-    Pipeline(PipelineSender<T>),
-    Raw(mpsc::Sender<std::result::Result<T, PipelineError>>),
-}
-
-impl<T: Send> StreamSender<T> for WriterInput<T> {
-    async fn send_item(&self, item: std::result::Result<T, PipelineError>) -> Result<(), ()> {
+impl StreamOutcome {
+    pub(super) fn into_error(self) -> Option<(DownloadFailureKind, String)> {
         match self {
-            Self::Pipeline(tx) => tx.send_item(item).await,
-            Self::Raw(tx) => tx.send_item(item).await,
+            Self::Failed { kind, message } => Some((kind, message)),
+            Self::Exhausted | Self::Cancelled | Self::SinkClosed => None,
         }
     }
 }
@@ -147,10 +182,7 @@ pub(super) struct StreamConsumeContext<'a> {
     pub protocol: &'a str,
 }
 
-/// Consume a protocol stream, forwarding items to a channel.
-///
-/// Returns `Some((kind, message))` if the stream yielded an error, or `None`
-/// if it completed cleanly (or was cancelled).
+/// Consume a protocol stream, forwarding items to a [`PipelineSender`].
 ///
 /// `inspect` is invoked on every successful item before forwarding so callers
 /// can tap protocol-specific signals (e.g. HLS and DASH observing
@@ -159,13 +191,12 @@ pub(super) struct StreamConsumeContext<'a> {
 /// closure.
 pub(super) async fn consume_stream<T: Send, E: Display>(
     stream: impl futures::Stream<Item = std::result::Result<T, E>> + Unpin,
-    tx: &impl StreamSender<T>,
+    tx: &PipelineSender<T>,
     context: StreamConsumeContext<'_>,
     classify: impl Fn(&E) -> DownloadFailureKind,
     mut inspect: impl FnMut(&T),
-) -> Option<(DownloadFailureKind, String)> {
+) -> StreamOutcome {
     let mut stream = std::pin::pin!(stream);
-    let mut stream_error: Option<(DownloadFailureKind, String)> = None;
     // One wait-list registration per token for the whole stream. A fresh
     // `cancelled()` future inside each `select!` would register and
     // deregister on every item, once to receive it and once to forward it.
@@ -181,7 +212,7 @@ pub(super) async fn consume_stream<T: Send, E: Display>(
                     streamer_id = context.streamer_id,
                     "Download cancelled while waiting for stream data"
                 );
-                break;
+                return StreamOutcome::Cancelled;
             }
             _ = &mut child_cancelled => {
                 debug!(
@@ -189,12 +220,12 @@ pub(super) async fn consume_stream<T: Send, E: Display>(
                     streamer_id = context.streamer_id,
                     "Download cancelled while waiting for stream data"
                 );
-                break;
+                return StreamOutcome::Cancelled;
             }
             result = stream.next() => result,
         };
         let Some(result) = result else {
-            break;
+            return StreamOutcome::Exhausted;
         };
 
         match result {
@@ -208,7 +239,7 @@ pub(super) async fn consume_stream<T: Send, E: Display>(
                             streamer_id = context.streamer_id,
                             "Download cancelled while forwarding stream data"
                         );
-                        break;
+                        return StreamOutcome::Cancelled;
                     }
                     _ = &mut child_cancelled => {
                         debug!(
@@ -216,16 +247,16 @@ pub(super) async fn consume_stream<T: Send, E: Display>(
                             streamer_id = context.streamer_id,
                             "Download cancelled while forwarding stream data"
                         );
-                        break;
+                        return StreamOutcome::Cancelled;
                     }
-                    result = tx.send_item(Ok(item)) => result,
+                    result = tx.send(Ok(item)) => result,
                 };
                 if send_result.is_err() {
                     warn!(
                         protocol = context.protocol,
                         "Channel closed, stopping download"
                     );
-                    break;
+                    return StreamOutcome::SinkClosed;
                 }
             }
             Err(e) => {
@@ -238,7 +269,6 @@ pub(super) async fn consume_stream<T: Send, E: Display>(
                     ?kind,
                     "Stream failed"
                 );
-                stream_error = Some((kind, msg.clone()));
                 let send_result = tokio::select! {
                     biased;
                     _ = &mut parent_cancelled => {
@@ -247,7 +277,7 @@ pub(super) async fn consume_stream<T: Send, E: Display>(
                             streamer_id = context.streamer_id,
                             "Download cancelled while forwarding a stream error"
                         );
-                        break;
+                        return StreamOutcome::Failed { kind, message: msg };
                     }
                     _ = &mut child_cancelled => {
                         debug!(
@@ -255,9 +285,9 @@ pub(super) async fn consume_stream<T: Send, E: Display>(
                             streamer_id = context.streamer_id,
                             "Download cancelled while forwarding a stream error"
                         );
-                        break;
+                        return StreamOutcome::Failed { kind, message: msg };
                     }
-                    result = tx.send_item(Err(PipelineError::Strategy(Box::new(
+                    result = tx.send(Err(PipelineError::Upstream(Box::new(
                         std::io::Error::other(msg.clone()),
                     )))) => result,
                 };
@@ -268,12 +298,10 @@ pub(super) async fn consume_stream<T: Send, E: Display>(
                         "Stream error receiver already closed"
                     );
                 }
-                break;
+                return StreamOutcome::Failed { kind, message: msg };
             }
         }
     }
-
-    stream_error
 }
 
 // ---------------------------------------------------------------------------
@@ -306,16 +334,21 @@ pub(super) struct WriterSettleContext<'a> {
     pub progress_reporter: Option<ProgressReporter>,
 }
 
-/// Await the writer and pipeline tasks, emit terminal events, and return
-/// `DownloadStats`.
+enum WriterTaskFailure {
+    Join(tokio::task::JoinError),
+    Writer(WriterError),
+}
+
+/// Await the writer and optional pipeline task, emit terminal events, and
+/// return `DownloadStats`.
 ///
-/// `processing_tasks` should be empty for raw-mode calls.
+/// `processing_task` is `None` for raw-mode calls.
 pub(super) async fn handle_writer_result(
-    writer_task: tokio::task::JoinHandle<std::result::Result<WriterStats, WriterError>>,
+    writer_task: JoinHandle<std::result::Result<WriterStats, WriterError>>,
     stream_error: Option<(DownloadFailureKind, String)>,
-    processing_tasks: Vec<tokio::task::JoinHandle<std::result::Result<(), PipelineError>>>,
+    processing_task: Option<JoinHandle<std::result::Result<(), PipelineError>>>,
     context: WriterSettleContext<'_>,
-) -> srec_core::CoreResult<DownloadStats> {
+) -> std::result::Result<DownloadStats, EngineStartError> {
     let WriterSettleContext {
         managed_credentials,
         event_tx,
@@ -326,55 +359,19 @@ pub(super) async fn handle_writer_result(
         progress_reporter,
     } = context;
 
-    let writer_join = writer_task.await;
+    let writer_result = match writer_task.await {
+        Ok(Ok(stats)) => Ok(stats),
+        Ok(Err(err)) => Err(WriterTaskFailure::Writer(err)),
+        Err(join_error) => Err(WriterTaskFailure::Join(join_error)),
+    };
     if let Some(reporter) = progress_reporter {
         reporter.finish().await;
     }
 
-    let writer_result = match writer_join {
-        Ok(result) => result,
-        Err(join_error) => {
-            let cleanup_errors = settle_processing_tasks(processing_tasks).await;
-            let mut writer_message = format!(
-                "{} writer task failed to join for {}: {}",
-                protocol, streamer_id, join_error
-            );
-            if !cleanup_errors.is_empty() {
-                writer_message.push_str("; pipeline cleanup errors: ");
-                writer_message.push_str(&cleanup_errors.join("; "));
-            }
-
-            let (kind, message) = if let Some((kind, stream_message)) = stream_error {
-                (
-                    kind,
-                    format!(
-                        "{} stream error for {}: {}; {}",
-                        protocol, streamer_id, stream_message, writer_message
-                    ),
-                )
-            } else {
-                (DownloadFailureKind::Processing, writer_message)
-            };
-            let message = sanitize_engine_message(&message, managed_credentials);
-            observe_segment_event_send(
-                event_tx
-                    .send(SegmentEvent::DownloadFailed {
-                        kind,
-                        message: message.clone(),
-                    })
-                    .await,
-                streamer_id,
-            );
-            return Err(srec_core::CoreError::Other(message));
-        }
-    };
-
-    let processing_errors = settle_processing_tasks(processing_tasks).await;
-    match writer_result {
-        Ok(stats) if processing_errors.is_empty() => {
+    match settle_run(writer_result, processing_task).await {
+        Ok(stats) => {
             let download_stats = DownloadStats {
                 total_bytes: stats.bytes_written,
-                total_items: stats.items_written,
                 total_duration_secs: stats.duration_secs,
                 files_created: stats.files_created,
             };
@@ -393,7 +390,7 @@ pub(super) async fn handle_writer_result(
                         .await,
                     streamer_id,
                 );
-                return Err(srec_core::CoreError::Other(message));
+                return Err(EngineStartError::new(kind, message));
             }
 
             observe_segment_event_send(
@@ -415,12 +412,10 @@ pub(super) async fn handle_writer_result(
 
             Ok(download_stats)
         }
-        Ok(_) => {
+        Err(RunCompletionError::Pipeline(pipeline_error)) => {
             let pipeline_message = format!(
                 "{} pipeline cleanup failed for {}: {}",
-                protocol,
-                streamer_id,
-                processing_errors.join("; ")
+                protocol, streamer_id, pipeline_error
             );
             let (kind, message) = if let Some((kind, stream_message)) = stream_error {
                 (
@@ -444,17 +439,57 @@ pub(super) async fn handle_writer_result(
                     .await,
                 streamer_id,
             );
-            Err(srec_core::CoreError::Other(message))
+            Err(EngineStartError::new(kind, message))
         }
-        Err(writer_error) => {
+        Err(RunCompletionError::Writer {
+            error: WriterTaskFailure::Join(join_error),
+            pipeline_error,
+        }) => {
+            let mut writer_message = format!(
+                "{} writer task failed to join for {}: {}",
+                protocol, streamer_id, join_error
+            );
+            if let Some(cleanup_error) = pipeline_error {
+                writer_message.push_str("; pipeline cleanup error: ");
+                writer_message.push_str(&cleanup_error.to_string());
+            }
+
+            let (kind, message) = if let Some((kind, stream_message)) = stream_error {
+                (
+                    kind,
+                    format!(
+                        "{} stream error for {}: {}; {}",
+                        protocol, streamer_id, stream_message, writer_message
+                    ),
+                )
+            } else {
+                (DownloadFailureKind::Processing, writer_message)
+            };
+            let message = sanitize_engine_message(&message, managed_credentials);
+            error!(protocol, streamer_id, ?kind, %message, "Download writer task failed to join");
+            observe_segment_event_send(
+                event_tx
+                    .send(SegmentEvent::DownloadFailed {
+                        kind,
+                        message: message.clone(),
+                    })
+                    .await,
+                streamer_id,
+            );
+            Err(EngineStartError::new(kind, message))
+        }
+        Err(RunCompletionError::Writer {
+            error: WriterTaskFailure::Writer(writer_error),
+            pipeline_error,
+        }) => {
             let writer_kind = classify_writer_error(&writer_error);
             let mut writer_message = format!(
                 "{} writer error for {}: {}",
                 protocol, streamer_id, writer_error
             );
-            if !processing_errors.is_empty() {
-                writer_message.push_str("; pipeline cleanup errors: ");
-                writer_message.push_str(&processing_errors.join("; "));
+            if let Some(cleanup_error) = pipeline_error {
+                writer_message.push_str("; pipeline cleanup error: ");
+                writer_message.push_str(&cleanup_error.to_string());
             }
 
             // Preserve the upstream diagnosis while independently reporting output
@@ -489,6 +524,7 @@ pub(super) async fn handle_writer_result(
             }
 
             let message = sanitize_engine_message(&message, managed_credentials);
+            error!(protocol, streamer_id, ?kind, %message, "Download writer failed");
             observe_segment_event_send(
                 event_tx
                     .send(SegmentEvent::DownloadFailed {
@@ -498,7 +534,7 @@ pub(super) async fn handle_writer_result(
                     .await,
                 streamer_id,
             );
-            Err(srec_core::CoreError::Other(message))
+            Err(EngineStartError::new(kind, message))
         }
     }
 }
@@ -519,30 +555,10 @@ fn classify_writer_error(error: &WriterError) -> DownloadFailureKind {
     }
 }
 
-async fn settle_processing_tasks(
-    processing_tasks: Vec<tokio::task::JoinHandle<std::result::Result<(), PipelineError>>>,
-) -> Vec<String> {
-    let mut errors = Vec::new();
-    for (index, task) in processing_tasks.into_iter().enumerate() {
-        match task.await {
-            Ok(Ok(())) => {}
-            Ok(Err(PipelineError::Cancelled)) => {}
-            Ok(Err(error)) => {
-                errors.push(format!("pipeline task {index} failed: {error}"));
-            }
-            Err(join_error) if join_error.is_cancelled() => {}
-            Err(join_error) => {
-                errors.push(format!(
-                    "pipeline task {index} failed to join: {join_error}"
-                ));
-            }
-        }
-    }
-    errors
-}
-
 #[cfg(test)]
 mod tests {
+    use pipeline_common::{ChannelSpec, passthrough_channel};
+
     use super::*;
     use crate::IoErrorKindSer;
 
@@ -557,9 +573,9 @@ mod tests {
         let _guard = tracing::subscriber::set_default(subscriber);
         let parent_token = CancellationToken::new();
         let child_token = parent_token.child_token();
-        let (tx, mut rx) = mpsc::channel::<std::result::Result<u8, PipelineError>>(4);
+        let (tx, mut rx) = passthrough_channel::<u8>(ChannelSpec::items(4));
         let error = mesio::DownloadError::HttpStatus { status: reqwest::StatusCode::FORBIDDEN, url: "https://cdn.invalid/signed-path-sentinel?Cookie=cookie-sentinel&Authorization=token-sentinel".into(), operation: "segment" };
-        let result = consume_stream(
+        let outcome = consume_stream(
             futures::stream::iter([Err(error)]),
             &tx,
             StreamConsumeContext {
@@ -572,19 +588,15 @@ mod tests {
             super::super::classify_download_error,
             |_| {},
         )
-        .await
-        .unwrap();
+        .await;
+        let result = outcome.into_error().expect("expected classified failure");
         assert_eq!(
             result.0,
             DownloadFailureKind::HttpClientError { status: 403 }
         );
-        assert!(
-            !rx.try_recv()
-                .unwrap()
-                .unwrap_err()
-                .to_string()
-                .contains("sentinel")
-        );
+        let forwarded = rx.recv().await.unwrap().unwrap_err();
+        assert!(matches!(forwarded, PipelineError::Upstream(_)));
+        assert!(!forwarded.to_string().contains("sentinel"));
         let (event_tx, mut events) = mpsc::channel(4);
         let writer = tokio::spawn(async {
             Ok(WriterStats {
@@ -597,7 +609,7 @@ mod tests {
         let result = handle_writer_result(
             writer,
             Some(result),
-            vec![],
+            None,
             WriterSettleContext {
                 managed_credentials: true,
                 event_tx: &event_tx,
@@ -609,7 +621,11 @@ mod tests {
             },
         )
         .await;
-        assert!(result.is_err());
+        let error = result.unwrap_err();
+        assert_eq!(
+            error.kind,
+            DownloadFailureKind::HttpClientError { status: 403 }
+        );
         let terminal = events.try_recv().unwrap();
         assert!(matches!(
             &terminal,
@@ -618,7 +634,7 @@ mod tests {
                 ..
             }
         ));
-        let rendered = format!("{} {terminal:?} {result:?}", captured.contents());
+        let rendered = format!("{} {terminal:?} {error:?}", captured.contents());
         assert!(rendered.contains("Stream failed"));
         assert!(rendered.contains("403"));
         assert!(!rendered.contains("sentinel"), "{rendered}");
@@ -629,7 +645,7 @@ mod tests {
         let parent_token = CancellationToken::new();
         let child_token = parent_token.child_token();
         let cancel = parent_token.clone();
-        let (tx, _rx) = mpsc::channel::<std::result::Result<u8, PipelineError>>(1);
+        let (tx, _rx) = passthrough_channel::<u8>(ChannelSpec::items(1));
 
         tokio::spawn(async move {
             tokio::task::yield_now().await;
@@ -655,7 +671,7 @@ mod tests {
         .await
         .expect("cancellation should unblock a pending source");
 
-        assert!(result.is_none());
+        assert_eq!(result, StreamOutcome::Cancelled);
     }
 
     #[tokio::test]
@@ -663,7 +679,7 @@ mod tests {
         let parent_token = CancellationToken::new();
         let child_token = parent_token.child_token();
         let cancel = parent_token.clone();
-        let (tx, mut rx) = mpsc::channel::<std::result::Result<u8, PipelineError>>(1);
+        let (tx, mut rx) = passthrough_channel::<u8>(ChannelSpec::items(1));
         tx.send(Ok(1)).await.expect("initial item should fill sink");
 
         tokio::spawn(async move {
@@ -690,7 +706,7 @@ mod tests {
         .await
         .expect("cancellation should unblock a full sink");
 
-        assert!(result.is_none());
+        assert_eq!(result, StreamOutcome::Cancelled);
         assert_eq!(
             rx.recv()
                 .await
@@ -698,10 +714,8 @@ mod tests {
                 .unwrap(),
             1
         );
-        assert!(matches!(
-            rx.try_recv(),
-            Err(mpsc::error::TryRecvError::Empty)
-        ));
+        drop(tx);
+        assert!(rx.recv().await.is_none());
     }
 
     #[tokio::test]
@@ -729,7 +743,7 @@ mod tests {
                     DownloadFailureKind::Network,
                     "upstream disconnected".to_string(),
                 )),
-                vec![processing_task],
+                Some(processing_task),
                 WriterSettleContext {
                     managed_credentials: false,
                     event_tx: &event_tx,
@@ -760,6 +774,7 @@ mod tests {
             .expect("settlement should complete")
             .expect("settlement task should not panic")
             .expect_err("writer join failure should fail the run");
+        assert_eq!(error.kind, DownloadFailureKind::Network);
         let message = error.to_string();
         assert!(message.contains("upstream disconnected"));
         assert!(message.contains("writer task failed to join"));
@@ -793,7 +808,7 @@ mod tests {
         let result = handle_writer_result(
             writer_task,
             stream_error,
-            vec![],
+            None,
             WriterSettleContext {
                 managed_credentials: false,
                 event_tx: &event_tx,
