@@ -219,8 +219,8 @@ const VARIANT_POLICY_OPTIONS: readonly PolicyOption[] = [
     type: 'highest_bitrate',
     label: msg`Highest bitrate`,
     value: { type: 'highest_bitrate' },
-    // The retired `custom` policy, still in template overrides saved before
-    // its removal, records the highest bitrate.
+    // Template overrides saved by earlier versions may hold `custom`, which
+    // reads as `highest_bitrate`.
     legacyTypes: ['custom'],
   },
   {

@@ -120,9 +120,12 @@ pub enum DownloadTerminal {
     /// this is how a finished FLV stream ends; HLS and DASH never report it.
     EndOfInput,
     /// The session was cancelled through its handle or its cancellation
-    /// token.
+    /// token. Dropping `items` also cancels a session started without
+    /// failover sources, so such a session can report this after the drop.
     Cancelled,
-    /// The consumer dropped the `items` stream before the session ended.
+    /// Output could not be delivered because the consumer dropped `items`.
+    /// A session without failover sources may report [`Self::Cancelled`]
+    /// for the same drop; treat both as stopped by the caller.
     DownstreamClosed,
     /// An engine task failed after the session started; the reason is also
     /// the last error on `items` when one could be delivered.

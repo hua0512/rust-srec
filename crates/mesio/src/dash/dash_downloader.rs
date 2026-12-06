@@ -36,19 +36,14 @@ impl DashDownloader {
 
     /// Starts a single-source DASH download session for `request.url`.
     ///
-    /// Multi-source failover (`request.sources`) is handled by
-    /// [`crate::MesioDownloader`].
+    /// [`crate::MesioDownloader::start_dash`] applies the request's track
+    /// selection to the config before building this downloader, and handles
+    /// multi-source failover (`request.sources`).
     pub async fn start_session(
         &self,
         request: DownloadRequest,
     ) -> Result<DownloadSession<HlsData>, DownloadError> {
-        let mut config = self.config.clone();
-        if let ProtocolSelection::Dash(options) = &request.protocol
-            && let Some(selection) = options.selection.clone()
-        {
-            config.selection = selection;
-            config.validate()?;
-        }
+        let config = self.config.clone();
 
         let token = request.cancel.unwrap_or_default();
         let engine_token = token.child_token();

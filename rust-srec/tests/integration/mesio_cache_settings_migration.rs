@@ -53,6 +53,11 @@ async fn upgrade_drops_cache_settings_and_the_custom_variant_policy() {
             json!({"hls": {"decryption_config": {"key_cache_ttl_ms": 90000}}}),
         ),
         (
+            "processor-group-only",
+            r#"{"hls":{"processor_config":{"processed_segment_ttl_ms":1},"fetcher_config":{"max_segment_retries":2}}}"#,
+            json!({"hls": {"fetcher_config": {"max_segment_retries": 2}}}),
+        ),
+        (
             "custom-policy",
             r#"{"hls":{"playlist_config":{"live_refresh_interval_ms":500,"variant_selection_policy":{"type":"custom","value":"1080p"}}}}"#,
             json!({"hls": {"playlist_config": {

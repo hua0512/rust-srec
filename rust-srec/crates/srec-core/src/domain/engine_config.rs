@@ -404,9 +404,8 @@ pub struct MesioDownloaderBaseOverride {
 /// Serializable HLS variant selection policy.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(
-    tag = "type",
-    rename_all = "snake_case",
-    from = "StoredHlsVariantSelectionPolicy"
+    from = "StoredHlsVariantSelectionPolicy",
+    into = "StoredHlsVariantSelectionPolicy"
 )]
 pub enum MesioHlsVariantSelectionPolicy {
     HighestBitrate,
@@ -417,11 +416,11 @@ pub enum MesioHlsVariantSelectionPolicy {
     MatchingResolution { width: u32, height: u32 },
 }
 
-/// A stored `variant_selection_policy`, including the retired `custom`
-/// policy. Engine configurations and template overrides saved before it was
-/// removed may still hold it; it recorded the first listed variant and now
-/// reads as `highest_bitrate`.
-#[derive(Deserialize)]
+/// The stored form of [`MesioHlsVariantSelectionPolicy`]. Engine
+/// configurations and template overrides saved by earlier versions may hold
+/// `custom`, which reads as `highest_bitrate` and is never written. The
+/// conversions in both directions keep the two variant lists in step.
+#[derive(Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum StoredHlsVariantSelectionPolicy {
     HighestBitrate,
@@ -445,6 +444,24 @@ impl From<StoredHlsVariantSelectionPolicy> for MesioHlsVariantSelectionPolicy {
             Stored::AudioOnly => Self::AudioOnly,
             Stored::VideoOnly => Self::VideoOnly,
             Stored::MatchingResolution { width, height } => {
+                Self::MatchingResolution { width, height }
+            }
+        }
+    }
+}
+
+impl From<MesioHlsVariantSelectionPolicy> for StoredHlsVariantSelectionPolicy {
+    fn from(policy: MesioHlsVariantSelectionPolicy) -> Self {
+        use MesioHlsVariantSelectionPolicy as Policy;
+        match policy {
+            Policy::HighestBitrate => Self::HighestBitrate,
+            Policy::LowestBitrate => Self::LowestBitrate,
+            Policy::ClosestToBitrate { target_bitrate } => {
+                Self::ClosestToBitrate { target_bitrate }
+            }
+            Policy::AudioOnly => Self::AudioOnly,
+            Policy::VideoOnly => Self::VideoOnly,
+            Policy::MatchingResolution { width, height } => {
                 Self::MatchingResolution { width, height }
             }
         }

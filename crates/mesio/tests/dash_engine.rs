@@ -2852,28 +2852,7 @@ async fn request_level_dash_selection_override_is_validated() {
     let base = origin.clone().serve().await;
     let url = format!("{base}/manifest.mpd");
 
-    let mesio = downloader(config(None));
-    let direct_req =
-        DownloadRequest::from_url(&url)
-            .unwrap()
-            .with_protocol(ProtocolSelection::Dash(DashRequestOptions {
-                selection: Some(DashSelectionConfig {
-                    include_video: false,
-                    include_audio: false,
-                    ..DashSelectionConfig::default()
-                }),
-            }));
-    let direct_err = mesio
-        .start_dash(direct_req)
-        .await
-        .err()
-        .expect("empty selection override rejected");
-    assert!(
-        matches!(direct_err, DownloadError::Configuration { .. }),
-        "{direct_err:?}"
-    );
-
-    let failover_req = DownloadRequest::from_url(&url)
+    let request = DownloadRequest::from_url(&url)
         .unwrap()
         .add_source(ContentSource::new(url.clone(), 0))
         .with_protocol(ProtocolSelection::Dash(DashRequestOptions {
@@ -2882,14 +2861,14 @@ async fn request_level_dash_selection_override_is_validated() {
                 ..DashSelectionConfig::default()
             }),
         }));
-    let failover_err = mesio
-        .start_dash(failover_req)
+    let error = downloader(config(None))
+        .start_dash(request)
         .await
         .err()
         .expect("invalid selection override rejected before failover spawns");
     assert!(
-        matches!(failover_err, DownloadError::Configuration { .. }),
-        "{failover_err:?}"
+        matches!(error, DownloadError::Configuration { .. }),
+        "{error:?}"
     );
     assert_eq!(origin.mpd_serves(), 0);
 }

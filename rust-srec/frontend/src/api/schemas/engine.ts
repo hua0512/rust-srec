@@ -302,8 +302,8 @@ const MesioHlsVariantSelectionPolicySchema = z.discriminatedUnion('type', [
     width: policyInt(0, U32_MAX),
     height: policyInt(0, U32_MAX),
   }),
-  // Retired: `custom` recorded the first listed variant whatever its value
-  // said. Configurations saved before its removal read as the highest bitrate.
+  // Configurations saved by earlier versions may hold `custom`; it reads and
+  // saves as `highest_bitrate`.
   z
     .object({ type: z.literal('custom') })
     .transform(() => ({ type: 'highest_bitrate' as const })),
