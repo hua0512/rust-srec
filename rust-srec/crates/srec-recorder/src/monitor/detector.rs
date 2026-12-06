@@ -394,8 +394,9 @@ impl StreamDetector {
         let merged_extras =
             Self::merge_selection_config_into_extras(platform_extras, selection_config);
 
-        let mut extractor_factory =
-            ExtractorFactory::new(self.client_for_proxy(proxy)?).with_proxy(proxy.clone());
+        let mut extractor_factory = ExtractorFactory::new(self.client_for_proxy(proxy)?)
+            .with_proxy(proxy.clone())
+            .with_drm_recording(true);
         // Bigo's native stream connects through the route's tunnel. A proxy
         // the tunnel cannot use leaves that stream out instead of connecting
         // directly.

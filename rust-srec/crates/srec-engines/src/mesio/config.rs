@@ -6,17 +6,20 @@
 
 use std::path::Path;
 use std::str::FromStr;
+use std::sync::Arc;
 use std::time::Duration;
 
+use futures::future::BoxFuture;
 use mesio::dash::{AudioSelection, DashConfig, LiveStartPolicy, VideoSelection};
-use mesio::drm::{DrmConfig, StaticKeyProvider};
+use mesio::drm::{ContentKey, DrmConfig, KeyProvider, KeyRequest, StaticKeyProvider};
 use mesio::flv::FlvConfig;
 use mesio::hls::HlsConfig;
 use mesio::{DownloadError, DownloaderConfig, GapSkipStrategy, HttpVersionPreference};
+use reqwest::StatusCode;
 use reqwest::header::{HeaderName, HeaderValue};
 use tracing::debug;
 
-use crate::traits::DownloadConfig;
+use crate::traits::{DownloadConfig, DrmKeyError, DrmKeyProvider, DrmKeyRequest, DrmManifestKey};
 use srec_core::domain::engine_config::{
     MesioDashAudioQuality, MesioDashConfig, MesioDashLiveStart, MesioDashVideoQuality,
     MesioEngineConfig, MesioFlvFixConfig, MesioGapSkipStrategy, MesioHlsVariantSelectionPolicy,
@@ -72,17 +75,46 @@ pub fn build_hls_config(
     let mut hls = HlsConfig::default();
     apply_network(&mut hls.base, config);
     apply_hls_engine_overrides(&mut hls, engine_config);
-    hls.drm = build_drm_config(engine_config)?;
+    hls.drm = build_drm_config(config, engine_config)?;
     Ok(hls)
 }
 
-/// Build DRM CENC configuration from `MesioEngineConfig.drm`.
+/// Build DRM CENC configuration from `DownloadConfig.drm_key_provider` and
+/// `MesioEngineConfig.drm`.
 ///
 /// Keys in `drm.key_file` are loaded first; inline `drm.keys` entries override
-/// matching KIDs from the file.
-pub fn build_drm_config(engine_config: &MesioEngineConfig) -> Result<DrmConfig, DownloadError> {
+/// matching KIDs from the file. When a per-download dynamic [`DrmKeyProvider`]
+/// is attached, it is consulted first so a global engine-level fallback key
+/// cannot shadow stream-specific license negotiation, falling back to static
+/// keys if the dynamic provider returns `Ok(None)`.
+pub fn build_drm_config(
+    config: &DownloadConfig,
+    engine_config: &MesioEngineConfig,
+) -> Result<DrmConfig, DownloadError> {
+    let static_provider = build_static_drm_provider(engine_config)?;
+    let dynamic_provider = config
+        .drm_key_provider
+        .as_ref()
+        .map(|provider| Arc::new(EngineDrmKeyProvider(Arc::clone(provider))));
+
+    match (dynamic_provider, static_provider) {
+        (Some(dynamic), Some(static_keys)) => {
+            Ok(DrmConfig::with_provider(Arc::new(CompositeKeyProvider {
+                dynamic,
+                static_keys,
+            })))
+        }
+        (Some(dynamic), None) => Ok(DrmConfig::with_provider(dynamic)),
+        (None, Some(static_keys)) => Ok(DrmConfig::with_static_keys(static_keys)),
+        (None, None) => Ok(DrmConfig::disabled()),
+    }
+}
+
+fn build_static_drm_provider(
+    engine_config: &MesioEngineConfig,
+) -> Result<Option<StaticKeyProvider>, DownloadError> {
     let Some(ref drm) = engine_config.drm else {
-        return Ok(DrmConfig::disabled());
+        return Ok(None);
     };
     let mut provider = if let Some(path) = drm
         .key_file
@@ -97,7 +129,85 @@ pub fn build_drm_config(engine_config: &MesioEngineConfig) -> Result<DrmConfig, 
     for spec in &drm.keys {
         provider.add_key_spec(spec)?;
     }
-    Ok(DrmConfig::with_static_keys(provider))
+    Ok((!provider.is_empty()).then_some(provider))
+}
+
+#[derive(Debug)]
+struct EngineDrmKeyProvider(Arc<dyn DrmKeyProvider>);
+
+impl KeyProvider for EngineDrmKeyProvider {
+    fn resolve_key<'a>(
+        &'a self,
+        request: &'a KeyRequest,
+    ) -> BoxFuture<'a, Result<Option<ContentKey>, DownloadError>> {
+        let engine_req = DrmKeyRequest {
+            kid: request.kid,
+            key_uri: request.key_uri.clone(),
+            key_format: request.key_format.clone(),
+            manifest_keys: request
+                .manifest_keys
+                .iter()
+                .map(|entry| DrmManifestKey {
+                    uri: entry.uri.clone(),
+                    key_format: entry.key_format.clone(),
+                    key_id: entry.key_id,
+                })
+                .collect(),
+        };
+        Box::pin(async move {
+            self.0
+                .resolve_key(&engine_req)
+                .await
+                .map_err(map_drm_key_error)
+        })
+    }
+}
+
+#[derive(Debug)]
+struct CompositeKeyProvider {
+    dynamic: Arc<EngineDrmKeyProvider>,
+    static_keys: StaticKeyProvider,
+}
+
+impl KeyProvider for CompositeKeyProvider {
+    fn resolve_key<'a>(
+        &'a self,
+        request: &'a KeyRequest,
+    ) -> BoxFuture<'a, Result<Option<ContentKey>, DownloadError>> {
+        Box::pin(async move {
+            if let Some(key) = self.dynamic.resolve_key(request).await? {
+                return Ok(Some(key));
+            }
+            self.static_keys.resolve_key(request).await
+        })
+    }
+}
+
+fn map_drm_key_error(err: DrmKeyError) -> DownloadError {
+    match err {
+        DrmKeyError::Unauthorized { status, url, .. } => DownloadError::http_status(
+            StatusCode::from_u16(status).unwrap_or(StatusCode::FORBIDDEN),
+            url,
+            "DRM license",
+        ),
+        DrmKeyError::RateLimited {
+            status,
+            url,
+            retry_after,
+        } => DownloadError::rate_limited(
+            StatusCode::from_u16(status).unwrap_or(StatusCode::TOO_MANY_REQUESTS),
+            url,
+            "DRM license",
+            retry_after,
+        ),
+        DrmKeyError::Unsupported(feature) => DownloadError::Unsupported {
+            protocol: "drm",
+            feature,
+        },
+        DrmKeyError::Timeout(reason) => DownloadError::Timeout { reason },
+        DrmKeyError::Network(reason) => DownloadError::StreamNetwork { reason },
+        DrmKeyError::Decryption(reason) => DownloadError::Decryption { reason },
+    }
 }
 
 fn apply_hls_engine_overrides(hls: &mut HlsConfig, engine_config: &MesioEngineConfig) {
@@ -339,7 +449,7 @@ pub fn build_dash_config(
         apply_dash_engine_overrides(&mut dash, cfg);
     }
 
-    dash.drm = build_drm_config(engine_config)?;
+    dash.drm = build_drm_config(config, engine_config)?;
     dash.validate()?;
     Ok(dash)
 }
@@ -861,13 +971,7 @@ mod tests {
         assert!(hls.drm.is_enabled());
         assert!(dash.drm.is_enabled());
 
-        let req = |kid| KeyRequest {
-            kid,
-            scheme: None,
-            pssh_boxes: Vec::new(),
-            key_uri: None,
-            key_format: None,
-        };
+        let req = KeyRequest::new;
         for provider in [
             hls.drm.key_provider.unwrap(),
             dash.drm.key_provider.unwrap(),
@@ -887,6 +991,75 @@ mod tests {
                 Some([0x22; 16])
             );
         }
+
+        // A dynamic per-download provider takes precedence over static fallback
+        // keys and falls back when it returns Ok(None), while preserving error
+        // classifications.
+        #[derive(Debug)]
+        struct TestDynamicProvider;
+        impl DrmKeyProvider for TestDynamicProvider {
+            fn resolve_key<'a>(
+                &'a self,
+                request: &'a DrmKeyRequest,
+            ) -> BoxFuture<'a, Result<Option<[u8; 16]>, DrmKeyError>> {
+                Box::pin(async move {
+                    if request.kid == [0xaa; 16] {
+                        Ok(Some([0x99; 16]))
+                    } else if request.kid == [0xee; 16] {
+                        Err(DrmKeyError::Unauthorized {
+                            status: 403,
+                            url: "https://license.example/drm?token=secret".to_owned(),
+                            message: "forbidden".to_owned(),
+                        })
+                    } else if request.kid == [0xef; 16] {
+                        Err(DrmKeyError::RateLimited {
+                            status: 429,
+                            url: "https://license.example/drm".to_owned(),
+                            retry_after: Duration::from_secs(30),
+                        })
+                    } else {
+                        Ok(None)
+                    }
+                })
+            }
+        }
+
+        let dyn_config = config
+            .clone()
+            .with_drm_key_provider(Arc::new(TestDynamicProvider));
+        let composed = build_hls_config(&dyn_config, &engine_config)
+            .unwrap()
+            .drm
+            .key_provider
+            .unwrap();
+        assert_eq!(
+            composed.resolve_key(&req([0xaa; 16])).await.unwrap(),
+            Some([0x99; 16])
+        );
+        assert_eq!(
+            composed
+                .resolve_key(&req([
+                    0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc,
+                    0xdd, 0xee, 0xff,
+                ]))
+                .await
+                .unwrap(),
+            Some([0x33; 16])
+        );
+        assert!(matches!(
+            composed.resolve_key(&req([0xee; 16])).await,
+            Err(DownloadError::HttpStatus {
+                status: StatusCode::FORBIDDEN,
+                ..
+            })
+        ));
+        assert!(matches!(
+            composed.resolve_key(&req([0xef; 16])).await,
+            Err(DownloadError::RateLimited {
+                status: StatusCode::TOO_MANY_REQUESTS,
+                ..
+            })
+        ));
 
         let bad_engine = MesioEngineConfig {
             drm: Some(MesioDrmConfig {

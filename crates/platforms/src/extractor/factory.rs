@@ -225,6 +225,9 @@ pub struct ExtractorFactory {
     /// How Bigo's native connections reach BIGO, when the caller gave a
     /// tunnel.
     native_route: Option<Route>,
+    /// Whether the caller can natively decrypt platform-managed DRM streams
+    /// (e.g. Mesio CENC recording with a dynamic `KeyProvider`).
+    drm_recording: bool,
 }
 
 impl ExtractorFactory {
@@ -233,6 +236,7 @@ impl ExtractorFactory {
             client,
             proxy: ProxyTarget::System,
             native_route: None,
+            drm_recording: false,
         }
     }
 
@@ -252,6 +256,14 @@ impl ExtractorFactory {
             client: self.client.clone(),
             proxy: tunnel,
         });
+        self
+    }
+
+    /// Advertise that the caller can record platform-managed DRM streams
+    /// natively (disabled by default so browser playback / parse callers do
+    /// not receive encrypted streams they cannot decrypt).
+    pub fn with_drm_recording(mut self, enabled: bool) -> Self {
+        self.drm_recording = enabled;
         self
     }
 
@@ -297,6 +309,12 @@ impl ExtractorFactory {
                 return Ok(Box::new(
                     Bigo::new(url.to_string(), self.client.clone(), cookies, extras)
                         .with_native_route(route.clone()),
+                ));
+            }
+            if name == "Bilibili" && self.drm_recording {
+                return Ok(Box::new(
+                    Bilibili::new(url.to_string(), self.client.clone(), cookies, extras)
+                        .with_drm_recording(true),
                 ));
             }
             return Ok(constructor(

@@ -2,6 +2,7 @@ mod batch_status;
 mod builder;
 pub mod cookie_utils;
 pub mod danmu;
+pub mod drm;
 mod models;
 pub mod qr_login;
 pub mod token_refresh;

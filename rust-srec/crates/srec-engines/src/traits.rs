@@ -101,6 +101,86 @@ struct TitleTemplateSource {
     platform: String,
 }
 
+/// Manifest-level DRM key tag metadata passed to a dynamic [`DrmKeyProvider`].
+#[derive(Clone, PartialEq, Eq)]
+pub struct DrmManifestKey {
+    /// Optional `#EXT-X-KEY` URI (e.g. `bili://...`, `skd://...`, `data:...`).
+    pub uri: Option<String>,
+    /// Optional `#EXT-X-KEY` `KEYFORMAT`.
+    pub key_format: Option<String>,
+    /// Optional parsed 16-byte `KEYID`.
+    pub key_id: Option<[u8; 16]>,
+}
+
+impl std::fmt::Debug for DrmManifestKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DrmManifestKey")
+            .field("has_uri", &self.uri.is_some())
+            .field("key_format", &self.key_format)
+            .field("has_key_id", &self.key_id.is_some())
+            .finish()
+    }
+}
+
+/// Request context supplied to a dynamic [`DrmKeyProvider`] when a protected
+/// segment requires a 16-byte AES-128 content decryption key.
+#[derive(Clone)]
+pub struct DrmKeyRequest {
+    /// 16-byte Key ID (`tenc.default_KID`, `seig.KID`, or manifest `default_KID`).
+    pub kid: [u8; 16],
+    /// Optional `#EXT-X-KEY` URI (first active tag).
+    pub key_uri: Option<String>,
+    /// Optional `#EXT-X-KEY` `KEYFORMAT` (first active tag).
+    pub key_format: Option<String>,
+    /// All active sample-level DRM key entries advertised by the manifest.
+    pub manifest_keys: Vec<DrmManifestKey>,
+}
+
+impl std::fmt::Debug for DrmKeyRequest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DrmKeyRequest")
+            .field("has_non_zero_kid", &(self.kid != [0u8; 16]))
+            .field("has_key_uri", &self.key_uri.is_some())
+            .field("key_format", &self.key_format)
+            .field("manifest_key_count", &self.manifest_keys.len())
+            .finish()
+    }
+}
+
+/// Failure surfaced by a dynamic [`DrmKeyProvider`].
+#[derive(Debug)]
+pub enum DrmKeyError {
+    /// Authorization or entitlement refusal (e.g. HTTP 401/403).
+    Unauthorized {
+        status: u16,
+        url: String,
+        message: String,
+    },
+    /// Rate limiting or risk control (e.g. HTTP 412/429).
+    RateLimited {
+        status: u16,
+        url: String,
+        retry_after: Duration,
+    },
+    /// Stream or license configuration is unsupported; retrying cannot succeed.
+    Unsupported(String),
+    /// Timed out waiting for certificate or license exchange.
+    Timeout(String),
+    /// Transient transport or server failure.
+    Network(String),
+    /// Decryption or protocol decoding failure.
+    Decryption(String),
+}
+
+/// Asynchronous provider of 16-byte AES-128 content keys injected on
+/// [`DownloadConfig`] so download engines remain independent of platform extractors.
+pub trait DrmKeyProvider: Send + Sync + std::fmt::Debug {
+    fn resolve_key<'a>(
+        &'a self,
+        request: &'a DrmKeyRequest,
+    ) -> futures::future::BoxFuture<'a, std::result::Result<Option<[u8; 16]>, DrmKeyError>>;
+}
+
 /// Configuration for a download.
 #[derive(Clone)]
 pub struct DownloadConfig {
@@ -150,6 +230,9 @@ pub struct DownloadConfig {
     /// Override configuration for engines.
     /// Map of engine_id -> config value.
     pub engines_override: Option<serde_json::Value>,
+
+    /// Optional per-download dynamic DRM key provider (e.g. platform license negotiation).
+    pub drm_key_provider: Option<Arc<dyn DrmKeyProvider>>,
 }
 
 impl DownloadConfig {
@@ -182,6 +265,7 @@ impl DownloadConfig {
             force_protocol: false,
             enable_processing: true,
             engines_override: None,
+            drm_key_provider: None,
         }
     }
 
@@ -295,6 +379,12 @@ impl DownloadConfig {
         self
     }
 
+    /// Attach a per-download dynamic DRM key provider.
+    pub fn with_drm_key_provider(mut self, provider: Arc<dyn DrmKeyProvider>) -> Self {
+        self.drm_key_provider = Some(provider);
+        self
+    }
+
     /// Build the common pipeline configuration from the part limits.
     pub fn build_pipeline_config(&self) -> PipelineConfig {
         let mut builder = PipelineConfig::builder()
@@ -316,6 +406,7 @@ impl std::fmt::Debug for DownloadConfig {
             .field("streamer_id", &self.streamer_id)
             .field("session_id", &self.session_id)
             .field("managed_credentials", &self.managed_credentials)
+            .field("has_drm_key_provider", &self.drm_key_provider.is_some())
             .field("network_material", &"[redacted]")
             .finish_non_exhaustive()
     }
