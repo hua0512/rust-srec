@@ -3,7 +3,7 @@
 use async_trait::async_trait;
 use jiff::Timestamp;
 use parking_lot::RwLock;
-use pipeline_common::config::PipelineConfig;
+use pipeline_common::PipelineConfig;
 use pipeline_common::{AudioCodecInfo, DiscontinuityChange, SplitReason, VideoCodecInfo};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;

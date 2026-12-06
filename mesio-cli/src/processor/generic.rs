@@ -3,10 +3,9 @@ use crate::error::{AppError, is_broken_pipe_error};
 use crate::utils::spans;
 use futures::{Stream, StreamExt};
 use pipeline_common::{
-    CancellationToken, ChannelSpec, FormatStrategy, PipelineError, PipelineProvider,
-    ProtocolWriter, RunCompletionError, StreamerContext, WriterCallbacks, WriterConfig,
-    WriterStats, WriterTask, config::PipelineConfig, passthrough_channel, settle_run,
-    spawn_pipeline,
+    CancellationToken, ChannelSpec, FormatStrategy, PipelineConfig, PipelineError,
+    PipelineProvider, ProtocolWriter, RunCompletionError, StreamerContext, WriterCallbacks,
+    WriterConfig, WriterStats, WriterTask, passthrough_channel, settle_run, spawn_pipeline,
 };
 use std::path::PathBuf;
 use std::pin::Pin;

@@ -419,19 +419,6 @@ impl TimingRepairOperator {
         }
     }
 
-    /// Create a new TimingRepairOperator with default configuration
-    pub fn with_strategy(context: Arc<StreamerContext>, strategy: RepairStrategy) -> Self {
-        let config = TimingRepairConfig {
-            strategy,
-            ..Default::default()
-        };
-        Self {
-            context,
-            state: TimingState::new(&config),
-            config,
-        }
-    }
-
     /// Handle script tag (metadata), update timing params, and forward the tag.
     fn handle_script_tag(
         &mut self,

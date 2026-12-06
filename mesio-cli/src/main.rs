@@ -11,7 +11,7 @@ use mesio_engine::flv::FlvConfig;
 use mesio_engine::hls::HlsConfig;
 use mesio_engine::{DownloaderConfig, HttpVersionPreference, ProxyTarget};
 use output::provider::PipeStream;
-use pipeline_common::{CancellationToken, config::PipelineConfig};
+use pipeline_common::{CancellationToken, PipelineConfig};
 use tracing::{Level, error, info, warn};
 use tracing_appender::non_blocking::WorkerGuard;
 use tracing_indicatif::IndicatifLayer;

@@ -3,7 +3,6 @@ use crate::analyzer::FlvStats;
 use crate::constants::METADATA_CREATOR;
 use amf0::{Amf0Encoder, Amf0Marker, Amf0Value, Amf0WriteError};
 use byteorder::{BigEndian, WriteBytesExt};
-use flv::{audio::AudioCodec, video::VideoCodec};
 use std::borrow::Cow;
 use tracing::debug;
 
@@ -66,13 +65,6 @@ pub struct OnMetaDataBuilder {
 }
 
 impl OnMetaDataBuilder {
-    /// Creates a new builder.
-    pub fn new() -> Self {
-        Self {
-            data: AmfScriptData::default(),
-        }
-    }
-
     /// Creates a new builder from an existing `AmfScriptData` object,
     /// preserving any custom properties.
     pub fn from_script_data(data: AmfScriptData) -> Self {
@@ -119,52 +111,6 @@ impl OnMetaDataBuilder {
         self
     }
 
-    /// Sets the duration in seconds.
-    pub fn with_duration(mut self, duration: f64) -> Self {
-        self.data.duration = Some(duration);
-        self
-    }
-
-    /// Sets the video width.
-    pub fn with_width(mut self, width: f64) -> Self {
-        self.data.width = Some(width);
-        self
-    }
-
-    /// Sets the video height.
-    pub fn with_height(mut self, height: f64) -> Self {
-        self.data.height = Some(height);
-        self
-    }
-
-    /// Sets the video framerate.
-    pub fn with_framerate(mut self, framerate: f64) -> Self {
-        self.data.framerate = Some(framerate);
-        self
-    }
-
-    /// Sets the legacy or enhanced video codec identifier.
-    pub fn with_video_codec(mut self, codec: impl Into<VideoCodec>) -> Self {
-        self.data.videocodecid = Some(codec.into());
-        self
-    }
-
-    /// Sets the legacy or enhanced audio codec identifier.
-    pub fn with_audio_codec(mut self, codec: impl Into<AudioCodec>) -> Self {
-        self.data.audiocodecid = Some(codec.into());
-        self
-    }
-
-    /// Sets a custom property.
-    pub fn with_custom_property(
-        mut self,
-        key: impl Into<String>,
-        value: Amf0Value<'static>,
-    ) -> Self {
-        self.data.custom_properties.insert(key.into(), value);
-        self
-    }
-
     /// Configures the builder to generate a complete `keyframes` object.
     pub fn with_final_keyframes(mut self, times: Vec<f64>, filepositions: Vec<u64>) -> Self {
         self.data.keyframes = Some(KeyframeData::Final {
@@ -178,11 +124,6 @@ impl OnMetaDataBuilder {
     pub fn with_placeholder_keyframes(mut self, spacer_size: usize) -> Self {
         self.data.keyframes = Some(KeyframeData::Placeholder { spacer_size });
         self
-    }
-
-    /// Builds the final `AmfScriptData` model.
-    pub fn build_model(self) -> AmfScriptData {
-        self.data
     }
 
     pub fn build_fixed_size(
@@ -717,12 +658,70 @@ impl OnMetaDataBuilder {
     }
 }
 
+/// Setters for building metadata from scratch in tests; production code
+/// starts from the source file's `onMetaData` and its stats.
+#[cfg(test)]
+impl OnMetaDataBuilder {
+    /// Creates a new builder.
+    pub fn new() -> Self {
+        Self {
+            data: AmfScriptData::default(),
+        }
+    }
+
+    /// Sets the duration in seconds.
+    pub fn with_duration(mut self, duration: f64) -> Self {
+        self.data.duration = Some(duration);
+        self
+    }
+
+    /// Sets the video width.
+    pub fn with_width(mut self, width: f64) -> Self {
+        self.data.width = Some(width);
+        self
+    }
+
+    /// Sets the video height.
+    pub fn with_height(mut self, height: f64) -> Self {
+        self.data.height = Some(height);
+        self
+    }
+
+    /// Sets the video framerate.
+    pub fn with_framerate(mut self, framerate: f64) -> Self {
+        self.data.framerate = Some(framerate);
+        self
+    }
+
+    /// Sets the legacy or enhanced video codec identifier.
+    pub fn with_video_codec(mut self, codec: impl Into<flv::video::VideoCodec>) -> Self {
+        self.data.videocodecid = Some(codec.into());
+        self
+    }
+
+    /// Sets the legacy or enhanced audio codec identifier.
+    pub fn with_audio_codec(mut self, codec: impl Into<flv::audio::AudioCodec>) -> Self {
+        self.data.audiocodecid = Some(codec.into());
+        self
+    }
+
+    /// Sets a custom property.
+    pub fn with_custom_property(
+        mut self,
+        key: impl Into<String>,
+        value: Amf0Value<'static>,
+    ) -> Self {
+        self.data.custom_properties.insert(key.into(), value);
+        self
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::analyzer::VideoStats;
     use amf0::Amf0Decoder;
-    use flv::audio::AudioFourCC;
+    use flv::audio::{AudioCodec, AudioFourCC};
     use flv::script::ScriptData;
     use flv::video::{VideoCodec, VideoCodecId, VideoFourCC};
 

@@ -180,10 +180,6 @@ pub struct DuplicateTagFilterOperator {
 }
 
 impl DuplicateTagFilterOperator {
-    pub fn new(context: Arc<StreamerContext>) -> Self {
-        Self::with_config(context, DuplicateTagFilterConfig::default())
-    }
-
     pub fn with_config(context: Arc<StreamerContext>, config: DuplicateTagFilterConfig) -> Self {
         Self {
             context,
@@ -193,16 +189,6 @@ impl DuplicateTagFilterOperator {
             last_timestamps: [None; 2],
             sequence_headers: [None, None],
         }
-    }
-
-    pub fn with_capacity(context: Arc<StreamerContext>, capacity: usize) -> Self {
-        Self::with_config(
-            context,
-            DuplicateTagFilterConfig {
-                window_capacity_tags: capacity,
-                ..Default::default()
-            },
-        )
     }
 
     fn emit_new(

@@ -30,7 +30,7 @@ use crate::operators::{
     TimeConsistencyOperator, TimingRepairConfig, TimingRepairOperator,
 };
 use flv::data::FlvData;
-use pipeline_common::config::PipelineConfig;
+use pipeline_common::PipelineConfig;
 use pipeline_common::{Pipeline, PipelineProvider, StreamerContext};
 use std::sync::Arc;
 

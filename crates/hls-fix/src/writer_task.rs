@@ -337,9 +337,7 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use hls::MediaSegment;
-    use pipeline_common::{
-        PipelineError, PipelineProvider, StreamerContext, config::PipelineConfig,
-    };
+    use pipeline_common::{PipelineConfig, PipelineError, PipelineProvider, StreamerContext};
     use tokio_util::sync::CancellationToken;
 
     use super::*;

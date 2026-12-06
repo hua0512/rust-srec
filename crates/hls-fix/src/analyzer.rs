@@ -26,18 +26,6 @@ use mp4::fragment::{
 use std::fmt;
 use tracing::{debug, info};
 
-/// AV1 fMP4 sample validation policy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Av1SampleValidationMode {
-    /// Disable AV1 sample-level validation.
-    Off,
-    /// Reject AV1 ISOBMFF "SHOULD NOT" OBU types.
-    #[default]
-    StrictShouldNot,
-    /// Strict mode: also reject reserved OBU types.
-    StrictAll,
-}
-
 // Stats structure to hold all the metrics
 #[derive(Debug, Clone)]
 pub struct HlsStats {
@@ -208,19 +196,11 @@ impl fmt::Display for HlsStats {
 pub struct HlsAnalyzer {
     pub stats: HlsStats,
     last_mp4_av1_track_ids: Option<Vec<u32>>,
-    av1_validation_mode: Av1SampleValidationMode,
 }
 
 impl HlsAnalyzer {
     pub fn new() -> Self {
         Self::default()
-    }
-
-    pub fn with_av1_validation_mode(mode: Av1SampleValidationMode) -> Self {
-        Self {
-            av1_validation_mode: mode,
-            ..Self::default()
-        }
     }
 
     pub fn reset(&mut self) {
@@ -267,22 +247,12 @@ impl HlsAnalyzer {
                 self.stats.last_segment_duration = 0.0; // Init segments don't have duration
             }
             HlsData::M4sData(M4sData::Segment(media_segment)) => {
-                if self.av1_validation_mode != Av1SampleValidationMode::Off
-                    && let Some(track_ids) = &self.last_mp4_av1_track_ids
-                {
-                    let options = match self.av1_validation_mode {
-                        Av1SampleValidationMode::Off => Av1ValidationOptions {
-                            enforce_should_not_obus: false,
-                            enforce_reserved_obus: false,
-                        },
-                        Av1SampleValidationMode::StrictShouldNot => Av1ValidationOptions {
-                            enforce_should_not_obus: true,
-                            enforce_reserved_obus: false,
-                        },
-                        Av1SampleValidationMode::StrictAll => Av1ValidationOptions {
-                            enforce_should_not_obus: true,
-                            enforce_reserved_obus: true,
-                        },
+                if let Some(track_ids) = &self.last_mp4_av1_track_ids {
+                    // Reject the OBU types AV1-in-ISOBMFF says SHOULD NOT
+                    // appear in samples; reserved types are let through.
+                    let options = Av1ValidationOptions {
+                        enforce_should_not_obus: true,
+                        enforce_reserved_obus: false,
                     };
 
                     let validation = validate_av1_media_segment_with_track_ids_and_options(
@@ -477,36 +447,5 @@ mod tests {
         let err = analyzer.analyze_segment(&media).unwrap_err();
 
         assert!(err.contains("OBU_TEMPORAL_DELIMITER"));
-    }
-
-    #[test]
-    fn test_analyze_mp4_av1_validation_mode_off_skips_checks() {
-        let mut analyzer = HlsAnalyzer::with_av1_validation_mode(Av1SampleValidationMode::Off);
-
-        let init = create_test_mp4_init_segment_with_av1(1);
-        analyzer.analyze_segment(&init).unwrap();
-
-        // Disallowed under strict modes, but should pass when validation is off.
-        let sample = [0x12, 0x00];
-        let media = create_test_mp4_media_segment_for_track(1, &sample, 1.0);
-        analyzer.analyze_segment(&media).unwrap();
-        assert_eq!(analyzer.stats.mp4_media_segment_count, 1);
-        assert_eq!(analyzer.stats.mp4_media_segments_size, media.size() as u64);
-    }
-
-    #[test]
-    fn test_analyze_mp4_av1_validation_mode_strict_all_rejects_reserved_obu() {
-        let mut analyzer =
-            HlsAnalyzer::with_av1_validation_mode(Av1SampleValidationMode::StrictAll);
-
-        let init = create_test_mp4_init_segment_with_av1(1);
-        analyzer.analyze_segment(&init).unwrap();
-
-        // Header: forbidden=0, type=9 (reserved), extension=0, size=1, reserved=0 => 0x4A
-        let sample = [0x4A, 0x01, 0x00];
-        let media = create_test_mp4_media_segment_for_track(1, &sample, 1.0);
-        let err = analyzer.analyze_segment(&media).unwrap_err();
-
-        assert!(err.contains("Reserved OBU type"));
     }
 }

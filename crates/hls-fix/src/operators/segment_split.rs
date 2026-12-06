@@ -143,7 +143,7 @@ impl SegmentSplitOperator {
 
     // Calculate CRC32 for byte content (zlib CRC-32 for data fingerprinting, not MPEG-2 CRC-32).
     fn calculate_crc(data: &[u8]) -> u32 {
-        crc32::crc32(data)
+        crc32(data)
     }
 
     fn parse_init(data: &M4sInitSegmentData) -> (u32, InitSegmentInfo, Option<InitTiming>) {

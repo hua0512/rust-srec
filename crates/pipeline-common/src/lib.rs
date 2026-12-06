@@ -27,16 +27,16 @@ use std::sync::Arc;
 
 use thiserror::Error;
 
-pub mod cancellation;
-pub mod channel_pipeline;
-pub mod config;
+mod cancellation;
+mod channel_pipeline;
+mod config;
 mod context;
-pub mod crc32;
+mod crc32;
 mod manual_split;
-pub mod pipeline;
-pub mod processor;
+mod pipeline;
+mod processor;
 mod run_completion;
-pub mod split_reason;
+mod split_reason;
 mod utils;
 mod writer_task;
 
@@ -46,6 +46,7 @@ pub use channel_pipeline::{
     spawn_pipeline,
 };
 pub use context::StreamerContext;
+pub use crc32::{crc32, crc32_update};
 pub use manual_split::{
     ManualSplitControl, ManualSplitError, ManualSplitExpiryReason, ManualSplitSnapshot,
     ManualSplitStatus, ManualSplitUpdates,

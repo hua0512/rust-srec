@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
 use hls::HlsData;
-use pipeline_common::{
-    ChannelSpec, Pipeline, PipelineProvider, StreamerContext, config::PipelineConfig,
-};
+use pipeline_common::{ChannelSpec, Pipeline, PipelineConfig, PipelineProvider, StreamerContext};
 
 use crate::operators::{DefragmentOperator, SegmentLimiterOperator, SegmentSplitOperator};
 

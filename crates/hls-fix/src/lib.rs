@@ -11,19 +11,21 @@
 //!
 //! ## Component Overview
 //!
-//! - `analyzer`: Segment analysis and statistics
-//! - `operators`: Defragmentation, segment splitting and segment limits
-//! - `pipeline`: HLS processing pipeline implementation
-//! - `HlsWriter`: TS/fMP4 writer task with file rotation
+//! - [`HlsPipeline`]: defragmentation, segment splitting and segment limits,
+//!   configured by [`HlsPipelineConfig`]
+//! - [`DefragmentOperator`], [`SegmentSplitOperator`]: pipeline stages that
+//!   can also run on their own
+//! - [`HlsWriter`]: TS/fMP4 writer task with file rotation
 
-pub mod analyzer;
-pub mod operators;
+mod analyzer;
+mod operators;
 mod output_state;
-pub mod pipeline;
+mod pipeline;
 mod writer_task;
 
 #[cfg(test)]
 mod test_support;
 
+pub use operators::{DefragmentOperator, SegmentSplitOperator};
 pub use pipeline::{HlsPipeline, HlsPipelineConfig};
 pub use writer_task::{HlsWriter, HlsWriterConfig};

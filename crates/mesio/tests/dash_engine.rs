@@ -2229,7 +2229,7 @@ async fn a_later_protected_period_ends_the_recording_with_a_typed_error() {
 #[tokio::test(flavor = "multi_thread")]
 async fn engine_output_splits_through_the_hls_pipeline_at_independent_items() {
     use hls_fix::{HlsPipeline, HlsPipelineConfig};
-    use pipeline_common::config::PipelineConfig;
+    use pipeline_common::PipelineConfig;
     use pipeline_common::{ManualSplitControl, PipelineError, PipelineProvider, StreamerContext};
 
     let origin = Origin::default();

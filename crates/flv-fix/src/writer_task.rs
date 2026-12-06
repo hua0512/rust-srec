@@ -8,7 +8,7 @@ use crate::{
 };
 use bytes::Bytes;
 use flv::{FlvData, FlvHeader, FlvWriter, script::ScriptData};
-use pipeline_common::split_reason::SplitReason;
+use pipeline_common::SplitReason;
 use pipeline_common::{
     FormatStrategy, PostWriteAction, WriterConfig, WriterState, expand_filename_template,
 };
@@ -90,11 +90,6 @@ impl FlvFormatStrategy {
 
     fn calculate_duration(&self) -> f64 {
         self.analyzer.stats.calculate_duration()
-    }
-
-    /// Returns the most recently received split reason, if any.
-    pub fn last_split_reason(&self) -> Option<&SplitReason> {
-        self.last_split_reason.as_ref()
     }
 
     fn should_update_status(&mut self, state: &WriterState) -> bool {

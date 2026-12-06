@@ -33,7 +33,7 @@
 //!
 
 use flv::data::FlvData;
-use pipeline_common::split_reason::SplitReason;
+use pipeline_common::SplitReason;
 use pipeline_common::{PipelineError, Processor, StreamerContext};
 use std::sync::Arc;
 use std::time::Instant;

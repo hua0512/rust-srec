@@ -4,7 +4,7 @@ use bytes::Bytes;
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use hls::MediaSegment;
 use hls::{HlsData, StreamProfileOptions, TsSegmentData};
-use hls_fix::operators::{DefragmentOperator, SegmentSplitOperator};
+use hls_fix::{DefragmentOperator, SegmentSplitOperator};
 use pipeline_common::{Processor, StreamerContext};
 use tokio_util::sync::CancellationToken;
 

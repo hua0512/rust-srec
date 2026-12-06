@@ -4,7 +4,7 @@ use mesio_engine::ProtocolSelection;
 use mesio_engine::dash::DashConfig;
 use mesio_engine::flv::FlvConfig;
 use mesio_engine::hls::HlsConfig;
-use pipeline_common::config::PipelineConfig;
+use pipeline_common::PipelineConfig;
 
 use crate::output::provider::OutputFormat;
 

@@ -266,7 +266,7 @@ mod tests {
     use hls::MediaSegment;
     use hls_fix::HlsPipelineConfig;
     use mp4::test_support::{make_box, make_full_box};
-    use pipeline_common::{ManualSplitStatus, config::PipelineConfig};
+    use pipeline_common::{ManualSplitStatus, PipelineConfig};
 
     use super::*;
     use crate::cut::{CutOutcome, CutSource, CutTarget};
