@@ -19,6 +19,31 @@ pub use mp4::cenc::{ContentKey, KeyId, ProtectionScheme, PsshBox, format_kid};
 
 use crate::DownloadError;
 
+/// Manifest-level DRM key entry (e.g. from an HLS `#EXT-X-KEY` tag).
+///
+/// Multiple entries may be present simultaneously when a playlist advertises
+/// several DRM key systems.
+#[derive(Clone, PartialEq, Eq)]
+pub struct ManifestKey {
+    /// Key URI attribute (e.g. `skd://...`, `bili://...`, or `data:...`).
+    pub uri: Option<String>,
+    /// Key format attribute (`KEYFORMAT`).
+    pub key_format: Option<String>,
+    /// Parsed 16-byte `KEYID` attribute, when present and non-zero.
+    pub key_id: Option<KeyId>,
+}
+
+impl fmt::Debug for ManifestKey {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let redacted_uri = self.uri.as_deref().map(crate::redact::redact_url_str);
+        f.debug_struct("ManifestKey")
+            .field("uri", &redacted_uri)
+            .field("key_format", &self.key_format)
+            .field("key_id", &self.key_id.as_ref().map(format_kid))
+            .finish()
+    }
+}
+
 /// Context supplied to [`KeyProvider::resolve_key`] when a protected fMP4 track
 /// or media segment requires a 16-byte AES-128 content decryption key.
 #[derive(Clone)]
@@ -30,10 +55,13 @@ pub struct KeyRequest {
     /// `pssh` boxes collected from the manifest (`<cenc:pssh>` / HLS `data:` URIs),
     /// initialization segment (`moov`), and media segment (`moof`).
     pub pssh_boxes: Vec<PsshBox>,
-    /// Optional `#EXT-X-KEY` URI when decrypting an HLS fMP4 stream.
+    /// Optional `#EXT-X-KEY` URI when decrypting an HLS fMP4 stream (first active tag).
     pub key_uri: Option<String>,
-    /// Optional `#EXT-X-KEY` `KEYFORMAT` when decrypting an HLS fMP4 stream.
+    /// Optional `#EXT-X-KEY` `KEYFORMAT` when decrypting an HLS fMP4 stream (first active tag).
     pub key_format: Option<String>,
+    /// All active sample-level DRM key entries advertised by the manifest for
+    /// this segment (e.g. multiple `#EXT-X-KEY` tags in multi-DRM HLS playlists).
+    pub manifest_keys: Vec<ManifestKey>,
 }
 
 impl KeyRequest {
@@ -45,6 +73,7 @@ impl KeyRequest {
             pssh_boxes: Vec::new(),
             key_uri: None,
             key_format: None,
+            manifest_keys: Vec::new(),
         }
     }
 }
@@ -58,6 +87,7 @@ impl fmt::Debug for KeyRequest {
             .field("pssh_box_count", &self.pssh_boxes.len())
             .field("key_uri", &redacted_uri)
             .field("key_format", &self.key_format)
+            .field("manifest_keys", &self.manifest_keys)
             .finish()
     }
 }

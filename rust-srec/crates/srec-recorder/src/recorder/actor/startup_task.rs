@@ -14,6 +14,7 @@ use std::time::Duration;
 use dashmap::DashMap;
 use pipeline_common::expand_path_template;
 use platforms_parser::extractor::platforms::bigo::native::stream::NativeRoom;
+use platforms_parser::extractor::platforms::bilibili::drm::BiliDrmStreamInfo;
 use tokio::sync::{Notify, mpsc};
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, info, warn};
@@ -21,6 +22,7 @@ use tracing::{debug, info, warn};
 use crate::config::ConfigService;
 use crate::credentials::{CredentialBinding, CredentialSnapshot, ProfileError};
 use crate::danmu::{CollectionSpec, DanmuService};
+use crate::downloader::bilibili_drm::BiliDrmKeyProvider;
 use crate::downloader::engine::EngineType;
 use crate::downloader::{
     AcquireRequest, DownloadConfig, DownloadManager, DownloadProtocol, DownloadRejectedKind,
@@ -954,12 +956,20 @@ async fn run_startup_task(
         return;
     };
 
-    // 4. Bigo native streams require Mesio.
-    if NativeRoom::parse(&best_stream.url).is_some() && engine.engine_type != EngineType::Mesio {
+    let is_bigo_native = NativeRoom::parse(&best_stream.url).is_some();
+    let bili_drm_info = BiliDrmStreamInfo::from_stream_extras(best_stream.extras.as_ref());
+
+    // 4. Bigo native streams and Bilibili DRM streams require Mesio.
+    if (is_bigo_native || bili_drm_info.is_some()) && engine.engine_type != EngineType::Mesio {
         info!(
             %streamer_id,
             configured = %engine.engine_type,
-            "Recording native Bigo stream with the mesio engine"
+            reason = if is_bigo_native {
+                "native Bigo stream"
+            } else {
+                "Bilibili DRM stream"
+            },
+            "Switching to the mesio engine for stream recording"
         );
         let request = PreflightRequest {
             engine_id: Some(EngineType::Mesio.as_str().to_owned()),
@@ -1098,6 +1108,44 @@ async fn run_startup_task(
     config = config.with_proxy(route.target.clone());
     for (key, value) in headers {
         config = config.with_header(key, value);
+    }
+
+    if let Some(ref drm_info) = bili_drm_info {
+        let drm_cookies = cookies.clone().or_else(|| {
+            config
+                .headers
+                .iter()
+                .find(|(key, _)| key.eq_ignore_ascii_case("cookie"))
+                .map(|(_, value)| value.clone())
+        });
+        match BiliDrmKeyProvider::for_download(
+            drm_info,
+            &route.target,
+            drm_cookies,
+            config.headers.clone(),
+        ) {
+            Ok(provider) => {
+                config = config.with_drm_key_provider(Arc::new(provider));
+            }
+            Err(err) => {
+                warn!(
+                    %streamer_id,
+                    message = %err.message,
+                    "Failed to initialize BiliDRM key provider"
+                );
+                deps.download_manager
+                    .emit_dequeued_for_slot(&slot, &streamer_id, &streamer_name);
+                send_start_failed(
+                    &actor_tx,
+                    attempt_id,
+                    session_id,
+                    AttemptStartFailure::Other {
+                        message: err.message,
+                    },
+                );
+                return;
+            }
+        }
     }
 
     info!(

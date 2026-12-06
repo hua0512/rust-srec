@@ -1285,6 +1285,12 @@ seg2.m4s
     let expected_uri = format!("{base}/sub/keys/fairplay?k=1&token=abc");
     assert_eq!(recorded[0].kid, KID_VIDEO);
     assert_eq!(recorded[0].key_uri.as_deref(), Some(expected_uri.as_str()));
+    assert_eq!(recorded[0].manifest_keys.len(), 2);
+    assert_eq!(
+        recorded[0].manifest_keys[0].uri.as_deref(),
+        Some(expected_uri.as_str())
+    );
+    assert_eq!(recorded[0].manifest_keys[1].key_id, Some(KID_VIDEO));
     assert!(
         recorded[0]
             .pssh_boxes
@@ -1294,11 +1300,136 @@ seg2.m4s
     // Segment 1 rotated only Widevine: FairPlay resolved URI must remain active!
     assert_eq!(recorded[1].kid, KID_AUDIO);
     assert_eq!(recorded[1].key_uri.as_deref(), Some(expected_uri.as_str()));
+    assert_eq!(recorded[1].manifest_keys.len(), 2);
+    assert_eq!(
+        recorded[1].manifest_keys[0].uri.as_deref(),
+        Some(expected_uri.as_str())
+    );
+    assert_eq!(recorded[1].manifest_keys[1].key_id, Some(KID_AUDIO));
     assert!(
         recorded[1]
             .pssh_boxes
             .iter()
             .any(|p| p.data.as_ref() == b"wv-2")
     );
+    srv.abort();
+}
+
+#[tokio::test]
+async fn key_provider_http_and_rate_limit_errors_preserve_classification() {
+    use futures::future::BoxFuture;
+    use mesio_engine::drm::{ContentKey, KeyProvider, KeyRequest};
+
+    #[derive(Debug)]
+    struct FailingProvider {
+        rate_limited: bool,
+    }
+
+    impl KeyProvider for FailingProvider {
+        fn resolve_key<'a>(
+            &'a self,
+            _request: &'a KeyRequest,
+        ) -> BoxFuture<'a, Result<Option<ContentKey>, DownloadError>> {
+            Box::pin(async move {
+                if self.rate_limited {
+                    Err(DownloadError::rate_limited(
+                        reqwest::StatusCode::TOO_MANY_REQUESTS,
+                        "https://license.example/drm",
+                        "DRM license",
+                        Duration::from_secs(30),
+                    ))
+                } else {
+                    Err(DownloadError::http_status(
+                        reqwest::StatusCode::FORBIDDEN,
+                        "https://license.example/drm",
+                        "DRM license",
+                    ))
+                }
+            })
+        }
+    }
+
+    let playlist = "\
+#EXTM3U
+#EXT-X-VERSION:7
+#EXT-X-TARGETDURATION:2
+#EXT-X-MEDIA-SEQUENCE:0
+#EXT-X-MAP:URI=\"init.mp4\"
+#EXT-X-KEY:METHOD=SAMPLE-AES,URI=\"bili://101112131415161718191a1b1c1d1e1f\",KEYFORMAT=\"com.bilibili.drm\"
+#EXTINF:1.0,
+seg1.m4s
+#EXT-X-ENDLIST
+";
+    let cbcs_iv = [0x42u8; 16];
+    let mut files = HashMap::new();
+    files.insert("stream.m3u8".to_owned(), playlist.as_bytes().to_vec());
+    files.insert(
+        "init.mp4".to_owned(),
+        encrypt_init_fixture(
+            VIDEO_INIT,
+            true,
+            ProtectionScheme::Cbcs,
+            1,
+            9,
+            0,
+            &KID_VIDEO,
+            Some(&cbcs_iv),
+        ),
+    );
+    files.insert(
+        "seg1.m4s".to_owned(),
+        encrypt_media_fixture(
+            VIDEO_1,
+            ProtectionScheme::Cbcs,
+            &KEY_VIDEO,
+            1,
+            9,
+            Some(cbcs_iv),
+        ),
+    );
+    let (base, srv) = serve(files).await;
+
+    let session = MesioDownloader::new(MesioConfig::default().with_drm(DrmConfig::with_provider(
+        Arc::new(FailingProvider {
+            rate_limited: false,
+        }),
+    )))
+    .start_hls(DownloadRequest::from_url(&format!("{base}/stream.m3u8")).unwrap())
+    .await
+    .unwrap();
+    let (_, err) = tokio::time::timeout(Duration::from_secs(10), collect_stream(session.items))
+        .await
+        .unwrap();
+    assert!(
+        matches!(
+            err,
+            Some(DownloadError::HttpStatus {
+                status: reqwest::StatusCode::FORBIDDEN,
+                ..
+            })
+        ),
+        "expected HTTP 403 to propagate, got {err:?}"
+    );
+
+    let session = MesioDownloader::new(MesioConfig::default().with_drm(DrmConfig::with_provider(
+        Arc::new(FailingProvider { rate_limited: true }),
+    )))
+    .start_hls(DownloadRequest::from_url(&format!("{base}/stream.m3u8")).unwrap())
+    .await
+    .unwrap();
+    let (_, err) = tokio::time::timeout(Duration::from_secs(10), collect_stream(session.items))
+        .await
+        .unwrap();
+    assert!(
+        matches!(
+            err,
+            Some(DownloadError::RateLimited {
+                status: reqwest::StatusCode::TOO_MANY_REQUESTS,
+                ..
+            })
+        ),
+        "expected RateLimited to propagate, got {err:?}"
+    );
+
     srv.abort();
 }

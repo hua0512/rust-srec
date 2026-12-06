@@ -12,9 +12,10 @@ use crate::{
         error::ExtractorError,
         platform_extractor::{Extractor, PlatformExtractor},
         platforms::bilibili::{
+            drm::{BILI_DRM_EXTRAS_KEY, BiliDrmStreamInfo, validate_drm_url},
             models::{
-                InfoByUser, PlayUrlInfo, RoomInfo, RoomInfoAnchorInfo, RoomInfoDetails,
-                RoomPlayInfo,
+                DrmKeySystem, InfoByUser, PlayUrlInfo, RoomInfo, RoomInfoAnchorInfo,
+                RoomInfoDetails, RoomPlayInfo,
             },
             wbi::{encode_wbi, get_wbi_keys},
         },
@@ -84,6 +85,17 @@ impl Display for BilibiliQuality {
 pub struct Bilibili {
     pub extractor: Extractor,
     pub quality: BilibiliQuality,
+    drm_recording: bool,
+    #[cfg(test)]
+    test_api: Option<TestApiOverride>,
+}
+
+#[cfg(test)]
+#[derive(Clone)]
+struct TestApiOverride {
+    room_info_url: String,
+    play_info_url: String,
+    wbi_keys: super::wbi::WbiKeys,
 }
 
 impl Bilibili {
@@ -99,6 +111,9 @@ impl Bilibili {
         }
     }
     pub(in crate::extractor::platforms::bilibili) const BASE_URL: &str = "https://www.bilibili.com";
+
+    const LIVE_REFERER: &str = "https://live.bilibili.com/";
+    const LIVE_ORIGIN: &str = "https://live.bilibili.com";
 
     const ROOM_INFO_URL: &str =
         "https://api.live.bilibili.com/xlive/web-room/v1/index/getInfoByRoom";
@@ -148,7 +163,20 @@ impl Bilibili {
             .and_then(|num| BilibiliQuality::try_from(num as u32).ok())
             .unwrap_or(BilibiliQuality::DolbyVision);
 
-        Self { extractor, quality }
+        Self {
+            extractor,
+            quality,
+            drm_recording: false,
+            #[cfg(test)]
+            test_api: None,
+        }
+    }
+
+    /// Enable BiliDRM stream extraction for callers that can natively decrypt
+    /// protected HLS fMP4 streams (such as Mesio with a BiliDRM key provider).
+    pub fn with_drm_recording(mut self, enabled: bool) -> Self {
+        self.drm_recording = enabled;
+        self
     }
 
     pub fn extract_room_id(&self) -> Result<&str, ExtractorError> {
@@ -160,8 +188,43 @@ impl Bilibili {
         url: &str,
         params: Vec<(&str, String)>,
     ) -> Result<T, ExtractorError> {
-        let keys = get_wbi_keys(&self.extractor.client).await?;
-        self.get_bilibili_api_with_keys(url, params, keys).await
+        let keys = self.resolve_wbi_keys().await?;
+        self.get_bilibili_api_with_keys(url, params, keys, false)
+            .await
+    }
+
+    async fn get_bilibili_api_drm<T: serde::de::DeserializeOwned>(
+        &self,
+        url: &str,
+        params: Vec<(&str, String)>,
+    ) -> Result<T, ExtractorError> {
+        let keys = self.resolve_wbi_keys().await?;
+        self.get_bilibili_api_with_keys(url, params, keys, true)
+            .await
+    }
+
+    async fn resolve_wbi_keys(&self) -> Result<super::wbi::WbiKeys, ExtractorError> {
+        #[cfg(test)]
+        if let Some(ref test_api) = self.test_api {
+            return Ok(test_api.wbi_keys.clone());
+        }
+        get_wbi_keys(&self.extractor.client).await
+    }
+
+    fn room_info_url(&self) -> &str {
+        #[cfg(test)]
+        if let Some(ref test_api) = self.test_api {
+            return &test_api.room_info_url;
+        }
+        Self::ROOM_INFO_URL
+    }
+
+    fn play_info_url(&self) -> &str {
+        #[cfg(test)]
+        if let Some(ref test_api) = self.test_api {
+            return &test_api.play_info_url;
+        }
+        Self::ROOM_PLAY_INFO_URL
     }
 
     async fn get_bilibili_api_with_keys<T: serde::de::DeserializeOwned>(
@@ -169,12 +232,20 @@ impl Bilibili {
         url: &str,
         params: Vec<(&str, String)>,
         keys: super::wbi::WbiKeys,
+        live_origin: bool,
     ) -> Result<T, ExtractorError> {
         let params = encode_wbi(params, keys)?;
 
         let api_url = format!("{url}?{params}");
 
-        let response = super::utils::check_response(self.extractor.get(&api_url).send().await?)?;
+        let mut request = self.extractor.get(&api_url);
+        if live_origin {
+            request = request
+                .header(reqwest::header::REFERER, Self::LIVE_REFERER)
+                .header(reqwest::header::ORIGIN, Self::LIVE_ORIGIN);
+        }
+
+        let response = super::utils::check_response(request.send().await?)?;
 
         let json = response.json::<T>().await?;
 
@@ -190,7 +261,7 @@ impl Bilibili {
             ("web_location", Self::WBI_WEB_LOCATION.to_string()),
         ];
 
-        let json: RoomInfo = self.get_bilibili_api(Self::ROOM_INFO_URL, params).await?;
+        let json: RoomInfo = self.get_bilibili_api(self.room_info_url(), params).await?;
 
         if json.code != 0 {
             return Err(Self::api_error(json.code));
@@ -211,25 +282,58 @@ impl Bilibili {
         Ok((room_info, anchor_info))
     }
 
+    fn build_play_info_params(
+        room_id: u64,
+        qn: u64,
+        protocol: &str,
+        format: &str,
+        mode: PlayInfoMode,
+    ) -> Vec<(&'static str, String)> {
+        match mode {
+            PlayInfoMode::Standard => vec![
+                ("room_id", room_id.to_string()),
+                ("qn", qn.to_string()),
+                ("platform", "html5".to_string()),
+                ("protocol", protocol.to_string()),
+                ("format", format.to_string()),
+                ("codec", "0,1".to_string()),
+                ("dolby", "5".to_string()),
+                ("web_location", Self::WBI_WEB_LOCATION.to_string()),
+            ],
+            PlayInfoMode::Drm => vec![
+                ("room_id", room_id.to_string()),
+                ("qn", qn.to_string()),
+                ("platform", "web".to_string()),
+                ("ptype", "8".to_string()),
+                ("protocol", protocol.to_string()),
+                ("format", format.to_string()),
+                ("codec", "0,1,2".to_string()),
+                ("dolby", "5".to_string()),
+                ("panorama", "1".to_string()),
+                ("hdr_type", "0".to_string()),
+                ("eotf", "0,1,2".to_string()),
+                ("req_reason", String::new()),
+                ("supported_drms", "0,1,2,3".to_string()),
+                ("web_location", Self::WBI_WEB_LOCATION.to_string()),
+            ],
+        }
+    }
+
     async fn fetch_play_info(
         &self,
         room_id: u64,
         quality: BilibiliQuality,
+        mode: PlayInfoMode,
     ) -> Result<PlayInfoOutcome, ExtractorError> {
-        let params = vec![
-            ("room_id", room_id.to_string()),
-            ("qn", quality.to_string()),
-            ("platform", "html5".to_string()),
-            ("protocol", "0,1".to_string()),
-            ("format", "0,1,2".to_string()),
-            ("codec", "0,1".to_string()),
-            ("dolby", "5".to_string()),
-            ("web_location", Self::WBI_WEB_LOCATION.to_string()),
-        ];
+        let params = Self::build_play_info_params(room_id, quality as u64, "0,1", "0,1,2", mode);
 
-        let json: RoomPlayInfo = self
-            .get_bilibili_api(Self::ROOM_PLAY_INFO_URL, params)
-            .await?;
+        let json: RoomPlayInfo = match mode {
+            PlayInfoMode::Standard => self.get_bilibili_api(self.play_info_url(), params).await?,
+            PlayInfoMode::Drm => {
+                self.get_bilibili_api_drm(self.play_info_url(), params)
+                    .await?
+            }
+        };
 
         if json.code != 0 {
             return Err(Self::api_error(json.code));
@@ -241,9 +345,10 @@ impl Bilibili {
             return Ok(PlayInfoOutcome::default());
         };
 
-        let (streams, has_drm_codec) = match data.playurl_info {
-            Some(ref playurl_info) => Self::extract_streams(room_id, playurl_info),
-            None => (Vec::new(), false),
+        let allow_drm = matches!(mode, PlayInfoMode::Drm);
+        let (streams, has_drm_codec, has_playable_drm_stream) = match data.playurl_info {
+            Some(ref playurl_info) => Self::extract_streams(room_id, playurl_info, allow_drm),
+            None => (Vec::new(), false, false),
         };
 
         Ok(PlayInfoOutcome {
@@ -257,10 +362,15 @@ impl Bilibili {
             pwd_verified: data.pwd_verified,
             all_special_types: data.all_special_types,
             has_drm_codec,
+            has_playable_drm_stream,
         })
     }
 
-    fn extract_streams(room_id: u64, playurl_info: &PlayUrlInfo) -> (Vec<StreamInfo>, bool) {
+    fn extract_streams(
+        room_id: u64,
+        playurl_info: &PlayUrlInfo,
+        allow_drm: bool,
+    ) -> (Vec<StreamInfo>, bool, bool) {
         let mut quality_map = FxHashMap::default();
         quality_map.reserve(playurl_info.playurl.g_qn_desc.len());
         for q in &playurl_info.playurl.g_qn_desc {
@@ -269,12 +379,16 @@ impl Bilibili {
 
         let estimated_streams = playurl_info.playurl.stream.iter().fold(0usize, |acc, s| {
             s.format.iter().fold(acc, |acc, f| {
-                f.codec.iter().filter(|c| !c.drm).fold(acc, |acc, c| {
-                    acc.saturating_add(c.url_info.len().saturating_mul(c.accept_qn.len()))
-                })
+                f.codec
+                    .iter()
+                    .filter(|c| allow_drm || !c.drm)
+                    .fold(acc, |acc, c| {
+                        acc.saturating_add(c.url_info.len().saturating_mul(c.accept_qn.len()))
+                    })
             })
         });
         let mut has_drm_codec = false;
+        let mut has_playable_drm_stream = false;
         let mut streams = Vec::with_capacity(estimated_streams);
         for s in &playurl_info.playurl.stream {
             debug!("protocol_name: {:?}", s.protocol_name);
@@ -288,10 +402,26 @@ impl Bilibili {
                 debug!("format_name: {:?}", f.format_name);
                 let media_format = MediaFormat::from_extension(&f.format_name);
                 for c in &f.codec {
-                    if c.drm {
+                    let drm_info = if c.drm {
                         has_drm_codec = true;
-                        continue;
-                    }
+                        if !allow_drm
+                            || protocol_name != StreamFormat::Hls
+                            || media_format != MediaFormat::Fmp4
+                        {
+                            continue;
+                        }
+                        let Some(info) = select_bili_drm_info(&c.drm_key_systems) else {
+                            continue;
+                        };
+                        Some(info)
+                    } else {
+                        None
+                    };
+                    let drm_json = drm_info
+                        .as_ref()
+                        .and_then(|info| serde_json::to_value(info).ok());
+                    let priority = if c.drm && c.codec_name != "avc" { 1 } else { 0 };
+
                     let current_qn = c.current_qn;
                     let accept_qn = c
                         .accept_qn
@@ -314,15 +444,23 @@ impl Bilibili {
                                 String::new()
                             };
 
+                            let mut extras = serde_json::json!({
+                                "qn": qn,
+                                "rid": room_id,
+                                "cdn": cdn,
+                            });
+                            if let Some(ref drm_val) = drm_json {
+                                extras["drm"] = serde_json::Value::Bool(true);
+                                extras[BILI_DRM_EXTRAS_KEY] = drm_val.clone();
+                                has_playable_drm_stream = true;
+                            }
+
                             streams.push(
                                 StreamInfo::builder(url, protocol_name, media_format)
                                     .quality(quality_desc.to_string())
                                     .bitrate(bitrate)
-                                    .extras(serde_json::json!({
-                                        "qn": qn,
-                                        "rid": room_id,
-                                        "cdn": cdn,
-                                    }))
+                                    .priority(priority)
+                                    .extras(extras)
                                     .codec(c.codec_name.to_string())
                                     .is_headers_needed(true)
                                     .build(),
@@ -332,7 +470,7 @@ impl Bilibili {
                 }
             }
         }
-        (streams, has_drm_codec)
+        (streams, has_drm_codec, has_playable_drm_stream)
     }
 
     async fn fetch_is_forbidden(&self, room_id: u64) -> Result<bool, ExtractorError> {
@@ -437,7 +575,50 @@ impl Bilibili {
             );
             (Vec::new(), unrecordable)
         } else if is_live {
-            let play_info = self.fetch_play_info(room_id, self.quality).await?;
+            let mut play_info = self
+                .fetch_play_info(room_id, self.quality, PlayInfoMode::Standard)
+                .await?;
+            let initial_is_special_drm = play_info
+                .all_special_types
+                .contains(&Self::SPECIAL_TYPE_DRM);
+            let initial_is_drm = initial_is_special_drm || play_info.has_drm_codec;
+            // On SPECIAL_TYPE_DRM (203) rooms, Phase 1 may still return a clear
+            // trial/preview clip; always run Phase 2 when DRM recording is
+            // enabled with cookies so the real DRM broadcast is fetched.
+            let needs_drm_query =
+                initial_is_special_drm || (play_info.has_drm_codec && play_info.streams.is_empty());
+            let room_blocked = play_info.is_locked
+                || play_info.is_hidden
+                || (play_info.encrypted && !play_info.pwd_verified);
+            if play_info.is_live
+                && !room_blocked
+                && needs_drm_query
+                && self.drm_recording
+                && !self.extractor.cookies.is_empty()
+            {
+                let mut drm_info = self
+                    .fetch_play_info(room_id, self.quality, PlayInfoMode::Drm)
+                    .await?;
+                if initial_is_special_drm
+                    && !drm_info.all_special_types.contains(&Self::SPECIAL_TYPE_DRM)
+                {
+                    drm_info.all_special_types.push(Self::SPECIAL_TYPE_DRM);
+                }
+                if drm_info.all_special_types.contains(&Self::SPECIAL_TYPE_DRM)
+                    && drm_info.has_playable_drm_stream
+                {
+                    // Drop clear preview streams on 203 rooms so stream
+                    // selection cannot prefer a trial clip over the DRM stream.
+                    drm_info.streams.retain(|s| {
+                        s.extras
+                            .as_ref()
+                            .and_then(|e| e.get("drm"))
+                            .and_then(serde_json::Value::as_bool)
+                            .unwrap_or(false)
+                    });
+                }
+                play_info = drm_info;
+            }
             is_live = play_info.is_live;
             let mut facts = RoomFacts {
                 is_live,
@@ -456,8 +637,9 @@ impl Bilibili {
                 encrypted: play_info.encrypted,
                 pwd_verified: play_info.pwd_verified,
                 all_special_types: &play_info.all_special_types,
-                has_drm_codec: play_info.has_drm_codec,
+                has_drm_codec: play_info.has_drm_codec || initial_is_drm,
                 has_playable_stream: !play_info.streams.is_empty(),
+                has_playable_drm_stream: play_info.has_playable_drm_stream,
                 is_forbidden: false,
             };
             let mut unrecordable = classify_room(&facts, now);
@@ -501,6 +683,12 @@ impl Bilibili {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PlayInfoMode {
+    Standard,
+    Drm,
+}
+
 #[derive(Default)]
 struct PlayInfoOutcome {
     streams: Vec<StreamInfo>,
@@ -513,6 +701,7 @@ struct PlayInfoOutcome {
     pwd_verified: bool,
     all_special_types: Vec<i32>,
     has_drm_codec: bool,
+    has_playable_drm_stream: bool,
 }
 
 #[derive(Default)]
@@ -527,7 +716,34 @@ struct RoomFacts<'a> {
     all_special_types: &'a [i32],
     has_drm_codec: bool,
     has_playable_stream: bool,
+    has_playable_drm_stream: bool,
     is_forbidden: bool,
+}
+
+fn select_bili_drm_info(systems: &[DrmKeySystem]) -> Option<BiliDrmStreamInfo> {
+    systems
+        .iter()
+        .filter_map(|sys| {
+            let license_url = sys.license_url.as_deref()?.trim();
+            let certificate_url = sys.certificate_url.as_deref()?.trim();
+            if license_url.is_empty() || certificate_url.is_empty() {
+                return None;
+            }
+            Some(BiliDrmStreamInfo {
+                license_url: license_url.to_owned(),
+                certificate_url: certificate_url.to_owned(),
+                drm_uri: sys
+                    .drm_uri
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(ToOwned::to_owned),
+            })
+        })
+        .find(|info| {
+            validate_drm_url(&info.license_url).is_ok()
+                && validate_drm_url(&info.certificate_url).is_ok()
+        })
 }
 
 fn plausible_future_timestamp(unix_secs: i64, now: Timestamp) -> Option<Timestamp> {
@@ -565,9 +781,10 @@ fn classify_room(facts: &RoomFacts<'_>, now: Timestamp) -> Option<UnrecordableIn
             None,
         ));
     }
-    if facts
+    if (facts
         .all_special_types
         .contains(&Bilibili::SPECIAL_TYPE_DRM)
+        && !facts.has_playable_drm_stream)
         || (facts.has_drm_codec && !facts.has_playable_stream)
     {
         return Some(UnrecordableInfo::new(
@@ -616,7 +833,14 @@ impl PlatformExtractor for Bilibili {
             ExtractorError::ValidationError("Room ID not found in extras".to_string())
         })?;
 
-        let cdn = extras.get("cdn").and_then(|c| c.as_str());
+        let cdn = extras
+            .get("cdn")
+            .and_then(|c| c.as_str())
+            .map(ToOwned::to_owned);
+        let is_drm = extras
+            .get("drm")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false);
 
         // 协议格式，0: http_stream(flv), 1: http_hls
         let protocol = match stream_info.stream_format {
@@ -633,20 +857,20 @@ impl PlatformExtractor for Bilibili {
             _ => "0,1,2",
         };
 
-        let params = vec![
-            ("room_id", rid.to_string()),
-            ("qn", qn.to_string()),
-            ("platform", "html5".to_string()),
-            ("protocol", protocol.to_string()),
-            ("format", format.to_string()),
-            ("codec", "0,1".to_string()),
-            ("dolby", "5".to_string()),
-            ("web_location", Self::WBI_WEB_LOCATION.to_string()),
-        ];
+        let mode = if is_drm {
+            PlayInfoMode::Drm
+        } else {
+            PlayInfoMode::Standard
+        };
+        let params = Self::build_play_info_params(rid, qn, protocol, format, mode);
 
-        let json: RoomPlayInfo = self
-            .get_bilibili_api(Self::ROOM_PLAY_INFO_URL, params)
-            .await?;
+        let json: RoomPlayInfo = match mode {
+            PlayInfoMode::Standard => self.get_bilibili_api(self.play_info_url(), params).await?,
+            PlayInfoMode::Drm => {
+                self.get_bilibili_api_drm(self.play_info_url(), params)
+                    .await?
+            }
+        };
 
         if json.code != 0 {
             return Err(Self::api_error(json.code));
@@ -692,7 +916,7 @@ impl PlatformExtractor for Bilibili {
         let codec = format
             .codec
             .iter()
-            .find(|c| !c.drm && c.codec_name == stream_info.codec)
+            .find(|c| c.drm == is_drm && c.codec_name == stream_info.codec)
             .ok_or_else(|| {
                 ExtractorError::ValidationError("No matching codec found".to_string())
             })?;
@@ -707,35 +931,54 @@ impl PlatformExtractor for Bilibili {
             ));
         }
 
-        if let Some(cdn) = cdn {
-            if let Some(url_info) = codec
+        let refreshed_drm = if is_drm {
+            let info = select_bili_drm_info(&codec.drm_key_systems).ok_or_else(|| {
+                ExtractorError::ValidationError(
+                    "No valid DRM key system found for resolved codec".to_string(),
+                )
+            })?;
+            Some(serde_json::to_value(&info).map_err(|err| {
+                ExtractorError::ValidationError(format!("Failed to serialize DRM metadata: {err}"))
+            })?)
+        } else {
+            None
+        };
+
+        let resolved_url = if let Some(cdn) = cdn.as_deref() {
+            let url_info = codec
                 .url_info
                 .iter()
                 .find(|&u| Self::extract_cdn_from_host(&u.host) == cdn)
-            {
-                let url = Self::concat_url(&url_info.host, &codec.base_url, &url_info.extra);
-                if reqwest::Url::parse(&url).is_ok() {
-                    stream_info.url = url;
-                    return Ok(());
-                }
-            }
-            return Err(ExtractorError::ValidationError(format!(
-                "Requested CDN '{cdn}' not found."
-            )));
-        }
-
-        // If no CDN is specified, just pick the first valid URL.
-        for url_info in &codec.url_info {
+                .ok_or_else(|| {
+                    ExtractorError::ValidationError(format!("Requested CDN '{cdn}' not found."))
+                })?;
             let url = Self::concat_url(&url_info.host, &codec.base_url, &url_info.extra);
             if reqwest::Url::parse(&url).is_ok() {
-                stream_info.url = url;
-                return Ok(());
+                url
+            } else {
+                return Err(ExtractorError::ValidationError(format!(
+                    "Requested CDN '{cdn}' not found."
+                )));
             }
-        }
+        } else {
+            // If no CDN is specified, just pick the first valid URL.
+            codec
+                .url_info
+                .iter()
+                .map(|u| Self::concat_url(&u.host, &codec.base_url, &u.extra))
+                .find(|url| reqwest::Url::parse(url).is_ok())
+                .ok_or_else(|| {
+                    ExtractorError::ValidationError("No valid stream URL found".to_string())
+                })?
+        };
 
-        Err(ExtractorError::ValidationError(
-            "No valid stream URL found".to_string(),
-        ))
+        if let Some(drm_val) = refreshed_drm
+            && let Some(extras) = stream_info.extras.as_mut()
+        {
+            extras[BILI_DRM_EXTRAS_KEY] = drm_val;
+        }
+        stream_info.url = resolved_url;
+        Ok(())
     }
 }
 
@@ -744,8 +987,9 @@ mod tests {
     use tracing::Level;
 
     use crate::extractor::{
-        default::default_client, platform_extractor::PlatformExtractor,
-        platforms::bilibili::Bilibili,
+        default::default_client,
+        platform_extractor::PlatformExtractor,
+        platforms::bilibili::{Bilibili, drm::BiliDrmStreamInfo},
     };
 
     #[test]
@@ -800,6 +1044,7 @@ mod tests {
                 &url,
                 vec![("room_id", "6".to_string())],
                 keys,
+                false,
             )
             .await
             .unwrap_err();
@@ -857,6 +1102,7 @@ mod tests {
             all_special_types: &[],
             has_drm_codec: false,
             has_playable_stream: true,
+            has_playable_drm_stream: false,
             is_forbidden: false,
         };
 
@@ -981,6 +1227,21 @@ mod tests {
             ))
         );
 
+        // Special type 203 with a playable BiliDRM stream is recordable.
+        assert_eq!(
+            classify_room(
+                &RoomFacts {
+                    all_special_types: &[203],
+                    has_drm_codec: true,
+                    has_playable_stream: true,
+                    has_playable_drm_stream: true,
+                    ..base
+                },
+                now,
+            ),
+            None
+        );
+
         // Mixed DRM + playable non-DRM stream without special type 203 stays recordable.
         assert_eq!(
             classify_room(
@@ -1046,7 +1307,20 @@ mod tests {
                                     "dolby_type": 0,
                                     "attr_name": "",
                                     "hdr_type": 0,
-                                    "drm": true
+                                    "drm": true,
+                                    "drm_key_systems": [
+                                        {
+                                            "name": 3,
+                                            "license_url": "http://127.0.0.1/unsafe",
+                                            "certificate_url": "http://127.0.0.1/unsafe.pem"
+                                        },
+                                        {
+                                            "name": 1,
+                                            "license_url": "https://api.live.bilibili.com/drm/license",
+                                            "certificate_url": "https://api.live.bilibili.com/drm/cert.pem",
+                                            "drm_uri": "bili://00112233445566778899aabbccddeeff"
+                                        }
+                                    ]
                                 },
                                 {
                                     "codec_name": "hevc",
@@ -1067,11 +1341,37 @@ mod tests {
         )
         .unwrap();
 
-        let (streams, has_drm_codec) = Bilibili::extract_streams(100, &playurl_info);
+        let (clear_only, has_drm_codec, has_playable_drm) =
+            Bilibili::extract_streams(100, &playurl_info, false);
         assert!(has_drm_codec);
-        assert_eq!(streams.len(), 1);
-        assert_eq!(streams[0].codec, "hevc");
-        assert_eq!(streams[0].url, "https://cdn-clear.example.com/clear.m3u8");
+        assert!(!has_playable_drm);
+        assert_eq!(clear_only.len(), 1);
+        assert_eq!(clear_only[0].codec, "hevc");
+        assert_eq!(
+            clear_only[0].url,
+            "https://cdn-clear.example.com/clear.m3u8"
+        );
+
+        let (with_drm, has_drm_codec, has_playable_drm) =
+            Bilibili::extract_streams(100, &playurl_info, true);
+        assert!(has_drm_codec);
+        assert!(has_playable_drm);
+        assert_eq!(with_drm.len(), 2);
+        let drm_stream = with_drm.iter().find(|s| s.codec == "avc").unwrap();
+        assert_eq!(drm_stream.url, "https://cdn-drm.example.com/drm.m3u8");
+        let parsed = BiliDrmStreamInfo::from_stream_extras(drm_stream.extras.as_ref()).unwrap();
+        assert_eq!(
+            parsed.license_url,
+            "https://api.live.bilibili.com/drm/license"
+        );
+        assert_eq!(
+            parsed.certificate_url,
+            "https://api.live.bilibili.com/drm/cert.pem"
+        );
+        assert_eq!(
+            parsed.drm_uri.as_deref(),
+            Some("bili://00112233445566778899aabbccddeeff")
+        );
     }
 
     #[tokio::test]
@@ -1125,6 +1425,276 @@ mod tests {
             bilibili.fetch_is_forbidden_from(&url_auth, 6).await,
             Err(ExtractorError::Authentication { .. })
         ));
+    }
+
+    #[tokio::test]
+    async fn two_phase_drm_live_info_and_get_url_handle_203_preview_and_refresh() {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        use crate::extractor::error::ExtractorError;
+        use crate::extractor::platforms::bilibili::wbi::WbiKeys;
+        use crate::media::UnrecordableReason;
+
+        let saw_drm_origin = Arc::new(AtomicBool::new(false));
+        let drop_drm_systems_on_qn_400 = Arc::new(AtomicBool::new(false));
+        let unauthorized_mode = Arc::new(AtomicBool::new(false));
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+
+        let saw_origin_srv = Arc::clone(&saw_drm_origin);
+        let drop_sys_srv = Arc::clone(&drop_drm_systems_on_qn_400);
+        let unauth_srv = Arc::clone(&unauthorized_mode);
+
+        let server = tokio::spawn(async move {
+            loop {
+                let Ok((mut stream, _)) = listener.accept().await else {
+                    break;
+                };
+                let saw_origin = Arc::clone(&saw_origin_srv);
+                let drop_sys = Arc::clone(&drop_sys_srv);
+                let unauth = Arc::clone(&unauth_srv);
+
+                tokio::spawn(async move {
+                    let mut req_buf = Vec::new();
+                    let mut tmp = [0u8; 4096];
+                    loop {
+                        let n = stream.read(&mut tmp).await.unwrap_or(0);
+                        if n == 0 {
+                            return;
+                        }
+                        req_buf.extend_from_slice(&tmp[..n]);
+                        if req_buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                            break;
+                        }
+                    }
+                    let req = String::from_utf8_lossy(&req_buf);
+                    let first_line = req.lines().next().unwrap_or("");
+                    let target = first_line.split_whitespace().nth(1).unwrap_or("");
+                    let (path, query) = target.split_once('?').unwrap_or((target, ""));
+
+                    let body = if path == "/room-info" {
+                        serde_json::json!({
+                            "code": 0,
+                            "message": "0",
+                            "data": {
+                                "room_info": {
+                                    "uid": 42,
+                                    "room_id": 100,
+                                    "short_id": 0,
+                                    "title": "Charge Room",
+                                    "cover": "",
+                                    "tags": "",
+                                    "background": "",
+                                    "live_status": 1,
+                                    "live_start_time": 1_700_000_000,
+                                    "live_id": 99
+                                },
+                                "anchor_info": {
+                                    "base_info": { "uname": "Host", "face": "" }
+                                }
+                            }
+                        })
+                    } else if path == "/play-info" {
+                        let has_supported_drms = query.contains("supported_drms=0%2C1%2C2%2C3")
+                            || query.contains("supported_drms=0,1,2,3");
+                        let is_qn_400 = query.contains("qn=400");
+                        if has_supported_drms
+                            && req.lines().any(|l| {
+                                l.eq_ignore_ascii_case("origin: https://live.bilibili.com")
+                            })
+                        {
+                            saw_origin.store(true, Ordering::SeqCst);
+                        }
+
+                        // Clear trial FLV is present on both Phase 1 and Phase 2 for 203 rooms.
+                        let clear_trial = serde_json::json!({
+                            "protocol_name": "http_stream",
+                            "format": [{
+                                "format_name": "flv",
+                                "codec": [{
+                                    "codec_name": "avc",
+                                    "current_qn": 10000,
+                                    "accept_qn": [10000],
+                                    "base_url": "/trial.flv",
+                                    "url_info": [{"host": "https://cdn-trial.example.com", "extra": "", "stream_ttl": 300}],
+                                    "dolby_type": 0,
+                                    "attr_name": "",
+                                    "hdr_type": 0,
+                                    "drm": false
+                                }]
+                            }]
+                        });
+
+                        let mut streams = vec![clear_trial];
+                        if has_supported_drms && !unauth.load(Ordering::SeqCst) {
+                            let (qn, base_url, license_url) = if is_qn_400 {
+                                (
+                                    400,
+                                    "/drm-400.m3u8",
+                                    "https://api.live.bilibili.com/drm/license-v2",
+                                )
+                            } else {
+                                (
+                                    10000,
+                                    "/drm-10000.m3u8",
+                                    "https://api.live.bilibili.com/drm/license-v1",
+                                )
+                            };
+                            let key_systems = if is_qn_400 && drop_sys.load(Ordering::SeqCst) {
+                                serde_json::json!([])
+                            } else {
+                                serde_json::json!([{
+                                    "name": 1,
+                                    "license_url": license_url,
+                                    "certificate_url": "https://api.live.bilibili.com/drm/cert.pem",
+                                    "drm_uri": "bili://00112233445566778899aabbccddeeff"
+                                }])
+                            };
+                            streams.push(serde_json::json!({
+                                "protocol_name": "http_hls",
+                                "format": [{
+                                    "format_name": "fmp4",
+                                    "codec": [{
+                                        "codec_name": "avc",
+                                        "current_qn": qn,
+                                        "accept_qn": [10000, 400],
+                                        "base_url": base_url,
+                                        "url_info": [{"host": "https://cdn-drm.example.com", "extra": "", "stream_ttl": 300}],
+                                        "dolby_type": 0,
+                                        "attr_name": "",
+                                        "hdr_type": 0,
+                                        "drm": true,
+                                        "drm_key_systems": key_systems
+                                    }]
+                                }]
+                            }));
+                        }
+
+                        serde_json::json!({
+                            "code": 0,
+                            "message": "0",
+                            "ttl": 1,
+                            "data": {
+                                "room_id": 100,
+                                "live_status": 1,
+                                "all_special_types": [203],
+                                "playurl_info": {
+                                    "conf_json": "{}",
+                                    "playurl": {
+                                        "cid": 100,
+                                        "g_qn_desc": [
+                                            {"qn": 10000, "desc": "原画", "hdr_desc": "", "hdr_type": 0},
+                                            {"qn": 400, "desc": "蓝光", "hdr_desc": "", "hdr_type": 0}
+                                        ],
+                                        "stream": streams
+                                    }
+                                }
+                            }
+                        })
+                    } else {
+                        serde_json::json!({"code": -404, "message": "not found"})
+                    };
+
+                    let bytes = serde_json::to_vec(&body).unwrap();
+                    let resp = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        bytes.len()
+                    );
+                    let _ = stream.write_all(resp.as_bytes()).await;
+                    let _ = stream.write_all(&bytes).await;
+                });
+            }
+        });
+
+        let test_api = super::TestApiOverride {
+            room_info_url: format!("http://{addr}/room-info"),
+            play_info_url: format!("http://{addr}/play-info"),
+            wbi_keys: WbiKeys::new(
+                "7cd084941338484aae1ad9425b84077c".to_owned(),
+                "4932caff0ff746eab6f01bf08b70ac45".to_owned(),
+            ),
+        };
+        let make_client = |drm_recording: bool, cookies: Option<String>| {
+            let mut b = Bilibili::new(
+                "https://live.bilibili.com/100".to_owned(),
+                reqwest::Client::builder().no_proxy().build().unwrap(),
+                cookies,
+                None,
+            )
+            .with_drm_recording(drm_recording);
+            b.test_api = Some(test_api.clone());
+            b
+        };
+
+        // 1. Authorized DRM recording on a 203 room with clear preview clip in Phase 1:
+        //    must trigger Phase 2, drop the clear preview clip, and retain only DRM streams.
+        let authed = make_client(true, Some("SESSDATA=ok".to_owned()));
+        let info = authed.get_live_info("100").await.unwrap();
+        assert!(info.is_live);
+        assert!(info.unrecordable.is_none());
+        assert!(saw_drm_origin.load(Ordering::SeqCst));
+        assert_eq!(info.streams.len(), 2, "10000 + 400 DRM variants only");
+        assert!(
+            info.streams
+                .iter()
+                .all(|s| BiliDrmStreamInfo::from_stream_extras(s.extras.as_ref()).is_some()),
+            "clear trial stream must be filtered out on 203 rooms"
+        );
+
+        // 2. get_url resolves unresolved qn=400 DRM variant and refreshes bili_drm metadata.
+        let mut qn400 = info
+            .streams
+            .iter()
+            .find(|s| s.url.is_empty())
+            .cloned()
+            .expect("unresolved 400 DRM variant");
+        authed.get_url(&mut qn400).await.unwrap();
+        assert_eq!(qn400.url, "https://cdn-drm.example.com/drm-400.m3u8");
+        assert_eq!(
+            BiliDrmStreamInfo::from_stream_extras(qn400.extras.as_ref())
+                .unwrap()
+                .license_url,
+            "https://api.live.bilibili.com/drm/license-v2"
+        );
+
+        // 3. get_url fails cleanly if DRM key systems are missing on the resolved codec.
+        drop_drm_systems_on_qn_400.store(true, Ordering::SeqCst);
+        let mut qn400_missing = info
+            .streams
+            .iter()
+            .find(|s| s.url.is_empty())
+            .cloned()
+            .unwrap();
+        assert!(matches!(
+            authed.get_url(&mut qn400_missing).await,
+            Err(ExtractorError::ValidationError(_))
+        ));
+        drop_drm_systems_on_qn_400.store(false, Ordering::SeqCst);
+
+        // 4. drm_recording = false (e.g. /api/parse) keeps the 203 room DrmProtected.
+        let parse_only = make_client(false, Some("SESSDATA=ok".to_owned()));
+        let parsed = parse_only.get_live_info("100").await.unwrap();
+        assert!(parsed.streams.is_empty());
+        assert_eq!(
+            parsed.unrecordable.as_ref().map(|u| u.reason),
+            Some(UnrecordableReason::DrmProtected)
+        );
+
+        // 5. Unauthorized account (Phase 2 returns only trial clip, no DRM stream) stays DrmProtected.
+        unauthorized_mode.store(true, Ordering::SeqCst);
+        let unauthed_res = authed.get_live_info("100").await.unwrap();
+        assert!(unauthed_res.streams.is_empty());
+        assert_eq!(
+            unauthed_res.unrecordable.as_ref().map(|u| u.reason),
+            Some(UnrecordableReason::DrmProtected)
+        );
+
+        server.abort();
     }
 
     #[tokio::test]

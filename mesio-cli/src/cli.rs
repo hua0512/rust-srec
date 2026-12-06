@@ -986,6 +986,7 @@ mod tests {
             pssh_boxes: Vec::new(),
             key_uri: None,
             key_format: None,
+            manifest_keys: Vec::new(),
         };
         let provider = drm.key_provider.unwrap();
         let overridden = provider

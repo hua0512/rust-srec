@@ -61,6 +61,12 @@ https://live.bilibili.com/{房间号}
 
 在平台的 **特定** 标签页（或模板、主播覆盖设置）中开启 **标题变化时分段**（`split_on_title_change`），并同时开启 **录制弹幕** 后，直播间标题变更时会自动切分并开启新的录制文件；详见[标题变化时分段](./index.md#split-on-title-change)。
 
+## DRM 加密直播 {#drm-protected-streams}
+
+录制充电专属等 DRM 加密直播间需要配置已开通对应观看权限的哔哩哔哩账号。配置后，rust-srec 会自动完成密钥协商并通过 Mesio 原生解密录制（即使主播默认配置了 FFmpeg 或 Streamlink，也会自动切换至 Mesio），无需在引擎设置中手动填写密钥。
+
+若未配置账号或当前账号无权观看，平台不会下发可用流，主播卡片将显示 **DRM 加密直播**，后台会继续自动监控并在恢复可录状态后自动开录。
+
 ## 注意事项
 
 <Callout type="warning">

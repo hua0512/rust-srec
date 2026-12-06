@@ -187,6 +187,22 @@ pub struct Codec {
     pub hdr_type: i32,
     #[serde(default)]
     pub drm: bool,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
+    pub drm_key_systems: Vec<DrmKeySystem>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DrmKeySystem {
+    #[serde(default)]
+    pub name: Option<i32>,
+    #[serde(default)]
+    pub license_url: Option<String>,
+    #[serde(default)]
+    pub certificate_url: Option<String>,
+    #[serde(default)]
+    pub security: Option<String>,
+    #[serde(default)]
+    pub drm_uri: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

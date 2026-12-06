@@ -17,7 +17,7 @@ use mp4::cenc::{
 };
 
 use crate::DownloadError;
-use crate::drm::{KeyProvider, KeyRequest, parse_key_id};
+use crate::drm::{KeyProvider, KeyRequest, ManifestKey, parse_key_id};
 use crate::segment_engine::assembler::{AssembledItem, AssemblerSink, SinkError};
 use crate::segment_engine::crypto::CryptoExecutor;
 use crate::segment_engine::descriptor::{EncryptionMethod, SegmentDescriptor, SegmentMeta};
@@ -82,6 +82,38 @@ impl CencKeyCache {
                 DownloadError::Configuration { reason } => DownloadError::Configuration {
                     reason: reason.clone(),
                 },
+                DownloadError::HttpStatus {
+                    status,
+                    url,
+                    operation,
+                } => DownloadError::HttpStatus {
+                    status: *status,
+                    url: url.clone(),
+                    operation,
+                },
+                DownloadError::RateLimited {
+                    status,
+                    url,
+                    operation,
+                    retry_in,
+                } => DownloadError::RateLimited {
+                    status: *status,
+                    url: url.clone(),
+                    operation,
+                    retry_in: *retry_in,
+                },
+                DownloadError::Network { source } => DownloadError::StreamNetwork {
+                    reason: format!(
+                        "DRM key provider network error for KID {}: {source}",
+                        format_kid(&kid)
+                    ),
+                },
+                DownloadError::StreamNetwork { reason } => DownloadError::StreamNetwork {
+                    reason: reason.clone(),
+                },
+                DownloadError::Timeout { reason } => DownloadError::Timeout {
+                    reason: reason.clone(),
+                },
                 DownloadError::Cancelled => DownloadError::Cancelled,
                 other => DownloadError::Decryption {
                     reason: format!(
@@ -120,6 +152,7 @@ struct ManifestDrmContext {
     pssh_boxes: Vec<PsshBox>,
     key_uri: Option<String>,
     key_format: Option<String>,
+    manifest_keys: Vec<ManifestKey>,
 }
 
 struct ActiveCencInit {
@@ -336,6 +369,7 @@ struct KeyRequestContext {
     pssh_boxes: Vec<PsshBox>,
     key_uri: Option<String>,
     key_format: Option<String>,
+    manifest_keys: Vec<ManifestKey>,
 }
 
 impl KeyRequestContext {
@@ -367,11 +401,17 @@ impl KeyRequestContext {
         let key_format = seg_ctx
             .key_format
             .or_else(|| active.manifest.key_format.clone());
+        let manifest_keys = if !seg_ctx.manifest_keys.is_empty() {
+            seg_ctx.manifest_keys
+        } else {
+            active.manifest.manifest_keys.clone()
+        };
         Self {
             scheme,
             pssh_boxes,
             key_uri,
             key_format,
+            manifest_keys,
         }
     }
 
@@ -382,6 +422,7 @@ impl KeyRequestContext {
             pssh_boxes: self.pssh_boxes.clone(),
             key_uri: self.key_uri.clone(),
             key_format: self.key_format.clone(),
+            manifest_keys: self.manifest_keys.clone(),
         }
     }
 }
@@ -491,6 +532,7 @@ fn extract_manifest_drm_context(descriptor: &SegmentDescriptor) -> ManifestDrmCo
                 pssh_boxes: cp.pssh_boxes.clone(),
                 key_uri: None,
                 key_format: None,
+                manifest_keys: Vec::new(),
             }
         }
         SegmentMeta::Hls(seg) => {
@@ -504,18 +546,27 @@ fn extract_manifest_drm_context(descriptor: &SegmentDescriptor) -> ManifestDrmCo
                 if !key.method.is_sample_aes_cenc() {
                     continue;
                 }
-                if ctx.kid.is_none()
-                    && let Some(raw_kid) = key.keyid.as_deref()
-                    && let Ok(parsed) = parse_key_id(raw_kid)
-                    && parsed != [0u8; 16]
-                {
-                    ctx.kid = Some(parsed);
+                let parsed_kid = key
+                    .keyid
+                    .as_deref()
+                    .and_then(|raw| parse_key_id(raw).ok())
+                    .filter(|&k| k != [0u8; 16]);
+                if ctx.kid.is_none() {
+                    ctx.kid = parsed_kid;
                 }
                 if ctx.key_uri.is_none() {
                     ctx.key_uri = key.uri.clone();
                 }
                 if ctx.key_format.is_none() {
                     ctx.key_format = key.keyformat.clone();
+                }
+                let entry = ManifestKey {
+                    uri: key.uri.clone(),
+                    key_format: key.keyformat.clone(),
+                    key_id: parsed_kid,
+                };
+                if !ctx.manifest_keys.contains(&entry) {
+                    ctx.manifest_keys.push(entry);
                 }
                 if let Some(uri) = key.uri.as_deref()
                     && let Some(box_parsed) = parse_data_uri_pssh(uri)
