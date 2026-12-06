@@ -236,9 +236,10 @@ fn deadline_cleanup_failure<'a>(mode: &str, error: &'a EngineStartError) -> Opti
     } else {
         failure
     };
-    // A forced FFmpeg exit leads the message when its own containment succeeded.
+    // A forced FFmpeg exit leads the message when its own containment succeeded,
+    // followed by Streamlink's `; process cleanup error: ...` suffix.
     let cleanup = cleanup
-        .strip_prefix("ffmpeg exceeded the stop deadline; ")
+        .strip_prefix("ffmpeg exceeded the stop deadline; process cleanup error: ")
         .or_else(|| cleanup.strip_prefix("process cleanup error: "))
         .unwrap_or(cleanup);
     let prefixes = [

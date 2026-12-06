@@ -104,6 +104,28 @@ struct Held {
 struct RequestGate {
     after_hits: u64,
     open: tokio::sync::watch::Receiver<bool>,
+    arrived: tokio::sync::watch::Sender<usize>,
+}
+
+struct GateHandle {
+    open: tokio::sync::watch::Sender<bool>,
+    arrived: tokio::sync::watch::Receiver<usize>,
+}
+
+impl GateHandle {
+    fn open(&self) {
+        self.open.send_replace(true);
+    }
+
+    async fn wait_for_arrivals(&mut self, count: usize) {
+        tokio::time::timeout(
+            TEST_TIMEOUT,
+            self.arrived.wait_for(|arrived| *arrived >= count),
+        )
+        .await
+        .expect("gated request arrives")
+        .expect("gate stays alive");
+    }
 }
 
 #[derive(Clone, Default)]
@@ -206,22 +228,27 @@ impl Origin {
     }
 
     /// Holds requests under `prefix` until the returned gate is opened.
-    fn gate(&self, prefix: &str) -> tokio::sync::watch::Sender<bool> {
+    fn gate(&self, prefix: &str) -> GateHandle {
         self.gate_after(prefix, 0)
     }
 
     /// Allows `after_hits` requests for each matching path before holding
     /// its responses until the returned gate is opened.
-    fn gate_after(&self, prefix: &str, after_hits: u64) -> tokio::sync::watch::Sender<bool> {
+    fn gate_after(&self, prefix: &str, after_hits: u64) -> GateHandle {
         let (open, gate) = tokio::sync::watch::channel(false);
+        let (arrived_tx, arrived_rx) = tokio::sync::watch::channel(0);
         self.0.lock().unwrap().gates.insert(
             prefix.to_string(),
             RequestGate {
                 after_hits,
                 open: gate,
+                arrived: arrived_tx,
             },
         );
-        open
+        GateHandle {
+            open,
+            arrived: arrived_rx,
+        }
     }
 
     fn fail_mpd_after(&self, serves: u32) {
@@ -276,10 +303,11 @@ async fn handler(State(origin): State<Origin>, uri: Uri) -> Response {
                 path.starts_with(prefix.as_str())
                     && state.hits.get(&path).copied().unwrap_or_default() >= gate.after_hits
             })
-            .map(|(_, gate)| gate.open.clone())
+            .map(|(_, gate)| (gate.open.clone(), gate.arrived.clone()))
     };
-    if let Some(mut gate) = gate {
-        let _ = gate.wait_for(|open| *open).await;
+    if let Some((mut open, arrived)) = gate {
+        arrived.send_modify(|count| *count += 1);
+        let _ = open.wait_for(|open| *open).await;
     }
     let mut state = origin.0.lock().unwrap();
     *state.hits.entry(path.clone()).or_default() += 1;
@@ -1242,10 +1270,10 @@ async fn assert_rate_limited_live_segment_is_retained(track: MediaTrack) {
         Some("12"),
         1,
     );
-    let held = origin.gate(&held_path);
+    let mut held = origin.gate(&held_path);
     // Register before starting: only the initial MPD may pass before the
     // later segment is downloaded, whatever the refresh scheduling order.
-    let refresh = origin.gate_after("manifest.mpd", 1);
+    let mut refresh = origin.gate_after("manifest.mpd", 1);
     origin.rate_limit_mpd(1, 1, Some("12"));
     let base = origin.clone().serve().await;
     let clock = live_clock(10);
@@ -1272,12 +1300,18 @@ async fn assert_rate_limited_live_segment_is_retained(track: MediaTrack) {
     log.wait_for(|events| downloads(events, "v/12.m4s") == 1 && downloads(events, "a/12.m4s") == 1)
         .await;
     assert_eq!(downloads(&log.snapshot(), &held_path), 0);
+    // Wait until both the held segment and the MPD refresh have already passed
+    // rate-limiter admission and reached the mock origin before opening the
+    // gates, so their two 12 s refusals overlap into one cool-down rather than
+    // running back-to-back (24 s > TEST_TIMEOUT).
+    held.wait_for_arrivals(1).await;
+    refresh.wait_for_arrivals(1).await;
     // Both refusals ask for the same fixed cooldown. Even an answer to an
     // already admitted request extends it, so no choice of probe can let
     // segment 11 return before both default timeouts have elapsed.
     origin.set_mpd(number_mpd(false, 12, "v"));
-    held.send(true).expect("segment gate stays subscribed");
-    refresh.send(true).expect("refresh gate stays subscribed");
+    held.open();
+    refresh.open();
 
     let error = read_until(&mut items, &mut out, |_| false).await;
     assert!(error.is_none(), "{track:?}: {error:?}");
@@ -1632,7 +1666,7 @@ async fn record_revealed_overhang_with(
     wait_for_hit(&origin, "p1/a/3.m4s").await;
     if let Some(gate) = gate {
         assert_eq!(origin.hits("p0/v/12.m4s"), 0, "still held");
-        gate.send(true).expect("gate open");
+        gate.open();
     }
     origin.set_mpd(revealed_mpd(&[("p0", 0, 0), ("p1", 10, 0)], Some(13)));
     let error = read_until(&mut items, &mut out, |_| false).await;
@@ -1853,7 +1887,7 @@ async fn stalled_audio_does_not_hold_back_video() {
         "video is written while no audio can arrive"
     );
     assert_eq!(count_track(&out, 2), 0);
-    audio.send_replace(true);
+    audio.open();
     assert!(read_until(&mut items, &mut out, |_| false).await.is_none());
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
@@ -2349,7 +2383,7 @@ async fn a_static_segment_outlasting_many_later_ones_is_still_recorded() {
         let origin = origin.clone();
         tokio::spawn(async move {
             wait_until_backpressured(&origin, 300).await;
-            held.send_replace(true);
+            held.open();
         })
     };
     let (items, error, _, terminal) = drain(session).await;
