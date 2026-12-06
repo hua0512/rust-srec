@@ -72,6 +72,12 @@ const CARD_LINK_CLASS =
 const KPI_CARD_CLASS = 'py-5 gap-3';
 const KPI_HEADER_CLASS =
   'px-5 py-0 flex flex-row items-center justify-between space-y-0';
+const KPI_ICON_TONES = {
+  streamers: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+  bandwidth: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  pipeline: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
+  disk: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+} as const;
 
 const compactNumberFormatters = new Map<string, Intl.NumberFormat>();
 
@@ -111,7 +117,12 @@ function OverviewStatCard({
         <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
           {title}
         </CardTitle>
-        <div className={cn('p-1.5 rounded-md transition-colors', iconClass)}>
+        <div
+          className={cn(
+            'p-2 rounded-xl transition-colors ring-1 ring-inset ring-black/5 dark:ring-white/5',
+            iconClass,
+          )}
+        >
           {icon}
         </div>
       </CardHeader>
@@ -128,7 +139,10 @@ function OverviewStatCard({
   );
 }
 
-function healthTone(status: string) {
+function healthTone(
+  status: string,
+  healthyIconClass = 'bg-secondary/50 text-secondary-foreground',
+) {
   const normalized = status.toLowerCase();
   const isDegraded = normalized === 'degraded';
   const isUnhealthy = normalized === 'unhealthy';
@@ -145,7 +159,7 @@ function healthTone(status: string) {
         ? 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400'
         : isUnhealthy
           ? 'bg-red-500/10 text-red-500'
-          : 'bg-secondary/50 text-secondary-foreground',
+          : healthyIconClass,
     ),
     textClass: cn(
       isDegraded && 'text-yellow-600 dark:text-yellow-400',
@@ -161,7 +175,7 @@ function OverviewCardSkeleton() {
     <Card className={cn('h-full', KPI_CARD_CLASS)}>
       <CardHeader className={KPI_HEADER_CLASS}>
         <Skeleton className="h-3.5 w-24 rounded" />
-        <Skeleton className="h-7 w-7 rounded-md" />
+        <Skeleton className="h-8 w-8 rounded-xl" />
       </CardHeader>
       <CardContent className="px-5 space-y-3">
         <Skeleton className="h-7 w-20 rounded" />
@@ -517,7 +531,7 @@ function Dashboard() {
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
+            <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
               <Film className="h-5 w-5" />
             </div>
             <Trans>Recent Recordings</Trans>
@@ -711,9 +725,10 @@ const LiveBandwidthCard = memo(
       }),
     );
 
-    const tone = downloadMgrComponent
-      ? healthTone(downloadMgrComponent.status)
-      : healthTone('healthy');
+    const tone = healthTone(
+      downloadMgrComponent?.status ?? 'healthy',
+      KPI_ICON_TONES.bandwidth,
+    );
     const isDegradedOrUnhealthy = tone.isFailing;
     const downloadSpeedText = formatSpeed(totalSpeedBytesPerSec, {
       fixedDecimals: true,
@@ -847,6 +862,7 @@ const MonitoredStreamersCard = memo(
         <OverviewStatCard
           title={<Trans>Monitored Streamers</Trans>}
           icon={<Users className="h-4 w-4" />}
+          iconClass={KPI_ICON_TONES.streamers}
         >
           <div className="flex items-center gap-2 min-w-0">
             {summary.live > 0 && (
@@ -928,7 +944,7 @@ const DiskStatusCard = memo(
     }
 
     const statusMeta = getHealthStatusMeta(component.status);
-    const tone = healthTone(component.status);
+    const tone = healthTone(component.status, KPI_ICON_TONES.disk);
     const disk = component.disk;
     const usedPercent = disk
       ? Math.min(100, Math.max(0, disk.used_percent))
@@ -1096,7 +1112,10 @@ const PipelineStatusCard = memo(
     const hasFailed = failed > 0;
     const isActive = processing > 0;
     const isQueuedOnly = !isActive && pending > 0;
-    const tone = healthTone(hasFailed ? 'unhealthy' : 'healthy');
+    const tone = healthTone(
+      hasFailed ? 'unhealthy' : 'healthy',
+      KPI_ICON_TONES.pipeline,
+    );
 
     const search = hasFailed
       ? { status: 'FAILED' as const }
