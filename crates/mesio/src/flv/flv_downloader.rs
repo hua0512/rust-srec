@@ -346,7 +346,7 @@ impl FlvDownloader {
                 stream_token,
                 None,
                 events.dropped_counter(),
-                Some(reader_handle),
+                reader_handle,
             ),
         })
     }

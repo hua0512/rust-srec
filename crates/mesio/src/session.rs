@@ -116,14 +116,22 @@ pub struct DownloadSession<T> {
     pub handle: DownloadHandle,
 }
 
+/// How a download session ended, reported by [`DownloadHandle::join`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum DownloadTerminal {
-    /// Protocol-level authoritative end (HLS `#EXT-X-ENDLIST` or static/ended DASH presentation).
+    /// The source declared the end: HLS `#EXT-X-ENDLIST`, or a static or
+    /// ended DASH presentation.
     AuthoritativeEnd,
-    /// Transport stream reached EOF without a protocol-level end marker (such as HTTP-FLV close).
+    /// The FLV connection closed without an error. FLV has no end marker, so
+    /// this is how a finished FLV stream ends; HLS and DASH never report it.
     EndOfInput,
+    /// The session was cancelled through its handle or its cancellation
+    /// token.
     Cancelled,
+    /// The consumer dropped the `items` stream before the session ended.
     DownstreamClosed,
+    /// An engine task failed after the session started; the reason is also
+    /// the last error on `items` when one could be delivered.
     PipelineError(Arc<str>),
 }
 
@@ -199,7 +207,7 @@ pub struct DownloadHandle {
     cancel: CancellationToken,
     metrics: Arc<Mutex<Option<Arc<PerformanceMetrics>>>>,
     dropped_events: Arc<AtomicU64>,
-    lifecycle: Option<SharedLifecycle>,
+    lifecycle: SharedLifecycle,
 }
 
 impl DownloadHandle {
@@ -207,13 +215,13 @@ impl DownloadHandle {
         cancel: CancellationToken,
         metrics: Option<Arc<PerformanceMetrics>>,
         dropped_events: Arc<AtomicU64>,
-        lifecycle: Option<JoinHandle<DownloadTerminal>>,
+        lifecycle: JoinHandle<DownloadTerminal>,
     ) -> Self {
         Self {
             cancel,
             metrics: Arc::new(Mutex::new(metrics)),
             dropped_events,
-            lifecycle: lifecycle.map(share_lifecycle),
+            lifecycle: share_lifecycle(lifecycle),
         }
     }
 
@@ -221,13 +229,13 @@ impl DownloadHandle {
         cancel: CancellationToken,
         metrics: Arc<Mutex<Option<Arc<PerformanceMetrics>>>>,
         dropped_events: Arc<AtomicU64>,
-        lifecycle: Option<JoinHandle<DownloadTerminal>>,
+        lifecycle: JoinHandle<DownloadTerminal>,
     ) -> Self {
         Self {
             cancel,
             metrics,
             dropped_events,
-            lifecycle: lifecycle.map(share_lifecycle),
+            lifecycle: share_lifecycle(lifecycle),
         }
     }
 
@@ -255,47 +263,40 @@ impl DownloadHandle {
     }
 
     /// Waits for the session's background lifecycle task to finish and returns
-    /// its terminal outcome.
+    /// how the session ended.
     ///
     /// Safe to call repeatedly or from cloned handles: every call observes the
     /// same result, and dropping an in-progress `join()` future (for example on
-    /// timeout) leaves the underlying lifecycle intact for later calls.
-    pub async fn join(&self) -> Option<Result<DownloadTerminal, DownloadError>> {
-        let lifecycle = self.lifecycle.clone()?;
-        Some(lifecycle.await.map_err(|reason| DownloadError::Internal {
-            reason: reason.to_string(),
-        }))
+    /// timeout) leaves the underlying lifecycle intact for later calls. Fails
+    /// with `DownloadError::Internal` only if the lifecycle task panicked.
+    pub async fn join(&self) -> Result<DownloadTerminal, DownloadError> {
+        self.lifecycle
+            .clone()
+            .await
+            .map_err(|reason| DownloadError::Internal {
+                reason: reason.to_string(),
+            })
     }
 
     /// Waits for the session's lifecycle task to finish within `grace`.
     ///
     /// If the session has not already been cancelled and is still running after
-    /// `grace`, cancels it and waits up to `grace` more. Returns `Ok(None)`
-    /// when the handle has no lifecycle task, or `Err(DownloadError::Timeout)`
-    /// if the lifecycle does not finish in time.
-    pub async fn settle_within(
-        &self,
-        grace: Duration,
-    ) -> Result<Option<DownloadTerminal>, DownloadError> {
-        if self.lifecycle.is_none() {
-            return Ok(None);
-        }
+    /// `grace`, cancels it and waits up to `grace` more. Fails with
+    /// `DownloadError::Timeout` if the lifecycle does not finish in time.
+    pub async fn settle_within(&self, grace: Duration) -> Result<DownloadTerminal, DownloadError> {
         let already_cancelled = self.is_cancelled();
         match tokio::time::timeout(grace, self.join()).await {
-            Ok(Some(res)) => res.map(Some),
-            Ok(None) => Ok(None),
+            Ok(result) => result,
             Err(_) if !already_cancelled => {
                 self.cancel();
-                match tokio::time::timeout(grace, self.join()).await {
-                    Ok(Some(res)) => res.map(Some),
-                    Ok(None) => Ok(None),
-                    Err(_) => Err(DownloadError::Timeout {
+                tokio::time::timeout(grace, self.join())
+                    .await
+                    .map_err(|_| DownloadError::Timeout {
                         reason: format!(
                             "download session did not finish within {}ms after cancellation",
                             grace.as_millis()
                         ),
-                    }),
-                }
+                    })?
             }
             Err(_) => Err(DownloadError::Timeout {
                 reason: format!(
@@ -439,23 +440,13 @@ pub(crate) trait MediaEngine: Send + Sync + 'static {
     ) -> impl Future<Output = Result<DownloadSession<Self::Item>, DownloadError>> + Send;
 }
 
-#[derive(Debug, Clone)]
+/// Per-protocol settings for [`MesioDownloader`]. A session is cancelled
+/// through its request's `cancel` token or its [`DownloadHandle`].
+#[derive(Debug, Clone, Default)]
 pub struct MesioConfig {
     pub flv: FlvProtocolConfig,
     pub hls: HlsConfig,
     pub dash: DashConfig,
-    pub token: CancellationToken,
-}
-
-impl Default for MesioConfig {
-    fn default() -> Self {
-        Self {
-            flv: FlvProtocolConfig::default(),
-            hls: HlsConfig::default(),
-            dash: DashConfig::default(),
-            token: CancellationToken::new(),
-        }
-    }
 }
 
 #[derive(Default)]
@@ -654,9 +645,6 @@ impl MesioDownloader {
     }
 
     fn apply_defaults(&self, request: &mut DownloadRequest) {
-        if request.cancel.is_none() {
-            request.cancel = Some(self.config.token.clone());
-        }
         if request.cache.is_none() {
             request.cache = self.cache.clone();
         }
@@ -697,10 +685,7 @@ impl MesioDownloader {
         E: MediaEngine<Item = HlsData>,
         F: Fn() -> Result<E, DownloadError> + Send + 'static,
     {
-        let parent_token = request
-            .cancel
-            .clone()
-            .unwrap_or_else(|| self.config.token.clone());
+        let parent_token = request.cancel.clone().unwrap_or_default();
         let session_token = parent_token.child_token();
         let (events, event_stream) = EventSink::channel(event_capacity);
         let dropped_counter = events.dropped_counter();
@@ -734,7 +719,7 @@ impl MesioDownloader {
             session_token,
             active_metrics,
             dropped_counter,
-            Some(lifecycle),
+            lifecycle,
         );
 
         Ok(DownloadSession {
@@ -849,7 +834,7 @@ impl Failover {
                         // both are gone.
                         drop(items);
                         handle.cancel();
-                        if let Some(Err(error)) = handle.join().await {
+                        if let Err(error) = handle.join().await {
                             debug!(protocol = name, error = %crate::redact::redact_diagnostic(&error), "attempt failed after downstream closed");
                         }
                         if let Err(error) = event_task.await {
@@ -877,13 +862,9 @@ impl Failover {
 
         drop(items);
         handle.cancel();
-        if let Some(joined) = handle.join().await {
-            match joined {
-                Ok(joined_terminal) => terminal = joined_terminal,
-                Err(err) => {
-                    failed = Some(err);
-                }
-            }
+        match handle.join().await {
+            Ok(joined_terminal) => terminal = joined_terminal,
+            Err(err) => failed = Some(err),
         }
         if let Err(error) = event_task.await {
             warn!(protocol = name, error = %crate::redact::redact_diagnostic(&error), "event forwarding task failed");
@@ -1195,7 +1176,15 @@ mod tests {
             Ok(DownloadSession {
                 items: Box::pin(items),
                 events: Box::pin(futures::stream::empty()),
-                handle: DownloadHandle::new(cancel, None, Arc::new(AtomicU64::new(0)), None),
+                handle: DownloadHandle::new(
+                    cancel.clone(),
+                    None,
+                    Arc::new(AtomicU64::new(0)),
+                    tokio::spawn(async move {
+                        cancel.cancelled().await;
+                        DownloadTerminal::Cancelled
+                    }),
+                ),
             })
         }
     }
@@ -1309,7 +1298,7 @@ mod tests {
                 CancellationToken::new(),
                 None,
                 inner_sink.dropped_counter(),
-                None,
+                tokio::spawn(async { DownloadTerminal::EndOfInput }),
             ),
         };
         let source = SelectedSource {
@@ -1388,8 +1377,7 @@ mod tests {
         let cancel = CancellationToken::new();
         let (tx, rx) = tokio::sync::oneshot::channel::<DownloadTerminal>();
         let lifecycle = tokio::spawn(async move { rx.await.unwrap() });
-        let handle =
-            DownloadHandle::new(cancel, None, Arc::new(AtomicU64::new(0)), Some(lifecycle));
+        let handle = DownloadHandle::new(cancel, None, Arc::new(AtomicU64::new(0)), lifecycle);
         let clone = handle.clone();
 
         // Timing out on one join must not consume or detach the lifecycle.
@@ -1402,15 +1390,15 @@ mod tests {
         tx.send(DownloadTerminal::AuthoritativeEnd).unwrap();
 
         assert_eq!(
-            handle.join().await.unwrap().unwrap(),
+            handle.join().await.unwrap(),
             DownloadTerminal::AuthoritativeEnd
         );
         assert_eq!(
-            handle.join().await.unwrap().unwrap(),
+            handle.join().await.unwrap(),
             DownloadTerminal::AuthoritativeEnd
         );
         assert_eq!(
-            clone.join().await.unwrap().unwrap(),
+            clone.join().await.unwrap(),
             DownloadTerminal::AuthoritativeEnd
         );
     }
@@ -1424,14 +1412,13 @@ mod tests {
             task_cancel.cancelled().await;
             DownloadTerminal::Cancelled
         });
-        let handle =
-            DownloadHandle::new(cancel, None, Arc::new(AtomicU64::new(0)), Some(lifecycle));
+        let handle = DownloadHandle::new(cancel, None, Arc::new(AtomicU64::new(0)), lifecycle);
         assert_eq!(
             handle
                 .settle_within(Duration::from_millis(30))
                 .await
                 .unwrap(),
-            Some(DownloadTerminal::Cancelled)
+            DownloadTerminal::Cancelled
         );
         assert!(handle.is_cancelled());
 
@@ -1442,12 +1429,8 @@ mod tests {
             DownloadTerminal::Cancelled
         });
         let abort_guard = stuck_task.abort_handle();
-        let stuck = DownloadHandle::new(
-            stuck_cancel,
-            None,
-            Arc::new(AtomicU64::new(0)),
-            Some(stuck_task),
-        );
+        let stuck =
+            DownloadHandle::new(stuck_cancel, None, Arc::new(AtomicU64::new(0)), stuck_task);
         let result = stuck.settle_within(Duration::from_millis(20)).await;
         abort_guard.abort();
         assert!(matches!(result, Err(DownloadError::Timeout { .. })));

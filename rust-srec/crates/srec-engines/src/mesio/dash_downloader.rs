@@ -5,7 +5,6 @@
 //! so it is processed and written by [`super::segmented::SegmentedRecorder`]
 //! under the DASH label.
 
-use mesio::flv::FlvProtocolConfig;
 use mesio::{DownloadError, DownloadRequest, MesioConfig, MesioDownloader, ProtocolSelection};
 use std::sync::Arc;
 
@@ -55,10 +54,8 @@ impl DashDownloader {
             ))
         })?;
         let downloader = MesioDownloader::new(MesioConfig {
-            hls: Default::default(),
-            flv: FlvProtocolConfig::default(),
             dash: dash_config,
-            token: token.clone(),
+            ..MesioConfig::default()
         });
 
         let request = DownloadRequest::from_url(&config.url)

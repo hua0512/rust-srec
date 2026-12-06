@@ -5,9 +5,7 @@
 
 use std::sync::Arc;
 
-use mesio::flv::FlvProtocolConfig;
 use mesio::{DownloadRequest, MesioConfig, MesioDownloader, ProtocolSelection};
-use tokio_util::sync::CancellationToken;
 
 use super::classify_download_error;
 use super::config::build_hls_config;
@@ -38,15 +36,13 @@ impl HlsDownloader {
     }
 
     /// Create a `MesioDownloader` with the configured HLS settings.
-    fn create_downloader(&self, token: CancellationToken) -> MesioDownloader {
+    fn create_downloader(&self) -> MesioDownloader {
         let config = self.handle.config_snapshot();
         let hls_config = build_hls_config(&config, &self.engine_config);
 
         MesioDownloader::new(MesioConfig {
             hls: hls_config,
-            flv: FlvProtocolConfig::default(),
-            dash: Default::default(),
-            token,
+            ..MesioConfig::default()
         })
     }
 
@@ -56,7 +52,7 @@ impl HlsDownloader {
     pub(super) async fn run(self) -> std::result::Result<DownloadStats, MesioFailure> {
         let token = self.handle.cancellation_token.child_token();
 
-        let downloader = self.create_downloader(token.clone());
+        let downloader = self.create_downloader();
 
         let url = self.handle.config_snapshot().url;
 

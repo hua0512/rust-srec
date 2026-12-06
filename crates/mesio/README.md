@@ -114,7 +114,8 @@ while let Some(item) = session.items.next().await {
 
 ## Configuration
 
-Use `MesioConfig` for protocol configuration and cancellation defaults.
+Use `MesioConfig` for per-protocol configuration. Cancel a download through the
+token passed to `DownloadRequest::with_cancel` or through its `handle`.
 `FlvProtocolConfig`, `HlsConfig`, and `DashConfig` are plain data structs with
 `Default` and `.validate()`.
 

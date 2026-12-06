@@ -87,6 +87,8 @@ impl SessionCleanup {
         spans::summarize_dropped_events(&self.handle, &self.span);
     }
 
+    /// Settles the session; `None` when it did not finish within the
+    /// settlement window.
     async fn join_session(
         &self,
         cancel_immediately: bool,
@@ -95,7 +97,7 @@ impl SessionCleanup {
             self.handle.cancel();
         }
         match self.handle.settle_within(SESSION_SETTLEMENT_TIMEOUT).await {
-            Ok(terminal) => terminal.map(Ok),
+            Ok(terminal) => Some(Ok(terminal)),
             Err(DownloadError::Timeout { .. }) => {
                 warn!("download session did not finish within the settlement window");
                 None
@@ -176,7 +178,6 @@ pub async fn process_inputs(
         flv: config.flv_config.clone().unwrap_or_default(),
         hls: config.hls_config.clone().unwrap_or_default(),
         dash: config.dash_config.clone().unwrap_or_default(),
-        token: token.clone(),
     });
 
     // Process each input

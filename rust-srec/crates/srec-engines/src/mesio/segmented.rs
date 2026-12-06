@@ -94,7 +94,7 @@ async fn next_initial_item<T>(
 /// engine task failed after the last item was produced.
 pub(super) struct SessionLifecycle {
     cancel: Box<dyn Fn() + Send + Sync>,
-    join: BoxFuture<'static, Option<Result<DownloadTerminal, DownloadError>>>,
+    join: BoxFuture<'static, Result<DownloadTerminal, DownloadError>>,
 }
 
 impl From<mesio::DownloadHandle> for SessionLifecycle {
@@ -116,8 +116,6 @@ enum SessionEnd {
     Stopped,
     /// An engine task failed or panicked.
     Failed(String),
-    /// The session reported nothing (its lifecycle was already joined).
-    Unreported,
     /// The session did not finish within the settlement window.
     TimedOut,
 }
@@ -149,17 +147,14 @@ impl SessionLifecycle {
             Err(_) => return SessionEnd::TimedOut,
         };
         match joined {
-            None => SessionEnd::Unreported,
-            Some(Ok(DownloadTerminal::AuthoritativeEnd)) => SessionEnd::AuthoritativeEnd,
-            Some(Ok(
+            Ok(DownloadTerminal::AuthoritativeEnd) => SessionEnd::AuthoritativeEnd,
+            Ok(
                 DownloadTerminal::EndOfInput
                 | DownloadTerminal::Cancelled
                 | DownloadTerminal::DownstreamClosed,
-            )) => SessionEnd::Stopped,
-            Some(Ok(DownloadTerminal::PipelineError(reason))) => {
-                SessionEnd::Failed(reason.to_string())
-            }
-            Some(Err(error)) => SessionEnd::Failed(error.to_string()),
+            ) => SessionEnd::Stopped,
+            Ok(DownloadTerminal::PipelineError(reason)) => SessionEnd::Failed(reason.to_string()),
+            Err(error) => SessionEnd::Failed(error.to_string()),
         }
     }
 }
@@ -693,7 +688,7 @@ mod tests {
                 hls_stream,
                 first_segment,
                 "ts",
-                scripted_lifecycle(None).0,
+                scripted_lifecycle(Ok(DownloadTerminal::Cancelled)).0,
                 reporter,
             )
             .await;
@@ -730,7 +725,7 @@ mod tests {
     /// A session lifecycle that reports `joined` and records whether it was
     /// cancelled.
     fn scripted_lifecycle(
-        joined: Option<Result<DownloadTerminal, DownloadError>>,
+        joined: Result<DownloadTerminal, DownloadError>,
     ) -> (SessionLifecycle, Arc<AtomicBool>) {
         let cancelled = Arc::new(AtomicBool::new(false));
         let cancelled_by = Arc::clone(&cancelled);
@@ -823,9 +818,9 @@ mod tests {
 
     #[tokio::test]
     async fn end_of_stream_with_a_failed_session_is_a_processing_failure() {
-        let (lifecycle, cancelled) = scripted_lifecycle(Some(Ok(DownloadTerminal::PipelineError(
+        let (lifecycle, cancelled) = scripted_lifecycle(Ok(DownloadTerminal::PipelineError(
             Arc::from("DASH assembler task failed"),
-        ))));
+        )));
         let (result, terminal) = record_raw(
             SegmentedProtocol::Dash,
             ended_items(),
@@ -850,9 +845,9 @@ mod tests {
         );
 
         // A panicked lifecycle task is a failure too.
-        let (lifecycle, _) = scripted_lifecycle(Some(Err(DownloadError::Internal {
+        let (lifecycle, _) = scripted_lifecycle(Err(DownloadError::Internal {
             reason: "download lifecycle task failed: panicked".to_string(),
-        })));
+        }));
         let (result, terminal) = record_raw(
             SegmentedProtocol::Dash,
             ended_items(),
@@ -876,9 +871,9 @@ mod tests {
     #[tokio::test]
     async fn cancellation_keeps_its_outcome_whatever_the_session_reports() {
         let parent = CancellationToken::new();
-        let (lifecycle, cancelled) = scripted_lifecycle(Some(Ok(DownloadTerminal::PipelineError(
+        let (lifecycle, cancelled) = scripted_lifecycle(Ok(DownloadTerminal::PipelineError(
             Arc::from("task failed while stopping"),
-        ))));
+        )));
         let stop = parent.clone();
         let cancel_on_poll = futures::stream::poll_fn(move |_| {
             stop.cancel();
@@ -921,12 +916,7 @@ mod tests {
         assert_eq!(conclude(&ended, typed.clone(), &failed).0, typed);
 
         // An end the session cannot confirm is not authoritative.
-        for end in [
-            SessionEnd::Stopped,
-            SessionEnd::TimedOut,
-            SessionEnd::Unreported,
-            failed.clone(),
-        ] {
+        for end in [SessionEnd::Stopped, SessionEnd::TimedOut, failed.clone()] {
             assert_eq!(
                 conclude(&ended, None, &end).1,
                 EngineEndSignal::CleanDisconnect,
@@ -960,7 +950,7 @@ mod tests {
     /// A lifecycle whose join is `join` and whose cancel records when it was
     /// called and cancels `session`.
     fn timed_lifecycle(
-        join: impl std::future::Future<Output = Option<Result<DownloadTerminal, DownloadError>>>
+        join: impl std::future::Future<Output = Result<DownloadTerminal, DownloadError>>
         + Send
         + 'static,
         session: CancellationToken,
@@ -1006,7 +996,7 @@ mod tests {
             let (lifecycle, cancelled_at) = timed_lifecycle(
                 async {
                     tokio::time::sleep(Duration::from_millis(1500)).await;
-                    Some(Ok(DownloadTerminal::AuthoritativeEnd))
+                    Ok(DownloadTerminal::AuthoritativeEnd)
                 },
                 CancellationToken::new(),
             );
@@ -1099,9 +1089,9 @@ mod tests {
         let (lifecycle, _) = timed_lifecycle(
             async move {
                 stopped.cancelled().await;
-                Some(Ok(DownloadTerminal::PipelineError(Arc::from(
+                Ok(DownloadTerminal::PipelineError(Arc::from(
                     "DASH assembler task failed",
-                ))))
+                )))
             },
             engine,
         );
@@ -1169,7 +1159,7 @@ mod tests {
                 join: Box::pin(async move {
                     session_wait.cancelled().await;
                     joined_flag.store(true, Ordering::Relaxed);
-                    None
+                    Ok(DownloadTerminal::Cancelled)
                 }),
             };
             (lifecycle, cancelled, joined)
@@ -1254,9 +1244,9 @@ mod tests {
         let (_temp, parent, recorder, mut event_rx) = make_recorder();
         let child = parent.child_token();
         let (session_event_tx, session_events) = make_event_stream();
-        let (lifecycle, cancelled) = scripted_lifecycle(Some(Ok(DownloadTerminal::PipelineError(
+        let (lifecycle, cancelled) = scripted_lifecycle(Ok(DownloadTerminal::PipelineError(
             Arc::from("DASH assembler panicked before first segment"),
-        ))));
+        )));
         let failure = recorder
             .record(
                 SegmentedProtocol::Dash,

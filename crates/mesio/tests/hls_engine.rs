@@ -1540,7 +1540,7 @@ async fn mesio_downloader_hls_sources_report_a_drop_while_waiting_for_media() {
         .await
         .expect("failover task finishes after the consumer drops items");
     assert!(
-        matches!(joined, Some(Ok(DownloadTerminal::DownstreamClosed))),
+        matches!(joined, Ok(DownloadTerminal::DownstreamClosed)),
         "{joined:?}"
     );
 }
@@ -1595,7 +1595,7 @@ async fn mesio_downloader_hls_sources_finish_when_consumer_drops_items() {
         .await
         .expect("failover task finishes after the consumer drops items");
     assert!(
-        matches!(joined, Some(Ok(DownloadTerminal::DownstreamClosed))),
+        matches!(joined, Ok(DownloadTerminal::DownstreamClosed)),
         "{joined:?}"
     );
     tokio::time::timeout(Duration::from_secs(5), async {
@@ -1673,7 +1673,7 @@ async fn flv_session_cancelled_while_its_items_are_not_read_still_finishes() {
         .await
         .expect("the reader ends once cancelled");
     assert!(
-        matches!(joined, Some(Ok(DownloadTerminal::Cancelled))),
+        matches!(joined, Ok(DownloadTerminal::Cancelled)),
         "{joined:?}"
     );
     drop(session.items);
@@ -1720,7 +1720,7 @@ async fn flv_downloader_streams_enhanced_av1_tags() {
         .await
         .expect("FLV reader settles on EOF");
     assert!(
-        matches!(terminal, Some(Ok(DownloadTerminal::EndOfInput))),
+        matches!(terminal, Ok(DownloadTerminal::EndOfInput)),
         "{terminal:?}"
     );
 }
@@ -1874,7 +1874,7 @@ async fn hls_download_handle_join_reports_authoritative_end() {
     }
 
     assert_eq!(
-        handle.join().await.expect("join handle").expect("join ok"),
+        handle.join().await.expect("join ok"),
         DownloadTerminal::AuthoritativeEnd
     );
 }
@@ -1907,7 +1907,6 @@ async fn read_then_join(base: &str) -> (Option<DownloadError>, DownloadTerminal)
     let terminal = tokio::time::timeout(Duration::from_secs(5), handle.join())
         .await
         .expect("the session settles")
-        .expect("join handle")
         .expect("join ok");
     (error, terminal)
 }

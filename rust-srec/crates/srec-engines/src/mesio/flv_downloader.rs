@@ -52,15 +52,13 @@ impl FlvDownloader {
     }
 
     /// Create a MesioDownloader with the configured settings.
-    fn create_downloader(&self, token: CancellationToken) -> MesioDownloader {
+    fn create_downloader(&self) -> MesioDownloader {
         let config = self.handle.config_snapshot();
         let flv_config = build_flv_config(&config, &self.engine_config);
 
         MesioDownloader::new(MesioConfig {
-            hls: mesio::hls::HlsConfig::default(),
             flv: flv_config,
-            dash: Default::default(),
-            token,
+            ..MesioConfig::default()
         })
     }
 
@@ -78,7 +76,7 @@ impl FlvDownloader {
     pub(super) async fn run(self) -> std::result::Result<DownloadStats, MesioFailure> {
         let token = self.handle.cancellation_token.child_token();
 
-        let downloader = self.create_downloader(token.clone());
+        let downloader = self.create_downloader();
 
         let url = self.handle.config_snapshot().url;
 
@@ -205,7 +203,7 @@ impl FlvDownloader {
             session_handle.cancel();
             let budget = self.handle.graceful_stop_budget(TASK_SETTLEMENT_TIMEOUT);
             match session_handle.settle_within(budget).await {
-                Ok(Some(DownloadTerminal::PipelineError(reason))) => {
+                Ok(DownloadTerminal::PipelineError(reason)) => {
                     let reason = sanitize_engine_message(&reason, config.managed_credentials);
                     warn!(
                         protocol = "FLV",
@@ -250,13 +248,10 @@ impl FlvDownloader {
                     }
                 }
                 Ok(
-                    None
-                    | Some(
-                        DownloadTerminal::EndOfInput
-                        | DownloadTerminal::AuthoritativeEnd
-                        | DownloadTerminal::Cancelled
-                        | DownloadTerminal::DownstreamClosed,
-                    ),
+                    DownloadTerminal::EndOfInput
+                    | DownloadTerminal::AuthoritativeEnd
+                    | DownloadTerminal::Cancelled
+                    | DownloadTerminal::DownstreamClosed,
                 ) => {}
             }
         }

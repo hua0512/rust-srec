@@ -627,7 +627,6 @@ async fn drain(
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .expect("lifecycle finishes")
-        .expect("lifecycle handle")
         .expect("lifecycle joins");
     assert_eq!(handle.dropped_events(), 0, "event counts are complete");
     (out, error, log.finish().await, terminal)
@@ -827,7 +826,6 @@ async fn live_number_template_follows_the_clock_and_drains_when_static() {
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .unwrap()
-        .unwrap()
         .unwrap();
 
     assert_eq!(terminal, DownloadTerminal::AuthoritativeEnd);
@@ -897,6 +895,7 @@ async fn duration_template_advances_with_the_clock_without_mpd_updates() {
     drop(items);
     tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
+        .unwrap()
         .unwrap();
     let events = log.finish().await;
     assert_eq!(origin.hits("manifest.mpd"), 1, "never refreshed");
@@ -971,7 +970,6 @@ async fn timeline_generations_are_planned_once_across_mpd_updates() {
     assert!(read_until(&mut items, &mut out, |_| false).await.is_none());
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
-        .unwrap()
         .unwrap()
         .unwrap();
 
@@ -1053,7 +1051,6 @@ async fn a_number_timeline_jumping_forward_records_across_the_gap() {
     assert!(read_until(&mut items, &mut out, |_| false).await.is_none());
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
-        .unwrap()
         .unwrap()
         .unwrap();
 
@@ -1208,7 +1205,6 @@ async fn a_rate_limited_mpd_keeps_the_live_recording_going() {
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .unwrap()
-        .unwrap()
         .unwrap();
 
     assert_eq!(terminal, DownloadTerminal::AuthoritativeEnd);
@@ -1283,7 +1279,6 @@ async fn assert_rate_limited_live_segment_is_retained(track: MediaTrack) {
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .expect("lifecycle finishes")
-        .expect("lifecycle handle")
         .expect("lifecycle joins");
     assert_eq!(terminal, DownloadTerminal::AuthoritativeEnd);
     assert_eq!(handle.dropped_events(), 0, "event counts are complete");
@@ -1640,7 +1635,6 @@ async fn record_revealed_overhang_with(
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .unwrap()
-        .unwrap()
         .unwrap();
     assert_eq!(terminal, DownloadTerminal::AuthoritativeEnd);
     (out, origin)
@@ -1803,7 +1797,6 @@ async fn representation_switch_is_an_epoch_change() {
     tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .unwrap()
-        .unwrap()
         .unwrap();
 
     assert!(
@@ -1859,7 +1852,6 @@ async fn stalled_audio_does_not_hold_back_video() {
     assert!(read_until(&mut items, &mut out, |_| false).await.is_none());
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
-        .unwrap()
         .unwrap()
         .unwrap();
 
@@ -1946,7 +1938,6 @@ async fn dropping_the_stream_cancels_the_session() {
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .expect("cancellation finishes the session")
-        .unwrap()
         .unwrap();
     assert_eq!(terminal, DownloadTerminal::Cancelled);
     let fetches = origin.hits("manifest.mpd");
@@ -2105,7 +2096,6 @@ async fn cancelling_a_session_whose_consumer_stopped_reading_finishes() {
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .expect("a saturated session still finishes on cancel")
-        .unwrap()
         .unwrap();
     assert_eq!(terminal, DownloadTerminal::Cancelled);
 }
@@ -2139,7 +2129,6 @@ async fn cancelling_a_failover_session_whose_consumer_stopped_reading_finishes()
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .expect("the failover task finishes on cancel")
-        .unwrap()
         .unwrap();
     assert_eq!(terminal, DownloadTerminal::Cancelled);
 }
@@ -2745,7 +2734,6 @@ async fn alternating_live_mpd_descriptions_record_every_segment_once_in_one_epoc
     assert!(error.is_none(), "{error:?}");
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
-        .unwrap()
         .unwrap()
         .unwrap();
     assert_eq!(terminal, DownloadTerminal::AuthoritativeEnd);

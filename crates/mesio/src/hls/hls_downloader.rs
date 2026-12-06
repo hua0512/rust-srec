@@ -191,12 +191,7 @@ impl HlsDownloader {
         Ok(DownloadSession {
             items: stream,
             events: event_stream,
-            handle: DownloadHandle::new(
-                engine_token,
-                metrics,
-                events.dropped_counter(),
-                Some(lifecycle),
-            ),
+            handle: DownloadHandle::new(engine_token, metrics, events.dropped_counter(), lifecycle),
         })
     }
 }
