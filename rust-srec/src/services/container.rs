@@ -258,6 +258,11 @@ impl ServiceContainer {
         self.actor_registry.prober().credential_blocks()
     }
 
+    /// Shared unrecordable-room diagnostic store populated by the recorder prober.
+    pub(crate) fn unrecordable_rooms(&self) -> &Arc<crate::monitor::UnrecordableRooms> {
+        self.actor_registry.prober().unrecordable_rooms()
+    }
+
     /// True only after initialization confirmed every persistent recovery phase.
     /// Resumed jobs need not finish: their durable ownership has been restored.
     pub(crate) fn startup_recovery_complete(&self) -> bool {

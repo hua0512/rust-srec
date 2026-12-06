@@ -21,4 +21,4 @@ pub use qr_login::{
     QrGenerateResponse, QrLoginError, QrPollResult, QrPollStatus, generate_qr, poll_qr,
 };
 pub use token_refresh::{RefreshedTokens, TokenRefreshError, refresh_token, validate_token};
-pub use utils::generate_fake_buvid3;
+pub use utils::{check_response, generate_fake_buvid3, rate_limit_error};

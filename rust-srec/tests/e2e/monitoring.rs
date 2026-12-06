@@ -6,6 +6,8 @@
 
 use serde_json::{Value, json};
 
+use crate::download_progress::ws_message::Payload;
+use crate::sockets::{next_payload, query_socket};
 use crate::support::{
     FakePlatform, Seed, TestApp, WAIT, eventually, id_of, millis, now_ms, seeded_streamer,
 };
@@ -76,12 +78,60 @@ async fn fatal_platform_answers_stop_monitoring_until_the_error_is_cleared() {
     ];
     let control = fake.room("control");
     let control_id = watch(&app, &token, "Control", control.url()).await;
+    let mut socket = query_socket(&app, "/api/downloads/ws", &token).await;
+    next_payload(&mut socket, "initial downloads snapshot", |payload| {
+        matches!(payload, Payload::Snapshot(_)).then_some(())
+    })
+    .await;
+
+    // Non-fatal unrecordable rooms stay NOT_LIVE, keep polling, surface their
+    // diagnostic on REST/check-history/WS, and clear once the restriction lifts.
+    let locked_until_ms = now_ms() + 3_600_000;
+    let locked_room = fake.room("unrecordable-locked");
+    locked_room.set_unrecordable(false, "banned", Some(locked_until_ms));
+    let locked_id = watch(&app, &token, "Locked", locked_room.url()).await;
+
+    let drm_room = fake.room("unrecordable-drm");
+    drm_room.set_unrecordable(true, "drm_protected", None);
+    let drm_id = watch(&app, &token, "Drm", drm_room.url()).await;
+
     let mut watched = Vec::new();
     for (kind, ..) in cases {
         let room = fake.room(kind);
         room.set_error(kind, "the platform says no");
         watched.push((room.clone(), watch(&app, &token, kind, room.url()).await));
     }
+
+    let (mut locked_ws, mut drm_ws) = (None, None);
+    tokio::time::timeout(WAIT, async {
+        while locked_ws.is_none() || drm_ws.is_none() {
+            next_payload(&mut socket, "unrecordable check frame", |payload| {
+                let Payload::StreamerCheckRecorded(recorded) = payload else {
+                    return None;
+                };
+                if recorded.streamer_id == locked_id && !recorded.unrecordable_reason.is_empty() {
+                    locked_ws = Some(recorded);
+                    return Some(());
+                }
+                if recorded.streamer_id == drm_id && !recorded.unrecordable_reason.is_empty() {
+                    drm_ws = Some(recorded);
+                    return Some(());
+                }
+                None
+            })
+            .await;
+        }
+    })
+    .await
+    .expect("timed out waiting for unrecordable StreamerCheckRecorded frames");
+    let locked_ws = locked_ws.expect("locked ws frame");
+    assert_eq!(locked_ws.outcome, "offline");
+    assert_eq!(locked_ws.unrecordable_reason, "banned");
+    assert_eq!(locked_ws.unrecordable_until_ms, locked_until_ms);
+    let drm_ws = drm_ws.expect("drm ws frame");
+    assert_eq!(drm_ws.outcome, "offline");
+    assert_eq!(drm_ws.unrecordable_reason, "drm_protected");
+    assert_eq!(drm_ws.unrecordable_until_ms, 0);
 
     for ((kind, state, _, last_error), (_, id)) in cases.iter().zip(&watched) {
         let stopped = eventually(WAIT, &format!("{kind} to stop monitoring"), || async {
@@ -117,6 +167,51 @@ async fn fatal_platform_answers_stop_monitoring_until_the_error_is_cleared() {
         assert_eq!(history[0]["fatal_kind"], *fatal_kind, "{kind}");
         assert!(history[0]["error_message"].is_null(), "{kind}");
     }
+
+    // Unlike fatal rooms, unrecordable rooms kept polling in NOT_LIVE and
+    // expose their diagnostic on both streamer REST responses and check history.
+    assert!(fake.requests_to(&locked_room, "status").len() >= 2);
+    assert!(fake.requests_to(&drm_room, "status").len() >= 2);
+
+    let locked = app.streamer(&token, &locked_id).await;
+    assert_eq!(locked["state"], "NOT_LIVE");
+    assert_eq!(locked["unrecordable"]["reason"], "banned");
+    assert_eq!(millis(&locked["unrecordable"]["until"]), locked_until_ms);
+    let locked_history = app.checks(&token, &locked_id).await;
+    assert_eq!(locked_history[0]["outcome"], "offline");
+    assert_eq!(locked_history[0]["unrecordable_reason"], "banned");
+    assert_eq!(
+        millis(&locked_history[0]["unrecordable_until"]),
+        locked_until_ms
+    );
+
+    let drm = app.streamer(&token, &drm_id).await;
+    assert_eq!(drm["state"], "NOT_LIVE");
+    assert_eq!(drm["unrecordable"]["reason"], "drm_protected");
+    assert!(drm["unrecordable"]["until"].is_null());
+    let drm_history = app.checks(&token, &drm_id).await;
+    assert_eq!(drm_history[0]["outcome"], "offline");
+    assert_eq!(drm_history[0]["unrecordable_reason"], "drm_protected");
+    assert!(drm_history[0]["unrecordable_until"].is_null());
+
+    // Lifting the restriction clears `unrecordable` on the next poll, and
+    // disabling an unrecordable streamer clears it immediately.
+    locked_room.set_offline();
+    eventually(WAIT, "lifted restriction to clear unrecordable", || async {
+        app.streamer(&token, &locked_id).await["unrecordable"]
+            .is_null()
+            .then_some(())
+    })
+    .await;
+    let disabled_drm = app
+        .put(
+            &format!("/api/streamers/{drm_id}"),
+            &token,
+            &json!({ "enabled": false }),
+        )
+        .await
+        .ok();
+    assert!(disabled_drm["unrecordable"].is_null());
 
     // Clearing the error of a fatally stopped streamer monitors it again. The
     // monitor shares one result between checks of a streamer that start

@@ -294,9 +294,10 @@ async fn resolve_managed_config(
 
 async fn parse_one(
     state: &ParseRouteState,
-    request: ParseUrlRequest,
+    mut request: ParseUrlRequest,
     principal: &str,
 ) -> ApiResult<ParseUrlResponse> {
+    request.url = crate::domain::StreamerUrl::normalize_user_input(&request.url);
     validate_parse_request(&request)?;
     let deadline = OperationDeadline::default();
     tokio::time::timeout_at(deadline.instant(), async {
@@ -329,8 +330,9 @@ async fn parse_one(
 
 async fn parse_metadata_one(
     state: &ParseRouteState,
-    request: ParseUrlRequest,
+    mut request: ParseUrlRequest,
 ) -> ApiResult<ParseMetadataResponse> {
+    request.url = crate::domain::StreamerUrl::normalize_user_input(&request.url);
     validate_parse_request(&request)?;
     let deadline = OperationDeadline::default();
     tokio::time::timeout_at(deadline.instant(), async {
@@ -622,7 +624,7 @@ async fn execute_managed_extract(
                         .filter(|cookies| !cookies.is_empty())
                         .cloned();
                     Ok(crate::credentials::Extracted {
-                        preserve_health: !media.is_live,
+                        preserve_health: !media.is_live || media.unrecordable.is_some(),
                         value: media,
                         session_cookies,
                     })
@@ -865,8 +867,9 @@ pub async fn parse_url_batch(
 )]
 pub async fn resolve_url(
     State(state): State<ParseRouteState>,
-    ApiJson(request): ApiJson<crate::api::models::ResolveUrlRequest>,
+    ApiJson(mut request): ApiJson<crate::api::models::ResolveUrlRequest>,
 ) -> ApiResult<(HeaderMap, Json<crate::api::models::ResolveUrlResponse>)> {
+    request.url = crate::domain::StreamerUrl::normalize_user_input(&request.url);
     let deadline = OperationDeadline::default();
     let response = tokio::time::timeout_at(deadline.instant(), async {
         // Managed sources resolve every stream during parse; resolving one here

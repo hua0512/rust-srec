@@ -160,6 +160,8 @@ pub struct ApiServices {
     pub proxies: Arc<crate::proxies::ProxyService>,
     /// Streamers whose latest credential acquisition found no usable account.
     pub credential_blocks: Arc<crate::credentials::CredentialBlocks>,
+    /// Streamers whose latest probe observed a non-fatal unrecordable room restriction.
+    pub unrecordable_rooms: Arc<crate::monitor::UnrecordableRooms>,
     /// Bigo's live-notification listener, for its status.
     pub bigo_notifications: Arc<crate::monitor::BigoNotifications>,
     pub playback_contexts: Arc<crate::api::playback_context::PlaybackContextService>,

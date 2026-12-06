@@ -123,12 +123,42 @@ async fn create_derives_the_platform_from_the_url_and_rejects_malformed_urls() {
     }
     assert_eq!(list_page(&app, &token, "").await["total"], 4);
 
-    // The add-streamer dialog offers exactly the config the URL belongs to.
+    // Scheme-less domain URLs default to https:// on create, update, and metadata extraction.
+    let schemeless = app
+        .create_disabled_streamer(
+            &token,
+            json!({ "name": "Schemeless", "url": "live.bilibili.com/9090" }),
+        )
+        .await;
+    assert_eq!(schemeless["url"], "https://live.bilibili.com/9090");
+    assert_eq!(schemeless["platform_config_id"], "platform-bilibili");
+    let updated = app
+        .put(
+            &format!("/api/streamers/{}", id_of(&schemeless)),
+            &token,
+            &json!({ "url": "//live.bilibili.com/9091" }),
+        )
+        .await
+        .ok();
+    assert_eq!(updated["url"], "https://live.bilibili.com/9091");
+
+    // Duplicate detection compares against the normalized URL so a scheme-less
+    // duplicate conflicts instead of slipping past validation.
+    app.post(
+        "/api/streamers",
+        &token,
+        &json!({ "name": "Dup", "url": "live.bilibili.com/9091", "enabled": false }),
+    )
+    .await
+    .assert_error(StatusCode::CONFLICT, "CONFLICT");
+
+    // The add-streamer dialog offers exactly the config the URL belongs to,
+    // including when the user omits the scheme.
     let metadata = app
         .post(
             "/api/streamers/extract-metadata",
             &token,
-            &json!({ "url": "https://live.bilibili.com/4063253/" }),
+            &json!({ "url": "live.bilibili.com/4063253/" }),
         )
         .await
         .ok();
@@ -249,6 +279,7 @@ async fn streamer_json_matches_the_frontend_schema() {
         "last_error",
         "last_live_time",
         "credential_blocked",
+        "unrecordable",
         "streamer_specific_config",
     ] {
         assert!(fresh[key].is_null(), "{key} should be null: {fresh}");

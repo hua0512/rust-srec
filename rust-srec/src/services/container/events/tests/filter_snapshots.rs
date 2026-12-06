@@ -109,7 +109,6 @@ async fn lagged_config_receiver_reconciles_snapshots_without_the_lost_filter_eve
             pipeline_manager: container.pipeline_manager.clone(),
             actor_registry: container.actor_registry.clone(),
             gpu_health_monitor: None,
-            credential_blocks: container.credential_blocks().clone(),
             logging_config: Arc::new(std::sync::OnceLock::new()),
         };
         let (events, receiver) = broadcast::channel(1);

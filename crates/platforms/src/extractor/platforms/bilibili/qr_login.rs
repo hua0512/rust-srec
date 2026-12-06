@@ -10,7 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use thiserror::Error;
 
 use super::cookie_utils::{extract_cookie_value, rebuild_cookies, urls};
-use super::utils::{TV_APPKEY, TV_APPSEC, sign_params};
+use super::utils::{TV_APPKEY, TV_APPSEC, check_response, rate_limit_error, sign_params};
 use crate::extractor::default::DEFAULT_UA;
 
 const TV_QR_GENERATE_URL: &str =
@@ -95,6 +95,10 @@ impl std::fmt::Debug for QrPollResult {
 ///
 /// Returns the URL to encode as QR code and the auth_code for polling.
 pub async fn generate_qr(client: &Client) -> Result<QrGenerateResponse, QrLoginError> {
+    generate_qr_at(client, TV_QR_GENERATE_URL).await
+}
+
+async fn generate_qr_at(client: &Client, url: &str) -> Result<QrGenerateResponse, QrLoginError> {
     let ts = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|_| QrLoginError::SystemTime)?
@@ -110,13 +114,13 @@ pub async fn generate_qr(client: &Client) -> Result<QrGenerateResponse, QrLoginE
     params.push(("sign", sign));
 
     let response = client
-        .post(TV_QR_GENERATE_URL)
+        .post(url)
         .header("User-Agent", DEFAULT_UA)
         .form(&params)
         .send()
         .await?;
 
-    let response = crate::extractor::error::ExtractorError::check_response(response)?;
+    let response = check_response(response)?;
     let body: serde_json::Value = response
         .json()
         .await
@@ -124,6 +128,9 @@ pub async fn generate_qr(client: &Client) -> Result<QrGenerateResponse, QrLoginE
 
     let code = body.get("code").and_then(|c| c.as_i64()).unwrap_or(-1);
     if code != 0 {
+        if let Some(error) = rate_limit_error(code) {
+            return Err(QrLoginError::Response(error));
+        }
         let msg = body
             .get("message")
             .and_then(|m| m.as_str())
@@ -154,6 +161,14 @@ pub async fn generate_qr(client: &Client) -> Result<QrGenerateResponse, QrLoginE
 ///
 /// Returns the poll status and, on success, the cookies and refresh_token.
 pub async fn poll_qr(client: &Client, auth_code: &str) -> Result<QrPollResult, QrLoginError> {
+    poll_qr_at(client, TV_QR_POLL_URL, auth_code).await
+}
+
+async fn poll_qr_at(
+    client: &Client,
+    url: &str,
+    auth_code: &str,
+) -> Result<QrPollResult, QrLoginError> {
     let ts = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|_| QrLoginError::SystemTime)?
@@ -170,13 +185,13 @@ pub async fn poll_qr(client: &Client, auth_code: &str) -> Result<QrPollResult, Q
     params.push(("sign", sign));
 
     let response = client
-        .post(TV_QR_POLL_URL)
+        .post(url)
         .header("User-Agent", DEFAULT_UA)
         .form(&params)
         .send()
         .await?;
 
-    let response = crate::extractor::error::ExtractorError::check_response(response)?;
+    let response = check_response(response)?;
     let body: serde_json::Value = response
         .json()
         .await
@@ -221,6 +236,9 @@ pub async fn poll_qr(client: &Client, auth_code: &str) -> Result<QrPollResult, Q
             });
         }
         _ => {
+            if let Some(error) = rate_limit_error(code) {
+                return Err(QrLoginError::Response(error));
+            }
             return Err(QrLoginError::Api(format!(
                 "Poll failed: {} ({})",
                 message, code
@@ -332,5 +350,52 @@ pub async fn poll_qr(client: &Client, auth_code: &str) -> Result<QrPollResult, Q
             refresh_token: None,
             access_token: None,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::extractor::default::default_client;
+    use crate::extractor::error::ExtractorError;
+    use crate::extractor::test_support::serve_once;
+
+    #[tokio::test]
+    async fn risk_control_maps_to_rate_limited() {
+        for (status, body, expected_code) in [
+            ("412 Precondition Failed", "{}", "412"),
+            ("200 OK", r#"{"code":-412,"message":"blocked"}"#, "-412"),
+            ("200 OK", r#"{"code":-352,"message":"risk"}"#, "-352"),
+        ] {
+            let gen_url = serve_once(status, body).await;
+            let gen_err = generate_qr_at(&default_client(), &gen_url)
+                .await
+                .unwrap_err();
+            assert!(
+                matches!(
+                    gen_err,
+                    QrLoginError::Response(ExtractorError::RateLimited {
+                        code: Some(ref code),
+                        ..
+                    }) if code == expected_code
+                ),
+                "generate_qr status={status} body={body}: {gen_err:?}"
+            );
+
+            let poll_url = serve_once(status, body).await;
+            let poll_err = poll_qr_at(&default_client(), &poll_url, "auth-code")
+                .await
+                .unwrap_err();
+            assert!(
+                matches!(
+                    poll_err,
+                    QrLoginError::Response(ExtractorError::RateLimited {
+                        code: Some(ref code),
+                        ..
+                    }) if code == expected_code
+                ),
+                "poll_qr status={status} body={body}: {poll_err:?}"
+            );
+        }
     }
 }

@@ -811,6 +811,8 @@ pub fn map_check_record_to_protobuf(record: &CheckRecord) -> WsMessage {
         viewer_count: 0,
         streams_extracted_json: String::new(),
         source: record.source.as_str().to_string(),
+        unrecordable_reason: String::new(),
+        unrecordable_until_ms: 0,
     };
 
     match &record.outcome {
@@ -833,7 +835,13 @@ pub fn map_check_record_to_protobuf(record: &CheckRecord) -> WsMessage {
                     serde_json::to_string(candidates).unwrap_or_default();
             }
         }
-        CheckOutcome::Offline => {}
+        CheckOutcome::Offline { unrecordable } => {
+            if let Some(info) = unrecordable {
+                payload.unrecordable_reason = info.reason.as_str().to_string();
+                payload.unrecordable_until_ms =
+                    info.until.map(jiff::Timestamp::as_millisecond).unwrap_or(0);
+            }
+        }
         CheckOutcome::Filtered {
             reason,
             title,

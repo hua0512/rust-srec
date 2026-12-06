@@ -44,6 +44,7 @@ pub struct StreamerRouteState {
         std::sync::Arc<dyn crate::database::repositories::StreamerCheckHistoryRepository>,
     actor_registry: std::sync::Arc<crate::recorder::ActorRegistry>,
     credential_blocks: std::sync::Arc<crate::credentials::CredentialBlocks>,
+    unrecordable_rooms: std::sync::Arc<crate::monitor::UnrecordableRooms>,
 }
 
 impl FromRef<AppState> for StreamerRouteState {
@@ -54,6 +55,7 @@ impl FromRef<AppState> for StreamerRouteState {
             streamer_check_history_repository: state.streamer_check_history_repository.clone(),
             actor_registry: state.services.actor_registry.clone(),
             credential_blocks: state.services.credential_blocks.clone(),
+            unrecordable_rooms: state.services.unrecordable_rooms.clone(),
         }
     }
 }
@@ -134,13 +136,14 @@ fn state_for_enabled(current: Option<StreamerState>, enabled: bool) -> Option<St
 
 /// Convert StreamerMetadata to StreamerResponse, carrying the streamer's
 /// stored account selection and proxy route inside its specific
-/// configuration and its credential block. A streamer that is no longer
-/// monitored shows no block: nothing would lift it.
+/// configuration and its runtime diagnostics. A streamer that is no longer
+/// monitored shows no runtime diagnostic: nothing would lift it.
 fn metadata_to_response(
     metadata: &StreamerMetadata,
     selection: Option<&crate::credentials::CredentialSelection>,
     route: Option<&crate::proxies::ProxyRoute>,
     credential_blocked: Option<crate::credentials::CredentialBlock>,
+    unrecordable: Option<crate::domain::streamer::UnrecordableInfo>,
 ) -> StreamerResponse {
     StreamerResponse {
         id: metadata.id.clone(),
@@ -157,6 +160,7 @@ fn metadata_to_response(
         avatar_url: metadata.avatar_url.clone(),
         last_live_time: metadata.last_live_time,
         credential_blocked: credential_blocked.filter(|_| metadata.is_active()),
+        unrecordable: unrecordable.filter(|_| metadata.is_active()),
         created_at: metadata.created_at,
         updated_at: metadata.updated_at,
         streamer_specific_config: crate::database::repositories::proxies::inject_document(
@@ -209,6 +213,7 @@ async fn streamer_response(
         selection.as_ref(),
         Some(&route),
         state.credential_blocks.get(&metadata.id),
+        state.unrecordable_rooms.get(&metadata.id),
     ))
 }
 
@@ -315,6 +320,15 @@ fn find_platform_config(
         .find(|config| config.platform_name.eq_ignore_ascii_case(name))
 }
 
+/// Normalize a user-supplied streamer URL (prepending `https://` for
+/// scheme-less domains) and validate it, returning both the stored form and the
+/// parsed [`StreamerUrl`].
+fn parse_user_streamer_url(raw: &str) -> ApiResult<(String, StreamerUrl)> {
+    let normalized = StreamerUrl::normalize_user_input(raw);
+    let url = StreamerUrl::new(&normalized).map_err(|e| ApiError::validation(e.to_string()))?;
+    Ok((normalized, url))
+}
+
 #[utoipa::path(
     post,
     path = "/api/streamers",
@@ -332,8 +346,7 @@ pub async fn create_streamer(
     State(state): State<StreamerRouteState>,
     ApiJson(request): ApiJson<CreateStreamerRequest>,
 ) -> ApiResult<(StatusCode, Json<StreamerResponse>)> {
-    // Validate URL format
-    let url = StreamerUrl::new(&request.url).map_err(|e| ApiError::validation(e.to_string()))?;
+    let (stored_url, url) = parse_user_streamer_url(&request.url)?;
 
     // Get streamer manager from state
     let streamer_manager = &state.streamer_manager;
@@ -343,7 +356,7 @@ pub async fn create_streamer(
     // A streamer marked deleted still owns its URL under the
     // `streamers.url COLLATE NOCASE UNIQUE` constraint until the reaper removes
     // the row, so say which of the two conflicts this is.
-    if let Some(existing) = streamer_manager.get_streamer_by_url(&request.url) {
+    if let Some(existing) = streamer_manager.get_streamer_by_url(&stored_url) {
         return Err(if existing.is_deleted() {
             ApiError::conflict("A streamer with this URL is still being removed; try again shortly")
         } else {
@@ -368,7 +381,7 @@ pub async fn create_streamer(
         platform_metadata: None,
         id: id.clone(),
         name: request.name.clone(),
-        url: request.url.clone(),
+        url: stored_url,
         platform_config_id,
         template_config_id: request.template_id.clone(),
         state: if request.enabled {
@@ -555,7 +568,14 @@ pub async fn list_streamers(
         .iter()
         .map(|s| {
             let blocked = state.credential_blocks.get(&s.id);
-            metadata_to_response(s, selections.get(&s.id), routes.get(&s.id), blocked)
+            let unrecordable = state.unrecordable_rooms.get(&s.id);
+            metadata_to_response(
+                s,
+                selections.get(&s.id),
+                routes.get(&s.id),
+                blocked,
+                unrecordable,
+            )
         })
         .collect();
 
@@ -755,11 +775,20 @@ pub async fn update_streamer(
     // Get streamer manager from state
     let streamer_manager = &state.streamer_manager;
 
+    let current = live_streamer(streamer_manager, &id)?;
+    let current_state = Some(current.state);
+
+    let parsed_url = request
+        .url
+        .as_deref()
+        .map(parse_user_streamer_url)
+        .transpose()?;
+
     // Check URL uniqueness if URL is being changed (case-insensitive). Same two
     // conflicts as `create_streamer`: a streamer marked deleted still owns its
     // URL under `streamers.url COLLATE NOCASE UNIQUE` until the reaper removes
     // the row.
-    if let Some(ref new_url) = request.url
+    if let Some((ref new_url, _)) = parsed_url
         && streamer_manager.url_exists_for_other(new_url, &id)
     {
         let retiring = streamer_manager
@@ -772,9 +801,6 @@ pub async fn update_streamer(
         });
     }
 
-    let current = live_streamer(streamer_manager, &id)?;
-    let current_state = Some(current.state);
-
     tracing::debug!(
         streamer_id = %id,
         current_state = ?current_state,
@@ -785,19 +811,23 @@ pub async fn update_streamer(
     // Re-derive the platform configuration from the incoming URL. Doing this on every request that
     // carries a `url` — not just on a change — is what lets a plain save correct a streamer whose
     // stored `platform_config_id` disagrees with its URL.
-    let platform_config_id = match request.url.as_deref() {
-        Some(new_url) => {
-            let url = StreamerUrl::new(new_url).map_err(|e| ApiError::validation(e.to_string()))?;
+    let mut url_changed = false;
+    let (normalized_url, platform_config_id) = match parsed_url {
+        Some((new_url, url)) => {
             // Case counts as a change: paths are case-sensitive on most platforms.
-            let url_changed = current.url != new_url;
+            url_changed = current.url != new_url;
             // The streamlink probe spawns a subprocess, so only pay for it when the URL changed
             // or the streamer is not already on streamlink.
             let should_probe_streamlink = url_changed
                 || !current
                     .platform_config_id
                     .eq_ignore_ascii_case("platform-streamlink");
-            match resolve_platform_for_url(&url, &state.config_service, should_probe_streamlink)
-                .await?
+            let platform_config_id = match resolve_platform_for_url(
+                &url,
+                &state.config_service,
+                should_probe_streamlink,
+            )
+            .await?
             {
                 Some(resolved) => Some(resolved.config.id),
                 // An unchanged URL that nothing claims keeps the platform it already has, so
@@ -808,9 +838,10 @@ pub async fn update_streamer(
                     ));
                 }
                 None => None,
-            }
+            };
+            (Some(new_url), platform_config_id)
         }
-        None => None,
+        None => (None, None),
     };
 
     let new_state = request
@@ -833,7 +864,7 @@ pub async fn update_streamer(
         .partial_update_streamer(StreamerUpdateParams {
             id: id.clone(),
             name: request.name,
-            url: request.url,
+            url: normalized_url,
             platform_config_id,
             template_config_id,
             priority: new_priority,
@@ -847,6 +878,10 @@ pub async fn update_streamer(
             }),
         })
         .await?;
+
+    if url_changed {
+        state.unrecordable_rooms.clear(&id);
+    }
 
     Ok(Json(streamer_response(&state, &metadata).await?))
 }
@@ -995,7 +1030,7 @@ mod tests {
             since,
         };
 
-        let response = metadata_to_response(&metadata, None, None, Some(block.clone()));
+        let response = metadata_to_response(&metadata, None, None, Some(block.clone()), None);
         let json = serde_json::to_value(&response).unwrap();
         assert_eq!(
             json["credential_blocked"],
@@ -1005,25 +1040,48 @@ mod tests {
                 "since": since,
             })
         );
+        assert!(json["unrecordable"].is_null());
         assert!(
-            serde_json::to_value(metadata_to_response(&metadata, None, None, None)).unwrap()
+            serde_json::to_value(metadata_to_response(&metadata, None, None, None, None)).unwrap()
                 ["credential_blocked"]
                 .is_null()
         );
 
-        metadata.state = StreamerState::Disabled;
-        assert!(
-            metadata_to_response(&metadata, None, None, Some(block.clone()))
-                .credential_blocked
-                .is_none()
+        let unrecordable = crate::domain::streamer::UnrecordableInfo {
+            reason: crate::domain::streamer::UnrecordableReason::Banned,
+            until: Some(since),
+        };
+        let diag_json = serde_json::to_value(metadata_to_response(
+            &metadata,
+            None,
+            None,
+            None,
+            Some(unrecordable.clone()),
+        ))
+        .unwrap();
+        assert_eq!(
+            diag_json["unrecordable"],
+            serde_json::json!({
+                "reason": "banned",
+                "until": since,
+            })
         );
+
+        metadata.state = StreamerState::Disabled;
+        let disabled = metadata_to_response(
+            &metadata,
+            None,
+            None,
+            Some(block.clone()),
+            Some(unrecordable.clone()),
+        );
+        assert!(disabled.credential_blocked.is_none());
+        assert!(disabled.unrecordable.is_none());
         metadata.state = StreamerState::NotLive;
         metadata.deleted_at = Some(jiff::Timestamp::now());
-        assert!(
-            metadata_to_response(&metadata, None, None, Some(block))
-                .credential_blocked
-                .is_none()
-        );
+        let deleted = metadata_to_response(&metadata, None, None, Some(block), Some(unrecordable));
+        assert!(deleted.credential_blocked.is_none());
+        assert!(deleted.unrecordable.is_none());
     }
 
     #[test]
@@ -1060,7 +1118,7 @@ pub async fn extract_metadata(
     State(state): State<StreamerRouteState>,
     ApiJson(request): ApiJson<ExtractMetadataRequest>,
 ) -> ApiResult<Json<ExtractMetadataResponse>> {
-    let url = StreamerUrl::new(&request.url).map_err(|e| ApiError::validation(e.to_string()))?;
+    let (_, url) = parse_user_streamer_url(&request.url)?;
     let channel_id = url.channel_id();
 
     let resolved = resolve_platform_for_url(&url, &state.config_service, true).await?;
@@ -1197,5 +1255,9 @@ fn map_check_history_row(
         category: row.category,
         viewer_count: row.viewer_count,
         source: row.source,
+        unrecordable_reason: row.unrecordable_reason,
+        unrecordable_until: row
+            .unrecordable_until
+            .map(crate::database::time::ms_to_datetime),
     }
 }

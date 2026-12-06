@@ -605,7 +605,9 @@
     "required_epoch_ms": [
       "checked_at"
     ],
-    "nullable_epoch_ms": [],
+    "nullable_epoch_ms": [
+      "unrecordable_until"
+    ],
     "non_timestamp_columns": [
       "id",
       "streamer_id",
@@ -620,7 +622,8 @@
       "category",
       "viewer_count",
       "streams_extracted_json",
-      "source"
+      "source",
+      "unrecordable_reason"
     ]
   },
   "streamers": {

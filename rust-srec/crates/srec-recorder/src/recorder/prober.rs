@@ -26,7 +26,7 @@ use crate::credentials::{
 };
 use crate::monitor::{
     BatchAnswer, BatchPrecheck, BigoNotifications, CheckContext, CheckHistoryWriter,
-    DetectionResult, FilterReason, GroupKey, LiveStatus, Poll, StreamDetector,
+    DetectionResult, FilterReason, GroupKey, LiveStatus, Poll, StreamDetector, UnrecordableRooms,
     batch_detection_enabled,
 };
 use crate::proxies::ProxyTarget;
@@ -41,7 +41,7 @@ use srec_core::CoreError;
 use srec_core::domain::StreamerState;
 use srec_core::domain::filter::Filter;
 use srec_core::domain::streamer::{
-    CheckOutcome, CheckRecord, CheckSource, FilterCause, SelectedStreamSummary,
+    CheckOutcome, CheckRecord, CheckSource, FilterCause, SelectedStreamSummary, UnrecordableInfo,
 };
 use srec_sqlite::filter_store::FilterStore;
 use srec_sqlite::repositories::config::SqlxConfigRepository;
@@ -165,6 +165,7 @@ struct CheckedProbe {
     status: LiveStatus,
     source: CheckSource,
     live_hint: Option<watch::Receiver<bool>>,
+    unrecordable: Option<UnrecordableInfo>,
 }
 
 #[derive(Default)]
@@ -243,6 +244,7 @@ pub struct RecorderProber {
     admission: Arc<PlatformAdmission>,
     execution_service: Arc<CredentialExecutionService>,
     credential_blocks: Arc<CredentialBlocks>,
+    unrecordable_rooms: Arc<UnrecordableRooms>,
     batch_precheck: BatchPrecheck,
     bigo_notifications: Arc<BigoNotifications>,
     check_history_writer: Option<CheckHistoryWriter>,
@@ -262,6 +264,7 @@ impl RecorderProber {
             admission: deps.admission,
             execution_service: deps.execution_service,
             credential_blocks: Arc::new(CredentialBlocks::new()),
+            unrecordable_rooms: Arc::new(UnrecordableRooms::new()),
             batch_precheck: BatchPrecheck::default(),
             bigo_notifications: deps.bigo_notifications,
             check_history_writer: deps.check_history_writer,
@@ -273,6 +276,18 @@ impl RecorderProber {
     /// Access the shared [`CredentialBlocks`] map surfaced on the streamer API.
     pub fn credential_blocks(&self) -> &Arc<CredentialBlocks> {
         &self.credential_blocks
+    }
+
+    /// Access the shared [`UnrecordableRooms`] map surfaced on the streamer API.
+    pub fn unrecordable_rooms(&self) -> &Arc<UnrecordableRooms> {
+        &self.unrecordable_rooms
+    }
+
+    /// Clear runtime per-streamer diagnostics (`credential_blocks` and
+    /// `unrecordable_rooms`) when a streamer stops being monitored.
+    pub fn clear_streamer_diagnostics(&self, streamer_id: &str) {
+        self.credential_blocks.clear(streamer_id);
+        self.unrecordable_rooms.clear(streamer_id);
     }
 
     /// Access the underlying stateless [`PlatformExtractorRunner`].
@@ -386,6 +401,7 @@ impl RecorderProber {
                     duration,
                     &checked.status,
                     checked.source,
+                    checked.unrecordable.as_ref(),
                 ),
                 Err(error) => {
                     CheckRecord::from_error(&streamer.id, checked_at, duration, &error.to_string())
@@ -463,10 +479,12 @@ impl RecorderProber {
                         .batch_precheck(streamer, &config, purpose, deadline)
                         .await;
                     if batch.offline {
+                        self.unrecordable_rooms.clear(&streamer.id);
                         return Ok(CheckedProbe {
                             status: LiveStatus::Offline,
                             source: CheckSource::Batch,
                             live_hint: batch.live_hint,
+                            unrecordable: None,
                         });
                     }
                     let filters = self.filter_store.get(&streamer.id).await?;
@@ -498,10 +516,29 @@ impl RecorderProber {
                         self.save_platform_metadata(streamer, metadata, verified_at_ms)
                             .await;
                     }
+                    let unrecordable = match (&observation.status, observation.unrecordable) {
+                        (LiveStatus::Offline, Some(info)) => {
+                            if self
+                                .streamer_manager
+                                .get_streamer(&streamer.id)
+                                .is_some_and(|current| current.is_active())
+                            {
+                                self.unrecordable_rooms.set(&streamer.id, info.clone());
+                            } else {
+                                self.unrecordable_rooms.clear(&streamer.id);
+                            }
+                            Some(info)
+                        }
+                        _ => {
+                            self.unrecordable_rooms.clear(&streamer.id);
+                            None
+                        }
+                    };
                     Ok(CheckedProbe {
                         status: observation.status,
                         source: CheckSource::Individual,
                         live_hint: batch.live_hint,
+                        unrecordable,
                     })
                 };
 
@@ -629,6 +666,9 @@ impl RecorderProber {
                             "Batch status request timed out after {BATCH_REQUEST_TIMEOUT:?}"
                         ))
                     })?
+                    .inspect_err(|error| {
+                        self.admission.observe(platform_id, route, error);
+                    })
                     .map_err(Error::from)
             })
             .await
@@ -869,6 +909,7 @@ fn check_record_from_live_status(
     duration: SignedDuration,
     status: &LiveStatus,
     source: CheckSource,
+    unrecordable: Option<&UnrecordableInfo>,
 ) -> CheckRecord {
     let outcome = if let Some(kind) = status.fatal_kind() {
         CheckOutcome::FatalError { kind }
@@ -907,7 +948,9 @@ fn check_record_from_live_status(
             | LiveStatus::AgeRestricted
             | LiveStatus::RegionLocked
             | LiveStatus::Private
-            | LiveStatus::UnsupportedPlatform => CheckOutcome::Offline,
+            | LiveStatus::UnsupportedPlatform => CheckOutcome::Offline {
+                unrecordable: unrecordable.cloned(),
+            },
         }
     };
 

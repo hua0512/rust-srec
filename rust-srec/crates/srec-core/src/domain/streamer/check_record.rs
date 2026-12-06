@@ -59,6 +59,43 @@ impl FilterCause {
     }
 }
 
+/// Non-fatal reason a room or broadcast cannot currently be recorded.
+///
+/// Monitoring continues automatically so recording resumes once the
+/// restriction lifts or a normal broadcast starts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UnrecordableReason {
+    Banned,
+    Hidden,
+    PasswordProtected,
+    DrmProtected,
+    Forbidden,
+    PermissionRestricted,
+}
+
+impl UnrecordableReason {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Banned => "banned",
+            Self::Hidden => "hidden",
+            Self::PasswordProtected => "password_protected",
+            Self::DrmProtected => "drm_protected",
+            Self::Forbidden => "forbidden",
+            Self::PermissionRestricted => "permission_restricted",
+        }
+    }
+}
+
+/// Diagnostic details for a room that is temporarily unrecordable.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UnrecordableInfo {
+    pub reason: UnrecordableReason,
+    /// Optional timestamp when the restriction is scheduled to lift.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub until: Option<Timestamp>,
+}
+
 /// Outcome of a single monitor poll.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum CheckOutcome {
@@ -69,7 +106,9 @@ pub enum CheckOutcome {
         candidates: Vec<SelectedStreamSummary>,
         selected_stream: Option<SelectedStreamSummary>,
     },
-    Offline,
+    Offline {
+        unrecordable: Option<UnrecordableInfo>,
+    },
     Filtered {
         reason: FilterCause,
         title: String,
@@ -87,7 +126,7 @@ impl CheckOutcome {
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Live { .. } => "live",
-            Self::Offline => "offline",
+            Self::Offline { .. } => "offline",
             Self::Filtered { .. } => "filtered",
             Self::FatalError { .. } => "fatal_error",
             Self::TransientError { .. } => "transient_error",

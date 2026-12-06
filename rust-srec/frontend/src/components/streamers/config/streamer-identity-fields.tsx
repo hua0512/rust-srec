@@ -35,6 +35,7 @@ import {
   ConfigSectionHeading,
 } from '@/components/config/shared/config-field';
 import { cn } from '@/lib/utils';
+import { normalizeStreamerUrl } from '@/lib/url';
 import { StreamerFormValues } from '@/api/schemas';
 
 interface StreamerIdentityFieldsProps {
@@ -77,6 +78,13 @@ export function StreamerIdentityFields({
                 icon={Link}
                 placeholder={i18n._(msg`https://twitch.tv/...`)}
                 {...field}
+                onBlur={(event) => {
+                  const normalized = normalizeStreamerUrl(event.target.value);
+                  if (normalized !== event.target.value) {
+                    field.onChange(normalized);
+                  }
+                  field.onBlur();
+                }}
                 className={cn(CONFIG_INPUT, 'font-mono text-sm')}
               />
             </FormControl>

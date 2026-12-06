@@ -45,13 +45,15 @@ import {
   type QuickHeaderValues,
 } from '@/lib/direct-download-headers';
 import type { DirectStreamFormat } from '@/api/schemas/direct-downloads';
+import { isValidStreamerUrl, normalizeStreamerUrl } from '@/lib/url';
 
 const getSingleUrlSchema = (i18n: I18n) =>
   z
     .object({
       url: z
-        .url(i18n._(msg`Please enter a valid URL`))
-        .min(1, i18n._(msg`URL is required`)),
+        .string()
+        .min(1, i18n._(msg`URL is required`))
+        .refine(isValidStreamerUrl, i18n._(msg`Please enter a valid URL`)),
       cookies: z.string().optional(),
       credential_id: z.string().optional(),
     })
@@ -159,7 +161,7 @@ export function UrlInputForm({
       return;
     }
     onSubmitSingle({
-      url: data.url,
+      url: normalizeStreamerUrl(data.url),
       cookies: data.cookies || undefined,
       credential_id: data.credential_id || undefined,
       headers,
@@ -211,7 +213,7 @@ export function UrlInputForm({
     }
 
     onSubmitBatch({
-      urls: urlList,
+      urls: urlList.map(normalizeStreamerUrl),
       cookies: data.cookies || undefined,
       credential_id: data.credential_id || undefined,
       headers,

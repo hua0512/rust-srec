@@ -38,7 +38,11 @@ import {
 } from '@/api/schemas/check-history';
 import { UnavailableReasonSchema } from '@/api/schemas/credential-profiles';
 import type { JobPhase } from '@/api/schemas/session';
-import type { CredentialBlock, Streamer } from '@/api/schemas/streamer';
+import type {
+  CredentialBlock,
+  Streamer,
+  UnrecordableInfo,
+} from '@/api/schemas/streamer';
 import { invalidateCredentialAttention } from '@/api/credential-profiles';
 import { invalidateBigoNotificationStatus } from '@/api/platform-configs';
 
@@ -86,6 +90,65 @@ export async function handleUploadTerminal(
   });
 }
 
+function patchStreamerCaches(
+  queryClient: QueryClient,
+  streamerId: string,
+  patch: (streamer: Streamer) => Streamer,
+) {
+  for (const [queryKey, data] of queryClient.getQueriesData<unknown>({
+    queryKey: queryKeys.streamers.lists(),
+  })) {
+    const items = (data as { items?: unknown } | undefined)?.items;
+    if (!Array.isArray(items)) {
+      continue;
+    }
+    let changed = false;
+    const nextItems = (items as Streamer[]).map((item) => {
+      if (item?.id !== streamerId) return item;
+      const next = patch(item);
+      if (next !== item) changed = true;
+      return next;
+    });
+    if (!changed) {
+      continue;
+    }
+    queryClient.setQueryData(queryKey, {
+      ...(data as object),
+      items: nextItems,
+    });
+  }
+  const detailKey = queryKeys.streamers.detail(streamerId);
+  const detail = queryClient.getQueryData<Streamer>(detailKey);
+  if (detail) {
+    const next = patch(detail);
+    if (next !== detail) {
+      queryClient.setQueryData(detailKey, next);
+    }
+  }
+}
+
+function sameCredentialBlock(
+  a: CredentialBlock | null | undefined,
+  b: CredentialBlock | null,
+): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return (
+    a.reason === b.reason &&
+    a.platform_id === b.platform_id &&
+    a.since === b.since
+  );
+}
+
+function sameUnrecordable(
+  a: UnrecordableInfo | null | undefined,
+  b: UnrecordableInfo | null,
+): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return a.reason === b.reason && (a.until ?? null) === (b.until ?? null);
+}
+
 /**
  * Applies a streamer's credential block change to every cached copy of the
  * streamer: the list pages, the dashboard and the streamer's own page. The
@@ -106,29 +169,45 @@ export function applyCredentialBlock(
         since: new Date(Number(wire.sinceMs)).toISOString(),
       }
     : null;
-  const patch = (streamer: Streamer): Streamer =>
-    streamer.id === wire.streamerId
-      ? { ...streamer, credential_blocked: block }
-      : streamer;
+  patchStreamerCaches(queryClient, wire.streamerId, (streamer) =>
+    sameCredentialBlock(streamer.credential_blocked, block)
+      ? streamer
+      : { ...streamer, credential_blocked: block },
+  );
+}
 
-  for (const [queryKey, data] of queryClient.getQueriesData<unknown>({
-    queryKey: queryKeys.streamers.lists(),
-  })) {
-    const items = (data as { items?: unknown } | undefined)?.items;
-    if (
-      !Array.isArray(items) ||
-      !items.some((item: Streamer) => item?.id === wire.streamerId)
-    ) {
-      continue;
-    }
-    queryClient.setQueryData(queryKey, {
-      ...(data as object),
-      items: (items as Streamer[]).map(patch),
-    });
+/**
+ * Keeps cached streamer cards in sync with the latest check-history
+ * unrecordable diagnostic. Transient errors preserve the last known diagnostic
+ * while plain offline, live, filtered, and fatal outcomes clear it.
+ */
+export function applyUnrecordableFromCheck(
+  queryClient: QueryClient,
+  streamerId: string,
+  entry: Pick<
+    StreamerCheckHistoryEntry,
+    'outcome' | 'unrecordable_reason' | 'unrecordable_until'
+  >,
+) {
+  if (entry.outcome === 'transient_error') {
+    return;
   }
-  const detailKey = queryKeys.streamers.detail(wire.streamerId);
-  const detail = queryClient.getQueryData<Streamer>(detailKey);
-  if (detail) queryClient.setQueryData(detailKey, patch(detail));
+  const unrecordable: UnrecordableInfo | null =
+    entry.outcome === 'offline' && entry.unrecordable_reason
+      ? {
+          reason: entry.unrecordable_reason,
+          until: entry.unrecordable_until ?? null,
+        }
+      : null;
+  patchStreamerCaches(queryClient, streamerId, (streamer) => {
+    if (!streamer.enabled && unrecordable !== null) {
+      return streamer;
+    }
+    if (sameUnrecordable(streamer.unrecordable, unrecordable)) {
+      return streamer;
+    }
+    return { ...streamer, unrecordable };
+  });
 }
 
 /**
@@ -163,6 +242,11 @@ export function checkHistoryEntryFromWire(
     category: wire.category || null,
     viewer_count: wire.viewerCount === 0n ? null : Number(wire.viewerCount),
     source: wire.source,
+    unrecordable_reason: wire.unrecordableReason || null,
+    unrecordable_until:
+      wire.unrecordableUntilMs === 0n
+        ? null
+        : new Date(Number(wire.unrecordableUntilMs)).toISOString(),
   });
   if (!parsed.success) {
     console.warn(
@@ -588,6 +672,7 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
               const entry = checkHistoryEntryFromWire(wire);
               if (entry) {
                 appendCheckHistoryEntry(queryClient, wire.streamerId, entry);
+                applyUnrecordableFromCheck(queryClient, wire.streamerId, entry);
               }
             }
             break;

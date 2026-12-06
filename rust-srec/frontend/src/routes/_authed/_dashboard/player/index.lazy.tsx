@@ -18,6 +18,7 @@ import { invalidateDirectDownloadQueries } from '@/api/direct-downloads';
 import type { DirectStreamFormat, ParseUrlResponse } from '@/api/schemas';
 import { errorMessage } from '@/lib/api-error';
 import { mergeHeadersCaseInsensitive } from '@/lib/direct-download-headers';
+import { normalizeStreamerUrl } from '@/lib/url';
 import { UrlInputForm } from '@/components/player/url-input-form';
 import { Button } from '@/components/ui/button';
 import {
@@ -239,13 +240,14 @@ function PlayerPage() {
   // Auto-play from URL parameter
   const parseSingle = parseSingleMutation.mutate;
   useEffect(() => {
+    const normalized = url ? normalizeStreamerUrl(url) : '';
     if (
-      url &&
-      !players.some((p) => p.title === url) &&
-      autoPlayProcessed.current !== url
+      normalized &&
+      !players.some((p) => p.title === normalized) &&
+      autoPlayProcessed.current !== normalized
     ) {
-      autoPlayProcessed.current = url;
-      parseSingle({ url });
+      autoPlayProcessed.current = normalized;
+      parseSingle({ url: normalized });
     }
   }, [url, players, parseSingle]);
 

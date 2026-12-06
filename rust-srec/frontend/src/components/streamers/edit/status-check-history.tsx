@@ -22,6 +22,10 @@ import {
 } from '@/server/functions/streamers';
 import { formatDate, formatShortRelativeTime } from '@/lib/datetime';
 import { formatBitrate } from '@/lib/format';
+import {
+  UNRECORDABLE_REASONS,
+  parseUnrecordableUntil,
+} from '../unrecordable-reason';
 
 /**
  * Number of bar slots rendered. Matches the screenshot's "HISTORY (60PTS)"
@@ -166,14 +170,17 @@ interface BarProps {
 
 const Bar = memo(function Bar({ entry, i18n }: BarProps) {
   const { color, height } = useMemo(
-    () => barAppearance(entry.outcome, entry.source),
-    [entry.outcome, entry.source],
+    () => barAppearance(entry.outcome, entry.source, entry.unrecordable_reason),
+    [entry.outcome, entry.source, entry.unrecordable_reason],
   );
 
   // Localized aria-label: outcome name + timestamp. The raw string
   // `entry.outcome` is the wire-format discriminator (`live`, `offline`,
   // …) which must not reach the screen-reader as-is.
-  const outcome = outcomeAriaName(entry.outcome, i18n);
+  const outcome =
+    entry.outcome === 'offline' && entry.unrecordable_reason
+      ? i18n._(UNRECORDABLE_REASONS[entry.unrecordable_reason].label)
+      : outcomeAriaName(entry.outcome, i18n);
   const time = formatDate(i18n.locale, new Date(entry.checked_at), {
     timeStyle: 'short',
   });
@@ -231,6 +238,13 @@ function BarTooltipContent({
   });
   const selected = entry.stream_selected;
   const candidates = entry.streams_extracted_detail ?? [];
+  const unrecordableCopy =
+    entry.outcome === 'offline' && entry.unrecordable_reason
+      ? UNRECORDABLE_REASONS[entry.unrecordable_reason]
+      : null;
+  const unrecordableUntil = unrecordableCopy
+    ? parseUnrecordableUntil(entry.unrecordable_until)
+    : null;
 
   return (
     <>
@@ -300,6 +314,23 @@ function BarTooltipContent({
         </>
       )}
 
+      {unrecordableCopy && (
+        <div className="space-y-0.5">
+          <div className="font-medium">{i18n._(unrecordableCopy.label)}</div>
+          <div className="text-[11px] opacity-80">
+            {i18n._(unrecordableCopy.detail)}
+          </div>
+          {unrecordableUntil && (
+            <div className="text-[11px] font-mono opacity-80">
+              <Trans>Until</Trans>{' '}
+              {formatDate(i18n.locale, unrecordableUntil, {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              })}
+            </div>
+          )}
+        </div>
+      )}
       {entry.filter_reason && (
         <div className="opacity-80">
           <Trans>Filtered:</Trans>{' '}
@@ -446,6 +477,7 @@ function outcomeAriaName(
 function barAppearance(
   outcome: StreamerCheckHistoryEntry['outcome'],
   source: StreamerCheckHistoryEntry['source'],
+  unrecordableReason?: StreamerCheckHistoryEntry['unrecordable_reason'],
 ): {
   color: string;
   height: number;
@@ -454,6 +486,9 @@ function barAppearance(
     case 'live':
       return { color: 'bg-emerald-500', height: 100 };
     case 'offline':
+      if (unrecordableReason) {
+        return { color: 'bg-amber-500/60', height: 55 };
+      }
       return source === 'batch'
         ? { color: 'bg-muted-foreground/30', height: 20 }
         : { color: 'bg-muted-foreground/40', height: 35 };

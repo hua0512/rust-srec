@@ -18,8 +18,9 @@ use crate::credentials::provider::{
 };
 
 use platforms_parser::extractor::platforms::bilibili::{
-    QrLoginError, QrPollStatus, TokenRefreshError, generate_qr, poll_qr,
-    refresh_token as platforms_refresh_token, validate_token as platforms_validate_token,
+    QrLoginError, QrPollStatus, TokenRefreshError, check_response, generate_qr, poll_qr,
+    rate_limit_error, refresh_token as platforms_refresh_token,
+    validate_token as platforms_validate_token,
 };
 
 const NAV_URL: &str = "https://api.bilibili.com/x/web-interface/nav";
@@ -52,21 +53,32 @@ fn map_qr_error(error: QrLoginError) -> CredentialError {
 
 /// Whether the NAV API accepts the cookies as a signed-in session.
 async fn validate_via_nav(client: &Client, cookies: &str) -> Result<bool, CredentialError> {
+    validate_via_nav_at(client, NAV_URL, cookies).await
+}
+
+async fn validate_via_nav_at(
+    client: &Client,
+    url: &str,
+    cookies: &str,
+) -> Result<bool, CredentialError> {
     let response = client
-        .get(NAV_URL)
+        .get(url)
         .header("Cookie", cookies)
         .header("User-Agent", platforms_parser::extractor::DEFAULT_UA)
         .header(reqwest::header::REFERER, "https://www.bilibili.com")
         .send()
         .await?;
 
-    let response = platforms_parser::extractor::error::ExtractorError::check_response(response)?;
+    let response = check_response(response)?;
     let body: serde_json::Value = response
         .json()
         .await
         .map_err(|e| CredentialError::ParseError(e.to_string()))?;
 
     let code = body.get("code").and_then(|c| c.as_i64()).unwrap_or(-1);
+    if let Some(error) = rate_limit_error(code) {
+        return Err(error.into());
+    }
     Ok(code == 0)
 }
 
@@ -251,6 +263,72 @@ mod tests {
                 )
                 .await
                 .unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn nav_risk_control_is_rate_limited_and_defers_admission() {
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+
+        for (status, reason, headers, body, expected_delay) in [
+            (
+                412u16,
+                "Precondition Failed",
+                &[("Retry-After", "120")][..],
+                "{}",
+                Some(std::time::Duration::from_secs(120)),
+            ),
+            (
+                200,
+                "OK",
+                &[][..],
+                r#"{"code":-412,"message":"blocked"}"#,
+                None,
+            ),
+            (
+                200,
+                "OK",
+                &[][..],
+                r#"{"code":-352,"message":"risk"}"#,
+                None,
+            ),
+        ] {
+            let (url, server) =
+                crate::credentials::test_support::serve_mock_http(status, reason, headers, body)
+                    .await;
+            let error = validate_via_nav_at(&client, &url, "SESSDATA=ok")
+                .await
+                .unwrap_err();
+            let _ = server.await;
+            assert!(
+                matches!(error, CredentialError::RateLimited { retry_after } if retry_after == expected_delay),
+                "status={status} body={body}: {error:?}"
+            );
+
+            let admission = PlatformAdmission::new(RateLimiterManager::new());
+            admission.observe_provider(
+                "bilibili",
+                &crate::proxies::ResolvedRoute::default(),
+                &error,
+            );
+            assert!(
+                admission.backing_off("bilibili", &crate::proxies::RouteKey::Direct),
+                "status={status} body={body} must pause admission on this route"
+            );
+        }
+
+        // Standard auth/ok NAV responses still report cookie validity directly.
+        for (body, expected) in [
+            (r#"{"code":-101,"message":"not logged in"}"#, false),
+            (r#"{"code":0,"data":{"isLogin":true}}"#, true),
+        ] {
+            let (url, server) =
+                crate::credentials::test_support::serve_mock_http(200, "OK", &[], body).await;
+            let valid = validate_via_nav_at(&client, &url, "SESSDATA=ok")
+                .await
+                .unwrap();
+            let _ = server.await;
+            assert_eq!(valid, expected, "body={body}");
         }
     }
 }

@@ -5,6 +5,57 @@ use serde::{Deserialize, Serialize};
 use super::PlatformMetadata;
 use super::stream_info::StreamInfo;
 
+/// Non-fatal reason a room or broadcast cannot currently be recorded.
+///
+/// Monitoring continues automatically; once the restriction clears or a normal
+/// broadcast begins, recording resumes without manual intervention.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UnrecordableReason {
+    /// The room is locked or banned by the platform.
+    Banned,
+    /// The room is hidden by the platform or broadcaster.
+    Hidden,
+    /// The room requires a password that has not been verified.
+    PasswordProtected,
+    /// The broadcast is DRM-protected and cannot be recorded.
+    DrmProtected,
+    /// The configured account is blocked or forbidden from accessing the room.
+    Forbidden,
+    /// The broadcast is live but offers no accessible streams (for example,
+    /// membership- or guard-only broadcasts without eligible credentials).
+    PermissionRestricted,
+}
+
+impl UnrecordableReason {
+    /// Returns the stable `snake_case` wire identifier for this reason.
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Banned => "banned",
+            Self::Hidden => "hidden",
+            Self::PasswordProtected => "password_protected",
+            Self::DrmProtected => "drm_protected",
+            Self::Forbidden => "forbidden",
+            Self::PermissionRestricted => "permission_restricted",
+        }
+    }
+}
+
+/// Diagnostic details for a room that is temporarily unrecordable.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UnrecordableInfo {
+    pub reason: UnrecordableReason,
+    /// Optional timestamp when the restriction is scheduled to lift.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub until: Option<Timestamp>,
+}
+
+impl UnrecordableInfo {
+    pub fn new(reason: UnrecordableReason, until: Option<Timestamp>) -> Self {
+        Self { reason, until }
+    }
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 /// Represents comprehensive information about a media item from a streaming platform.
 ///
@@ -22,6 +73,7 @@ use super::stream_info::StreamInfo;
 /// * `streams` - Vector of available stream information with different qualities/formats
 /// * `headers` - Optional key-value pairs for HTTP headers (Cookie, User-Agent, Referer, etc.)
 /// * `extras` - Optional key-value pairs for additional platform-specific metadata
+/// * `unrecordable` - Optional non-fatal diagnostic explaining why the room cannot currently be recorded
 ///
 /// # Examples
 ///
@@ -55,6 +107,9 @@ pub struct MediaInfo {
     /// Validated platform identity; the consumer owns its persistence and freshness.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub platform_metadata: Option<PlatformMetadata>,
+    /// Non-fatal diagnostic when the room or broadcast cannot currently be recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unrecordable: Option<UnrecordableInfo>,
 }
 
 #[derive(Debug, Clone)]
@@ -71,6 +126,7 @@ pub struct MediaInfoBuilder {
     headers: Option<FxHashMap<String, String>>,
     extras: Option<FxHashMap<String, String>>,
     platform_metadata: Option<PlatformMetadata>,
+    unrecordable: Option<UnrecordableInfo>,
 }
 
 impl MediaInfo {
@@ -111,6 +167,7 @@ impl MediaInfo {
             headers,
             extras,
             platform_metadata: None,
+            unrecordable: None,
         }
     }
 
@@ -128,6 +185,7 @@ impl MediaInfo {
             headers: None,
             extras: None,
             platform_metadata: None,
+            unrecordable: None,
         }
     }
 
@@ -220,6 +278,19 @@ impl MediaInfo {
             "⚫ Offline"
         };
         let _ = writeln!(output, "{}", format_line("📡 Status:", live_status));
+
+        // Unrecordable diagnostic (if present)
+        if let Some(ref unrecordable) = self.unrecordable {
+            let reason_str = match unrecordable.until {
+                Some(until) => format!(
+                    "{} (until {})",
+                    unrecordable.reason.as_str(),
+                    until.strftime("%Y-%m-%d %H:%M:%S UTC")
+                ),
+                None => unrecordable.reason.as_str().to_string(),
+            };
+            let _ = writeln!(output, "{}", format_line("🚫 Unrecordable:", &reason_str));
+        }
 
         // Category (if present)
         if let Some(ref categories) = self.category
@@ -336,6 +407,7 @@ impl MediaInfoBuilder {
             headers: None,
             extras: None,
             platform_metadata: None,
+            unrecordable: None,
         }
     }
 
@@ -449,11 +521,22 @@ impl MediaInfoBuilder {
             headers: self.headers,
             extras: self.extras,
             platform_metadata: self.platform_metadata,
+            unrecordable: self.unrecordable,
         }
     }
 
     pub fn platform_metadata(mut self, metadata: PlatformMetadata) -> Self {
         self.platform_metadata = Some(metadata);
+        self
+    }
+
+    pub fn unrecordable(mut self, info: UnrecordableInfo) -> Self {
+        self.unrecordable = Some(info);
+        self
+    }
+
+    pub fn unrecordable_opt(mut self, info: Option<UnrecordableInfo>) -> Self {
+        self.unrecordable = info;
         self
     }
 }

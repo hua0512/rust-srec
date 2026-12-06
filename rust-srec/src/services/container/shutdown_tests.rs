@@ -65,6 +65,7 @@ async fn fixture() -> (
         credential_execution: container.credential_execution.clone(),
         proxies: container.proxies.clone(),
         credential_blocks: container.credential_blocks().clone(),
+        unrecordable_rooms: container.unrecordable_rooms().clone(),
         bigo_notifications: container.bigo_notifications.clone(),
         playback_contexts: Arc::new(
             crate::api::playback_context::PlaybackContextService::default(),

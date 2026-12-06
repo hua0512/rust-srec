@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
+import { isValidStreamerUrl, normalizeStreamerUrl } from '@/lib/url';
 import { extractMetadata } from '@/server/functions';
 
 /** Matches the debounce used by `components/shared/search-input.tsx`. */
@@ -25,13 +26,14 @@ export function usePlatformDetection(url: string | undefined) {
     return () => clearTimeout(timer);
   }, [url]);
 
-  // `extract-metadata` rejects anything that isn't a well-formed http(s) URL, so skip the
-  // round-trip until the field could plausibly parse.
-  const enabled = /^https?:\/\/\S+$/.test(debouncedUrl.trim());
+  // `extract-metadata` accepts scheme-less domain URLs after normalization, so
+  // skip the round-trip until the normalized field is a plausible http(s) URL.
+  const normalizedUrl = normalizeStreamerUrl(debouncedUrl);
+  const enabled = isValidStreamerUrl(normalizedUrl);
 
   const { data, isFetching, isError } = useQuery({
-    queryKey: queryKeys.platformDetection(debouncedUrl),
-    queryFn: () => extractMetadata({ data: debouncedUrl.trim() }),
+    queryKey: queryKeys.platformDetection(normalizedUrl),
+    queryFn: () => extractMetadata({ data: normalizedUrl }),
     enabled,
     retry: false,
     staleTime: 5 * 60 * 1000,

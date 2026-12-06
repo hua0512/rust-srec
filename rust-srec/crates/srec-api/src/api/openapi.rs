@@ -351,6 +351,8 @@ pub struct MessageResponse {
             PaginatedResponse<StreamerResponse>,
             ExtractMetadataRequest,
             ExtractMetadataResponse,
+            crate::api::schemas::UnrecordableReason,
+            crate::api::schemas::UnrecordableInfo,
             crate::api::models::StreamerCheckHistoryEntry,
             crate::api::models::StreamerCheckHistoryResponse,
             crate::api::schemas::InputTraceDump,

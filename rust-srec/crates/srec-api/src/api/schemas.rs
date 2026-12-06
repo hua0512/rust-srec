@@ -76,6 +76,27 @@ pub enum StreamerState {
     Disabled,
 }
 
+/// Non-fatal reason a room or broadcast cannot currently be recorded.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum UnrecordableReason {
+    Banned,
+    Hidden,
+    PasswordProtected,
+    DrmProtected,
+    Forbidden,
+    PermissionRestricted,
+}
+
+/// Diagnostic details for a room that is temporarily unrecordable.
+#[derive(Serialize, Deserialize, utoipa::ToSchema)]
+pub struct UnrecordableInfo {
+    pub reason: UnrecordableReason,
+    /// Optional timestamp when the restriction is scheduled to lift.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub until: Option<Timestamp>,
+}
+
 /// A copy of an actor's input trace, oldest input first.
 #[derive(Serialize, Deserialize, utoipa::ToSchema)]
 pub struct InputTraceDump {
