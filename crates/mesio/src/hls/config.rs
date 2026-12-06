@@ -96,7 +96,6 @@ pub enum HlsVariantSelectionPolicy {
         width: u32,
         height: u32,
     },
-    Custom(String), // For future extensibility, e.g., a name or specific tag
 }
 
 // --- Decryption Configuration ---

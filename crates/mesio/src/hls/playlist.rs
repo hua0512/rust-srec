@@ -10,7 +10,7 @@ use crate::session::{DownloadEvent, EventSink, ResourceId};
 use hls::{MasterPlaylist, MediaPlaylist, Playlist, VariantStream, parse_playlist};
 use std::borrow::Cow;
 use std::sync::Arc;
-use tracing::{debug, warn};
+use tracing::debug;
 use url::Url;
 
 #[derive(Debug, Clone)]
@@ -274,12 +274,6 @@ fn select_variant<'a>(
                     .is_some_and(|r| r.width == *width && r.height == *height)
             })
             .ok_or_else(|| no_variant(format!("No variant for resolution {width}x{height}"))),
-        HlsVariantSelectionPolicy::Custom(name) => {
-            warn!("Custom policy '{name}' selected; falling back to first variant.");
-            variants
-                .next()
-                .ok_or_else(|| no_variant("No variants for Custom policy".to_string()))
-        }
     }
 }
 

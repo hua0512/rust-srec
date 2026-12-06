@@ -468,7 +468,7 @@ msgstr "{count, plural, other {# 个进行中的上传}}"
 msgid "{count, plural, one {# file operation is not responding} other {# file operations are not responding}}"
 msgstr "{count, plural, other {# 个文件操作无响应}}"
 
-#: src/components/config/engines/forms/setting-fields.tsx:1083
+#: src/components/config/engines/forms/setting-fields.tsx:1087
 msgid "{count, plural, one {# item} other {# items}}"
 msgstr "{count, plural, other {# 项}}"
 
@@ -480,7 +480,7 @@ msgstr "{count, plural, other {# 个任务进行中}}"
 msgid "{count, plural, one {# output} other {# outputs}}"
 msgstr "{count, plural, other {# 个产物}}"
 
-#: src/components/config/engines/forms/setting-fields.tsx:949
+#: src/components/config/engines/forms/setting-fields.tsx:953
 msgid "{count, plural, one {# parameter} other {# parameters}}"
 msgstr "{count, plural, other {# 个参数}}"
 
@@ -812,11 +812,11 @@ msgstr "0（无）- 9（最佳）"
 msgid "0 = unlimited"
 msgstr "0 = 不限"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:597
+#: src/components/config/engines/forms/mesio-sections.tsx:594
 msgid "0 disables the limit."
 msgstr "0 表示不限制。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:477
+#: src/components/config/engines/forms/mesio-sections.tsx:474
 msgid "0, no timeout"
 msgstr "0，不超时"
 
@@ -939,7 +939,7 @@ msgstr "此任务之前的一次运行因崩溃或强制退出而中断，没来
 msgid "A crash or forced exit stopped these jobs before they could clean up. The files are unfinished and safe to delete."
 msgstr "这些任务因崩溃或强制退出而中断，没来得及清理。这些文件没有写完，可以放心删除。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:760
+#: src/components/config/engines/forms/mesio-sections.tsx:733
 msgid "A language tag. Any language is used when none matches."
 msgstr "语言标签。没有匹配时使用任意语言。"
 
@@ -964,7 +964,7 @@ msgstr "导入成功后会登出所有活跃会话并需要重新登录，即使
 msgid "A template being removed lets go of the proxy once the recordings using it finish."
 msgstr "正在移除的模板会在使用它的录制结束后释放该代理。"
 
-#: src/components/config/engines/forms/setting-fields.tsx:1267
+#: src/components/config/engines/forms/setting-fields.tsx:1271
 msgid "A template can't turn this off; do that on the engine."
 msgstr "模板无法关闭此项，请在引擎中关闭。"
 
@@ -992,7 +992,7 @@ msgstr "绝对路径，或在 PATH 中时填写“ffmpeg”"
 msgid "Absolute path or 'streamlink' in PATH"
 msgstr "绝对路径，或在 PATH 中时填写“streamlink”"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:513
+#: src/components/config/engines/forms/mesio-sections.tsx:510
 msgid "Accept Invalid Certificates"
 msgstr "接受无效证书"
 
@@ -1165,15 +1165,15 @@ msgstr "自适应并发"
 msgid "Adaptive concurrency"
 msgstr "自适应并发"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:399
+#: src/components/config/engines/forms/mesio-sections.tsx:396
 msgid "Adaptive Max Interval (ms)"
 msgstr "自适应最大间隔（毫秒）"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:392
+#: src/components/config/engines/forms/mesio-sections.tsx:389
 msgid "Adaptive Min Interval (ms)"
 msgstr "自适应最小间隔（毫秒）"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:385
+#: src/components/config/engines/forms/mesio-sections.tsx:382
 msgid "Adaptive Refresh"
 msgstr "自适应刷新"
 
@@ -1338,7 +1338,7 @@ msgstr "粘贴账号的 Cookie 或令牌来添加账号，即可登录录制。"
 msgid "Add Override"
 msgstr "添加覆盖项"
 
-#: src/components/config/engines/forms/setting-fields.tsx:1030
+#: src/components/config/engines/forms/setting-fields.tsx:1034
 msgid "Add parameter"
 msgstr "添加参数"
 
@@ -1407,7 +1407,7 @@ msgctxt "change status"
 msgid "Added"
 msgstr "新增"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:301
+#: src/components/config/engines/forms/mesio-sections.tsx:298
 msgid "Added to every HLS request, for example for signed URLs or CDN routing."
 msgstr "附加到每个 HLS 请求，例如用于签名 URL 或 CDN 路由。"
 
@@ -1734,7 +1734,7 @@ msgstr "任何头部变化"
 msgid "Any header change splits whenever the stream header bytes change, which is safe but may split more often than needed. Codec changes only splits when the codec configuration changes."
 msgstr "“任何头部变化”会在流头部字节变化时分割，较安全但可能产生不必要的分割；“仅编码变化”只在编码配置变化时分割。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:762
+#: src/components/config/engines/forms/mesio-sections.tsx:735
 msgid "Any language"
 msgstr "任意语言"
 
@@ -2049,11 +2049,11 @@ msgstr "音频编码"
 msgid "Audio codec change"
 msgstr "音频编码变化"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:783
+#: src/components/config/engines/forms/mesio-sections.tsx:756
 msgid "Audio inside the video stream is always kept."
 msgstr "视频流内自带的音频始终保留。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:236
+#: src/components/config/engines/forms/mesio-sections.tsx:239
 #: src/components/config/platforms/tabs/specific-configs/douyu-quality-combobox.tsx:116
 #: src/components/config/platforms/tabs/specific-configs/douyu-quality-combobox.tsx:135
 #: src/components/config/platforms/tabs/specific-configs/douyu-quality-combobox.tsx:136
@@ -2064,7 +2064,7 @@ msgstr "仅音频"
 msgid "Audio Properties"
 msgstr "音频属性"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:751
+#: src/components/config/engines/forms/mesio-sections.tsx:724
 msgid "Audio Quality"
 msgstr "音频质量"
 
@@ -2095,7 +2095,7 @@ msgstr "已复制授权链接"
 msgid "Authorize in your browser using the link below, then return here and confirm to save the OAuth session in aliyunpan's config directory on the server."
 msgstr "请使用下方链接在浏览器中完成授权，然后返回此处确认，登录会话将保存在服务器的 aliyunpan 配置目录中。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:257
+#: src/components/config/engines/forms/mesio-sections.tsx:254
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:70
 #: src/components/player/player-card.tsx:290
 msgid "Auto"
@@ -2157,7 +2157,7 @@ msgstr "从 URL 自动填充名称"
 msgid "Automate your stream recordings with ease and reliability."
 msgstr "轻松可靠地自动化你的直播录制。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:713
+#: src/components/config/engines/forms/mesio-sections.tsx:686
 msgid "Automatic"
 msgstr "自动"
 
@@ -2169,7 +2169,7 @@ msgstr "自动（与流格式一致）"
 msgid "Automatic (match the site)"
 msgstr "自动（按站点匹配）"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:769
+#: src/components/config/engines/forms/mesio-sections.tsx:742
 msgid "Automatic follows the delay the stream suggests, else three segments behind the live edge. Finished streams are always recorded from the beginning."
 msgstr "自动：采用流建议的延迟，否则落后直播边缘三个分段。已结束的流始终从头录制。"
 
@@ -2681,11 +2681,11 @@ msgstr "浏览器通知"
 msgid "Browser Status"
 msgstr "浏览器状态"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:590
+#: src/components/config/engines/forms/mesio-sections.tsx:587
 msgid "Buffer Limit (bytes)"
 msgstr "缓冲上限（字节）"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:584
+#: src/components/config/engines/forms/mesio-sections.tsx:581
 msgid "Buffer Limit (segments)"
 msgstr "缓冲上限（分段）"
 
@@ -2693,7 +2693,7 @@ msgstr "缓冲上限（分段）"
 msgid "Buffered ahead"
 msgstr "前方缓冲时长"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:577
+#: src/components/config/engines/forms/mesio-sections.tsx:574
 #: src/components/player/playback-state.ts:20
 msgid "Buffering"
 msgstr "缓冲中"
@@ -2773,10 +2773,6 @@ msgstr "字节"
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:308
 msgid "C:path1.flv,C:path2.flv"
 msgstr "C:path1.flv,C:path2.flv"
-
-#: src/components/config/engines/forms/mesio-sections.tsx:611
-msgid "Caching and progress"
-msgstr "缓存与进度"
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:402
 #: src/components/config/backup/cloud-backup-dialogs.tsx:592
@@ -3226,7 +3222,7 @@ msgstr "选择用于登录平台的账号。"
 msgid "Choose which Aliyun Drive space receives uploaded files, or follow the account's default drive."
 msgstr "选择接收上传文件的阿里云盘空间，或跟随账号当前默认网盘。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:752
+#: src/components/config/engines/forms/mesio-sections.tsx:725
 msgid "Chosen among the audio in the preferred language."
 msgstr "在首选语言的音频中选择。"
 
@@ -3366,12 +3362,12 @@ msgstr "关闭播放详情"
 msgid "Close probe details"
 msgstr "关闭探测详情"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:687
-#: src/components/config/engines/forms/mesio-sections.tsx:704
+#: src/components/config/engines/forms/mesio-sections.tsx:660
+#: src/components/config/engines/forms/mesio-sections.tsx:677
 msgid "Closest to a bandwidth"
 msgstr "最接近目标带宽"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:230
+#: src/components/config/engines/forms/mesio-sections.tsx:233
 msgid "Closest to bitrate"
 msgstr "最接近目标码率"
 
@@ -3767,7 +3763,7 @@ msgstr "连接 AI 助手（MCP）"
 msgid "Connect the desktop app to an existing Rust-Srec server over HTTP or HTTPS."
 msgstr "通过 HTTP 或 HTTPS 将桌面应用连接到现有的 Rust-Srec 服务器。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:457
+#: src/components/config/engines/forms/mesio-sections.tsx:454
 msgid "Connect Timeout (ms)"
 msgstr "连接超时 (ms)"
 
@@ -4439,12 +4435,11 @@ msgctxt "io chip"
 msgid "custom"
 msgstr "自定义"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:250
 #: src/components/config/engines/forms/setting-fields.tsx:520
-#: src/components/config/engines/forms/setting-fields.tsx:1070
-#: src/components/config/engines/forms/setting-fields.tsx:1151
-#: src/components/config/engines/forms/setting-fields.tsx:1216
-#: src/components/config/engines/forms/setting-fields.tsx:1238
+#: src/components/config/engines/forms/setting-fields.tsx:1074
+#: src/components/config/engines/forms/setting-fields.tsx:1155
+#: src/components/config/engines/forms/setting-fields.tsx:1220
+#: src/components/config/engines/forms/setting-fields.tsx:1242
 #: src/components/logging/module-log-levels-card.tsx:1343
 #: src/components/pipeline/presets/default-presets-i18n.ts:72
 #: src/components/pipeline/workflows/step-library.tsx:248
@@ -4746,13 +4741,9 @@ msgctxt "log-preset"
 msgid "Debug"
 msgstr "调试"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:569
+#: src/components/config/engines/forms/mesio-sections.tsx:566
 msgid "Decrypt on Worker Threads"
 msgstr "在工作线程上解密"
-
-#: src/components/config/engines/forms/mesio-sections.tsx:635
-msgid "Decryption Key Cache TTL (ms)"
-msgstr "解密密钥缓存 TTL（毫秒）"
 
 #: src/components/config/platforms/platform-card.tsx:37
 #: src/components/config/templates/template-card.tsx:177
@@ -4885,7 +4876,7 @@ msgstr "已确认离线"
 msgid "Degraded"
 msgstr "降级"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:720
+#: src/components/config/engines/forms/mesio-sections.tsx:693
 msgid "Delay behind the live edge"
 msgstr "落后直播边缘的延迟"
 
@@ -5437,7 +5428,7 @@ msgid "Disable selected"
 msgstr "禁用所选"
 
 #: src/components/config/engines/forms/setting-fields.tsx:128
-#: src/components/config/engines/forms/setting-fields.tsx:1235
+#: src/components/config/engines/forms/setting-fields.tsx:1239
 #: src/components/config/shared/record-danmu-card.tsx:107
 #: src/components/credentials/account-row.tsx:97
 #: src/components/credentials/account-selection-section.tsx:176
@@ -5613,8 +5604,8 @@ msgstr "下载全部"
 msgid "Download and {0} file(s) deleted"
 msgstr "已删除下载记录及 {0} 个文件"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:315
-#: src/components/config/engines/forms/mesio-sections.tsx:797
+#: src/components/config/engines/forms/mesio-sections.tsx:312
+#: src/components/config/engines/forms/mesio-sections.tsx:770
 msgid "Download Concurrency"
 msgstr "下载并发数"
 
@@ -5674,7 +5665,7 @@ msgctxt "cloud-backup"
 msgid "Downloaded"
 msgstr "已下载"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:642
+#: src/components/config/engines/forms/mesio-sections.tsx:615
 msgid "Downloaded bytes between progress updates. 0 updates on every chunk."
 msgstr "两次进度更新之间下载的字节数。0 表示每个数据块都更新。"
 
@@ -5883,7 +5874,7 @@ msgstr "例如 黑名单CDN"
 msgid "e.g. Claude assistant"
 msgstr "例如：Claude 助手"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:763
+#: src/components/config/engines/forms/mesio-sections.tsx:736
 msgid "e.g. en, pt-BR"
 msgstr "例如 en, pt-BR"
 
@@ -6094,7 +6085,7 @@ msgstr "加密云备份"
 msgid "Encrypted cloud backup uploaded"
 msgstr "加密云备份已上传"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:532
+#: src/components/config/engines/forms/mesio-sections.tsx:529
 msgid "Encryption keys"
 msgstr "加密密钥"
 
@@ -6647,7 +6638,7 @@ msgctxt "terminal-cause"
 msgid "Failed"
 msgstr "下载失败"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:837
+#: src/components/config/engines/forms/mesio-sections.tsx:810
 msgid "Failed manifest refreshes in a row before the recording fails."
 msgstr "清单连续刷新失败多少次后录制失败。"
 
@@ -7468,7 +7459,7 @@ msgstr "在下一个安全分割点结束当前文件，并继续录制到新文
 msgid "First device · Create encryption key"
 msgstr "首次使用 · 创建加密密钥"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:361
+#: src/components/config/engines/forms/mesio-sections.tsx:358
 msgid "First Fetch Timeout (ms)"
 msgstr "首次获取超时（毫秒）"
 
@@ -7498,7 +7489,7 @@ msgstr "更适合其他阶段"
 msgid "Fix configuration errors before saving"
 msgstr "保存前修复配置错误"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:731
+#: src/components/config/engines/forms/mesio-sections.tsx:704
 msgid "Fix DASH Streams"
 msgstr "修复 DASH 流"
 
@@ -7506,7 +7497,7 @@ msgstr "修复 DASH 流"
 msgid "Fix FLV Streams"
 msgstr "修复 FLV 流"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:273
+#: src/components/config/engines/forms/mesio-sections.tsx:270
 msgid "Fix HLS Streams"
 msgstr "修复 HLS 流"
 
@@ -7514,7 +7505,7 @@ msgstr "修复 HLS 流"
 msgid "Fixed account"
 msgstr "固定账号"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:717
+#: src/components/config/engines/forms/mesio-sections.tsx:690
 msgid "Fixed delay"
 msgstr "固定延迟"
 
@@ -7559,7 +7550,7 @@ msgstr "文件夹无法访问"
 msgid "Follow global default"
 msgstr "跟随全局默认"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:507
+#: src/components/config/engines/forms/mesio-sections.tsx:504
 msgid "Follow Redirects"
 msgstr "跟随重定向"
 
@@ -7591,15 +7582,15 @@ msgstr "字体目录"
 msgid "For {list}"
 msgstr "用于 {list}"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:533
+#: src/components/config/engines/forms/mesio-sections.tsx:530
 msgid "For encrypted streams only."
 msgstr "仅用于加密流。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:519
+#: src/components/config/engines/forms/mesio-sections.tsx:516
 msgid "Force IPv4"
 msgstr "强制 IPv4"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:525
+#: src/components/config/engines/forms/mesio-sections.tsx:522
 msgid "Force IPv6"
 msgstr "强制 IPv6"
 
@@ -7800,11 +7791,11 @@ msgstr "以后修改此预设时，该步骤会自动同步更新。"
 msgid "Future edits to this recipe's workflows will update this configuration."
 msgstr "后续修改此配方关联的工作流时，此配置会自动同步更新。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:444
+#: src/components/config/engines/forms/mesio-sections.tsx:441
 msgid "Gap Check Interval (ms)"
 msgstr "缺口检查间隔（毫秒）"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:407
+#: src/components/config/engines/forms/mesio-sections.tsx:404
 msgid "Gaps and stalls"
 msgstr "缺口与停顿"
 
@@ -8132,7 +8123,7 @@ msgstr "状态暂不可用 · 重试"
 msgid "Healthy"
 msgstr "正常"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:244
+#: src/components/config/engines/forms/mesio-sections.tsx:247
 msgid "Height"
 msgstr "高度"
 
@@ -8230,8 +8221,8 @@ msgstr "数值越高，在高速网络下越快，但对远端和本机 CPU 的�
 msgid "Higher value = Higher Quality (on Intel Macs, set Target Bitrate instead)"
 msgstr "数值越高 = 质量越高（在 Intel Mac 上请改用目标码率）"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:668
-#: src/components/config/engines/forms/mesio-sections.tsx:698
+#: src/components/config/engines/forms/mesio-sections.tsx:641
+#: src/components/config/engines/forms/mesio-sections.tsx:671
 msgid "Highest bandwidth"
 msgstr "最高带宽"
 
@@ -8243,7 +8234,7 @@ msgstr "最高码率"
 msgid "Highest priority; empty stages inherit from template, platform, or Global."
 msgstr "最高优先级；留空阶段依次继承模板、平台或全局默认。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:674
+#: src/components/config/engines/forms/mesio-sections.tsx:647
 msgid "Highest up to a height"
 msgstr "不超过指定高度的最高质量"
 
@@ -8308,11 +8299,11 @@ msgstr "目标位置已有同名文件时的处理方式（--policy）。选择�
 msgid "How files that already exist at the destination are handled (-skip / -ow). Skip also makes job retries cheap."
 msgstr "目标路径已存在同名文件时的处理方式（-skip / -ow）。选择跳过也可避免任务重试时重复传输。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:347
+#: src/components/config/engines/forms/mesio-sections.tsx:344
 msgid "How long a failing segment is retried before it is skipped, even with retries left. A retry that is already running finishes first."
 msgstr "一个持续失败的分段最多重试多久后被跳过，即使重试次数尚未用完。已在进行中的重试会先完成。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:429
+#: src/components/config/engines/forms/mesio-sections.tsx:426
 msgid "How long a live stream may deliver no data before the recording fails."
 msgstr "直播流在录制失败前可以没有任何数据的时长。"
 
@@ -8324,7 +8315,7 @@ msgstr "流水线步骤在被取消前允许运行的时长。这些值在工作
 msgid "How long an FLV stream may deliver no audio or video before the recording fails."
 msgstr "FLV 流在录制失败前可以没有任何音视频数据的时长。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:437
+#: src/components/config/engines/forms/mesio-sections.tsx:434
 msgid "How long to wait for a missing VOD segment before skipping it."
 msgstr "跳过缺失的点播分段前等待的时长。"
 
@@ -8356,7 +8347,7 @@ msgstr "可同时运行的流水线上传步骤数量。"
 msgid "How many requests can briefly burst above TPS Limit before throttling kicks in."
 msgstr "在节流生效之前，可短时超出 TPS 限制的请求数量。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:578
+#: src/components/config/engines/forms/mesio-sections.tsx:575
 msgid "How many segments are held while waiting for earlier ones."
 msgstr "等待较早分段时最多保留多少分段。"
 
@@ -8384,7 +8375,7 @@ msgstr "上传的连接方式。平台和主播的代理不适用于上传。"
 msgid "How to pair video files with .ass subtitles"
 msgstr "如何将视频文件与 .ass 字幕配对"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:451
+#: src/components/config/engines/forms/mesio-sections.tsx:448
 msgid "HTTP connection"
 msgstr "HTTP 连接"
 
@@ -8400,7 +8391,7 @@ msgstr "HTTP 中间件"
 msgid "HTTP requests"
 msgstr "HTTP 请求"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:482
+#: src/components/config/engines/forms/mesio-sections.tsx:479
 msgid "HTTP Version"
 msgstr "HTTP 版本"
 
@@ -8408,15 +8399,15 @@ msgstr "HTTP 版本"
 msgid "http, https, socks5 or socks5h."
 msgstr "支持 http、https、socks5 或 socks5h。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:259
+#: src/components/config/engines/forms/mesio-sections.tsx:256
 msgid "HTTP/1.1 only"
 msgstr "仅 HTTP/1.1"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:489
+#: src/components/config/engines/forms/mesio-sections.tsx:486
 msgid "HTTP/2 Keep-Alive (ms)"
 msgstr "HTTP/2 保活间隔（毫秒）"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:258
+#: src/components/config/engines/forms/mesio-sections.tsx:255
 msgid "HTTP/2 only"
 msgstr "仅 HTTP/2"
 
@@ -8456,11 +8447,11 @@ msgstr "引擎的身份与类型。"
 msgid "Idle"
 msgstr "空闲"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:501
+#: src/components/config/engines/forms/mesio-sections.tsx:498
 msgid "Idle Connection Timeout (ms)"
 msgstr "空闲连接超时（毫秒）"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:495
+#: src/components/config/engines/forms/mesio-sections.tsx:492
 msgid "Idle Connections per Host"
 msgstr "每个主机的空闲连接数"
 
@@ -8935,7 +8926,7 @@ msgstr "保留本机当前的全局输出文件夹，不覆写为备份中的路
 msgid "Keep uploading"
 msgstr "继续上传"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:570
+#: src/components/config/engines/forms/mesio-sections.tsx:567
 msgid "Keeps decryption from stalling other downloads."
 msgstr "避免解密阻塞其他下载。"
 
@@ -8974,19 +8965,19 @@ msgstr "本地保留"
 msgid "Key"
 msgstr "键"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:563
+#: src/components/config/engines/forms/mesio-sections.tsx:560
 msgid "Key Cache TTL (ms)"
 msgstr "密钥缓存 TTL（毫秒）"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:545
+#: src/components/config/engines/forms/mesio-sections.tsx:542
 msgid "Key Retries"
 msgstr "密钥重试次数"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:551
+#: src/components/config/engines/forms/mesio-sections.tsx:548
 msgid "Key Retry Delay (ms)"
 msgstr "密钥重试延迟（毫秒）"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:539
+#: src/components/config/engines/forms/mesio-sections.tsx:536
 msgid "Key Timeout (ms)"
 msgstr "密钥超时（毫秒）"
 
@@ -9278,11 +9269,11 @@ msgstr "实时带宽"
 msgid "Live cover photo"
 msgstr "开播封面图"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:714
+#: src/components/config/engines/forms/mesio-sections.tsx:687
 msgid "Live edge"
 msgstr "直播边缘"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:414
+#: src/components/config/engines/forms/mesio-sections.tsx:411
 msgid "Live Gap Strategy"
 msgstr "直播缺口策略"
 
@@ -9337,7 +9328,7 @@ msgstr "实时速率"
 msgid "Live Stage Preview"
 msgstr "实时画面预览"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:768
+#: src/components/config/engines/forms/mesio-sections.tsx:741
 msgid "Live Start Position"
 msgstr "直播录制起点"
 
@@ -9535,7 +9526,7 @@ msgstr "日志文件夹"
 msgid "Long-lived credentials for programmatic access to the REST API and the built-in MCP server. Read-only keys can inspect recording sessions and non-sensitive status; configuration and operational records require full access."
 msgstr "用于通过 REST API 和内置 MCP 服务器进行编程访问的长期凭据。只读密钥可以查看录制会话和非敏感状态；配置和运维记录需要完全访问权限。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:649
+#: src/components/config/engines/forms/mesio-sections.tsx:622
 msgid "Longest time between progress updates while data arrives. 0 updates on every chunk."
 msgstr "数据到达期间两次进度更新的最长间隔。0 表示每个数据块都更新。"
 
@@ -9587,12 +9578,12 @@ msgstr "调低最大上传数、最大 CPU 任务数或最大 IO 任务数会立
 msgid "Lowest (0)"
 msgstr "最低画质 (0)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:671
-#: src/components/config/engines/forms/mesio-sections.tsx:701
+#: src/components/config/engines/forms/mesio-sections.tsx:644
+#: src/components/config/engines/forms/mesio-sections.tsx:674
 msgid "Lowest bandwidth"
 msgstr "最低带宽"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:225
+#: src/components/config/engines/forms/mesio-sections.tsx:228
 msgid "Lowest bitrate"
 msgstr "最低码率"
 
@@ -9650,11 +9641,11 @@ msgstr "由环境变量托管"
 msgid "Managed by the system"
 msgstr "由系统维护"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:817
+#: src/components/config/engines/forms/mesio-sections.tsx:790
 msgid "Manifest refresh"
 msgstr "清单刷新"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:823
+#: src/components/config/engines/forms/mesio-sections.tsx:796
 msgid "Manifest Timeout (ms)"
 msgstr "清单超时 (ms)"
 
@@ -9690,7 +9681,7 @@ msgstr "匹配策略"
 msgid "Matches"
 msgstr "已匹配"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:240
+#: src/components/config/engines/forms/mesio-sections.tsx:243
 msgid "Matching resolution"
 msgstr "匹配分辨率"
 
@@ -9766,7 +9757,7 @@ msgstr "最大 HEVC 压缩"
 msgid "Max IO Jobs"
 msgstr "最大 IO 任务数"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:557
+#: src/components/config/engines/forms/mesio-sections.tsx:554
 msgid "Max Key Retry Delay (ms)"
 msgstr "最大密钥重试延迟（毫秒）"
 
@@ -9775,7 +9766,7 @@ msgstr "最大密钥重试延迟（毫秒）"
 msgid "Max Part Size"
 msgstr "最大分片大小"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:596
+#: src/components/config/engines/forms/mesio-sections.tsx:593
 msgid "Max Pending Init Segments"
 msgstr "待处理初始化分段上限"
 
@@ -9790,7 +9781,7 @@ msgstr "最高质量缩略图"
 msgid "Max Retries"
 msgstr "最大重试次数"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:340
+#: src/components/config/engines/forms/mesio-sections.tsx:337
 msgid "Max Retry Delay (ms)"
 msgstr "最大重试延迟（毫秒）"
 
@@ -9803,7 +9794,7 @@ msgid "Max Segment Size (MB)"
 msgstr "最大分段大小（MB）"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:176
-#: src/components/config/engines/forms/mesio-sections.tsx:428
+#: src/components/config/engines/forms/mesio-sections.tsx:425
 msgid "Max Stall Duration (ms)"
 msgstr "最大停顿时间（毫秒）"
 
@@ -9828,7 +9819,7 @@ msgstr "元数据及 App 播放请求的最大尝试次数。"
 msgid "Maximum compression to minimize storage usage, then delete original."
 msgstr "最大程度压缩以尽量降低存储占用，然后删除原始文件。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:679
+#: src/components/config/engines/forms/mesio-sections.tsx:652
 msgid "Maximum height"
 msgstr "最大高度"
 
@@ -9978,7 +9969,7 @@ msgstr "最低显示礼物金额（元）"
 msgid "Minimum Priority"
 msgstr "最低优先级"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:829
+#: src/components/config/engines/forms/mesio-sections.tsx:802
 msgid "Minimum Refresh Interval (ms)"
 msgstr "最小刷新间隔 (ms)"
 
@@ -10218,7 +10209,7 @@ msgstr "多媒体归档"
 msgid "Multiplier for exponential backoff."
 msgstr "指数退避的倍率。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:604
+#: src/components/config/engines/forms/mesio-sections.tsx:601
 msgid "Multiplies the download concurrency."
 msgstr "与下载并发数相乘。"
 
@@ -10254,7 +10245,7 @@ msgstr "我的渠道"
 msgid "My Template"
 msgstr "我的模板"
 
-#: src/components/config/engines/forms/setting-fields.tsx:997
+#: src/components/config/engines/forms/setting-fields.tsx:1001
 #: src/components/notifications/channel-form.tsx:414
 #: src/components/pipeline/presets/editor/preset-meta-fields.tsx:168
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:199
@@ -10279,8 +10270,8 @@ msgstr "名称 A-Z"
 msgid "Name autofilled successfully"
 msgstr "名称自动填充成功"
 
-#: src/api/schemas/engine.ts:650
-#: src/api/schemas/engine.ts:662
+#: src/api/schemas/engine.ts:642
+#: src/api/schemas/engine.ts:654
 #: src/api/schemas/notifications.ts:214
 #: src/api/schemas/notifications.ts:220
 #: src/api/schemas/notifications.ts:226
@@ -10917,8 +10908,8 @@ msgid "Nobody chatted during this part, so there was nothing to turn into subtit
 msgstr "这个分段里没有人发弹幕，所以没有可转成字幕的内容。"
 
 #: src/components/config/engines/forms/ffmpeg-form.tsx:35
-#: src/components/config/engines/forms/setting-fields.tsx:947
-#: src/components/config/engines/forms/setting-fields.tsx:1082
+#: src/components/config/engines/forms/setting-fields.tsx:951
+#: src/components/config/engines/forms/setting-fields.tsx:1086
 #: src/components/config/engines/forms/streamlink-form.tsx:76
 #: src/components/config/engines/forms/streamlink-form.tsx:85
 #: src/components/downloads/quick-download-bar.tsx:804
@@ -11628,7 +11619,7 @@ msgstr "输出目录不可用"
 msgid "Output Format"
 msgstr "输出格式"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:655
+#: src/components/config/engines/forms/mesio-sections.tsx:628
 msgid "Output Metrics"
 msgstr "输出指标"
 
@@ -12313,16 +12304,12 @@ msgstr "播放器设置"
 msgid "Playing"
 msgstr "播放中"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:617
-msgid "Playlist Cache TTL (ms)"
-msgstr "播放列表缓存 TTL（毫秒）"
-
 #: src/components/sessions/timeline-tab.tsx:188
 msgctxt "terminal-cause"
 msgid "Playlist Gone"
 msgstr "播放列表已失效"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:355
+#: src/components/config/engines/forms/mesio-sections.tsx:352
 msgid "Playlist refresh"
 msgstr "播放列表刷新"
 
@@ -12460,7 +12447,7 @@ msgctxt "settings-nav-group"
 msgid "Preferences"
 msgstr "偏好设置"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:759
+#: src/components/config/engines/forms/mesio-sections.tsx:732
 msgid "Preferred Audio Language"
 msgstr "首选音频语言"
 
@@ -12675,13 +12662,9 @@ msgstr "本地处理：重封装为 MP4，生成缩略图，移动到归档文�
 msgid "Process video and extract podcast audio in parallel, then upload both."
 msgstr "并行处理视频并提取播客音频，然后同时上传两者。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:603
+#: src/components/config/engines/forms/mesio-sections.tsx:600
 msgid "Processed Buffer Multiplier"
 msgstr "已处理缓冲倍数"
-
-#: src/components/config/engines/forms/mesio-sections.tsx:629
-msgid "Processed Segment TTL (ms)"
-msgstr "已处理分段 TTL（毫秒）"
 
 #: src/components/pipeline/status-config.ts:173
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:89
@@ -12723,11 +12706,15 @@ msgstr "程序"
 msgid "Progress"
 msgstr "进度"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:641
+#: src/components/config/engines/forms/mesio-sections.tsx:608
+msgid "Progress and metrics"
+msgstr "进度与指标"
+
+#: src/components/config/engines/forms/mesio-sections.tsx:614
 msgid "Progress Update Bytes"
 msgstr "进度更新字节数"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:648
+#: src/components/config/engines/forms/mesio-sections.tsx:621
 msgid "Progress Update Interval (ms)"
 msgstr "进度更新间隔（毫秒）"
 
@@ -12835,7 +12822,7 @@ msgstr "画质等级"
 msgid "Quality Settings"
 msgstr "画质设置"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:300
+#: src/components/config/engines/forms/mesio-sections.tsx:297
 msgid "Query Parameters"
 msgstr "查询参数"
 
@@ -12966,7 +12953,7 @@ msgstr "读取缓冲区大小（字节）"
 msgid "Read from the server's environment at startup. Used whenever a route is set to System proxy."
 msgstr "服务器启动时从环境变量读取。当路由设为系统代理时会使用该配置。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:463
+#: src/components/config/engines/forms/mesio-sections.tsx:460
 msgid "Read Timeout (ms)"
 msgstr "读取超时 (ms)"
 
@@ -13101,7 +13088,7 @@ msgstr "重新连接后才能请求分段。"
 msgid "Record and keep the raw chat file alongside video"
 msgstr "录制并在视频旁保留原始弹幕文件"
 
-#: src/api/schemas/engine.ts:462
+#: src/api/schemas/engine.ts:454
 msgid "Record at least one of video and audio"
 msgstr "视频和音频至少录制一项"
 
@@ -13111,7 +13098,7 @@ msgstr "视频和音频至少录制一项"
 msgid "Record Danmu"
 msgstr "录制弹幕"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:782
+#: src/components/config/engines/forms/mesio-sections.tsx:755
 msgid "Record Separate Audio"
 msgstr "录制独立音频"
 
@@ -13127,7 +13114,7 @@ msgstr "录制部分频道仅以 AV1 提供的画质。H.264 画质仍然可用�
 msgid "Record the qualities some channels stream only in H.265. H.264 qualities stay available. Turn on only if your players and post-processing handle H.265."
 msgstr "录制部分频道仅以 H.265 提供的画质。H.264 画质仍然可用。请仅在你的播放器和后期处理支持 H.265 时开启。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:776
+#: src/components/config/engines/forms/mesio-sections.tsx:749
 msgid "Record Video"
 msgstr "录制视频"
 
@@ -13280,20 +13267,20 @@ msgctxt "cloud-backup"
 msgid "Refresh"
 msgstr "刷新"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:386
+#: src/components/config/engines/forms/mesio-sections.tsx:383
 msgid "Refresh a live playlist according to its target segment duration."
 msgstr "按照目标分段时长刷新直播播放列表。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:367
+#: src/components/config/engines/forms/mesio-sections.tsx:364
 msgid "Refresh Interval (ms)"
 msgstr "刷新间隔（毫秒）"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:373
-#: src/components/config/engines/forms/mesio-sections.tsx:836
+#: src/components/config/engines/forms/mesio-sections.tsx:370
+#: src/components/config/engines/forms/mesio-sections.tsx:809
 msgid "Refresh Retries"
 msgstr "刷新重试次数"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:379
+#: src/components/config/engines/forms/mesio-sections.tsx:376
 msgid "Refresh Retry Delay (ms)"
 msgstr "刷新重试延迟（毫秒）"
 
@@ -13352,7 +13339,7 @@ msgstr "远程目标根目录（可选）"
 msgid "Remote rust-srec server"
 msgstr "远程 rust-srec 服务器"
 
-#: src/components/config/engines/forms/setting-fields.tsx:1018
+#: src/components/config/engines/forms/setting-fields.tsx:1022
 #: src/components/config/license/license-panel.tsx:872
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:164
 msgid "Remove"
@@ -13635,7 +13622,7 @@ msgstr "直播源提供"
 msgid "Request AAC audio without a video track."
 msgstr "请求不含视频轨的 AAC 音频。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:475
+#: src/components/config/engines/forms/mesio-sections.tsx:472
 msgid "Request Timeout (ms)"
 msgstr "请求超时（毫秒）"
 
@@ -13866,7 +13853,7 @@ msgstr "重试所有失败任务"
 msgid "Retry backoff (seconds)"
 msgstr "重试退避（秒）"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:334
+#: src/components/config/engines/forms/mesio-sections.tsx:331
 #: src/components/pipeline/presets/processors/delete-config-form.tsx:47
 msgid "Retry Delay (ms)"
 msgstr "重试延迟（ms）"
@@ -14525,12 +14512,8 @@ msgstr "安全与身份"
 msgid "See all recipes"
 msgstr "查看全部配方"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:623
-msgid "Segment Cache TTL (ms)"
-msgstr "分段缓存 TTL（毫秒）"
-
-#: src/components/config/engines/forms/mesio-sections.tsx:309
-#: src/components/config/engines/forms/mesio-sections.tsx:791
+#: src/components/config/engines/forms/mesio-sections.tsx:306
+#: src/components/config/engines/forms/mesio-sections.tsx:764
 msgid "Segment downloads"
 msgstr "分段下载"
 
@@ -14538,12 +14521,12 @@ msgstr "分段下载"
 msgid "Segment finished"
 msgstr "分段完成"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:328
-#: src/components/config/engines/forms/mesio-sections.tsx:810
+#: src/components/config/engines/forms/mesio-sections.tsx:325
+#: src/components/config/engines/forms/mesio-sections.tsx:783
 msgid "Segment Retries"
 msgstr "分段重试次数"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:346
+#: src/components/config/engines/forms/mesio-sections.tsx:343
 msgid "Segment Retry Deadline (ms)"
 msgstr "分段重试时限（毫秒）"
 
@@ -14551,8 +14534,8 @@ msgstr "分段重试时限（毫秒）"
 msgid "Segment started"
 msgstr "分段开始"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:322
-#: src/components/config/engines/forms/mesio-sections.tsx:804
+#: src/components/config/engines/forms/mesio-sections.tsx:319
+#: src/components/config/engines/forms/mesio-sections.tsx:777
 msgid "Segment Timeout (ms)"
 msgstr "分段超时（毫秒）"
 
@@ -14560,11 +14543,11 @@ msgstr "分段超时（毫秒）"
 msgid "Segments"
 msgstr "分段"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:798
+#: src/components/config/engines/forms/mesio-sections.tsx:771
 msgid "Segments downloaded at once, per track."
 msgstr "每个轨道同时下载的分段数。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:316
+#: src/components/config/engines/forms/mesio-sections.tsx:313
 msgid "Segments downloaded at once."
 msgstr "同时下载的分段数。"
 
@@ -15414,11 +15397,11 @@ msgstr "日常运行日志（info，数据库查询为 warn）"
 msgid "Start"
 msgstr "开始"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:732
+#: src/components/config/engines/forms/mesio-sections.tsx:705
 msgid "Start a new file on incompatible stream changes in the merged output, and apply file size and duration limits. The settings below apply either way."
 msgstr "合并输出中出现不兼容的流变化时开始新文件，并应用文件大小和时长限制。无论是否开启，下方设置都会生效。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:274
+#: src/components/config/engines/forms/mesio-sections.tsx:271
 msgid "Start a new file when the codec, resolution or initialization data changes, and apply file size and duration limits. The settings below apply either way."
 msgstr "在编码、分辨率或初始化数据变化时开始新文件，并应用文件大小和时长限制。无论是否开启，下方设置都会生效。"
 
@@ -15617,7 +15600,7 @@ msgstr "将这些凭据保存在服务器上（明文，与平台 Cookie 相同�
 msgid "Stream"
 msgstr "直播流"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:279
+#: src/components/config/engines/forms/mesio-sections.tsx:276
 msgid "Stream and requests"
 msgstr "流与请求"
 
@@ -15708,7 +15691,7 @@ msgstr "流链接"
 msgid "Stream URLs (one per line, up to 50)"
 msgstr "流链接（每行一个，最多 50 个）"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:285
+#: src/components/config/engines/forms/mesio-sections.tsx:282
 msgid "Stream Variant"
 msgstr "码流版本"
 
@@ -16069,12 +16052,12 @@ msgstr "已加标签"
 msgid "Takes effect while Loop Protection is on."
 msgstr "在开启循环保护时生效。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:690
-#: src/components/config/engines/forms/mesio-sections.tsx:707
+#: src/components/config/engines/forms/mesio-sections.tsx:663
+#: src/components/config/engines/forms/mesio-sections.tsx:680
 msgid "Target bandwidth"
 msgstr "目标带宽"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:233
+#: src/components/config/engines/forms/mesio-sections.tsx:236
 msgid "Target bitrate"
 msgstr "目标码率"
 
@@ -16279,7 +16262,7 @@ msgstr "该渠道所发送消息使用的语言，与谁查看无关。"
 msgid "The last refresh failed"
 msgstr "上次刷新失败"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:830
+#: src/components/config/engines/forms/mesio-sections.tsx:803
 msgid "The manifest's own update period applies when longer."
 msgstr "清单自身的更新周期更长时以其为准。"
 
@@ -16331,7 +16314,7 @@ msgstr "当前录制期间账号选择已更改，录制下次重新连接时将
 msgid "The server rejected this source. Check the URL and, for local sources, the private network access setting."
 msgstr "服务器拒绝了此直播源。请检查地址；如果是本地源，请同时检查私有网络访问设置。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:681
+#: src/components/config/engines/forms/mesio-sections.tsx:654
 msgid "The smallest picture is used when none fits."
 msgstr "没有符合的画面时使用最小的画面。"
 
@@ -16923,7 +16906,7 @@ msgstr "TPS 限制帮助"
 msgid "Track Information"
 msgstr "轨道信息"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:737
+#: src/components/config/engines/forms/mesio-sections.tsx:710
 msgid "Tracks"
 msgstr "轨道"
 
@@ -17534,7 +17517,7 @@ msgstr "改用“{conflictName}”"
 msgid "Use <0>-movflags +faststart</0>"
 msgstr "使用 <0>-movflags +faststart</0>"
 
-#: src/api/schemas/engine.ts:440
+#: src/api/schemas/engine.ts:432
 msgid "Use a language tag such as 'en' or 'pt-BR'"
 msgstr "请使用语言标签，例如 'en' 或 'pt-BR'"
 
@@ -17617,7 +17600,7 @@ msgid "User"
 msgstr "用户"
 
 #: src/components/config/engines/forms/ffmpeg-form.tsx:32
-#: src/components/config/engines/forms/mesio-sections.tsx:293
+#: src/components/config/engines/forms/mesio-sections.tsx:290
 msgid "User Agent"
 msgstr "User-Agent"
 
@@ -17717,8 +17700,7 @@ msgstr "不支持校验"
 msgid "Validation service unavailable"
 msgstr "校验服务不可用"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:252
-#: src/components/config/engines/forms/setting-fields.tsx:1004
+#: src/components/config/engines/forms/setting-fields.tsx:1008
 #: src/components/notifications/forms/webhook-form.tsx:411
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:122
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:123
@@ -17838,7 +17820,7 @@ msgstr "视频格式"
 msgid "Video is set to Copy (Passthrough). Choose a video codec to configure quality, resolution, framerate, or bitrate."
 msgstr "当前视频为复制（无损直通）。选择其他视频编码器后可调整画质、分辨率、帧率或码率。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:237
+#: src/components/config/engines/forms/mesio-sections.tsx:240
 msgid "Video only"
 msgstr "仅视频"
 
@@ -17850,7 +17832,7 @@ msgstr "单个视频或弹幕文件"
 msgid "Video Player"
 msgstr "视频播放器"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:744
+#: src/components/config/engines/forms/mesio-sections.tsx:717
 msgid "Video Quality"
 msgstr "视频质量"
 
@@ -17933,11 +17915,11 @@ msgstr "查看处理任务"
 msgid "VOD"
 msgstr "点播"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:421
+#: src/components/config/engines/forms/mesio-sections.tsx:418
 msgid "VOD Gap Strategy"
 msgstr "点播缺口策略"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:436
+#: src/components/config/engines/forms/mesio-sections.tsx:433
 msgid "VOD Segment Timeout (ms)"
 msgstr "点播分段超时（毫秒）"
 
@@ -18084,7 +18066,7 @@ msgstr "微博批量检测"
 msgid "Welcome back"
 msgstr "欢迎回来"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:408
+#: src/components/config/engines/forms/mesio-sections.tsx:405
 msgid "What happens when a segment is missing or the stream stops advancing."
 msgstr "分段缺失或流停止推进时的处理方式。"
 
@@ -18117,7 +18099,7 @@ msgstr "保存位置"
 msgid "Which tool downloads the stream once its URL is known."
 msgstr "获取到地址后，用哪个工具下载直播流。"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:286
+#: src/components/config/engines/forms/mesio-sections.tsx:283
 msgid "Which version of a multi-variant stream is recorded."
 msgstr "录制多版本流中的哪个版本。"
 
@@ -18131,7 +18113,7 @@ msgstr "以先达到的历史上限为准。0 表示不保留历史。"
 msgid "While recording · every part"
 msgstr "录制中 · 每个分段"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:243
+#: src/components/config/engines/forms/mesio-sections.tsx:246
 #: src/components/pipeline/presets/processors/thumbnail-config-form.tsx:92
 msgid "Width"
 msgstr "宽度"
@@ -18215,7 +18197,7 @@ msgctxt "quality"
 msgid "Worst"
 msgstr "最差"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:469
+#: src/components/config/engines/forms/mesio-sections.tsx:466
 msgid "Write Timeout (ms)"
 msgstr "写入超时（毫秒）"
 

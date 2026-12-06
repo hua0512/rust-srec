@@ -351,15 +351,9 @@ pub struct MesioHlsConfig {
     /// Override segment/key fetcher settings (timeouts/retries).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fetcher_config: Option<MesioHlsFetcherConfigOverride>,
-    /// Override processor settings (processed segment cache TTL).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub processor_config: Option<MesioHlsProcessorConfigOverride>,
     /// Override decryption settings.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decryption_config: Option<MesioHlsDecryptionConfigOverride>,
-    /// Override cache TTLs.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cache_config: Option<MesioHlsCacheConfigOverride>,
     /// Override output buffering, gap handling, stall timeouts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub output_config: Option<MesioHlsOutputConfigOverride>,
@@ -409,7 +403,11 @@ pub struct MesioDownloaderBaseOverride {
 
 /// Serializable HLS variant selection policy.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
+#[serde(
+    tag = "type",
+    rename_all = "snake_case",
+    from = "StoredHlsVariantSelectionPolicy"
+)]
 pub enum MesioHlsVariantSelectionPolicy {
     HighestBitrate,
     LowestBitrate,
@@ -417,7 +415,40 @@ pub enum MesioHlsVariantSelectionPolicy {
     AudioOnly,
     VideoOnly,
     MatchingResolution { width: u32, height: u32 },
-    Custom { value: String },
+}
+
+/// A stored `variant_selection_policy`, including the retired `custom`
+/// policy. Engine configurations and template overrides saved before it was
+/// removed may still hold it; it recorded the first listed variant and now
+/// reads as `highest_bitrate`.
+#[derive(Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum StoredHlsVariantSelectionPolicy {
+    HighestBitrate,
+    LowestBitrate,
+    ClosestToBitrate { target_bitrate: u64 },
+    AudioOnly,
+    VideoOnly,
+    MatchingResolution { width: u32, height: u32 },
+    Custom,
+}
+
+impl From<StoredHlsVariantSelectionPolicy> for MesioHlsVariantSelectionPolicy {
+    fn from(stored: StoredHlsVariantSelectionPolicy) -> Self {
+        use StoredHlsVariantSelectionPolicy as Stored;
+        match stored {
+            Stored::HighestBitrate | Stored::Custom => Self::HighestBitrate,
+            Stored::LowestBitrate => Self::LowestBitrate,
+            Stored::ClosestToBitrate { target_bitrate } => {
+                Self::ClosestToBitrate { target_bitrate }
+            }
+            Stored::AudioOnly => Self::AudioOnly,
+            Stored::VideoOnly => Self::VideoOnly,
+            Stored::MatchingResolution { width, height } => {
+                Self::MatchingResolution { width, height }
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -480,27 +511,11 @@ pub struct MesioHlsFetcherConfigOverride {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
-pub struct MesioHlsProcessorConfigOverride {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub processed_segment_ttl_ms: Option<u64>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct MesioHlsDecryptionConfigOverride {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key_cache_ttl_ms: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub offload_decryption_to_cpu_pool: Option<bool>,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-pub struct MesioHlsCacheConfigOverride {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub playlist_ttl_ms: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub segment_ttl_ms: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub decryption_key_ttl_ms: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

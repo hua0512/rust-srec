@@ -302,7 +302,11 @@ const MesioHlsVariantSelectionPolicySchema = z.discriminatedUnion('type', [
     width: policyInt(0, U32_MAX),
     height: policyInt(0, U32_MAX),
   }),
-  z.object({ type: z.literal('custom'), value: z.string() }),
+  // Retired: `custom` recorded the first listed variant whatever its value
+  // said. Configurations saved before its removal read as the highest bitrate.
+  z
+    .object({ type: z.literal('custom') })
+    .transform(() => ({ type: 'highest_bitrate' as const })),
 ]);
 
 const MesioGapSkipStrategySchema = z.discriminatedUnion('type', [
@@ -356,22 +360,10 @@ const MesioHlsConfigSchema = group({
       progress_emit_min_interval_ms: intSetting(0),
     }),
   ),
-  processor_config: optionalSetting(
-    group({
-      processed_segment_ttl_ms: intSetting(0),
-    }),
-  ),
   decryption_config: optionalSetting(
     group({
       key_cache_ttl_ms: intSetting(0),
       offload_decryption_to_cpu_pool: boolSetting(),
-    }),
-  ),
-  cache_config: optionalSetting(
-    group({
-      playlist_ttl_ms: intSetting(0),
-      segment_ttl_ms: intSetting(0),
-      decryption_key_ttl_ms: intSetting(0),
     }),
   ),
   output_config: optionalSetting(

@@ -206,16 +206,6 @@ fn apply_hls_engine_overrides(hls: &mut HlsConfig, engine_config: &MesioEngineCo
         }
     }
 
-    // `cache_config.decryption_key_ttl_ms` takes precedence over
-    // `decryption_config.key_cache_ttl_ms` when both are set.
-    if let Some(v) = cfg
-        .cache_config
-        .as_ref()
-        .and_then(|cc| cc.decryption_key_ttl_ms)
-    {
-        hls.decryption.key_cache_ttl = ms(v);
-    }
-
     // Optional durations: use tri-state (missing => unchanged, null => clear, value => set)
     if let Some(ref oc) = cfg.output_config {
         if let Some(value) = oc.live_max_overall_stall_duration_ms {
@@ -292,9 +282,6 @@ fn map_variant_selection_policy(
                 width: *width,
                 height: *height,
             }
-        }
-        MesioHlsVariantSelectionPolicy::Custom { value } => {
-            mesio::hls::config::HlsVariantSelectionPolicy::Custom(value.clone())
         }
     }
 }
@@ -509,10 +496,7 @@ mod tests {
                 },
                 "decryption_config": {
                   "offload_decryption_to_cpu_pool": true,
-                  "key_cache_ttl_ms": 3600000
-                },
-                "cache_config": {
-                  "decryption_key_ttl_ms": 3000
+                  "key_cache_ttl_ms": 3000
                 },
                 "output_config": {
                   "live_gap_strategy": { "type":"skip_after_both","count":10,"duration_ms":1000 },
@@ -573,8 +557,6 @@ mod tests {
         );
         assert!(hls_config.decryption.offload_decryption_to_cpu_pool);
 
-        // `cache_config.decryption_key_ttl_ms` overrides
-        // `decryption_config.key_cache_ttl_ms`.
         assert_eq!(
             hls_config.decryption.key_cache_ttl,
             Duration::from_millis(3000)
@@ -590,24 +572,29 @@ mod tests {
         assert_eq!(hls_config.output.buffer_limits.max_bytes, 123456);
         assert!(!hls_config.output.metrics_enabled);
 
-        // `decryption_config.key_cache_ttl_ms` applies when `cache_config` does
-        // not override it, and `segment_retry_deadline_ms: 0` disables the
-        // retry time cap.
-        let legacy_only: MesioEngineConfig = serde_json::from_str(
+        // Settings saved by earlier versions still load: the retired cache
+        // groups are ignored, the retired `custom` policy records the highest
+        // bitrate, and `segment_retry_deadline_ms: 0` disables the retry time
+        // cap.
+        let legacy: MesioEngineConfig = serde_json::from_str(
             r#"{
               "hls": {
+                "playlist_config": {
+                  "variant_selection_policy": { "type": "custom", "value": "1080p" }
+                },
                 "fetcher_config": { "segment_retry_deadline_ms": 0 },
-                "decryption_config": { "key_cache_ttl_ms": 90000 }
+                "processor_config": { "processed_segment_ttl_ms": 15000 },
+                "cache_config": { "playlist_ttl_ms": 1000, "decryption_key_ttl_ms": 3000 }
               }
             }"#,
         )
         .unwrap();
-        let legacy_hls = build_hls_config(&config, &legacy_only);
+        let legacy_hls = build_hls_config(&config, &legacy);
+        assert!(matches!(
+            legacy_hls.playlist.variant_selection_policy,
+            mesio::hls::config::HlsVariantSelectionPolicy::HighestBitrate
+        ));
         assert!(legacy_hls.fetcher.segment_retry_deadline.is_none());
-        assert_eq!(
-            legacy_hls.decryption.key_cache_ttl,
-            Duration::from_millis(90000)
-        );
     }
 
     fn dash_engine_config(dash: serde_json::Value) -> MesioEngineConfig {

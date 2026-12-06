@@ -785,7 +785,6 @@ export interface PolicyPayload {
   /** Unit after the label and the value, such as `ms`. */
   unit?: string;
   description?: MessageDescriptor;
-  numeric?: boolean;
 }
 
 export interface PolicyOption {
@@ -797,6 +796,8 @@ export interface PolicyOption {
   payload?: readonly PolicyPayload[];
   /** Joins the payload values when the policy is described; `, ` by default. */
   separator?: string;
+  /** Retired policy types that now behave as this option and are shown as it. */
+  legacyTypes?: readonly string[];
 }
 
 /** A policy payload value as text, or `undefined` when it is not a plain value. */
@@ -844,7 +845,7 @@ function PayloadInput({
           </ConfigFieldLabel>
           <FormControl>
             <Input
-              type={payload.numeric === false ? 'text' : 'number'}
+              type="number"
               {...field}
               value={field.value ?? ''}
               className={cn(CONFIG_INPUT, 'font-mono')}
@@ -887,7 +888,10 @@ export function PolicyField({
   const value = useSettingValue(name) as { type?: string } | null | undefined;
   const isPolicy = value !== null && typeof value === 'object';
   const selected = isPolicy
-    ? (value.type ?? RESET)
+    ? (options.find((option) => option.legacyTypes?.includes(value.type ?? ''))
+        ?.type ??
+      value.type ??
+      RESET)
     : isOverride
       ? overrideMode(value)
       : RESET;

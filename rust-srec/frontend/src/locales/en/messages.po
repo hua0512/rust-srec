@@ -468,7 +468,7 @@ msgstr "{count, plural, one {# active upload} other {# active uploads}}"
 msgid "{count, plural, one {# file operation is not responding} other {# file operations are not responding}}"
 msgstr "{count, plural, one {# file operation is not responding} other {# file operations are not responding}}"
 
-#: src/components/config/engines/forms/setting-fields.tsx:1083
+#: src/components/config/engines/forms/setting-fields.tsx:1087
 msgid "{count, plural, one {# item} other {# items}}"
 msgstr "{count, plural, one {# item} other {# items}}"
 
@@ -480,7 +480,7 @@ msgstr "{count, plural, one {# job in progress} other {# jobs in progress}}"
 msgid "{count, plural, one {# output} other {# outputs}}"
 msgstr "{count, plural, one {# output} other {# outputs}}"
 
-#: src/components/config/engines/forms/setting-fields.tsx:949
+#: src/components/config/engines/forms/setting-fields.tsx:953
 msgid "{count, plural, one {# parameter} other {# parameters}}"
 msgstr "{count, plural, one {# parameter} other {# parameters}}"
 
@@ -812,11 +812,11 @@ msgstr "0 (None) - 9 (Best)"
 msgid "0 = unlimited"
 msgstr "0 = unlimited"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:597
+#: src/components/config/engines/forms/mesio-sections.tsx:594
 msgid "0 disables the limit."
 msgstr "0 disables the limit."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:477
+#: src/components/config/engines/forms/mesio-sections.tsx:474
 msgid "0, no timeout"
 msgstr "0, no timeout"
 
@@ -939,7 +939,7 @@ msgstr "A crash or forced exit stopped an earlier run of this job before it coul
 msgid "A crash or forced exit stopped these jobs before they could clean up. The files are unfinished and safe to delete."
 msgstr "A crash or forced exit stopped these jobs before they could clean up. The files are unfinished and safe to delete."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:760
+#: src/components/config/engines/forms/mesio-sections.tsx:733
 msgid "A language tag. Any language is used when none matches."
 msgstr "A language tag. Any language is used when none matches."
 
@@ -964,7 +964,7 @@ msgstr "A successful import signs out all active sessions and requires signing i
 msgid "A template being removed lets go of the proxy once the recordings using it finish."
 msgstr "A template being removed lets go of the proxy once the recordings using it finish."
 
-#: src/components/config/engines/forms/setting-fields.tsx:1267
+#: src/components/config/engines/forms/setting-fields.tsx:1271
 msgid "A template can't turn this off; do that on the engine."
 msgstr "A template can't turn this off; do that on the engine."
 
@@ -992,7 +992,7 @@ msgstr "Absolute path or 'ffmpeg' if in PATH"
 msgid "Absolute path or 'streamlink' in PATH"
 msgstr "Absolute path or 'streamlink' in PATH"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:513
+#: src/components/config/engines/forms/mesio-sections.tsx:510
 msgid "Accept Invalid Certificates"
 msgstr "Accept Invalid Certificates"
 
@@ -1165,15 +1165,15 @@ msgstr "Adaptive"
 msgid "Adaptive concurrency"
 msgstr "Adaptive concurrency"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:399
+#: src/components/config/engines/forms/mesio-sections.tsx:396
 msgid "Adaptive Max Interval (ms)"
 msgstr "Adaptive Max Interval (ms)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:392
+#: src/components/config/engines/forms/mesio-sections.tsx:389
 msgid "Adaptive Min Interval (ms)"
 msgstr "Adaptive Min Interval (ms)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:385
+#: src/components/config/engines/forms/mesio-sections.tsx:382
 msgid "Adaptive Refresh"
 msgstr "Adaptive Refresh"
 
@@ -1338,7 +1338,7 @@ msgstr "Add one with its cookies or tokens to record signed in."
 msgid "Add Override"
 msgstr "Add Override"
 
-#: src/components/config/engines/forms/setting-fields.tsx:1030
+#: src/components/config/engines/forms/setting-fields.tsx:1034
 msgid "Add parameter"
 msgstr "Add parameter"
 
@@ -1407,7 +1407,7 @@ msgctxt "change status"
 msgid "Added"
 msgstr "Added"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:301
+#: src/components/config/engines/forms/mesio-sections.tsx:298
 msgid "Added to every HLS request, for example for signed URLs or CDN routing."
 msgstr "Added to every HLS request, for example for signed URLs or CDN routing."
 
@@ -1734,7 +1734,7 @@ msgstr "Any header change"
 msgid "Any header change splits whenever the stream header bytes change, which is safe but may split more often than needed. Codec changes only splits when the codec configuration changes."
 msgstr "Any header change splits whenever the stream header bytes change, which is safe but may split more often than needed. Codec changes only splits when the codec configuration changes."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:762
+#: src/components/config/engines/forms/mesio-sections.tsx:735
 msgid "Any language"
 msgstr "Any language"
 
@@ -2049,11 +2049,11 @@ msgstr "Audio Codec"
 msgid "Audio codec change"
 msgstr "Audio codec change"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:783
+#: src/components/config/engines/forms/mesio-sections.tsx:756
 msgid "Audio inside the video stream is always kept."
 msgstr "Audio inside the video stream is always kept."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:236
+#: src/components/config/engines/forms/mesio-sections.tsx:239
 #: src/components/config/platforms/tabs/specific-configs/douyu-quality-combobox.tsx:116
 #: src/components/config/platforms/tabs/specific-configs/douyu-quality-combobox.tsx:135
 #: src/components/config/platforms/tabs/specific-configs/douyu-quality-combobox.tsx:136
@@ -2064,7 +2064,7 @@ msgstr "Audio only"
 msgid "Audio Properties"
 msgstr "Audio Properties"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:751
+#: src/components/config/engines/forms/mesio-sections.tsx:724
 msgid "Audio Quality"
 msgstr "Audio Quality"
 
@@ -2095,7 +2095,7 @@ msgstr "Authorization link copied"
 msgid "Authorize in your browser using the link below, then return here and confirm to save the OAuth session in aliyunpan's config directory on the server."
 msgstr "Authorize in your browser using the link below, then return here and confirm to save the OAuth session in aliyunpan's config directory on the server."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:257
+#: src/components/config/engines/forms/mesio-sections.tsx:254
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:70
 #: src/components/player/player-card.tsx:290
 msgid "Auto"
@@ -2157,7 +2157,7 @@ msgstr "Autofill name from URL"
 msgid "Automate your stream recordings with ease and reliability."
 msgstr "Automate your stream recordings with ease and reliability."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:713
+#: src/components/config/engines/forms/mesio-sections.tsx:686
 msgid "Automatic"
 msgstr "Automatic"
 
@@ -2169,7 +2169,7 @@ msgstr "Automatic (match stream)"
 msgid "Automatic (match the site)"
 msgstr "Automatic (match the site)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:769
+#: src/components/config/engines/forms/mesio-sections.tsx:742
 msgid "Automatic follows the delay the stream suggests, else three segments behind the live edge. Finished streams are always recorded from the beginning."
 msgstr "Automatic follows the delay the stream suggests, else three segments behind the live edge. Finished streams are always recorded from the beginning."
 
@@ -2681,11 +2681,11 @@ msgstr "Browser Notifications"
 msgid "Browser Status"
 msgstr "Browser Status"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:590
+#: src/components/config/engines/forms/mesio-sections.tsx:587
 msgid "Buffer Limit (bytes)"
 msgstr "Buffer Limit (bytes)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:584
+#: src/components/config/engines/forms/mesio-sections.tsx:581
 msgid "Buffer Limit (segments)"
 msgstr "Buffer Limit (segments)"
 
@@ -2693,7 +2693,7 @@ msgstr "Buffer Limit (segments)"
 msgid "Buffered ahead"
 msgstr "Buffered ahead"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:577
+#: src/components/config/engines/forms/mesio-sections.tsx:574
 #: src/components/player/playback-state.ts:20
 msgid "Buffering"
 msgstr "Buffering"
@@ -2773,10 +2773,6 @@ msgstr "Bytes"
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:308
 msgid "C:path1.flv,C:path2.flv"
 msgstr "C:path1.flv,C:path2.flv"
-
-#: src/components/config/engines/forms/mesio-sections.tsx:611
-msgid "Caching and progress"
-msgstr "Caching and progress"
 
 #: src/components/config/backup/cloud-backup-dialogs.tsx:402
 #: src/components/config/backup/cloud-backup-dialogs.tsx:592
@@ -3226,7 +3222,7 @@ msgstr "Choose which accounts sign in to the platform."
 msgid "Choose which Aliyun Drive space receives uploaded files, or follow the account's default drive."
 msgstr "Choose which Aliyun Drive space receives uploaded files, or follow the account's default drive."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:752
+#: src/components/config/engines/forms/mesio-sections.tsx:725
 msgid "Chosen among the audio in the preferred language."
 msgstr "Chosen among the audio in the preferred language."
 
@@ -3366,12 +3362,12 @@ msgstr "Close playback details"
 msgid "Close probe details"
 msgstr "Close probe details"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:687
-#: src/components/config/engines/forms/mesio-sections.tsx:704
+#: src/components/config/engines/forms/mesio-sections.tsx:660
+#: src/components/config/engines/forms/mesio-sections.tsx:677
 msgid "Closest to a bandwidth"
 msgstr "Closest to a bandwidth"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:230
+#: src/components/config/engines/forms/mesio-sections.tsx:233
 msgid "Closest to bitrate"
 msgstr "Closest to bitrate"
 
@@ -3767,7 +3763,7 @@ msgstr "Connect an AI assistant (MCP)"
 msgid "Connect the desktop app to an existing Rust-Srec server over HTTP or HTTPS."
 msgstr "Connect the desktop app to an existing Rust-Srec server over HTTP or HTTPS."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:457
+#: src/components/config/engines/forms/mesio-sections.tsx:454
 msgid "Connect Timeout (ms)"
 msgstr "Connect Timeout (ms)"
 
@@ -4439,12 +4435,11 @@ msgctxt "io chip"
 msgid "custom"
 msgstr "custom"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:250
 #: src/components/config/engines/forms/setting-fields.tsx:520
-#: src/components/config/engines/forms/setting-fields.tsx:1070
-#: src/components/config/engines/forms/setting-fields.tsx:1151
-#: src/components/config/engines/forms/setting-fields.tsx:1216
-#: src/components/config/engines/forms/setting-fields.tsx:1238
+#: src/components/config/engines/forms/setting-fields.tsx:1074
+#: src/components/config/engines/forms/setting-fields.tsx:1155
+#: src/components/config/engines/forms/setting-fields.tsx:1220
+#: src/components/config/engines/forms/setting-fields.tsx:1242
 #: src/components/logging/module-log-levels-card.tsx:1343
 #: src/components/pipeline/presets/default-presets-i18n.ts:72
 #: src/components/pipeline/workflows/step-library.tsx:248
@@ -4746,13 +4741,9 @@ msgctxt "log-preset"
 msgid "Debug"
 msgstr "Debug"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:569
+#: src/components/config/engines/forms/mesio-sections.tsx:566
 msgid "Decrypt on Worker Threads"
 msgstr "Decrypt on Worker Threads"
-
-#: src/components/config/engines/forms/mesio-sections.tsx:635
-msgid "Decryption Key Cache TTL (ms)"
-msgstr "Decryption Key Cache TTL (ms)"
 
 #: src/components/config/platforms/platform-card.tsx:37
 #: src/components/config/templates/template-card.tsx:177
@@ -4885,7 +4876,7 @@ msgstr "Definitive Offline"
 msgid "Degraded"
 msgstr "Degraded"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:720
+#: src/components/config/engines/forms/mesio-sections.tsx:693
 msgid "Delay behind the live edge"
 msgstr "Delay behind the live edge"
 
@@ -5437,7 +5428,7 @@ msgid "Disable selected"
 msgstr "Disable selected"
 
 #: src/components/config/engines/forms/setting-fields.tsx:128
-#: src/components/config/engines/forms/setting-fields.tsx:1235
+#: src/components/config/engines/forms/setting-fields.tsx:1239
 #: src/components/config/shared/record-danmu-card.tsx:107
 #: src/components/credentials/account-row.tsx:97
 #: src/components/credentials/account-selection-section.tsx:176
@@ -5613,8 +5604,8 @@ msgstr "Download All"
 msgid "Download and {0} file(s) deleted"
 msgstr "Download and {0} file(s) deleted"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:315
-#: src/components/config/engines/forms/mesio-sections.tsx:797
+#: src/components/config/engines/forms/mesio-sections.tsx:312
+#: src/components/config/engines/forms/mesio-sections.tsx:770
 msgid "Download Concurrency"
 msgstr "Download Concurrency"
 
@@ -5674,7 +5665,7 @@ msgctxt "cloud-backup"
 msgid "Downloaded"
 msgstr "Downloaded"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:642
+#: src/components/config/engines/forms/mesio-sections.tsx:615
 msgid "Downloaded bytes between progress updates. 0 updates on every chunk."
 msgstr "Downloaded bytes between progress updates. 0 updates on every chunk."
 
@@ -5883,7 +5874,7 @@ msgstr "e.g. cdn-to-avoid"
 msgid "e.g. Claude assistant"
 msgstr "e.g. Claude assistant"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:763
+#: src/components/config/engines/forms/mesio-sections.tsx:736
 msgid "e.g. en, pt-BR"
 msgstr "e.g. en, pt-BR"
 
@@ -6094,7 +6085,7 @@ msgstr "Encrypted Cloud Backup"
 msgid "Encrypted cloud backup uploaded"
 msgstr "Encrypted cloud backup uploaded"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:532
+#: src/components/config/engines/forms/mesio-sections.tsx:529
 msgid "Encryption keys"
 msgstr "Encryption keys"
 
@@ -6647,7 +6638,7 @@ msgctxt "terminal-cause"
 msgid "Failed"
 msgstr "Failed"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:837
+#: src/components/config/engines/forms/mesio-sections.tsx:810
 msgid "Failed manifest refreshes in a row before the recording fails."
 msgstr "Failed manifest refreshes in a row before the recording fails."
 
@@ -7468,7 +7459,7 @@ msgstr "Finish this file and continue recording at the next safe boundary."
 msgid "First device · Create encryption key"
 msgstr "First device · Create encryption key"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:361
+#: src/components/config/engines/forms/mesio-sections.tsx:358
 msgid "First Fetch Timeout (ms)"
 msgstr "First Fetch Timeout (ms)"
 
@@ -7498,7 +7489,7 @@ msgstr "Fits another stage better"
 msgid "Fix configuration errors before saving"
 msgstr "Fix configuration errors before saving"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:731
+#: src/components/config/engines/forms/mesio-sections.tsx:704
 msgid "Fix DASH Streams"
 msgstr "Fix DASH Streams"
 
@@ -7506,7 +7497,7 @@ msgstr "Fix DASH Streams"
 msgid "Fix FLV Streams"
 msgstr "Fix FLV Streams"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:273
+#: src/components/config/engines/forms/mesio-sections.tsx:270
 msgid "Fix HLS Streams"
 msgstr "Fix HLS Streams"
 
@@ -7514,7 +7505,7 @@ msgstr "Fix HLS Streams"
 msgid "Fixed account"
 msgstr "Fixed account"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:717
+#: src/components/config/engines/forms/mesio-sections.tsx:690
 msgid "Fixed delay"
 msgstr "Fixed delay"
 
@@ -7559,7 +7550,7 @@ msgstr "Folder unavailable"
 msgid "Follow global default"
 msgstr "Follow global default"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:507
+#: src/components/config/engines/forms/mesio-sections.tsx:504
 msgid "Follow Redirects"
 msgstr "Follow Redirects"
 
@@ -7591,15 +7582,15 @@ msgstr "Fonts Directory"
 msgid "For {list}"
 msgstr "For {list}"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:533
+#: src/components/config/engines/forms/mesio-sections.tsx:530
 msgid "For encrypted streams only."
 msgstr "For encrypted streams only."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:519
+#: src/components/config/engines/forms/mesio-sections.tsx:516
 msgid "Force IPv4"
 msgstr "Force IPv4"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:525
+#: src/components/config/engines/forms/mesio-sections.tsx:522
 msgid "Force IPv6"
 msgstr "Force IPv6"
 
@@ -7800,11 +7791,11 @@ msgstr "Future edits to the preset will update this step automatically."
 msgid "Future edits to this recipe's workflows will update this configuration."
 msgstr "Future edits to this recipe's workflows will update this configuration."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:444
+#: src/components/config/engines/forms/mesio-sections.tsx:441
 msgid "Gap Check Interval (ms)"
 msgstr "Gap Check Interval (ms)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:407
+#: src/components/config/engines/forms/mesio-sections.tsx:404
 msgid "Gaps and stalls"
 msgstr "Gaps and stalls"
 
@@ -8132,7 +8123,7 @@ msgstr "Health unavailable · Retry"
 msgid "Healthy"
 msgstr "Healthy"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:244
+#: src/components/config/engines/forms/mesio-sections.tsx:247
 msgid "Height"
 msgstr "Height"
 
@@ -8230,8 +8221,8 @@ msgstr "Higher = faster on fast connections, but more aggressive on the remote a
 msgid "Higher value = Higher Quality (on Intel Macs, set Target Bitrate instead)"
 msgstr "Higher value = Higher Quality (on Intel Macs, set Target Bitrate instead)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:668
-#: src/components/config/engines/forms/mesio-sections.tsx:698
+#: src/components/config/engines/forms/mesio-sections.tsx:641
+#: src/components/config/engines/forms/mesio-sections.tsx:671
 msgid "Highest bandwidth"
 msgstr "Highest bandwidth"
 
@@ -8243,7 +8234,7 @@ msgstr "Highest bitrate"
 msgid "Highest priority; empty stages inherit from template, platform, or Global."
 msgstr "Highest priority; empty stages inherit from template, platform, or Global."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:674
+#: src/components/config/engines/forms/mesio-sections.tsx:647
 msgid "Highest up to a height"
 msgstr "Highest up to a height"
 
@@ -8308,11 +8299,11 @@ msgstr "How files that already exist at the destination are handled (--policy). 
 msgid "How files that already exist at the destination are handled (-skip / -ow). Skip also makes job retries cheap."
 msgstr "How files that already exist at the destination are handled (-skip / -ow). Skip also makes job retries cheap."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:347
+#: src/components/config/engines/forms/mesio-sections.tsx:344
 msgid "How long a failing segment is retried before it is skipped, even with retries left. A retry that is already running finishes first."
 msgstr "How long a failing segment is retried before it is skipped, even with retries left. A retry that is already running finishes first."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:429
+#: src/components/config/engines/forms/mesio-sections.tsx:426
 msgid "How long a live stream may deliver no data before the recording fails."
 msgstr "How long a live stream may deliver no data before the recording fails."
 
@@ -8324,7 +8315,7 @@ msgstr "How long a pipeline step may run before it is cancelled. These are read 
 msgid "How long an FLV stream may deliver no audio or video before the recording fails."
 msgstr "How long an FLV stream may deliver no audio or video before the recording fails."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:437
+#: src/components/config/engines/forms/mesio-sections.tsx:434
 msgid "How long to wait for a missing VOD segment before skipping it."
 msgstr "How long to wait for a missing VOD segment before skipping it."
 
@@ -8356,7 +8347,7 @@ msgstr "How many pipeline upload steps may run at the same time."
 msgid "How many requests can briefly burst above TPS Limit before throttling kicks in."
 msgstr "How many requests can briefly burst above TPS Limit before throttling kicks in."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:578
+#: src/components/config/engines/forms/mesio-sections.tsx:575
 msgid "How many segments are held while waiting for earlier ones."
 msgstr "How many segments are held while waiting for earlier ones."
 
@@ -8384,7 +8375,7 @@ msgstr "How the upload connects. Platform and streamer proxies do not apply to u
 msgid "How to pair video files with .ass subtitles"
 msgstr "How to pair video files with .ass subtitles"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:451
+#: src/components/config/engines/forms/mesio-sections.tsx:448
 msgid "HTTP connection"
 msgstr "HTTP connection"
 
@@ -8400,7 +8391,7 @@ msgstr "HTTP middleware"
 msgid "HTTP requests"
 msgstr "HTTP requests"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:482
+#: src/components/config/engines/forms/mesio-sections.tsx:479
 msgid "HTTP Version"
 msgstr "HTTP Version"
 
@@ -8408,15 +8399,15 @@ msgstr "HTTP Version"
 msgid "http, https, socks5 or socks5h."
 msgstr "http, https, socks5 or socks5h."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:259
+#: src/components/config/engines/forms/mesio-sections.tsx:256
 msgid "HTTP/1.1 only"
 msgstr "HTTP/1.1 only"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:489
+#: src/components/config/engines/forms/mesio-sections.tsx:486
 msgid "HTTP/2 Keep-Alive (ms)"
 msgstr "HTTP/2 Keep-Alive (ms)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:258
+#: src/components/config/engines/forms/mesio-sections.tsx:255
 msgid "HTTP/2 only"
 msgstr "HTTP/2 only"
 
@@ -8456,11 +8447,11 @@ msgstr "Identity and type of the engine."
 msgid "Idle"
 msgstr "Idle"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:501
+#: src/components/config/engines/forms/mesio-sections.tsx:498
 msgid "Idle Connection Timeout (ms)"
 msgstr "Idle Connection Timeout (ms)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:495
+#: src/components/config/engines/forms/mesio-sections.tsx:492
 msgid "Idle Connections per Host"
 msgstr "Idle Connections per Host"
 
@@ -8935,7 +8926,7 @@ msgstr "Keep this installation's global output folder instead of overwriting it 
 msgid "Keep uploading"
 msgstr "Keep uploading"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:570
+#: src/components/config/engines/forms/mesio-sections.tsx:567
 msgid "Keeps decryption from stalling other downloads."
 msgstr "Keeps decryption from stalling other downloads."
 
@@ -8974,19 +8965,19 @@ msgstr "Kept locally"
 msgid "Key"
 msgstr "Key"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:563
+#: src/components/config/engines/forms/mesio-sections.tsx:560
 msgid "Key Cache TTL (ms)"
 msgstr "Key Cache TTL (ms)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:545
+#: src/components/config/engines/forms/mesio-sections.tsx:542
 msgid "Key Retries"
 msgstr "Key Retries"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:551
+#: src/components/config/engines/forms/mesio-sections.tsx:548
 msgid "Key Retry Delay (ms)"
 msgstr "Key Retry Delay (ms)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:539
+#: src/components/config/engines/forms/mesio-sections.tsx:536
 msgid "Key Timeout (ms)"
 msgstr "Key Timeout (ms)"
 
@@ -9278,11 +9269,11 @@ msgstr "Live Bandwidth"
 msgid "Live cover photo"
 msgstr "Live cover photo"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:714
+#: src/components/config/engines/forms/mesio-sections.tsx:687
 msgid "Live edge"
 msgstr "Live edge"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:414
+#: src/components/config/engines/forms/mesio-sections.tsx:411
 msgid "Live Gap Strategy"
 msgstr "Live Gap Strategy"
 
@@ -9337,7 +9328,7 @@ msgstr "Live Speed"
 msgid "Live Stage Preview"
 msgstr "Live Stage Preview"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:768
+#: src/components/config/engines/forms/mesio-sections.tsx:741
 msgid "Live Start Position"
 msgstr "Live Start Position"
 
@@ -9535,7 +9526,7 @@ msgstr "Logs Folder"
 msgid "Long-lived credentials for programmatic access to the REST API and the built-in MCP server. Read-only keys can inspect recording sessions and non-sensitive status; configuration and operational records require full access."
 msgstr "Long-lived credentials for programmatic access to the REST API and the built-in MCP server. Read-only keys can inspect recording sessions and non-sensitive status; configuration and operational records require full access."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:649
+#: src/components/config/engines/forms/mesio-sections.tsx:622
 msgid "Longest time between progress updates while data arrives. 0 updates on every chunk."
 msgstr "Longest time between progress updates while data arrives. 0 updates on every chunk."
 
@@ -9587,12 +9578,12 @@ msgstr "Lowering Max Uploads, Max CPU Jobs or Max IO Jobs applies right away. Ra
 msgid "Lowest (0)"
 msgstr "Lowest (0)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:671
-#: src/components/config/engines/forms/mesio-sections.tsx:701
+#: src/components/config/engines/forms/mesio-sections.tsx:644
+#: src/components/config/engines/forms/mesio-sections.tsx:674
 msgid "Lowest bandwidth"
 msgstr "Lowest bandwidth"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:225
+#: src/components/config/engines/forms/mesio-sections.tsx:228
 msgid "Lowest bitrate"
 msgstr "Lowest bitrate"
 
@@ -9650,11 +9641,11 @@ msgstr "Managed by environment variable"
 msgid "Managed by the system"
 msgstr "Managed by the system"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:817
+#: src/components/config/engines/forms/mesio-sections.tsx:790
 msgid "Manifest refresh"
 msgstr "Manifest refresh"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:823
+#: src/components/config/engines/forms/mesio-sections.tsx:796
 msgid "Manifest Timeout (ms)"
 msgstr "Manifest Timeout (ms)"
 
@@ -9690,7 +9681,7 @@ msgstr "Match Strategy"
 msgid "Matches"
 msgstr "Matches"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:240
+#: src/components/config/engines/forms/mesio-sections.tsx:243
 msgid "Matching resolution"
 msgstr "Matching resolution"
 
@@ -9766,7 +9757,7 @@ msgstr "Max HEVC Compression"
 msgid "Max IO Jobs"
 msgstr "Max IO Jobs"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:557
+#: src/components/config/engines/forms/mesio-sections.tsx:554
 msgid "Max Key Retry Delay (ms)"
 msgstr "Max Key Retry Delay (ms)"
 
@@ -9775,7 +9766,7 @@ msgstr "Max Key Retry Delay (ms)"
 msgid "Max Part Size"
 msgstr "Max Part Size"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:596
+#: src/components/config/engines/forms/mesio-sections.tsx:593
 msgid "Max Pending Init Segments"
 msgstr "Max Pending Init Segments"
 
@@ -9790,7 +9781,7 @@ msgstr "Max Quality Thumbnail"
 msgid "Max Retries"
 msgstr "Max Retries"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:340
+#: src/components/config/engines/forms/mesio-sections.tsx:337
 msgid "Max Retry Delay (ms)"
 msgstr "Max Retry Delay (ms)"
 
@@ -9803,7 +9794,7 @@ msgid "Max Segment Size (MB)"
 msgstr "Max Segment Size (MB)"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:176
-#: src/components/config/engines/forms/mesio-sections.tsx:428
+#: src/components/config/engines/forms/mesio-sections.tsx:425
 msgid "Max Stall Duration (ms)"
 msgstr "Max Stall Duration (ms)"
 
@@ -9828,7 +9819,7 @@ msgstr "Maximum attempts for metadata and App playback requests."
 msgid "Maximum compression to minimize storage usage, then delete original."
 msgstr "Maximum compression to minimize storage usage, then delete original."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:679
+#: src/components/config/engines/forms/mesio-sections.tsx:652
 msgid "Maximum height"
 msgstr "Maximum height"
 
@@ -9978,7 +9969,7 @@ msgstr "Minimum Gift Price (CNY)"
 msgid "Minimum Priority"
 msgstr "Minimum Priority"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:829
+#: src/components/config/engines/forms/mesio-sections.tsx:802
 msgid "Minimum Refresh Interval (ms)"
 msgstr "Minimum Refresh Interval (ms)"
 
@@ -10218,7 +10209,7 @@ msgstr "Multimedia Archive"
 msgid "Multiplier for exponential backoff."
 msgstr "Multiplier for exponential backoff."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:604
+#: src/components/config/engines/forms/mesio-sections.tsx:601
 msgid "Multiplies the download concurrency."
 msgstr "Multiplies the download concurrency."
 
@@ -10254,7 +10245,7 @@ msgstr "My Channel"
 msgid "My Template"
 msgstr "My Template"
 
-#: src/components/config/engines/forms/setting-fields.tsx:997
+#: src/components/config/engines/forms/setting-fields.tsx:1001
 #: src/components/notifications/channel-form.tsx:414
 #: src/components/pipeline/presets/editor/preset-meta-fields.tsx:168
 #: src/components/pipeline/recipes/recipe-editor-dialog.tsx:199
@@ -10279,8 +10270,8 @@ msgstr "Name A-Z"
 msgid "Name autofilled successfully"
 msgstr "Name autofilled successfully"
 
-#: src/api/schemas/engine.ts:650
-#: src/api/schemas/engine.ts:662
+#: src/api/schemas/engine.ts:642
+#: src/api/schemas/engine.ts:654
 #: src/api/schemas/notifications.ts:214
 #: src/api/schemas/notifications.ts:220
 #: src/api/schemas/notifications.ts:226
@@ -10917,8 +10908,8 @@ msgid "Nobody chatted during this part, so there was nothing to turn into subtit
 msgstr "Nobody chatted during this part, so there was nothing to turn into subtitles."
 
 #: src/components/config/engines/forms/ffmpeg-form.tsx:35
-#: src/components/config/engines/forms/setting-fields.tsx:947
-#: src/components/config/engines/forms/setting-fields.tsx:1082
+#: src/components/config/engines/forms/setting-fields.tsx:951
+#: src/components/config/engines/forms/setting-fields.tsx:1086
 #: src/components/config/engines/forms/streamlink-form.tsx:76
 #: src/components/config/engines/forms/streamlink-form.tsx:85
 #: src/components/downloads/quick-download-bar.tsx:804
@@ -11628,7 +11619,7 @@ msgstr "Output folder unavailable"
 msgid "Output Format"
 msgstr "Output Format"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:655
+#: src/components/config/engines/forms/mesio-sections.tsx:628
 msgid "Output Metrics"
 msgstr "Output Metrics"
 
@@ -12313,16 +12304,12 @@ msgstr "Player settings"
 msgid "Playing"
 msgstr "Playing"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:617
-msgid "Playlist Cache TTL (ms)"
-msgstr "Playlist Cache TTL (ms)"
-
 #: src/components/sessions/timeline-tab.tsx:188
 msgctxt "terminal-cause"
 msgid "Playlist Gone"
 msgstr "Playlist Gone"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:355
+#: src/components/config/engines/forms/mesio-sections.tsx:352
 msgid "Playlist refresh"
 msgstr "Playlist refresh"
 
@@ -12460,7 +12447,7 @@ msgctxt "settings-nav-group"
 msgid "Preferences"
 msgstr "Preferences"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:759
+#: src/components/config/engines/forms/mesio-sections.tsx:732
 msgid "Preferred Audio Language"
 msgstr "Preferred Audio Language"
 
@@ -12675,13 +12662,9 @@ msgstr "Process locally: Remux to MP4, generate thumbnail, move to archive folde
 msgid "Process video and extract podcast audio in parallel, then upload both."
 msgstr "Process video and extract podcast audio in parallel, then upload both."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:603
+#: src/components/config/engines/forms/mesio-sections.tsx:600
 msgid "Processed Buffer Multiplier"
 msgstr "Processed Buffer Multiplier"
-
-#: src/components/config/engines/forms/mesio-sections.tsx:629
-msgid "Processed Segment TTL (ms)"
-msgstr "Processed Segment TTL (ms)"
 
 #: src/components/pipeline/status-config.ts:173
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:89
@@ -12723,11 +12706,15 @@ msgstr "Programs"
 msgid "Progress"
 msgstr "Progress"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:641
+#: src/components/config/engines/forms/mesio-sections.tsx:608
+msgid "Progress and metrics"
+msgstr "Progress and metrics"
+
+#: src/components/config/engines/forms/mesio-sections.tsx:614
 msgid "Progress Update Bytes"
 msgstr "Progress Update Bytes"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:648
+#: src/components/config/engines/forms/mesio-sections.tsx:621
 msgid "Progress Update Interval (ms)"
 msgstr "Progress Update Interval (ms)"
 
@@ -12835,7 +12822,7 @@ msgstr "Quality Rate"
 msgid "Quality Settings"
 msgstr "Quality Settings"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:300
+#: src/components/config/engines/forms/mesio-sections.tsx:297
 msgid "Query Parameters"
 msgstr "Query Parameters"
 
@@ -12966,7 +12953,7 @@ msgstr "Read Buffer Size (bytes)"
 msgid "Read from the server's environment at startup. Used whenever a route is set to System proxy."
 msgstr "Read from the server's environment at startup. Used whenever a route is set to System proxy."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:463
+#: src/components/config/engines/forms/mesio-sections.tsx:460
 msgid "Read Timeout (ms)"
 msgstr "Read Timeout (ms)"
 
@@ -13101,7 +13088,7 @@ msgstr "Reconnect to request a cut."
 msgid "Record and keep the raw chat file alongside video"
 msgstr "Record and keep the raw chat file alongside video"
 
-#: src/api/schemas/engine.ts:462
+#: src/api/schemas/engine.ts:454
 msgid "Record at least one of video and audio"
 msgstr "Record at least one of video and audio"
 
@@ -13111,7 +13098,7 @@ msgstr "Record at least one of video and audio"
 msgid "Record Danmu"
 msgstr "Record Danmu"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:782
+#: src/components/config/engines/forms/mesio-sections.tsx:755
 msgid "Record Separate Audio"
 msgstr "Record Separate Audio"
 
@@ -13127,7 +13114,7 @@ msgstr "Record the qualities some channels stream only in AV1. H.264 qualities s
 msgid "Record the qualities some channels stream only in H.265. H.264 qualities stay available. Turn on only if your players and post-processing handle H.265."
 msgstr "Record the qualities some channels stream only in H.265. H.264 qualities stay available. Turn on only if your players and post-processing handle H.265."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:776
+#: src/components/config/engines/forms/mesio-sections.tsx:749
 msgid "Record Video"
 msgstr "Record Video"
 
@@ -13280,20 +13267,20 @@ msgctxt "cloud-backup"
 msgid "Refresh"
 msgstr "Refresh"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:386
+#: src/components/config/engines/forms/mesio-sections.tsx:383
 msgid "Refresh a live playlist according to its target segment duration."
 msgstr "Refresh a live playlist according to its target segment duration."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:367
+#: src/components/config/engines/forms/mesio-sections.tsx:364
 msgid "Refresh Interval (ms)"
 msgstr "Refresh Interval (ms)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:373
-#: src/components/config/engines/forms/mesio-sections.tsx:836
+#: src/components/config/engines/forms/mesio-sections.tsx:370
+#: src/components/config/engines/forms/mesio-sections.tsx:809
 msgid "Refresh Retries"
 msgstr "Refresh Retries"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:379
+#: src/components/config/engines/forms/mesio-sections.tsx:376
 msgid "Refresh Retry Delay (ms)"
 msgstr "Refresh Retry Delay (ms)"
 
@@ -13352,7 +13339,7 @@ msgstr "Remote destination root (optional)"
 msgid "Remote rust-srec server"
 msgstr "Remote rust-srec server"
 
-#: src/components/config/engines/forms/setting-fields.tsx:1018
+#: src/components/config/engines/forms/setting-fields.tsx:1022
 #: src/components/config/license/license-panel.tsx:872
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:164
 msgid "Remove"
@@ -13635,7 +13622,7 @@ msgstr "Reported by source"
 msgid "Request AAC audio without a video track."
 msgstr "Request AAC audio without a video track."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:475
+#: src/components/config/engines/forms/mesio-sections.tsx:472
 msgid "Request Timeout (ms)"
 msgstr "Request Timeout (ms)"
 
@@ -13866,7 +13853,7 @@ msgstr "Retry All Failed"
 msgid "Retry backoff (seconds)"
 msgstr "Retry backoff (seconds)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:334
+#: src/components/config/engines/forms/mesio-sections.tsx:331
 #: src/components/pipeline/presets/processors/delete-config-form.tsx:47
 msgid "Retry Delay (ms)"
 msgstr "Retry Delay (ms)"
@@ -14525,12 +14512,8 @@ msgstr "Security & Identity"
 msgid "See all recipes"
 msgstr "See all recipes"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:623
-msgid "Segment Cache TTL (ms)"
-msgstr "Segment Cache TTL (ms)"
-
-#: src/components/config/engines/forms/mesio-sections.tsx:309
-#: src/components/config/engines/forms/mesio-sections.tsx:791
+#: src/components/config/engines/forms/mesio-sections.tsx:306
+#: src/components/config/engines/forms/mesio-sections.tsx:764
 msgid "Segment downloads"
 msgstr "Segment downloads"
 
@@ -14538,12 +14521,12 @@ msgstr "Segment downloads"
 msgid "Segment finished"
 msgstr "Segment finished"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:328
-#: src/components/config/engines/forms/mesio-sections.tsx:810
+#: src/components/config/engines/forms/mesio-sections.tsx:325
+#: src/components/config/engines/forms/mesio-sections.tsx:783
 msgid "Segment Retries"
 msgstr "Segment Retries"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:346
+#: src/components/config/engines/forms/mesio-sections.tsx:343
 msgid "Segment Retry Deadline (ms)"
 msgstr "Segment Retry Deadline (ms)"
 
@@ -14551,8 +14534,8 @@ msgstr "Segment Retry Deadline (ms)"
 msgid "Segment started"
 msgstr "Segment started"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:322
-#: src/components/config/engines/forms/mesio-sections.tsx:804
+#: src/components/config/engines/forms/mesio-sections.tsx:319
+#: src/components/config/engines/forms/mesio-sections.tsx:777
 msgid "Segment Timeout (ms)"
 msgstr "Segment Timeout (ms)"
 
@@ -14560,11 +14543,11 @@ msgstr "Segment Timeout (ms)"
 msgid "Segments"
 msgstr "Segments"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:798
+#: src/components/config/engines/forms/mesio-sections.tsx:771
 msgid "Segments downloaded at once, per track."
 msgstr "Segments downloaded at once, per track."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:316
+#: src/components/config/engines/forms/mesio-sections.tsx:313
 msgid "Segments downloaded at once."
 msgstr "Segments downloaded at once."
 
@@ -15414,11 +15397,11 @@ msgstr "Standard operational logs (info, sqlx=warn)"
 msgid "Start"
 msgstr "Start"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:732
+#: src/components/config/engines/forms/mesio-sections.tsx:705
 msgid "Start a new file on incompatible stream changes in the merged output, and apply file size and duration limits. The settings below apply either way."
 msgstr "Start a new file on incompatible stream changes in the merged output, and apply file size and duration limits. The settings below apply either way."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:274
+#: src/components/config/engines/forms/mesio-sections.tsx:271
 msgid "Start a new file when the codec, resolution or initialization data changes, and apply file size and duration limits. The settings below apply either way."
 msgstr "Start a new file when the codec, resolution or initialization data changes, and apply file size and duration limits. The settings below apply either way."
 
@@ -15617,7 +15600,7 @@ msgstr "Stores these credentials on the server (plaintext, like platform cookies
 msgid "Stream"
 msgstr "Stream"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:279
+#: src/components/config/engines/forms/mesio-sections.tsx:276
 msgid "Stream and requests"
 msgstr "Stream and requests"
 
@@ -15708,7 +15691,7 @@ msgstr "Stream URL"
 msgid "Stream URLs (one per line, up to 50)"
 msgstr "Stream URLs (one per line, up to 50)"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:285
+#: src/components/config/engines/forms/mesio-sections.tsx:282
 msgid "Stream Variant"
 msgstr "Stream Variant"
 
@@ -16069,12 +16052,12 @@ msgstr "tagged"
 msgid "Takes effect while Loop Protection is on."
 msgstr "Takes effect while Loop Protection is on."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:690
-#: src/components/config/engines/forms/mesio-sections.tsx:707
+#: src/components/config/engines/forms/mesio-sections.tsx:663
+#: src/components/config/engines/forms/mesio-sections.tsx:680
 msgid "Target bandwidth"
 msgstr "Target bandwidth"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:233
+#: src/components/config/engines/forms/mesio-sections.tsx:236
 msgid "Target bitrate"
 msgstr "Target bitrate"
 
@@ -16279,7 +16262,7 @@ msgstr "The language this channel's messages are written in, whoever reads them.
 msgid "The last refresh failed"
 msgstr "The last refresh failed"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:830
+#: src/components/config/engines/forms/mesio-sections.tsx:803
 msgid "The manifest's own update period applies when longer."
 msgstr "The manifest's own update period applies when longer."
 
@@ -16331,7 +16314,7 @@ msgstr "The selection changed during the active recording. The recording switche
 msgid "The server rejected this source. Check the URL and, for local sources, the private network access setting."
 msgstr "The server rejected this source. Check the URL and, for local sources, the private network access setting."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:681
+#: src/components/config/engines/forms/mesio-sections.tsx:654
 msgid "The smallest picture is used when none fits."
 msgstr "The smallest picture is used when none fits."
 
@@ -16923,7 +16906,7 @@ msgstr "TPS Limit help"
 msgid "Track Information"
 msgstr "Track Information"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:737
+#: src/components/config/engines/forms/mesio-sections.tsx:710
 msgid "Tracks"
 msgstr "Tracks"
 
@@ -17534,7 +17517,7 @@ msgstr "Use “{conflictName}” instead"
 msgid "Use <0>-movflags +faststart</0>"
 msgstr "Use <0>-movflags +faststart</0>"
 
-#: src/api/schemas/engine.ts:440
+#: src/api/schemas/engine.ts:432
 msgid "Use a language tag such as 'en' or 'pt-BR'"
 msgstr "Use a language tag such as 'en' or 'pt-BR'"
 
@@ -17617,7 +17600,7 @@ msgid "User"
 msgstr "User"
 
 #: src/components/config/engines/forms/ffmpeg-form.tsx:32
-#: src/components/config/engines/forms/mesio-sections.tsx:293
+#: src/components/config/engines/forms/mesio-sections.tsx:290
 msgid "User Agent"
 msgstr "User Agent"
 
@@ -17717,8 +17700,7 @@ msgstr "Validation not supported"
 msgid "Validation service unavailable"
 msgstr "Validation service unavailable"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:252
-#: src/components/config/engines/forms/setting-fields.tsx:1004
+#: src/components/config/engines/forms/setting-fields.tsx:1008
 #: src/components/notifications/forms/webhook-form.tsx:411
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:122
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:123
@@ -17838,7 +17820,7 @@ msgstr "Video format"
 msgid "Video is set to Copy (Passthrough). Choose a video codec to configure quality, resolution, framerate, or bitrate."
 msgstr "Video is set to Copy (Passthrough). Choose a video codec to configure quality, resolution, framerate, or bitrate."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:237
+#: src/components/config/engines/forms/mesio-sections.tsx:240
 msgid "Video only"
 msgstr "Video only"
 
@@ -17850,7 +17832,7 @@ msgstr "Video or chat file"
 msgid "Video Player"
 msgstr "Video Player"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:744
+#: src/components/config/engines/forms/mesio-sections.tsx:717
 msgid "Video Quality"
 msgstr "Video Quality"
 
@@ -17933,11 +17915,11 @@ msgstr "View Workflow Jobs"
 msgid "VOD"
 msgstr "VOD"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:421
+#: src/components/config/engines/forms/mesio-sections.tsx:418
 msgid "VOD Gap Strategy"
 msgstr "VOD Gap Strategy"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:436
+#: src/components/config/engines/forms/mesio-sections.tsx:433
 msgid "VOD Segment Timeout (ms)"
 msgstr "VOD Segment Timeout (ms)"
 
@@ -18084,7 +18066,7 @@ msgstr "Weibo Batch Detection"
 msgid "Welcome back"
 msgstr "Welcome back"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:408
+#: src/components/config/engines/forms/mesio-sections.tsx:405
 msgid "What happens when a segment is missing or the stream stops advancing."
 msgstr "What happens when a segment is missing or the stream stops advancing."
 
@@ -18117,7 +18099,7 @@ msgstr "Where to keep it"
 msgid "Which tool downloads the stream once its URL is known."
 msgstr "Which tool downloads the stream once its URL is known."
 
-#: src/components/config/engines/forms/mesio-sections.tsx:286
+#: src/components/config/engines/forms/mesio-sections.tsx:283
 msgid "Which version of a multi-variant stream is recorded."
 msgstr "Which version of a multi-variant stream is recorded."
 
@@ -18131,7 +18113,7 @@ msgstr "Whichever history limit is reached first applies. 0 keeps no history."
 msgid "While recording · every part"
 msgstr "While recording · every part"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:243
+#: src/components/config/engines/forms/mesio-sections.tsx:246
 #: src/components/pipeline/presets/processors/thumbnail-config-form.tsx:92
 msgid "Width"
 msgstr "Width"
@@ -18215,7 +18197,7 @@ msgctxt "quality"
 msgid "Worst"
 msgstr "Worst"
 
-#: src/components/config/engines/forms/mesio-sections.tsx:469
+#: src/components/config/engines/forms/mesio-sections.tsx:466
 msgid "Write Timeout (ms)"
 msgstr "Write Timeout (ms)"
 
