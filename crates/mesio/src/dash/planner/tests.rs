@@ -54,9 +54,7 @@ impl Fixture {
             generation: self.generation,
             manifest_generation: self.manifest_generation,
             manifest: Arc::new(manifest),
-            document_url: Arc::new(url.clone()),
             parent_params: crate::segment_engine::descriptor::query_params(url.query()).into(),
-            fetched_at: self.clock.now(),
             clock_offset: crate::dash::manifest::ClockOffset::ZERO,
             terminal: None,
         }
@@ -812,9 +810,7 @@ fn failed_snapshots_are_not_planned() {
         generation: 7,
         manifest_generation: 1,
         manifest: Arc::new(Manifest::parse(number_mpd("").as_bytes(), &url).unwrap()),
-        document_url: Arc::new(url),
         parent_params: Vec::new().into(),
-        fetched_at: fixture.clock.now(),
         clock_offset: crate::dash::manifest::ClockOffset::ZERO,
         terminal: Some(TerminalCause::Failed(SharedError::new(
             DownloadError::Manifest {

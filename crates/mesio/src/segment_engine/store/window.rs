@@ -31,7 +31,7 @@ impl SegmentStateStore {
     /// an entry whose key can still appear in the playlist window** — evicting
     /// a `Completed` record still in the window would make the next refresh
     /// re-download it. Only finished records below `window_start_msn` are
-    /// eligible, and init records are retained up to `max_retained_inits`
+    /// eligible, and init records are retained up to `max_retained_init_records`
     /// (newest first). `max_state_entries` is a backstop within that rule:
     /// when nothing is safely evictable, state temporarily exceeds the cap.
     ///
@@ -70,7 +70,7 @@ impl SegmentStateStore {
             .values()
             .filter(|r| r.descriptor.key.kind == SegmentKind::Init && !r.state.is_unfinished())
             .count();
-        let excess = total_finished_inits.saturating_sub(self.config.max_retained_inits);
+        let excess = total_finished_inits.saturating_sub(self.config.max_retained_init_records);
         if excess > 0 {
             let mut init_msns: Vec<(u64, SegmentKey)> = self
                 .records

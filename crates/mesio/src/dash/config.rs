@@ -9,9 +9,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::DownloaderConfig;
+use crate::config::{
+    SegmentEngineConfig, SegmentFetcherConfig, SegmentOutputConfig, SegmentSchedulerConfig,
+    validate_segment_settings,
+};
 use crate::dash::manifest::{Clock, SystemClock};
 use crate::error::DownloadError;
-use crate::hls::config::{HlsEngineConfig, HlsFetcherConfig, HlsOutputConfig, HlsSchedulerConfig};
 
 #[derive(Debug, Clone)]
 pub struct DashConfig {
@@ -24,17 +27,15 @@ pub struct DashConfig {
     pub mux: DashMuxConfig,
     pub budget_split: DashBudgetSplit,
     /// Download concurrency, per selected track.
-    pub scheduler: HlsSchedulerConfig,
-    pub fetcher: HlsFetcherConfig,
-    /// Reordering and gap policy per track. `max_pending_init_segments`
+    pub scheduler: SegmentSchedulerConfig,
+    pub fetcher: SegmentFetcherConfig,
+    /// Reordering and gap policy per track. `max_retained_init_payloads`
     /// must be 0 (unlimited) or at least 2: a track's current and next
     /// epoch inits can both arrive before the next epoch's media.
-    pub output: HlsOutputConfig,
+    pub output: SegmentOutputConfig,
     /// Byte budgets shared by the selected tracks according to
     /// `budget_split`; identity policy and state bounds per track.
-    pub engine: HlsEngineConfig,
-    /// TTL of downloaded segments in the cache.
-    pub processed_segment_ttl: Duration,
+    pub engine: SegmentEngineConfig,
     /// Local clock; segment availability is computed from it plus the
     /// measured server offset. Replaceable for tests.
     pub clock: Arc<dyn Clock>,
@@ -49,19 +50,35 @@ impl Default for DashConfig {
             selection: DashSelectionConfig::default(),
             mux: DashMuxConfig::default(),
             budget_split: DashBudgetSplit::default(),
-            scheduler: HlsSchedulerConfig::default(),
-            fetcher: HlsFetcherConfig::default(),
-            output: HlsOutputConfig::default(),
-            engine: HlsEngineConfig::default(),
-            processed_segment_ttl: Duration::from_secs(60),
+            scheduler: SegmentSchedulerConfig::default(),
+            fetcher: SegmentFetcherConfig::default(),
+            output: SegmentOutputConfig::default(),
+            engine: SegmentEngineConfig::default(),
             clock: Arc::new(SystemClock),
         }
     }
 }
 
+/// Returns whether `tag` matches the RFC 5646 language-tag shape accepted for
+/// `DashSelectionConfig::audio_language`: subtags of 1 to 8 ASCII letters or
+/// digits separated by `-`.
+pub fn is_valid_language_tag(tag: &str) -> bool {
+    !tag.is_empty()
+        && tag.split('-').all(|subtag| {
+            (1..=8).contains(&subtag.len()) && subtag.chars().all(|c| c.is_ascii_alphanumeric())
+        })
+}
+
 impl DashConfig {
     /// Rejects settings the engine cannot run with.
     pub fn validate(&self) -> Result<(), DownloadError> {
+        validate_segment_settings(
+            "DASH",
+            &self.scheduler,
+            &self.fetcher,
+            &self.output,
+            &self.engine,
+        )?;
         let invalid = |reason: &str| {
             Err(DownloadError::Configuration {
                 reason: format!("DASH: {reason}"),
@@ -70,20 +87,36 @@ impl DashConfig {
         if !self.selection.include_video && !self.selection.include_audio {
             return invalid("at least one of video and audio must be included");
         }
+        match self.selection.video {
+            VideoSelection::MaxHeight(0) => {
+                return invalid("selection.video height must be positive");
+            }
+            VideoSelection::ClosestBandwidth(0) => {
+                return invalid("selection.video bandwidth must be positive");
+            }
+            _ => {}
+        }
+        if let AudioSelection::ClosestBandwidth(0) = self.selection.audio {
+            return invalid("selection.audio bandwidth must be positive");
+        }
+        if let Some(language) = self.selection.audio_language.as_deref()
+            && !is_valid_language_tag(language)
+        {
+            return invalid(
+                "selection.audio_language must be a language tag such as 'en' or 'pt-BR'",
+            );
+        }
         if !(1..=99).contains(&self.budget_split.video_percent) {
             return invalid("budget_split.video_percent must be between 1 and 99");
         }
         if self.manifest.fetch_timeout.is_zero() {
             return invalid("manifest.fetch_timeout must be positive");
         }
-        // Zero would stop the reactor from ever forwarding work, or the
-        // muxer from ever reading audio, rather than mean "unlimited".
-        if self.engine.max_pending_items == 0 {
-            return invalid("engine.max_pending_items must be positive");
+        if self.manifest.min_refresh_interval.is_zero() {
+            return invalid("manifest.min_refresh_interval must be positive");
         }
-        if self.engine.max_pending_payload_bytes == 0 {
-            return invalid("engine.max_pending_payload_bytes must be positive");
-        }
+        // Zero would stop the muxer from ever reading audio, rather than mean
+        // "unlimited".
         if self.mux.max_buffered_bytes == 0 {
             return invalid("mux.max_buffered_bytes must be positive");
         }
@@ -91,8 +124,10 @@ impl DashConfig {
         // inits can arrive before the next epoch's media; retaining only one
         // evicts the first before its media is written, and the planner then
         // waits for media that waits for that init.
-        if self.output.max_pending_init_segments == 1 {
-            return invalid("output.max_pending_init_segments must be 0 (unlimited) or at least 2");
+        if self.output.max_retained_init_payloads == 1 {
+            return invalid(
+                "output.max_retained_init_payloads must be 0 (unlimited) or at least 2",
+            );
         }
         Ok(())
     }
@@ -281,9 +316,9 @@ mod tests {
     fn validation_rejects_unusable_settings() {
         let mut config = DashConfig::default();
         assert!(config.validate().is_ok());
-        config.output.max_pending_init_segments = 0;
+        config.output.max_retained_init_payloads = 0;
         assert!(config.validate().is_ok(), "0 is unlimited");
-        config.output.max_pending_init_segments = 2;
+        config.output.max_retained_init_payloads = 2;
         assert!(config.validate().is_ok());
         config.selection.include_video = false;
         config.selection.include_audio = false;
@@ -293,14 +328,27 @@ mod tests {
         config.budget_split.video_percent = 100;
         assert!(config.validate().is_err());
 
-        for zero in [
-            |config: &mut DashConfig| config.engine.max_pending_items = 0,
-            |config: &mut DashConfig| config.engine.max_pending_payload_bytes = 0,
-            |config: &mut DashConfig| config.mux.max_buffered_bytes = 0,
-            |config: &mut DashConfig| config.output.max_pending_init_segments = 1,
+        for invalid_case in [
+            (|config: &mut DashConfig| config.scheduler.download_concurrency = 0)
+                as fn(&mut DashConfig),
+            |config| config.scheduler.processed_segment_buffer_multiplier = 0,
+            |config| config.manifest.fetch_timeout = Duration::ZERO,
+            |config| config.manifest.min_refresh_interval = Duration::ZERO,
+            |config| config.fetcher.segment_download_timeout = Duration::ZERO,
+            |config| config.output.gap_evaluation_interval = Duration::ZERO,
+            |config| config.engine.max_pending_items = 0,
+            |config| config.engine.max_pending_payload_bytes = 0,
+            |config| config.mux.max_buffered_bytes = 0,
+            |config| config.output.max_retained_init_payloads = 1,
+            |config| config.selection.video = VideoSelection::MaxHeight(0),
+            |config| config.selection.video = VideoSelection::ClosestBandwidth(0),
+            |config| config.selection.audio = AudioSelection::ClosestBandwidth(0),
+            |config| config.selection.audio_language = Some(String::new()),
+            |config| config.selection.audio_language = Some("english please".to_owned()),
+            |config| config.selection.audio_language = Some("toolongsubtag".to_owned()),
         ] {
             let mut config = DashConfig::default();
-            zero(&mut config);
+            invalid_case(&mut config);
             assert!(matches!(
                 config.validate(),
                 Err(DownloadError::Configuration { .. })

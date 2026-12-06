@@ -219,6 +219,9 @@ const VARIANT_POLICY_OPTIONS: readonly PolicyOption[] = [
     type: 'highest_bitrate',
     label: msg`Highest bitrate`,
     value: { type: 'highest_bitrate' },
+    // Template overrides saved by earlier versions may hold `custom`, which
+    // reads as `highest_bitrate`.
+    legacyTypes: ['custom'],
   },
   {
     type: 'lowest_bitrate',
@@ -244,12 +247,6 @@ const VARIANT_POLICY_OPTIONS: readonly PolicyOption[] = [
       { key: 'height', label: msg`Height` },
     ],
     separator: ' × ',
-  },
-  {
-    type: 'custom',
-    label: msg`Custom`,
-    value: { type: 'custom', value: '' },
-    payload: [{ key: 'value', label: msg`Value`, numeric: false }],
   },
 ];
 
@@ -608,33 +605,9 @@ const HLS: ProtocolSpec = {
     },
     {
       id: 'hls-internals',
-      label: msg`Caching and progress`,
+      label: msg`Progress and metrics`,
       icon: Gauge,
       fields: [
-        {
-          kind: 'number',
-          path: 'hls.cache_config.playlist_ttl_ms',
-          label: msg`Playlist Cache TTL (ms)`,
-          fallback: 60000,
-        },
-        {
-          kind: 'number',
-          path: 'hls.cache_config.segment_ttl_ms',
-          label: msg`Segment Cache TTL (ms)`,
-          fallback: 120000,
-        },
-        {
-          kind: 'number',
-          path: 'hls.processor_config.processed_segment_ttl_ms',
-          label: msg`Processed Segment TTL (ms)`,
-          fallback: 60000,
-        },
-        {
-          kind: 'number',
-          path: 'hls.cache_config.decryption_key_ttl_ms',
-          label: msg`Decryption Key Cache TTL (ms)`,
-          fallback: 3600000,
-        },
         {
           kind: 'number',
           path: 'hls.fetcher_config.progress_emit_min_bytes',

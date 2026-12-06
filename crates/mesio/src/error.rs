@@ -8,7 +8,8 @@ pub enum DownloadError {
     #[error("download cancelled")]
     Cancelled,
 
-    /// `input` is redacted (see [`crate::redact`]).
+    /// `input` is redacted: userinfo removed, query values masked, fragment
+    /// dropped.
     #[error("invalid URL `{input}`: {reason}")]
     InvalidUrl { input: String, reason: String },
 
@@ -28,7 +29,8 @@ pub enum DownloadError {
     #[error("stream network error: {reason}")]
     StreamNetwork { reason: String },
 
-    /// `url` is redacted (see [`crate::redact`]).
+    /// `url` is redacted: userinfo removed, query values masked, fragment
+    /// dropped.
     #[error("request failed with HTTP {status} during {operation} for {url}")]
     HttpStatus {
         status: StatusCode,
@@ -38,7 +40,7 @@ pub enum DownloadError {
 
     /// The server asked for fewer requests (a 429, or a 503 with
     /// `Retry-After`), and requests to it pause for `retry_in`. `url` is
-    /// the URL that answered, redacted (see [`crate::redact`]).
+    /// the URL that answered, redacted like [`DownloadError::HttpStatus`]'s.
     #[error("rate limited with HTTP {status} during {operation} for {url}")]
     RateLimited {
         status: StatusCode,
@@ -52,9 +54,6 @@ pub enum DownloadError {
         #[from]
         source: std::io::Error,
     },
-
-    #[error("cache error: {reason}")]
-    Cache { reason: String },
 
     #[error("playlist error: {reason}")]
     Playlist { reason: String },
@@ -114,14 +113,14 @@ pub enum DownloadError {
 }
 
 impl DownloadError {
-    pub fn invalid_url(input: impl Into<String>, reason: impl Into<String>) -> Self {
+    pub(crate) fn invalid_url(input: impl Into<String>, reason: impl Into<String>) -> Self {
         Self::InvalidUrl {
             input: crate::redact::redact_url_str(&input.into()),
             reason: reason.into(),
         }
     }
 
-    pub fn proxy_configuration(reason: impl Into<String>) -> Self {
+    pub(crate) fn proxy_configuration(reason: impl Into<String>) -> Self {
         Self::ProxyConfiguration {
             reason: reason.into(),
         }
@@ -159,7 +158,7 @@ impl DownloadError {
         }
     }
 
-    pub fn is_non_recoverable_source_error(&self) -> bool {
+    pub(crate) fn is_non_recoverable_source_error(&self) -> bool {
         match self {
             Self::HttpStatus { status, .. } => is_permanent_client_error(*status),
             Self::InvalidUrl { .. }
@@ -237,9 +236,6 @@ impl SharedError {
             },
             E::Io { source } => E::Io {
                 source: std::io::Error::new(source.kind(), source.to_string()),
-            },
-            E::Cache { reason } => E::Cache {
-                reason: reason.clone(),
             },
             E::Playlist { reason } => E::Playlist {
                 reason: reason.clone(),

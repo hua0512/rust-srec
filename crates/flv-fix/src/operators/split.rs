@@ -39,8 +39,8 @@ use flv::audio::AudioCodec;
 use flv::data::FlvData;
 use flv::tag::{FlvTag, SequenceHeader};
 use flv::video::{EnhancedPacketType, VideoCodec};
-use pipeline_common::split_reason::{AudioCodecInfo, SplitReason, VideoCodecInfo};
-use pipeline_common::{PipelineError, Processor, StreamerContext, crc32};
+use pipeline_common::{AudioCodecInfo, SplitReason, VideoCodecInfo};
+use pipeline_common::{PipelineError, Processor, StreamerContext, crc32, crc32_update};
 use tracing::{debug, info, warn};
 
 use crate::operators::segment_reinject::SegmentInitCache;
@@ -163,6 +163,7 @@ pub struct SplitOperator {
 }
 
 impl SplitOperator {
+    #[cfg(test)]
     pub fn new(context: Arc<StreamerContext>) -> Self {
         Self::with_config(context, SequenceHeaderChangeMode::default(), false)
     }
@@ -187,10 +188,10 @@ impl SplitOperator {
                     codec,
                     configuration,
                 }) => {
-                    let state = crc32::crc32(&codec.as_u32().to_be_bytes());
+                    let state = crc32(&codec.as_u32().to_be_bytes());
                     return SequenceKey::Audio {
                         codec,
-                        signature: crc32::crc32_update(state, configuration),
+                        signature: crc32_update(state, configuration),
                     };
                 }
                 Some(SequenceHeader::Video {
@@ -198,12 +199,12 @@ impl SplitOperator {
                     packet_type,
                     configuration,
                 }) => {
-                    let state = crc32::crc32(&codec.as_u32().to_be_bytes());
-                    let state = crc32::crc32_update(state, &[packet_type.0]);
+                    let state = crc32(&codec.as_u32().to_be_bytes());
+                    let state = crc32_update(state, &[packet_type.0]);
                     return SequenceKey::Video {
                         codec,
                         packet_type,
-                        signature: crc32::crc32_update(state, configuration),
+                        signature: crc32_update(state, configuration),
                     };
                 }
                 // Unknown modifiers, codecs and multitrack layouts retain all
@@ -211,7 +212,7 @@ impl SplitOperator {
                 None => {}
             }
         }
-        SequenceKey::Raw(crc32::crc32(tag.data()))
+        SequenceKey::Raw(crc32(tag.data()))
     }
 
     /// Codec info carrying only a name, for tags `VideoData::demux` cannot
@@ -501,9 +502,9 @@ impl SplitOperator {
                 track = ?tag.tag_type(),
                 dropped_timestamp_ms = previous.timestamp_ms,
                 dropped_size = previous.data().len(),
-                dropped_crc32 = %format_args!("{:08x}", crc32::crc32(previous.data())),
+                dropped_crc32 = %format_args!("{:08x}", crc32(previous.data())),
                 kept_size = tag.data().len(),
-                kept_crc32 = %format_args!("{:08x}", crc32::crc32(tag.data())),
+                kept_crc32 = %format_args!("{:08x}", crc32(tag.data())),
                 "Dropping sequence header replaced before the first media tag"
             );
         }

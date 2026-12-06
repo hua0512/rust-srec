@@ -7,10 +7,11 @@ use tokio_stream::wrappers::ReceiverStream;
 use crate::cancel_stream::CancelOnDropStream;
 use crate::dash::config::DashConfig;
 use crate::dash::engine;
-use crate::downloader::{ClientPool, create_client_pool};
+use crate::downloader::ClientPool;
+use crate::session::{EventSink, MediaEngine};
 use crate::{
     BoxMediaStream, DownloadError, DownloadEvent, DownloadHandle, DownloadRequest, DownloadSession,
-    EventSink, MediaEngine, ProtocolSelection, ProtocolType,
+    Protocol, ProtocolSelection,
 };
 
 /// Records MPEG-DASH presentations as one fragmented MP4 stream.
@@ -25,16 +26,6 @@ pub struct DashDownloader {
 }
 
 impl DashDownloader {
-    pub fn new(config: DashConfig) -> Result<Self, DownloadError> {
-        Self::with_config(config)
-    }
-
-    pub fn with_config(config: DashConfig) -> Result<Self, DownloadError> {
-        config.validate()?;
-        let clients = Arc::new(create_client_pool(&config.base)?);
-        Ok(Self { clients, config })
-    }
-
     pub(crate) fn with_clients(
         config: DashConfig,
         clients: Arc<ClientPool>,
@@ -43,34 +34,30 @@ impl DashDownloader {
         Ok(Self { clients, config })
     }
 
-    pub fn config(&self) -> &DashConfig {
-        &self.config
-    }
-
+    /// Starts a single-source DASH download session for `request.url`.
+    ///
+    /// [`crate::MesioDownloader::start_dash`] applies the request's track
+    /// selection to the config before building this downloader, and handles
+    /// multi-source failover (`request.sources`).
     pub async fn start_session(
         &self,
         request: DownloadRequest,
     ) -> Result<DownloadSession<HlsData>, DownloadError> {
+        let config = self.config.clone();
+
         let token = request.cancel.unwrap_or_default();
         let engine_token = token.child_token();
-        let event_capacity = (self.config.scheduler.download_concurrency.max(1) * 128).max(256);
+        let event_capacity = (config.scheduler.download_concurrency.max(1) * 128).max(256);
         let (events, event_stream) = EventSink::channel(event_capacity);
         events.emit(DownloadEvent::Started {
-            protocol: ProtocolType::Dash,
+            protocol: Protocol::Dash,
             url: Arc::from(request.url.as_str()),
         });
 
-        let mut config = self.config.clone();
-        if let ProtocolSelection::Dash(options) = &request.protocol
-            && let Some(selection) = options.selection.clone()
-        {
-            config.selection = selection;
-        }
         let started = engine::start(
             request.url,
             Arc::new(config),
             Arc::clone(&self.clients),
-            request.cache,
             engine_token.clone(),
             Some(events.clone()),
         )
@@ -92,12 +79,7 @@ impl DashDownloader {
         Ok(DownloadSession {
             items: stream,
             events: event_stream,
-            handle: DownloadHandle::new(
-                engine_token,
-                metrics,
-                events.dropped_counter(),
-                Some(lifecycle),
-            ),
+            handle: DownloadHandle::new(engine_token, metrics, events.dropped_counter(), lifecycle),
         })
     }
 }
@@ -110,7 +92,7 @@ impl MediaEngine for DashDownloader {
         mut request: DownloadRequest,
     ) -> Result<DownloadSession<Self::Item>, DownloadError> {
         if matches!(request.protocol, ProtocolSelection::Auto) {
-            request.protocol = ProtocolSelection::Dash(request.options.dash.clone());
+            request.protocol = ProtocolSelection::Dash(Default::default());
         }
         self.start_session(request).await
     }

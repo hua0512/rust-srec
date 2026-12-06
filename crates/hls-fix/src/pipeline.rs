@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
 use hls::HlsData;
-use pipeline_common::{
-    ChannelSpec, Pipeline, PipelineProvider, StreamerContext, config::PipelineConfig,
-};
+use pipeline_common::{ChannelSpec, Pipeline, PipelineConfig, PipelineProvider, StreamerContext};
 
 use crate::operators::{DefragmentOperator, SegmentLimiterOperator, SegmentSplitOperator};
 
@@ -23,35 +21,6 @@ impl Default for HlsPipelineConfig {
             split_segments: true,
             segment_limiter: true,
         }
-    }
-}
-
-impl HlsPipelineConfig {
-    /// Create a new HLS pipeline configuration
-    pub fn builder() -> HlsPipelineConfigBuilder {
-        HlsPipelineConfigBuilder::new()
-    }
-}
-
-pub struct HlsPipelineConfigBuilder {
-    config: HlsPipelineConfig,
-}
-
-impl HlsPipelineConfigBuilder {
-    pub fn new() -> Self {
-        Self {
-            config: HlsPipelineConfig::default(),
-        }
-    }
-
-    pub fn build(self) -> HlsPipelineConfig {
-        self.config
-    }
-}
-
-impl Default for HlsPipelineConfigBuilder {
-    fn default() -> Self {
-        Self::new()
     }
 }
 

@@ -1,15 +1,17 @@
-//! MPD fixtures through the public `mesio::dash::manifest` API, with fixed
-//! clocks. No network access.
+//! MPD fixtures through the `manifest` API, with fixed clocks. No network
+//! access.
 
 use std::time::Duration;
 
 use jiff::Timestamp;
-use mesio_engine::DownloadError;
-use mesio_engine::dash::manifest::{
-    AddressingKind, AvailabilityTimeOffset, ByteRange, ContentType, Manifest, ManifestError,
-    PresentationType, Representation, UnsupportedFeature, UtcTiming,
-};
 use url::Url;
+
+use super::timeline::AvailabilityTimeOffset;
+use super::{
+    AddressingKind, ByteRange, ContentType, Manifest, ManifestError, PresentationType,
+    Representation, UnsupportedFeature, UtcTiming,
+};
+use crate::DownloadError;
 
 fn fixture(name: &str) -> String {
     let path = format!("{}/tests/fixtures/dash/{name}", env!("CARGO_MANIFEST_DIR"));
@@ -56,7 +58,7 @@ fn livesim_number_window_follows_wall_clock() {
 
     let video = representation(&manifest, 0, "V300");
     assert_eq!(video.content_type, ContentType::Video);
-    assert_eq!((video.width, video.height), (Some(640), Some(360)));
+    assert_eq!(video.height, Some(360));
     assert_eq!(video.start_with_sap, Some(1));
     assert_eq!(
         video.initialization.as_ref().unwrap().url.as_str(),
@@ -94,7 +96,6 @@ fn livesim_number_window_follows_wall_clock() {
 fn livesim_without_time_shift_buffer_spans_the_whole_period_lazily() {
     let xml = fixture("livesim-number.mpd").replace(r#" timeShiftBufferDepth="PT5M""#, "");
     let manifest = parse(&xml, "https://livesim2.example.com/Manifest.mpd");
-    assert_eq!(manifest.time_shift_buffer_depth, None);
     let window = representation(&manifest, 0, "V300")
         .segments(at(NEW_YEAR_2024, 0))
         .unwrap();

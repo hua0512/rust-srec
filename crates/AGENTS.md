@@ -8,7 +8,7 @@ Lower layers never depend on higher ones. Changing a lower crate affects every c
 
 | Layer | Crates | Purpose |
 | --- | --- | --- |
-| Primitives | `bytes-util`, `expgolomb`, `media-types`, `amf0`, `tars-codec`, `process-utils`, `proxy-target` | Bit/byte readers, Exp-Golomb, shared `Resolution`/`SplitReason`/codec info, AMF0, Tencent TARS codec (Huya), child-process helpers, the proxy endpoint and target types shared by `platforms-parser` and the backend (`srec-core` re-exports them) |
+| Primitives | `bytes-util`, `expgolomb`, `media-types`, `amf0`, `tars-codec`, `process-utils`, `proxy-target` | Bit/byte readers, Exp-Golomb, shared `Resolution`/`SplitReason`/codec info, AMF0, Tencent TARS codec (Huya), child-process helpers, the proxy endpoint and target types shared by `mesio-engine`, `platforms-parser`, and the backend (`srec-core` re-exports them) |
 | Codecs | `aac`, `h264`, `h265`, `av1` | Bitstream headers and parameter sets |
 | Containers | `flv`, `ts`, `mp4`, `hls` | FLV tag/header parsing and writing (incl. Enhanced RTMP, see `flv/enhanced-rtmp-v2.md`), MPEG-TS packets/PSI/PES/SCTE-35, ISOBMFF/fMP4 boxes and track merging, HLS segment data (`HlsData`, TS/fMP4 segments, stream profiles) |
 | Processing | `pipeline-common`, `flv-fix`, `hls-fix`, `danmaku` | Generic processor pipeline and writer task; FLV and HLS repair/split operators; multi-format danmaku (XML/JSON/ASS) conversion, filtering, MsgBox and statistics ASS layout |
@@ -21,14 +21,15 @@ Consumers: `rust-srec` uses every processing/engine/extraction crate; `mesio-cli
 
 Design doc: `docs/HLS_ENGINE_ARCHITECTURE.md` (segment engine; read before changing scheduling, store or assembly). `README.md` shows the public API and the session contract (guaranteed `items` vs. best-effort `events`).
 
+- Public API: `MesioDownloader` is the only way to start a download. `lib.rs` re-exports the shared types at the crate root, protocol settings live in `dash`, `flv` and `hls`, and every other module is crate-private. Give each public item one path, and keep test-only helpers behind `#[cfg(test)]`.
 - `session.rs`: `MesioDownloader` and per-download `DownloadSession<T>`: guaranteed `items` stream, best-effort `events` stream, cancellation `handle`.
-- `protocol_builder.rs`, `builder.rs`, `config.rs`, `source.rs`: protocol builders, shared config, source selection and fallback.
+- `config.rs`, `source.rs`: shared HTTP/segment configuration (`DownloaderConfig`, `Segment*Config`), priority source failover.
 - `segment_engine/` (crate-private): protocol-neutral core shared by HLS and DASH. `identity.rs` (segment identity), `store.rs` (authoritative lifecycle state), `reactor.rs` (scheduling), `budget.rs`/`throttle.rs` (byte budgets, backpressure), `fetch.rs` (download + decrypt), `assembler.rs` (ordered output).
 - `hls/`: playlist watcher and planner in `engine/`, AES decryption, platform quirks (`twitch_processor.rs`, `soop_processor.rs`).
 - `dash/`: `manifest/` is pure MPD parsing/resolution with no I/O (`parse.rs`, `resolve.rs`, `timeline.rs`, `template.rs`, `clock.rs`); `watcher.rs` refreshes MPDs; `planner.rs` picks segments per track; `mux.rs` muxes video and audio into one fMP4 stream emitted as `hls::HlsData`.
 - `flv/`: FLV HTTP downloader.
-- `cache/`, `rate_limit.rs`, `proxy.rs`, `redact.rs`: caching, rate limiting, proxy config, URL/secret redaction for logs.
-- Tests: `tests/hls_engine.rs`, `tests/dash_engine.rs`, `tests/dash_manifest.rs` with local fixtures.
+- `rate_limit.rs`, `redact.rs`: rate limiting, URL/secret redaction for logs (proxy routing uses `proxy-target`).
+- Tests: `src/hls/engine/tests.rs` (HLS engine and HLS/FLV sessions against a scripted mock origin), `tests/dash_engine.rs` (DASH through `MesioDownloader`), `src/dash/manifest/fixture_tests.rs` (MPD fixtures); fixtures live in `tests/fixtures/`.
 
 Design decisions (ask before reversing):
 - No ffmpeg dependency for muxing and no third-party MP4/MPD crate: extend `crates/mp4`, citing the spec clause, fuzzed, never panicking.
@@ -65,4 +66,4 @@ Backend consumers live in `rust-srec/crates/srec-engines/src/` (per-engine adapt
 Apply the root testing bar to library crates:
 
 - **Do test**: binary/wire protocol parsing edge cases and malformed inputs, signing/redaction/auth helpers, stream-repair operator invariants and ordering, segment-engine state transitions, concurrency/cancellation/backpressure, and fault injection.
-- **Do not test**: `Default`, `Clone`, `Debug`, `Display`, trivial getters/builders, struct-literal or simple `serde` round trips, standard-library/third-party crate behavior, or thin unit tests that duplicate scenarios already covered by `crates/mesio/tests/` or `rust-srec/tests/`.
+- **Do not test**: `Default`, `Clone`, `Debug`, `Display`, trivial getters/builders, struct-literal or simple `serde` round trips, standard-library/third-party crate behavior, or thin unit tests that duplicate scenarios already covered by the mesio harnesses (`crates/mesio/tests/`, `crates/mesio/src/hls/engine/tests.rs`) or `rust-srec/tests/`.

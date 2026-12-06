@@ -30,11 +30,12 @@ runtime; a path ending in `.mpd` is detected as DASH.
 - `handle.metrics()` returns lossless HLS/DASH counters, or `None` when
   metrics are disabled (`metrics_enabled` in the HLS or DASH output config).
   Do not rebuild totals from `events`.
-- `handle.join()` waits for the session's `DownloadTerminal`.
+- `handle.join()` waits for the session's `DownloadTerminal` (idempotent across
+  repeated calls and cloned handles); `handle.settle_within(grace)` waits with a
+  grace period before cancelling.
 - With `DownloadRequest::sources`, HLS and DASH fail over by restarting on the
   next source, emitting `SourceSelected` and a `Discontinuity` end marker
-  between attempts. FLV picks a source at startup only; non-default
-  `FlvReconnect` modes are rejected with `DownloadError::Configuration`.
+  between attempts. FLV picks a source at startup only.
 
 ## Basic Usage
 
@@ -85,7 +86,7 @@ use mesio_engine::{
 # async fn example() -> Result<(), Box<dyn std::error::Error>> {
 let downloader = MesioDownloader::new(MesioConfig::default());
 let request = DownloadRequest::from_url("https://example.com/video.flv")?
-    .with_protocol(ProtocolSelection::Flv(Default::default()));
+    .with_protocol(ProtocolSelection::Flv);
 
 let mut session = downloader.start_flv(request).await?;
 let mut events = session.events;
@@ -113,20 +114,23 @@ while let Some(item) = session.items.next().await {
 
 ## Configuration
 
-Use `MesioConfig` for protocol configuration and cancellation defaults.
-`FlvProtocolBuilder`, `HlsProtocolBuilder` and `DashProtocolBuilder` build the
-`FlvProtocolConfig`, `HlsConfig` and `DashConfig` it holds.
+Use `MesioConfig` for per-protocol configuration. Cancel a download through the
+token passed to `DownloadRequest::with_cancel` or through its `handle`.
+`flv::FlvConfig`, `hls::HlsConfig`, and `dash::DashConfig` are plain data
+structs with `Default` and `.validate()`.
 
 ```rust
-use mesio_engine::{FlvProtocolBuilder, HlsProtocolBuilder, MesioConfig, MesioDownloader};
+use mesio_engine::flv::FlvConfig;
+use mesio_engine::hls::HlsConfig;
+use mesio_engine::{MesioConfig, MesioDownloader};
 
-let flv = FlvProtocolBuilder::new()
-    .buffer_size(128 * 1024)
-    .get_config();
+let flv = FlvConfig {
+    buffer_size: 128 * 1024,
+    ..FlvConfig::default()
+};
 
-let hls = HlsProtocolBuilder::new()
-    .download_concurrency(8)
-    .get_config();
+let mut hls = HlsConfig::default();
+hls.scheduler.download_concurrency = 8;
 
 let downloader = MesioDownloader::new(MesioConfig {
     flv,
@@ -168,15 +172,11 @@ limits and cancellation still apply.
 
 ## Diagnostic privacy
 
-The logging `Redacted` URL adapter shows only an origin and a redaction marker;
-relative/malformed URIs are fully masked. `redact_url_for_log` provides the same
-behavior for strings. `redact_url`/`redact_url_str` keep the URL structure
-(userinfo removed, query keys kept, query values masked) for callers that need
-it. Source-health, playlist and retry logs retain
-counts, typed classes and numeric status information while omitting authentication
+Mesio's logs show a URL as its origin and a redaction marker only, and mask
+relative or malformed URIs entirely; `redact_url_for_log` applies the same rule
+for a consumer's own logs. Source-health, playlist and retry logs keep counts,
+typed classes and numeric status information, and leave out authentication
 material, response bodies and free-form upstream failure details.
 
-`Debug` for downloader configuration, content sources, source managers and cache
-keys omits network material. Requests, source identities and cache keys still use
-the original values. Consumers logging upstream errors can use `redact_diagnostic`
-to keep provider/parser messages out of log sinks.
+`Debug` for downloader configuration and content sources omits network
+material. Requests and source identities still use the original values.

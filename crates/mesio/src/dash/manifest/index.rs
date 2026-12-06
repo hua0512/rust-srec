@@ -108,10 +108,6 @@ impl SubsegmentIndex {
         })
     }
 
-    pub fn timescale(&self) -> u64 {
-        self.timescale
-    }
-
     pub fn index_offset(&self) -> u64 {
         self.index_offset
     }
@@ -119,11 +115,6 @@ impl SubsegmentIndex {
     /// Number of subsegments.
     pub fn len(&self) -> usize {
         self.ranges.len()
-    }
-
-    /// Never true for a constructed index; for symmetry with [`Self::len`].
-    pub fn is_empty(&self) -> bool {
-        self.ranges.is_empty()
     }
 }
 

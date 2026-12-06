@@ -30,15 +30,9 @@ use crate::operators::{
     TimeConsistencyOperator, TimingRepairConfig, TimingRepairOperator,
 };
 use flv::data::FlvData;
-use flv::error::FlvError;
-use futures::stream::Stream;
-use pipeline_common::config::PipelineConfig;
+use pipeline_common::PipelineConfig;
 use pipeline_common::{Pipeline, PipelineProvider, StreamerContext};
-use std::pin::Pin;
 use std::sync::Arc;
-
-/// Type alias for a boxed stream of FLV data with error handling
-pub type BoxStream<T> = Pin<Box<dyn Stream<Item = Result<T, FlvError>> + Send>>;
 
 /// Configuration options for the FLV processing pipeline
 #[derive(Debug, Clone)]
@@ -737,7 +731,7 @@ mod test {
                     segment[0].data().clone(),
                 ))
                 .unwrap();
-                assert_eq!(script.name, crate::AMF0_ON_METADATA);
+                assert_eq!(script.name, crate::constants::AMF0_ON_METADATA);
                 let properties = script.data[0].as_object_properties().unwrap();
                 assert!(
                     properties.iter().any(|(key, _)| key == "keyframes"),

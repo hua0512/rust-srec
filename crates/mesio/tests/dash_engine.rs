@@ -1,6 +1,6 @@
 //! Integration harness for the DASH engine: a scripted mock origin (axum)
-//! serving MPD generations and fMP4 media, driven through the public
-//! `DashDownloader` / `MesioDownloader` API.
+//! serving MPD generations and fMP4 media, driven through
+//! `MesioDownloader`.
 //!
 //! Media comes from the ffmpeg-generated fixtures of `crates/mp4`; live
 //! streams reuse their first segment with the `tfdt` moved to each
@@ -22,12 +22,11 @@ use hls::{HlsData, M4sData, SplitReason};
 use jiff::Timestamp;
 use mp4::independent::IndependentFragmentCheck;
 
-use mesio_engine::dash::manifest::ManualClock;
-use mesio_engine::dash::{DashConfig, DashDownloader, LiveStartPolicy};
+use mesio_engine::dash::{DashConfig, LiveStartPolicy, ManualClock, MediaTrack};
 use mesio_engine::{
     ContentSource, DashRequestOptions, DownloadError, DownloadEvent, DownloadRequest,
-    DownloadSession, DownloadTerminal, DownloaderSession, MediaEngine, MediaTrack, MesioConfig,
-    MesioDownloader, ProtocolSelection,
+    DownloadSession, DownloadTerminal, DownloaderSession, MesioConfig, MesioDownloader,
+    ProtocolSelection,
 };
 
 const VIDEO_INIT: &[u8] = include_bytes!("../../mp4/tests/fixtures/dash/video-init.mp4");
@@ -505,10 +504,16 @@ fn live_clock(elapsed_secs: i64) -> Arc<ManualClock> {
     ))
 }
 
+fn downloader(config: DashConfig) -> MesioDownloader {
+    MesioDownloader::new(MesioConfig {
+        dash: config,
+        ..MesioConfig::default()
+    })
+}
+
 async fn start(url: &str, config: DashConfig) -> Result<DownloadSession<HlsData>, DownloadError> {
-    let downloader = DashDownloader::new(config)?;
-    downloader
-        .start(DownloadRequest::from_url(url).expect("valid URL"))
+    downloader(config)
+        .start_dash(DownloadRequest::from_url(url).expect("valid URL"))
         .await
 }
 
@@ -627,7 +632,6 @@ async fn drain(
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .expect("lifecycle finishes")
-        .expect("lifecycle handle")
         .expect("lifecycle joins");
     assert_eq!(handle.dropped_events(), 0, "event counts are complete");
     (out, error, log.finish().await, terminal)
@@ -827,7 +831,6 @@ async fn live_number_template_follows_the_clock_and_drains_when_static() {
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .unwrap()
-        .unwrap()
         .unwrap();
 
     assert_eq!(terminal, DownloadTerminal::AuthoritativeEnd);
@@ -897,6 +900,7 @@ async fn duration_template_advances_with_the_clock_without_mpd_updates() {
     drop(items);
     tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
+        .unwrap()
         .unwrap();
     let events = log.finish().await;
     assert_eq!(origin.hits("manifest.mpd"), 1, "never refreshed");
@@ -971,7 +975,6 @@ async fn timeline_generations_are_planned_once_across_mpd_updates() {
     assert!(read_until(&mut items, &mut out, |_| false).await.is_none());
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
-        .unwrap()
         .unwrap()
         .unwrap();
 
@@ -1053,7 +1056,6 @@ async fn a_number_timeline_jumping_forward_records_across_the_gap() {
     assert!(read_until(&mut items, &mut out, |_| false).await.is_none());
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
-        .unwrap()
         .unwrap()
         .unwrap();
 
@@ -1208,7 +1210,6 @@ async fn a_rate_limited_mpd_keeps_the_live_recording_going() {
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .unwrap()
-        .unwrap()
         .unwrap();
 
     assert_eq!(terminal, DownloadTerminal::AuthoritativeEnd);
@@ -1283,7 +1284,6 @@ async fn assert_rate_limited_live_segment_is_retained(track: MediaTrack) {
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .expect("lifecycle finishes")
-        .expect("lifecycle handle")
         .expect("lifecycle joins");
     assert_eq!(terminal, DownloadTerminal::AuthoritativeEnd);
     assert_eq!(handle.dropped_events(), 0, "event counts are complete");
@@ -1640,7 +1640,6 @@ async fn record_revealed_overhang_with(
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .unwrap()
-        .unwrap()
         .unwrap();
     assert_eq!(terminal, DownloadTerminal::AuthoritativeEnd);
     (out, origin)
@@ -1803,7 +1802,6 @@ async fn representation_switch_is_an_epoch_change() {
     tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .unwrap()
-        .unwrap()
         .unwrap();
 
     assert!(
@@ -1860,7 +1858,6 @@ async fn stalled_audio_does_not_hold_back_video() {
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .unwrap()
-        .unwrap()
         .unwrap();
 
     assert_eq!(terminal, DownloadTerminal::AuthoritativeEnd);
@@ -1915,7 +1912,6 @@ async fn protected_and_webm_presentations_are_rejected_with_typed_errors() {
             ),
             "{error:?}"
         );
-        assert!(error.is_non_recoverable_source_error());
     }
 }
 
@@ -1946,7 +1942,6 @@ async fn dropping_the_stream_cancels_the_session() {
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .expect("cancellation finishes the session")
-        .unwrap()
         .unwrap();
     assert_eq!(terminal, DownloadTerminal::Cancelled);
     let fetches = origin.hits("manifest.mpd");
@@ -2008,7 +2003,7 @@ async fn request_options_override_the_track_selection() {
     add_timeline_files(&origin);
     let base = origin.clone().serve().await;
 
-    let downloader = DashDownloader::new(config(None)).unwrap();
+    let downloader = downloader(config(None));
     let mut selection = config(None).selection;
     selection.include_audio = false;
     let request = DownloadRequest::from_url(&format!("{base}/manifest.mpd"))
@@ -2016,7 +2011,10 @@ async fn request_options_override_the_track_selection() {
         .with_protocol(ProtocolSelection::Dash(DashRequestOptions {
             selection: Some(selection),
         }));
-    let session = downloader.start(request).await.expect("session starts");
+    let session = downloader
+        .start_dash(request)
+        .await
+        .expect("session starts");
     let (items, error, _, _) = drain(session).await;
 
     assert!(error.is_none(), "{error:?}");
@@ -2102,7 +2100,6 @@ async fn cancelling_a_session_whose_consumer_stopped_reading_finishes() {
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .expect("a saturated session still finishes on cancel")
-        .unwrap()
         .unwrap();
     assert_eq!(terminal, DownloadTerminal::Cancelled);
 }
@@ -2136,7 +2133,6 @@ async fn cancelling_a_failover_session_whose_consumer_stopped_reading_finishes()
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .expect("the failover task finishes on cancel")
-        .unwrap()
         .unwrap();
     assert_eq!(terminal, DownloadTerminal::Cancelled);
 }
@@ -2232,7 +2228,7 @@ async fn a_later_protected_period_ends_the_recording_with_a_typed_error() {
 #[tokio::test(flavor = "multi_thread")]
 async fn engine_output_splits_through_the_hls_pipeline_at_independent_items() {
     use hls_fix::{HlsPipeline, HlsPipelineConfig};
-    use pipeline_common::config::PipelineConfig;
+    use pipeline_common::PipelineConfig;
     use pipeline_common::{ManualSplitControl, PipelineError, PipelineProvider, StreamerContext};
 
     let origin = Origin::default();
@@ -2743,7 +2739,6 @@ async fn alternating_live_mpd_descriptions_record_every_segment_once_in_one_epoc
     let terminal = tokio::time::timeout(TEST_TIMEOUT, handle.join())
         .await
         .unwrap()
-        .unwrap()
         .unwrap();
     assert_eq!(terminal, DownloadTerminal::AuthoritativeEnd);
     assert!(ends_with_end_of_stream(&out), "{}", describe(&out));
@@ -2845,4 +2840,35 @@ async fn a_numbering_restart_ends_the_session_through_the_stall_watchdog() {
     assert!(!media(&items).is_empty(), "{}", describe(&items));
     assert_eq!(origin.hits("v/1.m4s"), 0, "nothing below the frontier");
     assert_eq!(origin.hits("a/1.m4s"), 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn request_level_dash_selection_override_is_validated() {
+    use mesio_engine::dash::{DashSelectionConfig, VideoSelection};
+
+    let origin = Origin::default();
+    origin.add_av();
+    origin.set_mpd(static_timeline_mpd());
+    let base = origin.clone().serve().await;
+    let url = format!("{base}/manifest.mpd");
+
+    let request = DownloadRequest::from_url(&url)
+        .unwrap()
+        .add_source(ContentSource::new(url.clone(), 0))
+        .with_protocol(ProtocolSelection::Dash(DashRequestOptions {
+            selection: Some(DashSelectionConfig {
+                video: VideoSelection::MaxHeight(0),
+                ..DashSelectionConfig::default()
+            }),
+        }));
+    let error = downloader(config(None))
+        .start_dash(request)
+        .await
+        .err()
+        .expect("invalid selection override rejected before failover spawns");
+    assert!(
+        matches!(error, DownloadError::Configuration { .. }),
+        "{error:?}"
+    );
+    assert_eq!(origin.mpd_serves(), 0);
 }

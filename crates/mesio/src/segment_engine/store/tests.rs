@@ -618,7 +618,7 @@ fn a_failed_init_is_kept_while_media_needing_it_is_unfinished() {
         StoreConfig {
             retry_budget: 2,
             retry_delay_base: Duration::from_millis(10),
-            max_retained_inits: 0,
+            max_retained_init_records: 0,
             ..StoreConfig::default()
         },
         Arc::new(RateLimitHolds::new()),
@@ -1157,7 +1157,7 @@ fn a_completed_init_is_sent_again_when_admitted_media_switches_to_it() {
 fn completed_init_still_in_the_window_survives_the_retention_trim() {
     let mut s = SegmentStateStore::new(
         StoreConfig {
-            max_retained_inits: 0,
+            max_retained_init_records: 0,
             ..StoreConfig::default()
         },
         Arc::new(RateLimitHolds::new()),
@@ -1341,6 +1341,53 @@ fn a_failure_past_the_retry_deadline_is_terminal_with_retries_left() {
         &b,
         FailureClass::Timeout,
         start + Duration::from_secs(46),
+    );
+    assert!(matches!(
+        effects.assembler_inputs.as_slice(),
+        [AssemblerInput::TerminalFailed { msn: 1, .. }]
+    ));
+}
+
+#[test]
+fn zero_retry_deadline_disables_the_time_cap() {
+    let mut s = SegmentStateStore::new(
+        StoreConfig {
+            retry_budget: 2,
+            retry_delay_base: Duration::from_millis(10),
+            retry_deadline: Some(Duration::ZERO),
+            ..StoreConfig::default()
+        },
+        Arc::new(RateLimitHolds::new()),
+    );
+    let b = budget_unlimited();
+    let start = Instant::now();
+    s.ingest(
+        vec![descriptor("https://e.com/1.m4s", 1, SegmentKind::Media)],
+        start,
+    );
+
+    assert!(
+        fail_at(&mut s, &b, FailureClass::Timeout, start)
+            .assembler_inputs
+            .is_empty(),
+        "zero retry_deadline disables the time cap instead of failing immediately"
+    );
+    assert!(
+        fail_at(
+            &mut s,
+            &b,
+            FailureClass::Timeout,
+            start + Duration::from_secs(100),
+        )
+        .assembler_inputs
+        .is_empty(),
+        "retry_budget still governs reschedules"
+    );
+    let effects = fail_at(
+        &mut s,
+        &b,
+        FailureClass::Timeout,
+        start + Duration::from_secs(200),
     );
     assert!(matches!(
         effects.assembler_inputs.as_slice(),

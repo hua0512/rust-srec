@@ -1,18 +1,20 @@
-use reqwest::Client;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::sync::{Arc, OnceLock};
+
+use proxy_target::ProxyTarget;
+use reqwest::Client;
 use tracing::{debug, info};
 
-use crate::DownloaderConfig;
 use crate::config::HttpVersionPreference;
 use crate::rate_limit::RateLimiter;
-use crate::{DownloadError, proxy::build_proxy_from_config};
+use crate::{DownloadError, DownloaderConfig};
 
 /// Create a reqwest Client with the provided configuration.
 ///
 /// The HTTP version follows [`DownloaderConfig::http_version`]; see
 /// [`HttpVersionPreference`] for what each choice means on the wire.
-pub fn create_client(config: &DownloaderConfig) -> Result<Client, DownloadError> {
+#[cfg(test)]
+pub(crate) fn create_client(config: &DownloaderConfig) -> Result<Client, DownloadError> {
     create_client_with_backend(config, TlsBackend::Rustls)
 }
 
@@ -64,7 +66,7 @@ fn host_matches_entry(host: &str, entry: &str) -> bool {
 }
 
 #[derive(Debug, Clone)]
-pub struct ClientPool {
+pub(crate) struct ClientPool {
     rustls: Client,
     #[cfg(feature = "tls-native-fallback")]
     native: Client,
@@ -75,7 +77,8 @@ pub struct ClientPool {
 }
 
 impl ClientPool {
-    pub fn new(config: &DownloaderConfig) -> Result<Self, DownloadError> {
+    #[cfg(test)]
+    pub(crate) fn new(config: &DownloaderConfig) -> Result<Self, DownloadError> {
         Self::with_rate_limiter(config, Arc::new(RateLimiter::default()))
     }
 
@@ -104,11 +107,7 @@ impl ClientPool {
         &self.rate_limiter
     }
 
-    pub fn default_client(&self) -> &Client {
-        &self.rustls
-    }
-
-    pub fn client_for_host(&self, host: Option<&str>) -> &Client {
+    pub(crate) fn client_for_host(&self, host: Option<&str>) -> &Client {
         let Some(host) = host else {
             return &self.rustls;
         };
@@ -133,7 +132,7 @@ impl ClientPool {
         &self.rustls
     }
 
-    pub fn client_for_url(&self, url: &url::Url) -> &Client {
+    pub(crate) fn client_for_url(&self, url: &url::Url) -> &Client {
         self.client_for_host(url.host_str())
     }
 }
@@ -183,7 +182,7 @@ enum WireVersion {
 }
 
 fn wire_version(config: &DownloaderConfig, backend: TlsBackend) -> WireVersion {
-    let direct = config.proxy.is_none() && !config.use_system_proxy;
+    let direct = matches!(config.proxy, ProxyTarget::Direct);
     match (config.http_version, backend) {
         (HttpVersionPreference::Http1Only, _) => WireVersion::Http1,
         #[cfg(feature = "tls-native-fallback")]
@@ -265,55 +264,47 @@ fn create_client_with_backend(
     client_builder =
         client_builder.tls_danger_accept_invalid_certs(config.danger_accept_invalid_certs);
 
-    if let Some(proxy_config) = &config.proxy {
-        let proxy = match build_proxy_from_config(proxy_config) {
-            Ok(p) => p,
-            Err(e) => return Err(DownloadError::proxy_configuration(e)),
-        };
-        client_builder = client_builder.proxy(proxy);
-        info!(proxy_url = %proxy_config.redacted_url(), "Using explicitly configured proxy for downloads");
-    } else if config.use_system_proxy {
-        info!(?backend, "Using system proxy settings for downloads");
-    } else {
-        client_builder = client_builder.no_proxy();
-        debug!("Proxy disabled for downloads");
+    match &config.proxy {
+        ProxyTarget::Explicit(endpoint) => {
+            let proxy = endpoint
+                .reqwest_proxy()
+                .map_err(|error| DownloadError::proxy_configuration(error.to_string()))?;
+            client_builder = client_builder.proxy(proxy);
+            info!(
+                proxy_url = %proxy_target::redacted_url(&endpoint.url),
+                "Using explicitly configured proxy for downloads"
+            );
+        }
+        ProxyTarget::System => {
+            info!(?backend, "Using system proxy settings for downloads");
+        }
+        ProxyTarget::Direct => {
+            client_builder = client_builder.no_proxy();
+            debug!("Proxy disabled for downloads");
+        }
     }
 
     client_builder.build().map_err(DownloadError::from)
 }
 
-pub(crate) fn create_client_pool(config: &DownloaderConfig) -> Result<ClientPool, DownloadError> {
-    ClientPool::new(config)
-}
-
 #[cfg(test)]
 mod tests {
+    use proxy_target::ProxyEndpoint;
+
     use super::*;
-    use crate::proxy::{ProxyConfig, ProxyType};
 
     fn config(http_version: HttpVersionPreference, route: Route) -> DownloaderConfig {
         let mut config = DownloaderConfig {
             http_version,
             ..DownloaderConfig::default()
         };
-        match route {
-            Route::Direct => {
-                config.proxy = None;
-                config.use_system_proxy = false;
-            }
-            Route::System => {
-                config.proxy = None;
-                config.use_system_proxy = true;
-            }
+        config.proxy = match route {
+            Route::Direct => ProxyTarget::Direct,
+            Route::System => ProxyTarget::System,
             Route::Explicit => {
-                config.proxy = Some(ProxyConfig {
-                    url: "http://proxy.example.com:8080".to_owned(),
-                    proxy_type: ProxyType::Http,
-                    auth: None,
-                });
-                config.use_system_proxy = false;
+                ProxyTarget::Explicit(ProxyEndpoint::new("http://proxy.example.com:8080", None))
             }
-        }
+        };
         config
     }
 

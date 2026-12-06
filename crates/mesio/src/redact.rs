@@ -133,7 +133,7 @@ mod tests {
         let raw =
             "https://user:password-sentinel@cdn.example/path-sentinel?key-sentinel=value-sentinel";
         let source = crate::ContentSource::new(raw, 1);
-        let mut manager = crate::SourceManager::new();
+        let mut manager = crate::source::SourceManager::new();
         manager.add_source(source.clone());
         let error =
             crate::DownloadError::http_status(reqwest::StatusCode::FORBIDDEN, raw, "segment");
@@ -149,13 +149,8 @@ mod tests {
         config
             .params
             .push(("secret".into(), "parameter-sentinel".into()));
-        let key = crate::cache::CacheKey::new(
-            crate::cache::CacheResourceType::Segment,
-            raw,
-            Some("identifier-sentinel".into()),
-        );
         let rendered = format!(
-            "{} {source:?} {manager:?} {config:?} {key:?}",
+            "{} {source:?} {manager:?} {config:?}",
             String::from_utf8_lossy(&captured.0.lock())
         );
         assert!(rendered.contains("Source health updated"), "{rendered}");

@@ -18,17 +18,16 @@ mp4 = { path = "../mp4" }
 tracing = { workspace = true }
 tracing-indicatif = { workspace = true, optional = true }
 thiserror = { workspace = true }
-tokio = { workspace = true, features = ["sync"] }
 
 [features]
-default = ["progress"]
+default = []
 # Decorate the HlsFormatStrategy writer span with a tracing-indicatif progress
-# bar. Disable (default-features = false) in headless library builds so
-# consumers do not pull in the terminal-UI dependency.
+# bar. Opt in (features = ["progress"]) for terminal CLI builds.
 progress = ["dep:tracing-indicatif"]
 
 [dev-dependencies]
 criterion = { workspace = true }
+tokio = { workspace = true, features = ["sync"] }
 tokio-util = { workspace = true }
 tempfile = { workspace = true }
 mp4 = { path = "../mp4", features = ["test-utils"] }

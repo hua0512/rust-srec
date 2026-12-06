@@ -1,7 +1,10 @@
 use flv_fix::FlvPipelineConfig;
 use hls_fix::HlsPipelineConfig;
-use mesio_engine::{DashConfig, ProtocolSelection, flv::FlvProtocolConfig, hls::HlsConfig};
-use pipeline_common::config::PipelineConfig;
+use mesio_engine::ProtocolSelection;
+use mesio_engine::dash::DashConfig;
+use mesio_engine::flv::FlvConfig;
+use mesio_engine::hls::HlsConfig;
+use pipeline_common::PipelineConfig;
 
 use crate::output::provider::OutputFormat;
 
@@ -18,7 +21,7 @@ pub struct ProgramConfig {
     pub hls_pipeline_config: HlsPipelineConfig,
 
     /// FLV-specific configuration
-    pub flv_config: Option<FlvProtocolConfig>,
+    pub flv_config: Option<FlvConfig>,
 
     /// HLS-specific configuration
     pub hls_config: Option<HlsConfig>,
@@ -50,7 +53,7 @@ pub struct ProgramConfigBuilder {
     pipeline_config: Option<PipelineConfig>,
     flv_pipeline_config: Option<FlvPipelineConfig>,
     hls_pipeline_config: Option<HlsPipelineConfig>,
-    flv_config: Option<FlvProtocolConfig>,
+    flv_config: Option<FlvConfig>,
     hls_config: Option<HlsConfig>,
     dash_config: Option<DashConfig>,
     protocol: ProtocolSelection,
@@ -98,7 +101,7 @@ impl ProgramConfigBuilder {
 
     /// Set the FLV-specific configuration
     #[inline]
-    pub fn flv_config(mut self, config: FlvProtocolConfig) -> Self {
+    pub fn flv_config(mut self, config: FlvConfig) -> Self {
         self.flv_config = Some(config);
         self
     }

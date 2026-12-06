@@ -14,36 +14,34 @@
 //!
 //! ## Component Overview
 //!
-//! - `amf`: `onMetaData` model and builder used to patch closed files
-//! - `analyzer`: Tools for analyzing FLV stream structure and content
-//! - `constants`: String constants to avoid repeated allocations
-//! - `operators`: Modular pipeline operators for stream transformations
-//! - `pipeline`: `FlvPipeline`, which fixes the operator order
-//! - `script_modifier`: Post-hoc patcher for FLV script tags in finished files
-//! - `utils`: Helper functions and utilities
-//! - `writer`: `FlvWriter`, the protocol writer for FLV output
-//! - `writer_task`: FLV format strategy for the shared writer task (file
-//!   rotation, metadata patching)
+//! - [`FlvPipeline`]: the repair pipeline, configured by [`FlvPipelineConfig`]
+//!   (built with [`FlvPipelineConfigBuilder`]); it fixes the operator order
+//! - [`LimitOperator`]: the size/duration limit stage on its own, for raw
+//!   recordings that skip repair
+//! - [`FlvWriter`]: the protocol writer for FLV output, with file rotation and
+//!   `onMetaData` patching (duration, keyframe index) when a file closes
+//! - [`inject_stats_into_script_data`]: post-hoc patcher for the script tag of
+//!   a finished file, using [`FlvAnalyzer`] statistics
 
-pub mod amf;
+mod amf;
 mod analyzer;
 mod constants;
 mod operators;
 mod pipeline;
 mod script_modifier;
 mod utils;
-pub mod writer;
+mod writer;
 mod writer_task;
 
 #[cfg(test)]
 pub mod test_utils;
 
-pub use analyzer::{AnalyzerError, FlvAnalyzer};
-pub use constants::*;
-pub use operators::*;
-pub use pipeline::*;
-pub use script_modifier::*;
-pub use utils::*;
-
-pub use crate::writer::FlvWriter;
-pub use crate::writer_task::{FlvFormatStrategy, FlvStrategyError, FlvWriterConfig};
+pub use analyzer::{AnalyzerError, FlvAnalyzer, FlvStats, Keyframe, VideoStats};
+pub use operators::{
+    ContinuityMode, DuplicateTagFilterConfig, LimitConfig, LimitOperator, ReinjectPolicy,
+    RepairStrategy, ScriptFillerConfig, SequenceHeaderChangeMode,
+};
+pub use pipeline::{FlvPipeline, FlvPipelineConfig, FlvPipelineConfigBuilder};
+pub use script_modifier::{ScriptModifierError, inject_stats_into_script_data};
+pub use writer::FlvWriter;
+pub use writer_task::{FlvStrategyError, FlvWriterConfig};

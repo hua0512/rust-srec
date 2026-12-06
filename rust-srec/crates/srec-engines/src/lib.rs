@@ -5,8 +5,8 @@
 //!
 //! # Mesio Engine
 //!
-//! The `MesioEngine` uses the `mesio` crate's factory pattern for protocol
-//! detection and stream downloading. It supports HLS and FLV formats with:
+//! The `MesioEngine` uses the `mesio` crate's session API for protocol
+//! detection and stream downloading. It supports HLS, MPEG-DASH and FLV formats with:
 //!
 //! - Protocol detection from the URL via `MesioDownloader::detect_protocol()`
 //! - Stream consumption through async `Stream<Item=Result<HlsData/FlvData>>`
@@ -28,9 +28,7 @@ mod traits;
 pub mod utils;
 
 pub use ffmpeg::FfmpegEngine;
-pub use mesio::{
-    DownloadStats, MesioEngine, NativeFlvOpener, NativeFlvStream, NativeStreamError, config,
-};
+pub use mesio::{MesioEngine, NativeFlvOpener, NativeFlvStream, NativeStreamError};
 pub use streamlink::StreamlinkEngine;
 pub use traits::{
     DownloadConfig, DownloadEngine, DownloadFailureKind, DownloadHandle, DownloadInfo,

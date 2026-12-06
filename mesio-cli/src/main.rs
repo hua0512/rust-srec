@@ -7,10 +7,11 @@ use error::AppError;
 use flv_fix::FlvPipelineConfig;
 use flv_fix::ScriptFillerConfig;
 use hls_fix::HlsPipelineConfig;
-use mesio_engine::flv::FlvProtocolConfig;
-use mesio_engine::{DownloaderConfig, HlsProtocolBuilder, ProxyAuth, ProxyConfig, ProxyType};
+use mesio_engine::flv::FlvConfig;
+use mesio_engine::hls::HlsConfig;
+use mesio_engine::{DownloaderConfig, HttpVersionPreference, ProxyTarget};
 use output::provider::PipeStream;
-use pipeline_common::{CancellationToken, config::PipelineConfig};
+use pipeline_common::{CancellationToken, PipelineConfig};
 use tracing::{Level, error, info, warn};
 use tracing_appender::non_blocking::WorkerGuard;
 use tracing_indicatif::IndicatifLayer;
@@ -192,8 +193,8 @@ async fn bootstrap(args: CliArgs) -> Result<(), AppError> {
 
     // Log HTTP timeout settings
     info!(
-        "HTTP timeout configuration: overall={}s, connect={}s, read={}s, write={}s",
-        args.timeout, args.connect_timeout, args.read_timeout, args.write_timeout
+        "HTTP timeout configuration: overall={}s, connect={}s, read={}s",
+        args.timeout, args.connect_timeout, args.read_timeout
     );
 
     // Check if we're in pipe mode (stdout/stderr output)
@@ -220,7 +221,7 @@ async fn bootstrap(args: CliArgs) -> Result<(), AppError> {
         .build();
 
     // Configure HLS pipeline config
-    let hls_pipeline_config = HlsPipelineConfig::builder().build();
+    let hls_pipeline_config = HlsPipelineConfig::default();
 
     // Determine output directory
     let output_dir = args
@@ -229,110 +230,82 @@ async fn bootstrap(args: CliArgs) -> Result<(), AppError> {
         .unwrap_or_else(|| PathBuf::from("./fix"));
 
     // Handle proxy configuration
-    let (proxy_config, use_system_proxy) = if args.no_proxy {
-        // No proxy flag overrides everything else
-        info!("All proxy settings disabled (--no-proxy flag)");
-        (None, false)
-    } else if let Some(proxy_url) = args.proxy.as_ref() {
-        // Explicit proxy configuration
-        // Parse proxy type
-        let proxy_type: ProxyType = args.proxy_type;
-
-        // Configure proxy authentication if both username and password are provided
-        let auth = if let (Some(username), Some(password)) = (&args.proxy_user, &args.proxy_pass) {
-            Some(ProxyAuth {
-                username: username.clone(),
-                password: password.clone(),
-            })
-        } else {
-            None
-        };
-
-        let has_auth = auth.is_some();
-        // Create the proxy configuration
-        let proxy = ProxyConfig {
-            url: proxy_url.clone(),
-            proxy_type,
-            auth,
-        };
-
-        info!(
-            proxy_url = %proxy.redacted_url(),
-            proxy_type = ?proxy_type,
-            has_auth,
-            "Using explicit proxy configuration for downloads"
-        );
-
-        (Some(proxy), false) // Don't use system proxy when explicit proxy is configured
-    } else if args.use_system_proxy {
-        // Use system proxy settings
-        info!("Using system proxy settings for downloads");
-        (None, true)
-    } else {
-        // No proxy settings at all
-        info!("No proxy settings configured for downloads");
-        (None, false)
-    };
+    let proxy = args.proxy_target();
+    match &proxy {
+        ProxyTarget::Direct if args.no_proxy => {
+            info!("All proxy settings disabled (--no-proxy flag)");
+        }
+        ProxyTarget::Direct => {
+            info!("No proxy settings configured for downloads");
+        }
+        ProxyTarget::System => {
+            info!("Using system proxy settings for downloads");
+        }
+        ProxyTarget::Explicit(endpoint) => {
+            info!(
+                proxy = ?endpoint,
+                "Using explicit proxy configuration for downloads"
+            );
+        }
+    }
 
     // Create common download configuration
-    let download_config = {
-        use mesio_engine::config::HttpVersionPreference;
-
-        let mut builder = DownloaderConfig::builder()
-            .with_timeout(Duration::from_secs(args.timeout))
-            .with_connect_timeout(Duration::from_secs(args.connect_timeout))
-            .with_read_timeout(Duration::from_secs(args.read_timeout))
-            .with_write_timeout(Duration::from_secs(args.write_timeout))
-            .with_headers(parse_headers(&args.headers))
-            .with_params(parse_params(&args.params)?)
-            .with_caching_enabled(false)
-            .with_force_ipv4(args.force_ipv4)
-            .with_force_ipv6(args.force_ipv6);
-
-        // Configure HTTP version preference
-        let http_version = match args.http_version.as_str() {
-            "http1" => HttpVersionPreference::Http1Only,
-            "http2" => HttpVersionPreference::Http2Only,
-            _ => HttpVersionPreference::Auto,
-        };
-        builder = builder
-            .with_http_version(http_version)
-            .with_http2_keep_alive_interval(Duration::from_secs(args.http2_keepalive));
-
-        if let Some(proxy) = proxy_config {
-            builder = builder.with_proxy(proxy);
-        } else {
-            builder = builder.with_system_proxy(use_system_proxy);
-        }
-        builder.build()
+    let http_version = match args.http_version.as_str() {
+        "http1" => HttpVersionPreference::Http1Only,
+        "http2" => HttpVersionPreference::Http2Only,
+        _ => HttpVersionPreference::Auto,
+    };
+    let download_config = DownloaderConfig {
+        timeout: Duration::from_secs(args.timeout),
+        connect_timeout: Duration::from_secs(args.connect_timeout),
+        read_timeout: Duration::from_secs(args.read_timeout),
+        headers: parse_headers(&args.headers),
+        params: parse_params(&args.params)?,
+        proxy,
+        force_ipv4: args.force_ipv4,
+        force_ipv6: args.force_ipv6,
+        http_version,
+        http2_keep_alive_interval: Some(Duration::from_secs(args.http2_keepalive)),
+        ..DownloaderConfig::default()
     };
 
     // Create FLV-specific configuration
-    let flv_config = FlvProtocolConfig::builder()
-        .with_base_config(download_config.clone())
-        .buffer_size(args.download_buffer)
-        .media_stall_timeout(parse_duration_flag(&args.flv_stall_timeout)?)
-        .build();
+    let flv_config = FlvConfig {
+        base: download_config.clone(),
+        buffer_size: args.download_buffer,
+        media_stall_timeout: parse_duration_flag(&args.flv_stall_timeout)?
+            .filter(|timeout| !timeout.is_zero()),
+        ..FlvConfig::default()
+    };
+    flv_config
+        .validate()
+        .map_err(|err| AppError::InvalidInput(err.to_string()))?;
 
     // DASH requests share the HTTP settings of FLV and HLS.
     let dash_config = args.dash_config(download_config.clone())?;
 
     // Create HLS-specific configuration
-    let hls_config = HlsProtocolBuilder::new()
-        .with_base_config(download_config)
-        .download_concurrency(
-            args.hls_concurrency
-                .try_into()
-                .map_err(|_| AppError::InvalidInput("Invalid HLS concurrency".to_string()))?,
-        )
-        .initial_playlist_fetch_timeout(Duration::from_secs(args.hls_playlist_fetch_timeout))
-        .live_refresh_interval(Duration::from_secs(args.hls_playlist_min_refresh_interval))
-        .live_max_refresh_retries(args.hls_playlist_retries)
-        .max_segment_retries(args.hls_retries)
-        .segment_download_timeout(Duration::from_secs(args.hls_segment_timeout))
-        .segment_retry_deadline(parse_duration_flag(&args.hls_segment_retry_deadline)?)
-        .live_max_overall_stall_duration(parse_duration_flag(&args.hls_max_stall)?)
-        .get_config();
+    let mut hls_config = HlsConfig {
+        base: download_config,
+        ..HlsConfig::default()
+    };
+    hls_config.scheduler.download_concurrency = args
+        .hls_concurrency
+        .try_into()
+        .map_err(|_| AppError::InvalidInput("Invalid HLS concurrency".to_string()))?;
+    hls_config.playlist.initial_playlist_fetch_timeout =
+        Duration::from_secs(args.hls_playlist_fetch_timeout);
+    hls_config.playlist.live_refresh_interval =
+        Duration::from_secs(args.hls_playlist_min_refresh_interval);
+    hls_config.playlist.live_max_refresh_retries = args.hls_playlist_retries;
+    hls_config.fetcher.max_segment_retries = args.hls_retries;
+    hls_config.fetcher.segment_download_timeout = Duration::from_secs(args.hls_segment_timeout);
+    hls_config.fetcher.segment_retry_deadline =
+        parse_duration_flag(&args.hls_segment_retry_deadline)?;
+    hls_config.output.live_max_overall_stall_duration = parse_duration_flag(&args.hls_max_stall)?;
+    hls_config
+        .validate()
+        .map_err(|err| AppError::InvalidInput(err.to_string()))?;
 
     // Create the program configuration
     let program_config = ProgramConfig::builder()

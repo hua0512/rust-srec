@@ -272,13 +272,13 @@ impl<S: AssemblerSink> SequenceAssembler<S> {
         initial_cursor: u64,
         cancel: CancellationToken,
     ) -> Self {
-        let max_retained_inits = config.output.max_pending_init_segments;
+        let max_retained_init_payloads = config.output.max_retained_init_payloads;
         let assembler = Self {
             config,
             input_rx,
             sink,
             reorder_buffer: BTreeMap::new(),
-            inits: RetainedInits::new(max_retained_inits),
+            inits: RetainedInits::new(max_retained_init_payloads),
             active_init_key: None,
             latest_init_key: None,
             last_emitted_media_msn: None,
@@ -884,7 +884,11 @@ impl<S: AssemblerSink> SequenceAssembler<S> {
 
                 // VOD per-segment timeout.
                 if !self.is_live_stream
-                    && let Some(vod_timeout) = self.config.output.vod_segment_timeout
+                    && let Some(vod_timeout) = self
+                        .config
+                        .output
+                        .vod_segment_timeout
+                        .filter(|timeout| !timeout.is_zero())
                     && let Some(gap_state) = self.gap_state.as_ref()
                 {
                     let now = Instant::now();

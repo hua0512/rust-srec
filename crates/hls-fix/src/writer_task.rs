@@ -6,9 +6,9 @@ use std::{
 
 use hls::{HlsData, M4sData};
 use pipeline_common::{
-    FormatStrategy, PostWriteAction, ProgressConfig, ProtocolWriter, SplitReason, WriterCallbacks,
-    WriterConfig, WriterError, WriterProgress, WriterState, WriterStats, WriterTask,
-    expand_filename_template,
+    FormatStrategy, PostWriteAction, ProgressConfig, ProtocolWriter, SegmentCompleted, SplitReason,
+    WriterCallbacks, WriterConfig, WriterError, WriterProgress, WriterState, WriterStats,
+    WriterTask, expand_filename_template,
 };
 
 #[cfg(feature = "progress")]
@@ -273,23 +273,6 @@ impl HlsWriter {
         Self { writer_task }
     }
 
-    /// Set a resolver that updates the filename template for files opened after a split.
-    pub fn set_split_template_resolver<F>(&mut self, resolver: F)
-    where
-        F: Fn(&SplitReason) -> Option<String> + Send + Sync + 'static,
-    {
-        self.writer_task.set_split_template_resolver(resolver);
-    }
-
-    /// Set a progress callback with custom intervals.
-    pub fn set_progress_callback_with_config<F>(&mut self, callback: F, config: ProgressConfig)
-    where
-        F: Fn(WriterProgress) + Send + Sync + 'static,
-    {
-        self.writer_task
-            .set_progress_callback_with_config(callback, config);
-    }
-
     /// Get the total media duration in seconds across all files.
     pub fn media_duration_secs(&self) -> f64 {
         self.writer_task.get_state().media_duration_secs_total
@@ -306,7 +289,7 @@ impl WriterCallbacks for HlsWriter {
 
     fn set_on_segment_complete_callback<F>(&mut self, callback: F)
     where
-        F: Fn(&Path, u32, f64, u64, Option<&SplitReason>) + Send + Sync + 'static,
+        F: Fn(SegmentCompleted<'_>) + Send + Sync + 'static,
     {
         self.writer_task.set_on_file_close_callback(callback);
     }
@@ -316,6 +299,21 @@ impl WriterCallbacks for HlsWriter {
         F: Fn(WriterProgress) + Send + Sync + 'static,
     {
         self.writer_task.set_progress_callback(callback);
+    }
+
+    fn set_progress_callback_with_config<F>(&mut self, callback: F, config: ProgressConfig)
+    where
+        F: Fn(WriterProgress) + Send + Sync + 'static,
+    {
+        self.writer_task
+            .set_progress_callback_with_config(callback, config);
+    }
+
+    fn set_split_template_resolver<F>(&mut self, resolver: F)
+    where
+        F: Fn(&SplitReason) -> Option<String> + Send + Sync + 'static,
+    {
+        self.writer_task.set_split_template_resolver(resolver);
     }
 }
 
@@ -339,9 +337,7 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use hls::MediaSegment;
-    use pipeline_common::{
-        PipelineError, PipelineProvider, StreamerContext, config::PipelineConfig,
-    };
+    use pipeline_common::{PipelineConfig, PipelineError, PipelineProvider, StreamerContext};
     use tokio_util::sync::CancellationToken;
 
     use super::*;
@@ -404,11 +400,13 @@ mod tests {
                 extension: "bin".into(),
                 max_file_size: limit,
             });
-            writer.set_on_segment_complete_callback(move |_, sequence, duration, size, reason| {
-                events
-                    .lock()
-                    .unwrap()
-                    .push((sequence, size, duration, reason.cloned()));
+            writer.set_on_segment_complete_callback(move |segment| {
+                events.lock().unwrap().push((
+                    segment.sequence,
+                    segment.size_bytes,
+                    segment.duration_secs,
+                    segment.split_reason.cloned(),
+                ));
             });
             let output = through_pipeline(items.clone(), limit, limiter);
             let stats = write_items(&mut writer, output);
@@ -532,11 +530,12 @@ mod tests {
                         extension: "mp4".into(),
                         max_file_size: limit,
                     });
-                    writer.set_on_segment_complete_callback(move |_, sequence, _, size, reason| {
-                        events
-                            .lock()
-                            .unwrap()
-                            .push((sequence, size, reason.cloned()));
+                    writer.set_on_segment_complete_callback(move |segment| {
+                        events.lock().unwrap().push((
+                            segment.sequence,
+                            segment.size_bytes,
+                            segment.split_reason.cloned(),
+                        ));
                     });
                     let stats = write_items(&mut writer, through_pipeline(items, limit, limiter));
                     let count = if has_successor { 2 } else { 1 };

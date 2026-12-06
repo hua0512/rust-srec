@@ -11,14 +11,14 @@ use crate::{config::ProgramConfig, error::AppError};
 use flv::data::FlvData;
 use flv::parser_async::FlvDecoderStream;
 use flv_fix::FlvPipeline;
+use flv_fix::FlvWriter;
 use flv_fix::FlvWriterConfig;
-use flv_fix::writer::FlvWriter;
 use flv_fix::{LimitOperator, ReinjectPolicy};
 use futures::{Stream, StreamExt};
 use mesio_engine::DownloadSession;
 use pipeline_common::{
-    CancellationToken, ChannelSpec, Pipeline, PipelineError, PipelineProvider, ProtocolWriter,
-    StreamerContext, WriterStats, config::PipelineConfig,
+    CancellationToken, ChannelSpec, Pipeline, PipelineConfig, PipelineError, PipelineProvider,
+    ProtocolWriter, StreamerContext, WriterStats, passthrough_channel,
 };
 use std::path::Path;
 use std::pin::Pin;
@@ -35,7 +35,7 @@ async fn process_raw_stream(
     pipeline_common_config: &PipelineConfig,
     token: CancellationToken,
 ) -> Result<WriterStats, AppError> {
-    let (tx, rx) = tokio::sync::mpsc::channel(pipeline_common_config.channel_size);
+    let (tx, rx) = passthrough_channel(ChannelSpec::items(pipeline_common_config.channel_size));
     let mut writer = FlvWriter::new(FlvWriterConfig {
         output_dir: output_dir.to_path_buf(),
         base_name: base_name.to_string(),
@@ -45,7 +45,7 @@ async fn process_raw_stream(
     let current_span = Span::current();
     let writer_task = tokio::task::spawn_blocking(move || {
         let _enter = current_span.enter();
-        writer.run(rx.into())
+        writer.run(rx)
     });
 
     let mut stream = stream;
@@ -104,6 +104,7 @@ async fn pipe_flv(
 ) -> Result<PipeStreamStats, AppError> {
     let start_time = Instant::now();
     let strategy = PipeFlvStrategy::new().with_stream(pipe_stream);
+    let channel_spec = ChannelSpec::items(config.pipeline_config.channel_size);
     let stats = if config.enable_processing {
         info!(
             output_mode = %config.output_format,
@@ -113,13 +114,14 @@ async fn pipe_flv(
             stream,
             &config.pipeline_config,
             config.flv_pipeline_config.clone(),
+            channel_spec,
             strategy,
             "flv",
             token,
         )
         .await?
     } else {
-        process_pipe_stream(stream, &config.pipeline_config, strategy, "flv", token).await?
+        process_pipe_stream(stream, channel_spec, strategy, "flv", token).await?
     };
     info!(
         duration = ?start_time.elapsed(),
@@ -173,7 +175,7 @@ pub async fn process_file(
     });
 
     let decoder_stream = FlvDecoderStream::with_capacity(file_reader, 4 * 1024 * 1024) // 4MB buffer for better I/O throughput
-        .map(|r| r.map_err(|e| PipelineError::Strategy(Box::new(e))));
+        .map(|r| r.map_err(|e| PipelineError::Upstream(Box::new(e))));
 
     let stats = if let Some(pipe_stream) = pipe_stream {
         pipe_flv(
@@ -260,7 +262,7 @@ pub async fn process_flv_stream(
     }
 
     let start_time = Instant::now();
-    let redacted_url = mesio_engine::redact::redact_url_for_log(url_str);
+    let redacted_url = mesio_engine::redact_url_for_log(url_str);
 
     // Create span for FLV stream download
     // Note: Progress bars are disabled in pipe mode via main.rs configuration
@@ -287,13 +289,19 @@ pub async fn process_flv_stream(
     };
     let cleanup = SessionCleanup::new(handle, progress_task, download_span);
 
-    let stream = stream.map(|r| r.map_err(|e| PipelineError::Strategy(Box::new(e))));
+    let stream = stream.map(|r| r.map_err(|e| PipelineError::Upstream(Box::new(e))));
 
     let stats = if let Some(pipe_stream) = pipe_stream {
-        let pipe_stats =
-            pipe_flv(Box::pin(stream), config, pipe_stream, token.child_token()).await?;
-        cleanup.finish().await;
-        return Ok(pipe_stats.items_written as u64);
+        match pipe_flv(Box::pin(stream), config, pipe_stream, token.child_token()).await {
+            Ok(pipe_stats) => {
+                cleanup.finish(token).await?;
+                return Ok(pipe_stats.items_written as u64);
+            }
+            Err(err) => {
+                cleanup.abort().await;
+                return Err(err);
+            }
+        }
     } else {
         let cut = CutSession::start(cut_target, token, Boundary::Keyframe);
         let new_writer = |_: &Span| {
@@ -332,11 +340,17 @@ pub async fn process_flv_stream(
             .await
         };
         cut.finish(result.is_err()).await;
-        result?
+        match result {
+            Ok(stats) => stats,
+            Err(err) => {
+                cleanup.abort().await;
+                return Err(err);
+            }
+        }
     };
 
     let elapsed = start_time.elapsed();
-    cleanup.finish().await;
+    cleanup.finish(token).await?;
 
     // Log completion (goes to stderr in pipe mode)
     info!(

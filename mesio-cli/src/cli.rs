@@ -2,10 +2,10 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use clap::{ArgAction, Parser, ValueEnum};
-use mesio_engine::dash::{AudioSelection, LiveStartPolicy, VideoSelection};
-use mesio_engine::{
-    DashConfig, DashProtocolBuilder, DownloaderConfig, ProtocolSelection, ProxyType,
+use mesio_engine::dash::{
+    AudioSelection, DashConfig, LiveStartPolicy, VideoSelection, is_valid_language_tag,
 };
+use mesio_engine::{DownloaderConfig, ProtocolSelection, ProxyEndpoint, ProxyTarget};
 
 use crate::error::AppError;
 use crate::output::provider::OutputFormat;
@@ -152,12 +152,8 @@ pub struct CliArgs {
     )]
     pub read_timeout: u64,
 
-    /// Write timeout in seconds
-    #[arg(
-        long,
-        default_value = "30",
-        help = "Write timeout in seconds (maximum time for sending request data)"
-    )]
+    /// Deprecated no-op retained for CLI compatibility.
+    #[arg(long, default_value = "30", hide = true)]
     pub write_timeout: u64,
 
     /// Proxy URL (e.g., "http://proxy.example.com:8080")
@@ -300,7 +296,7 @@ pub struct CliArgs {
     )]
     pub hls_segment_retry_deadline: String,
 
-    /// Enable HLS playlist caching
+    /// Deprecated no-op retained for CLI compatibility.
     #[arg(
         long,
         action = ArgAction::Set,
@@ -308,7 +304,7 @@ pub struct CliArgs {
         require_equals = true,
         default_value_t = true,
         default_missing_value = "true",
-        help = "Enable caching of HLS playlists to reduce redundant downloads (disable with --hls-cache-playlists=false)"
+        hide = true
     )]
     pub hls_cache_playlists: bool,
 
@@ -461,6 +457,18 @@ pub struct CliArgs {
     pub http2_keepalive: u64,
 }
 
+/// Proxy protocol scheme used when `--proxy` is given without a scheme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, ValueEnum)]
+pub enum ProxyType {
+    /// HTTP proxy
+    #[default]
+    Http,
+    /// HTTPS proxy
+    Https,
+    /// SOCKS5 proxy
+    Socks5,
+}
+
 /// Protocol of URL inputs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, ValueEnum)]
 pub enum ProtocolArg {
@@ -479,7 +487,7 @@ impl From<ProtocolArg> for ProtocolSelection {
     fn from(protocol: ProtocolArg) -> Self {
         match protocol {
             ProtocolArg::Auto => ProtocolSelection::Auto,
-            ProtocolArg::Flv => ProtocolSelection::Flv(Default::default()),
+            ProtocolArg::Flv => ProtocolSelection::Flv,
             ProtocolArg::Hls => ProtocolSelection::Hls(Default::default()),
             ProtocolArg::Dash => ProtocolSelection::Dash(Default::default()),
         }
@@ -487,28 +495,60 @@ impl From<ProtocolArg> for ProtocolSelection {
 }
 
 impl CliArgs {
+    /// Resolves proxy flags (`--no-proxy`, `--proxy`, `--proxy-type`,
+    /// `--proxy-user`, `--proxy-pass`, `--use-system-proxy`) into a
+    /// [`ProxyTarget`].
+    pub fn proxy_target(&self) -> ProxyTarget {
+        if self.no_proxy {
+            return ProxyTarget::Direct;
+        }
+        if let Some(raw_url) = self.proxy.as_deref() {
+            let trimmed = raw_url.trim();
+            let normalized = if trimmed.contains("://") {
+                trimmed.to_owned()
+            } else {
+                let scheme = match self.proxy_type {
+                    ProxyType::Http => "http",
+                    ProxyType::Https => "https",
+                    ProxyType::Socks5 => "socks5",
+                };
+                format!("{scheme}://{trimmed}")
+            };
+            let mut endpoint = ProxyEndpoint::from_url(&normalized);
+            if let (Some(username), Some(password)) = (&self.proxy_user, &self.proxy_pass) {
+                endpoint.username = Some(username.clone());
+                endpoint.password = Some(password.clone());
+            }
+            return ProxyTarget::Explicit(endpoint);
+        }
+        if self.use_system_proxy {
+            ProxyTarget::System
+        } else {
+            ProxyTarget::Direct
+        }
+    }
+
     /// DASH engine configuration from the `--dash-*` options over the shared
     /// HTTP settings in `base`.
     pub fn dash_config(&self, base: DownloaderConfig) -> Result<DashConfig, AppError> {
         let concurrency = usize::try_from(self.dash_concurrency)
             .map_err(|_| AppError::InvalidInput("Invalid DASH concurrency".to_string()))?;
-        let mut builder = DashProtocolBuilder::new()
-            .with_base_config(base)
-            .video_selection(self.dash_video_quality)
-            .audio_selection(self.dash_audio_quality)
-            .include_video(!self.dash_no_video)
-            .include_audio(!self.dash_no_audio)
-            .download_concurrency(concurrency)
-            .manifest_fetch_timeout(Duration::from_secs(self.dash_manifest_timeout))
-            .min_refresh_interval(Duration::from_secs(self.dash_min_refresh_interval))
-            .max_refresh_retries(self.dash_manifest_retries)
-            .segment_download_timeout(Duration::from_secs(self.dash_segment_timeout))
-            .max_segment_retries(self.dash_retries)
-            .live_start(self.dash_live_start);
-        if let Some(language) = &self.dash_audio_lang {
-            builder = builder.audio_language(language.clone());
-        }
-        let config = builder.get_config();
+        let mut config = DashConfig {
+            base,
+            live_start: self.dash_live_start,
+            ..DashConfig::default()
+        };
+        config.selection.video = self.dash_video_quality;
+        config.selection.audio = self.dash_audio_quality;
+        config.selection.include_video = !self.dash_no_video;
+        config.selection.include_audio = !self.dash_no_audio;
+        config.selection.audio_language = self.dash_audio_lang.clone();
+        config.scheduler.download_concurrency = concurrency;
+        config.manifest.fetch_timeout = Duration::from_secs(self.dash_manifest_timeout);
+        config.manifest.min_refresh_interval = Duration::from_secs(self.dash_min_refresh_interval);
+        config.manifest.max_refresh_retries = self.dash_manifest_retries;
+        config.fetcher.segment_download_timeout = Duration::from_secs(self.dash_segment_timeout);
+        config.fetcher.max_segment_retries = self.dash_retries;
         config
             .validate()
             .map_err(|error| AppError::InvalidInput(error.to_string()))?;
@@ -580,11 +620,7 @@ fn parse_live_start(value: &str) -> Result<LiveStartPolicy, String> {
 /// case-insensitive, so the case is kept as given.
 fn parse_language_tag(value: &str) -> Result<String, String> {
     let tag = value.trim();
-    let valid = !tag.is_empty()
-        && tag.split('-').all(|subtag| {
-            (1..=8).contains(&subtag.len()) && subtag.chars().all(|c| c.is_ascii_alphanumeric())
-        });
-    if valid {
+    if is_valid_language_tag(tag) {
         Ok(tag.to_string())
     } else {
         Err(format!(
@@ -605,7 +641,6 @@ where
 
 #[cfg(test)]
 mod tests {
-    use mesio_engine::{ProxyConfig, ProxyType};
     use reqwest::header::{HeaderMap, HeaderValue, REFERER};
 
     use super::*;
@@ -633,17 +668,10 @@ mod tests {
     #[test]
     fn default_on_flags_can_be_turned_off_without_swallowing_the_url() {
         let defaults = parse(&[]).unwrap();
-        assert!(
-            defaults.keyframe_index && defaults.use_system_proxy && defaults.hls_cache_playlists
-        );
+        assert!(defaults.keyframe_index && defaults.use_system_proxy);
 
-        let off = parse(&[
-            "--keyframe-index=false",
-            "--use-system-proxy=false",
-            "--hls-cache-playlists=false",
-        ])
-        .unwrap();
-        assert!(!off.keyframe_index && !off.use_system_proxy && !off.hls_cache_playlists);
+        let off = parse(&["--keyframe-index=false", "--use-system-proxy=false"]).unwrap();
+        assert!(!off.keyframe_index && !off.use_system_proxy);
 
         // A bare flag stays a switch: the URL after `-k` is still the input.
         let bare = parse(&["-k"]).unwrap();
@@ -738,33 +766,68 @@ mod tests {
     fn dash_requests_use_the_shared_http_settings() {
         let mut headers = HeaderMap::new();
         headers.insert(REFERER, HeaderValue::from_static("https://example.com/"));
-        let base = DownloaderConfig::builder()
-            .with_timeout(Duration::from_secs(40))
-            .with_connect_timeout(Duration::from_secs(5))
-            .with_read_timeout(Duration::from_secs(6))
-            .with_write_timeout(Duration::from_secs(8))
-            .with_headers(headers.clone())
-            .with_params(vec![("token".to_string(), "abc".to_string())])
-            .with_force_ipv4(true)
-            .with_proxy(ProxyConfig {
-                url: "socks5://127.0.0.1:1080".to_string(),
-                proxy_type: ProxyType::Socks5,
-                auth: None,
-            })
-            .build();
+        let base = DownloaderConfig {
+            timeout: Duration::from_secs(40),
+            connect_timeout: Duration::from_secs(5),
+            read_timeout: Duration::from_secs(6),
+            headers: headers.clone(),
+            params: vec![("token".to_string(), "abc".to_string())],
+            force_ipv4: true,
+            proxy: ProxyTarget::Explicit(ProxyEndpoint::new("socks5://127.0.0.1:1080", None)),
+            ..DownloaderConfig::default()
+        };
 
         let config = parse(&[]).unwrap().dash_config(base.clone()).unwrap();
         assert_eq!(config.base.timeout, base.timeout);
         assert_eq!(config.base.connect_timeout, base.connect_timeout);
         assert_eq!(config.base.read_timeout, base.read_timeout);
-        assert_eq!(config.base.write_timeout, base.write_timeout);
         assert_eq!(config.base.headers, headers);
         assert_eq!(config.base.params, base.params);
         assert_eq!(config.base.user_agent, base.user_agent);
         assert!(config.base.force_ipv4);
-        let proxy = config.base.proxy.expect("proxy is kept");
-        assert_eq!(proxy.url, "socks5://127.0.0.1:1080");
-        assert_eq!(proxy.proxy_type, ProxyType::Socks5);
+        assert_eq!(
+            config.base.proxy,
+            ProxyTarget::Explicit(ProxyEndpoint::new("socks5://127.0.0.1:1080", None))
+        );
+    }
+
+    #[test]
+    fn proxy_flags_resolve_to_proxy_target() {
+        assert_eq!(parse(&[]).unwrap().proxy_target(), ProxyTarget::System);
+        assert_eq!(
+            parse(&["--no-proxy", "--proxy", "http://127.0.0.1:8080"])
+                .unwrap()
+                .proxy_target(),
+            ProxyTarget::Direct
+        );
+        assert_eq!(
+            parse(&["--use-system-proxy=false"]).unwrap().proxy_target(),
+            ProxyTarget::Direct
+        );
+        assert_eq!(
+            parse(&[
+                "--proxy",
+                "127.0.0.1:1080",
+                "--proxy-type",
+                "socks5",
+                "--proxy-user",
+                "alice",
+                "--proxy-pass",
+                "secret",
+            ])
+            .unwrap()
+            .proxy_target(),
+            ProxyTarget::Explicit(ProxyEndpoint::new(
+                "socks5://127.0.0.1:1080",
+                Some(("alice".into(), "secret".into())),
+            ))
+        );
+        assert_eq!(
+            parse(&["--proxy", "socks5h://proxy.example:1080"])
+                .unwrap()
+                .proxy_target(),
+            ProxyTarget::Explicit(ProxyEndpoint::new("socks5h://proxy.example:1080", None))
+        );
     }
 
     #[test]

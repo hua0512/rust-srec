@@ -17,15 +17,14 @@
 
 mod decrypt;
 pub(crate) mod output;
-pub mod planner;
-pub mod watcher;
+pub(crate) mod planner;
+pub(crate) mod watcher;
 
 pub(crate) use crate::segment_engine::{
     assembler, budget, crypto, descriptor, fetch, identity, reactor, store,
 };
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
@@ -33,19 +32,18 @@ use tokio_util::sync::CancellationToken;
 use tracing::{debug, info};
 use url::Url;
 
-use crate::CacheManager;
-use crate::DownloaderConfig;
-use crate::downloader::ClientPool;
-use crate::hls::HlsDownloaderError;
-use crate::hls::config::{
-    HlsConfig, HlsEngineConfig, HlsFetcherConfig, HlsOutputConfig, IdentityPolicyConfig,
+use crate::config::{
+    IdentityPolicyConfig, SegmentEngineConfig, SegmentFetcherConfig, SegmentOutputConfig,
 };
+use crate::downloader::ClientPool;
+use crate::hls::config::HlsConfig;
 use crate::hls::events::HlsStreamEvent;
 use crate::hls::playlist::{InitialPlaylist, PlaylistEngine};
 use crate::hls::twitch_processor::TwitchPlaylistProcessor;
 use crate::segment_engine::config::{FetchConfig, OutputConfig, SegmentCoreConfig};
 use crate::segment_engine::metrics::PerformanceMetrics;
 use crate::session::EventSink;
+use crate::{DownloadError, DownloaderConfig};
 
 use assembler::{AssemblerExit, SequenceAssembler};
 use budget::ByteBudget;
@@ -55,78 +53,75 @@ use fetch::FetchContext;
 use identity::{SegmentIdentityPolicy, StripQueryIdentity};
 use output::HlsEventSink;
 use planner::PlannerContext;
-pub use reactor::Terminal;
+pub(crate) use reactor::Terminal;
 use reactor::{ReactorConfig, run_reactor};
 use store::StoreConfig;
 use watcher::PlaylistWatcher;
 
 pub struct EngineHandles {
-    pub watcher: JoinHandle<()>,
-    pub reactor: JoinHandle<Terminal>,
-    pub assembler: JoinHandle<AssemblerExit>,
-    pub performance_metrics: Option<Arc<PerformanceMetrics>>,
+    pub(crate) watcher: JoinHandle<()>,
+    pub(crate) reactor: JoinHandle<Terminal>,
+    pub(crate) assembler: JoinHandle<AssemblerExit>,
+    pub(crate) performance_metrics: Option<Arc<PerformanceMetrics>>,
 }
 
-/// `start` with a client pool built from `config.base`. Convenience for
-/// callers (and the integration harness) that do not manage a shared pool.
-pub async fn start_standalone(
+impl EngineHandles {
+    #[cfg(test)]
+    pub(crate) async fn join_all(self) {
+        let _ = self.watcher.await;
+        let _ = self.reactor.await;
+        let _ = self.assembler.await;
+    }
+}
+
+/// `start` with a client pool built from `config.base`, for tests that drive
+/// the HLS engine directly.
+#[cfg(test)]
+pub(crate) async fn start_standalone(
     initial_url: String,
     config: HlsConfig,
-    cache_manager: Option<Arc<CacheManager>>,
     cancel: CancellationToken,
-    events: Option<EventSink>,
 ) -> Result<
     (
-        mpsc::Receiver<Result<HlsStreamEvent, HlsDownloaderError>>,
+        mpsc::Receiver<Result<HlsStreamEvent, DownloadError>>,
         EngineHandles,
     ),
-    HlsDownloaderError,
+    DownloadError,
 > {
-    let clients = Arc::new(crate::downloader::create_client_pool(&config.base)?);
-    start_with_events(
-        initial_url,
-        Arc::new(config),
-        clients,
-        cache_manager,
-        cancel,
-        events,
-    )
-    .await
+    config.validate()?;
+    let clients = Arc::new(ClientPool::new(&config.base)?);
+    start_with_events(initial_url, Arc::new(config), clients, cancel, None).await
 }
 
-pub async fn start_with_events(
+pub(crate) async fn start_with_events(
     initial_url: String,
     config: Arc<HlsConfig>,
     clients: Arc<ClientPool>,
-    cache_manager: Option<Arc<CacheManager>>,
     cancel: CancellationToken,
     events: Option<EventSink>,
 ) -> Result<
     (
-        mpsc::Receiver<Result<HlsStreamEvent, HlsDownloaderError>>,
+        mpsc::Receiver<Result<HlsStreamEvent, DownloadError>>,
         EngineHandles,
     ),
-    HlsDownloaderError,
+    DownloadError,
 > {
+    config.validate()?;
     let performance_metrics = config
-        .output_config
+        .output
         .metrics_enabled
         .then(|| Arc::new(PerformanceMetrics::new()));
 
     // --- Initial playlist + variant selection (one-shot, before any task) ---
-    let playlist_engine = PlaylistEngine::new(
-        Arc::clone(&clients),
-        cache_manager.clone(),
-        Arc::clone(&config),
-    )
-    .with_events(events.clone());
+    let playlist_engine =
+        PlaylistEngine::new(Arc::clone(&clients), Arc::clone(&config)).with_events(events.clone());
     let initial = playlist_engine.load_initial_playlist(&initial_url).await?;
     let (initial_media_playlist, base_url, media_playlist_url) = match &initial {
         InitialPlaylist::Master(_, _) => {
             let details = playlist_engine
-                .select_media_playlist(&initial, &config.playlist_config.variant_selection_policy)
+                .select_media_playlist(&initial, &config.playlist.variant_selection_policy)
                 .await?;
-            let url = Url::parse(&details.url).map_err(|e| HlsDownloaderError::Playlist {
+            let url = Url::parse(&details.url).map_err(|e| DownloadError::Playlist {
                 reason: format!(
                     "invalid media playlist URL {}: {e}",
                     crate::redact::redact_url_str(&details.url)
@@ -135,7 +130,7 @@ pub async fn start_with_events(
             (details.playlist, details.base_url, url)
         }
         InitialPlaylist::Media(playlist, base) => {
-            let url = Url::parse(&initial_url).map_err(|e| HlsDownloaderError::Playlist {
+            let url = Url::parse(&initial_url).map_err(|e| DownloadError::Playlist {
                 reason: format!(
                     "invalid playlist URL {}: {e}",
                     crate::redact::redact_url_str(&initial_url)
@@ -154,12 +149,12 @@ pub async fn start_with_events(
     );
 
     // --- Shared data-plane context ---
-    let engine = &config.engine_config;
+    let engine = &config.engine;
     let budget = Arc::new(ByteBudget::new(
         engine.max_inflight_download_bytes,
         engine.max_processing_bytes,
     ));
-    let crypto_backend = if config.decryption_config.offload_decryption_to_cpu_pool {
+    let crypto_backend = if config.decryption.offload_decryption_to_cpu_pool {
         CryptoBackend::TokioBlocking
     } else {
         CryptoBackend::Inline
@@ -168,17 +163,16 @@ pub async fn start_with_events(
     let decryptor = HlsDecryptor::new(
         CryptoExecutor::new(crypto_backend),
         KeyCache::new(
-            config.effective_decryption_key_ttl(),
-            engine.key_cache_max_entries,
+            config.decryption.key_cache_ttl,
+            config.decryption.key_cache_max_entries,
         ),
-        config.fetcher_config.clone(),
+        config.decryption.clone(),
     );
     let fetch_ctx = Arc::new(FetchContext {
         clients: Arc::clone(&clients),
         config: Arc::clone(&core_config),
         budget,
         decryptor: Some(Arc::new(decryptor)),
-        cache_manager,
         metrics: performance_metrics.clone(),
         cancel: cancel.clone(),
         events: events.clone(),
@@ -196,9 +190,9 @@ pub async fn start_with_events(
 
     // --- Channels ---
     let (client_event_tx, client_event_rx) = mpsc::channel(32);
-    let concurrency = config.scheduler_config.download_concurrency.max(1);
+    let concurrency = config.scheduler.download_concurrency.max(1);
     let assembler_capacity =
-        (concurrency * config.scheduler_config.processed_segment_buffer_multiplier).max(1);
+        (concurrency * config.scheduler.processed_segment_buffer_multiplier).max(1);
     let (assembler_tx, assembler_rx) = mpsc::channel(assembler_capacity);
 
     // --- Task A: watcher ---
@@ -233,14 +227,14 @@ pub async fn start_with_events(
     let reactor_config = ReactorConfig {
         store: StoreConfig {
             max_state_entries: engine.max_state_entries,
-            retry_budget: config.fetcher_config.max_segment_retries,
-            retry_delay_base: config.fetcher_config.segment_retry_delay_base,
-            retry_delay_max: config.fetcher_config.max_segment_retry_delay,
-            retry_deadline: config.fetcher_config.segment_retry_deadline,
+            retry_budget: config.fetcher.max_segment_retries,
+            retry_delay_base: config.fetcher.segment_retry_delay_base,
+            retry_delay_max: config.fetcher.max_segment_retry_delay,
+            retry_deadline: config.fetcher.segment_retry_deadline,
             max_throttled: clients.rate_limiter().policy().max_throttled,
             fallback_size_estimate: engine.initial_segment_size_estimate,
             max_segment_size: engine.max_segment_size_bytes,
-            max_retained_inits: engine.max_retained_inits,
+            max_retained_init_records: engine.max_retained_init_records,
         },
         max_concurrency: concurrency,
         max_pending_payload_bytes: engine.max_pending_payload_bytes,
@@ -288,10 +282,9 @@ pub(crate) fn identity_policy(config: &IdentityPolicyConfig) -> SegmentIdentityP
 /// The engine core's configuration from the settings HLS and DASH share.
 pub(crate) fn core_config(
     base: &DownloaderConfig,
-    fetcher: &HlsFetcherConfig,
-    output: &HlsOutputConfig,
-    engine: &HlsEngineConfig,
-    processed_segment_ttl: Duration,
+    fetcher: &SegmentFetcherConfig,
+    output: &SegmentOutputConfig,
+    engine: &SegmentEngineConfig,
 ) -> SegmentCoreConfig {
     SegmentCoreConfig {
         fetch: FetchConfig {
@@ -301,12 +294,11 @@ pub(crate) fn core_config(
             segment_retry_delay_base: fetcher.segment_retry_delay_base,
             progress_emit_min_bytes: fetcher.progress_emit_min_bytes,
             progress_emit_min_interval: fetcher.progress_emit_min_interval,
-            processed_segment_ttl,
             max_segment_size_bytes: engine.max_segment_size_bytes,
         },
         output: OutputConfig {
             gap_evaluation_interval: output.gap_evaluation_interval,
-            max_pending_init_segments: output.max_pending_init_segments,
+            max_retained_init_payloads: output.max_retained_init_payloads,
             live_max_overall_stall_duration: output.live_max_overall_stall_duration,
             live_gap_strategy: output.live_gap_strategy.clone(),
             vod_gap_strategy: output.vod_gap_strategy.clone(),
@@ -320,10 +312,12 @@ impl From<&HlsConfig> for SegmentCoreConfig {
     fn from(config: &HlsConfig) -> Self {
         core_config(
             &config.base,
-            &config.fetcher_config,
-            &config.output_config,
-            &config.engine_config,
-            config.effective_segment_cache_ttl(),
+            &config.fetcher,
+            &config.output,
+            &config.engine,
         )
     }
 }
+
+#[cfg(test)]
+mod tests;

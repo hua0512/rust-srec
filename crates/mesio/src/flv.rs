@@ -1,7 +1,8 @@
-pub mod error;
-pub mod flv_config;
-pub mod flv_downloader;
+//! FLV settings, used as [`MesioConfig::flv`](crate::MesioConfig::flv).
 
-pub use flv_downloader::FlvDownloader;
+pub(crate) mod error;
+mod flv_config;
+pub(crate) mod flv_downloader;
 
-pub use flv_config::FlvProtocolConfig;
+pub use flv_config::FlvConfig;
+pub(crate) use flv_downloader::FlvDownloader;

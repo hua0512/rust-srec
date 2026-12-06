@@ -14,10 +14,10 @@ workspace = true
 async-trait = { workspace = true }
 bytes = { workspace = true }
 flv = { path = "../../../crates/flv" }
-flv-fix = { path = "../../../crates/flv-fix", features = ["progress"] }
+flv-fix = { path = "../../../crates/flv-fix" }
 futures = { workspace = true }
 hls = { path = "../../../crates/hls" }
-hls-fix = { path = "../../../crates/hls-fix", features = ["progress"] }
+hls-fix = { path = "../../../crates/hls-fix" }
 jiff = { workspace = true }
 mesio = { path = "../../../crates/mesio", package = "mesio-engine" }
 parking_lot = { workspace = true }

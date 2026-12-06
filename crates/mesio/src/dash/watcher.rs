@@ -78,19 +78,15 @@ fn deadline(delay: Duration) -> Instant {
 
 /// One published view of the presentation. Cheap to clone.
 #[derive(Debug, Clone)]
-pub struct MpdSnapshot {
+pub(crate) struct MpdSnapshot {
     /// Publication counter, incremented by refreshes and republishes alike.
     pub generation: u64,
     /// Incremented only when a fetched MPD differs from the previous one.
     pub manifest_generation: u64,
     pub manifest: Arc<Manifest>,
-    /// The URL the MPD was served from, after redirects.
-    pub document_url: Arc<Url>,
     /// Query parameters of the requested MPD URL, inherited by segment URLs
     /// that do not carry them.
     pub parent_params: Arc<[(String, String)]>,
-    /// Local time of the fetch.
-    pub fetched_at: Timestamp,
     /// Server clock minus local clock.
     pub clock_offset: ClockOffset,
     pub terminal: Option<TerminalCause>,
@@ -101,7 +97,6 @@ pub(crate) struct FetchedMpd {
     pub manifest: Arc<Manifest>,
     pub document_url: Arc<Url>,
     pub body: Bytes,
-    pub fetched_at: Timestamp,
     pub clock_offset: ClockOffset,
     /// Whether `clock_offset` came from a `UTCTiming` source.
     pub utc_synced: bool,
@@ -258,7 +253,6 @@ impl MpdFetcher {
         self.emit(DownloadEvent::ResourceFinished {
             resource,
             bytes: body.len() as u64,
-            from_cache: false,
         });
 
         let manifest = match previous {
@@ -296,7 +290,6 @@ impl MpdFetcher {
             manifest,
             document_url,
             body,
-            fetched_at: received,
             clock_offset,
             utc_synced,
         })
@@ -443,9 +436,7 @@ pub(crate) fn snapshot(
         generation,
         manifest_generation,
         manifest: Arc::clone(&fetched.manifest),
-        document_url: Arc::clone(&fetched.document_url),
         parent_params: Arc::clone(parent_params),
-        fetched_at: fetched.fetched_at,
         clock_offset: fetched.clock_offset,
         terminal: None,
     }

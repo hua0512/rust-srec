@@ -6,19 +6,23 @@
 
 use flv::data::FlvData;
 use flv_fix::{FlvPipeline, FlvPipelineConfig, FlvWriter, FlvWriterConfig};
-use mesio::{DownloadError, DownloadRequest, MesioConfig, MesioDownloader, ProtocolSelection};
+use mesio::{
+    DownloadError, DownloadRequest, DownloadTerminal, MesioConfig, MesioDownloader,
+    ProtocolSelection,
+};
 use pipeline_common::{
-    ChannelSpec, PipelineError, PipelineProvider, ProgressConfig, ProtocolWriter, StreamerContext,
-    spawn_pipeline,
+    ChannelSpec, PipelineProvider, ProgressConfig, ProtocolWriter, StreamerContext,
+    passthrough_channel, spawn_pipeline,
 };
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
-use tracing::info;
+use tracing::{info, warn};
 
+use super::super::utils::{TASK_SETTLEMENT_TIMEOUT, sanitize_engine_message};
 use super::config::{apply_flv_fix_config, build_flv_config};
-use super::helpers::{self, DownloadStats};
+use super::helpers::{self, DownloadStats, MesioFailure};
 use super::progress::{ProgressReporter, ProgressReporterConfig};
-use crate::traits::{DownloadHandle, EngineEndSignal, EngineStartError};
+use crate::traits::{DownloadFailureKind, DownloadHandle, EngineEndSignal, EngineStartError};
 use srec_core::domain::engine_config::MesioEngineConfig;
 
 /// FLV-specific download orchestrator.
@@ -48,15 +52,13 @@ impl FlvDownloader {
     }
 
     /// Create a MesioDownloader with the configured settings.
-    fn create_downloader(&self, token: CancellationToken) -> MesioDownloader {
+    fn create_downloader(&self) -> MesioDownloader {
         let config = self.handle.config_snapshot();
         let flv_config = build_flv_config(&config, &self.engine_config);
 
         MesioDownloader::new(MesioConfig {
-            hls: mesio::hls::HlsConfig::default(),
             flv: flv_config,
-            dash: Default::default(),
-            token,
+            ..MesioConfig::default()
         })
     }
 
@@ -71,26 +73,37 @@ impl FlvDownloader {
     /// 7. Handles cancellation, progress tracking, and error reporting
     ///
     /// Returns download statistics on success.
-    pub(super) async fn run(self) -> std::result::Result<DownloadStats, EngineStartError> {
+    pub(super) async fn run(self) -> std::result::Result<DownloadStats, MesioFailure> {
         let token = self.handle.cancellation_token.child_token();
 
-        let downloader = self.create_downloader(token.clone());
+        let downloader = self.create_downloader();
 
         let url = self.handle.config_snapshot().url;
 
         let request = DownloadRequest::from_url(&url)
             .map_err(|e| {
                 let kind = super::classify_download_error(&e);
-                EngineStartError::new(kind, format!("Invalid FLV download URL: {}", e))
+                MesioFailure::pre_start(EngineStartError::new(
+                    kind,
+                    format!("Invalid FLV download URL: {}", e),
+                ))
             })?
-            .with_protocol(ProtocolSelection::Flv(Default::default()))
+            .with_protocol(ProtocolSelection::Flv)
             .with_cancel(token.clone());
 
         let session = downloader.start_flv(request).await.map_err(|e| {
             let kind = super::classify_download_error(&e);
-            EngineStartError::new(kind, format!("Failed to start FLV download: {}", e))
+            MesioFailure::pre_start(EngineStartError::new(
+                kind,
+                format!("Failed to start FLV download: {}", e),
+            ))
         })?;
-        self.download(token, session.items).await
+        // ProgressTracker tracks segmented resources only; FlvWriter already
+        // reports continuous byte and duration progress.
+        drop(session.events);
+        self.download(token, session.items, Some(session.handle))
+            .await
+            .map_err(MesioFailure::terminal_emitted)
     }
 
     /// Writes the FLV stream to files, through the FLV pipeline
@@ -104,6 +117,7 @@ impl FlvDownloader {
         flv_stream: impl futures::Stream<Item = std::result::Result<FlvData, DownloadError>>
         + Send
         + Unpin,
+        session_handle: Option<mesio::DownloadHandle>,
     ) -> std::result::Result<DownloadStats, EngineStartError> {
         let config = self.handle.config_snapshot();
         let streamer_id = config.streamer_id.clone();
@@ -111,7 +125,8 @@ impl FlvDownloader {
         info!(streamer_id = %streamer_id, processing, "Starting FLV download");
 
         let pipeline_config = config.build_pipeline_config();
-        let (tx, writer_rx, processing_tasks) = if processing {
+        let channel_spec = ChannelSpec::items(pipeline_config.channel_size);
+        let (tx, writer_rx, processing_task) = if processing {
             let mut flv_pipeline_config = FlvPipelineConfig::default();
             if let Some(ref opts) = self.engine_config.flv_fix {
                 apply_flv_fix_config(opts, &mut flv_pipeline_config);
@@ -129,23 +144,18 @@ impl FlvDownloader {
             let pipeline_common::SpawnedPipeline {
                 input_tx,
                 output_rx,
-                tasks,
-            } = spawn_pipeline(pipeline, ChannelSpec::items(pipeline_config.channel_size));
-            (helpers::WriterInput::Pipeline(input_tx), output_rx, tasks)
+                task,
+            } = spawn_pipeline(pipeline, channel_spec);
+            (input_tx, output_rx, Some(task))
         } else {
-            let (tx, rx) = tokio::sync::mpsc::channel::<std::result::Result<FlvData, PipelineError>>(
-                pipeline_config.channel_size,
-            );
-            (helpers::WriterInput::Raw(tx), rx.into(), Vec::new())
+            let (tx, rx) = passthrough_channel(channel_spec);
+            (tx, rx, None)
         };
 
         let mut writer = FlvWriter::new(FlvWriterConfig {
             output_dir: config.output_dir.clone(),
             base_name: config.filename_template.clone(),
         });
-        if let Some(resolver) = self.handle.split_template_resolver() {
-            writer.set_split_template_resolver(resolver);
-        }
 
         let reporter = ProgressReporter::start(
             self.handle.event_tx.clone(),
@@ -157,9 +167,10 @@ impl FlvDownloader {
             },
         );
 
-        helpers::setup_segment_callbacks(&mut writer, &self.handle.event_tx);
-        writer.set_progress_callback_with_config(
-            reporter.writer_progress_callback(),
+        helpers::wire_writer_callbacks(
+            &mut writer,
+            &self.handle,
+            &reporter,
             ProgressConfig {
                 bytes_interval: 256 * 1024,
                 time_interval_ms: 500,
@@ -169,7 +180,7 @@ impl FlvDownloader {
 
         let writer_task = tokio::task::spawn_blocking(move || writer.run(writer_rx));
 
-        let stream_error = helpers::consume_stream(
+        let mut stream_error = helpers::consume_stream(
             flv_stream,
             &tx,
             helpers::StreamConsumeContext {
@@ -182,15 +193,73 @@ impl FlvDownloader {
             super::classify_download_error,
             |_| {},
         )
-        .await;
+        .await
+        .into_error();
 
-        // Closing the input lets the writer finish.
+        // Closing the input lets the writer finish while the FLV reader task settles.
         drop(tx);
+
+        if let Some(session_handle) = session_handle {
+            session_handle.cancel();
+            let budget = self.handle.graceful_stop_budget(TASK_SETTLEMENT_TIMEOUT);
+            match session_handle.settle_within(budget).await {
+                Ok(DownloadTerminal::PipelineError(reason)) => {
+                    let reason = sanitize_engine_message(&reason, config.managed_credentials);
+                    warn!(
+                        protocol = "FLV",
+                        streamer_id = %streamer_id,
+                        %reason,
+                        "FLV download session reported a failed reader task"
+                    );
+                    if stream_error.is_none()
+                        && !self.handle.cancellation_token.is_cancelled()
+                        && !token.is_cancelled()
+                    {
+                        stream_error = Some((
+                            DownloadFailureKind::Processing,
+                            format!("FLV session failed: {reason}"),
+                        ));
+                    }
+                }
+                Err(DownloadError::Timeout { .. }) => {
+                    warn!(
+                        protocol = "FLV",
+                        streamer_id = %streamer_id,
+                        "FLV download session did not finish within the settlement window"
+                    );
+                }
+                Err(err) => {
+                    let reason =
+                        sanitize_engine_message(&err.to_string(), config.managed_credentials);
+                    warn!(
+                        protocol = "FLV",
+                        streamer_id = %streamer_id,
+                        %reason,
+                        "FLV download session task failed to join"
+                    );
+                    if stream_error.is_none()
+                        && !self.handle.cancellation_token.is_cancelled()
+                        && !token.is_cancelled()
+                    {
+                        stream_error = Some((
+                            DownloadFailureKind::Processing,
+                            format!("FLV session failed: {reason}"),
+                        ));
+                    }
+                }
+                Ok(
+                    DownloadTerminal::EndOfInput
+                    | DownloadTerminal::AuthoritativeEnd
+                    | DownloadTerminal::Cancelled
+                    | DownloadTerminal::DownstreamClosed,
+                ) => {}
+            }
+        }
 
         helpers::handle_writer_result(
             writer_task,
             stream_error,
-            processing_tasks,
+            processing_task,
             helpers::WriterSettleContext {
                 managed_credentials: config.managed_credentials,
                 event_tx: &self.handle.event_tx,
@@ -206,7 +275,6 @@ impl FlvDownloader {
             },
         )
         .await
-        .map_err(EngineStartError::from)
     }
 }
 
@@ -269,10 +337,11 @@ mod tests {
             events
         });
 
-        let result = downloader
-            .download(CancellationToken::new(), flv_stream)
-            .await;
-        assert!(result.is_err(), "expected stream error");
+        let error = downloader
+            .download(CancellationToken::new(), flv_stream, None)
+            .await
+            .expect_err("expected stream error");
+        assert_eq!(error.kind, DownloadFailureKind::SourceUnavailable);
 
         let events = events_task.await.expect("events task join");
 

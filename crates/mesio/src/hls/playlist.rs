@@ -1,9 +1,8 @@
 // HLS Playlist loading: initial playlist fetch, parsing, and variant
 // selection. Live refresh lives in `engine::watcher::PlaylistWatcher`.
 
-use crate::cache::{CacheKey, CacheManager, CacheMetadata, CacheResourceType};
+use crate::DownloadError;
 use crate::downloader::ClientPool;
-use crate::hls::HlsDownloaderError;
 use crate::hls::config::{HlsConfig, HlsVariantSelectionPolicy};
 use crate::hls::twitch_processor::{TwitchPlaylistProcessor, preprocess_twitch_playlist};
 use crate::redact::Redacted;
@@ -11,7 +10,7 @@ use crate::session::{DownloadEvent, EventSink, ResourceId};
 use hls::{MasterPlaylist, MediaPlaylist, Playlist, VariantStream, parse_playlist};
 use std::borrow::Cow;
 use std::sync::Arc;
-use tracing::{debug, warn};
+use tracing::debug;
 use url::Url;
 
 #[derive(Debug, Clone)]
@@ -29,20 +28,14 @@ pub struct MediaPlaylistDetails {
 
 pub struct PlaylistEngine {
     clients: Arc<ClientPool>,
-    cache_service: Option<Arc<CacheManager>>,
     config: Arc<HlsConfig>,
     events: Option<EventSink>,
 }
 
 impl PlaylistEngine {
-    pub fn new(
-        clients: Arc<ClientPool>,
-        cache_service: Option<Arc<CacheManager>>,
-        config: Arc<HlsConfig>,
-    ) -> Self {
+    pub fn new(clients: Arc<ClientPool>, config: Arc<HlsConfig>) -> Self {
         Self {
             clients,
-            cache_service,
             config,
             events: None,
         }
@@ -56,31 +49,13 @@ impl PlaylistEngine {
     pub async fn load_initial_playlist(
         &self,
         url_str: &str,
-    ) -> Result<InitialPlaylist, HlsDownloaderError> {
-        let playlist_url = Url::parse(url_str).map_err(|e| HlsDownloaderError::Playlist {
+    ) -> Result<InitialPlaylist, DownloadError> {
+        let playlist_url = Url::parse(url_str).map_err(|e| DownloadError::Playlist {
             reason: format!(
                 "Invalid playlist URL {}: {e}",
                 crate::redact::redact_url_str(url_str)
             ),
         })?;
-        let cache_key = CacheKey::new(CacheResourceType::Playlist, playlist_url.as_str(), None);
-
-        if let Some(cache_service) = &self.cache_service
-            && let Ok(Some((cached_data, _, _))) = cache_service.get(&cache_key).await
-        {
-            emit_event(
-                &self.events,
-                DownloadEvent::ResourceFinished {
-                    resource: ResourceId::HlsPlaylist {
-                        url: Arc::from(playlist_url.as_str()),
-                    },
-                    bytes: cached_data.len() as u64,
-                    from_cache: true,
-                },
-            );
-            return Self::parse_initial(&playlist_url, &playlist_url, &cached_data);
-        }
-
         let resource = ResourceId::HlsPlaylist {
             url: Arc::from(playlist_url.as_str()),
         };
@@ -98,12 +73,12 @@ impl PlaylistEngine {
             &self.clients,
             &playlist_url,
             &self.config.base.params,
-            self.config.playlist_config.initial_playlist_fetch_timeout,
+            self.config.playlist.initial_playlist_fetch_timeout,
             crate::http_util::MAX_HLS_PLAYLIST_BYTES,
             "initial playlist fetch",
             crate::http_util::AdmissionMode::Immediate,
             None,
-            |size| HlsDownloaderError::Playlist {
+            |size| DownloadError::Playlist {
                 reason: format!(
                     "Initial playlist {} exceeds {} bytes (got at least {size} bytes)",
                     Redacted(&playlist_url),
@@ -121,25 +96,8 @@ impl PlaylistEngine {
             DownloadEvent::ResourceFinished {
                 resource,
                 bytes: playlist_bytes.len() as u64,
-                from_cache: false,
             },
         );
-
-        // A cache hit resolves against the requested URL, so only cache a
-        // playlist whose relative URIs resolve the same way from there.
-        if let Some(cache_service) = &self.cache_service
-            && document_base_url(&document_url).ok() == document_base_url(&playlist_url).ok()
-        {
-            let metadata = CacheMetadata::new(playlist_bytes.len() as u64)
-                .with_expiration(self.config.cache_config.playlist_ttl);
-            // Caching is an optimisation; a failed write must not abort the download.
-            if let Err(error) = cache_service
-                .put(cache_key, playlist_bytes.clone(), metadata)
-                .await
-            {
-                warn!(error = %crate::redact::redact_diagnostic(&error), "failed to cache initial playlist");
-            }
-        }
 
         Self::parse_initial(&playlist_url, &document_url, &playlist_bytes)
     }
@@ -150,7 +108,7 @@ impl PlaylistEngine {
         playlist_url: &Url,
         document_url: &Url,
         playlist_bytes: &[u8],
-    ) -> Result<InitialPlaylist, HlsDownloaderError> {
+    ) -> Result<InitialPlaylist, DownloadError> {
         let playlist_bytes_to_parse: Cow<[u8]> =
             if TwitchPlaylistProcessor::is_twitch_playlist(playlist_url.as_str())
                 || TwitchPlaylistProcessor::is_twitch_playlist(document_url.as_str())
@@ -160,10 +118,9 @@ impl PlaylistEngine {
             } else {
                 Cow::Borrowed(playlist_bytes)
             };
-        let base_url =
-            document_base_url(document_url).map_err(|e| HlsDownloaderError::Playlist {
-                reason: format!("Failed to determine base URL: {e}"),
-            })?;
+        let base_url = document_base_url(document_url).map_err(|e| DownloadError::Playlist {
+            reason: format!("Failed to determine base URL: {e}"),
+        })?;
         debug!(
             "Derived base URL from playlist: {} -> {}",
             Redacted(document_url),
@@ -172,7 +129,7 @@ impl PlaylistEngine {
         match parse_playlist(&playlist_bytes_to_parse) {
             Ok(Playlist::MasterPlaylist(pl)) => Ok(InitialPlaylist::Master(pl, base_url)),
             Ok(Playlist::MediaPlaylist(pl)) => Ok(InitialPlaylist::Media(pl, base_url)),
-            Err(e) => Err(HlsDownloaderError::Playlist {
+            Err(e) => Err(DownloadError::Playlist {
                 reason: format!("Failed to parse playlist: {e}"),
             }),
         }
@@ -182,11 +139,11 @@ impl PlaylistEngine {
         &self,
         initial_playlist_with_base_url: &InitialPlaylist,
         policy: &HlsVariantSelectionPolicy,
-    ) -> Result<MediaPlaylistDetails, HlsDownloaderError> {
+    ) -> Result<MediaPlaylistDetails, DownloadError> {
         let (master_playlist_ref, master_base_url_str) = match initial_playlist_with_base_url {
             InitialPlaylist::Master(pl, base) => (pl, base),
             InitialPlaylist::Media(_, _) => {
-                return Err(HlsDownloaderError::Playlist {
+                return Err(DownloadError::Playlist {
                     reason:
                         "select_media_playlist called with a MediaPlaylist, expected MasterPlaylist"
                             .to_string(),
@@ -195,7 +152,7 @@ impl PlaylistEngine {
         };
         let selected_variant = select_variant(master_playlist_ref, policy)?;
         let master_playlist_url =
-            Url::parse(master_base_url_str).map_err(|e| HlsDownloaderError::Playlist {
+            Url::parse(master_base_url_str).map_err(|e| DownloadError::Playlist {
                 reason: format!(
                     "Invalid master base URL {}: {e}",
                     crate::redact::redact_url_str(master_base_url_str)
@@ -203,7 +160,7 @@ impl PlaylistEngine {
             })?;
         let media_playlist_url = master_playlist_url
             .join(&selected_variant.uri)
-            .map_err(|e| HlsDownloaderError::Playlist {
+            .map_err(|e| DownloadError::Playlist {
                 reason: format!(
                     "Could not join master URL with variant URI {}: {e}",
                     crate::redact::redact_url_str(&selected_variant.uri)
@@ -231,12 +188,12 @@ impl PlaylistEngine {
             &self.clients,
             &media_playlist_url,
             &self.config.base.params,
-            self.config.playlist_config.initial_playlist_fetch_timeout,
+            self.config.playlist.initial_playlist_fetch_timeout,
             crate::http_util::MAX_HLS_PLAYLIST_BYTES,
             "media playlist fetch",
             crate::http_util::AdmissionMode::Immediate,
             None,
-            |size| HlsDownloaderError::Playlist {
+            |size| DownloadError::Playlist {
                 reason: format!(
                     "Media playlist {} exceeds {} bytes (got at least {size} bytes)",
                     Redacted(&media_playlist_url),
@@ -252,7 +209,6 @@ impl PlaylistEngine {
             DownloadEvent::ResourceFinished {
                 resource,
                 bytes: playlist_bytes.len() as u64,
-                from_cache: false,
             },
         );
         let playlist_bytes_to_parse: Cow<[u8]> =
@@ -265,7 +221,7 @@ impl PlaylistEngine {
                 Cow::Borrowed(&playlist_bytes)
             };
         let media_base_url =
-            document_base_url(&document_url).map_err(|e| HlsDownloaderError::Playlist {
+            document_base_url(&document_url).map_err(|e| DownloadError::Playlist {
                 reason: format!("Bad base URL for media playlist: {e}"),
             })?;
         match parse_playlist(&playlist_bytes_to_parse) {
@@ -274,10 +230,10 @@ impl PlaylistEngine {
                 url: media_playlist_url.to_string(),
                 base_url: media_base_url,
             }),
-            Ok(Playlist::MasterPlaylist(_)) => Err(HlsDownloaderError::Playlist {
+            Ok(Playlist::MasterPlaylist(_)) => Err(DownloadError::Playlist {
                 reason: "Expected Media Playlist, got Master".to_string(),
             }),
-            Err(e) => Err(HlsDownloaderError::Playlist {
+            Err(e) => Err(DownloadError::Playlist {
                 reason: format!("Failed to parse media playlist: {e}"),
             }),
         }
@@ -290,8 +246,8 @@ impl PlaylistEngine {
 fn select_variant<'a>(
     master: &'a MasterPlaylist,
     policy: &HlsVariantSelectionPolicy,
-) -> Result<&'a VariantStream, HlsDownloaderError> {
-    let no_variant = |reason: String| HlsDownloaderError::Playlist { reason };
+) -> Result<&'a VariantStream, DownloadError> {
+    let no_variant = |reason: String| DownloadError::Playlist { reason };
     let mut variants = master.variants.iter().filter(|v| !v.is_i_frame).peekable();
     if variants.peek().is_none() {
         return Err(no_variant("Master playlist has no variants".to_string()));
@@ -318,12 +274,6 @@ fn select_variant<'a>(
                     .is_some_and(|r| r.width == *width && r.height == *height)
             })
             .ok_or_else(|| no_variant(format!("No variant for resolution {width}x{height}"))),
-        HlsVariantSelectionPolicy::Custom(name) => {
-            warn!("Custom policy '{name}' selected; falling back to first variant.");
-            variants
-                .next()
-                .ok_or_else(|| no_variant("No variants for Custom policy".to_string()))
-        }
     }
 }
 

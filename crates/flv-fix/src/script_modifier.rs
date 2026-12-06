@@ -305,7 +305,7 @@ mod tests {
         let script_tag = found.expect("Expected onMetaData script tag");
         let mut cursor = Cursor::new(script_tag.data().clone());
         let script = ScriptData::demux(&mut cursor).unwrap();
-        assert_eq!(script.name, crate::AMF0_ON_METADATA);
+        assert_eq!(script.name, crate::constants::AMF0_ON_METADATA);
 
         let Amf0Value::Object(props) = &script.data[0] else {
             panic!("Expected AMF object for onMetaData");

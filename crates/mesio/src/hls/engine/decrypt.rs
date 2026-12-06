@@ -8,8 +8,8 @@ use bytes::Bytes;
 use futures::future::BoxFuture;
 use tracing::trace;
 
-use crate::hls::HlsDownloaderError;
-use crate::hls::config::HlsFetcherConfig;
+use crate::DownloadError;
+use crate::hls::config::HlsDecryptionConfig;
 use crate::redact::Redacted;
 use crate::segment_engine::budget::ByteReservation;
 use crate::segment_engine::crypto::{CryptoExecutor, KeyCache, validate_key_bytes};
@@ -22,15 +22,19 @@ pub struct HlsDecryptor {
     crypto: CryptoExecutor,
     key_cache: KeyCache,
     /// Key download timeout and retry policy.
-    fetcher: HlsFetcherConfig,
+    decryption: HlsDecryptionConfig,
 }
 
 impl HlsDecryptor {
-    pub fn new(crypto: CryptoExecutor, key_cache: KeyCache, fetcher: HlsFetcherConfig) -> Self {
+    pub fn new(
+        crypto: CryptoExecutor,
+        key_cache: KeyCache,
+        decryption: HlsDecryptionConfig,
+    ) -> Self {
         Self {
             crypto,
             key_cache,
-            fetcher,
+            decryption,
         }
     }
 }
@@ -135,7 +139,7 @@ async fn fetch_key(
         .get_with(Arc::clone(&identity), {
             let events = ctx.events.clone();
             let ctx_clients = Arc::clone(&ctx.clients);
-            let fetcher = decryptor.fetcher.clone();
+            let decryption = decryptor.decryption.clone();
             let params = ctx.config.fetch.params.clone();
             let cancel = ctx.cancel.clone();
             let identity = Arc::clone(&identity);
@@ -159,12 +163,12 @@ async fn fetch_key(
                             &ctx_clients,
                             &fetch_url,
                             &params,
-                            fetcher.key_download_timeout,
+                            decryption.key_download_timeout,
                             crate::http_util::MAX_HLS_KEY_BYTES,
                             KEY_FETCH,
                             crate::http_util::AdmissionMode::Immediate,
                             Some(&cancel),
-                            |size| HlsDownloaderError::Decryption {
+                            |size| DownloadError::Decryption {
                                 reason: format!(
                                     "key response from {} exceeds {} bytes (got at least {size} bytes)",
                                     Redacted(&fetch_url),
@@ -179,18 +183,18 @@ async fn fetch_key(
                         Ok(key) => return Ok(key),
                         Err(error) => error,
                     };
-                    if retries >= fetcher.max_key_retries || !is_retryable_key_error(&error) {
+                    if retries >= decryption.max_key_retries || !is_retryable_key_error(&error) {
                         return Err(error);
                     }
-                    let delay = fetcher
+                    let delay = decryption
                         .key_retry_delay_base
                         .checked_mul(1u32 << retries.min(16))
-                        .unwrap_or(fetcher.max_key_retry_delay)
-                        .min(fetcher.max_key_retry_delay);
+                        .unwrap_or(decryption.max_key_retry_delay)
+                        .min(decryption.max_key_retry_delay);
                     retries += 1;
                     trace!(retries, ?delay, "key fetch failed; retrying");
                     tokio::select! {
-                        _ = cancel.cancelled() => return Err(HlsDownloaderError::Cancelled),
+                        _ = cancel.cancelled() => return Err(DownloadError::Cancelled),
                         _ = tokio::time::sleep(delay) => {}
                     }
                 }
@@ -204,13 +208,12 @@ async fn fetch_key(
                 events.emit(DownloadEvent::ResourceFinished {
                     resource: ResourceId::HlsKey { uri: identity },
                     bytes: key.len() as u64,
-                    from_cache: false,
                 });
             }
             Ok(key)
         }
         Err(e) => Err(match e.as_ref() {
-            HlsDownloaderError::HttpStatus {
+            DownloadError::HttpStatus {
                 status,
                 url,
                 operation,
@@ -218,29 +221,29 @@ async fn fetch_key(
                 FailureClass::Http(status.as_u16()),
                 format!("key fetch failed: {e}"),
             )
-            .with_error(HlsDownloaderError::HttpStatus {
+            .with_error(DownloadError::HttpStatus {
                 status: *status,
                 url: url.clone(),
                 operation,
             }),
-            HlsDownloaderError::RateLimited {
+            DownloadError::RateLimited {
                 status,
                 url,
                 operation,
                 retry_in,
-            } => rate_limited_failure(HlsDownloaderError::RateLimited {
+            } => rate_limited_failure(DownloadError::RateLimited {
                 status: *status,
                 url: url.clone(),
                 operation,
                 retry_in: *retry_in,
             }),
-            HlsDownloaderError::Network { source } if source.is_timeout() => {
+            DownloadError::Network { source } if source.is_timeout() => {
                 Failure::new(FailureClass::Timeout, format!("key fetch timed out: {e}"))
             }
-            HlsDownloaderError::Network { .. } => {
+            DownloadError::Network { .. } => {
                 Failure::new(FailureClass::Network, format!("key fetch failed: {e}"))
             }
-            HlsDownloaderError::Decryption { .. } => Failure::new(
+            DownloadError::Decryption { .. } => Failure::new(
                 FailureClass::InvalidFormat,
                 format!("key validation failed: {e}"),
             ),
@@ -255,10 +258,10 @@ const KEY_FETCH: &str = "hls key fetch";
 /// timeouts, and server-side statuses. A 4xx or an invalid key would fail
 /// the same way again; rate limiting is left to the segment's lifecycle
 /// retry, which waits for the cool-down without holding a download slot.
-fn is_retryable_key_error(error: &HlsDownloaderError) -> bool {
+fn is_retryable_key_error(error: &DownloadError) -> bool {
     match error {
-        HlsDownloaderError::Network { .. } => true,
-        HlsDownloaderError::HttpStatus { status, .. } => {
+        DownloadError::Network { .. } => true,
+        DownloadError::HttpStatus { status, .. } => {
             status.is_server_error() || *status == reqwest::StatusCode::REQUEST_TIMEOUT
         }
         _ => false,

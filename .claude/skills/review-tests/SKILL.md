@@ -12,7 +12,7 @@ Audit test additions or existing test suites so the repository keeps only tests 
 - **Prefer an independent reviewer**: when you wrote the code and tests in the current session, delegate the audit to a fresh read-only subagent that sees only the diff (or target test files) and this skill. Self-review in the same context carries confirmation bias. An implementer that adds tests does not count as the reviewer of its own diff.
 - **Scope**:
   - **Pre-PR review**: inspect only test hunks added or modified relative to the base branch (`git diff <base>...HEAD` or the working-tree diff).
-  - **Targeted audit**: inspect the requested packages or directories, checking what `rust-srec/tests/` and `crates/mesio/tests/` already cover before judging unit tests.
+  - **Targeted audit**: inspect the requested packages or directories, checking what `rust-srec/tests/` and the mesio harnesses (`crates/mesio/tests/`, `crates/mesio/src/hls/engine/tests.rs`) already cover before judging unit tests.
   - **Suite pruning** (cutting a crate's test count while keeping coverage): follow [the pruning procedure](references/suite-pruning.md), which wraps the audit below in measurement, user review and a sampled check of the deletions.
 
 ## Default-skeptical test bar
@@ -28,7 +28,7 @@ Flag a test for **DELETE** (or a move to a higher layer) when it only:
 - Asserts static copy, translated strings, empty-state text, CSS classes, badge colors, or icon/label mappings that break on routine UI changes.
 - Verifies pure prop/argument forwarding or checks only that a mocked dependency was called with the inputs the test supplied.
 - Restates a validation or mapping table row for row (one row per entry of a macro or `match`), when one representative row already pins the mechanism.
-- Duplicates a contract already exercised by `rust-srec/tests/e2e/`, `rust-srec/tests/integration/`, or `crates/mesio/tests/`.
+- Duplicates a contract already exercised by `rust-srec/tests/e2e/`, `rust-srec/tests/integration/`, `crates/mesio/tests/`, or `crates/mesio/src/hls/engine/tests.rs`.
 
 **Duplicate means the same assertion, not the same flow.** A `covered_by` claim must cite the lines in the covering test that check the same behavior, and that test must fail if the behavior broke (prove it with a temporary mutation when unsure). When the covering test checks only part of what the unit test asserts, name the part that would be lost and choose a move or KEEP instead of DELETE. Watch for fixtures that only ever use the current defaults: an E2E login with a hash made by today's parameters does not pin that hashes with other parameters (older installs, a library upgrade) still verify, and the same goes for old stored formats and schema versions.
 

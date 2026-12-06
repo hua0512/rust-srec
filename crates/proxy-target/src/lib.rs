@@ -106,11 +106,14 @@ impl ProxyEndpoint {
         let url = self.url_with_login();
         let url = url.trim();
         // reqwest accepts a proxy URL of any scheme, then sends requests
-        // without the proxy when it cannot speak that scheme. A URL without a
-        // host is left to reqwest, which reads `host:port` as an `http` proxy.
-        if url::Url::parse(url)
-            .is_ok_and(|url| url.has_host() && !SUPPORTED_SCHEMES.contains(&url.scheme()))
-        {
+        // without the proxy when it cannot speak that scheme. A bare
+        // `host:port` without `://` is left to reqwest, which reads it as an
+        // `http` proxy; any URL with a host or explicit `://` scheme must use
+        // one of `SUPPORTED_SCHEMES`.
+        if url::Url::parse(url).is_ok_and(|parsed| {
+            (parsed.has_host() || url.contains("://"))
+                && !SUPPORTED_SCHEMES.contains(&parsed.scheme())
+        }) {
             return Err(UnsupportedProxyScheme.into());
         }
         reqwest::Proxy::all(url).map_err(|error| UnusableProxy::Url(error.without_url()))
@@ -198,6 +201,7 @@ impl ProxyTarget {
     /// directly, so it connects directly whatever the environment says.
     /// Other targets leave the environment alone: an explicit proxy is passed
     /// as an argument, which the programs prefer over the environment.
+    #[cfg(feature = "process")]
     pub fn apply_environment(&self, command: &mut tokio::process::Command) {
         if *self == Self::Direct {
             remove_proxy_environment(command);
@@ -211,6 +215,7 @@ impl ProxyTarget {
     /// system target leaves the environment alone. A proxy of a scheme Go
     /// cannot read from there is refused, so the program never connects
     /// without it.
+    #[cfg(feature = "process")]
     pub fn set_environment(
         &self,
         command: &mut tokio::process::Command,
@@ -235,6 +240,7 @@ impl ProxyTarget {
     }
 }
 
+#[cfg(feature = "process")]
 fn remove_proxy_environment(command: &mut tokio::process::Command) {
     for name in PROXY_ENVIRONMENT {
         command.env_remove(name);
@@ -302,7 +308,39 @@ mod tests {
         }
     }
 
+    #[test]
+    fn reqwest_proxy_rejects_unsupported_and_hostless_schemes() {
+        for supported in [
+            "http://127.0.0.1:8080",
+            "https://proxy.example:443",
+            "socks5://127.0.0.1:1080",
+            "socks5h://127.0.0.1:1080",
+            "127.0.0.1:8080",
+            "proxy.example:8080",
+        ] {
+            assert!(
+                ProxyEndpoint::new(supported, None).reqwest_proxy().is_ok(),
+                "{supported}"
+            );
+        }
+
+        for unsupported in [
+            "ftp://proxy.example:21",
+            "socks4://127.0.0.1:1080",
+            "file:///tmp/proxy",
+        ] {
+            assert!(
+                matches!(
+                    ProxyEndpoint::new(unsupported, None).reqwest_proxy(),
+                    Err(UnusableProxy::Scheme(_))
+                ),
+                "{unsupported}"
+            );
+        }
+    }
+
     /// The variables `setup` sets (`Some`) and removes (`None`) on a command.
+    #[cfg(feature = "process")]
     fn environment(
         setup: impl FnOnce(&mut tokio::process::Command),
     ) -> Vec<(String, Option<String>)> {
@@ -322,6 +360,7 @@ mod tests {
 
     /// What `envs` does to the variable `name`: `None` when it leaves it
     /// alone. Windows compares variable names without case.
+    #[cfg(feature = "process")]
     fn variable(envs: &[(String, Option<String>)], name: &str) -> Option<Option<String>> {
         envs.iter()
             .find(|(key, _)| {
@@ -334,6 +373,7 @@ mod tests {
             .map(|(_, value)| value.clone())
     }
 
+    #[cfg(feature = "process")]
     #[test]
     fn helper_processes_get_the_proxy_environment_their_target_calls_for() {
         let explicit = |url: &str| {

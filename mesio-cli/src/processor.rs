@@ -10,12 +10,16 @@ use crate::output::provider::PipeStream;
 use crate::utils::spans;
 use crate::{config::ProgramConfig, error::AppError};
 use mesio_engine::{
-    DownloadHandle, DownloadRequest, DownloaderSession, MesioConfig, MesioDownloader,
+    DownloadError, DownloadHandle, DownloadRequest, DownloadTerminal, DownloaderSession,
+    MesioConfig, MesioDownloader,
 };
 use pipeline_common::CancellationToken;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 use tokio::task::JoinHandle;
 use tracing::{Instrument, Level, Span, error, info, span, warn};
+
+const SESSION_SETTLEMENT_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// What a URL recording needs besides its download session.
 #[derive(Clone, Copy)]
@@ -52,18 +56,78 @@ impl SessionCleanup {
         }
     }
 
-    /// Also waits for the progress task to render the last events. Drop the
-    /// session's item stream first: it can hold the event sender that task
-    /// waits on.
-    pub(crate) async fn finish(mut self) {
+    /// Waits for the download session and progress task to finish, returning
+    /// any background session failure that occurred without an explicit user
+    /// cancellation. Drop the session's item stream first: it can hold the
+    /// event sender that the progress task waits on.
+    pub(crate) async fn finish(mut self, token: &CancellationToken) -> Result<(), AppError> {
         self.finished = true;
-        self.handle.cancel();
+        let joined = self.join_session(token.is_cancelled()).await;
         if let Some(task) = self.progress.take()
             && let Err(error) = task.await
         {
             warn!(%error, "download progress task failed");
         }
         spans::summarize_dropped_events(&self.handle, &self.span);
+        // Re-check cancellation after settlement so a stop arriving while the
+        // session winds down suppresses shutdown-induced pipeline errors.
+        settle_session_terminal(token.is_cancelled(), joined)
+    }
+
+    /// Cancels and settles the session on an error exit path where the caller
+    /// already has a primary error to return.
+    pub(crate) async fn abort(mut self) {
+        self.finished = true;
+        let _ = self.join_session(true).await;
+        if let Some(task) = self.progress.take()
+            && let Err(error) = task.await
+        {
+            warn!(%error, "download progress task failed");
+        }
+        spans::summarize_dropped_events(&self.handle, &self.span);
+    }
+
+    /// Settles the session; `None` when it did not finish within the
+    /// settlement window.
+    async fn join_session(
+        &self,
+        cancel_immediately: bool,
+    ) -> Option<Result<DownloadTerminal, DownloadError>> {
+        if cancel_immediately {
+            self.handle.cancel();
+        }
+        match self.handle.settle_within(SESSION_SETTLEMENT_TIMEOUT).await {
+            Ok(terminal) => Some(Ok(terminal)),
+            Err(DownloadError::Timeout { .. }) => {
+                warn!("download session did not finish within the settlement window");
+                None
+            }
+            Err(err) => Some(Err(err)),
+        }
+    }
+}
+
+fn settle_session_terminal(
+    user_cancelled: bool,
+    joined: Option<Result<DownloadTerminal, DownloadError>>,
+) -> Result<(), AppError> {
+    if user_cancelled {
+        return Ok(());
+    }
+    match joined {
+        Some(Ok(DownloadTerminal::PipelineError(reason))) => {
+            Err(AppError::Download(DownloadError::Internal {
+                reason: reason.to_string(),
+            }))
+        }
+        Some(Err(err)) => Err(AppError::Download(err)),
+        None
+        | Some(Ok(
+            DownloadTerminal::AuthoritativeEnd
+            | DownloadTerminal::EndOfInput
+            | DownloadTerminal::Cancelled
+            | DownloadTerminal::DownstreamClosed,
+        )) => Ok(()),
     }
 }
 
@@ -114,7 +178,6 @@ pub async fn process_inputs(
         flv: config.flv_config.clone().unwrap_or_default(),
         hls: config.hls_config.clone().unwrap_or_default(),
         dash: config.dash_config.clone().unwrap_or_default(),
-        token: token.clone(),
     });
 
     // Process each input
@@ -128,7 +191,7 @@ pub async fn process_inputs(
         let input = input.trim();
         let is_http = input.starts_with("http://") || input.starts_with("https://");
         let display_input = if is_http {
-            std::borrow::Cow::Owned(mesio_engine::redact::redact_url_for_log(input))
+            std::borrow::Cow::Owned(mesio_engine::redact_url_for_log(input))
         } else {
             std::borrow::Cow::Borrowed(input)
         };

@@ -6,7 +6,7 @@
 //!                     └─> audio: reactor (DashPlanner) -> assembler ─┴─> muxer -> HlsData
 //! ```
 //!
-//! The tracks share the HTTP clients, cache, metrics and event sink, but each
+//! The tracks share the HTTP clients, metrics and event sink, but each
 //! has its own byte budget: a budget shared by two independent reactors can
 //! be held entirely by one of them and starve the other.
 //!
@@ -29,7 +29,6 @@ use tokio_util::sync::CancellationToken;
 use tracing::{Instrument, debug, info, info_span, warn};
 use url::Url;
 
-use crate::CacheManager;
 use crate::DownloadError;
 use crate::dash::config::DashConfig;
 use crate::dash::manifest::{Manifest, PresentationType, RejectedContent, Representation};
@@ -84,7 +83,6 @@ pub(crate) async fn start(
     url: Url,
     config: Arc<DashConfig>,
     clients: Arc<ClientPool>,
-    cache_manager: Option<Arc<CacheManager>>,
     cancel: CancellationToken,
     events: Option<EventSink>,
 ) -> Result<
@@ -168,7 +166,8 @@ pub(crate) async fn start(
     let mut inputs = Vec::new();
     let media_stall_timeout = live
         .then_some(config.output.live_max_overall_stall_duration)
-        .flatten();
+        .flatten()
+        .filter(|timeout| !timeout.is_zero());
     let max_throttled = clients.rate_limiter().policy().max_throttled;
     let throttle_session =
         media_stall_timeout.map(|_| Arc::new(ThrottleSession::new(max_throttled)));
@@ -192,7 +191,6 @@ pub(crate) async fn start(
             config: Arc::clone(&core_config),
             budget,
             decryptor: None,
-            cache_manager: cache_manager.clone(),
             metrics: performance_metrics.clone(),
             cancel: track_cancel.clone(),
             events: events.clone(),
@@ -249,7 +247,7 @@ pub(crate) async fn start(
                 max_throttled,
                 fallback_size_estimate: engine.initial_segment_size_estimate,
                 max_segment_size: engine.max_segment_size_bytes,
-                max_retained_inits: engine.max_retained_inits,
+                max_retained_init_records: engine.max_retained_init_records,
             },
             max_concurrency: concurrency,
             max_pending_payload_bytes: split.share(engine.max_pending_payload_bytes, video, both),
@@ -445,7 +443,6 @@ fn core_config(config: &DashConfig) -> SegmentCoreConfig {
         &config.fetcher,
         &config.output,
         &config.engine,
-        config.processed_segment_ttl,
     )
 }
 
@@ -519,6 +516,7 @@ fn task_failure(
 fn terminal_label(terminal: &crate::DownloadTerminal) -> &'static str {
     match terminal {
         crate::DownloadTerminal::AuthoritativeEnd => "AuthoritativeEnd",
+        crate::DownloadTerminal::EndOfInput => "EndOfInput",
         crate::DownloadTerminal::Cancelled => "Cancelled",
         crate::DownloadTerminal::DownstreamClosed => "DownstreamClosed",
         crate::DownloadTerminal::PipelineError(_) => "PipelineError([redacted])",

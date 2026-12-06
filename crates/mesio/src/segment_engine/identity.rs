@@ -10,7 +10,7 @@ use url::Url;
 /// Init and media at the same URI are distinct resources, so the kind is part
 /// of identity. Prefetch is deliberately *not* a kind: a Twitch prefetch URL is
 /// the same resource that reappears as a normal media segment on the next
-/// refresh, so prefetch-ness lives on `SegmentDescriptor::source` only.
+/// refresh, so prefetch promotion keeps the same identity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum SegmentKind {
     Init,
@@ -31,9 +31,9 @@ pub struct ByteRangeKey {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SegmentKey {
     pub kind: SegmentKind,
-    /// Normalized identity URI produced by the source's [`IdentityPolicy`].
-    /// This is *not* necessarily the URL that gets fetched (see
-    /// `SegmentDescriptor::parsed_url`).
+    /// Normalized identity URI produced by the source's [`crate::IdentityPolicyConfig`].
+    /// This is *not* necessarily the exact URL fetched over HTTP (for example,
+    /// when rotating query parameters are stripped for deduplication).
     pub uri: Arc<str>,
     pub byte_range: Option<ByteRangeKey>,
     /// Manifest context the resource belongs to, for protocols that reuse a

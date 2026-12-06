@@ -307,7 +307,7 @@ Responsibilities:
   window's worth of segments and by `max_state_entries`; past that, downloads
   are persistently slower than the stream, so the oldest backlog is dropped and
   each dropped MSN is sent to the assembler as `Skipped` (it waits on every
-  planned MSN). In-flight work and unfinished inits are never dropped. The init-retention cap (`max_retained_inits`) counts every
+  planned MSN). In-flight work and unfinished inits are never dropped. The init-retention cap (`max_retained_init_records`) counts every
   finished init record and is itself subject to the invariant: it evicts, oldest
   first, only records whose map was last listed *below* the window start, never an
   in-window init (which the next refresh would otherwise re-discover and
@@ -445,7 +445,7 @@ Responsibilities:
   emitted. Arrived inits are retained by key, so a stream that switches back to
   an earlier map (for example after an inserted ad) re-emits it, and an init no
   emitted media references (a skipped ad's map) is never emitted. The retained
-  inits (`max_pending_init_segments`) and the failed init-key set are bounded.
+  inits (`max_retained_init_payloads`) and the failed init-key set are bounded.
   Eviction is least-recently-used and spares the active init, an init that
   buffered media references, one at or beyond the cursor, and one not yet
   emitted ahead of the last emitted media. The store does not download a
@@ -818,7 +818,6 @@ Use zero-copy where it has a measurable payoff: media payload bytes.
 Rules:
 
 - HTTP response bodies should become `Bytes`.
-- Cache get/put should use `Bytes` handles.
 - Scheduler, processor, assembler, and output channels should move payload structs containing `Bytes`.
 - Reorder buffers should store payload handles, not copied buffers.
 - Metadata should use simple owned or shared types (`Arc<str>`, `Arc<Url>`, typed keys).
@@ -1280,10 +1279,8 @@ waits for a crypto slot:
   released when the payload is wrapped. At peak, an encrypted segment holds its input
   under download bytes and its (reserved) output under processing bytes
   simultaneously, so both are counted. The processing reservation is held by the
-  fetch-and-process future *through the post-decrypt cache write* and dropped
-  only after wrap — releasing at decrypt return would leave the decrypted bytes
-  resident but uncharged across a potentially slow disk-cache write. On the clear
-  path the download reservation plays the same role, held until wrap.
+  fetch-and-process future until wrap, not released at decrypt return. On the
+  clear path the download reservation plays the same role, held until wrap.
 - `max_pending_payload_bytes` covers the wrapped payload from when it enters the
   reactor's `pending` buffer until the permit-send downstream.
 - `buffer_limits.max_bytes` covers a payload from when the assembler buffers it
@@ -1511,8 +1508,8 @@ Two channels report on a session, and they are kept separate:
 
 - `PerformanceMetrics` (`segment_engine/metrics.rs`): lossless atomic counters —
   segment downloads, bytes and latency, download errors, decryptions (count, bytes,
-  time), cache hits/misses, prefetch initiated/used. `DownloadHandle::metrics()`
-  returns a `MetricsSnapshot`; `output_config.metrics_enabled` gates collection.
+  time), prefetch initiated/used. `DownloadHandle::metrics()`
+  returns a `MetricsSnapshot`; `output.metrics_enabled` gates collection.
 - `DownloadEvent`s: best-effort telemetry derived at the same call sites —
   resource start/progress/finish for playlists, segments and keys,
   `RetryScheduled`, `GapSkipped`, `SegmentTimeout`, `PlaylistRefreshed`, and the
@@ -1529,15 +1526,16 @@ never with raw keys, IVs, cookies or signed query values.
 - Store, planner, assembler, budget and crypto logic have unit tests beside each
   module (no I/O): state transitions, priority and tombstones, the prune invariant,
   planner context across snapshots, init gating and gap policy.
-- `tests/hls_engine.rs` is the HLS integration harness: a scripted mock origin
-  (axum) replays playlist generations and serves segment and key bodies with
-  per-path fault injection (HTTP errors, timeouts, truncated bodies, rotating
-  tokens, ENDLIST, window slides). It checks the invariants below end-to-end
-  against the public `HlsStreamEvent` stream — the loop-shape properties (admission
+- `src/hls/engine/tests.rs` is the HLS harness: a scripted mock origin (axum)
+  replays playlist generations and serves segment and key bodies with per-path
+  fault injection (HTTP errors, timeouts, truncated bodies, rotating tokens,
+  ENDLIST, window slides). It checks the invariants below end-to-end against
+  the engine's `HlsStreamEvent` stream — the loop-shape properties (admission
   reservation, ENDLIST drain ordering, a 403 retried against a refreshed URL,
-  coalesced window-slide skips) that unit tests cannot reach.
-- `tests/dash_engine.rs` and `tests/dash_manifest.rs` cover the DASH engine and
-  MPD parsing the same way.
+  coalesced window-slide skips) that unit tests cannot reach — and runs HLS and
+  FLV sessions through `MesioDownloader`.
+- `tests/dash_engine.rs` drives the DASH engine through `MesioDownloader` the
+  same way, and `src/dash/manifest/fixture_tests.rs` parses the MPD fixtures.
 
 ## Invariants (acceptance criteria)
 
@@ -1561,12 +1559,12 @@ The engine guarantees the following; the integration harness and unit tests chec
 - `pending` cannot grow unbounded under a slow downstream: it is bounded by `max_pending_payload_bytes` and `max_pending_items`, and adjacent `Skipped` ranges coalesce.
 - Download bytes are reserved at admission (before spawning), so the concurrent in-flight download bytes never exceed `max_inflight_download_bytes` regardless of how many tasks pass the gate together.
 - A response body that exceeds its reservation is enforced at chunk granularity: the task acquires more capacity before each over-budget chunk and aborts the segment if the budget cannot be extended; it never overruns silently.
-- Store pruning never causes a re-download: an entry whose `SegmentKey` is still inside the current playlist window is never evicted — including init records under the `max_retained_inits` cap.
+- Store pruning never causes a re-download: an entry whose `SegmentKey` is still inside the current playlist window is never evicted — including init records under the `max_retained_init_records` cap.
 - A BYTERANGE stream whose explicit-offset anchor stays in-window while a new offset-less tail segment appears resolves the new segment's offset from its true predecessor end, not a stale anchor, on every refresh.
 - An fMP4 init that terminally fails (including before any media payload) never causes a permanent gated stall: dependent media is skipped as a visible gap.
 - A rotated init segment is emitted before the media that depends on it, even when that media completes before the rotated init arrives.
 - A media-sequence reset (window regressing far below the planned watermark) terminates the stream with an error, never a silent download-and-discard loop and never a clean `StreamEnded`. A small backward step (stale CDN edge) plans nothing and waits, without manufacturing a `missing` range over already-decided MSNs.
-- The decrypted payload of an encrypted segment stays charged to a byte budget continuously until the payload is wrapped, with no uncounted window across the post-decrypt cache write.
+- The decrypted payload of an encrypted segment stays charged to a byte budget continuously until the payload is wrapped.
 - A reorder buffer at a `buffer_limits` cap forces the gap-skip decision immediately instead of waiting at the cap (except for a VOD stream that waits for every segment); a late completion for a skipped MSN is rejected as stale.
 - The client event channel has a single producer: playlist-level events (`PlaylistRefreshed`, `EndlistEncountered`) reach the consumer via `AssemblerInput::Notice` through the assembler, never directly from the watcher.
 - Concurrent fetch-and-process futures needing the same decryption key issue one key fetch (single-flight by `key_identity_uri`).

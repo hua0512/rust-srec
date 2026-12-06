@@ -101,6 +101,25 @@ describe('Mesio override resets', () => {
     ).toBe(false);
   });
 
+  it('saves a stored custom variant policy as the highest bitrate', () => {
+    const stored = {
+      hls: {
+        playlist_config: {
+          variant_selection_policy: { type: 'custom', value: '1080p' },
+        },
+      },
+    };
+    const saved = {
+      hls: {
+        playlist_config: {
+          variant_selection_policy: { type: 'highest_bitrate' },
+        },
+      },
+    };
+    expect(MesioConfigOverrideSchema.parse(stored)).toEqual(saved);
+    expect(EngineConfigOverrideSchema.parse(stored)).toEqual(saved);
+  });
+
   it('reads null as unset in engine settings, except a disabled timeout', () => {
     expect(
       MesioConfigSchema.parse({ hls: { base: { timeout_ms: null } } }),
