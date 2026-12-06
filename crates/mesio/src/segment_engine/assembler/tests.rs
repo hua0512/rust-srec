@@ -681,7 +681,7 @@ async fn no_more_inits_unblocks_vod_fmp4_media_with_missing_init_and_fails_empty
 #[tokio::test]
 async fn buffered_media_protects_its_init_from_lru_eviction() {
     let mut config = HlsConfig::default();
-    config.output.max_pending_init_segments = 1;
+    config.output.max_retained_init_payloads = 1;
     let mut h = spawn_assembler(config, false, 100);
     let (init_a, key_a) = mp4_init_keyed("https://e.com/a.mp4", 99);
     let (init_b, key_b) = mp4_init_keyed("https://e.com/b.mp4", 102);
@@ -1027,7 +1027,7 @@ async fn unreferenced_init_is_not_emitted_before_later_media() {
 #[tokio::test]
 async fn active_init_use_keeps_it_ahead_of_unused_inits_in_lru() {
     let mut config = HlsConfig::default();
-    config.output.max_pending_init_segments = 2;
+    config.output.max_retained_init_payloads = 2;
     let mut h = spawn_assembler(config, true, 100);
     let (init_a, key_a) = mp4_init_keyed("https://e.com/a.mp4", 100);
     let (unused_init, _) = mp4_init_keyed("https://e.com/unused.mp4", 101);
@@ -1059,7 +1059,7 @@ async fn active_init_use_keeps_it_ahead_of_unused_inits_in_lru() {
 #[tokio::test]
 async fn inits_fetched_ahead_of_their_media_are_not_evicted_before_use() {
     let mut config = HlsConfig::default();
-    config.output.max_pending_init_segments = 2;
+    config.output.max_retained_init_payloads = 2;
     let mut h = spawn_assembler(config, false, 100);
     let (init_a, key_a) = mp4_init_keyed("https://e.com/a.mp4", 100);
     let (init_b, key_b) = mp4_init_keyed("https://e.com/b.mp4", 101);

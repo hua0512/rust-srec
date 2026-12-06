@@ -29,7 +29,7 @@ pub struct DashConfig {
     /// Download concurrency, per selected track.
     pub scheduler: SegmentSchedulerConfig,
     pub fetcher: SegmentFetcherConfig,
-    /// Reordering and gap policy per track. `max_pending_init_segments`
+    /// Reordering and gap policy per track. `max_retained_init_payloads`
     /// must be 0 (unlimited) or at least 2: a track's current and next
     /// epoch inits can both arrive before the next epoch's media.
     pub output: SegmentOutputConfig,
@@ -124,8 +124,10 @@ impl DashConfig {
         // inits can arrive before the next epoch's media; retaining only one
         // evicts the first before its media is written, and the planner then
         // waits for media that waits for that init.
-        if self.output.max_pending_init_segments == 1 {
-            return invalid("output.max_pending_init_segments must be 0 (unlimited) or at least 2");
+        if self.output.max_retained_init_payloads == 1 {
+            return invalid(
+                "output.max_retained_init_payloads must be 0 (unlimited) or at least 2",
+            );
         }
         Ok(())
     }
@@ -314,9 +316,9 @@ mod tests {
     fn validation_rejects_unusable_settings() {
         let mut config = DashConfig::default();
         assert!(config.validate().is_ok());
-        config.output.max_pending_init_segments = 0;
+        config.output.max_retained_init_payloads = 0;
         assert!(config.validate().is_ok(), "0 is unlimited");
-        config.output.max_pending_init_segments = 2;
+        config.output.max_retained_init_payloads = 2;
         assert!(config.validate().is_ok());
         config.selection.include_video = false;
         config.selection.include_audio = false;
@@ -337,7 +339,7 @@ mod tests {
             |config| config.engine.max_pending_items = 0,
             |config| config.engine.max_pending_payload_bytes = 0,
             |config| config.mux.max_buffered_bytes = 0,
-            |config| config.output.max_pending_init_segments = 1,
+            |config| config.output.max_retained_init_payloads = 1,
             |config| config.selection.video = VideoSelection::MaxHeight(0),
             |config| config.selection.video = VideoSelection::ClosestBandwidth(0),
             |config| config.selection.audio = AudioSelection::ClosestBandwidth(0),

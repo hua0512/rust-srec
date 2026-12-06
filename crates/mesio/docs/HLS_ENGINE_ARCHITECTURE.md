@@ -307,7 +307,7 @@ Responsibilities:
   window's worth of segments and by `max_state_entries`; past that, downloads
   are persistently slower than the stream, so the oldest backlog is dropped and
   each dropped MSN is sent to the assembler as `Skipped` (it waits on every
-  planned MSN). In-flight work and unfinished inits are never dropped. The init-retention cap (`max_retained_inits`) counts every
+  planned MSN). In-flight work and unfinished inits are never dropped. The init-retention cap (`max_retained_init_records`) counts every
   finished init record and is itself subject to the invariant: it evicts, oldest
   first, only records whose map was last listed *below* the window start, never an
   in-window init (which the next refresh would otherwise re-discover and
@@ -445,7 +445,7 @@ Responsibilities:
   emitted. Arrived inits are retained by key, so a stream that switches back to
   an earlier map (for example after an inserted ad) re-emits it, and an init no
   emitted media references (a skipped ad's map) is never emitted. The retained
-  inits (`max_pending_init_segments`) and the failed init-key set are bounded.
+  inits (`max_retained_init_payloads`) and the failed init-key set are bounded.
   Eviction is least-recently-used and spares the active init, an init that
   buffered media references, one at or beyond the cursor, and one not yet
   emitted ahead of the last emitted media. The store does not download a
@@ -1559,7 +1559,7 @@ The engine guarantees the following; the integration harness and unit tests chec
 - `pending` cannot grow unbounded under a slow downstream: it is bounded by `max_pending_payload_bytes` and `max_pending_items`, and adjacent `Skipped` ranges coalesce.
 - Download bytes are reserved at admission (before spawning), so the concurrent in-flight download bytes never exceed `max_inflight_download_bytes` regardless of how many tasks pass the gate together.
 - A response body that exceeds its reservation is enforced at chunk granularity: the task acquires more capacity before each over-budget chunk and aborts the segment if the budget cannot be extended; it never overruns silently.
-- Store pruning never causes a re-download: an entry whose `SegmentKey` is still inside the current playlist window is never evicted — including init records under the `max_retained_inits` cap.
+- Store pruning never causes a re-download: an entry whose `SegmentKey` is still inside the current playlist window is never evicted — including init records under the `max_retained_init_records` cap.
 - A BYTERANGE stream whose explicit-offset anchor stays in-window while a new offset-less tail segment appears resolves the new segment's offset from its true predecessor end, not a stale anchor, on every refresh.
 - An fMP4 init that terminally fails (including before any media payload) never causes a permanent gated stall: dependent media is skipped as a visible gap.
 - A rotated init segment is emitted before the media that depends on it, even when that media completes before the rotated init arrives.

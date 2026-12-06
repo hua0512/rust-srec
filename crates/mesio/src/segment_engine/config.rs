@@ -34,12 +34,14 @@ pub struct OutputConfig {
     /// How often a pending gap is re-evaluated without new input.
     pub gap_evaluation_interval: Duration,
     /// Init payloads retained by key (0 = unlimited).
-    pub max_pending_init_segments: usize,
-    /// Live: terminate when no input arrives for this long.
+    pub max_retained_init_payloads: usize,
+    /// Live: terminate when no input arrives for this long. `None` or zero
+    /// disables it.
     pub live_max_overall_stall_duration: Option<Duration>,
     pub live_gap_strategy: GapSkipStrategy,
     pub vod_gap_strategy: GapSkipStrategy,
-    /// VOD: skip a missing segment after waiting this long.
+    /// VOD: skip a missing segment after waiting this long. `None` or zero
+    /// waits indefinitely.
     pub vod_segment_timeout: Option<Duration>,
     /// Reorder-buffer cap; reaching it forces gap skips.
     pub buffer_limits: BufferLimits,

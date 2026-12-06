@@ -215,7 +215,7 @@ pub struct StoreConfig {
     /// aborts as `Oversize` (terminal).
     pub max_segment_size: u64,
     /// How many init-segment records to retain across window slides.
-    pub max_retained_inits: usize,
+    pub max_retained_init_records: usize,
 }
 
 impl Default for StoreConfig {
@@ -229,7 +229,7 @@ impl Default for StoreConfig {
             max_throttled: crate::rate_limit::RateLimitPolicy::default().max_throttled,
             fallback_size_estimate: 2 * 1024 * 1024,
             max_segment_size: 0,
-            max_retained_inits: 8,
+            max_retained_init_records: 8,
         }
     }
 }

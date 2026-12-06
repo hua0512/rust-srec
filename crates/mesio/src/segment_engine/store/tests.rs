@@ -618,7 +618,7 @@ fn a_failed_init_is_kept_while_media_needing_it_is_unfinished() {
         StoreConfig {
             retry_budget: 2,
             retry_delay_base: Duration::from_millis(10),
-            max_retained_inits: 0,
+            max_retained_init_records: 0,
             ..StoreConfig::default()
         },
         Arc::new(RateLimitHolds::new()),
@@ -1157,7 +1157,7 @@ fn a_completed_init_is_sent_again_when_admitted_media_switches_to_it() {
 fn completed_init_still_in_the_window_survives_the_retention_trim() {
     let mut s = SegmentStateStore::new(
         StoreConfig {
-            max_retained_inits: 0,
+            max_retained_init_records: 0,
             ..StoreConfig::default()
         },
         Arc::new(RateLimitHolds::new()),

@@ -234,7 +234,7 @@ pub(crate) async fn start_with_events(
             max_throttled: clients.rate_limiter().policy().max_throttled,
             fallback_size_estimate: engine.initial_segment_size_estimate,
             max_segment_size: engine.max_segment_size_bytes,
-            max_retained_inits: engine.max_retained_inits,
+            max_retained_init_records: engine.max_retained_init_records,
         },
         max_concurrency: concurrency,
         max_pending_payload_bytes: engine.max_pending_payload_bytes,
@@ -298,7 +298,7 @@ pub(crate) fn core_config(
         },
         output: OutputConfig {
             gap_evaluation_interval: output.gap_evaluation_interval,
-            max_pending_init_segments: output.max_pending_init_segments,
+            max_retained_init_payloads: output.max_retained_init_payloads,
             live_max_overall_stall_duration: output.live_max_overall_stall_duration,
             live_gap_strategy: output.live_gap_strategy.clone(),
             vod_gap_strategy: output.vod_gap_strategy.clone(),

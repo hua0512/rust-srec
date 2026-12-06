@@ -214,7 +214,7 @@ fn apply_hls_engine_overrides(hls: &mut HlsConfig, engine_config: &MesioEngineCo
             hls.output.gap_evaluation_interval = ms(v.max(1));
         }
         if let Some(v) = oc.max_pending_init_segments {
-            hls.output.max_pending_init_segments = v;
+            hls.output.max_retained_init_payloads = v;
         }
         if let Some(ref v) = oc.live_gap_strategy {
             hls.output.live_gap_strategy = map_gap_strategy(v);

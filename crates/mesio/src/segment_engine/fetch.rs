@@ -935,7 +935,7 @@ mod tests {
                 },
                 output: OutputConfig {
                     gap_evaluation_interval: Duration::from_millis(10),
-                    max_pending_init_segments: 0,
+                    max_retained_init_payloads: 0,
                     live_max_overall_stall_duration: None,
                     live_gap_strategy: GapSkipStrategy::default(),
                     vod_gap_strategy: GapSkipStrategy::WaitIndefinitely,

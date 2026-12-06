@@ -166,7 +166,8 @@ pub(crate) async fn start(
     let mut inputs = Vec::new();
     let media_stall_timeout = live
         .then_some(config.output.live_max_overall_stall_duration)
-        .flatten();
+        .flatten()
+        .filter(|timeout| !timeout.is_zero());
     let max_throttled = clients.rate_limiter().policy().max_throttled;
     let throttle_session =
         media_stall_timeout.map(|_| Arc::new(ThrottleSession::new(max_throttled)));
@@ -246,7 +247,7 @@ pub(crate) async fn start(
                 max_throttled,
                 fallback_size_estimate: engine.initial_segment_size_estimate,
                 max_segment_size: engine.max_segment_size_bytes,
-                max_retained_inits: engine.max_retained_inits,
+                max_retained_init_records: engine.max_retained_init_records,
             },
             max_concurrency: concurrency,
             max_pending_payload_bytes: split.share(engine.max_pending_payload_bytes, video, both),

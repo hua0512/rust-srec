@@ -200,36 +200,33 @@ impl Default for SegmentFetcherConfig {
 }
 
 /// Reorder, gap-skip, stall, and metrics settings shared by HLS and DASH.
+///
+/// An optional duration set to `None` or to zero turns off what it controls.
 #[derive(Debug, Clone)]
 pub struct SegmentOutputConfig {
-    /// How often to wake up and re-evaluate gap policies when stalled.
-    ///
-    /// This ensures duration-based gap skipping and VOD timeouts can trigger even
-    /// if no new segments arrive (or input is paused by backpressure).
+    /// How often a waiting stream re-checks its gap and timeout rules, so
+    /// they fire even when no new segment arrives (or input is paused by
+    /// backpressure).
     pub gap_evaluation_interval: Duration,
-    /// Maximum number of distinct fMP4 init segments to keep.
+    /// Maximum number of distinct fMP4 init segments whose bytes are kept.
     ///
-    /// Init segments are tracked separately from the media reorder buffer and
-    /// retained so a stream switching back to an earlier init can re-emit it;
-    /// they can otherwise grow without bound on long-running streams. Media
-    /// whose init was evicted is skipped as a gap.
-    ///
-    /// `0` disables the limit.
-    pub max_pending_init_segments: usize,
-    /// Duration to wait for a segment to be received before considering it stalled.
-    /// If the overall stall duration exceeds this value, the downloader will throw an error.
-    /// If None or zero, this timeout is disabled.
+    /// A stream that switches back to an earlier init segment gets it emitted
+    /// again from these. Media whose init segment was evicted is skipped as a
+    /// gap. `0` disables the limit.
+    pub max_retained_init_payloads: usize,
+    /// How long a live stream may deliver no segment before the session
+    /// fails. `None` or zero disables the check.
     pub live_max_overall_stall_duration: Option<Duration>,
-
-    /// Gap skip strategy for live streams
+    /// Gap skip strategy for live streams.
     pub live_gap_strategy: GapSkipStrategy,
-    /// Gap skip strategy for VOD streams (default: WaitIndefinitely)
+    /// Gap skip strategy for VOD streams (default: wait indefinitely).
     pub vod_gap_strategy: GapSkipStrategy,
-    /// Per-segment timeout for VOD (None = wait indefinitely)
+    /// How long a VOD stream waits for a missing segment, once a later one
+    /// has arrived, before skipping it. `None` or zero waits indefinitely.
     pub vod_segment_timeout: Option<Duration>,
-    /// Buffer limits for memory management
+    /// Limits on the media held for reordering.
     pub buffer_limits: BufferLimits,
-    /// Enable metrics collection
+    /// Collect [`MetricsSnapshot`](crate::MetricsSnapshot) counters.
     pub metrics_enabled: bool,
 }
 
@@ -237,7 +234,7 @@ impl Default for SegmentOutputConfig {
     fn default() -> Self {
         Self {
             gap_evaluation_interval: Duration::from_millis(200),
-            max_pending_init_segments: 8,
+            max_retained_init_payloads: 8,
             live_max_overall_stall_duration: Some(Duration::from_secs(60)),
             live_gap_strategy: GapSkipStrategy::default(),
             vod_gap_strategy: GapSkipStrategy::WaitIndefinitely,
@@ -248,35 +245,38 @@ impl Default for SegmentOutputConfig {
     }
 }
 
-/// Byte budgets, pending bounds, and identity policy for the segment scheduler
-/// reactor, shared by HLS and DASH.
+/// Memory bounds and segment identity shared by HLS and DASH.
 #[derive(Debug, Clone)]
 pub struct SegmentEngineConfig {
-    /// Raw response-body bytes admitted concurrently (0 = unlimited).
-    /// Reserved at admission, reconciled against Content-Length and the
-    /// streamed body.
+    /// Response-body bytes that may be downloading at once (0 = unlimited).
+    /// A segment reserves its expected size before it starts; the
+    /// reservation is corrected from `Content-Length` and the body received.
     pub max_inflight_download_bytes: u64,
-    /// Decrypted/transformed output resident in the crypto stage
-    /// (0 = unlimited). Reserved at the encrypted-input upper bound.
+    /// Decrypted output bytes that may be held while segments are decrypted
+    /// (0 = unlimited).
     pub max_processing_bytes: u64,
-    /// Completed payload bytes buffered in the reactor between completion and
-    /// the downstream permit-send.
+    /// Downloaded segment bytes that may wait to be handed to the output
+    /// stream. Must be positive.
     pub max_pending_payload_bytes: u64,
-    /// Total `AssemblerInput` items buffered in the reactor, bounding the
-    /// near-zero-byte control items that payload bytes do not.
+    /// Number of downloaded or skipped segments that may wait to be handed to
+    /// the output stream. It bounds what the byte limit cannot, such as
+    /// skipped segments that carry no bytes. Must be positive.
     pub max_pending_items: usize,
-    /// Per-segment size estimate used at admission before any segment has
-    /// completed; afterwards an EMA of actual sizes takes over.
+    /// Segment size assumed before any segment has completed; afterwards a
+    /// running average of completed sizes is used.
     pub initial_segment_size_estimate: u64,
-    /// Hard per-segment cap (0 = disabled); a body exceeding it terminalizes
-    /// as oversize.
+    /// Largest segment body accepted (0 = no limit). A larger segment is
+    /// given up without a retry.
     pub max_segment_size_bytes: u64,
-    /// Control-plane record backstop (applied within the window-prune
-    /// invariant).
+    /// Number of tracked segments above which the oldest ones that left the
+    /// playlist before being downloaded are skipped. Segments still listed
+    /// in the playlist, downloads in progress and init segments are never
+    /// dropped, so the count can stay above this.
     pub max_state_entries: usize,
-    /// Init-segment records retained across window slides.
-    pub max_retained_inits: usize,
-    /// Identity policy for segment and key dedup.
+    /// Finished init segments remembered after they leave the playlist,
+    /// newest first, so one that is listed again is not downloaded again.
+    pub max_retained_init_records: usize,
+    /// How segments and keys are identified across playlist refreshes.
     pub identity_policy: IdentityPolicyConfig,
 }
 
@@ -290,7 +290,7 @@ impl Default for SegmentEngineConfig {
             initial_segment_size_estimate: 2 * 1024 * 1024,
             max_segment_size_bytes: 0,
             max_state_entries: 2048,
-            max_retained_inits: 8,
+            max_retained_init_records: 8,
             identity_policy: IdentityPolicyConfig::default(),
         }
     }
