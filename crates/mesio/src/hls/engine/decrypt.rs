@@ -208,7 +208,6 @@ async fn fetch_key(
                 events.emit(DownloadEvent::ResourceFinished {
                     resource: ResourceId::HlsKey { uri: identity },
                     bytes: key.len() as u64,
-                    from_cache: false,
                 });
             }
             Ok(key)

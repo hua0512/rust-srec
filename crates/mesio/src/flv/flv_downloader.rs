@@ -306,7 +306,7 @@ impl FlvDownloader {
     /// Starts a single-source FLV download session for `request.url`.
     ///
     /// Multi-source selection (`request.sources`) is handled by
-    /// [`crate::MesioDownloader`], and `request.cache` is unused for FLV.
+    /// [`crate::MesioDownloader`].
     pub async fn start_session(
         &self,
         request: DownloadRequest,
@@ -453,7 +453,6 @@ impl ProgressMeter {
             DownloadEvent::ResourceFinished {
                 resource: self.resource(),
                 bytes: self.total,
-                from_cache: false,
             },
         );
     }
@@ -571,11 +570,7 @@ mod tests {
         assert_eq!(progress, [(11, 11), (3, 14)]);
         assert!(matches!(
             events.last(),
-            Some(DownloadEvent::ResourceFinished {
-                bytes: 14,
-                from_cache: false,
-                ..
-            })
+            Some(DownloadEvent::ResourceFinished { bytes: 14, .. })
         ));
     }
 }

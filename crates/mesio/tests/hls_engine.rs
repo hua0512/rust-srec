@@ -333,7 +333,7 @@ fn fast_config() -> HlsConfig {
 async fn run_engine(base: &str, config: HlsConfig) -> Vec<Result<HlsStreamEvent, DownloadError>> {
     let cancel = CancellationToken::new();
     let (mut rx, handles): (_, EngineHandles) =
-        engine::start_standalone(format!("{base}/live.m3u8"), config, None, cancel.clone())
+        engine::start_standalone(format!("{base}/live.m3u8"), config, cancel.clone())
             .await
             .expect("engine starts");
 
@@ -859,21 +859,22 @@ async fn key_resource_events_describe_the_one_real_fetch() {
             )
         })
         .count();
-    let key_finished: Vec<bool> = captured
+    let key_finished = captured
         .iter()
-        .filter_map(|event| match event {
-            DownloadEvent::ResourceFinished {
-                resource: ResourceId::HlsKey { .. },
-                from_cache,
-                ..
-            } => Some(*from_cache),
-            _ => None,
+        .filter(|event| {
+            matches!(
+                event,
+                DownloadEvent::ResourceFinished {
+                    resource: ResourceId::HlsKey { .. },
+                    ..
+                }
+            )
         })
-        .collect();
+        .count();
     assert_eq!(origin.hits("key.bin"), 1);
-    // Three segments share one fetched key: one start, one network finish.
+    // Three segments share one fetched key: one start, one finish.
     assert_eq!(key_started, 1);
-    assert_eq!(key_finished, [false]);
+    assert_eq!(key_finished, 1);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -1309,7 +1310,6 @@ async fn session_events_observe_hls_segment_downloads() {
             DownloadEvent::ResourceFinished {
                 resource: ResourceId::HlsSegment { .. },
                 bytes,
-                from_cache: false,
             } if *bytes == b"segment-session-progress".len() as u64
         )),
         "expected segment resource-finished event, got {captured:?}"

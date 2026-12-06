@@ -73,7 +73,6 @@ impl DashDownloader {
             request.url,
             Arc::new(config),
             Arc::clone(&self.clients),
-            request.cache,
             engine_token.clone(),
             Some(events.clone()),
         )

@@ -53,9 +53,6 @@ pub enum DownloadError {
         source: std::io::Error,
     },
 
-    #[error("cache error: {reason}")]
-    Cache { reason: String },
-
     #[error("playlist error: {reason}")]
     Playlist { reason: String },
 
@@ -237,9 +234,6 @@ impl SharedError {
             },
             E::Io { source } => E::Io {
                 source: std::io::Error::new(source.kind(), source.to_string()),
-            },
-            E::Cache { reason } => E::Cache {
-                reason: reason.clone(),
             },
             E::Playlist { reason } => E::Playlist {
                 reason: reason.clone(),

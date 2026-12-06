@@ -149,13 +149,8 @@ mod tests {
         config
             .params
             .push(("secret".into(), "parameter-sentinel".into()));
-        let key = crate::cache::CacheKey::new(
-            crate::cache::CacheResourceType::Segment,
-            raw,
-            Some("identifier-sentinel".into()),
-        );
         let rendered = format!(
-            "{} {source:?} {manager:?} {config:?} {key:?}",
+            "{} {source:?} {manager:?} {config:?}",
             String::from_utf8_lossy(&captured.0.lock())
         );
         assert!(rendered.contains("Source health updated"), "{rendered}");

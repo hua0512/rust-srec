@@ -6,7 +6,7 @@
 //!                     └─> audio: reactor (DashPlanner) -> assembler ─┴─> muxer -> HlsData
 //! ```
 //!
-//! The tracks share the HTTP clients, cache, metrics and event sink, but each
+//! The tracks share the HTTP clients, metrics and event sink, but each
 //! has its own byte budget: a budget shared by two independent reactors can
 //! be held entirely by one of them and starve the other.
 //!
@@ -29,7 +29,6 @@ use tokio_util::sync::CancellationToken;
 use tracing::{Instrument, debug, info, info_span, warn};
 use url::Url;
 
-use crate::CacheManager;
 use crate::DownloadError;
 use crate::dash::config::DashConfig;
 use crate::dash::manifest::{Manifest, PresentationType, RejectedContent, Representation};
@@ -84,7 +83,6 @@ pub(crate) async fn start(
     url: Url,
     config: Arc<DashConfig>,
     clients: Arc<ClientPool>,
-    cache_manager: Option<Arc<CacheManager>>,
     cancel: CancellationToken,
     events: Option<EventSink>,
 ) -> Result<
@@ -192,7 +190,6 @@ pub(crate) async fn start(
             config: Arc::clone(&core_config),
             budget,
             decryptor: None,
-            cache_manager: cache_manager.clone(),
             metrics: performance_metrics.clone(),
             cancel: track_cancel.clone(),
             events: events.clone(),
@@ -445,7 +442,6 @@ fn core_config(config: &DashConfig) -> SegmentCoreConfig {
         &config.fetcher,
         &config.output,
         &config.engine,
-        config.processed_segment_ttl,
     )
 }
 

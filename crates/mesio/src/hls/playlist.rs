@@ -2,7 +2,6 @@
 // selection. Live refresh lives in `engine::watcher::PlaylistWatcher`.
 
 use crate::DownloadError;
-use crate::cache::{CacheKey, CacheManager, CacheMetadata, CacheResourceType};
 use crate::downloader::ClientPool;
 use crate::hls::config::{HlsConfig, HlsVariantSelectionPolicy};
 use crate::hls::twitch_processor::{TwitchPlaylistProcessor, preprocess_twitch_playlist};
@@ -29,20 +28,14 @@ pub struct MediaPlaylistDetails {
 
 pub struct PlaylistEngine {
     clients: Arc<ClientPool>,
-    cache_service: Option<Arc<CacheManager>>,
     config: Arc<HlsConfig>,
     events: Option<EventSink>,
 }
 
 impl PlaylistEngine {
-    pub fn new(
-        clients: Arc<ClientPool>,
-        cache_service: Option<Arc<CacheManager>>,
-        config: Arc<HlsConfig>,
-    ) -> Self {
+    pub fn new(clients: Arc<ClientPool>, config: Arc<HlsConfig>) -> Self {
         Self {
             clients,
-            cache_service,
             config,
             events: None,
         }
@@ -63,24 +56,6 @@ impl PlaylistEngine {
                 crate::redact::redact_url_str(url_str)
             ),
         })?;
-        let cache_key = CacheKey::new(CacheResourceType::Playlist, playlist_url.as_str(), None);
-
-        if let Some(cache_service) = &self.cache_service
-            && let Ok(Some((cached_data, _, _))) = cache_service.get(&cache_key).await
-        {
-            emit_event(
-                &self.events,
-                DownloadEvent::ResourceFinished {
-                    resource: ResourceId::HlsPlaylist {
-                        url: Arc::from(playlist_url.as_str()),
-                    },
-                    bytes: cached_data.len() as u64,
-                    from_cache: true,
-                },
-            );
-            return Self::parse_initial(&playlist_url, &playlist_url, &cached_data);
-        }
-
         let resource = ResourceId::HlsPlaylist {
             url: Arc::from(playlist_url.as_str()),
         };
@@ -121,25 +96,8 @@ impl PlaylistEngine {
             DownloadEvent::ResourceFinished {
                 resource,
                 bytes: playlist_bytes.len() as u64,
-                from_cache: false,
             },
         );
-
-        // A cache hit resolves against the requested URL, so only cache a
-        // playlist whose relative URIs resolve the same way from there.
-        if let Some(cache_service) = &self.cache_service
-            && document_base_url(&document_url).ok() == document_base_url(&playlist_url).ok()
-        {
-            let metadata = CacheMetadata::new(playlist_bytes.len() as u64)
-                .with_expiration(self.config.cache.playlist_ttl);
-            // Caching is an optimisation; a failed write must not abort the download.
-            if let Err(error) = cache_service
-                .put(cache_key, playlist_bytes.clone(), metadata)
-                .await
-            {
-                warn!(error = %crate::redact::redact_diagnostic(&error), "failed to cache initial playlist");
-            }
-        }
 
         Self::parse_initial(&playlist_url, &document_url, &playlist_bytes)
     }
@@ -251,7 +209,6 @@ impl PlaylistEngine {
             DownloadEvent::ResourceFinished {
                 resource,
                 bytes: playlist_bytes.len() as u64,
-                from_cache: false,
             },
         );
         let playlist_bytes_to_parse: Cow<[u8]> =

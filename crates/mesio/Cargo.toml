@@ -30,9 +30,6 @@ url = { workspace = true }
 jiff = { workspace = true }
 roxmltree = { workspace = true }
 thiserror = { workspace = true }
-serde = { workspace = true, features = ["derive"] }
-serde_json = { workspace = true }
-sha2 = { workspace = true }
 rand = { workspace = true }
 parking_lot = { workspace = true }
 rustls = { workspace = true }
@@ -40,7 +37,6 @@ moka = { version = "0.12.16", features = ["future"] }
 aes = { workspace = true }
 cbc = { workspace = true }
 cipher = { workspace = true }
-hex = { workspace = true }
 # Logging
 tracing = { workspace = true }
 
@@ -58,7 +54,6 @@ tokio = { version = "1.53.3", features = [
     "test-util",
 ] }
 axum = { workspace = true }
-tempfile = { workspace = true }
 hls-fix = { path = "../hls-fix", default-features = false }
 pipeline-common = { path = "../pipeline-common" }
 tracing-subscriber = { workspace = true, features = ["fmt", "env-filter"] }

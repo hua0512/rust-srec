@@ -36,12 +36,6 @@ pub struct PerformanceMetrics {
     /// Total bytes decrypted
     pub decryption_bytes_total: AtomicU64,
 
-    // Cache metrics
-    /// Number of cache hits
-    pub cache_hits: AtomicU64,
-    /// Number of cache misses
-    pub cache_misses: AtomicU64,
-
     // Prefetch metrics
     /// Number of prefetch operations initiated
     pub prefetch_initiated: AtomicU64,
@@ -110,18 +104,6 @@ impl PerformanceMetrics {
             .fetch_add(duration_ms, Ordering::Relaxed);
     }
 
-    // --- Cache metrics recording ---
-
-    /// Record a cache hit
-    pub fn record_cache_hit(&self) {
-        self.cache_hits.fetch_add(1, Ordering::Relaxed);
-    }
-
-    /// Record a cache miss
-    pub fn record_cache_miss(&self) {
-        self.cache_misses.fetch_add(1, Ordering::Relaxed);
-    }
-
     // --- Prefetch metrics recording ---
 
     /// Record a prefetch initiation
@@ -164,21 +146,6 @@ impl PerformanceMetrics {
         Some(total_bytes as f64 / total_latency_sec)
     }
 
-    /// Get cache hit rate as a percentage (0.0 to 1.0)
-    ///
-    /// Returns 0.0 if no cache operations have been recorded
-    pub fn cache_hit_rate(&self) -> f64 {
-        let hits = self.cache_hits.load(Ordering::Relaxed);
-        let misses = self.cache_misses.load(Ordering::Relaxed);
-        let total = hits + misses;
-
-        if total == 0 {
-            return 0.0;
-        }
-
-        hits as f64 / total as f64
-    }
-
     /// Get prefetch effectiveness rate as a percentage (0.0 to 1.0)
     ///
     /// Returns 0.0 if no prefetch operations have been initiated
@@ -210,8 +177,8 @@ impl PerformanceMetrics {
 
     /// Log a performance summary using tracing
     ///
-    /// Logs key metrics including download stats, cache performance,
-    /// and resource utilization, for the session of `protocol` (`"hls"`,
+    /// Logs key metrics including download stats, decryption, prefetch
+    /// and HTTP version use, for the session of `protocol` (`"hls"`,
     /// `"dash"`).
     pub fn log_summary(&self, protocol: &'static str) {
         let downloads = self.downloads_total.load(Ordering::Relaxed);
@@ -221,8 +188,6 @@ impl PerformanceMetrics {
         let http1 = self.http1_requests.load(Ordering::Relaxed);
         let decryptions = self.decryptions_total.load(Ordering::Relaxed);
         let decryption_bytes = self.decryption_bytes_total.load(Ordering::Relaxed);
-        let cache_hits = self.cache_hits.load(Ordering::Relaxed);
-        let cache_misses = self.cache_misses.load(Ordering::Relaxed);
         let prefetch_init = self.prefetch_initiated.load(Ordering::Relaxed);
         let prefetch_used = self.prefetch_used.load(Ordering::Relaxed);
 
@@ -236,7 +201,6 @@ impl PerformanceMetrics {
             .map(format_bytes_per_sec)
             .unwrap_or_else(|| "N/A".to_string());
 
-        let cache_rate = self.cache_hit_rate() * 100.0;
         let prefetch_rate = self.prefetch_effectiveness() * 100.0;
         let http2_rate = self.http2_rate() * 100.0;
         let h2_bytes = self.http2_bytes.load(Ordering::Relaxed);
@@ -256,9 +220,6 @@ impl PerformanceMetrics {
             http1_bytes = h1_bytes,
             decryptions = decryptions,
             decryption_bytes = decryption_bytes,
-            cache_hits = cache_hits,
-            cache_misses = cache_misses,
-            cache_hit_rate = format!("{:.1}%", cache_rate),
             prefetch_initiated = prefetch_init,
             prefetch_used = prefetch_used,
             prefetch_effectiveness = format!("{:.1}%", prefetch_rate),
@@ -278,8 +239,6 @@ impl PerformanceMetrics {
             decryptions_total: self.decryptions_total.load(Ordering::Relaxed),
             decryption_time_sum_ms: self.decryption_time_sum_ms.load(Ordering::Relaxed),
             decryption_bytes_total: self.decryption_bytes_total.load(Ordering::Relaxed),
-            cache_hits: self.cache_hits.load(Ordering::Relaxed),
-            cache_misses: self.cache_misses.load(Ordering::Relaxed),
             prefetch_initiated: self.prefetch_initiated.load(Ordering::Relaxed),
             prefetch_used: self.prefetch_used.load(Ordering::Relaxed),
         }
@@ -298,8 +257,6 @@ pub struct MetricsSnapshot {
     pub decryptions_total: u64,
     pub decryption_time_sum_ms: u64,
     pub decryption_bytes_total: u64,
-    pub cache_hits: u64,
-    pub cache_misses: u64,
     pub prefetch_initiated: u64,
     pub prefetch_used: u64,
 }
@@ -340,18 +297,6 @@ mod tests {
 
         let throughput = metrics.average_throughput().unwrap();
         assert!((throughput - 10000.0).abs() < 0.001);
-    }
-
-    #[test]
-    fn test_cache_hit_rate() {
-        let metrics = PerformanceMetrics::new();
-        metrics.record_cache_hit();
-        metrics.record_cache_hit();
-        metrics.record_cache_hit();
-        metrics.record_cache_miss();
-
-        let rate = metrics.cache_hit_rate();
-        assert!((rate - 0.75).abs() < 0.001);
     }
 
     #[test]

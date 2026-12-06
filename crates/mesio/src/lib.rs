@@ -7,7 +7,7 @@
 //! ## Features
 //!
 //! - Multiple protocol support (HLS, MPEG-DASH, FLV)
-//! - Efficient download management with caching
+//! - Bounded, backpressured segment downloads
 //! - Source selection with fallback capabilities
 //! - Protocol-neutral session and event API
 //! - Protocol auto-detection from URLs
@@ -16,7 +16,6 @@
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub(crate) mod bytes_stream;
-pub mod cache;
 pub(crate) mod cancel_stream;
 pub(crate) mod codecs;
 pub mod config;
@@ -36,7 +35,6 @@ pub(crate) mod watchdog;
 /// A boxed async media stream.
 pub type BoxMediaStream<D, E> = std::pin::Pin<Box<dyn futures::Stream<Item = Result<D, E>> + Send>>;
 
-pub use cache::{CacheConfig, CacheManager};
 pub use config::{
     BufferLimits, DEFAULT_USER_AGENT, DownloaderConfig, GapSkipStrategy, HttpVersionPreference,
     IdentityPolicyConfig, SegmentEngineConfig, SegmentFetcherConfig, SegmentOutputConfig,

@@ -14,12 +14,10 @@ use futures::future::BoxFuture;
 use reqwest::StatusCode;
 use reqwest::header::{CONTENT_RANGE, HeaderMap, HeaderValue, RANGE};
 use tokio_util::sync::CancellationToken;
-use tracing::{debug, trace, warn};
+use tracing::trace;
 use url::Url;
 
-use crate::CacheManager;
 use crate::DownloadError;
-use crate::cache::{CacheKey, CacheMetadata, CacheResourceType};
 use crate::downloader::ClientPool;
 use crate::redact::Redacted;
 use crate::session::{DownloadEvent, EventSink};
@@ -44,7 +42,6 @@ pub struct FetchContext {
     /// whose descriptors never carry it pass `None`; an encrypted segment then
     /// fails terminally as unsupported crypto.
     pub decryptor: Option<Arc<dyn SegmentDecryptor>>,
-    pub cache_manager: Option<Arc<CacheManager>>,
     pub metrics: Option<Arc<PerformanceMetrics>>,
     pub cancel: CancellationToken,
     pub events: Option<EventSink>,
@@ -129,53 +126,6 @@ pub async fn fetch_and_process(job: ReadyJob, ctx: Arc<FetchContext>) -> Segment
         None => None,
     };
 
-    // Cache lookup keys on the normalized identity URI (not the volatile
-    // fetch URL), so a rotated auth token still hits. Cached bytes are the
-    // final (decrypted) payload.
-    let cache = ctx
-        .cache_manager
-        .as_ref()
-        .map(|cache| (cache, segment_cache_key(&descriptor.key)));
-    if let Some((cache, cache_key)) = &cache
-        && let Ok(Some((bytes, _, _))) = cache.get(cache_key).await
-    {
-        let cached_len = bytes.len() as u64;
-        let max_segment_size = ctx.config.fetch.max_segment_size_bytes;
-        let capacity = ctx.budget.download.capacity();
-        if (max_segment_size > 0 && cached_len > max_segment_size)
-            || (capacity > 0 && cached_len > capacity)
-        {
-            return Failure::new(
-                FailureClass::Oversize,
-                format!(
-                    "cached segment size {cached_len} exceeds the per-segment maximum or the download byte budget"
-                ),
-            )
-            .into_outcome(key, msn);
-        }
-        debug!(msn, "segment served from cache");
-        if let Some(metrics) = &ctx.metrics {
-            metrics.record_cache_hit();
-        }
-        emit_event(
-            &ctx,
-            DownloadEvent::ResourceFinished {
-                resource: descriptor.resource_id(),
-                bytes: cached_len,
-                from_cache: true,
-            },
-        );
-        reservation.reconcile(cached_len);
-        let payload = wrap_payload(bytes, &descriptor);
-        drop(reservation);
-        return SegmentOutcome::Completed { key, msn, payload };
-    }
-    if cache.is_some()
-        && let Some(metrics) = &ctx.metrics
-    {
-        metrics.record_cache_miss();
-    }
-
     let is_prefetch = descriptor.source == SegmentSource::PlaylistPrefetch;
     if is_prefetch && let Some(metrics) = &ctx.metrics {
         metrics.record_prefetch_initiated();
@@ -202,11 +152,9 @@ pub async fn fetch_and_process(job: ReadyJob, ctx: Arc<FetchContext>) -> Segment
     // --- Decrypt (off-thread) when the descriptor carries encryption ---
     // `output_reservation` keeps the resident output bytes charged to a budget
     // until the payload is wrapped: the processing reservation on the
-    // encrypted path, the download reservation on the clear path. It must
-    // outlive the cache.put await below — releasing at decrypt return would
-    // leave the decrypted bytes uncharged across that I/O (the spec's release
-    // point is "when the payload is wrapped", not "after decrypt"). Held only
-    // for its drop.
+    // encrypted path, the download reservation on the clear path (the spec's
+    // release point is "when the payload is wrapped", not "after decrypt").
+    // Held only for its drop.
     let (final_bytes, output_reservation): (Bytes, ByteReservation) =
         match (&descriptor.encryption, decryptor) {
             (Some(enc), Some(decryptor)) if enc.method == EncryptionMethod::Aes128Cbc => {
@@ -228,19 +176,10 @@ pub async fn fetch_and_process(job: ReadyJob, ctx: Arc<FetchContext>) -> Segment
             // reservation keeps the body charged through wrap.
             _ => (raw, reservation),
         };
-    // Descrambled before caching so cached bytes are the final payload too.
     let final_bytes = match descriptor.scramble_seed {
         Some(seed) => crate::hls::web_protection::descramble(final_bytes, seed),
         None => final_bytes,
     };
-
-    if let Some((cache, cache_key)) = cache {
-        let metadata = CacheMetadata::new(final_bytes.len() as u64)
-            .with_expiration(ctx.config.fetch.processed_segment_ttl);
-        if let Err(e) = cache.put(cache_key, final_bytes.clone(), metadata).await {
-            warn!(msn, error = %crate::redact::redact_diagnostic(&e), "failed to cache segment");
-        }
-    }
 
     let payload = wrap_payload(final_bytes, &descriptor);
     // Release the output reservation only now, after wrap: from here the
@@ -250,28 +189,6 @@ pub async fn fetch_and_process(job: ReadyJob, ctx: Arc<FetchContext>) -> Segment
         metrics.record_prefetch_used();
     }
     SegmentOutcome::Completed { key, msn, payload }
-}
-
-/// Keyed like `SegmentKey`: an init and a media segment at the same URI and
-/// range are distinct identities, so they must not share a cache entry.
-fn segment_cache_key(key: &SegmentKey) -> CacheKey {
-    let kind = match key.kind {
-        SegmentKind::Init => "init",
-        SegmentKind::Media => "media",
-    };
-    let mut identifier = match key.byte_range {
-        Some(range) => format!("{kind}:br={}@{}", range.length, range.offset),
-        None => kind.to_string(),
-    };
-    if let Some(scope) = &key.scope {
-        identifier.push_str(":scope=");
-        identifier.push_str(scope);
-    }
-    CacheKey::new(
-        CacheResourceType::Segment,
-        key.uri.to_string(),
-        Some(identifier),
-    )
 }
 
 fn wrap_payload(data: Bytes, descriptor: &Arc<SegmentDescriptor>) -> SegmentPayload {
@@ -628,7 +545,6 @@ async fn download_once(
         DownloadEvent::ResourceFinished {
             resource,
             bytes: bytes.len() as u64,
-            from_cache: false,
         },
     );
     trace!(size = bytes.len(), url = %Redacted(url), "segment downloaded");
@@ -648,8 +564,8 @@ pub(crate) struct RangeRequest<'a> {
     pub throttle_deadline: tokio::time::Instant,
 }
 
-/// Fetches `range` of `url` outside the segment pipeline (no byte budget,
-/// cache or events), for small metadata such as a DASH Segment Index. The
+/// Fetches `range` of `url` outside the segment pipeline (no byte budget
+/// or events), for small metadata such as a DASH Segment Index. The
 /// response is checked as for segments: a `206` must cover exactly the
 /// range, and of a `200` (a server ignoring Range) only the range is kept.
 pub(crate) async fn fetch_range(
@@ -1003,29 +919,6 @@ mod tests {
         assert!(is_mpeg_ts(&ts_packets(1)));
     }
 
-    #[test]
-    fn init_and_media_at_the_same_uri_use_distinct_cache_entries() {
-        let media = descriptor("https://e.com/same.mp4", SegmentKind::Media, None);
-        let init = descriptor("https://e.com/same.mp4", SegmentKind::Init, None);
-
-        assert_ne!(segment_cache_key(&media.key), segment_cache_key(&init.key));
-    }
-
-    #[test]
-    fn scoped_resources_at_the_same_uri_use_distinct_cache_entries() {
-        let key = |scope: &str| SegmentKey {
-            kind: SegmentKind::Media,
-            uri: Arc::from("https://e.com/seg-1.m4s"),
-            byte_range: None,
-            scope: Some(Arc::from(scope)),
-        };
-
-        assert_ne!(
-            segment_cache_key(&key("p0/video")),
-            segment_cache_key(&key("p1/video"))
-        );
-    }
-
     fn context(clients: Arc<ClientPool>) -> Arc<FetchContext> {
         use super::super::config::{GapSkipStrategy, OutputConfig};
         Arc::new(FetchContext {
@@ -1038,7 +931,6 @@ mod tests {
                     segment_retry_delay_base: Duration::from_millis(10),
                     progress_emit_min_bytes: 0,
                     progress_emit_min_interval: Duration::ZERO,
-                    processed_segment_ttl: Duration::from_secs(1),
                     max_segment_size_bytes: 0,
                 },
                 output: OutputConfig {
@@ -1053,7 +945,6 @@ mod tests {
             }),
             budget: Arc::new(ByteBudget::new(1024 * 1024, 0)),
             decryptor: None,
-            cache_manager: None,
             metrics: Some(Arc::new(PerformanceMetrics::new())),
             cancel: CancellationToken::new(),
             events: None,

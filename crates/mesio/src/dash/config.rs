@@ -36,8 +36,6 @@ pub struct DashConfig {
     /// Byte budgets shared by the selected tracks according to
     /// `budget_split`; identity policy and state bounds per track.
     pub engine: SegmentEngineConfig,
-    /// TTL of downloaded segments in the cache.
-    pub processed_segment_ttl: Duration,
     /// Local clock; segment availability is computed from it plus the
     /// measured server offset. Replaceable for tests.
     pub clock: Arc<dyn Clock>,
@@ -56,7 +54,6 @@ impl Default for DashConfig {
             fetcher: SegmentFetcherConfig::default(),
             output: SegmentOutputConfig::default(),
             engine: SegmentEngineConfig::default(),
-            processed_segment_ttl: Duration::from_secs(60),
             clock: Arc::new(SystemClock),
         }
     }

@@ -25,7 +25,6 @@ pub(crate) use crate::segment_engine::{
 };
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
@@ -44,7 +43,7 @@ use crate::hls::twitch_processor::TwitchPlaylistProcessor;
 use crate::segment_engine::config::{FetchConfig, OutputConfig, SegmentCoreConfig};
 use crate::segment_engine::metrics::PerformanceMetrics;
 use crate::session::EventSink;
-use crate::{CacheManager, DownloadError, DownloaderConfig};
+use crate::{DownloadError, DownloaderConfig};
 
 use assembler::{AssemblerExit, SequenceAssembler};
 use budget::ByteBudget;
@@ -81,7 +80,6 @@ impl EngineHandles {
 pub async fn start_standalone(
     initial_url: String,
     config: HlsConfig,
-    cache_manager: Option<Arc<CacheManager>>,
     cancel: CancellationToken,
 ) -> Result<
     (
@@ -92,22 +90,13 @@ pub async fn start_standalone(
 > {
     config.validate()?;
     let clients = Arc::new(crate::downloader::create_client_pool(&config.base)?);
-    start_with_events(
-        initial_url,
-        Arc::new(config),
-        clients,
-        cache_manager,
-        cancel,
-        None,
-    )
-    .await
+    start_with_events(initial_url, Arc::new(config), clients, cancel, None).await
 }
 
 pub(crate) async fn start_with_events(
     initial_url: String,
     config: Arc<HlsConfig>,
     clients: Arc<ClientPool>,
-    cache_manager: Option<Arc<CacheManager>>,
     cancel: CancellationToken,
     events: Option<EventSink>,
 ) -> Result<
@@ -124,12 +113,8 @@ pub(crate) async fn start_with_events(
         .then(|| Arc::new(PerformanceMetrics::new()));
 
     // --- Initial playlist + variant selection (one-shot, before any task) ---
-    let playlist_engine = PlaylistEngine::new(
-        Arc::clone(&clients),
-        cache_manager.clone(),
-        Arc::clone(&config),
-    )
-    .with_events(events.clone());
+    let playlist_engine =
+        PlaylistEngine::new(Arc::clone(&clients), Arc::clone(&config)).with_events(events.clone());
     let initial = playlist_engine.load_initial_playlist(&initial_url).await?;
     let (initial_media_playlist, base_url, media_playlist_url) = match &initial {
         InitialPlaylist::Master(_, _) => {
@@ -188,7 +173,6 @@ pub(crate) async fn start_with_events(
         config: Arc::clone(&core_config),
         budget,
         decryptor: Some(Arc::new(decryptor)),
-        cache_manager,
         metrics: performance_metrics.clone(),
         cancel: cancel.clone(),
         events: events.clone(),
@@ -301,7 +285,6 @@ pub(crate) fn core_config(
     fetcher: &SegmentFetcherConfig,
     output: &SegmentOutputConfig,
     engine: &SegmentEngineConfig,
-    processed_segment_ttl: Duration,
 ) -> SegmentCoreConfig {
     SegmentCoreConfig {
         fetch: FetchConfig {
@@ -311,7 +294,6 @@ pub(crate) fn core_config(
             segment_retry_delay_base: fetcher.segment_retry_delay_base,
             progress_emit_min_bytes: fetcher.progress_emit_min_bytes,
             progress_emit_min_interval: fetcher.progress_emit_min_interval,
-            processed_segment_ttl,
             max_segment_size_bytes: engine.max_segment_size_bytes,
         },
         output: OutputConfig {
@@ -333,7 +315,6 @@ impl From<&HlsConfig> for SegmentCoreConfig {
             &config.fetcher,
             &config.output,
             &config.engine,
-            config.cache.segment_ttl,
         )
     }
 }

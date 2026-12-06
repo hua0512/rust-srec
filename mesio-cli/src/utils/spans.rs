@@ -81,13 +81,6 @@ pub async fn render_download_events(mut events: DownloadEventStream, download_sp
                 download_span.pb_set_position(total_bytes);
                 download_span.pb_set_message(&format!("Downloaded {}", format_bytes(total_bytes)));
             }
-            DownloadEvent::ResourceFinished {
-                bytes, from_cache, ..
-            } if from_cache => {
-                total_bytes += bytes;
-                download_span.pb_set_position(total_bytes);
-                download_span.pb_set_message(&format!("Downloaded {}", format_bytes(total_bytes)));
-            }
             DownloadEvent::Lagged { dropped } => {
                 download_span.pb_set_message(&format!("Dropped {} progress events", dropped));
             }

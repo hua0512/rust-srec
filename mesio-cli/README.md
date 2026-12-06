@@ -15,7 +15,6 @@ Mesio is a powerful command-line tool for downloading, processing, and repairing
 - **HLS Downloader**:
   - Concurrent segment downloads, multiplexed over HTTP/2 when the server supports it
   - Automatic retries for failed segments
-  - Playlist caching to reduce redundant requests
   - Adaptive refresh intervals for live streams
 - **MPEG-DASH Downloader**:
   - Live and on-demand manifests (MPD), including multi-Period presentations
@@ -129,7 +128,6 @@ Name template placeholders: `%u` (unique identifier), `%Y` (year), `%m` (month),
       --hls-segment-timeout <SEC>                Timeout for individual segment downloads in seconds [default: 10]
       --hls-max-stall <DURATION>                 Fail a live stream when no media arrives for this long (e.g. 60s, 2m); 0 disables the watchdog [default: 60s]
       --hls-segment-retry-deadline <DURATION>    Give up on a segment once it has been retried for this long, then skip it (0 = no cap) [default: 45s]
-      --hls-cache-playlists[=<BOOL>]             Enable caching of HLS playlists; =false disables it [default: true]
 ```
 
 ### DASH Options

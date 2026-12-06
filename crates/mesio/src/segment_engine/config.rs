@@ -23,8 +23,6 @@ pub struct FetchConfig {
     /// accumulates (either 0 = every chunk).
     pub progress_emit_min_bytes: u64,
     pub progress_emit_min_interval: Duration,
-    /// TTL of processed (decrypted) segments in the cache.
-    pub processed_segment_ttl: Duration,
     /// Hard per-segment cap (0 = disabled); a larger body terminalizes as
     /// oversize.
     pub max_segment_size_bytes: u64,

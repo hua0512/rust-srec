@@ -197,15 +197,6 @@ fn apply_hls_engine_overrides(hls: &mut HlsConfig, engine_config: &MesioEngineCo
         }
     }
 
-    // Apply legacy `processor_config` and `decryption_config` TTLs before
-    // `cache_config` so `cache_config.{segment_ttl_ms, decryption_key_ttl_ms}`
-    // continue to take precedence when both are present in persisted JSON.
-    if let Some(pc) = cfg.processor_config.as_ref()
-        && let Some(v) = pc.processed_segment_ttl_ms
-    {
-        hls.cache.segment_ttl = ms(v);
-    }
-
     if let Some(ref dc) = cfg.decryption_config {
         if let Some(v) = dc.key_cache_ttl_ms {
             hls.decryption.key_cache_ttl = ms(v);
@@ -215,16 +206,14 @@ fn apply_hls_engine_overrides(hls: &mut HlsConfig, engine_config: &MesioEngineCo
         }
     }
 
-    if let Some(ref cc) = cfg.cache_config {
-        if let Some(v) = cc.playlist_ttl_ms {
-            hls.cache.playlist_ttl = ms(v);
-        }
-        if let Some(v) = cc.segment_ttl_ms {
-            hls.cache.segment_ttl = ms(v);
-        }
-        if let Some(v) = cc.decryption_key_ttl_ms {
-            hls.decryption.key_cache_ttl = ms(v);
-        }
+    // `cache_config.decryption_key_ttl_ms` takes precedence over
+    // `decryption_config.key_cache_ttl_ms` when both are set.
+    if let Some(v) = cfg
+        .cache_config
+        .as_ref()
+        .and_then(|cc| cc.decryption_key_ttl_ms)
+    {
+        hls.decryption.key_cache_ttl = ms(v);
     }
 
     // Optional durations: use tri-state (missing => unchanged, null => clear, value => set)
@@ -518,16 +507,11 @@ mod tests {
                   "progress_emit_min_bytes": 0,
                   "progress_emit_min_interval_ms": 0
                 },
-                "processor_config": {
-                  "processed_segment_ttl_ms": 60000
-                },
                 "decryption_config": {
                   "offload_decryption_to_cpu_pool": true,
                   "key_cache_ttl_ms": 3600000
                 },
                 "cache_config": {
-                  "playlist_ttl_ms": 1000,
-                  "segment_ttl_ms": 2000,
                   "decryption_key_ttl_ms": 3000
                 },
                 "output_config": {
@@ -589,10 +573,8 @@ mod tests {
         );
         assert!(hls_config.decryption.offload_decryption_to_cpu_pool);
 
-        // `cache_config.{segment_ttl_ms, decryption_key_ttl_ms}` override the
-        // legacy `processor_config` / `decryption_config` TTLs.
-        assert_eq!(hls_config.cache.playlist_ttl, Duration::from_millis(1000));
-        assert_eq!(hls_config.cache.segment_ttl, Duration::from_millis(2000));
+        // `cache_config.decryption_key_ttl_ms` overrides
+        // `decryption_config.key_cache_ttl_ms`.
         assert_eq!(
             hls_config.decryption.key_cache_ttl,
             Duration::from_millis(3000)
@@ -608,13 +590,13 @@ mod tests {
         assert_eq!(hls_config.output.buffer_limits.max_bytes, 123456);
         assert!(!hls_config.output.metrics_enabled);
 
-        // Legacy fields still work when `cache_config` does not override them,
-        // and `segment_retry_deadline_ms: 0` disables the retry time cap.
+        // `decryption_config.key_cache_ttl_ms` applies when `cache_config` does
+        // not override it, and `segment_retry_deadline_ms: 0` disables the
+        // retry time cap.
         let legacy_only: MesioEngineConfig = serde_json::from_str(
             r#"{
               "hls": {
                 "fetcher_config": { "segment_retry_deadline_ms": 0 },
-                "processor_config": { "processed_segment_ttl_ms": 15000 },
                 "decryption_config": { "key_cache_ttl_ms": 90000 }
               }
             }"#,
@@ -622,7 +604,6 @@ mod tests {
         .unwrap();
         let legacy_hls = build_hls_config(&config, &legacy_only);
         assert!(legacy_hls.fetcher.segment_retry_deadline.is_none());
-        assert_eq!(legacy_hls.cache.segment_ttl, Duration::from_millis(15000));
         assert_eq!(
             legacy_hls.decryption.key_cache_ttl,
             Duration::from_millis(90000)

@@ -17,7 +17,6 @@ use tokio_util::sync::CancellationToken;
 use tracing::{debug, warn};
 use url::Url;
 
-use crate::cache::CacheManager;
 use crate::dash::{DashConfig, DashDownloader, DashSelectionConfig, MediaTrack};
 use crate::downloader::ClientPool;
 use crate::flv::flv_downloader::connection_config as flv_connection_config;
@@ -49,7 +48,6 @@ pub struct DownloadRequest {
     pub url: Url,
     pub protocol: ProtocolSelection,
     pub sources: Vec<ContentSource>,
-    pub cache: Option<Arc<CacheManager>>,
     pub cancel: Option<CancellationToken>,
 }
 
@@ -59,7 +57,6 @@ impl DownloadRequest {
             url,
             protocol: ProtocolSelection::Auto,
             sources: Vec::new(),
-            cache: None,
             cancel: None,
         }
     }
@@ -76,11 +73,6 @@ impl DownloadRequest {
 
     pub fn with_cancel(mut self, cancel: CancellationToken) -> Self {
         self.cancel = Some(cancel);
-        self
-    }
-
-    pub fn with_cache(mut self, cache: Arc<CacheManager>) -> Self {
-        self.cache = Some(cache);
         self
     }
 
@@ -332,7 +324,6 @@ pub enum DownloadEvent {
     ResourceFinished {
         resource: ResourceId,
         bytes: u64,
-        from_cache: bool,
     },
     RetryScheduled {
         resource: Option<ResourceId>,
@@ -458,7 +449,6 @@ struct CachedClientPools {
 
 pub struct MesioDownloader {
     config: MesioConfig,
-    cache: Option<Arc<CacheManager>>,
     rate_limiter: Arc<RateLimiter>,
     clients: Mutex<CachedClientPools>,
 }
@@ -467,15 +457,9 @@ impl MesioDownloader {
     pub fn new(config: MesioConfig) -> Self {
         Self {
             config,
-            cache: None,
             rate_limiter: Arc::new(RateLimiter::default()),
             clients: Mutex::new(CachedClientPools::default()),
         }
-    }
-
-    pub fn with_cache(mut self, cache: Arc<CacheManager>) -> Self {
-        self.cache = Some(cache);
-        self
     }
 
     fn hls_clients(&self) -> Result<Arc<ClientPool>, DownloadError> {
@@ -555,10 +539,8 @@ impl MesioDownloader {
 
     pub async fn start(
         &self,
-        mut request: DownloadRequest,
+        request: DownloadRequest,
     ) -> Result<DownloaderSession, DownloadError> {
-        self.apply_defaults(&mut request);
-
         let protocol = match &request.protocol {
             ProtocolSelection::Auto => Self::detect_protocol(request.url.as_str())?,
             ProtocolSelection::Hls(_) => Protocol::Hls,
@@ -577,7 +559,6 @@ impl MesioDownloader {
         &self,
         mut request: DownloadRequest,
     ) -> Result<DownloadSession<hls::HlsData>, DownloadError> {
-        self.apply_defaults(&mut request);
         if matches!(request.protocol, ProtocolSelection::Auto) {
             request.protocol = ProtocolSelection::Hls(Default::default());
         }
@@ -600,7 +581,6 @@ impl MesioDownloader {
         &self,
         mut request: DownloadRequest,
     ) -> Result<DownloadSession<hls::HlsData>, DownloadError> {
-        self.apply_defaults(&mut request);
         if matches!(request.protocol, ProtocolSelection::Auto) {
             request.protocol = ProtocolSelection::Dash(Default::default());
         }
@@ -626,7 +606,6 @@ impl MesioDownloader {
         &self,
         mut request: DownloadRequest,
     ) -> Result<DownloadSession<flv::data::FlvData>, DownloadError> {
-        self.apply_defaults(&mut request);
         if matches!(request.protocol, ProtocolSelection::Auto) {
             request.protocol = ProtocolSelection::Flv;
         }
@@ -642,12 +621,6 @@ impl MesioDownloader {
             return wrap_flv_source_session(session, source);
         }
         Ok(session)
-    }
-
-    fn apply_defaults(&self, request: &mut DownloadRequest) {
-        if request.cache.is_none() {
-            request.cache = self.cache.clone();
-        }
     }
 
     fn select_initial_source(
@@ -690,7 +663,6 @@ impl MesioDownloader {
         let (events, event_stream) = EventSink::channel(event_capacity);
         let dropped_counter = events.dropped_counter();
         let (item_tx, item_rx) = mpsc::channel(32);
-        let request_cache = request.cache.clone();
         let active_metrics = Arc::new(Mutex::new(None));
         let lifecycle_token = session_token.clone();
         let events_for_task = events.clone();
@@ -701,7 +673,6 @@ impl MesioDownloader {
                 name,
                 make_engine,
                 request,
-                request_cache,
                 lifecycle_token,
                 events_for_task,
                 item_tx,
@@ -896,7 +867,6 @@ async fn run_source_failover<E, F>(
     name: &'static str,
     make_engine: F,
     request: DownloadRequest,
-    request_cache: Option<Arc<CacheManager>>,
     token: CancellationToken,
     events: EventSink,
     item_tx: mpsc::Sender<Result<HlsData, DownloadError>>,
@@ -920,7 +890,7 @@ where
         attempted: HashSet::new(),
         delivered_media: false,
     };
-    match run_attempts(&mut failover, make_engine, request, request_cache).await {
+    match run_attempts(&mut failover, make_engine, request).await {
         DownloadTerminal::Cancelled if failover.item_tx.is_closed() => {
             DownloadTerminal::DownstreamClosed
         }
@@ -932,7 +902,6 @@ async fn run_attempts<E, F>(
     failover: &mut Failover,
     make_engine: F,
     request: DownloadRequest,
-    request_cache: Option<Arc<CacheManager>>,
 ) -> DownloadTerminal
 where
     E: MediaEngine<Item = HlsData>,
@@ -987,7 +956,6 @@ where
         let mut attempt_request = request.clone();
         attempt_request.url = selected.url.clone();
         attempt_request.sources.clear();
-        attempt_request.cache = request_cache.clone();
         attempt_request.cancel = Some(failover.token.clone());
 
         let downloader = match make_engine() {
@@ -1226,7 +1194,6 @@ mod tests {
                 })
             },
             request,
-            None,
             token.clone(),
             events,
             item_tx,
@@ -1340,7 +1307,6 @@ mod tests {
                 url: Arc::from("https://example.test/live.m3u8"),
             },
             bytes: 1,
-            from_cache: false,
         });
 
         assert!(matches!(

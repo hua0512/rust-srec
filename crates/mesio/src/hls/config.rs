@@ -17,7 +17,6 @@ pub struct HlsConfig {
     pub scheduler: SegmentSchedulerConfig,
     pub fetcher: SegmentFetcherConfig,
     pub decryption: HlsDecryptionConfig,
-    pub cache: HlsCacheConfig,
     pub output: SegmentOutputConfig,
     /// Scheduler-reactor budgets. Segment retry settings live in `fetcher`.
     pub engine: SegmentEngineConfig,
@@ -130,24 +129,6 @@ impl Default for HlsDecryptionConfig {
             key_cache_ttl: Duration::from_secs(60 * 60),
             key_cache_max_entries: 64,
             offload_decryption_to_cpu_pool: true,
-        }
-    }
-}
-
-// --- Cache Configuration ---
-#[derive(Debug, Clone)]
-pub struct HlsCacheConfig {
-    /// TTL for cached playlists.
-    pub playlist_ttl: Duration,
-    /// TTL for cached processed (decrypted) segments.
-    pub segment_ttl: Duration,
-}
-
-impl Default for HlsCacheConfig {
-    fn default() -> Self {
-        Self {
-            playlist_ttl: Duration::from_secs(60),
-            segment_ttl: Duration::from_secs(60),
         }
     }
 }

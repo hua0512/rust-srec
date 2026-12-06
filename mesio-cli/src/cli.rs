@@ -294,7 +294,7 @@ pub struct CliArgs {
     )]
     pub hls_segment_retry_deadline: String,
 
-    /// Enable HLS playlist caching
+    /// Deprecated no-op retained for CLI compatibility.
     #[arg(
         long,
         action = ArgAction::Set,
@@ -302,7 +302,7 @@ pub struct CliArgs {
         require_equals = true,
         default_value_t = true,
         default_missing_value = "true",
-        help = "Enable caching of HLS playlists to reduce redundant downloads (disable with --hls-cache-playlists=false)"
+        hide = true
     )]
     pub hls_cache_playlists: bool,
 
@@ -666,17 +666,10 @@ mod tests {
     #[test]
     fn default_on_flags_can_be_turned_off_without_swallowing_the_url() {
         let defaults = parse(&[]).unwrap();
-        assert!(
-            defaults.keyframe_index && defaults.use_system_proxy && defaults.hls_cache_playlists
-        );
+        assert!(defaults.keyframe_index && defaults.use_system_proxy);
 
-        let off = parse(&[
-            "--keyframe-index=false",
-            "--use-system-proxy=false",
-            "--hls-cache-playlists=false",
-        ])
-        .unwrap();
-        assert!(!off.keyframe_index && !off.use_system_proxy && !off.hls_cache_playlists);
+        let off = parse(&["--keyframe-index=false", "--use-system-proxy=false"]).unwrap();
+        assert!(!off.keyframe_index && !off.use_system_proxy);
 
         // A bare flag stays a switch: the URL after `-k` is still the input.
         let bare = parse(&["-k"]).unwrap();

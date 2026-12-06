@@ -818,7 +818,6 @@ Use zero-copy where it has a measurable payoff: media payload bytes.
 Rules:
 
 - HTTP response bodies should become `Bytes`.
-- Cache get/put should use `Bytes` handles.
 - Scheduler, processor, assembler, and output channels should move payload structs containing `Bytes`.
 - Reorder buffers should store payload handles, not copied buffers.
 - Metadata should use simple owned or shared types (`Arc<str>`, `Arc<Url>`, typed keys).
@@ -1280,10 +1279,8 @@ waits for a crypto slot:
   released when the payload is wrapped. At peak, an encrypted segment holds its input
   under download bytes and its (reserved) output under processing bytes
   simultaneously, so both are counted. The processing reservation is held by the
-  fetch-and-process future *through the post-decrypt cache write* and dropped
-  only after wrap — releasing at decrypt return would leave the decrypted bytes
-  resident but uncharged across a potentially slow disk-cache write. On the clear
-  path the download reservation plays the same role, held until wrap.
+  fetch-and-process future until wrap, not released at decrypt return. On the
+  clear path the download reservation plays the same role, held until wrap.
 - `max_pending_payload_bytes` covers the wrapped payload from when it enters the
   reactor's `pending` buffer until the permit-send downstream.
 - `buffer_limits.max_bytes` covers a payload from when the assembler buffers it
@@ -1511,7 +1508,7 @@ Two channels report on a session, and they are kept separate:
 
 - `PerformanceMetrics` (`segment_engine/metrics.rs`): lossless atomic counters —
   segment downloads, bytes and latency, download errors, decryptions (count, bytes,
-  time), cache hits/misses, prefetch initiated/used. `DownloadHandle::metrics()`
+  time), prefetch initiated/used. `DownloadHandle::metrics()`
   returns a `MetricsSnapshot`; `output.metrics_enabled` gates collection.
 - `DownloadEvent`s: best-effort telemetry derived at the same call sites —
   resource start/progress/finish for playlists, segments and keys,
@@ -1566,7 +1563,7 @@ The engine guarantees the following; the integration harness and unit tests chec
 - An fMP4 init that terminally fails (including before any media payload) never causes a permanent gated stall: dependent media is skipped as a visible gap.
 - A rotated init segment is emitted before the media that depends on it, even when that media completes before the rotated init arrives.
 - A media-sequence reset (window regressing far below the planned watermark) terminates the stream with an error, never a silent download-and-discard loop and never a clean `StreamEnded`. A small backward step (stale CDN edge) plans nothing and waits, without manufacturing a `missing` range over already-decided MSNs.
-- The decrypted payload of an encrypted segment stays charged to a byte budget continuously until the payload is wrapped, with no uncounted window across the post-decrypt cache write.
+- The decrypted payload of an encrypted segment stays charged to a byte budget continuously until the payload is wrapped.
 - A reorder buffer at a `buffer_limits` cap forces the gap-skip decision immediately instead of waiting at the cap (except for a VOD stream that waits for every segment); a late completion for a skipped MSN is rejected as stale.
 - The client event channel has a single producer: playlist-level events (`PlaylistRefreshed`, `EndlistEncountered`) reach the consumer via `AssemblerInput::Notice` through the assembler, never directly from the watcher.
 - Concurrent fetch-and-process futures needing the same decryption key issue one key fetch (single-flight by `key_identity_uri`).

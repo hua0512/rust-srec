@@ -27,7 +27,7 @@ Design doc: `docs/HLS_ENGINE_ARCHITECTURE.md` (segment engine; read before chang
 - `hls/`: playlist watcher and planner in `engine/`, AES decryption, platform quirks (`twitch_processor.rs`, `soop_processor.rs`).
 - `dash/`: `manifest/` is pure MPD parsing/resolution with no I/O (`parse.rs`, `resolve.rs`, `timeline.rs`, `template.rs`, `clock.rs`); `watcher.rs` refreshes MPDs; `planner.rs` picks segments per track; `mux.rs` muxes video and audio into one fMP4 stream emitted as `hls::HlsData`.
 - `flv/`: FLV HTTP downloader.
-- `cache/`, `rate_limit.rs`, `redact.rs`: caching, rate limiting, URL/secret redaction for logs (proxy routing uses `proxy-target`).
+- `rate_limit.rs`, `redact.rs`: rate limiting, URL/secret redaction for logs (proxy routing uses `proxy-target`).
 - Tests: `tests/hls_engine.rs`, `tests/dash_engine.rs`, `tests/dash_manifest.rs` with local fixtures.
 
 Design decisions (ask before reversing):

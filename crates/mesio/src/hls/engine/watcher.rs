@@ -343,7 +343,6 @@ impl PlaylistWatcher {
             DownloadEvent::ResourceFinished {
                 resource,
                 bytes: playlist_bytes.len() as u64,
-                from_cache: false,
             },
         );
 

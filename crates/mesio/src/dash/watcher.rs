@@ -253,7 +253,6 @@ impl MpdFetcher {
         self.emit(DownloadEvent::ResourceFinished {
             resource,
             bytes: body.len() as u64,
-            from_cache: false,
         });
 
         let manifest = match previous {

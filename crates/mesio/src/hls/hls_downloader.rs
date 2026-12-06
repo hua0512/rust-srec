@@ -69,7 +69,6 @@ impl HlsDownloader {
             request.url.to_string(),
             config,
             Arc::clone(&self.clients),
-            request.cache,
             engine_token.clone(),
             Some(events.clone()),
         )

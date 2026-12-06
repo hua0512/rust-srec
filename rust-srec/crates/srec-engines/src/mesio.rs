@@ -83,8 +83,7 @@ pub(super) fn classify_download_error(err: &DownloadError) -> DownloadFailureKin
             }
         }
         DownloadError::Cancelled => DownloadFailureKind::Cancelled,
-        DownloadError::Cache { .. }
-        | DownloadError::Playlist { .. }
+        DownloadError::Playlist { .. }
         | DownloadError::Manifest { .. }
         | DownloadError::Internal { .. } => DownloadFailureKind::Network,
     }
