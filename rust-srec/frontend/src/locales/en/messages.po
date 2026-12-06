@@ -1097,7 +1097,7 @@ msgstr "Action required"
 msgid "Actions"
 msgstr "Actions"
 
-#: src/components/config/license/license-panel.tsx:654
+#: src/components/config/license/license-panel.tsx:656
 msgid "Activate license"
 msgstr "Activate license"
 
@@ -1118,7 +1118,7 @@ msgctxt "kpi-status"
 msgid "Active"
 msgstr "Active"
 
-#: src/components/config/license/license-panel.tsx:103
+#: src/components/config/license/license-panel.tsx:105
 msgctxt "license-status"
 msgid "Active"
 msgstr "Active"
@@ -1739,7 +1739,7 @@ msgstr "API key revoked"
 msgid "API Keys"
 msgstr "API Keys"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:105
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:108
 msgid "API protocol to use for live stream extraction. WUP is the standard protocol for the PC app. Note that WUP and MP only work with numeric room IDs."
 msgstr "API protocol to use for live stream extraction. WUP is the standard protocol for the PC app. Note that WUP and MP only work with numeric room IDs."
 
@@ -1902,12 +1902,12 @@ msgstr "Arguments require program mode"
 msgid "Artist"
 msgstr "Artist"
 
-#: src/components/config/license/license-panel.tsx:836
+#: src/components/config/license/license-panel.tsx:838
 msgctxt "license-network-route"
 msgid "Asia"
 msgstr "Asia"
 
-#: src/components/config/license/license-panel.tsx:828
+#: src/components/config/license/license-panel.tsx:830
 msgid "Asia route is not available yet"
 msgstr "Asia route is not available yet"
 
@@ -2084,7 +2084,7 @@ msgstr "Authorize in your browser using the link below, then return here and con
 msgid "Auto"
 msgstr "Auto"
 
-#: src/components/config/license/license-panel.tsx:807
+#: src/components/config/license/license-panel.tsx:809
 msgctxt "license-network-route"
 msgid "Auto"
 msgstr "Auto"
@@ -2422,6 +2422,7 @@ msgstr "Basic settings for the streamer."
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:141
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:156
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:178
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:209
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:134
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:47
 msgid "Batch Detection"
@@ -2693,7 +2694,7 @@ msgstr "Build reusable post-processing steps"
 msgid "Build with setup wizard"
 msgstr "Build with setup wizard"
 
-#: src/components/config/license/license-panel.tsx:691
+#: src/components/config/license/license-panel.tsx:693
 msgid "Builds released up to this date keep working"
 msgstr "Builds released up to this date keep working"
 
@@ -3074,6 +3075,10 @@ msgstr "Check the status and versions of local recording and media tools."
 msgid "Check this streamer and record when it goes live."
 msgstr "Check this streamer and record when it goes live."
 
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:212
+msgid "Check up to 100 streamers in one request after an initial individual check."
+msgstr "Check up to 100 streamers in one request after an initial individual check."
+
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:158
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:136
 msgid "Check up to 100 streamers in one request and skip the individual check of those still offline. Uses fewer requests, but a stream start can be noticed up to a quarter of the check interval later."
@@ -3290,11 +3295,11 @@ msgstr "Click Back up now above to upload your first encrypted snapshot."
 msgid "Click to add. You can reorder steps in the editor."
 msgstr "Click to add. You can reorder steps in the editor."
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:148
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:151
 msgid "Client platform type used for stream authentication signing. Different platforms use different signing methods."
 msgstr "Client platform type used for stream authentication signing. Different platforms use different signing methods."
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:121
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:124
 msgid "Client Type (ctype)"
 msgstr "Client Type (ctype)"
 
@@ -3400,7 +3405,7 @@ msgstr "Cloud backups paused in offline mode"
 msgid "Cloud backups unlocked on this device"
 msgstr "Cloud backups unlocked on this device"
 
-#: src/components/config/license/license-panel.tsx:698
+#: src/components/config/license/license-panel.tsx:700
 msgid "Cloud features active until"
 msgstr "Cloud features active until"
 
@@ -4739,8 +4744,8 @@ msgstr "Decrypt on Worker Threads"
 msgid "default"
 msgstr "default"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:87
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:140
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:90
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:143
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:72
 #: src/components/pipeline/presets/processors/video-encoding.ts:66
 #: src/components/pipeline/presets/processors/video-encoding.ts:82
@@ -6293,7 +6298,7 @@ msgstr "Enter your existing sync passphrase"
 msgid "Enter your username"
 msgstr "Enter your username"
 
-#: src/components/config/license/license-panel.tsx:157
+#: src/components/config/license/license-panel.tsx:159
 msgctxt "license-source"
 msgid "Environment variable"
 msgstr "Environment variable"
@@ -6594,7 +6599,7 @@ msgstr "Extract MP3"
 msgid "Extract MP3 audio"
 msgstr "Extract MP3 audio"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:72
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:75
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:57
 msgid "Extraction API Mode"
 msgstr "Extraction API Mode"
@@ -6894,8 +6899,8 @@ msgstr "Failed to load global settings"
 msgid "Failed to load jobs"
 msgstr "Failed to load jobs"
 
-#: src/components/config/license/license-panel.tsx:290
-#: src/components/config/license/license-panel.tsx:333
+#: src/components/config/license/license-panel.tsx:292
+#: src/components/config/license/license-panel.tsx:335
 msgid "Failed to load license status"
 msgstr "Failed to load license status"
 
@@ -6999,7 +7004,7 @@ msgstr "Failed to query aliyunpan status."
 msgid "Failed to query BaiduPCS-Go status."
 msgstr "Failed to query BaiduPCS-Go status."
 
-#: src/components/config/license/license-panel.tsx:403
+#: src/components/config/license/license-panel.tsx:405
 msgid "Failed to read license file"
 msgstr "Failed to read license file"
 
@@ -7011,7 +7016,7 @@ msgstr "Failed to read recovery key file"
 msgid "Failed to reconnect"
 msgstr "Failed to reconnect"
 
-#: src/components/config/license/license-panel.tsx:264
+#: src/components/config/license/license-panel.tsx:266
 msgid "Failed to remove license"
 msgstr "Failed to remove license"
 
@@ -7125,7 +7130,7 @@ msgstr "Failed to update filter"
 msgid "Failed to update launch at login setting"
 msgstr "Failed to update launch at login setting"
 
-#: src/components/config/license/license-panel.tsx:239
+#: src/components/config/license/license-panel.tsx:241
 msgid "Failed to update license"
 msgstr "Failed to update license"
 
@@ -7133,7 +7138,7 @@ msgstr "Failed to update license"
 msgid "Failed to update logging configuration"
 msgstr "Failed to update logging configuration"
 
-#: src/components/config/license/license-panel.tsx:251
+#: src/components/config/license/license-panel.tsx:253
 msgid "Failed to update network route"
 msgstr "Failed to update network route"
 
@@ -7602,7 +7607,7 @@ msgid "Force Mobile API"
 msgstr "Force Mobile API"
 
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:50
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:172
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:175
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:100
 msgid "Force Origin Quality"
 msgstr "Force Origin Quality"
@@ -7612,7 +7617,7 @@ msgstr "Force Origin Quality"
 msgid "Force overwrite if output exists"
 msgstr "Force overwrite if output exists"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:174
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:177
 msgid "Force requesting the highest origin quality available (Direct stream)."
 msgstr "Force requesting the highest origin quality available (Direct stream)."
 
@@ -7873,7 +7878,7 @@ msgstr "Gift items"
 msgid "Global"
 msgstr "Global"
 
-#: src/components/config/license/license-panel.tsx:822
+#: src/components/config/license/license-panel.tsx:824
 msgctxt "license-network-route"
 msgid "Global"
 msgstr "Global"
@@ -8422,6 +8427,10 @@ msgstr "HTTP/2 protocol"
 msgid "https://twitch.tv/..."
 msgstr "https://twitch.tv/..."
 
+#: src/components/config/license/license-panel.tsx:85
+msgid "Huya Batch Detection"
+msgstr "Huya Batch Detection"
+
 #: src/components/config/backup/cloud-backup-dialogs.tsx:248
 msgid "I have saved this recovery key in a safe place and understand it will not be shown again."
 msgstr "I have saved this recovery key in a safe place and understand it will not be shown again."
@@ -8568,11 +8577,11 @@ msgstr "Include original files in outputs"
 msgid "Include Recording Metadata"
 msgstr "Include Recording Metadata"
 
-#: src/components/config/license/license-panel.tsx:747
+#: src/components/config/license/license-panel.tsx:749
 msgid "Included features"
 msgstr "Included features"
 
-#: src/components/config/license/license-panel.tsx:707
+#: src/components/config/license/license-panel.tsx:709
 msgid "Includes 7-day grace window"
 msgstr "Includes 7-day grace window"
 
@@ -8710,7 +8719,7 @@ msgstr "Interval between checks to see if a streamer is live."
 msgid "Interval between offline checks."
 msgstr "Interval between offline checks."
 
-#: src/components/config/license/license-panel.tsx:134
+#: src/components/config/license/license-panel.tsx:136
 msgctxt "license-status"
 msgid "Invalid"
 msgstr "Invalid"
@@ -8999,7 +9008,7 @@ msgstr "Label"
 msgid "Language"
 msgstr "Language"
 
-#: src/components/config/license/license-panel.tsx:705
+#: src/components/config/license/license-panel.tsx:707
 msgid "Lapsed · read-only backup recovery only"
 msgstr "Lapsed · read-only backup recovery only"
 
@@ -9057,7 +9066,7 @@ msgstr "Last used"
 msgid "Last: {lastBackupExact}"
 msgstr "Last: {lastBackupExact}"
 
-#: src/components/config/license/license-panel.tsx:732
+#: src/components/config/license/license-panel.tsx:734
 msgid "Last: {refreshedAt}"
 msgstr "Last: {refreshedAt}"
 
@@ -9166,35 +9175,35 @@ msgstr "Level"
 msgid "level {level}"
 msgstr "level {level}"
 
-#: src/components/config/license/license-panel.tsx:308
-#: src/components/config/license/license-panel.tsx:465
+#: src/components/config/license/license-panel.tsx:310
+#: src/components/config/license/license-panel.tsx:467
 #: src/components/layout/site-header.tsx:68
 #: src/components/sidebar/settings-menu.tsx:120
 msgid "License"
 msgstr "License"
 
-#: src/components/config/license/license-panel.tsx:582
+#: src/components/config/license/license-panel.tsx:584
 msgid "License change rejected"
 msgstr "License change rejected"
 
-#: src/components/config/license/license-panel.tsx:311
+#: src/components/config/license/license-panel.tsx:313
 msgid "License management is not enabled on this server instance."
 msgstr "License management is not enabled on this server instance."
 
-#: src/components/config/license/license-panel.tsx:261
+#: src/components/config/license/license-panel.tsx:263
 msgid "License removed"
 msgstr "License removed"
 
-#: src/components/config/license/license-panel.tsx:600
-#: src/components/config/license/license-panel.tsx:624
+#: src/components/config/license/license-panel.tsx:602
+#: src/components/config/license/license-panel.tsx:626
 msgid "License token"
 msgstr "License token"
 
-#: src/components/config/license/license-panel.tsx:401
+#: src/components/config/license/license-panel.tsx:403
 msgid "License token loaded from file"
 msgstr "License token loaded from file"
 
-#: src/components/config/license/license-panel.tsx:236
+#: src/components/config/license/license-panel.tsx:238
 msgid "License updated"
 msgstr "License updated"
 
@@ -9351,7 +9360,7 @@ msgstr "Live Start Position"
 msgid "Live Stream Full Archive"
 msgstr "Live Stream Full Archive"
 
-#: src/components/config/license/license-panel.tsx:618
+#: src/components/config/license/license-panel.tsx:620
 msgctxt "license"
 msgid "Load .key file"
 msgstr "Load .key file"
@@ -9619,7 +9628,7 @@ msgstr "Maintenance"
 msgid "Manage accounts"
 msgstr "Manage accounts"
 
-#: src/components/config/license/license-panel.tsx:534
+#: src/components/config/license/license-panel.tsx:536
 msgctxt "license"
 msgid "Manage key"
 msgstr "Manage key"
@@ -9648,7 +9657,7 @@ msgstr "Manage where system notifications are sent"
 msgid "Manage your monitored channels and downloads"
 msgstr "Manage your monitored channels and downloads"
 
-#: src/components/config/license/license-panel.tsx:565
+#: src/components/config/license/license-panel.tsx:567
 msgid "Managed by environment variable"
 msgstr "Managed by environment variable"
 
@@ -10185,7 +10194,7 @@ msgstr "Moved {label} to position {0} in {1}."
 msgid "Moved step to {0}."
 msgstr "Moved step to {0}."
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:91
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:94
 msgid "MP"
 msgstr "MP"
 
@@ -10363,12 +10372,12 @@ msgstr "Network & Infrastructure"
 msgid "Network & System"
 msgstr "Network & System"
 
-#: src/components/config/license/license-panel.tsx:778
-#: src/components/config/license/license-panel.tsx:791
+#: src/components/config/license/license-panel.tsx:780
+#: src/components/config/license/license-panel.tsx:793
 msgid "Network route"
 msgstr "Network route"
 
-#: src/components/config/license/license-panel.tsx:248
+#: src/components/config/license/license-panel.tsx:250
 msgid "Network route updated"
 msgstr "Network route updated"
 
@@ -10618,7 +10627,7 @@ msgstr "No keyframe arrived in time, so no safe cut boundary was found. Recordin
 msgid "No keywords set"
 msgstr "No keywords set"
 
-#: src/components/config/license/license-panel.tsx:140
+#: src/components/config/license/license-panel.tsx:142
 msgctxt "license-status"
 msgid "No license"
 msgstr "No license"
@@ -11052,7 +11061,7 @@ msgstr "Not installed"
 msgid "Not logged in"
 msgstr "Not logged in"
 
-#: src/components/config/license/license-panel.tsx:734
+#: src/components/config/license/license-panel.tsx:736
 msgctxt "license-verification"
 msgid "Not refreshed yet"
 msgstr "Not refreshed yet"
@@ -11202,8 +11211,8 @@ msgstr "Number of days to keep completed, failed, or cancelled jobs and workflow
 msgid "Number of days to keep the notification event log. Set to 0 to retain events indefinitely."
 msgstr "Number of days to keep the notification event log. Set to 0 to retain events indefinitely."
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:93
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:99
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:96
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:102
 msgid "Numeric Room IDs Only"
 msgstr "Numeric Room IDs Only"
 
@@ -11305,15 +11314,15 @@ msgstr "Offline Detection Count"
 msgid "Offline license mode is active, so no remote cloud backup requests will be sent. You can continue using local JSON export and import below."
 msgstr "Offline license mode is active, so no remote cloud backup requests will be sent. You can continue using local JSON export and import below."
 
-#: src/components/config/license/license-panel.tsx:552
+#: src/components/config/license/license-panel.tsx:554
 msgid "Offline license mode is active. Automatic license refresh and cloud features are paused while local signed features continue working normally."
 msgstr "Offline license mode is active. Automatic license refresh and cloud features are paused while local signed features continue working normally."
 
-#: src/components/config/license/license-panel.tsx:549
+#: src/components/config/license/license-panel.tsx:551
 msgid "Offline mode"
 msgstr "Offline mode"
 
-#: src/components/config/license/license-panel.tsx:725
+#: src/components/config/license/license-panel.tsx:727
 msgctxt "license-verification"
 msgid "Offline mode"
 msgstr "Offline mode"
@@ -11372,7 +11381,7 @@ msgstr "Ongoing"
 msgid "Online"
 msgstr "Online"
 
-#: src/components/config/license/license-panel.tsx:727
+#: src/components/config/license/license-panel.tsx:729
 msgctxt "license-verification"
 msgid "Online refresh"
 msgstr "Online refresh"
@@ -11957,7 +11966,7 @@ msgstr "Past"
 msgid "Paste a channel link. Everything else can wait."
 msgstr "Paste a channel link. Everything else can wait."
 
-#: src/components/config/license/license-panel.tsx:490
+#: src/components/config/license/license-panel.tsx:492
 msgid "Paste a license token below to activate licensed server features."
 msgstr "Paste a license token below to activate licensed server features."
 
@@ -11977,7 +11986,7 @@ msgstr "Paste cookies"
 msgid "Paste your CSS theme below. Include both <0>:root</0> (light mode) and <1>.dark</1> (dark mode) sections with CSS variables like <2>--primary</2>, <3>--background</3>, etc. The theme will automatically switch between light and dark modes."
 msgstr "Paste your CSS theme below. Include both <0>:root</0> (light mode) and <1>.dark</1> (dark mode) sections with CSS variables like <2>--primary</2>, <3>--background</3>, etc. The theme will automatically switch between light and dark modes."
 
-#: src/components/config/license/license-panel.tsx:635
+#: src/components/config/license/license-panel.tsx:637
 msgid "Paste your license token"
 msgstr "Paste your license token"
 
@@ -12496,7 +12505,7 @@ msgstr "Preferred Qualities"
 msgid "Preferred Quality (QN)"
 msgstr "Preferred Quality (QN)"
 
-#: src/components/config/license/license-panel.tsx:781
+#: src/components/config/license/license-panel.tsx:783
 msgid "Preferred route used by the server when verifying or refreshing the license."
 msgstr "Preferred route used by the server when verifying or refreshing the license."
 
@@ -12771,7 +12780,7 @@ msgstr "Protected"
 msgid "Protection Settings"
 msgstr "Protection Settings"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:62
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:65
 msgid "Protocol Settings"
 msgstr "Protocol Settings"
 
@@ -12847,7 +12856,7 @@ msgstr "Quality (qscale)"
 msgid "Quality Rate"
 msgstr "Quality Rate"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:162
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:165
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:75
 msgid "Quality Settings"
 msgstr "Quality Settings"
@@ -13371,7 +13380,7 @@ msgid "Remote rust-srec server"
 msgstr "Remote rust-srec server"
 
 #: src/components/config/engines/forms/setting-fields.tsx:1022
-#: src/components/config/license/license-panel.tsx:872
+#: src/components/config/license/license-panel.tsx:874
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:164
 msgid "Remove"
 msgstr "Remove"
@@ -13429,11 +13438,11 @@ msgstr "Remove header"
 msgid "Remove Input on Success"
 msgstr "Remove Input on Success"
 
-#: src/components/config/license/license-panel.tsx:668
+#: src/components/config/license/license-panel.tsx:670
 msgid "Remove license"
 msgstr "Remove license"
 
-#: src/components/config/license/license-panel.tsx:865
+#: src/components/config/license/license-panel.tsx:867
 msgid "Remove license?"
 msgstr "Remove license?"
 
@@ -13514,7 +13523,7 @@ msgstr "Removes outputs from the library but keeps their files on disk. Once a r
 msgid "Removes redundant headers that can make players stutter."
 msgstr "Removes redundant headers that can make players stutter."
 
-#: src/components/config/license/license-panel.tsx:867
+#: src/components/config/license/license-panel.tsx:869
 msgid "Removing the license will immediately disable licensed features on this server until another license is activated."
 msgstr "Removing the license will immediately disable licensed features on this server until another license is activated."
 
@@ -13572,7 +13581,7 @@ msgstr "renewal due"
 msgid "Renewal required"
 msgstr "Renewal required"
 
-#: src/components/config/license/license-panel.tsx:689
+#: src/components/config/license/license-panel.tsx:691
 msgid "Renewal required for newer builds"
 msgstr "Renewal required for newer builds"
 
@@ -13616,7 +13625,7 @@ msgstr "Replace credentials"
 msgid "Replace destination files if they exist"
 msgstr "Replace destination files if they exist"
 
-#: src/components/config/license/license-panel.tsx:652
+#: src/components/config/license/license-panel.tsx:654
 msgid "Replace license"
 msgstr "Replace license"
 
@@ -13704,6 +13713,7 @@ msgid "Requires \"Record Danmu\" to be enabled."
 msgstr "Requires \"Record Danmu\" to be enabled."
 
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:188
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:219
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:57
 msgid "Requires a Premium backend."
 msgstr "Requires a Premium backend."
@@ -13963,7 +13973,7 @@ msgstr "Revoke API key?"
 msgid "Revoked"
 msgstr "Revoked"
 
-#: src/components/config/license/license-panel.tsx:125
+#: src/components/config/license/license-panel.tsx:127
 msgctxt "license-status"
 msgid "Revoked"
 msgstr "Revoked"
@@ -14278,7 +14288,7 @@ msgstr "Saved as {normalized}"
 msgid "Saved headers ({0}) will be reused."
 msgstr "Saved headers ({0}) will be reused."
 
-#: src/components/config/license/license-panel.tsx:167
+#: src/components/config/license/license-panel.tsx:169
 msgctxt "license-source"
 msgid "Saved on server"
 msgstr "Saved on server"
@@ -14338,7 +14348,7 @@ msgstr "Saving changes here applies to every pipeline referencing this workflow.
 msgid "Saving..."
 msgstr "Saving..."
 
-#: src/components/config/license/license-panel.tsx:649
+#: src/components/config/license/license-panel.tsx:651
 #: src/components/credentials/account-row.tsx:71
 msgid "Saving…"
 msgstr "Saving…"
@@ -14629,7 +14639,7 @@ msgstr "Select All"
 msgid "Select an engine"
 msgstr "Select an engine"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:80
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:83
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:65
 msgid "Select API Mode"
 msgstr "Select API Mode"
@@ -14650,7 +14660,7 @@ msgstr "Select categories to filter out before track layout."
 msgid "Select category"
 msgstr "Select category"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:130
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:133
 msgid "Select Client Type"
 msgstr "Select Client Type"
 
@@ -14789,7 +14799,7 @@ msgstr "Selected by"
 msgid "Selected file is not valid JSON"
 msgstr "Selected file is not valid JSON"
 
-#: src/components/config/license/license-panel.tsx:390
+#: src/components/config/license/license-panel.tsx:392
 msgid "Selected file is too large for a license token"
 msgstr "Selected file is too large for a license token"
 
@@ -14797,7 +14807,7 @@ msgstr "Selected file is too large for a license token"
 msgid "Selected file is too large for a recovery key"
 msgstr "Selected file is too large for a recovery key"
 
-#: src/components/config/license/license-panel.tsx:396
+#: src/components/config/license/license-panel.tsx:398
 msgid "Selected license file is empty"
 msgstr "Selected license file is empty"
 
@@ -15124,11 +15134,11 @@ msgstr "Sign-in succeeded, but the browser did not save the session cookie. Use 
 msgid "Signature"
 msgstr "Signature"
 
-#: src/components/config/license/license-panel.tsx:519
+#: src/components/config/license/license-panel.tsx:521
 msgid "Signature verified locally"
 msgstr "Signature verified locally"
 
-#: src/components/config/license/license-panel.tsx:515
+#: src/components/config/license/license-panel.tsx:517
 msgid "Signature verified locally · Last refreshed {refreshedAt}"
 msgstr "Signature verified locally · Last refreshed {refreshedAt}"
 
@@ -15325,7 +15335,7 @@ msgstr "Some setups may be doing nothing"
 msgid "Something went wrong!"
 msgstr "Something went wrong!"
 
-#: src/components/config/license/license-panel.tsx:841
+#: src/components/config/license/license-panel.tsx:843
 msgctxt "license-network-route"
 msgid "Soon"
 msgstr "Soon"
@@ -15533,6 +15543,7 @@ msgstr "Status"
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:136
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:151
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:159
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:190
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:129
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:28
 msgid "Status Checks"
@@ -16358,7 +16369,7 @@ msgstr "The smallest picture is used when none fits."
 msgid "The step's file filter leaves it out."
 msgstr "The step's file filter leaves it out."
 
-#: src/components/config/license/license-panel.tsx:500
+#: src/components/config/license/license-panel.tsx:502
 msgid "The stored license token failed signature verification. Paste a valid token to replace it."
 msgstr "The stored license token failed signature verification. Paste a valid token to replace it."
 
@@ -16474,7 +16485,7 @@ msgstr "This action does not work on this kind of file."
 msgid "This address uses http://, so your password and sign-in tokens are sent unencrypted."
 msgstr "This address uses http://, so your password and sign-in tokens are sent unencrypted."
 
-#: src/components/config/license/license-panel.tsx:505
+#: src/components/config/license/license-panel.tsx:507
 msgid "This build is newer than your update window. Renew your plan or use an earlier build covered by your license."
 msgstr "This build is newer than your update window. Renew your plan or use an earlier build covered by your license."
 
@@ -16524,11 +16535,11 @@ msgstr "This job has ended, but a file operation it started has not returned. Th
 msgid "This job is a workflow step, so it restarts together with the rest of the workflow."
 msgstr "This job is a workflow step, so it restarts together with the rest of the workflow."
 
-#: src/components/config/license/license-panel.tsx:495
+#: src/components/config/license/license-panel.tsx:497
 msgid "This license has been revoked. Activate a replacement license token to restore licensed features."
 msgstr "This license has been revoked. Activate a replacement license token to restore licensed features."
 
-#: src/components/config/license/license-panel.tsx:568
+#: src/components/config/license/license-panel.tsx:570
 msgid "This license is configured through a server environment variable. License activation and removal are read-only here; update the environment variable and restart the server to make changes."
 msgstr "This license is configured through a server environment variable. License activation and removal are read-only here; update the environment variable and restart the server to make changes."
 
@@ -16589,7 +16600,7 @@ msgstr "This removes the recipe “{0}”. Its stage workflows and any existing 
 msgid "This replaces the wrapped encryption key stored for your account. Existing cloud backups encrypted with the previous key will no longer be decryptable with the new key."
 msgstr "This replaces the wrapped encryption key stored for your account. Existing cloud backups encrypted with the previous key will no longer be decryptable with the new key."
 
-#: src/components/config/license/license-panel.tsx:319
+#: src/components/config/license/license-panel.tsx:321
 msgid "This server does not expose license management endpoints."
 msgstr "This server does not expose license management endpoints."
 
@@ -17346,12 +17357,12 @@ msgstr "Updates"
 msgid "Updates existing items and creates new ones. Nothing is deleted."
 msgstr "Updates existing items and creates new ones. Nothing is deleted."
 
-#: src/components/config/license/license-panel.tsx:116
+#: src/components/config/license/license-panel.tsx:118
 msgctxt "license-status"
 msgid "Updates expired"
 msgstr "Updates expired"
 
-#: src/components/config/license/license-panel.tsx:680
+#: src/components/config/license/license-panel.tsx:682
 msgid "Updates included until"
 msgstr "Updates included until"
 
@@ -17745,15 +17756,15 @@ msgstr "Value"
 msgid "Variant"
 msgstr "Variant"
 
-#: src/components/config/license/license-panel.tsx:714
+#: src/components/config/license/license-panel.tsx:716
 msgid "Verification status"
 msgstr "Verification status"
 
-#: src/components/config/license/license-panel.tsx:510
+#: src/components/config/license/license-panel.tsx:512
 msgid "Verified locally in offline mode — automatic online refresh is paused."
 msgstr "Verified locally in offline mode — automatic online refresh is paused."
 
-#: src/components/config/license/license-panel.tsx:854
+#: src/components/config/license/license-panel.tsx:856
 msgid "Verified locally with signed offline tokens — covered builds keep working even if the verification service is unreachable."
 msgstr "Verified locally with signed offline tokens — covered builds keep working even if the verification service is unreachable."
 
@@ -18009,7 +18020,7 @@ msgstr "Warnings+"
 msgid "Watch"
 msgstr "Watch"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:85
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:88
 msgid "WEB"
 msgstr "WEB"
 
@@ -18090,7 +18101,7 @@ msgstr "Weekdays"
 msgid "Weekends"
 msgstr "Weekends"
 
-#: src/components/config/license/license-panel.tsx:85
+#: src/components/config/license/license-panel.tsx:87
 msgid "Weibo Batch Detection"
 msgstr "Weibo Batch Detection"
 
@@ -18233,7 +18244,7 @@ msgstr "Worst"
 msgid "Write Timeout (ms)"
 msgstr "Write Timeout (ms)"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:97
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:100
 msgid "WUP"
 msgstr "WUP"
 

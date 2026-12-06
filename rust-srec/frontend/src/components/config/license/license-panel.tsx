@@ -81,6 +81,8 @@ function formatFeatureLabel(feature: string, i18n: I18n): string {
       return i18n._(msg`Encrypted Cloud Backup`);
     case 'douyin_batch_detection':
       return i18n._(msg`Douyin Batch Detection`);
+    case 'huya_batch_detection':
+      return i18n._(msg`Huya Batch Detection`);
     case 'weibo_batch_detection':
       return i18n._(msg`Weibo Batch Detection`);
     default:
