@@ -141,7 +141,7 @@ msgid "{0, plural, one {# chat file} other {# chat files}}"
 msgstr "{0, plural, one {# chat file} other {# chat files}}"
 
 #. placeholder {0}: componentSummary.failing.length
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:415
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:725
 msgid "{0, plural, one {# component needs attention} other {# components need attention}}"
 msgstr "{0, plural, one {# component needs attention} other {# components need attention}}"
 
@@ -173,7 +173,7 @@ msgstr "{0, plural, one {# file failed} other {# files failed}}"
 #. placeholder {0}: session.output_count
 #. placeholder {0}: upload.filesTotal
 #: src/components/streamers/card/upload-indicator.tsx:84
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1232
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1683
 msgid "{0, plural, one {# file} other {# files}}"
 msgstr "{0, plural, one {# file} other {# files}}"
 
@@ -234,6 +234,11 @@ msgstr "{0, plural, one {# selected} other {# selected}}"
 msgid "{0, plural, one {# step} other {# steps}}"
 msgstr "{0, plural, one {# step} other {# steps}}"
 
+#. placeholder {0}: summary.total
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1296
+msgid "{0, plural, one {# streamer total} other {# streamers total}}"
+msgstr "{0, plural, one {# streamer total} other {# streamers total}}"
+
 #. placeholder {0}: counts.streamer
 #: src/components/pipeline/step-usage.tsx:55
 msgid "{0, plural, one {# streamer} other {# streamers}}"
@@ -286,7 +291,7 @@ msgid "{0, plural, one {file} other {files}}"
 msgstr "{0, plural, one {file} other {files}}"
 
 #. placeholder {0}: result.count
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:296
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:658
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:255
 msgid "{0, plural, one {Retried # pipeline} other {Retried # pipelines}}"
 msgstr "{0, plural, one {Retried # pipeline} other {Retried # pipelines}}"
@@ -324,7 +329,7 @@ msgid "{0} combined recipes"
 msgstr "{0} combined recipes"
 
 #. placeholder {0}: formatCompactNumber(session.danmu_count, i18n.locale)
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1228
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1679
 msgid "{0} danmaku"
 msgstr "{0} danmaku"
 
@@ -338,10 +343,10 @@ msgstr "{0} files"
 msgid "{0} fps"
 msgstr "{0} fps"
 
-#. placeholder {0}: summary.live
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:862
-msgid "{0} live"
-msgstr "{0} live"
+#. placeholder {0}: freeParts.unit
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1379
+msgid "{0} free"
+msgstr "{0} free"
 
 #. placeholder {0}: quota.count
 #. placeholder {1}: quota.max_versions
@@ -387,13 +392,13 @@ msgstr "{0}/{1, plural, one {# step} other {# steps}}"
 
 #. placeholder {0}: componentSummary.healthy
 #. placeholder {1}: componentSummary.total
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:436
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:740
 msgid "{0}/{1} components"
 msgstr "{0}/{1} components"
 
 #. placeholder {0}: usedPercent.toFixed(0)
-#. placeholder {1}: formatLocalizedDuration(roundRunwaySecs(runwaySecs), i18n.locale)
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1044
+#. placeholder {1}: formatLocalizedDuration(roundedRunwaySecs, i18n.locale)
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1478
 msgid "{0}% · ~{1} left"
 msgstr "{0}% · ~{1} left"
 
@@ -403,11 +408,11 @@ msgstr "{0}% · ~{1} left"
 msgid "{0}h {1}m"
 msgstr "{0}h {1}m"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:757
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1133
 msgid "{activeCount, plural, one {# active download} other {# active downloads}}"
 msgstr "{activeCount, plural, one {# active download} other {# active downloads}}"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:793
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1155
 msgid "{activeUploads, plural, one {# active upload} other {# active uploads}}"
 msgstr "{activeUploads, plural, one {# active upload} other {# active uploads}}"
 
@@ -415,7 +420,7 @@ msgstr "{activeUploads, plural, one {# active upload} other {# active uploads}}"
 msgid "{attempts, plural, one {up to # try} other {up to # tries}}"
 msgstr "{attempts, plural, one {up to # try} other {up to # tries}}"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:882
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1290
 msgid "{attentionCount, plural, one {# needs attention} other {# need attention}}"
 msgstr "{attentionCount, plural, one {# needs attention} other {# need attention}}"
 
@@ -440,17 +445,11 @@ msgstr "{charCount} / {MIN_CLOUD_BACKUP_PASSPHRASE_CHARS}+ chars"
 msgid "{chat} chat · {gift} gift"
 msgstr "{chat} chat · {gift} gift"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1166
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1621
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1627
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1630
 msgid "{completed} completed"
 msgstr "{completed} completed"
-
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1169
-msgid "{completed} completed · 0 failed"
-msgstr "{completed} completed · 0 failed"
-
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1179
-msgid "{completed} completed · Click to inspect"
-msgstr "{completed} completed · Click to inspect"
 
 #: src/components/credential-attention-indicator.tsx:45
 msgid "{count, plural, one {# account needs attention} other {# accounts need attention}}"
@@ -530,10 +529,6 @@ msgstr "{engine} Settings"
 msgid "{existingBackupCount} snapshots found"
 msgstr "{existingBackupCount} snapshots found"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1146
-msgid "{failed, plural, one {# failed} other {# failed}}"
-msgstr "{failed, plural, one {# failed} other {# failed}}"
-
 #: src/components/credentials/account-usage.tsx:319
 msgid "{failures, plural, one {# failed refresh} other {# failed refreshes in a row}}"
 msgstr "{failures, plural, one {# failed refresh} other {# failed refreshes in a row}}"
@@ -549,7 +544,6 @@ msgstr "{first} and {others} more"
 
 #: src/components/health/storage-usage-card.tsx:133
 #: src/components/notifications/browser-notification-listener.tsx:83
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:956
 msgid "{free} free"
 msgstr "{free} free"
 
@@ -573,16 +567,7 @@ msgstr "{linesTotal, plural, one {# Line} other {# Lines}}"
 msgid "{maps} stream maps"
 msgstr "{maps} stream maps"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:877
-msgid "{monitoredCount} monitored"
-msgstr "{monitoredCount} monitored"
-
-#. placeholder {0}: summary.disabled
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:875
-msgid "{monitoredCount} monitored · {0} disabled"
-msgstr "{monitoredCount} monitored · {0} disabled"
-
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:651
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:979
 msgid "{monitoredStreamerCount, plural, one {Monitoring # streamer for live streams} other {Monitoring # streamers for live streams}}"
 msgstr "{monitoredStreamerCount, plural, one {Monitoring # streamer for live streams} other {Monitoring # streamers for live streams}}"
 
@@ -627,11 +612,7 @@ msgstr "{pct}% screen"
 msgid "{pending, plural, one {# queued upload} other {# queued uploads}}"
 msgstr "{pending, plural, one {# queued upload} other {# queued uploads}}"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1154
-msgid "{pending} pending"
-msgstr "{pending} pending"
-
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1168
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1625
 msgid "{pending} pending · {completed} completed"
 msgstr "{pending} pending · {completed} completed"
 
@@ -639,11 +620,7 @@ msgstr "{pending} pending · {completed} completed"
 msgid "{pending} queued"
 msgstr "{pending} queued"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1152
-msgid "{processing} processing"
-msgstr "{processing} processing"
-
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1165
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1619
 msgid "{processing} processing · {pending} pending"
 msgstr "{processing} processing · {pending} pending"
 
@@ -651,8 +628,8 @@ msgstr "{processing} processing · {pending} pending"
 msgid "{queued} jobs queued"
 msgstr "{queued} jobs queued"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:766
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:772
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1061
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1140
 msgid "{queuedCount} queued"
 msgstr "{queuedCount} queued"
 
@@ -1136,6 +1113,11 @@ msgctxt "downloads"
 msgid "Active"
 msgstr "Active"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1065
+msgctxt "kpi-status"
+msgid "Active"
+msgstr "Active"
+
 #: src/components/config/license/license-panel.tsx:103
 msgctxt "license-status"
 msgid "Active"
@@ -1149,7 +1131,7 @@ msgstr "Active Days"
 msgid "Active Download"
 msgstr "Active Download"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:585
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:913
 msgid "Active Recordings"
 msgstr "Active Recordings"
 
@@ -1201,7 +1183,7 @@ msgstr "Add a stream to start your viewing session."
 msgid "Add a streamer"
 msgstr "Add a streamer"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:896
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1304
 msgid "Add a streamer to start"
 msgstr "Add a streamer to start"
 
@@ -1379,7 +1361,7 @@ msgstr "Add Stream"
 msgid "Add stream room and Web UI quick-open links below cards."
 msgstr "Add stream room and Web UI quick-open links below cards."
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:664
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:992
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:695
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:714
 msgid "Add Streamer"
@@ -1579,10 +1561,6 @@ msgstr "all files"
 #: src/components/pipeline/workflows/flow-editor/start-node.tsx:51
 msgid "All files from stream"
 msgstr "All files from stream"
-
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:890
-msgid "All healthy"
-msgstr "All healthy"
 
 #: src/components/logging/log-viewer.tsx:385
 msgid "All Levels"
@@ -2011,6 +1989,11 @@ msgstr "Attempts (including the first run)"
 msgid "Attempts to get origin quality by replacing the audio stream. May result in audio-only streams if it fails."
 msgstr "Attempts to get origin quality by replacing the audio stream. May result in audio-only streams if it fails."
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1221
+msgctxt "kpi-status"
+msgid "Attention"
+msgstr "Attention"
+
 #: src/components/pipeline/stage-fit.ts:24
 msgctxt "file kind"
 msgid "audio"
@@ -2207,7 +2190,7 @@ msgid "Avg / min"
 msgstr "Avg / min"
 
 #. placeholder {0}: formatLocalizedDuration( stats.avg_duration_secs, i18n.locale, )
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1184
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1633
 msgid "Avg. {0}"
 msgstr "Avg. {0}"
 
@@ -3523,6 +3506,11 @@ msgstr "Complete login"
 msgid "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 msgstr "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1608
+msgctxt "kpi-unit"
+msgid "completed"
+msgstr "completed"
+
 #: src/components/downloads/download-card.tsx:171
 #: src/components/pipeline/status-config.ts:179
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:390
@@ -3539,7 +3527,7 @@ msgctxt "terminal-cause"
 msgid "Completed"
 msgstr "Completed"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:572
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:900
 msgid "Completed recordings will appear here."
 msgstr "Completed recordings will appear here."
 
@@ -5427,6 +5415,11 @@ msgstr "Disable rapid upload"
 msgid "Disable selected"
 msgstr "Disable selected"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1271
+msgctxt "kpi-chip"
+msgid "disabled"
+msgstr "disabled"
+
 #: src/components/config/engines/forms/setting-fields.tsx:128
 #: src/components/config/engines/forms/setting-fields.tsx:1239
 #: src/components/config/shared/record-danmu-card.tsx:107
@@ -5486,8 +5479,8 @@ msgstr "Disconnected"
 msgid "Discontinuity"
 msgstr "Discontinuity"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:923
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:944
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1330
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1366
 msgid "Disk"
 msgstr "Disk"
 
@@ -6622,6 +6615,11 @@ msgctxt "Friday initial"
 msgid "F"
 msgstr "F"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1602
+msgctxt "kpi-unit"
+msgid "failed"
+msgstr "failed"
+
 #: src/components/downloads/download-card.tsx:178
 #: src/components/pipeline/jobs/job-uploads-card.tsx:52
 #: src/components/pipeline/status-config.ts:181
@@ -6630,6 +6628,11 @@ msgstr "F"
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:504
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:97
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:437
+msgid "Failed"
+msgstr "Failed"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1553
+msgctxt "kpi-status"
 msgid "Failed"
 msgstr "Failed"
 
@@ -6839,7 +6842,7 @@ msgstr "Failed to extract name from URL"
 msgid "Failed to import configuration"
 msgstr "Failed to import configuration"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:610
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:938
 msgid "Failed to load active recordings"
 msgstr "Failed to load active recordings"
 
@@ -7032,7 +7035,7 @@ msgstr "Failed to retry download"
 msgid "Failed to retry job"
 msgstr "Failed to retry job"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:310
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:672
 msgid "Failed to retry pipelines"
 msgstr "Failed to retry pipelines"
 
@@ -8115,7 +8118,7 @@ msgstr "Headers & Proxy"
 msgid "Health"
 msgstr "Health"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:452
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:768
 msgid "Health unavailable · Retry"
 msgstr "Health unavailable · Retry"
 
@@ -8443,7 +8446,9 @@ msgstr "ID: {jobId}"
 msgid "Identity and type of the engine."
 msgstr "Identity and type of the engine."
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:748
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1069
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1565
+msgctxt "kpi-status"
 msgid "Idle"
 msgstr "Idle"
 
@@ -9241,6 +9246,11 @@ msgstr "Linked recipe “{0}”"
 msgid "List"
 msgstr "List"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1248
+msgctxt "kpi-unit"
+msgid "live"
+msgstr "live"
+
 #: src/components/downloads/download-card.tsx:145
 #: src/components/downloads/quick-download-bar.tsx:484
 #: src/components/notifications/forms/telegram-preview.tsx:146
@@ -9261,7 +9271,12 @@ msgstr "Live"
 msgid "LIVE"
 msgstr "LIVE"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:733
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1217
+msgctxt "kpi-status"
+msgid "LIVE"
+msgstr "LIVE"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1091
 msgid "Live Bandwidth"
 msgstr "Live Bandwidth"
 
@@ -10033,8 +10048,13 @@ msgstr "Monday"
 msgid "Monitor and manage processing jobs"
 msgstr "Monitor and manage processing jobs"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:828
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:848
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1262
+msgctxt "kpi-chip"
+msgid "monitored"
+msgstr "monitored"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1192
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1228
 msgid "Monitored Streamers"
 msgstr "Monitored Streamers"
 
@@ -10464,11 +10484,11 @@ msgstr "No actions"
 msgid "No actions in this stage"
 msgstr "No actions in this stage"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:775
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1143
 msgid "No active downloads"
 msgstr "No active downloads"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:646
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:974
 msgid "No active recordings"
 msgstr "No active recordings"
 
@@ -10700,7 +10720,7 @@ msgstr "No pipeline DAGs found."
 msgid "No pipeline jobs yet"
 msgstr "No pipeline jobs yet"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:292
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:654
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:251
 msgid "No pipelines were retried"
 msgstr "No pipelines were retried"
@@ -10841,7 +10861,7 @@ msgid "No steps defined here — recordings follow the platform or global post-p
 msgstr "No steps defined here — recordings follow the platform or global post-processing settings."
 
 #: src/components/config/templates/template-card.tsx:210
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:864
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1250
 msgid "No streamers"
 msgstr "No streamers"
 
@@ -10982,7 +11002,7 @@ msgstr "Normal"
 msgid "Normal+"
 msgstr "Normal+"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:121
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:469
 msgid "Not available"
 msgstr "Not available"
 
@@ -12001,6 +12021,11 @@ msgstr "Paused until"
 msgid "Peak / min"
 msgstr "Peak / min"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1606
+msgctxt "kpi-unit"
+msgid "pending"
+msgstr "pending"
+
 #: src/components/downloads/download-card.tsx:157
 #: src/components/pipeline/status-config.ts:171
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:384
@@ -12074,8 +12099,8 @@ msgstr "Pick one or more ready-made recipes, or answer a few quick questions to 
 #: src/components/config/shared-config-editor.tsx:376
 #: src/components/layout/site-header.tsx:61
 #: src/lib/menu-list.ts:78
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1084
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1120
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1523
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1581
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
 msgid "Pipeline"
 msgstr "Pipeline"
@@ -12666,6 +12691,11 @@ msgstr "Process video and extract podcast audio in parallel, then upload both."
 msgid "Processed Buffer Multiplier"
 msgstr "Processed Buffer Multiplier"
 
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1604
+msgctxt "kpi-unit"
+msgid "processing"
+msgstr "processing"
+
 #: src/components/pipeline/status-config.ts:173
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:89
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:423
@@ -12830,12 +12860,13 @@ msgstr "Query Parameters"
 msgid "Queue"
 msgstr "Queue"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1156
-msgid "Queue idle"
-msgstr "Queue idle"
-
 #: src/components/pipeline/status-config.ts:175
 #: src/components/streamers/card/use-streamer-status.tsx:376
+msgid "Queued"
+msgstr "Queued"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1561
+msgctxt "kpi-status"
 msgid "Queued"
 msgstr "Queued"
 
@@ -13028,7 +13059,7 @@ msgstr "Received no files from earlier steps."
 msgid "Recent notification events persisted by the backend"
 msgstr "Recent notification events persisted by the backend"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:523
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:851
 msgid "Recent Recordings"
 msgstr "Recent Recordings"
 
@@ -13862,7 +13893,7 @@ msgstr "Retry Delay (ms)"
 msgid "Retry Download"
 msgstr "Retry Download"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:471
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:785
 msgid "Retry Failed"
 msgstr "Retry Failed"
 
@@ -13983,6 +14014,11 @@ msgid "Run the embedded Rust-Srec backend locally on this computer."
 msgstr "Run the embedded Rust-Srec backend locally on this computer."
 
 #: src/components/pipeline/status-config.ts:177
+msgid "Running"
+msgstr "Running"
+
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1557
+msgctxt "kpi-status"
 msgid "Running"
 msgstr "Running"
 
@@ -15797,7 +15833,7 @@ msgstr "Streamer updated successfully"
 msgid "Streamers"
 msgstr "Streamers"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:657
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:985
 msgid "Streamers currently live will appear here."
 msgstr "Streamers currently live will appear here."
 
@@ -16010,12 +16046,12 @@ msgid "System & alerts topic ID"
 msgstr "System & alerts topic ID"
 
 #: src/lib/menu-list.ts:122
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:481
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:810
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:126
 msgid "System Health"
 msgstr "System Health"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:368
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:757
 msgid "System Overview"
 msgstr "System Overview"
 
@@ -17265,7 +17301,7 @@ msgid "Until"
 msgstr "Until"
 
 #: src/components/sessions/session-card.tsx:180
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1276
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1727
 msgid "Untitled Stream"
 msgstr "Untitled Stream"
 
@@ -17473,10 +17509,6 @@ msgstr "Uploaded / Copied"
 msgid "Uploaded via {0}"
 msgstr "Uploaded via {0}"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:791
-msgid "Uploading {uploadSpeedText}"
-msgstr "Uploading {uploadSpeedText}"
-
 #: src/components/config/backup/cloud-backup-panel.tsx:472
 msgid "Uploading…"
 msgstr "Uploading…"
@@ -17489,8 +17521,8 @@ msgstr "Uploads"
 msgid "Uptime"
 msgstr "Uptime"
 
-#. placeholder {0}: formatLocalizedDuration( health.uptime_secs, i18n.locale, )
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:425
+#. placeholder {0}: formatLocalizedDuration(health.uptime_secs, i18n.locale)
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:734
 msgid "Uptime {0}"
 msgstr "Uptime {0}"
 
@@ -17866,8 +17898,8 @@ msgstr "VideoToolbox HEVC"
 msgid "View"
 msgstr "View"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:532
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:603
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:860
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:931
 msgid "View All"
 msgstr "View All"
 
