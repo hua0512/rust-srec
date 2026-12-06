@@ -95,7 +95,8 @@ pub struct UpdateEngineParams {
 impl SrecMcpServer {
     #[tool(
         name = "config_get_global",
-        description = "Get the global recording configuration (output folder/format, concurrency limits, danmu recording, default engine/extractor, pipelines, retention, ...). Requires a full-access API key."
+        description = "Get the global recording configuration (output folder/format, concurrency limits, danmu recording, default engine/extractor, pipelines, retention, ...). Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn config_get_global(
         &self,
@@ -108,7 +109,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "config_update_global",
-        description = "Partially update the global recording configuration. Only the provided fields change. Requires a full-access API key."
+        description = "Partially update the global recording configuration. Only the provided fields change. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn config_update_global(
         &self,
@@ -124,7 +131,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "config_list_platforms",
-        description = "List all platform-level configurations (per-platform overrides such as the account selection, proxy route, danmu and engine selection). Requires a full-access API key."
+        description = "List all platform-level configurations (per-platform overrides such as the account selection, proxy route, danmu and engine selection). Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn config_list_platforms(
         &self,
@@ -137,7 +145,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "config_get_platform",
-        description = "Get one platform configuration by ID. Requires a full-access API key."
+        description = "Get one platform configuration by ID. Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn config_get_platform(
         &self,
@@ -151,7 +160,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "config_update_platform",
-        description = "Replace a platform configuration (full PUT semantics: fetch with config_get_platform, modify, send the whole object back). Requires a full-access API key."
+        description = "Replace a platform configuration (full PUT semantics: fetch with config_get_platform, modify, send the whole object back). Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn config_update_platform(
         &self,
@@ -180,7 +195,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "proxy_list",
-        description = "List saved proxies with their address, username and how many settings use them; passwords are never shown. Routes name a proxy by its ID. Requires a full-access API key."
+        description = "List saved proxies with their address, username and how many settings use them; passwords are never shown. Routes name a proxy by its ID. Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn proxy_list(
         &self,
@@ -193,7 +209,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "template_list",
-        description = "List reusable configuration templates (paginated). Requires a full-access API key."
+        description = "List reusable configuration templates (paginated). Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn template_list(
         &self,
@@ -207,7 +224,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "template_get",
-        description = "Get one template by ID. Requires a full-access API key."
+        description = "Get one template by ID. Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn template_get(
         &self,
@@ -221,7 +239,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "template_create",
-        description = "Create a configuration template. Requires a full-access API key."
+        description = "Create a configuration template. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
     )]
     pub async fn template_create(
         &self,
@@ -241,7 +265,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "template_update",
-        description = "Update a configuration template. Requires a full-access API key."
+        description = "Update a configuration template. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn template_update(
         &self,
@@ -259,7 +289,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "template_delete",
-        description = "Delete a configuration template (fails if streamers still use it). Requires a full-access API key."
+        description = "Delete a configuration template (fails if streamers still use it). Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn template_delete(
         &self,
@@ -273,7 +309,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "engine_list",
-        description = "List download engine configurations (FFMPEG / STREAMLINK / MESIO) and their settings. Requires a full-access API key."
+        description = "List download engine configurations (FFMPEG / STREAMLINK / MESIO) and their settings. Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn engine_list(
         &self,
@@ -286,7 +323,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "engine_get",
-        description = "Get one engine configuration by ID. Requires a full-access API key."
+        description = "Get one engine configuration by ID. Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn engine_get(
         &self,
@@ -300,7 +338,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "engine_update",
-        description = "Update an engine configuration. Requires a full-access API key."
+        description = "Update an engine configuration. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn engine_update(
         &self,

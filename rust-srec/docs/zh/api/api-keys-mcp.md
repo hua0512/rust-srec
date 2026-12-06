@@ -65,7 +65,24 @@ curl http://localhost:12555/api/sessions \
 http://<host>:<port>/api/mcp
 ```
 
-认证方式与 REST API 相同（`Authorization: Bearer srec_...`）。`read_only` 密钥可以查看录制会话与弹幕、处理管道聚合统计、通知事件和系统健康状态。修改状态、向外部发起链接解析，以及暴露已存配置的工具需要 `full` 权限。
+认证方式与 REST API 相同（`Authorization: Bearer srec_...`）。`tools/list` 会自动按当前密钥权限过滤返回结果：`read_only` 密钥只会列出并允许调用 10 个非敏感查询工具（录制会话与弹幕、处理管道聚合统计、通知事件和系统健康状态）；修改状态、向外部发起链接解析，以及暴露已存配置的工具需要 `full` 权限。每个工具均附带标准 MCP 注解（`readOnlyHint`、`destructiveHint`、`idempotentHint`、`openWorldHint`），方便客户端区分只读查询与变更操作。
+
+### 工具加载与分组过滤 {#tool-loading-and-filtering}
+
+`/api/mcp` 支持两个可选查询参数，用于控制返回给客户端的工具范围和上下文占用：
+
+- `mode=lazy`：`tools/list` 只返回 `tool_search` 和 `tool_call` 两个入口工具，不再一次性暴露全部工具 schema。无参数调用 `tool_search` 可浏览精简分组目录，传入 `query`、`group` 或精确 `names` 时返回完整 JSON 输入 schema；随后通过 `tool_call` 按名称和参数调用目标工具。默认模式（`mode=full` 或省略）直接列出全部可用工具，适合已支持客户端侧延迟加载或按工具粒度审批的客户端。
+- `groups=<csv>`：将工具发现与执行范围限定在指定分组内（可选值：`config`、`streamers`、`sessions`、`pipeline`、`notifications`、`system`）。该过滤始终与 API 密钥权限取交集，并可与 `mode=lazy` 组合使用。
+
+传入无效的 `mode` 或 `groups` 值会直接返回 JSON-RPC 参数错误（`-32602`）。示例：
+
+```text
+http://localhost:12555/api/mcp?mode=lazy
+http://localhost:12555/api/mcp?groups=sessions,system
+http://localhost:12555/api/mcp?mode=lazy&groups=streamers,config
+```
+
+在 Web 界面中，**设置 → API 密钥** 提供 **工具加载模式** 和 **工具分组** 选项，选择后会自动更新端点地址与可直接复制的配置片段。
 
 ### 客户端配置
 
@@ -92,15 +109,14 @@ http://<host>:<port>/api/mcp
 
 工具与 REST API 一一对应，并在进程内直接调用相同的服务，因此校验与配置热更新行为完全一致：
 
-| 分组 | 示例 | 用途 |
-|---|---|---|
-| `config_*`、`template_*`、`engine_*` | `config_get_global`、`config_update_global`、`template_create` | 读取和修改“全局 → 平台 → 模板 → 主播”配置层级 |
-| `proxy_list` | `proxy_list` | 列出已保存的代理及其地址、用户名和使用情况，用于查找 `proxy_route` 引用的 ID；从不显示密码。代理需在 Web 界面或 REST API 中创建和编辑。 |
-| `streamer_*`、`filter_*` | `streamer_list`、`streamer_create`、`filter_create` | 管理监控的主播与录制过滤器 |
-| `session_*` | `session_list`、`session_danmu_statistics`、`session_read_danmu` | 查看录制会话、分段、弹幕统计与原始弹幕 XML（按字节分页） |
-| `pipeline_*`、`job_preset_*` | `pipeline_stats`、`pipeline_retry_job`、`pipeline_list_dags` | 观察与操作后处理管道 |
-| `notification_*` | `notification_list_channels`、`notification_test_channel` | 管理通知渠道与订阅 |
-| `system_*`、`parse_url` | `system_health`、`parse_url` | 诊断与直播链接解析 |
+| `groups` 参数值 | 工具前缀 | 示例 | 用途 |
+|---|---|---|---|
+| `config` | `config_*`、`template_*`、`engine_*`、`proxy_list` | `config_get_global`、`config_update_global`、`template_create`、`proxy_list` | 读取和修改“全局 → 平台 → 模板 → 主播”配置层级、下载引擎与已保存代理引用（从不显示密码；代理需在 Web 界面或 REST API 中创建和编辑） |
+| `streamers` | `streamer_*`、`filter_*` | `streamer_list`、`streamer_create`、`filter_create` | 管理监控的主播与录制过滤器 |
+| `sessions` | `session_*` | `session_list`、`session_danmu_statistics`、`session_read_danmu` | 查看录制会话、分段、弹幕统计与原始弹幕 XML（按字节分页） |
+| `pipeline` | `pipeline_*`、`job_preset_*` | `pipeline_stats`、`pipeline_retry_job`、`pipeline_list_dags` | 观察与操作后处理管道 |
+| `notifications` | `notification_*` | `notification_list_channels`、`notification_test_channel` | 管理通知渠道、订阅与投递日志 |
+| `system` | `system_*`、`parse_url` | `system_health`、`parse_url` | 诊断与直播链接解析 |
 
 分析弹幕时优先使用 `session_danmu_statistics`（总数、速率时间序列、发言排行、词频统计）；只有当助手需要实际聊天文本时，才使用 `session_list_danmu_files` + `session_read_danmu`。
 

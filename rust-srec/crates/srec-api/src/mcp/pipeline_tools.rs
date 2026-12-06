@@ -99,7 +99,8 @@ pub struct JobPresetListParams {
 impl SrecMcpServer {
     #[tool(
         name = "pipeline_stats",
-        description = "Get post-processing pipeline statistics (job counts by status, average processing time)."
+        description = "Get post-processing pipeline statistics (job counts by status, average processing time).",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn pipeline_stats(&self) -> Result<CallToolResult, ErrorData> {
         let state = PipelineRouteState::from_ref(&self.app_state);
@@ -108,7 +109,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "pipeline_list_jobs",
-        description = "List post-processing jobs (paginated, filterable by status/streamer/session/pipeline). Requires a full-access API key because job records include processor configuration."
+        description = "List post-processing jobs (paginated, filterable by status/streamer/session/pipeline). Requires a full-access API key because job records include processor configuration.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn pipeline_list_jobs(
         &self,
@@ -148,7 +150,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "pipeline_get_job",
-        description = "Get one post-processing job by ID. Requires a full-access API key because job records include processor configuration."
+        description = "Get one post-processing job by ID. Requires a full-access API key because job records include processor configuration.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn pipeline_get_job(
         &self,
@@ -162,7 +165,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "pipeline_job_logs",
-        description = "Get the log entries recorded for a post-processing job. Requires a full-access API key."
+        description = "Get the log entries recorded for a post-processing job. Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn pipeline_job_logs(
         &self,
@@ -181,7 +185,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "pipeline_retry_job",
-        description = "Retry a failed post-processing job. Requires a full-access API key."
+        description = "Retry a failed post-processing job. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
     )]
     pub async fn pipeline_retry_job(
         &self,
@@ -195,7 +205,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "pipeline_cancel_job",
-        description = "Cancel a pending or running post-processing job. Requires a full-access API key."
+        description = "Cancel a pending or running post-processing job. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn pipeline_cancel_job(
         &self,
@@ -209,7 +225,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "pipeline_delete_job",
-        description = "Delete a terminal (completed/failed/cancelled) post-processing job record. Requires a full-access API key."
+        description = "Delete a terminal (completed/failed/cancelled) post-processing job record. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn pipeline_delete_job(
         &self,
@@ -223,7 +245,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "pipeline_list_dags",
-        description = "List post-processing DAGs (multi-step pipelines) with status summaries. Requires a full-access API key because DAG records include processor configuration."
+        description = "List post-processing DAGs (multi-step pipelines) with status summaries. Requires a full-access API key because DAG records include processor configuration.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn pipeline_list_dags(
         &self,
@@ -247,7 +270,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "pipeline_dag_status",
-        description = "Get the status of one DAG by ID. Requires a full-access API key because DAG records include processor configuration."
+        description = "Get the status of one DAG by ID. Requires a full-access API key because DAG records include processor configuration.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn pipeline_dag_status(
         &self,
@@ -261,7 +285,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "pipeline_dag_graph",
-        description = "Get the node/edge graph of one DAG (steps, dependencies, per-node status). Requires a full-access API key because nodes include processor configuration."
+        description = "Get the node/edge graph of one DAG (steps, dependencies, per-node status). Requires a full-access API key because nodes include processor configuration.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn pipeline_dag_graph(
         &self,
@@ -275,7 +300,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "pipeline_retry_dag",
-        description = "Retry the failed portion of a DAG. Requires a full-access API key."
+        description = "Retry the failed portion of a DAG. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
     )]
     pub async fn pipeline_retry_dag(
         &self,
@@ -289,7 +320,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "pipeline_cancel_dag",
-        description = "Cancel a running DAG and its jobs. Requires a full-access API key."
+        description = "Cancel a running DAG and its jobs. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn pipeline_cancel_dag(
         &self,
@@ -303,7 +340,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "pipeline_list_presets",
-        description = "List pipeline presets (reusable multi-step post-processing workflow definitions). Requires a full-access API key."
+        description = "List pipeline presets (reusable multi-step post-processing workflow definitions). Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn pipeline_list_presets(
         &self,
@@ -328,7 +366,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "pipeline_get_preset",
-        description = "Get one pipeline preset by ID. Requires a full-access API key."
+        description = "Get one pipeline preset by ID. Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn pipeline_get_preset(
         &self,
@@ -342,7 +381,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "job_preset_list",
-        description = "List job presets (reusable single-processor configurations referenced by pipelines). Requires a full-access API key."
+        description = "List job presets (reusable single-processor configurations referenced by pipelines). Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn job_preset_list(
         &self,
@@ -367,7 +407,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "job_preset_get",
-        description = "Get one job preset by ID. Requires a full-access API key."
+        description = "Get one job preset by ID. Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn job_preset_get(
         &self,

@@ -34,7 +34,7 @@ msgid "\"{0}\" will be removed. Streamers using it fall back to the default engi
 msgstr "将删除“{0}”。正在使用它的主播会回退到默认引擎。"
 
 #. placeholder {0}: revokeTarget?.name
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:303
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:316
 msgid "\"{0}\" will stop working immediately. This cannot be undone."
 msgstr "“{0}”将立即失效。此操作无法撤销。"
 
@@ -809,7 +809,7 @@ msgstr "1 个视频 + 对应弹幕文件"
 msgid "1 video or 1 chat file"
 msgstr "1 个视频或 1 个弹幕文件"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:491
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:504
 msgid "1 year"
 msgstr "1 年"
 
@@ -860,7 +860,7 @@ msgctxt "danmu area"
 msgid "3/4"
 msgstr "3/4 屏"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:485
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:498
 msgid "30 days"
 msgstr "30 天"
 
@@ -884,7 +884,7 @@ msgstr "4K (20000)"
 msgid "5. Clean up local files"
 msgstr "5. 清理本地文件"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:482
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:495
 msgid "7 days"
 msgstr "7 天"
 
@@ -892,7 +892,7 @@ msgstr "7 天"
 msgid "8+ characters"
 msgstr "至少 8 个字符"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:488
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:501
 msgid "90 days"
 msgstr "90 天"
 
@@ -973,12 +973,12 @@ msgstr "绝对路径，或在 PATH 中时填写“streamlink”"
 msgid "Accept Invalid Certificates"
 msgstr "接受无效证书"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:188
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:201
 msgid "Access"
 msgstr "权限"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:442
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:449
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:455
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:462
 msgid "Access level"
 msgstr "权限级别"
 
@@ -1111,7 +1111,7 @@ msgstr "激活许可证"
 
 #: src/components/config/appearance/language-settings-card.tsx:116
 #: src/components/config/desktop/backend-security-card.tsx:121
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:232
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:245
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:274
 msgid "Active"
 msgstr "启用"
@@ -1536,6 +1536,7 @@ msgstr "aliyunpan 可执行文件（可选）"
 
 #: src/components/pipeline/workflows/step-library.tsx:143
 #: src/lib/priority.ts:48
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:643
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:372
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:171
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:85
@@ -1728,22 +1729,22 @@ msgstr "任意语言"
 msgid "Any priority"
 msgstr "任意优先级"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:366
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:379
 msgid "API key copied to clipboard"
 msgstr "API 密钥已复制到剪贴板"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:379
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:392
 msgid "API key created"
 msgstr "API 密钥已创建"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:116
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:129
 msgid "API key revoked"
 msgstr "API 密钥已吊销"
 
 #: src/components/layout/site-header.tsx:70
 #: src/components/sidebar/settings-menu.tsx:103
 #: src/components/sidebar/user-menu.tsx:123
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:133
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:146
 msgid "API Keys"
 msgstr "API 密钥"
 
@@ -2803,7 +2804,7 @@ msgstr "C:path1.flv,C:path2.flv"
 #: src/components/proxies/proxy-editor-dialog.tsx:360
 #: src/components/shared/confirm-dialog.tsx:54
 #: src/components/streamers/streamer-editor.tsx:252
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:499
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:512
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:250
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:680
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:175
@@ -3633,10 +3634,11 @@ msgstr "配置路径（可选）"
 #: src/components/notifications/channel-form.tsx:475
 #: src/components/pipeline/workflows/step-config-dialog.tsx:495
 #: src/components/pipeline/workflows/workflow-editor.tsx:202
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:90
 msgid "Configuration"
 msgstr "配置"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:553
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:589
 msgid "Configuration copied to clipboard"
 msgstr "配置已复制到剪贴板"
 
@@ -3760,7 +3762,7 @@ msgstr "确认同步口令"
 msgid "Confirmed via backstop timer."
 msgstr "等待恢复超时后确认。"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:557
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:593
 msgid "Connect an AI assistant (MCP)"
 msgstr "连接 AI 助手（MCP）"
 
@@ -3988,7 +3990,7 @@ msgstr "复制（流复制）"
 msgid "Copy address"
 msgstr "复制地址"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:398
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:411
 msgid "Copy API key"
 msgstr "复制 API 密钥"
 
@@ -4029,7 +4031,7 @@ msgstr "复制 JSON"
 msgid "Copy log"
 msgstr "复制日志"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:585
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:681
 msgid "Copy MCP configuration"
 msgstr "复制 MCP 配置"
 
@@ -4053,7 +4055,7 @@ msgstr "将文件复制到其他位置，保留原始文件。"
 msgid "Copy the full Cookie header from a logged-in Baidu Netdisk page (browser DevTools, Network tab). It must include BDUSS and STOKEN entries."
 msgstr "在已登录的百度网盘页面中（浏览器开发者工具的 Network 标签）复制完整的 Cookie 请求头，其中必须包含 BDUSS 和 STOKEN。"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:383
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:396
 msgid "Copy this key now. For security reasons it is shown only once and cannot be recovered later."
 msgstr "请立即复制此密钥。出于安全考虑，它只显示一次，之后无法找回。"
 
@@ -4179,7 +4181,7 @@ msgstr "CQ (恒定质量)"
 
 #: src/components/config/templates/template-editor.tsx:245
 #: src/components/layout/site-header.tsx:86
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:508
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:521
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:142
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:404
 msgid "Create"
@@ -4213,8 +4215,8 @@ msgstr "创建模板以定义可复用的录制配置。"
 msgid "Create a ZIP archive of the file. Good for bundling with metadata."
 msgstr "为文件创建 ZIP 压缩包，适合与元数据一起打包。"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:149
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:417
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:162
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:430
 msgid "Create API key"
 msgstr "创建 API 密钥"
 
@@ -4329,7 +4331,7 @@ msgstr "正在创建密钥…"
 msgid "Creating..."
 msgstr "创建中..."
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:506
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:519
 msgid "Creating…"
 msgstr "创建中…"
 
@@ -5544,7 +5546,7 @@ msgstr "两次输入不一致"
 msgid "Dolby Vision (30000)"
 msgstr "杜比视界 (30000)"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:409
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:422
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:166
 msgid "Done"
 msgstr "已完成"
@@ -5884,7 +5886,7 @@ msgstr "例如：弹幕压制 + 云盘备份"
 msgid "e.g. cdn-to-avoid"
 msgstr "例如 黑名单CDN"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:436
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:449
 msgid "e.g. Claude assistant"
 msgstr "例如：Claude 助手"
 
@@ -6145,7 +6147,7 @@ msgstr "直播结束"
 msgid "ENDED"
 msgstr "已结束"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:570
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:666
 msgid "Endpoint"
 msgstr "端点"
 
@@ -6507,13 +6509,13 @@ msgstr "实验性"
 msgid "Expert mode: Edit the raw platform-specific configuration directly."
 msgstr "专家模式：直接编辑原始的平台特定配置。"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:245
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:258
 msgid "Expired"
 msgstr "已过期"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:197
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:468
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:472
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:210
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:481
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:485
 msgid "Expires"
 msgstr "过期时间"
 
@@ -6727,7 +6729,7 @@ msgstr "配置加密云备份失败"
 msgid "Failed to copy recovery key"
 msgstr "复制恢复码失败"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:349
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:362
 msgid "Failed to create API key"
 msgstr "创建 API 密钥失败"
 
@@ -6867,7 +6869,7 @@ msgstr "导入配置失败"
 msgid "Failed to load active recordings"
 msgstr "加载正在录制的主播失败"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:155
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:168
 msgid "Failed to load API keys"
 msgstr "加载 API 密钥失败"
 
@@ -7068,7 +7070,7 @@ msgstr "无法重试步骤"
 msgid "Failed to retry workflow"
 msgstr "重试工作流失败"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:120
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:133
 msgid "Failed to revoke API key"
 msgstr "吊销 API 密钥失败"
 
@@ -7771,11 +7773,11 @@ msgctxt "danmu area"
 msgid "Full"
 msgstr "全屏"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:218
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:231
 msgid "Full access"
 msgstr "完全访问"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:461
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:474
 msgid "Full access — all data and configuration"
 msgstr "完全访问 — 所有数据和配置"
 
@@ -8991,7 +8993,7 @@ msgstr "本地保留"
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:116
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:138
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:139
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:185
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:198
 msgid "Key"
 msgstr "键"
 
@@ -9074,7 +9076,7 @@ msgid "Last scheduled backup failed"
 msgstr "上次定时备份失败"
 
 #: src/components/credentials/account-usage.tsx:372
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:194
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:207
 msgid "Last used"
 msgstr "最近使用"
 
@@ -9103,6 +9105,10 @@ msgstr "开机自启动"
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:190
 msgid "Launch Pipeline"
 msgstr "启动处理流程"
+
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:621
+msgid "Lazy (on-demand search & call)"
+msgstr "懒加载（按需搜索与调用）"
 
 #: src/components/shared/unsaved-changes-guard.tsx:30
 msgctxt "unsaved-changes"
@@ -9562,7 +9568,7 @@ msgstr "日志"
 msgid "Logs Folder"
 msgstr "日志文件夹"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:135
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:148
 msgid "Long-lived credentials for programmatic access to the REST API and the built-in MCP server. Read-only keys can inspect recording sessions and non-sensitive status; configuration and operational records require full access."
 msgstr "用于通过 REST API 和内置 MCP 服务器进行编程访问的长期凭据。只读密钥可以查看录制会话和非敏感状态；配置和运维记录需要完全访问权限。"
 
@@ -10301,9 +10307,9 @@ msgstr "我的模板"
 #: src/components/pipeline/workflows/workflow-editor.tsx:212
 #: src/components/proxies/proxy-editor-dialog.tsx:233
 #: src/components/streamers/config/streamer-identity-fields.tsx:105
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:182
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:429
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:433
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:195
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:442
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:446
 msgid "Name"
 msgstr "名称"
 
@@ -10401,9 +10407,9 @@ msgstr "网络线路"
 msgid "Network route updated"
 msgstr "网络线路已更新"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:252
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:259
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:479
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:265
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:272
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:492
 msgid "Never"
 msgstr "永不"
 
@@ -10525,7 +10531,7 @@ msgstr "暂无正在录制"
 msgid "No answer within 10 seconds"
 msgstr "10 秒内无响应"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:170
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:183
 msgid "No API keys yet. Create one to let scripts or AI assistants access this server."
 msgstr "还没有 API 密钥。创建一个以便脚本或 AI 助手访问此服务器。"
 
@@ -11193,6 +11199,7 @@ msgstr "通知服务"
 
 #: src/components/layout/site-header.tsx:62
 #: src/lib/menu-list.ts:132
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:92
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:178
 msgid "Notifications"
 msgstr "通知"
@@ -12132,6 +12139,7 @@ msgstr "选择一个或多个现成配方，或回答几个简单问题自动生
 #: src/components/config/shared-config-editor.tsx:376
 #: src/components/layout/site-header.tsx:61
 #: src/lib/menu-list.ts:78
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:91
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1523
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1581
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
@@ -13021,17 +13029,17 @@ msgstr "服务器启动时从环境变量读取。当路由设为系统代理时
 msgid "Read Timeout (ms)"
 msgstr "读取超时 (ms)"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:222
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:235
 msgid "Read-only"
 msgstr "只读"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:456
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:469
 msgid "Read-only — sessions and non-sensitive status"
 msgstr "只读 — 会话和非敏感状态"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:595
-msgid "Read-only keys can inspect sessions, danmu, pipeline totals, and notification events. Configuration and other sensitive tools require a full-access key."
-msgstr "只读密钥可以查看会话、弹幕、处理管道汇总和通知事件。配置及其他敏感工具需要完全访问密钥。"
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:691
+msgid "Read-only keys only see non-sensitive query tools (sessions, danmu, pipeline totals, notification events, and system health). Configuration and mutating tools require a full-access key. Use lazy loading to expose only tool_search and tool_call for clients that do not defer tool schemas automatically."
+msgstr "只读密钥仅显示非敏感查询工具（录制会话、弹幕、处理管道汇总、通知事件和系统健康）。配置与修改类工具需要完整权限密钥。如果客户端不支持自动延迟加载工具，可切换为懒加载模式，仅暴露 tool_search 与 tool_call。"
 
 #: src/components/config/backup/cloud-backup-panel.tsx:395
 msgctxt "cloud-backup"
@@ -13981,19 +13989,19 @@ msgstr "查看录制内容并管理归档"
 msgid "Review setups"
 msgstr "检查设置"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:308
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:321
 msgid "Revoke"
 msgstr "吊销"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:270
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:283
 msgid "Revoke API key"
 msgstr "吊销 API 密钥"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:301
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:314
 msgid "Revoke API key?"
 msgstr "吊销 API 密钥？"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:237
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:250
 msgid "Revoked"
 msgstr "已吊销"
 
@@ -14961,6 +14969,7 @@ msgstr "会话缩略图"
 
 #: src/components/layout/site-header.tsx:53
 #: src/lib/menu-list.ts:66
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:88
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:259
 msgid "Sessions"
 msgstr "录制会话"
@@ -15462,6 +15471,10 @@ msgstr "阶段编辑器"
 msgid "Standard"
 msgstr "标准"
 
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:618
+msgid "Standard (all permitted tools)"
+msgstr "标准（加载全部可用工具）"
+
 #: src/components/filters/forms/CronFilterForm.tsx:41
 msgid "Standard cron expression (sec min hour day mon dow)."
 msgstr "标准 Cron 表达式（秒 分 时 日 月 星期）。"
@@ -15563,7 +15576,7 @@ msgstr "统计图表叠加层"
 msgid "Stats overlay"
 msgstr "统计叠加层"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:191
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:204
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:509
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:295
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:419
@@ -15872,6 +15885,7 @@ msgstr "主播更新成功"
 #: src/components/pipeline/step-in-use-dialog.tsx:113
 #: src/components/proxies/proxy-references.tsx:119
 #: src/lib/menu-list.ts:60
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:89
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:298
 msgid "Streamers"
 msgstr "主播"
@@ -16071,6 +16085,7 @@ msgstr "同步口令已更新"
 
 #: src/components/layout/site-header.tsx:65
 #: src/lib/menu-list.ts:118
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:93
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:158
 msgid "System"
 msgstr "系统"
@@ -16333,7 +16348,7 @@ msgstr "文件已经不存在了。"
 msgid "The full event payload as JSON."
 msgstr "以 JSON 格式显示的完整事件数据。"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:420
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:433
 msgid "The key inherits your account's permissions, limited by the access level you pick here."
 msgstr "密钥继承你账户的权限，并受此处选择的权限级别限制。"
 
@@ -16664,7 +16679,7 @@ msgstr "此直播间当前已被平台或主播隐藏。"
 msgid "This server does not expose license management endpoints."
 msgstr "当前服务端未提供许可证管理接口。"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:559
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:595
 msgid "This server exposes a built-in MCP endpoint (streamable HTTP). Add it to Claude, Cursor, or any MCP client with an API key to let the assistant inspect recordings, analyze danmu, and manage configuration."
 msgstr "此服务器提供内置的 MCP 端点（streamable HTTP）。使用 API 密钥将其添加到 Claude、Cursor 或任何 MCP 客户端，让助手查看录制、分析弹幕并管理配置。"
 
@@ -16910,6 +16925,16 @@ msgstr "切换侧边栏"
 #: src/components/notifications/forms/webhook-form.tsx:217
 msgid "Token"
 msgstr "令牌"
+
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:628
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:633
+msgid "Tool groups"
+msgstr "工具分组"
+
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:607
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:611
+msgid "Tool loading"
+msgstr "工具加载模式"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:530
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:346
