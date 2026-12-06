@@ -1912,7 +1912,6 @@ async fn protected_and_webm_presentations_are_rejected_with_typed_errors() {
             ),
             "{error:?}"
         );
-        assert!(error.is_non_recoverable_source_error());
     }
 }
 

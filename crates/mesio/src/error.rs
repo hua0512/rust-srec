@@ -113,14 +113,14 @@ pub enum DownloadError {
 }
 
 impl DownloadError {
-    pub fn invalid_url(input: impl Into<String>, reason: impl Into<String>) -> Self {
+    pub(crate) fn invalid_url(input: impl Into<String>, reason: impl Into<String>) -> Self {
         Self::InvalidUrl {
             input: crate::redact::redact_url_str(&input.into()),
             reason: reason.into(),
         }
     }
 
-    pub fn proxy_configuration(reason: impl Into<String>) -> Self {
+    pub(crate) fn proxy_configuration(reason: impl Into<String>) -> Self {
         Self::ProxyConfiguration {
             reason: reason.into(),
         }
@@ -158,7 +158,7 @@ impl DownloadError {
         }
     }
 
-    pub fn is_non_recoverable_source_error(&self) -> bool {
+    pub(crate) fn is_non_recoverable_source_error(&self) -> bool {
         match self {
             Self::HttpStatus { status, .. } => is_permanent_client_error(*status),
             Self::InvalidUrl { .. }
