@@ -1,8 +1,10 @@
 use std::{fmt::Display, sync::LazyLock};
 
 use async_trait::async_trait;
+use jiff::Timestamp;
 use regex::Regex;
 use reqwest::Client;
+use rustc_hash::FxHashMap;
 use tracing::debug;
 
 use crate::{
@@ -10,15 +12,20 @@ use crate::{
         error::ExtractorError,
         platform_extractor::{Extractor, PlatformExtractor},
         platforms::bilibili::{
-            models::{RoomInfo, RoomInfoAnchorInfo, RoomInfoDetails, RoomPlayInfo},
+            models::{
+                InfoByUser, PlayUrlInfo, RoomInfo, RoomInfoAnchorInfo, RoomInfoDetails,
+                RoomPlayInfo,
+            },
             wbi::{encode_wbi, get_wbi_keys},
         },
         utils::capture_group_1_or_invalid_url,
         utils::extras_get_u64,
     },
-    media::{MediaInfo, StreamFormat, StreamInfo, formats::MediaFormat},
+    media::{
+        MediaInfo, StreamFormat, StreamInfo, UnrecordableInfo, UnrecordableReason,
+        formats::MediaFormat,
+    },
 };
-use rustc_hash::FxHashMap;
 
 pub static URL_REGEX: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"https?:\/\/(?:www\.)?(?:live\.)?bilibili\.com\/(\d+)").unwrap());
@@ -81,6 +88,9 @@ pub struct Bilibili {
 
 impl Bilibili {
     fn api_error(code: i32) -> ExtractorError {
+        if let Some(error) = super::utils::rate_limit_error(i64::from(code)) {
+            return error;
+        }
         match code {
             -101 => ExtractorError::Authentication {
                 code: code.to_string(),
@@ -96,7 +106,17 @@ impl Bilibili {
     const ROOM_PLAY_INFO_URL: &str =
         "https://api.live.bilibili.com/xlive/web-room/v2/index/getRoomPlayInfo";
 
+    const USER_ROOM_INFO_URL: &str =
+        "https://api.live.bilibili.com/xlive/web-room/v1/index/getInfoByUser";
+
     const WBI_WEB_LOCATION: &str = "444.8";
+
+    /// Bilibili special-room marker for DRM-protected broadcasts.
+    const SPECIAL_TYPE_DRM: i32 = 203;
+
+    /// Upper bound for treating `lock_till`/`hidden_till` as a scheduled end time;
+    /// sentinel values representing permanent locks (e.g. far-future years) are omitted.
+    const MAX_PLAUSIBLE_RESTRICTION_SECS: i64 = 10 * 365 * 86_400;
 
     fn extract_cdn_from_host(host: &str) -> &str {
         let host = host.split_once("//").map_or(host, |(_, rest)| rest);
@@ -141,12 +161,20 @@ impl Bilibili {
         params: Vec<(&str, String)>,
     ) -> Result<T, ExtractorError> {
         let keys = get_wbi_keys(&self.extractor.client).await?;
+        self.get_bilibili_api_with_keys(url, params, keys).await
+    }
 
+    async fn get_bilibili_api_with_keys<T: serde::de::DeserializeOwned>(
+        &self,
+        url: &str,
+        params: Vec<(&str, String)>,
+        keys: super::wbi::WbiKeys,
+    ) -> Result<T, ExtractorError> {
         let params = encode_wbi(params, keys)?;
 
         let api_url = format!("{url}?{params}");
 
-        let response = ExtractorError::check_response(self.extractor.get(&api_url).send().await?)?;
+        let response = super::utils::check_response(self.extractor.get(&api_url).send().await?)?;
 
         let json = response.json::<T>().await?;
 
@@ -183,11 +211,11 @@ impl Bilibili {
         Ok((room_info, anchor_info))
     }
 
-    async fn process_streams(
+    async fn fetch_play_info(
         &self,
         room_id: u64,
         quality: BilibiliQuality,
-    ) -> Result<Vec<StreamInfo>, ExtractorError> {
+    ) -> Result<PlayInfoOutcome, ExtractorError> {
         let params = vec![
             ("room_id", room_id.to_string()),
             ("qn", quality.to_string()),
@@ -207,12 +235,32 @@ impl Bilibili {
             return Err(Self::api_error(json.code));
         }
 
-        // `code == 0` with no `data`/`playurl_info` means the room went offline between
-        // `fetch_room_info` and here; surface it as an empty stream list rather than a decode error.
-        let Some(playurl_info) = json.data.and_then(|data| data.playurl_info) else {
-            return Ok(Vec::new());
+        // `code == 0` with no `data` means the room went offline between `fetch_room_info`
+        // and here; surface it as plain offline rather than a decode error.
+        let Some(data) = json.data else {
+            return Ok(PlayInfoOutcome::default());
         };
 
+        let (streams, has_drm_codec) = match data.playurl_info {
+            Some(ref playurl_info) => Self::extract_streams(room_id, playurl_info),
+            None => (Vec::new(), false),
+        };
+
+        Ok(PlayInfoOutcome {
+            streams,
+            is_live: data.live_status == 1,
+            is_locked: data.is_locked,
+            lock_till: data.lock_till,
+            is_hidden: data.is_hidden,
+            hidden_till: data.hidden_till,
+            encrypted: data.encrypted,
+            pwd_verified: data.pwd_verified,
+            all_special_types: data.all_special_types,
+            has_drm_codec,
+        })
+    }
+
+    fn extract_streams(room_id: u64, playurl_info: &PlayUrlInfo) -> (Vec<StreamInfo>, bool) {
         let mut quality_map = FxHashMap::default();
         quality_map.reserve(playurl_info.playurl.g_qn_desc.len());
         for q in &playurl_info.playurl.g_qn_desc {
@@ -221,11 +269,12 @@ impl Bilibili {
 
         let estimated_streams = playurl_info.playurl.stream.iter().fold(0usize, |acc, s| {
             s.format.iter().fold(acc, |acc, f| {
-                f.codec.iter().fold(acc, |acc, c| {
+                f.codec.iter().filter(|c| !c.drm).fold(acc, |acc, c| {
                     acc.saturating_add(c.url_info.len().saturating_mul(c.accept_qn.len()))
                 })
             })
         });
+        let mut has_drm_codec = false;
         let mut streams = Vec::with_capacity(estimated_streams);
         for s in &playurl_info.playurl.stream {
             debug!("protocol_name: {:?}", s.protocol_name);
@@ -239,6 +288,10 @@ impl Bilibili {
                 debug!("format_name: {:?}", f.format_name);
                 let media_format = MediaFormat::from_extension(&f.format_name);
                 for c in &f.codec {
+                    if c.drm {
+                        has_drm_codec = true;
+                        continue;
+                    }
                     let current_qn = c.current_qn;
                     let accept_qn = c
                         .accept_qn
@@ -279,7 +332,65 @@ impl Bilibili {
                 }
             }
         }
-        Ok(streams)
+        (streams, has_drm_codec)
+    }
+
+    async fn fetch_is_forbidden(&self, room_id: u64) -> Result<bool, ExtractorError> {
+        self.fetch_is_forbidden_from(Self::USER_ROOM_INFO_URL, room_id)
+            .await
+    }
+
+    async fn fetch_is_forbidden_from(
+        &self,
+        url: &str,
+        room_id: u64,
+    ) -> Result<bool, ExtractorError> {
+        let api_url = format!("{url}?room_id={room_id}");
+        let response = match self.extractor.get(&api_url).send().await {
+            Ok(resp) => resp,
+            Err(error) => {
+                debug!(room_id, %error, "failed to query Bilibili user room status");
+                return Ok(false);
+            }
+        };
+        let response = match super::utils::check_response(response) {
+            Ok(resp) => resp,
+            Err(
+                error
+                @ (ExtractorError::RateLimited { .. } | ExtractorError::Authentication { .. }),
+            ) => return Err(error),
+            Err(error) => {
+                debug!(room_id, %error, "Bilibili user room status rejected");
+                return Ok(false);
+            }
+        };
+        let json = match response.json::<InfoByUser>().await {
+            Ok(json) => json,
+            Err(error) => {
+                debug!(room_id, %error, "failed to parse Bilibili user room status");
+                return Ok(false);
+            }
+        };
+        if json.code != 0 {
+            match Self::api_error(json.code) {
+                error @ (ExtractorError::RateLimited { .. }
+                | ExtractorError::Authentication { .. }) => {
+                    return Err(error);
+                }
+                _ => {
+                    debug!(
+                        room_id,
+                        code = json.code,
+                        "Bilibili user room status returned non-zero code"
+                    );
+                    return Ok(false);
+                }
+            }
+        }
+        Ok(json
+            .data
+            .and_then(|data| data.forbid_live)
+            .is_some_and(|forbid| forbid.is_forbid))
     }
 
     pub async fn get_live_info(&self, room_id: &str) -> Result<MediaInfo, ExtractorError> {
@@ -292,10 +403,17 @@ impl Bilibili {
             tags,
             live_status,
             live_start_time,
+            lock_status,
+            lock_time,
+            hidden_status,
+            hidden_time,
             ..
         } = room_info;
 
-        let is_live = live_status == 1;
+        let now = Timestamp::now();
+        let mut is_live = live_status == 1;
+        let room_locked = lock_status != 0;
+        let room_hidden = hidden_status != 0;
         let artist = anchor_info.base_info.uname;
         let categories = tags
             .split(&[',', '|', '/'][..])
@@ -305,10 +423,61 @@ impl Bilibili {
             .collect::<Vec<_>>();
         let category = (!categories.is_empty()).then_some(categories);
 
-        let streams = if is_live {
-            self.process_streams(room_id, self.quality).await?
+        let (streams, unrecordable) = if room_locked || room_hidden {
+            is_live = false;
+            let unrecordable = classify_room(
+                &RoomFacts {
+                    is_locked: room_locked,
+                    lock_till: lock_time,
+                    is_hidden: room_hidden,
+                    hidden_till: hidden_time,
+                    ..RoomFacts::default()
+                },
+                now,
+            );
+            (Vec::new(), unrecordable)
+        } else if is_live {
+            let play_info = self.fetch_play_info(room_id, self.quality).await?;
+            is_live = play_info.is_live;
+            let mut facts = RoomFacts {
+                is_live,
+                is_locked: play_info.is_locked,
+                lock_till: if play_info.lock_till > 0 {
+                    play_info.lock_till
+                } else {
+                    lock_time
+                },
+                is_hidden: play_info.is_hidden,
+                hidden_till: if play_info.hidden_till > 0 {
+                    play_info.hidden_till
+                } else {
+                    hidden_time
+                },
+                encrypted: play_info.encrypted,
+                pwd_verified: play_info.pwd_verified,
+                all_special_types: &play_info.all_special_types,
+                has_drm_codec: play_info.has_drm_codec,
+                has_playable_stream: !play_info.streams.is_empty(),
+                is_forbidden: false,
+            };
+            let mut unrecordable = classify_room(&facts, now);
+            if matches!(
+                unrecordable.as_ref().map(|info| info.reason),
+                Some(UnrecordableReason::PermissionRestricted)
+            ) && !self.extractor.cookies.is_empty()
+                && self.fetch_is_forbidden(room_id).await?
+            {
+                facts.is_forbidden = true;
+                unrecordable = classify_room(&facts, now);
+            }
+            let streams = if unrecordable.is_some() {
+                Vec::new()
+            } else {
+                play_info.streams
+            };
+            (streams, unrecordable)
         } else {
-            Vec::new()
+            (Vec::new(), None)
         };
 
         let headers = Some(self.extractor.get_platform_headers_map());
@@ -319,7 +488,8 @@ impl Bilibili {
             .artist_url(anchor_info.base_info.face)
             .is_live(is_live)
             .streams(streams)
-            .headers_opt(headers);
+            .headers_opt(headers)
+            .unrecordable_opt(unrecordable);
 
         let builder = if live_start_time > 0 {
             builder.live_start_time_unix_seconds(live_start_time as i64)
@@ -329,6 +499,91 @@ impl Bilibili {
 
         Ok(builder.build())
     }
+}
+
+#[derive(Default)]
+struct PlayInfoOutcome {
+    streams: Vec<StreamInfo>,
+    is_live: bool,
+    is_locked: bool,
+    lock_till: i64,
+    is_hidden: bool,
+    hidden_till: i64,
+    encrypted: bool,
+    pwd_verified: bool,
+    all_special_types: Vec<i32>,
+    has_drm_codec: bool,
+}
+
+#[derive(Default)]
+struct RoomFacts<'a> {
+    is_live: bool,
+    is_locked: bool,
+    lock_till: i64,
+    is_hidden: bool,
+    hidden_till: i64,
+    encrypted: bool,
+    pwd_verified: bool,
+    all_special_types: &'a [i32],
+    has_drm_codec: bool,
+    has_playable_stream: bool,
+    is_forbidden: bool,
+}
+
+fn plausible_future_timestamp(unix_secs: i64, now: Timestamp) -> Option<Timestamp> {
+    if unix_secs <= 0 {
+        return None;
+    }
+    let now_secs = now.as_second();
+    if unix_secs <= now_secs
+        || unix_secs.saturating_sub(now_secs) > Bilibili::MAX_PLAUSIBLE_RESTRICTION_SECS
+    {
+        return None;
+    }
+    Timestamp::from_second(unix_secs).ok()
+}
+
+fn classify_room(facts: &RoomFacts<'_>, now: Timestamp) -> Option<UnrecordableInfo> {
+    if facts.is_locked {
+        return Some(UnrecordableInfo::new(
+            UnrecordableReason::Banned,
+            plausible_future_timestamp(facts.lock_till, now),
+        ));
+    }
+    if facts.is_hidden {
+        return Some(UnrecordableInfo::new(
+            UnrecordableReason::Hidden,
+            plausible_future_timestamp(facts.hidden_till, now),
+        ));
+    }
+    if !facts.is_live {
+        return None;
+    }
+    if facts.encrypted && !facts.pwd_verified {
+        return Some(UnrecordableInfo::new(
+            UnrecordableReason::PasswordProtected,
+            None,
+        ));
+    }
+    if facts
+        .all_special_types
+        .contains(&Bilibili::SPECIAL_TYPE_DRM)
+        || (facts.has_drm_codec && !facts.has_playable_stream)
+    {
+        return Some(UnrecordableInfo::new(
+            UnrecordableReason::DrmProtected,
+            None,
+        ));
+    }
+    if !facts.has_playable_stream {
+        let reason = if facts.is_forbidden {
+            UnrecordableReason::Forbidden
+        } else {
+            UnrecordableReason::PermissionRestricted
+        };
+        return Some(UnrecordableInfo::new(reason, None));
+    }
+    None
 }
 
 #[async_trait]
@@ -437,7 +692,7 @@ impl PlatformExtractor for Bilibili {
         let codec = format
             .codec
             .iter()
-            .find(|c| c.codec_name == stream_info.codec)
+            .find(|c| !c.drm && c.codec_name == stream_info.codec)
             .ok_or_else(|| {
                 ExtractorError::ValidationError("No matching codec found".to_string())
             })?;
@@ -494,14 +749,70 @@ mod tests {
     };
 
     #[test]
-    fn account_authentication_has_typed_evidence() {
+    fn api_error_maps_auth_and_risk_control_codes() {
+        use crate::extractor::error::ExtractorError;
+
         assert!(
-            matches!(super::Bilibili::api_error(-101), crate::extractor::error::ExtractorError::Authentication { code } if code == "-101")
+            matches!(super::Bilibili::api_error(-101), ExtractorError::Authentication { code } if code == "-101")
         );
+        for expected in [-412, -352] {
+            assert!(
+                matches!(
+                    super::Bilibili::api_error(expected),
+                    ExtractorError::RateLimited {
+                        code: Some(code),
+                        retry_after: None,
+                    } if code == expected.to_string()
+                ),
+                "code={expected}"
+            );
+        }
         assert!(matches!(
             super::Bilibili::api_error(-403),
-            crate::extractor::error::ExtractorError::ValidationError(_)
+            ExtractorError::ValidationError(_)
         ));
+    }
+
+    #[tokio::test]
+    async fn http_412_surfaces_rate_limited_with_retry_after() {
+        use std::time::Duration;
+
+        use crate::extractor::error::ExtractorError;
+        use crate::extractor::platforms::bilibili::wbi::WbiKeys;
+        use crate::extractor::test_support::{Reply, serve_in_order};
+
+        let (url, _) = serve_in_order(vec![
+            Reply::json("412 Precondition Failed", "{}").header("retry-after", "120"),
+        ])
+        .await;
+        let bilibili = Bilibili::new(
+            "https://live.bilibili.com/6".to_string(),
+            default_client(),
+            None,
+            None,
+        );
+        let keys = WbiKeys::new(
+            "7cd084941338484aae1ad9425b84077c".to_string(),
+            "4932caff0ff746eab6f01bf08b70ac45".to_string(),
+        );
+        let error = bilibili
+            .get_bilibili_api_with_keys::<serde_json::Value>(
+                &url,
+                vec![("room_id", "6".to_string())],
+                keys,
+            )
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(
+                error,
+                ExtractorError::RateLimited {
+                    code: Some(ref code),
+                    retry_after: Some(delay),
+                } if code == "412" && delay == Duration::from_secs(120)
+            ),
+            "{error:?}"
+        );
     }
 
     #[test]
@@ -521,6 +832,299 @@ mod tests {
             Some("session_ok")
         );
         assert!(!bilibili.extractor.cookies.contains_key("refresh_token"));
+    }
+
+    #[test]
+    fn classify_room_respects_priority_and_timestamp_bounds() {
+        use jiff::Timestamp;
+
+        use super::{RoomFacts, classify_room};
+        use crate::media::{UnrecordableInfo, UnrecordableReason};
+
+        let now = Timestamp::from_second(1_700_000_000).unwrap();
+        let in_one_hour = now.as_second() + 3600;
+        let permanent_sentinel = now.as_second() + 50 * 365 * 86_400;
+        let past = now.as_second() - 60;
+
+        let base = RoomFacts {
+            is_live: true,
+            is_locked: false,
+            lock_till: 0,
+            is_hidden: false,
+            hidden_till: 0,
+            encrypted: false,
+            pwd_verified: false,
+            all_special_types: &[],
+            has_drm_codec: false,
+            has_playable_stream: true,
+            is_forbidden: false,
+        };
+
+        // Normal live stream with playable codecs is recordable.
+        assert_eq!(classify_room(&base, now), None);
+
+        // Verified password room with playable streams is recordable.
+        assert_eq!(
+            classify_room(
+                &RoomFacts {
+                    encrypted: true,
+                    pwd_verified: true,
+                    ..base
+                },
+                now,
+            ),
+            None
+        );
+
+        // Unverified password room is blocked before DRM/empty-stream checks.
+        assert_eq!(
+            classify_room(
+                &RoomFacts {
+                    encrypted: true,
+                    pwd_verified: false,
+                    all_special_types: &[203],
+                    has_playable_stream: false,
+                    ..base
+                },
+                now,
+            ),
+            Some(UnrecordableInfo::new(
+                UnrecordableReason::PasswordProtected,
+                None
+            ))
+        );
+
+        // Locked room takes priority over hidden/DRM and keeps plausible future unlock time.
+        assert_eq!(
+            classify_room(
+                &RoomFacts {
+                    is_live: false,
+                    is_locked: true,
+                    lock_till: in_one_hour,
+                    is_hidden: true,
+                    all_special_types: &[203],
+                    ..base
+                },
+                now,
+            ),
+            Some(UnrecordableInfo::new(
+                UnrecordableReason::Banned,
+                Some(Timestamp::from_second(in_one_hour).unwrap()),
+            ))
+        );
+
+        // Permanent/past lock and hide timestamps drop `until`.
+        assert_eq!(
+            classify_room(
+                &RoomFacts {
+                    is_live: false,
+                    is_locked: true,
+                    lock_till: permanent_sentinel,
+                    ..base
+                },
+                now,
+            ),
+            Some(UnrecordableInfo::new(UnrecordableReason::Banned, None))
+        );
+        assert_eq!(
+            classify_room(
+                &RoomFacts {
+                    is_live: false,
+                    is_hidden: true,
+                    hidden_till: past,
+                    ..base
+                },
+                now,
+            ),
+            Some(UnrecordableInfo::new(UnrecordableReason::Hidden, None))
+        );
+
+        // Offline room without lock/hide is simply offline, not permission-restricted.
+        assert_eq!(
+            classify_room(
+                &RoomFacts {
+                    is_live: false,
+                    has_playable_stream: false,
+                    ..base
+                },
+                now,
+            ),
+            None
+        );
+
+        // DRM via special type 203 or DRM-only codecs.
+        assert_eq!(
+            classify_room(
+                &RoomFacts {
+                    all_special_types: &[203],
+                    ..base
+                },
+                now,
+            ),
+            Some(UnrecordableInfo::new(
+                UnrecordableReason::DrmProtected,
+                None
+            ))
+        );
+        assert_eq!(
+            classify_room(
+                &RoomFacts {
+                    has_drm_codec: true,
+                    has_playable_stream: false,
+                    ..base
+                },
+                now,
+            ),
+            Some(UnrecordableInfo::new(
+                UnrecordableReason::DrmProtected,
+                None
+            ))
+        );
+
+        // Mixed DRM + playable non-DRM stream without special type 203 stays recordable.
+        assert_eq!(
+            classify_room(
+                &RoomFacts {
+                    has_drm_codec: true,
+                    has_playable_stream: true,
+                    ..base
+                },
+                now,
+            ),
+            None
+        );
+
+        // Live with no playable stream distinguishes forbidden vs permission-restricted.
+        assert_eq!(
+            classify_room(
+                &RoomFacts {
+                    has_playable_stream: false,
+                    is_forbidden: true,
+                    ..base
+                },
+                now,
+            ),
+            Some(UnrecordableInfo::new(UnrecordableReason::Forbidden, None))
+        );
+        assert_eq!(
+            classify_room(
+                &RoomFacts {
+                    has_playable_stream: false,
+                    is_forbidden: false,
+                    ..base
+                },
+                now,
+            ),
+            Some(UnrecordableInfo::new(
+                UnrecordableReason::PermissionRestricted,
+                None,
+            ))
+        );
+    }
+
+    #[test]
+    fn extract_streams_filters_drm_codecs_and_preserves_clear_codecs() {
+        use crate::extractor::platforms::bilibili::models::PlayUrlInfo;
+
+        let playurl_info: PlayUrlInfo = serde_json::from_str(
+            r#"{
+                "conf_json": "{}",
+                "playurl": {
+                    "cid": 100,
+                    "g_qn_desc": [{"qn": 10000, "desc": "原画", "hdr_desc": "", "hdr_type": 0}],
+                    "stream": [{
+                        "protocol_name": "http_hls",
+                        "format": [{
+                            "format_name": "fmp4",
+                            "codec": [
+                                {
+                                    "codec_name": "avc",
+                                    "current_qn": 10000,
+                                    "accept_qn": [10000],
+                                    "base_url": "/drm.m3u8",
+                                    "url_info": [{"host": "https://cdn-drm.example.com", "extra": "", "stream_ttl": 300}],
+                                    "dolby_type": 0,
+                                    "attr_name": "",
+                                    "hdr_type": 0,
+                                    "drm": true
+                                },
+                                {
+                                    "codec_name": "hevc",
+                                    "current_qn": 10000,
+                                    "accept_qn": [10000],
+                                    "base_url": "/clear.m3u8",
+                                    "url_info": [{"host": "https://cdn-clear.example.com", "extra": "", "stream_ttl": 300}],
+                                    "dolby_type": 0,
+                                    "attr_name": "",
+                                    "hdr_type": 0,
+                                    "drm": false
+                                }
+                            ]
+                        }]
+                    }]
+                }
+            }"#,
+        )
+        .unwrap();
+
+        let (streams, has_drm_codec) = Bilibili::extract_streams(100, &playurl_info);
+        assert!(has_drm_codec);
+        assert_eq!(streams.len(), 1);
+        assert_eq!(streams[0].codec, "hevc");
+        assert_eq!(streams[0].url, "https://cdn-clear.example.com/clear.m3u8");
+    }
+
+    #[tokio::test]
+    async fn fetch_is_forbidden_reads_flags_propagates_auth_and_rate_limit_and_degrades_other_errors()
+     {
+        use crate::extractor::error::ExtractorError;
+        use crate::extractor::test_support::serve_once;
+
+        let bilibili = Bilibili::new(
+            "https://live.bilibili.com/6".to_string(),
+            default_client(),
+            Some("SESSDATA=ok".into()),
+            None,
+        );
+
+        let url_bool = serve_once(
+            "200 OK",
+            r#"{"code":0,"message":"0","data":{"forbid_live":{"is_forbid":true}}}"#,
+        )
+        .await;
+        assert!(
+            bilibili
+                .fetch_is_forbidden_from(&url_bool, 6)
+                .await
+                .unwrap()
+        );
+
+        let url_int = serve_once(
+            "200 OK",
+            r#"{"code":0,"message":"0","data":{"forbid_live":{"is_forbid":1}}}"#,
+        )
+        .await;
+        assert!(bilibili.fetch_is_forbidden_from(&url_int, 6).await.unwrap());
+
+        let url_server_err = serve_once("500 Internal Server Error", "{}").await;
+        assert!(
+            !bilibili
+                .fetch_is_forbidden_from(&url_server_err, 6)
+                .await
+                .unwrap()
+        );
+
+        let url_rate_limited = serve_once("412 Precondition Failed", "{}").await;
+        assert!(matches!(
+            bilibili.fetch_is_forbidden_from(&url_rate_limited, 6).await,
+            Err(ExtractorError::RateLimited { .. })
+        ));
+
+        let url_auth = serve_once("200 OK", r#"{"code":-101,"message":"not logged in"}"#).await;
+        assert!(matches!(
+            bilibili.fetch_is_forbidden_from(&url_auth, 6).await,
+            Err(ExtractorError::Authentication { .. })
+        ));
     }
 
     #[tokio::test]

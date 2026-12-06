@@ -713,7 +713,7 @@ impl ActorRegistry {
         }
 
         if outstanding.is_empty() {
-            self.deps.prober.credential_blocks().clear(streamer_id);
+            self.deps.prober.clear_streamer_diagnostics(streamer_id);
             self.runtime_views.remove(streamer_id);
         }
 
@@ -1121,7 +1121,7 @@ impl ActorRegistry {
                     .map(String::as_str)
                     .collect();
                 for streamer_id in &changes.removed_streamers {
-                    self.deps.prober.credential_blocks().clear(streamer_id);
+                    self.deps.prober.clear_streamer_diagnostics(streamer_id);
                     self.runtime_views.remove(streamer_id);
                     if let Some(entry) = self.actors.get(streamer_id) {
                         let _ = entry.handle.send_input(FsmInput::Disable);
@@ -1236,7 +1236,7 @@ impl ActorRegistry {
             .get_streamer_snapshot(streamer_id)
         else {
             // Streamer removed from cache: clean up any lingering actor.
-            self.deps.prober.credential_blocks().clear(streamer_id);
+            self.deps.prober.clear_streamer_diagnostics(streamer_id);
             if let Some(entry) = self.actors.get(streamer_id) {
                 let _ = entry.handle.send_input(FsmInput::Disable);
             } else {
@@ -1248,7 +1248,7 @@ impl ActorRegistry {
 
         if metadata.is_deleted() {
             // Deletion retirement owns stopping this streamer via `retire_streamer`.
-            self.deps.prober.credential_blocks().clear(streamer_id);
+            self.deps.prober.clear_streamer_diagnostics(streamer_id);
             return;
         }
 
@@ -1293,7 +1293,7 @@ impl ActorRegistry {
             return;
         }
 
-        self.deps.prober.credential_blocks().clear(streamer_id);
+        self.deps.prober.clear_streamer_diagnostics(streamer_id);
         if let Some(entry) = self.actors.get(streamer_id) {
             let _ = entry.handle.send_input(FsmInput::Disable);
         } else {
@@ -1467,7 +1467,7 @@ impl ActorRegistry {
                         | ActorStopReason::FatalError { .. }
                         | ActorStopReason::Retired { .. }
                 ) {
-                    self.deps.prober.credential_blocks().clear(streamer_id);
+                    self.deps.prober.clear_streamer_diagnostics(streamer_id);
                 }
                 // A reconcile that ran while this generation was stopping (a
                 // re-enable during a disable, say) found it still installed and
@@ -1506,6 +1506,7 @@ impl ActorRegistry {
                     *count
                 };
                 if attempts > MAX_CRASH_RESTARTS {
+                    self.deps.prober.clear_streamer_diagnostics(streamer_id);
                     error!(
                         %streamer_id,
                         attempts,

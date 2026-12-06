@@ -1,5 +1,38 @@
 use md5::{Digest, Md5};
 
+use crate::extractor::error::{ExtractorError, parse_retry_after};
+
+/// Check a Bilibili HTTP response for throttling before decoding the body.
+///
+/// Alongside HTTP 429 (handled by [`ExtractorError::check_response`]), Bilibili
+/// responds with HTTP 412 when IP or request risk-control rejects a request.
+pub fn check_response(response: reqwest::Response) -> Result<reqwest::Response, ExtractorError> {
+    if response.status() == reqwest::StatusCode::PRECONDITION_FAILED {
+        let retry_after = response
+            .headers()
+            .get(reqwest::header::RETRY_AFTER)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| parse_retry_after(value, jiff::Timestamp::now()));
+        return Err(ExtractorError::RateLimited {
+            code: Some("412".to_owned()),
+            retry_after,
+        });
+    }
+    ExtractorError::check_response(response)
+}
+
+/// Map Bilibili risk-control API error codes (`-412`, `-352`) to
+/// [`ExtractorError::RateLimited`].
+pub fn rate_limit_error(code: i64) -> Option<ExtractorError> {
+    match code {
+        -412 | -352 => Some(ExtractorError::RateLimited {
+            code: Some(code.to_string()),
+            retry_after: None,
+        }),
+        _ => None,
+    }
+}
+
 /// BiliTV AppKey (云视听小电视) — used for TV QR login and OAuth2 refresh.
 pub const TV_APPKEY: &str = "4409e2ce8ffd12b8";
 /// BiliTV AppSec — paired with TV_APPKEY.

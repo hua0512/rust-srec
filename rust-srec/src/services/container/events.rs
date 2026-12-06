@@ -47,7 +47,6 @@ impl ServiceContainer {
             actor_registry: self.actor_registry.clone(),
             gpu_health_monitor: self.gpu_health_monitor.get().cloned(),
             logging_config: self.logging_config.clone(),
-            credential_blocks: self.credential_blocks().clone(),
         };
         let receiver = self.event_broadcaster.subscribe();
         let cancellation_token = self.cancellation_token.clone();
@@ -74,7 +73,6 @@ impl ServiceContainer {
             actor_registry: self.actor_registry.clone(),
             gpu_health_monitor: self.gpu_health_monitor.get().cloned(),
             logging_config: self.logging_config.clone(),
-            credential_blocks: self.credential_blocks().clone(),
         }
         .handle_event(event)
         .await;
@@ -93,9 +91,6 @@ struct ConfigEventHandler {
     actor_registry: Arc<ActorRegistry>,
     gpu_health_monitor: Option<Arc<crate::metrics::GpuHealthMonitor>>,
     logging_config: Arc<std::sync::OnceLock<Arc<crate::logging::LoggingConfig>>>,
-    /// Lifted here for streamers that stop being monitored: no later check
-    /// would lift it.
-    credential_blocks: Arc<crate::credentials::CredentialBlocks>,
 }
 
 impl ConfigEventHandler {
@@ -146,7 +141,9 @@ impl ConfigEventHandler {
                     .get_streamer(streamer_id)
                     .is_none_or(|metadata| !metadata.is_active());
                 if inactive_or_missing {
-                    self.credential_blocks.clear(streamer_id);
+                    self.actor_registry
+                        .prober()
+                        .clear_streamer_diagnostics(streamer_id);
                 }
                 self.actor_registry.handle_config_event(&event);
             }
@@ -257,7 +254,9 @@ impl ConfigEventHandler {
             ConfigUpdateEvent::StreamerDeleted { streamer_id } => {
                 self.config_service.invalidate_streamer(streamer_id);
                 self.config_service.invalidate_filter_snapshots(streamer_id);
-                self.credential_blocks.clear(streamer_id);
+                self.actor_registry
+                    .prober()
+                    .clear_streamer_diagnostics(streamer_id);
                 self.actor_registry.handle_config_event(&event);
             }
             ConfigUpdateEvent::EngineUpdated { engine_id } => {
@@ -268,7 +267,9 @@ impl ConfigEventHandler {
                 is_active,
             } => {
                 if !is_active {
-                    self.credential_blocks.clear(streamer_id);
+                    self.actor_registry
+                        .prober()
+                        .clear_streamer_diagnostics(streamer_id);
                 }
                 self.actor_registry.handle_config_event(&event);
             }

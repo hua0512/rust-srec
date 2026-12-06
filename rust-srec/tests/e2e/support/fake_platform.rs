@@ -230,6 +230,9 @@ fn media_info(page_url: &str, status: &Value) -> MediaInfo {
                 .into_iter()
                 .collect()
         });
+    let unrecordable = status.get("unrecordable").cloned().and_then(|value| {
+        serde_json::from_value::<platforms_parser::media::UnrecordableInfo>(value).ok()
+    });
     MediaInfo::builder(
         page_url,
         text(status, "title").unwrap_or_default(),
@@ -243,6 +246,7 @@ fn media_info(page_url: &str, status: &Value) -> MediaInfo {
     .streams(streams)
     .headers_opt(string_map(status.get("headers")))
     .extras_opt(extras)
+    .unrecordable_opt(unrecordable)
     .build()
 }
 
@@ -555,6 +559,22 @@ impl FakeRoom {
 
     pub fn set_offline(&self) {
         *self.room.status.lock().expect("room status lock") = Status::Offline;
+    }
+
+    /// Answer status requests with a non-fatal unrecordable room diagnostic.
+    pub fn set_unrecordable(&self, live: bool, reason: &str, until_ms: Option<i64>) {
+        let mut unrecordable = json!({ "reason": reason });
+        if let Some(ms) = until_ms {
+            let until = jiff::Timestamp::from_millisecond(ms)
+                .expect("valid unrecordable timestamp")
+                .to_string();
+            unrecordable["until"] = json!(until);
+        }
+        *self.room.status.lock().expect("room status lock") = Status::Live(json!({
+            "live": live,
+            "streams": [],
+            "unrecordable": unrecordable,
+        }));
     }
 
     /// Answer status requests with the extractor error whose category is

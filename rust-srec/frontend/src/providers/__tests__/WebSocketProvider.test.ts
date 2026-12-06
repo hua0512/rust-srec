@@ -4,6 +4,8 @@ import { queryKeys } from '@/api/query-keys';
 import { UploadTerminalStatus } from '@/api/proto/gen/download_progress_pb.js';
 import {
   applyCredentialBlock,
+  applyUnrecordableFromCheck,
+  checkHistoryEntryFromWire,
   handleUploadTerminal,
 } from '../WebSocketProvider';
 
@@ -135,6 +137,130 @@ describe('applyCredentialBlock', () => {
       queryClient.getQueryData<{ items: { credential_blocked: unknown }[] }>(
         listKey,
       )?.items[0].credential_blocked,
+    ).toBeNull();
+  });
+});
+
+describe('checkHistoryEntryFromWire and applyUnrecordableFromCheck', () => {
+  const wireBase = {
+    $typeName: 'download_progress.StreamerCheckRecorded' as const,
+    streamerId: 's-1',
+    checkedAtMs: 1_700_000_000_000n,
+    durationMs: 15,
+    outcome: 'offline',
+    fatalKind: '',
+    filterReason: '',
+    errorMessage: '',
+    streamsExtracted: 0,
+    streamSelectedJson: '',
+    title: '',
+    category: '',
+    viewerCount: 0n,
+    streamsExtractedJson: '',
+    source: 'individual',
+    unrecordableReason: '',
+    unrecordableUntilMs: 0n,
+  };
+
+  it('decodes known, absent, and unknown unrecordable reasons from wire frames', () => {
+    const plain = checkHistoryEntryFromWire(wireBase);
+    expect(plain?.unrecordable_reason).toBeNull();
+    expect(plain?.unrecordable_until).toBeNull();
+
+    const banned = checkHistoryEntryFromWire({
+      ...wireBase,
+      unrecordableReason: 'banned',
+      unrecordableUntilMs: 1_700_003_600_000n,
+    });
+    expect(banned?.unrecordable_reason).toBe('banned');
+    expect(banned?.unrecordable_until).toBe(
+      new Date(1_700_003_600_000).toISOString(),
+    );
+
+    const unknown = checkHistoryEntryFromWire({
+      ...wireBase,
+      unrecordableReason: 'future_reason',
+    });
+    expect(unknown?.unrecordable_reason).toBe('unknown');
+  });
+
+  it('syncs unrecordable diagnostics to cached streamers and preserves on transient error', () => {
+    const queryClient = new QueryClient();
+    const listKey = queryKeys.streamers.list({ page: 1 });
+    const detailKey = queryKeys.streamers.detail('s-1');
+    const baseStreamer = {
+      id: 's-1',
+      name: 's-1',
+      url: 'https://live.bilibili.com/1',
+      platform_config_id: 'platform-bilibili',
+      state: 'NOT_LIVE',
+      priority: 'NORMAL',
+      enabled: true,
+      consecutive_error_count: 0,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+      credential_blocked: null,
+      unrecordable: null,
+    };
+    queryClient.setQueryData(listKey, { items: [baseStreamer], total: 1 });
+    queryClient.setQueryData(detailKey, baseStreamer);
+
+    // Unchanged routine offline checks keep existing cache object references intact.
+    const listBefore = queryClient.getQueryData(listKey);
+    const detailBefore = queryClient.getQueryData(detailKey);
+    applyUnrecordableFromCheck(queryClient, 's-1', {
+      outcome: 'offline',
+      unrecordable_reason: null,
+      unrecordable_until: null,
+    });
+    expect(queryClient.getQueryData(listKey)).toBe(listBefore);
+    expect(queryClient.getQueryData(detailKey)).toBe(detailBefore);
+
+    applyUnrecordableFromCheck(queryClient, 's-1', {
+      outcome: 'offline',
+      unrecordable_reason: 'drm_protected',
+      unrecordable_until: null,
+    });
+    const detailWithDiag = queryClient.getQueryData<{ unrecordable: unknown }>(
+      detailKey,
+    );
+    expect(detailWithDiag?.unrecordable).toEqual({
+      reason: 'drm_protected',
+      until: null,
+    });
+
+    // Repeated identical restriction does not churn the cache.
+    applyUnrecordableFromCheck(queryClient, 's-1', {
+      outcome: 'offline',
+      unrecordable_reason: 'drm_protected',
+      unrecordable_until: null,
+    });
+    expect(queryClient.getQueryData(detailKey)).toBe(detailWithDiag);
+
+    // Transient errors leave the last observed room diagnostic in place.
+    applyUnrecordableFromCheck(queryClient, 's-1', {
+      outcome: 'transient_error',
+      unrecordable_reason: null,
+      unrecordable_until: null,
+    });
+    expect(
+      queryClient.getQueryData<{ unrecordable: unknown }>(detailKey)
+        ?.unrecordable,
+    ).toEqual({ reason: 'drm_protected', until: null });
+
+    // Plain offline clears it across both list and detail caches.
+    applyUnrecordableFromCheck(queryClient, 's-1', {
+      outcome: 'offline',
+      unrecordable_reason: null,
+      unrecordable_until: null,
+    });
+    expect(
+      queryClient.getQueryData<{ unrecordable: unknown }>(detailKey)
+        ?.unrecordable,
+    ).toBeNull();
+    expect(
+      queryClient.getQueryData<{ items: { unrecordable: unknown }[] }>(listKey)
+        ?.items[0].unrecordable,
     ).toBeNull();
   });
 });

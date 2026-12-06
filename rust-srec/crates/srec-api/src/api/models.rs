@@ -273,6 +273,11 @@ pub struct StreamerResponse {
     /// is fixed. Absent for streamers that are not monitored.
     #[schema(value_type = Option<crate::api::schemas::CredentialBlock>)]
     pub credential_blocked: Option<crate::credentials::CredentialBlock>,
+    /// Set when the streamer's latest probe found a non-fatal platform
+    /// restriction preventing recording (such as a locked, hidden, password-,
+    /// or DRM-protected room). Absent for streamers that are not monitored.
+    #[schema(value_type = Option<crate::api::schemas::UnrecordableInfo>)]
+    pub unrecordable: Option<crate::domain::streamer::UnrecordableInfo>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
     pub streamer_specific_config: Option<serde_json::Value>,
@@ -1164,6 +1169,11 @@ pub struct StreamerCheckHistoryEntry {
     pub viewer_count: Option<i64>,
     /// How the status was obtained: `individual` or `batch` (a batch status call).
     pub source: String,
+    /// Non-fatal reason an `offline` probe could not record the room. `None`
+    /// for plain offline and non-offline outcomes.
+    pub unrecordable_reason: Option<String>,
+    /// Optional scheduled end time of the restriction (e.g. lock/hide expiry).
+    pub unrecordable_until: Option<Timestamp>,
 }
 
 /// Response payload for `GET /api/streamers/{id}/check-history`.

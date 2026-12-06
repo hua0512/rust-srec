@@ -44,7 +44,7 @@ impl BilibiliStatusProbe {
             .query(&query)
             .send()
             .await?;
-        Ok(ExtractorError::check_response(response)?.json().await?)
+        Ok(super::utils::check_response(response)?.json().await?)
     }
 }
 
@@ -70,6 +70,12 @@ struct RoomBaseInfo {
     short_id: u64,
     /// 0 offline, 1 live, 2 replaying recorded videos.
     live_status: u8,
+    /// Non-zero while the room is locked or banned.
+    #[serde(default)]
+    lock_status: u8,
+    /// Non-zero while the room is hidden.
+    #[serde(default)]
+    hidden_status: u8,
 }
 
 #[async_trait]
@@ -106,6 +112,9 @@ impl BatchStatusProbe for BilibiliStatusProbe {
             })?;
         // The request is anonymous, so no code is evidence against an account.
         if response.code != 0 {
+            if let Some(error) = super::utils::rate_limit_error(i64::from(response.code)) {
+                return Err(error);
+            }
             return Err(ExtractorError::ValidationError(format!(
                 "Bilibili API returned code {}",
                 response.code
@@ -119,12 +128,21 @@ impl BatchStatusProbe for BilibiliStatusProbe {
 
         // A room answers to its long ID and its short ID. Long IDs are inserted last so that a
         // requested long ID matches its own room even if it equals another room's short ID.
+        // Rooms that are locked or hidden are omitted so the caller falls back to an individual
+        // extraction and captures the restriction reason and scheduled end time.
         let mut by_id = HashMap::with_capacity(rooms.len() * 2);
-        for room in rooms.values().filter(|room| room.short_id != 0) {
+        for room in rooms
+            .values()
+            .filter(|room| room.short_id != 0 && !is_restricted(room))
+        {
             by_id.insert(room.short_id, presence(room.live_status));
         }
         for room in rooms.values() {
-            by_id.insert(room.room_id, presence(room.live_status));
+            if is_restricted(room) {
+                by_id.remove(&room.room_id);
+            } else {
+                by_id.insert(room.room_id, presence(room.live_status));
+            }
         }
         Ok(keys
             .iter()
@@ -143,6 +161,10 @@ fn presence(live_status: u8) -> BatchPresence {
     } else {
         BatchPresence::Offline
     }
+}
+
+fn is_restricted(room: &RoomBaseInfo) -> bool {
+    room.lock_status != 0 || room.hidden_status != 0
 }
 
 #[cfg(test)]
@@ -168,18 +190,24 @@ mod tests {
     }
 
     /// Short IDs reach the long-ID entries that answer for them, each status maps to its
-    /// presence, and a room the response leaves out stays unknown.
+    /// presence, and locked, hidden, or absent rooms stay unknown so they fall back to
+    /// individual extraction.
     #[tokio::test]
     async fn rooms_are_matched_by_long_and_short_id() {
         let body = r#"{"code":0,"message":"OK","ttl":1,"data":{"by_uids":{},"by_room_ids":{
             "7734200":{"room_id":7734200,"short_id":6,"live_status":1},
             "5440":{"room_id":5440,"short_id":1,"live_status":2},
-            "21452505":{"room_id":21452505,"short_id":0,"live_status":0}
+            "21452505":{"room_id":21452505,"short_id":0,"live_status":0},
+            "300001":{"room_id":300001,"short_id":0,"live_status":0,"lock_status":1},
+            "300002":{"room_id":300002,"short_id":0,"live_status":0,"hidden_status":1}
         }}}"#;
 
-        let result = probe_against(body, &["6", "1", "21452505", "999999999999"])
-            .await
-            .unwrap();
+        let result = probe_against(
+            body,
+            &["6", "1", "21452505", "300001", "300002", "999999999999"],
+        )
+        .await
+        .unwrap();
 
         assert_eq!(
             result,
@@ -201,5 +229,35 @@ mod tests {
             matches!(&error, ExtractorError::ValidationError(message) if message.contains("1200002")),
             "{error:?}"
         );
+    }
+
+    #[tokio::test]
+    async fn risk_control_responses_are_rate_limited() {
+        for (status, body, expected_code) in [
+            ("412 Precondition Failed", "{}", "412"),
+            ("200 OK", r#"{"code":-412,"message":"blocked"}"#, "-412"),
+            ("200 OK", r#"{"code":-352,"message":"risk"}"#, "-352"),
+        ] {
+            let probe = BilibiliStatusProbe {
+                endpoint: Cow::Owned(serve_once(status, body).await),
+            };
+            let error = tokio::time::timeout(
+                std::time::Duration::from_secs(10),
+                probe.probe(&default_client(), &["6".to_owned()]),
+            )
+            .await
+            .expect("local Bilibili request timed out")
+            .unwrap_err();
+            assert!(
+                matches!(
+                    error,
+                    ExtractorError::RateLimited {
+                        code: Some(ref code),
+                        ..
+                    } if code == expected_code
+                ),
+                "status={status} body={body}: {error:?}"
+            );
+        }
     }
 }

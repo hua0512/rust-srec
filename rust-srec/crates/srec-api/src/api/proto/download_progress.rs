@@ -336,6 +336,14 @@ pub struct StreamerCheckRecorded {
     /// it offline, so its own check did not run).
     #[prost(string, tag = "14")]
     pub source: ::prost::alloc::string::String,
+    /// Non-fatal reason an `offline` probe could not record the room (`banned`,
+    /// `hidden`, `password_protected`, `drm_protected`, `forbidden`,
+    /// `permission_restricted`). Empty string when absent.
+    #[prost(string, tag = "15")]
+    pub unrecordable_reason: ::prost::alloc::string::String,
+    /// Scheduled restriction end time in Unix epoch milliseconds (UTC); 0 when absent.
+    #[prost(int64, tag = "16")]
+    pub unrecordable_until_ms: i64,
 }
 /// A streamer's download is parked on the concurrency queue.
 ///

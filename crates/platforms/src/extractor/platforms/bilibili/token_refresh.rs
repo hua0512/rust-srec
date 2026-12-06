@@ -12,7 +12,10 @@ use serde::{Deserialize, Serialize};
 use std::time::{SystemTime, UNIX_EPOCH};
 use thiserror::Error;
 
-use super::utils::{ANDROID_APPKEY, ANDROID_APPSEC, TV_APPKEY, TV_APPSEC, sign_params};
+use super::utils::{
+    ANDROID_APPKEY, ANDROID_APPSEC, TV_APPKEY, TV_APPSEC, check_response, rate_limit_error,
+    sign_params,
+};
 use crate::extractor::default::DEFAULT_UA;
 
 const OAUTH2_INFO_URL: &str = "https://passport.bilibili.com/x/passport-login/oauth2/info";
@@ -71,6 +74,14 @@ pub async fn validate_token(
     client: &Client,
     access_token: &str,
 ) -> Result<bool, TokenRefreshError> {
+    validate_token_at(client, OAUTH2_INFO_URL, access_token).await
+}
+
+async fn validate_token_at(
+    client: &Client,
+    url: &str,
+    access_token: &str,
+) -> Result<bool, TokenRefreshError> {
     let ts = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|_| TokenRefreshError::SystemTime)?
@@ -87,13 +98,13 @@ pub async fn validate_token(
     params.push(("sign", sign));
 
     let response = client
-        .get(OAUTH2_INFO_URL)
+        .get(url)
         .header("User-Agent", DEFAULT_UA)
         .query(&params)
         .send()
         .await?;
 
-    let response = crate::extractor::error::ExtractorError::check_response(response)?;
+    let response = check_response(response)?;
     let body: serde_json::Value = response
         .json()
         .await
@@ -101,6 +112,9 @@ pub async fn validate_token(
 
     let code = body.get("code").and_then(|c| c.as_i64()).unwrap_or(-1);
     if code != 0 {
+        if let Some(error) = rate_limit_error(code) {
+            return Err(TokenRefreshError::Response(error));
+        }
         let message = body
             .get("message")
             .and_then(|m| m.as_str())
@@ -138,6 +152,15 @@ pub async fn refresh_token(
     access_token: &str,
     refresh_token: &str,
 ) -> Result<RefreshedTokens, TokenRefreshError> {
+    refresh_token_at(client, OAUTH2_REFRESH_URL, access_token, refresh_token).await
+}
+
+async fn refresh_token_at(
+    client: &Client,
+    url: &str,
+    access_token: &str,
+    refresh_token: &str,
+) -> Result<RefreshedTokens, TokenRefreshError> {
     let ts = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|_| TokenRefreshError::SystemTime)?
@@ -155,13 +178,13 @@ pub async fn refresh_token(
     params.push(("sign", sign));
 
     let response = client
-        .post(OAUTH2_REFRESH_URL)
+        .post(url)
         .header("User-Agent", DEFAULT_UA)
         .form(&params)
         .send()
         .await?;
 
-    let response = crate::extractor::error::ExtractorError::check_response(response)?;
+    let response = check_response(response)?;
     let body: serde_json::Value = response
         .json()
         .await
@@ -169,6 +192,9 @@ pub async fn refresh_token(
 
     let code = body.get("code").and_then(|c| c.as_i64()).unwrap_or(-1);
     if code != 0 {
+        if let Some(error) = rate_limit_error(code) {
+            return Err(TokenRefreshError::Response(error));
+        }
         let message = body
             .get("message")
             .and_then(|m| m.as_str())
@@ -247,4 +273,52 @@ pub async fn refresh_token(
         mid,
         expires_in,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::extractor::default::default_client;
+    use crate::extractor::error::ExtractorError;
+    use crate::extractor::test_support::serve_once;
+
+    #[tokio::test]
+    async fn risk_control_maps_to_rate_limited() {
+        for (status, body, expected_code) in [
+            ("412 Precondition Failed", "{}", "412"),
+            ("200 OK", r#"{"code":-412,"message":"blocked"}"#, "-412"),
+            ("200 OK", r#"{"code":-352,"message":"risk"}"#, "-352"),
+        ] {
+            let validate_url = serve_once(status, body).await;
+            let validate_err = validate_token_at(&default_client(), &validate_url, "access")
+                .await
+                .unwrap_err();
+            assert!(
+                matches!(
+                    validate_err,
+                    TokenRefreshError::Response(ExtractorError::RateLimited {
+                        code: Some(ref code),
+                        ..
+                    }) if code == expected_code
+                ),
+                "validate_token status={status} body={body}: {validate_err:?}"
+            );
+
+            let refresh_url = serve_once(status, body).await;
+            let refresh_err =
+                refresh_token_at(&default_client(), &refresh_url, "access", "refresh")
+                    .await
+                    .unwrap_err();
+            assert!(
+                matches!(
+                    refresh_err,
+                    TokenRefreshError::Response(ExtractorError::RateLimited {
+                        code: Some(ref code),
+                        ..
+                    }) if code == expected_code
+                ),
+                "refresh_token status={status} body={body}: {refresh_err:?}"
+            );
+        }
+    }
 }

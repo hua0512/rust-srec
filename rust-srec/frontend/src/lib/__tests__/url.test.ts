@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getMediaDownloadUrl, getMediaUrl, safeRedirectPath } from '../url';
+import {
+  getMediaDownloadUrl,
+  getMediaUrl,
+  isValidStreamerUrl,
+  normalizeStreamerUrl,
+  safeRedirectPath,
+} from '../url';
 
 describe('safeRedirectPath', () => {
   it('keeps a path on this application, search string included', () => {
@@ -126,5 +132,39 @@ describe('desktop media URLs', () => {
     expect(getMediaDownloadUrl('abc', 'tok')).toBe(
       'https://srec.example.com/sub/api/media/abc/content?token=tok&download=1',
     );
+  });
+});
+
+describe('normalizeStreamerUrl and isValidStreamerUrl', () => {
+  it.each([
+    ['live.bilibili.com/4063253', 'https://live.bilibili.com/4063253', true],
+    [
+      '  live.bilibili.com/4063253  ',
+      'https://live.bilibili.com/4063253',
+      true,
+    ],
+    ['//live.bilibili.com/4063253', 'https://live.bilibili.com/4063253', true],
+    ['twitch.tv/SomeOne', 'https://twitch.tv/SomeOne', true],
+    ['example.com:8443/live', 'https://example.com:8443/live', true],
+    [
+      'example.com/watch?next=https://other.com',
+      'https://example.com/watch?next=https://other.com',
+      true,
+    ],
+    ['example.com../live', 'example.com../live', false],
+    ['https://LIVE.BILIBILI.COM/5050', 'https://LIVE.BILIBILI.COM/5050', true],
+    ['http://live.bilibili.com/6', 'http://live.bilibili.com/6', true],
+    ['ftp://live.bilibili.com/6', 'ftp://live.bilibili.com/6', false],
+    ['javascript:alert(1)', 'javascript:alert(1)', false],
+    ['not-a-url', 'not-a-url', false],
+    ['12345', '12345', false],
+    ['127.0.0.1/live', '127.0.0.1/live', false],
+    ['/live/123', '/live/123', false],
+    ['http:///room', 'http:///room', false],
+    ['live.bilibili.com/1 2', 'live.bilibili.com/1 2', false],
+    ['user:pass@live.bilibili.com/6', 'user:pass@live.bilibili.com/6', false],
+  ])('normalizes %s -> %s (valid=%s)', (input, expected, valid) => {
+    expect(normalizeStreamerUrl(input)).toBe(expected);
+    expect(isValidStreamerUrl(input)).toBe(valid);
   });
 });

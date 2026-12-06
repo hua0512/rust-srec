@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { errorMessage } from '@/lib/api-error';
+import { normalizeStreamerUrl } from '@/lib/url';
 import {
   CreateStreamerSchema,
   StreamerFormSchema,
@@ -85,11 +86,14 @@ export function useStreamerForm({ streamer }: UseStreamerFormOptions = {}) {
     if (streamer) reset(defaultValues);
   }, [streamer, defaultValues, reset]);
 
-  /** Trim the URL in place and validate it. Returns the trimmed URL, or null if invalid. */
+  /** Normalize the URL in place (trimming and prepending https:// when needed) and validate it. */
   const trimAndValidateUrl = useCallback(async (): Promise<string | null> => {
-    const url = form.getValues('url')?.trim();
-    if (!url) return null;
-    form.setValue('url', url);
+    const raw = form.getValues('url');
+    if (!raw?.trim()) return null;
+    const url = normalizeStreamerUrl(raw);
+    if (url !== raw) {
+      form.setValue('url', url, { shouldDirty: true });
+    }
     return (await form.trigger('url')) ? url : null;
   }, [form]);
 
@@ -128,6 +132,7 @@ export function useStreamerForm({ streamer }: UseStreamerFormOptions = {}) {
   const toPayload = useCallback(
     (data: StreamerFormValues): StreamerPayload => ({
       ...data,
+      url: normalizeStreamerUrl(data.url),
       template_id:
         data.template_id === null || data.template_id === 'none'
           ? null

@@ -39,6 +39,8 @@
 - Fixed a cooling-down or unusable Bigo account pausing checks for every Bigo streamer under **Fixed account**. Live checks and original-stream recordings now continue without an account while an account cools down or needs a new login, and Bigo cookies are no longer sent to media servers. See [Bigo](https://docs.srec.rs/en/platforms/bigo).
 - Fixed Weibo user links (such as `https://weibo.com/u/{uid}`) failing every check with "Extraction failed" and no notification once an account lapsed. User pages are now checked as a guest first, falling back to an account only when needed and renewing or notifying on invalid credentials. See [Weibo](https://docs.srec.rs/en/platforms/others#weibo).
 - Weibo now also accepts `m.weibo.cn/u/{uid}`, `m.weibo.cn/profile/{uid}` and `weibo.com/{uid}` links, and shows the streamer's name and avatar while they are offline.
+- Fixed Bilibili risk-control blocks not pausing checks on the affected route and risking valid accounts being marked as invalid during login checks. Bilibili risk-control responses now trigger route cooldown automatically and let failover account pools switch to another proxy when available.
+- Bilibili rooms that cannot currently be recorded (locked, hidden, password-protected, DRM-protected, account-blocked or membership-restricted) now show their reason—and scheduled end time when available—on streamer cards and in check history while monitoring continues automatically.
 - Fixed recordings hanging indefinitely and leaving empty files when a stream stays open without sending media. Recordings now fail with a network error after 60 seconds without media for HLS or 90 seconds for FLV (adjustable via **Max Stall Duration (ms)** on the Mesio engine's FLV tab). See [Stalled streams](https://docs.srec.rs/en/concepts/mesio#stalled-streams).
 - Fixed **Split file now** never finding a clean cut point on HLS streams that carry timed metadata or ad markers alongside the video and audio.
 - Fixed FLV recordings losing their duration and stream details on broadcasts that send stream events before metadata, and prevented zero-byte FLV files and fragmented MP4 files with no audio or video from being left behind when a recording ends or splits before any media arrives.
@@ -138,6 +140,7 @@
 - Redesigned the **Dashboard** with an integrated health summary and four overview cards (**Monitored Streamers**, **Live Bandwidth**, **Pipeline** with one-click **Retry Failed**, and **Disk** with a recording-time estimate when space runs low), plus a new **Recent Recordings** section above **Active Recordings**.
 - Unified card surfaces and hover effects across the web interface, and fixed faint or invisible card borders in light mode on pages such as **Settings** and **System Health**.
 - Redesigned **Settings** with dedicated sidebar navigation and merged **Language** into **Appearance & Language**. **Global Settings** is now organised into tabs with an **Example output** preview and clickable **Filename Template** tokens.
+- Entering a streamer link without `https://` (such as `live.bilibili.com/4063253`) in **Add a streamer** or on a streamer's edit page now completes the `https://` prefix automatically during platform detection, **Autofill name from URL** and saving.
 
 ## Deployment and desktop
 

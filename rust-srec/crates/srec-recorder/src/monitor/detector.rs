@@ -16,6 +16,7 @@ use crate::downloader::{StreamSelectionConfig, StreamSelector};
 use crate::proxies::ProxyTarget;
 use crate::streamer::StreamerMetadata;
 use srec_core::domain::filter::{Filter, FilterType};
+use srec_core::domain::streamer::{UnrecordableInfo, UnrecordableReason};
 use srec_core::utils::http_client::ClientCache;
 
 /// Re-export StreamInfo from platforms_parser for convenience.
@@ -26,6 +27,7 @@ pub use platforms_parser::media::StreamInfo;
 pub struct DetectionResult {
     pub status: LiveStatus,
     pub platform_metadata: Option<platforms_parser::media::PlatformMetadata>,
+    pub unrecordable: Option<UnrecordableInfo>,
 }
 
 impl DetectionResult {
@@ -40,7 +42,29 @@ impl From<LiveStatus> for DetectionResult {
         Self {
             status,
             platform_metadata: None,
+            unrecordable: None,
         }
+    }
+}
+
+fn convert_unrecordable(info: platforms_parser::media::UnrecordableInfo) -> UnrecordableInfo {
+    let reason = match info.reason {
+        platforms_parser::media::UnrecordableReason::Banned => UnrecordableReason::Banned,
+        platforms_parser::media::UnrecordableReason::Hidden => UnrecordableReason::Hidden,
+        platforms_parser::media::UnrecordableReason::PasswordProtected => {
+            UnrecordableReason::PasswordProtected
+        }
+        platforms_parser::media::UnrecordableReason::DrmProtected => {
+            UnrecordableReason::DrmProtected
+        }
+        platforms_parser::media::UnrecordableReason::Forbidden => UnrecordableReason::Forbidden,
+        platforms_parser::media::UnrecordableReason::PermissionRestricted => {
+            UnrecordableReason::PermissionRestricted
+        }
+    };
+    UnrecordableInfo {
+        reason,
+        until: info.until,
     }
 }
 
@@ -448,12 +472,23 @@ impl StreamDetector {
         };
 
         let platform_metadata = media_info.platform_metadata.take();
+        let unrecordable = media_info.unrecordable.take().map(convert_unrecordable);
         let status = self
-            .status_from_media(streamer, selection_config, extractor, media_info)
+            .status_from_media(
+                streamer,
+                selection_config,
+                extractor,
+                media_info,
+                unrecordable.as_ref(),
+            )
             .await?;
+        let unrecordable = matches!(status, LiveStatus::Offline)
+            .then_some(unrecordable)
+            .flatten();
         Ok(DetectionResult {
             status,
             platform_metadata,
+            unrecordable,
         })
     }
 
@@ -463,6 +498,7 @@ impl StreamDetector {
         selection_config: Option<&StreamSelectionConfig>,
         extractor: &dyn PlatformExtractor,
         mut media_info: platforms_parser::media::MediaInfo,
+        unrecordable: Option<&UnrecordableInfo>,
     ) -> Result<LiveStatus> {
         trace!(
             streamer_name = %streamer.name,
@@ -562,6 +598,14 @@ impl StreamDetector {
                     streamer = %streamer.name,
                     formats = %formats.join(", "),
                     "Streamer is live but only offers formats that are never selected automatically; put the format first in Preferred Formats (e.g. `dash` first) to record it. Treating as OFFLINE."
+                );
+                return Ok(LiveStatus::Offline);
+            } else if let Some(info) = unrecordable {
+                debug!(
+                    streamer = %streamer.name,
+                    reason = info.reason.as_str(),
+                    until = ?info.until,
+                    "Streamer is live but currently unrecordable. Treating as OFFLINE."
                 );
                 return Ok(LiveStatus::Offline);
             } else {

@@ -14,7 +14,7 @@ pub struct WbiKeys {
 }
 
 impl WbiKeys {
-    fn new(img_key: String, sub_key: String) -> Self {
+    pub(super) fn new(img_key: String, sub_key: String) -> Self {
         Self {
             img_key,
             sub_key,
@@ -55,12 +55,14 @@ struct WbiImg {
 
 #[derive(Deserialize)]
 struct Data {
-    wbi_img: WbiImg,
+    wbi_img: Option<WbiImg>,
 }
 
 #[derive(Deserialize)]
 struct ResWbi {
-    data: Data,
+    #[serde(default)]
+    code: i32,
+    data: Option<Data>,
 }
 
 // 对 imgKey 和 subKey 进行字符顺序打乱编码
@@ -142,19 +144,33 @@ fn _encode_wbi(
 }
 
 async fn fetch_new_keys(client: &Client) -> Result<WbiKeys, ExtractorError> {
-    let ResWbi {
-        data: Data { wbi_img },
-    } = ExtractorError::check_response(
+    fetch_new_keys_at(client, "https://api.bilibili.com/x/web-interface/nav").await
+}
+
+async fn fetch_new_keys_at(client: &Client, url: &str) -> Result<WbiKeys, ExtractorError> {
+    let response = super::utils::check_response(
         client
-            .get("https://api.bilibili.com/x/web-interface/nav")
+            .get(url)
             .header(USER_AGENT, DEFAULT_UA)
             .header(reqwest::header::REFERER.to_string(), Bilibili::BASE_URL)
             .send()
             .await
             .map_err(ExtractorError::HttpError)?,
-    )?
-    .json::<ResWbi>()
-    .await?;
+    )?;
+    let res = response.json::<ResWbi>().await?;
+
+    if let Some(error) = super::utils::rate_limit_error(i64::from(res.code)) {
+        return Err(error);
+    }
+
+    // Anonymous requests to `/x/web-interface/nav` return `code == -101` alongside
+    // `data.wbi_img`, so only reject when `wbi_img` itself is absent.
+    let wbi_img = res.data.and_then(|data| data.wbi_img).ok_or_else(|| {
+        ExtractorError::ValidationError(format!(
+            "Bilibili nav API returned no WBI keys (code {})",
+            res.code
+        ))
+    })?;
 
     let img_key = take_filename(wbi_img.img_url.clone()).ok_or_else(|| {
         ExtractorError::ValidationError(format!(
@@ -282,5 +298,43 @@ mod tests {
             "bar=514&foo=114&wts=1702204169&zab=1919810&w_rid=8f6f2b5b3d485fe1886cec6a0be8c5d4"
                 .to_string()
         )
+    }
+
+    #[tokio::test]
+    async fn fetch_new_keys_handles_anonymous_nav_and_risk_control() {
+        use crate::extractor::test_support::serve_once;
+
+        // Anonymous nav returns code -101 alongside usable wbi_img keys.
+        let ok_url = serve_once(
+            "200 OK",
+            r#"{"code":-101,"message":"账号未登录","data":{"isLogin":false,"wbi_img":{"img_url":"https://i0.hdslb.com/bfs/wbi/7cd084941338484aae1ad9425b84077c.png","sub_url":"https://i0.hdslb.com/bfs/wbi/4932caff0ff746eab6f01bf08b70ac45.png"}}}"#,
+        )
+        .await;
+        let keys = fetch_new_keys_at(&default_client(), &ok_url)
+            .await
+            .expect("anonymous nav with wbi_img should succeed");
+        assert_eq!(keys.img_key, "7cd084941338484aae1ad9425b84077c");
+        assert_eq!(keys.sub_key, "4932caff0ff746eab6f01bf08b70ac45");
+
+        for (status, body, expected_code) in [
+            ("412 Precondition Failed", "{}", "412"),
+            ("200 OK", r#"{"code":-412,"message":"blocked"}"#, "-412"),
+            ("200 OK", r#"{"code":-352,"data":null}"#, "-352"),
+        ] {
+            let url = serve_once(status, body).await;
+            let error = fetch_new_keys_at(&default_client(), &url)
+                .await
+                .unwrap_err();
+            assert!(
+                matches!(
+                    error,
+                    ExtractorError::RateLimited {
+                        code: Some(ref code),
+                        ..
+                    } if code == expected_code
+                ),
+                "status={status} body={body}: {error:?}"
+            );
+        }
     }
 }

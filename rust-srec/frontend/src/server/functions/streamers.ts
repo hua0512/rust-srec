@@ -15,6 +15,7 @@ import {
 import { z } from 'zod';
 import { removeEmpty } from '@/lib/format';
 import { StreamerCheckHistoryEntrySchema } from '@/api/schemas/check-history';
+import { isValidStreamerUrl, normalizeStreamerUrl } from '@/lib/url';
 
 export {
   StreamerCheckHistoryEntrySchema,
@@ -174,12 +175,12 @@ export const deleteStreamer = createServerFn({ method: 'POST' })
   });
 
 export const extractMetadata = createServerFn({ method: 'POST' })
-  .validator(validateWith(z.url()))
+  .validator(validateWith(z.string().refine(isValidStreamerUrl)))
   .handler(async ({ data: url }) => {
     const json = await fetchBackend('/streamers/extract-metadata', {
       method: 'POST',
       timeoutMs: LONG_BACKEND_TIMEOUT_MS,
-      body: JSON.stringify({ url }),
+      body: JSON.stringify({ url: normalizeStreamerUrl(url) }),
     });
     return ExtractMetadataResponseSchema.parse(json);
   });

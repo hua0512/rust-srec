@@ -5,6 +5,32 @@
 
 use serde::Deserialize;
 
+fn deserialize_null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    T: Default + Deserialize<'de>,
+    D: serde::Deserializer<'de>,
+{
+    Ok(Option::deserialize(deserializer)?.unwrap_or_default())
+}
+
+fn deserialize_bool_or_int<'de, D>(deserializer: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum BoolOrInt {
+        Bool(bool),
+        Int(i64),
+    }
+
+    Ok(match Option::<BoolOrInt>::deserialize(deserializer)? {
+        Some(BoolOrInt::Bool(value)) => value,
+        Some(BoolOrInt::Int(value)) => value != 0,
+        None => false,
+    })
+}
+
 #[derive(Debug, Deserialize)]
 pub struct RoomInfo {
     pub code: i32,
@@ -29,8 +55,14 @@ pub struct RoomInfoDetails {
     pub background: String,
     pub live_status: u8,
     pub live_start_time: u64,
+    #[serde(default)]
     pub lock_status: u8,
-    pub lock_time: u64,
+    #[serde(default)]
+    pub lock_time: i64,
+    #[serde(default)]
+    pub hidden_status: u8,
+    #[serde(default)]
+    pub hidden_time: i64,
     pub live_id: u64,
 }
 
@@ -57,20 +89,33 @@ pub struct RoomPlayInfo {
 #[derive(Debug, Deserialize)]
 pub struct RoomPlayInfoData {
     pub room_id: u64,
+    #[serde(default)]
     pub short_id: u64,
+    #[serde(default)]
     pub uid: u64,
+    #[serde(default)]
     pub is_hidden: bool,
+    #[serde(default)]
     pub is_locked: bool,
+    #[serde(default)]
     pub is_portrait: bool,
+    #[serde(default)]
     pub live_status: u8,
+    #[serde(default)]
     pub hidden_till: i64,
+    #[serde(default)]
     pub lock_till: i64,
+    #[serde(default)]
     pub encrypted: bool,
+    #[serde(default)]
     pub pwd_verified: bool,
+    #[serde(default)]
     pub live_time: i64,
+    #[serde(default)]
     pub room_shield: i32,
-    // pub all_special_types: Vec<i32>,
-    // Null while the room is offline (`live_status == 0`) even though `code == 0`.
+    #[serde(default, deserialize_with = "deserialize_null_default")]
+    pub all_special_types: Vec<i32>,
+    // Null while the room is offline (`live_status == 0`) or restricted even though `code == 0`.
     pub playurl_info: Option<PlayUrlInfo>,
 }
 
@@ -83,7 +128,9 @@ pub struct PlayUrlInfo {
 #[derive(Debug, Deserialize)]
 pub struct PlayUrl {
     pub cid: u64,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub g_qn_desc: Vec<GqnDesc>,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub stream: Vec<Stream>,
 }
 
@@ -116,12 +163,14 @@ pub struct BriefDesc {
 #[derive(Debug, Deserialize)]
 pub struct Stream {
     pub protocol_name: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub format: Vec<Format>,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Format {
     pub format_name: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub codec: Vec<Codec>,
 }
 
@@ -136,6 +185,7 @@ pub struct Codec {
     pub dolby_type: i32,
     pub attr_name: String,
     pub hdr_type: i32,
+    #[serde(default)]
     pub drm: bool,
 }
 
@@ -144,4 +194,24 @@ pub struct UrlInfo {
     pub host: String,
     pub extra: String,
     pub stream_ttl: i32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct InfoByUser {
+    pub code: i32,
+    #[serde(default)]
+    pub message: String,
+    pub data: Option<InfoByUserData>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct InfoByUserData {
+    #[serde(default)]
+    pub forbid_live: Option<ForbidLive>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ForbidLive {
+    #[serde(default, deserialize_with = "deserialize_bool_or_int")]
+    pub is_forbid: bool,
 }

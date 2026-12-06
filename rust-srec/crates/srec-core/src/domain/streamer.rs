@@ -6,7 +6,7 @@ mod state;
 
 pub use check_record::{
     CheckOutcome, CheckRecord, CheckSource, FatalErrorType, FilterCause, MAX_ERROR_MESSAGE_LEN,
-    SelectedStreamSummary,
+    SelectedStreamSummary, UnrecordableInfo, UnrecordableReason,
 };
 pub use entity::Streamer;
 pub use state::StreamerState;

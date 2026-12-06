@@ -143,3 +143,41 @@ describe('useStreamerStatus credential blocks', () => {
     );
   });
 });
+
+describe('useStreamerStatus unrecordable room diagnostics', () => {
+  it('overrides plain offline while yielding to credential blocks and disabled state', () => {
+    const restricted = status(
+      streamer({
+        credential_blocked: null,
+        unrecordable: { reason: 'banned', until: null },
+      }),
+    );
+    expect(text(restricted.label)).toBe('Room locked');
+
+    // Credential block takes precedence over room restrictions.
+    expect(
+      text(
+        status(
+          streamer({
+            credential_blocked: loginRequired,
+            unrecordable: { reason: 'banned', until: null },
+          }),
+        ).label,
+      ),
+    ).toBe('Account needs login');
+
+    // Disabled streamers remain Monitoring Stopped.
+    expect(
+      text(
+        status(
+          streamer({
+            state: 'DISABLED',
+            enabled: false,
+            credential_blocked: null,
+            unrecordable: { reason: 'banned', until: null },
+          }),
+        ).label,
+      ),
+    ).toBe('Monitoring Stopped');
+  });
+});

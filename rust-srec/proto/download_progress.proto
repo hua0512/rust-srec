@@ -292,6 +292,12 @@ message StreamerCheckRecorded {
   // `batch` (a platform batch status call covering many streamers reported
   // it offline, so its own check did not run).
   string source = 14;
+  // Non-fatal reason an `offline` probe could not record the room (`banned`,
+  // `hidden`, `password_protected`, `drm_protected`, `forbidden`,
+  // `permission_restricted`). Empty string when absent.
+  string unrecordable_reason = 15;
+  // Scheduled restriction end time in Unix epoch milliseconds (UTC); 0 when absent.
+  int64 unrecordable_until_ms = 16;
 }
 
 // A streamer's download is parked on the concurrency queue.

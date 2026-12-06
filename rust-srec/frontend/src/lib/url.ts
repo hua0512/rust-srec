@@ -305,3 +305,84 @@ export function safeRedirectPath(value: unknown): string | null {
 
   return value;
 }
+
+function isPlausibleDomainHost(host: string): boolean {
+  const trimmed = host.replace(/\.$/, '');
+  if (!trimmed.includes('.') || !/[a-zA-Z]/.test(trimmed)) {
+    return false;
+  }
+  return trimmed.split('.').every((label) => {
+    if (!label || label.startsWith('-') || label.endsWith('-')) {
+      return false;
+    }
+    return /^[a-zA-Z0-9-]+$/.test(label);
+  });
+}
+
+/**
+ * Prepend `https://` when user input looks like a scheme-less domain URL
+ * (such as `live.bilibili.com/12345` or `//live.bilibili.com/12345`).
+ *
+ * Inputs that already carry a scheme, contain whitespace or credentials, or do
+ * not start with a multi-label domain name are returned trimmed unchanged so
+ * URL validation still rejects malformed addresses.
+ */
+export function normalizeStreamerUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed || /\s/.test(trimmed)) {
+    return trimmed;
+  }
+  const beforeDelim = trimmed.split(/[/?#]/, 1)[0] ?? '';
+  if (
+    beforeDelim.endsWith(':') &&
+    trimmed.slice(beforeDelim.length).startsWith('//')
+  ) {
+    return trimmed;
+  }
+  const candidate = trimmed.startsWith('//') ? trimmed.slice(2) : trimmed;
+  if (!candidate || candidate.startsWith('/')) {
+    return trimmed;
+  }
+  const authority = candidate.split(/[/?#]/, 1)[0] ?? '';
+  if (authority.includes('@')) {
+    return trimmed;
+  }
+  const colonIdx = authority.indexOf(':');
+  let host = authority;
+  if (colonIdx !== -1) {
+    const port = authority.slice(colonIdx + 1);
+    if (!port || !/^\d+$/.test(port)) {
+      return trimmed;
+    }
+    host = authority.slice(0, colonIdx);
+  }
+  return isPlausibleDomainHost(host) ? `https://${candidate}` : trimmed;
+}
+
+/**
+ * Whether `raw` is a valid HTTP(S) streamer URL after scheme-less domain
+ * normalization.
+ */
+export function isValidStreamerUrl(raw: string): boolean {
+  const normalized = normalizeStreamerUrl(raw);
+  if (!normalized || /\s/.test(normalized)) {
+    return false;
+  }
+  const rest = normalized.startsWith('https://')
+    ? normalized.slice('https://'.length)
+    : normalized.startsWith('http://')
+      ? normalized.slice('http://'.length)
+      : null;
+  if (!rest || rest.startsWith('/')) {
+    return false;
+  }
+  try {
+    const parsed = new URL(normalized);
+    return (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      parsed.hostname.length > 0
+    );
+  } catch {
+    return false;
+  }
+}

@@ -95,14 +95,14 @@ impl RuntimeAlertSink for TestAlertSink {
 }
 
 /// Serve a single synthetic HTTP/1.1 response over loopback and return the
-/// resulting [`reqwest::Response`] without pulling in an HTTP server crate.
+/// server URL without pulling in an HTTP server crate.
 #[cfg(test)]
-pub(crate) async fn mock_http_response(
+pub(crate) async fn serve_mock_http(
     status: u16,
     reason: &str,
     headers: &[(&str, &str)],
     body: &str,
-) -> reqwest::Response {
+) -> (String, tokio::task::JoinHandle<()>) {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
 
@@ -126,12 +126,25 @@ pub(crate) async fn mock_http_response(
             let _ = stream.shutdown().await;
         }
     });
+    (format!("http://{addr}/"), server)
+}
+
+/// Serve a single synthetic HTTP/1.1 response over loopback and return the
+/// resulting [`reqwest::Response`] without pulling in an HTTP server crate.
+#[cfg(test)]
+pub(crate) async fn mock_http_response(
+    status: u16,
+    reason: &str,
+    headers: &[(&str, &str)],
+    body: &str,
+) -> reqwest::Response {
+    let (url, server) = serve_mock_http(status, reason, headers, body).await;
     let client = reqwest::Client::builder()
         .no_proxy()
         .build()
         .expect("build loopback reqwest client");
     let response = client
-        .get(format!("http://{addr}/"))
+        .get(url)
         .send()
         .await
         .expect("fetch synthetic response");

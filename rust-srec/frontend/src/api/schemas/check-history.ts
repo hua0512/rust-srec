@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { UnrecordableReasonSchema } from './streamer';
 
 // One row of the streamer's per-poll check history. Mirrors
 // `StreamerCheckHistoryEntry` in the Rust API; defensive parsing —
@@ -38,6 +39,8 @@ export const StreamerCheckHistoryEntrySchema = z.object({
   viewer_count: z.number().nullable().optional(),
   // A missing or unknown value (an older or newer backend) reads as individual.
   source: z.enum(['individual', 'batch']).catch('individual'),
+  unrecordable_reason: UnrecordableReasonSchema.nullable().optional(),
+  unrecordable_until: z.string().nullable().optional(),
 });
 
 export type StreamerCheckHistoryEntry = z.infer<

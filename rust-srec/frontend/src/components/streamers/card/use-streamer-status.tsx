@@ -13,6 +13,7 @@ import {
   UserX,
   Hourglass,
   KeyRound,
+  ShieldAlert,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { StreamerSchema } from '@/api/schemas';
@@ -25,6 +26,10 @@ import type { QueuedEntry } from '@/store/downloads';
 import { useHydrated } from '@/hooks/use-hydrated';
 import type { MonitoringState, StopState } from './recovery-state';
 import { formatDate, formatRelativeTime } from '@/lib/datetime';
+import {
+  UNRECORDABLE_REASONS,
+  parseUnrecordableUntil,
+} from '../unrecordable-reason';
 
 /** Badge label for a streamer whose checks found no usable account. */
 function blockLabel(reason: UnavailableReason): ReactNode {
@@ -490,6 +495,54 @@ export function useStreamerStatus(
     }
 
     if (streamer.state === 'NOT_LIVE') {
+      const unrecordable =
+        streamer.enabled && !hasActiveDownload ? streamer.unrecordable : null;
+      if (unrecordable) {
+        const copy = UNRECORDABLE_REASONS[unrecordable.reason];
+        const label = i18n._(copy.label);
+        const untilDate = parseUnrecordableUntil(unrecordable.until);
+
+        return {
+          label,
+          color:
+            'bg-amber-500/10 text-amber-600 border-amber-500/20 hover:bg-amber-500/20 dark:text-amber-400 dark:border-amber-400/30',
+          iconColor: 'bg-amber-500',
+          pulsing: false,
+          tooltip: (
+            <StatusInfoTooltip
+              theme="amber"
+              icon={<ShieldAlert className="h-3.5 w-3.5" />}
+              title={label}
+              subtitle={<Trans>Monitoring continues automatically</Trans>}
+            >
+              <div className="text-xs text-muted-foreground leading-relaxed">
+                {i18n._(copy.detail)}{' '}
+                <Trans>
+                  Checks continue, and recording resumes automatically once the
+                  restriction lifts.
+                </Trans>
+              </div>
+              {untilDate && (
+                <div className="flex items-center justify-between text-xs p-2 rounded-md bg-muted/30 border border-border/40">
+                  <div className="flex items-center gap-1.5 text-muted-foreground">
+                    <Clock className="h-3.5 w-3.5 text-[var(--tooltip-theme-color)]" />
+                    <span className="font-medium">
+                      <Trans>Until</Trans>
+                    </span>
+                  </div>
+                  <span className="font-mono text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                    {formatDate(i18n.locale, untilDate, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}
+                  </span>
+                </div>
+              )}
+            </StatusInfoTooltip>
+          ),
+        };
+      }
+
       const lastLiveDate = streamer.last_live_time
         ? new Date(streamer.last_live_time)
         : null;

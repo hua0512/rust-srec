@@ -26,7 +26,7 @@ INSERT INTO pipeline_presets (id, name, created_at, updated_at) VALUES ('timesta
 INSERT INTO pipeline_recipes (id, name, segment_workflow, created_at, updated_at) VALUES ('timestamp-contract', 'timestamp-contract', 'timestamp-contract', 1788784496123, 1788784496123);
 INSERT INTO session_events (id, session_id, streamer_id, kind, occurred_at) VALUES (9223372036854775800, 'timestamp-contract', 'timestamp-contract', 'session_started', 1788784496123);
 INSERT INTO session_segments (id, session_id, segment_index, file_path, duration_secs, size_bytes, created_at, completed_at, persisted_at) VALUES ('timestamp-contract', 'timestamp-contract', 0, 'test.flv', 1, 1, 1788784496123, 1788784496123, 1788784496123);
-INSERT INTO streamer_check_history (id, streamer_id, duration_ms, outcome, checked_at) VALUES (9223372036854775800, 'timestamp-contract', 1, 'offline', 1788784496123);
+INSERT INTO streamer_check_history (id, streamer_id, duration_ms, outcome, checked_at, unrecordable_reason, unrecordable_until) VALUES (9223372036854775800, 'timestamp-contract', 1, 'offline', 1788784496123, 'banned', 1788784496123);
 INSERT INTO template_config (id, name, created_at, updated_at) VALUES ('timestamp-contract', 'timestamp-contract', 1788784496123, 1788784496123);
 INSERT INTO tool_credentials (tool, account_key, payload, created_at, updated_at) VALUES ('timestamp-contract', 'default', '{}', 1788784496123, 1788784496123);
 INSERT INTO staged_outputs (id, path, output_path, job_id, attempt_id, created_at, interrupted_at) VALUES ('timestamp-contract', 'video.tmp-contract.mp4', 'video.mp4', 'job', 'attempt', 1788784496123, 1788784496123);

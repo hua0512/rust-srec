@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { msg } from '@lingui/core/macro';
+import { isValidStreamerUrl } from '@/lib/url';
 import { zodError } from '@/lib/zod-i18n';
 import {
   CredentialSelectionSchema,
@@ -269,6 +270,30 @@ export const CredentialBlockSchema = z.object({
 });
 export type CredentialBlock = z.infer<typeof CredentialBlockSchema>;
 
+export const UnrecordableReasonSchema = z
+  .enum([
+    'banned',
+    'hidden',
+    'password_protected',
+    'drm_protected',
+    'forbidden',
+    'permission_restricted',
+    'unknown',
+  ])
+  .catch('unknown');
+export type UnrecordableReason = z.infer<typeof UnrecordableReasonSchema>;
+
+/**
+ * Non-fatal diagnostic reported when the room or broadcast cannot currently be
+ * recorded (such as a locked, hidden, password-, or DRM-protected room).
+ */
+export const UnrecordableInfoSchema = z.object({
+  reason: UnrecordableReasonSchema,
+  /** Optional timestamp when the restriction is scheduled to lift. */
+  until: z.string().nullable().optional(),
+});
+export type UnrecordableInfo = z.infer<typeof UnrecordableInfoSchema>;
+
 export const StreamerSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -284,6 +309,7 @@ export const StreamerSchema = z.object({
   last_error: z.string().nullable().optional(),
   last_live_time: z.string().nullable().optional(),
   credential_blocked: CredentialBlockSchema.nullable().optional(),
+  unrecordable: UnrecordableInfoSchema.nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
   streamer_specific_config:
@@ -294,7 +320,7 @@ export type Streamer = z.infer<typeof StreamerSchema>;
 // `platform_config_id` is absent by design: the backend derives it from `url`.
 export const CreateStreamerSchema = z.object({
   name: z.string().min(1, zodError(msg`Name is required`)),
-  url: z.url(zodError(msg`Invalid URL`)),
+  url: z.string().refine(isValidStreamerUrl, zodError(msg`Invalid URL`)),
   template_id: z.string().nullable().optional(),
   priority: PrioritySchema.optional(),
   enabled: z.boolean(),
@@ -329,7 +355,7 @@ export const BatchStreamerRequestSchema = withUniqueIds(
 // Form schema without preprocessors for proper type inference with react-hook-form
 export const StreamerFormSchema = z.object({
   name: z.string().min(1, zodError(msg`Name is required`)),
-  url: z.url(zodError(msg`Invalid URL`)),
+  url: z.string().refine(isValidStreamerUrl, zodError(msg`Invalid URL`)),
   template_id: z.string().nullable().optional(),
   priority: PrioritySchema.optional(),
   enabled: z.boolean(),

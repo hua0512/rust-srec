@@ -68,6 +68,12 @@ pub struct StreamerCheckHistoryDbModel {
     pub viewer_count: Option<i64>,
     /// `individual` or `batch` (a batch status call).
     pub source: String,
+    /// Non-fatal reason an `offline` poll could not record the room. NULL on
+    /// plain offline and non-offline outcomes.
+    pub unrecordable_reason: Option<String>,
+    /// Scheduled end time of the restriction in Unix epoch milliseconds (UTC),
+    /// when reported by the platform. NULL otherwise.
+    pub unrecordable_until: Option<i64>,
 }
 
 /// Outcome discriminator values, kept in one place to prevent typos drifting
@@ -120,6 +126,8 @@ impl From<&srec_core::domain::streamer::CheckRecord> for StreamerCheckHistoryDbM
             category: None,
             viewer_count: None,
             source: record.source.as_str().to_string(),
+            unrecordable_reason: None,
+            unrecordable_until: None,
         };
 
         match &record.outcome {
@@ -145,7 +153,12 @@ impl From<&srec_core::domain::streamer::CheckRecord> for StreamerCheckHistoryDbM
                         Some(serde_json::to_string(candidates).unwrap_or_default());
                 }
             }
-            CheckOutcome::Offline => {}
+            CheckOutcome::Offline { unrecordable } => {
+                if let Some(info) = unrecordable {
+                    row.unrecordable_reason = Some(info.reason.as_str().to_string());
+                    row.unrecordable_until = info.until.map(jiff::Timestamp::as_millisecond);
+                }
+            }
             CheckOutcome::Filtered {
                 reason,
                 title,
