@@ -20,10 +20,12 @@ use url::Url;
 use crate::dash::{DashConfig, DashDownloader, DashSelectionConfig, MediaTrack};
 use crate::downloader::ClientPool;
 use crate::flv::flv_downloader::connection_config as flv_connection_config;
-use crate::flv::{FlvDownloader, FlvProtocolConfig};
+use crate::flv::{FlvConfig, FlvDownloader};
 use crate::hls::config::HlsVariantSelectionPolicy;
-use crate::hls::{GapSkipReason, HlsConfig, HlsDownloader, MetricsSnapshot};
+use crate::hls::{HlsConfig, HlsDownloader};
 use crate::rate_limit::RateLimiter;
+use crate::segment_engine::assembler::GapSkipReason;
+use crate::segment_engine::metrics::MetricsSnapshot;
 use crate::segment_engine::metrics::PerformanceMetrics;
 use crate::source::{ContentSource, SourceManager};
 use crate::{BoxMediaStream, DownloadError};
@@ -435,7 +437,7 @@ pub(crate) trait MediaEngine: Send + Sync + 'static {
 /// through its request's `cancel` token or its [`DownloadHandle`].
 #[derive(Debug, Clone, Default)]
 pub struct MesioConfig {
-    pub flv: FlvProtocolConfig,
+    pub flv: FlvConfig,
     pub hls: HlsConfig,
     pub dash: DashConfig,
 }

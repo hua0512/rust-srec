@@ -18,18 +18,18 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub(crate) mod bytes_stream;
 pub(crate) mod cancel_stream;
 pub(crate) mod codecs;
-pub mod config;
+pub(crate) mod config;
 pub mod dash;
 pub(crate) mod downloader;
-pub mod error;
+pub(crate) mod error;
 pub mod flv;
 pub mod hls;
 pub(crate) mod http_util;
 pub(crate) mod rate_limit;
-pub mod redact;
+pub(crate) mod redact;
 pub(crate) mod segment_engine;
-pub mod session;
-pub mod source;
+pub(crate) mod session;
+pub(crate) mod source;
 pub(crate) mod watchdog;
 
 /// A boxed async media stream.
@@ -40,11 +40,11 @@ pub use config::{
     IdentityPolicyConfig, SegmentEngineConfig, SegmentFetcherConfig, SegmentOutputConfig,
     SegmentSchedulerConfig,
 };
-pub use dash::{DashConfig, DashDownloader, MediaTrack};
 pub use error::DownloadError;
-pub use flv::{FlvDownloader, FlvProtocolConfig};
-pub use hls::{GapSkipReason, HlsConfig, HlsDownloader, MetricsSnapshot};
 pub use proxy_target::{ProxyEndpoint, ProxyTarget};
+pub use redact::redact_url_for_log;
+pub use segment_engine::assembler::GapSkipReason;
+pub use segment_engine::metrics::MetricsSnapshot;
 pub use session::{
     ByteRangeKey, DashRequestOptions, DownloadEvent, DownloadEventStream, DownloadHandle,
     DownloadRequest, DownloadSession, DownloadTerminal, DownloaderSession, HlsRequestOptions,

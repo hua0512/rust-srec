@@ -1,9 +1,9 @@
-//! Integration harness for the HLS engine: a scripted mock origin (axum)
-//! replaying playlist generations and serving segment bodies with per-path
-//! fault injection. Exercises the acceptance criteria end-to-end against the
-//! public `HlsStreamEvent` stream — admission, dedup across refreshes, retry
-//! pacing, window slides, ENDLIST drain ordering, encryption, and watcher
-//! failure semantics.
+//! End-to-end tests against a scripted mock origin (axum) that replays
+//! playlist generations and serves segment bodies with per-path fault
+//! injection. Engine-level tests drive the `HlsStreamEvent` stream directly
+//! (admission, dedup across refreshes, retry pacing, window slides, ENDLIST
+//! drain ordering, encryption, watcher failure semantics); session-level
+//! tests go through `MesioDownloader`, for HLS and for FLV.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -18,13 +18,27 @@ use bytes::Bytes;
 use flv::FlvData;
 use tokio_util::sync::CancellationToken;
 
-use mesio_engine::flv::FlvProtocolConfig;
-use mesio_engine::hls::engine::{self, EngineHandles};
-use mesio_engine::hls::{GapSkipReason, HlsConfig, HlsStreamEvent, IdentityPolicyConfig};
-use mesio_engine::{
-    ContentSource, DownloadError, DownloadEvent, DownloadRequest, DownloadTerminal, MesioConfig,
-    MesioDownloader, ProtocolSelection, ResourceId,
+use crate::flv::FlvConfig;
+use crate::hls::engine::{self, EngineHandles};
+use crate::hls::{HlsConfig, HlsStreamEvent};
+use crate::{
+    ContentSource, DownloadError, DownloadEvent, DownloadRequest, DownloadTerminal, GapSkipReason,
+    IdentityPolicyConfig, MesioConfig, MesioDownloader, ProtocolSelection, ResourceId,
 };
+
+fn hls_downloader(config: HlsConfig) -> MesioDownloader {
+    MesioDownloader::new(MesioConfig {
+        hls: config,
+        ..MesioConfig::default()
+    })
+}
+
+fn flv_downloader(config: FlvConfig) -> MesioDownloader {
+    MesioDownloader::new(MesioConfig {
+        flv: config,
+        ..MesioConfig::default()
+    })
+}
 
 // --- Mock origin ---
 
@@ -819,18 +833,14 @@ async fn encrypted_stream_decrypts_with_single_key_fetch() {
 #[tokio::test(flavor = "multi_thread")]
 async fn key_resource_events_describe_the_one_real_fetch() {
     use futures::StreamExt;
-    use mesio_engine::hls::HlsDownloader;
 
     let origin = encrypted_origin(0, 0);
     let base = origin.clone().serve().await;
-    let downloader = HlsDownloader::new(fast_config()).expect("downloader builds");
+    let downloader = hls_downloader(fast_config());
     let request = DownloadRequest::from_url(&format!("{base}/live.m3u8"))
         .expect("valid URL")
         .with_protocol(ProtocolSelection::Hls(Default::default()));
-    let session = downloader
-        .start_session(request)
-        .await
-        .expect("session starts");
+    let session = downloader.start_hls(request).await.expect("session starts");
     let mut items = session.items;
     let mut events = session.events;
     while let Some(item) = tokio::time::timeout(Duration::from_secs(15), items.next())
@@ -1163,7 +1173,6 @@ async fn media_sequence_reset_terminates_with_error() {
 #[tokio::test(flavor = "multi_thread")]
 async fn public_downloader_api_streams_data_and_end_marker() {
     use futures::StreamExt;
-    use mesio_engine::hls::HlsDownloader;
 
     let origin = Origin::new();
     origin.push_playlist(playlist(0, &["seg0.ts", "seg1.ts"], true));
@@ -1171,13 +1180,13 @@ async fn public_downloader_api_streams_data_and_end_marker() {
     origin.add_file("seg1.ts", b"one".to_vec());
     let base = origin.clone().serve().await;
 
-    let downloader = HlsDownloader::new(fast_config()).expect("downloader builds");
+    let downloader = hls_downloader(fast_config());
     let request = DownloadRequest::from_url(&format!("{base}/live.m3u8"))
         .expect("valid URL")
         .with_protocol(ProtocolSelection::Hls(Default::default()))
         .with_cancel(CancellationToken::new());
     let mut stream = downloader
-        .start_session(request)
+        .start_hls(request)
         .await
         .expect("download starts")
         .items;
@@ -1204,20 +1213,19 @@ async fn public_downloader_api_streams_data_and_end_marker() {
 #[tokio::test(flavor = "multi_thread")]
 async fn dropping_public_downloader_stream_cancels_live_engine() {
     use futures::StreamExt;
-    use mesio_engine::hls::HlsDownloader;
 
     let origin = Origin::new();
     origin.push_playlist(playlist(0, &["seg0.ts"], false));
     origin.add_file("seg0.ts", b"zero".to_vec());
     let base = origin.clone().serve().await;
 
-    let downloader = HlsDownloader::new(fast_config()).expect("downloader builds");
+    let downloader = hls_downloader(fast_config());
     let request = DownloadRequest::from_url(&format!("{base}/live.m3u8"))
         .expect("valid URL")
         .with_protocol(ProtocolSelection::Hls(Default::default()))
         .with_cancel(CancellationToken::new());
     let mut stream = downloader
-        .start_session(request)
+        .start_hls(request)
         .await
         .expect("download starts")
         .items;
@@ -1243,21 +1251,17 @@ async fn dropping_public_downloader_stream_cancels_live_engine() {
 #[tokio::test(flavor = "multi_thread")]
 async fn session_events_observe_hls_segment_downloads() {
     use futures::StreamExt;
-    use mesio_engine::hls::HlsDownloader;
 
     let origin = Origin::new();
     origin.push_playlist(playlist(0, &["seg0.ts"], true));
     origin.add_file("seg0.ts", b"segment-session-progress".to_vec());
     let base = origin.clone().serve().await;
 
-    let downloader = HlsDownloader::new(fast_config()).expect("downloader builds");
+    let downloader = hls_downloader(fast_config());
     let request = DownloadRequest::from_url(&format!("{base}/live.m3u8"))
         .expect("valid URL")
         .with_protocol(ProtocolSelection::Hls(Default::default()));
-    let session = downloader
-        .start_session(request)
-        .await
-        .expect("session starts");
+    let session = downloader.start_hls(request).await.expect("session starts");
     let mut items = session.items;
     let mut events = session.events;
 
@@ -1683,18 +1687,17 @@ async fn flv_session_cancelled_while_its_items_are_not_read_still_finishes() {
 async fn flv_downloader_streams_enhanced_av1_tags() {
     use flv::video::{VideoCodec, VideoFourCC};
     use futures::StreamExt;
-    use mesio_engine::flv::FlvDownloader;
 
     let origin = Origin::new();
     origin.add_file("stream.flv", av1_flv_bytes());
     let base = origin.clone().serve().await;
 
-    let downloader = FlvDownloader::new(FlvProtocolConfig::default()).expect("downloader builds");
+    let downloader = flv_downloader(FlvConfig::default());
     let request = DownloadRequest::from_url(&format!("{base}/stream.flv"))
         .expect("valid URL")
         .with_protocol(ProtocolSelection::Flv);
     let session = downloader
-        .start_session(request)
+        .start_flv(request)
         .await
         .expect("download starts");
     let mut items = session.items;
@@ -1728,7 +1731,6 @@ async fn flv_downloader_streams_enhanced_av1_tags() {
 #[tokio::test(flavor = "multi_thread")]
 async fn hls_progress_zero_threshold_emits_for_segment_chunk() {
     use futures::StreamExt;
-    use mesio_engine::hls::HlsDownloader;
 
     let origin = Origin::new();
     origin.push_playlist(playlist(0, &["seg0.ts"], true));
@@ -1738,12 +1740,12 @@ async fn hls_progress_zero_threshold_emits_for_segment_chunk() {
     let mut config = fast_config();
     config.fetcher.progress_emit_min_bytes = 0;
     config.fetcher.progress_emit_min_interval = Duration::ZERO;
-    let downloader = HlsDownloader::new(config).expect("downloader builds");
+    let downloader = hls_downloader(config);
     let request = DownloadRequest::from_url(&format!("{base}/live.m3u8"))
         .expect("valid URL")
         .with_protocol(ProtocolSelection::Hls(Default::default()));
     let session = downloader
-        .start_session(request)
+        .start_hls(request)
         .await
         .expect("download starts");
     let mut items = session.items;
@@ -1770,9 +1772,9 @@ async fn hls_progress_zero_threshold_emits_for_segment_chunk() {
             bytes_total,
         } = event
         {
-            let key: mesio_engine::SegmentKey = key;
-            let byte_range: Option<mesio_engine::ByteRangeKey> = key.byte_range;
-            assert_eq!(key.kind, mesio_engine::SegmentKind::Media);
+            let key: crate::SegmentKey = key;
+            let byte_range: Option<crate::ByteRangeKey> = key.byte_range;
+            assert_eq!(key.kind, crate::SegmentKind::Media);
             assert!(byte_range.is_none());
             saw_progress = bytes_delta == b"chunk-progress".len() as u64
                 && bytes_total == b"chunk-progress".len() as u64;
@@ -1788,7 +1790,6 @@ async fn hls_progress_zero_threshold_emits_for_segment_chunk() {
 #[tokio::test(flavor = "multi_thread")]
 async fn flv_progress_zero_threshold_emits_for_stream_chunk() {
     use futures::StreamExt;
-    use mesio_engine::flv::FlvDownloader;
 
     let origin = Origin::new();
     let body = minimal_flv_bytes();
@@ -1796,17 +1797,17 @@ async fn flv_progress_zero_threshold_emits_for_stream_chunk() {
     origin.add_file("stream.flv", body);
     let base = origin.clone().serve().await;
 
-    let config = FlvProtocolConfig {
+    let config = FlvConfig {
         progress_emit_min_bytes: 0,
         progress_emit_min_interval: Duration::ZERO,
         ..Default::default()
     };
-    let downloader = FlvDownloader::new(config).expect("downloader builds");
+    let downloader = flv_downloader(config);
     let request = DownloadRequest::from_url(&format!("{base}/stream.flv"))
         .expect("valid URL")
         .with_protocol(ProtocolSelection::Flv);
     let session = downloader
-        .start_session(request)
+        .start_flv(request)
         .await
         .expect("download starts");
     let mut items = session.items;
@@ -1843,19 +1844,18 @@ async fn flv_progress_zero_threshold_emits_for_stream_chunk() {
 #[tokio::test(flavor = "multi_thread")]
 async fn hls_download_handle_join_reports_authoritative_end() {
     use futures::StreamExt;
-    use mesio_engine::hls::HlsDownloader;
 
     let origin = Origin::new();
     origin.push_playlist(playlist(0, &["seg0.ts"], true));
     origin.add_file("seg0.ts", b"zero".to_vec());
     let base = origin.clone().serve().await;
 
-    let downloader = HlsDownloader::new(fast_config()).expect("downloader builds");
+    let downloader = hls_downloader(fast_config());
     let request = DownloadRequest::from_url(&format!("{base}/live.m3u8"))
         .expect("valid URL")
         .with_protocol(ProtocolSelection::Hls(Default::default()));
     let session = downloader
-        .start_session(request)
+        .start_hls(request)
         .await
         .expect("download starts");
     let handle = session.handle.clone();
@@ -1883,14 +1883,13 @@ async fn hls_download_handle_join_reports_authoritative_end() {
 /// joins it: the session must settle on its own.
 async fn read_then_join(base: &str) -> (Option<DownloadError>, DownloadTerminal) {
     use futures::StreamExt;
-    use mesio_engine::hls::HlsDownloader;
 
-    let downloader = HlsDownloader::new(fast_config()).expect("downloader builds");
+    let downloader = hls_downloader(fast_config());
     let request = DownloadRequest::from_url(&format!("{base}/live.m3u8"))
         .expect("valid URL")
         .with_protocol(ProtocolSelection::Hls(Default::default()));
     let session = downloader
-        .start_session(request)
+        .start_hls(request)
         .await
         .expect("download starts");
     let handle = session.handle.clone();
@@ -2014,18 +2013,16 @@ fn flv_request(url: &str) -> DownloadRequest {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn flv_cancel_is_honoured_while_waiting_for_the_first_body_bytes() {
-    use mesio_engine::flv::FlvDownloader;
-
     // Headers arrive, then the body stalls.
     let url = serve_flv_body(|| {
         Body::from_stream(futures::stream::pending::<Result<Bytes, std::io::Error>>())
     })
     .await;
     let cancel = CancellationToken::new();
-    let downloader = FlvDownloader::new(FlvProtocolConfig::default()).expect("downloader builds");
+    let downloader = flv_downloader(FlvConfig::default());
     let start = tokio::spawn({
         let request = flv_request(&url).with_cancel(cancel.clone());
-        async move { downloader.start_session(request).await.map(|_| ()) }
+        async move { downloader.start_flv(request).await.map(|_| ()) }
     });
     tokio::time::sleep(Duration::from_millis(200)).await;
     cancel.cancel();
@@ -2036,26 +2033,21 @@ async fn flv_cancel_is_honoured_while_waiting_for_the_first_body_bytes() {
         .expect("cancel ends the stalled open")
         .expect("task completes");
     assert!(
-        matches!(result, Err(mesio_engine::DownloadError::Cancelled)),
+        matches!(result, Err(crate::DownloadError::Cancelled)),
         "{result:?}"
     );
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn flv_text_error_body_without_content_type_is_rejected() {
-    use mesio_engine::flv::FlvDownloader;
-
     // 'I' carries tag type 9 in its low bits.
     let url = serve_flv_body(|| Body::from("Invalid token: signature expired")).await;
-    let downloader = FlvDownloader::new(FlvProtocolConfig::default()).expect("downloader builds");
+    let downloader = flv_downloader(FlvConfig::default());
 
-    let result = downloader.start_session(flv_request(&url)).await;
+    let result = downloader.start_flv(flv_request(&url)).await;
 
     assert!(
-        matches!(
-            result,
-            Err(mesio_engine::DownloadError::InvalidContent { .. })
-        ),
+        matches!(result, Err(crate::DownloadError::InvalidContent { .. })),
         "{:?}",
         result.map(|_| ())
     );
@@ -2064,7 +2056,6 @@ async fn flv_text_error_body_without_content_type_is_rejected() {
 #[tokio::test(flavor = "multi_thread")]
 async fn flv_signature_split_across_tiny_first_chunks_is_accepted() {
     use futures::StreamExt;
-    use mesio_engine::flv::FlvDownloader;
 
     let url = serve_flv_body(|| {
         let bytes = minimal_flv_bytes();
@@ -2080,9 +2071,9 @@ async fn flv_signature_split_across_tiny_first_chunks_is_accepted() {
         }))
     })
     .await;
-    let downloader = FlvDownloader::new(FlvProtocolConfig::default()).expect("downloader builds");
+    let downloader = flv_downloader(FlvConfig::default());
     let mut items = downloader
-        .start_session(flv_request(&url))
+        .start_flv(flv_request(&url))
         .await
         .expect("a split FLV signature is still FLV")
         .items;
@@ -2100,7 +2091,6 @@ async fn flv_signature_split_across_tiny_first_chunks_is_accepted() {
 #[tokio::test(flavor = "multi_thread")]
 async fn flv_body_error_is_not_reported_as_a_finished_resource() {
     use futures::StreamExt;
-    use mesio_engine::flv::FlvDownloader;
 
     let url = serve_flv_body(|| {
         // The reset comes after the headers and the first bytes were sent.
@@ -2114,9 +2104,9 @@ async fn flv_body_error_is_not_reported_as_a_finished_resource() {
         )
     })
     .await;
-    let downloader = FlvDownloader::new(FlvProtocolConfig::default()).expect("downloader builds");
+    let downloader = flv_downloader(FlvConfig::default());
     let session = downloader
-        .start_session(flv_request(&url))
+        .start_flv(flv_request(&url))
         .await
         .expect("download starts");
     let mut items = session.items;
@@ -2150,15 +2140,13 @@ async fn flv_body_error_is_not_reported_as_a_finished_resource() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn flv_http_errors_do_not_echo_signed_url_tokens() {
-    use mesio_engine::flv::FlvDownloader;
-
     let origin = Origin::new();
     origin.add_file_failing("stream.flv", minimal_flv_bytes(), 403, u32::MAX);
     let base = origin.clone().serve().await;
-    let downloader = FlvDownloader::new(FlvProtocolConfig::default()).expect("downloader builds");
+    let downloader = flv_downloader(FlvConfig::default());
 
     let error = downloader
-        .start_session(flv_request(&format!(
+        .start_flv(flv_request(&format!(
             "{base}/stream.flv?wsSecret=topsecret&wsTime=1"
         )))
         .await
@@ -2172,19 +2160,17 @@ async fn flv_http_errors_do_not_echo_signed_url_tokens() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn hls_playlist_errors_do_not_echo_signed_url_tokens() {
-    use mesio_engine::hls::HlsDownloader;
-
     // No playlist is scripted, so the playlist path 404s.
     let origin = Origin::new();
     origin.serve_playlists_at("never-served.m3u8");
     let base = origin.clone().serve().await;
-    let downloader = HlsDownloader::new(fast_config()).expect("downloader builds");
+    let downloader = hls_downloader(fast_config());
     let request = DownloadRequest::from_url(&format!("{base}/live.m3u8?token=topsecret"))
         .expect("valid URL")
         .with_protocol(ProtocolSelection::Hls(Default::default()));
 
     let error = downloader
-        .start_session(request)
+        .start_hls(request)
         .await
         .map(|_| ())
         .expect_err("404");
@@ -2196,7 +2182,6 @@ async fn hls_playlist_errors_do_not_echo_signed_url_tokens() {
 #[tokio::test(flavor = "multi_thread")]
 async fn flv_read_timeout_surfaces_as_a_stream_timeout() {
     use futures::StreamExt;
-    use mesio_engine::flv::FlvDownloader;
 
     // The header arrives, then the body stalls past the read timeout.
     let url = serve_flv_body(|| {
@@ -2206,11 +2191,11 @@ async fn flv_read_timeout_surfaces_as_a_stream_timeout() {
         )
     })
     .await;
-    let mut config = FlvProtocolConfig::default();
+    let mut config = FlvConfig::default();
     config.base.read_timeout = Duration::from_millis(200);
-    let downloader = FlvDownloader::new(config).expect("downloader builds");
+    let downloader = flv_downloader(config);
     let mut items = downloader
-        .start_session(flv_request(&url))
+        .start_flv(flv_request(&url))
         .await
         .expect("download starts")
         .items;
@@ -2229,7 +2214,7 @@ async fn flv_read_timeout_surfaces_as_a_stream_timeout() {
     assert!(
         matches!(
             &error,
-            mesio_engine::DownloadError::StreamNetwork { reason } if reason.starts_with("stream read timed out")
+            crate::DownloadError::StreamNetwork { reason } if reason.starts_with("stream read timed out")
         ),
         "{error:?}"
     );

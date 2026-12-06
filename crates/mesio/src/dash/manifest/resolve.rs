@@ -72,22 +72,16 @@ pub struct Manifest {
     /// After this time no segment is available
     /// ([`Representation::segments`] is empty): the presentation has ended.
     pub availability_end_time: Option<Timestamp>,
-    pub publish_time: Option<Timestamp>,
-    pub media_presentation_duration: Option<Duration>,
     pub minimum_update_period: Option<Duration>,
-    pub min_buffer_time: Option<Duration>,
-    pub time_shift_buffer_depth: Option<Duration>,
     pub suggested_presentation_delay: Option<Duration>,
-    pub max_segment_duration: Option<Duration>,
     /// `Location`: where to fetch the next MPD update, if it moved.
     pub location: Option<Url>,
     /// Supported clock sources, in document order.
     pub utc_timings: Vec<UtcTiming>,
-    /// Periods with a known start, in presentation order.
+    /// Periods with a known start, in presentation order. Trailing Periods
+    /// of a dynamic MPD whose start is not yet known ("early available",
+    /// ISO/IEC 23009-1 §5.3.2.1) are left out.
     pub periods: Vec<Period>,
-    /// Trailing Periods of a dynamic MPD whose start is not yet known
-    /// ("early available", ISO/IEC 23009-1 §5.3.2.1); not part of `periods`.
-    pub early_available_periods: usize,
     /// Alternative `BaseURL`s (sibling ones after the first, at any level)
     /// that are not used: only the first `BaseURL` at each level is.
     pub ignored_base_urls: usize,
@@ -187,10 +181,7 @@ fn declared_content(set: &RawAdaptationSet, common: Option<&RawCommon>) -> Rejec
 /// A resolved AdaptationSet.
 #[derive(Debug, Clone)]
 pub struct AdaptationSet {
-    /// Unique within the Period when present.
-    pub id: Option<String>,
     pub lang: Option<String>,
-    pub segment_alignment: bool,
     pub representations: Vec<Representation>,
 }
 
@@ -201,9 +192,7 @@ pub struct Representation {
     pub id: String,
     pub bandwidth: u64,
     pub content_type: ContentType,
-    pub mime_type: String,
     pub codecs: Option<String>,
-    pub width: Option<u32>,
     pub height: Option<u32>,
     pub start_with_sap: Option<u8>,
     /// Sum of the offsets of the BaseURLs used to resolve this Representation
@@ -413,7 +402,6 @@ impl Resolver {
         // derived is early available and not yet on the timeline.
         let mut timed: Vec<(RawPeriod, Duration)> = Vec::with_capacity(raw.periods.len());
         let mut previous: Option<(Duration, Option<Duration>)> = None;
-        let mut early_available_periods = 0;
         for (position, period) in raw.periods.into_iter().enumerate() {
             if period.has_xlink {
                 return Err(UnsupportedFeature::XLink { element: "Period" }.into());
@@ -440,10 +428,7 @@ impl Resolver {
                     previous = Some((start, period.duration));
                     timed.push((period, start));
                 }
-                None if dynamic => {
-                    early_available_periods += 1;
-                    previous = None;
-                }
+                None if dynamic => previous = None,
                 None => {
                     return Err(ManifestError::inconsistent(format!(
                         "the start of Period {position} cannot be derived"
@@ -502,17 +487,11 @@ impl Resolver {
             presentation_type: raw.presentation_type,
             availability_start_time: raw.availability_start_time,
             availability_end_time: raw.availability_end_time,
-            publish_time: raw.publish_time,
-            media_presentation_duration: raw.media_presentation_duration,
             minimum_update_period: raw.minimum_update_period,
-            min_buffer_time: raw.min_buffer_time,
-            time_shift_buffer_depth: raw.time_shift_buffer_depth,
             suggested_presentation_delay: raw.suggested_presentation_delay,
-            max_segment_duration: raw.max_segment_duration,
             location,
             utc_timings,
             periods,
-            early_available_periods,
             ignored_base_urls: raw.ignored_base_urls,
         })
     }
@@ -604,9 +583,7 @@ impl Resolver {
             if !supported.is_empty() {
                 self.charge(set.lang.as_ref().map_or(0, String::len))?;
                 adaptation_sets.push(AdaptationSet {
-                    id: set.id,
                     lang: set.lang,
-                    segment_alignment: set.segment_alignment,
                     representations: supported,
                 });
             }
@@ -700,19 +677,12 @@ impl Resolver {
             .ok_or(ManifestError::overflow("availabilityTimeOffset"))?;
 
         let codecs = common.codecs.as_ref().or(set.common.codecs.as_ref());
-        self.charge(
-            mime_type.len()
-                + codecs.map_or(0, String::len)
-                + base.url.as_str().len()
-                + built.charged_bytes,
-        )?;
+        self.charge(codecs.map_or(0, String::len) + base.url.as_str().len() + built.charged_bytes)?;
         Ok(Representation {
             id: representation.id,
             bandwidth: representation.bandwidth,
             content_type,
-            mime_type: mime_type.clone(),
             codecs: codecs.cloned(),
-            width: common.width.or(set.common.width),
             height: common.height.or(set.common.height),
             start_with_sap: common.start_with_sap.or(set.common.start_with_sap),
             availability_time_offset,

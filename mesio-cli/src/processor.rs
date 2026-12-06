@@ -191,7 +191,7 @@ pub async fn process_inputs(
         let input = input.trim();
         let is_http = input.starts_with("http://") || input.starts_with("https://");
         let display_input = if is_http {
-            std::borrow::Cow::Owned(mesio_engine::redact::redact_url_for_log(input))
+            std::borrow::Cow::Owned(mesio_engine::redact_url_for_log(input))
         } else {
             std::borrow::Cow::Borrowed(input)
         };

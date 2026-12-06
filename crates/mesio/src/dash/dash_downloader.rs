@@ -7,7 +7,7 @@ use tokio_stream::wrappers::ReceiverStream;
 use crate::cancel_stream::CancelOnDropStream;
 use crate::dash::config::DashConfig;
 use crate::dash::engine;
-use crate::downloader::{ClientPool, create_client_pool};
+use crate::downloader::ClientPool;
 use crate::session::{EventSink, MediaEngine};
 use crate::{
     BoxMediaStream, DownloadError, DownloadEvent, DownloadHandle, DownloadRequest, DownloadSession,
@@ -26,22 +26,12 @@ pub struct DashDownloader {
 }
 
 impl DashDownloader {
-    pub fn new(config: DashConfig) -> Result<Self, DownloadError> {
-        config.validate()?;
-        let clients = Arc::new(create_client_pool(&config.base)?);
-        Ok(Self { clients, config })
-    }
-
     pub(crate) fn with_clients(
         config: DashConfig,
         clients: Arc<ClientPool>,
     ) -> Result<Self, DownloadError> {
         config.validate()?;
         Ok(Self { clients, config })
-    }
-
-    pub fn config(&self) -> &DashConfig {
-        &self.config
     }
 
     /// Starts a single-source DASH download session for `request.url`.

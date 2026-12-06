@@ -10,7 +10,7 @@ use crate::segment_engine::assembler::AssemblerExit;
 use crate::session::{EventSink, MediaEngine};
 use crate::{
     BoxMediaStream, DownloadError, DownloadEvent, DownloadHandle, DownloadRequest, DownloadSession,
-    DownloadTerminal, Protocol, ProtocolSelection, downloader::create_client_pool,
+    DownloadTerminal, Protocol, ProtocolSelection,
 };
 
 use super::engine::{self, EngineHandles, Terminal};
@@ -22,22 +22,12 @@ pub struct HlsDownloader {
 }
 
 impl HlsDownloader {
-    pub fn new(config: HlsConfig) -> Result<Self, DownloadError> {
-        config.validate()?;
-        let clients = Arc::new(create_client_pool(&config.base)?);
-        Ok(Self { clients, config })
-    }
-
     pub(crate) fn with_clients(
         config: HlsConfig,
         clients: Arc<crate::downloader::ClientPool>,
     ) -> Result<Self, DownloadError> {
         config.validate()?;
         Ok(Self { clients, config })
-    }
-
-    pub fn config(&self) -> &HlsConfig {
-        &self.config
     }
 
     /// Starts a single-source HLS download session for `request.url`.

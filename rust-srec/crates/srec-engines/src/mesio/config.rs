@@ -7,11 +7,10 @@
 use std::str::FromStr;
 use std::time::Duration;
 
-use mesio::dash::{AudioSelection, LiveStartPolicy, VideoSelection};
-use mesio::{
-    DashConfig, DownloadError, DownloaderConfig, FlvProtocolConfig, GapSkipStrategy, HlsConfig,
-    HttpVersionPreference,
-};
+use mesio::dash::{AudioSelection, DashConfig, LiveStartPolicy, VideoSelection};
+use mesio::flv::FlvConfig;
+use mesio::hls::HlsConfig;
+use mesio::{DownloadError, DownloaderConfig, GapSkipStrategy, HttpVersionPreference};
 use reqwest::header::{HeaderName, HeaderValue};
 use tracing::debug;
 
@@ -260,25 +259,25 @@ fn map_gap_strategy(strategy: &MesioGapSkipStrategy) -> GapSkipStrategy {
 
 fn map_variant_selection_policy(
     policy: &MesioHlsVariantSelectionPolicy,
-) -> mesio::hls::config::HlsVariantSelectionPolicy {
+) -> mesio::hls::HlsVariantSelectionPolicy {
     match policy {
         MesioHlsVariantSelectionPolicy::HighestBitrate => {
-            mesio::hls::config::HlsVariantSelectionPolicy::HighestBitrate
+            mesio::hls::HlsVariantSelectionPolicy::HighestBitrate
         }
         MesioHlsVariantSelectionPolicy::LowestBitrate => {
-            mesio::hls::config::HlsVariantSelectionPolicy::LowestBitrate
+            mesio::hls::HlsVariantSelectionPolicy::LowestBitrate
         }
         MesioHlsVariantSelectionPolicy::ClosestToBitrate { target_bitrate } => {
-            mesio::hls::config::HlsVariantSelectionPolicy::ClosestToBitrate(*target_bitrate)
+            mesio::hls::HlsVariantSelectionPolicy::ClosestToBitrate(*target_bitrate)
         }
         MesioHlsVariantSelectionPolicy::AudioOnly => {
-            mesio::hls::config::HlsVariantSelectionPolicy::AudioOnly
+            mesio::hls::HlsVariantSelectionPolicy::AudioOnly
         }
         MesioHlsVariantSelectionPolicy::VideoOnly => {
-            mesio::hls::config::HlsVariantSelectionPolicy::VideoOnly
+            mesio::hls::HlsVariantSelectionPolicy::VideoOnly
         }
         MesioHlsVariantSelectionPolicy::MatchingResolution { width, height } => {
-            mesio::hls::config::HlsVariantSelectionPolicy::MatchingResolution {
+            mesio::hls::HlsVariantSelectionPolicy::MatchingResolution {
                 width: *width,
                 height: *height,
             }
@@ -368,13 +367,10 @@ fn map_dash_live_start(live_start: MesioDashLiveStart) -> LiveStartPolicy {
 ///
 /// Maps headers, cookies, and proxy settings like [`build_hls_config`] and
 /// applies the engine's buffer size and stall timeout.
-pub fn build_flv_config(
-    config: &DownloadConfig,
-    engine_config: &MesioEngineConfig,
-) -> FlvProtocolConfig {
-    let mut flv = FlvProtocolConfig {
+pub fn build_flv_config(config: &DownloadConfig, engine_config: &MesioEngineConfig) -> FlvConfig {
+    let mut flv = FlvConfig {
         buffer_size: engine_config.buffer_size,
-        ..FlvProtocolConfig::default()
+        ..FlvConfig::default()
     };
     apply_network(&mut flv.base, config);
 
@@ -527,7 +523,7 @@ mod tests {
         );
         assert!(matches!(
             hls_config.playlist.variant_selection_policy,
-            mesio::hls::config::HlsVariantSelectionPolicy::ClosestToBitrate(9000)
+            mesio::hls::HlsVariantSelectionPolicy::ClosestToBitrate(9000)
         ));
 
         assert_eq!(hls_config.fetcher.max_segment_retries, 42);
@@ -592,7 +588,7 @@ mod tests {
         let legacy_hls = build_hls_config(&config, &legacy);
         assert!(matches!(
             legacy_hls.playlist.variant_selection_policy,
-            mesio::hls::config::HlsVariantSelectionPolicy::HighestBitrate
+            mesio::hls::HlsVariantSelectionPolicy::HighestBitrate
         ));
         assert!(legacy_hls.fetcher.segment_retry_deadline.is_none());
     }

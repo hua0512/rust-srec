@@ -1526,15 +1526,16 @@ never with raw keys, IVs, cookies or signed query values.
 - Store, planner, assembler, budget and crypto logic have unit tests beside each
   module (no I/O): state transitions, priority and tombstones, the prune invariant,
   planner context across snapshots, init gating and gap policy.
-- `tests/hls_engine.rs` is the HLS integration harness: a scripted mock origin
-  (axum) replays playlist generations and serves segment and key bodies with
-  per-path fault injection (HTTP errors, timeouts, truncated bodies, rotating
-  tokens, ENDLIST, window slides). It checks the invariants below end-to-end
-  against the public `HlsStreamEvent` stream — the loop-shape properties (admission
+- `src/hls/engine/tests.rs` is the HLS harness: a scripted mock origin (axum)
+  replays playlist generations and serves segment and key bodies with per-path
+  fault injection (HTTP errors, timeouts, truncated bodies, rotating tokens,
+  ENDLIST, window slides). It checks the invariants below end-to-end against
+  the engine's `HlsStreamEvent` stream — the loop-shape properties (admission
   reservation, ENDLIST drain ordering, a 403 retried against a refreshed URL,
-  coalesced window-slide skips) that unit tests cannot reach.
-- `tests/dash_engine.rs` and `tests/dash_manifest.rs` cover the DASH engine and
-  MPD parsing the same way.
+  coalesced window-slide skips) that unit tests cannot reach — and runs HLS and
+  FLV sessions through `MesioDownloader`.
+- `tests/dash_engine.rs` drives the DASH engine through `MesioDownloader` the
+  same way, and `src/dash/manifest/fixture_tests.rs` parses the MPD fixtures.
 
 ## Invariants (acceptance criteria)
 

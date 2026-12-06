@@ -2,8 +2,10 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use clap::{ArgAction, Parser, ValueEnum};
-use mesio_engine::dash::{AudioSelection, LiveStartPolicy, VideoSelection, is_valid_language_tag};
-use mesio_engine::{DashConfig, DownloaderConfig, ProtocolSelection, ProxyEndpoint, ProxyTarget};
+use mesio_engine::dash::{
+    AudioSelection, DashConfig, LiveStartPolicy, VideoSelection, is_valid_language_tag,
+};
+use mesio_engine::{DownloaderConfig, ProtocolSelection, ProxyEndpoint, ProxyTarget};
 
 use crate::error::AppError;
 use crate::output::provider::OutputFormat;

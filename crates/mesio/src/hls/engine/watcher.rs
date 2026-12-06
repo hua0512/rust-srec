@@ -442,7 +442,7 @@ mod tests {
     async fn vod_initial_playlist_publishes_endlist_terminal_and_closes() {
         let config = Arc::new(HlsConfig::default());
         let clients =
-            Arc::new(crate::downloader::create_client_pool(&config.base).expect("client pool"));
+            Arc::new(crate::downloader::ClientPool::new(&config.base).expect("client pool"));
         let watcher = PlaylistWatcher::new(
             clients,
             config,
@@ -476,7 +476,7 @@ mod tests {
         config.playlist.initial_playlist_fetch_timeout = Duration::from_secs(1);
         let config = Arc::new(config);
         let clients =
-            Arc::new(crate::downloader::create_client_pool(&config.base).expect("client pool"));
+            Arc::new(crate::downloader::ClientPool::new(&config.base).expect("client pool"));
         let watcher = PlaylistWatcher::new(
             clients,
             config,

@@ -7,9 +7,9 @@ use error::AppError;
 use flv_fix::FlvPipelineConfig;
 use flv_fix::ScriptFillerConfig;
 use hls_fix::HlsPipelineConfig;
-use mesio_engine::{
-    DownloaderConfig, FlvProtocolConfig, HlsConfig, HttpVersionPreference, ProxyTarget,
-};
+use mesio_engine::flv::FlvConfig;
+use mesio_engine::hls::HlsConfig;
+use mesio_engine::{DownloaderConfig, HttpVersionPreference, ProxyTarget};
 use output::provider::PipeStream;
 use pipeline_common::{CancellationToken, config::PipelineConfig};
 use tracing::{Level, error, info, warn};
@@ -270,12 +270,12 @@ async fn bootstrap(args: CliArgs) -> Result<(), AppError> {
     };
 
     // Create FLV-specific configuration
-    let flv_config = FlvProtocolConfig {
+    let flv_config = FlvConfig {
         base: download_config.clone(),
         buffer_size: args.download_buffer,
         media_stall_timeout: parse_duration_flag(&args.flv_stall_timeout)?
             .filter(|timeout| !timeout.is_zero()),
-        ..FlvProtocolConfig::default()
+        ..FlvConfig::default()
     };
     flv_config
         .validate()

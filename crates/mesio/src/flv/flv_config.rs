@@ -8,7 +8,7 @@ use crate::{DownloadError, DownloaderConfig};
 
 /// Configuration for FLV downloads
 #[derive(Debug, Clone)]
-pub struct FlvProtocolConfig {
+pub struct FlvConfig {
     /// Base downloader configuration
     pub base: DownloaderConfig,
     /// Buffer size for download chunks (in bytes)
@@ -33,7 +33,7 @@ const DEFAULT_MEDIA_STALL_TIMEOUT: Duration = Duration::from_secs(90);
 const DEFAULT_PROGRESS_EMIT_MIN_BYTES: u64 = 256 * 1024;
 const DEFAULT_PROGRESS_EMIT_MIN_INTERVAL: Duration = Duration::from_millis(100);
 
-impl Default for FlvProtocolConfig {
+impl Default for FlvConfig {
     fn default() -> Self {
         Self {
             base: DownloaderConfig::default(),
@@ -45,16 +45,7 @@ impl Default for FlvProtocolConfig {
     }
 }
 
-impl From<DownloaderConfig> for FlvProtocolConfig {
-    fn from(base: DownloaderConfig) -> Self {
-        Self {
-            base,
-            ..Self::default()
-        }
-    }
-}
-
-impl FlvProtocolConfig {
+impl FlvConfig {
     /// Rejects settings the FLV downloader cannot run with.
     pub fn validate(&self) -> Result<(), DownloadError> {
         if self.buffer_size == 0 {

@@ -58,7 +58,6 @@ use reactor::{ReactorConfig, run_reactor};
 use store::StoreConfig;
 use watcher::PlaylistWatcher;
 
-#[doc(hidden)]
 pub struct EngineHandles {
     pub(crate) watcher: JoinHandle<()>,
     pub(crate) reactor: JoinHandle<Terminal>,
@@ -67,17 +66,18 @@ pub struct EngineHandles {
 }
 
 impl EngineHandles {
-    pub async fn join_all(self) {
+    #[cfg(test)]
+    pub(crate) async fn join_all(self) {
         let _ = self.watcher.await;
         let _ = self.reactor.await;
         let _ = self.assembler.await;
     }
 }
 
-/// `start` with a client pool built from `config.base`. Convenience for
-/// the integration test harness that drives the HLS engine directly.
-#[doc(hidden)]
-pub async fn start_standalone(
+/// `start` with a client pool built from `config.base`, for tests that drive
+/// the HLS engine directly.
+#[cfg(test)]
+pub(crate) async fn start_standalone(
     initial_url: String,
     config: HlsConfig,
     cancel: CancellationToken,
@@ -89,7 +89,7 @@ pub async fn start_standalone(
     DownloadError,
 > {
     config.validate()?;
-    let clients = Arc::new(crate::downloader::create_client_pool(&config.base)?);
+    let clients = Arc::new(ClientPool::new(&config.base)?);
     start_with_events(initial_url, Arc::new(config), clients, cancel, None).await
 }
 
@@ -318,3 +318,6 @@ impl From<&HlsConfig> for SegmentCoreConfig {
         )
     }
 }
+
+#[cfg(test)]
+mod tests;

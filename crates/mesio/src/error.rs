@@ -8,7 +8,8 @@ pub enum DownloadError {
     #[error("download cancelled")]
     Cancelled,
 
-    /// `input` is redacted (see [`crate::redact`]).
+    /// `input` is redacted: userinfo removed, query values masked, fragment
+    /// dropped.
     #[error("invalid URL `{input}`: {reason}")]
     InvalidUrl { input: String, reason: String },
 
@@ -28,7 +29,8 @@ pub enum DownloadError {
     #[error("stream network error: {reason}")]
     StreamNetwork { reason: String },
 
-    /// `url` is redacted (see [`crate::redact`]).
+    /// `url` is redacted: userinfo removed, query values masked, fragment
+    /// dropped.
     #[error("request failed with HTTP {status} during {operation} for {url}")]
     HttpStatus {
         status: StatusCode,
@@ -38,7 +40,7 @@ pub enum DownloadError {
 
     /// The server asked for fewer requests (a 429, or a 503 with
     /// `Retry-After`), and requests to it pause for `retry_in`. `url` is
-    /// the URL that answered, redacted (see [`crate::redact`]).
+    /// the URL that answered, redacted like [`DownloadError::HttpStatus`]'s.
     #[error("rate limited with HTTP {status} during {operation} for {url}")]
     RateLimited {
         status: StatusCode,

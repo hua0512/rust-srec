@@ -116,15 +116,17 @@ while let Some(item) = session.items.next().await {
 
 Use `MesioConfig` for per-protocol configuration. Cancel a download through the
 token passed to `DownloadRequest::with_cancel` or through its `handle`.
-`FlvProtocolConfig`, `HlsConfig`, and `DashConfig` are plain data structs with
-`Default` and `.validate()`.
+`flv::FlvConfig`, `hls::HlsConfig`, and `dash::DashConfig` are plain data
+structs with `Default` and `.validate()`.
 
 ```rust
-use mesio_engine::{FlvProtocolConfig, HlsConfig, MesioConfig, MesioDownloader};
+use mesio_engine::flv::FlvConfig;
+use mesio_engine::hls::HlsConfig;
+use mesio_engine::{MesioConfig, MesioDownloader};
 
-let flv = FlvProtocolConfig {
+let flv = FlvConfig {
     buffer_size: 128 * 1024,
-    ..FlvProtocolConfig::default()
+    ..FlvConfig::default()
 };
 
 let mut hls = HlsConfig::default();
@@ -170,14 +172,11 @@ limits and cancellation still apply.
 
 ## Diagnostic privacy
 
-The logging `Redacted` URL adapter shows only an origin and a redaction marker;
-relative/malformed URIs are fully masked. `redact_url_for_log` provides the same
-behavior for strings. `redact_url`/`redact_url_str` keep the URL structure
-(userinfo removed, query keys kept, query values masked) for callers that need
-it. Source-health, playlist and retry logs retain
-counts, typed classes and numeric status information while omitting authentication
+Mesio's logs show a URL as its origin and a redaction marker only, and mask
+relative or malformed URIs entirely; `redact_url_for_log` applies the same rule
+for a consumer's own logs. Source-health, playlist and retry logs keep counts,
+typed classes and numeric status information, and leave out authentication
 material, response bodies and free-form upstream failure details.
 
-`Debug` for downloader configuration, content sources and source managers omits
-network material. Requests and source identities still use the original values. Consumers logging upstream errors can use `redact_diagnostic`
-to keep provider/parser messages out of log sinks.
+`Debug` for downloader configuration and content sources omits network
+material. Requests and source identities still use the original values.

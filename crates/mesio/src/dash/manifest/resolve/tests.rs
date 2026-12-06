@@ -32,7 +32,7 @@ fn segment_template_attributes_inherit_per_attribute() {
     let set = &manifest.periods[0].adaptation_sets[0];
     let v1 = &set.representations[0];
     assert_eq!(v1.codecs.as_deref(), Some("avc1.64001f"));
-    assert_eq!((v1.width, v1.height), (Some(1280), Some(720)));
+    assert_eq!(v1.height, Some(720));
     assert_eq!(
         v1.initialization.as_ref().unwrap().url.as_str(),
         "https://origin.example.com/live/v1/init-800000.mp4"
@@ -181,7 +181,6 @@ fn dynamic_periods_without_derivable_start_are_early_available() {
     );
     assert_eq!(manifest.periods.len(), 1);
     assert_eq!(manifest.periods[0].duration, None);
-    assert_eq!(manifest.early_available_periods, 1);
 }
 
 #[test]

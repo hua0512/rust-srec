@@ -3,9 +3,8 @@ use std::time::Duration;
 use crate::config::validate_segment_settings;
 use crate::{DownloadError, DownloaderConfig};
 
-pub use crate::config::{
-    BufferLimits, GapSkipStrategy, IdentityPolicyConfig, SegmentEngineConfig, SegmentFetcherConfig,
-    SegmentOutputConfig, SegmentSchedulerConfig,
+use crate::config::{
+    SegmentEngineConfig, SegmentFetcherConfig, SegmentOutputConfig, SegmentSchedulerConfig,
 };
 
 // --- Top-Level Configuration ---

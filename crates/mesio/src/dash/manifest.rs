@@ -36,11 +36,10 @@ pub use error::{ManifestError, UnsupportedFeature};
 pub use index::{SegmentIndexLocation, Subsegment, SubsegmentIndex};
 pub use limits::MAX_MPD_BYTES;
 pub use resolve::{
-    AdaptationSet, ContentType, Manifest, Period, PresentationType, Rejected, RejectedContent,
-    Representation,
+    ContentType, Manifest, Period, PresentationType, RejectedContent, Representation,
 };
 pub(crate) use timeline::NANOS_PER_SEC;
-pub use timeline::{
-    AddressingKind, AvailabilityTimeOffset, ByteRange, InitSegment, Segment, SegmentIter,
-    SegmentWindow, TimelineLead,
-};
+pub use timeline::{AddressingKind, ByteRange, Segment, SegmentWindow};
+
+#[cfg(test)]
+mod fixture_tests;

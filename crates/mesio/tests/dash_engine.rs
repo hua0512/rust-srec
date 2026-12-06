@@ -1,6 +1,6 @@
 //! Integration harness for the DASH engine: a scripted mock origin (axum)
-//! serving MPD generations and fMP4 media, driven through the public
-//! `DashDownloader` / `MesioDownloader` API.
+//! serving MPD generations and fMP4 media, driven through
+//! `MesioDownloader`.
 //!
 //! Media comes from the ffmpeg-generated fixtures of `crates/mp4`; live
 //! streams reuse their first segment with the `tfdt` moved to each
@@ -22,11 +22,10 @@ use hls::{HlsData, M4sData, SplitReason};
 use jiff::Timestamp;
 use mp4::independent::IndependentFragmentCheck;
 
-use mesio_engine::dash::manifest::ManualClock;
-use mesio_engine::dash::{DashConfig, DashDownloader, LiveStartPolicy};
+use mesio_engine::dash::{DashConfig, LiveStartPolicy, ManualClock, MediaTrack};
 use mesio_engine::{
     ContentSource, DashRequestOptions, DownloadError, DownloadEvent, DownloadRequest,
-    DownloadSession, DownloadTerminal, DownloaderSession, MediaTrack, MesioConfig, MesioDownloader,
+    DownloadSession, DownloadTerminal, DownloaderSession, MesioConfig, MesioDownloader,
     ProtocolSelection,
 };
 
@@ -505,10 +504,16 @@ fn live_clock(elapsed_secs: i64) -> Arc<ManualClock> {
     ))
 }
 
+fn downloader(config: DashConfig) -> MesioDownloader {
+    MesioDownloader::new(MesioConfig {
+        dash: config,
+        ..MesioConfig::default()
+    })
+}
+
 async fn start(url: &str, config: DashConfig) -> Result<DownloadSession<HlsData>, DownloadError> {
-    let downloader = DashDownloader::new(config)?;
-    downloader
-        .start_session(DownloadRequest::from_url(url).expect("valid URL"))
+    downloader(config)
+        .start_dash(DownloadRequest::from_url(url).expect("valid URL"))
         .await
 }
 
@@ -1999,7 +2004,7 @@ async fn request_options_override_the_track_selection() {
     add_timeline_files(&origin);
     let base = origin.clone().serve().await;
 
-    let downloader = DashDownloader::new(config(None)).unwrap();
+    let downloader = downloader(config(None));
     let mut selection = config(None).selection;
     selection.include_audio = false;
     let request = DownloadRequest::from_url(&format!("{base}/manifest.mpd"))
@@ -2008,7 +2013,7 @@ async fn request_options_override_the_track_selection() {
             selection: Some(selection),
         }));
     let session = downloader
-        .start_session(request)
+        .start_dash(request)
         .await
         .expect("session starts");
     let (items, error, _, _) = drain(session).await;
@@ -2848,7 +2853,7 @@ async fn request_level_dash_selection_override_is_validated() {
     let base = origin.clone().serve().await;
     let url = format!("{base}/manifest.mpd");
 
-    let downloader = DashDownloader::new(config(None)).expect("base config is valid");
+    let mesio = downloader(config(None));
     let direct_req =
         DownloadRequest::from_url(&url)
             .unwrap()
@@ -2859,8 +2864,8 @@ async fn request_level_dash_selection_override_is_validated() {
                     ..DashSelectionConfig::default()
                 }),
             }));
-    let direct_err = downloader
-        .start_session(direct_req)
+    let direct_err = mesio
+        .start_dash(direct_req)
         .await
         .err()
         .expect("empty selection override rejected");
@@ -2869,10 +2874,6 @@ async fn request_level_dash_selection_override_is_validated() {
         "{direct_err:?}"
     );
 
-    let mesio = MesioDownloader::new(MesioConfig {
-        dash: config(None),
-        ..MesioConfig::default()
-    });
     let failover_req = DownloadRequest::from_url(&url)
         .unwrap()
         .add_source(ContentSource::new(url.clone(), 0))

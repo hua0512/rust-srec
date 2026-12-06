@@ -262,7 +262,7 @@ pub async fn process_flv_stream(
     }
 
     let start_time = Instant::now();
-    let redacted_url = mesio_engine::redact::redact_url_for_log(url_str);
+    let redacted_url = mesio_engine::redact_url_for_log(url_str);
 
     // Create span for FLV stream download
     // Note: Progress bars are disabled in pipe mode via main.rs configuration

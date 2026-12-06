@@ -52,7 +52,7 @@ pub async fn process_hls_stream(
 
     let start_time = Instant::now();
     let label = protocol.label();
-    let redacted_url = mesio_engine::redact::redact_url_for_log(url_str);
+    let redacted_url = mesio_engine::redact_url_for_log(url_str);
 
     let base_name = expand_name_url(name_template, url_str)?;
     // Create the writer progress span up-front so downloads inherit it

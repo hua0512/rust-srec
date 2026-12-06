@@ -28,13 +28,10 @@ pub(crate) struct RawMpd {
     pub presentation_type: PresentationType,
     pub availability_start_time: Option<Timestamp>,
     pub availability_end_time: Option<Timestamp>,
-    pub publish_time: Option<Timestamp>,
     pub media_presentation_duration: Option<Duration>,
     pub minimum_update_period: Option<Duration>,
-    pub min_buffer_time: Option<Duration>,
     pub time_shift_buffer_depth: Option<Duration>,
     pub suggested_presentation_delay: Option<Duration>,
-    pub max_segment_duration: Option<Duration>,
     pub base_url: Option<RawBaseUrl>,
     /// Sibling `BaseURL`s after the first, at every level: only the first
     /// is used.
@@ -108,7 +105,6 @@ pub(crate) struct RawPeriod {
 pub(crate) struct RawCommon {
     pub mime_type: Option<String>,
     pub codecs: Option<String>,
-    pub width: Option<u32>,
     pub height: Option<u32>,
     pub start_with_sap: Option<u8>,
     pub has_content_protection: bool,
@@ -120,7 +116,6 @@ pub(crate) struct RawAdaptationSet {
     pub id: Option<String>,
     pub content_type: Option<String>,
     pub lang: Option<String>,
-    pub segment_alignment: bool,
     pub has_xlink: bool,
     pub common: RawCommon,
     pub base_url: Option<RawBaseUrl>,
@@ -264,11 +259,15 @@ fn parse_mpd_element(node: Node<'_, '_>) -> Result<RawMpd, ManifestError> {
         }
     };
 
+    // Attributes the resolver does not use are still parsed, so a malformed
+    // value rejects the MPD like any other.
+    attr(node, E, "publishTime", xs::parse_date_time)?;
+    attr(node, E, "minBufferTime", xs::parse_duration)?;
+    attr(node, E, "maxSegmentDuration", xs::parse_duration)?;
     let mut mpd = RawMpd {
         presentation_type,
         availability_start_time: attr(node, E, "availabilityStartTime", xs::parse_date_time)?,
         availability_end_time: attr(node, E, "availabilityEndTime", xs::parse_date_time)?,
-        publish_time: attr(node, E, "publishTime", xs::parse_date_time)?,
         media_presentation_duration: attr(
             node,
             E,
@@ -276,7 +275,6 @@ fn parse_mpd_element(node: Node<'_, '_>) -> Result<RawMpd, ManifestError> {
             xs::parse_duration,
         )?,
         minimum_update_period: attr(node, E, "minimumUpdatePeriod", xs::parse_duration)?,
-        min_buffer_time: attr(node, E, "minBufferTime", xs::parse_duration)?,
         time_shift_buffer_depth: attr(node, E, "timeShiftBufferDepth", xs::parse_duration)?,
         suggested_presentation_delay: attr(
             node,
@@ -284,7 +282,6 @@ fn parse_mpd_element(node: Node<'_, '_>) -> Result<RawMpd, ManifestError> {
             "suggestedPresentationDelay",
             xs::parse_duration,
         )?,
-        max_segment_duration: attr(node, E, "maxSegmentDuration", xs::parse_duration)?,
         base_url: None,
         ignored_base_urls: 0,
         location: None,
@@ -364,12 +361,12 @@ fn parse_adaptation_set(
     ignored: &mut usize,
 ) -> Result<RawAdaptationSet, ManifestError> {
     const E: &str = "AdaptationSet";
+    // Parsed only so a malformed value rejects the MPD.
+    attr(node, E, "segmentAlignment", parse_conditional_uint)?;
     let mut set = RawAdaptationSet {
         id: text_attr(node, "id", MAX_ATTRIBUTE_BYTES)?,
         content_type: text_attr(node, "contentType", MAX_ATTRIBUTE_BYTES)?,
         lang: text_attr(node, "lang", MAX_ATTRIBUTE_BYTES)?,
-        segment_alignment: attr(node, E, "segmentAlignment", parse_conditional_uint)?
-            .unwrap_or(false),
         has_xlink: has_xlink(node),
         common: parse_common(node, E)?,
         base_url: None,
@@ -425,10 +422,11 @@ fn parse_common(node: Node<'_, '_>, element: &'static str) -> Result<RawCommon, 
             .map(|sap| sap as u8)
             .ok_or("expected a SAP type from 0 to 6")
     })?;
+    // Parsed only so a malformed value rejects the MPD.
+    attr(node, element, "width", parse_u32)?;
     Ok(RawCommon {
         mime_type: text_attr(node, "mimeType", MAX_ATTRIBUTE_BYTES)?,
         codecs: text_attr(node, "codecs", MAX_ATTRIBUTE_BYTES)?,
-        width: attr(node, element, "width", parse_u32)?,
         height: attr(node, element, "height", parse_u32)?,
         start_with_sap,
         has_content_protection: false,
@@ -873,7 +871,6 @@ mod tests {
         assert_eq!(period.adaptation_sets.len(), 1);
         let set = &period.adaptation_sets[0];
         assert_eq!(set.id.as_deref(), Some("1"));
-        assert!(set.segment_alignment);
         assert!(set.common.has_content_protection);
         assert_eq!(set.common.start_with_sap, Some(1));
         assert_eq!(
@@ -891,7 +888,6 @@ mod tests {
 
         let representation = &set.representations[0];
         assert_eq!(representation.bandwidth, 3_000_000);
-        assert_eq!(representation.common.width, Some(1920));
         let timeline = representation.segment_info.template.as_ref().unwrap();
         let timeline = timeline.base.timeline.as_ref().unwrap();
         assert_eq!(

@@ -77,6 +77,7 @@ pub(crate) struct ClientPool {
 }
 
 impl ClientPool {
+    #[cfg(test)]
     pub(crate) fn new(config: &DownloaderConfig) -> Result<Self, DownloadError> {
         Self::with_rate_limiter(config, Arc::new(RateLimiter::default()))
     }
@@ -284,10 +285,6 @@ fn create_client_with_backend(
     }
 
     client_builder.build().map_err(DownloadError::from)
-}
-
-pub(crate) fn create_client_pool(config: &DownloaderConfig) -> Result<ClientPool, DownloadError> {
-    ClientPool::new(config)
 }
 
 #[cfg(test)]

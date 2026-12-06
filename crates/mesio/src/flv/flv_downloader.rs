@@ -17,14 +17,14 @@ use tokio_stream::wrappers::ReceiverStream;
 use tracing::{debug, info, warn};
 
 use super::error::FlvDownloadError;
-use super::flv_config::FlvProtocolConfig;
+use super::flv_config::FlvConfig;
 use crate::bytes_stream::BytesStreamReader;
 use crate::cancel_stream::CancelOnDropStream;
 use crate::config::HttpVersionPreference;
 use crate::redact::Redacted;
 use crate::session::{EventSink, MediaEngine};
 use crate::watchdog::StallWatchdog;
-use crate::{BoxMediaStream, DownloadError, downloader::create_client_pool};
+use crate::{BoxMediaStream, DownloadError};
 use crate::{
     DownloadEvent, DownloadRequest, DownloadSession, DownloadTerminal, Protocol, ProtocolSelection,
     ResourceId,
@@ -34,7 +34,7 @@ use tokio_util::sync::CancellationToken;
 /// FLV Downloader for streaming FLV content from URLs
 pub struct FlvDownloader {
     clients: Arc<crate::downloader::ClientPool>,
-    config: FlvProtocolConfig,
+    config: FlvConfig,
 }
 
 impl FlvDownloader {
@@ -59,22 +59,12 @@ impl FlvDownloader {
         }
     }
 
-    pub fn new(config: FlvProtocolConfig) -> Result<Self, DownloadError> {
-        config.validate()?;
-        let clients = Arc::new(create_client_pool(&connection_config(&config.base))?);
-        Ok(Self { clients, config })
-    }
-
     pub(crate) fn with_clients(
-        config: FlvProtocolConfig,
+        config: FlvConfig,
         clients: Arc<crate::downloader::ClientPool>,
     ) -> Result<Self, DownloadError> {
         config.validate()?;
         Ok(Self { clients, config })
-    }
-
-    pub fn config(&self) -> &FlvProtocolConfig {
-        &self.config
     }
 
     /// Core method to start a download request and return the response
