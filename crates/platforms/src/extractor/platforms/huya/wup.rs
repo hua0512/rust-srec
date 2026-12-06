@@ -201,9 +201,15 @@ impl Huya {
     pub(super) fn parse_living_info(
         &self,
         living_info: &GetLivingInfoRsp,
-        presenter_uid: i64,
         ua: &str,
     ) -> Result<MediaInfo, ExtractorError> {
+        let presenter_uid = if living_info.t_notice.l_presenter_uid > 0 {
+            living_info.t_notice.l_presenter_uid
+        } else {
+            living_info.t_stream_setting_notice.l_presenter_uid
+        };
+        let platform_metadata = super::metadata::metadata(&self.extractor.url, presenter_uid);
+
         // Check live status from GetLivingInfoRsp.b_is_living
         let is_live = living_info.b_is_living != 0;
 
@@ -236,7 +242,7 @@ impl Huya {
         };
 
         if !is_live {
-            return Ok(MediaInfo::new(
+            let mut info = MediaInfo::new(
                 self.extractor.url.clone(),
                 "直播未开始".to_string(),
                 artist,
@@ -246,17 +252,19 @@ impl Huya {
                 vec![],
                 None,
                 None,
-            ));
+            );
+            info.platform_metadata = platform_metadata;
+            return Ok(info);
         }
 
         // Parse streams from living_info
-        let streams = self.parse_living_info_streams(living_info, ua)?;
+        let streams = self.parse_living_info_streams(living_info, presenter_uid, ua)?;
 
         let mut extras = FxHashMap::default();
         extras.insert("presenter_uid".to_string(), presenter_uid.to_string());
         extras.insert("ua".to_string(), ua.to_string());
 
-        Ok(MediaInfo::new(
+        let mut info = MediaInfo::new(
             self.extractor.url.clone(),
             title,
             artist,
@@ -266,12 +274,15 @@ impl Huya {
             streams,
             Some(self.extractor.get_platform_headers_map()),
             Some(extras),
-        ))
+        );
+        info.platform_metadata = platform_metadata;
+        Ok(info)
     }
 
     pub(super) fn parse_living_info_streams(
         &self,
         living_info: &GetLivingInfoRsp,
+        fallback_presenter_uid: i64,
         ua: &str,
     ) -> Result<Vec<StreamInfo>, ExtractorError> {
         let mut streams = Vec::new();
@@ -286,7 +297,11 @@ impl Huya {
             }
 
             let stream_name = self.force_origin_quality(&stream_info.s_stream_name);
-            let presenter_uid = stream_info.l_presenter_uid;
+            let presenter_uid = if stream_info.l_presenter_uid > 0 {
+                stream_info.l_presenter_uid
+            } else {
+                fallback_presenter_uid
+            };
 
             // Build queries with proper authentication
             let flv_query =
@@ -350,5 +365,98 @@ impl Huya {
         }
 
         Ok(streams)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::extractor::default::default_client;
+    use crate::extractor::platforms::huya::tars::StreamInfo as TarsStreamInfo;
+    use crate::extractor::platforms::huya::{
+        BeginLiveNotice, GetLivingInfoRsp, Huya, StreamSettingNotice, metadata_presenter_uid,
+    };
+
+    #[test]
+    fn parse_living_info_emits_platform_metadata_and_handles_uid_fallback() {
+        let url = "https://www.huya.com/100";
+        let extractor = Huya::new(url.to_string(), default_client(), None, None);
+
+        let offline_notice = GetLivingInfoRsp {
+            b_is_living: 0,
+            t_notice: BeginLiveNotice {
+                l_presenter_uid: 1_691_592_144,
+                s_nick: "Uzi".to_string(),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let info = extractor
+            .parse_living_info(&offline_notice, "test-ua")
+            .unwrap();
+        assert!(!info.is_live);
+        assert_eq!(
+            info.platform_metadata
+                .as_ref()
+                .and_then(|meta| metadata_presenter_uid(url, meta)),
+            Some(1_691_592_144)
+        );
+
+        let fallback_live = GetLivingInfoRsp {
+            b_is_living: 1,
+            t_notice: BeginLiveNotice {
+                l_presenter_uid: 0,
+                s_nick: "Host".to_string(),
+                s_live_desc: "Live".to_string(),
+                v_stream_info: vec![TarsStreamInfo {
+                    l_presenter_uid: 0,
+                    s_cdn_type: "AL".to_string(),
+                    s_stream_name: "stream1".to_string(),
+                    s_flv_url: "https://al.flv.huya.com/src".to_string(),
+                    s_flv_url_suffix: "flv".to_string(),
+                    s_hls_url: "https://al.hls.huya.com/src".to_string(),
+                    s_hls_url_suffix: "m3u8".to_string(),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            },
+            t_stream_setting_notice: StreamSettingNotice {
+                l_presenter_uid: 1_239_521_807_500,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let info = extractor
+            .parse_living_info(&fallback_live, "test-ua")
+            .unwrap();
+        assert!(info.is_live);
+        assert_eq!(
+            info.platform_metadata
+                .as_ref()
+                .and_then(|meta| metadata_presenter_uid(url, meta)),
+            Some(1_239_521_807_500)
+        );
+        assert_eq!(
+            info.extras
+                .as_ref()
+                .and_then(|extras| extras.get("presenter_uid"))
+                .map(String::as_str),
+            Some("1239521807500")
+        );
+        assert!(!info.streams.is_empty());
+        assert_eq!(
+            info.streams[0]
+                .extras
+                .as_ref()
+                .and_then(|extras| extras.get("presenter_uid"))
+                .and_then(|value| value.as_str()),
+            Some("1239521807500")
+        );
+
+        let missing_uid = GetLivingInfoRsp::default();
+        let info = extractor
+            .parse_living_info(&missing_uid, "test-ua")
+            .unwrap();
+        assert!(!info.is_live);
+        assert!(info.platform_metadata.is_none());
     }
 }

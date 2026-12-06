@@ -1,6 +1,7 @@
 mod builder;
 pub mod danmu;
 pub(crate) mod danmu_models;
+mod metadata;
 mod models;
 mod mp;
 mod sign;
@@ -10,6 +11,7 @@ mod wup;
 
 pub use builder::Huya;
 pub use builder::URL_REGEX;
+pub use metadata::metadata_presenter_uid;
 pub use tars::*;
 
 pub use sign::HuyaPlatform;

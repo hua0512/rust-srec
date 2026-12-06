@@ -89,13 +89,14 @@ impl Huya {
         };
 
         let presenter_uid = profile_info.uid;
+        let platform_metadata = super::metadata::metadata(&self.extractor.url, presenter_uid);
         let avatar_url = Some(profile_info.avatar180.to_string());
         let artist = profile_info.nick.to_string();
 
         let live_data = match &data.live_data {
             Some(data) => data,
             None => {
-                return Ok(MediaInfo::new(
+                let mut info = MediaInfo::new(
                     self.extractor.url.clone(),
                     String::new(),
                     artist,
@@ -105,7 +106,9 @@ impl Huya {
                     vec![],
                     None,
                     None,
-                ));
+                );
+                info.platform_metadata = platform_metadata;
+                return Ok(info);
             }
         };
 
@@ -115,7 +118,7 @@ impl Huya {
         let is_live = self.parse_mp_live_status(&response)?;
 
         if !is_live {
-            return Ok(MediaInfo::new(
+            let mut info = MediaInfo::new(
                 self.extractor.url.clone(),
                 title,
                 artist,
@@ -125,7 +128,9 @@ impl Huya {
                 vec![],
                 None,
                 None,
-            ));
+            );
+            info.platform_metadata = platform_metadata;
+            return Ok(info);
         }
 
         let stream_data = match &data.stream {
@@ -151,7 +156,7 @@ impl Huya {
         let mut extras = FxHashMap::default();
         extras.insert("presenter_uid".to_string(), presenter_uid.to_string());
 
-        Ok(MediaInfo::new(
+        let mut info = MediaInfo::new(
             self.extractor.url.clone(),
             title,
             artist,
@@ -161,7 +166,9 @@ impl Huya {
             streams,
             Some(self.extractor.get_platform_headers_map()),
             Some(extras),
-        ))
+        );
+        info.platform_metadata = platform_metadata;
+        Ok(info)
     }
 
     pub(super) fn parse_streams(
@@ -247,7 +254,7 @@ impl Huya {
 mod tests {
     use crate::extractor::default::default_client;
     use crate::extractor::error::ExtractorError;
-    use crate::extractor::platforms::huya::Huya;
+    use crate::extractor::platforms::huya::{Huya, metadata_presenter_uid};
 
     #[test]
     fn test_parse_mp_live_status() {
@@ -292,5 +299,102 @@ mod tests {
         response.message = "主播不存在";
         let result = extractor.parse_mp_live_status(&response);
         assert!(matches!(result, Err(ExtractorError::StreamerNotFound)));
+    }
+
+    #[test]
+    fn parse_mp_media_info_emits_platform_metadata_across_live_and_offline_paths() {
+        let url = "https://www.huya.com/660000";
+        let uid = 1_239_521_807_500_i64;
+        let extractor = Huya::new(url.to_string(), default_client(), None, None);
+
+        let cases = [
+            (
+                "live",
+                serde_json::json!({
+                    "status": 200,
+                    "message": "",
+                    "data": {
+                        "realLiveStatus": "ON",
+                        "liveStatus": "ON",
+                        "profileInfo": { "uid": uid, "nick": "Host", "avatar180": "" },
+                        "liveData": { "introduction": "Playing", "screenshot": "", "bitRate": 4000 },
+                        "stream": { "baseSteamInfoList": [], "bitRateInfo": [] }
+                    }
+                }),
+                true,
+                Some(uid),
+            ),
+            (
+                "offline_no_live_data",
+                serde_json::json!({
+                    "status": 200,
+                    "message": "",
+                    "data": {
+                        "realLiveStatus": "OFF",
+                        "liveStatus": "OFF",
+                        "profileInfo": { "uid": uid, "nick": "Host", "avatar180": "" }
+                    }
+                }),
+                false,
+                Some(uid),
+            ),
+            (
+                "offline_status",
+                serde_json::json!({
+                    "status": 200,
+                    "message": "",
+                    "data": {
+                        "realLiveStatus": "OFF",
+                        "liveStatus": "OFF",
+                        "profileInfo": { "uid": uid, "nick": "Host", "avatar180": "" },
+                        "liveData": { "introduction": "Previous", "screenshot": "", "bitRate": 0 }
+                    }
+                }),
+                false,
+                Some(uid),
+            ),
+            (
+                "replay",
+                serde_json::json!({
+                    "status": 200,
+                    "message": "",
+                    "data": {
+                        "realLiveStatus": "ON",
+                        "liveStatus": "ON",
+                        "profileInfo": { "uid": uid, "nick": "Host", "avatar180": "" },
+                        "liveData": { "introduction": "【回放】Match", "screenshot": "", "bitRate": 0 }
+                    }
+                }),
+                false,
+                Some(uid),
+            ),
+            (
+                "non_positive_uid",
+                serde_json::json!({
+                    "status": 200,
+                    "message": "",
+                    "data": {
+                        "realLiveStatus": "OFF",
+                        "liveStatus": "OFF",
+                        "profileInfo": { "uid": 0, "nick": "Host", "avatar180": "" }
+                    }
+                }),
+                false,
+                None,
+            ),
+        ];
+
+        for (case, payload, expected_live, expected_uid) in cases {
+            let body = payload.to_string();
+            let info = extractor.parse_mp_media_info(&body).unwrap();
+            assert_eq!(info.is_live, expected_live, "{case}");
+            match expected_uid {
+                Some(uid) => {
+                    let meta = info.platform_metadata.as_ref().expect("platform_metadata");
+                    assert_eq!(metadata_presenter_uid(url, meta), Some(uid), "{case}");
+                }
+                None => assert!(info.platform_metadata.is_none(), "{case}"),
+            }
+        }
     }
 }
