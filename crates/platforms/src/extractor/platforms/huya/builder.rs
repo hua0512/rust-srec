@@ -18,7 +18,7 @@ use reqwest::Client;
 use tracing::debug;
 
 pub static URL_REGEX: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^(?:https?://)?(?:www\.)?huya\.com/(\d+|[a-zA-Z0-9_-]+)").unwrap()
+    Regex::new(r"^(?:https?://)?(?:www\.)?huya\.com/([a-zA-Z0-9_-]+)/?(?:[?#]|$)").unwrap()
 });
 
 pub struct Huya {
@@ -241,8 +241,7 @@ impl PlatformExtractor for Huya {
             }
             HuyaApiMode::Wup => {
                 let (living_info, ua) = self.get_living_info_by_room_id_wup(room_id).await?;
-                let presenter_uid = living_info.t_notice.l_presenter_uid;
-                self.parse_living_info(&living_info, presenter_uid, &ua)
+                self.parse_living_info(&living_info, &ua)
             }
             // SHOULD NEVER HAPPEN: WEB is already handled above
             HuyaApiMode::Web => unreachable!(),

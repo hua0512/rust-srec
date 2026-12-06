@@ -1,4 +1,5 @@
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
+import { get } from 'react-hook-form';
 import {
   FormControl,
   FormDescription,
@@ -16,7 +17,7 @@ import { Trans } from '@lingui/react/macro';
 import { FlagFormField } from '@/components/ui/flag-form-field';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
-import { Zap, Activity } from 'lucide-react';
+import { Zap, Activity, Radar } from 'lucide-react';
 import { HuyaPlatformValues } from '@/api/schemas/platform-configs';
 import {
   ConfigFieldLabel,
@@ -25,6 +26,7 @@ import {
   CONFIG_SELECT_CONTENT,
 } from '@/components/config/shared/config-field';
 import { configPath } from '@/components/config/shared/form-path';
+import { useHasBackendCapability } from '@/hooks/use-backend-capabilities';
 
 const HUYA_PLATFORM_LABELS: Record<
   (typeof HuyaPlatformValues)[number],
@@ -54,6 +56,7 @@ export function HuyaConfigFields<TFieldValues extends FieldValues>({
   inherited = false,
 }: HuyaConfigFieldsProps<TFieldValues>) {
   const { i18n } = useLingui();
+  const hasBatchDetection = useHasBackendCapability('huya_batch_detection');
   return (
     <div className="space-y-12">
       {/* Protocol Settings Section */}
@@ -179,6 +182,47 @@ export function HuyaConfigFields<TFieldValues extends FieldValues>({
             checked={(value) => !!value}
           />
         </div>
+      </section>
+
+      {/* Status Checks Section */}
+      <section className="space-y-6">
+        <ConfigSectionHeading icon={Radar} accent="indigo">
+          <Trans>Status Checks</Trans>
+        </ConfigSectionHeading>
+        <FlagFormField
+          // Controllers retain their initial default when reset to undefined.
+          // Recreate this field when saved defaults change to keep inheritance unset.
+          key={
+            inherited
+              ? undefined
+              : (JSON.stringify(
+                  get(
+                    form.formState.defaultValues,
+                    `${fieldName}.batch_detection`,
+                  ),
+                ) ?? 'unset')
+          }
+          fieldName={configPath<TFieldValues>(fieldName, 'batch_detection')}
+          inherited={inherited}
+          disabled={!hasBatchDetection}
+          showPremiumBadge
+          title={<Trans>Batch Detection</Trans>}
+          description={
+            <>
+              <Trans>
+                Check up to 100 streamers in one request after an initial
+                individual check.
+              </Trans>
+              {!hasBatchDetection && (
+                <>
+                  {' '}
+                  <Trans>Requires a Premium backend.</Trans>
+                </>
+              )}
+            </>
+          }
+          checked={(value) => !!value}
+        />
       </section>
     </div>
   );

@@ -15,6 +15,10 @@ https://www.huya.com/{room_id}
 - ✅ Multiple quality options
 - ✅ Automatic CDN selection
 
+## Batch Detection<Badge type="tip" text="Premium · Coming Soon" />
+
+Huya batch detection is planned for the upcoming Premium edition to improve multi-channel monitoring efficiency. Not yet open — see [editions](/#tiers) for updates.
+
 <Callout type="info">
 
 - **Authentication**: Typically **not required**. If specific streams need cookies, add them as an account profile in **Settings** → **Platforms** → **Huya**.

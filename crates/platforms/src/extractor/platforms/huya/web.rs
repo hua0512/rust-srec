@@ -39,6 +39,7 @@ impl Huya {
 
         let presenter_uid = profile_info.lp;
         let live_status = self.parse_live_status(page_content)?;
+        let platform_metadata = super::metadata::metadata(&self.extractor.url, presenter_uid);
         let artist = profile_info.nick;
 
         let avatar_url = if profile_info.avatar.is_empty() {
@@ -48,7 +49,7 @@ impl Huya {
         };
 
         if !live_status {
-            return Ok(MediaInfo::new(
+            let mut info = MediaInfo::new(
                 self.extractor.url.clone(),
                 "直播未开始".to_string(),
                 artist.to_string(),
@@ -58,7 +59,9 @@ impl Huya {
                 vec![],
                 None,
                 None,
-            ));
+            );
+            info.platform_metadata = platform_metadata;
+            return Ok(info);
         }
 
         let stream_data_str = STREAM_DATA_REGEX
@@ -99,7 +102,7 @@ impl Huya {
         let mut extras = FxHashMap::default();
         extras.insert("presenter_uid".to_string(), presenter_uid.to_string());
 
-        Ok(MediaInfo::new(
+        let mut info = MediaInfo::new(
             self.extractor.url.clone(),
             title.to_string(),
             artist.to_string(),
@@ -109,7 +112,9 @@ impl Huya {
             streams,
             Some(self.extractor.get_platform_headers_map()),
             Some(extras),
-        ))
+        );
+        info.platform_metadata = platform_metadata;
+        Ok(info)
     }
 
     pub(super) fn parse_live_status(&self, response_text: &str) -> Result<bool, ExtractorError> {
@@ -151,5 +156,73 @@ impl Huya {
         }
 
         Ok(true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::extractor::default::default_client;
+    use crate::extractor::error::ExtractorError;
+    use crate::extractor::platforms::huya::{Huya, metadata_presenter_uid};
+
+    fn web_page(lp: i64, state: &str, introduction: &str) -> String {
+        let profile = serde_json::json!({
+            "lp": lp,
+            "nick": "Test Host",
+            "avatar": "https://example.com/avatar.jpg",
+        });
+        let room = serde_json::json!({
+            "state": state,
+            "introduction": introduction,
+        });
+        let stream = serde_json::json!({
+            "data": [{
+                "gameLiveInfo": {
+                    "uid": lp,
+                    "roomName": "Room",
+                    "nick": "Test Host",
+                    "screenshot": "https://example.com/cover.jpg",
+                    "bitRate": 4000,
+                    "introduction": introduction,
+                },
+                "gameStreamInfoList": [],
+            }],
+            "vMultiStreamInfo": [],
+        });
+        format!(
+            "var TT_PROFILE_INFO = {profile};\nvar TT_ROOM_DATA = {room};\nstream: {stream}\n}};"
+        )
+    }
+
+    #[tokio::test]
+    async fn parse_web_media_info_emits_platform_metadata_on_live_and_offline_paths() {
+        let url = "https://www.huya.com/LPL";
+        let uid = 1_239_521_807_500_i64;
+        let extractor = Huya::new(url.to_string(), default_client(), None, None);
+
+        for (case, state, intro, expected_live) in [
+            ("live", "ON", "Finals", true),
+            ("offline", "OFF", "Finals", false),
+            ("replay", "ON", "【回放】Finals", false),
+        ] {
+            let html = web_page(uid, state, intro);
+            let info = extractor.parse_web_media_info(&html).await.unwrap();
+            assert_eq!(info.is_live, expected_live, "{case}");
+            let meta = info.platform_metadata.as_ref().expect("platform_metadata");
+            assert_eq!(metadata_presenter_uid(url, meta), Some(uid), "{case}");
+        }
+
+        let zero_uid_html = web_page(0, "OFF", "Offline");
+        assert!(matches!(
+            extractor.parse_web_media_info(&zero_uid_html).await,
+            Err(ExtractorError::StreamerNotFound)
+        ));
+
+        let rectification_html =
+            format!("{}\n该主播涉嫌违规，正在整改中", web_page(uid, "OFF", ""));
+        assert!(matches!(
+            extractor.parse_web_media_info(&rectification_html).await,
+            Err(ExtractorError::NoStreamsFound)
+        ));
     }
 }

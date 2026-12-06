@@ -19,6 +19,7 @@ export const HuyaConfigSchema = z
     platform: z.enum(HuyaPlatformValues).nullable().optional(),
     force_origin_quality: z.boolean().nullable().optional(),
     end_stream_on_danmu_stream_closed: z.boolean().nullable().optional(),
+    batch_detection: z.boolean().nullable().optional(),
   })
   .strict();
 
