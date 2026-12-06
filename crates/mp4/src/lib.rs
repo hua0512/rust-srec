@@ -1,4 +1,5 @@
 mod box_utils;
+pub mod cenc;
 mod fourcc;
 pub mod fragment;
 pub mod independent;

@@ -355,7 +355,22 @@ pub enum KeyMethod {
     None,
     Aes128,
     SampleAes,
+    SampleAesCtr,
     Other(String),
+}
+
+impl KeyMethod {
+    /// Whether this method signals sample-level encryption compatible with
+    /// ISO/IEC 23001-7 Common Encryption (`SAMPLE-AES`, `SAMPLE-AES-CTR`, or
+    /// the legacy `SAMPLE-AES-CENC` token).
+    #[inline]
+    pub fn is_sample_aes_cenc(&self) -> bool {
+        match self {
+            Self::SampleAes | Self::SampleAesCtr => true,
+            Self::Other(name) => name.eq_ignore_ascii_case("SAMPLE-AES-CENC"),
+            Self::None | Self::Aes128 => false,
+        }
+    }
 }
 
 impl fmt::Display for KeyMethod {
@@ -364,6 +379,7 @@ impl fmt::Display for KeyMethod {
             Self::None => f.write_str("NONE"),
             Self::Aes128 => f.write_str("AES-128"),
             Self::SampleAes => f.write_str("SAMPLE-AES"),
+            Self::SampleAesCtr => f.write_str("SAMPLE-AES-CTR"),
             Self::Other(other) => f.write_str(other),
         }
     }
@@ -377,6 +393,9 @@ pub struct Key {
     pub iv: Option<String>,
     pub keyformat: Option<String>,
     pub keyformatversions: Option<String>,
+    /// Optional `KEYID` attribute (e.g. `0x10111213...`), used by Widevine,
+    /// PlayReady, and CENC HLS playlists.
+    pub keyid: Option<String>,
 }
 
 impl Key {
@@ -1043,6 +1062,7 @@ fn parse_key(rest: &str) -> Option<Key> {
     let mut iv = None;
     let mut keyformat = None;
     let mut keyformatversions = None;
+    let mut keyid = None;
 
     for (key, value) in attrs {
         if key.eq_ignore_ascii_case("METHOD") {
@@ -1053,6 +1073,8 @@ fn parse_key(rest: &str) -> Option<Key> {
                 KeyMethod::Aes128
             } else if v.eq_ignore_ascii_case("SAMPLE-AES") {
                 KeyMethod::SampleAes
+            } else if v.eq_ignore_ascii_case("SAMPLE-AES-CTR") {
+                KeyMethod::SampleAesCtr
             } else {
                 KeyMethod::Other(v.to_owned())
             });
@@ -1064,6 +1086,8 @@ fn parse_key(rest: &str) -> Option<Key> {
             keyformat = Some(value.as_str().to_owned());
         } else if key.eq_ignore_ascii_case("KEYFORMATVERSIONS") {
             keyformatversions = Some(value.as_str().to_owned());
+        } else if key.eq_ignore_ascii_case("KEYID") {
+            keyid = Some(value.as_str().to_owned());
         }
     }
 
@@ -1073,6 +1097,7 @@ fn parse_key(rest: &str) -> Option<Key> {
         iv,
         keyformat,
         keyformatversions,
+        keyid,
     })
 }
 
@@ -1406,6 +1431,7 @@ seg11.m4s
 seg12.m4s
 #EXT-X-KEY:METHOD=NONE
 #EXT-X-KEY:METHOD=SAMPLE-AES,URI="skd://fairplay-only",KEYFORMAT="com.apple.streamingkeydelivery"
+#EXT-X-KEY:METHOD=SAMPLE-AES-CTR,URI="data:text/plain;base64,AAAA",KEYID=0x10111213141516171819202122232425,KEYFORMAT="urn:uuid:edef8ba9-79d6-4ace-a3c8-27dcd51d21ed"
 #EXTINF:2.0,
 seg13.m4s
 #EXT-X-DATERANGE:ID="trailing-ad",CLASS="twitch-stitched-ad",START-DATE="2026-01-01T00:00:06Z",DURATION=2.0
@@ -1465,6 +1491,7 @@ seg13.m4s
                 iv: Some("0x00000000000000000000000000000001".to_owned()),
                 keyformat: None,
                 keyformatversions: None,
+                keyid: None,
             })
         );
         assert_eq!(
@@ -1528,18 +1555,30 @@ seg13.m4s
         );
 
         // Same-segment METHOD=NONE followed by DRM replaces pending.key with
-        // the DRM key instead of leaving METHOD=NONE effective.
+        // the DRM key instead of leaving METHOD=NONE effective, and retains
+        // KEYID + SAMPLE-AES-CTR metadata.
         let seg3 = &media.segments[3];
-        assert_eq!(seg3.keys.len(), 2);
+        assert_eq!(seg3.keys.len(), 3);
         assert_eq!(seg3.keys[0].method, KeyMethod::None);
         assert_eq!(seg3.keys[1].method, KeyMethod::SampleAes);
         assert_eq!(
+            seg3.keys[1].keyformat.as_deref(),
+            Some("com.apple.streamingkeydelivery")
+        );
+        assert_eq!(seg3.keys[2].method, KeyMethod::SampleAesCtr);
+        assert!(seg3.keys[2].method.is_sample_aes_cenc());
+        assert!(KeyMethod::Other("SAMPLE-AES-CENC".to_owned()).is_sample_aes_cenc());
+        assert_eq!(
+            seg3.keys[2].keyid.as_deref(),
+            Some("0x10111213141516171819202122232425")
+        );
+        assert_eq!(
             seg3.key.as_ref().map(|k| &k.method),
-            Some(&KeyMethod::SampleAes)
+            Some(&KeyMethod::SampleAesCtr)
         );
         assert_eq!(
             seg3.key.as_ref().and_then(|k| k.keyformat.as_deref()),
-            Some("com.apple.streamingkeydelivery")
+            Some("urn:uuid:edef8ba9-79d6-4ace-a3c8-27dcd51d21ed")
         );
 
         assert_eq!(media.dateranges.len(), 1);

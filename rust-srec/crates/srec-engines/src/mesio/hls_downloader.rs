@@ -36,14 +36,19 @@ impl HlsDownloader {
     }
 
     /// Create a `MesioDownloader` with the configured HLS settings.
-    fn create_downloader(&self) -> MesioDownloader {
+    fn create_downloader(&self) -> std::result::Result<MesioDownloader, MesioFailure> {
         let config = self.handle.config_snapshot();
-        let hls_config = build_hls_config(&config, &self.engine_config);
+        let hls_config = build_hls_config(&config, &self.engine_config).map_err(|e| {
+            MesioFailure::pre_start(EngineStartError::new(
+                classify_download_error(&e),
+                format!("Invalid HLS configuration: {e}"),
+            ))
+        })?;
 
-        MesioDownloader::new(MesioConfig {
+        Ok(MesioDownloader::new(MesioConfig {
             hls: hls_config,
             ..MesioConfig::default()
-        })
+        }))
     }
 
     /// Run the HLS download, consuming the stream and writing to files.
@@ -52,7 +57,7 @@ impl HlsDownloader {
     pub(super) async fn run(self) -> std::result::Result<DownloadStats, MesioFailure> {
         let token = self.handle.cancellation_token.child_token();
 
-        let downloader = self.create_downloader();
+        let downloader = self.create_downloader()?;
 
         let url = self.handle.config_snapshot().url;
 

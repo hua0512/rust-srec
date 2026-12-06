@@ -41,10 +41,14 @@ use crate::dash::segment_index::OnIndexFailure;
 use crate::dash::selection;
 use crate::dash::watcher::{MpdFetcher, MpdWatcher};
 use crate::downloader::ClientPool;
+use crate::drm::cenc_sink::{
+    CencDecryptSink, CencKeyCache, DEFAULT_DRM_KEY_CACHE_MAX_ENTRIES, DEFAULT_DRM_KEY_CACHE_TTL,
+};
 use crate::hls::engine::identity_policy;
 use crate::segment_engine::assembler::{AssemblerExit, SequenceAssembler};
 use crate::segment_engine::budget::ByteBudget;
 use crate::segment_engine::config::SegmentCoreConfig;
+use crate::segment_engine::crypto::{CryptoBackend, CryptoExecutor};
 use crate::segment_engine::descriptor::MediaTrack;
 use crate::segment_engine::fetch::FetchContext;
 use crate::segment_engine::metrics::PerformanceMetrics;
@@ -171,6 +175,13 @@ pub(crate) async fn start(
     let max_throttled = clients.rate_limiter().policy().max_throttled;
     let throttle_session =
         media_stall_timeout.map(|_| Arc::new(ThrottleSession::new(max_throttled)));
+    let drm_key_cache = config.drm.key_provider.as_ref().map(|provider| {
+        Arc::new(CencKeyCache::new(
+            Arc::clone(provider),
+            DEFAULT_DRM_KEY_CACHE_TTL,
+            DEFAULT_DRM_KEY_CACHE_MAX_ENTRIES,
+        ))
+    });
     for (track, wanted) in [
         (MediaTrack::Video, selected.video),
         (MediaTrack::Audio, selected.audio),
@@ -221,21 +232,50 @@ pub(crate) async fn start(
         // The track's logs carry its name. The download metrics are
         // shared by both tracks and logged once, by `join`.
         let span = info_span!("dash_track", %track);
-        let mut assembler = SequenceAssembler::new(
-            Arc::clone(&core_config),
-            assembler_rx,
-            TrackSink::new(track_tx, frontier),
-            live,
-            0,
-            track_cancel.clone(),
-        );
-        let emit_cursor = Some(assembler.subscribe_cursor());
-        let rate_limit_holds = assembler.rate_limit_holds();
-        if let Some(session) = &throttle_session {
-            rate_limit_holds.set_session(Arc::clone(session), track);
-        }
-        let rate_limit_clock = (!leader).then(|| rate_limit_holds.subscribe_clock());
-        let assembler_handle = tokio::spawn(assembler.run().instrument(span.clone()));
+        let track_sink = TrackSink::new(track_tx, frontier);
+        let (emit_cursor, rate_limit_holds, rate_limit_clock, assembler_handle) =
+            if let Some(key_cache) = drm_key_cache.as_ref() {
+                let decrypt_sink = CencDecryptSink::new(
+                    track_sink,
+                    Arc::clone(key_cache),
+                    CryptoExecutor::new(CryptoBackend::TokioBlocking),
+                    performance_metrics.clone(),
+                    "dash",
+                );
+                let mut assembler = SequenceAssembler::new(
+                    Arc::clone(&core_config),
+                    assembler_rx,
+                    decrypt_sink,
+                    live,
+                    0,
+                    track_cancel.clone(),
+                );
+                let emit_cursor = Some(assembler.subscribe_cursor());
+                let rate_limit_holds = assembler.rate_limit_holds();
+                if let Some(session) = &throttle_session {
+                    rate_limit_holds.set_session(Arc::clone(session), track);
+                }
+                let rate_limit_clock = (!leader).then(|| rate_limit_holds.subscribe_clock());
+                let handle = tokio::spawn(assembler.run().instrument(span.clone()));
+                (emit_cursor, rate_limit_holds, rate_limit_clock, handle)
+            } else {
+                let mut assembler = SequenceAssembler::new(
+                    Arc::clone(&core_config),
+                    assembler_rx,
+                    track_sink,
+                    live,
+                    0,
+                    track_cancel.clone(),
+                );
+                let emit_cursor = Some(assembler.subscribe_cursor());
+                let rate_limit_holds = assembler.rate_limit_holds();
+                if let Some(session) = &throttle_session {
+                    rate_limit_holds.set_session(Arc::clone(session), track);
+                }
+                let rate_limit_clock = (!leader).then(|| rate_limit_holds.subscribe_clock());
+                let handle = tokio::spawn(assembler.run().instrument(span.clone()));
+                (emit_cursor, rate_limit_holds, rate_limit_clock, handle)
+            };
 
         let reactor_config = ReactorConfig {
             store: StoreConfig {

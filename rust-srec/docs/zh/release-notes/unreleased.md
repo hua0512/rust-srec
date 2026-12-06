@@ -15,6 +15,7 @@
 
 ## 新增功能
 
+- **Mesio DRM（CENC）解密：** 现可在 Mesio 引擎的 **DRM** 标签页填写 **解密密钥** 或指定 **密钥文件**（也支持在模板中覆盖），以原生解密采用通用加密（`cenc`、`cbcs`、`cens`、`cbc1`）的 MPEG-DASH 和 HLS fMP4 流。未配置匹配密钥的加密流仍会被拒绝，不支持内置 CDM 许可证获取以及 MPEG-TS `SAMPLE-AES`。参见 [DRM 解密](https://docs.srec.rs/zh/concepts/engines#drm)。
 - **FLV 与 M3U8 直接下载：** 新增 **下载** 页面，无需添加监控主播即可按需下载单个或批量（最多 50 个）FLV 与 HLS（M3U8）直播或点播流。支持流探测与 M3U8 清晰度选择、自定义请求头、代理、引擎与后处理工作流，完成后可直接播放或保存。**播放器** 页面现也支持带自定义请求头播放直链，并可一键 **下载此流**。参见[FLV 与 M3U8 直接下载](https://docs.srec.rs/zh/guides/direct-downloads)。
 - **哔哩哔哩与 Twitch 批量检测：** 新增平台设置 **批量检测**（默认关闭，可按模板或主播覆盖），单次请求可查询最多 100 位主播的开播状态，减少轮询请求并降低限流风险。权衡在于发现开播最多可能延迟 1/4 个检查间隔，且登录过期要等到主播开播时才会察觉。参见[批量检测](https://docs.srec.rs/zh/platforms/#batch-detection)。
 - **标题变化时自动分段（哔哩哔哩与 SOOP）：** 新增 **标题变化时分段** 选项（默认关闭，可按平台、模板或主播设置）。主播直播中途改标题时，系统会在同一会话内自动切出新文件并更新文件名中的 `{title}`；需同时开启 **录制弹幕**（使用 Mesio，或在 FFmpeg / Streamlink 中开启 **启用无损分段**）。参见[标题变化时分段](https://docs.srec.rs/zh/platforms/#split-on-title-change)。

@@ -262,14 +262,18 @@ impl MpdFetcher {
             _ => {
                 let parse_body = body.clone();
                 let parse_url = Arc::clone(&document_url);
+                let parse_options = crate::dash::manifest::ParseOptions {
+                    allow_content_protection: self.config.drm.is_enabled(),
+                };
                 // Parsing a large MPD is CPU work measured in milliseconds;
                 // keep it off the async workers.
-                let mut parsed =
-                    tokio::task::spawn_blocking(move || Manifest::parse(&parse_body, &parse_url))
-                        .await
-                        .map_err(|e| DownloadError::Internal {
-                            reason: format!("MPD parse task failed: {e}"),
-                        })??;
+                let mut parsed = tokio::task::spawn_blocking(move || {
+                    Manifest::parse_with_options(&parse_body, &parse_url, parse_options)
+                })
+                .await
+                .map_err(|e| DownloadError::Internal {
+                    reason: format!("MPD parse task failed: {e}"),
+                })??;
                 // Recording is under way: a planner keeps its Representation
                 // while it stays usable, so it may not need a failed index.
                 self.read_segment_indexes(

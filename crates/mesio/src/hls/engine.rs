@@ -36,6 +36,7 @@ use crate::config::{
     IdentityPolicyConfig, SegmentEngineConfig, SegmentFetcherConfig, SegmentOutputConfig,
 };
 use crate::downloader::ClientPool;
+use crate::drm::cenc_sink::{CencDecryptSink, CencKeyCache};
 use crate::hls::config::HlsConfig;
 use crate::hls::events::HlsStreamEvent;
 use crate::hls::playlist::{InitialPlaylist, PlaylistEngine};
@@ -185,8 +186,14 @@ pub(crate) async fn start_with_events(
         || TwitchPlaylistProcessor::is_twitch_playlist(&base_url);
     let is_soop = super::soop_processor::is_soop_playlist(media_playlist_url.as_str())
         || super::soop_processor::is_soop_playlist(base_url.as_str());
-    let planner_ctx = PlannerContext::new(policy, is_twitch, is_soop);
-    debug!(twitch = is_twitch, soop = is_soop, "planner context built");
+    let planner_ctx =
+        PlannerContext::new(policy, is_twitch, is_soop).with_drm(config.drm.is_enabled());
+    debug!(
+        twitch = is_twitch,
+        soop = is_soop,
+        drm = config.drm.is_enabled(),
+        "planner context built"
+    );
 
     // --- Channels ---
     let (client_event_tx, client_event_rx) = mpsc::channel(32);
@@ -208,20 +215,53 @@ pub(crate) async fn start_with_events(
 
     // --- Task C: assembler (spawned before the reactor so its receiver is
     // live the moment outcomes start flowing) ---
-    let mut assembler = SequenceAssembler::new(
-        core_config,
-        assembler_rx,
-        HlsEventSink::new(client_event_tx),
-        is_live,
-        initial_media_sequence,
-        cancel.clone(),
-    );
-    if let Some(metrics) = &performance_metrics {
-        assembler = assembler.with_performance_metrics(Arc::clone(metrics), "hls");
-    }
-    let emit_cursor = Some(assembler.subscribe_cursor());
-    let rate_limit_holds = assembler.rate_limit_holds();
-    let assembler_handle = tokio::spawn(assembler.run());
+    let event_sink = HlsEventSink::new(client_event_tx);
+    let (emit_cursor, rate_limit_holds, assembler_handle) =
+        if let Some(provider) = config.drm.key_provider.as_ref() {
+            let key_cache = Arc::new(CencKeyCache::new(
+                Arc::clone(provider),
+                config.decryption.key_cache_ttl,
+                config.decryption.key_cache_max_entries,
+            ));
+            let decrypt_sink = CencDecryptSink::new(
+                event_sink,
+                key_cache,
+                CryptoExecutor::new(crypto_backend),
+                performance_metrics.clone(),
+                "hls",
+            );
+            let mut assembler = SequenceAssembler::new(
+                core_config,
+                assembler_rx,
+                decrypt_sink,
+                is_live,
+                initial_media_sequence,
+                cancel.clone(),
+            );
+            if let Some(metrics) = &performance_metrics {
+                assembler = assembler.with_performance_metrics(Arc::clone(metrics), "hls");
+            }
+            let emit_cursor = Some(assembler.subscribe_cursor());
+            let rate_limit_holds = assembler.rate_limit_holds();
+            let handle = tokio::spawn(assembler.run());
+            (emit_cursor, rate_limit_holds, handle)
+        } else {
+            let mut assembler = SequenceAssembler::new(
+                core_config,
+                assembler_rx,
+                event_sink,
+                is_live,
+                initial_media_sequence,
+                cancel.clone(),
+            );
+            if let Some(metrics) = &performance_metrics {
+                assembler = assembler.with_performance_metrics(Arc::clone(metrics), "hls");
+            }
+            let emit_cursor = Some(assembler.subscribe_cursor());
+            let rate_limit_holds = assembler.rate_limit_holds();
+            let handle = tokio::spawn(assembler.run());
+            (emit_cursor, rate_limit_holds, handle)
+        };
 
     // --- Task B: reactor ---
     let reactor_config = ReactorConfig {

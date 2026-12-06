@@ -173,14 +173,12 @@ impl<S: AssemblerSink> SequenceAssembler<S> {
         self.metrics
             .total_segments_skipped
             .fetch_add(to.saturating_sub(from), Ordering::Relaxed);
-        self.sink
-            .send(Ok(AssembledItem::GapSkipped {
-                from_sequence: from,
-                to_sequence: to,
-                reason,
-            }))
-            .await
-            .map_err(|_| ())
+        self.send_item(AssembledItem::GapSkipped {
+            from_sequence: from,
+            to_sequence: to,
+            reason,
+        })
+        .await
     }
 
     pub(super) async fn skip_buffered_media_as_gap(

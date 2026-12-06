@@ -5,7 +5,7 @@ use tokio::sync::mpsc;
 
 use crate::DownloadError;
 use crate::hls::events::HlsStreamEvent;
-use crate::segment_engine::assembler::{AssembledItem, AssemblerSink, SinkClosed};
+use crate::segment_engine::assembler::{AssembledItem, AssemblerSink, SinkError};
 use crate::segment_engine::control::EngineNotice;
 use crate::segment_engine::descriptor::{SegmentDescriptor, SegmentMeta};
 use crate::segment_engine::payload::SegmentPayload;
@@ -22,7 +22,7 @@ impl HlsEventSink {
 }
 
 impl AssemblerSink for HlsEventSink {
-    async fn send(&mut self, item: Result<AssembledItem, DownloadError>) -> Result<(), SinkClosed> {
+    async fn send(&mut self, item: Result<AssembledItem, DownloadError>) -> Result<(), SinkError> {
         let event = match item {
             Ok(item) => match hls_event(item) {
                 Some(event) => Ok(event),
@@ -30,7 +30,7 @@ impl AssemblerSink for HlsEventSink {
             },
             Err(error) => Err(error),
         };
-        self.tx.send(event).await.map_err(|_| SinkClosed)
+        self.tx.send(event).await.map_err(|_| SinkError::Closed)
     }
 }
 

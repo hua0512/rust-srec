@@ -115,12 +115,18 @@ pub async fn fetch_and_process(job: ReadyJob, ctx: Arc<FetchContext>) -> Segment
             if let EncryptionMethod::Unsupported(token) = &enc.method {
                 return unsupported(format!("unsupported encryption method: {token}"));
             }
-            if let KeyFormat::Unsupported(format) = &enc.key_format {
-                return unsupported(format!("unsupported key format: {format}"));
-            }
-            match &ctx.decryptor {
-                Some(decryptor) => Some(decryptor),
-                None => return unsupported(NO_DECRYPTOR.to_owned()),
+            if enc.method == EncryptionMethod::SampleAesCenc {
+                // Sample-level fMP4 CENC decryption runs after assembly once
+                // the governing `moov` initialization segment is available.
+                None
+            } else {
+                if let KeyFormat::Unsupported(format) = &enc.key_format {
+                    return unsupported(format!("unsupported key format: {format}"));
+                }
+                match &ctx.decryptor {
+                    Some(decryptor) => Some(decryptor),
+                    None => return unsupported(NO_DECRYPTOR.to_owned()),
+                }
             }
         }
         None => None,

@@ -67,6 +67,7 @@ fn descriptor_with_pto(
             timescale: 1000,
             presentation_time_offset: pto_ms,
             availability_start_time: None,
+            content_protection: None,
         })),
     })
 }

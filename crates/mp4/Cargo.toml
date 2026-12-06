@@ -13,7 +13,9 @@ workspace = true
 test-utils = []
 
 [dependencies]
+aes = { workspace = true }
 bytes = { workspace = true }
+cipher = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
 media-types = { path = "../media-types" }
@@ -27,4 +29,8 @@ criterion = { workspace = true }
 
 [[bench]]
 name = "fragment_validation_benchmark"
+harness = false
+
+[[bench]]
+name = "cenc_decryption_benchmark"
 harness = false

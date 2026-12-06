@@ -5,6 +5,7 @@ use clap::{ArgAction, Parser, ValueEnum};
 use mesio_engine::dash::{
     AudioSelection, DashConfig, LiveStartPolicy, VideoSelection, is_valid_language_tag,
 };
+use mesio_engine::drm::{DrmConfig, StaticKeyProvider};
 use mesio_engine::{DownloaderConfig, ProtocolSelection, ProxyEndpoint, ProxyTarget};
 
 use crate::error::AppError;
@@ -421,6 +422,24 @@ pub struct CliArgs {
     )]
     pub dash_live_start: LiveStartPolicy,
 
+    /// DRM decryption key specification (repeatable): KID:KEY, *:KEY, or bare 32-hex KEY.
+    /// Validated inside `drm_config()` rather than via a clap `value_parser` so malformed
+    /// secrets are never echoed back in clap error output.
+    #[arg(
+        long = "key",
+        value_name = "KID:KEY",
+        help = "DRM CENC decryption key (repeatable): 32-hex KID:KEY (UUID hyphens and 0x prefix allowed), *:KEY, or bare 32-hex KEY for DASH and HLS fMP4 streams"
+    )]
+    pub drm_keys: Vec<String>,
+
+    /// Path to a text file containing DRM decryption keys (one per line)
+    #[arg(
+        long = "key-file",
+        value_name = "FILE",
+        help = "Path to a text file with DRM CENC decryption keys (one KID:KEY, *:KEY, or KEY per line; '#' and '//' comments ignored)"
+    )]
+    pub drm_key_file: Option<PathBuf>,
+
     /// Force IPv4
     #[arg(
         short = '4',
@@ -553,6 +572,26 @@ impl CliArgs {
             .validate()
             .map_err(|error| AppError::InvalidInput(error.to_string()))?;
         Ok(config)
+    }
+
+    /// Build the DRM decryption configuration from `--key-file` and `--key`.
+    ///
+    /// Keys from `--key-file` are loaded first; explicit `--key` flags are
+    /// applied on top so CLI flags override matching KIDs from the file.
+    pub fn drm_config(&self) -> Result<(DrmConfig, usize), AppError> {
+        let mut provider = if let Some(path) = &self.drm_key_file {
+            StaticKeyProvider::from_key_file(path)
+                .map_err(|err| AppError::InvalidInput(err.to_string()))?
+        } else {
+            StaticKeyProvider::new()
+        };
+        for spec in &self.drm_keys {
+            provider
+                .add_key_spec(spec)
+                .map_err(|err| AppError::InvalidInput(err.to_string()))?;
+        }
+        let count = provider.len();
+        Ok((DrmConfig::with_static_keys(provider), count))
     }
 }
 
@@ -911,5 +950,68 @@ mod tests {
         ] {
             assert!(parse(invalid).is_err(), "{invalid:?}");
         }
+    }
+
+    #[tokio::test]
+    async fn drm_flags_load_key_file_with_cli_overrides_and_reject_invalid_specs() {
+        use mesio_engine::drm::KeyRequest;
+
+        let (disabled, count) = parse(&[]).unwrap().drm_config().unwrap();
+        assert!(!disabled.is_enabled());
+        assert_eq!(count, 0);
+
+        let dir = tempfile::tempdir().unwrap();
+        let key_file = dir.path().join("keys.txt");
+        std::fs::write(
+            &key_file,
+            "# comment\n\n00112233445566778899aabbccddeeff:11111111111111111111111111111111\n// another comment\n*:22222222222222222222222222222222\n",
+        )
+        .unwrap();
+
+        let (drm, count) = parse(&[
+            "--key-file",
+            key_file.to_str().unwrap(),
+            "--key",
+            "00112233-4455-6677-8899-aabbccddeeff:33333333333333333333333333333333",
+        ])
+        .unwrap()
+        .drm_config()
+        .unwrap();
+        assert!(drm.is_enabled());
+        assert_eq!(count, 2);
+
+        let req = |kid| KeyRequest {
+            kid,
+            scheme: None,
+            pssh_boxes: Vec::new(),
+            key_uri: None,
+            key_format: None,
+        };
+        let provider = drm.key_provider.unwrap();
+        let overridden = provider
+            .resolve_key(&req([
+                0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd,
+                0xee, 0xff,
+            ]))
+            .await
+            .unwrap();
+        assert_eq!(overridden, Some([0x33; 16]));
+
+        let fallback = provider.resolve_key(&req([0xff; 16])).await.unwrap();
+        assert_eq!(fallback, Some([0x22; 16]));
+
+        // Malformed secret must be rejected without echoing the key material.
+        let secret = "deadbeefdeadbeefdeadbeefdeadbeez";
+        let err = parse(&["--key", secret]).unwrap().drm_config().unwrap_err();
+        assert!(matches!(err, AppError::InvalidInput(_)));
+        assert!(!err.to_string().contains(secret));
+
+        let missing_file = dir.path().join("does-not-exist.txt");
+        assert!(
+            parse(&["--key-file", missing_file.to_str().unwrap()])
+                .unwrap()
+                .drm_config()
+                .is_err()
+        );
     }
 }

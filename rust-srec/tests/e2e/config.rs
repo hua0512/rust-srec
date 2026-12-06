@@ -778,6 +778,54 @@ async fn engines_are_validated_against_their_type_edited_partially_and_tested() 
         json!({"fix_flv": true, "fix_hls": false})
     );
 
+    // Mesio accepts valid DRM key specs and refuses malformed ones without
+    // echoing secret key material.
+    let drm_cfg = json!({
+        "fix_flv": true,
+        "fix_hls": false,
+        "drm": {
+            "keys": [
+                "00112233445566778899aabbccddeeff:11223344556677889900aabbccddeeff",
+                "0x00112233-4455-6677-8899-AABBCCDDEEFF:0x11223344556677889900aabbccddeeff",
+                "*:11223344556677889900aabbccddeeff",
+                "11223344556677889900aabbccddeeff"
+            ],
+            "key_file": "/etc/srec/keys.txt"
+        }
+    });
+    let with_drm = app
+        .patch(&mesio_path, &token, &json!({"config": drm_cfg}))
+        .await
+        .ok();
+    assert_eq!(config_of(&with_drm), drm_cfg);
+
+    let bad_secret = "deadbeefdeadbeefdeadbeefdeadbeez";
+    let bad_drm_create = create(json!({
+        "name": "Bad DRM",
+        "engine_type": "MESIO",
+        "config": {"drm": {"keys": [bad_secret]}},
+    }))
+    .await;
+    bad_drm_create.assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+    assert!(!bad_drm_create.body.to_string().contains(bad_secret));
+
+    for bad_spec in [
+        "",
+        "short:11223344556677889900aabbccddeeff",
+        "00112233445566778899aabbccddeeff:deadbeef",
+        "00112233445566778899aabbccddeeff:11223344-5566-7788-9900-aabbccddeeff",
+    ] {
+        let bad_drm_patch = app
+            .patch(
+                &mesio_path,
+                &token,
+                &json!({"config": {"drm": {"keys": [bad_spec]}}}),
+            )
+            .await;
+        bad_drm_patch.assert_error(StatusCode::UNPROCESSABLE_ENTITY, "VALIDATION_ERROR");
+    }
+    assert_eq!(config_of(&app.get_ok(&mesio_path, &token).await), drm_cfg);
+
     let ffmpeg = create(json!({
         "name": "Missing ffmpeg",
         "engine_type": "FFMPEG",

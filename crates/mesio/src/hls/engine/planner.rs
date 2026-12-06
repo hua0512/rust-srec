@@ -88,6 +88,10 @@ pub struct PlannerContext {
     /// applies to every later segment until the next key tag — including
     /// across refresh boundaries.
     current_key: Option<hls::Key>,
+    /// All active sample-level DRM `#EXT-X-KEY` tags on the current scope
+    /// (FairPlay/Widevine/PlayReady sidecars) so multi-DRM metadata survives
+    /// across segments and playlist refreshes.
+    current_drm_keys: Vec<hls::Key>,
     /// Active `EXT-X-MAP` scope, propagated for the same reason as
     /// `current_key`: a map applies to every following segment until the next
     /// map tag (RFC 8216 §4.3.2.5).
@@ -97,6 +101,10 @@ pub struct PlannerContext {
     /// When true, SOOP `preloading` placeholder segments are skipped at plan
     /// time without removing them from the playlist (MSN indices stay stable).
     soop: bool,
+    /// When true, `SAMPLE-AES` / `SAMPLE-AES-CTR` / `SAMPLE-AES-CENC` on fMP4
+    /// segments (accompanied by `EXT-X-MAP`) is accepted for post-assembly CENC
+    /// decryption instead of rejected as unsupported.
+    drm_enabled: bool,
     /// Set by the first plan: the stream is a finished playlist, one that
     /// carries `EXT-X-ENDLIST` from its first fetch. Its media is then
     /// identified by MSN as well as URI, because a finished playlist may list
@@ -115,11 +123,18 @@ impl PlannerContext {
             byterange_chain: None,
             last_non_empty_segment_uri: None,
             current_key: None,
+            current_drm_keys: Vec::new(),
             current_map: None,
             twitch: twitch.then(TwitchPlaylistProcessor::new),
             soop,
+            drm_enabled: false,
             finished: None,
         }
+    }
+
+    pub fn with_drm(mut self, enabled: bool) -> Self {
+        self.drm_enabled = enabled;
+        self
     }
 }
 
@@ -318,54 +333,6 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
         let segment = scanned.segment;
         let is_prefetch = segment.title.as_deref() == Some(PREFETCH_SEGMENT_TITLE);
 
-        // --- Encryption normalization (shared by init + media) ---
-        // A key tag opens a scope covering every following segment until the
-        // next tag with the same KEYFORMAT (RFC 8216 §4.3.2.4). Walk all key
-        // tags attached to this segment in playlist order so `METHOD=NONE`
-        // clears an active `identity` scope even when a DRM-only key follows on
-        // the same segment, while a non-identity DRM sidecar key never clobbers
-        // an active `identity` scope. Speculative prefetch entries do not
-        // mutate cross-segment scopes.
-        let segment_keys: &[hls::Key] = if !segment.keys.is_empty() {
-            &segment.keys
-        } else {
-            segment.key.as_slice()
-        };
-        let prefetch_key;
-        let scoped_key: Option<&hls::Key> = if segment_keys.is_empty() {
-            ctx.current_key.as_ref()
-        } else {
-            let mut working_key = ctx.current_key.clone();
-            for key in segment_keys {
-                if key.method == hls::KeyMethod::None {
-                    working_key = None;
-                } else if key.is_identity_format()
-                    || !working_key
-                        .as_ref()
-                        .is_some_and(|existing| existing.is_identity_format())
-                {
-                    working_key = Some(key.clone());
-                }
-            }
-            if !is_prefetch {
-                ctx.current_key = working_key;
-                ctx.current_key.as_ref()
-            } else {
-                prefetch_key = working_key;
-                prefetch_key.as_ref()
-            }
-        };
-        let encryption = scoped_key
-            .and_then(|key| normalize_encryption(key, msn, &base_url, &parent_params, &ctx.policy));
-        let resolved_key = scoped_key.map(|key| {
-            let mut key = key.clone();
-            if let Some(uri) = key.uri.as_deref() {
-                let absolute = resolve_uri(&base_url, uri).unwrap_or_else(|| uri.to_string());
-                key.uri = Some(merge_params(&parent_params, &absolute));
-            }
-            key
-        });
-
         // --- Init map (EXT-X-MAP) ---
         // A map tag opens a scope covering every following segment until the
         // next map tag (RFC 8216 §4.3.2.5); the parser attaches it only to
@@ -380,6 +347,80 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
         } else {
             ctx.current_map.as_ref()
         };
+
+        // --- Encryption normalization (shared by init + media) ---
+        // A key tag opens a scope covering every following segment until the
+        // next tag with the same KEYFORMAT (RFC 8216 §4.3.2.4). Walk all key
+        // tags attached to this segment in playlist order so `METHOD=NONE`
+        // clears an active `identity` scope even when a DRM-only key follows on
+        // the same segment, while a non-identity DRM sidecar key never clobbers
+        // an active `identity` scope. Speculative prefetch entries do not
+        // mutate cross-segment scopes.
+        let segment_keys: &[hls::Key] = if !segment.keys.is_empty() {
+            &segment.keys
+        } else {
+            segment.key.as_slice()
+        };
+        let prefetch_key;
+        let prefetch_drm_keys;
+        let (scoped_key, scoped_drm_keys): (Option<&hls::Key>, &[hls::Key]) =
+            if segment_keys.is_empty() {
+                (ctx.current_key.as_ref(), ctx.current_drm_keys.as_slice())
+            } else {
+                let mut working_key = ctx.current_key.clone();
+                let mut working_drm_keys = ctx.current_drm_keys.clone();
+                for key in segment_keys {
+                    apply_drm_key_tag(&mut working_drm_keys, key);
+                    if key.method == hls::KeyMethod::None {
+                        working_key = None;
+                    } else if key.is_identity_format()
+                        || !working_key
+                            .as_ref()
+                            .is_some_and(|existing| existing.is_identity_format())
+                    {
+                        working_key = Some(key.clone());
+                    }
+                }
+                if !is_prefetch {
+                    ctx.current_key = working_key;
+                    ctx.current_drm_keys = working_drm_keys;
+                    (ctx.current_key.as_ref(), ctx.current_drm_keys.as_slice())
+                } else {
+                    prefetch_key = working_key;
+                    prefetch_drm_keys = working_drm_keys;
+                    (prefetch_key.as_ref(), prefetch_drm_keys.as_slice())
+                }
+            };
+        let encryption = scoped_key.and_then(|key| {
+            normalize_encryption(
+                key,
+                msn,
+                &base_url,
+                &parent_params,
+                &ctx.policy,
+                ctx.drm_enabled,
+                scoped_map.is_some(),
+            )
+        });
+        let resolve_hls_key = |key: &hls::Key| {
+            let mut key = key.clone();
+            if let Some(uri) = key.uri.as_deref()
+                && !uri.starts_with("data:")
+                && !uri.starts_with("skd:")
+            {
+                let absolute = resolve_uri(&base_url, uri).unwrap_or_else(|| uri.to_string());
+                key.uri = Some(merge_params(&parent_params, &absolute));
+            }
+            key
+        };
+        let resolved_key = scoped_key.map(&resolve_hls_key);
+        let resolved_drm_keys: Vec<hls::Key> =
+            if scoped_key.is_some_and(|key| key.method.is_sample_aes_cenc()) {
+                scoped_drm_keys.iter().map(resolve_hls_key).collect()
+            } else {
+                Vec::new()
+            };
+
         // The init key the media segments below this map depend on, so the
         // assembler can gate media emission on its arrival.
         let mut active_init_key: Option<SegmentKey> = None;
@@ -394,6 +435,7 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
                 scanned.discontinuity,
                 init_map_encryption(encryption.clone()),
                 resolved_key.clone(),
+                resolved_drm_keys.clone(),
                 &ctx.policy,
             ) {
                 active_init_key = Some(descriptor.key.clone());
@@ -553,6 +595,7 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
         let mut media_segment = segment.clone();
         media_segment.uri = final_uri;
         media_segment.key = resolved_key;
+        media_segment.keys = resolved_drm_keys;
         media_segment.byte_range = byte_range_key.map(|br| hls::ByteRange {
             length: br.length,
             offset: Some(br.offset),
@@ -582,6 +625,7 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
     planned
 }
 
+#[allow(clippy::too_many_arguments)]
 fn build_init_descriptor(
     final_map_uri: &str,
     map_info: &hls::Map,
@@ -589,6 +633,7 @@ fn build_init_descriptor(
     discontinuity: bool,
     encryption: Option<EncryptionDescriptor>,
     resolved_key: Option<hls::Key>,
+    resolved_keys: Vec<hls::Key>,
     policy: &SegmentIdentityPolicy,
 ) -> Option<SegmentDescriptor> {
     let parsed_url = Url::parse(final_map_uri).ok()?;
@@ -608,6 +653,7 @@ fn build_init_descriptor(
         }),
         discontinuity,
         key: resolved_key,
+        keys: resolved_keys,
         map: None,
         ..Default::default()
     };
@@ -632,7 +678,12 @@ fn build_init_descriptor(
 }
 
 fn init_map_encryption(encryption: Option<EncryptionDescriptor>) -> Option<EncryptionDescriptor> {
-    encryption.map(|mut enc| {
+    encryption.and_then(|mut enc| {
+        // CENC / SAMPLE-AES fMP4 initialization segments (`ftyp`+`moov`) are
+        // unencrypted at the transport layer; only AES-128 encrypts the map.
+        if enc.method == EncryptionMethod::SampleAesCenc {
+            return None;
+        }
         if enc.method == EncryptionMethod::Aes128Cbc
             && matches!(enc.iv, EffectiveIv::MediaSequenceDerived(_))
         {
@@ -642,8 +693,39 @@ fn init_map_encryption(encryption: Option<EncryptionDescriptor>) -> Option<Encry
             enc.method =
                 EncryptionMethod::Unsupported(Arc::from("AES-128 EXT-X-MAP without explicit IV"));
         }
-        enc
+        Some(enc)
     })
+}
+
+/// Normalize `KEYFORMAT` for RFC 8216 §4.3.2.4 per-format key scoping.
+fn normalized_keyformat(key: &hls::Key) -> String {
+    key.keyformat
+        .as_deref()
+        .map(|kf| kf.trim().to_ascii_lowercase())
+        .filter(|kf| !kf.is_empty())
+        .unwrap_or_else(|| "identity".to_owned())
+}
+
+/// Update the active CENC DRM key list per RFC 8216 §4.3.2.4:
+/// - `METHOD=NONE` clears all active DRM scopes.
+/// - A CENC key replaces any prior entry sharing its normalized `KEYFORMAT`
+///   without disturbing unrelated DRM systems.
+/// - A non-CENC key removes any superseded DRM entry sharing its `KEYFORMAT`.
+fn apply_drm_key_tag(active: &mut Vec<hls::Key>, key: &hls::Key) {
+    if key.method == hls::KeyMethod::None {
+        active.clear();
+        return;
+    }
+    let fmt = normalized_keyformat(key);
+    if key.method.is_sample_aes_cenc() {
+        if let Some(slot) = active.iter_mut().find(|k| normalized_keyformat(k) == fmt) {
+            *slot = key.clone();
+        } else {
+            active.push(key.clone());
+        }
+    } else {
+        active.retain(|k| normalized_keyformat(k) != fmt);
+    }
 }
 
 /// Normalize a playlist key tag into the typed encryption descriptor.
@@ -655,6 +737,8 @@ fn normalize_encryption(
     base_url: &Option<Url>,
     parent_params: &[(String, String)],
     policy: &SegmentIdentityPolicy,
+    drm_enabled: bool,
+    has_init_map: bool,
 ) -> Option<EncryptionDescriptor> {
     let unsupported = |reason: String, fetch_url: Arc<Url>| EncryptionDescriptor {
         method: EncryptionMethod::Unsupported(Arc::from(reason)),
@@ -713,13 +797,52 @@ fn normalize_encryption(
                 key_format,
             })
         }
-        hls::KeyMethod::SampleAes => {
-            // SAMPLE-AES needs NAL/container-aware partial decryption, not a
-            // cipher swap; it stays Unsupported until that path exists.
-            Some(unsupported("SAMPLE-AES".to_string(), placeholder()))
+        hls::KeyMethod::SampleAes | hls::KeyMethod::SampleAesCtr => normalize_sample_aes_cenc(
+            &key.method,
+            msn,
+            drm_enabled,
+            has_init_map,
+            &unsupported,
+            &placeholder,
+        ),
+        hls::KeyMethod::Other(name) if key.method.is_sample_aes_cenc() => {
+            normalize_sample_aes_cenc(
+                &key.method,
+                msn,
+                drm_enabled,
+                has_init_map,
+                &unsupported,
+                &placeholder,
+            )
         }
         hls::KeyMethod::Other(name) => Some(unsupported(name.clone(), placeholder())),
     }
+}
+
+fn normalize_sample_aes_cenc(
+    method: &hls::KeyMethod,
+    msn: u64,
+    drm_enabled: bool,
+    has_init_map: bool,
+    unsupported: &impl Fn(String, Arc<Url>) -> EncryptionDescriptor,
+    placeholder: &impl Fn() -> Arc<Url>,
+) -> Option<EncryptionDescriptor> {
+    if !drm_enabled {
+        return Some(unsupported(method.to_string(), placeholder()));
+    }
+    if !has_init_map {
+        return Some(unsupported(
+            format!("{method} on MPEG-TS (only fMP4 CENC is supported)"),
+            placeholder(),
+        ));
+    }
+    Some(EncryptionDescriptor {
+        method: EncryptionMethod::SampleAesCenc,
+        key_identity_uri: Arc::from(""),
+        key_fetch_url: placeholder(),
+        iv: EffectiveIv::MediaSequenceDerived(msn),
+        key_format: KeyFormat::Identity,
+    })
 }
 
 /// Parse an RFC 8216 §4.2 hexadecimal-sequence IV (`0x` or `0X` followed by

@@ -60,6 +60,25 @@ impl CryptoExecutor {
             }
         }
     }
+
+    /// Run CPU-bound decryption work (`mp4::cenc`, etc.) on the configured
+    /// crypto backend so AES never executes on async I/O workers.
+    pub async fn run_blocking<F, T>(&self, work: F) -> Result<T, DownloadError>
+    where
+        F: FnOnce() -> Result<T, DownloadError> + Send + 'static,
+        T: Send + 'static,
+    {
+        match self.backend {
+            CryptoBackend::Inline => work(),
+            CryptoBackend::TokioBlocking => {
+                tokio::task::spawn_blocking(work)
+                    .await
+                    .map_err(|e| DownloadError::Decryption {
+                        reason: format!("decryption offload task failed: {e}"),
+                    })?
+            }
+        }
+    }
 }
 
 pub fn decrypt_aes128_cbc_sync(

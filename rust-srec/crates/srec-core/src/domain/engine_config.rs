@@ -236,6 +236,101 @@ pub struct MesioEngineConfig {
     /// MPEG-DASH settings; `None` uses the engine defaults.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dash: Option<MesioDashConfig>,
+    /// DRM (Common Encryption / ISO/IEC 23001-7) decryption settings shared by
+    /// MPEG-DASH and HLS fMP4 downloads; `None` keeps DRM decryption disabled.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drm: Option<MesioDrmConfig>,
+}
+
+/// Mesio DRM (Common Encryption / ISO/IEC 23001-7) decryption settings for
+/// MPEG-DASH and HLS fMP4 streams.
+#[derive(Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MesioDrmConfig {
+    /// Static decryption keys as `KID:KEY` (32 hex digits each; UUID hyphens
+    /// and `0x` prefixes allowed), `*:KEY`, or bare 32-hex `KEY` strings.
+    /// Entries here override matching KIDs loaded from `key_file`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub keys: Vec<String>,
+    /// Optional path to a UTF-8 text file containing one `KID:KEY`, `*:KEY`,
+    /// or `KEY` per line (`#` and `//` comments ignored).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub key_file: Option<String>,
+}
+
+impl std::fmt::Debug for MesioDrmConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MesioDrmConfig")
+            .field("keys_count", &self.keys.len())
+            .field("key_file", &self.key_file)
+            .finish()
+    }
+}
+
+impl MesioDrmConfig {
+    /// Validate every inline key specification without echoing secret key
+    /// material in error messages.
+    pub fn validate(&self) -> Result<(), String> {
+        for (idx, spec) in self.keys.iter().enumerate() {
+            validate_drm_key_spec(spec).map_err(|reason| format!("drm.keys[{idx}]: {reason}"))?;
+        }
+        Ok(())
+    }
+}
+
+/// Validate a `KID:KEY`, `*:KEY`, or bare 32-hex `KEY` specification.
+///
+/// Matches the syntax accepted by `mesio::drm::parse_key_spec` without
+/// depending on the download engine crate, and never echoes secret key
+/// material in errors.
+pub fn validate_drm_key_spec(spec: &str) -> Result<(), String> {
+    let trimmed = spec.trim();
+    if trimmed.is_empty() {
+        return Err("DRM key specification must not be empty".to_owned());
+    }
+    if let Some((kid_part, key_part)) = trimmed.split_once(':') {
+        let kid_trimmed = kid_part.trim();
+        if kid_trimmed != "*" && !is_valid_drm_kid(kid_trimmed) {
+            return Err(
+                "DRM Key ID must be 32 hexadecimal characters (hyphens and 0x prefix allowed)"
+                    .to_owned(),
+            );
+        }
+        if !is_valid_drm_key(key_part.trim()) {
+            return Err(
+                "DRM decryption key must be 32 hexadecimal characters (16 bytes)".to_owned(),
+            );
+        }
+    } else if !is_valid_drm_key(trimmed) {
+        return Err("DRM decryption key must be 32 hexadecimal characters (16 bytes)".to_owned());
+    }
+    Ok(())
+}
+
+fn is_valid_drm_kid(input: &str) -> bool {
+    let stripped = input
+        .strip_prefix("0x")
+        .or_else(|| input.strip_prefix("0X"))
+        .unwrap_or(input);
+    let mut hex_count = 0usize;
+    for byte in stripped.bytes() {
+        if byte == b'-' {
+            continue;
+        }
+        if !byte.is_ascii_hexdigit() {
+            return false;
+        }
+        hex_count += 1;
+    }
+    hex_count == 32
+}
+
+fn is_valid_drm_key(input: &str) -> bool {
+    let stripped = input
+        .strip_prefix("0x")
+        .or_else(|| input.strip_prefix("0X"))
+        .unwrap_or(input);
+    stripped.len() == 32 && stripped.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 /// Mesio MPEG-DASH settings. Fields missing from the stored JSON take the
@@ -604,6 +699,24 @@ impl Default for MesioEngineConfig {
             flv: None,
             hls: None,
             dash: None,
+            drm: None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mesio_drm_config_debug_redacts_keys() {
+        let secret = "11223344556677889900aabbccddeeff";
+        let cfg = MesioDrmConfig {
+            keys: vec![format!("00112233445566778899aabbccddeeff:{secret}")],
+            key_file: Some("/etc/srec/keys.txt".to_owned()),
+        };
+        let debug = format!("{cfg:?}");
+        assert!(debug.contains("keys_count: 1"));
+        assert!(!debug.contains(secret));
     }
 }

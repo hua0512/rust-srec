@@ -10,7 +10,7 @@ Lower layers never depend on higher ones. Changing a lower crate affects every c
 | --- | --- | --- |
 | Primitives | `bytes-util`, `expgolomb`, `media-types`, `amf0`, `tars-codec`, `process-utils`, `proxy-target` | Bit/byte readers, Exp-Golomb, shared `Resolution`/`SplitReason`/codec info, AMF0, Tencent TARS codec (Huya), child-process helpers, the proxy endpoint and target types shared by `mesio-engine`, `platforms-parser`, and the backend (`srec-core` re-exports them) |
 | Codecs | `aac`, `h264`, `h265`, `av1` | Bitstream headers and parameter sets |
-| Containers | `flv`, `ts`, `mp4`, `hls` | FLV tag/header parsing and writing (incl. Enhanced RTMP, see `flv/enhanced-rtmp-v2.md`), MPEG-TS packets/PSI/PES/SCTE-35, ISOBMFF/fMP4 boxes and track merging, HLS segment data (`HlsData`, TS/fMP4 segments, stream profiles) |
+| Containers | `flv`, `ts`, `mp4`, `hls` | FLV tag/header parsing and writing (incl. Enhanced RTMP, see `flv/enhanced-rtmp-v2.md`), MPEG-TS packets/PSI/PES/SCTE-35, ISOBMFF/fMP4 boxes, track merging, and ISO/IEC 23001-7 CENC decryption, HLS segment data (`HlsData`, TS/fMP4 segments, stream profiles) |
 | Processing | `pipeline-common`, `flv-fix`, `hls-fix`, `danmaku` | Generic processor pipeline and writer task; FLV and HLS repair/split operators; multi-format danmaku (XML/JSON/ASS) conversion, filtering, MsgBox and statistics ASS layout |
 | Engine | `mesio` (`mesio-engine`) | HLS, MPEG-DASH and FLV downloader |
 | Extraction | `platforms` (`platforms-parser`) | Platform stream URL extraction and danmaku (live chat) |
@@ -21,19 +21,20 @@ Consumers: `rust-srec` uses every processing/engine/extraction crate; `mesio-cli
 
 Design doc: `docs/HLS_ENGINE_ARCHITECTURE.md` (segment engine; read before changing scheduling, store or assembly). `README.md` shows the public API and the session contract (guaranteed `items` vs. best-effort `events`).
 
-- Public API: `MesioDownloader` is the only way to start a download. `lib.rs` re-exports the shared types at the crate root, protocol settings live in `dash`, `flv` and `hls`, and every other module is crate-private. Give each public item one path, and keep test-only helpers behind `#[cfg(test)]`.
+- Public API: `MesioDownloader` is the only way to start a download. `lib.rs` re-exports the shared types at the crate root, protocol settings live in `dash`, `drm`, `flv` and `hls`, and every other module is crate-private. Give each public item one path, and keep test-only helpers behind `#[cfg(test)]`.
 - `session.rs`: `MesioDownloader` and per-download `DownloadSession<T>`: guaranteed `items` stream, best-effort `events` stream, cancellation `handle`.
 - `config.rs`, `source.rs`: shared HTTP/segment configuration (`DownloaderConfig`, `Segment*Config`), priority source failover.
 - `segment_engine/` (crate-private): protocol-neutral core shared by HLS and DASH. `identity.rs` (segment identity), `store.rs` (authoritative lifecycle state), `reactor.rs` (scheduling), `budget.rs`/`throttle.rs` (byte budgets, backpressure), `fetch.rs` (download + decrypt), `assembler.rs` (ordered output).
 - `hls/`: playlist watcher and planner in `engine/`, AES decryption, platform quirks (`twitch_processor.rs`, `soop_processor.rs`).
 - `dash/`: `manifest/` is pure MPD parsing/resolution with no I/O (`parse.rs`, `resolve.rs`, `timeline.rs`, `template.rs`, `clock.rs`); `watcher.rs` refreshes MPDs; `planner.rs` picks segments per track; `mux.rs` muxes video and audio into one fMP4 stream emitted as `hls::HlsData`.
+- `drm.rs`, `drm/`: Common Encryption (ISO/IEC 23001-7) key configuration (`DrmConfig`, `KeyProvider`, `StaticKeyProvider`) and post-assembler fMP4 decryption sink (`cenc_sink.rs`) shared by HLS fMP4 and DASH.
 - `flv/`: FLV HTTP downloader.
 - `rate_limit.rs`, `redact.rs`: rate limiting, URL/secret redaction for logs (proxy routing uses `proxy-target`).
-- Tests: `src/hls/engine/tests.rs` (HLS engine and HLS/FLV sessions against a scripted mock origin), `tests/dash_engine.rs` (DASH through `MesioDownloader`), `src/dash/manifest/fixture_tests.rs` (MPD fixtures); fixtures live in `tests/fixtures/`.
+- Tests: `src/hls/engine/tests.rs` (HLS engine and HLS/FLV sessions against a scripted mock origin), `tests/dash_engine.rs` (DASH through `MesioDownloader`), `tests/drm_engine.rs` (DASH and HLS fMP4 CENC decryption through `MesioDownloader`), `src/dash/manifest/fixture_tests.rs` (MPD fixtures); fixtures live in `tests/fixtures/`.
 
 Design decisions (ask before reversing):
-- No ffmpeg dependency for muxing and no third-party MP4/MPD crate: extend `crates/mp4`, citing the spec clause, fuzzed, never panicking.
-- DRM (CENC) is out of scope; protected content fails with a typed error.
+- No ffmpeg dependency for muxing or decryption and no third-party MP4/MPD crate: extend `crates/mp4`, citing the spec clause, fuzzed, never panicking.
+- DRM (CENC) uses native ISO/IEC 23001-7 decryption in `crates/mp4` (`cenc`, `cbc1`, `cens`, `cbcs` for MPEG-DASH and HLS fMP4) with caller-supplied keys or a `KeyProvider`; without a configured provider, protected streams fail with `DownloadError::Unsupported`. Built-in CDM license acquisition and MPEG-TS `SAMPLE-AES` remain out of scope.
 - Known limits kept on purpose: HLS progress counts bytes from failed attempts (real network traffic); `DownloadError::StreamNetwork` keeps a string reason because rust-srec constructs it; the opt-in `vod_segment_timeout` only arms once a later segment has arrived; one slow VOD segment can hold the 80% byte window (skipping instead used to drop segments still in flight); a DASH encoder restart that reuses segment numbers ends through the 60 s stall watchdog; a video-only DASH Period waits up to `max_audio_lag` and reports `TrackStalled` (see `dash/mux.rs`).
 
 ## platforms-parser (`crates/platforms`)

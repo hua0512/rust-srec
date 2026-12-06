@@ -98,7 +98,7 @@ use crate::dash::config::DashMuxConfig;
 use crate::dash::manifest::NANOS_PER_SEC;
 use crate::dash::planner::{ConsumedFrontier, PeriodKey};
 use crate::redact::redact_url;
-use crate::segment_engine::assembler::{AssembledItem, AssemblerSink, SinkClosed};
+use crate::segment_engine::assembler::{AssembledItem, AssemblerSink, SinkError};
 use crate::segment_engine::control::EngineNotice;
 use crate::segment_engine::descriptor::{
     DashSegmentMeta, MediaTrack, SegmentDescriptor, SegmentMeta, WallClockAnchor,
@@ -139,7 +139,7 @@ impl TrackSink {
 }
 
 impl AssemblerSink for TrackSink {
-    async fn send(&mut self, item: TrackItem) -> Result<(), SinkClosed> {
+    async fn send(&mut self, item: TrackItem) -> Result<(), SinkError> {
         match &item {
             Ok(AssembledItem::Payload(payload)) if !payload.is_init() => {
                 self.frontier.advance_to(payload.msn().saturating_add(1));
@@ -149,7 +149,7 @@ impl AssemblerSink for TrackSink {
             }
             _ => {}
         }
-        self.tx.send(item).await.map_err(|_| SinkClosed)
+        self.tx.send(item).await.map_err(|_| SinkError::Closed)
     }
 }
 

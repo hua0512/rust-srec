@@ -93,7 +93,7 @@ The pipeline does not rewrite timestamps inside TS or fMP4 payloads, recreate mi
 
 ## MPEG-DASH Recording (Mesio Exclusive) {#mpeg-dash}
 
-Mesio records MPEG-DASH (`.mpd`) streams, live or finished. When video and audio are delivered separately, as is usual for DASH, they are merged into one fragmented MP4 file. DRM-protected streams, WebM media and live manifests using `SegmentBase` are not supported, and subtitles are not recorded. See [how the DASH engine works](./mesio.md#mpeg-dash-engine).
+Mesio records MPEG-DASH (`.mpd`) streams, live or finished. When video and audio are delivered separately, as is usual for DASH, they are merged into one fragmented MP4 file. Common Encryption (CENC) DRM streams can be decrypted when keys are configured on the **DRM** tab (see [DRM Decryption](#drm)); WebM media and live manifests using `SegmentBase` are not supported, and subtitles are not recorded. See [how the DASH engine works](./mesio.md#mpeg-dash-engine).
 
 **Fix DASH Streams** (`fix_dash`, default on) applies the same consistency fix as HLS to the merged output: it starts a new file on incompatible stream changes and enforces file-size and duration limits.
 
@@ -117,6 +117,25 @@ The other settings are on the **DASH** tab of a Mesio engine and are stored in i
 Counts and timeouts must be positive, except the retry counts and the live start delay, which may be `0`. A setting the engine cannot use fails the recording with a configuration error. In a template's [engine override](../reference/configuration-overrides.md#engines-override-template-only), each DASH setting can use the engine's setting (the field is left out), the default (`null`), or a custom value. An override storing `"dash": null` resets every DASH setting to its default. A template cannot be saved if, together with the engine's settings, it would record neither video nor audio.
 
 To prefer DASH when a platform offers several formats, add `dash` to the streamer's or template's **Preferred Formats**. Some platforms, such as [TikTok](../platforms/tiktok.md), offer DASH only on request: their DASH streams are used only when `dash` is the first preferred format, whatever the quality and CDN preferences.
+
+## DRM Decryption (Mesio Exclusive) {#drm}
+
+Mesio natively decrypts ISO/IEC 23001-7 Common Encryption (`cenc`, `cbcs`, `cens`, and `cbc1`) streams for both MPEG-DASH and HLS fMP4 when you supply decryption keys. Decrypted output is standard clear fragmented MP4, so HLS/DASH consistency fixing, lossless cutting, and post-processing work as usual.
+
+Settings live on the **DRM** tab of a Mesio engine and are stored in its `drm` object. Both DASH and HLS downloads use the same keys.
+
+| Setting | JSON field | Default | Meaning |
+| --- | --- | --- | --- |
+| Decryption Keys | `drm.keys` | none | List of keys in `KID:KEY` format (32-character hex each; UUID hyphens and `0x` prefixes accepted), `*:KEY`, or bare 32-character hex `KEY`. Overrides matching KIDs loaded from `drm.key_file`. |
+| Key File | `drm.key_file` | none | Path to a UTF-8 text file containing one `KID:KEY`, `*:KEY`, or `KEY` per line. Blank lines and `#` or `//` comments are ignored. |
+
+In a template's [engine override](../reference/configuration-overrides.md#engines-override-template-only), **Decryption Keys** and **Key File** can inherit from the engine, reset to default (`null`), or override with custom values (an override storing `"drm": null` clears all DRM settings).
+
+Limitations:
+
+- You must supply the content decryption keys; Mesio does not include a Widevine, FairPlay, or PlayReady CDM to acquire licences from DRM licence servers.
+- When no keys are configured, DRM-protected streams are refused as unsupported. When keys are configured but none match a track's KID, the recording fails with a decryption error.
+- HLS MPEG-TS `SAMPLE-AES` encryption is not supported; only fMP4 CENC streams are decrypted.
 
 ## Lossless cutting {#lossless-cutting}
 

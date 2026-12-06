@@ -500,6 +500,44 @@ export function dashOverrideDisablesBothTracks(
   );
 }
 
+// --- Mesio DRM (CENC) ---
+
+const HEX_32 = /^[0-9a-fA-F]{32}$/;
+
+function isValidDrmKid(input: string): boolean {
+  const stripped = input.replace(/^0[xX]/, '').replace(/-/g, '');
+  return HEX_32.test(stripped);
+}
+
+function isValidDrmKey(input: string): boolean {
+  const stripped = input.replace(/^0[xX]/, '');
+  return HEX_32.test(stripped);
+}
+
+/**
+ * Validates a `KID:KEY`, `*:KEY`, or bare 32-hex `KEY` specification, matching
+ * `srec_core::domain::engine_config::validate_drm_key_spec` and `mesio::drm::parse_key_spec`.
+ */
+export function isValidDrmKeySpec(spec: string): boolean {
+  const trimmed = spec.trim();
+  if (trimmed === '') return false;
+  const colon = trimmed.indexOf(':');
+  if (colon !== -1) {
+    const kid = trimmed.slice(0, colon).trim();
+    const key = trimmed.slice(colon + 1).trim();
+    return (kid === '*' || isValidDrmKid(kid)) && isValidDrmKey(key);
+  }
+  return isValidDrmKey(trimmed);
+}
+
+const MesioDrmConfigSchema = group({
+  keys: listSetting().refine(
+    (val) => val === undefined || val.every(isValidDrmKeySpec),
+    zodError(msg`Each key must be 32-character hex KID:KEY, *:KEY, or KEY`),
+  ),
+  key_file: textSetting(),
+});
+
 // --- Mesio ---
 
 const mesioShape = {
@@ -531,6 +569,7 @@ const mesioShape = {
   ),
   hls: optionalSetting(MesioHlsConfigSchema),
   dash: optionalSetting(MesioDashConfigSchema),
+  drm: optionalSetting(MesioDrmConfigSchema),
 };
 
 export const MesioConfigSchema = engineSettings(mesioShape);

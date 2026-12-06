@@ -31,6 +31,9 @@ describe('Mesio override resets', () => {
       },
     },
     { flv_fix: { duplicate_tag_filter_config: null } },
+    { drm: null },
+    { drm: { keys: null, key_file: null } },
+    { drm: { keys: [] } },
   ])('keeps the resets in %j', (override) => {
     expect(MesioConfigOverrideSchema.parse(override)).toEqual(override);
     expect(EngineConfigOverrideSchema.parse(override)).toEqual(override);
@@ -130,5 +133,38 @@ describe('Mesio override resets', () => {
         hls: { output_config: { vod_segment_timeout_ms: null } },
       }).hls,
     ).toEqual({ output_config: { vod_segment_timeout_ms: null } });
+  });
+});
+
+describe('Mesio DRM configuration', () => {
+  it('validates KID:KEY specs and reports field-level errors on drm.keys', () => {
+    const cfg = {
+      drm: {
+        keys: [
+          '00112233445566778899aabbccddeeff:11223344556677889900aabbccddeeff',
+          '0x00112233-4455-6677-8899-AABBCCDDEEFF:0x11223344556677889900aabbccddeeff',
+          '*:11223344556677889900aabbccddeeff',
+          '11223344556677889900aabbccddeeff',
+        ],
+        key_file: '/etc/srec/keys.txt',
+      },
+    };
+    expect(MesioConfigSchema.parse(cfg)).toEqual(cfg);
+    expect(MesioConfigOverrideSchema.parse(cfg)).toEqual(cfg);
+    expect(MesioConfigSchema.parse({ drm: { key_file: '  ' } })).toEqual({});
+
+    for (const bad of [
+      '',
+      'not-hex',
+      '1234:11223344556677889900aabbccddeeff',
+      '00112233445566778899aabbccddeeff:deadbeef',
+      '00112233445566778899aabbccddeeff:11223344-5566-7788-9900-aabbccddeeff',
+    ]) {
+      for (const schema of [MesioConfigSchema, MesioConfigOverrideSchema]) {
+        const result = schema.safeParse({ drm: { keys: [bad] } });
+        expect(result.success, bad).toBe(false);
+        expect(result.error?.issues[0]?.path).toEqual(['drm', 'keys']);
+      }
+    }
   });
 });
