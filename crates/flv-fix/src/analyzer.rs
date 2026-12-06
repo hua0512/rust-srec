@@ -1,5 +1,5 @@
 use flv::{
-    audio::{AudioCodec, SoundFormat},
+    audio::{AudioCodec, AudioFourCC, SoundFormat},
     header::FlvHeader,
     resolution::Resolution,
     tag::FlvTag,
@@ -11,6 +11,62 @@ use tracing::{debug, trace};
 
 use crate::operators::MIN_INTERVAL_BETWEEN_KEYFRAMES_MS;
 use crate::utils::{FLV_HEADER_SIZE, FLV_PREVIOUS_TAG_SIZE};
+
+const MAX_VIDEO_FRAME_STEP_MS: u32 = 250;
+const MAX_AUDIO_FRAME_STEP_MS: u32 = 200;
+const INITIAL_VIDEO_PTS_WINDOW: u32 = 16;
+
+/// Fixed-capacity ring buffer of recent valid inter-frame timestamp steps (ms).
+#[derive(Debug, Clone, Default)]
+struct RecentFrameSteps {
+    samples: [u32; 8],
+    len: u8,
+    cursor: u8,
+}
+
+impl RecentFrameSteps {
+    fn record(&mut self, delta_ms: u32, max_step_ms: u32) {
+        if delta_ms == 0 || delta_ms > max_step_ms {
+            return;
+        }
+        let idx = self.cursor as usize;
+        self.samples[idx] = delta_ms;
+        self.cursor = (self.cursor + 1) % (self.samples.len() as u8);
+        if (self.len as usize) < self.samples.len() {
+            self.len += 1;
+        }
+    }
+
+    fn average_ms(&self) -> Option<f64> {
+        if self.len == 0 {
+            return None;
+        }
+        let sum: u64 = self.samples[..self.len as usize]
+            .iter()
+            .map(|&v| u64::from(v))
+            .sum();
+        Some(sum as f64 / f64::from(self.len))
+    }
+}
+
+/// Per-media-frame timing state tracked by [`FlvAnalyzer`] (excluding sequence
+/// headers and end-of-sequence markers) so segment durations include the final
+/// frame's span and align with demuxer `start_time` baselines.
+#[derive(Debug, Clone, Default)]
+struct MediaTiming {
+    video_media_frames: u32,
+    first_media_video_dts: Option<u32>,
+    last_media_video_dts: Option<u32>,
+    min_initial_video_pts: Option<i64>,
+    max_video_pts: Option<i64>,
+    has_positive_cts: bool,
+    video_steps: RecentFrameSteps,
+
+    audio_media_frames: u32,
+    first_media_audio_dts: Option<u32>,
+    last_media_audio_dts: Option<u32>,
+    audio_steps: RecentFrameSteps,
+}
 
 /// Error type for FLV analysis operations
 #[derive(Debug, thiserror::Error)]
@@ -166,17 +222,11 @@ impl FlvStats {
         value / duration_in_ms as f32
     }
 
-    /// Calculates the duration of the FLV file in seconds.
+    /// Calculates the raw tag-timestamp span of the FLV file in seconds.
     ///
-    /// This method determines the duration by finding the earliest and latest timestamps
-    /// across all media streams and calculating the difference.
-    ///
-    /// The calculation works as follows:
-    /// 1. Find the earliest timestamp by taking the minimum of the first video timestamp
-    ///    and first audio timestamp (whichever is available)
-    /// 2. Find the latest timestamp by taking the maximum of the last video and audio
-    ///    timestamps based on which media types are present
-    /// 3. Calculate the difference and convert from milliseconds to seconds
+    /// Prefer [`FlvAnalyzer::calculate_duration`] when analyzer frame-cadence
+    /// state is available so the final frame's span and positive-CTS
+    /// `start_time` baseline are included.
     ///
     /// Returns the duration in seconds, keeping the millisecond precision of the
     /// FLV timestamps (an 8323 ms span is 8.323).
@@ -439,6 +489,8 @@ pub struct FlvAnalyzer {
     pub header_analyzed: bool,
     pub has_video_sequence_header: bool,
     pub has_audio_sequence_header: bool,
+
+    timing: MediaTiming,
 }
 
 impl FlvAnalyzer {
@@ -447,6 +499,90 @@ impl FlvAnalyzer {
         self.header_analyzed = false;
         self.has_video_sequence_header = false;
         self.has_audio_sequence_header = false;
+        self.timing = MediaTiming::default();
+    }
+
+    fn audio_frame_step_ms(&self) -> Option<f64> {
+        let observed = self.timing.audio_steps.average_ms();
+        let is_aac = matches!(
+            self.stats.audio_codec,
+            Some(AudioCodec::Legacy(SoundFormat::Aac) | AudioCodec::Enhanced(AudioFourCC::Aac))
+        );
+        if is_aac && self.stats.audio_sample_rate > 0.0 {
+            let aac_1024 = 1_024_000.0 / f64::from(self.stats.audio_sample_rate);
+            match observed {
+                Some(obs) if (obs - aac_1024).abs() <= aac_1024 * 0.25 => return Some(aac_1024),
+                None if self.timing.audio_media_frames == 1 => return Some(aac_1024),
+                _ => {}
+            }
+        }
+        observed
+    }
+
+    /// Calculates the segment duration in seconds with millisecond precision.
+    ///
+    /// For real media streams (at least one track with normal inter-frame
+    /// spacing), includes the final frame's span and aligns the baseline to
+    /// the segment's earliest presentation time (`min(video_start_pts,
+    /// audio_start_pts)`). This matches the `start_time` that demuxers such as
+    /// FFmpeg's `concat` subtract when joining consecutive segments, preventing
+    /// timestamp overlap when video carries a positive composition time offset.
+    ///
+    /// For sparse/synthetic tag sequences without normal frame spacing, falls
+    /// back to [`FlvStats::calculate_duration`].
+    pub fn calculate_duration(&self) -> f64 {
+        let v_step = self.timing.video_steps.average_ms();
+        let a_step = self.audio_frame_step_ms();
+
+        if v_step.is_none() && a_step.is_none() {
+            return self.stats.calculate_duration();
+        }
+
+        let v_start_pts = self
+            .timing
+            .min_initial_video_pts
+            .or_else(|| self.timing.first_media_video_dts.map(i64::from));
+        let a_start_pts = self.timing.first_media_audio_dts.map(i64::from);
+        let effective_start_ms = match (v_start_pts, a_start_pts) {
+            (Some(v), Some(a)) => v.min(a),
+            (Some(v), None) => v,
+            (None, Some(a)) => a,
+            (None, None) => 0,
+        } as f64;
+
+        let v_dts_end = self
+            .timing
+            .last_media_video_dts
+            .map(|ts| f64::from(ts) + v_step.unwrap_or(0.0));
+        let v_pts_end = self
+            .timing
+            .max_video_pts
+            .map(|pts| pts as f64 + v_step.unwrap_or(0.0));
+        let a_end = self
+            .timing
+            .last_media_audio_dts
+            .map(|ts| f64::from(ts) + a_step.unwrap_or(0.0));
+
+        let effective_end_ms = match (v_dts_end, a_end) {
+            (Some(v_dts_end), Some(a_end)) => {
+                let last_audio = self.timing.last_media_audio_dts.map_or(0.0, f64::from);
+                if last_audio >= v_dts_end {
+                    a_end
+                } else if self.timing.has_positive_cts {
+                    let capped_a_end = v_pts_end
+                        .filter(|&pts_end| pts_end >= v_dts_end)
+                        .map_or(a_end, |pts_end| a_end.min(pts_end));
+                    v_dts_end.max(capped_a_end)
+                } else {
+                    v_dts_end
+                }
+            }
+            (Some(v_dts_end), None) => v_pts_end.unwrap_or(v_dts_end),
+            (None, Some(a_end)) => a_end,
+            (None, None) => effective_start_ms,
+        };
+
+        (effective_end_ms - effective_start_ms).max(0.0).round() / 1000.0
     }
 
     pub fn analyze_header(&mut self, header: &FlvHeader) -> Result<(), AnalyzerError> {
@@ -493,6 +629,21 @@ impl FlvAnalyzer {
         // Record the first audio timestamp we encounter
         if self.stats.first_audio_timestamp.is_none() {
             self.stats.first_audio_timestamp = Some(tag.timestamp_ms);
+        }
+
+        if tag.classification().media {
+            if self.timing.first_media_audio_dts.is_none() {
+                self.timing.first_media_audio_dts = Some(tag.timestamp_ms);
+            }
+            if let Some(prev) = self.timing.last_media_audio_dts
+                && tag.timestamp_ms > prev
+            {
+                self.timing
+                    .audio_steps
+                    .record(tag.timestamp_ms - prev, MAX_AUDIO_FRAME_STEP_MS);
+            }
+            self.timing.last_media_audio_dts = Some(tag.timestamp_ms);
+            self.timing.audio_media_frames = self.timing.audio_media_frames.saturating_add(1);
         }
 
         let data_size = tag.data().len() as u64;
@@ -577,6 +728,36 @@ impl FlvAnalyzer {
             }
         }
 
+        if tag.classification().media {
+            if self.timing.first_media_video_dts.is_none() {
+                self.timing.first_media_video_dts = Some(timestamp);
+            }
+            if let Some(prev) = self.timing.last_media_video_dts
+                && timestamp > prev
+            {
+                self.timing
+                    .video_steps
+                    .record(timestamp - prev, MAX_VIDEO_FRAME_STEP_MS);
+            }
+            self.timing.last_media_video_dts = Some(timestamp);
+
+            let cts = tag.video_composition_time_ms().unwrap_or(0);
+            if cts > 0 {
+                self.timing.has_positive_cts = true;
+            }
+            let pts = i64::from(timestamp) + i64::from(cts);
+            if self.timing.video_media_frames < INITIAL_VIDEO_PTS_WINDOW {
+                self.timing.min_initial_video_pts = Some(
+                    self.timing
+                        .min_initial_video_pts
+                        .map_or(pts, |min| min.min(pts)),
+                );
+            }
+            self.timing.max_video_pts =
+                Some(self.timing.max_video_pts.map_or(pts, |max| max.max(pts)));
+            self.timing.video_media_frames = self.timing.video_media_frames.saturating_add(1);
+        }
+
         let data_size = tag.data().len() as u64;
         video_stats.video_tag_count += 1;
         video_stats.video_tags_size +=
@@ -624,7 +805,7 @@ impl FlvAnalyzer {
         }
 
         // Use the more accurate duration calculation method
-        self.stats.duration = self.stats.calculate_duration();
+        self.stats.duration = self.calculate_duration();
 
         Ok(&self.stats)
     }
@@ -768,5 +949,112 @@ mod tests {
             .map(|kf| kf.timestamp_s)
             .collect();
         assert_eq!(times, vec![0.0, 1.9, 3.8]);
+    }
+
+    fn hevc_coded_frame(ts: u32, keyframe: bool, cts: i32) -> FlvTag {
+        let first_byte = if keyframe { 0x91 } else { 0xa1 };
+        let cts_bytes = cts.to_be_bytes();
+        FlvTag::new(
+            ts,
+            0,
+            FlvTagType::Video,
+            false,
+            Bytes::from(vec![
+                first_byte,
+                b'h',
+                b'v',
+                b'c',
+                b'1',
+                cts_bytes[1],
+                cts_bytes[2],
+                cts_bytes[3],
+                0x00,
+            ]),
+        )
+    }
+
+    fn aac_frame(ts: u32) -> FlvTag {
+        FlvTag::new(
+            ts,
+            0,
+            FlvTagType::Audio,
+            false,
+            Bytes::from_static(b"\xaf\x01\x21\x10\x04"),
+        )
+    }
+
+    #[test]
+    fn calculate_duration_handles_tail_frame_cts_and_audio_presence() {
+        // 96 frames at 24fps (DTS 0..3958ms, true span 4000ms) with optional
+        // 22050Hz AAC frames starting at `audio_start_ms`.
+        let cases: [(&str, i32, Option<f64>, f64); 3] = [
+            // Positive CTS (+84ms) with audio starting at 20ms: start_time is
+            // 20ms and last audio ends at ~4013ms -> duration ~3.993s (a 20ms
+            // difference from a broken 0ms baseline).
+            ("positive_cts_av", 84, Some(20.0), 3.993),
+            // Zero CTS with audio starting at 20ms: video sets start_time=0
+            // and duration tracks video DTS end (4.000s) without audio padding.
+            ("zero_cts_av", 0, Some(20.0), 4.000),
+            // Video-only positive CTS (+83ms): span is (max_pts + step) - min_pts.
+            ("positive_cts_video_only", 83, None, 4.000),
+        ];
+
+        for (name, video_cts, audio_start_ms, expected_secs) in cases {
+            let mut analyzer = FlvAnalyzer::default();
+            analyzer
+                .analyze_header(&FlvHeader::new(audio_start_ms.is_some(), true))
+                .unwrap();
+            if audio_start_ms.is_some() {
+                // 22050Hz mono AAC-LC AudioSpecificConfig: 0x13 0x88.
+                analyzer
+                    .analyze_tag(&FlvTag::new(
+                        0,
+                        0,
+                        FlvTagType::Audio,
+                        false,
+                        Bytes::from_static(b"\xaf\x00\x13\x88"),
+                    ))
+                    .unwrap();
+                // Non-media control tags at ts=0 must not overwrite start_time.
+                analyzer
+                    .analyze_tag(&FlvTag::new(
+                        0,
+                        0,
+                        FlvTagType::Audio,
+                        false,
+                        Bytes::from_static(b"\x94mp4a\x00"),
+                    ))
+                    .unwrap();
+            }
+            analyzer
+                .analyze_tag(&FlvTag::new(
+                    0,
+                    0,
+                    FlvTagType::Video,
+                    false,
+                    Bytes::from_static(b"\x94hvc1\x00"),
+                ))
+                .unwrap();
+            for i in 0..96u32 {
+                let dts = (i * 1000) / 24;
+                analyzer
+                    .analyze_tag(&hevc_coded_frame(dts, i % 48 == 0, video_cts))
+                    .unwrap();
+            }
+            if let Some(mut a_ts) = audio_start_ms {
+                while a_ts < 4000.0 {
+                    analyzer
+                        .analyze_tag(&aac_frame(a_ts.round() as u32))
+                        .unwrap();
+                    a_ts += 1_024_000.0 / 22050.0;
+                }
+            }
+            let stats = analyzer.build_stats().unwrap();
+            assert!(
+                (stats.duration - expected_secs).abs() <= 0.002,
+                "case {name}: expected ~{expected_secs}s, got {}s",
+                stats.duration
+            );
+        }
     }
 }

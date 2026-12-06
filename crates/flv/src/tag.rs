@@ -172,6 +172,14 @@ fn parse_ex_packet_header(data: &[u8], multitrack: u8, mod_ex: u8) -> Option<ExP
     })
 }
 
+fn read_si24(bytes: &[u8]) -> Option<i32> {
+    let [b0, b1, b2] = *bytes.get(..3)? else {
+        return None;
+    };
+    let raw = ((b0 as i32) << 16) | ((b1 as i32) << 8) | (b2 as i32);
+    Some((raw << 8) >> 8)
+}
+
 fn parse_enhanced_video_header(data: &[u8]) -> Option<ExPacketHeader> {
     parse_ex_packet_header(
         data,
@@ -760,6 +768,41 @@ impl FlvTag {
     pub fn is_key_frame_nalu(&self) -> bool {
         self.tag_type == FlvTagType::Video && self.class.keyframe_media
     }
+
+    /// Returns the signed composition time offset (`PTS - DTS`, in ms) carried
+    /// by a decodable video media tag, without decoding the full payload.
+    ///
+    /// Returns `Some(0)` for video media packets whose wire format has no
+    /// composition-time field (such as `CODED_FRAMES_X`, AV1, VP9, or legacy
+    /// non-AVC/HEVC codecs), and `None` for non-video tags, sequence headers,
+    /// filtered payloads, multitrack wrappers, or truncated tags.
+    pub fn video_composition_time_ms(&self) -> Option<i32> {
+        if self.tag_type != FlvTagType::Video || self.is_filtered || !self.class.media {
+            return None;
+        }
+        if !matches!(self.class.codec, Some(CodecKind::Avc | CodecKind::Hevc)) {
+            return Some(0);
+        }
+
+        if self.class.enhanced {
+            let pkt_type = *self.data.first()? & 0x0F;
+            if pkt_type == EnhancedPacketType::CODED_FRAMES.0 {
+                read_si24(self.data.get(5..)?)
+            } else if pkt_type == EnhancedPacketType::CODED_FRAMES_X.0 {
+                Some(0)
+            } else {
+                let header = parse_enhanced_video_header(&self.data)?;
+                if EnhancedPacketType::from(header.packet_type) == EnhancedPacketType::CODED_FRAMES
+                {
+                    read_si24(self.data.get(header.payload_offset..)?)
+                } else {
+                    Some(0)
+                }
+            }
+        } else {
+            read_si24(self.data.get(2..)?)
+        }
+    }
 }
 
 /// FLV Tag Type
@@ -1270,5 +1313,55 @@ mod tests {
         let short = video_tag(&[0x17]);
         assert!(!short.is_video_sequence_header());
         assert!(!short.is_key_frame_nalu());
+    }
+
+    #[test]
+    fn video_composition_time_ms_parses_legacy_enhanced_and_signed_offsets() {
+        // Legacy AVC NALU with +85ms CTS (0x000055).
+        assert_eq!(
+            video_tag(&[0x17, 0x01, 0x00, 0x00, 0x55, 0x00]).video_composition_time_ms(),
+            Some(85)
+        );
+        // Legacy AVC NALU with negative -41ms CTS (0xFFFFD7).
+        assert_eq!(
+            video_tag(&[0x27, 0x01, 0xFF, 0xFF, 0xD7, 0x00]).video_composition_time_ms(),
+            Some(-41)
+        );
+        // Enhanced HEVC CodedFrames with +83ms CTS (0x000053).
+        assert_eq!(
+            video_tag(&[0x91, b'h', b'v', b'c', b'1', 0x00, 0x00, 0x53, 0x00])
+                .video_composition_time_ms(),
+            Some(83)
+        );
+        // Enhanced HEVC CodedFrames wrapped in a 3-byte ModEx timestamp modifier.
+        assert_eq!(
+            video_tag(&[
+                0x97, 0x02, 0x00, 0x00, 0x01, 0x01, b'h', b'v', b'c', b'1', 0x00, 0x00, 0x54, 0x00
+            ])
+            .video_composition_time_ms(),
+            Some(84)
+        );
+        // Enhanced HEVC CodedFramesX carries no CTS field (implicitly 0).
+        assert_eq!(
+            video_tag(&[0x93, b'h', b'v', b'c', b'1', 0x00]).video_composition_time_ms(),
+            Some(0)
+        );
+        // Sequence headers, non-video, and filtered tags return None.
+        assert_eq!(
+            video_tag(&[0x17, 0x00, 0x00, 0x00, 0x55, 0x00]).video_composition_time_ms(),
+            None
+        );
+        assert_eq!(
+            audio_tag(&[0xaf, 0x01, 0x00]).video_composition_time_ms(),
+            None
+        );
+        let filtered = FlvTag::new(
+            0,
+            0,
+            FlvTagType::Video,
+            true,
+            Bytes::from_static(&[0x17, 0x01, 0x00, 0x00, 0x55, 0x00]),
+        );
+        assert_eq!(filtered.video_composition_time_ms(), None);
     }
 }

@@ -45,6 +45,7 @@
 - Fixed recordings hanging indefinitely and leaving empty files when a stream stays open without sending media. Recordings now fail with a network error after 60 seconds without media for HLS or 90 seconds for FLV (adjustable via **Max Stall Duration (ms)** on the Mesio engine's FLV tab). See [Stalled streams](https://docs.srec.rs/en/concepts/mesio#stalled-streams).
 - Fixed **Split file now** never finding a clean cut point on HLS streams that carry timed metadata or ad markers alongside the video and audio.
 - Fixed FLV recordings losing their duration and stream details on broadcasts that send stream events before metadata, and prevented zero-byte FLV files and fragmented MP4 files with no audio or video from being left behind when a recording ends or splits before any media arrives.
+- Fixed split FLV recordings freezing or stuttering at split points when parts are joined, by keeping audio aligned with video across splits and recording accurate FLV part durations.
 - Fixed 1080p H.265 streams showing a height of `1088` instead of `1080`.
 - Failing HLS and DASH segments are now skipped after 45 seconds of retries instead of stalling recordings for nearly two minutes; the HLS limit can be adjusted via **Segment Retry Deadline (ms)** on the Mesio engine's HLS tab.
 - Fixed a Mesio **VOD Segment Timeout (ms)** of `0` skipping missing segments immediately. `0` now turns the timeout off.

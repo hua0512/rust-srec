@@ -89,7 +89,7 @@ impl FlvFormatStrategy {
     }
 
     fn calculate_duration(&self) -> f64 {
-        self.analyzer.stats.calculate_duration()
+        self.analyzer.calculate_duration()
     }
 
     fn should_update_status(&mut self, state: &WriterState) -> bool {
