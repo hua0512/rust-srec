@@ -40,7 +40,7 @@ use srec_sqlite::repositories::{
     DirectDownloadRepository, SqlxConfigRepository, SqlxStreamerRepository,
 };
 use srec_sqlite::time::{ms_to_datetime, now_ms};
-use tokio::sync::{Notify, RwLock as AsyncRwLock, broadcast};
+use tokio::sync::{Mutex as AsyncMutex, Notify, RwLock as AsyncRwLock, broadcast};
 use tokio::task::JoinSet;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, info, warn};
@@ -285,6 +285,10 @@ pub struct DirectDownloadService {
     /// Shared-read / exclusive-write gate fencing `create_and_start` and `retry`
     /// persistence + spawning against [`Self::shutdown_until`].
     admission_gate: AsyncRwLock<()>,
+    /// Serializes database status transitions (`mark_terminal`, `reset_for_retry`,
+    /// `delete`) with `self.active` mutations so readers and follow-up commands
+    /// never observe a torn state or stale active entry.
+    state_transition_lock: AsyncMutex<()>,
     tasks: SyncMutex<JoinSet<()>>,
     stop_deadline: SyncMutex<Option<tokio::time::Instant>>,
     accepting: AtomicBool,
@@ -304,6 +308,7 @@ impl DirectDownloadService {
             concurrency: ConcurrencyGate::new(deps.max_concurrent_downloads),
             active: Arc::new(DashMap::new()),
             admission_gate: AsyncRwLock::new(()),
+            state_transition_lock: AsyncMutex::new(()),
             tasks: SyncMutex::new(JoinSet::new()),
             stop_deadline: SyncMutex::new(None),
             accepting: AtomicBool::new(true),
@@ -561,7 +566,10 @@ impl DirectDownloadService {
         let mut views = Vec::with_capacity(ids.len());
         for id in ids {
             if let Ok(row) = self.repository.get(&id).await {
-                views.push(self.row_to_view(&row));
+                let view = self.row_to_view(&row);
+                if view.status.is_active() {
+                    views.push(view);
+                }
             }
         }
         views
@@ -586,37 +594,56 @@ impl DirectDownloadService {
     pub async fn cancel(&self, id: &str) -> Result<DirectDownloadView> {
         let row = self.repository.get(id).await?;
         let status = row.parsed_status();
-        if let Some(entry) = self.active.get(id) {
-            entry.cancel.cancel();
-            return Ok(self.row_to_view(&row));
+        if !status.is_active() {
+            return Err(Error::conflict(format!(
+                "Direct download '{}' is already {}",
+                id, status
+            )));
         }
-        if status.is_active() {
-            // Task is no longer tracked in memory; mark it cancelled in DB directly.
-            let now = now_ms();
-            self.repository
-                .mark_terminal(
-                    id,
-                    DirectDownloadStatus::Cancelled.as_str(),
-                    row.parsed_is_live(),
-                    row.bytes_downloaded,
-                    row.duration_secs,
-                    row.segments_completed,
-                    &row.output_paths_json,
-                    None,
-                    now,
-                )
-                .await?;
-            let updated = self.repository.get(id).await?;
-            let view = self.row_to_view(&updated);
-            self.publish(DirectDownloadEvent::Updated {
-                item: Box::new(view.clone()),
-            });
+        // Clone the token first so the `DashMap` read guard is dropped before
+        // `row_to_view` re-reads `self.active` on the same shard.
+        if let Some(cancel) = self.active.get(id).map(|entry| entry.cancel.clone()) {
+            let view = self.row_to_view(&row);
+            cancel.cancel();
             return Ok(view);
         }
-        Err(Error::conflict(format!(
-            "Direct download '{}' is already {}",
-            id, status
-        )))
+
+        // Task is not tracked in memory; serialize with `finish_task` and
+        // `retry` before marking an orphaned active row cancelled in DB.
+        let _transition = self.state_transition_lock.lock().await;
+        let current = self.repository.get(id).await?;
+        let current_status = current.parsed_status();
+        if !current_status.is_active() {
+            return Err(Error::conflict(format!(
+                "Direct download '{}' is already {}",
+                id, current_status
+            )));
+        }
+        if let Some(cancel) = self.active.get(id).map(|entry| entry.cancel.clone()) {
+            let view = self.row_to_view(&current);
+            cancel.cancel();
+            return Ok(view);
+        }
+        let now = now_ms();
+        self.repository
+            .mark_terminal(
+                id,
+                DirectDownloadStatus::Cancelled.as_str(),
+                current.parsed_is_live(),
+                current.bytes_downloaded,
+                current.duration_secs,
+                current.segments_completed,
+                &current.output_paths_json,
+                None,
+                now,
+            )
+            .await?;
+        let updated = self.repository.get(id).await?;
+        let view = self.row_to_view(&updated);
+        self.publish(DirectDownloadEvent::Updated {
+            item: Box::new(view.clone()),
+        });
+        Ok(view)
     }
 
     /// Retry a failed or cancelled direct download, optionally replacing its
@@ -631,7 +658,7 @@ impl DirectDownloadService {
         }
 
         let existing = self.repository.get(id).await?;
-        if self.active.contains_key(id) || !existing.parsed_status().can_retry() {
+        if !existing.parsed_status().can_retry() {
             return Err(Error::conflict(format!(
                 "Direct download '{}' cannot be retried while in status {}",
                 id, existing.status
@@ -686,6 +713,14 @@ impl DirectDownloadService {
             return Err(Error::other("Direct download service is shutting down"));
         }
 
+        let _transition = self.state_transition_lock.lock().await;
+        if self.active.contains_key(id) {
+            return Err(Error::conflict(format!(
+                "Direct download '{}' cannot be retried while active",
+                id
+            )));
+        }
+
         let reset = self
             .repository
             .reset_for_retry(
@@ -701,10 +736,11 @@ impl DirectDownloadService {
 
         let view = self.row_to_view(&reset);
         self.spawn_execution(reset);
-        drop(_admission);
         self.publish(DirectDownloadEvent::Updated {
             item: Box::new(view.clone()),
         });
+        drop(_transition);
+        drop(_admission);
         Ok(view)
     }
 
@@ -716,7 +752,17 @@ impl DirectDownloadService {
         delete_files: bool,
     ) -> Result<DeleteDirectDownloadOutcome> {
         let row = self.repository.get(id).await?;
-        if self.active.contains_key(id) || row.parsed_status().is_active() {
+        if row.parsed_status().is_active() {
+            return Err(Error::conflict(
+                "Cancel the active direct download before deleting it",
+            ));
+        }
+
+        // Wait for any in-flight `finish_task` cleanup before checking `active`
+        // and deleting the DB row, so a delete right after observing terminal
+        // status does not collide with a stale active entry or a concurrent retry.
+        let _transition = self.state_transition_lock.lock().await;
+        if self.active.contains_key(id) {
             return Err(Error::conflict(
                 "Cancel the active direct download before deleting it",
             ));
@@ -725,6 +771,7 @@ impl DirectDownloadService {
         // Remove the database row atomically first (guarded against active rows)
         // so a concurrent retry cannot restart the task while output files are deleted.
         self.repository.delete(id).await?;
+        drop(_transition);
 
         let mut files_deleted = 0usize;
         if delete_files {
@@ -1279,7 +1326,9 @@ impl DirectDownloadService {
         let completed_at = now_ms();
         let (is_live, bytes, dur, segs, paths_json) = {
             let mut m = entry.metrics.write();
-            m.status = status;
+            // Keep `m.status` active until `mark_terminal` persists the full
+            // terminal row (`error_message`, `completed_at`, `updated_at`), so
+            // concurrent reads never see a torn terminal status overlay.
             m.speed_bytes_per_sec = 0;
             let json = serde_json::to_string(&m.output_paths).unwrap_or_else(|_| "[]".to_owned());
             (
@@ -1290,6 +1339,8 @@ impl DirectDownloadService {
                 json,
             )
         };
+
+        let _transition = self.state_transition_lock.lock().await;
 
         if let Err(err) = self
             .repository
@@ -1313,9 +1364,15 @@ impl DirectDownloadService {
             );
         }
 
-        self.active.remove(id);
+        let removed = self
+            .active
+            .remove_if(id, |_, current| Arc::ptr_eq(current, entry))
+            .is_some();
 
-        if let Ok(updated) = self.repository.get(id).await {
+        if removed
+            && let Ok(updated) = self.repository.get(id).await
+            && !updated.parsed_status().is_active()
+        {
             self.publish(DirectDownloadEvent::Updated {
                 item: Box::new(self.row_to_view(&updated)),
             });
@@ -1364,7 +1421,9 @@ impl DirectDownloadService {
             updated_at: ms_to_datetime(row.updated_at),
         };
 
-        if let Some(entry) = self.active.get(&row.id) {
+        if view.status.is_active()
+            && let Some(entry) = self.active.get(&row.id)
+        {
             let live = entry.metrics.read();
             view.status = live.status;
             if live.detected_format.is_some() {
@@ -1440,5 +1499,395 @@ fn map_probe_error(err: DirectProbeError) -> Error {
         | DirectProbeError::UnsupportedFormat(msg)
         | DirectProbeError::TargetNotAllowed(msg) => Error::validation(msg),
         other => Error::other(other.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use async_trait::async_trait;
+    use srec_core::CoreError;
+    use srec_sqlite::DbResult;
+    use srec_sqlite::repositories::{CredentialProfileRepository, SqlxDirectDownloadRepository};
+
+    use super::*;
+    use crate::credentials::PlatformAdmission;
+    use crate::monitor::RateLimiterManager;
+
+    struct Gate {
+        entered: Notify,
+        release: Notify,
+        has_entered: AtomicBool,
+    }
+
+    impl Gate {
+        fn new() -> Arc<Self> {
+            Arc::new(Self {
+                entered: Notify::new(),
+                release: Notify::new(),
+                has_entered: AtomicBool::new(false),
+            })
+        }
+
+        async fn pause(&self) {
+            let released = self.release.notified();
+            tokio::pin!(released);
+            released.as_mut().enable();
+            self.has_entered.store(true, Ordering::Release);
+            self.entered.notify_waiters();
+            released.await;
+        }
+
+        async fn wait_entered(&self) {
+            loop {
+                let notified = self.entered.notified();
+                tokio::pin!(notified);
+                notified.as_mut().enable();
+                if self.has_entered.load(Ordering::Acquire) {
+                    return;
+                }
+                notified.await;
+            }
+        }
+
+        fn release(&self) {
+            self.release.notify_waiters();
+        }
+    }
+
+    struct GatedMarkTerminalRepo {
+        inner: SqlxDirectDownloadRepository,
+        before_commit: Arc<Gate>,
+        after_commit: Arc<Gate>,
+        armed: AtomicBool,
+    }
+
+    #[async_trait]
+    impl DirectDownloadRepository for GatedMarkTerminalRepo {
+        async fn create(&self, row: &DirectDownloadDbModel) -> DbResult<()> {
+            self.inner.create(row).await
+        }
+
+        async fn get(&self, id: &str) -> DbResult<DirectDownloadDbModel> {
+            self.inner.get(id).await
+        }
+
+        async fn list(
+            &self,
+            filters: &DirectDownloadFilters,
+            limit: u32,
+            offset: u32,
+        ) -> DbResult<(Vec<DirectDownloadDbModel>, u64)> {
+            self.inner.list(filters, limit, offset).await
+        }
+
+        async fn stats(&self) -> DbResult<DirectDownloadStatsDb> {
+            self.inner.stats().await
+        }
+
+        async fn mark_downloading(
+            &self,
+            id: &str,
+            detected_format: &str,
+            is_live: Option<bool>,
+            engine_type: &str,
+            started_at: i64,
+        ) -> DbResult<()> {
+            self.inner
+                .mark_downloading(id, detected_format, is_live, engine_type, started_at)
+                .await
+        }
+
+        async fn update_progress(
+            &self,
+            id: &str,
+            bytes_downloaded: i64,
+            duration_secs: f64,
+            segments_completed: i32,
+            output_paths_json: &str,
+        ) -> DbResult<()> {
+            self.inner
+                .update_progress(
+                    id,
+                    bytes_downloaded,
+                    duration_secs,
+                    segments_completed,
+                    output_paths_json,
+                )
+                .await
+        }
+
+        async fn mark_terminal(
+            &self,
+            id: &str,
+            status: &str,
+            is_live: Option<bool>,
+            bytes_downloaded: i64,
+            duration_secs: f64,
+            segments_completed: i32,
+            output_paths_json: &str,
+            error_message: Option<&str>,
+            completed_at: i64,
+        ) -> DbResult<()> {
+            let gate = self.armed.swap(false, Ordering::AcqRel);
+            if gate {
+                self.before_commit.pause().await;
+            }
+            let result = self
+                .inner
+                .mark_terminal(
+                    id,
+                    status,
+                    is_live,
+                    bytes_downloaded,
+                    duration_secs,
+                    segments_completed,
+                    output_paths_json,
+                    error_message,
+                    completed_at,
+                )
+                .await;
+            if gate {
+                self.after_commit.pause().await;
+            }
+            result
+        }
+
+        async fn set_pipeline_dag_id(&self, id: &str, dag_id: &str) -> DbResult<()> {
+            self.inner.set_pipeline_dag_id(id, dag_id).await
+        }
+
+        async fn reset_for_retry(
+            &self,
+            id: &str,
+            url: &str,
+            requested_format: &str,
+            headers_json: Option<&str>,
+            proxy_route: &str,
+            proxy_id: Option<&str>,
+            engine_id: Option<&str>,
+        ) -> DbResult<DirectDownloadDbModel> {
+            self.inner
+                .reset_for_retry(
+                    id,
+                    url,
+                    requested_format,
+                    headers_json,
+                    proxy_route,
+                    proxy_id,
+                    engine_id,
+                )
+                .await
+        }
+
+        async fn delete(&self, id: &str) -> DbResult<()> {
+            self.inner.delete(id).await
+        }
+
+        async fn recover_interrupted_on_startup(&self) -> DbResult<u64> {
+            self.inner.recover_interrupted_on_startup().await
+        }
+    }
+
+    async fn build_service_with_repo(
+        pool: &sqlx::SqlitePool,
+        repository: Arc<dyn DirectDownloadRepository>,
+    ) -> Arc<DirectDownloadService> {
+        let config_repo = Arc::new(SqlxConfigRepository::new(pool.clone(), pool.clone()));
+        let streamer_repo = Arc::new(SqlxStreamerRepository::new(pool.clone(), pool.clone()));
+        let config_service = Arc::new(ConfigService::new(config_repo, streamer_repo));
+        let profiles = Arc::new(CredentialProfileRepository::new(pool.clone(), pool.clone()));
+        let admission = Arc::new(PlatformAdmission::new(RateLimiterManager::new()));
+        let proxies = Arc::new(ProxyService::new(
+            pool.clone(),
+            pool.clone(),
+            config_service.clone(),
+            profiles,
+            admission,
+        ));
+        DirectDownloadService::new(DirectDownloadServiceDeps {
+            repository,
+            config_service,
+            proxies,
+            download_manager: Arc::new(DownloadManager::new()),
+            pipeline_port: None,
+            root_cancel: CancellationToken::new(),
+            max_concurrent_downloads: 1,
+        })
+    }
+
+    #[tokio::test]
+    async fn finish_task_never_exposes_torn_terminal_view_or_blocks_immediate_retry() {
+        let pool = srec_sqlite::init_pool_with_size("sqlite::memory:", 1)
+            .await
+            .unwrap();
+        srec_sqlite::run_migrations(&pool).await.unwrap();
+        sqlx::query("UPDATE global_config SET stream_proxy_allow_private_targets = 1")
+            .execute(&pool)
+            .await
+            .unwrap();
+
+        let before_commit = Gate::new();
+        let after_commit = Gate::new();
+        let repo = Arc::new(GatedMarkTerminalRepo {
+            inner: SqlxDirectDownloadRepository::new(pool.clone(), pool.clone()),
+            before_commit: before_commit.clone(),
+            after_commit: after_commit.clone(),
+            armed: AtomicBool::new(true),
+        });
+        let service = build_service_with_repo(&pool, repo.clone()).await;
+
+        let now = now_ms();
+        let id = "dd-terminal-race".to_owned();
+        let row = DirectDownloadDbModel {
+            id: id.clone(),
+            name: "Fail Then Retry".to_owned(),
+            url: "http://127.0.0.1:9/missing.flv".to_owned(),
+            requested_format: DirectStreamFormat::Auto.as_str().to_owned(),
+            detected_format: Some(ResolvedStreamFormat::Flv.as_str().to_owned()),
+            is_live: None,
+            status: DirectDownloadStatus::Downloading.as_str().to_owned(),
+            headers_json: None,
+            proxy_route: ProxyRoute::Direct.kind().to_owned(),
+            proxy_id: None,
+            engine_id: None,
+            engine_type: Some(EngineType::Mesio.as_str().to_owned()),
+            output_dir: ".".to_owned(),
+            output_filename: "Fail Then Retry".to_owned(),
+            output_format: None,
+            max_segment_duration_secs: 0,
+            max_segment_size_bytes: 0,
+            pipeline_preset_id: None,
+            pipeline_dag_id: None,
+            output_paths_json: "[]".to_owned(),
+            bytes_downloaded: 0,
+            duration_secs: 0.0,
+            segments_completed: 0,
+            error_message: None,
+            created_at: now,
+            started_at: Some(now),
+            completed_at: None,
+            updated_at: now,
+        };
+        repo.create(&row).await.unwrap();
+
+        let entry = Arc::new(ActiveDirectEntry {
+            cancel: service.root_cancel.child_token(),
+            handle: SyncMutex::new(None),
+            metrics: RwLock::new(DirectLiveMetrics {
+                status: DirectDownloadStatus::Downloading,
+                detected_format: Some(ResolvedStreamFormat::Flv),
+                engine_type: Some(EngineType::Mesio.as_str().to_owned()),
+                started_at_ms: Some(now),
+                ..Default::default()
+            }),
+        });
+        service.active.insert(id.clone(), entry.clone());
+
+        let finish_service = Arc::clone(&service);
+        let finish_id = id.clone();
+        let finish_entry = Arc::clone(&entry);
+        let finish_handle = tokio::spawn(async move {
+            finish_service
+                .finish_task(
+                    &finish_id,
+                    &finish_entry,
+                    DirectDownloadStatus::Failed,
+                    Some("HTTP 404 Not Found".to_owned()),
+                )
+                .await;
+        });
+
+        // Window 1: `finish_task` has entered `mark_terminal`, before DB commit.
+        // Readers must still see consistent DOWNLOADING, never a torn FAILED
+        // with missing `error_message` / `completed_at`.
+        before_commit.wait_entered().await;
+        let pre_commit = service.get(&id).await.unwrap();
+        assert_eq!(pre_commit.status, DirectDownloadStatus::Downloading);
+        assert_eq!(pre_commit.error_message, None);
+        assert_eq!(pre_commit.completed_at, None);
+        assert!(matches!(
+            service.delete(&id, false).await,
+            Err(Error::Core(CoreError::Conflict(_)))
+        ));
+        assert!(matches!(
+            service
+                .retry(&id, RetryDirectDownloadInput::default())
+                .await,
+            Err(Error::Core(CoreError::Conflict(_)))
+        ));
+
+        // Window 2: `mark_terminal` committed in SQLite, before `finish_task`
+        // removes `entry` from `self.active` and releases `state_transition_lock`.
+        before_commit.release();
+        after_commit.wait_entered().await;
+
+        let post_commit = service.get(&id).await.unwrap();
+        assert_eq!(post_commit.status, DirectDownloadStatus::Failed);
+        assert_eq!(
+            post_commit.error_message.as_deref(),
+            Some("HTTP 404 Not Found")
+        );
+        assert!(post_commit.completed_at.is_some());
+        assert!(service.active_views().await.is_empty());
+        assert!(matches!(
+            service.cancel(&id).await,
+            Err(Error::Core(CoreError::Conflict(_)))
+        ));
+
+        // Hold the sole concurrency slot so the retried task parks in PENDING
+        // without opening a socket, then invoke `retry` while `finish_task` is
+        // still completing cleanup.
+        let held_permit = service
+            .concurrency
+            .acquire(&CancellationToken::new())
+            .await
+            .expect("concurrency slot available");
+        let retry_service = Arc::clone(&service);
+        let retry_id = id.clone();
+        let retry_handle = tokio::spawn(async move {
+            retry_service
+                .retry(
+                    &retry_id,
+                    RetryDirectDownloadInput {
+                        url: Some("http://127.0.0.1:9/recovered.flv".to_owned()),
+                        ..Default::default()
+                    },
+                )
+                .await
+        });
+
+        // Release `finish_task`; it must finish cleanup, then `retry` succeeds
+        // and its fresh active entry must remain tracked.
+        after_commit.release();
+        finish_handle.await.unwrap();
+
+        let retried = tokio::time::timeout(Duration::from_secs(5), retry_handle)
+            .await
+            .expect("retry settles promptly")
+            .unwrap()
+            .expect("immediate retry after FAILED must succeed");
+        assert_eq!(retried.status, DirectDownloadStatus::Pending);
+        assert_eq!(retried.error_message, None);
+        assert!(service.active.contains_key(&id));
+        assert!(!Arc::ptr_eq(
+            service.active.get(&id).unwrap().value(),
+            &entry
+        ));
+
+        // Clean shutdown: cancel the parked retry, release the held slot, and
+        // wait for background engine version probes so no child process leaks
+        // past test exit.
+        service.cancel(&id).await.unwrap();
+        drop(held_permit);
+        assert!(
+            service
+                .shutdown_until(tokio::time::Instant::now() + Duration::from_secs(5))
+                .await
+        );
+        for engine_type in [EngineType::Ffmpeg, EngineType::Streamlink] {
+            if let Some(engine) = service.download_manager.get_engine(engine_type) {
+                let _ = engine.wait_available().await;
+            }
+        }
     }
 }

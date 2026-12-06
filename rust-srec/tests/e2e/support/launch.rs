@@ -139,6 +139,16 @@ impl TestApp {
     /// on a new port and uses the default download manager settings; the
     /// admin session and the dead-end proxy carry over.
     pub async fn restart(self) -> Self {
+        self.restart_with(|| async {}).await
+    }
+
+    /// Like [`Self::restart`], running `between` after the old backend has
+    /// shut down and before the new one starts.
+    pub async fn restart_with<F, Fut>(self, between: F) -> Self
+    where
+        F: FnOnce() -> Fut,
+        Fut: std::future::Future<Output = ()>,
+    {
         let Self {
             base_url: _,
             database_url,
@@ -154,6 +164,8 @@ impl TestApp {
             .await
             .expect("backend shutdown failed");
         drop(container);
+
+        between().await;
 
         let migration_pool = backend::init_migration_pool(&database_url)
             .await

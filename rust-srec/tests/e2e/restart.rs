@@ -40,8 +40,14 @@ async fn a_restart_during_a_recording_continues_the_same_session() {
     let before = app.get_ok(&sessions_path, &token).await["items"].clone();
     let session_id = id_of(&before[0]);
 
-    let app = app.restart().await;
-    assert!(room.media_closed(), "the old backend kept recording");
+    let app = app
+        .restart_with(|| async {
+            eventually(WAIT, "the old backend to stop recording", || async {
+                room.media_closed().then_some(())
+            })
+            .await;
+        })
+        .await;
     room.wait_for_media_connection(2).await;
     room.push(flv.stream(1));
     room.set_offline();

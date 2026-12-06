@@ -275,7 +275,12 @@ async fn an_offline_check_clears_earlier_failures_and_ends_a_session_a_backoff_l
         assert_eq!(cleared["state"], "NOT_LIVE", "{id}: {cleared}");
         assert!(cleared["last_error"].is_null(), "{id}: {cleared}");
         assert!(cleared["disabled_until"].is_null(), "{id}: {cleared}");
-        assert_eq!(app.checks(&token, id).await[0]["outcome"], "offline");
+        let history = eventually(WAIT, &format!("{id}'s offline check"), || async {
+            let history = app.checks(&token, id).await;
+            (!history.is_empty()).then_some(history)
+        })
+        .await;
+        assert_eq!(history[0]["outcome"], "offline", "{id}: {history:?}");
     }
     let stale = ended(&app, &token, "stale-session").await;
     assert_eq!(end_payloads(&stale), [&end("streamer_offline", false)]);

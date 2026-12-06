@@ -376,7 +376,8 @@ mod internal {
                 )
                 .expect("expired Streamlink failure must identify unconfirmed process cleanup");
             let reasons = reasons
-                .strip_prefix("ffmpeg exceeded the stop deadline; ")
+                .strip_prefix("ffmpeg exceeded the stop deadline; process cleanup error: ")
+                .or_else(|| reasons.strip_prefix("process cleanup error: "))
                 .unwrap_or(reasons);
             assert!(
                 reasons.split("; process cleanup error: ").all(|reason| {
