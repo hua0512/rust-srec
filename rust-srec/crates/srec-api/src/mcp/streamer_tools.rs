@@ -110,7 +110,8 @@ pub struct FilterIdParams {
 impl SrecMcpServer {
     #[tool(
         name = "streamer_list",
-        description = "List monitored streamers with their state (live/offline), platform, priority, and configuration references (paginated, filterable). Requires a full-access API key because streamer overrides can contain credentials."
+        description = "List monitored streamers with their state (live/offline), platform, priority, and configuration references (paginated, filterable). Requires a full-access API key because streamer overrides can contain credentials.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn streamer_list(
         &self,
@@ -142,7 +143,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "streamer_get",
-        description = "Get one streamer by ID, including its resolved configuration references and current state. Requires a full-access API key because streamer overrides can contain credentials."
+        description = "Get one streamer by ID, including its resolved configuration references and current state. Requires a full-access API key because streamer overrides can contain credentials.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn streamer_get(
         &self,
@@ -156,7 +158,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "streamer_create",
-        description = "Add a streamer to monitor/record by live room URL. Requires a full-access API key."
+        description = "Add a streamer to monitor/record by live room URL. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
     )]
     pub async fn streamer_create(
         &self,
@@ -182,7 +190,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "streamer_update",
-        description = "Update a streamer (name, url, enabled, template assignment, streamer-specific config override, ...). Requires a full-access API key."
+        description = "Update a streamer (name, url, enabled, template assignment, streamer-specific config override, ...). Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn streamer_update(
         &self,
@@ -200,7 +214,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "streamer_delete",
-        description = "Delete a streamer and stop monitoring it. Requires a full-access API key."
+        description = "Delete a streamer and stop monitoring it. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn streamer_delete(
         &self,
@@ -214,7 +234,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "streamer_clear_error",
-        description = "Clear a streamer's fatal-error state so monitoring resumes. Requires a full-access API key."
+        description = "Clear a streamer's fatal-error state so monitoring resumes. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn streamer_clear_error(
         &self,
@@ -228,7 +254,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "streamer_check_history",
-        description = "Get the recent live-status poll history for a streamer (per-check outcome and latency). Requires a full-access API key."
+        description = "Get the recent live-status poll history for a streamer (per-check outcome and latency). Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn streamer_check_history(
         &self,
@@ -251,7 +278,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "filter_list",
-        description = "List recording filters attached to a streamer (title/time filters controlling when recording triggers). Requires a full-access API key."
+        description = "List recording filters attached to a streamer (title/time filters controlling when recording triggers). Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn filter_list(
         &self,
@@ -265,7 +293,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "filter_create",
-        description = "Create a recording filter for a streamer. Requires a full-access API key."
+        description = "Create a recording filter for a streamer. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
     )]
     pub async fn filter_create(
         &self,
@@ -288,7 +322,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "filter_update",
-        description = "Update a recording filter. Requires a full-access API key."
+        description = "Update a recording filter. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn filter_update(
         &self,
@@ -313,7 +353,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "filter_delete",
-        description = "Delete a recording filter. Requires a full-access API key."
+        description = "Delete a recording filter. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn filter_delete(
         &self,

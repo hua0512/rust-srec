@@ -254,7 +254,8 @@ async fn read_danmu_window(
 impl SrecMcpServer {
     #[tool(
         name = "session_list",
-        description = "List recording sessions (paginated, filterable by streamer/date/active). Each item includes title history, duration, output count, total size, and danmu count."
+        description = "List recording sessions (paginated, filterable by streamer/date/active). Each item includes title history, duration, output count, total size, and danmu count.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn session_list(
         &self,
@@ -281,7 +282,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "session_get",
-        description = "Get one recording session by ID, including outputs and the event timeline."
+        description = "Get one recording session by ID, including outputs and the event timeline.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn session_get(
         &self,
@@ -293,7 +295,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "session_segments",
-        description = "List the recorded file segments of a session (paths, sizes, durations, split reasons)."
+        description = "List the recorded file segments of a session (paths, sizes, durations, split reasons).",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn session_segments(
         &self,
@@ -313,7 +316,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "session_danmu_statistics",
-        description = "Get aggregated danmu (chat) statistics for a session: total count, rate time series, top talkers, and word frequency. Prefer this over reading raw XML for analysis."
+        description = "Get aggregated danmu (chat) statistics for a session: total count, rate time series, top talkers, and word frequency. Prefer this over reading raw XML for analysis.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn session_danmu_statistics(
         &self,
@@ -325,7 +329,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "session_list_danmu_files",
-        description = "List the danmu XML files recorded for a session (one per segment). Returns media_output_id, file path, and size for use with session_read_danmu."
+        description = "List the danmu XML files recorded for a session (one per segment). Returns media_output_id, file path, and size for use with session_read_danmu.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn session_list_danmu_files(
         &self,
@@ -336,7 +341,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "session_read_danmu",
-        description = "Read a UTF-8 byte window of a danmu XML file. Returned content ends on a character boundary and never exceeds max_bytes; continue with next_offset. Offsets inside a character, invalid UTF-8, zero byte limits, and limits too small for the next character are errors (use at least 4 bytes). Only the requested window is validated; XML nodes may span pages. For aggregate analysis use session_danmu_statistics."
+        description = "Read a UTF-8 byte window of a danmu XML file. Returned content ends on a character boundary and never exceeds max_bytes; continue with next_offset. Offsets inside a character, invalid UTF-8, zero byte limits, and limits too small for the next character are errors (use at least 4 bytes). Only the requested window is validated; XML nodes may span pages. For aggregate analysis use session_danmu_statistics.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn session_read_danmu(
         &self,
@@ -347,7 +353,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "session_delete",
-        description = "Delete a recording session's database records (recorded files on disk are not removed). Requires a full-access API key."
+        description = "Delete a recording session's database records (recorded files on disk are not removed). Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn session_delete(
         &self,

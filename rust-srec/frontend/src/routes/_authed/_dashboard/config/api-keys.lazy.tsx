@@ -82,6 +82,19 @@ const EXPIRY_OPTIONS = [
   { value: '365', days: 365 },
 ] as const;
 
+type McpMode = 'full' | 'lazy';
+
+const MCP_TOOL_GROUPS = [
+  { id: 'sessions', label: msg`Sessions` },
+  { id: 'streamers', label: msg`Streamers` },
+  { id: 'config', label: msg`Configuration` },
+  { id: 'pipeline', label: msg`Pipeline` },
+  { id: 'notifications', label: msg`Notifications` },
+  { id: 'system', label: msg`System` },
+] as const;
+
+type McpToolGroupId = (typeof MCP_TOOL_GROUPS)[number]['id'];
+
 function keyStatus(key: ApiKey): 'active' | 'revoked' | 'expired' {
   if (key.revoked_at) return 'revoked';
   if (key.expires_at && key.expires_at < Date.now()) return 'expired';
@@ -519,16 +532,39 @@ function CreateApiKeyDialog({
 function McpQuickStart() {
   const { i18n } = useLingui();
   const { copy, copied } = useCopyToClipboard();
+  const [mode, setMode] = useState<McpMode>('full');
+  const [selectedGroups, setSelectedGroups] = useState<McpToolGroupId[]>([]);
+
+  const toggleGroup = (group: McpToolGroupId) => {
+    setSelectedGroups((current) => {
+      const next = current.includes(group)
+        ? current.filter((item) => item !== group)
+        : [...current, group];
+      return next.length === MCP_TOOL_GROUPS.length ? [] : next;
+    });
+  };
 
   // Only the browser knows the address it reached the app on, so the server
   // and the hydrating render show an empty URL and the address follows.
   const hydrated = useHydrated();
-  const mcpUrl = hydrated
-    ? new URL(
-        joinUrlPath(getBaseUrl(), '/mcp'),
-        window.location.origin,
-      ).toString()
-    : '';
+  const mcpUrl = useMemo(() => {
+    if (!hydrated) return '';
+    const base = new URL(
+      joinUrlPath(getBaseUrl(), '/mcp'),
+      window.location.origin,
+    ).toString();
+    const params: string[] = [];
+    if (mode === 'lazy') {
+      params.push('mode=lazy');
+    }
+    if (selectedGroups.length > 0) {
+      const ordered = MCP_TOOL_GROUPS.map((g) => g.id).filter((id) =>
+        selectedGroups.includes(id),
+      );
+      params.push(`groups=${ordered.join(',')}`);
+    }
+    return params.length > 0 ? `${base}?${params.join('&')}` : base;
+  }, [hydrated, mode, selectedGroups]);
 
   const configSnippet = useMemo(
     () =>
@@ -565,6 +601,66 @@ function McpQuickStart() {
       icon={Bot}
     >
       <div className="space-y-4 pt-2">
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,16rem)_1fr]">
+          <div className="space-y-1.5">
+            <ConfigFieldLabel plain>
+              <Trans>Tool loading</Trans>
+            </ConfigFieldLabel>
+            <Select value={mode} onValueChange={(v) => setMode(v as McpMode)}>
+              <SelectTrigger
+                aria-label={i18n._(msg`Tool loading`)}
+                className={CONFIG_SELECT_TRIGGER}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className={CONFIG_SELECT_CONTENT}>
+                <SelectItem value="full">
+                  <Trans>Standard (all permitted tools)</Trans>
+                </SelectItem>
+                <SelectItem value="lazy">
+                  <Trans>Lazy (on-demand search & call)</Trans>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <ConfigFieldLabel plain>
+              <Trans>Tool groups</Trans>
+            </ConfigFieldLabel>
+            <div
+              className="flex flex-wrap gap-1.5 pt-0.5"
+              role="group"
+              aria-label={i18n._(msg`Tool groups`)}
+            >
+              <Button
+                type="button"
+                size="sm"
+                variant={selectedGroups.length === 0 ? 'default' : 'outline'}
+                className="h-7 px-2.5 text-xs"
+                aria-pressed={selectedGroups.length === 0}
+                onClick={() => setSelectedGroups([])}
+              >
+                <Trans>All</Trans>
+              </Button>
+              {MCP_TOOL_GROUPS.map((group) => {
+                const active = selectedGroups.includes(group.id);
+                return (
+                  <Button
+                    key={group.id}
+                    type="button"
+                    size="sm"
+                    variant={active ? 'default' : 'outline'}
+                    className="h-7 px-2.5 text-xs"
+                    aria-pressed={active}
+                    onClick={() => toggleGroup(group.id)}
+                  >
+                    {i18n._(group.label)}
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
         <div className="flex items-center gap-2 text-sm">
           <span className="text-muted-foreground shrink-0 font-medium">
             <Trans>Endpoint</Trans>
@@ -593,9 +689,11 @@ function McpQuickStart() {
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed">
           <Trans>
-            Read-only keys can inspect sessions, danmu, pipeline totals, and
-            notification events. Configuration and other sensitive tools require
-            a full-access key.
+            Read-only keys only see non-sensitive query tools (sessions, danmu,
+            pipeline totals, notification events, and system health).
+            Configuration and mutating tools require a full-access key. Use lazy
+            loading to expose only tool_search and tool_call for clients that do
+            not defer tool schemas automatically.
           </Trans>
         </p>
       </div>

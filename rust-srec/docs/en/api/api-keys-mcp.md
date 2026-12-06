@@ -65,7 +65,24 @@ The backend serves the MCP **streamable HTTP** transport at:
 http://<host>:<port>/api/mcp
 ```
 
-Authentication uses the same header as the REST API (`Authorization: Bearer srec_...`). A `read_only` key can inspect recording sessions and danmu, aggregate pipeline stats, notification events, and system health. Mutating tools, outbound URL parsing, and tools that expose stored configuration require `full` access.
+Authentication uses the same header as the REST API (`Authorization: Bearer srec_...`). `tools/list` automatically filters to the tools permitted for the authenticated key: a `read_only` key lists and runs only the 10 non-sensitive query tools (recording sessions and danmu, aggregate pipeline stats, notification events, and system health), while mutating tools, outbound URL parsing, and tools that expose stored configuration require `full` access. Every tool includes MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) so clients can distinguish read-only queries from state-changing actions.
+
+### Tool Loading and Filtering {#tool-loading-and-filtering}
+
+Two optional query parameters on `/api/mcp` let you control how many tool schemas a client receives:
+
+- `mode=lazy`: returns only two discovery tools (`tool_search` and `tool_call`) in `tools/list` instead of all tool schemas upfront. `tool_search` returns a compact group catalog when called with no arguments, or full JSON input schemas when narrowed by `query`, `group`, or exact `names`; `tool_call` runs a discovered tool by name and arguments. The default (`mode=full`, or omitted) exposes every permitted tool directly, which is best when the client already defers MCP tool schemas natively or applies per-tool approvals.
+- `groups=<csv>`: restricts both discovery and execution to one or more tool groups (`config`, `streamers`, `sessions`, `pipeline`, `notifications`, `system`). `groups` always intersects with the API key's access level and can be combined with `mode=lazy`.
+
+Invalid `mode` or `groups` values fail fast with a JSON-RPC invalid-params error (`-32602`). Examples:
+
+```text
+http://localhost:12555/api/mcp?mode=lazy
+http://localhost:12555/api/mcp?groups=sessions,system
+http://localhost:12555/api/mcp?mode=lazy&groups=streamers,config
+```
+
+In the web UI, **Settings → API Keys** includes **Tool loading** and **Tool groups** controls that update the endpoint URL and JSON snippet automatically.
 
 ### Client Configuration
 
@@ -92,15 +109,14 @@ Most MCP clients accept a JSON entry like this:
 
 Tools mirror the REST API and run in-process against the same services, so validation and configuration hot-reload behave identically:
 
-| Group | Examples | Purpose |
-|---|---|---|
-| `config_*`, `template_*`, `engine_*` | `config_get_global`, `config_update_global`, `template_create` | Read and change the global → platform → template → streamer configuration hierarchy |
-| `proxy_list` | `proxy_list` | List saved proxies with their address, username and usage, to find the ID a `proxy_route` names; passwords are never shown. Proxies are created and edited in the web interface or REST API. |
-| `streamer_*`, `filter_*` | `streamer_list`, `streamer_create`, `filter_create` | Manage monitored streamers and recording filters |
-| `session_*` | `session_list`, `session_danmu_statistics`, `session_read_danmu` | Inspect recording sessions, segments, danmu statistics, and raw danmu XML (byte-paginated) |
-| `pipeline_*`, `job_preset_*` | `pipeline_stats`, `pipeline_retry_job`, `pipeline_list_dags` | Observe and operate the post-processing pipeline |
-| `notification_*` | `notification_list_channels`, `notification_test_channel` | Manage notification channels and subscriptions |
-| `system_*`, `parse_url` | `system_health`, `parse_url` | Diagnostics and live-URL extraction |
+| `groups` value | Tool prefixes | Examples | Purpose |
+|---|---|---|---|
+| `config` | `config_*`, `template_*`, `engine_*`, `proxy_list` | `config_get_global`, `config_update_global`, `template_create`, `proxy_list` | Read and change the global → platform → template → streamer configuration hierarchy, engines, and saved proxy references (passwords are never shown; proxies are created and edited in the web UI or REST API) |
+| `streamers` | `streamer_*`, `filter_*` | `streamer_list`, `streamer_create`, `filter_create` | Manage monitored streamers and recording filters |
+| `sessions` | `session_*` | `session_list`, `session_danmu_statistics`, `session_read_danmu` | Inspect recording sessions, segments, danmu statistics, and raw danmu XML (byte-paginated) |
+| `pipeline` | `pipeline_*`, `job_preset_*` | `pipeline_stats`, `pipeline_retry_job`, `pipeline_list_dags` | Observe and operate the post-processing pipeline |
+| `notifications` | `notification_*` | `notification_list_channels`, `notification_test_channel` | Manage notification channels, subscriptions, and delivery events |
+| `system` | `system_*`, `parse_url` | `system_health`, `parse_url` | Diagnostics and live-URL extraction |
 
 For danmu analysis, prefer `session_danmu_statistics` (aggregated totals, rate time series, top talkers, word frequency) over reading raw XML; use `session_list_danmu_files` + `session_read_danmu` when the assistant needs actual chat text.
 

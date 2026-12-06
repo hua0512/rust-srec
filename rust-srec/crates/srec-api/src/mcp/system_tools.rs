@@ -36,7 +36,8 @@ pub struct ParseUrlParams {
 impl SrecMcpServer {
     #[tool(
         name = "system_health",
-        description = "Get server health: overall status, uptime, per-component health, CPU and memory usage."
+        description = "Get server health: overall status, uptime, per-component health, CPU and memory usage.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn system_health(&self) -> Result<CallToolResult, ErrorData> {
         let uptime = self.app_state.start_time.elapsed().as_secs();
@@ -73,7 +74,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "parse_url",
-        description = "Parse a live room URL and extract stream metadata (title, live status, available qualities/streams). Makes an outbound request to the platform and requires a full-access API key."
+        description = "Parse a live room URL and extract stream metadata (title, live status, available qualities/streams). Makes an outbound request to the platform and requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = true)
     )]
     pub async fn parse_url_tool(
         &self,

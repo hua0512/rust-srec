@@ -77,7 +77,8 @@ pub struct ListEventLogParams {
 impl SrecMcpServer {
     #[tool(
         name = "notification_list_event_types",
-        description = "List all notification event types that channels can subscribe to (live start/end, recording events, errors, ...)."
+        description = "List all notification event types that channels can subscribe to (live start/end, recording events, errors, ...).",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn notification_list_event_types(&self) -> Result<CallToolResult, ErrorData> {
         let Json(value) = notifications::list_event_types().await;
@@ -86,7 +87,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "notification_list_channels",
-        description = "List configured notification channels (Discord, email, webhook, Telegram, ...). Requires a full-access API key because channel settings contain credentials."
+        description = "List configured notification channels (Discord, email, webhook, Telegram, ...). Requires a full-access API key because channel settings contain credentials.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn notification_list_channels(
         &self,
@@ -99,7 +101,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "notification_get_channel",
-        description = "Get one notification channel by ID. Requires a full-access API key because channel settings contain credentials."
+        description = "Get one notification channel by ID. Requires a full-access API key because channel settings contain credentials.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn notification_get_channel(
         &self,
@@ -113,7 +116,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "notification_create_channel",
-        description = "Create a notification channel. Requires a full-access API key."
+        description = "Create a notification channel. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
     )]
     pub async fn notification_create_channel(
         &self,
@@ -148,7 +157,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "notification_update_channel",
-        description = "Update a notification channel's name, settings and proxy route. Requires a full-access API key."
+        description = "Update a notification channel's name, settings and proxy route. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn notification_update_channel(
         &self,
@@ -169,7 +184,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "notification_delete_channel",
-        description = "Delete a notification channel. Requires a full-access API key."
+        description = "Delete a notification channel. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn notification_delete_channel(
         &self,
@@ -186,7 +207,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "notification_test_channel",
-        description = "Send a test notification through a channel. Requires a full-access API key."
+        description = "Send a test notification through a channel. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = true
+        )
     )]
     pub async fn notification_test_channel(
         &self,
@@ -203,7 +230,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "notification_get_subscriptions",
-        description = "Get the event types a notification channel is subscribed to. Requires a full-access API key."
+        description = "Get the event types a notification channel is subscribed to. Requires a full-access API key.",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn notification_get_subscriptions(
         &self,
@@ -217,7 +245,13 @@ impl SrecMcpServer {
 
     #[tool(
         name = "notification_update_subscriptions",
-        description = "Replace the event subscriptions of a notification channel. Requires a full-access API key."
+        description = "Replace the event subscriptions of a notification channel. Requires a full-access API key.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false
+        )
     )]
     pub async fn notification_update_subscriptions(
         &self,
@@ -237,7 +271,8 @@ impl SrecMcpServer {
 
     #[tool(
         name = "notification_event_log",
-        description = "List recently sent notification events (delivery log)."
+        description = "List recently sent notification events (delivery log).",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn notification_event_log(
         &self,

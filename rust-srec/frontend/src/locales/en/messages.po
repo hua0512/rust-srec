@@ -34,7 +34,7 @@ msgid "\"{0}\" will be removed. Streamers using it fall back to the default engi
 msgstr "\"{0}\" will be removed. Streamers using it fall back to the default engine."
 
 #. placeholder {0}: revokeTarget?.name
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:303
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:316
 msgid "\"{0}\" will stop working immediately. This cannot be undone."
 msgstr "\"{0}\" will stop working immediately. This cannot be undone."
 
@@ -809,7 +809,7 @@ msgstr "1 video + its chat file"
 msgid "1 video or 1 chat file"
 msgstr "1 video or 1 chat file"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:491
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:504
 msgid "1 year"
 msgstr "1 year"
 
@@ -860,7 +860,7 @@ msgctxt "danmu area"
 msgid "3/4"
 msgstr "3/4"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:485
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:498
 msgid "30 days"
 msgstr "30 days"
 
@@ -884,7 +884,7 @@ msgstr "4K (20000)"
 msgid "5. Clean up local files"
 msgstr "5. Clean up local files"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:482
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:495
 msgid "7 days"
 msgstr "7 days"
 
@@ -892,7 +892,7 @@ msgstr "7 days"
 msgid "8+ characters"
 msgstr "8+ characters"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:488
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:501
 msgid "90 days"
 msgstr "90 days"
 
@@ -973,12 +973,12 @@ msgstr "Absolute path or 'streamlink' in PATH"
 msgid "Accept Invalid Certificates"
 msgstr "Accept Invalid Certificates"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:188
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:201
 msgid "Access"
 msgstr "Access"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:442
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:449
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:455
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:462
 msgid "Access level"
 msgstr "Access level"
 
@@ -1111,7 +1111,7 @@ msgstr "Activate license"
 
 #: src/components/config/appearance/language-settings-card.tsx:116
 #: src/components/config/desktop/backend-security-card.tsx:121
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:232
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:245
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:274
 msgid "Active"
 msgstr "Active"
@@ -1536,6 +1536,7 @@ msgstr "Aliyunpan Executable (Optional)"
 
 #: src/components/pipeline/workflows/step-library.tsx:143
 #: src/lib/priority.ts:48
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:643
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:372
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:171
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:85
@@ -1728,22 +1729,22 @@ msgstr "Any language"
 msgid "Any priority"
 msgstr "Any priority"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:366
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:379
 msgid "API key copied to clipboard"
 msgstr "API key copied to clipboard"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:379
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:392
 msgid "API key created"
 msgstr "API key created"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:116
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:129
 msgid "API key revoked"
 msgstr "API key revoked"
 
 #: src/components/layout/site-header.tsx:70
 #: src/components/sidebar/settings-menu.tsx:103
 #: src/components/sidebar/user-menu.tsx:123
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:133
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:146
 msgid "API Keys"
 msgstr "API Keys"
 
@@ -2803,7 +2804,7 @@ msgstr "C:path1.flv,C:path2.flv"
 #: src/components/proxies/proxy-editor-dialog.tsx:360
 #: src/components/shared/confirm-dialog.tsx:54
 #: src/components/streamers/streamer-editor.tsx:252
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:499
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:512
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:250
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:680
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:175
@@ -3633,10 +3634,11 @@ msgstr "Config Path (Optional)"
 #: src/components/notifications/channel-form.tsx:475
 #: src/components/pipeline/workflows/step-config-dialog.tsx:495
 #: src/components/pipeline/workflows/workflow-editor.tsx:202
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:90
 msgid "Configuration"
 msgstr "Configuration"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:553
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:589
 msgid "Configuration copied to clipboard"
 msgstr "Configuration copied to clipboard"
 
@@ -3760,7 +3762,7 @@ msgstr "Confirm sync passphrase"
 msgid "Confirmed via backstop timer."
 msgstr "Confirmed via backstop timer."
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:557
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:593
 msgid "Connect an AI assistant (MCP)"
 msgstr "Connect an AI assistant (MCP)"
 
@@ -3988,7 +3990,7 @@ msgstr "Copy (Stream Copy)"
 msgid "Copy address"
 msgstr "Copy address"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:398
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:411
 msgid "Copy API key"
 msgstr "Copy API key"
 
@@ -4029,7 +4031,7 @@ msgstr "Copy JSON"
 msgid "Copy log"
 msgstr "Copy log"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:585
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:681
 msgid "Copy MCP configuration"
 msgstr "Copy MCP configuration"
 
@@ -4053,7 +4055,7 @@ msgstr "Copy the file to another location. Keeps the original file."
 msgid "Copy the full Cookie header from a logged-in Baidu Netdisk page (browser DevTools, Network tab). It must include BDUSS and STOKEN entries."
 msgstr "Copy the full Cookie header from a logged-in Baidu Netdisk page (browser DevTools, Network tab). It must include BDUSS and STOKEN entries."
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:383
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:396
 msgid "Copy this key now. For security reasons it is shown only once and cannot be recovered later."
 msgstr "Copy this key now. For security reasons it is shown only once and cannot be recovered later."
 
@@ -4179,7 +4181,7 @@ msgstr "CQ (Constant Quality)"
 
 #: src/components/config/templates/template-editor.tsx:245
 #: src/components/layout/site-header.tsx:86
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:508
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:521
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:142
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:404
 msgid "Create"
@@ -4213,8 +4215,8 @@ msgstr "Create a template to define reusable download configurations."
 msgid "Create a ZIP archive of the file. Good for bundling with metadata."
 msgstr "Create a ZIP archive of the file. Good for bundling with metadata."
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:149
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:417
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:162
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:430
 msgid "Create API key"
 msgstr "Create API key"
 
@@ -4329,7 +4331,7 @@ msgstr "Creating key…"
 msgid "Creating..."
 msgstr "Creating..."
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:506
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:519
 msgid "Creating…"
 msgstr "Creating…"
 
@@ -5544,7 +5546,7 @@ msgstr "Does not match"
 msgid "Dolby Vision (30000)"
 msgstr "Dolby Vision (30000)"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:409
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:422
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:166
 msgid "Done"
 msgstr "Done"
@@ -5884,7 +5886,7 @@ msgstr "e.g. Burn Chat & Cloud Backup"
 msgid "e.g. cdn-to-avoid"
 msgstr "e.g. cdn-to-avoid"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:436
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:449
 msgid "e.g. Claude assistant"
 msgstr "e.g. Claude assistant"
 
@@ -6145,7 +6147,7 @@ msgstr "Ended"
 msgid "ENDED"
 msgstr "ENDED"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:570
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:666
 msgid "Endpoint"
 msgstr "Endpoint"
 
@@ -6507,13 +6509,13 @@ msgstr "Experimental"
 msgid "Expert mode: Edit the raw platform-specific configuration directly."
 msgstr "Expert mode: Edit the raw platform-specific configuration directly."
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:245
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:258
 msgid "Expired"
 msgstr "Expired"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:197
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:468
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:472
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:210
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:481
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:485
 msgid "Expires"
 msgstr "Expires"
 
@@ -6727,7 +6729,7 @@ msgstr "Failed to configure encrypted cloud backups"
 msgid "Failed to copy recovery key"
 msgstr "Failed to copy recovery key"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:349
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:362
 msgid "Failed to create API key"
 msgstr "Failed to create API key"
 
@@ -6867,7 +6869,7 @@ msgstr "Failed to import configuration"
 msgid "Failed to load active recordings"
 msgstr "Failed to load active recordings"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:155
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:168
 msgid "Failed to load API keys"
 msgstr "Failed to load API keys"
 
@@ -7068,7 +7070,7 @@ msgstr "Failed to retry steps"
 msgid "Failed to retry workflow"
 msgstr "Failed to retry workflow"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:120
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:133
 msgid "Failed to revoke API key"
 msgstr "Failed to revoke API key"
 
@@ -7771,11 +7773,11 @@ msgctxt "danmu area"
 msgid "Full"
 msgstr "Full"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:218
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:231
 msgid "Full access"
 msgstr "Full access"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:461
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:474
 msgid "Full access — all data and configuration"
 msgstr "Full access — all data and configuration"
 
@@ -8991,7 +8993,7 @@ msgstr "Kept locally"
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:116
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:138
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:139
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:185
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:198
 msgid "Key"
 msgstr "Key"
 
@@ -9074,7 +9076,7 @@ msgid "Last scheduled backup failed"
 msgstr "Last scheduled backup failed"
 
 #: src/components/credentials/account-usage.tsx:372
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:194
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:207
 msgid "Last used"
 msgstr "Last used"
 
@@ -9103,6 +9105,10 @@ msgstr "Launch at login"
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:190
 msgid "Launch Pipeline"
 msgstr "Launch Pipeline"
+
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:621
+msgid "Lazy (on-demand search & call)"
+msgstr "Lazy (on-demand search & call)"
 
 #: src/components/shared/unsaved-changes-guard.tsx:30
 msgctxt "unsaved-changes"
@@ -9562,7 +9568,7 @@ msgstr "Logs"
 msgid "Logs Folder"
 msgstr "Logs Folder"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:135
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:148
 msgid "Long-lived credentials for programmatic access to the REST API and the built-in MCP server. Read-only keys can inspect recording sessions and non-sensitive status; configuration and operational records require full access."
 msgstr "Long-lived credentials for programmatic access to the REST API and the built-in MCP server. Read-only keys can inspect recording sessions and non-sensitive status; configuration and operational records require full access."
 
@@ -10301,9 +10307,9 @@ msgstr "My Template"
 #: src/components/pipeline/workflows/workflow-editor.tsx:212
 #: src/components/proxies/proxy-editor-dialog.tsx:233
 #: src/components/streamers/config/streamer-identity-fields.tsx:105
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:182
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:429
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:433
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:195
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:442
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:446
 msgid "Name"
 msgstr "Name"
 
@@ -10401,9 +10407,9 @@ msgstr "Network route"
 msgid "Network route updated"
 msgstr "Network route updated"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:252
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:259
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:479
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:265
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:272
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:492
 msgid "Never"
 msgstr "Never"
 
@@ -10525,7 +10531,7 @@ msgstr "No active recordings"
 msgid "No answer within 10 seconds"
 msgstr "No answer within 10 seconds"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:170
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:183
 msgid "No API keys yet. Create one to let scripts or AI assistants access this server."
 msgstr "No API keys yet. Create one to let scripts or AI assistants access this server."
 
@@ -11193,6 +11199,7 @@ msgstr "Notification Service"
 
 #: src/components/layout/site-header.tsx:62
 #: src/lib/menu-list.ts:132
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:92
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:178
 msgid "Notifications"
 msgstr "Notifications"
@@ -12132,6 +12139,7 @@ msgstr "Pick one or more ready-made recipes, or answer a few quick questions to 
 #: src/components/config/shared-config-editor.tsx:376
 #: src/components/layout/site-header.tsx:61
 #: src/lib/menu-list.ts:78
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:91
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1523
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1581
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
@@ -13021,17 +13029,17 @@ msgstr "Read from the server's environment at startup. Used whenever a route is 
 msgid "Read Timeout (ms)"
 msgstr "Read Timeout (ms)"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:222
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:235
 msgid "Read-only"
 msgstr "Read-only"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:456
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:469
 msgid "Read-only — sessions and non-sensitive status"
 msgstr "Read-only — sessions and non-sensitive status"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:595
-msgid "Read-only keys can inspect sessions, danmu, pipeline totals, and notification events. Configuration and other sensitive tools require a full-access key."
-msgstr "Read-only keys can inspect sessions, danmu, pipeline totals, and notification events. Configuration and other sensitive tools require a full-access key."
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:691
+msgid "Read-only keys only see non-sensitive query tools (sessions, danmu, pipeline totals, notification events, and system health). Configuration and mutating tools require a full-access key. Use lazy loading to expose only tool_search and tool_call for clients that do not defer tool schemas automatically."
+msgstr "Read-only keys only see non-sensitive query tools (sessions, danmu, pipeline totals, notification events, and system health). Configuration and mutating tools require a full-access key. Use lazy loading to expose only tool_search and tool_call for clients that do not defer tool schemas automatically."
 
 #: src/components/config/backup/cloud-backup-panel.tsx:395
 msgctxt "cloud-backup"
@@ -13981,19 +13989,19 @@ msgstr "Review recorded streams and manage archives"
 msgid "Review setups"
 msgstr "Review setups"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:308
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:321
 msgid "Revoke"
 msgstr "Revoke"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:270
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:283
 msgid "Revoke API key"
 msgstr "Revoke API key"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:301
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:314
 msgid "Revoke API key?"
 msgstr "Revoke API key?"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:237
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:250
 msgid "Revoked"
 msgstr "Revoked"
 
@@ -14961,6 +14969,7 @@ msgstr "Session thumbnail"
 
 #: src/components/layout/site-header.tsx:53
 #: src/lib/menu-list.ts:66
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:88
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:259
 msgid "Sessions"
 msgstr "Sessions"
@@ -15462,6 +15471,10 @@ msgstr "Stage editor"
 msgid "Standard"
 msgstr "Standard"
 
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:618
+msgid "Standard (all permitted tools)"
+msgstr "Standard (all permitted tools)"
+
 #: src/components/filters/forms/CronFilterForm.tsx:41
 msgid "Standard cron expression (sec min hour day mon dow)."
 msgstr "Standard cron expression (sec min hour day mon dow)."
@@ -15563,7 +15576,7 @@ msgstr "Statistics Overlay"
 msgid "Stats overlay"
 msgstr "Stats overlay"
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:191
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:204
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:509
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:295
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:419
@@ -15872,6 +15885,7 @@ msgstr "Streamer updated successfully"
 #: src/components/pipeline/step-in-use-dialog.tsx:113
 #: src/components/proxies/proxy-references.tsx:119
 #: src/lib/menu-list.ts:60
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:89
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:298
 msgid "Streamers"
 msgstr "Streamers"
@@ -16071,6 +16085,7 @@ msgstr "Sync passphrase updated"
 
 #: src/components/layout/site-header.tsx:65
 #: src/lib/menu-list.ts:118
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:93
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:158
 msgid "System"
 msgstr "System"
@@ -16333,7 +16348,7 @@ msgstr "The file was already gone."
 msgid "The full event payload as JSON."
 msgstr "The full event payload as JSON."
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:420
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:433
 msgid "The key inherits your account's permissions, limited by the access level you pick here."
 msgstr "The key inherits your account's permissions, limited by the access level you pick here."
 
@@ -16664,7 +16679,7 @@ msgstr "This room is currently hidden by the platform or broadcaster."
 msgid "This server does not expose license management endpoints."
 msgstr "This server does not expose license management endpoints."
 
-#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:559
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:595
 msgid "This server exposes a built-in MCP endpoint (streamable HTTP). Add it to Claude, Cursor, or any MCP client with an API key to let the assistant inspect recordings, analyze danmu, and manage configuration."
 msgstr "This server exposes a built-in MCP endpoint (streamable HTTP). Add it to Claude, Cursor, or any MCP client with an API key to let the assistant inspect recordings, analyze danmu, and manage configuration."
 
@@ -16910,6 +16925,16 @@ msgstr "Toggle Sidebar"
 #: src/components/notifications/forms/webhook-form.tsx:217
 msgid "Token"
 msgstr "Token"
+
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:628
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:633
+msgid "Tool groups"
+msgstr "Tool groups"
+
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:607
+#: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:611
+msgid "Tool loading"
+msgstr "Tool loading"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:530
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:346

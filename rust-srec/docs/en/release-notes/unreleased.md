@@ -99,6 +99,7 @@
 
 ## Authentication and API
 
+- **Lighter MCP tool loading and filtering:** Read-only API keys now list only the ten query tools they can run instead of every tool, and MCP clients receive read-only and destructive hints for each tool. **Settings → API Keys** also lets you copy an MCP configuration filtered to specific **Tool groups** or using **Lazy (on-demand search & call)** loading for clients that do not defer tool lists automatically. See [API Keys & MCP](https://docs.srec.rs/en/api/api-keys-mcp#tool-loading-and-filtering).
 - Fixed **API Keys** keeping old permissions or staying active for up to five seconds after **Change Password** or **Import Configuration** updated or disabled an account.
 
 ## Web interface
