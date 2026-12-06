@@ -4,7 +4,7 @@
 
 ## 未发布
 
-- [`unreleased`](./unreleased.md) <Badge type="warning" text="待发布" /> — 哔哩哔哩与 Twitch 批量检测、Bigo 开播通知与 App 服务器原画录制、微博扫码登录与游客检测、主播检测持续失败提醒、通知渠道与上传代理设置，以及录制、工作流与网页界面修复
+- [`unreleased`](./unreleased.md) <Badge type="warning" text="待发布" /> — FLV 与 M3U8 直接下载、多平台硬件加速转码、内置弹幕转字幕与可视化样式编辑器、全新后处理时间线 / 配方库与分段合并、rship 与阿里云盘上传、Telegram 等通知排版升级、批量检测与 Bigo 原画录制 / 开播推送、桌面端设置与远程服务器模式，以及仪表盘、设置页与多项录制稳定性改进
 
 ## 最新版本
 

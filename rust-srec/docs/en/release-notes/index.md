@@ -4,7 +4,7 @@ Track version updates, behavior changes, compatibility notes, and upgrade guidan
 
 ## Unreleased
 
-- [`unreleased`](./unreleased.md) <Badge type="warning" text="Preview" /> — Batch Detection for Bilibili and Twitch, Bigo live notifications and original-quality app-server recording, Weibo QR code login and guest checks, streamer check-failure alerts, notification and upload proxies, plus recording, workflow, and web interface fixes
+- [`unreleased`](./unreleased.md) <Badge type="warning" text="Preview" /> — direct FLV and M3U8 downloads, multi-GPU hardware transcoding, built-in chat-to-subtitles and visual style editor, redesigned post-processing timeline, recipes and part merging, rship and Aliyun Drive uploads, richer Telegram and cross-channel notifications, batch detection and Bigo live notifications/original-quality recording, desktop settings and remote server mode, plus redesigned dashboard, settings and reliability fixes
 
 ## Latest release
 
