@@ -6,8 +6,8 @@ use sqlx::FromRow;
 pub use srec_core::domain::engine_config::{
     EngineType, FfmpegEngineConfig, MesioBufferLimitsOverride, MesioDashAudioQuality,
     MesioDashConfig, MesioDashLiveStart, MesioDashVideoQuality, MesioDownloaderBaseOverride,
-    MesioDuplicateTagFilterConfig, MesioEngineConfig, MesioFlvConfig, MesioFlvFixConfig,
-    MesioGapSkipStrategy, MesioHlsConfig, MesioHlsDecryptionConfigOverride,
+    MesioDrmConfig, MesioDuplicateTagFilterConfig, MesioEngineConfig, MesioFlvConfig,
+    MesioFlvFixConfig, MesioGapSkipStrategy, MesioHlsConfig, MesioHlsDecryptionConfigOverride,
     MesioHlsFetcherConfigOverride, MesioHlsOutputConfigOverride, MesioHlsPlaylistConfigOverride,
     MesioHlsSchedulerConfigOverride, MesioHlsVariantSelectionPolicy, MesioHttpVersionPreference,
     MesioSequenceHeaderChangeMode, StreamlinkEngineConfig,

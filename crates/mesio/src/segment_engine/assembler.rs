@@ -102,9 +102,15 @@ pub enum AssembledItem {
     StreamEnded,
 }
 
-/// The sink's consumer is gone; every later send would fail too.
+/// Why [`AssemblerSink::send`] could not deliver an item.
 #[derive(Debug)]
-pub struct SinkClosed;
+pub enum SinkError {
+    /// The consumer is gone; every later send would fail too.
+    Closed,
+    /// A sink-side transformation (such as CENC decryption) failed terminally;
+    /// the assembler delivers the error as the stream's terminal item.
+    Failed(DownloadError),
+}
 
 /// Receives the assembler's output. Called inline from the assembler task, so
 /// a sink converts and forwards without another channel hop; an `Err` item is
@@ -113,7 +119,7 @@ pub trait AssemblerSink: Send + 'static {
     fn send(
         &mut self,
         item: Result<AssembledItem, DownloadError>,
-    ) -> impl Future<Output = Result<(), SinkClosed>> + Send;
+    ) -> impl Future<Output = Result<(), SinkError>> + Send;
 }
 
 // --- Reorder-buffer metrics (aggregated, bounded cardinality) ---
@@ -543,7 +549,7 @@ impl<S: AssemblerSink> SequenceAssembler<S> {
                             }
                         }
                         Some(AssemblerInput::Notice(notice)) => {
-                            if self.sink.send(Ok(AssembledItem::Notice(notice))).await.is_err() {
+                            if self.send_item(AssembledItem::Notice(notice)).await.is_err() {
                                 return;
                             }
                         }
@@ -908,11 +914,10 @@ impl<S: AssemblerSink> SequenceAssembler<S> {
                             "VOD segment timed out; skipping"
                         );
                         if self
-                            .sink
-                            .send(Ok(AssembledItem::SegmentTimeout {
+                            .send_item(AssembledItem::SegmentTimeout {
                                 sequence_number: gap_state.missing_sequence,
                                 waited_duration: elapsed,
-                            }))
+                            })
                             .await
                             .is_err()
                         {
@@ -1012,14 +1017,7 @@ impl<S: AssemblerSink> SequenceAssembler<S> {
         if discontinuity {
             debug!(msn, "emitting discontinuity event");
             self.gap_state = None;
-            if self
-                .sink
-                .send(Ok(AssembledItem::Discontinuity))
-                .await
-                .is_err()
-            {
-                return Err(());
-            }
+            self.send_item(AssembledItem::Discontinuity).await?;
         }
 
         let init_key = payload.descriptor().init_key.clone();
@@ -1029,14 +1027,7 @@ impl<S: AssemblerSink> SequenceAssembler<S> {
         }
 
         let is_media = !payload.is_init();
-        if self
-            .sink
-            .send(Ok(AssembledItem::Payload(payload)))
-            .await
-            .is_err()
-        {
-            return Err(());
-        }
+        self.send_item(AssembledItem::Payload(payload)).await?;
         self.metrics
             .segments_emitted
             .fetch_add(1, Ordering::Relaxed);
@@ -1080,26 +1071,11 @@ impl<S: AssemblerSink> SequenceAssembler<S> {
 
         // The init's own discontinuity flag was captured when it was first
         // planned; it only applies to its first appearance.
-        if first_emission
-            && init_payload.discontinuity()
-            && !discontinuity_already_emitted
-            && self
-                .sink
-                .send(Ok(AssembledItem::Discontinuity))
-                .await
-                .is_err()
-        {
-            return Err(());
+        if first_emission && init_payload.discontinuity() && !discontinuity_already_emitted {
+            self.send_item(AssembledItem::Discontinuity).await?;
         }
 
-        if self
-            .sink
-            .send(Ok(AssembledItem::Payload(init_payload)))
-            .await
-            .is_err()
-        {
-            return Err(());
-        }
+        self.send_item(AssembledItem::Payload(init_payload)).await?;
         self.metrics
             .segments_emitted
             .fetch_add(1, Ordering::Relaxed);
@@ -1147,6 +1123,19 @@ impl<S: AssemblerSink> SequenceAssembler<S> {
         }
         self.current_buffer_bytes = 0;
         Ok(())
+    }
+
+    /// Deliver an item through the sink, turning sink-side fatal errors
+    /// (such as CENC decryption failures) into a terminal stream error.
+    pub(super) async fn send_item(&mut self, item: AssembledItem) -> Result<(), ()> {
+        match self.sink.send(Ok(item)).await {
+            Ok(()) => Ok(()),
+            Err(SinkError::Closed) => Err(()),
+            Err(SinkError::Failed(error)) => {
+                self.fail(error).await;
+                Err(())
+            }
+        }
     }
 
     /// Ends the stream with `error` as its terminal item.

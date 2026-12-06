@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use jiff::Timestamp;
+use mp4::cenc::{KeyId, ProtectionScheme, PsshBox};
 use url::Url;
 
 use crate::error::SharedError;
@@ -15,9 +16,9 @@ use super::error::{ManifestError, UnsupportedFeature};
 use super::index::{SegmentIndexLocation, SubsegmentIndex, indexed_addressing};
 use super::limits::{MAX_RESOLVED_BYTES, MAX_URL_BYTES};
 use super::parse::{
-    self, RawAdaptationSet, RawBaseUrl, RawCommon, RawMpd, RawMultipleSegmentBase, RawPeriod,
-    RawProperty, RawRepresentation, RawS, RawSegmentBase, RawSegmentInfo, RawSegmentList,
-    RawSegmentTemplate, RawUrl,
+    self, RawAdaptationSet, RawBaseUrl, RawCommon, RawContentProtection, RawMpd,
+    RawMultipleSegmentBase, RawPeriod, RawProperty, RawRepresentation, RawS, RawSegmentBase,
+    RawSegmentInfo, RawSegmentList, RawSegmentTemplate, RawUrl,
 };
 use super::template::{Template, TemplateKind};
 use super::timeline::{
@@ -185,6 +186,31 @@ pub struct AdaptationSet {
     pub representations: Vec<Representation>,
 }
 
+/// Options governing MPD resolution.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ParseOptions {
+    /// When `true`, Representations with CENC `<ContentProtection>` descriptors
+    /// are resolved and carry [`ContentProtectionInfo`] instead of being
+    /// rejected with [`UnsupportedFeature::ContentProtection`].
+    pub allow_content_protection: bool,
+}
+
+/// Manifest-level Common Encryption metadata collected from `<ContentProtection>`
+/// descriptors on an AdaptationSet and/or Representation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContentProtectionInfo {
+    /// Scheme declared by `urn:mpeg:dash:mp4protection:2011` (`cenc`, `cbc1`,
+    /// `cens`, `cbcs`), if present.
+    pub scheme: Option<ProtectionScheme>,
+    /// `cenc:default_KID` attribute, if declared in the MPD.
+    pub default_kid: Option<KeyId>,
+    /// Valid `<cenc:pssh>` boxes declared in the MPD.
+    pub pssh_boxes: Vec<PsshBox>,
+}
+
+/// DASH MP4 Common Encryption protection scheme URI (ISO/IEC 23009-1 §5.8.4.1).
+const MP4_PROTECTION_SCHEME_URI: &str = "urn:mpeg:dash:mp4protection:2011";
+
 /// A resolved, supported Representation.
 #[derive(Debug, Clone)]
 pub struct Representation {
@@ -203,6 +229,9 @@ pub struct Representation {
     /// (chunked low-latency delivery).
     pub availability_time_complete: bool,
     pub initialization: Option<InitSegment>,
+    /// Manifest-level `<ContentProtection>` metadata when parsed with
+    /// [`ParseOptions::allow_content_protection`].
+    pub content_protection: Option<Arc<ContentProtectionInfo>>,
     addressing: Addressing,
     /// Set while a `SegmentBase` Representation's Segment Index is unread.
     segment_index: Option<PendingIndex>,
@@ -337,14 +366,29 @@ impl Representation {
 impl Manifest {
     /// Parses and resolves an MPD fetched from `document_url` (the final URL
     /// after redirects, which relative BaseURLs resolve against).
+    #[cfg(test)]
     pub fn parse(body: &[u8], document_url: &Url) -> Result<Self, ManifestError> {
-        Resolver::default().resolve(parse::parse_mpd(body)?, document_url)
+        Self::parse_with_options(body, document_url, ParseOptions::default())
+    }
+
+    /// Parses and resolves an MPD with explicit [`ParseOptions`].
+    pub fn parse_with_options(
+        body: &[u8],
+        document_url: &Url,
+        options: ParseOptions,
+    ) -> Result<Self, ManifestError> {
+        Resolver {
+            options,
+            ..Resolver::default()
+        }
+        .resolve(parse::parse_mpd(body)?, document_url)
     }
 }
 
 /// State shared across the resolution of one MPD.
 #[derive(Default)]
 struct Resolver {
+    options: ParseOptions,
     /// Bytes of per-Representation data created so far (see
     /// [`MAX_RESOLVED_BYTES`]).
     resolved_bytes: usize,
@@ -537,7 +581,7 @@ impl Resolver {
         for mut set in period.adaptation_sets {
             let representations = std::mem::take(&mut set.representations);
             self.charge(set.id.as_ref().map_or(0, String::len))?;
-            let set_base = match check_set(&set, &base) {
+            let set_base = match check_set(&set, &base, self.options.allow_content_protection) {
                 Ok(set_base) => set_base,
                 Err(ManifestError::Unsupported(feature)) => {
                     let content = declared_content(
@@ -605,7 +649,14 @@ impl Resolver {
         set_base: &BaseChain,
     ) -> Result<Representation, ManifestError> {
         let set = context.set;
-        check_descriptors(&representation.common)?;
+        check_descriptors(
+            &representation.common,
+            self.options.allow_content_protection,
+        )?;
+        let content_protection = build_content_protection(
+            &set.common.content_protections,
+            &representation.common.content_protections,
+        )?;
 
         // Common attributes are inherited from the AdaptationSet
         // (ISO/IEC 23009-1 §5.3.7).
@@ -677,7 +728,18 @@ impl Resolver {
             .ok_or(ManifestError::overflow("availabilityTimeOffset"))?;
 
         let codecs = common.codecs.as_ref().or(set.common.codecs.as_ref());
-        self.charge(codecs.map_or(0, String::len) + base.url.as_str().len() + built.charged_bytes)?;
+        let pssh_bytes: usize = content_protection.as_ref().map_or(0, |cp| {
+            cp.pssh_boxes
+                .iter()
+                .map(|b| b.data.len() + b.key_ids.len() * 16 + 32)
+                .sum()
+        });
+        self.charge(
+            codecs.map_or(0, String::len)
+                + base.url.as_str().len()
+                + built.charged_bytes
+                + pssh_bytes,
+        )?;
         Ok(Representation {
             id: representation.id,
             bandwidth: representation.bandwidth,
@@ -688,6 +750,7 @@ impl Resolver {
             availability_time_offset,
             availability_time_complete: base.complete && built.complete,
             initialization: built.initialization,
+            content_protection: content_protection.map(Arc::new),
             addressing: built.addressing,
             segment_index: built.segment_index,
             timing: context.timing,
@@ -982,20 +1045,30 @@ struct SetContext<'a> {
     timing: PeriodTiming,
 }
 
-fn check_set(set: &RawAdaptationSet, period_base: &BaseChain) -> Result<BaseChain, ManifestError> {
+fn check_set(
+    set: &RawAdaptationSet,
+    period_base: &BaseChain,
+    allow_content_protection: bool,
+) -> Result<BaseChain, ManifestError> {
     if set.has_xlink {
         return Err(UnsupportedFeature::XLink {
             element: "AdaptationSet",
         }
         .into());
     }
-    check_descriptors(&set.common)?;
+    check_descriptors(&set.common, allow_content_protection)?;
     period_base.join(set.base_url.as_ref())
 }
 
-fn check_descriptors(common: &RawCommon) -> Result<(), ManifestError> {
+fn check_descriptors(
+    common: &RawCommon,
+    allow_content_protection: bool,
+) -> Result<(), ManifestError> {
     if common.has_content_protection {
-        return Err(UnsupportedFeature::ContentProtection.into());
+        if !allow_content_protection {
+            return Err(UnsupportedFeature::ContentProtection.into());
+        }
+        validate_content_protections(&common.content_protections)?;
     }
     if let Some(scheme) = common
         .essential_properties
@@ -1005,6 +1078,53 @@ fn check_descriptors(common: &RawCommon) -> Result<(), ManifestError> {
         return Err(UnsupportedFeature::EssentialProperty(scheme.clone()).into());
     }
     Ok(())
+}
+
+fn validate_content_protections(descriptors: &[RawContentProtection]) -> Result<(), ManifestError> {
+    for cp in descriptors {
+        if cp
+            .scheme_id_uri
+            .eq_ignore_ascii_case(MP4_PROTECTION_SCHEME_URI)
+            && let Some(val) = cp.value.as_deref()
+            && !val.trim().is_empty()
+            && ProtectionScheme::from_name(val.trim()).is_none()
+        {
+            return Err(UnsupportedFeature::ContentProtection.into());
+        }
+    }
+    Ok(())
+}
+
+fn build_content_protection(
+    set_cps: &[RawContentProtection],
+    rep_cps: &[RawContentProtection],
+) -> Result<Option<ContentProtectionInfo>, ManifestError> {
+    if set_cps.is_empty() && rep_cps.is_empty() {
+        return Ok(None);
+    }
+    let mut scheme = None;
+    let mut default_kid = None;
+    let mut pssh_boxes = Vec::new();
+    for cp in rep_cps.iter().chain(set_cps.iter()) {
+        if cp
+            .scheme_id_uri
+            .eq_ignore_ascii_case(MP4_PROTECTION_SCHEME_URI)
+            && let Some(val) = cp.value.as_deref()
+            && let Some(parsed) = ProtectionScheme::from_name(val.trim())
+            && scheme.is_none()
+        {
+            scheme = Some(parsed);
+        }
+        if default_kid.is_none() && cp.default_kid.is_some() {
+            default_kid = cp.default_kid;
+        }
+        pssh_boxes.extend(cp.pssh_boxes.iter().cloned());
+    }
+    Ok(Some(ContentProtectionInfo {
+        scheme,
+        default_kid,
+        pssh_boxes,
+    }))
 }
 
 /// The resolved BaseURL and the availability attributes of the BaseURLs that

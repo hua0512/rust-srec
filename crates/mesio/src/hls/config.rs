@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use crate::config::validate_segment_settings;
+use crate::drm::DrmConfig;
 use crate::{DownloadError, DownloaderConfig};
 
 use crate::config::{
@@ -16,6 +17,10 @@ pub struct HlsConfig {
     pub scheduler: SegmentSchedulerConfig,
     pub fetcher: SegmentFetcherConfig,
     pub decryption: HlsDecryptionConfig,
+    /// Optional CENC/DRM decryption configuration for fMP4 `SAMPLE-AES` /
+    /// `SAMPLE-AES-CTR` / `SAMPLE-AES-CENC` streams. When disabled (the
+    /// default), sample-level DRM streams are refused.
+    pub drm: DrmConfig,
     pub output: SegmentOutputConfig,
     /// Scheduler-reactor budgets. Segment retry settings live in `fetcher`.
     pub engine: SegmentEngineConfig,

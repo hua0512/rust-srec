@@ -941,7 +941,7 @@ msgstr "导入成功后会登出所有活跃会话并需要重新登录，即使
 msgid "A template being removed lets go of the proxy once the recordings using it finish."
 msgstr "正在移除的模板会在使用它的录制结束后释放该代理。"
 
-#: src/components/config/engines/forms/setting-fields.tsx:1271
+#: src/components/config/engines/forms/setting-fields.tsx:1273
 msgid "A template can't turn this off; do that on the engine."
 msgstr "模板无法关闭此项，请在引擎中关闭。"
 
@@ -3504,6 +3504,10 @@ msgstr "命令模板参数。可使用 {INPUT_TOKEN} 和 {OUTPUT_TOKEN} 占位�
 msgid "Comment"
 msgstr "评论"
 
+#: src/components/config/engines/forms/mesio-sections.tsx:825
+msgid "Common Encryption (CENC)"
+msgstr "通用加密（CENC）"
+
 #: src/components/notifications/forms/telegram-form.tsx:187
 msgid "Compact"
 msgstr "紧凑"
@@ -4444,9 +4448,9 @@ msgstr "自定义"
 
 #: src/components/config/engines/forms/setting-fields.tsx:520
 #: src/components/config/engines/forms/setting-fields.tsx:1074
-#: src/components/config/engines/forms/setting-fields.tsx:1155
-#: src/components/config/engines/forms/setting-fields.tsx:1220
-#: src/components/config/engines/forms/setting-fields.tsx:1242
+#: src/components/config/engines/forms/setting-fields.tsx:1156
+#: src/components/config/engines/forms/setting-fields.tsx:1222
+#: src/components/config/engines/forms/setting-fields.tsx:1244
 #: src/components/logging/module-log-levels-card.tsx:1343
 #: src/components/pipeline/presets/default-presets-i18n.ts:72
 #: src/components/pipeline/workflows/step-library.tsx:248
@@ -4751,6 +4755,14 @@ msgstr "调试"
 #: src/components/config/engines/forms/mesio-sections.tsx:566
 msgid "Decrypt on Worker Threads"
 msgstr "在工作线程上解密"
+
+#: src/components/config/engines/forms/mesio-sections.tsx:832
+msgid "Decryption Keys"
+msgstr "解密密钥"
+
+#: src/components/config/engines/forms/mesio-sections.tsx:826
+msgid "Decrypts MPEG-DASH and HLS fMP4 streams using keys you provide. Applies to both DASH and HLS downloads."
+msgstr "使用你提供的密钥解密 MPEG-DASH 和 HLS fMP4 流。同时应用于 DASH 和 HLS 下载。"
 
 #: src/components/config/platforms/platform-card.tsx:37
 #: src/components/config/templates/template-card.tsx:177
@@ -5440,7 +5452,7 @@ msgid "disabled"
 msgstr "禁用"
 
 #: src/components/config/engines/forms/setting-fields.tsx:128
-#: src/components/config/engines/forms/setting-fields.tsx:1239
+#: src/components/config/engines/forms/setting-fields.tsx:1241
 #: src/components/config/shared/record-danmu-card.tsx:107
 #: src/components/credentials/account-row.tsx:97
 #: src/components/credentials/account-selection-section.tsx:176
@@ -5815,6 +5827,10 @@ msgstr "例如 /app/config/BaiduPCS-Go"
 msgid "e.g. /output/processed/"
 msgstr "例如 /output/processed/"
 
+#: src/components/config/engines/forms/mesio-sections.tsx:844
+msgid "e.g. /path/to/keys.txt"
+msgstr "例如 /path/to/keys.txt"
+
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:400
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:257
 msgid "e.g. /rust-srec/{streamer}/%Y-%m"
@@ -5955,6 +5971,10 @@ msgstr "例如：标准处理"
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:220
 msgid "Each box is one argument, in order. Empty arguments, spaces, quotes and line breaks are preserved. Do not add shell quotes. Placeholders below are expanded without shell interpretation."
 msgstr "每个输入框按顺序对应一个参数。空参数、空格、引号和换行都会保留。不要添加 shell 引号。下方占位符会展开，但不会经过 shell 解释。"
+
+#: src/api/schemas/engine.ts:536
+msgid "Each key must be 32-character hex KID:KEY, *:KEY, or KEY"
+msgstr "每条密钥必须为 32 位十六进制格式的 KID:KEY、*:KEY 或 KEY"
 
 #: src/components/streamers/card/lossless-cut-action.tsx:25
 msgid "Earlier files are still being finalized, so the cut was not made. Recording continues."
@@ -9001,6 +9021,10 @@ msgstr "键"
 msgid "Key Cache TTL (ms)"
 msgstr "密钥缓存 TTL（毫秒）"
 
+#: src/components/config/engines/forms/mesio-sections.tsx:840
+msgid "Key File"
+msgstr "密钥文件"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:542
 msgid "Key Retries"
 msgstr "密钥重试次数"
@@ -9016,6 +9040,10 @@ msgstr "密钥超时（毫秒）"
 #: src/components/filters/filter-types.ts:29
 msgid "Keyword"
 msgstr "关键字"
+
+#: src/components/config/engines/forms/mesio-sections.tsx:835
+msgid "KID:KEY (32-character hex each)"
+msgstr "KID:KEY（各为 32 位十六进制）"
 
 #: src/components/credentials/profile-editor-dialog.tsx:210
 msgid "Label"
@@ -10325,8 +10353,8 @@ msgstr "名称 A-Z"
 msgid "Name autofilled successfully"
 msgstr "名称自动填充成功"
 
-#: src/api/schemas/engine.ts:642
-#: src/api/schemas/engine.ts:654
+#: src/api/schemas/engine.ts:681
+#: src/api/schemas/engine.ts:693
 #: src/api/schemas/notifications.ts:214
 #: src/api/schemas/notifications.ts:220
 #: src/api/schemas/notifications.ts:226
@@ -10963,6 +10991,7 @@ msgid "Nobody chatted during this part, so there was nothing to turn into subtit
 msgstr "这个分段里没有人发弹幕，所以没有可转成字幕的内容。"
 
 #: src/components/config/engines/forms/ffmpeg-form.tsx:35
+#: src/components/config/engines/forms/mesio-sections.tsx:843
 #: src/components/config/engines/forms/setting-fields.tsx:951
 #: src/components/config/engines/forms/setting-fields.tsx:1086
 #: src/components/config/engines/forms/streamlink-form.tsx:76
@@ -11379,6 +11408,10 @@ msgstr "开"
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:284
 msgid "Once this streamer has at least one recorded stream, you can simulate your post-processing steps against its real files here."
 msgstr "当该主播至少有一场录制记录后，你可以在这里用真实文件模拟后处理步骤的执行效果。"
+
+#: src/components/config/engines/forms/mesio-sections.tsx:833
+msgid "One key per entry in KID:KEY format (32-character hex each), *:KEY, or bare 32-character hex KEY. Overrides matching KIDs from the key file."
+msgstr "每条填写一个密钥，支持 KID:KEY（各为 32 位十六进制）、*:KEY 或单个 32 位十六进制 KEY。若与密钥文件中的 KID 相同，优先使用此处配置。"
 
 #: src/routes/_authed/change-password.lazy.tsx:233
 msgid "One letter"
@@ -12028,6 +12061,10 @@ msgstr "路径"
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:250
 msgid "Path to a custom rclone.conf file. Leave empty to use rclone's default configuration."
 msgstr "自定义 rclone.conf 文件路径。留空则使用 rclone 默认配置。"
+
+#: src/components/config/engines/forms/mesio-sections.tsx:841
+msgid "Path to a text file with one KID:KEY or KEY per line. Blank lines and # or // comments are ignored."
+msgstr "文本文件路径，每行一条 KID:KEY 或 KEY。空行以及 #、// 注释会被忽略。"
 
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:486
 msgid "Path to rship's config.toml (--config). Uses RSHIP_CONFIG or rship's default location when empty."

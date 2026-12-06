@@ -45,7 +45,11 @@ pub struct EncryptionDescriptor {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EncryptionMethod {
     Aes128Cbc,
-    /// Any method the processor cannot decrypt yet (SAMPLE-AES, AES-256, ...).
+    /// Sample-level CENC encryption in fMP4 (`SAMPLE-AES`, `SAMPLE-AES-CTR`,
+    /// `SAMPLE-AES-CENC`), decrypted after assembly once the governing `moov`
+    /// initialization segment is known.
+    SampleAesCenc,
+    /// Any method the processor cannot decrypt yet (AES-256, MPEG-TS SAMPLE-AES, ...).
     /// Carries the raw method token for diagnostics; always maps to a terminal
     /// segment failure (`FailureClass::UnsupportedCrypto`).
     Unsupported(Arc<str>),
@@ -176,6 +180,9 @@ pub struct DashSegmentMeta {
     /// `MPD@availabilityStartTime`, the wall-clock anchor of a dynamic
     /// presentation's timeline: the one the segment's epoch opened with.
     pub availability_start_time: Option<WallClockAnchor>,
+    /// Manifest-level DASH `ContentProtection` metadata (`default_KID`, scheme,
+    /// `<cenc:pssh>`), if the Representation was protected.
+    pub content_protection: Option<Arc<crate::dash::manifest::ContentProtectionInfo>>,
 }
 
 /// A shared switch that withdraws every [`WallClockAnchor`] holding it.

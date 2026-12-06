@@ -11,6 +11,7 @@ import {
   ChangedBadge,
   FeatureSwitch,
   SettingsSection,
+  type FieldSpec,
 } from './setting-sections';
 import {
   MESIO_PROTOCOLS,
@@ -19,17 +20,16 @@ import {
   type ProtocolSpec,
 } from './mesio-sections';
 
-const ProtocolPanel = React.memo(function ProtocolPanel({
+function FixableProtocolPanel({
   protocol,
+  fix,
   basePath,
 }: {
   protocol: ProtocolSpec;
+  fix: FieldSpec & { kind: 'switch' };
   basePath: string;
 }) {
-  const fixing = useEffectiveValue(
-    `${basePath}.${protocol.fix.path}`,
-    protocol.fix.fallback,
-  );
+  const fixing = useEffectiveValue(`${basePath}.${fix.path}`, fix.fallback);
   const disabled = (section: MesioSectionSpec) =>
     Boolean(section.requiresFix) && !fixing;
   const name = protocol.name;
@@ -39,7 +39,7 @@ const ProtocolPanel = React.memo(function ProtocolPanel({
 
   return (
     <div className="space-y-6">
-      <FeatureSwitch field={protocol.fix} basePath={basePath} />
+      <FeatureSwitch field={fix} basePath={basePath} />
       <SettingsSection
         section={protocol.essentials}
         basePath={basePath}
@@ -54,6 +54,30 @@ const ProtocolPanel = React.memo(function ProtocolPanel({
       />
     </div>
   );
+}
+
+const ProtocolPanel = React.memo(function ProtocolPanel({
+  protocol,
+  basePath,
+}: {
+  protocol: ProtocolSpec;
+  basePath: string;
+}) {
+  if (!protocol.fix) {
+    return (
+      <div className="space-y-6">
+        <SettingsSection section={protocol.essentials} basePath={basePath} />
+        <AdvancedSections sections={protocol.advanced} basePath={basePath} />
+      </div>
+    );
+  }
+  return (
+    <FixableProtocolPanel
+      protocol={protocol}
+      fix={protocol.fix}
+      basePath={basePath}
+    />
+  );
 });
 
 const PROTOCOL_FIELDS = new Map(
@@ -63,7 +87,7 @@ const PROTOCOL_FIELDS = new Map(
 function MesioSettings({ basePath }: { basePath: string }) {
   return (
     <Tabs defaultValue="flv" className="w-full space-y-6">
-      <TabsList className="grid h-auto w-full grid-cols-3 border border-border/40 bg-background/40 p-1">
+      <TabsList className="grid h-auto w-full grid-cols-4 border border-border/40 bg-background/40 p-1">
         {MESIO_PROTOCOLS.map((protocol) => (
           <TabsTrigger
             key={protocol.id}

@@ -74,14 +74,29 @@ pub struct UpdateEngineRequest {
 /// Refuses a config the engine of `engine_type` could not parse when it starts
 /// a download.
 fn validate_engine_config(engine_type: EngineType, config: &str) -> ApiResult<()> {
-    let parsed = match engine_type {
-        EngineType::Ffmpeg => serde_json::from_str::<FfmpegEngineConfig>(config).map(drop),
-        EngineType::Streamlink => serde_json::from_str::<StreamlinkEngineConfig>(config).map(drop),
-        EngineType::Mesio => serde_json::from_str::<MesioEngineConfig>(config).map(drop),
-    };
-    parsed.map_err(|error| {
-        ApiError::validation(format!("Invalid {engine_type} engine config: {error}"))
-    })
+    match engine_type {
+        EngineType::Ffmpeg => {
+            serde_json::from_str::<FfmpegEngineConfig>(config).map_err(|error| {
+                ApiError::validation(format!("Invalid {engine_type} engine config: {error}"))
+            })?;
+        }
+        EngineType::Streamlink => {
+            serde_json::from_str::<StreamlinkEngineConfig>(config).map_err(|error| {
+                ApiError::validation(format!("Invalid {engine_type} engine config: {error}"))
+            })?;
+        }
+        EngineType::Mesio => {
+            let parsed = serde_json::from_str::<MesioEngineConfig>(config).map_err(|error| {
+                ApiError::validation(format!("Invalid {engine_type} engine config: {error}"))
+            })?;
+            if let Some(ref drm) = parsed.drm {
+                drm.validate().map_err(|error| {
+                    ApiError::validation(format!("Invalid {engine_type} engine config: {error}"))
+                })?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Response model for testing an engine.

@@ -21,6 +21,8 @@ Mesio is a powerful command-line tool for downloading, processing, and repairing
   - Video and audio delivered as separate tracks are merged into one fragmented MP4
   - Video quality, audio quality and audio language selection
   - Configurable live start position (live edge or behind it)
+- **DRM (CENC) Decryption**:
+  - Native ISO/IEC 23001-7 decryption (`cenc`, `cbcs`, `cens`, `cbc1`) for MPEG-DASH and HLS fMP4 streams using user-supplied keys (`--key` / `--key-file`)
 - **Pipe Output**: Stream data directly to stdout for integration with external tools like ffmpeg or mpv.
 - **Advanced Proxy Support**: HTTP, HTTPS, and SOCKS5 proxies for all downloads.
 - **File Segmentation**: Split output files by size or duration.
@@ -156,6 +158,15 @@ Name template placeholders: `%u` (unique identifier), `%Y` (year), `%m` (month),
 - Network options (headers, parameters, proxy, timeouts, HTTP version) apply to DASH manifest and
   segment requests as they do to FLV and HLS.
 
+### DRM Options
+
+```text
+      --key <KID:KEY>    DRM CENC decryption key (repeatable): 32-hex KID:KEY (UUID hyphens and 0x prefix allowed), *:KEY, or bare 32-hex KEY for DASH and HLS fMP4 streams
+      --key-file <FILE>  Path to a text file with DRM CENC decryption keys (one KID:KEY, *:KEY, or KEY per line; '#' and '//' comments ignored)
+```
+
+Keys loaded from `--key` override matching KIDs from `--key-file`. Native CENC decryption supports `cenc`, `cbcs`, `cens`, and `cbc1` on MPEG-DASH and HLS fMP4 streams; key acquisition from DRM license servers (Widevine/FairPlay/PlayReady CDMs) and MPEG-TS `SAMPLE-AES` are not supported.
+
 ### Other Protocol Options
 
 ```text
@@ -236,11 +247,23 @@ mesio --progress --dash-video-quality max-height=720 --dash-audio-lang en -d 30m
 
 DASH output is a fragmented MP4 (`.m4s`) that players and ffmpeg read directly. Its limitations:
 
-- DRM-protected (encrypted) streams are not supported.
+- DRM-protected streams require decryption keys via `--key` or `--key-file` (no built-in CDM license server acquisition).
 - Only fragmented MP4 segments are supported; WebM segments are not.
 - `SegmentTemplate` and `SegmentList` manifests are supported, live or finished. `SegmentBase`
   (one indexed file per Representation) is supported for finished presentations only.
 - Subtitle and text tracks are not recorded.
+
+### Download a DRM-Protected (CENC) Stream
+
+Decrypt a DASH or HLS fMP4 stream using `KID:KEY` pairs (repeatable) or a key file:
+
+```bash
+# Supply one or more KID:KEY pairs on the command line
+mesio --progress --key 101112131415161718191a1b1c1d1e1f:00112233445566778899aabbccddeeff https://example.com/manifest.mpd
+
+# Or load keys from a text file (one KID:KEY per line)
+mesio --progress --key-file keys.txt https://example.com/playlist.m3u8
+```
 
 ### Stopping a Recording
 

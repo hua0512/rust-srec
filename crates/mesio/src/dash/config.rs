@@ -14,6 +14,7 @@ use crate::config::{
     validate_segment_settings,
 };
 use crate::dash::manifest::{Clock, SystemClock};
+use crate::drm::DrmConfig;
 use crate::error::DownloadError;
 
 #[derive(Debug, Clone)]
@@ -36,6 +37,9 @@ pub struct DashConfig {
     /// Byte budgets shared by the selected tracks according to
     /// `budget_split`; identity policy and state bounds per track.
     pub engine: SegmentEngineConfig,
+    /// Optional CENC/DRM decryption configuration. When disabled (the default),
+    /// protected presentations are refused with [`DownloadError::Unsupported`].
+    pub drm: DrmConfig,
     /// Local clock; segment availability is computed from it plus the
     /// measured server offset. Replaceable for tests.
     pub clock: Arc<dyn Clock>,
@@ -54,6 +58,7 @@ impl Default for DashConfig {
             fetcher: SegmentFetcherConfig::default(),
             output: SegmentOutputConfig::default(),
             engine: SegmentEngineConfig::default(),
+            drm: DrmConfig::default(),
             clock: Arc::new(SystemClock),
         }
     }

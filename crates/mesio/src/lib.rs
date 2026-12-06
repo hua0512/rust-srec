@@ -21,6 +21,7 @@ pub(crate) mod codecs;
 pub(crate) mod config;
 pub mod dash;
 pub(crate) mod downloader;
+pub mod drm;
 pub(crate) mod error;
 pub mod flv;
 pub mod hls;

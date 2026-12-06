@@ -281,12 +281,20 @@ async fn bootstrap(args: CliArgs) -> Result<(), AppError> {
         .validate()
         .map_err(|err| AppError::InvalidInput(err.to_string()))?;
 
+    // DRM decryption configuration (shared across HLS and DASH)
+    let (drm_config, drm_key_count) = args.drm_config()?;
+    if drm_config.is_enabled() {
+        info!(key_count = drm_key_count, "DRM CENC decryption enabled");
+    }
+
     // DASH requests share the HTTP settings of FLV and HLS.
-    let dash_config = args.dash_config(download_config.clone())?;
+    let mut dash_config = args.dash_config(download_config.clone())?;
+    dash_config.drm = drm_config.clone();
 
     // Create HLS-specific configuration
     let mut hls_config = HlsConfig {
         base: download_config,
+        drm: drm_config,
         ..HlsConfig::default()
     };
     hls_config.scheduler.download_concurrency = args

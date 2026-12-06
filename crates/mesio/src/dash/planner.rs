@@ -1581,6 +1581,7 @@ fn segment_meta(
         timescale: segment.timescale,
         presentation_time_offset: representation.presentation_time_offset(),
         availability_start_time,
+        content_protection: representation.content_protection.clone(),
     }
 }
 

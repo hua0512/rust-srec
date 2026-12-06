@@ -8,13 +8,16 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use base64::Engine as _;
+use bytes::Bytes;
 use jiff::Timestamp;
+use mp4::cenc::{KeyId, PsshBox, parse_pssh_box};
 use roxmltree::{Document, Node, ParsingOptions};
 
 use super::error::ManifestError;
 use super::limits::{
-    MAX_ATTRIBUTE_BYTES, MAX_MPD_BYTES, MAX_PERIODS, MAX_REPRESENTATIONS, MAX_SEGMENT_URLS,
-    MAX_TIMELINE_ENTRIES, MAX_URL_BYTES,
+    MAX_ATTRIBUTE_BYTES, MAX_MPD_BYTES, MAX_PERIODS, MAX_PSSH_BASE64_BYTES, MAX_REPRESENTATIONS,
+    MAX_SEGMENT_URLS, MAX_TIMELINE_ENTRIES, MAX_URL_BYTES,
 };
 use super::resolve::PresentationType;
 use super::timeline::ByteRange;
@@ -99,6 +102,15 @@ pub(crate) struct RawPeriod {
     pub adaptation_sets: Vec<RawAdaptationSet>,
 }
 
+/// A `<ContentProtection>` descriptor (ISO/IEC 23009-1 §5.8.4.1 & ISO/IEC 23001-7).
+#[derive(Debug, Clone)]
+pub(crate) struct RawContentProtection {
+    pub scheme_id_uri: String,
+    pub value: Option<String>,
+    pub default_kid: Option<KeyId>,
+    pub pssh_boxes: Vec<PsshBox>,
+}
+
 /// Attributes and descriptors shared by `AdaptationSet` and `Representation`
 /// (ISO/IEC 23009-1 §5.3.7, `RepresentationBaseType`).
 #[derive(Debug, Default)]
@@ -108,6 +120,7 @@ pub(crate) struct RawCommon {
     pub height: Option<u32>,
     pub start_with_sap: Option<u8>,
     pub has_content_protection: bool,
+    pub content_protections: Vec<RawContentProtection>,
     pub essential_properties: Vec<String>,
 }
 
@@ -430,6 +443,7 @@ fn parse_common(node: Node<'_, '_>, element: &'static str) -> Result<RawCommon, 
         height: attr(node, element, "height", parse_u32)?,
         start_with_sap,
         has_content_protection: false,
+        content_protections: Vec::new(),
         essential_properties: Vec::new(),
     })
 }
@@ -440,7 +454,12 @@ fn parse_descriptor(
     name: &str,
 ) -> Result<(), ManifestError> {
     match name {
-        "ContentProtection" => common.has_content_protection = true,
+        "ContentProtection" => {
+            common.has_content_protection = true;
+            common
+                .content_protections
+                .push(parse_content_protection(node)?);
+        }
         "EssentialProperty" => common.essential_properties.push(required_text(
             node,
             "EssentialProperty",
@@ -450,6 +469,40 @@ fn parse_descriptor(
         _ => {}
     }
     Ok(())
+}
+
+fn parse_content_protection(node: Node<'_, '_>) -> Result<RawContentProtection, ManifestError> {
+    let scheme_id_uri = text_attr(node, "schemeIdUri", MAX_ATTRIBUTE_BYTES)?.unwrap_or_default();
+    let value = text_attr(node, "value", MAX_ATTRIBUTE_BYTES)?;
+    let default_kid = node
+        .attributes()
+        .find(|attr| attr.name().eq_ignore_ascii_case("default_KID"))
+        .and_then(|attr| crate::drm::parse_key_id(attr.value()).ok());
+    let mut pssh_boxes = Vec::new();
+    for child in node.children().filter(Node::is_element) {
+        if child.tag_name().name().eq_ignore_ascii_case("pssh")
+            && let Some(text) = child.text()
+        {
+            let trimmed = text.trim();
+            if !trimmed.is_empty() && trimmed.len() <= MAX_PSSH_BASE64_BYTES {
+                let compact: String = trimmed
+                    .chars()
+                    .filter(|c| !c.is_ascii_whitespace())
+                    .collect();
+                if let Ok(raw) = base64::engine::general_purpose::STANDARD.decode(&compact)
+                    && let Ok(parsed) = parse_pssh_box(&Bytes::from(raw))
+                {
+                    pssh_boxes.push(parsed);
+                }
+            }
+        }
+    }
+    Ok(RawContentProtection {
+        scheme_id_uri,
+        value,
+        default_kid,
+        pssh_boxes,
+    })
 }
 
 /// Collects MPD- and Period-level `EssentialProperty` / `SupplementalProperty`.

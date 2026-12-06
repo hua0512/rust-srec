@@ -156,10 +156,16 @@ MPD watcher. A muxer combines the tracks into one fragmented MP4 stream (one
 item per video segment with the audio that overlaps it) and emits it as
 `HlsData`, so DASH recordings are processed and written like HLS fMP4. Static
 and dynamic MPDs with `SegmentTemplate` or `SegmentList` addressing, and
-static MPDs with `SegmentBase` addressing, of unencrypted ISO BMFF content are
-supported. The Segment Index (`sidx`) of each `SegmentBase` Representation the
-track selection records is read when the MPD is fetched. DRM, WebM and live
-`SegmentBase` are rejected with `DownloadError::Unsupported`.
+static MPDs with `SegmentBase` addressing, of ISO BMFF content are supported.
+The Segment Index (`sidx`) of each `SegmentBase` Representation the track
+selection records is read when the MPD is fetched. Common Encryption
+(ISO/IEC 23001-7: `cenc`, `cbc1`, `cens`, `cbcs`) streams on MPEG-DASH and
+HLS fMP4 are decrypted natively when `MesioConfig::with_drm` (or `hls.drm` /
+`dash.drm`) configures a `drm::DrmConfig` with static keys (`StaticKeyProvider`)
+or a custom async `drm::KeyProvider`; without a configured key provider,
+protected streams are rejected with `DownloadError::Unsupported`. MPEG-TS
+`SAMPLE-AES`, WebM and live `SegmentBase` are rejected with
+`DownloadError::Unsupported`.
 
 FLV uses a streaming byte forwarder into the FLV decoder. All protocols expose
 the same session and event contract.

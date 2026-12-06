@@ -64,3 +64,7 @@ pub const MAX_ATTRIBUTE_BYTES: usize = 4 * 1024;
 /// inherited strings, resolved BaseURLs and compiled templates). A typical
 /// MPD needs a few tens of kilobytes.
 pub const MAX_RESOLVED_BYTES: usize = 64 * 1024 * 1024;
+
+/// Upper bound on a single `<cenc:pssh>` base64 text payload. Real PSSH boxes
+/// are a few hundred bytes to a few kilobytes.
+pub const MAX_PSSH_BASE64_BYTES: usize = 64 * 1024;

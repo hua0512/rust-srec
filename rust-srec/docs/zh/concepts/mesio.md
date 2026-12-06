@@ -83,7 +83,7 @@ Mesio 支持录制 MPEG-DASH（`.mpd`）流，涵盖直播和已结束的点播�
 
 限制：
 
-- 不支持 DRM 加密流和 WebM 媒体。支持使用 `SegmentTemplate` 或 `SegmentList` 的清单，以及使用 `SegmentBase` 的已结束节目；使用 `SegmentBase` 的直播清单会被拒绝。开录时就被拒绝的直播在本场结束前不会重复尝试：主播卡片会显示该错误，下一场直播照常录制。
+- DRM 加密流需在 Mesio 引擎的 **DRM** 标签页配置解密密钥（未配置时会作为不支持的流被拒绝）；不支持 WebM 媒体。支持使用 `SegmentTemplate` 或 `SegmentList` 的清单，以及使用 `SegmentBase` 的已结束节目；使用 `SegmentBase` 的直播清单会被拒绝。开录时就被拒绝的直播在本场结束前不会重复尝试：主播卡片会显示该错误，下一场直播照常录制。
 - 不录制字幕及其他文本轨道。
 - 轨道仅从开录时所在的 Period 中选取：在后续 Period 中才新出现的轨道类型不会被加入。
 - 网页播放器无法播放 DASH 流，会提示格式不受支持；录制生成的文件则是普通的 MP4 文件。
@@ -117,6 +117,7 @@ Mesio 专属的处理选项详见[录制引擎](./engines.md)：
 - [原始数据模式](./engines.md#_3-原始数据模式-raw-data-mode)：不做包解析，直接将流字节写入磁盘，以降低 CPU 与内存开销。
 - [HLS 一致性修复](./engines.md#_4-hls-一致性修复-mesio-独占)：在写入前保护分段结构，并在不连续标记或关键的流参数变化处自动轮换输出文件。
 - [MPEG-DASH 录制](./engines.md#mpeg-dash)：录制 DASH 流，并将分开传输的视频和音频合并为一个文件。
+- [DRM 解密](./engines.md#drm)：使用你提供的密钥原生解密采用通用加密（`cenc`、`cbcs`、`cens`、`cbc1`）的 DASH 和 HLS fMP4 流。
 
 > [!NOTE]
 > 完整的引擎设计文档随源码一并维护，见 [`crates/mesio/docs/HLS_ENGINE_ARCHITECTURE.md`](https://github.com/hua0512/rust-srec/blob/main/crates/mesio/docs/HLS_ENGINE_ARCHITECTURE.md)。

@@ -4,10 +4,12 @@
 //! the configuration structures used by the mesio crate for HLS, DASH and
 //! FLV protocol handling.
 
+use std::path::Path;
 use std::str::FromStr;
 use std::time::Duration;
 
 use mesio::dash::{AudioSelection, DashConfig, LiveStartPolicy, VideoSelection};
+use mesio::drm::{DrmConfig, StaticKeyProvider};
 use mesio::flv::FlvConfig;
 use mesio::hls::HlsConfig;
 use mesio::{DownloadError, DownloaderConfig, GapSkipStrategy, HttpVersionPreference};
@@ -61,13 +63,41 @@ pub fn apply_flv_fix_config(opts: &MesioFlvFixConfig, cfg: &mut flv_fix::FlvPipe
 /// Build HLS configuration from rust-srec `DownloadConfig`.
 ///
 /// Maps headers, cookies, and proxy settings from the download configuration
-/// to `mesio::HlsConfig` and applies persisted `MesioEngineConfig.hls`
-/// overrides.
-pub fn build_hls_config(config: &DownloadConfig, engine_config: &MesioEngineConfig) -> HlsConfig {
+/// to `mesio::HlsConfig`, applies persisted `MesioEngineConfig.hls`
+/// overrides, and attaches any configured CENC DRM keys.
+pub fn build_hls_config(
+    config: &DownloadConfig,
+    engine_config: &MesioEngineConfig,
+) -> Result<HlsConfig, DownloadError> {
     let mut hls = HlsConfig::default();
     apply_network(&mut hls.base, config);
     apply_hls_engine_overrides(&mut hls, engine_config);
-    hls
+    hls.drm = build_drm_config(engine_config)?;
+    Ok(hls)
+}
+
+/// Build DRM CENC configuration from `MesioEngineConfig.drm`.
+///
+/// Keys in `drm.key_file` are loaded first; inline `drm.keys` entries override
+/// matching KIDs from the file.
+pub fn build_drm_config(engine_config: &MesioEngineConfig) -> Result<DrmConfig, DownloadError> {
+    let Some(ref drm) = engine_config.drm else {
+        return Ok(DrmConfig::disabled());
+    };
+    let mut provider = if let Some(path) = drm
+        .key_file
+        .as_deref()
+        .map(str::trim)
+        .filter(|path| !path.is_empty())
+    {
+        StaticKeyProvider::from_key_file(Path::new(path))?
+    } else {
+        StaticKeyProvider::new()
+    };
+    for spec in &drm.keys {
+        provider.add_key_spec(spec)?;
+    }
+    Ok(DrmConfig::with_static_keys(provider))
 }
 
 fn apply_hls_engine_overrides(hls: &mut HlsConfig, engine_config: &MesioEngineConfig) {
@@ -309,6 +339,7 @@ pub fn build_dash_config(
         apply_dash_engine_overrides(&mut dash, cfg);
     }
 
+    dash.drm = build_drm_config(engine_config)?;
     dash.validate()?;
     Ok(dash)
 }
@@ -506,7 +537,7 @@ mod tests {
         )
         .unwrap();
 
-        let hls_config = build_hls_config(&config, &engine_config);
+        let hls_config = build_hls_config(&config, &engine_config).unwrap();
         assert_eq!(hls_config.scheduler.download_concurrency, 9);
         assert_eq!(hls_config.scheduler.processed_segment_buffer_multiplier, 2);
 
@@ -585,7 +616,7 @@ mod tests {
             }"#,
         )
         .unwrap();
-        let legacy_hls = build_hls_config(&config, &legacy);
+        let legacy_hls = build_hls_config(&config, &legacy).unwrap();
         assert!(matches!(
             legacy_hls.playlist.variant_selection_policy,
             mesio::hls::HlsVariantSelectionPolicy::HighestBitrate
@@ -625,7 +656,7 @@ mod tests {
         assert_eq!(dash.base.proxy, config.proxy);
 
         // HLS and FLV builders share `apply_network` for headers, cookies and proxy.
-        let hls = build_hls_config(&config, &MesioEngineConfig::default());
+        let hls = build_hls_config(&config, &MesioEngineConfig::default()).unwrap();
         let flv = build_flv_config(&config, &MesioEngineConfig::default());
         for base in [&hls.base, &flv.base] {
             assert_eq!(
@@ -798,5 +829,79 @@ mod tests {
         assert_eq!(ours.max_segment_retries, engine.fetcher.max_segment_retries);
         assert_eq!(engine.live_start, LiveStartPolicy::PresentationDelay(None));
         assert_eq!(ours.live_start, MesioDashLiveStart::Auto);
+    }
+
+    #[tokio::test]
+    async fn build_hls_and_dash_configs_wire_drm_keys_with_inline_override() {
+        use mesio::drm::KeyRequest;
+        use srec_core::domain::engine_config::MesioDrmConfig;
+
+        let config = create_test_download_config();
+        let dir = tempfile::tempdir().unwrap();
+        let key_file = dir.path().join("keys.txt");
+        std::fs::write(
+            &key_file,
+            "00112233445566778899aabbccddeeff:11111111111111111111111111111111\n*:22222222222222222222222222222222\n",
+        )
+        .unwrap();
+
+        let engine_config = MesioEngineConfig {
+            drm: Some(MesioDrmConfig {
+                keys: vec![
+                    "00112233-4455-6677-8899-aabbccddeeff:33333333333333333333333333333333"
+                        .to_owned(),
+                ],
+                key_file: Some(key_file.to_string_lossy().into_owned()),
+            }),
+            ..MesioEngineConfig::default()
+        };
+
+        let hls = build_hls_config(&config, &engine_config).unwrap();
+        let dash = build_dash_config(&config, &engine_config).unwrap();
+        assert!(hls.drm.is_enabled());
+        assert!(dash.drm.is_enabled());
+
+        let req = |kid| KeyRequest {
+            kid,
+            scheme: None,
+            pssh_boxes: Vec::new(),
+            key_uri: None,
+            key_format: None,
+        };
+        for provider in [
+            hls.drm.key_provider.unwrap(),
+            dash.drm.key_provider.unwrap(),
+        ] {
+            assert_eq!(
+                provider
+                    .resolve_key(&req([
+                        0x00, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xaa, 0xbb,
+                        0xcc, 0xdd, 0xee, 0xff,
+                    ]))
+                    .await
+                    .unwrap(),
+                Some([0x33; 16])
+            );
+            assert_eq!(
+                provider.resolve_key(&req([0xaa; 16])).await.unwrap(),
+                Some([0x22; 16])
+            );
+        }
+
+        let bad_engine = MesioEngineConfig {
+            drm: Some(MesioDrmConfig {
+                keys: vec!["not-a-valid-key".to_owned()],
+                key_file: None,
+            }),
+            ..MesioEngineConfig::default()
+        };
+        assert!(matches!(
+            build_hls_config(&config, &bad_engine),
+            Err(DownloadError::Configuration { .. })
+        ));
+        assert!(matches!(
+            build_dash_config(&config, &bad_engine),
+            Err(DownloadError::Configuration { .. })
+        ));
     }
 }

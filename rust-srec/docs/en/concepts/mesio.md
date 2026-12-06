@@ -83,7 +83,7 @@ A recording starts a new file when the presentation moves to a new Period (for e
 
 Limitations:
 
-- DRM-protected (encrypted) streams and WebM media are refused. Manifests using `SegmentTemplate` or `SegmentList` are supported, and so are finished presentations using `SegmentBase`; a live manifest using `SegmentBase` is refused. A broadcast refused when its recording starts is not tried again until it ends: the streamer shows the error, and its next broadcast is recorded as usual.
+- DRM-protected streams require decryption keys configured on the Mesio engine's **DRM** tab (otherwise they are refused as unsupported); WebM media is refused. Manifests using `SegmentTemplate` or `SegmentList` are supported, and so are finished presentations using `SegmentBase`; a live manifest using `SegmentBase` is refused. A broadcast refused when its recording starts is not tried again until it ends: the streamer shows the error, and its next broadcast is recorded as usual.
 - Subtitles and other text tracks are not recorded.
 - Tracks are chosen from the Period where recording starts: a track kind that only appears in a later Period is not added.
 - The web player cannot play DASH streams; it reports the format as unsupported. Recorded files are ordinary MP4 files.
@@ -117,6 +117,7 @@ Mesio-specific processing options are documented on the [Engines](./engines.md) 
 - [Raw Data Mode](./engines.md#_3-raw-data-mode) — write stream bytes directly to disk without packet parsing to reduce CPU and memory use.
 - [HLS Consistency Fix](./engines.md#_4-hls-consistency-fix-mesio-exclusive) — guard segment structure and rotate output at discontinuities or meaningful stream changes before writing.
 - [MPEG-DASH recording](./engines.md#mpeg-dash) — record DASH streams with separately delivered video and audio merged into one file.
+- [DRM decryption](./engines.md#drm) — decrypt Common Encryption (`cenc`, `cbcs`, `cens`, `cbc1`) DASH and HLS fMP4 streams with keys you supply.
 
 > [!NOTE]
 > The full engine design lives alongside the source at [`crates/mesio/docs/HLS_ENGINE_ARCHITECTURE.md`](https://github.com/hua0512/rust-srec/blob/main/crates/mesio/docs/HLS_ENGINE_ARCHITECTURE.md).

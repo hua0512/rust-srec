@@ -96,7 +96,7 @@ Mesio 的 HLS 调度器（Reactor）与 HLS 修复流水线各司其职：
 
 ## MPEG-DASH 录制（Mesio 独占） {#mpeg-dash}
 
-Mesio 可以录制 MPEG-DASH（`.mpd`）流，包括直播流和已结束的点播流。DASH 通常分开传输视频和音频，Mesio 会将它们合并为一个分片 MP4 文件。不支持 DRM 加密流、WebM 媒体以及使用 `SegmentBase` 的直播清单，也不会录制字幕。详见 [DASH 引擎的工作方式](./mesio.md#mpeg-dash-engine)。
+Mesio 可以录制 MPEG-DASH（`.mpd`）流，包括直播流和已结束的点播流。DASH 通常分开传输视频和音频，Mesio 会将它们合并为一个分片 MP4 文件。采用通用加密（CENC）的 DRM 流可在 **DRM** 标签页配置密钥后解密录制（参见 [DRM 解密](#drm)）；不支持 WebM 媒体和使用 `SegmentBase` 的直播清单，也不会录制字幕。详见 [DASH 引擎的工作方式](./mesio.md#mpeg-dash-engine)。
 
 **修复 DASH 流**（`fix_dash`，默认开启）会对合并后的输出应用与 HLS 相同的一致性修复：在出现不兼容的流变化时切分新文件，并执行文件大小与时长限制。
 
@@ -120,6 +120,25 @@ Mesio 可以录制 MPEG-DASH（`.mpd`）流，包括直播流和已结束的点�
 数量和超时时间必须为正数，重试次数与直播起点延迟允许设为 `0`。如果传入引擎无法使用的设置，录制会因配置错误而失败。在模板的[引擎覆盖](../reference/configuration-overrides.md#engines-override-仅模板层)中，每项 DASH 设置均可选择沿用引擎设置（省略该字段）、恢复默认值（`null`）或填写自定义值；保存 `"dash": null` 会将所有 DASH 设置重置为默认值。如果模板与引擎设置合并后既不录制视频也不录制音频，模板将无法保存。
 
 当平台提供多种格式而你希望优先使用 DASH 时，请在主播或模板的 **首选格式** 中添加 `dash`。部分平台（例如 [TikTok](../platforms/tiktok.md)）仅在明确请求时才会使用 DASH 流：只有当 `dash` 排在 **首选格式** 第一位时才会使用，且不受画质和 CDN 偏好影响。
+
+## DRM 解密（Mesio 独占） {#drm}
+
+配置解密密钥后，Mesio 可以原生解密采用 ISO/IEC 23001-7 通用加密（`cenc`、`cbcs`、`cens`、`cbc1`）的 MPEG-DASH 和 HLS fMP4 流。解密后的输出为标准未加密的分片 MP4，可正常配合 HLS / DASH 一致性修复、无损分段与后处理使用。
+
+相关设置位于 Mesio 引擎的 **DRM** 标签页，保存在引擎配置的 `drm` 对象中，同时作用于 DASH 和 HLS 下载。
+
+| 设置 | JSON 字段 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| 解密密钥 | `drm.keys` | 无 | 密钥列表，支持 `KID:KEY`（各为 32 位十六进制，允许 UUID 连字符与 `0x` 前缀）、`*:KEY` 或单个 32 位十六进制 `KEY`。若与 `drm.key_file` 中的 KID 相同，优先使用此处配置。 |
+| 密钥文件 | `drm.key_file` | 无 | UTF-8 文本文件路径，每行一条 `KID:KEY`、`*:KEY` 或 `KEY`；空行以及 `#`、`//` 注释会被忽略。 |
+
+在模板的[引擎覆盖](../reference/configuration-overrides.md#engines-override-仅模板层)中，**解密密钥** 和 **密钥文件** 可以继承引擎设置、恢复默认（`null`）或填写自定义值；保存 `"drm": null` 会清除所有 DRM 设置。
+
+限制：
+
+- 需要由你自行提供内容解密密钥；Mesio 不内置 Widevine、FairPlay 或 PlayReady CDM，无法向 DRM 许可证服务器请求密钥。
+- 未配置密钥时，DRM 加密流仍会被作为不支持的流拒绝；已配置密钥但找不到轨道对应的 KID 时，录制会因解密错误而失败。
+- 不支持 HLS MPEG-TS 的 `SAMPLE-AES` 加密，仅支持解密 fMP4 CENC 流。
 
 ## 无损分段 {#lossless-cutting}
 

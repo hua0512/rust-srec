@@ -1122,6 +1122,7 @@ export function SettingList({
       <div className="space-y-2">
         <OverrideLabel labelId={labelId} label={label} />
         {editor}
+        <FieldError name={name} />
         <OverrideDescription>{description}</OverrideDescription>
       </div>
     );
@@ -1156,6 +1157,7 @@ export function SettingList({
         </SelectItem>
       </StateSelect>
       {mode === 'custom' && editor}
+      <FieldError name={name} />
       <OverrideDescription>{description}</OverrideDescription>
     </div>
   );

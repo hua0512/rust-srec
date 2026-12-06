@@ -1,7 +1,7 @@
 //! MPEG-DASH Media Presentation Description (ISO/IEC 23009-1): parsing,
 //! resolution and segment availability.
 //!
-//! [`Manifest::parse`] turns an MPD body into a resolved presentation: Period
+//! [`Manifest::parse_with_options`] turns an MPD body into a resolved presentation: Period
 //! timing is derived, attributes and segment information are inherited from
 //! Period to AdaptationSet to Representation, and BaseURLs are resolved. Each
 //! [`Representation`] then answers which segments are available at a given
@@ -36,7 +36,8 @@ pub use error::{ManifestError, UnsupportedFeature};
 pub use index::{SegmentIndexLocation, Subsegment, SubsegmentIndex};
 pub use limits::MAX_MPD_BYTES;
 pub use resolve::{
-    ContentType, Manifest, Period, PresentationType, RejectedContent, Representation,
+    ContentProtectionInfo, ContentType, Manifest, ParseOptions, Period, PresentationType,
+    RejectedContent, Representation,
 };
 pub(crate) use timeline::NANOS_PER_SEC;
 pub use timeline::{AddressingKind, ByteRange, Segment, SegmentWindow};

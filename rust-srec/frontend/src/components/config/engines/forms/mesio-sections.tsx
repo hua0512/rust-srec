@@ -30,12 +30,12 @@ export interface MesioSectionSpec extends SectionSpec {
   requiresFix?: boolean;
 }
 
-export type Protocol = 'flv' | 'hls' | 'dash';
+export type Protocol = 'flv' | 'hls' | 'dash' | 'drm';
 
 export interface ProtocolSpec {
   id: Protocol;
   name: string;
-  fix: FieldSpec & { kind: 'switch' };
+  fix?: FieldSpec & { kind: 'switch' };
   /** The settings most recordings need, always shown. */
   essentials: MesioSectionSpec;
   /** The rest, folded away. */
@@ -815,12 +815,46 @@ const DASH: ProtocolSpec = {
   ],
 };
 
-export const MESIO_PROTOCOLS: readonly ProtocolSpec[] = [FLV, HLS, DASH];
+// --- DRM ---
 
-/** Every field of a protocol, its fixing switch included. */
+const DRM: ProtocolSpec = {
+  id: 'drm',
+  name: 'DRM',
+  essentials: {
+    id: 'drm-decryption',
+    label: msg`Common Encryption (CENC)`,
+    description: msg`Decrypts MPEG-DASH and HLS fMP4 streams using keys you provide. Applies to both DASH and HLS downloads.`,
+    icon: KeyRound,
+    fields: [
+      {
+        kind: 'list',
+        path: 'drm.keys',
+        label: msg`Decryption Keys`,
+        description: msg`One key per entry in KID:KEY format (32-character hex each), *:KEY, or bare 32-character hex KEY. Overrides matching KIDs from the key file.`,
+        fallback: [],
+        placeholder: msg`KID:KEY (32-character hex each)`,
+      },
+      {
+        kind: 'text',
+        path: 'drm.key_file',
+        label: msg`Key File`,
+        description: msg`Path to a text file with one KID:KEY or KEY per line. Blank lines and # or // comments are ignored.`,
+        fallback: '',
+        fallbackLabel: msg`None`,
+        placeholder: msg`e.g. /path/to/keys.txt`,
+        pathPicker: 'file',
+      },
+    ],
+  },
+  advanced: [],
+};
+
+export const MESIO_PROTOCOLS: readonly ProtocolSpec[] = [FLV, HLS, DASH, DRM];
+
+/** Every field of a protocol, its fixing switch included when it has one. */
 export function protocolFields(protocol: ProtocolSpec): FieldSpec[] {
   return [
-    protocol.fix,
+    ...(protocol.fix ? [protocol.fix] : []),
     ...protocol.essentials.fields,
     ...protocol.advanced.flatMap((section) => section.fields),
   ];

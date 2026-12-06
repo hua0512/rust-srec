@@ -445,6 +445,15 @@ pub struct MesioConfig {
     pub dash: DashConfig,
 }
 
+impl MesioConfig {
+    /// Apply a shared [`crate::drm::DrmConfig`] to both HLS and DASH.
+    pub fn with_drm(mut self, drm: crate::drm::DrmConfig) -> Self {
+        self.hls.drm = drm.clone();
+        self.dash.drm = drm;
+        self
+    }
+}
+
 #[derive(Default)]
 struct CachedClientPools {
     flv: Option<Arc<ClientPool>>,

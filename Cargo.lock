@@ -3923,6 +3923,7 @@ version = "0.8.1"
 dependencies = [
  "aes",
  "axum",
+ "base64 0.23.1",
  "bytes",
  "cbc",
  "cipher",
@@ -4052,8 +4053,10 @@ dependencies = [
 name = "mp4"
 version = "0.1.1"
 dependencies = [
+ "aes",
  "av1",
  "bytes",
+ "cipher",
  "criterion",
  "h264",
  "h265",

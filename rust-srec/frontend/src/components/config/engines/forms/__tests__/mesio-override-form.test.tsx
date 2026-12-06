@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -333,6 +333,60 @@ describe('Mesio engine settings', () => {
     expect(
       screen.getByRole('spinbutton', { name: 'Backward Jump Threshold (ms)' }),
     ).toBeDisabled();
+  });
+
+  it('edits DRM decryption keys and key file and surfaces validation errors', async () => {
+    let form!: UseFormReturn<Values>;
+    function Harness() {
+      form = useForm<Values>({
+        resolver: zodResolver(
+          z.object({ config: MesioConfigSchema.optional() }),
+        ) as never,
+        defaultValues: { config: MesioConfigSchema.parse({}) },
+      });
+      return (
+        <Form {...form}>
+          <MesioForm />
+        </Form>
+      );
+    }
+    renderWithProviders(<Harness />);
+    openTab(/^DRM/);
+
+    const keyInput = screen.getByPlaceholderText(
+      'KID:KEY (32-character hex each)',
+    );
+    const addButton = screen.getByRole('button', { name: 'Add item' });
+
+    fireEvent.change(keyInput, { target: { value: 'invalid-key' } });
+    fireEvent.click(addButton);
+    expect(await form.trigger()).toBe(false);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove invalid-key' }));
+    const validKey =
+      '00112233445566778899aabbccddeeff:11223344556677889900aabbccddeeff';
+    fireEvent.change(keyInput, { target: { value: validKey } });
+    fireEvent.click(addButton);
+    fireEvent.change(screen.getByLabelText('Key File'), {
+      target: { value: '/etc/srec/keys.txt' },
+    });
+
+    expect(await form.trigger()).toBe(true);
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(
+      JSON.parse(
+        JSON.stringify(MesioConfigSchema.parse(form.getValues('config'))),
+      ),
+    ).toEqual({
+      drm: {
+        keys: [validKey],
+        key_file: '/etc/srec/keys.txt',
+      },
+    });
+    expect(
+      screen.getByRole('tab', { name: /^DRM\s*2 changed$/ }),
+    ).toBeInTheDocument();
   });
 });
 
