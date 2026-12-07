@@ -141,7 +141,7 @@ msgid "{0, plural, one {# chat file} other {# chat files}}"
 msgstr "{0, plural, other {# 个弹幕文件}}"
 
 #. placeholder {0}: componentSummary.failing.length
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:725
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:574
 msgid "{0, plural, one {# component needs attention} other {# components need attention}}"
 msgstr "{0, plural, other {# 项组件需要关注}}"
 
@@ -173,7 +173,7 @@ msgstr "{0, plural, other {# 个文件失败}}"
 #. placeholder {0}: session.output_count
 #. placeholder {0}: upload.filesTotal
 #: src/components/streamers/card/upload-indicator.tsx:84
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1683
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1568
 msgid "{0, plural, one {# file} other {# files}}"
 msgstr "{0, plural, other {# 个文件}}"
 
@@ -235,7 +235,7 @@ msgid "{0, plural, one {# step} other {# steps}}"
 msgstr "{0, plural, other {# 步}}"
 
 #. placeholder {0}: summary.total
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1296
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1181
 msgid "{0, plural, one {# streamer total} other {# streamers total}}"
 msgstr "{0, plural, other {共 # 位主播}}"
 
@@ -291,7 +291,7 @@ msgid "{0, plural, one {file} other {files}}"
 msgstr "{0, plural, other {个文件}}"
 
 #. placeholder {0}: result.count
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:658
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:507
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:255
 msgid "{0, plural, one {Retried # pipeline} other {Retried # pipelines}}"
 msgstr "{0, plural, other {已重试 # 个处理任务}}"
@@ -329,7 +329,7 @@ msgid "{0} combined recipes"
 msgstr "已组合 {0} 个配方"
 
 #. placeholder {0}: formatCompactNumber(session.danmu_count, i18n.locale)
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1679
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1564
 msgid "{0} danmaku"
 msgstr "{0} 弹幕"
 
@@ -344,7 +344,7 @@ msgid "{0} fps"
 msgstr "{0} 帧/秒"
 
 #. placeholder {0}: freeParts.unit
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1379
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1264
 msgid "{0} free"
 msgstr "{0} 剩余"
 
@@ -392,13 +392,13 @@ msgstr "{0}/{1, plural, other {# 个步骤}}"
 
 #. placeholder {0}: componentSummary.healthy
 #. placeholder {1}: componentSummary.total
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:740
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:589
 msgid "{0}/{1} components"
 msgstr "{0}/{1} 组件"
 
 #. placeholder {0}: usedPercent.toFixed(0)
 #. placeholder {1}: formatLocalizedDuration(roundedRunwaySecs, i18n.locale)
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1478
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1363
 msgid "{0}% · ~{1} left"
 msgstr "{0}% · 约可录 {1}"
 
@@ -408,11 +408,11 @@ msgstr "{0}% · 约可录 {1}"
 msgid "{0}h {1}m"
 msgstr "{0}小时{1}分"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1133
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1031
 msgid "{activeCount, plural, one {# active download} other {# active downloads}}"
 msgstr "{activeCount, plural, other {# 路下载中}}"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1155
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:922
 msgid "{activeUploads, plural, one {# active upload} other {# active uploads}}"
 msgstr "{activeUploads, plural, other {# 个上传中}}"
 
@@ -420,7 +420,7 @@ msgstr "{activeUploads, plural, other {# 个上传中}}"
 msgid "{attempts, plural, one {up to # try} other {up to # tries}}"
 msgstr "{attempts, plural, other {最多尝试 # 次}}"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1290
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1175
 msgid "{attentionCount, plural, one {# needs attention} other {# need attention}}"
 msgstr "{attentionCount, plural, other {# 位需要关注}}"
 
@@ -445,9 +445,9 @@ msgstr "{charCount} / {MIN_CLOUD_BACKUP_PASSPHRASE_CHARS}+ 字符"
 msgid "{chat} chat · {gift} gift"
 msgstr "{chat} 条弹幕 · {gift} 个礼物"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1621
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1627
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1630
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1506
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1512
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1515
 msgid "{completed} completed"
 msgstr "{completed} 已完成"
 
@@ -517,7 +517,7 @@ msgstr "{count} 项已覆盖"
 msgid "{count} patterns"
 msgstr "{count} 条规则"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:269
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:255
 msgid "{displayName} Configuration"
 msgstr "{displayName} 配置"
 
@@ -567,7 +567,7 @@ msgstr "{linesTotal, plural, other {# 行}}"
 msgid "{maps} stream maps"
 msgstr "{maps} 个流映射"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:979
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:828
 msgid "{monitoredStreamerCount, plural, one {Monitoring # streamer for live streams} other {Monitoring # streamers for live streams}}"
 msgstr "{monitoredStreamerCount, plural, other {正在监控 # 位主播，开播后将自动开始录制}}"
 
@@ -612,7 +612,7 @@ msgstr "{pct}% 屏高"
 msgid "{pending, plural, one {# queued upload} other {# queued uploads}}"
 msgstr "{pending, plural, other {# 个上传排队中}}"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1625
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1510
 msgid "{pending} pending · {completed} completed"
 msgstr "{pending} 待处理 · {completed} 已完成"
 
@@ -620,7 +620,7 @@ msgstr "{pending} 待处理 · {completed} 已完成"
 msgid "{pending} queued"
 msgstr "{pending} 个排队中"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1619
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1504
 msgid "{processing} processing · {pending} pending"
 msgstr "{processing} 处理中 · {pending} 待处理"
 
@@ -628,8 +628,8 @@ msgstr "{processing} 处理中 · {pending} 待处理"
 msgid "{queued} jobs queued"
 msgstr "{queued} 个任务排队中"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1061
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1140
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:972
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1038
 msgid "{queuedCount} queued"
 msgstr "{queuedCount} 排队"
 
@@ -1105,7 +1105,7 @@ msgstr "需要处理"
 msgid "Actions"
 msgstr "操作"
 
-#: src/components/config/license/license-panel.tsx:656
+#: src/components/config/license/license-panel.tsx:658
 msgid "Activate license"
 msgstr "激活许可证"
 
@@ -1121,12 +1121,12 @@ msgctxt "downloads"
 msgid "Active"
 msgstr "进行中"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1065
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:976
 msgctxt "kpi-status"
 msgid "Active"
 msgstr "活跃"
 
-#: src/components/config/license/license-panel.tsx:105
+#: src/components/config/license/license-panel.tsx:107
 msgctxt "license-status"
 msgid "Active"
 msgstr "有效"
@@ -1139,7 +1139,7 @@ msgstr "生效日期"
 msgid "Active Download"
 msgstr "正在录制"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:913
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:762
 msgid "Active Recordings"
 msgstr "正在录制"
 
@@ -1191,7 +1191,7 @@ msgstr "添加一个流以开始观看会话。"
 msgid "Add a streamer"
 msgstr "添加主播"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1304
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1189
 msgid "Add a streamer to start"
 msgstr "添加主播开始录制"
 
@@ -1214,7 +1214,7 @@ msgstr "添加 aliyunpan 参数"
 msgid "Add an action to run it here."
 msgstr "添加一个操作，让它在这里运行。"
 
-#: src/components/config/templates/tabs/platform-overrides-tab.tsx:160
+#: src/components/config/templates/tabs/platform-overrides-tab.tsx:170
 msgid "Add an override to customize behavior for specific platforms."
 msgstr "添加覆盖项以自定义特定平台的行为。"
 
@@ -1324,7 +1324,7 @@ msgid "Add one with its cookies or tokens to record signed in."
 msgstr "粘贴账号的 Cookie 或令牌来添加账号，即可登录录制。"
 
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:94
-#: src/components/config/templates/tabs/platform-overrides-tab.tsx:124
+#: src/components/config/templates/tabs/platform-overrides-tab.tsx:134
 msgid "Add Override"
 msgstr "添加覆盖项"
 
@@ -1369,7 +1369,7 @@ msgstr "添加流"
 msgid "Add stream room and Web UI quick-open links below cards."
 msgstr "在卡片底部添加直播间与 Web 界面快捷跳转按钮。"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:992
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:841
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:695
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:714
 msgid "Add Streamer"
@@ -1672,7 +1672,7 @@ msgstr "AMF HEVC"
 msgid "An encryption key already exists for this account"
 msgstr "该账号已存在云端加密密钥"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:302
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:304
 msgid "An explicit Device ID overrides the acf_did cookie and selected source. Server registration requires an additional request and is reused by this extractor."
 msgstr "指定的设备 ID 优先于 acf_did Cookie 和所选来源。服务端注册需要额外请求，同一提取器会复用注册结果。"
 
@@ -1680,11 +1680,11 @@ msgstr "指定的设备 ID 优先于 acf_did Cookie 和所选来源。服务端�
 msgid "An unexpected error occurred"
 msgstr "发生意外错误"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:97
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:99
 msgid "Android App"
 msgstr "Android App"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:237
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:239
 msgid "Android Version"
 msgstr "Android 版本"
 
@@ -1752,19 +1752,19 @@ msgstr "API 密钥"
 msgid "API protocol to use for live stream extraction. WUP is the standard protocol for the PC app. Note that WUP and MP only work with numeric room IDs."
 msgstr "用于直播流提取的 API 协议。WUP 是 PC 客户端的标准协议。请注意，WUP 和 MP 仅适用于数字房间 ID。"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:344
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:346
 msgid "API Request Retries"
 msgstr "API 请求重试次数"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:177
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:179
 msgid "App CDN examples: hw, tct, hs, ws. Legacy -h5 suffixes are accepted."
 msgstr "App CDN 示例：hw、tct、hs、ws。兼容旧的 -h5 后缀。"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:220
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:222
 msgid "App Device"
 msgstr "App 设备"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:223
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:225
 msgid "App requests share one device identity across retries. The user agent follows the model and Android version."
 msgstr "App 重试请求使用同一设备身份，User-Agent 根据机型和 Android 版本生成。"
 
@@ -1772,7 +1772,7 @@ msgstr "App 重试请求使用同一设备身份，User-Agent 根据机型和 An
 msgid "App Token"
 msgstr "应用令牌"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:105
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:107
 msgid "App uses anonymous playback. Web is retained for compatibility. Audio only always uses Web."
 msgstr "App 使用匿名播放。Web 为兼容旧配置而保留。仅音频始终使用 Web。"
 
@@ -1911,12 +1911,12 @@ msgstr "只有程序模式才能设置参数"
 msgid "Artist"
 msgstr "艺术家"
 
-#: src/components/config/license/license-panel.tsx:838
+#: src/components/config/license/license-panel.tsx:840
 msgctxt "license-network-route"
 msgid "Asia"
 msgstr "亚洲"
 
-#: src/components/config/license/license-panel.tsx:830
+#: src/components/config/license/license-panel.tsx:832
 msgid "Asia route is not available yet"
 msgstr "亚洲线路暂未开放"
 
@@ -1998,7 +1998,7 @@ msgstr "尝试次数（含首次运行）"
 msgid "Attempts to get origin quality by replacing the audio stream. May result in audio-only streams if it fails."
 msgstr "尝试通过替换音频流获取原画质量。如果失败，可能会导致仅有音频。"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1221
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1106
 msgctxt "kpi-status"
 msgid "Attention"
 msgstr "需关注"
@@ -2093,7 +2093,7 @@ msgstr "请使用下方链接在浏览器中完成授权，然后返回此处确
 msgid "Auto"
 msgstr "自动"
 
-#: src/components/config/license/license-panel.tsx:809
+#: src/components/config/license/license-panel.tsx:811
 msgctxt "license-network-route"
 msgid "Auto"
 msgstr "自动"
@@ -2199,7 +2199,7 @@ msgid "Avg / min"
 msgstr "平均/分钟"
 
 #. placeholder {0}: formatLocalizedDuration( stats.avg_duration_secs, i18n.locale, )
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1633
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1518
 msgid "Avg. {0}"
 msgstr "平均耗时 {0}"
 
@@ -2211,9 +2211,9 @@ msgstr "平均时长"
 msgid "Awaiting first check"
 msgstr "等待首次检查"
 
-#: src/components/config/platforms/platform-editor.tsx:230
-#: src/components/config/templates/template-editor.tsx:223
+#: src/components/config/platforms/platform-editor.tsx:215
 #: src/components/config/templates/template-editor.tsx:226
+#: src/components/config/templates/template-editor.tsx:229
 msgid "Back"
 msgstr "返回"
 
@@ -2431,6 +2431,7 @@ msgstr "主播的基础设置。"
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:141
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:156
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:178
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:393
 #: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:209
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:134
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:47
@@ -2489,7 +2490,7 @@ msgstr "BIGO 没有发送开播通知；收到通知前改为轮询"
 msgid "Bigo live notifications are disconnected"
 msgstr "Bigo 开播通知已断开"
 
-#: src/components/config/platforms/platform-editor.tsx:68
+#: src/components/config/platforms/platform-editor.tsx:65
 msgid "Bigo live notifications are enabled, so routine checks of offline streamers are handled by push with a 10-minute safety check. Streamer Check only applies to fallback polling or streamers with Batch Detection turned off; Offline Check and Offline Detection Count still confirm stream ends."
 msgstr "当前已开启 Bigo 开播通知，未开播状态由推送接管（每 10 分钟保底复核一次）。主播检查仅用于通知断开回退轮询或单独关闭批量检测的主播；离线检查和离线检测次数仍负责确认下播。"
 
@@ -2703,7 +2704,7 @@ msgstr "搭建可复用的后处理步骤"
 msgid "Build with setup wizard"
 msgstr "使用配置向导生成"
 
-#: src/components/config/license/license-panel.tsx:693
+#: src/components/config/license/license-panel.tsx:695
 msgid "Builds released up to this date keep working"
 msgstr "此日期前发布的版本永久有效"
 
@@ -3093,6 +3094,10 @@ msgstr "首次单独检测后，每次请求最多检测 100 位主播。"
 msgid "Check up to 100 streamers in one request and skip the individual check of those still offline. Uses fewer requests, but a stream start can be noticed up to a quarter of the check interval later."
 msgstr "每次请求最多检测 100 位主播，并跳过对仍未开播主播的单独检测。请求更少，但开播最多可能晚四分之一个检查间隔才被发现。"
 
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:396
+msgid "Check up to 30 streamers in one request after an initial individual check."
+msgstr "首次单独检测后，每次请求最多检测 30 位主播。"
+
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:181
 msgid "Check up to 50 streamers in one request after an initial individual check."
 msgstr "首次单独检测后，每次请求最多检测 50 位主播。"
@@ -3418,7 +3423,7 @@ msgstr "离线模式下已暂停云备份"
 msgid "Cloud backups unlocked on this device"
 msgstr "已在此设备上解锁云备份"
 
-#: src/components/config/license/license-panel.tsx:700
+#: src/components/config/license/license-panel.tsx:702
 msgid "Cloud features active until"
 msgstr "云端功能有效期至"
 
@@ -3528,7 +3533,7 @@ msgstr "完成登录"
 msgid "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 msgstr "完整流程：重封装、生成缩略图、添加元数据并上传。"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1608
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1493
 msgctxt "kpi-unit"
 msgid "completed"
 msgstr "已完成"
@@ -3549,7 +3554,7 @@ msgctxt "terminal-cause"
 msgid "Completed"
 msgstr "下载断开"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:900
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:749
 msgid "Completed recordings will appear here."
 msgstr "已完成的录制将显示在这里。"
 
@@ -4183,7 +4188,7 @@ msgstr "CPU 使用率"
 msgid "CQ (Constant Quality)"
 msgstr "CQ (恒定质量)"
 
-#: src/components/config/templates/template-editor.tsx:245
+#: src/components/config/templates/template-editor.tsx:248
 #: src/components/layout/site-header.tsx:86
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:521
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:142
@@ -4292,7 +4297,7 @@ msgstr "创建配方"
 msgid "Create streamer"
 msgstr "创建主播"
 
-#: src/components/config/templates/template-editor.tsx:197
+#: src/components/config/templates/template-editor.tsx:200
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:213
 msgid "Create Template"
 msgstr "创建模板"
@@ -5373,7 +5378,7 @@ msgstr "识别中…"
 msgid "Determined from the URL. Platform settings apply automatically."
 msgstr "根据链接自动识别，并自动应用该平台的设置。"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:269
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:271
 msgid "Device ID source"
 msgstr "设备 ID 来源"
 
@@ -5396,7 +5401,7 @@ msgstr "设备标签最多 128 个字符，且不能包含控制字符。"
 msgid "Device label updated"
 msgstr "设备标签已更新"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:232
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:234
 msgid "Device Model"
 msgstr "设备机型"
 
@@ -5446,7 +5451,7 @@ msgstr "禁用秒传"
 msgid "Disable selected"
 msgstr "禁用所选"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1271
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1156
 msgctxt "kpi-chip"
 msgid "disabled"
 msgstr "禁用"
@@ -5510,8 +5515,8 @@ msgstr "已断开"
 msgid "Discontinuity"
 msgstr "不连续"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1330
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1366
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1215
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1251
 msgid "Disk"
 msgstr "磁盘"
 
@@ -5585,6 +5590,10 @@ msgstr "双屏数据"
 #: src/components/config/license/license-panel.tsx:83
 msgid "Douyin Batch Detection"
 msgstr "抖音批量检测"
+
+#: src/components/config/license/license-panel.tsx:85
+msgid "Douyu Batch Detection"
+msgstr "斗鱼批量检测"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-quality-combobox.tsx:44
 msgid "Douyu HD rate"
@@ -6228,7 +6237,7 @@ msgstr "引擎、输出与工作流"
 #: src/components/config/backup/restore-shared.tsx:162
 #: src/components/config/backup/restore-shared.tsx:167
 #: src/components/config/engines/engines-panel.tsx:358
-#: src/components/config/templates/template-editor.tsx:290
+#: src/components/config/templates/template-editor.tsx:293
 #: src/components/layout/site-header.tsx:67
 #: src/components/sidebar/settings-menu.tsx:85
 msgid "Engines"
@@ -6336,7 +6345,7 @@ msgstr "输入已有同步口令"
 msgid "Enter your username"
 msgstr "输入用户名"
 
-#: src/components/config/license/license-panel.tsx:159
+#: src/components/config/license/license-panel.tsx:161
 msgctxt "license-source"
 msgid "Environment variable"
 msgstr "环境变量"
@@ -6525,7 +6534,7 @@ msgstr "展开侧边栏"
 msgid "Experimental"
 msgstr "实验性"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:189
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:175
 msgid "Expert mode: Edit the raw platform-specific configuration directly."
 msgstr "专家模式：直接编辑原始的平台特定配置。"
 
@@ -6642,13 +6651,13 @@ msgstr "提取 MP3 音频"
 msgid "Extraction API Mode"
 msgstr "API 模式"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:79
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:81
 msgid "Extraction Method"
 msgstr "提取方式"
 
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:66
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:40
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:68
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:70
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:47
 msgid "Extraction Settings"
 msgstr "提取设置"
@@ -6658,7 +6667,7 @@ msgctxt "Friday initial"
 msgid "F"
 msgstr "五"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1602
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1487
 msgctxt "kpi-unit"
 msgid "failed"
 msgstr "项失败"
@@ -6674,7 +6683,7 @@ msgstr "项失败"
 msgid "Failed"
 msgstr "失败"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1553
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1438
 msgctxt "kpi-status"
 msgid "Failed"
 msgstr "需处理"
@@ -6692,7 +6701,7 @@ msgstr "清单连续刷新失败多少次后录制失败。"
 msgid "Failed steps retry initiated"
 msgstr "已开始重试失败的步骤"
 
-#: src/hooks/use-streamer-form.ts:121
+#: src/hooks/use-streamer-form.ts:130
 msgid "Failed to autofill name"
 msgstr "自动填充名称失败"
 
@@ -6877,7 +6886,7 @@ msgstr "启用 Web 推送失败"
 msgid "Failed to export configuration"
 msgstr "导出配置失败"
 
-#: src/hooks/use-streamer-form.ts:117
+#: src/hooks/use-streamer-form.ts:126
 msgid "Failed to extract name from URL"
 msgstr "从 URL 提取名称失败"
 
@@ -6885,7 +6894,7 @@ msgstr "从 URL 提取名称失败"
 msgid "Failed to import configuration"
 msgstr "导入配置失败"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:938
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:787
 msgid "Failed to load active recordings"
 msgstr "加载正在录制的主播失败"
 
@@ -6937,8 +6946,8 @@ msgstr "加载全局设置失败"
 msgid "Failed to load jobs"
 msgstr "加载任务失败"
 
-#: src/components/config/license/license-panel.tsx:292
-#: src/components/config/license/license-panel.tsx:335
+#: src/components/config/license/license-panel.tsx:294
+#: src/components/config/license/license-panel.tsx:337
 msgid "Failed to load license status"
 msgstr "加载许可证状态失败"
 
@@ -7042,7 +7051,7 @@ msgstr "查询 aliyunpan 状态失败。"
 msgid "Failed to query BaiduPCS-Go status."
 msgstr "查询 BaiduPCS-Go 状态失败。"
 
-#: src/components/config/license/license-panel.tsx:405
+#: src/components/config/license/license-panel.tsx:407
 msgid "Failed to read license file"
 msgstr "读取许可证文件失败"
 
@@ -7054,7 +7063,7 @@ msgstr "读取恢复码文件失败"
 msgid "Failed to reconnect"
 msgstr "重新连接失败"
 
-#: src/components/config/license/license-panel.tsx:266
+#: src/components/config/license/license-panel.tsx:268
 msgid "Failed to remove license"
 msgstr "移除许可证失败"
 
@@ -7078,7 +7087,7 @@ msgstr "重试下载失败"
 msgid "Failed to retry job"
 msgstr "重试处理任务失败"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:672
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:521
 msgid "Failed to retry pipelines"
 msgstr "重试管道失败"
 
@@ -7168,7 +7177,7 @@ msgstr "更新过滤器失败"
 msgid "Failed to update launch at login setting"
 msgstr "更新开机自启设置失败"
 
-#: src/components/config/license/license-panel.tsx:241
+#: src/components/config/license/license-panel.tsx:243
 msgid "Failed to update license"
 msgstr "更新许可证失败"
 
@@ -7176,7 +7185,7 @@ msgstr "更新许可证失败"
 msgid "Failed to update logging configuration"
 msgstr "更新日志配置失败"
 
-#: src/components/config/license/license-panel.tsx:253
+#: src/components/config/license/license-panel.tsx:255
 msgid "Failed to update network route"
 msgstr "更新网络线路失败"
 
@@ -7432,7 +7441,7 @@ msgstr "已复制过滤指令"
 msgid "Filter events below this priority"
 msgstr "过滤低于此优先级的事件"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:324
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:326
 msgid "Filter Interactive Games"
 msgstr "过滤互动玩法"
 
@@ -7563,7 +7572,7 @@ msgstr "固定弹幕停留时长（秒）"
 msgid "Fixed executable name or path on the server. Placeholders are expanded only in arguments. On Windows servers, use shell command mode for .bat or .cmd files."
 msgstr "服务器上的固定可执行文件名称或路径。仅在参数中展开占位符。在 Windows 服务器上，.bat 或 .cmd 文件请使用 shell 命令模式。"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:293
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:295
 msgid "Fixed fallback"
 msgstr "固定兼容值"
 
@@ -7663,7 +7672,7 @@ msgstr "强制请求可用的最高原画质量（直连流）。"
 msgid "Force specific output format."
 msgstr "强制指定输出格式。"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:297
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:283
 msgid "Form"
 msgstr "表单"
 
@@ -7849,7 +7858,7 @@ msgstr "缺口与停顿"
 msgid "GB"
 msgstr "GB"
 
-#: src/components/config/templates/template-editor.tsx:279
+#: src/components/config/templates/template-editor.tsx:282
 #: src/components/streamers/streamer-editor.tsx:159
 msgid "General"
 msgstr "常规"
@@ -7916,7 +7925,7 @@ msgstr "礼物数"
 msgid "Global"
 msgstr "全局"
 
-#: src/components/config/license/license-panel.tsx:824
+#: src/components/config/license/license-panel.tsx:826
 msgctxt "license-network-route"
 msgid "Global"
 msgstr "全球"
@@ -8161,7 +8170,7 @@ msgstr "请求头与代理"
 msgid "Health"
 msgstr "健康"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:768
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:617
 msgid "Health unavailable · Retry"
 msgstr "状态暂不可用 · 重试"
 
@@ -8465,7 +8474,7 @@ msgstr "HTTP/2 协议"
 msgid "https://twitch.tv/..."
 msgstr "https://twitch.tv/..."
 
-#: src/components/config/license/license-panel.tsx:85
+#: src/components/config/license/license-panel.tsx:87
 msgid "Huya Batch Detection"
 msgstr "虎牙批量检测"
 
@@ -8493,8 +8502,8 @@ msgstr "ID：{jobId}"
 msgid "Identity and type of the engine."
 msgstr "引擎的身份与类型。"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1069
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1565
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:980
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1450
 msgctxt "kpi-status"
 msgid "Idle"
 msgstr "空闲"
@@ -8615,11 +8624,11 @@ msgstr "在输出中包含原始文件"
 msgid "Include Recording Metadata"
 msgstr "包含录制元数据"
 
-#: src/components/config/license/license-panel.tsx:749
+#: src/components/config/license/license-panel.tsx:751
 msgid "Included features"
 msgstr "包含的功能"
 
-#: src/components/config/license/license-panel.tsx:709
+#: src/components/config/license/license-panel.tsx:711
 msgid "Includes 7-day grace window"
 msgstr "含 7 天宽限期"
 
@@ -8660,7 +8669,7 @@ msgid "Inherit (the site's account)"
 msgstr "继承（该网站的账号）"
 
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:58
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:61
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:63
 #: src/components/config/shared/monitoring-check-card.tsx:47
 msgid "Inherited"
 msgstr "继承自上层"
@@ -8757,7 +8766,7 @@ msgstr "检查主播是否开播的时间间隔。"
 msgid "Interval between offline checks."
 msgstr "离线检查之间的间隔。"
 
-#: src/components/config/license/license-panel.tsx:136
+#: src/components/config/license/license-panel.tsx:138
 msgctxt "license-status"
 msgid "Invalid"
 msgstr "无效"
@@ -8771,12 +8780,12 @@ msgstr "下载链接无效"
 msgid "Invalid filter entry “{token}”. Use module=level (for example, rust_srec=debug)."
 msgstr "无效的过滤项“{token}”。请使用 模块=级别 格式（例如 rust_srec=debug）。"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:184
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:170
 msgid "Invalid JSON: {error}"
 msgstr "JSON 格式有误：{error}"
 
-#: src/api/schemas/streamer.ts:323
-#: src/api/schemas/streamer.ts:358
+#: src/api/schemas/streamer.ts:324
+#: src/api/schemas/streamer.ts:359
 msgid "Invalid URL"
 msgstr "无效的 URL"
 
@@ -8894,7 +8903,7 @@ msgstr "直播结束后将所有分段合并为一个 MP4"
 msgid "Join all recorded parts into a single MP4 once the stream finishes."
 msgstr "直播结束后将全部录制分段合并为单个 MP4 文件。"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:313
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:299
 msgid "JSON"
 msgstr "JSON"
 
@@ -9054,7 +9063,7 @@ msgstr "名称"
 msgid "Language"
 msgstr "语言"
 
-#: src/components/config/license/license-panel.tsx:707
+#: src/components/config/license/license-panel.tsx:709
 msgid "Lapsed · read-only backup recovery only"
 msgstr "已过期 · 仅保留只读备份恢复"
 
@@ -9112,7 +9121,7 @@ msgstr "最近使用"
 msgid "Last: {lastBackupExact}"
 msgstr "上次：{lastBackupExact}"
 
-#: src/components/config/license/license-panel.tsx:734
+#: src/components/config/license/license-panel.tsx:736
 msgid "Last: {refreshedAt}"
 msgstr "上次：{refreshedAt}"
 
@@ -9225,35 +9234,35 @@ msgstr "级别"
 msgid "level {level}"
 msgstr "级别 {level}"
 
-#: src/components/config/license/license-panel.tsx:310
-#: src/components/config/license/license-panel.tsx:467
+#: src/components/config/license/license-panel.tsx:312
+#: src/components/config/license/license-panel.tsx:469
 #: src/components/layout/site-header.tsx:68
 #: src/components/sidebar/settings-menu.tsx:120
 msgid "License"
 msgstr "许可证"
 
-#: src/components/config/license/license-panel.tsx:584
+#: src/components/config/license/license-panel.tsx:586
 msgid "License change rejected"
 msgstr "许可证修改被拒绝"
 
-#: src/components/config/license/license-panel.tsx:313
+#: src/components/config/license/license-panel.tsx:315
 msgid "License management is not enabled on this server instance."
 msgstr "当前服务端实例未启用许可证管理。"
 
-#: src/components/config/license/license-panel.tsx:263
+#: src/components/config/license/license-panel.tsx:265
 msgid "License removed"
 msgstr "已移除许可证"
 
-#: src/components/config/license/license-panel.tsx:602
-#: src/components/config/license/license-panel.tsx:626
+#: src/components/config/license/license-panel.tsx:604
+#: src/components/config/license/license-panel.tsx:628
 msgid "License token"
 msgstr "许可证令牌"
 
-#: src/components/config/license/license-panel.tsx:403
+#: src/components/config/license/license-panel.tsx:405
 msgid "License token loaded from file"
 msgstr "已从文件加载许可证令牌"
 
-#: src/components/config/license/license-panel.tsx:238
+#: src/components/config/license/license-panel.tsx:240
 msgid "License updated"
 msgstr "许可证已更新"
 
@@ -9305,7 +9314,7 @@ msgstr "已关联配方“{0}”"
 msgid "List"
 msgstr "列表"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1248
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1133
 msgctxt "kpi-unit"
 msgid "live"
 msgstr "直播中"
@@ -9330,12 +9339,12 @@ msgstr "直播"
 msgid "LIVE"
 msgstr "直播中"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1217
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1102
 msgctxt "kpi-status"
 msgid "LIVE"
 msgstr "LIVE"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1091
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1002
 msgid "Live Bandwidth"
 msgstr "实时带宽"
 
@@ -9410,7 +9419,7 @@ msgstr "直播录制起点"
 msgid "Live Stream Full Archive"
 msgstr "直播全屏完整归档"
 
-#: src/components/config/license/license-panel.tsx:620
+#: src/components/config/license/license-panel.tsx:622
 msgctxt "license"
 msgid "Load .key file"
 msgstr "导入 .key 文件"
@@ -9483,8 +9492,8 @@ msgstr "本地文件备份"
 msgid "Local Folders"
 msgstr "本地文件夹"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:284
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:287
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:286
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:289
 msgid "Local generation"
 msgstr "本地生成"
 
@@ -9678,7 +9687,7 @@ msgstr "维护"
 msgid "Manage accounts"
 msgstr "管理账号"
 
-#: src/components/config/license/license-panel.tsx:536
+#: src/components/config/license/license-panel.tsx:538
 msgctxt "license"
 msgid "Manage key"
 msgstr "管理密钥"
@@ -9687,7 +9696,7 @@ msgstr "管理密钥"
 msgid "Manage proxies"
 msgstr "管理代理"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:275
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:261
 msgid "Manage specialized extraction and identification options."
 msgstr "管理专门的提取和识别选项。"
 
@@ -9707,7 +9716,7 @@ msgstr "管理系统通知发送到哪里"
 msgid "Manage your monitored channels and downloads"
 msgstr "管理你监控的主播及录制"
 
-#: src/components/config/license/license-panel.tsx:567
+#: src/components/config/license/license-panel.tsx:569
 msgid "Managed by environment variable"
 msgstr "由环境变量托管"
 
@@ -9885,7 +9894,7 @@ msgstr "最大上传数"
 msgid "Maximum attempts (1–10)"
 msgstr "最大尝试次数（1–10）"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:359
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:361
 msgid "Maximum attempts for metadata and App playback requests."
 msgstr "元数据及 App 播放请求的最大尝试次数。"
 
@@ -10107,13 +10116,13 @@ msgstr "星期一"
 msgid "Monitor and manage processing jobs"
 msgstr "监控并管理处理任务"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1262
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1147
 msgctxt "kpi-chip"
 msgid "monitored"
 msgstr "监控"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1192
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1228
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1077
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1113
 msgid "Monitored Streamers"
 msgstr "监控主播"
 
@@ -10349,7 +10358,7 @@ msgstr "名称（可选）"
 msgid "Name A-Z"
 msgstr "名称 A-Z"
 
-#: src/hooks/use-streamer-form.ts:113
+#: src/hooks/use-streamer-form.ts:122
 msgid "Name autofilled successfully"
 msgstr "名称自动填充成功"
 
@@ -10360,9 +10369,9 @@ msgstr "名称自动填充成功"
 #: src/api/schemas/notifications.ts:226
 #: src/api/schemas/notifications.ts:232
 #: src/api/schemas/notifications.ts:238
-#: src/api/schemas/streamer.ts:322
-#: src/api/schemas/streamer.ts:357
-#: src/api/schemas/template.ts:84
+#: src/api/schemas/streamer.ts:323
+#: src/api/schemas/streamer.ts:358
+#: src/api/schemas/template.ts:85
 #: src/components/pipeline/presets/preset-editor.tsx:80
 #: src/components/pipeline/workflows/workflow-editor.tsx:49
 msgid "Name is required"
@@ -10413,7 +10422,7 @@ msgstr "网盘文件夹路径。支持占位符：{PLACEHOLDER_TOKENS}，以及 
 msgid "Network"
 msgstr "网络"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:314
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:316
 msgid "Network & Content"
 msgstr "网络与内容"
 
@@ -10426,12 +10435,12 @@ msgstr "网络与基础设施"
 msgid "Network & System"
 msgstr "网络与系统"
 
-#: src/components/config/license/license-panel.tsx:780
-#: src/components/config/license/license-panel.tsx:793
+#: src/components/config/license/license-panel.tsx:782
+#: src/components/config/license/license-panel.tsx:795
 msgid "Network route"
 msgstr "网络线路"
 
-#: src/components/config/license/license-panel.tsx:250
+#: src/components/config/license/license-panel.tsx:252
 msgid "Network route updated"
 msgstr "网络线路已更新"
 
@@ -10547,11 +10556,11 @@ msgstr "无操作"
 msgid "No actions in this stage"
 msgstr "此阶段暂无操作"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1143
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1041
 msgid "No active downloads"
 msgstr "当前无活跃下载"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:974
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:823
 msgid "No active recordings"
 msgstr "暂无正在录制"
 
@@ -10681,7 +10690,7 @@ msgstr "未在时限内收到关键帧，未找到安全分割点，录制仍在
 msgid "No keywords set"
 msgstr "未设置关键字"
 
-#: src/components/config/license/license-panel.tsx:142
+#: src/components/config/license/license-panel.tsx:144
 msgctxt "license-status"
 msgid "No license"
 msgstr "未激活"
@@ -10783,16 +10792,16 @@ msgstr "未发现处理管道 DAG。"
 msgid "No pipeline jobs yet"
 msgstr "暂无处理任务"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:654
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:503
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:251
 msgid "No pipelines were retried"
 msgstr "没有重试任何处理任务"
 
-#: src/components/config/templates/tabs/platform-overrides-tab.tsx:132
+#: src/components/config/templates/tabs/platform-overrides-tab.tsx:142
 msgid "No platform found."
 msgstr "未找到平台。"
 
-#: src/components/config/templates/tabs/platform-overrides-tab.tsx:157
+#: src/components/config/templates/tabs/platform-overrides-tab.tsx:167
 msgid "No platform overrides configured"
 msgstr "未配置平台覆盖项"
 
@@ -10907,7 +10916,7 @@ msgstr "没有匹配当前筛选条件的设置。"
 msgid "No snapshots uploaded yet"
 msgstr "尚未上传任何快照"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:326
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:312
 msgid "No specialized options available for this platform."
 msgstr "此平台没有可用的专门选项。"
 
@@ -10924,7 +10933,7 @@ msgid "No steps defined here — recordings follow the platform or global post-p
 msgstr "此处未定义步骤——录制文件将沿用平台或全局的后处理设置。"
 
 #: src/components/config/templates/template-card.tsx:210
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1250
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1135
 msgid "No streamers"
 msgstr "无主播"
 
@@ -11066,7 +11075,7 @@ msgstr "普通"
 msgid "Normal+"
 msgstr "普通+"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:469
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:318
 msgid "Not available"
 msgstr "不可用"
 
@@ -11116,7 +11125,7 @@ msgstr "未安装"
 msgid "Not logged in"
 msgstr "未登录"
 
-#: src/components/config/license/license-panel.tsx:736
+#: src/components/config/license/license-panel.tsx:738
 msgctxt "license-verification"
 msgid "Not refreshed yet"
 msgstr "尚未刷新"
@@ -11370,15 +11379,15 @@ msgstr "离线检测次数"
 msgid "Offline license mode is active, so no remote cloud backup requests will be sent. You can continue using local JSON export and import below."
 msgstr "当前处于离线许可证模式，不会向云端发送备份请求。你仍可使用下方的本地 JSON 导出与导入功能。"
 
-#: src/components/config/license/license-panel.tsx:554
+#: src/components/config/license/license-panel.tsx:556
 msgid "Offline license mode is active. Automatic license refresh and cloud features are paused while local signed features continue working normally."
 msgstr "当前处于离线许可证模式。自动在线刷新与云端功能已暂停，本地已签名的功能仍可正常使用。"
 
-#: src/components/config/license/license-panel.tsx:551
+#: src/components/config/license/license-panel.tsx:553
 msgid "Offline mode"
 msgstr "离线模式"
 
-#: src/components/config/license/license-panel.tsx:727
+#: src/components/config/license/license-panel.tsx:729
 msgctxt "license-verification"
 msgid "Offline mode"
 msgstr "离线模式"
@@ -11441,7 +11450,7 @@ msgstr "进行中"
 msgid "Online"
 msgstr "开播"
 
-#: src/components/config/license/license-panel.tsx:729
+#: src/components/config/license/license-panel.tsx:731
 msgctxt "license-verification"
 msgid "Online refresh"
 msgstr "在线校验"
@@ -11782,7 +11791,7 @@ msgstr "覆盖直播检查频率以及确认离线的方式。"
 msgid "Override output folder."
 msgstr "覆盖输出文件夹。"
 
-#: src/components/config/templates/tabs/platform-overrides-tab.tsx:112
+#: src/components/config/templates/tabs/platform-overrides-tab.tsx:122
 msgid "Override pipelines and platform options for specific platforms."
 msgstr "为特定平台覆盖处理管道和平台选项。"
 
@@ -12030,7 +12039,7 @@ msgstr "过去"
 msgid "Paste a channel link. Everything else can wait."
 msgstr "先粘贴频道链接，其他设置稍后再填。"
 
-#: src/components/config/license/license-panel.tsx:492
+#: src/components/config/license/license-panel.tsx:494
 msgid "Paste a license token below to activate licensed server features."
 msgstr "在下方粘贴许可证令牌以激活服务端扩展功能。"
 
@@ -12050,7 +12059,7 @@ msgstr "粘贴 Cookie"
 msgid "Paste your CSS theme below. Include both <0>:root</0> (light mode) and <1>.dark</1> (dark mode) sections with CSS variables like <2>--primary</2>, <3>--background</3>, etc. The theme will automatically switch between light and dark modes."
 msgstr "在下方粘贴你的 CSS 主题。请同时包含 <0>:root</0>（浅色模式）和 <1>.dark</1>（深色模式）部分，并使用 <2>--primary</2>、<3>--background</3> 等 CSS 变量。主题会在浅色和深色模式之间自动切换。"
 
-#: src/components/config/license/license-panel.tsx:637
+#: src/components/config/license/license-panel.tsx:639
 msgid "Paste your license token"
 msgstr "粘贴你的许可证令牌"
 
@@ -12098,7 +12107,7 @@ msgstr "暂停至"
 msgid "Peak / min"
 msgstr "峰值/分钟"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1606
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1491
 msgctxt "kpi-unit"
 msgid "pending"
 msgstr "待处理"
@@ -12177,8 +12186,8 @@ msgstr "选择一个或多个现成配方，或回答几个简单问题自动生
 #: src/components/layout/site-header.tsx:61
 #: src/lib/menu-list.ts:78
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:91
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1523
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1581
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1408
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1466
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:405
 msgid "Pipeline"
 msgstr "处理管道"
@@ -12330,7 +12339,7 @@ msgstr "平台覆盖"
 msgid "Platform Override Settings"
 msgstr "平台覆盖设置"
 
-#: src/components/config/templates/tabs/platform-overrides-tab.tsx:109
+#: src/components/config/templates/tabs/platform-overrides-tab.tsx:119
 msgid "Platform Overrides"
 msgstr "平台覆盖项"
 
@@ -12338,7 +12347,7 @@ msgstr "平台覆盖项"
 msgid "Platform rate limited"
 msgstr "平台限流"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:271
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:257
 msgid "Platform Specific Configuration"
 msgstr "平台专属配置"
 
@@ -12347,7 +12356,7 @@ msgid "Platform URL extractors"
 msgstr "平台 URL 提取器"
 
 #: src/components/config/backup/restore-shared.tsx:173
-#: src/components/config/templates/template-editor.tsx:301
+#: src/components/config/templates/template-editor.tsx:304
 #: src/components/layout/site-header.tsx:74
 #: src/components/pipeline/step-in-use-dialog.tsx:111
 #: src/components/proxies/proxy-references.tsx:91
@@ -12438,7 +12447,7 @@ msgstr "请至少输入一个 URL"
 msgid "Please enter your new password details"
 msgstr "请输入你的新密码信息"
 
-#: src/hooks/use-streamer-form.ts:148
+#: src/hooks/use-streamer-form.ts:157
 msgid "Please fix validation errors"
 msgstr "请修正校验错误"
 
@@ -12533,7 +12542,7 @@ msgstr "由 <0>Rust-srec</0> 提供支持。"
 msgid "Precision Schedule"
 msgstr "精确时间表"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:141
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:143
 msgid "Prefer HEVC when available, with AVC fallback. Ignored for audio only."
 msgstr "优先使用可用的 HEVC，否则回退到 AVC。仅音频模式忽略此设置。"
 
@@ -12554,7 +12563,7 @@ msgstr "偏好设置"
 msgid "Preferred Audio Language"
 msgstr "首选音频语言"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:161
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:163
 msgid "Preferred CDN"
 msgstr "首选 CDN"
 
@@ -12574,11 +12583,11 @@ msgstr "首选画质"
 msgid "Preferred Quality (QN)"
 msgstr "首选画质 (QN)"
 
-#: src/components/config/license/license-panel.tsx:783
+#: src/components/config/license/license-panel.tsx:785
 msgid "Preferred route used by the server when verifying or refreshing the license."
 msgstr "服务端在校验或刷新许可证时优先使用的网络线路。"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:119
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:121
 msgid "Preferred Video Codec"
 msgstr "首选视频编码"
 
@@ -12769,7 +12778,7 @@ msgstr "并行处理视频并提取播客音频，然后同时上传两者。"
 msgid "Processed Buffer Multiplier"
 msgstr "已处理缓冲倍数"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1604
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1489
 msgctxt "kpi-unit"
 msgid "processing"
 msgstr "处理中"
@@ -12921,7 +12930,7 @@ msgstr "质量 (-q:v)"
 msgid "Quality (qscale)"
 msgstr "质量（qscale）"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:191
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:193
 msgid "Quality Rate"
 msgstr "画质等级"
 
@@ -12943,7 +12952,7 @@ msgstr "队列"
 msgid "Queued"
 msgstr "排队中"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1561
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1446
 msgctxt "kpi-status"
 msgid "Queued"
 msgstr "排队中"
@@ -12978,7 +12987,7 @@ msgstr "内存使用率"
 msgid "Random"
 msgstr "随机"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:233
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:235
 msgid "Random model"
 msgstr "随机机型"
 
@@ -12995,7 +13004,7 @@ msgstr "对远端的 API 调用进行限速。当服务方在高负载下返回 
 msgid "Ratio"
 msgstr "比例"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:169
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:155
 msgid "Raw JSON Editor"
 msgstr "原始 JSON 编辑器"
 
@@ -13137,7 +13146,7 @@ msgstr "没有从前面的步骤收到文件。"
 msgid "Recent notification events persisted by the backend"
 msgstr "后端持久化的最近通知事件"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:851
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:700
 msgid "Recent Recordings"
 msgstr "近期录播"
 
@@ -13449,7 +13458,7 @@ msgid "Remote rust-srec server"
 msgstr "远程 rust-srec 服务器"
 
 #: src/components/config/engines/forms/setting-fields.tsx:1022
-#: src/components/config/license/license-panel.tsx:874
+#: src/components/config/license/license-panel.tsx:876
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:164
 msgid "Remove"
 msgstr "移除"
@@ -13507,11 +13516,11 @@ msgstr "移除请求头"
 msgid "Remove Input on Success"
 msgstr "成功后移除输入"
 
-#: src/components/config/license/license-panel.tsx:670
+#: src/components/config/license/license-panel.tsx:672
 msgid "Remove license"
 msgstr "移除许可证"
 
-#: src/components/config/license/license-panel.tsx:867
+#: src/components/config/license/license-panel.tsx:869
 msgid "Remove license?"
 msgstr "确定移除许可证吗？"
 
@@ -13592,7 +13601,7 @@ msgstr "从媒体库移除输出记录，但保留磁盘上的文件。记录删
 msgid "Removes redundant headers that can make players stutter."
 msgstr "移除可能导致播放器卡顿的冗余头部。"
 
-#: src/components/config/license/license-panel.tsx:869
+#: src/components/config/license/license-panel.tsx:871
 msgid "Removing the license will immediately disable licensed features on this server until another license is activated."
 msgstr "移除许可证后，当前服务端上依赖许可证的功能会立即停用，直到重新激活其他许可证。"
 
@@ -13650,7 +13659,7 @@ msgstr "待续期"
 msgid "Renewal required"
 msgstr "需要续费"
 
-#: src/components/config/license/license-panel.tsx:691
+#: src/components/config/license/license-panel.tsx:693
 msgid "Renewal required for newer builds"
 msgstr "需续费以解锁新版本"
 
@@ -13694,7 +13703,7 @@ msgstr "替换凭据"
 msgid "Replace destination files if they exist"
 msgstr "如果目标文件已存在则替换"
 
-#: src/components/config/license/license-panel.tsx:654
+#: src/components/config/license/license-panel.tsx:656
 msgid "Replace license"
 msgstr "替换许可证"
 
@@ -13782,6 +13791,7 @@ msgid "Requires \"Record Danmu\" to be enabled."
 msgstr "需要启用“录制弹幕”。"
 
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:188
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:403
 #: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:219
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:57
 msgid "Requires a Premium backend."
@@ -13972,7 +13982,7 @@ msgstr "重试延迟（ms）"
 msgid "Retry Download"
 msgstr "重试下载"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:785
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:634
 msgid "Retry Failed"
 msgstr "重试失败"
 
@@ -14042,7 +14052,7 @@ msgstr "吊销 API 密钥？"
 msgid "Revoked"
 msgstr "已吊销"
 
-#: src/components/config/license/license-panel.tsx:127
+#: src/components/config/license/license-panel.tsx:129
 msgctxt "license-status"
 msgid "Revoked"
 msgstr "已吊销"
@@ -14104,7 +14114,7 @@ msgstr "在本机直接运行内置的 Rust-Srec 后端。"
 msgid "Running"
 msgstr "运行中"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1557
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1442
 msgctxt "kpi-status"
 msgid "Running"
 msgstr "运行中"
@@ -14288,8 +14298,8 @@ msgstr "屏蔽项存为注释"
 msgid "Save changes"
 msgstr "保存更改"
 
-#: src/components/config/platforms/platform-editor.tsx:248
-#: src/components/config/templates/template-editor.tsx:247
+#: src/components/config/platforms/platform-editor.tsx:233
+#: src/components/config/templates/template-editor.tsx:250
 #: src/components/logging/module-log-levels-card.tsx:1630
 #: src/components/notifications/subscription-manager.tsx:487
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:95
@@ -14365,7 +14375,7 @@ msgstr "将保存为 {normalized}"
 msgid "Saved headers ({0}) will be reused."
 msgstr "将沿用已保存的请求头（{0}）。"
 
-#: src/components/config/license/license-panel.tsx:169
+#: src/components/config/license/license-panel.tsx:171
 msgctxt "license-source"
 msgid "Saved on server"
 msgstr "服务端本地文件"
@@ -14416,8 +14426,8 @@ msgstr "在此保存更改会同步应用到引用此预设的 {usageSummary}。
 msgid "Saving changes here applies to every pipeline referencing this workflow."
 msgstr "在此保存更改会影响所有引用此工作流的处理管道。"
 
-#: src/components/config/platforms/platform-editor.tsx:246
-#: src/components/config/templates/template-editor.tsx:243
+#: src/components/config/platforms/platform-editor.tsx:231
+#: src/components/config/templates/template-editor.tsx:246
 #: src/components/logging/module-log-levels-card.tsx:1628
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:152
 #: src/components/pipeline/workflows/workflow-editor.tsx:171
@@ -14425,7 +14435,7 @@ msgstr "在此保存更改会影响所有引用此工作流的处理管道。"
 msgid "Saving..."
 msgstr "保存中..."
 
-#: src/components/config/license/license-panel.tsx:651
+#: src/components/config/license/license-panel.tsx:653
 #: src/components/credentials/account-row.tsx:71
 msgid "Saving…"
 msgstr "正在保存…"
@@ -14570,7 +14580,7 @@ msgstr "搜索或输入模块名..."
 msgid "Search outputs..."
 msgstr "搜索媒体文件..."
 
-#: src/components/config/templates/tabs/platform-overrides-tab.tsx:129
+#: src/components/config/templates/tabs/platform-overrides-tab.tsx:139
 msgid "Search platform..."
 msgstr "搜索平台…"
 
@@ -14695,7 +14705,7 @@ msgstr "选择格式"
 msgid "Select a past stream to preview"
 msgstr "选择一场历史直播进行预览"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:203
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:205
 msgid "Select a preset or type a Douyu rate. Audio only requests AAC without video."
 msgstr "选择预设或输入斗鱼画质值。仅音频会请求不含视频的 AAC。"
 
@@ -14876,7 +14886,7 @@ msgstr "选用者"
 msgid "Selected file is not valid JSON"
 msgstr "所选文件不是有效的 JSON 格式"
 
-#: src/components/config/license/license-panel.tsx:392
+#: src/components/config/license/license-panel.tsx:394
 msgid "Selected file is too large for a license token"
 msgstr "所选文件过大，不是有效的许可证文件"
 
@@ -14884,7 +14894,7 @@ msgstr "所选文件过大，不是有效的许可证文件"
 msgid "Selected file is too large for a recovery key"
 msgstr "所选文件过大，不是有效的恢复码文件"
 
-#: src/components/config/license/license-panel.tsx:398
+#: src/components/config/license/license-panel.tsx:400
 msgid "Selected license file is empty"
 msgstr "所选许可证文件为空"
 
@@ -14917,7 +14927,7 @@ msgstr "服务器代理"
 msgid "Server proxy relays playback through this app's server with the source's upstream proxy settings."
 msgstr "服务器代理会通过本应用的服务器转发播放，并使用该来源配置的上游代理设置。"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:290
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:292
 msgid "Server registration"
 msgstr "服务端注册"
 
@@ -15212,11 +15222,11 @@ msgstr "登录已通过验证，但浏览器未保存会话 Cookie。请改用 H
 msgid "Signature"
 msgstr "签名"
 
-#: src/components/config/license/license-panel.tsx:521
+#: src/components/config/license/license-panel.tsx:523
 msgid "Signature verified locally"
 msgstr "本地签名校验通过"
 
-#: src/components/config/license/license-panel.tsx:517
+#: src/components/config/license/license-panel.tsx:519
 msgid "Signature verified locally · Last refreshed {refreshedAt}"
 msgstr "本地签名校验通过 · 上次在线刷新：{refreshedAt}"
 
@@ -15413,7 +15423,7 @@ msgstr "部分设置可能没有起作用"
 msgid "Something went wrong!"
 msgstr "发生错误！"
 
-#: src/components/config/license/license-panel.tsx:843
+#: src/components/config/license/license-panel.tsx:845
 msgctxt "license-network-route"
 msgid "Soon"
 msgstr "即将推出"
@@ -15434,7 +15444,7 @@ msgstr "原始字幕（.ass）"
 msgid "Space Saver"
 msgstr "空间节省"
 
-#: src/components/config/platforms/platform-editor.tsx:280
+#: src/components/config/platforms/platform-editor.tsx:265
 #: src/components/config/templates/tabs/platform-override-card.tsx:118
 msgid "Specific"
 msgstr "特定"
@@ -15625,6 +15635,7 @@ msgstr "状态"
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:136
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:151
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:159
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:374
 #: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:190
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:129
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:28
@@ -15927,7 +15938,7 @@ msgstr "主播更新成功"
 msgid "Streamers"
 msgstr "主播"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:985
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:834
 msgid "Streamers currently live will appear here."
 msgstr "当前正在直播的主播会显示在这里。"
 
@@ -16141,12 +16152,12 @@ msgid "System & alerts topic ID"
 msgstr "系统与告警话题 ID"
 
 #: src/lib/menu-list.ts:122
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:810
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:659
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:126
 msgid "System Health"
 msgstr "系统健康"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:757
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:606
 msgid "System Overview"
 msgstr "系统概览"
 
@@ -16465,7 +16476,7 @@ msgstr "没有符合的画面时使用最小的画面。"
 msgid "The step's file filter leaves it out."
 msgstr "被这个步骤的文件筛选排除了。"
 
-#: src/components/config/license/license-panel.tsx:502
+#: src/components/config/license/license-panel.tsx:504
 msgid "The stored license token failed signature verification. Paste a valid token to replace it."
 msgstr "当前保存的许可证令牌未能通过签名校验，请粘贴有效令牌进行替换。"
 
@@ -16593,7 +16604,7 @@ msgstr "此直播需要验证房间密码后才能观看和录制。"
 msgid "This broadcast uses DRM protection and cannot be recorded."
 msgstr "此直播受 DRM 加密保护，暂不支持录制。"
 
-#: src/components/config/license/license-panel.tsx:507
+#: src/components/config/license/license-panel.tsx:509
 msgid "This build is newer than your update window. Renew your plan or use an earlier build covered by your license."
 msgstr "当前构建版本晚于你的更新有效期，请续费或使用有效期内的版本。"
 
@@ -16643,11 +16654,11 @@ msgstr "此任务已经结束，但它发起的文件操作还没有返回。所
 msgid "This job is a workflow step, so it restarts together with the rest of the workflow."
 msgstr "此处理任务是工作流中的一个步骤，将与工作流的其余部分一同重新开始。"
 
-#: src/components/config/license/license-panel.tsx:497
+#: src/components/config/license/license-panel.tsx:499
 msgid "This license has been revoked. Activate a replacement license token to restore licensed features."
 msgstr "此许可证已被吊销，请激活新的许可证令牌以恢复功能。"
 
-#: src/components/config/license/license-panel.tsx:570
+#: src/components/config/license/license-panel.tsx:572
 msgid "This license is configured through a server environment variable. License activation and removal are read-only here; update the environment variable and restart the server to make changes."
 msgstr "当前许可证通过服务端环境变量配置，此处不支持激活或移除。如需变更，请修改对应环境变量并重启服务端。"
 
@@ -16712,7 +16723,7 @@ msgstr "这会替换云端为你的账号保存的加密密钥。此前使用旧
 msgid "This room is currently hidden by the platform or broadcaster."
 msgstr "此直播间当前已被平台或主播隐藏。"
 
-#: src/components/config/license/license-panel.tsx:321
+#: src/components/config/license/license-panel.tsx:323
 msgid "This server does not expose license management endpoints."
 msgstr "当前服务端未提供许可证管理接口。"
 
@@ -17110,7 +17121,7 @@ msgstr "托盘、启动与窗口行为"
 msgid "Treat interactive game streams (互动玩法) as offline."
 msgstr "将互动玩法直播视为离线。"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:326
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:328
 msgid "Treat interactive games as offline platforms during extraction checks."
 msgstr "在提取检查期间，将互动玩法视为离线平台。"
 
@@ -17440,7 +17451,7 @@ msgid "Until"
 msgstr "直到"
 
 #: src/components/sessions/session-card.tsx:180
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1727
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1612
 msgid "Untitled Stream"
 msgstr "无标题直播"
 
@@ -17485,12 +17496,12 @@ msgstr "更新"
 msgid "Updates existing items and creates new ones. Nothing is deleted."
 msgstr "更新现有项目并创建新项目，不会删除任何内容。"
 
-#: src/components/config/license/license-panel.tsx:118
+#: src/components/config/license/license-panel.tsx:120
 msgctxt "license-status"
 msgid "Updates expired"
 msgstr "更新服务已到期"
 
-#: src/components/config/license/license-panel.tsx:682
+#: src/components/config/license/license-panel.tsx:684
 msgid "Updates included until"
 msgstr "版本更新有效期至"
 
@@ -17661,7 +17672,7 @@ msgid "Uptime"
 msgstr "运行时间"
 
 #. placeholder {0}: formatLocalizedDuration(health.uptime_secs, i18n.locale)
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:734
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:583
 msgid "Uptime {0}"
 msgstr "运行 {0}"
 
@@ -17884,15 +17895,15 @@ msgstr "值"
 msgid "Variant"
 msgstr "样式"
 
-#: src/components/config/license/license-panel.tsx:716
+#: src/components/config/license/license-panel.tsx:718
 msgid "Verification status"
 msgstr "校验状态"
 
-#: src/components/config/license/license-panel.tsx:512
+#: src/components/config/license/license-panel.tsx:514
 msgid "Verified locally in offline mode — automatic online refresh is paused."
 msgstr "离线模式下本地校验通过，已暂停自动在线刷新。"
 
-#: src/components/config/license/license-panel.tsx:856
+#: src/components/config/license/license-panel.tsx:858
 msgid "Verified locally with signed offline tokens — covered builds keep working even if the verification service is unreachable."
 msgstr "本地签名校验：即使处于离线环境或校验服务暂时不可达，已覆盖版本的本地功能仍可持续运行。"
 
@@ -18037,8 +18048,8 @@ msgstr "VideoToolbox HEVC"
 msgid "View"
 msgstr "查看"
 
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:860
-#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:931
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:709
+#: src/routes/_authed/_dashboard/dashboard.lazy.tsx:780
 msgid "View All"
 msgstr "查看全部"
 
@@ -18152,7 +18163,7 @@ msgstr "观看"
 msgid "WEB"
 msgstr "WEB"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:100
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:102
 msgid "Web (deprecated)"
 msgstr "Web（已弃用）"
 
@@ -18229,7 +18240,7 @@ msgstr "工作日"
 msgid "Weekends"
 msgstr "周末"
 
-#: src/components/config/license/license-panel.tsx:87
+#: src/components/config/license/license-panel.tsx:89
 msgid "Weibo Batch Detection"
 msgstr "微博批量检测"
 
@@ -18297,7 +18308,7 @@ msgstr "宽度（像素，保持宽高比）"
 msgid "Will not run"
 msgstr "不会运行"
 
-#: src/components/config/templates/template-editor.tsx:145
+#: src/components/config/templates/template-editor.tsx:148
 msgid "With the engine's settings, this records neither video nor audio"
 msgstr "结合引擎的设置，这样既不会录制视频也不会录制音频"
 

@@ -18,6 +18,10 @@ https://www.douyu.com/{room_id}
 - ✅ Android App extraction with AVC / HEVC preference
 - ✅ QR code login with automatic renewal
 
+## Batch Detection<Badge type="tip" text="Premium · Coming Soon" />
+
+Douyu batch detection is planned for the upcoming Premium edition to improve multi-channel monitoring efficiency. Not yet open — see [editions](/#tiers) for updates.
+
 <Callout type="info">
 
 - **Authentication**: Without a signed-in account, playback is anonymous, and Douyu may hold rooms with several qualities below the original (for example at 超清). A signed-in account, added as described in [Authentication](#authentication), is sent with stream requests by both the App and the Web method and can unlock the original quality; see [Recording without an account](#recording-without-an-account). A valid `acf_did` cookie in the selected account profile supplies the device ID. Access to restricted streams is not guaranteed.
