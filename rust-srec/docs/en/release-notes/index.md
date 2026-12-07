@@ -4,13 +4,15 @@ Track version updates, behavior changes, compatibility notes, and upgrade guidan
 
 ## Unreleased
 
-- [`unreleased`](./unreleased.md) <Badge type="warning" text="Preview" /> — direct FLV and M3U8 downloads, multi-GPU hardware transcoding, built-in chat-to-subtitles and visual style editor, redesigned post-processing timeline, recipes and part merging, rship and Aliyun Drive uploads, richer Telegram and cross-channel notifications, batch detection and Bigo live notifications/original-quality recording, desktop settings and remote server mode, plus redesigned dashboard, settings and reliability fixes
+- [`unreleased`](./unreleased.md) <Badge type="warning" text="Preview" /> — no staged changes yet for the next release
 
 ## Latest release
 
-- [`v0.8.0`](./v0.8.0.md) <Badge type="tip" text="Latest" /> — recorded and live chat over the video, Twitch H.265 and AV1, a low disk space notification and checks without an account, plus fixes for Bigo login requests, Mesio FLV recordings, cross-site requests, backups and the web interface
+- [`v0.9.0`](./v0.9.0.md) <Badge type="tip" text="Latest" /> — native Mesio CENC and Bilibili DRM decryption, direct FLV and M3U8 downloads, multi-GPU hardware transcoding, built-in chat-to-subtitles and visual style editor, redesigned post-processing timeline, recipes and part merging, rship and Aliyun Drive uploads, upload and notification proxies, richer Telegram notifications, batch detection and Bigo live notifications/original-quality recording, lighter MCP tool loading, desktop settings and remote server mode, plus redesigned dashboard, settings and reliability fixes
 
 ## Archive
+
+- [`v0.8.0`](./v0.8.0.md) — recorded and live chat over the video, Twitch H.265 and AV1, a low disk space notification and checks without an account, plus fixes for Bigo login requests, Mesio FLV recordings, cross-site requests, backups and the web interface
 
 - [`v0.7.1`](./v0.7.1.md) — Windows portable notification registration, the Rust-Srec notification display name, and visible notification test errors
 

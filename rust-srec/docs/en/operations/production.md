@@ -33,7 +33,7 @@ If direct API access is required, proxy it through HTTPS, restrict source networ
 
 ## Go-Live Checklist
 
-- **Pinned release**: `VERSION` pinned to a reviewed tag (e.g. `v0.8.0`) for both Docker images, or a recorded release binary for systemd — avoid `latest` where changes require review.
+- **Pinned release**: `VERSION` pinned to a reviewed tag (e.g. `v0.9.0`) for both Docker images, or a recorded release binary for systemd — avoid `latest` where changes require review.
 - **Credentials & secrets**: default `admin` password changed, unused accounts disabled, and unique `JWT_SECRET` / `SESSION_SECRET` stored with restrictive permissions (see [Security](./security.md)).
 - **Network & TLS**: HTTPS, secure cookies, and private backend/Swagger boundaries verified from the user-facing URL (see [Security](./security.md#network-and-session-security)).
 - **Storage & limits**: persistent volume ownership, free-space alerts, and conservative concurrency/resource limits verified.

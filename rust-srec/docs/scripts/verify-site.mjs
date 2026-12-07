@@ -59,7 +59,28 @@ function collectIds(html) {
   return ids;
 }
 
+function countExpectedDocs() {
+  const locales = JSON.parse(
+    fs.readFileSync(path.join(DOCS_ROOT, 'locales.json'), 'utf8'),
+  );
+  let total = 0;
+  let defaultLocaleCount = 0;
+  for (const locale of locales) {
+    const localeDir = path.join(DOCS_ROOT, locale.code);
+    const files = walkFiles(localeDir, /\.mdx?$/i).filter((fullPath) => {
+      const base = path.basename(fullPath);
+      if (base === 'AGENTS.md') return false;
+      const rel = path.relative(localeDir, fullPath).replace(/\\/g, '/');
+      return rel !== 'index.md' && rel !== 'index.mdx';
+    });
+    total += files.length;
+    if (locale.default) defaultLocaleCount = files.length;
+  }
+  return { total, defaultLocaleCount, localeCount: locales.length };
+}
+
 function main() {
+  const expectedDocs = countExpectedDocs();
   assert(fs.existsSync(DIST_DIR), 'dist/ directory does not exist');
   assert(!fs.existsSync(path.join(DOCS_ROOT, 'dist-ssr')), 'dist-ssr/ must be removed after prerender');
   assert(!fs.existsSync(path.join(DIST_DIR, '.vite')), 'dist/.vite/ must be removed after prerender');
@@ -139,16 +160,26 @@ function main() {
   const sitemapXml = fs.readFileSync(path.join(DIST_DIR, 'sitemap.xml'), 'utf8');
   assert(!/AGENTS/i.test(sitemapXml), 'AGENTS URL leaked into sitemap.xml');
   const locs = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-  assert(locs.length >= 136, `Expected >= 136 sitemap URLs, got ${locs.length}`);
+  const expectedSitemapUrls = expectedDocs.total + expectedDocs.localeCount;
+  assert(
+    locs.length >= expectedSitemapUrls,
+    `Expected >= ${expectedSitemapUrls} sitemap URLs, got ${locs.length}`,
+  );
   assert(new Set(locs).size === locs.length, 'Duplicate <loc> entries found in sitemap.xml');
   assert(!locs.some((u) => u.includes('/en/') || u.endsWith('/404')), 'Sitemap must exclude /en/* redirects and /404');
 
   const searchRows = JSON.parse(fs.readFileSync(path.join(DIST_DIR, 'search-index.json'), 'utf8'));
-  assert(Array.isArray(searchRows) && searchRows.length === 134, `Expected 134 search records, got ${searchRows?.length}`);
+  assert(
+    Array.isArray(searchRows) && searchRows.length === expectedDocs.total,
+    `Expected ${expectedDocs.total} search records, got ${searchRows?.length}`,
+  );
 
   // 4. Verify raw markdown files
   const rawMdFiles = walkFiles(path.join(DIST_DIR, 'raw'), /\.md$/i);
-  assert(rawMdFiles.length === 134, `Expected 134 clean raw markdown files, got ${rawMdFiles.length}`);
+  assert(
+    rawMdFiles.length === expectedDocs.total,
+    `Expected ${expectedDocs.total} clean raw markdown files, got ${rawMdFiles.length}`,
+  );
   for (const rf of rawMdFiles) {
     const text = fs.readFileSync(rf, 'utf8');
     assert(
@@ -159,7 +190,11 @@ function main() {
 
   // 5. Verify /en/* legacy hash-preserving redirects and root locale auto-detection
   const enRedirectFiles = walkFiles(path.join(DIST_DIR, 'en'), /\.html$/i);
-  assert(enRedirectFiles.length >= 68, `Expected >= 68 /en/* redirect files, got ${enRedirectFiles.length}`);
+  const expectedEnRedirects = expectedDocs.defaultLocaleCount + 1;
+  assert(
+    enRedirectFiles.length >= expectedEnRedirects,
+    `Expected >= ${expectedEnRedirects} /en/* redirect files, got ${enRedirectFiles.length}`,
+  );
   for (const rf of enRedirectFiles) {
     const html = fs.readFileSync(rf, 'utf8');
     assert(html.includes('window.location.hash'), `Redirect missing hash preservation: ${path.relative(DIST_DIR, rf)}`);
