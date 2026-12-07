@@ -524,6 +524,14 @@ pub trait PlatformExtractor: Send + Sync {
         // Default implementation, can be overridden by specific extractors
         Ok(())
     }
+
+    /// Receives the resolved network route chosen for this extraction so
+    /// stateful platform helpers can isolate state per proxy route.
+    fn set_proxy(&mut self, _proxy: crate::proxy::ProxyTarget) {}
+
+    /// Receives fresh verified platform identity metadata associated with
+    /// this streamer URL, if available.
+    fn set_platform_metadata(&mut self, _metadata: Option<crate::media::PlatformMetadata>) {}
 }
 
 #[cfg(test)]

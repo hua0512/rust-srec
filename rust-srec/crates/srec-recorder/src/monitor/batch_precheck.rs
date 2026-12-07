@@ -33,7 +33,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use parking_lot::Mutex;
-use platforms_parser::extractor::batch_status::BatchPresence;
+use platforms_parser::extractor::batch_status::{BatchPresence, BatchProbeOutput};
 use platforms_parser::extractor::error::ExtractorError;
 use tokio::sync::watch;
 use tokio::time::Instant;
@@ -46,6 +46,9 @@ use crate::proxies::RouteKey;
 /// [`MAX_BACKOFF`].
 const FIRST_BACKOFF: Duration = Duration::from_secs(30);
 const MAX_BACKOFF: Duration = Duration::from_secs(10 * 60);
+
+/// Hard upper bound for a probe-supplied [`BatchProbeOutput::min_refresh_interval`].
+const MAX_MIN_REFRESH_INTERVAL: Duration = MAX_BACKOFF;
 
 /// A member that has not polled for this many check intervals gives up its slot.
 const EXPIRY_INTERVALS: u32 = 4;
@@ -129,6 +132,11 @@ struct Cached {
     at: Instant,
     completed_at: Instant,
     presence: BatchResult,
+    /// Distinct keys that were actually sent in this batch call.
+    queried: HashSet<String>,
+    /// Optional minimum refresh floor requested by the probe, clamped to
+    /// [`MAX_MIN_REFRESH_INTERVAL`].
+    min_refresh_interval: Option<Duration>,
 }
 
 enum Read {
@@ -193,10 +201,23 @@ impl ChunkState {
             {
                 Read::Answer(false)
             }
-            Some(cached) if now.saturating_duration_since(cached.at) <= interval / 4 => {
-                Read::Answer(self.offline(key))
+            Some(cached) => {
+                let base_window = interval / 4;
+                // Only extend offline cache reuse for keys actually covered by this batch call,
+                // so a late joiner catches up after `interval / 4` instead of waiting out a long
+                // probe-supplied `min_refresh_interval`.
+                let reuse_window = if cached.queried.contains(key) {
+                    base_window.max(cached.min_refresh_interval.unwrap_or(Duration::ZERO))
+                } else {
+                    base_window
+                };
+                if now.saturating_duration_since(cached.at) <= reuse_window {
+                    Read::Answer(self.offline(key))
+                } else {
+                    Read::Stale(self.refreshes)
+                }
             }
-            _ => Read::Stale(self.refreshes),
+            None => Read::Stale(self.refreshes),
         }
     }
 
@@ -239,7 +260,7 @@ impl BatchPrecheck {
     pub(crate) async fn check<F, Fut>(&self, poll: Poll<'_>, call: F) -> BatchAnswer
     where
         F: FnOnce(Vec<String>) -> Fut,
-        Fut: Future<Output = crate::Result<BatchResult>>,
+        Fut: Future<Output = crate::Result<BatchProbeOutput>>,
     {
         let chunk = self.join(&poll);
         let seen = {
@@ -253,6 +274,18 @@ impl BatchPrecheck {
         // A cancelled refresh releases this lock without counting as finished, so the next
         // waiter makes the call itself.
         let _refreshing = chunk.refreshing.lock().await;
+        let first_refresh = {
+            let state = chunk.state.lock();
+            if state.refreshes != seen {
+                return state.answer(&poll, state.offline(&poll.key));
+            }
+            state.result.is_none()
+        };
+        // Yield once on a chunk's initial refresh so co-scheduled cold-start polls register
+        // into `state.members` before the first batch call snapshots keys.
+        if first_refresh {
+            tokio::task::yield_now().await;
+        }
         let keys = {
             let mut state = chunk.state.lock();
             if state.refreshes != seen {
@@ -269,12 +302,17 @@ impl BatchPrecheck {
         };
 
         let chunk_size = keys.len();
+        let queried: HashSet<String> = keys.iter().cloned().collect();
         let started = Instant::now();
         let outcome = call(keys).await;
         let mut state = chunk.state.lock();
         state.refreshes += 1;
         match outcome {
-            Ok(presence) => {
+            Ok(output) => {
+                let presence = output.presence;
+                let min_refresh_interval = output
+                    .min_refresh_interval
+                    .map(|interval| interval.min(MAX_MIN_REFRESH_INTERVAL));
                 debug!(
                     platform = poll.group.platform,
                     route = ?poll.group.route,
@@ -284,6 +322,7 @@ impl BatchPrecheck {
                         .filter(|presence| **presence == BatchPresence::Live)
                         .count(),
                     duration_ms = started.elapsed().as_millis() as u64,
+                    min_refresh_ms = min_refresh_interval.map(|d| d.as_millis() as u64),
                     "Batch status refreshed"
                 );
                 state.failures = 0;
@@ -294,6 +333,8 @@ impl BatchPrecheck {
                         at: started,
                         completed_at: now,
                         presence,
+                        queried,
+                        min_refresh_interval,
                     }),
                     now,
                 );
@@ -407,15 +448,16 @@ mod tests {
     }
 
     impl FakeCalls {
-        async fn call(&self, keys: Vec<String>) -> crate::Result<BatchResult> {
+        async fn call(&self, keys: Vec<String>) -> crate::Result<BatchProbeOutput> {
             self.calls.lock().push(keys.clone());
             if self.failing.load(Ordering::SeqCst) {
                 return Err(crate::Error::Monitor("batch call failed".into()));
             }
-            Ok(keys
-                .into_iter()
-                .map(|key| (key, BatchPresence::Offline))
-                .collect())
+            Ok(BatchProbeOutput::new(
+                keys.into_iter()
+                    .map(|key| (key, BatchPresence::Offline))
+                    .collect(),
+            ))
         }
 
         fn count(&self) -> usize {
@@ -467,11 +509,11 @@ mod tests {
             calls.fetch_add(1, Ordering::SeqCst);
             async move {
                 tokio::time::sleep(Duration::from_secs(1)).await;
-                Ok::<_, crate::Error>(
+                Ok::<_, crate::Error>(BatchProbeOutput::new(
                     keys.into_iter()
                         .map(|key| (key, BatchPresence::Offline))
                         .collect(),
-                )
+                ))
             }
         };
         for streamer in ["a", "b", "c"] {
@@ -500,10 +542,10 @@ mod tests {
         tokio::time::advance(INTERVAL).await;
         let live_peer = |_: Vec<String>| async {
             tokio::time::sleep(INTERVAL / 2).await;
-            Ok(BatchResult::from([(
+            Ok(BatchProbeOutput::new(BatchResult::from([(
                 "key-peer".to_owned(),
                 BatchPresence::Live,
-            )]))
+            )])))
         };
         precheck.check(poll("trigger", 100), live_peer).await;
         assert!(peer.has_changed().unwrap() && *peer.borrow_and_update());
@@ -524,7 +566,10 @@ mod tests {
             .unwrap();
         let presence = |presence| {
             move |_: Vec<String>| async move {
-                Ok(BatchResult::from([("key-peer".to_owned(), presence)]))
+                Ok(BatchProbeOutput::new(BatchResult::from([(
+                    "key-peer".to_owned(),
+                    presence,
+                )])))
             }
         };
         let mut refresh = async |result: BatchPresence| {
@@ -658,10 +703,10 @@ mod tests {
 
         // Live-hint repeat window also follows `slow`'s own interval rather than `fast`'s.
         let slow_live = |_: Vec<String>| async {
-            Ok(BatchResult::from([(
+            Ok(BatchProbeOutput::new(BatchResult::from([(
                 "key-slow".to_owned(),
                 BatchPresence::Live,
-            )]))
+            )])))
         };
         tokio::time::advance(fast_interval).await;
         precheck
@@ -678,5 +723,79 @@ mod tests {
             slow_hint.has_changed().unwrap() && *slow_hint.borrow_and_update(),
             "a slower member keeps receiving live hints through its own check interval"
         );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn min_refresh_interval_extends_offline_reuse_without_delaying_live_or_late_joiners() {
+        let precheck = BatchPrecheck::default();
+        let calls = AtomicUsize::new(0);
+        let hinted = |keys: Vec<String>| {
+            calls.fetch_add(1, Ordering::SeqCst);
+            async move {
+                let mut presence: BatchResult = keys
+                    .into_iter()
+                    .map(|key| (key, BatchPresence::Offline))
+                    .collect();
+                if presence.contains_key("key-live") {
+                    presence.insert("key-live".to_owned(), BatchPresence::Live);
+                }
+                Ok::<_, crate::Error>(BatchProbeOutput {
+                    presence,
+                    min_refresh_interval: Some(Duration::from_secs(120)),
+                })
+            }
+        };
+
+        // Cold-start co-scheduled polls coalesce via the initial yield_now().
+        let answers = futures::future::join_all(
+            ["offline", "live"].map(|streamer| precheck.check(poll(streamer, 100), hinted)),
+        )
+        .await;
+        assert!(answers[0].offline);
+        assert!(!answers[1].offline);
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+
+        // Past INTERVAL / 4 (15s) but inside min_refresh_interval (120s):
+        // - queried offline member reuses cached offline without refreshing
+        // - queried live member is never delayed (answers false -> individual check)
+        tokio::time::advance(Duration::from_secs(30)).await;
+        assert!(precheck.check(poll("offline", 100), hinted).await.offline);
+        assert!(!precheck.check(poll("live", 100), hinted).await.offline);
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+
+        // A late joiner that was NOT queried in call 1 triggers a catch-up refresh
+        // once `INTERVAL / 4` has elapsed, instead of waiting out 120s.
+        assert!(precheck.check(poll("late", 100), hinted).await.offline);
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+
+        // Once included, the late joiner honors min_refresh_interval too.
+        tokio::time::advance(Duration::from_secs(119)).await;
+        assert!(precheck.check(poll("late", 100), hinted).await.offline);
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+
+        // Past 120s, the chunk refreshes again; verify a 24h probe hint is clamped to MAX_MIN_REFRESH_INTERVAL.
+        tokio::time::advance(Duration::from_secs(2)).await;
+        let huge_hint = |keys: Vec<String>| {
+            calls.fetch_add(1, Ordering::SeqCst);
+            async move {
+                Ok::<_, crate::Error>(BatchProbeOutput {
+                    presence: keys
+                        .into_iter()
+                        .map(|key| (key, BatchPresence::Offline))
+                        .collect(),
+                    min_refresh_interval: Some(Duration::from_secs(24 * 3600)),
+                })
+            }
+        };
+        assert!(precheck.check(poll("late", 100), huge_hint).await.offline);
+        assert_eq!(calls.load(Ordering::SeqCst), 3);
+
+        tokio::time::advance(MAX_MIN_REFRESH_INTERVAL).await;
+        assert!(precheck.check(poll("late", 100), huge_hint).await.offline);
+        assert_eq!(calls.load(Ordering::SeqCst), 3);
+
+        tokio::time::advance(Duration::from_millis(1)).await;
+        assert!(precheck.check(poll("late", 100), huge_hint).await.offline);
+        assert_eq!(calls.load(Ordering::SeqCst), 4);
     }
 }

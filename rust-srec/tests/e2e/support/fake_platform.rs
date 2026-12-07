@@ -198,6 +198,18 @@ impl PlatformExtractor for FakeExtractor {
         stream_info.url = format!("{}/live.flv", self.extractor.url);
         Ok(())
     }
+
+    fn set_platform_metadata(
+        &mut self,
+        metadata: Option<platforms_parser::media::PlatformMetadata>,
+    ) {
+        if let Some(metadata) = metadata
+            && let Ok(encoded) = serde_json::to_string(&metadata)
+        {
+            self.extractor
+                .add_header_str("x-platform-metadata", encoded);
+        }
+    }
 }
 
 fn text(value: &Value, key: &str) -> Option<String> {

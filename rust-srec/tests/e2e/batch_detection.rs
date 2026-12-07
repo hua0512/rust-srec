@@ -249,6 +249,28 @@ async fn offline_identity_is_reused_after_restart_and_refreshed_after_url_change
         "batch"
     );
     assert_eq!(fake.requests_to(&replacement, "status").len(), 1);
+
+    // `/api/parse/metadata` must forward the streamer's fresh PlatformMetadata
+    // through `ExtractorFactory` into the created `PlatformExtractor`.
+    app.post(
+        "/api/parse/metadata",
+        &token,
+        &serde_json::json!({"url": replacement.url()}),
+    )
+    .await
+    .ok();
+    let status_requests = fake.requests_to(&replacement, "status");
+    assert_eq!(status_requests.len(), 2);
+    assert!(status_requests[0].header("x-platform-metadata").is_none());
+    let forwarded: Value = serde_json::from_str(
+        status_requests[1]
+            .header("x-platform-metadata")
+            .expect("parse route must forward fresh PlatformMetadata to extractor"),
+    )
+    .unwrap();
+    assert_eq!(forwarded["platform"], "fake");
+    assert_eq!(forwarded["data"]["url"], replacement.url());
+
     app.shutdown().await;
 }
 

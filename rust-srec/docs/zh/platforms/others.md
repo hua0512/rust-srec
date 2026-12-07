@@ -29,19 +29,23 @@
 
 ## 小红书
 
-- **URL**：`https://xhslink.com/m/{id}`、`https://xhslink.com/o/{id}`
+- **URL**：`https://xhslink.com/m/{id}`、`https://xhslink.com/o/{id}`、`https://xhslink.com/a/{id}`、`https://xhslink.cn/n/{id}`、`https://www.xiaohongshu.com/livestream/{room_id}`、`https://www.rednote.com/livestream/{room_id}`
 - **协议**：FLV/HLS
 - **弹幕**：❌ 不支持
 
-<Callout type="info" title="App 分享链接">
+<Callout type="info" title="分享链接与直播间直链">
 
-请使用 `xhslink.com` 分享链接。目前不支持 `xiaohongshu.com/user/profile/...` 这类个人主页直链。
+支持 `xhslink.com` / `xhslink.cn` 分享链接，以及 `xiaohongshu.com` / `rednote.com` 直播间链接。开源版暂不支持 `xiaohongshu.com/user/profile/...` 与 `rednote.com/user/profile/...` 这类个人主页直链。
 
-注意：分享链接每次开播都会变化，请在每次开播时重新复制新的分享链接。
+注意：分享链接与直播间直链仅对应单次直播，主播下次重新开播时请复制新的链接。
 
-使用分享链接无需账号。如果配置了[账号配置](../concepts/configuration.md#账号配置与选择)，其 Cookie 中必须包含非空的 `a1` 字段，否则会报解析错误。
+直播间无需账号即可解析。如果选择了[账号配置](../concepts/configuration.md#账号配置与选择)且其 Cookie 中未包含 `a1` 字段，系统会自动回退为匿名请求，不会再直接报错。
 
 </Callout>
+
+### 批量检测（`batch_detection`）<Badge type="tip" text="Premium · 即将开放" />
+
+小红书批量检测将在 Premium 版本开放后提供，用于在单次请求中同时检测多位主播，并在主播重新开播时持续追踪新的直播会话。当前尚未开放，详情请关注[版本方案](/#tiers)。
 
 ## Twitcasting
 

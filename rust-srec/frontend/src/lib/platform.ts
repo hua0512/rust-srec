@@ -13,7 +13,13 @@ export function getPlatformFromUrl(url: string) {
   if (lower.includes('tiktok.com')) return 'tiktok';
   if (lower.includes('pandalive.co.kr')) return 'pandatv';
   if (lower.includes('picarto.tv')) return 'picarto';
-  if (lower.includes('xhslink.com')) return 'redbook';
+  if (
+    lower.includes('xhslink.com') ||
+    lower.includes('xhslink.cn') ||
+    lower.includes('xiaohongshu.com') ||
+    lower.includes('rednote.com')
+  )
+    return 'redbook';
   if (lower.includes('twitcasting.tv')) return 'twitcasting';
   if (lower.includes('weibo.com') || lower.includes('weibo.cn')) return 'weibo';
   if (

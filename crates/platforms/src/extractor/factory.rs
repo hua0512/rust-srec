@@ -15,6 +15,7 @@ use crate::extractor::platforms::{
     pandatv::PandaTV, picarto::Picarto, redbook::RedBook, soop::Soop, tiktok::TikTok,
     twitcasting::Twitcasting, twitch::Twitch, weibo::Weibo,
 };
+use crate::media::PlatformMetadata;
 use crate::proxy::ProxyTarget;
 
 /// Which extractor resolves a stream URL.
@@ -62,7 +63,7 @@ impl std::fmt::Display for ExtractorSelection {
 }
 
 static REDBOOK_PROFILE_URL_REGEX: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^(?:https?://)?(?:www\.)?xiaohongshu\.com/user/profile/").unwrap()
+    Regex::new(r"^(?i:(?:https?://)?(?:www\.)?(?:xiaohongshu|rednote)\.com)/user/profile/").unwrap()
 });
 
 /// Builds a platform's extractor from the stream URL, HTTP client, cookies and platform extras.
@@ -230,6 +231,8 @@ pub struct ExtractorFactory {
     /// Whether the caller can natively decrypt platform-managed DRM streams
     /// (e.g. Mesio CENC recording with a dynamic `KeyProvider`).
     drm_recording: bool,
+    /// Fresh verified platform identity metadata for the URL being extracted.
+    platform_metadata: Option<PlatformMetadata>,
 }
 
 impl ExtractorFactory {
@@ -240,6 +243,7 @@ impl ExtractorFactory {
             native_route: None,
             bigo_lookup: None,
             drm_recording: false,
+            platform_metadata: None,
         }
     }
 
@@ -274,6 +278,13 @@ impl ExtractorFactory {
         self
     }
 
+    /// Supply fresh verified platform identity metadata for the URL being
+    /// extracted.
+    pub fn with_platform_metadata(mut self, metadata: Option<PlatformMetadata>) -> Self {
+        self.platform_metadata = metadata;
+        self
+    }
+
     fn streamlink(
         &self,
         url: &str,
@@ -300,39 +311,38 @@ impl ExtractorFactory {
             return self.streamlink(url, cookies, extras);
         }
 
-        if REDBOOK_PROFILE_URL_REGEX.is_match(url) {
-            return Err(ExtractorError::ValidationError(
-                "RedBook profile URLs are not supported; use xhslink.com/m or xhslink.com/o share links".to_string(),
-            ));
-        }
-
         if let Some(PlatformMatch {
             name, constructor, ..
         }) = find_platform(url)
         {
-            if name == "Bigo"
+            let mut extractor = if name == "Bigo"
                 && let Some(route) = &self.native_route
             {
                 let mut route = route.clone();
                 if let Some(lookup) = &self.bigo_lookup {
                     route = route.with_lookup(lookup.clone());
                 }
-                return Ok(Box::new(
+                Box::new(
                     Bigo::new(url.to_string(), self.client.clone(), cookies, extras)
                         .with_native_route(route),
-                ));
-            }
-            if name == "Bilibili" && self.drm_recording {
-                return Ok(Box::new(
+                ) as Box<dyn PlatformExtractor>
+            } else if name == "Bilibili" && self.drm_recording {
+                Box::new(
                     Bilibili::new(url.to_string(), self.client.clone(), cookies, extras)
                         .with_drm_recording(true),
-                ));
-            }
-            return Ok(constructor(
-                url.to_string(),
-                self.client.clone(),
-                cookies,
-                extras,
+                ) as Box<dyn PlatformExtractor>
+            } else {
+                constructor(url.to_string(), self.client.clone(), cookies, extras)
+            };
+            extractor.set_proxy(self.proxy.clone());
+            extractor.set_platform_metadata(self.platform_metadata.clone());
+            return Ok(extractor);
+        }
+
+        if REDBOOK_PROFILE_URL_REGEX.is_match(url) {
+            return Err(ExtractorError::ValidationError(
+                "RedBook profile URLs require Premium; use xhslink.com share links or livestream URLs"
+                    .to_string(),
             ));
         }
 
@@ -350,17 +360,18 @@ mod tests {
     #[test]
     fn profile_urls_fail_before_streamlink_fallback() {
         let factory = ExtractorFactory::new(default_client());
-        let err = factory
-            .create_extractor(
-                "https://www.xiaohongshu.com/user/profile/6260c44f0000000010006079",
-                None,
-                None,
-                ExtractorSelection::Auto,
-            )
-            .err()
-            .expect("expected error");
+        for url in [
+            "https://www.xiaohongshu.com/user/profile/6260c44f0000000010006079",
+            "HTTPS://WWW.XIAOHONGSHU.COM/user/profile/6260c44f0000000010006079",
+            "https://www.rednote.com/user/profile/6260c44f0000000010006079",
+        ] {
+            let err = factory
+                .create_extractor(url, None, None, ExtractorSelection::Auto)
+                .err()
+                .expect("expected error");
 
-        assert!(matches!(err, ExtractorError::ValidationError(_)));
+            assert!(matches!(err, ExtractorError::ValidationError(_)), "{url}");
+        }
     }
 
     /// A URL a built-in platform claims must still go to that platform under `Auto`.
@@ -418,6 +429,22 @@ mod tests {
             async fn extract(&self) -> Result<MediaInfo, ExtractorError> {
                 Err(ExtractorError::NoStreamsFound)
             }
+
+            fn set_proxy(&mut self, proxy: ProxyTarget) {
+                if matches!(proxy, ProxyTarget::Direct) {
+                    self.0.add_param("proxy", "direct");
+                }
+            }
+
+            fn set_platform_metadata(&mut self, metadata: Option<PlatformMetadata>) {
+                if let Some(id) = metadata
+                    .as_ref()
+                    .and_then(|meta| meta.data.get("id"))
+                    .and_then(|v| v.as_str())
+                {
+                    self.0.add_param("meta_id", id);
+                }
+            }
         }
 
         let constructor: ExtractorConstructor =
@@ -429,9 +456,23 @@ mod tests {
         let room = "https://registry-test.invalid/room";
         assert_eq!(platform_name_for_url(room), Some("RegistryTest"));
         let extractor = ExtractorFactory::new(default_client())
+            .with_proxy(ProxyTarget::Direct)
+            .with_platform_metadata(Some(PlatformMetadata {
+                platform: "registrytest".to_owned(),
+                schema_version: 1,
+                data: serde_json::json!({"id": "abc"}),
+            }))
             .create_extractor(room, None, None, ExtractorSelection::Auto)
             .expect("the registered platform claims the URL");
         assert_eq!(extractor.get_extractor().platform_name, "RegistryTest");
+        assert_eq!(
+            extractor.get_extractor().platform_params.get("proxy"),
+            Some(&"direct".to_owned())
+        );
+        assert_eq!(
+            extractor.get_extractor().platform_params.get("meta_id"),
+            Some(&"abc".to_owned())
+        );
 
         assert_eq!(
             platform_name_for_url("https://www.twitch.tv/someone"),

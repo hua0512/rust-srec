@@ -213,6 +213,13 @@ export const WeiboConfigSchema = z
   })
   .strict();
 
+// Redbook platform-specific configuration
+export const RedBookConfigSchema = z
+  .object({
+    batch_detection: z.boolean().nullable().optional(),
+  })
+  .strict();
+
 /** Per-platform option schemas, keyed by the lowercase platform name the backend stores. */
 export const PLATFORM_CONFIG_SCHEMAS = {
   huya: HuyaConfigSchema,
@@ -225,6 +232,7 @@ export const PLATFORM_CONFIG_SCHEMAS = {
   soop: SoopConfigSchema,
   bigo: BigoConfigSchema,
   weibo: WeiboConfigSchema,
+  redbook: RedBookConfigSchema,
 } as const;
 
 // Union of all platform configs
@@ -239,6 +247,7 @@ export const AllPlatformConfigsSchema = z.union([
   SoopConfigSchema,
   BigoConfigSchema,
   WeiboConfigSchema,
+  RedBookConfigSchema,
   z.record(z.string(), z.any()), // Fallback for other platforms
 ]);
 

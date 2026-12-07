@@ -28,6 +28,7 @@ import { TwitcastingConfigFields } from './specific-configs/twitcasting-config-f
 import { SoopConfigFields } from './specific-configs/soop-config-fields';
 import { BigoConfigFields } from './specific-configs/bigo-config-fields';
 import { WeiboConfigFields } from './specific-configs/weibo-config-fields';
+import { RedBookConfigFields } from './specific-configs/redbook-config-fields';
 import { configPath } from '@/components/config/shared/form-path';
 import { formatPlatformName } from '@/lib/platform';
 import { platformOptionsFormValue } from '../platform-options-value';
@@ -57,6 +58,7 @@ const SPECIFIC_CONFIG_COMPONENTS: Record<string, PlatformConfigFields> = {
   soop: SoopConfigFields,
   bigo: BigoConfigFields,
   weibo: WeiboConfigFields,
+  redbook: RedBookConfigFields,
 };
 
 function toJsonText(value: unknown): string {

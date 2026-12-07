@@ -18,7 +18,7 @@ This library provides a unified interface to extract streaming media information
 | Huya        | `huya.com/{room_id}`                             | Yes |
 | PandaTV     | `pandalive.co.kr/play/{user_id}`                 | |
 | Picarto     | `picarto.tv/{channel_name}`                      | |
-| Redbook     | `xhslink.com/m/{share_id}` or `xhslink.com/o/{share_id}` (profile URLs are rejected) | |
+| Redbook     | `xhslink.{com,cn}/{m,o,a,n}/{share_id}` or `(xiaohongshu\|rednote).com/[hina/]livestream/[{segment}/]{room_id}` (profile URLs are rejected) | |
 | SOOP        | `play.sooplive.co.kr/{user_id}[/{broadcast_id}]` (also `ch.`/`m.` hosts, `sooplive.com`, `afreecatv.com`) | Yes |
 | TikTok      | `tiktok.com/@{username}/live`                    | Yes |
 | TwitCasting | `twitcasting.tv/{username}`                      | Yes |

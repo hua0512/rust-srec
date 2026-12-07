@@ -611,6 +611,24 @@ impl RecorderProber {
         }
     }
 
+    fn fresh_platform_metadata(
+        &self,
+        streamer: &StreamerMetadata,
+    ) -> Option<platforms_parser::media::PlatformMetadata> {
+        let platform = platform_name_for_url(&streamer.url)?;
+        let current = self.streamer_manager.get_streamer_snapshot(&streamer.id);
+        let current = current.as_deref().unwrap_or(streamer);
+        if current.url != streamer.url || current.platform_config_id != streamer.platform_config_id
+        {
+            return None;
+        }
+        StoredPlatformMetadata::fresh(
+            current.platform_metadata.as_deref(),
+            platform,
+            srec_sqlite::time::now_ms(),
+        )
+    }
+
     async fn batch_precheck(
         &self,
         streamer: &StreamerMetadata,
@@ -647,11 +665,7 @@ impl RecorderProber {
         let Some(probe) = batch_probe_for_url(&streamer.url) else {
             return BatchAnswer::default();
         };
-        let metadata = StoredPlatformMetadata::fresh(
-            current.platform_metadata.as_deref(),
-            platform,
-            srec_sqlite::time::now_ms(),
-        );
+        let metadata = self.fresh_platform_metadata(streamer);
         let Some(key) = probe.key_for_url(&streamer.url, metadata.as_ref()) else {
             return BatchAnswer::default();
         };
@@ -687,17 +701,20 @@ impl RecorderProber {
                     .admit(platform_id, &route.key, deadline)
                     .await
                     .map_err(|error| Error::Monitor(error.to_string()))?;
-                tokio::time::timeout(BATCH_REQUEST_TIMEOUT, probe.probe(&client, &keys))
-                    .await
-                    .map_err(|_| {
-                        Error::Monitor(format!(
-                            "Batch status request timed out after {BATCH_REQUEST_TIMEOUT:?}"
-                        ))
-                    })?
-                    .inspect_err(|error| {
-                        self.admission.observe(platform_id, route, error);
-                    })
-                    .map_err(Error::from)
+                tokio::time::timeout(
+                    BATCH_REQUEST_TIMEOUT,
+                    probe.probe_with_hints(&client, &route.target, &keys),
+                )
+                .await
+                .map_err(|_| {
+                    Error::Monitor(format!(
+                        "Batch status request timed out after {BATCH_REQUEST_TIMEOUT:?}"
+                    ))
+                })?
+                .inspect_err(|error| {
+                    self.admission.observe(platform_id, route, error);
+                })
+                .map_err(Error::from)
             })
             .await
     }
@@ -716,6 +733,7 @@ impl RecorderProber {
             deadline,
         } = check;
         let runner = &self.extractor_runner;
+        let platform_metadata = self.fresh_platform_metadata(streamer);
         let result = self
             .execution_service
             .execute(
@@ -730,6 +748,7 @@ impl RecorderProber {
                         config.platform_extras.clone(),
                         &snapshot.material,
                     );
+                    let platform_metadata = platform_metadata.clone();
                     let proxy = snapshot.route.target.clone();
                     async move {
                         let status = runner
@@ -740,6 +759,7 @@ impl RecorderProber {
                                     cookies: Some(snapshot.material.cookies),
                                     selection_config: Some(&config.stream_selection),
                                     platform_extras: extras,
+                                    platform_metadata: platform_metadata.as_ref(),
                                     proxy: &proxy,
                                     extractor: config.extractor,
                                 },
@@ -825,6 +845,7 @@ impl RecorderProber {
             .admit(platform_id, &config.proxy_route.key, deadline)
             .await
             .map_err(|error| Error::Monitor(error.to_string()))?;
+        let platform_metadata = self.fresh_platform_metadata(streamer);
         let mut status = self
             .extractor_runner
             .detect_with_filters(
@@ -834,6 +855,7 @@ impl RecorderProber {
                     cookies: None,
                     selection_config: Some(&config.stream_selection),
                     platform_extras: config.platform_extras.clone(),
+                    platform_metadata: platform_metadata.as_ref(),
                     proxy: &config.proxy_route.target,
                     extractor: config.extractor,
                 },

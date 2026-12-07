@@ -85,6 +85,8 @@ function formatFeatureLabel(feature: string, i18n: I18n): string {
       return i18n._(msg`Douyu Batch Detection`);
     case 'huya_batch_detection':
       return i18n._(msg`Huya Batch Detection`);
+    case 'redbook_batch_detection':
+      return i18n._(msg`Redbook Batch Detection`);
     case 'weibo_batch_detection':
       return i18n._(msg`Weibo Batch Detection`);
     default:

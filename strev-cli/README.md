@@ -236,7 +236,7 @@ Run `strev platforms` for the list built into the CLI. The extractor accepts the
 | Huya        | `huya.com/{room_id}`                             | Gaming live streaming |
 | PandaTV     | `pandalive.co.kr/play/{user_id}`                 | Live streaming platform |
 | Picarto     | `picarto.tv/{channel_name}`                      | Art streaming platform |
-| Redbook     | `xhslink.com/m/{share_id}` or `xhslink.com/o/{share_id}` | Lifestyle live streaming |
+| Redbook     | `xhslink.{com,cn}/{m,o,a,n}/{share_id}` or `(xiaohongshu\|rednote).com/livestream/{room_id}` | Lifestyle live streaming |
 | SOOP        | `play.sooplive.co.kr/{user_id}`                  | Live streaming platform (formerly AfreecaTV) |
 | TikTok      | `tiktok.com/@{username}/live`                    | Short-form video live streaming |
 | TwitCasting | `twitcasting.tv/{username}`                      | Live broadcasting service |
