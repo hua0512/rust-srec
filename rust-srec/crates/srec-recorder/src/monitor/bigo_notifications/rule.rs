@@ -63,7 +63,14 @@ pub(super) struct Pending {
 #[derive(Debug, Default)]
 pub(super) struct Rule {
     pub(super) streamers: HashMap<String, Entry>,
-    /// Subscriptions on the current connection, by uid.
+    /// When the current Linkd connection signed in; `None` while disconnected.
+    connected_at: Option<Instant>,
+    /// Numeric BIGO uid of the account whose confirmed subscriptions live in
+    /// `subscriptions`.
+    account_uid: Option<u32>,
+    /// Subscriptions for `account_uid`, by streamer uid. Confirmed entries
+    /// survive reconnects for the same account; in-flight and refused entries
+    /// are dropped on disconnect so they are retried.
     subscriptions: HashMap<u32, Subscription>,
     pending: HashMap<String, Pending>,
     /// When a push without a streamer wakes everyone, unless a named push
@@ -101,6 +108,14 @@ impl Rule {
         self.missed_streamers.clear();
     }
 
+    /// Forgets missed-push counts and cached subscriptions after the
+    /// configured notification account changes or is cleared.
+    pub(super) fn account_changed(&mut self) {
+        self.clear_missed();
+        self.account_uid = None;
+        self.subscriptions.clear();
+    }
+
     pub(super) fn answers_offline(&self, streamer_id: &str, now: Instant) -> bool {
         if self.not_arriving()
             || self
@@ -113,11 +128,12 @@ impl Rule {
         let Some(entry) = self.streamers.get(streamer_id) else {
             return false;
         };
-        let Some(subscribed_at) = subscribed_at(&self.subscriptions, entry) else {
+        let Some(subscribed_at) = subscribed_at(self.connected_at, &self.subscriptions, entry)
+        else {
             return false;
         };
-        // A check from before the subscription may have missed a start that
-        // happened while the connection was down.
+        // A check from before the subscription or latest reconnect may have
+        // missed a start that happened while the connection was down.
         !entry.last_live
             && entry.last_check.is_some_and(|checked| {
                 checked >= subscribed_at && now.saturating_duration_since(checked) < SAFETY_CHECK
@@ -142,7 +158,7 @@ impl Rule {
         {
             missed = live
                 && !entry.last_live
-                && subscribed_at(&self.subscriptions, entry)
+                && subscribed_at(self.connected_at, &self.subscriptions, entry)
                     .is_some_and(|at| entry.last_check.is_some_and(|last| last >= at))
                 && entry
                     .last_push
@@ -232,7 +248,9 @@ impl Rule {
     pub(super) fn subscribed_ids(&self) -> Vec<String> {
         self.streamers
             .iter()
-            .filter(|(_, entry)| subscribed_at(&self.subscriptions, entry).is_some())
+            .filter(|(_, entry)| {
+                subscribed_at(self.connected_at, &self.subscriptions, entry).is_some()
+            })
             .map(|(id, _)| id.clone())
             .collect()
     }
@@ -254,41 +272,66 @@ impl Rule {
                 self.streamers.insert(id, Entry::new(member));
             }
         }
-        !self.wanted_uids().is_subset(&before)
+        let wanted = self.wanted_uids();
+        self.subscriptions.retain(|uid, _| wanted.contains(uid));
+        !wanted.is_subset(&before)
     }
 
     pub(super) fn wanted_uids(&self) -> HashSet<u32> {
-        self.streamers
-            .values()
-            .filter(|entry| entry.member.excluded.is_none())
-            .filter_map(|entry| entry.member.uid)
-            .collect()
+        self.streamers.values().filter_map(wanted_uid).collect()
     }
 
-    /// Ends the connection's subscriptions. Every connection starts after
-    /// this, so it starts with none.
+    /// Records a Linkd sign-in for `account_uid`. Confirmed subscriptions for
+    /// the same account carry across reconnects unless pushes had stopped
+    /// arriving, in which case they are re-confirmed.
+    pub(super) fn connected(&mut self, now: Instant, account_uid: u32) {
+        if self.account_uid != Some(account_uid) {
+            self.clear_missed();
+            self.subscriptions.clear();
+        } else if self.not_arriving() {
+            self.subscriptions.clear();
+        }
+        self.account_uid = Some(account_uid);
+        self.connected_at = Some(now);
+    }
+
+    /// Marks the Linkd connection down. Confirmed subscriptions stay cached
+    /// for the same account; in-flight and refused entries are dropped so the
+    /// next connection retries them.
     pub(super) fn disconnected(&mut self) {
-        self.subscriptions.clear();
+        self.connected_at = None;
         self.wake_all_at = None;
+        self.subscriptions
+            .retain(|_, state| matches!(state, Subscription::Acknowledged(_)));
     }
 
-    /// A wanted uid not subscribed on this connection yet, marked as sent.
+    /// A wanted uid not subscribed yet, marked as sent.
     pub(super) fn next_subscription(&mut self) -> Option<u32> {
         let uid = self
-            .wanted_uids()
-            .into_iter()
+            .streamers
+            .values()
+            .filter_map(wanted_uid)
             .find(|uid| !self.subscriptions.contains_key(uid))?;
         self.subscriptions.insert(uid, Subscription::Sent);
         Some(uid)
     }
 
     pub(super) fn has_unsent(&self) -> bool {
-        self.wanted_uids()
-            .iter()
-            .any(|uid| !self.subscriptions.contains_key(uid))
+        self.streamers
+            .values()
+            .filter_map(wanted_uid)
+            .any(|uid| !self.subscriptions.contains_key(&uid))
     }
 
     pub(super) fn subscribed(&mut self, uid: u32, accepted: bool, now: Instant) {
+        if !self
+            .streamers
+            .values()
+            .filter_map(wanted_uid)
+            .any(|u| u == uid)
+        {
+            return;
+        }
         self.subscriptions.insert(
             uid,
             if accepted {
@@ -325,13 +368,15 @@ impl Rule {
                     _ => listener.or(excluded).or_else(|| match uid {
                         None => Some(PollingReason::UidUnknown),
                         Some(uid) => match self.subscriptions.get(&uid) {
-                            None | Some(Subscription::Sent) => Some(PollingReason::Subscribing),
-                            Some(Subscription::Refused) => Some(PollingReason::FollowRefused),
-                            Some(Subscription::Acknowledged(_)) => {
+                            Some(Subscription::Acknowledged(_)) if self.connected_at.is_some() => {
                                 subscribed += 1;
                                 self.not_arriving()
                                     .then_some(PollingReason::NotificationsNotArriving)
                             }
+                            None | Some(Subscription::Sent | Subscription::Acknowledged(_)) => {
+                                Some(PollingReason::Subscribing)
+                            }
+                            Some(Subscription::Refused) => Some(PollingReason::FollowRefused),
                         },
                     }),
                 };
@@ -351,15 +396,21 @@ impl Rule {
     }
 }
 
-/// When BIGO confirmed the streamer's subscription on the current connection,
-/// if it did and the streamer is not excluded.
-fn subscribed_at(subscriptions: &HashMap<u32, Subscription>, entry: &Entry) -> Option<Instant> {
-    let uid = entry
-        .member
-        .uid
-        .filter(|_| entry.member.excluded.is_none())?;
+fn wanted_uid(entry: &Entry) -> Option<u32> {
+    entry.member.uid.filter(|_| entry.member.excluded.is_none())
+}
+
+/// Effective subscription time on the current connection, if connected and
+/// BIGO has confirmed the streamer's subscription for this account.
+fn subscribed_at(
+    connected_at: Option<Instant>,
+    subscriptions: &HashMap<u32, Subscription>,
+    entry: &Entry,
+) -> Option<Instant> {
+    let connected_at = connected_at?;
+    let uid = wanted_uid(entry)?;
     match subscriptions.get(&uid) {
-        Some(Subscription::Acknowledged(at)) => Some(*at),
+        Some(Subscription::Acknowledged(at)) => Some((*at).max(connected_at)),
         _ => None,
     }
 }

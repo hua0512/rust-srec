@@ -8,11 +8,13 @@ fn member(uid: u32) -> Member {
 }
 
 const DEFAULT_CHECK_INTERVAL: Duration = Duration::from_secs(60);
+const ACCOUNT_UID: u32 = 100_000_001;
 
 /// A rule with streamers `a` (uid 1) and `b` (uid 2), both subscribed
 /// and checked at `now`, so their offline polls are answered.
 fn subscribed(now: Instant) -> Rule {
     let mut rule = Rule::default();
+    rule.connected(now, ACCOUNT_UID);
     rule.set_streamers(HashMap::from([
         ("a".to_owned(), member(1)),
         ("b".to_owned(), member(2)),
@@ -35,6 +37,7 @@ fn due(rule: &mut Rule, now: Instant) -> Vec<String> {
 fn offline_polls_are_answered_only_while_subscribed_after_a_real_check() {
     let start = Instant::now();
     let mut rule = Rule::default();
+    rule.connected(start, ACCOUNT_UID);
     rule.set_streamers(HashMap::from([("a".to_owned(), member(1))]));
     rule.checked("a", start, false, DEFAULT_CHECK_INTERVAL);
     assert!(!rule.answers_offline("a", start), "not subscribed");
@@ -55,13 +58,15 @@ fn offline_polls_are_answered_only_while_subscribed_after_a_real_check() {
 
     rule.disconnected();
     assert!(!rule.answers_offline("a", checked));
-    rule.next_subscription();
-    let resubscribed = checked + Duration::from_secs(1);
-    rule.subscribed(1, true, resubscribed);
-    assert!(!rule.answers_offline("a", resubscribed), "reconnected");
+    let reconnected = checked + Duration::from_secs(1);
+    rule.connected(reconnected, ACCOUNT_UID);
+    // Reconnecting with the same account keeps confirmed subscriptions without
+    // resending FOLLOW/LIVE_NOTICE, but still requires a fresh check first.
+    assert_eq!(rule.next_subscription(), None);
+    assert!(!rule.answers_offline("a", reconnected), "reconnected");
     assert!(
-        !rule.checked("a", resubscribed, true, DEFAULT_CHECK_INTERVAL),
-        "the start may predate the subscription, so it is no missed push"
+        !rule.checked("a", reconnected, true, DEFAULT_CHECK_INTERVAL),
+        "the start may predate the reconnect, so it is no missed push"
     );
 }
 
@@ -75,12 +80,90 @@ fn a_streamer_that_was_excluded_is_answered_only_after_a_new_check() {
         excluded: Some(PollingReason::StreamerDisabled),
     }));
     rule.set_streamers(streamers(member(1)));
-    // A start while it was excluded got no follow-up checks.
+    // Re-enabling an excluded streamer drops its cached subscription so it
+    // re-confirms with BIGO and needs a fresh check before answering offline.
+    assert_eq!(rule.next_subscription(), Some(1));
+    rule.subscribed(1, true, start);
     assert!(!rule.answers_offline("a", start));
     assert!(rule.answers_offline("b", start), "b did not change");
     let checked = start + Duration::from_secs(1);
     rule.checked("a", checked, false, DEFAULT_CHECK_INTERVAL);
     assert!(rule.answers_offline("a", checked));
+}
+
+#[test]
+fn reconnect_reuses_confirmed_subscriptions_only_for_the_same_account() {
+    let start = Instant::now();
+    let mut rule = Rule::default();
+    rule.connected(start, ACCOUNT_UID);
+    rule.set_streamers(HashMap::from([
+        ("a".to_owned(), member(1)),
+        ("b".to_owned(), member(2)),
+        ("c".to_owned(), member(3)),
+    ]));
+    // Confirm 1, leave 2 in flight (Sent), and fail 3 (Refused).
+    let mut sent = Vec::new();
+    while let Some(uid) = rule.next_subscription() {
+        sent.push(uid);
+    }
+    sent.sort();
+    assert_eq!(sent, [1, 2, 3]);
+    rule.subscribed(1, true, start);
+    rule.subscribed(3, false, start);
+
+    rule.disconnected();
+    assert_eq!(rule.methods(None).1, 0, "disconnected reports 0 subscribed");
+
+    // Same account reconnects: only the unconfirmed entries (2, 3) are retried.
+    let t1 = start + Duration::from_secs(5);
+    rule.connected(t1, ACCOUNT_UID);
+    assert_eq!(rule.methods(None).1, 1);
+    let mut retried = Vec::new();
+    while let Some(uid) = rule.next_subscription() {
+        retried.push(uid);
+    }
+    retried.sort();
+    assert_eq!(retried, [2, 3]);
+    rule.subscribed(2, true, t1);
+    rule.subscribed(3, true, t1);
+
+    // Signing in with a different BIGO uid (e.g. cookies swapped in place)
+    // clears cached subscriptions and missed-push state for the old account.
+    for uid in [1, 2, 3] {
+        rule.checked(
+            match uid {
+                1 => "a",
+                2 => "b",
+                _ => "c",
+            },
+            t1,
+            false,
+            DEFAULT_CHECK_INTERVAL,
+        );
+    }
+    missed(&mut rule, "a", t1 + Duration::from_secs(1));
+    missed(&mut rule, "b", t1 + Duration::from_secs(2));
+    missed(&mut rule, "c", t1 + Duration::from_secs(3));
+    assert!(rule.not_arriving());
+    rule.disconnected();
+    let t2 = t1 + Duration::from_secs(5);
+    rule.connected(t2, ACCOUNT_UID + 1);
+    assert!(!rule.not_arriving());
+    let mut resubscribed = Vec::new();
+    while let Some(uid) = rule.next_subscription() {
+        resubscribed.push(uid);
+    }
+    resubscribed.sort();
+    assert_eq!(resubscribed, [1, 2, 3]);
+    for uid in [1, 2, 3] {
+        rule.subscribed(uid, true, t2);
+    }
+
+    // Switching the configured notification account also clears the cache.
+    rule.disconnected();
+    rule.account_changed();
+    rule.connected(t2 + Duration::from_secs(5), ACCOUNT_UID + 1);
+    assert!(rule.has_unsent());
 }
 
 #[test]
@@ -209,11 +292,17 @@ fn polls_are_real_after_starts_in_a_row_without_a_push_until_one_arrives() {
         Some(PollingReason::NotificationsNotArriving)
     );
 
-    // It concerns the account, so a new connection keeps it.
+    // It concerns the account, so a new connection keeps it and re-confirms
+    // subscriptions to self-heal in case follows or notices were lost.
     rule.disconnected();
+    rule.connected(seconds(90), ACCOUNT_UID);
+    let mut reconfirmed = Vec::new();
     while let Some(uid) = rule.next_subscription() {
+        reconfirmed.push(uid);
         rule.subscribed(uid, true, seconds(90));
     }
+    reconfirmed.sort();
+    assert_eq!(reconfirmed, [1, 2]);
     rule.checked("a", seconds(100), false, DEFAULT_CHECK_INTERVAL);
     rule.checked("b", seconds(100), false, DEFAULT_CHECK_INTERVAL);
     assert!(!rule.answers_offline("a", seconds(100)), "reconnected");

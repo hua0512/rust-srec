@@ -111,6 +111,11 @@ async fn request(
 }
 
 impl Ticket {
+    /// The BIGO numeric account id (or guest id) that this ticket signs in as.
+    pub fn uid(&self) -> u32 {
+        self.uid
+    }
+
     /// `user` is the answer's top level or its `realUser`. Its device id
     /// may be empty, and the top level's only repeats the request's, so the
     /// request's stands in.

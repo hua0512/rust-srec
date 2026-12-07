@@ -8,7 +8,7 @@
 //! signed in to the app at the same time.
 //!
 //! The caller owns everything around one connection: reconnecting with a
-//! fresh ticket, and sending its subscriptions again on every new connection.
+//! fresh ticket, and subscribing streamers not yet confirmed for the account.
 
 use std::collections::HashMap;
 use std::fmt;

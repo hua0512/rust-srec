@@ -1,10 +1,12 @@
 //! Bigo account provider.
 //!
 //! Accounts are cookies pasted from a browser. Bigo's `getUserInfo` tells a
-//! working login from a lapsed one and sets some of the login's cookies
-//! again, as the website does on every page load. The provider refreshes
-//! accounts with it, hourly before use and after a login wall. There is no
-//! separate check: a failed renewal keeps the current cookies, so an outage
+//! working login from a lapsed one, so the provider uses it reactively after a
+//! login wall, when live notifications report the account signed out, or on a
+//! manual refresh—never on a background schedule, since routine Bigo checks
+//! and native captures send no account cookies and idle web requests would
+//! expose the cookie unnecessarily across rotating proxies. There is no
+//! separate check: a failed refresh keeps the current cookies, so an outage
 //! of `getUserInfo` alone does not stop checks.
 
 use std::time::Duration;
@@ -23,8 +25,6 @@ use platforms_parser::extractor::platforms::bigo::account::{self, AccountSession
 
 /// How long a Bigo account rests after a login wall.
 const REJECTION_REST: Duration = Duration::from_secs(30 * 60);
-/// How often a login's cookies are fetched again before use.
-const RENEW_AFTER: Duration = Duration::from_secs(60 * 60);
 
 pub struct BigoProvider;
 
@@ -54,10 +54,6 @@ impl CredentialProvider for BigoProvider {
     /// wall that the refresh before it found signed in is the second kind.
     fn rejection_rest(&self) -> Option<Duration> {
         Some(REJECTION_REST)
-    }
-
-    fn renew_after(&self) -> Option<Duration> {
-        Some(RENEW_AFTER)
     }
 
     #[instrument(skip_all)]

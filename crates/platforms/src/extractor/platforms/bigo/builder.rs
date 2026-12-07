@@ -70,28 +70,60 @@ const UNKNOWN_ID: i64 = 1;
 /// studio reads a live room as offline. Around a stream's start and end the
 /// two can disagree for a moment.
 const RECHECK_DELAY: Duration = Duration::from_secs(5);
-/// How long room lookups skip a route on which BIGO could not be reached or
-/// turned a lookup away. A network that drops them would otherwise hold every
-/// live check for the lookup's timeouts, about 30 s, before the web stream,
-/// and one that BIGO refuses would only be refused again.
+/// How long room lookups skip a route after [`UNREACHABLE_THRESHOLD`]
+/// consecutive lookups could not reach BIGO or were turned away. A network
+/// that drops them would otherwise hold every live check for the lookup's
+/// timeouts, about 30 s, before the web stream, while requiring consecutive
+/// failures avoids blacklisting a rotating proxy over a single bad exit node.
 const UNREACHABLE_FOR: Duration = Duration::from_secs(5 * 60);
+/// Consecutive unreachable lookups on a route before skipping native lookups
+/// on that route for [`UNREACHABLE_FOR`].
+const UNREACHABLE_THRESHOLD: u32 = 3;
 
-/// Routes, by their tunnel (`None`: direct), on which BIGO could not be
-/// reached or turned a room lookup away, with when.
-static UNREACHABLE: Mutex<Vec<(Option<DanmuProxy>, std::time::Instant)>> = Mutex::new(Vec::new());
-
-/// Whether BIGO could not be reached or turned a room lookup away on `route`
-/// in the last 5 minutes.
-fn unreachable_recently(route: &Route) -> bool {
-    UNREACHABLE
-        .lock()
-        .iter()
-        .any(|(proxy, at)| *proxy == route.proxy && at.elapsed() < UNREACHABLE_FOR)
+struct RouteFailure {
+    proxy: Option<DanmuProxy>,
+    failures: u32,
+    last_at: std::time::Instant,
 }
 
-/// The room lookup `probe` on `route`. One that cannot reach BIGO's app
-/// servers, that they turn away for its address, or whose ticket request the
-/// website refuses makes later lookups skip the route for a while.
+/// Recent unreachable room-lookup streaks by tunnel (`None`: direct).
+static UNREACHABLE: Mutex<Vec<RouteFailure>> = Mutex::new(Vec::new());
+
+/// Whether BIGO could not be reached or turned away [`UNREACHABLE_THRESHOLD`]
+/// consecutive lookups on `route` within [`UNREACHABLE_FOR`].
+fn unreachable_recently(route: &Route) -> bool {
+    UNREACHABLE.lock().iter().any(|entry| {
+        entry.proxy == route.proxy
+            && entry.failures >= UNREACHABLE_THRESHOLD
+            && entry.last_at.elapsed() < UNREACHABLE_FOR
+    })
+}
+
+fn record_lookup_reachable(route: &Route) {
+    let mut routes = UNREACHABLE.lock();
+    routes.retain(|entry| entry.proxy != route.proxy && entry.last_at.elapsed() < UNREACHABLE_FOR);
+}
+
+fn record_lookup_unreachable(route: &Route) {
+    let now = std::time::Instant::now();
+    let mut routes = UNREACHABLE.lock();
+    routes.retain(|entry| entry.last_at.elapsed() < UNREACHABLE_FOR);
+    if let Some(entry) = routes.iter_mut().find(|entry| entry.proxy == route.proxy) {
+        entry.failures = entry.failures.saturating_add(1);
+        entry.last_at = now;
+    } else {
+        routes.push(RouteFailure {
+            proxy: route.proxy.clone(),
+            failures: 1,
+            last_at: now,
+        });
+    }
+}
+
+/// The room lookup `probe` on `route`. Reaching [`UNREACHABLE_THRESHOLD`]
+/// consecutive connectivity, IP-restriction, or ticket-refusal failures makes
+/// later lookups skip the route for [`UNREACHABLE_FOR`]; any reachable answer
+/// resets the streak.
 async fn lookup_on(
     route: &Route,
     probe: impl Future<Output = Result<RoomKind, NativeError>>,
@@ -102,8 +134,14 @@ async fn lookup_on(
         );
     }
     match probe.await {
-        Ok(kind) => Lookup::Room(kind),
-        Err(NativeError::RoomEnded) => Lookup::Ended,
+        Ok(kind) => {
+            record_lookup_reachable(route);
+            Lookup::Room(kind)
+        }
+        Err(NativeError::RoomEnded) => {
+            record_lookup_reachable(route);
+            Lookup::Ended
+        }
         Err(error) => {
             if matches!(
                 error,
@@ -112,10 +150,7 @@ async fn lookup_on(
                     | NativeError::IpRestricted
                     | NativeError::TicketRefused(_)
             ) {
-                let mut routes = UNREACHABLE.lock();
-                routes
-                    .retain(|(proxy, at)| *proxy != route.proxy && at.elapsed() < UNREACHABLE_FOR);
-                routes.push((route.proxy.clone(), std::time::Instant::now()));
+                record_lookup_unreachable(route);
             }
             Lookup::Failed(error.to_string())
         }
@@ -857,10 +892,10 @@ mod tests {
         check_native(&ended, room).await.unwrap();
     }
 
-    /// A room lookup that could not reach BIGO's app servers, or whose ticket
-    /// request the website refused, makes the lookups on its route, and with
-    /// them the native stream, wait a while. Other failures and other routes
-    /// still look rooms up.
+    /// Repeated unreachable lookups on a route make later lookups on that
+    /// route wait before trying again. Isolated transient failures do not trip
+    /// the cooldown, reachable answers reset the streak, and other failures
+    /// and routes keep looking rooms up.
     #[tokio::test]
     async fn lookups_skip_a_route_that_could_not_reach_bigo() {
         // Routes of their own: the memory is shared by the whole process.
@@ -873,19 +908,50 @@ mod tests {
                 .unwrap(),
             ),
         };
-        let (unreachable, refused, other) = (route(2), route(3), route(4));
-        let ticket_refused = route(5);
-        let reset = std::io::Error::from(std::io::ErrorKind::ConnectionReset);
-        lookup_on(&unreachable, async { Err(NativeError::Io(reset)) }).await;
-        let too_many = NativeError::TicketRefused(reqwest::StatusCode::TOO_MANY_REQUESTS);
-        lookup_on(&ticket_refused, async { Err(too_many) }).await;
-        let rejected = NativeError::Rejected {
-            request: "room lookup",
-            result: 1,
-        };
-        lookup_on(&refused, async { Err(rejected) }).await;
-
+        let (unreachable, refused, other, flaky, ticket_refused) =
+            (route(2), route(3), route(4), route(6), route(5));
         let host = || async { Ok(RoomKind::Host) };
+        let io_err = || async { Err(NativeError::Io(std::io::ErrorKind::ConnectionReset.into())) };
+        let too_many = || async {
+            Err(NativeError::TicketRefused(
+                reqwest::StatusCode::TOO_MANY_REQUESTS,
+            ))
+        };
+
+        // Fewer than UNREACHABLE_THRESHOLD failures do not skip the route, and
+        // a reachable answer (Host or RoomEnded) resets the streak.
+        for _ in 0..UNREACHABLE_THRESHOLD - 1 {
+            lookup_on(&flaky, io_err()).await;
+        }
+        assert!(matches!(
+            lookup_on(&flaky, host()).await,
+            Lookup::Room(RoomKind::Host)
+        ));
+        for _ in 0..UNREACHABLE_THRESHOLD - 1 {
+            lookup_on(&flaky, too_many()).await;
+        }
+        assert!(matches!(
+            lookup_on(&flaky, async { Err(NativeError::RoomEnded) }).await,
+            Lookup::Ended
+        ));
+        for _ in 0..UNREACHABLE_THRESHOLD - 1 {
+            lookup_on(&flaky, io_err()).await;
+        }
+        assert!(matches!(
+            lookup_on(&flaky, host()).await,
+            Lookup::Room(RoomKind::Host)
+        ));
+
+        for _ in 0..UNREACHABLE_THRESHOLD {
+            lookup_on(&unreachable, io_err()).await;
+            lookup_on(&ticket_refused, too_many()).await;
+            let rejected = NativeError::Rejected {
+                request: "room lookup",
+                result: 1,
+            };
+            lookup_on(&refused, async { Err(rejected) }).await;
+        }
+
         for route in [unreachable, ticket_refused] {
             let skipped = lookup_on(&route, host()).await;
             assert!(matches!(skipped, Lookup::Failed(_)), "{skipped:?}");

@@ -764,7 +764,7 @@ impl BigoNotifications {
             };
             if current_account != account {
                 account = current_account;
-                self.rule.lock().clear_missed();
+                self.rule.lock().account_changed();
             }
             if !matches!(current, Settings::Account { .. } | Settings::Unknown) {
                 self.end_outage(false);
@@ -911,9 +911,8 @@ impl BigoNotifications {
                 }
                 ticket => ticket.map_err(|error| Ended::Failed(error.to_string()))?,
             };
-            Listener::connect(&route, &ticket)
-                .await
-                .map_err(|error| match error {
+            let listener = Listener::connect(&route, &ticket).await.map_err(
+                |error| match error {
                     // BIGO allows one app session per account, so for an
                     // account the refusal can also come from a sign-in
                     // elsewhere.
@@ -922,18 +921,22 @@ impl BigoNotifications {
                     )),
                     NativeError::Rejected { .. } => Ended::Refused(error.to_string()),
                     error => Ended::Failed(error.to_string()),
-                })
+                },
+            )?;
+            Ok((listener, ticket.uid()))
         };
-        let mut listener = tokio::select! {
+        let (mut listener, account_uid) = tokio::select! {
             biased;
             () = settings_changed(settings) => return Ended::SettingsChanged,
             listener = connect => match listener {
-                Ok(listener) => listener,
+                Ok(connected) => connected,
                 Err(ended) => return ended,
             },
         };
         info!(profile_id, "Bigo notification listener connected");
-        session.connected_at = Some(Instant::now());
+        let connected_at = Instant::now();
+        session.connected_at = Some(connected_at);
+        self.rule.lock().connected(connected_at, account_uid);
         self.set_listener(ListenerState::Connected, None, None);
 
         let stable_at = Instant::now() + STABLE_CONNECTION;
