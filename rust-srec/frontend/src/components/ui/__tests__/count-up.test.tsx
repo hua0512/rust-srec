@@ -117,4 +117,31 @@ describe('CountUp', () => {
       });
     }
   });
+
+  it('snaps directly to the latest value when reduced motion is enabled', () => {
+    const originalImpl = vi.mocked(window.matchMedia).getMockImplementation();
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query: string) =>
+        ({
+          matches: true,
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+    try {
+      const { container, rerender } = render(<CountUp value={10} />);
+      rerender(<CountUp value={500} />);
+      expect(animate).not.toHaveBeenCalled();
+      expect(container.querySelector('span')?.textContent).toBe('500');
+    } finally {
+      if (originalImpl) {
+        vi.mocked(window.matchMedia).mockImplementation(originalImpl);
+      }
+    }
+  });
 });

@@ -1,7 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { CountUp } from '@/components/ui/count-up';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
+import { LiveBandwidthSparkline } from '@/components/dashboard/live-bandwidth-sparkline';
 import { DecoratedCard } from '@/components/shared/decorated-card';
 import { QueryError } from '@/components/shared/query-error';
 import { StreamerCard } from '@/components/streamers/streamer-card';
@@ -58,21 +60,11 @@ import { getHealthStatusMeta } from '@/lib/health-status';
 import { getMediaUrl } from '@/lib/url';
 import type { ComponentHealth, PipelineStats } from '@/api/schemas/system';
 import type { Session } from '@/api/schemas/session';
-import {
-  type ReactNode,
-  memo,
-  useEffect,
-  useId,
-  useMemo,
-  useState,
-} from 'react';
+import { type ReactNode, memo, useMemo, useState } from 'react';
 import { useHydrated } from '@/hooks/use-hydrated';
 import { useStreamerMutations } from '@/hooks/use-streamer-mutations';
-import {
-  type Download as DownloadView,
-  useDownloadStore,
-} from '@/store/downloads';
-import { useUploadStore } from '@/store/uploads';
+import { sumActiveDownloadSpeed, useDownloadStore } from '@/store/downloads';
+import { summarizeActiveUploads, useUploadStore } from '@/store/uploads';
 
 const SKELETON_COUNT = 4;
 const RECENT_SESSION_DEFAULT_COUNT = 4;
@@ -89,6 +81,7 @@ const CARD_LINK_CLASS =
 const KPI_CARD_CLASS = 'py-4 gap-2.5';
 const KPI_HEADER_CLASS =
   'px-4 py-0 flex flex-row items-center justify-between gap-2 space-y-0';
+const KPI_HERO_ROW_CLASS = 'flex items-baseline gap-1.5 min-h-[30px] min-w-0';
 const KPI_HERO_NUM_CLASS =
   'text-[25px] font-bold tracking-tight leading-none tabular-nums truncate';
 const KPI_HERO_UNIT_CLASS =
@@ -112,18 +105,11 @@ const KPI_PILL_TONES = {
   red: 'bg-red-500/10 text-red-600 dark:text-red-400',
 } as const;
 type KpiPillTone = keyof typeof KPI_PILL_TONES;
-const BANDWIDTH_HISTORY_LIMIT = 20;
-const BANDWIDTH_SAMPLE_MIN_INTERVAL_MS = 500;
-const SPARKLINE_VB_W = 300;
-const SPARKLINE_VB_H = 24;
-
-function sumActiveDownloadSpeed(viewsById: Map<string, DownloadView>): number {
-  let totalSpeed = 0n;
-  for (const view of viewsById.values()) {
-    totalSpeed += view.speedBytesPerSec;
-  }
-  return Number(totalSpeed);
-}
+const FIXED_DECIMALS = { fixedDecimals: true } as const;
+const formatLiveSpeedParts = (value: number | bigint) =>
+  formatSpeedParts(Number(value), FIXED_DECIMALS);
+const formatLiveUploadSpeed = (value: number | bigint) =>
+  formatSpeed(Number(value), FIXED_DECIMALS);
 
 const compactNumberFormatters = new Map<string, Intl.NumberFormat>();
 
@@ -221,143 +207,6 @@ function KpiSegmentedBar({
     </div>
   );
 }
-
-function computeSparklineGeometry(samples: number[]) {
-  const series = samples.length === 1 ? [samples[0], samples[0]] : samples;
-  const padY = 3.5;
-  const rightPad = 5;
-  const usableW = SPARKLINE_VB_W - rightPad;
-  const usableH = SPARKLINE_VB_H - padY * 2;
-  const minVal = Math.min(...series);
-  const maxVal = Math.max(...series);
-  const spread = maxVal - minVal;
-  const stepX = usableW / (series.length - 1);
-
-  const pts: Array<[number, number]> = series.map((v, i) => {
-    const x = +(i * stepX).toFixed(1);
-    if (spread < 1) {
-      return [x, SPARKLINE_VB_H * 0.5];
-    }
-    const lo = Math.max(0, minVal - spread * 0.25);
-    const hi = maxVal + spread * 0.18;
-    const norm = (v - lo) / Math.max(hi - lo, 1);
-    return [x, +(SPARKLINE_VB_H - padY - norm * usableH).toFixed(1)];
-  });
-
-  let linePath = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [x0, y0] = pts[i];
-    const [x1, y1] = pts[i + 1];
-    const cx = +((x0 + x1) / 2).toFixed(1);
-    linePath += ` C${cx},${y0} ${cx},${y1} ${x1},${y1}`;
-  }
-  const [lastX, lastY] = pts[pts.length - 1];
-  const areaPath = `${linePath} L${lastX},${SPARKLINE_VB_H} L0,${SPARKLINE_VB_H} Z`;
-  const dotTopPct = ((lastY / SPARKLINE_VB_H) * 100).toFixed(1);
-
-  return { linePath, areaPath, dotTopPct };
-}
-
-/**
- * Isolated WebSocket subscriber that maintains a bounded client-side ring
- * buffer of aggregated download throughput directly from store notifications,
- * avoiding a post-render effect cascade on every progress tick.
- */
-const LiveBandwidthSparkline = memo(
-  ({
-    active,
-    toneClass,
-    dotClass,
-  }: {
-    active: boolean;
-    toneClass: string;
-    dotClass: string;
-  }) => {
-    const gradientId = useId();
-    const [samples, setSamples] = useState<number[]>(() => {
-      const { viewsById } = useDownloadStore.getState();
-      return viewsById.size > 0 ? [sumActiveDownloadSpeed(viewsById)] : [];
-    });
-
-    useEffect(() => {
-      let lastSampledAt = 0;
-      return useDownloadStore.subscribe((state, prev) => {
-        if (state.version === prev.version) return;
-        if (state.viewsById.size === 0) {
-          lastSampledAt = 0;
-          setSamples((current) => (current.length === 0 ? current : []));
-          return;
-        }
-        const now = Date.now();
-        const speed = sumActiveDownloadSpeed(state.viewsById);
-        setSamples((current) => {
-          const last = current[current.length - 1];
-          if (
-            current.length > 0 &&
-            speed === last &&
-            now - lastSampledAt < BANDWIDTH_SAMPLE_MIN_INTERVAL_MS
-          ) {
-            return current;
-          }
-          lastSampledAt = now;
-          const next = [...current, speed];
-          return next.length > BANDWIDTH_HISTORY_LIMIT
-            ? next.slice(next.length - BANDWIDTH_HISTORY_LIMIT)
-            : next;
-        });
-      });
-    }, []);
-
-    if (!active || samples.length === 0) {
-      return (
-        <div className={KPI_VIZ_CLASS} aria-hidden="true">
-          <div className="h-px w-full rounded-full bg-border" />
-        </div>
-      );
-    }
-
-    const { linePath, areaPath, dotTopPct } = computeSparklineGeometry(samples);
-
-    return (
-      <div
-        className={cn(KPI_VIZ_CLASS, 'relative', toneClass)}
-        aria-hidden="true"
-      >
-        <svg
-          viewBox={`0 0 ${SPARKLINE_VB_W} ${SPARKLINE_VB_H}`}
-          className="block h-6 w-full overflow-visible"
-          preserveAspectRatio="none"
-          focusable="false"
-        >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="currentColor" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="currentColor" stopOpacity="0.01" />
-            </linearGradient>
-          </defs>
-          <path d={areaPath} fill={`url(#${gradientId})`} />
-          <path
-            d={linePath}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        <span
-          className={cn(
-            'pointer-events-none absolute right-0.5 size-1.5 -translate-y-1/2 rounded-full ring-3 ring-current/20',
-            dotClass,
-          )}
-          style={{ top: `${dotTopPct}%` }}
-        />
-      </div>
-    );
-  },
-);
-
-LiveBandwidthSparkline.displayName = 'LiveBandwidthSparkline';
 
 function buildPipelineBarSegments(stats: PipelineStats): BarSegment[] {
   const {
@@ -1000,9 +849,93 @@ function Dashboard() {
   );
 }
 
+function ActiveBandwidthHero({ textClass }: { textClass?: string }) {
+  const totalSpeedBytesPerSec = useDownloadStore((state) =>
+    sumActiveDownloadSpeed(state.viewsById),
+  );
+
+  return (
+    <CountUp
+      value={totalSpeedBytesPerSec}
+      formatParts={formatLiveSpeedParts}
+      className={KPI_HERO_ROW_CLASS}
+      valueClassName={cn(KPI_HERO_NUM_CLASS, textClass || 'text-foreground')}
+      unitClassName={KPI_HERO_UNIT_CLASS}
+    />
+  );
+}
+
 /**
- * Isolated WebSocket subscriber for aggregated recording and upload throughput
- * so live progress ticks re-render only this card, never the whole dashboard.
+ * Isolated subscriber for the hero download speed readout so throughput ticks
+ * animate directly in DOM text nodes without re-rendering the outer card.
+ */
+const LiveBandwidthHero = memo(
+  ({ active, textClass }: { active: boolean; textClass?: string }) => {
+    if (!active) {
+      return (
+        <div className={KPI_HERO_ROW_CLASS}>
+          <span
+            className={cn(
+              KPI_HERO_NUM_CLASS,
+              textClass || 'text-muted-foreground',
+            )}
+          >
+            0
+          </span>
+          <span className={KPI_HERO_UNIT_CLASS}>B/s</span>
+        </div>
+      );
+    }
+
+    return <ActiveBandwidthHero textClass={textClass} />;
+  },
+);
+
+LiveBandwidthHero.displayName = 'LiveBandwidthHero';
+
+/**
+ * Isolated subscriber for aggregate upload speed so upload ticks never
+ * re-render the bandwidth card shell or sparkline.
+ */
+const LiveUploadSummary = memo(() => {
+  const { i18n } = useLingui();
+  const {
+    activeCount: activeUploads,
+    totalSpeedBytesPerSec: uploadSpeedBytesPerSec,
+  } = useUploadStore(
+    useShallow((state) => summarizeActiveUploads(state.uploadsByJobId)),
+  );
+
+  if (activeUploads === 0) return null;
+
+  return (
+    <span className="inline-flex items-center gap-1 text-muted-foreground/80">
+      <CloudUpload className="h-3 w-3 shrink-0" />
+      <span>
+        {uploadSpeedBytesPerSec > 0 ? (
+          <CountUp
+            value={uploadSpeedBytesPerSec}
+            formatter={formatLiveUploadSpeed}
+          />
+        ) : (
+          i18n._(
+            msg`${plural(activeUploads, {
+              one: '# active upload',
+              other: '# active uploads',
+            })}`,
+          )
+        )}
+      </span>
+    </span>
+  );
+});
+
+LiveUploadSummary.displayName = 'LiveUploadSummary';
+
+/**
+ * Isolated WebSocket subscriber for aggregated recording and upload throughput.
+ * The card shell subscribes only to active/queued counts while the hero figure,
+ * sparkline, and upload summary isolate their own high-frequency ticks.
  */
 const LiveBandwidthCard = memo(
   ({
@@ -1011,26 +944,11 @@ const LiveBandwidthCard = memo(
     downloadMgrComponent: ComponentHealth | undefined;
   }) => {
     const { i18n } = useLingui();
-    const { activeCount, queuedCount, totalSpeedBytesPerSec } =
-      useDownloadStore(
-        useShallow((state) => ({
-          activeCount: state.viewsById.size,
-          queuedCount: state.queuedByStreamer.size,
-          totalSpeedBytesPerSec: sumActiveDownloadSpeed(state.viewsById),
-        })),
-      );
-    const { activeUploads, uploadSpeedBytesPerSec } = useUploadStore(
-      useShallow((state) => {
-        const uploads = state.getActiveUploads();
-        let speed = 0;
-        for (const upload of uploads) {
-          speed += upload.speedBytesPerSec ?? 0;
-        }
-        return {
-          activeUploads: uploads.length,
-          uploadSpeedBytesPerSec: speed,
-        };
-      }),
+    const { activeCount, queuedCount } = useDownloadStore(
+      useShallow((state) => ({
+        activeCount: state.viewsById.size,
+        queuedCount: state.queuedByStreamer.size,
+      })),
     );
 
     const statusMeta = getHealthStatusMeta(
@@ -1041,13 +959,6 @@ const LiveBandwidthCard = memo(
       KPI_ICON_TONES.bandwidth,
     );
     const isDegradedOrUnhealthy = tone.isFailing;
-    const speedParts = formatSpeedParts(totalSpeedBytesPerSec, {
-      fixedDecimals: true,
-    });
-    const uploadSpeedText =
-      uploadSpeedBytesPerSec > 0
-        ? formatSpeed(uploadSpeedBytesPerSec, { fixedDecimals: true })
-        : null;
 
     const pill = isDegradedOrUnhealthy ? (
       <KpiStatusPill
@@ -1094,23 +1005,10 @@ const LiveBandwidthCard = memo(
           cardClass={tone.cardClass}
           iconClass={tone.iconClass}
         >
-          <div className="flex items-baseline gap-1.5 min-h-[30px] min-w-0">
-            <span
-              className={cn(
-                KPI_HERO_NUM_CLASS,
-                isDegradedOrUnhealthy
-                  ? tone.textClass
-                  : activeCount > 0
-                    ? 'text-foreground'
-                    : 'text-muted-foreground',
-              )}
-            >
-              {activeCount > 0 ? speedParts.value : '0'}
-            </span>
-            <span className={KPI_HERO_UNIT_CLASS}>
-              {activeCount > 0 ? speedParts.unit : 'B/s'}
-            </span>
-          </div>
+          <LiveBandwidthHero
+            active={activeCount > 0}
+            textClass={isDegradedOrUnhealthy ? tone.textClass : undefined}
+          />
 
           <LiveBandwidthSparkline
             active={activeCount > 0}
@@ -1146,20 +1044,7 @@ const LiveBandwidthCard = memo(
             )}
 
             <span className="inline-flex items-center gap-1.5 shrink-0">
-              {activeUploads > 0 && (
-                <span className="inline-flex items-center gap-1 text-muted-foreground/80">
-                  <CloudUpload className="h-3 w-3 shrink-0" />
-                  <span>
-                    {uploadSpeedText ??
-                      i18n._(
-                        msg`${plural(activeUploads, {
-                          one: '# active upload',
-                          other: '# active uploads',
-                        })}`,
-                      )}
-                  </span>
-                </span>
-              )}
+              <LiveUploadSummary />
               <ChevronRight className={KPI_CHEVRON_CLASS} />
             </span>
           </div>

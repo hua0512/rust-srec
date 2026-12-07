@@ -143,6 +143,27 @@ function isFresh(view: { lastEventAtMs: number }, nowMs: number): boolean {
   return nowMs - view.lastEventAtMs < STALE_AFTER_MS;
 }
 
+export interface ActiveUploadSummary {
+  activeCount: number;
+  totalSpeedBytesPerSec: number;
+}
+
+/** Counts fresh uploads and sums their reported throughput without allocating. */
+export function summarizeActiveUploads(
+  uploadsByJobId: ReadonlyMap<string, UploadView>,
+  nowMs = Date.now(),
+): ActiveUploadSummary {
+  let activeCount = 0;
+  let totalSpeedBytesPerSec = 0;
+  for (const view of uploadsByJobId.values()) {
+    if (isFresh(view, nowMs)) {
+      activeCount += 1;
+      totalSpeedBytesPerSec += view.speedBytesPerSec ?? 0;
+    }
+  }
+  return { activeCount, totalSpeedBytesPerSec };
+}
+
 function freshOldestFirst<V extends UploadView | JobView>(
   entries: Map<string, V>,
 ): V[] {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { animate } from 'motion';
+import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 
 export interface CountUpParts {
   value: string;
@@ -12,6 +13,7 @@ interface CountUpProps {
   /** Optional split formatter rendering the numeric value and unit in separate spans. */
   formatParts?: (value: number | bigint) => CountUpParts;
   className?: string;
+  valueClassName?: string;
   unitClassName?: string;
 }
 
@@ -38,8 +40,10 @@ export function CountUp({
   formatter,
   formatParts,
   className,
+  valueClassName,
   unitClassName,
 }: CountUpProps) {
+  const prefersReducedMotion = usePrefersReducedMotion();
   const valueNodeRef = useRef<HTMLSpanElement>(null);
   const unitNodeRef = useRef<HTMLSpanElement>(null);
   const prevValueString = useRef(value.toString());
@@ -105,10 +109,13 @@ export function CountUp({
 
     prevValueString.current = valueString;
 
-    // Browsers suspend `requestAnimationFrame` in hidden tabs. If a non-progress
-    // WS event flushes new metrics while hidden, snap directly to `target` and
+    // Browsers suspend `requestAnimationFrame` in hidden tabs, and users with
+    // reduced motion prefer direct updates. Snap straight to `target` and
     // reset gap pacing so restoring the tab does not crawl from stale values.
-    if (typeof document !== 'undefined' && document.hidden) {
+    if (
+      (typeof document !== 'undefined' && document.hidden) ||
+      prefersReducedMotion
+    ) {
       currentAnimatedValue.current = target;
       lastChangeAtMs.current = undefined;
       averageGapSecs.current = undefined;
@@ -151,12 +158,14 @@ export function CountUp({
     });
 
     return () => controls.stop();
-  }, [value]);
+  }, [value, prefersReducedMotion]);
 
   if (formatParts && initialParts) {
     return (
       <span className={className}>
-        <span ref={valueNodeRef}>{initialParts.value}</span>
+        <span ref={valueNodeRef} className={valueClassName}>
+          {initialParts.value}
+        </span>
         <span ref={unitNodeRef} className={unitClassName}>
           {initialParts.unit ?? ''}
         </span>

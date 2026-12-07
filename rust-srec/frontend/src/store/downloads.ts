@@ -86,6 +86,17 @@ export function isPlaybackRatioWarmingUp(
   );
 }
 
+/** Sums aggregate throughput across all active downloads in bytes/sec. */
+export function sumActiveDownloadSpeed(
+  viewsById: ReadonlyMap<string, Pick<Download, 'speedBytesPerSec'>>,
+): number {
+  let totalSpeed = 0n;
+  for (const view of viewsById.values()) {
+    totalSpeed += view.speedBytesPerSec;
+  }
+  return Number(totalSpeed);
+}
+
 // Streamers parked on the concurrency queue: live but waiting for a
 // download slot. Surfaced on the streamer card as a "Queued" badge.
 export interface QueuedEntry {
