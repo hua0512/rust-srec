@@ -254,6 +254,8 @@ pub struct CheckContext<'a> {
     pub selection_config: Option<&'a StreamSelectionConfig>,
     /// Platform-specific extractor options, merged from all config layers.
     pub platform_extras: Option<serde_json::Value>,
+    /// Fresh stored platform metadata for the streamer, if any.
+    pub platform_metadata: Option<&'a platforms_parser::media::PlatformMetadata>,
     /// How the extractor connects.
     pub proxy: &'a ProxyTarget,
     /// Which extractor resolves the stream URL.
@@ -395,6 +397,7 @@ impl StreamDetector {
             cookies,
             selection_config,
             platform_extras,
+            platform_metadata,
             proxy,
             extractor: selection,
         } = context;
@@ -413,6 +416,7 @@ impl StreamDetector {
 
         let mut extractor_factory = ExtractorFactory::new(self.client_for_proxy(proxy)?)
             .with_proxy(proxy.clone())
+            .with_platform_metadata(platform_metadata.cloned())
             .with_drm_recording(true);
         // Bigo's native stream connects through the route's tunnel. A proxy
         // the tunnel cannot use leaves that stream out instead of connecting

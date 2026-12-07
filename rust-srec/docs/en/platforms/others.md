@@ -29,19 +29,23 @@
 
 ## Redbook (小红书)
 
-- **URL**: `https://xhslink.com/m/{id}`, `https://xhslink.com/o/{id}`
+- **URL**: `https://xhslink.com/m/{id}`, `https://xhslink.com/o/{id}`, `https://xhslink.com/a/{id}`, `https://xhslink.cn/n/{id}`, `https://www.xiaohongshu.com/livestream/{room_id}`, `https://www.rednote.com/livestream/{room_id}`
 - **Protocol**: FLV/HLS
 - **Danmaku**: ❌ Not supported
 
-<Callout type="info" title="App share links">
+<Callout type="info" title="Share links and direct room links">
 
-Use `xhslink.com` share links. Direct profile URLs like `xiaohongshu.com/user/profile/...` are not supported.
+Use `xhslink.com` / `xhslink.cn` share links or `xiaohongshu.com` / `rednote.com` livestream links. Direct profile URLs such as `xiaohongshu.com/user/profile/...` and `rednote.com/user/profile/...` are not supported in the open-source edition.
 
-Note: the share link changes every stream. Copy a fresh share link when the streamer goes live.
+Note: share links and direct room links point to a single broadcast. Copy a fresh link when the streamer starts a new broadcast.
 
-Share links need no account. If you select an [account profile](../concepts/configuration.md#account-profiles-and-selection), its cookies must include a non-empty `a1` value; incomplete cookies cause an extraction error.
+Live rooms work without an account. If you select an [account profile](../concepts/configuration.md#account-profiles-and-selection), cookies without an `a1` value automatically fall back to anonymous requests.
 
 </Callout>
+
+### Batch Detection (`batch_detection`)<Badge type="tip" text="Premium · Coming Soon" />
+
+Redbook batch detection is planned for the upcoming Premium edition to check multiple hosts in one request and follow new broadcasts across sessions. Not yet open — see [editions](/#tiers) for updates.
 
 ## Twitcasting
 

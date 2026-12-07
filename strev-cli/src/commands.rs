@@ -360,7 +360,7 @@ impl CommandExecutor {
             ),
             (
                 "Redbook",
-                "xhslink.com/m/{share_id}, xhslink.com/o/{share_id}",
+                "xhslink.com/{m,o,a,n}/{share_id}, xhslink.cn/{m,o,a,n}/{share_id}, xiaohongshu.com/livestream/{room_id}, rednote.com/livestream/{room_id}",
             ),
         ];
 

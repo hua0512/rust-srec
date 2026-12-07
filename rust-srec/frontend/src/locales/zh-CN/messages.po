@@ -517,7 +517,7 @@ msgstr "{count} 项已覆盖"
 msgid "{count} patterns"
 msgstr "{count} 条规则"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:255
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:257
 msgid "{displayName} Configuration"
 msgstr "{displayName} 配置"
 
@@ -1105,7 +1105,7 @@ msgstr "需要处理"
 msgid "Actions"
 msgstr "操作"
 
-#: src/components/config/license/license-panel.tsx:658
+#: src/components/config/license/license-panel.tsx:660
 msgid "Activate license"
 msgstr "激活许可证"
 
@@ -1126,7 +1126,7 @@ msgctxt "kpi-status"
 msgid "Active"
 msgstr "活跃"
 
-#: src/components/config/license/license-panel.tsx:107
+#: src/components/config/license/license-panel.tsx:109
 msgctxt "license-status"
 msgid "Active"
 msgstr "有效"
@@ -1911,12 +1911,12 @@ msgstr "只有程序模式才能设置参数"
 msgid "Artist"
 msgstr "艺术家"
 
-#: src/components/config/license/license-panel.tsx:840
+#: src/components/config/license/license-panel.tsx:842
 msgctxt "license-network-route"
 msgid "Asia"
 msgstr "亚洲"
 
-#: src/components/config/license/license-panel.tsx:832
+#: src/components/config/license/license-panel.tsx:834
 msgid "Asia route is not available yet"
 msgstr "亚洲线路暂未开放"
 
@@ -2093,7 +2093,7 @@ msgstr "请使用下方链接在浏览器中完成授权，然后返回此处确
 msgid "Auto"
 msgstr "自动"
 
-#: src/components/config/license/license-panel.tsx:811
+#: src/components/config/license/license-panel.tsx:813
 msgctxt "license-network-route"
 msgid "Auto"
 msgstr "自动"
@@ -2433,6 +2433,7 @@ msgstr "主播的基础设置。"
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:178
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:393
 #: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:209
+#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:47
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:134
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:47
 msgid "Batch Detection"
@@ -2704,7 +2705,7 @@ msgstr "搭建可复用的后处理步骤"
 msgid "Build with setup wizard"
 msgstr "使用配置向导生成"
 
-#: src/components/config/license/license-panel.tsx:695
+#: src/components/config/license/license-panel.tsx:697
 msgid "Builds released up to this date keep working"
 msgstr "此日期前发布的版本永久有效"
 
@@ -3060,6 +3061,10 @@ msgstr "启动时自动检查更新"
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1174
 msgid "Check if file exists after conversion"
 msgstr "转换后检查文件是否存在"
+
+#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:50
+msgid "Check monitored Redbook users together in one request to detect new broadcasts across sessions."
+msgstr "在单次请求中一并检测监控的小红书用户，以便在主播重新开播时自动发现新直播。"
 
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:50
 msgid "Check monitored Weibo users together in one request using the public live list. Only covers public vertical app broadcasts."
@@ -3423,7 +3428,7 @@ msgstr "离线模式下已暂停云备份"
 msgid "Cloud backups unlocked on this device"
 msgstr "已在此设备上解锁云备份"
 
-#: src/components/config/license/license-panel.tsx:702
+#: src/components/config/license/license-panel.tsx:704
 msgid "Cloud features active until"
 msgstr "云端功能有效期至"
 
@@ -6345,7 +6350,7 @@ msgstr "输入已有同步口令"
 msgid "Enter your username"
 msgstr "输入用户名"
 
-#: src/components/config/license/license-panel.tsx:161
+#: src/components/config/license/license-panel.tsx:163
 msgctxt "license-source"
 msgid "Environment variable"
 msgstr "环境变量"
@@ -6534,7 +6539,7 @@ msgstr "展开侧边栏"
 msgid "Experimental"
 msgstr "实验性"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:175
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:177
 msgid "Expert mode: Edit the raw platform-specific configuration directly."
 msgstr "专家模式：直接编辑原始的平台特定配置。"
 
@@ -6946,8 +6951,8 @@ msgstr "加载全局设置失败"
 msgid "Failed to load jobs"
 msgstr "加载任务失败"
 
-#: src/components/config/license/license-panel.tsx:294
-#: src/components/config/license/license-panel.tsx:337
+#: src/components/config/license/license-panel.tsx:296
+#: src/components/config/license/license-panel.tsx:339
 msgid "Failed to load license status"
 msgstr "加载许可证状态失败"
 
@@ -7051,7 +7056,7 @@ msgstr "查询 aliyunpan 状态失败。"
 msgid "Failed to query BaiduPCS-Go status."
 msgstr "查询 BaiduPCS-Go 状态失败。"
 
-#: src/components/config/license/license-panel.tsx:407
+#: src/components/config/license/license-panel.tsx:409
 msgid "Failed to read license file"
 msgstr "读取许可证文件失败"
 
@@ -7063,7 +7068,7 @@ msgstr "读取恢复码文件失败"
 msgid "Failed to reconnect"
 msgstr "重新连接失败"
 
-#: src/components/config/license/license-panel.tsx:268
+#: src/components/config/license/license-panel.tsx:270
 msgid "Failed to remove license"
 msgstr "移除许可证失败"
 
@@ -7177,7 +7182,7 @@ msgstr "更新过滤器失败"
 msgid "Failed to update launch at login setting"
 msgstr "更新开机自启设置失败"
 
-#: src/components/config/license/license-panel.tsx:243
+#: src/components/config/license/license-panel.tsx:245
 msgid "Failed to update license"
 msgstr "更新许可证失败"
 
@@ -7185,7 +7190,7 @@ msgstr "更新许可证失败"
 msgid "Failed to update logging configuration"
 msgstr "更新日志配置失败"
 
-#: src/components/config/license/license-panel.tsx:255
+#: src/components/config/license/license-panel.tsx:257
 msgid "Failed to update network route"
 msgstr "更新网络线路失败"
 
@@ -7672,7 +7677,7 @@ msgstr "强制请求可用的最高原画质量（直连流）。"
 msgid "Force specific output format."
 msgstr "强制指定输出格式。"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:283
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:285
 msgid "Form"
 msgstr "表单"
 
@@ -7925,7 +7930,7 @@ msgstr "礼物数"
 msgid "Global"
 msgstr "全局"
 
-#: src/components/config/license/license-panel.tsx:826
+#: src/components/config/license/license-panel.tsx:828
 msgctxt "license-network-route"
 msgid "Global"
 msgstr "全球"
@@ -8624,11 +8629,11 @@ msgstr "在输出中包含原始文件"
 msgid "Include Recording Metadata"
 msgstr "包含录制元数据"
 
-#: src/components/config/license/license-panel.tsx:751
+#: src/components/config/license/license-panel.tsx:753
 msgid "Included features"
 msgstr "包含的功能"
 
-#: src/components/config/license/license-panel.tsx:711
+#: src/components/config/license/license-panel.tsx:713
 msgid "Includes 7-day grace window"
 msgstr "含 7 天宽限期"
 
@@ -8766,7 +8771,7 @@ msgstr "检查主播是否开播的时间间隔。"
 msgid "Interval between offline checks."
 msgstr "离线检查之间的间隔。"
 
-#: src/components/config/license/license-panel.tsx:138
+#: src/components/config/license/license-panel.tsx:140
 msgctxt "license-status"
 msgid "Invalid"
 msgstr "无效"
@@ -8780,7 +8785,7 @@ msgstr "下载链接无效"
 msgid "Invalid filter entry “{token}”. Use module=level (for example, rust_srec=debug)."
 msgstr "无效的过滤项“{token}”。请使用 模块=级别 格式（例如 rust_srec=debug）。"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:170
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:172
 msgid "Invalid JSON: {error}"
 msgstr "JSON 格式有误：{error}"
 
@@ -8903,7 +8908,7 @@ msgstr "直播结束后将所有分段合并为一个 MP4"
 msgid "Join all recorded parts into a single MP4 once the stream finishes."
 msgstr "直播结束后将全部录制分段合并为单个 MP4 文件。"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:299
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:301
 msgid "JSON"
 msgstr "JSON"
 
@@ -9063,7 +9068,7 @@ msgstr "名称"
 msgid "Language"
 msgstr "语言"
 
-#: src/components/config/license/license-panel.tsx:709
+#: src/components/config/license/license-panel.tsx:711
 msgid "Lapsed · read-only backup recovery only"
 msgstr "已过期 · 仅保留只读备份恢复"
 
@@ -9121,7 +9126,7 @@ msgstr "最近使用"
 msgid "Last: {lastBackupExact}"
 msgstr "上次：{lastBackupExact}"
 
-#: src/components/config/license/license-panel.tsx:736
+#: src/components/config/license/license-panel.tsx:738
 msgid "Last: {refreshedAt}"
 msgstr "上次：{refreshedAt}"
 
@@ -9234,35 +9239,35 @@ msgstr "级别"
 msgid "level {level}"
 msgstr "级别 {level}"
 
-#: src/components/config/license/license-panel.tsx:312
-#: src/components/config/license/license-panel.tsx:469
+#: src/components/config/license/license-panel.tsx:314
+#: src/components/config/license/license-panel.tsx:471
 #: src/components/layout/site-header.tsx:68
 #: src/components/sidebar/settings-menu.tsx:120
 msgid "License"
 msgstr "许可证"
 
-#: src/components/config/license/license-panel.tsx:586
+#: src/components/config/license/license-panel.tsx:588
 msgid "License change rejected"
 msgstr "许可证修改被拒绝"
 
-#: src/components/config/license/license-panel.tsx:315
+#: src/components/config/license/license-panel.tsx:317
 msgid "License management is not enabled on this server instance."
 msgstr "当前服务端实例未启用许可证管理。"
 
-#: src/components/config/license/license-panel.tsx:265
+#: src/components/config/license/license-panel.tsx:267
 msgid "License removed"
 msgstr "已移除许可证"
 
-#: src/components/config/license/license-panel.tsx:604
-#: src/components/config/license/license-panel.tsx:628
+#: src/components/config/license/license-panel.tsx:606
+#: src/components/config/license/license-panel.tsx:630
 msgid "License token"
 msgstr "许可证令牌"
 
-#: src/components/config/license/license-panel.tsx:405
+#: src/components/config/license/license-panel.tsx:407
 msgid "License token loaded from file"
 msgstr "已从文件加载许可证令牌"
 
-#: src/components/config/license/license-panel.tsx:240
+#: src/components/config/license/license-panel.tsx:242
 msgid "License updated"
 msgstr "许可证已更新"
 
@@ -9419,7 +9424,7 @@ msgstr "直播录制起点"
 msgid "Live Stream Full Archive"
 msgstr "直播全屏完整归档"
 
-#: src/components/config/license/license-panel.tsx:622
+#: src/components/config/license/license-panel.tsx:624
 msgctxt "license"
 msgid "Load .key file"
 msgstr "导入 .key 文件"
@@ -9687,7 +9692,7 @@ msgstr "维护"
 msgid "Manage accounts"
 msgstr "管理账号"
 
-#: src/components/config/license/license-panel.tsx:538
+#: src/components/config/license/license-panel.tsx:540
 msgctxt "license"
 msgid "Manage key"
 msgstr "管理密钥"
@@ -9696,7 +9701,7 @@ msgstr "管理密钥"
 msgid "Manage proxies"
 msgstr "管理代理"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:261
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:263
 msgid "Manage specialized extraction and identification options."
 msgstr "管理专门的提取和识别选项。"
 
@@ -9716,7 +9721,7 @@ msgstr "管理系统通知发送到哪里"
 msgid "Manage your monitored channels and downloads"
 msgstr "管理你监控的主播及录制"
 
-#: src/components/config/license/license-panel.tsx:569
+#: src/components/config/license/license-panel.tsx:571
 msgid "Managed by environment variable"
 msgstr "由环境变量托管"
 
@@ -10435,12 +10440,12 @@ msgstr "网络与基础设施"
 msgid "Network & System"
 msgstr "网络与系统"
 
-#: src/components/config/license/license-panel.tsx:782
-#: src/components/config/license/license-panel.tsx:795
+#: src/components/config/license/license-panel.tsx:784
+#: src/components/config/license/license-panel.tsx:797
 msgid "Network route"
 msgstr "网络线路"
 
-#: src/components/config/license/license-panel.tsx:252
+#: src/components/config/license/license-panel.tsx:254
 msgid "Network route updated"
 msgstr "网络线路已更新"
 
@@ -10690,7 +10695,7 @@ msgstr "未在时限内收到关键帧，未找到安全分割点，录制仍在
 msgid "No keywords set"
 msgstr "未设置关键字"
 
-#: src/components/config/license/license-panel.tsx:144
+#: src/components/config/license/license-panel.tsx:146
 msgctxt "license-status"
 msgid "No license"
 msgstr "未激活"
@@ -10916,7 +10921,7 @@ msgstr "没有匹配当前筛选条件的设置。"
 msgid "No snapshots uploaded yet"
 msgstr "尚未上传任何快照"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:312
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:314
 msgid "No specialized options available for this platform."
 msgstr "此平台没有可用的专门选项。"
 
@@ -11125,7 +11130,7 @@ msgstr "未安装"
 msgid "Not logged in"
 msgstr "未登录"
 
-#: src/components/config/license/license-panel.tsx:738
+#: src/components/config/license/license-panel.tsx:740
 msgctxt "license-verification"
 msgid "Not refreshed yet"
 msgstr "尚未刷新"
@@ -11379,15 +11384,15 @@ msgstr "离线检测次数"
 msgid "Offline license mode is active, so no remote cloud backup requests will be sent. You can continue using local JSON export and import below."
 msgstr "当前处于离线许可证模式，不会向云端发送备份请求。你仍可使用下方的本地 JSON 导出与导入功能。"
 
-#: src/components/config/license/license-panel.tsx:556
+#: src/components/config/license/license-panel.tsx:558
 msgid "Offline license mode is active. Automatic license refresh and cloud features are paused while local signed features continue working normally."
 msgstr "当前处于离线许可证模式。自动在线刷新与云端功能已暂停，本地已签名的功能仍可正常使用。"
 
-#: src/components/config/license/license-panel.tsx:553
+#: src/components/config/license/license-panel.tsx:555
 msgid "Offline mode"
 msgstr "离线模式"
 
-#: src/components/config/license/license-panel.tsx:729
+#: src/components/config/license/license-panel.tsx:731
 msgctxt "license-verification"
 msgid "Offline mode"
 msgstr "离线模式"
@@ -11450,7 +11455,7 @@ msgstr "进行中"
 msgid "Online"
 msgstr "开播"
 
-#: src/components/config/license/license-panel.tsx:731
+#: src/components/config/license/license-panel.tsx:733
 msgctxt "license-verification"
 msgid "Online refresh"
 msgstr "在线校验"
@@ -12039,7 +12044,7 @@ msgstr "过去"
 msgid "Paste a channel link. Everything else can wait."
 msgstr "先粘贴频道链接，其他设置稍后再填。"
 
-#: src/components/config/license/license-panel.tsx:494
+#: src/components/config/license/license-panel.tsx:496
 msgid "Paste a license token below to activate licensed server features."
 msgstr "在下方粘贴许可证令牌以激活服务端扩展功能。"
 
@@ -12059,7 +12064,7 @@ msgstr "粘贴 Cookie"
 msgid "Paste your CSS theme below. Include both <0>:root</0> (light mode) and <1>.dark</1> (dark mode) sections with CSS variables like <2>--primary</2>, <3>--background</3>, etc. The theme will automatically switch between light and dark modes."
 msgstr "在下方粘贴你的 CSS 主题。请同时包含 <0>:root</0>（浅色模式）和 <1>.dark</1>（深色模式）部分，并使用 <2>--primary</2>、<3>--background</3> 等 CSS 变量。主题会在浅色和深色模式之间自动切换。"
 
-#: src/components/config/license/license-panel.tsx:639
+#: src/components/config/license/license-panel.tsx:641
 msgid "Paste your license token"
 msgstr "粘贴你的许可证令牌"
 
@@ -12347,7 +12352,7 @@ msgstr "平台覆盖项"
 msgid "Platform rate limited"
 msgstr "平台限流"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:257
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:259
 msgid "Platform Specific Configuration"
 msgstr "平台专属配置"
 
@@ -12583,7 +12588,7 @@ msgstr "首选画质"
 msgid "Preferred Quality (QN)"
 msgstr "首选画质 (QN)"
 
-#: src/components/config/license/license-panel.tsx:785
+#: src/components/config/license/license-panel.tsx:787
 msgid "Preferred route used by the server when verifying or refreshing the license."
 msgstr "服务端在校验或刷新许可证时优先使用的网络线路。"
 
@@ -13004,7 +13009,7 @@ msgstr "对远端的 API 调用进行限速。当服务方在高负载下返回 
 msgid "Ratio"
 msgstr "比例"
 
-#: src/components/config/platforms/tabs/platform-specific-tab.tsx:155
+#: src/components/config/platforms/tabs/platform-specific-tab.tsx:157
 msgid "Raw JSON Editor"
 msgstr "原始 JSON 编辑器"
 
@@ -13365,6 +13370,10 @@ msgstr "已下载恢复码"
 msgid "Recovery key loaded from file"
 msgstr "已从文件加载恢复码"
 
+#: src/components/config/license/license-panel.tsx:89
+msgid "Redbook Batch Detection"
+msgstr "小红书批量检测"
+
 #: src/components/downloads/headers-editor.tsx:61
 msgid "Referer"
 msgstr "Referer"
@@ -13458,7 +13467,7 @@ msgid "Remote rust-srec server"
 msgstr "远程 rust-srec 服务器"
 
 #: src/components/config/engines/forms/setting-fields.tsx:1022
-#: src/components/config/license/license-panel.tsx:876
+#: src/components/config/license/license-panel.tsx:878
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:164
 msgid "Remove"
 msgstr "移除"
@@ -13516,11 +13525,11 @@ msgstr "移除请求头"
 msgid "Remove Input on Success"
 msgstr "成功后移除输入"
 
-#: src/components/config/license/license-panel.tsx:672
+#: src/components/config/license/license-panel.tsx:674
 msgid "Remove license"
 msgstr "移除许可证"
 
-#: src/components/config/license/license-panel.tsx:869
+#: src/components/config/license/license-panel.tsx:871
 msgid "Remove license?"
 msgstr "确定移除许可证吗？"
 
@@ -13601,7 +13610,7 @@ msgstr "从媒体库移除输出记录，但保留磁盘上的文件。记录删
 msgid "Removes redundant headers that can make players stutter."
 msgstr "移除可能导致播放器卡顿的冗余头部。"
 
-#: src/components/config/license/license-panel.tsx:871
+#: src/components/config/license/license-panel.tsx:873
 msgid "Removing the license will immediately disable licensed features on this server until another license is activated."
 msgstr "移除许可证后，当前服务端上依赖许可证的功能会立即停用，直到重新激活其他许可证。"
 
@@ -13659,7 +13668,7 @@ msgstr "待续期"
 msgid "Renewal required"
 msgstr "需要续费"
 
-#: src/components/config/license/license-panel.tsx:693
+#: src/components/config/license/license-panel.tsx:695
 msgid "Renewal required for newer builds"
 msgstr "需续费以解锁新版本"
 
@@ -13703,7 +13712,7 @@ msgstr "替换凭据"
 msgid "Replace destination files if they exist"
 msgstr "如果目标文件已存在则替换"
 
-#: src/components/config/license/license-panel.tsx:656
+#: src/components/config/license/license-panel.tsx:658
 msgid "Replace license"
 msgstr "替换许可证"
 
@@ -13793,6 +13802,7 @@ msgstr "需要启用“录制弹幕”。"
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:188
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:403
 #: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:219
+#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:57
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:57
 msgid "Requires a Premium backend."
 msgstr "需要 Premium 后端。"
@@ -14052,7 +14062,7 @@ msgstr "吊销 API 密钥？"
 msgid "Revoked"
 msgstr "已吊销"
 
-#: src/components/config/license/license-panel.tsx:129
+#: src/components/config/license/license-panel.tsx:131
 msgctxt "license-status"
 msgid "Revoked"
 msgstr "已吊销"
@@ -14375,7 +14385,7 @@ msgstr "将保存为 {normalized}"
 msgid "Saved headers ({0}) will be reused."
 msgstr "将沿用已保存的请求头（{0}）。"
 
-#: src/components/config/license/license-panel.tsx:171
+#: src/components/config/license/license-panel.tsx:173
 msgctxt "license-source"
 msgid "Saved on server"
 msgstr "服务端本地文件"
@@ -14435,7 +14445,7 @@ msgstr "在此保存更改会影响所有引用此工作流的处理管道。"
 msgid "Saving..."
 msgstr "保存中..."
 
-#: src/components/config/license/license-panel.tsx:653
+#: src/components/config/license/license-panel.tsx:655
 #: src/components/credentials/account-row.tsx:71
 msgid "Saving…"
 msgstr "正在保存…"
@@ -14886,7 +14896,7 @@ msgstr "选用者"
 msgid "Selected file is not valid JSON"
 msgstr "所选文件不是有效的 JSON 格式"
 
-#: src/components/config/license/license-panel.tsx:394
+#: src/components/config/license/license-panel.tsx:396
 msgid "Selected file is too large for a license token"
 msgstr "所选文件过大，不是有效的许可证文件"
 
@@ -14894,7 +14904,7 @@ msgstr "所选文件过大，不是有效的许可证文件"
 msgid "Selected file is too large for a recovery key"
 msgstr "所选文件过大，不是有效的恢复码文件"
 
-#: src/components/config/license/license-panel.tsx:400
+#: src/components/config/license/license-panel.tsx:402
 msgid "Selected license file is empty"
 msgstr "所选许可证文件为空"
 
@@ -15222,11 +15232,11 @@ msgstr "登录已通过验证，但浏览器未保存会话 Cookie。请改用 H
 msgid "Signature"
 msgstr "签名"
 
-#: src/components/config/license/license-panel.tsx:523
+#: src/components/config/license/license-panel.tsx:525
 msgid "Signature verified locally"
 msgstr "本地签名校验通过"
 
-#: src/components/config/license/license-panel.tsx:519
+#: src/components/config/license/license-panel.tsx:521
 msgid "Signature verified locally · Last refreshed {refreshedAt}"
 msgstr "本地签名校验通过 · 上次在线刷新：{refreshedAt}"
 
@@ -15423,7 +15433,7 @@ msgstr "部分设置可能没有起作用"
 msgid "Something went wrong!"
 msgstr "发生错误！"
 
-#: src/components/config/license/license-panel.tsx:845
+#: src/components/config/license/license-panel.tsx:847
 msgctxt "license-network-route"
 msgid "Soon"
 msgstr "即将推出"
@@ -15637,6 +15647,7 @@ msgstr "状态"
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:159
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:374
 #: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:190
+#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:28
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:129
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:28
 msgid "Status Checks"
@@ -16476,7 +16487,7 @@ msgstr "没有符合的画面时使用最小的画面。"
 msgid "The step's file filter leaves it out."
 msgstr "被这个步骤的文件筛选排除了。"
 
-#: src/components/config/license/license-panel.tsx:504
+#: src/components/config/license/license-panel.tsx:506
 msgid "The stored license token failed signature verification. Paste a valid token to replace it."
 msgstr "当前保存的许可证令牌未能通过签名校验，请粘贴有效令牌进行替换。"
 
@@ -16604,7 +16615,7 @@ msgstr "此直播需要验证房间密码后才能观看和录制。"
 msgid "This broadcast uses DRM protection and cannot be recorded."
 msgstr "此直播受 DRM 加密保护，暂不支持录制。"
 
-#: src/components/config/license/license-panel.tsx:509
+#: src/components/config/license/license-panel.tsx:511
 msgid "This build is newer than your update window. Renew your plan or use an earlier build covered by your license."
 msgstr "当前构建版本晚于你的更新有效期，请续费或使用有效期内的版本。"
 
@@ -16654,11 +16665,11 @@ msgstr "此任务已经结束，但它发起的文件操作还没有返回。所
 msgid "This job is a workflow step, so it restarts together with the rest of the workflow."
 msgstr "此处理任务是工作流中的一个步骤，将与工作流的其余部分一同重新开始。"
 
-#: src/components/config/license/license-panel.tsx:499
+#: src/components/config/license/license-panel.tsx:501
 msgid "This license has been revoked. Activate a replacement license token to restore licensed features."
 msgstr "此许可证已被吊销，请激活新的许可证令牌以恢复功能。"
 
-#: src/components/config/license/license-panel.tsx:572
+#: src/components/config/license/license-panel.tsx:574
 msgid "This license is configured through a server environment variable. License activation and removal are read-only here; update the environment variable and restart the server to make changes."
 msgstr "当前许可证通过服务端环境变量配置，此处不支持激活或移除。如需变更，请修改对应环境变量并重启服务端。"
 
@@ -16723,7 +16734,7 @@ msgstr "这会替换云端为你的账号保存的加密密钥。此前使用旧
 msgid "This room is currently hidden by the platform or broadcaster."
 msgstr "此直播间当前已被平台或主播隐藏。"
 
-#: src/components/config/license/license-panel.tsx:323
+#: src/components/config/license/license-panel.tsx:325
 msgid "This server does not expose license management endpoints."
 msgstr "当前服务端未提供许可证管理接口。"
 
@@ -17496,12 +17507,12 @@ msgstr "更新"
 msgid "Updates existing items and creates new ones. Nothing is deleted."
 msgstr "更新现有项目并创建新项目，不会删除任何内容。"
 
-#: src/components/config/license/license-panel.tsx:120
+#: src/components/config/license/license-panel.tsx:122
 msgctxt "license-status"
 msgid "Updates expired"
 msgstr "更新服务已到期"
 
-#: src/components/config/license/license-panel.tsx:684
+#: src/components/config/license/license-panel.tsx:686
 msgid "Updates included until"
 msgstr "版本更新有效期至"
 
@@ -17895,15 +17906,15 @@ msgstr "值"
 msgid "Variant"
 msgstr "样式"
 
-#: src/components/config/license/license-panel.tsx:718
+#: src/components/config/license/license-panel.tsx:720
 msgid "Verification status"
 msgstr "校验状态"
 
-#: src/components/config/license/license-panel.tsx:514
+#: src/components/config/license/license-panel.tsx:516
 msgid "Verified locally in offline mode — automatic online refresh is paused."
 msgstr "离线模式下本地校验通过，已暂停自动在线刷新。"
 
-#: src/components/config/license/license-panel.tsx:858
+#: src/components/config/license/license-panel.tsx:860
 msgid "Verified locally with signed offline tokens — covered builds keep working even if the verification service is unreachable."
 msgstr "本地签名校验：即使处于离线环境或校验服务暂时不可达，已覆盖版本的本地功能仍可持续运行。"
 
@@ -18240,7 +18251,7 @@ msgstr "工作日"
 msgid "Weekends"
 msgstr "周末"
 
-#: src/components/config/license/license-panel.tsx:89
+#: src/components/config/license/license-panel.tsx:91
 msgid "Weibo Batch Detection"
 msgstr "微博批量检测"
 

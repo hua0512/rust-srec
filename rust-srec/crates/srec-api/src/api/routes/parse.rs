@@ -202,8 +202,21 @@ struct ResolvedExtractorConfig {
     platform_id: Option<String>,
     cookies: Option<String>,
     platform_extras: Option<serde_json::Value>,
+    platform_metadata: Option<platforms_parser::media::PlatformMetadata>,
     /// Mirrors the recording path so a parse preview uses the same extractor a session would.
     extractor: ExtractorSelection,
+}
+
+fn fresh_streamer_platform_metadata(
+    url: &str,
+    raw_metadata: Option<&str>,
+) -> Option<platforms_parser::media::PlatformMetadata> {
+    let platform = platforms_parser::extractor::factory::platform_name_for_url(url)?;
+    crate::streamer::platform_metadata::StoredPlatformMetadata::fresh(
+        raw_metadata,
+        platform,
+        crate::database::time::now_ms(),
+    )
 }
 
 const MAX_PARSE_BATCH_SIZE: usize = 100;
@@ -374,6 +387,7 @@ struct ManagedConfig {
     source: crate::api::playback_context::PlaybackSource,
     policy: crate::credentials::ResolvedCredentialPolicy,
     extras: Option<serde_json::Value>,
+    platform_metadata: Option<platforms_parser::media::PlatformMetadata>,
     extractor: ExtractorSelection,
     /// The source's route; an account with its own route replaces it.
     route: crate::proxies::ResolvedRoute,
@@ -385,105 +399,115 @@ async fn managed_config(
     requested_profile: Option<&str>,
 ) -> ApiResult<Option<ManagedConfig>> {
     use crate::credentials::{CredentialOwner, CredentialSelection, ResolvedCredentialPolicy};
-    let (owner, platform_id, platform_name, configured, extras, extractor) = if let Some(streamer) =
-        state
+    let (owner, platform_id, platform_name, configured, extras, platform_metadata, extractor) =
+        if let Some(streamer) = state
             .streamer_manager
             .get_streamer_by_url(url)
             .filter(|row| !row.is_deleted())
-    {
-        let config = state
-            .config_service
-            .get_config_for_streamer(&streamer.id)
-            .await?;
-        let platform = state
-            .config_service
-            .get_platform_config(&streamer.platform_config_id)
-            .await?;
-        (
-            CredentialOwner::Streamer {
-                streamer_id: streamer.id.clone(),
-            },
-            streamer.platform_config_id.clone(),
-            platform.platform_name,
-            config.credential_policy.clone(),
-            config.platform_extras.clone(),
-            config.extractor,
-        )
-    } else {
-        // Without an explicit profile, anything short of a managed platform policy
-        // belongs to the unmanaged path, which keeps its own URL and config handling.
-        let page = match crate::domain::StreamerUrl::new(url) {
-            Ok(page) => page,
-            Err(_) if requested_profile.is_none() => return Ok(None),
-            Err(_) => return Err(ApiError::validation("Invalid source URL")),
-        };
-        let Some(name) = crate::streamer::detect_platform_name(&page) else {
-            if requested_profile.is_some() {
-                return Err(ApiError::validation(
-                    "A profile requires an identified platform",
-                ));
-            }
-            return Ok(None);
-        };
-        let matches = state
-            .config_service
-            .list_platform_configs()
-            .await?
-            .into_iter()
-            .filter(|row| row.platform_name.eq_ignore_ascii_case(name))
-            .collect::<Vec<_>>();
-        let selections: std::collections::HashMap<String, CredentialSelection> = state
-            .config_service
-            .list_credential_selections()
-            .await?
-            .into_iter()
-            .filter(|stored| matches!(stored.owner, CredentialOwner::Platform { .. }))
-            .map(|stored| (stored.platform_id, stored.selection))
-            .collect();
-        let platform = match matches.as_slice() {
-            [platform] => platform,
-            [] if requested_profile.is_none() => return Ok(None),
-            [] => return Err(ApiError::validation("No matching platform configuration")),
-            _ if requested_profile.is_none()
-                && matches
-                    .iter()
-                    .all(|platform| !selections.contains_key(&platform.id)) =>
-            {
+        {
+            let config = state
+                .config_service
+                .get_config_for_streamer(&streamer.id)
+                .await?;
+            let platform = state
+                .config_service
+                .get_platform_config(&streamer.platform_config_id)
+                .await?;
+            let platform_metadata = fresh_streamer_platform_metadata(
+                &streamer.url,
+                streamer.platform_metadata.as_deref(),
+            );
+            (
+                CredentialOwner::Streamer {
+                    streamer_id: streamer.id.clone(),
+                },
+                streamer.platform_config_id.clone(),
+                platform.platform_name,
+                config.credential_policy.clone(),
+                config.platform_extras.clone(),
+                platform_metadata,
+                config.extractor,
+            )
+        } else {
+            // Without an explicit profile, anything short of a managed platform policy
+            // belongs to the unmanaged path, which keeps its own URL and config handling.
+            let page = match crate::domain::StreamerUrl::new(url) {
+                Ok(page) => page,
+                Err(_) if requested_profile.is_none() => return Ok(None),
+                Err(_) => return Err(ApiError::validation("Invalid source URL")),
+            };
+            let Some(name) = crate::streamer::detect_platform_name(&page) else {
+                if requested_profile.is_some() {
+                    return Err(ApiError::validation(
+                        "A profile requires an identified platform",
+                    ));
+                }
+                return Ok(None);
+            };
+            let matches = state
+                .config_service
+                .list_platform_configs()
+                .await?
+                .into_iter()
+                .filter(|row| row.platform_name.eq_ignore_ascii_case(name))
+                .collect::<Vec<_>>();
+            let selections: std::collections::HashMap<String, CredentialSelection> = state
+                .config_service
+                .list_credential_selections()
+                .await?
+                .into_iter()
+                .filter(|stored| matches!(stored.owner, CredentialOwner::Platform { .. }))
+                .map(|stored| (stored.platform_id, stored.selection))
+                .collect();
+            let platform = match matches.as_slice() {
+                [platform] => platform,
+                [] if requested_profile.is_none() => return Ok(None),
+                [] => return Err(ApiError::validation("No matching platform configuration")),
+                _ if requested_profile.is_none()
+                    && matches
+                        .iter()
+                        .all(|platform| !selections.contains_key(&platform.id)) =>
+                {
+                    return Ok(None);
+                }
+                _ => {
+                    return Err(ApiError::conflict(
+                        "Platform name is ambiguous; register this URL with an explicit platform",
+                    ));
+                }
+            };
+            let owner = CredentialOwner::Platform {
+                platform_id: platform.id.clone(),
+            };
+            let configured = selections
+                .get(&platform.id)
+                .map(|selection| {
+                    ResolvedCredentialPolicy::new(
+                        platform.id.clone(),
+                        owner.clone(),
+                        selection.clone(),
+                    )
+                })
+                .transpose()?;
+            if requested_profile.is_none() && configured.is_none() {
                 return Ok(None);
             }
-            _ => {
-                return Err(ApiError::conflict(
-                    "Platform name is ambiguous; register this URL with an explicit platform",
-                ));
-            }
+            let extras = platform
+                .platform_specific_config
+                .as_deref()
+                .map(serde_json::from_str)
+                .transpose()?;
+            let extractor = unregistered_extractor(state, Some(platform)).await?;
+            (
+                owner,
+                platform.id.clone(),
+                platform.platform_name.clone(),
+                configured,
+                extras,
+                None,
+                extractor,
+            )
         };
-        let owner = CredentialOwner::Platform {
-            platform_id: platform.id.clone(),
-        };
-        let configured = selections
-            .get(&platform.id)
-            .map(|selection| {
-                ResolvedCredentialPolicy::new(platform.id.clone(), owner.clone(), selection.clone())
-            })
-            .transpose()?;
-        if requested_profile.is_none() && configured.is_none() {
-            return Ok(None);
-        }
-        let extras = platform
-            .platform_specific_config
-            .as_deref()
-            .map(serde_json::from_str)
-            .transpose()?;
-        let extractor = unregistered_extractor(state, Some(platform)).await?;
-        (
-            owner,
-            platform.id.clone(),
-            platform.platform_name.clone(),
-            configured,
-            extras,
-            extractor,
-        )
-    };
     let configured_generation = configured.as_ref().map(|policy| policy.generation.clone());
     let policy = if let Some(id) = requested_profile {
         if id.trim().is_empty() {
@@ -523,6 +547,7 @@ async fn managed_config(
         },
         policy,
         extras,
+        platform_metadata,
         extractor,
         route: resolve_route_for_url(state, url).await?,
     }))
@@ -595,9 +620,11 @@ async fn execute_managed_extract(
                     config.extras.clone(),
                     &snapshot.material,
                 );
+                let platform_metadata = config.platform_metadata.clone();
                 let factory = state
                     .extractor_runner
-                    .extractor_factory_for_proxy(&snapshot.route.target);
+                    .extractor_factory_for_proxy(&snapshot.route.target)
+                    .map(|factory| factory.with_platform_metadata(platform_metadata));
                 let selection = config.extractor;
                 async move {
                     let extractor = factory?
@@ -934,7 +961,8 @@ async fn resolve_one(
         resolve_url_config(state, &request.url, request.cookies.clone()).await?;
     let extractor_factory = state
         .extractor_runner
-        .extractor_factory_for_proxy(&route.target)?;
+        .extractor_factory_for_proxy(&route.target)?
+        .with_platform_metadata(extractor_config.platform_metadata.clone());
     admit_parse(state, &extractor_config, &route, deadline).await?;
 
     let platform_id = extractor_config.platform_id.clone();
@@ -1198,7 +1226,8 @@ async fn extract_unmanaged(
 
     let extractor_factory = state
         .extractor_runner
-        .extractor_factory_for_proxy(&route.target)?;
+        .extractor_factory_for_proxy(&route.target)?
+        .with_platform_metadata(extractor_config.platform_metadata.clone());
     admit_parse(state, &extractor_config, &route, deadline).await?;
 
     debug!("Parsing URL: {}", url);
@@ -1311,6 +1340,7 @@ enum UrlOwner {
     Streamer {
         platform_id: String,
         config: std::sync::Arc<crate::config::MergedConfig>,
+        platform_metadata: Option<platforms_parser::media::PlatformMetadata>,
     },
     /// The stored platform the URL belongs to, if any.
     Platform(Option<Box<crate::database::models::PlatformConfigDbModel>>),
@@ -1339,6 +1369,10 @@ async fn resolve_url_owner(
         let owner = UrlOwner::Streamer {
             platform_id: streamer.platform_config_id.clone(),
             config,
+            platform_metadata: fresh_streamer_platform_metadata(
+                &streamer.url,
+                streamer.platform_metadata.as_deref(),
+            ),
         };
         return Ok((owner, route));
     }
@@ -1376,11 +1410,13 @@ async fn resolve_url_config(
         UrlOwner::Streamer {
             platform_id,
             config,
+            platform_metadata,
         } => ResolvedExtractorConfig {
             platform_id: Some(platform_id),
             cookies: explicit_cookies,
             // The resolver already removed account fields from these extras.
             platform_extras: config.platform_extras.clone(),
+            platform_metadata,
             extractor: config.extractor,
         },
         UrlOwner::Platform(platform) => {
@@ -1406,6 +1442,7 @@ async fn resolve_url_config(
                 platform_id: platform.map(|platform| platform.id),
                 cookies: explicit_cookies,
                 platform_extras,
+                platform_metadata: None,
                 extractor,
             }
         }

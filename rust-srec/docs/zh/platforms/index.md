@@ -17,7 +17,7 @@ rust-srec 支持 14 个直播平台，可自动检测并录制直播流。
 | [AcFun](./others.md#acfun) | `live.acfun.cn/live/{room_id}` | FLV | ❌ |
 | [PandaTV](./others.md#pandatv) | `pandalive.co.kr/play/{id}` | HLS | ❌ |
 | [Picarto](./others.md#picarto) | `picarto.tv/{user}` | HLS/MP4 | ❌ |
-| [小红书](./others.md#小红书) | `xhslink.com/m/{id}`, `xhslink.com/o/{id}` | FLV/HLS | ❌ |
+| [小红书](./others.md#小红书) | `xhslink.{com,cn}/{m,o,a,n}/{id}`、`xiaohongshu.com/livestream/{id}`、`rednote.com/livestream/{id}` | FLV/HLS | ❌ |
 | [Twitcasting](./others.md#twitcasting) | `twitcasting.tv/{user}` | HLS | ✅ |
 | [微博](./others.md#微博) | `weibo.com/u/{uid}`, `m.weibo.cn/u/{uid}`, `weibo.com/l/wblive/p/show/{id}` | FLV/HLS | ❌ |
 
