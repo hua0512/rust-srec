@@ -102,6 +102,22 @@ impl DanmuProxy {
     /// The client for requests a protocol makes before connecting, so they
     /// leave through the same proxy as the WebSocket.
     pub(crate) fn http_client(&self) -> Result<reqwest::Client> {
+        self.http_client_builder()?
+            .build()
+            .map_err(|_| DanmakuError::connection("could not build the danmu proxy's HTTP client"))
+    }
+
+    /// A non-pooled client through the same proxy so short-lived ticket
+    /// requests never reuse a stale keep-alive socket pinned to an earlier
+    /// exit node of a rotating proxy.
+    pub(crate) fn uncached_http_client(&self) -> Result<reqwest::Client> {
+        self.http_client_builder()?
+            .pool_max_idle_per_host(0)
+            .build()
+            .map_err(|_| DanmakuError::connection("could not build the danmu proxy's HTTP client"))
+    }
+
+    fn http_client_builder(&self) -> Result<reqwest::ClientBuilder> {
         let proxy = self
             .endpoint
             .reqwest_proxy()
@@ -111,10 +127,7 @@ impl DanmuProxy {
                     .as_deref()
                     .and_then(reqwest::NoProxy::from_string),
             );
-        create_client_builder(None)
-            .proxy(proxy)
-            .build()
-            .map_err(|_| DanmakuError::connection("could not build the danmu proxy's HTTP client"))
+        Ok(create_client_builder(None).proxy(proxy))
     }
 
     /// Opens a tunnel to `host:port` through the proxy, or a direct

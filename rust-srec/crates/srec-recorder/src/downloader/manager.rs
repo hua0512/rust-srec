@@ -26,6 +26,7 @@ use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use dashmap::DashMap;
 use jiff::Timestamp;
 use parking_lot::{Mutex, RwLock};
+use platforms_parser::extractor::platforms::bigo::native::RoomLookup;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use tokio::sync::broadcast;
@@ -239,6 +240,8 @@ pub struct DownloadManager {
     events: DownloadEventPublisher,
     /// Config repository for resolving custom engines.
     config_repo: Option<Arc<dyn ConfigRepository>>,
+    /// Shared Bigo Linkd session reused by native Bigo downloads when connected.
+    bigo_lookup: Option<Arc<dyn RoomLookup>>,
     /// Queue-wait freshness threshold (ms). Read on the per-pipeline
     /// hot path, hence `AtomicI64` rather than the `RwLock`-guarded
     /// [`DownloadManagerConfig`].
@@ -457,6 +460,7 @@ impl DownloadManager {
             output_root_gate: OnceLock::new(),
             events: DownloadEventPublisher::new(event_tx, None),
             config_repo: None,
+            bigo_lookup: None,
             // Overwritten from persisted global config at boot.
             queue_freshness_threshold_ms: AtomicI64::new(60_000),
         };
@@ -474,14 +478,30 @@ impl DownloadManager {
             );
             engines.insert(
                 EngineType::Mesio,
-                Arc::new(
-                    MesioEngine::new()
-                        .with_native_flv_opener(Arc::new(super::bigo_native::BigoNativeFlvOpener)),
-                ) as Arc<dyn DownloadEngine>,
+                Arc::new(MesioEngine::new().with_native_flv_opener(manager.bigo_native_opener()))
+                    as Arc<dyn DownloadEngine>,
             );
         }
 
         manager
+    }
+
+    pub(super) fn bigo_native_opener(&self) -> Arc<super::bigo_native::BigoNativeFlvOpener> {
+        Arc::new(super::bigo_native::BigoNativeFlvOpener::with_lookup(
+            self.bigo_lookup.clone(),
+        ))
+    }
+
+    /// Reuse a shared Bigo Linkd session for native Bigo FLV downloads on
+    /// matching proxy routes.
+    pub fn with_bigo_lookup(mut self, lookup: Arc<dyn RoomLookup>) -> Self {
+        self.bigo_lookup = Some(lookup);
+        let opener = self.bigo_native_opener();
+        self.engines.write().insert(
+            EngineType::Mesio,
+            Arc::new(MesioEngine::new().with_native_flv_opener(opener)) as Arc<dyn DownloadEngine>,
+        );
+        self
     }
 
     pub fn set_recorder_feedback(&self, feedback: Arc<dyn RecorderDownloadFeedback>) -> Result<()> {

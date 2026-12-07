@@ -28,7 +28,7 @@ Bigo has no request that reports many rooms at once. Instead, rust-srec can list
 - **A signed-in BIGO account**, added on the Bigo platform's **Network** tab like any other [account profile](../concepts/configuration.md#account-profiles-and-selection). Use a dedicated account.
 - rust-srec makes that account **follow every Bigo streamer you monitor** and turns on their live alerts. Streamers can see who follows them. rust-srec never unfollows: streamers you remove, turning notifications off and choosing another account all leave the follows in place.
 - Turn on live notifications in that account's settings in the BIGO app.
-- BIGO keeps one app session per account: opening the BIGO app with the same account disconnects rust-srec, and the other way round. Recordings never sign in to BIGO's app service with this account, so they do not disconnect it. They do use its cookies if it is also chosen for recordings on the **Network** tab.
+- BIGO keeps one app session per account: opening the BIGO app with the same account disconnects rust-srec, and the other way round. Recordings never open a separate app login with this account, so they do not disconnect it; when live notifications are connected on the same proxy route, original-stream room lookups reuse that connection instead of opening a fresh guest login each time. Recordings use its cookies only if it is also chosen for recordings on the **Network** tab.
 
 ### Turning them on
 
@@ -58,7 +58,7 @@ The website's HLS stream is recorded instead:
 
 - when a stream password is set (the platform's default applies to every streamer);
 - for rooms with several hosts, whose combined picture only the website has;
-- when BIGO's app servers repeatedly could not be reached from your network, or BIGO turned your network away three times in a row, in the last 5 minutes, or the broadcaster's original stream failed to record during the current broadcast (for up to 30 minutes);
+- when BIGO's app servers repeatedly could not be reached from your network, or BIGO turned your network away three times in a row, in the last 5 minutes (while no live-notification connection is active on the same proxy route), or the broadcaster's original stream failed to record during the current broadcast (for up to 30 minutes);
 - when **Record the original stream** is turned off.
 
 **Preferred Formats** with `hls` first tries the website's stream first, and the original stream when the website's fails. The website's stream can need an account (see **Authentication** below): a login request for it fails the check without trying the original stream.

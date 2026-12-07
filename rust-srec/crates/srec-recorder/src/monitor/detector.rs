@@ -275,6 +275,10 @@ pub struct StreamDetector {
     pool_max_idle_per_host: usize,
     /// Clients kept for distinct proxies at once.
     client_cache: ClientCache<ProxyTarget>,
+    /// Shared Linkd session reused for Bigo native room lookups when attached.
+    bigo_lookup: Option<
+        std::sync::Arc<dyn platforms_parser::extractor::platforms::bigo::native::RoomLookup>,
+    >,
     #[cfg(any(test, feature = "test-support"))]
     test_extraction: parking_lot::RwLock<Option<TestExtraction>>,
 }
@@ -293,9 +297,22 @@ impl StreamDetector {
             request_timeout,
             pool_max_idle_per_host,
             client_cache: ClientCache::new(64),
+            bigo_lookup: None,
             #[cfg(any(test, feature = "test-support"))]
             test_extraction: parking_lot::RwLock::new(None),
         }
+    }
+
+    /// Reuse a shared Bigo Linkd session for native room lookups on matching
+    /// proxy routes.
+    pub fn with_bigo_lookup(
+        mut self,
+        lookup: std::sync::Arc<
+            dyn platforms_parser::extractor::platforms::bigo::native::RoomLookup,
+        >,
+    ) -> Self {
+        self.bigo_lookup = Some(lookup);
+        self
     }
 
     /// Install or clear a test extraction override.
@@ -403,6 +420,9 @@ impl StreamDetector {
         match crate::proxies::danmu_proxy_for(crate::proxies::SystemProxy::current(), proxy) {
             Ok(tunnel) => extractor_factory = extractor_factory.with_tunnel(tunnel),
             Err(error) => debug!(%error, "no tunnel for raw connections on this route"),
+        }
+        if let Some(lookup) = &self.bigo_lookup {
+            extractor_factory = extractor_factory.with_bigo_lookup(lookup.clone());
         }
 
         // Create platform extractor for this streamer's URL
@@ -815,7 +835,12 @@ async fn resolve_candidates(
                 {
                     return Err(error);
                 }
-                debug!(quality = %candidate.quality, category = error.category(), "stream URL candidate failed");
+                debug!(
+                    quality = %candidate.quality,
+                    stream_format = ?candidate.stream_format,
+                    category = error.category(),
+                    "stream URL candidate failed"
+                );
                 last_error = Some(error);
             }
         }

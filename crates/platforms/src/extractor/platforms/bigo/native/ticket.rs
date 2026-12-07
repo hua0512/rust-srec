@@ -76,8 +76,16 @@ async fn request(
     cookies: Option<&str>,
     device_id: &str,
 ) -> Result<WsLinkData, NativeError> {
-    let mut request = route
-        .client
+    // On a proxy route, open a fresh non-pooled HTTP connection so a stale
+    // keep-alive socket pinned to an earlier exit node of a rotating proxy
+    // does not hand out a token bound to a different IP than the subsequent
+    // Linkd TCP connection.
+    let fresh = route
+        .proxy
+        .as_ref()
+        .and_then(|proxy| proxy.uncached_http_client().ok());
+    let client = fresh.as_ref().unwrap_or(&route.client);
+    let mut request = client
         .post(url)
         .header(USER_AGENT, DEFAULT_UA)
         .header(ORIGIN, "https://www.bigo.tv")
@@ -164,10 +172,7 @@ mod tests {
     /// so that room lookups can set its route aside.
     #[tokio::test]
     async fn refused_ticket_requests_are_told_apart() {
-        let route = Route {
-            client: reqwest::Client::new(),
-            proxy: None,
-        };
+        let route = Route::new(reqwest::Client::new(), None);
         for (status, refused) in [
             ("429 Too Many Requests", true),
             ("403 Forbidden", true),

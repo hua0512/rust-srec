@@ -213,9 +213,7 @@ impl DownloadManager {
                         .await?;
                     Arc::new(
                         MesioEngine::with_config(Self::apply_override(base, override_config)?)
-                            .with_native_flv_opener(Arc::new(
-                                crate::downloader::bigo_native::BigoNativeFlvOpener,
-                            )),
+                            .with_native_flv_opener(self.bigo_native_opener()),
                     )
                 }
             };
@@ -262,9 +260,7 @@ impl DownloadManager {
                                     "mesio",
                                     &config.config,
                                 )?)
-                                .with_native_flv_opener(
-                                    Arc::new(crate::downloader::bigo_native::BigoNativeFlvOpener),
-                                ),
+                                .with_native_flv_opener(self.bigo_native_opener()),
                             ),
                         };
                         return Ok((engine, engine_type, key));

@@ -28,23 +28,29 @@
 //! again when either recovers.
 //!
 //! BIGO keeps one app session per account, so only this listener signs in to
-//! BIGO's app service with the account; other native connections use guest
-//! tickets.
+//! BIGO's app service with the account. While connected, native room lookups on
+//! the same proxy tunnel reuse this session via [`RoomLookup`] before falling
+//! back to fresh guest logins.
 
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
+use async_trait::async_trait;
 use jiff::Timestamp;
 use parking_lot::Mutex;
+use platforms_parser::danmaku::DanmuProxy;
 use platforms_parser::extractor::error::ExtractorError;
 use platforms_parser::extractor::factory::ExtractorSelection;
 use platforms_parser::extractor::platforms::bigo::metadata_uid;
+use platforms_parser::extractor::platforms::bigo::native::linkd::{ANSWER_TIMEOUT, Channel};
 use platforms_parser::extractor::platforms::bigo::native::listener::{Event, Listener};
-use platforms_parser::extractor::platforms::bigo::native::{NativeError, Route, ticket};
+use platforms_parser::extractor::platforms::bigo::native::{
+    NativeError, RoomLookup, Route, ticket,
+};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
-use tokio::sync::{Notify, broadcast, watch};
+use tokio::sync::{Notify, broadcast, mpsc, oneshot, watch};
 use tokio::time::{Instant, MissedTickBehavior, sleep_until};
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, info, warn};
@@ -341,10 +347,50 @@ pub struct BigoNotificationDeps {
     pub notifications: Arc<dyn RuntimeAlertSink>,
 }
 
+/// Capacity of queued `PJoinChannel2` room lookups waiting for the listener
+/// loop to send them over Linkd.
+const JOIN_QUEUE_CAPACITY: usize = 64;
+
+struct JoinRequest {
+    room_id: u64,
+    reply: oneshot::Sender<Result<Channel, NativeError>>,
+}
+
+struct ActiveSession {
+    proxy: Option<DanmuProxy>,
+    joins: mpsc::Sender<JoinRequest>,
+}
+
+/// Clears the shared [`ActiveSession`] slot as soon as `session()` exits or is
+/// cancelled, so room lookups never enqueue onto a dead Linkd loop.
+struct ActiveSessionGuard<'a> {
+    slot: &'a Mutex<Option<ActiveSession>>,
+}
+
+impl<'a> ActiveSessionGuard<'a> {
+    fn install(
+        slot: &'a Mutex<Option<ActiveSession>>,
+        proxy: Option<DanmuProxy>,
+        joins: mpsc::Sender<JoinRequest>,
+    ) -> Self {
+        *slot.lock() = Some(ActiveSession { proxy, joins });
+        Self { slot }
+    }
+}
+
+impl Drop for ActiveSessionGuard<'_> {
+    fn drop(&mut self) {
+        *self.slot.lock() = None;
+    }
+}
+
 /// Live notifications for Bigo streamers; see the module documentation.
 pub struct BigoNotifications {
     rule: Mutex<Rule>,
     listener: Mutex<ListenerStatus>,
+    /// Live Linkd session currently accepting multiplexed `PJoinChannel2` room
+    /// lookups.
+    active_session: Mutex<Option<ActiveSession>>,
     /// A check became due sooner than the housekeeping task waits for.
     schedule: Notify,
     /// New uids to subscribe.
@@ -374,12 +420,48 @@ impl Default for BigoNotifications {
                 last_missed_at: None,
                 outage: None,
             }),
+            active_session: Mutex::new(None),
             schedule: Notify::new(),
             subscriptions: Notify::new(),
             reconnect: Notify::new(),
             status_changed: Notify::new(),
             changes: watch::Sender::new(0),
             alerts: OnceLock::new(),
+        }
+    }
+}
+
+#[async_trait]
+impl RoomLookup for BigoNotifications {
+    async fn join_channel(
+        &self,
+        room_id: u64,
+        proxy: Option<&DanmuProxy>,
+    ) -> Option<Result<Channel, NativeError>> {
+        let tx = {
+            let active = self.active_session.lock();
+            let session = active.as_ref()?;
+            if session.proxy.as_ref() != proxy {
+                return None;
+            }
+            session.joins.clone()
+        };
+        let (reply_tx, reply_rx) = oneshot::channel();
+        if tx
+            .try_send(JoinRequest {
+                room_id,
+                reply: reply_tx,
+            })
+            .is_err()
+        {
+            return None;
+        }
+        match tokio::time::timeout(ANSWER_TIMEOUT, reply_rx).await {
+            Ok(Ok(result)) => Some(result),
+            // Session ended before BIGO answered; let the caller fall back to
+            // a guest login.
+            Ok(Err(_)) => None,
+            Err(_) => Some(Err(NativeError::Timeout("the room lookup"))),
         }
     }
 }
@@ -923,9 +1005,9 @@ impl BigoNotifications {
                     error => Ended::Failed(error.to_string()),
                 },
             )?;
-            Ok((listener, ticket.uid()))
+            Ok((listener, ticket.uid(), route.proxy))
         };
-        let (mut listener, account_uid) = tokio::select! {
+        let (mut listener, account_uid, session_proxy) = tokio::select! {
             biased;
             () = settings_changed(settings) => return Ended::SettingsChanged,
             listener = connect => match listener {
@@ -934,6 +1016,9 @@ impl BigoNotifications {
             },
         };
         info!(profile_id, "Bigo notification listener connected");
+        let (join_tx, mut join_rx) = mpsc::channel(JOIN_QUEUE_CAPACITY);
+        let _active_session =
+            ActiveSessionGuard::install(&self.active_session, session_proxy, join_tx);
         let connected_at = Instant::now();
         session.connected_at = Some(connected_at);
         self.rule.lock().connected(connected_at, account_uid);
@@ -980,6 +1065,9 @@ impl BigoNotifications {
                     }
                     Err(error) => return Ended::Failed(error.to_string()),
                 },
+                Some(request) = join_rx.recv() => {
+                    listener.join_channel(request.room_id, request.reply);
+                }
                 _ = pace.tick(), if unsent => {
                     let next = self.rule.lock().next_subscription();
                     if let Some(uid) = next {
@@ -1129,7 +1217,7 @@ fn native_route(route: &ResolvedRoute) -> Result<Route, Ended> {
     let proxy =
         crate::proxies::danmu_proxy_for_route(route, crate::proxies::SystemProxy::current())
             .map_err(|error| Ended::Failed(error.to_string()))?;
-    Ok(Route { client, proxy })
+    Ok(Route::new(client, proxy))
 }
 
 /// Waits for a new settings value. Never returns once the housekeeping task

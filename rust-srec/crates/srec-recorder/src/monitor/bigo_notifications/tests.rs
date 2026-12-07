@@ -405,3 +405,71 @@ fn only_an_outage_past_the_grace_period_alerts_once_and_reports_its_end() {
     assert_eq!(listener.alert_at(), None);
     assert!(listener.up(), "reconnecting answers the alert");
 }
+
+#[tokio::test]
+async fn room_lookup_reuses_active_session_only_for_matching_proxy() {
+    use platforms_parser::danmaku::DanmuProxy;
+    use platforms_parser::extractor::platforms::bigo::native::RoomLookup;
+    use srec_core::domain::proxy::ProxyEndpoint;
+
+    let notifications = BigoNotifications::default();
+    let proxy_a = DanmuProxy::new(ProxyEndpoint::from_url("http://127.0.0.1:7890")).unwrap();
+    let proxy_b = DanmuProxy::new(ProxyEndpoint::from_url("http://127.0.0.1:7891")).unwrap();
+
+    // Disconnected: immediately returns None so callers fall back to guest Linkd.
+    assert!(
+        notifications
+            .join_channel(42, Some(&proxy_a))
+            .await
+            .is_none()
+    );
+
+    let (tx, mut rx) = mpsc::channel(4);
+    let guard =
+        ActiveSessionGuard::install(&notifications.active_session, Some(proxy_a.clone()), tx);
+
+    // Different proxy or direct route must never use the listener's session.
+    assert!(
+        notifications
+            .join_channel(42, Some(&proxy_b))
+            .await
+            .is_none()
+    );
+    assert!(notifications.join_channel(42, None).await.is_none());
+    assert!(rx.try_recv().is_err());
+
+    // Matching proxy forwards the request and relays the Linkd answer.
+    let lookup = tokio::spawn({
+        let proxy_a = proxy_a.clone();
+        async move {
+            let req = rx.recv().await.expect("expected join request");
+            assert_eq!(req.room_id, 42);
+            let _ = req.reply.send(Err(NativeError::RoomEnded));
+            (rx, proxy_a)
+        }
+    });
+    let result = notifications.join_channel(42, Some(&proxy_a)).await;
+    assert!(matches!(result, Some(Err(NativeError::RoomEnded))));
+    let (mut rx, proxy_a) = lookup.await.unwrap();
+
+    // Session dropping mid-lookup returns None so the caller can fall back cleanly.
+    let mid_drop = tokio::spawn(async move {
+        let req = rx.recv().await.expect("expected join request");
+        drop(req.reply);
+    });
+    assert!(
+        notifications
+            .join_channel(99, Some(&proxy_a))
+            .await
+            .is_none()
+    );
+    mid_drop.await.unwrap();
+
+    drop(guard);
+    assert!(
+        notifications
+            .join_channel(42, Some(&proxy_a))
+            .await
+            .is_none()
+    );
+}

@@ -1,11 +1,13 @@
 //! Native Bigo stream opener implementing [`NativeFlvOpener`] via
 //! `platforms-parser`.
 
+use std::fmt;
+use std::sync::Arc;
 use std::time::Duration;
 
 use futures::TryStreamExt;
 use platforms_parser::extractor::platforms::bigo::native::stream::{self, NativeRoom};
-use platforms_parser::extractor::platforms::bigo::native::{NativeError, Route};
+use platforms_parser::extractor::platforms::bigo::native::{NativeError, RoomLookup, Route};
 
 use crate::downloader::engine::{
     DownloadFailureKind, EngineStartError, NativeFlvOpener, NativeFlvStream, NativeStreamError,
@@ -15,8 +17,24 @@ use srec_core::domain::proxy::{ProxyTarget, SystemProxy};
 
 /// Opens `bigo://room/...` URLs over BIGO's native media protocol and yields
 /// raw FLV packets for `MesioEngine`'s FLV writer pipeline.
-#[derive(Debug, Default, Clone, Copy)]
-pub(crate) struct BigoNativeFlvOpener;
+#[derive(Default, Clone)]
+pub(crate) struct BigoNativeFlvOpener {
+    lookup: Option<Arc<dyn RoomLookup>>,
+}
+
+impl BigoNativeFlvOpener {
+    pub(crate) fn with_lookup(lookup: Option<Arc<dyn RoomLookup>>) -> Self {
+        Self { lookup }
+    }
+}
+
+impl fmt::Debug for BigoNativeFlvOpener {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("BigoNativeFlvOpener")
+            .field("has_lookup", &self.lookup.is_some())
+            .finish()
+    }
+}
 
 impl NativeFlvOpener for BigoNativeFlvOpener {
     fn stream_name(&self) -> &'static str {
@@ -38,7 +56,7 @@ impl NativeFlvOpener for BigoNativeFlvOpener {
                 format!("Invalid native Bigo room URL: {url}"),
             ));
         };
-        let route = native_route(proxy)?;
+        let route = native_route(proxy, self.lookup.clone())?;
         let flv = stream::open(room.room_id, room.owner_uid, route).map_err(map_native_error);
         Ok(Box::pin(flv))
     }
@@ -46,7 +64,10 @@ impl NativeFlvOpener for BigoNativeFlvOpener {
 
 /// The download's route for native connections. A proxy the tunnel cannot
 /// use fails the download rather than connecting directly.
-fn native_route(proxy: &ProxyTarget) -> Result<Route, EngineStartError> {
+fn native_route(
+    proxy: &ProxyTarget,
+    lookup: Option<Arc<dyn RoomLookup>>,
+) -> Result<Route, EngineStartError> {
     let unusable = |error: &dyn std::fmt::Display| {
         EngineStartError::new(
             DownloadFailureKind::Configuration,
@@ -56,7 +77,11 @@ fn native_route(proxy: &ProxyTarget) -> Result<Route, EngineStartError> {
     let client =
         build_platforms_client(proxy, Duration::ZERO, 0).map_err(|error| unusable(&error))?;
     let proxy = danmu_proxy_for(SystemProxy::current(), proxy).map_err(|error| unusable(&error))?;
-    Ok(Route { client, proxy })
+    let mut route = Route::new(client, proxy);
+    if let Some(lookup) = lookup {
+        route = route.with_lookup(lookup);
+    }
+    Ok(route)
 }
 
 /// Network failures stay retryable, and so does a stream this recorder cannot
@@ -101,7 +126,7 @@ mod tests {
         let handle = DownloadHandle::new("download", EngineType::Mesio, config, event_tx);
 
         let error = MesioEngine::new()
-            .with_native_flv_opener(Arc::new(BigoNativeFlvOpener))
+            .with_native_flv_opener(Arc::new(BigoNativeFlvOpener::default()))
             .run(Arc::new(handle))
             .await
             .unwrap_err();

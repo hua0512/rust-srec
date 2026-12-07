@@ -219,13 +219,18 @@ impl ServiceContainer {
             event_broadcaster.clone(),
         ));
 
+        let bigo_notifications = Arc::new(crate::monitor::BigoNotifications::default());
+
         // Shared platform extractor runner and admission budget.
         let monitor_config = crate::monitor::MonitorConfig::default();
         let monitor_request_timeout = monitor_config.request_timeout;
-        let extractor_runner = Arc::new(crate::recorder::PlatformExtractorRunner::new(
-            monitor_config.request_timeout,
-            monitor_config.max_concurrent_requests,
-        ));
+        let extractor_runner = Arc::new(
+            crate::recorder::PlatformExtractorRunner::new(
+                monitor_config.request_timeout,
+                monitor_config.max_concurrent_requests,
+            )
+            .with_bigo_lookup(bigo_notifications.clone()),
+        );
         let mut platform_admission =
             crate::credentials::PlatformAdmission::from_config(&monitor_config);
         for platform in config_service.list_platform_configs().await? {
@@ -261,8 +266,6 @@ impl ServiceContainer {
             )
             .with_supervisor(committed_write_supervisor.clone()),
         );
-        let bigo_notifications = Arc::new(crate::monitor::BigoNotifications::default());
-
         // Create download manager with custom config, overridden by global config for concurrency.
         let download_manager_start = Instant::now();
         let mut effective_download_config = download_config;
@@ -273,7 +276,8 @@ impl ServiceContainer {
         let download_manager = Arc::new(
             DownloadManager::with_config(effective_download_config)
                 .with_coordination_sender(download_coordination_sender)
-                .with_config_repo(config_repo.clone()),
+                .with_config_repo(config_repo.clone())
+                .with_bigo_lookup(bigo_notifications.clone()),
         );
         download_manager
             .set_queue_freshness_threshold_ms(global_config.queue_freshness_threshold_ms);

@@ -16,11 +16,15 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use bytes::BufMut;
 use serde_json::Value;
+use tokio::sync::oneshot;
 use tokio::time::{Instant, sleep_until, timeout};
 use tracing::debug;
 use url::Url;
 
-use super::linkd::{Frame, Linkd, STATUS_OK, get_blob, take};
+use super::linkd::{
+    Channel, Frame, JOIN_CHANNEL, JOIN_CHANNEL_ANSWER, Linkd, STATUS_OK, decode_channel_frame,
+    get_blob, join_channel_body, take,
+};
 use super::ticket::Ticket;
 use super::{NativeError, Route};
 
@@ -45,13 +49,16 @@ const APP_ID: i32 = 60;
 /// or already.
 const FOLLOWED: [i32; 2] = [0, 8];
 
-/// A signed-in Linkd connection that receives live notices.
+/// A signed-in Linkd connection that receives live notices and can multiplex
+/// `PJoinChannel2` room lookups over the same session.
 pub struct Listener {
     linkd: Linkd,
     seq: u32,
     /// The streamer of each follow or live-notice request still awaiting
     /// its answer, by seq.
     pending: HashMap<u32, u32>,
+    /// In-flight `PJoinChannel2` room lookups awaiting their answer, by seq.
+    pending_joins: HashMap<u32, (u64, oneshot::Sender<Result<Channel, NativeError>>)>,
     heartbeat_at: Instant,
     last_frame: Instant,
 }
@@ -102,9 +109,26 @@ impl Listener {
             linkd,
             seq: 0,
             pending: HashMap::new(),
+            pending_joins: HashMap::new(),
             heartbeat_at: now + HEARTBEAT_INTERVAL,
             last_frame: now,
         })
+    }
+
+    /// Queues a `PJoinChannel2` room lookup on this Linkd session. The request
+    /// is flushed while [`next_event`](Self::next_event) runs, and its answer
+    /// is delivered through `reply`.
+    pub fn join_channel(
+        &mut self,
+        room_id: u64,
+        reply: oneshot::Sender<Result<Channel, NativeError>>,
+    ) {
+        self.pending_joins.retain(|_, (_, tx)| !tx.is_closed());
+        let seq = self.next_seq();
+        let sid = room_id as u32;
+        self.linkd
+            .queue(JOIN_CHANNEL, &join_channel_body(seq, self.linkd.uid, sid));
+        self.pending_joins.insert(seq, (room_id, reply));
     }
 
     /// Follows the streamer `uid` and turns on its live notices. The
@@ -134,6 +158,7 @@ impl Listener {
         loop {
             let now = Instant::now();
             if now >= self.heartbeat_at {
+                self.pending_joins.retain(|_, (_, tx)| !tx.is_closed());
                 let seq = self.next_seq();
                 let mut body = Vec::with_capacity(6);
                 body.put_i16_le(0);
@@ -165,6 +190,9 @@ impl Listener {
 
     fn next_seq(&mut self) -> u32 {
         self.seq = self.seq.wrapping_add(1);
+        if self.seq == 0 {
+            self.seq = 1;
+        }
         self.seq
     }
 
@@ -225,6 +253,26 @@ impl Listener {
                 };
                 debug!(uid, ?result, status = frame.status, "subscription answered");
                 Some(Event::Subscribed { uid, result })
+            }
+            // PJoinChannel2 answer: u16 code, u32 seq, ...
+            JOIN_CHANNEL_ANSWER => {
+                let seq = frame
+                    .body
+                    .get(2..6)
+                    .and_then(|bytes| <[u8; 4]>::try_from(bytes).ok())
+                    .map(u32::from_le_bytes);
+                let Some((room_id, reply)) = seq.and_then(|seq| self.pending_joins.remove(&seq))
+                else {
+                    debug!(uri = frame.uri, "room lookup answer to nothing pending");
+                    return None;
+                };
+                let channel = decode_channel_frame(&frame, room_id as u32);
+                match &channel {
+                    Ok(channel) => debug!(room_id, ?channel, "shared Linkd room lookup answered"),
+                    Err(error) => debug!(room_id, %error, "shared Linkd room lookup failed"),
+                }
+                let _ = reply.send(channel);
+                None
             }
             // Heartbeat answers, and frames Linkd sends unasked (seen: 607511,
             // 36505, 761071, 1047), only show that the connection is alive.
@@ -337,6 +385,7 @@ mod tests {
             linkd: Linkd::unconnected(100_000_001),
             seq: 0,
             pending: HashMap::new(),
+            pending_joins: HashMap::new(),
             heartbeat_at: now + HEARTBEAT_INTERVAL,
             last_frame: now,
         }
@@ -423,5 +472,120 @@ mod tests {
         ack.put_u64_le(12_345_678_901_234_567_890);
         ack.put_u32_le(1_795_000_000);
         assert_eq!(push.ack(100_000_001, 1_795_000_000), ack);
+    }
+
+    fn join_answer_body(code: u16, seq: u32, sid: u32) -> Bytes {
+        let mut body = Vec::new();
+        body.put_u16_le(code);
+        body.put_u32_le(seq);
+        if code == 200 {
+            body.put_u32_le(100_000_001); // source
+            body.put_u32_le(sid);
+            body.put_u32_le(100_000_001); // viewer uid
+            body.put_u16_le(4);
+            body.put_slice(b"tick");
+            body.put_u32_le(1_700_000_000); // timestamp
+            body.put_u32_le(0);
+            // 1 audio server, 1 video server
+            for ip in [[1, 2, 3, 4], [5, 6, 7, 8]] {
+                body.put_u32_le(1);
+                body.put_slice(&ip);
+                body.put_u32_le(1);
+                body.put_u16_le(443);
+                body.put_u32_le(0);
+            }
+        }
+        Bytes::from(body)
+    }
+
+    #[test]
+    fn join_channel_multiplexes_answers_by_seq_and_validates_status_and_sid() {
+        let mut listener = listener();
+        let (tx1, mut rx1) = oneshot::channel();
+        let (tx2, mut rx2) = oneshot::channel();
+        let (tx3, mut rx3) = oneshot::channel();
+        let (tx4, mut rx4) = oneshot::channel();
+        let (tx_dropped, rx_dropped) = oneshot::channel();
+
+        // seq 1..=5
+        listener.join_channel(0x1_0000_0000 | 11, tx1);
+        listener.join_channel(0x1_0000_0000 | 22, tx2);
+        listener.join_channel(0x1_0000_0000 | 33, tx3);
+        listener.join_channel(0x1_0000_0000 | 44, tx4);
+        listener.join_channel(0x1_0000_0000 | 55, tx_dropped);
+        drop(rx_dropped);
+
+        // Next join_channel prunes the dropped receiver (seq 5) before inserting seq 6.
+        let (tx6, mut rx6) = oneshot::channel();
+        listener.join_channel(0x1_0000_0000 | 66, tx6);
+        assert!(!listener.pending_joins.contains_key(&5));
+
+        // Stray seq is ignored without error.
+        assert_eq!(
+            listener.dispatch(Frame {
+                uri: JOIN_CHANNEL_ANSWER,
+                status: STATUS_OK,
+                body: join_answer_body(200, 999, 11),
+            }),
+            None
+        );
+
+        // Out-of-order answers match their callers by seq.
+        assert_eq!(
+            listener.dispatch(Frame {
+                uri: JOIN_CHANNEL_ANSWER,
+                status: STATUS_OK,
+                body: join_answer_body(404, 2, 22),
+            }),
+            None
+        );
+        assert!(matches!(
+            rx2.try_recv().unwrap(),
+            Err(NativeError::RoomEnded)
+        ));
+
+        assert_eq!(
+            listener.dispatch(Frame {
+                uri: JOIN_CHANNEL_ANSWER,
+                status: STATUS_OK,
+                body: join_answer_body(200, 1, 11),
+            }),
+            None
+        );
+        let channel = rx1.try_recv().unwrap().unwrap();
+        assert_eq!(channel.sid, 11);
+        assert_eq!(channel.media_ticket.as_ref(), b"tick");
+
+        // Non-200 Linkd frame status rejects the lookup.
+        assert_eq!(
+            listener.dispatch(Frame {
+                uri: JOIN_CHANNEL_ANSWER,
+                status: 500,
+                body: join_answer_body(200, 3, 33),
+            }),
+            None
+        );
+        assert!(matches!(
+            rx3.try_recv().unwrap(),
+            Err(NativeError::Rejected { result: 500, .. })
+        ));
+
+        // Mismatched sid is a protocol error.
+        assert_eq!(
+            listener.dispatch(Frame {
+                uri: JOIN_CHANNEL_ANSWER,
+                status: STATUS_OK,
+                body: join_answer_body(200, 4, 999),
+            }),
+            None
+        );
+        assert!(matches!(
+            rx4.try_recv().unwrap(),
+            Err(NativeError::Protocol(_))
+        ));
+
+        // Dropping the listener notifies remaining waiters immediately.
+        drop(listener);
+        assert!(rx6.try_recv().is_err());
     }
 }

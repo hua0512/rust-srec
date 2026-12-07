@@ -18,9 +18,9 @@ use url::Url;
 
 use super::depacketize::{VideoDepacketizer, audio_frames};
 use super::flv::Muxer;
-use super::linkd::{Linkd, MediaServer};
+use super::linkd::{Channel, MediaServer};
 use super::media::{MediaConnection, Track};
-use super::{NativeError, Route, ticket};
+use super::{NativeError, Route};
 
 /// Bound on reaching both media servers and logging in. The room lookup's
 /// media ticket is only accepted for a few seconds (2 s to 5 s seen).
@@ -117,23 +117,28 @@ pub enum RoomKind {
     NoMedia,
 }
 
-/// Looks up `room_id` as a guest. A room that has ended is
+pub(crate) fn room_kind(channel: &Channel) -> RoomKind {
+    if channel.video_servers.is_empty() || channel.audio_servers.is_empty() {
+        RoomKind::NoMedia
+    } else if channel.multi_guest() {
+        RoomKind::MultiGuest
+    } else {
+        RoomKind::Host
+    }
+}
+
+/// Looks up `room_id` on `route`, preferring a connected shared Linkd session
+/// before falling back to a guest login. A room that has ended is
 /// [`NativeError::RoomEnded`].
 pub async fn probe(room_id: u64, route: &Route) -> Result<RoomKind, NativeError> {
-    let ticket = ticket::guest(route).await?;
-    let channel = Linkd::connect(route, &ticket)
-        .await?
-        .join_channel(room_id)
-        .await?;
-    Ok(
-        if channel.video_servers.is_empty() || channel.audio_servers.is_empty() {
-            RoomKind::NoMedia
-        } else if channel.multi_guest() {
-            RoomKind::MultiGuest
-        } else {
-            RoomKind::Host
-        },
-    )
+    let channel = route.join_channel(room_id).await?;
+    Ok(room_kind(&channel))
+}
+
+/// Looks up `room_id` using a fresh guest Linkd login on `route`.
+pub(crate) async fn probe_guest(room_id: u64, route: &Route) -> Result<RoomKind, NativeError> {
+    let channel = route.join_channel_guest(room_id).await?;
+    Ok(room_kind(&channel))
 }
 
 /// Records the room `room_id` of the streamer `owner_uid` as FLV.
@@ -394,13 +399,10 @@ impl Recorder {
         Ok(())
     }
 
-    /// A fresh ticket and room lookup, then both media servers.
+    /// A room lookup (reusing a connected shared Linkd session when available,
+    /// otherwise a fresh guest login), then both media servers.
     async fn connect(&mut self) -> Result<Session, NativeError> {
-        let ticket = ticket::guest(&self.route).await?;
-        let channel = Linkd::connect(&self.route, &ticket)
-            .await?
-            .join_channel(self.room_id)
-            .await?;
+        let channel = self.route.join_channel(self.room_id).await?;
         // The media ticket is accepted for a few seconds from here. A server
         // that fails is not retried on this ticket; the next attempt rotates.
         let attempt = self.connects;
@@ -519,10 +521,7 @@ mod tests {
         // process.
         const STABLE: u32 = 4_000_000_101;
         const STARTING: u32 = 4_000_000_102;
-        let route = Route {
-            client: reqwest::Client::new(),
-            proxy: None,
-        };
+        let route = Route::new(reqwest::Client::new(), None);
         let timeout = || NativeError::Timeout("a keyframe");
 
         let mut recorder = Recorder::new(1, STABLE, route.clone());
@@ -584,10 +583,7 @@ mod tests {
             std::future::pending::<()>().await;
         });
         let start = Instant::now();
-        let route = Route {
-            client: reqwest::Client::new(),
-            proxy: None,
-        };
+        let route = Route::new(reqwest::Client::new(), None);
         let mut recorder = Recorder::new(1, OWNER, route);
         recorder.session = Some(Session::new(
             MediaConnection::logged_in(Box::new(video), Track::Video),
@@ -661,10 +657,7 @@ mod tests {
         // Direct, so that the ticket and the media servers see the same
         // address.
         let client = create_client_builder(None).no_proxy().build().unwrap();
-        let route = Route {
-            client,
-            proxy: None,
-        };
+        let route = Route::new(client, None);
         let rooms: Vec<(u64, u32)> = match std::env::var("BIGO_ROOM") {
             Ok(room) => {
                 let (room_id, owner_uid) = room.split_once(':').unwrap();

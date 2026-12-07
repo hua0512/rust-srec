@@ -42,7 +42,7 @@ use regex::Regex;
 use reqwest::Client;
 use rustc_hash::FxHashMap;
 use tokio::sync::OnceCell;
-use tracing::debug;
+use tracing::{debug, warn};
 use url::Url;
 
 use crate::danmaku::DanmuProxy;
@@ -326,12 +326,41 @@ impl Bigo {
         Ok(response.data.unwrap_or_default())
     }
 
-    /// Looks `room_id` up as a guest, once per check. `None` without a route.
+    /// Looks `room_id` up once per check. Prefers a connected shared Linkd
+    /// session (bypassing and resetting any guest route cooldown), falling
+    /// back to a guest lookup when no shared session answers. `None` without a
+    /// route.
     async fn lookup(&self, room_id: u64) -> Option<&Lookup> {
         let route = self.native_route.as_ref()?;
         Some(
             self.lookup
-                .get_or_init(|| lookup_on(route, stream::probe(room_id, route)))
+                .get_or_init(|| async {
+                    if let Some(shared) = route.join_channel_shared(room_id).await {
+                        match shared {
+                            Ok(channel) => {
+                                record_lookup_reachable(route);
+                                return Lookup::Room(stream::room_kind(&channel));
+                            }
+                            Err(NativeError::RoomEnded) => {
+                                record_lookup_reachable(route);
+                                return Lookup::Ended;
+                            }
+                            Err(
+                                error @ (NativeError::Rejected { .. } | NativeError::Protocol(_)),
+                            ) => {
+                                return Lookup::Failed(error.to_string());
+                            }
+                            Err(error) => {
+                                debug!(
+                                    room_id,
+                                    %error,
+                                    "shared Linkd room lookup failed; falling back to guest login"
+                                );
+                            }
+                        }
+                    }
+                    lookup_on(route, stream::probe_guest(room_id, route)).await
+                })
                 .await,
         )
     }
@@ -414,21 +443,27 @@ impl Bigo {
 
     /// Whether the native stream of `room` can be recorded.
     async fn check_native(&self, room: NativeRoom) -> Result<(), ExtractorError> {
-        let unavailable = |reason: String| {
-            debug!(room_id = room.room_id, %reason, "bigo native stream unavailable");
+        let unavailable = |reason: String, is_failure: bool| {
+            if is_failure {
+                warn!(room_id = room.room_id, %reason, "bigo native stream unavailable");
+            } else {
+                debug!(room_id = room.room_id, %reason, "bigo native stream unavailable");
+            }
             Err(ExtractorError::Other(format!(
                 "bigo native stream unavailable: {reason}"
             )))
         };
         if stream::recently_failed(room.owner_uid) {
-            return unavailable("it failed to record recently".to_owned());
+            return unavailable("it failed to record recently".to_owned(), false);
         }
         match self.lookup(room.room_id).await {
             Some(Lookup::Room(RoomKind::Host)) => Ok(()),
             Some(Lookup::Ended) => Err(ExtractorError::NoStreamsFound),
-            Some(Lookup::Room(kind)) => unavailable(format!("the room is {kind:?}")),
-            Some(Lookup::Failed(reason)) => unavailable(format!("room lookup failed: {reason}")),
-            None => unavailable("no route for native connections".to_owned()),
+            Some(Lookup::Room(kind)) => unavailable(format!("the room is {kind:?}"), false),
+            Some(Lookup::Failed(reason)) => {
+                unavailable(format!("room lookup failed: {reason}"), true)
+            }
+            None => unavailable("no route for native connections".to_owned(), false),
         }
     }
 
@@ -626,10 +661,7 @@ mod tests {
         bigo.studio_api = Cow::Owned(serve_in_order(ok(studio)).await.0);
         bigo.recheck_delay = Duration::ZERO;
         if let Some(lookup) = lookup {
-            bigo.native_route = Some(Route {
-                client: default_client(),
-                proxy: None,
-            });
+            bigo.native_route = Some(Route::new(default_client(), None));
             bigo.lookup = OnceCell::new_with(Some(lookup));
         }
         (bigo, received)
@@ -899,14 +931,16 @@ mod tests {
     #[tokio::test]
     async fn lookups_skip_a_route_that_could_not_reach_bigo() {
         // Routes of their own: the memory is shared by the whole process.
-        let route = |tunnel_port: u16| Route {
-            client: default_client(),
-            proxy: Some(
-                DanmuProxy::new(crate::proxy::ProxyEndpoint::from_url(&format!(
-                    "http://127.0.0.1:{tunnel_port}"
-                )))
-                .unwrap(),
-            ),
+        let route = |tunnel_port: u16| {
+            Route::new(
+                default_client(),
+                Some(
+                    DanmuProxy::new(crate::proxy::ProxyEndpoint::from_url(&format!(
+                        "http://127.0.0.1:{tunnel_port}"
+                    )))
+                    .unwrap(),
+                ),
+            )
         };
         let (unreachable, refused, other, flaky, ticket_refused) =
             (route(2), route(3), route(4), route(6), route(5));
@@ -960,6 +994,102 @@ mod tests {
             let found = lookup_on(&route, host()).await;
             assert!(matches!(found, Lookup::Room(RoomKind::Host)), "{found:?}");
         }
+    }
+
+    /// A connected shared Linkd lookup bypasses and resets a tripped guest
+    /// unreachable cooldown on the same route, and handles definitive room-end
+    /// answers without opening a guest login.
+    #[tokio::test]
+    async fn shared_lookup_bypasses_and_clears_guest_cooldown() {
+        use std::net::Ipv4Addr;
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        use bytes::Bytes;
+
+        use crate::extractor::platforms::bigo::native::RoomLookup;
+        use crate::extractor::platforms::bigo::native::linkd::{Channel, MediaServer};
+
+        struct StubLookup {
+            mode: Mutex<Option<Result<Channel, NativeError>>>,
+            calls: AtomicUsize,
+        }
+
+        #[async_trait]
+        impl RoomLookup for StubLookup {
+            async fn join_channel(
+                &self,
+                _room_id: u64,
+                _proxy: Option<&DanmuProxy>,
+            ) -> Option<Result<Channel, NativeError>> {
+                self.calls.fetch_add(1, Ordering::Relaxed);
+                self.mode.lock().take()
+            }
+        }
+
+        let host_channel = || {
+            let server = MediaServer {
+                ip: Ipv4Addr::new(1, 2, 3, 4),
+                tcp_ports: vec![443],
+            };
+            Channel {
+                source: 1,
+                sid: ROOM_ID as u32,
+                media_ticket: Bytes::from_static(b"t"),
+                timestamp: 1,
+                audio_servers: vec![server.clone()],
+                video_servers: vec![server],
+                flags: None,
+            }
+        };
+
+        // Dedicated tunnel port so the process-global UNREACHABLE table stays isolated.
+        let proxy = DanmuProxy::new(crate::proxy::ProxyEndpoint::from_url(
+            "http://127.0.0.1:41999",
+        ))
+        .unwrap();
+        let stub = Arc::new(StubLookup {
+            mode: Mutex::new(Some(Ok(host_channel()))),
+            calls: AtomicUsize::new(0),
+        });
+        let route = Route::new(default_client(), Some(proxy)).with_lookup(stub.clone());
+
+        // Trip the guest unreachable cooldown first.
+        for _ in 0..UNREACHABLE_THRESHOLD {
+            lookup_on(&route, async { Err(NativeError::IpRestricted) }).await;
+        }
+        assert!(unreachable_recently(&route));
+
+        // Shared lookup succeeds despite the tripped guest cooldown, and clears it.
+        let room = NativeRoom {
+            room_id: ROOM_ID,
+            owner_uid: 300000003,
+        };
+        let bigo = Bigo::new(
+            "https://www.bigo.tv/400500600".to_string(),
+            default_client(),
+            None,
+            None,
+        )
+        .with_native_route(route.clone());
+        check_native(&bigo, room).await.unwrap();
+        assert_eq!(stub.calls.load(Ordering::Relaxed), 1);
+        assert!(
+            !unreachable_recently(&route),
+            "shared lookup success should reset the route cooldown"
+        );
+
+        // RoomEnded from the shared session maps directly to NoStreamsFound.
+        *stub.mode.lock() = Some(Err(NativeError::RoomEnded));
+        let bigo_ended = Bigo::new(
+            "https://www.bigo.tv/400500600".to_string(),
+            default_client(),
+            None,
+            None,
+        )
+        .with_native_route(route);
+        let ended = check_native(&bigo_ended, room).await.unwrap_err();
+        assert!(matches!(ended, ExtractorError::NoStreamsFound), "{ended:?}");
     }
 
     #[tokio::test]
@@ -1090,10 +1220,7 @@ mod tests {
                 .trim()
                 .to_owned()
         });
-        let route = Route {
-            client: default_client(),
-            proxy: None,
-        };
+        let route = Route::new(default_client(), None);
         let bigo = Bigo::new(url, default_client(), cookies, None).with_native_route(route);
         let mut media = bigo.extract().await.expect("extract failed");
 

@@ -15,6 +15,7 @@ use jiff::{SignedDuration, Timestamp};
 use platforms_parser::extractor::factory::{
     ExtractorFactory, ExtractorSelection, batch_probe_for_url, platform_name_for_url,
 };
+use platforms_parser::extractor::platforms::bigo::native::RoomLookup;
 use tokio::sync::{OnceCell, watch};
 use tracing::{debug, trace, warn};
 
@@ -61,6 +62,7 @@ const PLATFORM_METADATA_SAVE_TIMEOUT: Duration = Duration::from_secs(2);
 /// factory setup for both background probing and `/api/parse` playback requests.
 pub struct PlatformExtractorRunner {
     detector: StreamDetector,
+    bigo_lookup: Option<Arc<dyn RoomLookup>>,
 }
 
 impl Default for PlatformExtractorRunner {
@@ -74,7 +76,16 @@ impl PlatformExtractorRunner {
     pub fn new(request_timeout: Duration, pool_max_idle_per_host: usize) -> Self {
         Self {
             detector: StreamDetector::with_http_config(request_timeout, pool_max_idle_per_host),
+            bigo_lookup: None,
         }
+    }
+
+    /// Reuse a shared Bigo Linkd session for native room lookups on matching
+    /// proxy routes.
+    pub fn with_bigo_lookup(mut self, lookup: Arc<dyn RoomLookup>) -> Self {
+        self.detector = self.detector.with_bigo_lookup(lookup.clone());
+        self.bigo_lookup = Some(lookup);
+        self
     }
 
     /// Return a pooled HTTP client configured for `proxy`.
@@ -99,6 +110,9 @@ impl PlatformExtractorRunner {
         match crate::proxies::danmu_proxy_for(crate::proxies::SystemProxy::current(), proxy) {
             Ok(tunnel) => factory = factory.with_tunnel(tunnel),
             Err(error) => debug!(%error, "no tunnel for raw connections on this route"),
+        }
+        if let Some(lookup) = &self.bigo_lookup {
+            factory = factory.with_bigo_lookup(lookup.clone());
         }
         Ok(factory)
     }
@@ -425,7 +439,21 @@ impl RecorderProber {
                 let status = live_status_to_probe_status(checked.status, live_hint.is_some());
                 Ok((Ok(status), live_hint))
             }
-            Err(error) => Ok((Err(map_probe_failure(error)), None)),
+            Err(error) => {
+                let failure = map_probe_failure(error);
+                if let ProbeFailure::Transient { ref message }
+                | ProbeFailure::Permanent { ref message } = failure
+                {
+                    warn!(
+                        streamer_id = %streamer.id,
+                        streamer_name = %streamer.name,
+                        purpose = ?request.purpose,
+                        error = %message,
+                        "status probe failed"
+                    );
+                }
+                Ok((Err(failure), None))
+            }
         }
     }
 

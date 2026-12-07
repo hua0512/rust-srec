@@ -1,4 +1,4 @@
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use parking_lot::RwLock;
 use regex::Regex;
@@ -9,7 +9,7 @@ use super::error::ExtractorError;
 use super::platform_extractor::PlatformExtractor;
 use super::streamlink_extractor::StreamlinkExtractor;
 use crate::danmaku::DanmuProxy;
-use crate::extractor::platforms::bigo::native::Route;
+use crate::extractor::platforms::bigo::native::{RoomLookup, Route};
 use crate::extractor::platforms::{
     self, acfun::Acfun, bigo::Bigo, bilibili::Bilibili, douyin::Douyin, douyu::Douyu, huya::Huya,
     pandatv::PandaTV, picarto::Picarto, redbook::RedBook, soop::Soop, tiktok::TikTok,
@@ -225,6 +225,8 @@ pub struct ExtractorFactory {
     /// How Bigo's native connections reach BIGO, when the caller gave a
     /// tunnel.
     native_route: Option<Route>,
+    /// Shared Linkd session reused for Bigo room lookups when attached.
+    bigo_lookup: Option<Arc<dyn RoomLookup>>,
     /// Whether the caller can natively decrypt platform-managed DRM streams
     /// (e.g. Mesio CENC recording with a dynamic `KeyProvider`).
     drm_recording: bool,
@@ -236,6 +238,7 @@ impl ExtractorFactory {
             client,
             proxy: ProxyTarget::System,
             native_route: None,
+            bigo_lookup: None,
             drm_recording: false,
         }
     }
@@ -252,10 +255,14 @@ impl ExtractorFactory {
     /// connects directly). Bigo offers its native stream, which only the
     /// mesio engine records, and looks rooms up only when given one.
     pub fn with_tunnel(mut self, tunnel: Option<DanmuProxy>) -> Self {
-        self.native_route = Some(Route {
-            client: self.client.clone(),
-            proxy: tunnel,
-        });
+        self.native_route = Some(Route::new(self.client.clone(), tunnel));
+        self
+    }
+
+    /// Reuses an existing signed-in Linkd session (such as the live
+    /// notification listener) for Bigo native room lookups on matching routes.
+    pub fn with_bigo_lookup(mut self, lookup: Arc<dyn RoomLookup>) -> Self {
+        self.bigo_lookup = Some(lookup);
         self
     }
 
@@ -306,9 +313,13 @@ impl ExtractorFactory {
             if name == "Bigo"
                 && let Some(route) = &self.native_route
             {
+                let mut route = route.clone();
+                if let Some(lookup) = &self.bigo_lookup {
+                    route = route.with_lookup(lookup.clone());
+                }
                 return Ok(Box::new(
                     Bigo::new(url.to_string(), self.client.clone(), cookies, extras)
-                        .with_native_route(route.clone()),
+                        .with_native_route(route),
                 ));
             }
             if name == "Bilibili" && self.drm_recording {

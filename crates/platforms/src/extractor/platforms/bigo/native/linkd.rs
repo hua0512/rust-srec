@@ -19,7 +19,7 @@ use num_bigint::BigUint;
 use rand::RngExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::timeout;
-use tracing::debug;
+use tracing::{debug, warn};
 
 use super::ticket::Ticket;
 use super::{NativeError, Route};
@@ -33,7 +33,7 @@ const MAX_ADVERTISED_ADDRESSES: usize = 4;
 /// Bound on reaching one address, exchanging keys and signing in.
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(15);
 /// Bound on the answer to a room lookup.
-const ANSWER_TIMEOUT: Duration = Duration::from_secs(10);
+pub const ANSWER_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// A frame's length, uri and status.
 const HEADER_LEN: usize = 10;
@@ -48,8 +48,8 @@ const PREPARE_LOGIN: u32 = 512_279;
 const PREPARE_LOGIN_ANSWER: u32 = 512_535;
 const LOGIN: u32 = 512_791;
 const LOGIN_ANSWER: u32 = 513_047;
-const JOIN_CHANNEL: u32 = 5064;
-const JOIN_CHANNEL_ANSWER: u32 = 1224;
+pub(super) const JOIN_CHANNEL: u32 = 5064;
+pub(super) const JOIN_CHANNEL_ANSWER: u32 = 1224;
 
 /// Prepare-login result for a refused native login; see
 /// [`NativeError::IpRestricted`].
@@ -112,14 +112,22 @@ impl Linkd {
             }
             result = Self::connect_to((host, *port), route, ticket).await;
         }
-        match result {
+        let final_result = match result {
             Err(NativeError::Io(_) | NativeError::Timeout(_) | NativeError::Protocol(_))
                 if restricted =>
             {
                 Err(NativeError::IpRestricted)
             }
             result => result,
+        };
+        if let Err(ref error) = final_result {
+            warn!(
+                tried = candidates.len(),
+                %error,
+                "BIGO Linkd login failed"
+            );
         }
+        final_result
     }
 
     async fn connect_to(
@@ -185,18 +193,23 @@ impl Linkd {
     /// Looks up a room's media servers, then closes the connection. The
     /// answer's media ticket must be used within a few seconds.
     pub async fn join_channel(mut self, room_id: u64) -> Result<Channel, NativeError> {
-        let seq = rand::rng().random::<u32>();
+        let seq = loop {
+            let candidate = rand::rng().random::<u32>();
+            if candidate != 0 {
+                break candidate;
+            }
+        };
         // The room's session id is the low 32 bits of its id.
         let sid = room_id as u32;
         self.queue(JOIN_CHANNEL, &join_channel_body(seq, self.uid, sid));
         // The answer's seq follows its u16 code.
-        let lookup = self.answer(JOIN_CHANNEL_ANSWER, |body| {
+        let lookup = self.answer_frame(JOIN_CHANNEL_ANSWER, |body| {
             body.get(2..6) == Some(&seq.to_le_bytes()[..])
         });
         let answer = timeout(ANSWER_TIMEOUT, lookup)
             .await
             .map_err(|_| NativeError::Timeout("the room lookup"))??;
-        let channel = decode_channel(&answer);
+        let channel = decode_channel_frame(&answer, sid);
         match &channel {
             Ok(channel) => debug!(room_id, ?channel, "Linkd room lookup answered"),
             Err(error) => debug!(room_id, %error, "Linkd room lookup failed"),
@@ -211,11 +224,19 @@ impl Linkd {
         uri: u32,
         matches: impl Fn(&[u8]) -> bool,
     ) -> Result<Bytes, NativeError> {
+        Ok(self.answer_frame(uri, matches).await?.body)
+    }
+
+    async fn answer_frame(
+        &mut self,
+        uri: u32,
+        matches: impl Fn(&[u8]) -> bool,
+    ) -> Result<Frame, NativeError> {
         self.flush().await?;
         loop {
             let frame = self.read_frame().await?;
             if frame.uri == uri && matches(&frame.body) {
-                return Ok(frame.body);
+                return Ok(frame);
             }
         }
     }
@@ -294,7 +315,7 @@ pub struct Channel {
     /// Servers for the video track.
     pub video_servers: Vec<MediaServer>,
     /// The room flags in the answer's optional suffix.
-    flags: Option<u32>,
+    pub(crate) flags: Option<u32>,
 }
 
 impl Channel {
@@ -415,7 +436,7 @@ fn prepare_login_body(ticket: &Ticket) -> Vec<u8> {
 
 /// `PJoinChannel2`. Besides the seq, viewer and room, it carries fixed
 /// values as the app sends them.
-fn join_channel_body(seq: u32, viewer: u32, sid: u32) -> Vec<u8> {
+pub(super) fn join_channel_body(seq: u32, viewer: u32, sid: u32) -> Vec<u8> {
     let mut body = Vec::with_capacity(31);
     body.put_u32_le(seq);
     body.put_u32_le(viewer);
@@ -427,6 +448,26 @@ fn join_channel_body(seq: u32, viewer: u32, sid: u32) -> Vec<u8> {
     body.put_bytes(0, 4);
     body.put_u32_le(10);
     body
+}
+
+pub(super) fn decode_channel_frame(
+    frame: &Frame,
+    expected_sid: u32,
+) -> Result<Channel, NativeError> {
+    if frame.status != STATUS_OK {
+        return Err(NativeError::Rejected {
+            request: "room lookup",
+            result: i32::from(frame.status),
+        });
+    }
+    let channel = decode_channel(&frame.body)?;
+    if channel.sid != expected_sid {
+        return Err(NativeError::Protocol(format!(
+            "room lookup answered sid {} instead of {expected_sid}",
+            channel.sid
+        )));
+    }
+    Ok(channel)
 }
 
 fn decode_channel(mut body: &[u8]) -> Result<Channel, NativeError> {
@@ -961,10 +1002,7 @@ mod tests {
     #[tokio::test]
     #[ignore = "signs in to BIGO's Linkd as a guest"]
     async fn a_guest_looks_up_a_live_room() {
-        let route = Route {
-            client: default_client(),
-            proxy: None,
-        };
+        let route = Route::new(default_client(), None);
         let list: Value = route
             .client
             .get("https://ta.bigo.tv/official_website/OInterfaceWeb/vedioList/72")
