@@ -1,25 +1,28 @@
 /** The platform a streamer or media URL belongs to, or `other`. */
 export function getPlatformFromUrl(url: string) {
-  if (url.includes('twitch.tv')) return 'twitch';
-  if (url.includes('youtube.com') || url.includes('youtu.be')) return 'youtube';
-  if (url.includes('douyin')) return 'douyin';
-  if (url.includes('huya')) return 'huya';
-  if (url.includes('douyu')) return 'douyu';
-  if (url.includes('bilibili') || url.includes('hdslb.com')) return 'bilibili';
-  if (url.includes('acfun')) return 'acfun';
-  if (url.includes('tiktok.com')) return 'tiktok';
-  if (url.includes('pandalive.co.kr')) return 'pandatv';
-  if (url.includes('picarto.tv')) return 'picarto';
-  if (url.includes('xhslink.com')) return 'redbook';
-  if (url.includes('twitcasting.tv')) return 'twitcasting';
-  if (url.includes('weibo.com') || url.includes('weibo.cn')) return 'weibo';
+  const lower = url.toLowerCase();
+  if (lower.includes('twitch.tv')) return 'twitch';
+  if (lower.includes('youtube.com') || lower.includes('youtu.be'))
+    return 'youtube';
+  if (lower.includes('douyin')) return 'douyin';
+  if (lower.includes('huya')) return 'huya';
+  if (lower.includes('douyu')) return 'douyu';
+  if (lower.includes('bilibili') || lower.includes('hdslb.com'))
+    return 'bilibili';
+  if (lower.includes('acfun')) return 'acfun';
+  if (lower.includes('tiktok.com')) return 'tiktok';
+  if (lower.includes('pandalive.co.kr')) return 'pandatv';
+  if (lower.includes('picarto.tv')) return 'picarto';
+  if (lower.includes('xhslink.com')) return 'redbook';
+  if (lower.includes('twitcasting.tv')) return 'twitcasting';
+  if (lower.includes('weibo.com') || lower.includes('weibo.cn')) return 'weibo';
   if (
-    url.includes('sooplive.co.kr') ||
-    url.includes('sooplive.com') ||
-    url.includes('afreecatv.com')
+    lower.includes('sooplive.co.kr') ||
+    lower.includes('sooplive.com') ||
+    lower.includes('afreecatv.com')
   )
     return 'soop';
-  if (url.includes('bigo.tv')) return 'bigo';
+  if (lower.includes('bigo.tv')) return 'bigo';
   return 'other';
 }
 

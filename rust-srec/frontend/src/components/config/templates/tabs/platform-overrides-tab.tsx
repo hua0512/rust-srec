@@ -22,6 +22,7 @@ import { Trans } from '@lingui/react/macro';
 import type { Stage } from '@/api/schemas';
 
 import { formatPlatformName } from '@/lib/platform';
+import { platformOptionsFormValue } from '../../platforms/platform-options-value';
 import { PlatformOverrideCard } from './platform-override-card';
 import {
   Card,
@@ -71,7 +72,16 @@ export function PlatformOverridesTab({
 
   const handleAddOverride = (platformName: string) => {
     // platformName matches the name in the map
-    const newOverrides = { ...currentOverrides, [platformName]: {} };
+    const newOverrides = {
+      ...currentOverrides,
+      [platformName]: {
+        credential_selection: undefined,
+        platform_specific_config: platformOptionsFormValue(
+          platformName,
+          undefined,
+        ),
+      },
+    };
     form.setValue('platform_overrides', newOverrides, { shouldDirty: true });
     setOpen(false);
   };

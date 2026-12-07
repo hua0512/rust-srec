@@ -11,11 +11,8 @@ import { useQuery } from '@tanstack/react-query';
 
 import { BellRing, Boxes, Save, Loader2, ArrowLeft } from 'lucide-react';
 import { Callout } from '@/components/shared/callout';
-import {
-  DOUYIN_CONFIG_DISPLAY_DEFAULTS,
-  PlatformConfigFormSchema,
-  PlatformConfigSchema,
-} from '@/api/schemas';
+import { PlatformConfigFormSchema, PlatformConfigSchema } from '@/api/schemas';
+import { platformOptionsFormValue } from './platform-options-value';
 import { PlatformSpecificTab } from './tabs/platform-specific-tab';
 import { cn } from '@/lib/utils';
 import {
@@ -76,22 +73,6 @@ function BigoMonitoringNotice({
   );
 }
 
-/**
- * Platform options to show for `platform`, with the extractor's own fallbacks filled in.
- *
- * This page edits the base layer rather than an override of it, so an option the stored
- * configuration leaves out is shown as what the extractor will do rather than as "off".
- * A platform that has never been saved stores no configuration at all, and its page
- * shows the same fallbacks.
- */
-function displayedPlatformOptions(
-  platform: z.infer<typeof PlatformConfigSchema>,
-): z.infer<typeof PlatformConfigSchema>['platform_specific_config'] {
-  const stored = platform.platform_specific_config;
-  if (platform.name.toLowerCase() !== 'douyin') return stored;
-  return { ...DOUYIN_CONFIG_DISPLAY_DEFAULTS, ...stored };
-}
-
 function toPlatformFormValues(
   platform: z.infer<typeof PlatformConfigSchema>,
 ): z.input<typeof EditPlatformSchema> {
@@ -99,7 +80,11 @@ function toPlatformFormValues(
     record_danmu: platform.record_danmu,
     danmu_statistics: danmuStatisticsFormValue(platform.danmu_statistics),
     credential_selection: platform.credential_selection ?? undefined,
-    platform_specific_config: displayedPlatformOptions(platform),
+    platform_specific_config: platformOptionsFormValue(
+      platform.name,
+      platform.platform_specific_config,
+      { includeDisplayDefaults: true },
+    ),
     proxy_route: platform.proxy_route ?? INHERIT_ROUTE,
     output_folder: platform.output_folder,
     output_filename_template: platform.output_filename_template,

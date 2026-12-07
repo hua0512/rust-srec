@@ -15,17 +15,9 @@ import { Boxes, Code, List } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
-  HuyaConfigSchema,
-  DouyinConfigSchema,
-  BilibiliConfigSchema,
-  DouyuConfigSchema,
-  TwitchConfigSchema,
-  TikTokConfigSchema,
-  TwitcastingConfigSchema,
-  SoopConfigSchema,
-  BigoConfigSchema,
-  WeiboConfigSchema,
-} from '@/api/schemas';
+  PLATFORM_CONFIG_SCHEMAS,
+  isEmptyPlatformOptions,
+} from '@/api/schemas/platform-configs';
 import { HuyaConfigFields } from './specific-configs/huya-config-fields';
 import { DouyinConfigFields } from './specific-configs/douyin-config-fields';
 import { BilibiliConfigFields } from './specific-configs/bilibili-config-fields';
@@ -38,19 +30,9 @@ import { BigoConfigFields } from './specific-configs/bigo-config-fields';
 import { WeiboConfigFields } from './specific-configs/weibo-config-fields';
 import { configPath } from '@/components/config/shared/form-path';
 import { formatPlatformName } from '@/lib/platform';
+import { platformOptionsFormValue } from '../platform-options-value';
 
-const PLATFORM_SCHEMAS: Record<string, z.ZodType> = {
-  huya: HuyaConfigSchema,
-  douyin: DouyinConfigSchema,
-  bilibili: BilibiliConfigSchema,
-  douyu: DouyuConfigSchema,
-  twitch: TwitchConfigSchema,
-  tiktok: TikTokConfigSchema,
-  twitcasting: TwitcastingConfigSchema,
-  soop: SoopConfigSchema,
-  bigo: BigoConfigSchema,
-  weibo: WeiboConfigSchema,
-};
+const PLATFORM_SCHEMAS: Record<string, z.ZodType> = PLATFORM_CONFIG_SCHEMAS;
 
 /**
  * A per-platform field group. Each one renders the options stored under
@@ -81,6 +63,8 @@ function toJsonText(value: unknown): string {
   if (value === null || value === undefined) return '';
   // A stored string is already the raw text; anything else is printed as JSON.
   if (typeof value === 'string') return value;
+  // Form state seeds unset keys as `undefined`; show an unconfigured object as empty rather than `{}`.
+  if (isEmptyPlatformOptions(value)) return '';
   return JSON.stringify(value, null, 2) ?? '';
 }
 
@@ -139,19 +123,21 @@ function RawJsonEditor<TFieldValues extends FieldValues>({
     };
 
     if (!newText.trim()) {
-      emit(null);
+      emit(platformOptionsFormValue(platformName, null));
       return;
     }
 
     try {
       const parsed = JSON.parse(newText);
-      const schema = platformName
-        ? PLATFORM_SCHEMAS[platformName.toLowerCase()]
-        : null;
+      const platformKey = platformName?.toLowerCase();
+      const schema =
+        platformKey && Object.hasOwn(PLATFORM_SCHEMAS, platformKey)
+          ? PLATFORM_SCHEMAS[platformKey]
+          : null;
       if (schema) {
         schema.parse(parsed);
       }
-      emit(parsed);
+      emit(platformOptionsFormValue(platformName, parsed));
     } catch (err) {
       setError((err as Error).message);
       form.setError(fieldName, {

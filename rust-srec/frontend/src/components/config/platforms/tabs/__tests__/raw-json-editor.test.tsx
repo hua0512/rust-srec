@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 
 import { Form } from '@/components/ui/form';
+import { platformOptionsFormValue } from '../../platform-options-value';
 import { PlatformSpecificTab } from '../platform-specific-tab';
 import { renderWithProviders } from '@/test/render';
 
@@ -86,5 +87,13 @@ describe('platform raw JSON editor', () => {
     act(() => form().reset({ platform_specific_config: { cdn: 'tct-h5' } }));
 
     expect(textarea.value).toBe('{\n  "cdn": "tct-h5"\n}');
+  });
+
+  it('displays seeded all-undefined platform options as empty rather than {}', () => {
+    const { textarea } = renderEditor(
+      platformOptionsFormValue('bigo', null) as Record<string, unknown>,
+    );
+
+    expect(textarea.value).toBe('');
   });
 });

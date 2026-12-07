@@ -33,6 +33,22 @@ vi.mock('@/server/functions', async (importOriginal) => {
   return {
     ...actual,
     listEngines: vi.fn(async () => []),
+    listPlatformConfigs: vi.fn(async () => [
+      PlatformConfigSchema.parse({ id: 'platform-bigo', name: 'bigo' }),
+    ]),
+    listPlatformAccounts: vi.fn(async () => []),
+    getBigoNotificationStatus: vi.fn(async () => ({
+      platform_id: 'platform-bigo',
+      state: 'disabled',
+      reason: 'notifications_off',
+      message: null,
+      subscribed: 0,
+      total: 0,
+      streamers: [],
+      missed_pushes: 0,
+      last_missed_at: null,
+      down_since: null,
+    })),
     updateEngine: (...args: unknown[]) => updateEngineMock(...args),
   };
 });
@@ -88,6 +104,172 @@ describe('config editors reset dirty state after saving in place', () => {
       expect(isGuardActive()).toBe('false');
       expect(streamerCheck.value).toBe('5');
     });
+  });
+
+  it.each([
+    [
+      'bigo',
+      '{"native_stream":true}',
+      /Record the original stream/,
+      /Batch Detection/,
+    ],
+    ['douyin', null, /Force Origin Quality/, null],
+  ] as const)(
+    'clears the unsaved-changes guard on PlatformEditor (%s) after saving and undoing on the Specific tab',
+    async (name, rawSpecific, primarySwitch, conditionalSwitch) => {
+      const platform = PlatformConfigSchema.parse({
+        id: `platform-${name}`,
+        name,
+        platform_specific_config: rawSpecific,
+      });
+      const client = newQueryClient();
+      client.setQueryData(queryKeys.engines.list(), []);
+
+      let savedCount = 0;
+      renderWithProviders(
+        <PlatformEditor
+          platform={platform}
+          onSubmit={(values, onSaved) => {
+            savedCount += 1;
+            // Round-trip through JSON to mirror the backend response, which omits `undefined` keys.
+            const saved = PlatformConfigSchema.parse({
+              ...platform,
+              ...values,
+              platform_specific_config:
+                values.platform_specific_config != null
+                  ? JSON.stringify(values.platform_specific_config)
+                  : null,
+            });
+            onSaved?.(saved);
+          }}
+          isUpdating={false}
+        />,
+        { client },
+      );
+
+      expect(isGuardActive()).toBe('false');
+
+      const toggle = screen.getByRole('switch', { name: primarySwitch });
+      fireEvent.click(toggle);
+      if (conditionalSwitch) {
+        // Turning Batch Detection on also mounts the conditional Notification Account field.
+        fireEvent.click(
+          screen.getByRole('switch', { name: conditionalSwitch }),
+        );
+      }
+      expect(isGuardActive()).toBe('true');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() => {
+        expect(savedCount).toBe(1);
+        expect(isGuardActive()).toBe('false');
+      });
+
+      // Toggling a saved option and toggling it back returns the form to clean.
+      fireEvent.click(toggle);
+      expect(isGuardActive()).toBe('true');
+      fireEvent.click(toggle);
+      expect(isGuardActive()).toBe('false');
+    },
+  );
+
+  it('keeps an untouched platform_specific_config null when saving another tab', async () => {
+    const platform = PlatformConfigSchema.parse({
+      id: 'platform-bigo',
+      name: 'bigo',
+      platform_specific_config: null,
+    });
+    const client = newQueryClient();
+    client.setQueryData(queryKeys.engines.list(), []);
+
+    let submittedSpecific: unknown = 'not-submitted';
+    renderWithProviders(
+      <PlatformEditor
+        platform={platform}
+        onSubmit={(values, onSaved) => {
+          submittedSpecific = values.platform_specific_config;
+          onSaved?.(
+            PlatformConfigSchema.parse({
+              ...platform,
+              ...values,
+            }),
+          );
+        }}
+        isUpdating={false}
+      />,
+      { client },
+    );
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Network' }), {
+      button: 0,
+      ctrlKey: false,
+    });
+    fireEvent.change(screen.getByLabelText('Streamer Check'), {
+      target: { value: '10' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+
+    await waitFor(() => {
+      expect(submittedSpecific).toBeNull();
+      expect(isGuardActive()).toBe('false');
+    });
+  });
+
+  it('clears the unsaved-changes guard on TemplateEditor with an expanded platform override', async () => {
+    const template = TemplateSchema.parse({
+      id: 'tpl-1',
+      name: 'Default',
+      platform_overrides: JSON.stringify({
+        bigo: { platform_specific_config: { native_stream: false } },
+        huya: {},
+      }),
+    });
+    const client = newQueryClient();
+    client.setQueryData(queryKeys.engines.list(), []);
+
+    let submittedOverrides: Record<string, Record<string, unknown>> | undefined;
+    renderWithProviders(
+      <TemplateEditor
+        template={template}
+        mode="edit"
+        onSubmit={(values, onSaved) => {
+          submittedOverrides = values.platform_overrides as
+            | Record<string, Record<string, unknown>>
+            | undefined;
+          const saved = TemplateSchema.parse({
+            ...template,
+            ...values,
+            platform_overrides:
+              values.platform_overrides != null
+                ? JSON.stringify(values.platform_overrides)
+                : null,
+          });
+          onSaved?.(saved);
+        }}
+        isSubmitting={false}
+      />,
+      { client },
+    );
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Platforms' }), {
+      button: 0,
+      ctrlKey: false,
+    });
+    const triggers = await screen.findAllByRole('button', {
+      name: /Platform Override Settings/,
+    });
+    fireEvent.click(triggers[0]);
+    expect(isGuardActive()).toBe('false');
+
+    fireEvent.click(screen.getAllByRole('radio', { name: 'On' })[0]);
+    expect(isGuardActive()).toBe('true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+    await waitFor(() => {
+      expect(submittedOverrides).toBeDefined();
+      expect(isGuardActive()).toBe('false');
+    });
+    expect(submittedOverrides?.huya?.platform_specific_config).toBeUndefined();
   });
 
   it('clears the unsaved-changes guard on TemplateEditor even when the saved template matches the loaded one', async () => {

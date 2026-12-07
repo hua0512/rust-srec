@@ -15,6 +15,7 @@ import { DagPipelineDefinitionSchema } from './pipeline';
 import {
   AllPlatformConfigsSchema,
   ExtractorSelectionSchema,
+  PlatformOptionsFormSchema,
   extractorSelectionRead,
 } from './platform-configs';
 
@@ -81,6 +82,7 @@ export const PlatformConfigSchema = z.object({
 export const PlatformConfigFormSchema = PlatformConfigSchema.extend({
   extractor: ExtractorSelectionSchema.nullable().optional(),
   credential_selection: CredentialSelectionSchema.optional(),
+  platform_specific_config: PlatformOptionsFormSchema,
   stream_selection_config:
     StreamSelectionConfigObjectSchema.nullable().optional(),
   danmu_statistics: DanmuStatisticsOverrideSchema,

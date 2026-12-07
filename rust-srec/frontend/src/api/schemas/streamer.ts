@@ -28,6 +28,7 @@ import {
 import {
   AllPlatformConfigsSchema,
   ExtractorSelectionSchema,
+  PlatformOptionsFormSchema,
   extractorSelectionRead,
 } from './platform-configs';
 import { ProxyRouteSchema } from './proxies';
@@ -251,7 +252,7 @@ export const StreamerSpecificConfigFormSchema = z.object({
   record_danmu: z.boolean().nullable().optional(),
   download_engine: z.string().nullable().optional(),
   extractor: ExtractorSelectionSchema.nullable().optional(),
-  platform_extras: AllPlatformConfigsSchema.nullable().optional(),
+  platform_extras: PlatformOptionsFormSchema,
   streamer_check_delay_ms: MonitoringDelayOverrideSchema,
   offline_check_count: MonitoringCountOverrideSchema,
   offline_check_delay_ms: MonitoringDelayOverrideSchema,

@@ -212,6 +212,20 @@ export const WeiboConfigSchema = z
   })
   .strict();
 
+/** Per-platform option schemas, keyed by the lowercase platform name the backend stores. */
+export const PLATFORM_CONFIG_SCHEMAS = {
+  huya: HuyaConfigSchema,
+  douyin: DouyinConfigSchema,
+  bilibili: BilibiliConfigSchema,
+  douyu: DouyuConfigSchema,
+  twitch: TwitchConfigSchema,
+  tiktok: TikTokConfigSchema,
+  twitcasting: TwitcastingConfigSchema,
+  soop: SoopConfigSchema,
+  bigo: BigoConfigSchema,
+  weibo: WeiboConfigSchema,
+} as const;
+
 // Union of all platform configs
 export const AllPlatformConfigsSchema = z.union([
   HuyaConfigSchema,
@@ -226,6 +240,33 @@ export const AllPlatformConfigsSchema = z.union([
   WeiboConfigSchema,
   z.record(z.string(), z.any()), // Fallback for other platforms
 ]);
+
+/** Whether `value` is a plain object carrying no defined option values. */
+export function isEmptyPlatformOptions(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
+  return Object.values(value).every((field) => field === undefined);
+}
+
+/**
+ * Platform-specific options as a form submits them.
+ *
+ * Editors seed every schema key with `undefined` so registering nested fields
+ * does not mark the form dirty; an all-undefined object collapses back to
+ * `null` so an unconfigured layer stays unset instead of storing `{}`.
+ */
+export const PlatformOptionsFormSchema = AllPlatformConfigsSchema.nullable()
+  .optional()
+  .overwrite((value) => (isEmptyPlatformOptions(value) ? null : value));
+
+/**
+ * Same collapse for a template's per-platform override entry, where omitting
+ * the key keeps `platform_overrides` free of empty `platform_specific_config: null` entries.
+ */
+export const PlatformOptionsOverrideSchema = AllPlatformConfigsSchema.nullable()
+  .optional()
+  .overwrite((value) => (isEmptyPlatformOptions(value) ? undefined : value));
 
 /**
  * Extractor selection, mirroring `ExtractorSelection` on the backend.

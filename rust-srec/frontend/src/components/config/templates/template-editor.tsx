@@ -25,6 +25,7 @@ import { EngineOverridesTab } from './tabs/engine-overrides-tab';
 import { PlatformOverridesTab } from './tabs/platform-overrides-tab';
 import { cn } from '@/lib/utils';
 import { danmuStatisticsFormValue } from '../shared/danmu-statistics-value';
+import { platformOverridesFormValue } from '../platforms/platform-options-value';
 import { SharedConfigEditor } from '../shared-config-editor';
 import type { RecordDanmuLayer } from '../shared/use-effective-record-danmu';
 import type { ProxyRouteInherit } from '../shared/proxy-route-picker';
@@ -58,7 +59,9 @@ function toTemplateFormValues(
         max_part_size_bytes: template.max_part_size_bytes,
         record_danmu: template.record_danmu,
         danmu_statistics: danmuStatisticsFormValue(template.danmu_statistics),
-        platform_overrides: template.platform_overrides,
+        platform_overrides: platformOverridesFormValue(
+          template.platform_overrides,
+        ),
         download_retry_policy: template.download_retry_policy,
         download_engine: template.download_engine,
         extractor: template.extractor,

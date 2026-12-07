@@ -4,6 +4,7 @@ import { zodError } from '@/lib/zod-i18n';
 import { CredentialSelectionSchema } from './credential-profiles';
 import {
   ExtractorSelectionSchema,
+  PlatformOptionsOverrideSchema,
   extractorSelectionRead,
 } from './platform-configs';
 import {
@@ -96,7 +97,10 @@ export const CreateTemplateRequestSchema = z.object({
     .record(
       z.string(),
       z
-        .object({ credential_selection: CredentialSelectionSchema.optional() })
+        .object({
+          credential_selection: CredentialSelectionSchema.optional(),
+          platform_specific_config: PlatformOptionsOverrideSchema,
+        })
         .catchall(z.any()),
     )
     .nullable()

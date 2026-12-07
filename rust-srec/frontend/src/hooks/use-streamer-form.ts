@@ -15,6 +15,8 @@ import {
 import { parseUrlMetadata, getStreamer } from '@/server/functions';
 import { INHERIT_ROUTE } from '@/api/schemas/proxies';
 import { danmuStatisticsFormValue } from '@/components/config/shared/danmu-statistics-value';
+import { platformOptionsFormValue } from '@/components/config/platforms/platform-options-value';
+import { getPlatformFromUrl } from '@/lib/platform';
 
 type Streamer = NonNullable<Awaited<ReturnType<typeof getStreamer>>>;
 
@@ -50,14 +52,21 @@ export function useStreamerForm({ streamer }: UseStreamerFormOptions = {}) {
   const specificConfig = useMemo(() => {
     const raw = streamer?.streamer_specific_config;
     const config = (typeof raw === 'string' ? JSON.parse(raw) : raw) ?? {};
+    const platformName = streamer?.url
+      ? getPlatformFromUrl(streamer.url)
+      : undefined;
     return {
       ...config,
       danmu_statistics: danmuStatisticsFormValue(config.danmu_statistics),
+      platform_extras: platformOptionsFormValue(
+        platformName,
+        config.platform_extras,
+      ),
       // The response leaves out a route that inherits; seeding it keeps the
       // form clean until the route is changed.
       proxy_route: config.proxy_route ?? INHERIT_ROUTE,
     };
-  }, [streamer?.streamer_specific_config]);
+  }, [streamer?.streamer_specific_config, streamer?.url]);
 
   const defaultValues = useMemo<StreamerFormValues>(
     () => ({
