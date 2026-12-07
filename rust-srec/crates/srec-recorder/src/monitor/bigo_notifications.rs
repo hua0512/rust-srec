@@ -42,12 +42,14 @@ use parking_lot::Mutex;
 use platforms_parser::danmaku::DanmuProxy;
 use platforms_parser::extractor::error::ExtractorError;
 use platforms_parser::extractor::factory::ExtractorSelection;
-use platforms_parser::extractor::platforms::bigo::metadata_uid;
 use platforms_parser::extractor::platforms::bigo::native::linkd::{ANSWER_TIMEOUT, Channel};
-use platforms_parser::extractor::platforms::bigo::native::listener::{Event, Listener};
+use platforms_parser::extractor::platforms::bigo::native::listener::{
+    Event, Listener, normalize_avatar_key,
+};
 use platforms_parser::extractor::platforms::bigo::native::{
     NativeError, RoomLookup, Route, ticket,
 };
+use platforms_parser::extractor::platforms::bigo::{metadata_uid, site_id_from_url};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use tokio::sync::{Notify, broadcast, mpsc, oneshot, watch};
@@ -813,6 +815,11 @@ impl BigoNotifications {
                 streamer.id.clone(),
                 Member {
                     uid: stored_uid(streamer.platform_metadata.as_deref()),
+                    bigo_id: site_id_from_url(&streamer.url),
+                    avatar_key: streamer
+                        .avatar_url
+                        .as_deref()
+                        .and_then(normalize_avatar_key),
                     excluded,
                 },
             );
@@ -1038,12 +1045,17 @@ impl BigoNotifications {
                     self.end_outage(true);
                 }
                 event = listener.next_event() => match event {
-                    Ok(Event::Live { uid }) => {
-                        debug!(?uid, "BIGO reported a stream start");
+                    Ok(Event::Live(notice)) => {
+                        debug!(
+                            uid = ?notice.uid,
+                            bigo_id = ?notice.bigo_id,
+                            avatars = notice.avatars.len(),
+                            "BIGO reported a stream start"
+                        );
                         let restored = {
                             let mut rule = self.rule.lock();
                             let not_arriving = rule.not_arriving();
-                            rule.pushed(uid, Instant::now());
+                            rule.pushed(&notice, Instant::now());
                             not_arriving
                         };
                         self.schedule.notify_one();

@@ -117,6 +117,12 @@ pub enum RoomKind {
     NoMedia,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct RoomProbe {
+    pub(crate) kind: RoomKind,
+    pub(crate) hls_url: Option<String>,
+}
+
 pub(crate) fn room_kind(channel: &Channel) -> RoomKind {
     if channel.video_servers.is_empty() || channel.audio_servers.is_empty() {
         RoomKind::NoMedia
@@ -124,6 +130,13 @@ pub(crate) fn room_kind(channel: &Channel) -> RoomKind {
         RoomKind::MultiGuest
     } else {
         RoomKind::Host
+    }
+}
+
+pub(crate) fn room_probe(channel: Channel) -> RoomProbe {
+    RoomProbe {
+        kind: room_kind(&channel),
+        hls_url: channel.hls_url,
     }
 }
 
@@ -136,9 +149,9 @@ pub async fn probe(room_id: u64, route: &Route) -> Result<RoomKind, NativeError>
 }
 
 /// Looks up `room_id` using a fresh guest Linkd login on `route`.
-pub(crate) async fn probe_guest(room_id: u64, route: &Route) -> Result<RoomKind, NativeError> {
+pub(crate) async fn probe_guest(room_id: u64, route: &Route) -> Result<RoomProbe, NativeError> {
     let channel = route.join_channel_guest(room_id).await?;
-    Ok(room_kind(&channel))
+    Ok(room_probe(channel))
 }
 
 /// Records the room `room_id` of the streamer `owner_uid` as FLV.

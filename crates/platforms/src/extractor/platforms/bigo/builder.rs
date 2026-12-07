@@ -53,7 +53,7 @@ use crate::extractor::platforms::bigo::metadata::metadata;
 use crate::extractor::platforms::bigo::models::{
     Presence, PresenceResponse, StudioData, StudioResponse,
 };
-use crate::extractor::platforms::bigo::native::stream::{self, NativeRoom, RoomKind};
+use crate::extractor::platforms::bigo::native::stream::{self, NativeRoom, RoomKind, RoomProbe};
 use crate::extractor::platforms::bigo::native::{NativeError, Route};
 use crate::extractor::utils::{capture_group_1_owned, extras_get_bool, extras_get_str};
 use crate::media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo};
@@ -61,6 +61,11 @@ use crate::media::{MediaFormat, MediaInfo, StreamFormat, StreamInfo};
 pub static URL_REGEX: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"^(?:https?://)?(?:www\.)?bigo\.tv/(?:[a-z]{2}/)?([^/?#]+)").unwrap()
 });
+
+/// Extracts the public Bigo site id from a room URL.
+pub fn site_id_from_url(url: &str) -> Option<String> {
+    capture_group_1_owned(&URL_REGEX, url)
+}
 
 const PRESENCE_API: &str = "https://ta.bigo.tv/official_website/OUserCenter/getUserInfoStudio";
 const STUDIO_API: &str = "https://ta.bigo.tv/official_website/studio/getInternalStudioInfo";
@@ -126,7 +131,7 @@ fn record_lookup_unreachable(route: &Route) {
 /// resets the streak.
 async fn lookup_on(
     route: &Route,
-    probe: impl Future<Output = Result<RoomKind, NativeError>>,
+    probe: impl Future<Output = Result<RoomProbe, NativeError>>,
 ) -> Lookup {
     if unreachable_recently(route) {
         return Lookup::Failed(
@@ -134,9 +139,9 @@ async fn lookup_on(
         );
     }
     match probe.await {
-        Ok(kind) => {
+        Ok(room) => {
             record_lookup_reachable(route);
-            Lookup::Room(kind)
+            Lookup::Room(room)
         }
         Err(NativeError::RoomEnded) => {
             record_lookup_reachable(route);
@@ -166,10 +171,10 @@ const QUALITY: &str = "live";
 /// stream back to have its URL resolved.
 const ROOM_ID_EXTRA: &str = "room_id";
 
-/// What the guest room lookup of a check said.
+/// What the room lookup of a check said.
 #[derive(Debug)]
 enum Lookup {
-    Room(RoomKind),
+    Room(RoomProbe),
     Ended,
     /// The lookup failed, for this reason.
     Failed(String),
@@ -339,7 +344,7 @@ impl Bigo {
                         match shared {
                             Ok(channel) => {
                                 record_lookup_reachable(route);
-                                return Lookup::Room(stream::room_kind(&channel));
+                                return Lookup::Room(stream::room_probe(channel));
                             }
                             Err(NativeError::RoomEnded) => {
                                 record_lookup_reachable(route);
@@ -457,9 +462,14 @@ impl Bigo {
             return unavailable("it failed to record recently".to_owned(), false);
         }
         match self.lookup(room.room_id).await {
-            Some(Lookup::Room(RoomKind::Host)) => Ok(()),
+            Some(Lookup::Room(RoomProbe {
+                kind: RoomKind::Host,
+                ..
+            })) => Ok(()),
             Some(Lookup::Ended) => Err(ExtractorError::NoStreamsFound),
-            Some(Lookup::Room(kind)) => unavailable(format!("the room is {kind:?}"), false),
+            Some(Lookup::Room(RoomProbe { kind, .. })) => {
+                unavailable(format!("the room is {kind:?}"), false)
+            }
             Some(Lookup::Failed(reason)) => {
                 unavailable(format!("room lookup failed: {reason}"), true)
             }
@@ -493,26 +503,69 @@ impl Bigo {
         Ok(Some(url))
     }
 
-    /// Fills in the web stream's URL from the studio.
+    /// Fills in the web stream's URL from the studio, or from `extra["hls"]`
+    /// returned by the native Linkd room lookup when no room password is set.
     async fn resolve_web(&self, stream: &mut StreamInfo) -> Result<(), ExtractorError> {
         let site_id = self.extract_site_id()?;
         let password = self.resolve_password();
         let password = password.as_deref();
-        if let Some(url) = Self::web_url(self.studio(&site_id, password).await?, password)? {
-            stream.url = url;
+        let room_id = extras_get_str(stream.extras.as_ref(), ROOM_ID_EXTRA)
+            .and_then(|room_id| room_id.parse::<u64>().ok());
+
+        // If an earlier native lookup in this check already carried a valid
+        // HLS playlist URL, use it directly without hitting the studio API.
+        if password.is_none()
+            && let Some(Lookup::Room(RoomProbe {
+                hls_url: Some(url), ..
+            })) = self.lookup.get()
+        {
+            stream.url = url.clone();
             return Ok(());
         }
 
+        match Self::web_url(self.studio(&site_id, password).await?, password) {
+            Ok(Some(url)) => {
+                stream.url = url;
+                return Ok(());
+            }
+            Ok(None) => {}
+            Err(ExtractorError::Authentication { code })
+                if code == "need_login" && !self.signed_in && password.is_none() =>
+            {
+                if let Some(room_id) = room_id {
+                    match self.lookup(room_id).await {
+                        Some(Lookup::Room(RoomProbe {
+                            hls_url: Some(url), ..
+                        })) => {
+                            stream.url = url.clone();
+                            return Ok(());
+                        }
+                        Some(Lookup::Ended) => return Err(ExtractorError::NoStreamsFound),
+                        _ => {}
+                    }
+                }
+                return Err(ExtractorError::Authentication { code });
+            }
+            Err(error) => return Err(error),
+        }
+
         // The studio reads a room the profile reports live as offline. A room
-        // the guest lookup finds ended is offline.
-        let room_id = extras_get_str(stream.extras.as_ref(), ROOM_ID_EXTRA)
-            .and_then(|room_id| room_id.parse::<u64>().ok());
+        // the lookup finds ended is offline; a lookup carrying `extra["hls"]`
+        // resolves directly when no password is required.
         let lookup = match room_id {
             Some(room_id) => self.lookup(room_id).await,
             None => None,
         };
         if let Some(Lookup::Ended) = lookup {
             return Err(ExtractorError::NoStreamsFound);
+        }
+        if password.is_none()
+            && let Some(Lookup::Room(RoomProbe {
+                hls_url: Some(url), ..
+            })) = lookup
+        {
+            stream.url = url.clone();
+            return Ok(());
         }
 
         // Otherwise both are asked again: around a stream's start or end the
@@ -833,9 +886,20 @@ mod tests {
     /// A live check lists the native stream first and the web stream after
     /// it, without asking the studio; the native stream is left out without
     /// a native route, with `native_stream` off and for a password.
+    fn room_probe(kind: RoomKind) -> RoomProbe {
+        RoomProbe {
+            kind,
+            hls_url: None,
+        }
+    }
+
+    fn room_lookup(kind: RoomKind) -> Lookup {
+        Lookup::Room(room_probe(kind))
+    }
+
     #[tokio::test]
     async fn live_room_lists_native_then_web() {
-        let host = || Some(Lookup::Room(RoomKind::Host));
+        let host = || Some(room_lookup(RoomKind::Host));
         // No studio answers: listing the streams must not ask it.
         let bigo1 = bigo(&[LIVE], &[], None, None, host()).await;
         let media = extract(&bigo1).await.unwrap();
@@ -888,12 +952,12 @@ mod tests {
             let bigo = bigo(&[], &[], Some(ACCOUNT), None, Some(lookup)).await;
             check_native(&bigo, room).await
         };
-        check(Lookup::Room(RoomKind::Host)).await.unwrap();
+        check(room_lookup(RoomKind::Host)).await.unwrap();
         let ended = check(Lookup::Ended).await.unwrap_err();
         assert!(matches!(ended, ExtractorError::NoStreamsFound), "{ended:?}");
         for lookup in [
-            Lookup::Room(RoomKind::MultiGuest),
-            Lookup::Room(RoomKind::NoMedia),
+            room_lookup(RoomKind::MultiGuest),
+            room_lookup(RoomKind::NoMedia),
             Lookup::Failed("IP restricted".to_owned()),
         ] {
             let error = check(lookup).await.unwrap_err();
@@ -911,7 +975,7 @@ mod tests {
             room_id: ROOM_ID,
             owner_uid: 17,
         };
-        let host = || Some(Lookup::Room(RoomKind::Host));
+        let host = || Some(room_lookup(RoomKind::Host));
         let live = bigo(&[], &[], None, None, host()).await;
         check_native(&live, room).await.unwrap();
 
@@ -944,7 +1008,7 @@ mod tests {
         };
         let (unreachable, refused, other, flaky, ticket_refused) =
             (route(2), route(3), route(4), route(6), route(5));
-        let host = || async { Ok(RoomKind::Host) };
+        let host = || async { Ok(room_probe(RoomKind::Host)) };
         let io_err = || async { Err(NativeError::Io(std::io::ErrorKind::ConnectionReset.into())) };
         let too_many = || async {
             Err(NativeError::TicketRefused(
@@ -959,7 +1023,10 @@ mod tests {
         }
         assert!(matches!(
             lookup_on(&flaky, host()).await,
-            Lookup::Room(RoomKind::Host)
+            Lookup::Room(RoomProbe {
+                kind: RoomKind::Host,
+                ..
+            })
         ));
         for _ in 0..UNREACHABLE_THRESHOLD - 1 {
             lookup_on(&flaky, too_many()).await;
@@ -973,7 +1040,10 @@ mod tests {
         }
         assert!(matches!(
             lookup_on(&flaky, host()).await,
-            Lookup::Room(RoomKind::Host)
+            Lookup::Room(RoomProbe {
+                kind: RoomKind::Host,
+                ..
+            })
         ));
 
         for _ in 0..UNREACHABLE_THRESHOLD {
@@ -992,7 +1062,16 @@ mod tests {
         }
         for route in [refused, other] {
             let found = lookup_on(&route, host()).await;
-            assert!(matches!(found, Lookup::Room(RoomKind::Host)), "{found:?}");
+            assert!(
+                matches!(
+                    found,
+                    Lookup::Room(RoomProbe {
+                        kind: RoomKind::Host,
+                        ..
+                    })
+                ),
+                "{found:?}"
+            );
         }
     }
 
@@ -1040,6 +1119,7 @@ mod tests {
                 audio_servers: vec![server.clone()],
                 video_servers: vec![server],
                 flags: None,
+                hls_url: None,
             }
         };
 
@@ -1100,6 +1180,60 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn web_stream_uses_native_lookup_hls_fallback_except_for_password_rooms() {
+        const NATIVE_HLS: &str = "https://cdn.bigo.tv/native_fallback.m3u8";
+        let with_hls = || {
+            Some(Lookup::Room(RoomProbe {
+                kind: RoomKind::MultiGuest,
+                hls_url: Some(NATIVE_HLS.to_owned()),
+            }))
+        };
+
+        // Cached native lookup with extra["hls"] resolves without calling studio.
+        let bigo_cached = bigo(&[LIVE], &[], None, None, with_hls()).await;
+        assert_eq!(web_url(&bigo_cached).await.unwrap(), NATIVE_HLS);
+
+        // When studio runs first and asks for login anonymously, a native lookup
+        // carrying extra["hls"] resolves the stream without requiring cookies.
+        use crate::extractor::platforms::bigo::native::RoomLookup;
+        use crate::extractor::platforms::bigo::native::linkd::Channel;
+        use std::sync::Arc;
+
+        struct HlsOnlyLookup;
+
+        #[async_trait]
+        impl RoomLookup for HlsOnlyLookup {
+            async fn join_channel(
+                &self,
+                _room_id: u64,
+                _proxy: Option<&DanmuProxy>,
+            ) -> Option<Result<Channel, NativeError>> {
+                Some(Ok(Channel {
+                    source: 1,
+                    sid: ROOM_ID as u32,
+                    media_ticket: bytes::Bytes::from_static(b"t"),
+                    timestamp: 1,
+                    audio_servers: Vec::new(),
+                    video_servers: Vec::new(),
+                    flags: None,
+                    hls_url: Some(NATIVE_HLS.to_owned()),
+                }))
+            }
+        }
+
+        let mut bigo_need_login = bigo(&[LIVE], &[STUDIO_NEED_LOGIN], None, None, None).await;
+        bigo_need_login.native_route =
+            Some(Route::new(default_client(), None).with_lookup(Arc::new(HlsOnlyLookup)));
+        assert_eq!(web_url(&bigo_need_login).await.unwrap(), NATIVE_HLS);
+
+        // Password rooms must still verify through studio rather than bypassing with extra["hls"].
+        let extras = serde_json::json!({"stream_password": "wrong"});
+        let bigo_locked = bigo(&[LIVE], &[STUDIO_LOCKED], None, Some(extras), with_hls()).await;
+        let error = web_url(&bigo_locked).await.unwrap_err();
+        assert_eq!(error.category(), "private", "{error:?}");
+    }
+
+    #[tokio::test]
     async fn studio_refusals_are_not_offline() {
         let password = || Some(serde_json::json!({"stream_password": "wrong"}));
         for (studio, cookies, extras, expected) in [
@@ -1122,7 +1256,7 @@ mod tests {
     /// links the room, unless the profile marks the room as app-only.
     #[tokio::test]
     async fn studio_offline_is_settled_with_the_room_lookup() {
-        let exists = || Some(Lookup::Room(RoomKind::Host));
+        let exists = || Some(room_lookup(RoomKind::Host));
         let both = [STUDIO_OFFLINE, STUDIO_OFFLINE];
         for presence in [[LIVE, LIVE], [LIVE, LIVE_WITHOUT_ROOM]] {
             let restricted = bigo(&presence, &both, Some(ACCOUNT), None, exists()).await;

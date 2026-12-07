@@ -1,9 +1,20 @@
+use platforms_parser::extractor::platforms::bigo::native::listener::LiveNotice;
+
 use super::*;
 
 fn member(uid: u32) -> Member {
     Member {
         uid: Some(uid),
+        bigo_id: None,
+        avatar_key: None,
         excluded: None,
+    }
+}
+
+fn notice(uid: Option<u32>) -> LiveNotice {
+    LiveNotice {
+        uid,
+        ..LiveNotice::default()
     }
 }
 
@@ -77,6 +88,8 @@ fn a_streamer_that_was_excluded_is_answered_only_after_a_new_check() {
     let streamers = |a| HashMap::from([("a".to_owned(), a), ("b".to_owned(), member(2))]);
     rule.set_streamers(streamers(Member {
         uid: Some(1),
+        bigo_id: None,
+        avatar_key: None,
         excluded: Some(PollingReason::StreamerDisabled),
     }));
     rule.set_streamers(streamers(member(1)));
@@ -171,7 +184,7 @@ fn a_push_keeps_checks_real_until_one_reads_live_or_the_limit_passes() {
     let start = Instant::now();
     let mut rule = subscribed(start);
     let push = start + Duration::from_secs(10);
-    rule.pushed(Some(1), push);
+    rule.pushed(&notice(Some(1)), push);
     assert!(!rule.answers_offline("a", push));
     assert!(rule.answers_offline("b", push));
 
@@ -192,7 +205,7 @@ fn a_push_keeps_checks_real_until_one_reads_live_or_the_limit_passes() {
     assert!(rule.answers_offline("a", push + PENDING_LIMIT));
 
     let again = push + PENDING_LIMIT;
-    rule.pushed(Some(1), again);
+    rule.pushed(&notice(Some(1)), again);
     assert!(
         !rule.checked("a", again, true, DEFAULT_CHECK_INTERVAL),
         "pushed"
@@ -220,20 +233,20 @@ fn a_push_without_a_streamer_wakes_everyone_only_when_unpaired() {
 
     // BIGO's pair: the nameless push, then the named one.
     let mut rule = subscribed(start);
-    rule.pushed(None, start);
-    rule.pushed(Some(1), seconds(1));
+    rule.pushed(&notice(None), start);
+    rule.pushed(&notice(Some(1)), seconds(1));
     assert_eq!(due(&mut rule, start + PAIR_WINDOW), ["a"]);
     // The other order wakes no one either: only a's follow-ups remain.
-    rule.pushed(None, seconds(2));
+    rule.pushed(&notice(None), seconds(2));
     assert_eq!(rule.next_due(), Some(seconds(6)));
 
     let mut rule = subscribed(start);
-    rule.pushed(None, start);
+    rule.pushed(&notice(None), start);
     assert_eq!(due(&mut rule, seconds(4)), Vec::<String>::new());
     assert_eq!(due(&mut rule, start + PAIR_WINDOW), ["a", "b"]);
     assert!(!rule.answers_offline("b", start + PAIR_WINDOW));
     // Streamers an earlier push still holds are not woken again.
-    rule.pushed(None, seconds(10));
+    rule.pushed(&notice(None), seconds(10));
     assert_eq!(due(&mut rule, seconds(20)), Vec::<String>::new());
     assert!(
         !rule.checked("b", seconds(20), true, DEFAULT_CHECK_INTERVAL),
@@ -276,7 +289,7 @@ fn polls_are_real_after_starts_in_a_row_without_a_push_until_one_arrives() {
     assert!(!rule.answers_offline("a", seconds(35)));
 
     // Any push, even a nameless one, shows that pushes arrive.
-    rule.pushed(None, seconds(40));
+    rule.pushed(&notice(None), seconds(40));
     assert!(rule.answers_offline("a", seconds(40)));
     missed(&mut rule, "b", seconds(50));
     missed(&mut rule, "b", seconds(60));
@@ -311,7 +324,7 @@ fn polls_are_real_after_starts_in_a_row_without_a_push_until_one_arrives() {
         "real polls still find missed pushes"
     );
 
-    rule.pushed(None, seconds(120));
+    rule.pushed(&notice(None), seconds(120));
     assert!(rule.answers_offline("a", seconds(120)));
     assert_eq!(reason(&rule, "a"), None);
 }
@@ -326,7 +339,7 @@ fn slower_check_interval_scales_missed_push_window_without_shortening_safety_che
     // 30-minute check does not falsely count as a missed push.
     let slow_interval = Duration::from_secs(30 * 60);
     let push = start + Duration::from_secs(10);
-    rule.pushed(Some(1), push);
+    rule.pushed(&notice(Some(1)), push);
     assert!(
         !rule.checked("a", push + slow_interval, true, slow_interval),
         "within PENDING_LIMIT + 30 min check interval"
@@ -350,7 +363,7 @@ fn slower_check_interval_scales_missed_push_window_without_shortening_safety_che
     // A faster check interval never shrinks the window below SAFETY_CHECK.
     let fast_interval = Duration::from_secs(30);
     let mut fast_rule = subscribed(start);
-    fast_rule.pushed(Some(1), push);
+    fast_rule.pushed(&notice(Some(1)), push);
     assert!(
         !fast_rule.checked(
             "a",
@@ -472,4 +485,130 @@ async fn room_lookup_reuses_active_session_only_for_matching_proxy() {
             .await
             .is_none()
     );
+}
+
+#[test]
+fn avatar_pairing_bigo_id_matching_and_metadata_updates() {
+    let start = Instant::now();
+    let seconds = |n| start + Duration::from_secs(n);
+
+    let mut rule = Rule::default();
+    rule.connected(start, ACCOUNT_UID);
+    let members = |avatar_a: &str| {
+        HashMap::from([
+            (
+                "a".to_owned(),
+                Member {
+                    uid: Some(1),
+                    bigo_id: Some("Alice_Id".to_owned()),
+                    avatar_key: Some(avatar_a.to_owned()),
+                    excluded: None,
+                },
+            ),
+            (
+                "b".to_owned(),
+                Member {
+                    uid: Some(2),
+                    bigo_id: Some("Bob_Id".to_owned()),
+                    avatar_key: Some("esx.bigo.sg/b.jpg".to_owned()),
+                    excluded: None,
+                },
+            ),
+            (
+                "c".to_owned(),
+                Member {
+                    uid: Some(3),
+                    bigo_id: Some("Carol_Id".to_owned()),
+                    avatar_key: Some("esx.bigo.sg/c.jpg".to_owned()),
+                    excluded: None,
+                },
+            ),
+        ])
+    };
+    rule.set_streamers(members("esx.bigo.sg/a.jpg"));
+    while let Some(uid) = rule.next_subscription() {
+        rule.subscribed(uid, true, start);
+    }
+    for id in ["a", "b", "c"] {
+        rule.checked(id, start, false, DEFAULT_CHECK_INTERVAL);
+    }
+
+    // Updating only avatar_key preserves check history and keeps offline answers active.
+    rule.set_streamers(members("esx.bigo.sg/a_v2.jpg"));
+    assert!(rule.answers_offline("a", seconds(1)));
+
+    // Simultaneous go-live: a's avatar-only push arrives, then b's named push
+    // with b's avatar arrives. b's push must not swallow a's hint; after
+    // PAIR_WINDOW, a's hint targets only a (not c) by stored avatar_key.
+    rule.pushed(
+        &LiveNotice {
+            avatars: vec!["esx.bigo.sg/a_v2.jpg".to_owned()],
+            dedup_key: Some((525_335, 60, 10)),
+            ..LiveNotice::default()
+        },
+        seconds(10),
+    );
+    // Duplicate generic frame with the same dedup_key is ignored.
+    rule.pushed(
+        &LiveNotice {
+            avatars: vec!["esx.bigo.sg/a_v2.jpg".to_owned()],
+            dedup_key: Some((525_335, 60, 10)),
+            ..LiveNotice::default()
+        },
+        seconds(10),
+    );
+    rule.pushed(
+        &LiveNotice {
+            uid: Some(2),
+            avatars: vec!["esx.bigo.sg/b.jpg".to_owned()],
+            ..LiveNotice::default()
+        },
+        seconds(11),
+    );
+    assert_eq!(due(&mut rule, seconds(11)), ["b"]);
+    rule.checked("b", seconds(11), true, DEFAULT_CHECK_INTERVAL);
+    assert_eq!(due(&mut rule, seconds(10) + PAIR_WINDOW), ["a"]);
+    rule.checked("a", seconds(10) + PAIR_WINDOW, true, DEFAULT_CHECK_INTERVAL);
+    assert!(rule.answers_offline("c", seconds(10) + PAIR_WINDOW));
+
+    // Paired reverse order: c's named push via bigo_id (case-insensitive)
+    // followed by c's avatar-only push pairs cleanly without waking anyone else.
+    rule.pushed(
+        &LiveNotice {
+            bigo_id: Some("carol_id".to_owned()),
+            avatars: vec!["esx.bigo.sg/c.jpg".to_owned()],
+            ..LiveNotice::default()
+        },
+        seconds(30),
+    );
+    assert_eq!(due(&mut rule, seconds(30)), ["c"]);
+    rule.pushed(
+        &LiveNotice {
+            avatars: vec!["esx.bigo.sg/c.jpg".to_owned()],
+            dedup_key: Some((525_335, 60, 11)),
+            ..LiveNotice::default()
+        },
+        seconds(31),
+    );
+    // Clear c's pending rechecks by reading live, then verify no fallback wake fires.
+    rule.checked("c", seconds(31), true, DEFAULT_CHECK_INTERVAL);
+    rule.checked("a", seconds(31), false, DEFAULT_CHECK_INTERVAL);
+    rule.checked("b", seconds(31), false, DEFAULT_CHECK_INTERVAL);
+    assert_eq!(
+        due(&mut rule, seconds(31) + PAIR_WINDOW),
+        Vec::<String>::new()
+    );
+
+    // Unpaired push whose avatar matches no stored streamer still falls back
+    // to waking all subscribed streamers so a changed avatar never misses live.
+    rule.checked("c", seconds(40), false, DEFAULT_CHECK_INTERVAL);
+    rule.pushed(
+        &LiveNotice {
+            avatars: vec!["esx.bigo.sg/unknown_new_avatar.jpg".to_owned()],
+            dedup_key: Some((525_335, 60, 12)),
+            ..LiveNotice::default()
+        },
+        seconds(50),
+    );
+    assert_eq!(due(&mut rule, seconds(50) + PAIR_WINDOW), ["a", "b", "c"]);
 }

@@ -20,6 +20,7 @@ use rand::RngExt;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::timeout;
 use tracing::{debug, warn};
+use url::Url;
 
 use super::ticket::Ticket;
 use super::{NativeError, Route};
@@ -39,6 +40,8 @@ pub const ANSWER_TIMEOUT: Duration = Duration::from_secs(10);
 const HEADER_LEN: usize = 10;
 /// Largest frame accepted; Linkd's frames are a few hundred bytes.
 const MAX_FRAME_LEN: usize = 1 << 20;
+/// Cap on collection counts parsed from untrusted Linkd suffix fields.
+const MAX_COLLECTION_ITEMS: usize = 4096;
 /// The status requests carry and successful answers report.
 pub(super) const STATUS_OK: u16 = 200;
 
@@ -316,6 +319,9 @@ pub struct Channel {
     pub video_servers: Vec<MediaServer>,
     /// The room flags in the answer's optional suffix.
     pub(crate) flags: Option<u32>,
+    /// Optional HLS playlist URL advertised in the answer's `extra["hls"]`
+    /// map, validated as an HTTP(S) URL.
+    pub hls_url: Option<String>,
 }
 
 impl Channel {
@@ -334,6 +340,7 @@ impl fmt::Debug for Channel {
             .field("audio_servers", &self.audio_servers)
             .field("video_servers", &self.video_servers)
             .field("flags", &self.flags)
+            .field("has_hls", &self.hls_url.is_some())
             .finish_non_exhaustive()
     }
 }
@@ -492,6 +499,7 @@ fn decode_channel(mut body: &[u8]) -> Result<Channel, NativeError> {
     body.try_get_u32_le()?;
     let audio_servers = get_servers(&mut body)?;
     let video_servers = get_servers(&mut body)?;
+    let (flags, hls_url) = decode_suffix(body);
     Ok(Channel {
         source,
         sid,
@@ -499,7 +507,8 @@ fn decode_channel(mut body: &[u8]) -> Result<Channel, NativeError> {
         timestamp,
         audio_servers,
         video_servers,
-        flags: suffix_flags(body),
+        flags,
+        hls_url,
     })
 }
 
@@ -529,18 +538,75 @@ fn get_servers(body: &mut &[u8]) -> Result<Vec<MediaServer>, NativeError> {
     Ok(servers)
 }
 
-/// The room flags in the suffix that may follow the server lists: 8 bytes,
-/// a list of 8-byte items, then the flags. `None` when the suffix is absent
-/// or shorter than that.
-fn suffix_flags(mut body: &[u8]) -> Option<u32> {
-    take(&mut body, 8).ok()?;
-    skip_list(&mut body, 8).ok()?;
-    body.try_get_u32_le().ok()
+/// The optional suffix that may follow the server lists: room flags, then
+/// additional metadata ending with the `extra` string map (which may hold a
+/// fallback `hls` playlist URL). Stops gracefully if the suffix ends early or
+/// carries an unrecognized trailing layout, keeping any flags already read.
+fn decode_suffix(mut body: &[u8]) -> (Option<u32>, Option<String>) {
+    let flags = (|| -> Option<u32> {
+        take(&mut body, 8).ok()?;
+        skip_list(&mut body, 8).ok()?;
+        body.try_get_u32_le().ok()
+    })();
+    let Some(flags) = flags else {
+        return (None, None);
+    };
+    let hls_url = decode_suffix_hls(&mut body);
+    (Some(flags), hls_url)
+}
+
+fn decode_suffix_hls(body: &mut &[u8]) -> Option<String> {
+    take(body, 2).ok()?;
+    take(body, 1).ok()?;
+    skip_list(body, 8).ok()?;
+    take(body, 8).ok()?;
+    take(body, 8).ok()?;
+    skip_list(body, 12).ok()?;
+
+    let blob_count = body.try_get_u32_le().ok()? as usize;
+    if blob_count > MAX_COLLECTION_ITEMS {
+        return None;
+    }
+    for _ in 0..blob_count {
+        get_blob(body).ok()?;
+    }
+
+    let extra_count = body.try_get_u32_le().ok()? as usize;
+    if extra_count > MAX_COLLECTION_ITEMS {
+        return None;
+    }
+    let mut hls_url = None;
+    for _ in 0..extra_count {
+        let key = get_blob(body).ok()?;
+        let value = get_blob(body).ok()?;
+        if key == b"hls"
+            && let Ok(text) = std::str::from_utf8(value)
+            && let Some(valid) = valid_hls_url(text)
+        {
+            hls_url = Some(valid);
+        }
+    }
+    hls_url
+}
+
+fn valid_hls_url(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let parsed = Url::parse(trimmed).ok()?;
+    if matches!(parsed.scheme(), "http" | "https") && parsed.has_host() {
+        Some(trimmed.to_owned())
+    } else {
+        None
+    }
 }
 
 /// Skips a list of `item_len`-byte items behind a u32 count.
 fn skip_list(body: &mut &[u8], item_len: usize) -> Result<(), NativeError> {
     let count = body.try_get_u32_le()? as usize;
+    if count > MAX_COLLECTION_ITEMS {
+        return Err(NativeError::Protocol(format!(
+            "list count {count} exceeds limit"
+        )));
+    }
     take(body, count.saturating_mul(item_len))?;
     Ok(())
 }
@@ -965,6 +1031,63 @@ mod tests {
         );
         assert_eq!(channel.flags, Some(0x8000_0002));
         assert!(!channel.multi_guest());
+        assert_eq!(channel.hls_url, None);
+    }
+
+    #[test]
+    fn decodes_suffix_extra_hls_url_and_rejects_invalid_schemes() {
+        let build_with_hls = |hls: Option<&str>, truncate_after_flags: bool| {
+            let mut body = Vec::new();
+            body.put_u16_le(200);
+            body.put_u32_le(7);
+            body.put_u32_le(1);
+            body.put_u32_le(2);
+            body.put_u32_le(1);
+            put_blob(&mut body, b"tick");
+            body.put_u32_le(100);
+            body.put_u32_le(0);
+            body.put_u32_le(0); // audio servers
+            body.put_u32_le(0); // video servers
+            // Suffix: 8 bytes + 0-item list + flags
+            body.put_bytes(0, 8);
+            body.put_u32_le(0);
+            body.put_u32_le(MULTI_GUEST);
+            if !truncate_after_flags {
+                body.put_bytes(0, 2); // step 4
+                body.put_u8(0);
+                body.put_u32_le(0); // step 5
+                body.put_bytes(0, 8); // step 6
+                body.put_bytes(0, 8); // step 7
+                body.put_u32_le(0); // step 8
+                body.put_u32_le(1); // step 9: one blob
+                put_blob(&mut body, b"meta");
+                if let Some(url) = hls {
+                    body.put_u32_le(2); // step 10: extra map
+                    put_blob(&mut body, b"other");
+                    put_blob(&mut body, b"ignored");
+                    put_blob(&mut body, b"hls");
+                    put_blob(&mut body, url.as_bytes());
+                } else {
+                    body.put_u32_le(0);
+                }
+            }
+            decode_channel(&body).unwrap()
+        };
+
+        let valid = build_with_hls(Some("https://cdn.bigo.tv/live/room.m3u8?token=1"), false);
+        assert!(valid.multi_guest());
+        assert_eq!(
+            valid.hls_url.as_deref(),
+            Some("https://cdn.bigo.tv/live/room.m3u8?token=1")
+        );
+
+        let bad_scheme = build_with_hls(Some("file:///etc/passwd"), false);
+        assert!(bad_scheme.multi_guest());
+        assert_eq!(bad_scheme.hls_url, None);
+
+        let truncated = build_with_hls(None, true);
+        assert!(truncated.multi_guest());
+        assert_eq!(truncated.hls_url, None);
     }
 
     #[test]
