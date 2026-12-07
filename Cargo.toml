@@ -80,7 +80,7 @@ regex = { version = "1.13.1", default-features = false, features = ["std", "unic
 # Chinese/Japanese word segmentation for danmu word-frequency statistics.
 # `default-dict` (on by default) embeds the dictionary so no runtime file is
 # needed; `tfidf`/`textrank` stay off since only segmentation is used.
-jieba-rs = "0.11.0"
+jieba-rs = "0.12.0"
 futures = "0.3.34"
 jiff = { version = "1.0.3", features = ["serde"] }
 uuid = { version = "1.29.0", features = ["v4", "serde"] }
