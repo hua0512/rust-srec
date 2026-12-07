@@ -1,5 +1,5 @@
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
-import { useWatch } from 'react-hook-form';
+import { get, useWatch } from 'react-hook-form';
 import {
   FormControl,
   FormDescription,
@@ -12,7 +12,7 @@ import { FlagFormField } from '@/components/ui/flag-form-field';
 import { cn } from '@/lib/utils';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
-import { Zap, Cloud, Gamepad2, RotateCcw } from 'lucide-react';
+import { Zap, Cloud, Gamepad2, RotateCcw, Radar } from 'lucide-react';
 import { DouyuQualityCombobox } from './douyu-quality-combobox';
 import {
   ConfigFieldLabel,
@@ -24,6 +24,7 @@ import {
 } from '@/components/config/shared/config-field';
 import { configPath } from '@/components/config/shared/form-path';
 import { useDefaultPlaceholder } from '@/hooks/use-default-placeholder';
+import { useHasBackendCapability } from '@/hooks/use-backend-capabilities';
 import { NumberInput } from '@/components/ui/number-input';
 import {
   Select,
@@ -47,6 +48,7 @@ export function DouyuConfigFields<TFieldValues extends FieldValues>({
 }: DouyuConfigFieldsProps<TFieldValues>) {
   const { i18n } = useLingui();
   const defaultPlaceholder = useDefaultPlaceholder();
+  const hasBatchDetection = useHasBackendCapability('douyu_batch_detection');
   const apiMode = useWatch({
     control: form.control,
     name: configPath<TFieldValues>(fieldName, 'api_mode'),
@@ -364,6 +366,47 @@ export function DouyuConfigFields<TFieldValues extends FieldValues>({
             )}
           />
         </div>
+      </section>
+
+      {/* Status Checks Section */}
+      <section className="space-y-6">
+        <ConfigSectionHeading icon={Radar} accent="indigo">
+          <Trans>Status Checks</Trans>
+        </ConfigSectionHeading>
+        <FlagFormField
+          // Controllers retain their initial default when reset to undefined.
+          // Recreate this field when saved defaults change to keep inheritance unset.
+          key={
+            inherited
+              ? undefined
+              : (JSON.stringify(
+                  get(
+                    form.formState.defaultValues,
+                    `${fieldName}.batch_detection`,
+                  ),
+                ) ?? 'unset')
+          }
+          fieldName={configPath<TFieldValues>(fieldName, 'batch_detection')}
+          inherited={inherited}
+          disabled={!hasBatchDetection}
+          showPremiumBadge
+          title={<Trans>Batch Detection</Trans>}
+          description={
+            <>
+              <Trans>
+                Check up to 30 streamers in one request after an initial
+                individual check.
+              </Trans>
+              {!hasBatchDetection && (
+                <>
+                  {' '}
+                  <Trans>Requires a Premium backend.</Trans>
+                </>
+              )}
+            </>
+          }
+          checked={(value) => !!value}
+        />
       </section>
     </div>
   );

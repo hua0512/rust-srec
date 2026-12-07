@@ -82,6 +82,7 @@ export const DouyuConfigSchema = z
     rate: z.number().int().nonnegative().nullable().optional(),
     request_retries: z.number().int().nullable().optional(),
     end_stream_on_danmu_stream_closed: z.boolean().nullable().optional(),
+    batch_detection: z.boolean().nullable().optional(),
   })
   .strict();
 

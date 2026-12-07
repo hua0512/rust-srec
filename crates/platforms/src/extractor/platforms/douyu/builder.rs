@@ -29,7 +29,7 @@ use crate::{
 };
 
 pub static URL_REGEX: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^(?:https?://)?(?:www\.)?douyu\.com/(\d+)").unwrap());
+    LazyLock::new(|| Regex::new(r"^(?:https?://)?(?:www\.)?douyu\.com/(\d+)/?(?:[?#]|$)").unwrap());
 
 const RID_REGEX_STR: &str = r#"roomID\s*:\s*(\d+)"#;
 const ROOM_STATUS_REGEX_STR: &str = r#"\$ROOM\.show_status\s*=\s*(\d+)"#;
@@ -382,9 +382,11 @@ impl Douyu {
                         e.category()
                     );
 
-                    // Don't retry if the error indicates room doesn't exist (not transient)
+                    // Don't retry if the error indicates the room is unavailable (not transient)
                     if let ExtractorError::ValidationError(msg) = &e
-                        && (msg.contains("没有开放") || msg.contains("不存在"))
+                        && (msg.contains("没有开放")
+                            || msg.contains("不存在")
+                            || msg.contains("已被关闭"))
                     {
                         return Err(e);
                     }
@@ -416,14 +418,16 @@ impl Douyu {
             ));
         }
 
-        // Handle HTML error response (room doesn't exist or is closed)
-        // The API returns HTML instead of JSON when the room is not available
+        // Handle HTML error response (room doesn't exist, is closed, or is a vanity alias)
+        // The API returns HTML instead of JSON when the room is not available directly.
         if body.trim_start().starts_with('<') {
             // Try to extract error message from HTML
             let error_msg = if body.contains("该房间目前没有开放") {
                 "房间目前没有开放"
             } else if body.contains("房间不存在") {
                 "房间不存在"
+            } else if body.contains("房间已被关闭") {
+                "房间已被关闭"
             } else {
                 "Betard API returned HTML instead of JSON"
             };
@@ -493,23 +497,54 @@ impl Douyu {
         agents[rng.random_range(0..agents.len())].to_string()
     }
 
-    /// Gets the real room ID from a vanity URL using the mobile domain
-    /// Handles URLs like douyu.com/nickname -> actual room ID
-    pub async fn get_real_room_id(&self, url_path: &str) -> Result<u64, ExtractorError> {
-        // Extract the path segment (could be a number or vanity name)
-        let path = url_path
+    pub(super) fn is_betard_html_unavailable(error: &ExtractorError) -> bool {
+        matches!(
+            error,
+            ExtractorError::ValidationError(msg)
+                if msg.contains("没有开放")
+                    || msg.contains("不存在")
+                    || msg.contains("已被关闭")
+                    || msg.contains("Betard API returned HTML")
+        )
+    }
+
+    fn url_room_path(url_path: &str) -> &str {
+        url_path
             .split("douyu.com/")
             .nth(1)
             .and_then(|s| s.split('/').next())
             .and_then(|s| s.split('?').next())
-            .unwrap_or("");
+            .and_then(|s| s.split('#').next())
+            .unwrap_or("")
+    }
 
-        // If it's already a number, return it
-        if let Ok(rid) = path.parse::<u64>() {
-            return Ok(rid);
+    fn extract_mobile_rid(body: &str) -> Option<u64> {
+        static REAL_RID_REGEX: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r#"roomInfo":\{"rid":(\d+)"#).unwrap());
+
+        REAL_RID_REGEX
+            .captures(body)?
+            .get(1)?
+            .as_str()
+            .parse::<u64>()
+            .ok()
+            .filter(|&rid| rid > 0)
+    }
+
+    /// Resolves the authoritative numeric room ID via `m.douyu.com/{path}` without
+    /// assuming numeric URL segments are already real room IDs (Douyu vanity IDs
+    /// such as `6657` are numeric aliases for a different underlying `room_id`).
+    pub(super) async fn resolve_mobile_room_id(
+        &self,
+        url_path: &str,
+    ) -> Result<u64, ExtractorError> {
+        let path = Self::url_room_path(url_path);
+        if path.is_empty() {
+            return Err(ExtractorError::ValidationError(
+                "Missing Douyu room path".to_string(),
+            ));
         }
 
-        // Otherwise, fetch from mobile domain to get real room ID
         let response = self
             .extractor
             .client
@@ -520,26 +555,31 @@ impl Douyu {
             )
             .send()
             .await?;
+        let body = ExtractorError::check_response(response)?
+            .text()
+            .await
+            .map_err(ExtractorError::from)?;
 
-        let body = response.text().await.map_err(ExtractorError::from)?;
+        Self::extract_mobile_rid(&body).ok_or_else(|| {
+            ExtractorError::ValidationError(format!(
+                "Could not resolve real room ID for path: {path}"
+            ))
+        })
+    }
 
-        // Look for roomInfo":{"rid":(\d+) pattern
-        static REAL_RID_REGEX: LazyLock<Regex> =
-            LazyLock::new(|| Regex::new(r#"roomInfo":\{"rid":(\d+)"#).unwrap());
+    /// Gets the room ID from a Douyu URL, resolving non-numeric vanity paths via the mobile domain.
+    pub async fn get_real_room_id(&self, url_path: &str) -> Result<u64, ExtractorError> {
+        let path = Self::url_room_path(url_path);
 
-        if let Some(captures) = REAL_RID_REGEX.captures(&body)
-            && let Some(rid_match) = captures.get(1)
+        // Numeric segments take the fast path; App extraction still resolves numeric
+        // vanity aliases via `resolve_mobile_room_id` when `betard/{rid}` returns HTML.
+        if let Ok(rid) = path.parse::<u64>()
+            && rid > 0
         {
-            return rid_match
-                .as_str()
-                .parse::<u64>()
-                .map_err(|_| ExtractorError::ValidationError("Invalid room ID".to_string()));
+            return Ok(rid);
         }
 
-        Err(ExtractorError::ValidationError(format!(
-            "Could not resolve real room ID for path: {}",
-            path
-        )))
+        self.resolve_mobile_room_id(url_path).await
     }
 
     // ==================== Fallback Authentication ====================
@@ -909,7 +949,7 @@ impl Douyu {
             map.insert("rid".to_string(), r.to_string());
             map
         });
-        MediaInfo::new(
+        let mut info = MediaInfo::new(
             self.extractor.url.clone(),
             title.to_string(),
             artist.to_string(),
@@ -919,7 +959,10 @@ impl Douyu {
             streams,
             Some(self.extractor.get_platform_headers_map()),
             extras,
-        )
+        );
+        info.platform_metadata =
+            rid.and_then(|real_rid| super::metadata::metadata(&self.extractor.url, real_rid));
+        info
     }
 
     pub(crate) async fn parse_web_response(
@@ -940,12 +983,13 @@ impl Douyu {
             return Ok(self.create_media_info("Douyu", "", None, None, false, vec![], None));
         }
 
-        let rid = match self.extract_rid(&response) {
+        let mut rid = match self.extract_rid(&response) {
             Ok(rid) => rid,
             Err(_) => {
-                // If RID extraction fails, try to resolve vanity URL
-                debug!("Failed to extract RID from HTML, trying vanity URL resolution");
-                self.get_real_room_id(&self.extractor.url).await?
+                // If RID extraction fails, resolve the authoritative ID via m.douyu.com
+                // rather than assuming a numeric URL segment is not a vanity alias.
+                debug!("Failed to extract RID from HTML, trying mobile room ID resolution");
+                self.resolve_mobile_room_id(&self.extractor.url).await?
             }
         };
 
@@ -1006,6 +1050,9 @@ impl Douyu {
         let (is_live, is_vip, title, artist, cover_url, avatar_url) = match betard_info {
             Ok(info) => {
                 let room = &info.room;
+                if room.room_id > 0 {
+                    rid = room.room_id;
+                }
                 let live = room.show_status == 1 && room.video_loop == 0;
                 let vip = room.is_vip == 1;
 
@@ -1608,5 +1655,25 @@ mod tests {
             assert_eq!(resp.msg, msg, "{json}");
             assert!(resp.data.is_none(), "{json}");
         }
+    }
+
+    #[test]
+    fn mobile_rid_parser_extracts_vanity_alias_and_rejects_zero() {
+        assert_eq!(
+            Douyu::extract_mobile_rid(r#"prefix"roomInfo":{"rid":6979222,"vipId":6657}suffix"#),
+            Some(6_979_222)
+        );
+        assert_eq!(Douyu::extract_mobile_rid(r#""roomInfo":{"rid":0}"#), None);
+        assert_eq!(Douyu::extract_mobile_rid("<html>error</html>"), None);
+        assert_eq!(
+            Douyu::url_room_path("https://www.douyu.com/6657#top"),
+            "6657"
+        );
+        assert!(Douyu::is_betard_html_unavailable(
+            &crate::extractor::error::ExtractorError::ValidationError("房间已被关闭".to_owned())
+        ));
+        assert!(!Douyu::is_betard_html_unavailable(
+            &crate::extractor::error::ExtractorError::ValidationError("network reset".to_owned())
+        ));
     }
 }

@@ -238,15 +238,28 @@ impl Douyu {
     }
 
     pub(super) async fn extract_app(&self) -> Result<MediaInfo, ExtractorError> {
-        let rid = self.get_real_room_id(&self.extractor.url).await?;
-        let room = self.get_betard_room_info(rid).await?.room;
+        let url_rid = self.get_real_room_id(&self.extractor.url).await?;
+        let room = match self.get_betard_room_info(url_rid).await {
+            Ok(info) => info.room,
+            Err(err) if Self::is_betard_html_unavailable(&err) => {
+                // Numeric vanity/short room IDs (e.g. 6657 -> 6979222) return an HTML
+                // unavailable page from betard; resolve the authoritative ID via m.douyu.com.
+                match self.resolve_mobile_room_id(&self.extractor.url).await {
+                    Ok(real_rid) if real_rid != url_rid => {
+                        self.get_betard_room_info(real_rid).await?.room
+                    }
+                    _ => return Err(err),
+                }
+            }
+            Err(err) => return Err(err),
+        };
         let mut is_live = room.show_status == 1 && room.video_loop == 0;
         if is_live && self.disable_interactive_game {
             match self.has_interactive_game(room.room_id).await {
                 Ok(true) => is_live = false,
                 Ok(false) => {}
                 Err(e) => debug!(
-                    rid,
+                    rid = room.room_id,
                     category = e.category(),
                     "Could not check Douyu interactive game status"
                 ),
