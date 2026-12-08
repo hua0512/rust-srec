@@ -109,7 +109,7 @@ pub struct ResolvedActorConfig {
     pub priority: Priority,
     /// Minimum video segment size in bytes; `0` disables small-segment discarding.
     pub min_segment_size_bytes: u64,
-    /// Whether danmu collection is enabled for this streamer.
+    /// Whether danmu collection is enabled and supported by a provider for this streamer.
     pub record_danmu: bool,
     /// Whether a danmu `StreamClosed` control event authoritatively ends the session.
     pub end_stream_on_danmu_stream_closed: bool,
@@ -150,7 +150,11 @@ impl Default for ResolvedActorConfig {
 
 impl ResolvedActorConfig {
     /// Build a resolved actor config from hydrated streamer metadata and merged config.
-    pub fn from_metadata_and_merged(metadata: &StreamerMetadata, merged: &MergedConfig) -> Self {
+    pub fn from_metadata_and_merged(
+        metadata: &StreamerMetadata,
+        merged: &MergedConfig,
+        danmu_supported: bool,
+    ) -> Self {
         let end_stream_on_danmu_stream_closed = merged
             .platform_extras
             .as_ref()
@@ -180,7 +184,7 @@ impl ResolvedActorConfig {
             offline_check_count: merged.offline_check_count,
             priority: metadata.priority,
             min_segment_size_bytes: u64::try_from(merged.min_segment_size_bytes).unwrap_or(0),
-            record_danmu: merged.record_danmu,
+            record_danmu: merged.record_danmu && danmu_supported,
             end_stream_on_danmu_stream_closed,
             split_on_title_change,
             managed_credentials: merged.credential_policy.is_some(),

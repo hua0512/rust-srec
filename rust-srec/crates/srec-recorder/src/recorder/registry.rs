@@ -1561,8 +1561,11 @@ impl ActorRegistry {
                     revision,
                     &merged,
                 );
+                let danmu_supported = self.deps.danmu_service.supports_url(&metadata.url);
                 Some(ResolvedActorConfig::from_metadata_and_merged(
-                    metadata, &merged,
+                    metadata,
+                    &merged,
+                    danmu_supported,
                 ))
             }
             Err(error) => {
