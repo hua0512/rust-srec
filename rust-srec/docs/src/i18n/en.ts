@@ -651,6 +651,12 @@ export const enDictionary: SiteDictionary = {
           external: false,
         },
       ],
+      buyMeACoffee: {
+        title: 'Buy Me a Coffee',
+        desc: 'Support ongoing development with a quick one-time coffee — no GitHub account needed.',
+        cta: 'Buy me a coffee',
+        href: 'https://buymeacoffee.com/hua0512',
+      },
       showDomesticSupport: false,
       wechatTitle: 'WeChat Pay',
       wechatNote: '',

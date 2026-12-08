@@ -646,6 +646,7 @@ export const zhDictionary: SiteDictionary = {
           external: false,
         },
       ],
+      buyMeACoffee: null,
       showDomesticSupport: true,
       wechatTitle: '微信支付',
       wechatNote: '微信扫码赞助项目持续开发',

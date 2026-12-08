@@ -289,6 +289,12 @@ export interface SiteDictionary {
         href: string;
         external: boolean;
       }>;
+      buyMeACoffee: {
+        title: string;
+        desc: string;
+        cta: string;
+        href: string;
+      } | null;
       showDomesticSupport: boolean;
       wechatTitle: string;
       wechatNote: string;

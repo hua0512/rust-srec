@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import {
   ArrowRight,
   Check,
+  Coffee,
   Copy,
   ExternalLink,
   Heart,
@@ -118,6 +119,33 @@ export function SupportCards() {
           );
         })}
       </div>
+
+      {sp.buyMeACoffee ? (
+        <a
+          href={sp.buyMeACoffee.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group flex flex-col gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 no-underline shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-all hover:border-[var(--warn)]/45 hover:shadow-xs active:scale-[0.99] sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-3.5">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--warn)]/25 bg-[var(--warn-soft)] text-[var(--warn)]">
+              <Coffee className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-[15.5px] font-semibold text-[var(--fg)] transition-colors group-hover:text-[var(--warn)]">
+                {sp.buyMeACoffee.title}
+              </h3>
+              <p className="mt-1 text-[13.5px] leading-relaxed text-[var(--muted)]">
+                {sp.buyMeACoffee.desc}
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#ffdd00] px-4 py-2.5 text-[13.5px] font-semibold text-[#18181b] shadow-[0_1px_2px_rgba(24,24,27,0.08)] transition-all group-hover:brightness-95 sm:self-center">
+            <span>{sp.buyMeACoffee.cta}</span>
+            <ExternalLink className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+          </span>
+        </a>
+      ) : null}
 
       {sp.showDomesticSupport ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
