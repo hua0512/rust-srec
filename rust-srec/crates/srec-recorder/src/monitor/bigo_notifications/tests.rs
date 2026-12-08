@@ -285,21 +285,39 @@ fn polls_are_real_after_starts_in_a_row_without_a_push_until_one_arrives() {
     missed(&mut rule, "b", seconds(10));
     missed(&mut rule, "b", seconds(20));
     assert!(rule.answers_offline("a", seconds(25)));
-    missed(&mut rule, "a", seconds(30));
+
+    // Pushes for unmonitored or disabled accounts (including BIGO's companion
+    // unnamed frame) must not reset missed_in_a_row.
+    rule.pushed(&notice(None), seconds(26));
+    rule.pushed(&notice(Some(999)), seconds(27));
+    assert_eq!(
+        due(&mut rule, seconds(26) + PAIR_WINDOW),
+        Vec::<String>::new()
+    );
+
+    missed(&mut rule, "a", seconds(32));
     assert!(!rule.answers_offline("a", seconds(35)));
 
-    // Any push, even a nameless one, shows that pushes arrive.
-    rule.pushed(&notice(None), seconds(40));
+    // An unmonitored push pair while not_arriving keeps polling fallback active.
+    rule.pushed(&notice(None), seconds(36));
+    rule.pushed(&notice(Some(999)), seconds(37));
+    assert!(!rule.answers_offline("a", seconds(37)));
+
+    // A push for a monitored streamer clears missed state and restores offline answers.
+    rule.pushed(&notice(Some(2)), seconds(40));
     assert!(rule.answers_offline("a", seconds(40)));
-    missed(&mut rule, "b", seconds(50));
-    missed(&mut rule, "b", seconds(60));
-    missed(&mut rule, "b", seconds(70));
+    let t_after_push = seconds(40) + PENDING_LIMIT + SAFETY_CHECK;
+    rule.checked("a", t_after_push, false, DEFAULT_CHECK_INTERVAL);
+    rule.checked("b", t_after_push, false, DEFAULT_CHECK_INTERVAL);
+    missed(&mut rule, "b", t_after_push + Duration::from_secs(10));
+    missed(&mut rule, "b", t_after_push + Duration::from_secs(20));
+    missed(&mut rule, "b", t_after_push + Duration::from_secs(30));
     assert!(
-        rule.answers_offline("a", seconds(75)),
+        rule.answers_offline("a", t_after_push + Duration::from_secs(35)),
         "one streamer that keeps resuming does not trip it"
     );
-    missed(&mut rule, "a", seconds(80));
-    assert!(!rule.answers_offline("a", seconds(85)));
+    missed(&mut rule, "a", t_after_push + Duration::from_secs(40));
+    assert!(!rule.answers_offline("a", t_after_push + Duration::from_secs(45)));
     assert_eq!(
         reason(&rule, "a"),
         Some(PollingReason::NotificationsNotArriving)
@@ -307,25 +325,56 @@ fn polls_are_real_after_starts_in_a_row_without_a_push_until_one_arrives() {
 
     // It concerns the account, so a new connection keeps it and re-confirms
     // subscriptions to self-heal in case follows or notices were lost.
+    let t_reconnect = t_after_push + Duration::from_secs(60);
     rule.disconnected();
-    rule.connected(seconds(90), ACCOUNT_UID);
+    rule.connected(t_reconnect, ACCOUNT_UID);
     let mut reconfirmed = Vec::new();
     while let Some(uid) = rule.next_subscription() {
         reconfirmed.push(uid);
-        rule.subscribed(uid, true, seconds(90));
+        rule.subscribed(uid, true, t_reconnect);
     }
     reconfirmed.sort();
     assert_eq!(reconfirmed, [1, 2]);
-    rule.checked("a", seconds(100), false, DEFAULT_CHECK_INTERVAL);
-    rule.checked("b", seconds(100), false, DEFAULT_CHECK_INTERVAL);
-    assert!(!rule.answers_offline("a", seconds(100)), "reconnected");
+    let t_checked = t_reconnect + Duration::from_secs(10);
+    rule.checked("a", t_checked, false, DEFAULT_CHECK_INTERVAL);
+    rule.checked("b", t_checked, false, DEFAULT_CHECK_INTERVAL);
+    assert!(!rule.answers_offline("a", t_checked), "reconnected");
     assert!(
-        rule.checked("b", seconds(110), true, DEFAULT_CHECK_INTERVAL),
+        rule.checked(
+            "b",
+            t_checked + Duration::from_secs(10),
+            true,
+            DEFAULT_CHECK_INTERVAL
+        ),
         "real polls still find missed pushes"
     );
+    rule.checked(
+        "b",
+        t_checked + Duration::from_secs(11),
+        false,
+        DEFAULT_CHECK_INTERVAL,
+    );
 
-    rule.pushed(&notice(None), seconds(120));
-    assert!(rule.answers_offline("a", seconds(120)));
+    // An unpaired generic push that finds no monitored streamer live does not
+    // clear not_arriving; one that actually catches a monitored streamer live does.
+    let t_generic = t_checked + Duration::from_secs(20);
+    rule.pushed(&notice(None), t_generic);
+    assert_eq!(due(&mut rule, t_generic + PAIR_WINDOW), ["a", "b"]);
+    rule.checked("a", t_generic + PAIR_WINDOW, false, DEFAULT_CHECK_INTERVAL);
+    rule.checked("b", t_generic + PAIR_WINDOW, false, DEFAULT_CHECK_INTERVAL);
+    assert!(rule.not_arriving());
+
+    let t_generic_live = t_generic + PENDING_LIMIT + Duration::from_secs(10);
+    rule.pushed(&notice(None), t_generic_live);
+    assert_eq!(due(&mut rule, t_generic_live + PAIR_WINDOW), ["a", "b"]);
+    assert!(!rule.checked(
+        "b",
+        t_generic_live + PAIR_WINDOW,
+        true,
+        DEFAULT_CHECK_INTERVAL
+    ));
+    assert!(!rule.not_arriving());
+    assert!(rule.answers_offline("a", t_generic_live + PAIR_WINDOW + PENDING_LIMIT));
     assert_eq!(reason(&rule, "a"), None);
 }
 

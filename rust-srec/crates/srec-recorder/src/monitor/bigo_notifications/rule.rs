@@ -110,10 +110,10 @@ pub(super) struct Rule {
     named_details: Vec<NamedDetail>,
     /// Fallback wake deadline used only if `unnamed_hints` overflows.
     wake_all_overflow: Option<Instant>,
-    /// Starts found without a push since the last push of any kind, and the
-    /// streamers they were found on. They concern the account rather than a
-    /// connection, so reconnecting keeps them; choosing another account
-    /// clears them.
+    /// Starts found without a push since the last push attributed to a
+    /// monitored streamer, and the streamers they were found on. They concern
+    /// the account rather than a connection, so reconnecting keeps them;
+    /// choosing another account clears them.
     missed_in_a_row: u32,
     missed_streamers: HashSet<String>,
 }
@@ -135,7 +135,7 @@ impl Rule {
         }
     }
 
-    /// Forgets the misses: a push arrived, or the account changed.
+    /// Forgets the misses: an attributed push arrived, or the account changed.
     pub(super) fn clear_missed(&mut self) {
         self.missed_in_a_row = 0;
         self.missed_streamers.clear();
@@ -177,6 +177,10 @@ impl Rule {
     /// start BIGO did not push: the streamer is subscribed, its previous
     /// check after the subscription read it offline, and no push that may
     /// have been its own came within [`missed_push_window`].
+    ///
+    /// When a check confirms an offline-to-live transition that matches a push
+    /// received on the current subscription (for example, an unpaired generic
+    /// push that woke all subscribed streamers), missed-push state is cleared.
     pub(super) fn checked(
         &mut self,
         streamer_id: &str,
@@ -185,34 +189,47 @@ impl Rule {
         check_interval: Duration,
     ) -> bool {
         let mut missed = false;
+        let mut pushed_live = false;
         let window = missed_push_window(check_interval);
         if let Some(entry) = self.streamers.get_mut(streamer_id)
             && entry.last_check.is_none_or(|last| started >= last)
         {
-            missed = live
+            if live
                 && !entry.last_live
-                && subscribed_at(self.connected_at, &self.subscriptions, entry)
-                    .is_some_and(|at| entry.last_check.is_some_and(|last| last >= at))
-                && entry
-                    .last_push
-                    .is_none_or(|push| started.saturating_duration_since(push) >= window);
+                && let Some(at) = subscribed_at(self.connected_at, &self.subscriptions, entry)
+            {
+                if entry.last_push.is_some_and(|push| {
+                    push >= at && started.saturating_duration_since(push) < window
+                }) {
+                    pushed_live = true;
+                } else if entry.last_check.is_some_and(|last| last >= at)
+                    && entry
+                        .last_push
+                        .is_none_or(|push| started.saturating_duration_since(push) >= window)
+                {
+                    missed = true;
+                }
+            }
             entry.last_check = Some(started);
             entry.last_live = live;
         }
         if live {
             self.pending.remove(streamer_id);
         }
-        if missed {
+        if pushed_live {
+            self.clear_missed();
+        } else if missed {
             self.missed_in_a_row = self.missed_in_a_row.saturating_add(1);
             self.missed_streamers.insert(streamer_id.to_owned());
         }
         missed
     }
 
-    /// Records a push. Any push, with or without a streamer, shows that BIGO
-    /// sends the account notifications.
+    /// Records a push. Only pushes attributed to an enabled monitored streamer
+    /// clear missed-push counts, so notices for unmonitored or disabled
+    /// accounts followed by the same BIGO profile cannot mask missed pushes
+    /// on monitored streamers.
     pub(super) fn pushed(&mut self, notice: &LiveNotice, now: Instant) {
-        self.clear_missed();
         self.named_details.retain(|detail| detail.deadline > now);
 
         if notice.is_named() {
@@ -255,8 +272,10 @@ impl Rule {
                 paired: matched,
             });
 
+            let mut matched_streamer = false;
             for (id, entry) in &mut self.streamers {
                 if matches_named(&entry.member, notice) {
+                    matched_streamer = true;
                     entry.last_push = Some(now);
                     self.pending.insert(
                         id.clone(),
@@ -266,6 +285,9 @@ impl Rule {
                         },
                     );
                 }
+            }
+            if matched_streamer {
+                self.clear_missed();
             }
             return;
         }
@@ -335,6 +357,10 @@ impl Rule {
     /// The streamers to check now.
     pub(super) fn take_due(&mut self, now: Instant) -> Vec<String> {
         self.named_details.retain(|detail| detail.deadline > now);
+        // Drop expired pending windows before `or_insert_with` below so a
+        // later avatar-matched or generic push is never swallowed by an old
+        // entry whose checks already drained.
+        self.pending.retain(|_, pending| pending.until > now);
 
         let mut wake_all = false;
         let mut expired_avatars: Vec<Vec<String>> = Vec::new();
@@ -361,6 +387,7 @@ impl Rule {
             if matched.is_empty() {
                 wake_all = true;
             } else {
+                self.clear_missed();
                 for id in matched {
                     if let Some(entry) = self.streamers.get_mut(&id) {
                         entry.last_push = Some(now);

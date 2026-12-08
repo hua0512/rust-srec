@@ -30,6 +30,19 @@ const MAX_PENDING_BYTES: usize = 8 << 20;
 const FRAGMENT_COST: usize = 64;
 /// Bytes before an assembled frame's access unit: pts, dts and one more.
 const FRAME_PREFIX_LEN: usize = 9;
+/// Forward DTS gap range (ms) past the active substream's last emitted frame
+/// where an alternate substream's keyframe can take over immediately.
+/// Gaps outside this range (concurrent substreams on the same clock, seamless
+/// handoffs, or a substream on a different clock) must prove the active
+/// substream stopped via [`PendingSwitch`].
+const IMMEDIATE_SWITCH_MIN_GAP_MS: i32 = 500;
+const IMMEDIATE_SWITCH_MAX_GAP_MS: i32 = 5_000;
+/// Continuous DTS span (ms) an alternate substream must deliver while the
+/// active substream emits nothing before a buffered switch commits.
+const SWITCH_CONFIRM_SPAN_MS: i32 = 1_000;
+/// Bounds on frames buffered while confirming an alternate substream switch.
+const MAX_PENDING_SWITCH_FRAMES: usize = 64;
+const MAX_PENDING_SWITCH_BYTES: usize = 4 << 20;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum VideoCodec {
@@ -288,17 +301,31 @@ struct Substream {
     floor: u32,
 }
 
+/// Candidate frames from an alternate substream buffered until the active
+/// substream has been silent long enough to confirm a real switch rather than
+/// a concurrent secondary rendition (such as a PK/co-host thumbnail substream).
+struct PendingSwitch {
+    mode: u8,
+    first_dts: u32,
+    frames: Vec<VideoFrame>,
+    bytes: usize,
+}
+
 /// Reassembles one streamer's video frames from their fragments.
 ///
 /// Frames of a substream come out in frame-number order, starting at a
-/// keyframe. Output follows one substream, and moves to another at that
-/// one's first keyframe. Fragments of other participants are dropped, and so
-/// are packets that cannot be read.
+/// keyframe. Output stays on the active substream while it keeps producing
+/// frames, and switches to another substream at its keyframe only when the
+/// active substream stops advancing. Fragments of other participants are
+/// dropped, and so are packets that cannot be read.
 pub(super) struct VideoDepacketizer {
     owner_uid: u32,
     substreams: HashMap<u8, Substream>,
     /// The substream being output.
     current: Option<u8>,
+    /// DTS of the latest frame emitted from `current`.
+    last_dts: Option<u32>,
+    pending_switch: Option<PendingSwitch>,
     pending_frames: usize,
     pending_bytes: usize,
 }
@@ -309,6 +336,8 @@ impl VideoDepacketizer {
             owner_uid,
             substreams: HashMap::new(),
             current: None,
+            last_dts: None,
+            pending_switch: None,
             pending_frames: 0,
             pending_bytes: 0,
         }
@@ -400,7 +429,11 @@ impl VideoDepacketizer {
                 continue;
             }
             let switched = self.current != Some(mode);
-            if switched && !frame.keyframe {
+            let buffering_this_mode = self
+                .pending_switch
+                .as_ref()
+                .is_some_and(|pending| pending.mode == mode);
+            if switched && !buffering_this_mode && !frame.keyframe {
                 continue;
             }
             let frame = match frame.assemble() {
@@ -408,31 +441,104 @@ impl VideoDepacketizer {
                 // Output stays with a substream it can follow.
                 Err(NativeError::Unsupported(what)) if switched && self.current.is_some() => {
                     debug!(mode, what, "video substream not followed");
+                    if buffering_this_mode {
+                        self.pending_switch = None;
+                    }
                     continue;
                 }
                 Err(error @ NativeError::Unsupported(_)) => return Err(error),
                 Err(error) => {
                     debug!(mode, frame = number, %error, "video frame unreadable; dropped");
                     substream.broken = true;
+                    if buffering_this_mode {
+                        self.pending_switch = None;
+                    }
                     continue;
                 }
             };
-            if switched {
-                match self.current {
-                    Some(from) => info!(
+            if !switched {
+                self.last_dts = Some(frame.dts);
+                self.pending_switch = None;
+                out.push(frame);
+                continue;
+            }
+            let Some(from) = self.current else {
+                debug!(owner = self.owner_uid, mode, codec = ?frame.codec, "video substream");
+                self.current = Some(mode);
+                self.last_dts = Some(frame.dts);
+                out.push(frame);
+                continue;
+            };
+            if buffering_this_mode && let Some(mut pending) = self.pending_switch.take() {
+                let span = frame.dts.wrapping_sub(pending.first_dts) as i32;
+                let frame_bytes = frame.data.len();
+                if span < 0 {
+                    if frame.keyframe && frame_bytes <= MAX_PENDING_SWITCH_BYTES {
+                        self.pending_switch = Some(PendingSwitch {
+                            mode,
+                            first_dts: frame.dts,
+                            frames: vec![frame],
+                            bytes: frame_bytes,
+                        });
+                    }
+                    continue;
+                }
+                if span >= SWITCH_CONFIRM_SPAN_MS {
+                    info!(
                         owner = self.owner_uid,
                         from,
                         to = mode,
                         codec = ?frame.codec,
                         "video substream switched"
-                    ),
-                    None => {
-                        debug!(owner = self.owner_uid, mode, codec = ?frame.codec, "video substream")
-                    }
+                    );
+                    self.current = Some(mode);
+                    self.last_dts = Some(frame.dts);
+                    out.extend(pending.frames);
+                    out.push(frame);
+                    continue;
                 }
-                self.current = Some(mode);
+                if pending.frames.len() < MAX_PENDING_SWITCH_FRAMES
+                    && pending.bytes + frame_bytes <= MAX_PENDING_SWITCH_BYTES
+                {
+                    pending.bytes += frame_bytes;
+                    pending.frames.push(frame);
+                    self.pending_switch = Some(pending);
+                } else if frame.keyframe && frame_bytes <= MAX_PENDING_SWITCH_BYTES {
+                    self.pending_switch = Some(PendingSwitch {
+                        mode,
+                        first_dts: frame.dts,
+                        frames: vec![frame],
+                        bytes: frame_bytes,
+                    });
+                }
+                continue;
             }
-            out.push(frame);
+            let immediate = self.last_dts.is_some_and(|last| {
+                let gap = frame.dts.wrapping_sub(last) as i32;
+                (IMMEDIATE_SWITCH_MIN_GAP_MS..=IMMEDIATE_SWITCH_MAX_GAP_MS).contains(&gap)
+            });
+            if immediate {
+                info!(
+                    owner = self.owner_uid,
+                    from,
+                    to = mode,
+                    codec = ?frame.codec,
+                    "video substream switched"
+                );
+                self.current = Some(mode);
+                self.last_dts = Some(frame.dts);
+                self.pending_switch = None;
+                out.push(frame);
+            } else if self.pending_switch.is_none() && frame.data.len() <= MAX_PENDING_SWITCH_BYTES
+            {
+                let frame_bytes = frame.data.len();
+                self.pending_switch = Some(PendingSwitch {
+                    mode,
+                    first_dts: frame.dts,
+                    frames: vec![frame],
+                    bytes: frame_bytes,
+                });
+            }
         }
         Ok(())
     }
@@ -772,6 +878,77 @@ pub(super) mod tests {
             })
             .collect();
         assert_eq!(push(&mut depacketizer, guest), []);
+    }
+
+    #[test]
+    fn concurrent_substream_does_not_hijack_active_stream_while_seamless_handoff_commits() {
+        let mut depacketizer = VideoDepacketizer::new(OWNER);
+        let hevc_key = |number, dts| {
+            [
+                packet(HEVC_KEY_FIRST, &frame_start(dts, dts, b"\0\0\x01\x26\x01")),
+                second_and_last(HEVC_KEY_LAST, b""),
+            ]
+            .map(|pkt| numbered(pkt, number))
+            .to_vec()
+        };
+        let hevc_p = |number, dts| {
+            [
+                packet(HEVC_P[0], &frame_start(dts, dts, b"\0\0\x01\x02\x01")),
+                packet(HEVC_P[1], b""),
+                packet(HEVC_P[2], b""),
+            ]
+            .map(|pkt| numbered(pkt, number))
+            .to_vec()
+        };
+        let h264_key = |number, dts| {
+            [
+                packet(H264_KEY_FIRST, &frame_start(dts, dts, b"\0\0\0\x01\x65")),
+                second_and_last(H264_KEY_LAST, b""),
+            ]
+            .map(|pkt| numbered(pkt, number))
+            .to_vec()
+        };
+        let output = |frames: Vec<VideoFrame>| -> Vec<(VideoCodec, u32)> {
+            frames
+                .into_iter()
+                .map(|frame| (frame.codec, frame.dts))
+                .collect()
+        };
+
+        assert_eq!(
+            output(push(&mut depacketizer, hevc_key(1, 1_000))),
+            [(VideoCodec::Hevc, 1_000)]
+        );
+        assert_eq!(
+            output(push(&mut depacketizer, hevc_p(2, 1_040))),
+            [(VideoCodec::Hevc, 1_040)]
+        );
+
+        // Concurrent secondary substream keyframes (both near the current DTS
+        // and on a 30 s offset clock) must not hijack while HEVC keeps arriving.
+        assert_eq!(output(push(&mut depacketizer, h264_key(10, 1_060))), []);
+        assert_eq!(
+            output(push(&mut depacketizer, hevc_p(3, 1_080))),
+            [(VideoCodec::Hevc, 1_080)]
+        );
+        assert_eq!(output(push(&mut depacketizer, h264_key(11, 31_000))), []);
+        assert_eq!(
+            output(push(&mut depacketizer, hevc_p(4, 1_120))),
+            [(VideoCodec::Hevc, 1_120)]
+        );
+
+        // Once HEVC stops, a seamless H.264 handoff starting 40 ms later
+        // buffers until SWITCH_CONFIRM_SPAN_MS and then commits without drops.
+        assert_eq!(output(push(&mut depacketizer, h264_key(12, 1_160))), []);
+        assert_eq!(output(push(&mut depacketizer, h264_key(13, 1_660))), []);
+        assert_eq!(
+            output(push(&mut depacketizer, h264_key(14, 2_160))),
+            [
+                (VideoCodec::H264, 1_160),
+                (VideoCodec::H264, 1_660),
+                (VideoCodec::H264, 2_160),
+            ]
+        );
     }
 
     #[test]

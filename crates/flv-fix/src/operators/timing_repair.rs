@@ -98,12 +98,15 @@ impl Default for TimingRepairConfig {
 
 /// Stream timing state for the repair operator
 struct TimingState {
-    /// Current accumulated offset to apply to timestamps
-    delta: i64,
+    /// Current accumulated offset per media track so a clock offset or jump on
+    /// one track (e.g. audio far ahead of video after a split) does not corrupt
+    /// the other track's timeline into rebound/discontinuity ping-pong.
+    video_delta: i64,
+    audio_delta: i64,
+    other_delta: i64,
 
-    /// Timestamp of the last tag processed (any type). Only the timestamps
-    /// are kept: holding the tags themselves would pin their payload slices,
-    /// and with them the decoder's read buffer, until the next tag arrives.
+    /// Highest emitted media timestamp across all tracks, used to align a
+    /// track's first tag or resync a broken track with the rest of the stream.
     last_timestamp_ms: Option<u32>,
 
     /// Timestamp of the last audio tag processed
@@ -146,7 +149,9 @@ impl TimingState {
             Self::calculate_audio_sample_interval(config.default_audio_rate);
 
         Self {
-            delta: 0,
+            video_delta: 0,
+            audio_delta: 0,
+            other_delta: 0,
             last_timestamp_ms: None,
             last_audio_timestamp_ms: None,
             last_video_timestamp_ms: None,
@@ -159,6 +164,36 @@ impl TimingState {
             discontinuity_count: 0,
             tag_count: 0,
             has_video: false,
+        }
+    }
+
+    fn delta_for(&self, tag: &FlvTag) -> i64 {
+        if tag.is_video_tag() {
+            self.video_delta
+        } else if tag.is_audio_tag() {
+            self.audio_delta
+        } else {
+            self.other_delta
+        }
+    }
+
+    fn set_delta_for(&mut self, tag: &FlvTag, delta: i64) {
+        if tag.is_video_tag() {
+            self.video_delta = delta;
+        } else if tag.is_audio_tag() {
+            self.audio_delta = delta;
+        } else {
+            self.other_delta = delta;
+        }
+    }
+
+    fn track_last_timestamp(&self, tag: &FlvTag) -> Option<u32> {
+        if tag.is_video_tag() {
+            self.last_video_timestamp_ms
+        } else if tag.is_audio_tag() {
+            self.last_audio_timestamp_ms
+        } else {
+            self.last_timestamp_ms
         }
     }
 
@@ -175,7 +210,9 @@ impl TimingState {
 
     /// Reset the timing state
     fn reset(&mut self, config: &TimingRepairConfig) {
-        self.delta = 0;
+        self.video_delta = 0;
+        self.audio_delta = 0;
+        self.other_delta = 0;
         self.last_timestamp_ms = None;
         self.last_audio_timestamp_ms = None;
         self.last_video_timestamp_ms = None;
@@ -264,7 +301,7 @@ impl TimingState {
     /// Check if a timestamp has rebounded (gone backward in time)
     fn is_timestamp_rebounded(&self, tag: &FlvTag) -> bool {
         let current = tag.timestamp_ms;
-        let expected = Self::apply_delta(current, self.delta);
+        let expected = Self::apply_delta(current, self.delta_for(tag));
 
         if tag.is_audio_tag() {
             if let Some(last_ts) = self.last_audio_timestamp_ms {
@@ -292,7 +329,7 @@ impl TimingState {
     /// Check if there's a discontinuity in timestamps
     fn is_timestamp_discontinuous(&self, tag: &FlvTag, config: &TimingRepairConfig) -> bool {
         let current = tag.timestamp_ms;
-        let expected = Self::apply_delta(current, self.delta);
+        let expected = Self::apply_delta(current, self.delta_for(tag));
 
         // Determine threshold based on media type, considering rounding errors
         let base_threshold = match tag.tag_type() {
@@ -333,10 +370,11 @@ impl TimingState {
                 }
             }
             RepairStrategy::Relaxed => {
-                let Some(last_ts) = self.last_timestamp_ms else {
+                let Some(reference_ts) = self.track_last_timestamp(tag).or(self.last_timestamp_ms)
+                else {
                     return false;
                 };
-                let diff = i64::from(expected) - i64::from(last_ts);
+                let diff = i64::from(expected) - i64::from(reference_ts);
                 diff > i64::from(config.max_discontinuity)
             }
         }
@@ -345,7 +383,7 @@ impl TimingState {
     /// Calculate a new delta correction when a problem is detected
     fn calculate_delta_correction(&mut self, tag: &FlvTag) -> i64 {
         let current = tag.timestamp_ms;
-        let mut new_delta = self.delta;
+        let mut new_delta = self.delta_for(tag);
         let last_ts = self.last_timestamp_ms.unwrap_or(0);
 
         if let Some(last_video_ts) = self.last_video_timestamp_ms.filter(|_| tag.is_video_tag()) {
@@ -360,8 +398,14 @@ impl TimingState {
             let ideal_next_ts = last_audio_ts.saturating_add(self.audio_sample_interval);
             new_delta = ideal_next_ts as i64 - current as i64;
         } else if let Some(last_ts) = self.last_timestamp_ms {
-            // No type-specific last tag, use generic last tag
-            let interval = max(self.video_frame_interval, self.audio_sample_interval);
+            // First tag of this track in the segment: align it with the active stream clock.
+            let interval = if tag.is_video_tag() {
+                self.video_frame_interval
+            } else if tag.is_audio_tag() {
+                self.audio_sample_interval
+            } else {
+                max(self.video_frame_interval, self.audio_sample_interval)
+            };
             new_delta = last_ts.saturating_add(interval) as i64 - current as i64;
         }
 
@@ -393,7 +437,10 @@ impl TimingState {
     }
 
     fn update_last_tags(&mut self, tag: &FlvTag) {
-        self.last_timestamp_ms = Some(tag.timestamp_ms);
+        self.last_timestamp_ms = Some(
+            self.last_timestamp_ms
+                .map_or(tag.timestamp_ms, |last| last.max(tag.timestamp_ms)),
+        );
         if tag.is_audio_tag() {
             self.last_audio_timestamp_ms = Some(tag.timestamp_ms);
         } else if tag.is_video_tag() {
@@ -540,9 +587,10 @@ impl Processor<FlvData> for TimingRepairOperator {
                 }
 
                 // Decoder initialization is not a media sample. Repeated sequence
-                // headers use the current offset without changing the media clock.
+                // headers use their track's current offset without changing the media clock.
                 if tag.is_audio_sequence_header() || tag.is_video_sequence_header() {
-                    tag.timestamp_ms = TimingState::apply_delta(tag.timestamp_ms, self.state.delta);
+                    tag.timestamp_ms =
+                        TimingState::apply_delta(tag.timestamp_ms, self.state.delta_for(&tag));
                     return output(FlvData::Tag(tag));
                 }
 
@@ -562,7 +610,7 @@ impl Processor<FlvData> for TimingRepairOperator {
                         new_delta
                     );
 
-                    self.state.delta = new_delta;
+                    self.state.set_delta_for(&tag, new_delta);
                     need_correction = true;
                 }
                 // Check for discontinuities
@@ -578,13 +626,14 @@ impl Processor<FlvData> for TimingRepairOperator {
                         new_delta
                     );
 
-                    self.state.delta = new_delta;
+                    self.state.set_delta_for(&tag, new_delta);
                     need_correction = true;
                 }
 
                 // Apply correction if needed
-                if self.state.delta != 0 || need_correction {
-                    let expected = tag.timestamp_ms as i128 + self.state.delta as i128;
+                let delta = self.state.delta_for(&tag);
+                if delta != 0 || need_correction {
+                    let expected = tag.timestamp_ms as i128 + delta as i128;
                     let corrected_timestamp = if expected < 0 {
                         warn!(
                             "{} TimingRepair: Negative timestamp detected, applying frame-rate aware correction",
@@ -605,7 +654,7 @@ impl Processor<FlvData> for TimingRepairOperator {
                             0
                         }
                     } else {
-                        TimingState::apply_delta(tag.timestamp_ms, self.state.delta)
+                        TimingState::apply_delta(tag.timestamp_ms, delta)
                     };
 
                     tag.timestamp_ms = corrected_timestamp;
@@ -613,10 +662,7 @@ impl Processor<FlvData> for TimingRepairOperator {
 
                     trace!(
                         "{} TimingRepair: Corrected timestamp: {}ms -> {}ms (delta: {}ms)",
-                        self.context.name,
-                        original_timestamp,
-                        corrected_timestamp,
-                        self.state.delta
+                        self.context.name, original_timestamp, corrected_timestamp, delta
                     );
                 }
 
@@ -1091,5 +1137,66 @@ mod tests {
             })
             .collect();
         assert_eq!(timestamps, vec![0, 0, 23, 46, 33, 66]);
+    }
+
+    #[test]
+    fn audio_ahead_of_video_after_split_repairs_once_without_ping_pong() {
+        // Reproduces an interleaved segment whose audio starts ~30 s ahead of
+        // video after a split reset. Per-track deltas align audio onto video
+        // once without pulling subsequent video tags into negative timestamps
+        // and triggering alternating rebound/discontinuity corrections.
+        let mut input = vec![create_test_header()];
+        for i in 0..5u32 {
+            input.push(create_video_tag(i * 42, i == 0));
+        }
+        for i in 0..5u32 {
+            input.push(create_audio_tag(30_000 + i * 46));
+        }
+        for i in 5..10u32 {
+            input.push(create_video_tag(i * 42, false));
+        }
+        for i in 5..10u32 {
+            input.push(create_audio_tag(30_000 + i * 46));
+        }
+
+        let context = StreamerContext::arc_new(CancellationToken::new());
+        let mut operator =
+            TimingRepairOperator::new(Arc::clone(&context), TimingRepairConfig::default());
+        let mut results = Vec::new();
+        for item in input {
+            operator
+                .process(&context, item, &mut |out| {
+                    results.push(out);
+                    Ok(())
+                })
+                .unwrap();
+        }
+        operator.finish(&context, &mut |_| Ok(())).unwrap();
+
+        assert_eq!(operator.state.rebound_count, 0);
+        assert_eq!(operator.state.discontinuity_count, 1);
+
+        let video_ts: Vec<u32> = results
+            .iter()
+            .filter_map(|item| match item {
+                FlvData::Tag(tag) if tag.is_video_tag() => Some(tag.timestamp_ms),
+                _ => None,
+            })
+            .collect();
+        let audio_ts: Vec<u32> = results
+            .iter()
+            .filter_map(|item| match item {
+                FlvData::Tag(tag) if tag.is_audio_tag() => Some(tag.timestamp_ms),
+                _ => None,
+            })
+            .collect();
+
+        // Video stays untouched at 42 ms spacing; audio aligns cleanly once and
+        // advances at 46 ms spacing without drifting or oscillating.
+        assert_eq!(video_ts, vec![0, 42, 84, 126, 168, 210, 252, 294, 336, 378]);
+        assert_eq!(
+            audio_ts,
+            vec![191, 237, 283, 329, 375, 421, 467, 513, 559, 605]
+        );
     }
 }

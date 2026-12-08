@@ -33,11 +33,12 @@ use crate::utils::shared_event::{SharedEvent, SharedEventSender, publish_shared}
 pub mod store;
 use store::{LogStore, LogWriter};
 
-/// Internal backend crate targets governed by the user-facing `rust_srec` filter prefix.
+/// Internal backend and extraction crate targets governed by the user-facing `rust_srec` filter prefix.
 ///
 /// Users, persisted database configs, `RUST_LOG`, and the web UI configure `rust_srec=<level>`
-/// for the application as a whole, so `rust_srec` expands to these extracted workspace crates.
-/// Log lines still name the module that logged them, such as `srec_recorder::recorder::registry`.
+/// for the application as a whole, so `rust_srec` expands to these workspace crates.
+/// Log lines still name the module that logged them, such as `srec_recorder::recorder::registry`
+/// or `platforms_parser::extractor::platforms::bigo`.
 const INTERNAL_CRATE_TARGETS: &[&str] = &[
     "srec_core",
     "srec_sqlite",
@@ -47,6 +48,7 @@ const INTERNAL_CRATE_TARGETS: &[&str] = &[
     "srec_pipeline",
     "srec_recorder",
     "srec_api",
+    "platforms_parser",
 ];
 
 /// Module prefixes that moved from root `rust_srec::*` into extracted workspace crates or other
@@ -661,6 +663,8 @@ mod tests {
             tracing::info!(target: "srec_api::api::routes::config", "api info");
             tracing::debug!(target: "srec_api::api::routes::config", "api debug filtered");
             tracing::info!(target: "srec_recorder::downloader::manager", "recorder info");
+            tracing::warn!(target: "platforms_parser::extractor::platforms::bigo", "bigo warn");
+            tracing::debug!(target: "platforms_parser::extractor::platforms::bigo", "bigo debug filtered");
 
             let first = rx.try_recv().unwrap();
             assert_eq!(first.target, "srec_api::api::routes::config");
@@ -668,9 +672,27 @@ mod tests {
             let second = rx.try_recv().unwrap();
             assert_eq!(second.target, "srec_recorder::downloader::manager");
             assert_eq!(second.message, "recorder info");
+            let third = rx.try_recv().unwrap();
+            assert_eq!(third.target, "platforms_parser::extractor::platforms::bigo");
+            assert_eq!(third.message, "bigo warn");
             assert!(rx.try_recv().is_err());
 
             // Specific internal crate override wins regardless of order against umbrella `rust_srec`.
+            config
+                .set_filter("srec_api=debug,platforms_parser=warn,rust_srec=info")
+                .unwrap();
+            assert_eq!(
+                config.get_filter(),
+                "srec_api=debug,platforms_parser=warn,rust_srec=info"
+            );
+            drain(&mut rx);
+            tracing::debug!(target: "srec_api::api::routes::config", "api debug allowed");
+            tracing::info!(target: "platforms_parser::extractor::platforms::bigo", "bigo info filtered");
+            tracing::warn!(target: "platforms_parser::extractor::platforms::bigo", "bigo warn allowed");
+            assert_eq!(rx.try_recv().unwrap().message, "api debug allowed");
+            assert_eq!(rx.try_recv().unwrap().message, "bigo warn allowed");
+            assert!(rx.try_recv().is_err());
+
             config.set_filter("srec_api=debug,rust_srec=warn").unwrap();
             assert_eq!(config.get_filter(), "srec_api=debug,rust_srec=warn");
             drain(&mut rx);

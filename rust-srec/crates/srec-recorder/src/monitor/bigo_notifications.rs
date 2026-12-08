@@ -21,7 +21,7 @@
 //! polled as without the setting. The same holds while BIGO connects and
 //! confirms the subscriptions but sends no pushes: after
 //! [`NOT_ARRIVING_AFTER`] starts in a row that real checks found without a
-//! push, polls are real until the next push of any kind arrives.
+//! push, polls are real until a push attributed to a monitored streamer arrives.
 //!
 //! The notification channels hear once when pushes stop arriving and once
 //! when the listener stays disconnected for [`DOWN_ALERT_AFTER`], and once
@@ -109,8 +109,14 @@ const PENDING_LIMIT: Duration = Duration::from_secs(2 * 60);
 /// only when no named push comes within this window on either side of it.
 const PAIR_WINDOW: Duration = Duration::from_secs(5);
 
-/// Subscriptions go out at five per second after each connect.
+/// Minimum spacing between starting one streamer's follow/live-notice
+/// handshake and the next. Subscriptions run one streamer in flight at a time
+/// so startup does not burst `FOLLOW` / `LIVE_NOTICE` frames into Linkd.
 const SUBSCRIBE_INTERVAL: Duration = Duration::from_millis(200);
+
+/// Bound on waiting for BIGO to answer an in-flight subscription before moving
+/// on to the next streamer.
+const SUBSCRIBE_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// Metadata saves publish no event, so the streamer set is also re-read on
 /// this period to pick up newly learned uids.
@@ -491,6 +497,9 @@ impl BigoNotifications {
             let missed = rule.checked(streamer_id, started, live, check_interval);
             (missed, was_arriving, !rule.not_arriving())
         };
+        if !was_arriving && arriving {
+            self.notify_notifications_restored();
+        }
         if !missed {
             return;
         }
@@ -559,6 +568,15 @@ impl BigoNotifications {
         if let Some(sink) = self.alerts.get() {
             sink.clone().emit(alert);
         }
+    }
+
+    fn notify_notifications_restored(&self) {
+        info!("BIGO sends live notifications again, so Bigo streamers use them again");
+        self.alert(RuntimeAlert::BigoNotificationsRestored {
+            problem: BigoNotificationProblem::NotArriving,
+            timestamp: Timestamp::now(),
+        });
+        self.status_changed.notify_one();
     }
 
     /// Alerts about the running outage once it lasted [`DOWN_ALERT_AFTER`].
@@ -692,7 +710,15 @@ impl BigoNotifications {
                     self.alert_outage();
                 }
                 () = sleep_until(due.unwrap_or_else(Instant::now)), if due.is_some() => {
-                    let due = self.rule.lock().take_due(Instant::now());
+                    let (due, restored) = {
+                        let mut rule = self.rule.lock();
+                        let not_arriving = rule.not_arriving();
+                        let due = rule.take_due(Instant::now());
+                        (due, not_arriving && !rule.not_arriving())
+                    };
+                    if restored {
+                        self.notify_notifications_restored();
+                    }
                     for streamer_id in due {
                         debug!(%streamer_id, "Checking a streamer BIGO reported live");
                         deps.feedback.request_check(&streamer_id);
@@ -1035,8 +1061,10 @@ impl BigoNotifications {
         let mut stable = false;
         let mut pace = tokio::time::interval(SUBSCRIBE_INTERVAL);
         pace.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        let mut in_flight: Option<(u32, Instant)> = None;
         loop {
-            let unsent = self.rule.lock().has_unsent();
+            let unsent = in_flight.is_none() && self.rule.lock().has_unsent();
+            let in_flight_deadline = in_flight.map(|(_, at)| at + SUBSCRIBE_TIMEOUT);
             tokio::select! {
                 biased;
                 () = settings_changed(settings) => return Ended::SettingsChanged,
@@ -1056,19 +1084,17 @@ impl BigoNotifications {
                             let mut rule = self.rule.lock();
                             let not_arriving = rule.not_arriving();
                             rule.pushed(&notice, Instant::now());
-                            not_arriving
+                            not_arriving && !rule.not_arriving()
                         };
                         self.schedule.notify_one();
                         if restored {
-                            info!("BIGO sends live notifications again, so Bigo streamers use them again");
-                            self.alert(RuntimeAlert::BigoNotificationsRestored {
-                                problem: BigoNotificationProblem::NotArriving,
-                                timestamp: Timestamp::now(),
-                            });
-                            self.status_changed.notify_one();
+                            self.notify_notifications_restored();
                         }
                     }
                     Ok(Event::Subscribed { uid, result }) => {
+                        if in_flight.is_some_and(|(pending_uid, _)| pending_uid == uid) {
+                            in_flight = None;
+                        }
                         if let Err(refusal) = result {
                             warn!(uid, %refusal, "BIGO refused a live-notice subscription");
                         }
@@ -1080,10 +1106,20 @@ impl BigoNotifications {
                 Some(request) = join_rx.recv() => {
                     listener.join_channel(request.room_id, request.reply);
                 }
+                () = sleep_until(in_flight_deadline.unwrap_or_else(Instant::now)), if in_flight_deadline.is_some() => {
+                    if let Some((uid, _)) = in_flight.take() {
+                        warn!(
+                            uid,
+                            timeout = ?SUBSCRIBE_TIMEOUT,
+                            "BIGO did not answer a live-notice subscription in time; moving on to the next streamer"
+                        );
+                    }
+                }
                 _ = pace.tick(), if unsent => {
                     let next = self.rule.lock().next_subscription();
                     if let Some(uid) = next {
                         listener.subscribe(uid);
+                        in_flight = Some((uid, Instant::now()));
                         self.status_changed.notify_one();
                     }
                 }
