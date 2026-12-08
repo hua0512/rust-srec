@@ -751,6 +751,11 @@ impl DanmuService {
             .is_ok()
     }
 
+    /// Whether a registered danmu provider claims `url`.
+    pub fn supports_url(&self, url: &str) -> bool {
+        self.providers.get_by_url(url).is_some()
+    }
+
     /// Check if collection is active for a session.
     pub fn is_collecting(&self, session_id: &str) -> bool {
         self.collections.contains_key(session_id)

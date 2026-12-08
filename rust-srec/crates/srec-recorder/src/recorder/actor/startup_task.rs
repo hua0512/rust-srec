@@ -1234,7 +1234,17 @@ async fn run_startup_task(
     let _ = started_download_id;
 
     // 7. Danmu collection start or authentication update (keeping existing collector & DanmuTaps).
-    if !merged_config.record_danmu || cancel.is_cancelled() {
+    let unsupported = merged_config.record_danmu
+        && !cancel.is_cancelled()
+        && !deps.danmu_service.supports_url(&streamer_url);
+    if unsupported {
+        debug!(
+            %streamer_id,
+            %session_id,
+            "Skipping danmu collection: no danmu provider for streamer URL"
+        );
+    }
+    if !merged_config.record_danmu || unsupported || cancel.is_cancelled() {
         // `on_attempt_started` may have already transitioned `open.danmu` into
         // `DanmuSessionState::Starting` based on the actor's cached `record_danmu`;
         // report `NotRegistered` whenever no collector is actually running so
