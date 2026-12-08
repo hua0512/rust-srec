@@ -168,32 +168,27 @@ impl TimingState {
     }
 
     fn delta_for(&self, tag: &FlvTag) -> i64 {
-        if tag.is_video_tag() {
-            self.video_delta
-        } else if tag.is_audio_tag() {
-            self.audio_delta
-        } else {
-            self.other_delta
+        match tag.tag_type() {
+            FlvTagType::Video => self.video_delta,
+            FlvTagType::Audio => self.audio_delta,
+            _ => self.other_delta,
         }
     }
 
     fn set_delta_for(&mut self, tag: &FlvTag, delta: i64) {
-        if tag.is_video_tag() {
-            self.video_delta = delta;
-        } else if tag.is_audio_tag() {
-            self.audio_delta = delta;
-        } else {
-            self.other_delta = delta;
+        match tag.tag_type() {
+            FlvTagType::Video => self.video_delta = delta,
+            FlvTagType::Audio => self.audio_delta = delta,
+            _ => self.other_delta = delta,
         }
     }
 
-    fn track_last_timestamp(&self, tag: &FlvTag) -> Option<u32> {
-        if tag.is_video_tag() {
-            self.last_video_timestamp_ms
-        } else if tag.is_audio_tag() {
-            self.last_audio_timestamp_ms
-        } else {
-            self.last_timestamp_ms
+    fn track_interval(&self, tag: &FlvTag) -> u32 {
+        match tag.tag_type() {
+            FlvTagType::Video => self.video_frame_interval,
+            FlvTagType::Audio => self.audio_sample_interval,
+            _ if self.has_video => max(self.video_frame_interval, self.audio_sample_interval),
+            _ => self.audio_sample_interval,
         }
     }
 
@@ -332,20 +327,7 @@ impl TimingState {
         let expected = Self::apply_delta(current, self.delta_for(tag));
 
         // Determine threshold based on media type, considering rounding errors
-        let base_threshold = match tag.tag_type() {
-            FlvTagType::Video => self.video_frame_interval,
-            FlvTagType::Audio => self.audio_sample_interval,
-            _ => {
-                if self.has_video {
-                    max(self.video_frame_interval, self.audio_sample_interval)
-                } else {
-                    self.audio_sample_interval
-                }
-            }
-        };
-
-        // Add tolerance to account for rounding errors without risking u32 overflow
-        let threshold = base_threshold.saturating_add(TOLERANCE);
+        let threshold = self.track_interval(tag).saturating_add(TOLERANCE);
 
         match config.strategy {
             RepairStrategy::Strict => {
@@ -370,70 +352,41 @@ impl TimingState {
                 }
             }
             RepairStrategy::Relaxed => {
-                let Some(reference_ts) = self.track_last_timestamp(tag).or(self.last_timestamp_ms)
-                else {
+                // Compare against the monotonic stream clock rather than only the
+                // track's own last tag so low-FPS/VFR video or a resumed track
+                // stays aligned with continuous audio without false discontinuities.
+                let Some(last_ts) = self.last_timestamp_ms else {
                     return false;
                 };
-                let diff = i64::from(expected) - i64::from(reference_ts);
+                let diff = i64::from(expected) - i64::from(last_ts);
                 diff > i64::from(config.max_discontinuity)
             }
         }
     }
 
     /// Calculate a new delta correction when a problem is detected
-    fn calculate_delta_correction(&mut self, tag: &FlvTag) -> i64 {
+    fn calculate_delta_correction(&self, tag: &FlvTag) -> i64 {
         let current = tag.timestamp_ms;
-        let mut new_delta = self.delta_for(tag);
-        let last_ts = self.last_timestamp_ms.unwrap_or(0);
-
-        if let Some(last_video_ts) = self.last_video_timestamp_ms.filter(|_| tag.is_video_tag()) {
-            // Calculate ideal next frame timestamp; saturating_add keeps the u32 timeline
-            // from wrapping near u32::MAX after ~49.7 days accumulated in one segment.
-            let ideal_next_ts = last_video_ts.saturating_add(self.video_frame_interval);
-
-            new_delta = ideal_next_ts as i64 - current as i64;
-        } else if let Some(last_audio_ts) =
-            self.last_audio_timestamp_ms.filter(|_| tag.is_audio_tag())
+        let interval = self.track_interval(tag);
+        let track_last = match tag.tag_type() {
+            FlvTagType::Video => self.last_video_timestamp_ms,
+            FlvTagType::Audio => self.last_audio_timestamp_ms,
+            _ => None,
+        };
+        let Some(base_ts) = track_last.or(self.last_timestamp_ms) else {
+            return self.delta_for(tag);
+        };
+        // Saturating addition keeps the u32 timeline from wrapping near u32::MAX
+        // after ~49.7 days accumulated in one segment.
+        let mut target_ts = base_ts.saturating_add(interval);
+        if let Some(last_ts) = self.last_timestamp_ms
+            && last_ts != 0
+            && target_ts <= last_ts
+            && (tag.is_video_tag() || tag.is_audio_tag())
         {
-            let ideal_next_ts = last_audio_ts.saturating_add(self.audio_sample_interval);
-            new_delta = ideal_next_ts as i64 - current as i64;
-        } else if let Some(last_ts) = self.last_timestamp_ms {
-            // First tag of this track in the segment: align it with the active stream clock.
-            let interval = if tag.is_video_tag() {
-                self.video_frame_interval
-            } else if tag.is_audio_tag() {
-                self.audio_sample_interval
-            } else {
-                max(self.video_frame_interval, self.audio_sample_interval)
-            };
-            new_delta = last_ts.saturating_add(interval) as i64 - current as i64;
+            target_ts = last_ts.saturating_add(interval);
         }
-
-        let expected = Self::apply_delta(current, new_delta);
-
-        if last_ts != 0 && expected <= last_ts {
-            // If the expected timestamp is still less than the last one, we need to adjust
-            // to avoid negative timestamps or rebounding
-            // in those cases, we use the last timestamp as a reference to calculate the delta
-            if tag.is_video_tag() {
-                let adjusted_ts = last_ts.saturating_add(self.video_frame_interval);
-                new_delta = if adjusted_ts >= current {
-                    (adjusted_ts - current) as i64
-                } else {
-                    -((current - adjusted_ts) as i64)
-                };
-            } else if tag.is_audio_tag() {
-                // calculate ideal next audio timestamp
-                let adjusted_ts = last_ts.saturating_add(self.audio_sample_interval);
-                new_delta = if adjusted_ts >= current {
-                    (adjusted_ts - current) as i64
-                } else {
-                    -((current - adjusted_ts) as i64)
-                };
-            }
-        }
-
-        new_delta
+        i64::from(target_ts) - i64::from(current)
     }
 
     fn update_last_tags(&mut self, tag: &FlvTag) {
@@ -640,16 +593,7 @@ impl Processor<FlvData> for TimingRepairOperator {
                             self.context.name
                         );
                         if let Some(last_ts) = self.state.last_timestamp_ms {
-                            if tag.is_video_tag() {
-                                last_ts.saturating_add(self.state.video_frame_interval)
-                            } else if tag.is_audio_tag() {
-                                last_ts.saturating_add(self.state.audio_sample_interval)
-                            } else {
-                                last_ts.saturating_add(max(
-                                    self.state.video_frame_interval,
-                                    self.state.audio_sample_interval,
-                                ))
-                            }
+                            last_ts.saturating_add(self.state.track_interval(&tag))
                         } else {
                             0
                         }
@@ -1198,5 +1142,43 @@ mod tests {
             audio_ts,
             vec![191, 237, 283, 329, 375, 421, 467, 513, 559, 605]
         );
+    }
+
+    #[test]
+    fn sparse_video_frames_with_continuous_audio_stay_untouched_in_relaxed_mode() {
+        // Low-FPS / VFR video (e.g. 1 fps keyframes > 1 s apart) interleaved with
+        // continuous audio must not falsely trip Relaxed discontinuity detection.
+        let mut input = vec![create_test_header(), create_video_tag(0, true)];
+        for step in 0..34u32 {
+            let ts = step * 64;
+            if ts == 1024 {
+                input.push(create_video_tag(1000, true));
+            }
+            input.push(create_audio_tag(ts));
+        }
+        // Video gap is 1112 ms (> 1000 ms max_discontinuity), but audio just emitted at 2112 ms.
+        input.push(create_video_tag(2112, true));
+
+        let context = StreamerContext::arc_new(CancellationToken::new());
+        let mut operator =
+            TimingRepairOperator::new(Arc::clone(&context), TimingRepairConfig::default());
+        let mut video_ts = Vec::new();
+        for item in input {
+            operator
+                .process(&context, item, &mut |out| {
+                    if let FlvData::Tag(tag) = out
+                        && tag.is_video_tag()
+                    {
+                        video_ts.push(tag.timestamp_ms);
+                    }
+                    Ok(())
+                })
+                .unwrap();
+        }
+        operator.finish(&context, &mut |_| Ok(())).unwrap();
+
+        assert_eq!(operator.state.discontinuity_count, 0);
+        assert_eq!(operator.state.rebound_count, 0);
+        assert_eq!(video_ts, vec![0, 1000, 2112]);
     }
 }
