@@ -1,6 +1,7 @@
 use std::fmt;
 use std::io::Read;
 
+use ::aac::PartialAudioSpecificConfig;
 use bytes::{Buf, Bytes};
 use bytes_util::BytesCursorExt;
 use tracing::{debug, trace};
@@ -94,6 +95,29 @@ pub enum SequenceHeader<'a> {
         packet_type: EnhancedPacketType,
         configuration: &'a [u8],
     },
+}
+
+impl SequenceHeader<'_> {
+    /// Parses the core sampling frequency in Hz from an AAC `AudioSpecificConfig`
+    /// carried by either a legacy FLV AAC or Enhanced RTMP `mp4a` sequence header.
+    ///
+    /// Returns `None` for non-AAC sequence headers, malformed or truncated bytes,
+    /// or reserved/zero fields (such as ISO/IEC 14496-3 Null object type 0).
+    pub fn aac_sample_rate(&self) -> Option<u32> {
+        let Self::Audio {
+            codec: AudioCodec::Legacy(SoundFormat::Aac) | AudioCodec::Enhanced(AudioFourCC::Aac),
+            configuration,
+        } = self
+        else {
+            return None;
+        };
+        PartialAudioSpecificConfig::parse(configuration)
+            .ok()
+            .filter(|config| {
+                config.audio_object_type.as_u16() != 0 && config.sampling_frequency > 0
+            })
+            .map(|config| config.sampling_frequency)
+    }
 }
 
 /// E-RTMP tag header fields with ModEx records skipped and the Multitrack
@@ -1363,5 +1387,49 @@ mod tests {
             Bytes::from_static(&[0x17, 0x01, 0x00, 0x00, 0x55, 0x00]),
         );
         assert_eq!(filtered.video_composition_time_ms(), None);
+    }
+
+    #[test]
+    fn sequence_header_aac_sample_rate_supports_legacy_and_enhanced_configs() {
+        // Legacy AAC-LC 22.05 kHz mono (0x13 0x88) and explicit 24-bit 48 kHz stereo.
+        assert_eq!(
+            audio_tag(&[0xaf, 0x00, 0x13, 0x88])
+                .sequence_header()
+                .and_then(|hdr| hdr.aac_sample_rate()),
+            Some(22_050)
+        );
+        assert_eq!(
+            audio_tag(&[0xaf, 0x00, 0x17, 0x80, 0x5d, 0xc0, 0x10])
+                .sequence_header()
+                .and_then(|hdr| hdr.aac_sample_rate()),
+            Some(48_000)
+        );
+        // Enhanced RTMP mp4a SequenceStart (48 kHz stereo) and ModEx-wrapped mp4a (22.05 kHz).
+        assert_eq!(
+            audio_tag(&[0x90, b'm', b'p', b'4', b'a', 0x11, 0x90])
+                .sequence_header()
+                .and_then(|hdr| hdr.aac_sample_rate()),
+            Some(48_000)
+        );
+        assert_eq!(
+            audio_tag(&[
+                0x97, 0x02, 0x00, 0x00, 0x01, 0x00, b'm', b'p', b'4', b'a', 0x13, 0x88
+            ])
+            .sequence_header()
+            .and_then(|hdr| hdr.aac_sample_rate()),
+            Some(22_050)
+        );
+        // Non-AAC (Opus), video sequence headers, reserved AOT=0, and truncated payloads return None.
+        for tag in [
+            audio_tag(&[0x90, b'O', b'p', b'u', b's', 0x12, 0x10]),
+            video_tag(&[0x17, 0x00, 0x00, 0x00, 0x00, 0x01]),
+            audio_tag(&[0xaf, 0x00, 0x01, 0x10]),
+            audio_tag(&[0xaf, 0x00, 0x13]),
+        ] {
+            assert_eq!(
+                tag.sequence_header().and_then(|hdr| hdr.aac_sample_rate()),
+                None
+            );
+        }
     }
 }

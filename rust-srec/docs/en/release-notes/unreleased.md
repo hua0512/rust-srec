@@ -10,6 +10,6 @@
 ### Fixes
 
 - Prevented recordings on platforms without danmu support (such as Redbook) from marking **Danmu Service** and **System Health** as degraded when **Record Danmu** is enabled.
-- **Bigo Live**: Prevented notifications for unmonitored or disabled streamers on the same BIGO account from resetting the missed-notification fallback, and prevented concurrent secondary video streams (such as during PK sessions) from repeatedly splitting original-stream recordings.
-- **FLV recordings**: Fixed timestamp repair oscillating between audio and video when the two tracks diverge after a segment split, preventing dropped frame rates and choppy audio.
+- **Bigo Live**: Prevented notifications for unmonitored or disabled streamers on the same BIGO account from resetting the missed-notification fallback, and improved original-stream recording stability by preventing secondary video streams (such as during PK sessions) from repeatedly splitting recordings, keeping ahead-of-video audio aligned across stream switches and ignoring muted-microphone silence frames without dropping adjacent audio.
+- **FLV recordings**: Fixed timestamp repair oscillating between audio and video when the two tracks diverge, preserved audio order when audio runs far ahead of video and used the actual AAC audio sample rate so non-44.1 kHz streams stay smoothly timed without dropped frame rates or choppy audio.
 - **Logging**: Fixed the `rust_srec` log level filter hiding platform extractor warnings and debug logs unless `platforms_parser` was configured separately.

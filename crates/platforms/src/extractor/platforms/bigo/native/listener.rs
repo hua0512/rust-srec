@@ -29,6 +29,7 @@ use super::ticket::Ticket;
 use super::{NativeError, Route};
 
 const HEARTBEAT: u32 = 791;
+const HEARTBEAT_ANSWER: u32 = 1047;
 const FOLLOW: u32 = 845_341;
 const FOLLOW_ANSWER: u32 = 845_597;
 const LIVE_NOTICE: u32 = 1_007_901;
@@ -340,9 +341,19 @@ impl Listener {
                 let _ = reply.send(channel);
                 None
             }
-            // Heartbeat answers, and frames Linkd sends unasked (seen: 607511,
-            // 36505, 761071, 1047), only show that the connection is alive.
-            _ => None,
+            HEARTBEAT_ANSWER => None,
+            // Log unhandled non-heartbeat Linkd frames (header metadata only,
+            // never the payload) so alternate push URIs are visible in debug logs.
+            uri => {
+                debug!(
+                    uri,
+                    uri_hex = %format_args!("{uri:#x}"),
+                    status = frame.status,
+                    len = frame.body.len(),
+                    "unhandled Linkd frame"
+                );
+                None
+            }
         }
     }
 

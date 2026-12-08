@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use aac::AdtsHeader;
 use bytes::{Buf, Bytes};
-use tracing::{debug, info};
+use tracing::{debug, info, trace};
 
 use super::NativeError;
 use super::linkd::take;
@@ -43,6 +43,8 @@ const SWITCH_CONFIRM_SPAN_MS: i32 = 1_000;
 /// Bounds on frames buffered while confirming an alternate substream switch.
 const MAX_PENDING_SWITCH_FRAMES: usize = 64;
 const MAX_PENDING_SWITCH_BYTES: usize = 4 << 20;
+/// Minimum byte length of an ADTS header (7 bytes without CRC).
+const MIN_ADTS_HEADER_LEN: usize = 7;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum VideoCodec {
@@ -55,6 +57,9 @@ pub(super) enum VideoCodec {
 pub(super) struct VideoFrame {
     pub(super) codec: VideoCodec,
     pub(super) keyframe: bool,
+    /// True on the opening keyframe of a committed substream switch so the
+    /// muxer can re-anchor if the new substream's clock lags slightly.
+    pub(super) switched: bool,
     /// Presentation and decoding times, in ms.
     pub(super) pts: u32,
     pub(super) dts: u32,
@@ -281,6 +286,7 @@ impl PartialFrame {
         Ok(VideoFrame {
             codec,
             keyframe: self.keyframe,
+            switched: false,
             pts,
             dts,
             data,
@@ -493,6 +499,9 @@ impl VideoDepacketizer {
                     );
                     self.current = Some(mode);
                     self.last_dts = Some(frame.dts);
+                    if let Some(first) = pending.frames.first_mut() {
+                        first.switched = true;
+                    }
                     out.extend(pending.frames);
                     out.push(frame);
                     continue;
@@ -528,6 +537,8 @@ impl VideoDepacketizer {
                 self.current = Some(mode);
                 self.last_dts = Some(frame.dts);
                 self.pending_switch = None;
+                let mut frame = frame;
+                frame.switched = true;
                 out.push(frame);
             } else if self.pending_switch.is_none() && frame.data.len() <= MAX_PENDING_SWITCH_BYTES
             {
@@ -679,10 +690,14 @@ fn read_audio(packet: &Bytes, owner_uid: u32) -> Result<Vec<AudioFrame>, NativeE
         return Ok(Vec::new());
     };
 
-    let mut frames = Vec::new();
+    /// Samples per AAC raw data block (ISO/IEC 14496-3).
+    const AAC_FRAME_SAMPLES: u64 = 1024;
+
+    let slot_count = usize::from(f >> 5);
+    let mut frames = Vec::with_capacity(slot_count);
     // Samples since the packet's first frame, at the frames' rate.
     let mut samples = 0u64;
-    for _ in 0..f >> 5 {
+    for _ in 0..slot_count {
         skip(&mut header, 1)?;
         let len = header.try_get_u16_le()?;
         if len & 0xfc00 != 0xfc00 {
@@ -691,12 +706,27 @@ fn read_audio(packet: &Bytes, owner_uid: u32) -> Result<Vec<AudioFrame>, NativeE
             )));
         }
         let data = take(&mut header, usize::from(len & 0x3ff))?;
+        if data.len() < MIN_ADTS_HEADER_LEN {
+            // BIGO sends 0-byte or short DTX/comfort-noise slots when the
+            // broadcaster's mic is muted; advance the slot's sample offset so
+            // subsequent ADTS frames in the same packet keep exact timing.
+            if !data.is_empty() {
+                trace!(len = data.len(), "short audio frame slot skipped");
+            }
+            samples += AAC_FRAME_SAMPLES;
+            continue;
+        }
         let adts = AdtsHeader::parse(data)
             .map_err(|error| NativeError::Protocol(format!("audio frame: {error}")))?;
         if adts.frame_length != data.len() {
             return Err(NativeError::Protocol(
                 "audio frame length differs from its ADTS header".to_owned(),
             ));
+        }
+        let block_samples = AAC_FRAME_SAMPLES * u64::from(adts.raw_data_blocks);
+        if adts.frame_length <= adts.header_length {
+            samples += block_samples;
+            continue;
         }
         let since = (samples * 1000)
             .checked_div(u64::from(adts.sampling_frequency()))
@@ -706,7 +736,7 @@ fn read_audio(packet: &Bytes, owner_uid: u32) -> Result<Vec<AudioFrame>, NativeE
             header: adts,
             data: packet.slice_ref(data),
         });
-        samples += 1024 * u64::from(adts.raw_data_blocks);
+        samples += block_samples;
     }
     Ok(frames)
 }
@@ -810,6 +840,7 @@ pub(super) mod tests {
                 VideoFrame {
                     codec: VideoCodec::Hevc,
                     keyframe: true,
+                    switched: false,
                     pts: 1085,
                     dts: 1000,
                     data: Bytes::from_static(b"\0\0\0\x01\x26\x01keyframe"),
@@ -817,6 +848,7 @@ pub(super) mod tests {
                 VideoFrame {
                     codec: VideoCodec::Hevc,
                     keyframe: false,
+                    switched: false,
                     pts: 1170,
                     dts: 1084,
                     data: Bytes::from_static(b"\0\0\x01\x02\x01first, second fragment"),
@@ -835,10 +867,10 @@ pub(super) mod tests {
                 packet(HEVC_P[2], b""),
             ]
         };
-        let output = |frames: Vec<VideoFrame>| -> Vec<(VideoCodec, bool, u32)> {
+        let output = |frames: Vec<VideoFrame>| -> Vec<(VideoCodec, bool, bool, u32)> {
             frames
                 .into_iter()
-                .map(|frame| (frame.codec, frame.keyframe, frame.dts))
+                .map(|frame| (frame.codec, frame.keyframe, frame.switched, frame.dts))
                 .collect()
         };
 
@@ -847,8 +879,8 @@ pub(super) mod tests {
         assert_eq!(
             output(push(&mut depacketizer, packets)),
             [
-                (VideoCodec::Hevc, true, 1000),
-                (VideoCodec::Hevc, false, 1084)
+                (VideoCodec::Hevc, true, false, 1000),
+                (VideoCodec::Hevc, false, false, 1084)
             ]
         );
 
@@ -859,7 +891,7 @@ pub(super) mod tests {
         ];
         assert_eq!(
             output(push(&mut depacketizer, switch)),
-            [(VideoCodec::H264, true, 2000)]
+            [(VideoCodec::H264, true, true, 2000)]
         );
 
         // A late frame of the old substream does not switch back, and
@@ -908,20 +940,20 @@ pub(super) mod tests {
             .map(|pkt| numbered(pkt, number))
             .to_vec()
         };
-        let output = |frames: Vec<VideoFrame>| -> Vec<(VideoCodec, u32)> {
+        let output = |frames: Vec<VideoFrame>| -> Vec<(VideoCodec, bool, u32)> {
             frames
                 .into_iter()
-                .map(|frame| (frame.codec, frame.dts))
+                .map(|frame| (frame.codec, frame.switched, frame.dts))
                 .collect()
         };
 
         assert_eq!(
             output(push(&mut depacketizer, hevc_key(1, 1_000))),
-            [(VideoCodec::Hevc, 1_000)]
+            [(VideoCodec::Hevc, false, 1_000)]
         );
         assert_eq!(
             output(push(&mut depacketizer, hevc_p(2, 1_040))),
-            [(VideoCodec::Hevc, 1_040)]
+            [(VideoCodec::Hevc, false, 1_040)]
         );
 
         // Concurrent secondary substream keyframes (both near the current DTS
@@ -929,12 +961,12 @@ pub(super) mod tests {
         assert_eq!(output(push(&mut depacketizer, h264_key(10, 1_060))), []);
         assert_eq!(
             output(push(&mut depacketizer, hevc_p(3, 1_080))),
-            [(VideoCodec::Hevc, 1_080)]
+            [(VideoCodec::Hevc, false, 1_080)]
         );
         assert_eq!(output(push(&mut depacketizer, h264_key(11, 31_000))), []);
         assert_eq!(
             output(push(&mut depacketizer, hevc_p(4, 1_120))),
-            [(VideoCodec::Hevc, 1_120)]
+            [(VideoCodec::Hevc, false, 1_120)]
         );
 
         // Once HEVC stops, a seamless H.264 handoff starting 40 ms later
@@ -944,9 +976,9 @@ pub(super) mod tests {
         assert_eq!(
             output(push(&mut depacketizer, h264_key(14, 2_160))),
             [
-                (VideoCodec::H264, 1_160),
-                (VideoCodec::H264, 1_660),
-                (VideoCodec::H264, 2_160),
+                (VideoCodec::H264, true, 1_160),
+                (VideoCodec::H264, false, 1_660),
+                (VideoCodec::H264, false, 2_160),
             ]
         );
     }
@@ -1027,5 +1059,28 @@ pub(super) mod tests {
         assert_eq!(times(&packets[0], OWNER), [2_350_351_725, 2_350_351_771]);
         assert_eq!(times(&packets[1], OWNER), [2_350_666_779, 2_350_666_825]);
         assert!(times(&packets[0], 0x0506_0708).is_empty());
+
+        // Empty (0-byte), 1-byte DTX, and header-only ADTS slots are skipped
+        // without dropping valid sibling frames or shifting their PTS offsets.
+        let slot = |payload: &[u8]| {
+            [
+                &[0x40][..],
+                &(0xfc00 | payload.len() as u16).to_le_bytes(),
+                payload,
+            ]
+            .concat()
+        };
+        let header = hex("c24740b90ad602006d85178c040302010d0c0b0a01062a6402008040");
+        // Header-only 7-byte ADTS frame (22.05 kHz, frame_length == 7).
+        let header_only_adts = b"\xff\xf1\x5c\x40\x00\xe0\xfc";
+        for dtx_payload in [&b""[..], &b"\x00"[..], &header_only_adts[..]] {
+            let mixed = Bytes::from([header.clone(), slot(dtx_payload), sample.clone()].concat());
+            let decoded = audio_frames(&mixed, OWNER).unwrap();
+            assert_eq!(decoded.len(), 1);
+            assert_eq!(decoded[0].pts, 2_350_351_771);
+            assert_eq!(decoded[0].data, adts);
+        }
+        let all_dtx = Bytes::from([header, slot(b""), slot(b"\x01")].concat());
+        assert!(audio_frames(&all_dtx, OWNER).unwrap().is_empty());
     }
 }

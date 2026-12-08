@@ -275,7 +275,14 @@ impl Recorder {
             self.session = None;
             match self.after_error(error) {
                 AfterError::Reconnect => sleep(RECONNECT_DELAY).await,
-                AfterError::End => self.done = true,
+                AfterError::End => {
+                    if self.started {
+                        let mut tail = Vec::new();
+                        self.muxer.finish(&mut tail);
+                        self.output.extend(tail);
+                    }
+                    self.done = true;
+                }
                 AfterError::Fail(error) => {
                     self.done = true;
                     return Some(Err(error));
@@ -388,7 +395,7 @@ impl Recorder {
             }
         }
         if let Startup::Audio(_) = session.startup
-            && self.muxer.audio_frames() > 0
+            && self.muxer.has_audio()
         {
             session.startup = Startup::Done;
         }

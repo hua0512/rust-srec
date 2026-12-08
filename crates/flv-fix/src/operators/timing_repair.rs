@@ -121,6 +121,10 @@ struct TimingState {
     /// Audio sample rate in Hz
     audio_rate: f64,
 
+    /// Whether `audio_rate` came from an authoritative AAC `AudioSpecificConfig`
+    /// sequence header in this segment; when true, `onMetaData` does not overwrite it.
+    audio_rate_from_config: bool,
+
     /// Expected interval between video frames in ms
     video_frame_interval: u32,
 
@@ -157,6 +161,7 @@ impl TimingState {
             last_video_timestamp_ms: None,
             frame_rate: config.default_frame_rate,
             audio_rate: config.default_audio_rate,
+            audio_rate_from_config: false,
             video_frame_interval,
             audio_sample_interval,
             correction_count: 0,
@@ -214,6 +219,7 @@ impl TimingState {
         self.frame_rate = config.default_frame_rate;
         self.video_frame_interval = Self::calculate_video_frame_interval(config.default_frame_rate);
         self.audio_rate = config.default_audio_rate;
+        self.audio_rate_from_config = false;
         self.audio_sample_interval =
             Self::calculate_audio_sample_interval(config.default_audio_rate);
         self.has_video = false;
@@ -258,6 +264,26 @@ impl TimingState {
         }
     }
 
+    fn update_audio_rate_from_metadata(&mut self, rate_hz: f64) {
+        if !self.audio_rate_from_config {
+            self.update_audio_rate(rate_hz);
+        }
+    }
+
+    /// Applies an authoritative sample rate parsed from an AAC sequence header.
+    /// Returns `true` when the active audio rate or provenance changed.
+    fn update_audio_rate_from_config(&mut self, rate_hz: f64) -> bool {
+        if !Self::is_valid_audio_rate(rate_hz) {
+            return false;
+        }
+        let changed =
+            !self.audio_rate_from_config || (self.audio_rate - rate_hz).abs() > f64::EPSILON;
+        self.audio_rate = rate_hz;
+        self.audio_sample_interval = Self::calculate_audio_sample_interval(rate_hz);
+        self.audio_rate_from_config = true;
+        changed
+    }
+
     fn amf_number(value: &Amf0Value<'_>) -> Option<f64> {
         value.as_number().or_else(|| value.as_str()?.parse().ok())
     }
@@ -289,7 +315,7 @@ impl TimingState {
         if let Some(value) = audio_rate_value
             && let Some(rate_hz) = Self::amf_number(value)
         {
-            self.update_audio_rate(rate_hz);
+            self.update_audio_rate_from_metadata(rate_hz);
         }
     }
 
@@ -482,7 +508,7 @@ impl TimingRepairOperator {
                         self.state.update_frame_rate(fps);
                     }
                     if let Some(rate_hz) = audio_rate_value {
-                        self.state.update_audio_rate(rate_hz);
+                        self.state.update_audio_rate_from_metadata(rate_hz);
                     }
 
                     debug!(
@@ -542,6 +568,22 @@ impl Processor<FlvData> for TimingRepairOperator {
                 // Decoder initialization is not a media sample. Repeated sequence
                 // headers use their track's current offset without changing the media clock.
                 if tag.is_audio_sequence_header() || tag.is_video_sequence_header() {
+                    if tag.is_audio_sequence_header() {
+                        if let Some(rate_hz) =
+                            tag.sequence_header().and_then(|hdr| hdr.aac_sample_rate())
+                        {
+                            if self.state.update_audio_rate_from_config(f64::from(rate_hz)) {
+                                debug!(
+                                    "{} TimingRepair: Updated audio interval from AAC sequence header: {}Hz ({}ms)",
+                                    self.context.name, rate_hz, self.state.audio_sample_interval
+                                );
+                            }
+                        } else if tag.classification().codec != Some(flv::tag::CodecKind::Aac) {
+                            // Standalone switch to a non-AAC audio codec (e.g. Opus):
+                            // release the AAC-config lock so later metadata applies.
+                            self.state.audio_rate_from_config = false;
+                        }
+                    }
                     tag.timestamp_ms =
                         TimingState::apply_delta(tag.timestamp_ms, self.state.delta_for(&tag));
                     return output(FlvData::Tag(tag));
@@ -1180,5 +1222,93 @@ mod tests {
         assert_eq!(operator.state.discontinuity_count, 0);
         assert_eq!(operator.state.rebound_count, 0);
         assert_eq!(video_ts, vec![0, 1000, 2112]);
+    }
+
+    #[test]
+    fn aac_sequence_header_updates_audio_interval_and_overrides_metadata() {
+        use std::borrow::Cow;
+
+        let context = StreamerContext::arc_new(CancellationToken::new());
+        let mut operator = TimingRepairOperator::new(
+            Arc::clone(&context),
+            TimingRepairConfig {
+                strategy: RepairStrategy::Strict,
+                ..Default::default()
+            },
+        );
+
+        let metadata_44k = || {
+            let mut buf = Vec::new();
+            amf0::Amf0Encoder::encode_string(&mut buf, "onMetaData").unwrap();
+            amf0::Amf0Encoder::encode(
+                &mut buf,
+                &Amf0Value::Object(Cow::Owned(vec![(
+                    Cow::Borrowed("audiosamplerate"),
+                    Amf0Value::Number(44_100.0),
+                )])),
+            )
+            .unwrap();
+            FlvData::Tag(FlvTag::new(
+                0,
+                0,
+                FlvTagType::ScriptData,
+                false,
+                bytes::Bytes::from(buf),
+            ))
+        };
+
+        // 1. Legacy AAC-LC 22.05 kHz mono sequence header sets interval to 46 ms
+        //    and cannot be overwritten by a subsequent 44.1 kHz onMetaData tag.
+        let legacy_22k = FlvData::Tag(FlvTag::new(
+            0,
+            0,
+            FlvTagType::Audio,
+            false,
+            bytes::Bytes::from_static(&[0xaf, 0x00, 0x13, 0x88]),
+        ));
+        for item in [create_test_header(), legacy_22k, metadata_44k()] {
+            operator.process(&context, item, &mut |_| Ok(())).unwrap();
+        }
+        assert_eq!(operator.state.audio_sample_interval, 46);
+
+        // 2. Enhanced RTMP mp4a 48 kHz sequence header updates interval to 21 ms.
+        let enhanced_48k = FlvData::Tag(FlvTag::new(
+            0,
+            0,
+            FlvTagType::Audio,
+            false,
+            bytes::Bytes::from_static(&[0x90, b'm', b'p', b'4', b'a', 0x11, 0x90]),
+        ));
+        operator
+            .process(&context, enhanced_48k, &mut |_| Ok(()))
+            .unwrap();
+        assert_eq!(operator.state.audio_sample_interval, 21);
+
+        // 3. A standalone non-AAC audio sequence header (Opus) releases the
+        //    AAC-config lock so subsequent metadata can update the rate again.
+        let enhanced_opus = FlvData::Tag(FlvTag::new(
+            0,
+            0,
+            FlvTagType::Audio,
+            false,
+            bytes::Bytes::from_static(&[0x90, b'O', b'p', b'u', b's', 0x00]),
+        ));
+        for item in [enhanced_opus, metadata_44k()] {
+            operator.process(&context, item, &mut |_| Ok(())).unwrap();
+        }
+        assert_eq!(operator.state.audio_sample_interval, 23);
+
+        // 4. A new FLV header also resets the config lock.
+        let legacy_22k_again = FlvData::Tag(FlvTag::new(
+            0,
+            0,
+            FlvTagType::Audio,
+            false,
+            bytes::Bytes::from_static(&[0xaf, 0x00, 0x13, 0x88]),
+        ));
+        for item in [legacy_22k_again, create_test_header(), metadata_44k()] {
+            operator.process(&context, item, &mut |_| Ok(())).unwrap();
+        }
+        assert_eq!(operator.state.audio_sample_interval, 23);
     }
 }
