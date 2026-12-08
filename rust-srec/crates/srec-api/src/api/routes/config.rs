@@ -560,15 +560,16 @@ pub async fn get_bigo_notifications(
     Json(state.bigo_notifications.status())
 }
 
-/// Makes Bigo's live-notification listener try to connect now if it is
-/// waiting between attempts. A connected or connecting listener is left as it
-/// is.
+/// Restarts Bigo's live-notification listener immediately, tearing down any
+/// active or in-progress connection, clearing missed-notification fallback
+/// state, and re-confirming subscriptions. Ignored when notifications are
+/// disabled, lack a usable account, or are within the restart cooldown.
 #[utoipa::path(
     post,
     path = "/api/config/platforms/bigo/notifications/reconnect",
     tag = "config",
     responses(
-        (status = 204, description = "A waiting listener tries to connect now")
+        (status = 204, description = "Bigo live-notification listener restart requested")
     ),
     security(("bearer_auth" = []))
 )]

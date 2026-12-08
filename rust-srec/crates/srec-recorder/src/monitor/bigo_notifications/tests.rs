@@ -450,6 +450,7 @@ fn only_an_outage_past_the_grace_period_alerts_once_and_reports_its_end() {
         missed_pushes: 0,
         last_missed_at: None,
         outage: None,
+        last_restart: None,
     };
     listener.down(start);
     assert!(!listener.take_alert(start + DOWN_ALERT_AFTER - Duration::from_secs(1)));
@@ -660,4 +661,62 @@ fn avatar_pairing_bigo_id_matching_and_metadata_updates() {
         seconds(50),
     );
     assert_eq!(due(&mut rule, seconds(50) + PAIR_WINDOW), ["a", "b", "c"]);
+}
+
+#[test]
+fn manual_restart_clears_missed_state_and_subscriptions_with_cooldown() {
+    let start = Instant::now();
+    let notifications = BigoNotifications::default();
+    let mut restart_rx = notifications.restart.subscribe();
+
+    // Ignored while disabled or without a usable account, without consuming cooldown.
+    assert!(!notifications.reconnect_at(start));
+    notifications.set_listener(ListenerState::Error, Some(PollingReason::NoAccount), None);
+    assert!(!notifications.reconnect_at(start));
+    notifications.set_listener(
+        ListenerState::Error,
+        Some(PollingReason::AccountUnusable),
+        None,
+    );
+    assert!(!notifications.reconnect_at(start));
+    assert!(!restart_rx.has_changed().unwrap());
+
+    // Connected with notifications_not_arriving tripped and subscriptions cached.
+    notifications.set_listener(ListenerState::Connected, None, None);
+    {
+        let mut rule = notifications.rule.lock();
+        *rule = subscribed(start);
+        missed(&mut rule, "a", start + Duration::from_secs(10));
+        missed(&mut rule, "b", start + Duration::from_secs(20));
+        missed(&mut rule, "a", start + Duration::from_secs(30));
+        assert!(rule.not_arriving());
+    }
+    assert_eq!(
+        notifications.status().reason,
+        Some(PollingReason::NotificationsNotArriving)
+    );
+
+    // Manual restart resets missed state, clears cached subscriptions, and signals listeners.
+    let restart_at = start + Duration::from_secs(40);
+    assert!(notifications.reconnect_at(restart_at));
+    assert!(restart_rx.has_changed().unwrap());
+    let generation = *restart_rx.borrow_and_update();
+    assert_eq!(generation, 1);
+    assert_eq!(notifications.status().reason, None);
+    {
+        let mut rule = notifications.rule.lock();
+        assert!(!rule.not_arriving());
+        let mut resubs = Vec::new();
+        while let Some(uid) = rule.next_subscription() {
+            resubs.push(uid);
+        }
+        resubs.sort();
+        assert_eq!(resubs, [1, 2]);
+    }
+
+    // Repeated requests during cooldown are ignored; accepted once cooldown passes.
+    assert!(!notifications.reconnect_at(restart_at + RESTART_COOLDOWN - Duration::from_secs(1)));
+    assert!(!restart_rx.has_changed().unwrap());
+    assert!(notifications.reconnect_at(restart_at + RESTART_COOLDOWN));
+    assert_eq!(*restart_rx.borrow_and_update(), 2);
 }

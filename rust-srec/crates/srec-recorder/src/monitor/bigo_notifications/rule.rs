@@ -149,6 +149,14 @@ impl Rule {
         self.subscriptions.clear();
     }
 
+    /// Resets missed-push fallback state and cached subscriptions for a
+    /// manual listener restart so the next connection starts cleanly and
+    /// re-confirms every enabled streamer's subscription.
+    pub(super) fn manual_restart(&mut self) {
+        self.clear_missed();
+        self.subscriptions.clear();
+    }
+
     pub(super) fn answers_offline(&self, streamer_id: &str, now: Instant) -> bool {
         if self.not_arriving()
             || self

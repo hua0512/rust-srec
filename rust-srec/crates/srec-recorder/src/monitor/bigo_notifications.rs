@@ -118,6 +118,10 @@ const SUBSCRIBE_INTERVAL: Duration = Duration::from_millis(200);
 /// on to the next streamer.
 const SUBSCRIBE_TIMEOUT: Duration = Duration::from_secs(15);
 
+/// Minimum gap between accepted manual restart requests so repeated clicks do
+/// not hammer BIGO's login endpoints.
+const RESTART_COOLDOWN: Duration = Duration::from_secs(5);
+
 /// Metadata saves publish no event, so the streamer set is also re-read on
 /// this period to pick up newly learned uids.
 const RECONCILE_INTERVAL: Duration = Duration::from_secs(30);
@@ -267,6 +271,8 @@ struct ListenerStatus {
     /// Set while the settings name an account and the listener is not
     /// connected.
     outage: Option<Outage>,
+    /// When the last manual restart request was accepted, for throttling.
+    last_restart: Option<Instant>,
 }
 
 /// A stretch of time an account's listener spends disconnected.
@@ -403,9 +409,9 @@ pub struct BigoNotifications {
     schedule: Notify,
     /// New uids to subscribe.
     subscriptions: Notify,
-    /// A manual request to stop waiting between connection attempts. Only a
-    /// listener waiting at that moment hears it.
-    reconnect: Notify,
+    /// Generation bumped by manual restart requests so active, connecting, or
+    /// waiting sessions restart without losing a wakeup.
+    restart: watch::Sender<u64>,
     /// The status may have changed.
     status_changed: Notify,
     /// Bumped when the status changed, at most every
@@ -427,11 +433,12 @@ impl Default for BigoNotifications {
                 missed_pushes: 0,
                 last_missed_at: None,
                 outage: None,
+                last_restart: None,
             }),
             active_session: Mutex::new(None),
             schedule: Notify::new(),
             subscriptions: Notify::new(),
-            reconnect: Notify::new(),
+            restart: watch::Sender::new(0),
             status_changed: Notify::new(),
             changes: watch::Sender::new(0),
             alerts: OnceLock::new(),
@@ -616,11 +623,49 @@ impl BigoNotifications {
         self.status_changed.notify_one();
     }
 
-    /// Makes a listener that waits between connection attempts try again
-    /// now, with the backoff reset. A connected or connecting one is left as
-    /// it is.
+    /// Restarts the listener immediately: tears down any active or in-progress
+    /// connection, clears missed-notification fallback state and cached
+    /// subscriptions, and wakes a waiting listener with backoff reset.
+    ///
+    /// Ignored when notifications are disabled or lack a usable account, or
+    /// within the restart cooldown of the previous manual restart.
     pub fn reconnect(&self) {
-        self.reconnect.notify_waiters();
+        self.reconnect_at(Instant::now());
+    }
+
+    fn reconnect_at(&self, now: Instant) -> bool {
+        {
+            let mut listener = self.listener.lock();
+            if listener.state == ListenerState::Disabled
+                || matches!(
+                    listener.reason,
+                    Some(
+                        PollingReason::NotificationsOff
+                            | PollingReason::NoAccount
+                            | PollingReason::AccountUnusable
+                    )
+                )
+            {
+                return false;
+            }
+            if listener
+                .last_restart
+                .is_some_and(|last| now.saturating_duration_since(last) < RESTART_COOLDOWN)
+            {
+                debug!(
+                    cooldown = ?RESTART_COOLDOWN,
+                    "Ignoring manual Bigo notification restart during cooldown"
+                );
+                return false;
+            }
+            listener.last_restart = Some(now);
+        }
+        info!("Manual restart of Bigo live-notification listener requested");
+        self.rule.lock().manual_restart();
+        self.restart
+            .send_modify(|generation| *generation = generation.wrapping_add(1));
+        self.status_changed.notify_one();
+        true
     }
 
     /// Wakes when [`Self::status`] may have changed.
@@ -869,6 +914,7 @@ impl BigoNotifications {
         let mut backoff = FIRST_BACKOFF;
         let mut last_refresh = None;
         let mut account = None;
+        let mut restart = self.restart.subscribe();
         loop {
             let current = settings.borrow_and_update().clone();
             // Whether pushes arrive is a property of the account, so only
@@ -927,7 +973,7 @@ impl BigoNotifications {
                     };
                     let ended = tokio::select! {
                         () = cancel.cancelled() => return,
-                        ended = self.session(&deps, &mut session, &mut settings) => ended,
+                        ended = self.session(&deps, &mut session, &mut settings, &mut restart) => ended,
                     };
                     self.rule.lock().disconnected();
                     // The outage starts when the connection is lost, not
@@ -936,6 +982,14 @@ impl BigoNotifications {
                     let lived = session.connected_at.map(|at| at.elapsed());
                     match ended {
                         Ended::SettingsChanged => {
+                            let _ = restart.borrow_and_update();
+                            backoff = FIRST_BACKOFF;
+                            continue;
+                        }
+                        Ended::ManualRestart => {
+                            // Clear any subscription confirmation that may have
+                            // arrived while the previous session was winding down.
+                            self.rule.lock().manual_restart();
                             backoff = FIRST_BACKOFF;
                             continue;
                         }
@@ -990,8 +1044,14 @@ impl BigoNotifications {
             };
             tokio::select! {
                 () = cancel.cancelled() => return,
-                () = settings_changed(&mut settings) => backoff = FIRST_BACKOFF,
-                () = self.reconnect.notified() => backoff = FIRST_BACKOFF,
+                () = watch_changed(&mut settings) => {
+                    let _ = restart.borrow_and_update();
+                    backoff = FIRST_BACKOFF;
+                }
+                () = watch_changed(&mut restart) => {
+                    self.rule.lock().manual_restart();
+                    backoff = FIRST_BACKOFF;
+                }
                 () = tokio::time::sleep(retry.unwrap_or_default()), if retry.is_some() => {}
             }
         }
@@ -1004,6 +1064,7 @@ impl BigoNotifications {
         deps: &BigoNotificationDeps,
         session: &mut Session<'_>,
         settings: &mut watch::Receiver<Settings>,
+        restart: &mut watch::Receiver<u64>,
     ) -> Ended {
         let profile_id = session.profile_id;
         let connect = async {
@@ -1042,7 +1103,8 @@ impl BigoNotifications {
         };
         let (mut listener, account_uid, session_proxy) = tokio::select! {
             biased;
-            () = settings_changed(settings) => return Ended::SettingsChanged,
+            () = watch_changed(settings) => return Ended::SettingsChanged,
+            () = watch_changed(restart) => return Ended::ManualRestart,
             listener = connect => match listener {
                 Ok(connected) => connected,
                 Err(ended) => return ended,
@@ -1067,7 +1129,8 @@ impl BigoNotifications {
             let in_flight_deadline = in_flight.map(|(_, at)| at + SUBSCRIBE_TIMEOUT);
             tokio::select! {
                 biased;
-                () = settings_changed(settings) => return Ended::SettingsChanged,
+                () = watch_changed(settings) => return Ended::SettingsChanged,
+                () = watch_changed(restart) => return Ended::ManualRestart,
                 () = sleep_until(stable_at), if !stable => {
                     stable = true;
                     self.end_outage(true);
@@ -1209,6 +1272,7 @@ struct Session<'a> {
 /// Why a connection ended.
 enum Ended {
     SettingsChanged,
+    ManualRestart,
     /// BIGO sees the account as signed out, and the account is marked as
     /// needing a new login; waits for a settings change.
     NeedsLogin,
@@ -1268,10 +1332,10 @@ fn native_route(route: &ResolvedRoute) -> Result<Route, Ended> {
     Ok(Route::new(client, proxy))
 }
 
-/// Waits for a new settings value. Never returns once the housekeeping task
-/// that sends them has stopped, which only happens on shutdown.
-async fn settings_changed(settings: &mut watch::Receiver<Settings>) {
-    if settings.changed().await.is_err() {
+/// Waits for a `watch::Receiver` update. Never returns once the sender is
+/// dropped (which only happens on shutdown).
+async fn watch_changed<T>(rx: &mut watch::Receiver<T>) {
+    if rx.changed().await.is_err() {
         std::future::pending::<()>().await;
     }
 }

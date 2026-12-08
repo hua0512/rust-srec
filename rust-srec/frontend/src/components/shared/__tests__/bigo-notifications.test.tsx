@@ -1,8 +1,11 @@
-import { screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BigoNotificationStatus } from '@/api/schemas/platform-configs';
-import { getBigoNotificationStatus } from '@/server/functions';
+import {
+  getBigoNotificationStatus,
+  reconnectBigoNotifications,
+} from '@/server/functions';
 import { bigoNotificationStatusQueryOptions } from '@/api/platform-configs';
 import { newQueryClient, renderWithProviders } from '@/test/render';
 import {
@@ -17,6 +20,7 @@ vi.mock('@tanstack/react-router', async () => ({
 vi.mock('@/server/functions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/server/functions')>()),
   getBigoNotificationStatus: vi.fn(),
+  reconnectBigoNotifications: vi.fn(),
 }));
 
 const BIGO_URL = 'https://www.bigo.tv/100000001';
@@ -103,6 +107,9 @@ describe('BigoPollingNotice', () => {
 });
 
 describe('BigoNotificationsAlert', () => {
+  beforeEach(() => vi.mocked(reconnectBigoNotifications).mockReset());
+  afterEach(() => vi.useRealTimers());
+
   function renderAlert(status: BigoNotificationStatus) {
     const client = newQueryClient();
     client.setQueryData(bigoNotificationStatusQueryOptions.queryKey, status);
@@ -125,6 +132,9 @@ describe('BigoNotificationsAlert', () => {
       screen.getByText('BIGO is not sending live notifications'),
     ).toBeInTheDocument();
     expect(
+      screen.getByRole('button', { name: 'Restart listener' }),
+    ).toBeEnabled();
+    expect(
       screen.getByRole('link', { name: 'Open the Bigo settings' }),
     ).toHaveAttribute('href', '/config/platforms/platform-bigo');
     notArriving.unmount();
@@ -137,5 +147,35 @@ describe('BigoNotificationsAlert', () => {
     expect(
       screen.getByText('Bigo live notifications are disconnected'),
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reconnect now' })).toBeEnabled();
+  });
+
+  it('disables the restart button during the post-restart cooldown', async () => {
+    vi.useFakeTimers();
+    const status = {
+      ...listener('connected'),
+      reason: 'notifications_not_arriving' as const,
+    };
+    vi.mocked(getBigoNotificationStatus).mockResolvedValue(status);
+    vi.mocked(reconnectBigoNotifications).mockResolvedValue(undefined);
+    renderAlert(status);
+
+    const button = screen.getByRole('button', { name: 'Restart listener' });
+    await act(async () => {
+      fireEvent.click(button);
+      await Promise.resolve();
+    });
+    expect(reconnectBigoNotifications).toHaveBeenCalledTimes(1);
+    expect(button).toBeDisabled();
+
+    act(() => {
+      vi.advanceTimersByTime(4_999);
+    });
+    expect(button).toBeDisabled();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(button).toBeEnabled();
   });
 });

@@ -1,8 +1,12 @@
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Trans } from '@lingui/react/macro';
-import { AlertTriangle, BellOff } from 'lucide-react';
+import { msg } from '@lingui/core/macro';
+import { useLingui } from '@lingui/react';
+import { AlertTriangle, BellOff, RefreshCw } from 'lucide-react';
+import { toast } from 'sonner';
 
 import { bigoNotificationStatusQueryOptions } from '@/api/platform-configs';
 import type {
@@ -10,7 +14,95 @@ import type {
   BigoStreamerReason,
 } from '@/api/schemas/platform-configs';
 import { Callout } from '@/components/shared/callout';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { getPlatformFromUrl } from '@/lib/platform';
+import { reconnectBigoNotifications } from '@/server/functions';
+
+const RESTART_COOLDOWN_MS = 5_000;
+
+/** Whether the listener has a configured account and can be manually restarted or reconnected. */
+function canRestartBigoListener(status: BigoNotificationStatus): boolean {
+  if (status.state === 'connected' || status.state === 'connecting') {
+    return true;
+  }
+  return (
+    status.state === 'error' &&
+    (status.reason === 'disconnected' || status.reason === 'signed_out')
+  );
+}
+
+/** Button that triggers a manual restart/reconnect of Bigo's live-notification listener. */
+export function BigoListenerRestartButton({
+  status,
+}: {
+  status: BigoNotificationStatus;
+}) {
+  const { i18n } = useLingui();
+  const queryClient = useQueryClient();
+  const [coolingDown, setCoolingDown] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isReconnect = status.state === 'error';
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  const mutation = useMutation({
+    mutationFn: () => reconnectBigoNotifications(),
+    onSuccess: () => {
+      setCoolingDown(true);
+      if (timerRef.current !== null) {
+        clearTimeout(timerRef.current);
+      }
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        setCoolingDown(false);
+      }, RESTART_COOLDOWN_MS);
+      void queryClient.invalidateQueries({
+        queryKey: bigoNotificationStatusQueryOptions.queryKey,
+      });
+    },
+    onError: () =>
+      toast.error(
+        i18n._(
+          isReconnect
+            ? msg`Failed to reconnect`
+            : msg`Failed to restart listener`,
+        ),
+      ),
+  });
+
+  if (!canRestartBigoListener(status)) {
+    return null;
+  }
+
+  const spinning = mutation.isPending || status.state === 'connecting';
+
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={mutation.isPending || coolingDown}
+      onClick={() => mutation.mutate()}
+    >
+      <RefreshCw
+        className={cn('mr-1.5 h-3.5 w-3.5', spinning && 'animate-spin')}
+        aria-hidden="true"
+      />
+      {isReconnect ? (
+        <Trans>Reconnect now</Trans>
+      ) : (
+        <Trans>Restart listener</Trans>
+      )}
+    </Button>
+  );
+}
 
 /** Why Bigo live notifications are not used, for the listener or one streamer. */
 export function bigoReasonLabel(reason: BigoStreamerReason): ReactNode {
@@ -159,6 +251,7 @@ export function BigoNotificationsAlert({
   const notArriving = status.reason === 'notifications_not_arriving';
   if (!notArriving && !status.down_since) return null;
   const platformId = status.platform_id;
+  const showRestart = canRestartBigoListener(status);
   return (
     <div className={className}>
       <Callout
@@ -173,14 +266,19 @@ export function BigoNotificationsAlert({
           )
         }
         action={
-          platformId && (
-            <Link
-              to="/config/platforms/$platformId"
-              params={{ platformId }}
-              className="font-medium underline underline-offset-2"
-            >
-              <Trans>Open the Bigo settings</Trans>
-            </Link>
+          (showRestart || platformId) && (
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <BigoListenerRestartButton status={status} />
+              {platformId && (
+                <Link
+                  to="/config/platforms/$platformId"
+                  params={{ platformId }}
+                  className="font-medium underline underline-offset-2"
+                >
+                  <Trans>Open the Bigo settings</Trans>
+                </Link>
+              )}
+            </div>
           )
         }
       >

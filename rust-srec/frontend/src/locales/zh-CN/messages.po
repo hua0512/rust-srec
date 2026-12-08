@@ -551,7 +551,7 @@ msgstr "剩余 {free}"
 msgid "{inheritedFrom} — open to edit"
 msgstr "{inheritedFrom} — 点击前往编辑"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:266
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:264
 msgid "{label} (disabled)"
 msgstr "{label}（已禁用）"
 
@@ -673,7 +673,7 @@ msgstr "{sessions, plural, other {请等待使用它的 # 个进行中的录制�
 msgid "{site} already belongs to the account {label}. A site can belong to one account only."
 msgstr "{site} 已属于账号 {label}。一个网站只能属于一个账号。"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:369
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:360
 msgid "{subscribed} of {total}"
 msgstr "{subscribed} / {total}"
 
@@ -1179,7 +1179,7 @@ msgstr "添加 <0>{trimmed}</0>"
 msgid "Add a module above or apply a preset to configure log levels."
 msgstr "在上方添加模块，或应用预设来配置日志级别。"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:279
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:277
 msgid "Add a signed-in BIGO account on the Network tab first."
 msgstr "请先在“网络”选项卡中添加一个已登录的 BIGO 账号。"
 
@@ -2428,7 +2428,7 @@ msgstr "基础后处理：将 FLV 重封装为 MP4，并生成缩略图预览。
 msgid "Basic settings for the streamer."
 msgstr "主播的基础设置。"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:141
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:139
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:156
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:178
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:393
@@ -2439,7 +2439,7 @@ msgstr "主播的基础设置。"
 msgid "Batch Detection"
 msgstr "批量检测"
 
-#: src/components/shared/bigo-notifications.tsx:35
+#: src/components/shared/bigo-notifications.tsx:127
 msgid "Batch Detection is off for this streamer"
 msgstr "此主播已关闭批量检测"
 
@@ -2479,15 +2479,15 @@ msgstr "最佳"
 msgid "Best quality"
 msgstr "最佳质量"
 
-#: src/components/shared/bigo-notifications.tsx:170
+#: src/components/shared/bigo-notifications.tsx:263
 msgid "BIGO is not sending live notifications"
 msgstr "BIGO 没有发送开播通知"
 
-#: src/components/shared/bigo-notifications.tsx:50
+#: src/components/shared/bigo-notifications.tsx:142
 msgid "BIGO is not sending live notifications; polled until one arrives"
 msgstr "BIGO 没有发送开播通知；收到通知前改为轮询"
 
-#: src/components/shared/bigo-notifications.tsx:172
+#: src/components/shared/bigo-notifications.tsx:265
 msgid "Bigo live notifications are disconnected"
 msgstr "Bigo 开播通知已断开"
 
@@ -2503,15 +2503,15 @@ msgstr "Bigo 开播通知失效"
 msgid "Bigo live notifications restored"
 msgstr "Bigo 开播通知已恢复"
 
-#: src/components/shared/bigo-notifications.tsx:47
+#: src/components/shared/bigo-notifications.tsx:139
 msgid "BIGO refused to follow the streamer"
 msgstr "BIGO 拒绝关注该主播"
 
-#: src/components/shared/bigo-notifications.tsx:72
+#: src/components/shared/bigo-notifications.tsx:164
 msgid "Bigo streamers are checked by polling, which is inconsistent: stream starts are noticed late, and short streams can be missed."
 msgstr "Bigo 主播通过轮询检查，结果并不可靠：开播会较晚才被发现，短时直播可能被漏掉。"
 
-#: src/components/shared/bigo-notifications.tsx:188
+#: src/components/shared/bigo-notifications.tsx:286
 msgid "Bigo streamers are polled until a notification arrives, so stream starts are noticed late. Check that the notification account is not signed in to the BIGO app and that live notifications are on in its BIGO settings."
 msgstr "收到开播通知之前，Bigo 主播改为轮询检测，开播会较晚才被发现。请确认通知账号没有同时登录 BIGO App，并且其 BIGO 设置中已打开开播通知。"
 
@@ -3078,7 +3078,7 @@ msgstr "复制后检查大小"
 msgid "Check that it reaches"
 msgstr "检查能否访问"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:358
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:349
 msgid "Check that the notification account is not signed in to the BIGO app and that live notifications are on in its BIGO settings."
 msgstr "请确认通知账号没有同时登录 BIGO App，并且其 BIGO 设置中已打开开播通知。"
 
@@ -3798,7 +3798,7 @@ msgstr "连接已有备份"
 msgid "Connected"
 msgstr "已连接"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:304
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:302
 msgctxt "bigo notifications"
 msgid "Connected"
 msgstr "已连接"
@@ -3807,7 +3807,7 @@ msgstr "已连接"
 msgid "Connecting"
 msgstr "连接中"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:302
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:300
 msgctxt "bigo notifications"
 msgid "Connecting"
 msgstr "连接中"
@@ -4839,7 +4839,7 @@ msgstr "默认值为 1（无突发）。当服务方容忍短时突发流量时�
 msgid "Default password for password-protected rooms (can be overridden per-streamer with ?pwd= in the URL)."
 msgstr "密码锁房的默认密码（可在主播 URL 上用 ?pwd= 覆盖）。"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:123
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:121
 msgid "Default password for password-protected rooms. Can be overridden per streamer with ?pwd= in the URL."
 msgstr "密码锁房的默认密码。可在主播 URL 上用 ?pwd= 覆盖。"
 
@@ -7064,13 +7064,17 @@ msgstr "读取许可证文件失败"
 msgid "Failed to read recovery key file"
 msgstr "读取恢复码文件失败"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:328
+#: src/components/shared/bigo-notifications.tsx:74
 msgid "Failed to reconnect"
 msgstr "重新连接失败"
 
 #: src/components/config/license/license-panel.tsx:270
 msgid "Failed to remove license"
 msgstr "移除许可证失败"
+
+#: src/components/shared/bigo-notifications.tsx:75
+msgid "Failed to restart listener"
+msgstr "重启监听失败"
 
 #: src/components/config/desktop/backend-security-card.tsx:298
 msgid "Failed to restart Rust-Srec"
@@ -9097,7 +9101,7 @@ msgstr "最近检查"
 msgid "Last checked {0}"
 msgstr "上次检查：{0}"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:388
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:379
 msgid "Last error"
 msgstr "最后错误"
 
@@ -9365,20 +9369,20 @@ msgstr "直播边缘"
 msgid "Live Gap Strategy"
 msgstr "直播缺口策略"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:339
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:330
 #: src/components/streamers/card/monitoring-method-badge.tsx:84
 msgid "Live notifications"
 msgstr "开播通知"
 
-#: src/components/shared/bigo-notifications.tsx:55
+#: src/components/shared/bigo-notifications.tsx:147
 msgid "Live notifications are not available"
 msgstr "开播通知不可用"
 
-#: src/components/shared/bigo-notifications.tsx:19
+#: src/components/shared/bigo-notifications.tsx:111
 msgid "Live notifications are off"
 msgstr "开播通知已关闭"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:199
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:197
 msgid "Live notifications need a signed-in BIGO account. rust-srec signs this account in to BIGO's app service and makes it <0>follow every Bigo streamer you monitor (they can see it)</0>, with live alerts on. Turn on live notifications in that account's BIGO settings. Use a dedicated account: opening BIGO with the same account disconnects rust-srec, and the other way round."
 msgstr "开播通知需要一个已登录的 BIGO 账号。rust-srec 会用此账号登录 BIGO 的应用服务，并让它<0>关注你监控的每一位 Bigo 主播（对方能看到）</0>，同时打开开播提醒。请在该账号的 BIGO 设置中打开开播通知。请使用专用账号：用同一账号打开 BIGO 会让 rust-srec 断开连接，反之亦然。"
 
@@ -10753,7 +10757,7 @@ msgstr "未配置模块"
 msgid "No new media arrived in time, so no safe cut boundary was found. Recording continues."
 msgstr "未在时限内收到新的媒体数据，未找到安全分割点，录制仍在继续。"
 
-#: src/components/shared/bigo-notifications.tsx:21
+#: src/components/shared/bigo-notifications.tsx:113
 msgid "No notification account is chosen"
 msgstr "未选择通知账号"
 
@@ -11024,7 +11028,7 @@ msgctxt "no proxy login"
 msgid "None"
 msgstr "无"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:258
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:256
 msgctxt "notification account"
 msgid "None"
 msgstr "无"
@@ -11100,12 +11104,12 @@ msgstr "尚未检查"
 msgid "Not configured"
 msgstr "未配置"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:306
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:304
 msgctxt "bigo notifications"
 msgid "Not connected"
 msgstr "未连接"
 
-#: src/components/shared/bigo-notifications.tsx:31
+#: src/components/shared/bigo-notifications.tsx:123
 msgid "Not connected to BIGO"
 msgstr "未连接到 BIGO"
 
@@ -11204,7 +11208,7 @@ msgstr "不会移除本地文件"
 msgid "Nothing to review"
 msgstr "没有需要检查的设置"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:243
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:241
 msgid "Notification Account"
 msgstr "通知账号"
 
@@ -11319,7 +11323,7 @@ msgstr "NVENC HEVC 高质量"
 msgid "Off"
 msgstr "关"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:300
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:298
 msgctxt "bigo notifications"
 msgid "Off"
 msgstr "已关闭"
@@ -11333,11 +11337,11 @@ msgstr "关"
 msgid "Off Canvas"
 msgstr "侧滑"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:144
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:142
 msgid "Off polls these streamers even while BIGO live notifications are on in the Bigo platform settings."
 msgstr "选择“关”时，即使 Bigo 平台设置中已开启 BIGO 开播通知，这些主播仍会通过轮询检查。"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:78
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:76
 msgid "Off records only the website's stream for these streamers. On records the original stream even while it is off in the Bigo platform settings."
 msgstr "选择“关”时，这些主播只录制网页版直播流；选择“开”时，即使 Bigo 平台设置中已关闭，也会录制原始直播流。"
 
@@ -11553,7 +11557,7 @@ msgstr "前往编辑模板后处理"
 msgid "Open the authorization link and sign in with the Aliyun Drive app or web page."
 msgstr "打开授权链接，并使用阿里云盘 App 或网页版登录授权。"
 
-#: src/components/shared/bigo-notifications.tsx:182
+#: src/components/shared/bigo-notifications.tsx:278
 msgid "Open the Bigo settings"
 msgstr "打开 Bigo 设置"
 
@@ -12026,7 +12030,7 @@ msgstr "访问此服务器需要输入密码登录"
 msgid "Password sign-in needs a password of your own. After you set it, this session ends and Rust-Srec asks you to sign in with the new password."
 msgstr "启用密码登录前，需要先设置你自己的密码。设置后，当前会话会结束，Rust-Srec 会要求你用新密码登录。"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:119
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:117
 #: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:61
 #: src/components/config/platforms/tabs/specific-configs/twitcasting-config-fields.tsx:27
 msgid "Password..."
@@ -12857,7 +12861,7 @@ msgctxt "cloud-backup"
 msgid "Protected"
 msgstr "已加密保护"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:100
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:98
 #: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:38
 #: src/components/config/platforms/tabs/specific-configs/twitcasting-config-fields.tsx:25
 msgid "Protection Settings"
@@ -13199,7 +13203,7 @@ msgstr "配方库"
 msgid "Recommended"
 msgstr "推荐"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:404
+#: src/components/shared/bigo-notifications.tsx:99
 msgid "Reconnect now"
 msgstr "立即重新连接"
 
@@ -13225,7 +13229,7 @@ msgstr "录制弹幕"
 msgid "Record Separate Audio"
 msgstr "录制独立音频"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:75
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:73
 msgid "Record the original stream"
 msgstr "录制原始直播流"
 
@@ -13245,7 +13249,7 @@ msgstr "录制视频"
 msgid "Recorded"
 msgstr "录制完成"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:70
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:68
 #: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:77
 #: src/components/notifications/forms/telegram-preview.tsx:177
 #: src/components/streamers/config/streamer-recording-fields.tsx:49
@@ -13344,7 +13348,7 @@ msgstr "录制文件清理"
 msgid "Recordings Folder"
 msgstr "录制文件夹"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:84
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:82
 msgid "Records the broadcaster's own stream from BIGO's app servers, in its original quality (HEVC or H.264), without an account. The website's stream is recorded instead when this fails, for rooms with several hosts, and when a stream password is set (the platform's default applies to every streamer)."
 msgstr "从 BIGO 的 App 服务器录制主播推送的原始直播流，保持原画质（HEVC 或 H.264），无需账号。失败时、多人连麦的直播间以及设置了直播间密码时（平台的默认密码适用于所有主播），会改为录制网页版直播流。"
 
@@ -13867,6 +13871,10 @@ msgstr "资源限制"
 msgid "Resources"
 msgstr "资源"
 
+#: src/components/shared/bigo-notifications.tsx:101
+msgid "Restart listener"
+msgstr "重启监听"
+
 #: src/components/config/desktop/backend-security-card.tsx:395
 msgid "Restart now"
 msgstr "立即重启"
@@ -14186,7 +14194,7 @@ msgstr "支持 Rust 正则语法。"
 msgid "Rust-Srec"
 msgstr "Rust-Srec"
 
-#: src/components/shared/bigo-notifications.tsx:195
+#: src/components/shared/bigo-notifications.tsx:293
 msgid "rust-srec keeps trying to reconnect. Meanwhile Bigo streamers are polled, so stream starts are noticed late."
 msgstr "rust-srec 会继续尝试重新连接。在此期间 Bigo 主播改为轮询检测，开播会较晚才被发现。"
 
@@ -15068,8 +15076,8 @@ msgstr "设置新的录制工具配置"
 msgid "Set up live notifications"
 msgstr "设置开播通知"
 
-#: src/components/shared/bigo-notifications.tsx:82
-#: src/components/shared/bigo-notifications.tsx:85
+#: src/components/shared/bigo-notifications.tsx:174
+#: src/components/shared/bigo-notifications.tsx:177
 msgid "Set up live notifications."
 msgstr "设置开播通知。"
 
@@ -15605,11 +15613,11 @@ msgstr "已启动 {0} 个下载任务"
 msgid "Started {0} download(s), {1} failed"
 msgstr "已启动 {0} 个下载任务，{1} 个失败"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:381
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:372
 msgid "Starts BIGO did not notify: {missed}"
 msgstr "BIGO 未通知的开播：{missed}"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:377
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:368
 msgid "Starts BIGO did not notify: {missed}, the last {lastMissed}"
 msgstr "BIGO 未通知的开播：{missed}，最近一次在{lastMissed}"
 
@@ -15642,7 +15650,7 @@ msgstr "统计叠加层"
 msgid "Status"
 msgstr "状态"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:136
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:134
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:151
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:159
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:374
@@ -15802,7 +15810,7 @@ msgstr "开播"
 msgid "Stream parsed successfully"
 msgstr "流解析成功"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:110
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:108
 #: src/components/config/platforms/tabs/specific-configs/soop-config-fields.tsx:47
 #: src/components/config/platforms/tabs/specific-configs/twitcasting-config-fields.tsx:26
 msgid "Stream Password"
@@ -16007,7 +16015,7 @@ msgstr "流映射、标签与自定义参数"
 msgid "Style Presets"
 msgstr "快捷风格预设"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:366
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:357
 msgid "Subscribed streamers"
 msgstr "已订阅主播"
 
@@ -16351,7 +16359,7 @@ msgstr "当前录制使用的账号已无法使用。"
 msgid "The account the recording uses can no longer be used."
 msgstr "录制使用的账号已无法使用。"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:283
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:281
 msgid "The BIGO account that receives live notifications. Recording never signs in to BIGO's app service with it, but uses its cookies if it is also chosen on the Network tab."
 msgstr "接收开播通知的 BIGO 账号。录制从不使用它登录 BIGO 的应用服务，但如果在“网络”选项卡中也选择了它，录制会使用它的 Cookie。"
 
@@ -16423,11 +16431,11 @@ msgstr "上次刷新失败"
 msgid "The manifest's own update period applies when longer."
 msgstr "清单自身的更新周期更长时以其为准。"
 
-#: src/components/shared/bigo-notifications.tsx:24
+#: src/components/shared/bigo-notifications.tsx:116
 msgid "The notification account is missing, disabled or not a BIGO account"
 msgstr "通知账号不存在、已禁用或不是 BIGO 账号"
 
-#: src/components/shared/bigo-notifications.tsx:29
+#: src/components/shared/bigo-notifications.tsx:121
 msgid "The notification account needs a new login"
 msgstr "通知账号需要重新登录"
 
@@ -16507,15 +16515,15 @@ msgstr "无法刷新直播地址。请重试或检查源站凭据。"
 msgid "The stream's segments are not marked as independently playable, so no safe cut boundary was found. Recording continues."
 msgstr "直播流的分片未标记为可独立播放，未找到安全分割点，录制仍在继续。"
 
-#: src/components/shared/bigo-notifications.tsx:37
+#: src/components/shared/bigo-notifications.tsx:129
 msgid "The streamer is checked with Streamlink"
 msgstr "该主播通过 Streamlink 检查"
 
-#: src/components/shared/bigo-notifications.tsx:33
+#: src/components/shared/bigo-notifications.tsx:125
 msgid "The streamer is disabled"
 msgstr "该主播已禁用"
 
-#: src/components/shared/bigo-notifications.tsx:40
+#: src/components/shared/bigo-notifications.tsx:132
 msgid "The streamer's BIGO account is not known yet; its next check finds it"
 msgstr "尚不知道该主播的 BIGO 账号，下次检查时会获取"
 
@@ -17364,7 +17372,7 @@ msgstr "Unix 时间戳"
 msgid "Unknown"
 msgstr "未知"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:272
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:270
 #: src/components/credentials/account-selection-section.tsx:195
 #: src/components/credentials/account-selection-section.tsx:426
 #: src/components/credentials/credential-selection-editor.tsx:182
@@ -17718,7 +17726,7 @@ msgstr "请使用语言标签，例如 'en' 或 'pt-BR'"
 msgid "Use an http, https, socks5 or socks5h address."
 msgstr "请使用 http、https、socks5 或 socks5h 地址。"
 
-#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:149
+#: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:147
 msgid "Use BIGO live notifications instead of checking each streamer: stream starts are noticed within seconds. Needs a signed-in account (below)."
 msgstr "使用 BIGO 开播通知代替逐个检查主播：开播在几秒内即可发现。需要一个已登录的账号（见下方）。"
 
@@ -18137,7 +18145,7 @@ msgstr "正在等待空闲的上传工作线程。"
 msgid "Waiting for a safe cut..."
 msgstr "正在等待安全分割点…"
 
-#: src/components/shared/bigo-notifications.tsx:45
+#: src/components/shared/bigo-notifications.tsx:137
 msgid "Waiting for BIGO to confirm the follow"
 msgstr "等待 BIGO 确认关注"
 
