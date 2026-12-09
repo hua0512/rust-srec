@@ -29,6 +29,7 @@ use ::flv::{FlvData, FlvHeader, FlvTag, FlvTagType};
 use bytes::{BufMut, Bytes};
 use h264::{AVCDecoderConfigurationRecord, NALUnitType as AvcNal};
 use h265::{HEVCDecoderConfigurationRecord, NALUnitType as HevcNal};
+use tracing::debug;
 
 use super::NativeError;
 use super::depacketize::{AudioFrame, VideoCodec, VideoFrame};
@@ -43,6 +44,15 @@ const AUDIO_PACE_LEAD_MS: i32 = 100;
 /// A frame this many ms behind its track's previous one means the source
 /// clock was reset; anything closer is a repeat.
 const CLOCK_RESET_MS: i32 = 10_000;
+/// A forward jump larger than this (2 min) also means the source switched to
+/// another clock epoch (e.g. an alternate substream or encoder reset) rather
+/// than a reconnect pause, which is bounded by stream timeouts (~75 s).
+const FORWARD_CLOCK_RESET_MS: i32 = 120_000;
+/// Maximum plausible video composition time offset `pts - dts` (ms).
+/// H.264/HEVC DPB reordering is at most 16 frames (typically <= 200 ms on
+/// BIGO); anything outside `0..=MAX_COMPOSITION_TIME_MS` indicates a corrupt
+/// wire timestamp or encoder reconfigure glitch.
+const MAX_COMPOSITION_TIME_MS: i32 = 5_000;
 /// Maximum A/V distance (ms) for tie-breaker reset matching (`keyframe_needed`
 /// or crossing `pre_reset_audio`), preventing pre-reset frames during a 10–20 s
 /// backward reset from prematurely matching distant post-reset audio.
@@ -89,14 +99,19 @@ enum ResetSync {
     /// video did; `held_audio` buffers post-reset audio while pre-reset video
     /// keeps emitting.
     AwaitingVideo { pre_reset_audio: u32 },
-    /// Video jumped backward into a new clock before audio did; late pre-reset
-    /// audio is dropped until audio enters the new clock.
-    AwaitingAudio,
+    /// Video jumped into a new clock from `pre_reset_video` before audio did;
+    /// late pre-reset audio is dropped until audio enters the new clock (or
+    /// video returns to the original clock).
+    AwaitingAudio { pre_reset_video: u32 },
 }
 
 impl ResetSync {
     fn awaiting_video(self) -> bool {
         matches!(self, Self::AwaitingVideo { .. })
+    }
+
+    fn awaiting_audio(self) -> bool {
+        matches!(self, Self::AwaitingAudio { .. })
     }
 }
 
@@ -163,7 +178,7 @@ fn order(time: u32, last: Option<u32>) -> Order {
         return Order::Next;
     };
     match time.wrapping_sub(last) as i32 {
-        delta if delta < -CLOCK_RESET_MS => Order::Reset,
+        delta if !(-CLOCK_RESET_MS..=FORWARD_CLOCK_RESET_MS).contains(&delta) => Order::Reset,
         delta if delta <= 0 => Order::Repeat,
         _ => Order::Next,
     }
@@ -194,30 +209,24 @@ impl Muxer {
         frame: VideoFrame,
         out: &mut Vec<FlvData>,
     ) -> Result<(), NativeError> {
-        let mut reanchor_switch = false;
-        match order(frame.dts, self.last_video) {
-            Order::Reset => self.on_video_clock_reset(),
-            Order::Next | Order::Repeat if self.matches_post_reset_audio(frame.dts) => {
-                self.on_video_clock_reset();
-            }
-            Order::Next => {}
-            Order::Repeat if frame.switched && frame.keyframe => {
-                reanchor_switch = true;
-            }
-            Order::Repeat => return Ok(()),
-        }
-        if self.keyframe_needed && !frame.keyframe {
-            return Ok(());
-        }
         let nalus = annex_b_nalus(&frame.data);
         let parameter_sets = frame
             .keyframe
             .then(|| ParameterSets::find(frame.codec, &nalus))
             .flatten();
-        let format = parameter_sets
-            .as_ref()
-            .map(ParameterSets::format)
-            .transpose()?;
+        let format = match parameter_sets.as_ref().map(ParameterSets::format) {
+            Some(Ok(format)) => Some(format),
+            Some(Err(error)) => {
+                debug!(
+                    %error,
+                    codec = ?frame.codec,
+                    "video keyframe parameter sets unreadable; dropped"
+                );
+                self.keyframe_needed = true;
+                return Ok(());
+            }
+            None => None,
+        };
         let format_changed = format.is_some() && format != self.video_format;
         if self.video_format.as_ref().map(|format| format.codec) != Some(frame.codec)
             && !format_changed
@@ -225,12 +234,62 @@ impl Muxer {
             // Nothing describes this codec yet.
             return Ok(());
         }
+        let sequence_header = if format_changed && let Some(parameter_sets) = &parameter_sets {
+            match parameter_sets.sequence_header() {
+                Ok(body) => Some(body),
+                Err(error) => {
+                    debug!(
+                        %error,
+                        codec = ?frame.codec,
+                        "video sequence header unreadable; dropped"
+                    );
+                    self.keyframe_needed = true;
+                    return Ok(());
+                }
+            }
+        } else {
+            None
+        };
+
+        let (dts, composition_time) = self.sanitize_video_timing(frame.pts, frame.dts);
+        let mut reanchor_switch = false;
+        match order(dts, self.last_video) {
+            Order::Reset
+                if self.reset_sync == ResetSync::Synced
+                    && self.last_video.is_some_and(|prev| {
+                        dts.wrapping_sub(prev) as i32 > FORWARD_CLOCK_RESET_MS
+                    })
+                    && self.timeline.is_some_and(|t| t.tag_time(dts).is_some())
+                    && self.last_audio.is_some_and(|audio| {
+                        wrapping_distance(dts, audio) < CLOCK_RESET_MS as u32
+                    }) =>
+            {
+                // Video caught up to paced audio already advancing on this
+                // clock; stay on the active timeline so `held_audio` drains.
+            }
+            Order::Reset => self.on_video_clock_reset(),
+            Order::Next | Order::Repeat if self.matches_post_reset_audio(dts) => {
+                self.on_video_clock_reset();
+            }
+            Order::Next => {}
+            Order::Repeat if frame.switched && frame.keyframe => {
+                reanchor_switch = true;
+            }
+            Order::Repeat => {
+                // Dropping a repeated/overlapping keyframe or reference frame
+                // invalidates the rest of its GOP, so wait for the next keyframe.
+                self.keyframe_needed = true;
+                return Ok(());
+            }
+        }
+        if self.keyframe_needed && !frame.keyframe {
+            return Ok(());
+        }
 
         if reanchor_switch {
-            // Re-anchor only after validating parameter sets and format, and
-            // preserve `held_audio` / `last_audio`: audio paced during the
-            // switch confirmation window still belongs to this clock and is
-            // strictly ahead of `frame.dts`.
+            // Re-anchor while preserving `held_audio` / `last_audio`: audio
+            // paced during the switch confirmation window still belongs to this
+            // clock and is strictly ahead of `dts`.
             self.timeline = None;
             self.last_video = None;
         }
@@ -239,8 +298,15 @@ impl Muxer {
         let timeline = match self.timeline {
             Some(timeline) => timeline,
             None if frame.keyframe => {
+                if let ResetSync::AwaitingAudio { pre_reset_video } = self.reset_sync
+                    && Self::returned_to_audio_clock(dts, pre_reset_video, self.last_audio)
+                {
+                    // Keyframe anchored back on the clock audio never left
+                    // (e.g. after a stray off-clock frame or brief substream).
+                    self.reset_sync = ResetSync::Synced;
+                }
                 let timeline = Timeline {
-                    base: frame.dts,
+                    base: dts,
                     offset: self.last_tag_time.map_or(0, |time| time.wrapping_add(1)),
                 };
                 self.timeline = Some(timeline);
@@ -248,7 +314,7 @@ impl Muxer {
             }
             None => return Ok(()),
         };
-        let Some(time) = timeline.tag_time(frame.dts) else {
+        let Some(time) = timeline.tag_time(dts) else {
             return Ok(());
         };
 
@@ -258,18 +324,17 @@ impl Muxer {
             // Drain paced audio strictly before this video frame (and before any
             // new VideoSequenceHeader) so codec/resolution splits never leak
             // audio belonging to the new segment into the old one.
-            self.drain_held_audio(timeline, frame.dts, false, out);
+            self.drain_held_audio(timeline, dts, false, out);
         }
-        if format_changed && let Some(parameter_sets) = &parameter_sets {
-            out.push(video_tag(time, parameter_sets.sequence_header()?));
+        if let Some(sequence_header) = sequence_header {
+            out.push(video_tag(time, sequence_header));
             self.video_format = format;
         }
-        let composition_time = frame.pts.wrapping_sub(frame.dts) as i32;
         out.push(video_tag(
             time,
             coded_frame(frame.codec, frame.keyframe, composition_time, &nalus),
         ));
-        self.last_video = Some(frame.dts);
+        self.last_video = Some(dts);
         self.wrote(time);
         self.video_frames += 1;
         if frame.keyframe {
@@ -279,7 +344,7 @@ impl Muxer {
         if can_drain_audio {
             self.drain_held_audio(
                 timeline,
-                frame.dts.wrapping_add(AUDIO_PACE_LEAD_MS as u32),
+                dts.wrapping_add(AUDIO_PACE_LEAD_MS as u32),
                 true,
                 out,
             );
@@ -305,7 +370,7 @@ impl Muxer {
             return Err(NativeError::Unsupported("AAC frames of several blocks"));
         }
 
-        if self.reset_sync == ResetSync::AwaitingAudio {
+        if self.reset_sync.awaiting_audio() {
             if !self.matches_post_reset_video(frame.pts) {
                 return Ok(());
             }
@@ -319,7 +384,30 @@ impl Muxer {
                     let prev_audio = self.last_audio;
                     self.held_audio.clear();
                     self.last_audio = Some(frame.pts);
-                    if self.timeline.is_some()
+                    let on_active_timeline = self
+                        .timeline
+                        .is_some_and(|timeline| timeline.tag_time(frame.pts).is_some());
+                    if let ResetSync::AwaitingVideo { pre_reset_audio } = self.reset_sync
+                        && on_active_timeline
+                        && (1..=FORWARD_CLOCK_RESET_MS)
+                            .contains(&(frame.pts.wrapping_sub(pre_reset_audio) as i32))
+                    {
+                        // Audio returned to the pre-reset clock (e.g. after a
+                        // stray corrupt audio timestamp, possibly followed by a
+                        // mic mute) without video leaving.
+                        self.reset_sync = ResetSync::Synced;
+                    } else if self.reset_sync == ResetSync::Synced
+                        && on_active_timeline
+                        && prev_audio.is_some_and(|prev| {
+                            frame.pts.wrapping_sub(prev) as i32 > FORWARD_CLOCK_RESET_MS
+                        })
+                        && self.last_video.is_some_and(|video| {
+                            wrapping_distance(frame.pts, video) < CLOCK_RESET_MS as u32
+                        })
+                    {
+                        // Audio resumed on the active video clock after a long
+                        // silence; stay synced without forcing a video reset.
+                    } else if self.timeline.is_some()
                         && !self.reset_sync.awaiting_video()
                         && let Some(pre_reset_audio) = prev_audio
                     {
@@ -442,7 +530,54 @@ impl Muxer {
         }
     }
 
+    /// Returns `(dts, composition_time)` with `composition_time` guaranteed in
+    /// `0..=MAX_COMPOSITION_TIME_MS`.
+    ///
+    /// On encoder reconfigurations BIGO occasionally emits a frame whose `dts`
+    /// jumps to another epoch while `pts` stays on the active clock, yielding a
+    /// wildly negative `pts - dts` that would clamp to `-8_388_608 ms` and
+    /// corrupt both the timeline and downstream duration calculation. When
+    /// `pts` and `dts` disagree by more than [`MAX_COMPOSITION_TIME_MS`], keep
+    /// whichever timestamp stays near a live clock and zero the offset.
+    fn sanitize_video_timing(&self, pts: u32, dts: u32) -> (u32, i32) {
+        let raw_cts = pts.wrapping_sub(dts) as i32;
+        if (0..=MAX_COMPOSITION_TIME_MS).contains(&raw_cts) {
+            return (dts, raw_cts);
+        }
+        if raw_cts.unsigned_abs() > MAX_COMPOSITION_TIME_MS as u32 {
+            let repaired_dts = if !self.near_known_clock(dts) && self.near_known_clock(pts) {
+                pts
+            } else {
+                dts
+            };
+            debug!(
+                pts,
+                dts, raw_cts, repaired_dts, "video pts/dts mismatch; zeroed composition time"
+            );
+            return (repaired_dts, 0);
+        }
+        (dts, 0)
+    }
+
+    fn near_known_clock(&self, time: u32) -> bool {
+        let near = |reference: u32| wrapping_distance(time, reference) <= CLOCK_RESET_MS as u32;
+        self.last_video.is_some_and(near)
+            || (!self.reset_sync.awaiting_audio() && self.last_audio.is_some_and(near))
+    }
+
+    /// Whether a keyframe anchoring a new timeline at `dts` while
+    /// `AwaitingAudio { pre_reset_video }` returned to the clock audio never
+    /// left rather than staying on a new reset epoch.
+    fn returned_to_audio_clock(dts: u32, pre_reset_video: u32, last_audio: Option<u32>) -> bool {
+        let delta = dts.wrapping_sub(pre_reset_video) as i32;
+        (1..=FORWARD_CLOCK_RESET_MS).contains(&delta)
+            || (delta >= -CLOCK_RESET_MS
+                && last_audio
+                    .is_some_and(|audio| wrapping_distance(dts, audio) < CLOCK_RESET_MS as u32))
+    }
+
     fn on_video_clock_reset(&mut self) {
+        let prev_video = self.last_video;
         self.timeline = None;
         self.last_video = None;
         match self.reset_sync {
@@ -450,10 +585,13 @@ impl Muxer {
                 // Audio already reset and `held_audio` holds post-reset frames.
                 self.reset_sync = ResetSync::Synced;
             }
-            ResetSync::Synced | ResetSync::AwaitingAudio => {
+            ResetSync::AwaitingAudio { .. } => {
                 self.held_audio.clear();
-                if self.last_audio.is_some() {
-                    self.reset_sync = ResetSync::AwaitingAudio;
+            }
+            ResetSync::Synced => {
+                self.held_audio.clear();
+                if let (Some(_), Some(pre_reset_video)) = (self.last_audio, prev_video) {
+                    self.reset_sync = ResetSync::AwaitingAudio { pre_reset_video };
                 }
             }
         }
@@ -1323,5 +1461,314 @@ pub(super) mod tests {
         let mut tail = Vec::new();
         muxer.finish(&mut tail);
         assert!(tail.is_empty());
+    }
+
+    #[test]
+    fn corrupt_video_dts_and_forward_epoch_jumps_preserve_timeline_cts_and_audio() {
+        let hevc_key = annex_b(&[VPS, SPS, PPS, b"\x26\x01\xaf"]);
+        let hevc_p = b"\0\0\x01\x02\x01";
+        let media_ts = |items: &[FlvData]| -> Vec<(FlvTagType, u32)> {
+            items
+                .iter()
+                .filter_map(|data| match data {
+                    FlvData::Tag(t) if !t.classification().sequence_header => {
+                        Some((t.tag_type(), t.timestamp_ms))
+                    }
+                    _ => None,
+                })
+                .collect()
+        };
+
+        // 1. Corrupt DTS (+15.8 days) with live PTS on a keyframe: DTS repairs
+        //    to PTS with CTS=0 (never -8_388_608), the timeline does not jump,
+        //    and paced ahead-of-video audio stays intact and drains in sync.
+        let mut muxer = Muxer::default();
+        let mut out = Vec::new();
+        let base = 83_939_369u32;
+        muxer
+            .push_video(
+                video(VideoCodec::Hevc, true, base, base, &hevc_key),
+                &mut out,
+            )
+            .unwrap();
+        muxer.push_audio(audio(base + 600, 1), &mut out).unwrap();
+        out.clear();
+
+        muxer
+            .push_video(
+                video(
+                    VideoCodec::Hevc,
+                    true,
+                    base + 41,
+                    base + 1_364_150_302,
+                    &hevc_key,
+                ),
+                &mut out,
+            )
+            .unwrap();
+        muxer
+            .push_video(
+                video(VideoCodec::Hevc, true, base + 179, base + 105, &hevc_key),
+                &mut out,
+            )
+            .unwrap();
+        // Small negative CTS clamps to 0 without rewinding DTS.
+        muxer
+            .push_video(
+                video(VideoCodec::Hevc, false, base + 110, base + 150, hevc_p),
+                &mut out,
+            )
+            .unwrap();
+        muxer
+            .push_video(
+                video(VideoCodec::Hevc, false, base + 600, base + 600, hevc_p),
+                &mut out,
+            )
+            .unwrap();
+
+        assert_eq!(
+            media_ts(&out),
+            [
+                (FlvTagType::Video, 41),
+                (FlvTagType::Video, 105),
+                (FlvTagType::Video, 150),
+                (FlvTagType::Video, 600),
+                (FlvTagType::Audio, 600),
+            ]
+        );
+        let cts: Vec<Option<i32>> = out
+            .iter()
+            .filter_map(|data| match data {
+                FlvData::Tag(t) if t.is_video_tag() && !t.classification().sequence_header => {
+                    Some(t.video_composition_time_ms())
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(cts, [Some(0), Some(74), Some(0), Some(0)]);
+
+        // 2. Huge forward epoch jump with both PTS and DTS off-clock resets the
+        //    timeline cleanly (offset = last_tag_time + 1, CTS = 0); when video
+        //    returns to the clock audio never left, audio resumes immediately
+        //    even when `last_audio` was several seconds ahead.
+        muxer.push_audio(audio(base + 4_200, 1), &mut out).unwrap();
+        out.clear();
+        muxer
+            .push_video(
+                video(VideoCodec::Hevc, true, 0, base + 2_088_533_106, &hevc_key),
+                &mut out,
+            )
+            .unwrap();
+        muxer
+            .push_video(
+                video(VideoCodec::Hevc, true, base + 700, base + 700, &hevc_key),
+                &mut out,
+            )
+            .unwrap();
+        muxer.push_audio(audio(base + 4_246, 1), &mut out).unwrap();
+        muxer
+            .push_video(
+                video(VideoCodec::Hevc, false, base + 4_246, base + 4_246, hevc_p),
+                &mut out,
+            )
+            .unwrap();
+
+        assert_eq!(
+            media_ts(&out),
+            [
+                (FlvTagType::Video, 601),
+                (FlvTagType::Video, 602),
+                (FlvTagType::Video, 4_148),
+                (FlvTagType::Audio, 4_148),
+            ]
+        );
+        assert_eq!(tag(&out[0]).video_composition_time_ms(), Some(0));
+
+        // 3. Corrupt keyframe parameter sets (even with an Order::Reset DTS)
+        //    are dropped before mutating timeline, paced audio, or reset_sync,
+        //    while requiring a valid keyframe before emitting further P-frames.
+        let corrupt_sps = annex_b(&[VPS, b"\x42\x01\xff", PPS, b"\x26\x01\xaf"]);
+        out.clear();
+        muxer
+            .push_video(
+                video(VideoCodec::Hevc, true, 0, base + 9_000_000, &corrupt_sps),
+                &mut out,
+            )
+            .unwrap();
+        muxer
+            .push_video(
+                video(VideoCodec::Hevc, false, base + 4_286, base + 4_286, hevc_p),
+                &mut out,
+            )
+            .unwrap();
+        assert!(out.is_empty());
+        muxer
+            .push_video(
+                video(
+                    VideoCodec::Hevc,
+                    true,
+                    base + 4_326,
+                    base + 4_326,
+                    &hevc_key,
+                ),
+                &mut out,
+            )
+            .unwrap();
+        assert_eq!(media_ts(&out), [(FlvTagType::Video, 4_228)]);
+        out.clear();
+
+        // 4. A stray corrupt audio PTS followed by a 12 s mute (> CLOCK_RESET_MS,
+        //    <= FORWARD_CLOCK_RESET_MS) still exits AwaitingVideo -> Synced so
+        //    the next video Inter frame stays on the active timeline.
+        muxer
+            .push_audio(audio(base + 1_000_000, 1), &mut out)
+            .unwrap();
+        muxer
+            .push_video(
+                video(
+                    VideoCodec::Hevc,
+                    false,
+                    base + 16_240,
+                    base + 16_240,
+                    hevc_p,
+                ),
+                &mut out,
+            )
+            .unwrap();
+        muxer.push_audio(audio(base + 16_246, 1), &mut out).unwrap();
+        muxer
+            .push_video(
+                video(
+                    VideoCodec::Hevc,
+                    false,
+                    base + 16_286,
+                    base + 16_286,
+                    hevc_p,
+                ),
+                &mut out,
+            )
+            .unwrap();
+        assert_eq!(
+            media_ts(&out),
+            [
+                (FlvTagType::Video, 16_142),
+                (FlvTagType::Audio, 16_148),
+                (FlvTagType::Video, 16_188),
+            ]
+        );
+
+        // 5. An off-clock Inter frame (leaving `last_video == None`) followed
+        //    by a normal keyframe back on the original clock exits AwaitingAudio
+        //    even when audio is > 10 s ahead; and an Order::Repeat keyframe
+        //    without `switched` sets `keyframe_needed` so orphan P-frames are
+        //    never emitted.
+        let mut inter_glitch = Muxer::default();
+        let mut glitch_out = Vec::new();
+        inter_glitch
+            .push_video(
+                video(VideoCodec::Hevc, true, base, base, &hevc_key),
+                &mut glitch_out,
+            )
+            .unwrap();
+        inter_glitch
+            .push_audio(audio(base + 35_000, 1), &mut glitch_out)
+            .unwrap();
+        glitch_out.clear();
+        inter_glitch
+            .push_video(
+                video(VideoCodec::Hevc, false, 0, base + 2_088_533_106, hevc_p),
+                &mut glitch_out,
+            )
+            .unwrap();
+        inter_glitch
+            .push_video(
+                video(VideoCodec::Hevc, true, base + 700, base + 700, &hevc_key),
+                &mut glitch_out,
+            )
+            .unwrap();
+        inter_glitch
+            .push_audio(audio(base + 35_046, 1), &mut glitch_out)
+            .unwrap();
+        inter_glitch
+            .push_video(
+                video(
+                    VideoCodec::Hevc,
+                    false,
+                    base + 35_046,
+                    base + 35_046,
+                    hevc_p,
+                ),
+                &mut glitch_out,
+            )
+            .unwrap();
+        assert_eq!(
+            media_ts(&glitch_out),
+            [
+                (FlvTagType::Video, 1),
+                (FlvTagType::Video, 34_347),
+                (FlvTagType::Audio, 34_347),
+            ]
+        );
+        // Unswitched Order::Repeat keyframe is dropped and blocks orphan Inter
+        // frames until the next valid keyframe arrives.
+        glitch_out.clear();
+        inter_glitch
+            .push_video(
+                video(
+                    VideoCodec::Hevc,
+                    true,
+                    base + 35_000,
+                    base + 35_000,
+                    &hevc_key,
+                ),
+                &mut glitch_out,
+            )
+            .unwrap();
+        inter_glitch
+            .push_video(
+                video(
+                    VideoCodec::Hevc,
+                    false,
+                    base + 35_086,
+                    base + 35_086,
+                    hevc_p,
+                ),
+                &mut glitch_out,
+            )
+            .unwrap();
+        assert!(media_ts(&glitch_out).is_empty());
+
+        // 6. Audio resuming after a long silence (> FORWARD_CLOCK_RESET_MS) on
+        //    the active video clock stays Synced instead of resetting video.
+        let mut mute_muxer = Muxer::default();
+        let mut mute_out = Vec::new();
+        mute_muxer
+            .push_video(
+                video(VideoCodec::Hevc, true, 1_000, 1_000, &hevc_key),
+                &mut mute_out,
+            )
+            .unwrap();
+        mute_muxer
+            .push_audio(audio(1_000, 1), &mut mute_out)
+            .unwrap();
+        for t in [60_000u32, 120_000, 180_000] {
+            mute_muxer
+                .push_video(video(VideoCodec::Hevc, false, t, t, hevc_p), &mut mute_out)
+                .unwrap();
+        }
+        mute_out.clear();
+        mute_muxer
+            .push_audio(audio(180_020, 1), &mut mute_out)
+            .unwrap();
+        mute_muxer
+            .push_video(
+                video(VideoCodec::Hevc, false, 180_040, 180_040, hevc_p),
+                &mut mute_out,
+            )
+            .unwrap();
+        assert_eq!(
+            media_ts(&mute_out),
+            [(FlvTagType::Audio, 179_020), (FlvTagType::Video, 179_040)]
+        );
     }
 }

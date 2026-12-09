@@ -681,16 +681,59 @@ fn manual_restart_clears_missed_state_and_subscriptions_with_cooldown() {
     assert!(!notifications.reconnect_at(start));
     assert!(!restart_rx.has_changed().unwrap());
 
-    // Connected with notifications_not_arriving tripped and subscriptions cached.
+    // Connected with subscribed streamers: hitting NOT_ARRIVING_AFTER via
+    // `checked()` emits a single automatic Refresh signal without clearing
+    // missed state or consuming the manual restart cooldown.
     notifications.set_listener(ListenerState::Connected, None, None);
-    {
-        let mut rule = notifications.rule.lock();
-        *rule = subscribed(start);
-        missed(&mut rule, "a", start + Duration::from_secs(10));
-        missed(&mut rule, "b", start + Duration::from_secs(20));
-        missed(&mut rule, "a", start + Duration::from_secs(30));
-        assert!(rule.not_arriving());
-    }
+    *notifications.rule.lock() = subscribed(start);
+    notifications.checked(
+        "a",
+        start + Duration::from_secs(10),
+        true,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    notifications.checked(
+        "b",
+        start + Duration::from_secs(20),
+        true,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    assert!(!restart_rx.has_changed().unwrap());
+    notifications.checked(
+        "a",
+        start + Duration::from_secs(25),
+        false,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    notifications.checked(
+        "a",
+        start + Duration::from_secs(30),
+        true,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    assert!(restart_rx.has_changed().unwrap());
+    assert_eq!(
+        *restart_rx.borrow_and_update(),
+        RestartSignal {
+            generation: 1,
+            kind: RestartKind::Refresh,
+        }
+    );
+    // Subsequent misses while already in fallback do not trigger extra refreshes.
+    notifications.checked(
+        "b",
+        start + Duration::from_secs(32),
+        false,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    notifications.checked(
+        "b",
+        start + Duration::from_secs(35),
+        true,
+        DEFAULT_CHECK_INTERVAL,
+    );
+    assert!(!restart_rx.has_changed().unwrap());
+    assert!(notifications.rule.lock().not_arriving());
     assert_eq!(
         notifications.status().reason,
         Some(PollingReason::NotificationsNotArriving)
@@ -700,8 +743,13 @@ fn manual_restart_clears_missed_state_and_subscriptions_with_cooldown() {
     let restart_at = start + Duration::from_secs(40);
     assert!(notifications.reconnect_at(restart_at));
     assert!(restart_rx.has_changed().unwrap());
-    let generation = *restart_rx.borrow_and_update();
-    assert_eq!(generation, 1);
+    assert_eq!(
+        *restart_rx.borrow_and_update(),
+        RestartSignal {
+            generation: 2,
+            kind: RestartKind::Manual,
+        }
+    );
     assert_eq!(notifications.status().reason, None);
     {
         let mut rule = notifications.rule.lock();
@@ -718,5 +766,11 @@ fn manual_restart_clears_missed_state_and_subscriptions_with_cooldown() {
     assert!(!notifications.reconnect_at(restart_at + RESTART_COOLDOWN - Duration::from_secs(1)));
     assert!(!restart_rx.has_changed().unwrap());
     assert!(notifications.reconnect_at(restart_at + RESTART_COOLDOWN));
-    assert_eq!(*restart_rx.borrow_and_update(), 2);
+    assert_eq!(
+        *restart_rx.borrow_and_update(),
+        RestartSignal {
+            generation: 3,
+            kind: RestartKind::Manual,
+        }
+    );
 }

@@ -40,6 +40,20 @@ const IMMEDIATE_SWITCH_MAX_GAP_MS: i32 = 5_000;
 /// Continuous DTS span (ms) an alternate substream must deliver while the
 /// active substream emits nothing before a buffered switch commits.
 const SWITCH_CONFIRM_SPAN_MS: i32 = 1_000;
+/// Maximum per-frame DTS step (ms) accepted inside [`PendingSwitch`], so a
+/// single corrupt-DTS frame on a concurrent secondary substream cannot spoof
+/// [`SWITCH_CONFIRM_SPAN_MS`] and hijack the active stream.
+const MAX_PENDING_SWITCH_STEP_MS: i32 = 5_000;
+/// Late resent fragments up to this many frames behind `floor` are dropped.
+/// A larger backward jump on a keyframe indicates an encoder frame-counter
+/// reset on the same connection rather than a late retransmission.
+const FRAME_RESET_BACK_THRESHOLD: u32 = 256;
+/// Pre-reset retransmission guard radius (frames) around the old `floor` and
+/// post-reset frame-counter progress required before expiring that guard.
+/// Because a reset requires a jump > [`FRAME_RESET_BACK_THRESHOLD`] (256),
+/// `expire_floor = reset_to + 64` is always at least 129 frames below
+/// `start = old_floor - 64`.
+const RESET_STALE_BACK: u32 = 64;
 /// Bounds on frames buffered while confirming an alternate substream switch.
 const MAX_PENDING_SWITCH_FRAMES: usize = 64;
 const MAX_PENDING_SWITCH_BYTES: usize = 4 << 20;
@@ -294,6 +308,18 @@ impl PartialFrame {
     }
 }
 
+/// Pre-reset frame numbers discarded after an encoder frame-counter reset so
+/// late retransmissions cannot re-enter `frames` or pull `floor` back to the
+/// previous epoch.
+#[derive(Clone, Copy)]
+struct StaleFrameWindow {
+    start: u32,
+    end: u32,
+    /// Post-reset `floor` at which late pre-reset retransmissions are gone and
+    /// this guard expires.
+    expire_floor: u32,
+}
+
 /// The frames of one substream, by frame number.
 #[derive(Default)]
 struct Substream {
@@ -305,6 +331,10 @@ struct Substream {
     /// resends lost fragments a few frames late, and those of such a frame
     /// are dropped rather than holding up the frames after it.
     floor: u32,
+    /// Set when `floor` resets on an encoder frame-counter restart so the next
+    /// keyframe emitted on the active substream marks `VideoFrame::switched`.
+    restarted: bool,
+    stale_window: Option<StaleFrameWindow>,
 }
 
 /// Candidate frames from an alternate substream buffered until the active
@@ -313,6 +343,7 @@ struct Substream {
 struct PendingSwitch {
     mode: u8,
     first_dts: u32,
+    last_dts: u32,
     frames: Vec<VideoFrame>,
     bytes: usize,
 }
@@ -369,7 +400,49 @@ impl VideoDepacketizer {
         let mode = fragment.mode;
         let substream = self.substreams.entry(mode).or_default();
         if fragment.frame < substream.floor {
-            return Ok(());
+            if fragment.keyframe && substream.floor - fragment.frame > FRAME_RESET_BACK_THRESHOLD {
+                let old_floor = substream.floor;
+                let highest_pending = substream
+                    .frames
+                    .last_key_value()
+                    .map_or(old_floor, |(&n, _)| n);
+                debug!(
+                    mode,
+                    from = old_floor,
+                    to = fragment.frame,
+                    "video frame counter reset"
+                );
+                for (_, stale) in std::mem::take(&mut substream.frames) {
+                    self.pending_frames -= 1;
+                    self.pending_bytes -= stale.cost;
+                }
+                substream.floor = fragment.frame;
+                substream.broken = true;
+                substream.restarted = true;
+                substream.stale_window = Some(StaleFrameWindow {
+                    start: old_floor.saturating_sub(RESET_STALE_BACK),
+                    end: highest_pending
+                        .max(old_floor)
+                        .saturating_add(MAX_PENDING_FRAMES as u32),
+                    expire_floor: fragment.frame.saturating_add(RESET_STALE_BACK),
+                });
+                if self
+                    .pending_switch
+                    .as_ref()
+                    .is_some_and(|pending| pending.mode == mode)
+                {
+                    self.pending_switch = None;
+                }
+            } else {
+                return Ok(());
+            }
+        }
+        if let Some(window) = substream.stale_window {
+            if substream.floor >= window.expire_floor {
+                substream.stale_window = None;
+            } else if (window.start..=window.end).contains(&fragment.frame) {
+                return Ok(());
+            }
         }
         let frame = substream.frames.entry(fragment.frame).or_insert_with(|| {
             self.pending_frames += 1;
@@ -462,7 +535,12 @@ impl VideoDepacketizer {
                     continue;
                 }
             };
+            let restarted = frame.keyframe && std::mem::take(&mut substream.restarted);
             if !switched {
+                let mut frame = frame;
+                if restarted {
+                    frame.switched = true;
+                }
                 self.last_dts = Some(frame.dts);
                 self.pending_switch = None;
                 out.push(frame);
@@ -477,12 +555,14 @@ impl VideoDepacketizer {
             };
             if buffering_this_mode && let Some(mut pending) = self.pending_switch.take() {
                 let span = frame.dts.wrapping_sub(pending.first_dts) as i32;
+                let step = frame.dts.wrapping_sub(pending.last_dts) as i32;
                 let frame_bytes = frame.data.len();
-                if span < 0 {
+                if span < 0 || !(0..=MAX_PENDING_SWITCH_STEP_MS).contains(&step) {
                     if frame.keyframe && frame_bytes <= MAX_PENDING_SWITCH_BYTES {
                         self.pending_switch = Some(PendingSwitch {
                             mode,
                             first_dts: frame.dts,
+                            last_dts: frame.dts,
                             frames: vec![frame],
                             bytes: frame_bytes,
                         });
@@ -509,6 +589,7 @@ impl VideoDepacketizer {
                 if pending.frames.len() < MAX_PENDING_SWITCH_FRAMES
                     && pending.bytes + frame_bytes <= MAX_PENDING_SWITCH_BYTES
                 {
+                    pending.last_dts = frame.dts;
                     pending.bytes += frame_bytes;
                     pending.frames.push(frame);
                     self.pending_switch = Some(pending);
@@ -516,6 +597,7 @@ impl VideoDepacketizer {
                     self.pending_switch = Some(PendingSwitch {
                         mode,
                         first_dts: frame.dts,
+                        last_dts: frame.dts,
                         frames: vec![frame],
                         bytes: frame_bytes,
                     });
@@ -546,6 +628,7 @@ impl VideoDepacketizer {
                 self.pending_switch = Some(PendingSwitch {
                     mode,
                     first_dts: frame.dts,
+                    last_dts: frame.dts,
                     frames: vec![frame],
                     bytes: frame_bytes,
                 });
@@ -969,17 +1052,64 @@ pub(super) mod tests {
             [(VideoCodec::Hevc, false, 1_120)]
         );
 
+        // A corrupt-DTS spike on a concurrent secondary substream must not
+        // spoof SWITCH_CONFIRM_SPAN_MS and hijack the active HEVC stream.
+        assert_eq!(output(push(&mut depacketizer, h264_key(12, 1_160))), []);
+        assert_eq!(
+            output(push(&mut depacketizer, h264_key(13, 1_448_089_671))),
+            []
+        );
+        assert_eq!(
+            output(push(&mut depacketizer, hevc_p(5, 1_160))),
+            [(VideoCodec::Hevc, false, 1_160)]
+        );
+
         // Once HEVC stops, a seamless H.264 handoff starting 40 ms later
         // buffers until SWITCH_CONFIRM_SPAN_MS and then commits without drops.
-        assert_eq!(output(push(&mut depacketizer, h264_key(12, 1_160))), []);
-        assert_eq!(output(push(&mut depacketizer, h264_key(13, 1_660))), []);
+        assert_eq!(output(push(&mut depacketizer, h264_key(14, 1_200))), []);
+        assert_eq!(output(push(&mut depacketizer, h264_key(15, 1_700))), []);
         assert_eq!(
-            output(push(&mut depacketizer, h264_key(14, 2_160))),
+            output(push(&mut depacketizer, h264_key(16, 2_200))),
             [
-                (VideoCodec::H264, true, 1_160),
-                (VideoCodec::H264, false, 1_660),
-                (VideoCodec::H264, false, 2_160),
+                (VideoCodec::H264, true, 1_200),
+                (VideoCodec::H264, false, 1_700),
+                (VideoCodec::H264, false, 2_200),
             ]
+        );
+
+        // An encoder frame-counter reset on the active substream (> 256 frames
+        // back on a keyframe) resets `floor` and marks `switched = true` so the
+        // muxer re-anchors even if the restarted keyframe's DTS overlaps. Late
+        // pre-reset packets arriving before or after the reset (complete or
+        // incomplete) are dropped without pulling `floor` back or leaking into
+        // `pending_frames`, until the new epoch advances past the stale guard.
+        assert_eq!(
+            output(push(&mut depacketizer, h264_key(500, 3_000))),
+            [(VideoCodec::H264, false, 3_000)]
+        );
+        assert_eq!(output(push(&mut depacketizer, h264_key(495, 2_960))), []);
+        assert_eq!(
+            output(push(&mut depacketizer, h264_key(0, 2_960))),
+            [(VideoCodec::H264, true, 2_960)]
+        );
+        assert_eq!(output(push(&mut depacketizer, h264_key(495, 2_960))), []);
+        assert_eq!(
+            output(push(&mut depacketizer, h264_key(496, 2_980)[..1].to_vec())),
+            []
+        );
+        assert_eq!(depacketizer.pending_frames, 0);
+        assert_eq!(depacketizer.pending_bytes, 0);
+        assert_eq!(
+            output(push(&mut depacketizer, h264_key(1, 3_000))),
+            [(VideoCodec::H264, false, 3_000)]
+        );
+        assert_eq!(
+            output(push(&mut depacketizer, h264_key(64, 5_520))),
+            [(VideoCodec::H264, false, 5_520)]
+        );
+        assert_eq!(
+            output(push(&mut depacketizer, h264_key(495, 20_000))),
+            [(VideoCodec::H264, false, 20_000)]
         );
     }
 

@@ -15,6 +15,11 @@ use crate::utils::{FLV_HEADER_SIZE, FLV_PREVIOUS_TAG_SIZE};
 const MAX_VIDEO_FRAME_STEP_MS: u32 = 250;
 const MAX_AUDIO_FRAME_STEP_MS: u32 = 200;
 const INITIAL_VIDEO_PTS_WINDOW: u32 = 16;
+/// Maximum plausible video composition time offset `|pts - dts|` (ms).
+/// Legitimate B-frame reordering and Open-GOP RASL offsets stay well under a
+/// few seconds; larger outliers (such as SI24-clamped `-8_388_608 ms`) are
+/// corrupt upstream timestamps and must not skew segment duration metadata.
+const MAX_PLAUSIBLE_CTS_MS: u32 = 10_000;
 
 /// Fixed-capacity ring buffer of recent valid inter-frame timestamp steps (ms).
 #[derive(Debug, Clone, Default)]
@@ -741,7 +746,10 @@ impl FlvAnalyzer {
             }
             self.timing.last_media_video_dts = Some(timestamp);
 
-            let cts = tag.video_composition_time_ms().unwrap_or(0);
+            let cts = tag
+                .video_composition_time_ms()
+                .filter(|cts| cts.unsigned_abs() <= MAX_PLAUSIBLE_CTS_MS)
+                .unwrap_or(0);
             if cts > 0 {
                 self.timing.has_positive_cts = true;
             }
@@ -1056,5 +1064,25 @@ mod tests {
                 stats.duration
             );
         }
+
+        // Corrupt SI24-clamped negative CTS (-8_388_608 ms) on an opening frame
+        // must be ignored rather than inflating duration by +8388.6 seconds.
+        let mut analyzer = FlvAnalyzer::default();
+        analyzer
+            .analyze_header(&FlvHeader::new(false, true))
+            .unwrap();
+        for i in 0..96u32 {
+            let dts = (i * 1000) / 24;
+            let cts = if i == 0 { -(1 << 23) } else { 0 };
+            analyzer
+                .analyze_tag(&hevc_coded_frame(dts, i % 48 == 0, cts))
+                .unwrap();
+        }
+        let stats = analyzer.build_stats().unwrap();
+        assert!(
+            (stats.duration - 4.0).abs() <= 0.002,
+            "corrupt negative CTS should not inflate duration, got {}s",
+            stats.duration
+        );
     }
 }

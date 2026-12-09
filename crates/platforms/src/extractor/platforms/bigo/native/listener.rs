@@ -341,7 +341,7 @@ impl Listener {
                 let _ = reply.send(channel);
                 None
             }
-            HEARTBEAT_ANSWER => None,
+            HEARTBEAT | HEARTBEAT_ANSWER => None,
             // Log unhandled non-heartbeat Linkd frames (header metadata only,
             // never the payload) so alternate push URIs are visible in debug logs.
             uri => {

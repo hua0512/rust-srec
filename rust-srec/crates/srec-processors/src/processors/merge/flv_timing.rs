@@ -22,6 +22,11 @@ const BOF_BUF_CAPACITY: usize = 64 * 1024;
 const EOF_TAIL_WINDOW_BYTES: u64 = 256 * 1024;
 const MAX_VIDEO_FRAME_STEP_MS: i32 = 250;
 const MAX_AUDIO_FRAME_STEP_MS: i32 = 200;
+/// Maximum plausible video composition time offset `|pts - dts|` (ms).
+/// Files with larger CTS outliers (such as SI24-clamped `-8_388_608 ms`) wrap
+/// FFmpeg's unsigned FLV timestamps, so the probe declines and lets FFmpeg fall
+/// back to its default concat timing instead of emitting a corrupt duration.
+const MAX_PLAUSIBLE_CTS_MS: u32 = 10_000;
 
 const TAG_TYPE_AUDIO: u8 = 8;
 const TAG_TYPE_VIDEO: u8 = 9;
@@ -432,6 +437,9 @@ fn scan_bof(
                         first_video_dts = Some(parsed.timestamp_ms);
                     }
                     if video_frames_seen < INITIAL_VIDEO_PTS_WINDOW {
+                        if cts_ms.unsigned_abs() > MAX_PLAUSIBLE_CTS_MS {
+                            return None;
+                        }
                         let pts = i64::from(parsed.timestamp_ms) + i64::from(cts_ms);
                         min_initial_video_pts =
                             Some(min_initial_video_pts.map_or(pts, |min| min.min(pts)));
@@ -923,6 +931,14 @@ mod tests {
         let one_frame = dir.path().join("one_frame.flv");
         write_hevc_aac_flv(&one_frame, &[0], 84, &[0]);
         assert!(probe_flv_boundary(&one_frame).is_none());
+
+        // Corrupt SI24-clamped negative CTS (-8_388_608 ms) wraps FFmpeg's
+        // unsigned FLV timestamps and must decline rather than emit a ~2.3h
+        // concat duration.
+        let corrupt_cts = dir.path().join("corrupt_cts.flv");
+        let v_ok: Vec<i32> = (0..12).map(|i| i * 40).collect();
+        write_hevc_aac_flv(&corrupt_cts, &v_ok, -(1 << 23), &[0, 46, 92]);
+        assert!(probe_flv_boundary(&corrupt_cts).is_none());
 
         // Signed negative opening timestamp (-40ms) is read as SI32, not ~49.7 days.
         let neg_ts = dir.path().join("neg_ts.flv");

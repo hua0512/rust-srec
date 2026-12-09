@@ -409,9 +409,9 @@ pub struct BigoNotifications {
     schedule: Notify,
     /// New uids to subscribe.
     subscriptions: Notify,
-    /// Generation bumped by manual restart requests so active, connecting, or
-    /// waiting sessions restart without losing a wakeup.
-    restart: watch::Sender<u64>,
+    /// Signal bumped by manual restarts or automatic session refreshes so
+    /// active, connecting, or waiting sessions restart without losing a wakeup.
+    restart: watch::Sender<RestartSignal>,
     /// The status may have changed.
     status_changed: Notify,
     /// Bumped when the status changed, at most every
@@ -438,7 +438,7 @@ impl Default for BigoNotifications {
             active_session: Mutex::new(None),
             schedule: Notify::new(),
             subscriptions: Notify::new(),
-            restart: watch::Sender::new(0),
+            restart: watch::Sender::new(RestartSignal::default()),
             status_changed: Notify::new(),
             changes: watch::Sender::new(0),
             alerts: OnceLock::new(),
@@ -521,6 +521,15 @@ impl BigoNotifications {
                 message: None,
                 timestamp: Timestamp::now(),
             });
+            if self.listener.lock().state == ListenerState::Connected {
+                info!(
+                    "Refreshing Bigo live-notification connection once to re-confirm subscriptions after missed pushes"
+                );
+                self.restart.send_modify(|signal| {
+                    signal.generation = signal.generation.wrapping_add(1);
+                    signal.kind = RestartKind::Refresh;
+                });
+            }
         } else if arriving {
             warn!(
                 streamer_id,
@@ -662,8 +671,10 @@ impl BigoNotifications {
         }
         info!("Manual restart of Bigo live-notification listener requested");
         self.rule.lock().manual_restart();
-        self.restart
-            .send_modify(|generation| *generation = generation.wrapping_add(1));
+        self.restart.send_modify(|signal| {
+            signal.generation = signal.generation.wrapping_add(1);
+            signal.kind = RestartKind::Manual;
+        });
         self.status_changed.notify_one();
         true
     }
@@ -993,6 +1004,13 @@ impl BigoNotifications {
                             backoff = FIRST_BACKOFF;
                             continue;
                         }
+                        Ended::Refresh => {
+                            // Keep missed-push fallback active so polling continues
+                            // until a real push arrives; `Rule::connected` clears
+                            // cached subscriptions and re-confirms every streamer.
+                            backoff = FIRST_BACKOFF;
+                            continue;
+                        }
                         Ended::NeedsLogin => {
                             warn!(profile_id = %id, "Bigo notification account needs a new login");
                             self.set_listener(
@@ -1049,7 +1067,9 @@ impl BigoNotifications {
                     backoff = FIRST_BACKOFF;
                 }
                 () = watch_changed(&mut restart) => {
-                    self.rule.lock().manual_restart();
+                    if restart.borrow_and_update().kind == RestartKind::Manual {
+                        self.rule.lock().manual_restart();
+                    }
                     backoff = FIRST_BACKOFF;
                 }
                 () = tokio::time::sleep(retry.unwrap_or_default()), if retry.is_some() => {}
@@ -1064,7 +1084,7 @@ impl BigoNotifications {
         deps: &BigoNotificationDeps,
         session: &mut Session<'_>,
         settings: &mut watch::Receiver<Settings>,
-        restart: &mut watch::Receiver<u64>,
+        restart: &mut watch::Receiver<RestartSignal>,
     ) -> Ended {
         let profile_id = session.profile_id;
         let connect = async {
@@ -1104,7 +1124,12 @@ impl BigoNotifications {
         let (mut listener, account_uid, session_proxy) = tokio::select! {
             biased;
             () = watch_changed(settings) => return Ended::SettingsChanged,
-            () = watch_changed(restart) => return Ended::ManualRestart,
+            () = watch_changed(restart) => {
+                return match restart.borrow_and_update().kind {
+                    RestartKind::Manual => Ended::ManualRestart,
+                    RestartKind::Refresh => Ended::Refresh,
+                };
+            }
             listener = connect => match listener {
                 Ok(connected) => connected,
                 Err(ended) => return ended,
@@ -1130,7 +1155,12 @@ impl BigoNotifications {
             tokio::select! {
                 biased;
                 () = watch_changed(settings) => return Ended::SettingsChanged,
-                () = watch_changed(restart) => return Ended::ManualRestart,
+                () = watch_changed(restart) => {
+                    return match restart.borrow_and_update().kind {
+                        RestartKind::Manual => Ended::ManualRestart,
+                        RestartKind::Refresh => Ended::Refresh,
+                    };
+                }
                 () = sleep_until(stable_at), if !stable => {
                     stable = true;
                     self.end_outage(true);
@@ -1269,10 +1299,25 @@ struct Session<'a> {
     last_refresh: &'a mut Option<Instant>,
 }
 
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+enum RestartKind {
+    #[default]
+    Manual,
+    Refresh,
+}
+
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+struct RestartSignal {
+    generation: u64,
+    kind: RestartKind,
+}
+
 /// Why a connection ended.
 enum Ended {
     SettingsChanged,
     ManualRestart,
+    /// Single automatic refresh triggered when pushes stop arriving.
+    Refresh,
     /// BIGO sees the account as signed out, and the account is marked as
     /// needing a new login; waits for a settings change.
     NeedsLogin,
