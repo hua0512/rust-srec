@@ -15,6 +15,7 @@ https://live.douyin.com/{room_id}
 - ✅ Multiple quality options
 - ✅ Choice between PC and Mobile API
 - ✅ Interactive game stream detection
+- ✅ App-only radio and audio rooms
 
 ## Authentication
 
@@ -33,7 +34,6 @@ Douyin batch detection is planned for the upcoming Premium edition to improve mu
 
 - **Stream Quality**: Use `force_origin_quality` in configuration to attempt to force the highest available quality. (Experimental: may result in no video streams if the requested quality is unavailable).
 - **Region Restriction**: Some streams are region-restricted and may require a proxy in mainland China (see [Proxies](../concepts/configuration.md#proxies)) or a VPN.
-- **Unsupported Content**: **Radio** (audio-only) streams are currently not supported.
 
 </Callout>
 

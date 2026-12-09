@@ -139,6 +139,10 @@ pub(crate) struct ToolbarEntrance<'a> {
     pub text: &'a str,
 }
 
+const ENTER_MODE_APP_ONLY: i32 = 1;
+const WEB_ROOM_STATUS_APP_ONLY: i32 = 1;
+const WEB_ROOM_STATUS_OFFLINE: i32 = 2;
+
 #[derive(Deserialize, Debug)]
 pub(crate) struct DouyinPcResponseData<'a> {
     #[serde(borrow)]
@@ -149,9 +153,112 @@ pub(crate) struct DouyinPcResponseData<'a> {
     pub user: Option<DouyinUserInfo<'a>>,
     #[serde(borrow)]
     pub enter_room_id: Option<&'a str>,
+    /// `0` = web playback, `1` = app-only playback (e.g. radio/audio rooms).
+    pub enter_mode: Option<i32>,
+    /// Outer web status: `0` = web-playable live, `1` = app-only live, `2` = offline.
+    pub room_status: Option<i32>,
 
     #[serde(borrow)]
     pub message: Option<&'a str>,
+}
+
+impl DouyinPcResponseData<'_> {
+    /// Whether the web enter API omitted room playback data because the room is app-only.
+    pub fn is_app_only(&self) -> bool {
+        self.enter_mode == Some(ENTER_MODE_APP_ONLY)
+            || self.room_status == Some(WEB_ROOM_STATUS_APP_ONLY)
+    }
+
+    /// Whether the web enter API explicitly reported the streamer as offline.
+    pub fn is_web_offline(&self) -> bool {
+        self.room_status == Some(WEB_ROOM_STATUS_OFFLINE)
+    }
+}
+
+/// First-pass envelope for `/webcast/room/info_by_user/`.
+///
+/// Offline users receive `{"status_code": 0, "data": {}}`, while errors return a
+/// non-zero `status_code` and/or `prompts`/`message` inside `data`. Probing the
+/// object before full deserialization separates genuinely empty `{}` payloads from
+/// populated room objects that fail schema decoding.
+#[derive(Deserialize, Debug)]
+pub(crate) struct DouyinUserRoomEnvelope {
+    pub status_code: Option<i64>,
+    pub data: Option<DouyinUserRoomProbe>,
+}
+
+impl DouyinUserRoomEnvelope {
+    /// Whether the platform explicitly reported success (`status_code == 0`).
+    /// Requiring an explicit zero code prevents unrecognized JSON objects from
+    /// being misclassified as offline.
+    pub fn is_success(&self) -> bool {
+        self.status_code == Some(0)
+    }
+}
+
+/// Lightweight metadata probed from `info_by_user`'s `data` object without
+/// allocating a `serde_json::Value` tree.
+#[derive(Debug, Default)]
+pub(crate) struct DouyinUserRoomProbe {
+    pub is_empty: bool,
+    pub prompts: Option<String>,
+    pub message: Option<String>,
+}
+
+impl<'de> Deserialize<'de> for DouyinUserRoomProbe {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        struct ProbeVisitor;
+
+        impl<'de> serde::de::Visitor<'de> for ProbeVisitor {
+            type Value = DouyinUserRoomProbe;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("a JSON object")
+            }
+
+            fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+            where
+                A: serde::de::MapAccess<'de>,
+            {
+                let mut probe = DouyinUserRoomProbe {
+                    is_empty: true,
+                    prompts: None,
+                    message: None,
+                };
+                while let Some(key) = map.next_key::<Cow<'de, str>>()? {
+                    probe.is_empty = false;
+                    match key.as_ref() {
+                        "prompts" => {
+                            probe.prompts = map
+                                .next_value::<Option<String>>()?
+                                .filter(|value| !value.is_empty());
+                        }
+                        "message" => {
+                            probe.message = map
+                                .next_value::<Option<String>>()?
+                                .filter(|value| !value.is_empty());
+                        }
+                        _ => {
+                            let _ = map.next_value::<serde::de::IgnoredAny>()?;
+                        }
+                    }
+                }
+                Ok(probe)
+            }
+        }
+
+        deserializer.deserialize_map(ProbeVisitor)
+    }
+}
+
+/// Full populated response for `/webcast/room/info_by_user/`.
+#[derive(Deserialize, Debug)]
+pub(crate) struct DouyinUserRoomResponse<'a> {
+    #[serde(borrow)]
+    pub data: DouyinPcData<'a>,
 }
 
 #[derive(Deserialize, Debug)]
@@ -202,25 +309,35 @@ pub(crate) struct DouyinCover<'a> {
     pub url_list: Vec<Cow<'a, str>>,
 }
 
+fn deserialize_null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
+}
+
 #[derive(Deserialize, Debug)]
 pub struct DouyinStreamUrl<'a> {
-    #[serde(borrow)]
+    #[serde(borrow, default, deserialize_with = "deserialize_null_default")]
     pub flv_pull_url: FxHashMap<Cow<'a, str>, Cow<'a, str>>,
-    #[serde(borrow)]
-    pub default_resolution: &'a str,
-    #[serde(borrow)]
+    #[serde(borrow, default, deserialize_with = "deserialize_null_default")]
+    pub default_resolution: Cow<'a, str>,
+    #[serde(borrow, default, deserialize_with = "deserialize_null_default")]
     pub hls_pull_url_map: FxHashMap<Cow<'a, str>, Cow<'a, str>>,
-    #[serde(borrow)]
+    #[serde(borrow, default, deserialize_with = "deserialize_null_default")]
     pub hls_pull_url: Cow<'a, str>,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub stream_orientation: i32,
-    #[serde(borrow)]
-    pub live_core_sdk_data: DouyinLiveCoreSdkData<'a>,
-    pub extra: DouyinStreamExtra,
-    #[serde(deserialize_with = "deserialize_pull_datas")]
+    #[serde(borrow, default)]
+    pub live_core_sdk_data: Option<DouyinLiveCoreSdkData<'a>>,
+    #[serde(default)]
+    pub extra: Option<DouyinStreamExtra>,
+    #[serde(default, deserialize_with = "deserialize_pull_datas")]
     pub pull_datas: DouyinPullDatas,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub(crate) struct DouyinPullDatas {
     pub data: FxHashMap<String, DouyinSdkPullDataOwned>,
 }
@@ -257,7 +374,10 @@ where
     D: Deserializer<'de>,
 {
     // Deserialize as a generic map first
-    let map: FxHashMap<String, serde_json::Value> = FxHashMap::deserialize(deserializer)?;
+    let Some(map) = Option::<FxHashMap<String, serde_json::Value>>::deserialize(deserializer)?
+    else {
+        return Ok(DouyinPullDatas::default());
+    };
     let mut data = FxHashMap::default();
 
     // Try to convert each value to DouyinSdkPullDataOwned
@@ -273,8 +393,8 @@ where
 
 #[derive(Deserialize, Debug)]
 pub(crate) struct DouyinLiveCoreSdkData<'a> {
-    #[serde(borrow)]
-    pub pull_data: DouyinSdkPullData<'a>,
+    #[serde(borrow, default)]
+    pub pull_data: Option<DouyinSdkPullData<'a>>,
 }
 
 #[derive(Deserialize, Debug)]
@@ -318,17 +438,31 @@ pub(crate) struct DouyinStreamDataQuality {
 
 #[derive(Deserialize, Debug, Clone)]
 pub(crate) struct DouyinStreamDataMain {
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub flv: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub hls: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub cmaf: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub dash: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub lls: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub tsl: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub tile: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub http_ts: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub ll_hls: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub sdk_params: String,
-    #[serde(rename = "enableEncryption")]
+    #[serde(
+        default,
+        rename = "enableEncryption",
+        deserialize_with = "deserialize_null_default"
+    )]
     pub enable_encryption: bool,
 }
 
@@ -337,8 +471,13 @@ fn deserialize_stream_data<'de, D>(deserializer: D) -> Result<DouyinStreamDataPa
 where
     D: Deserializer<'de>,
 {
-    // Deserialize as a string first
-    let json_str: String = String::deserialize(deserializer)?;
+    // Deserialize as an optional string first so JSON null is handled cleanly.
+    let Some(json_str) = Option::<String>::deserialize(deserializer)? else {
+        return Ok(DouyinStreamDataParsed {
+            common: None,
+            data: FxHashMap::default(),
+        });
+    };
 
     // If the string is empty or just "{}", return empty data
     if json_str.trim().is_empty() || json_str.trim() == "{}" {

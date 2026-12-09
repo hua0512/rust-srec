@@ -161,12 +161,14 @@ mod tests {
     use serde_json::{Value, json};
 
     use crate::extractor::default::default_client;
+    use crate::extractor::error::ExtractorError;
     use crate::extractor::platform_extractor::PlatformExtractor;
     use crate::extractor::platforms::douyin::builder::{Douyin, TtwidManagementMode};
     use crate::extractor::platforms::douyin::models::{DouyinAvatarThumb, DouyinUserInfo};
-    use crate::extractor::platforms::douyin::request::DouyinRequest;
+    use crate::extractor::platforms::douyin::request::{DouyinEndpoints, DouyinRequest};
     use crate::extractor::platforms::douyin::streams::add_stream_if_url_present;
     use crate::extractor::platforms::douyin::utils::GlobalTtwidManager;
+    use crate::extractor::test_support::{Reply, serve_in_order};
     use crate::media::formats::{MediaFormat, StreamFormat};
     use crate::media::media_info::MediaInfo;
 
@@ -847,5 +849,370 @@ mod tests {
         for s in &info.streams {
             assert_eq!(s.bitrate, 0);
         }
+    }
+
+    fn local_endpoints(base: &str) -> DouyinEndpoints {
+        let base = base.trim_end_matches('/');
+        DouyinEndpoints {
+            enter_url: format!("{base}/webcast/room/web/enter/").into(),
+            info_by_user_url: format!("{base}/webcast/room/info_by_user/").into(),
+            reflow_url: format!("{base}/webcast/room/reflow/info/").into(),
+        }
+    }
+
+    fn app_only_pc_body(user_id: &str, enter_room_id: &str) -> String {
+        json!({
+            "status_code": 0,
+            "data": {
+                "data": [],
+                "enter_room_id": enter_room_id,
+                "enter_mode": 1,
+                "room_status": 1,
+                "user": {
+                    "id_str": user_id,
+                    "sec_uid": "MS4wLjABAAAA_test_sec_uid",
+                    "nickname": "Radio Host",
+                    "avatar_thumb": {"url_list": ["https://example.com/radio-avatar.jpg"]}
+                }
+            }
+        })
+        .to_string()
+    }
+
+    fn user_room_live_body(room_id: &str) -> String {
+        let mut room = room_fixture(StreamSource::Sdk, LIVE_FLV, LIVE_HLS);
+        room["id_str"] = json!(room_id);
+        room["finish_time"] = json!(1796842739_i64);
+        room["last_ping_time"] = json!(1796842739_i64);
+        room["finish_reason"] = json!(0);
+        room["is_replay"] = json!(false);
+        // Exercise null-tolerant fields observed/possible on sparse radio room payloads:
+        // missing `extra`, null `pull_datas`, and null optional fields in `stream_data`.
+        room["stream_url"].as_object_mut().unwrap().remove("extra");
+        room["stream_url"]["pull_datas"] = Value::Null;
+        room["stream_url"]["live_core_sdk_data"]["pull_data"]["stream_data"] = json!(
+            json!({
+                "data": {
+                    "origin": {
+                        "main": {
+                            "flv": LIVE_FLV,
+                            "hls": LIVE_HLS,
+                            "tile": Value::Null,
+                            "enableEncryption": Value::Null
+                        }
+                    }
+                }
+            })
+            .to_string()
+        );
+        room["owner"] = json!({
+            "nickname": "Owner Fallback",
+            "avatar_thumb": {"url_list": ["https://example.com/owner.jpg"]}
+        });
+        json!({"status_code": 0, "data": room}).to_string()
+    }
+
+    #[tokio::test]
+    async fn app_only_room_falls_back_to_info_by_user_with_room_id_and_identity() {
+        for (force_mobile, user_id, enter_room_id, expected_param) in [
+            (false, "545777454208924", "", ("user_id", "545777454208924")),
+            // `"0"` pins `normalize_room_id` filtering zero room IDs; stale non-empty
+            // room IDs on app-only rooms must also route to `info_by_user` rather than reflow.
+            (true, "545777454208924", "0", ("user_id", "545777454208924")),
+            (
+                true,
+                "545777454208924",
+                "9999999999999999999",
+                ("user_id", "545777454208924"),
+            ),
+            (false, "0", "", ("sec_user_id", "MS4wLjABAAAA_test_sec_uid")),
+        ] {
+            let (base, received) = serve_in_order(vec![
+                ("200 OK", app_only_pc_body(user_id, enter_room_id)),
+                ("200 OK", user_room_live_body("7717367058983389971")),
+            ])
+            .await;
+
+            let config = Douyin::new(
+                "https://live.douyin.com/cc520qaq".to_string(),
+                default_client(),
+                None,
+                None,
+            )
+            .ttwid("test_ttwid".to_string())
+            .force_mobile_api(force_mobile);
+            let mut request = DouyinRequest::new(
+                config.extractor.cookies.clone(),
+                &config,
+                "cc520qaq".to_string(),
+            )
+            .with_endpoints(local_endpoints(&base));
+
+            let info = request.extract().await.unwrap();
+            assert!(info.is_live, "force_mobile={force_mobile}, uid={user_id}");
+            assert!(info.streams.iter().any(|s| s.url == LIVE_FLV));
+            assert!(info.streams.iter().any(|s| s.url == LIVE_HLS));
+            assert_eq!(
+                info.extras
+                    .as_ref()
+                    .and_then(|e| e.get("id_str"))
+                    .map(String::as_str),
+                Some("7717367058983389971")
+            );
+            assert_eq!(info.artist, "Radio Host");
+            assert_eq!(
+                info.artist_url.as_deref(),
+                Some("https://example.com/radio-avatar.jpg")
+            );
+            if user_id != "0" {
+                assert_eq!(
+                    info.platform_metadata.unwrap().data,
+                    json!({"web_rid": "cc520qaq", "user_id": user_id})
+                );
+            } else {
+                assert!(info.platform_metadata.is_none());
+            }
+
+            let reqs = received.lock().unwrap();
+            assert_eq!(reqs.len(), 2);
+            let target = reqs[1]
+                .lines()
+                .next()
+                .and_then(|line| line.split_whitespace().nth(1))
+                .unwrap();
+            let parsed = url::Url::parse(&format!("http://localhost{target}")).unwrap();
+            assert_eq!(parsed.path(), "/webcast/room/info_by_user/");
+            let query: Vec<(String, String)> = parsed.query_pairs().into_owned().collect();
+            assert!(query.contains(&("aid".to_string(), "6383".to_string())));
+            assert!(query.contains(&("device_platform".to_string(), "web".to_string())));
+            assert!(query.contains(&(expected_param.0.to_string(), expected_param.1.to_string())));
+            if user_id == "0" {
+                assert!(
+                    !query.iter().any(|(k, _)| k == "user_id"),
+                    "zero uid must not be sent: {query:?}"
+                );
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn info_by_user_distinguishes_offline_errors_schema_drift_and_verify_challenge() {
+        let pc_body = app_only_pc_body("545777454208924", "0");
+        let config = Douyin::new(
+            "https://live.douyin.com/cc520qaq".to_string(),
+            default_client(),
+            None,
+            None,
+        )
+        .ttwid("test_ttwid".to_string());
+
+        // Offline empty object {} and offline prompt both preserve cached user & metadata.
+        for body in [
+            r#"{"status_code": 0, "data": {}}"#,
+            r#"{"status_code": 0, "data": {"prompts": "直播已结束"}}"#,
+        ] {
+            let mut request = DouyinRequest::new(
+                config.extractor.cookies.clone(),
+                &config,
+                "cc520qaq".to_string(),
+            );
+            request
+                .extract_user_info_from_pc_response(&pc_body)
+                .unwrap();
+            let info = request.parse_user_room_response(body).unwrap();
+            assert!(!info.is_live, "body={body}");
+            assert_eq!(info.artist, "Radio Host");
+            assert_eq!(
+                info.artist_url.as_deref(),
+                Some("https://example.com/radio-avatar.jpg")
+            );
+            assert_eq!(
+                info.platform_metadata.unwrap().data,
+                json!({"web_rid": "cc520qaq", "user_id": "545777454208924"})
+            );
+        }
+
+        // Error envelopes, missing `data`, unrecognized JSON (e.g. challenge bodies), and
+        // non-offline prompts (even under status_code=0) must fail validation rather than
+        // misreporting offline.
+        for (body, expected_substr) in [
+            (r#"{"status_code": 10002, "data": {}}"#, "Unknown error"),
+            (
+                r#"{"status_code": 10011, "data": {"message": "Request params error", "prompts": "当前服务繁忙，请稍后重试"}}"#,
+                "当前服务繁忙，请稍后重试",
+            ),
+            (
+                r#"{"status_code": 0, "data": {"prompts": "房间异常"}}"#,
+                "房间异常",
+            ),
+            (r#"{"status_code": 0}"#, "Missing data"),
+            (r#"{}"#, "Unknown error"),
+            (r#"{"code": "10000", "type": "verify"}"#, "Unknown error"),
+        ] {
+            let mut request = DouyinRequest::new(
+                config.extractor.cookies.clone(),
+                &config,
+                "cc520qaq".to_string(),
+            );
+            let err = request.parse_user_room_response(body).unwrap_err();
+            assert!(
+                matches!(err, ExtractorError::ValidationError(ref msg) if msg.contains(expected_substr)),
+                "body={body}, expected={expected_substr}, err={err:?}"
+            );
+        }
+
+        // Non-empty data with broken schema must surface JsonError rather than silent offline.
+        let mut request = DouyinRequest::new(
+            config.extractor.cookies.clone(),
+            &config,
+            "cc520qaq".to_string(),
+        );
+        let err = request
+            .parse_user_room_response(r#"{"status_code": 0, "data": {"id_str": 123}}"#)
+            .unwrap_err();
+        assert!(matches!(err, ExtractorError::JsonError(_)), "err={err:?}");
+
+        // Verification challenge headers (with empty or JSON challenge body) must fail validation.
+        for challenge_body in ["", r#"{"code":"10000","type":"verify"}"#] {
+            let (base, _) = serve_in_order(vec![
+                Reply::json("200 OK", pc_body.clone()),
+                Reply::raw("200 OK", "application/json", challenge_body)
+                    .header("bdturing-verify", r#"{"code":"10000","type":"verify"}"#),
+            ])
+            .await;
+            let mut request = DouyinRequest::new(
+                config.extractor.cookies.clone(),
+                &config,
+                "cc520qaq".to_string(),
+            )
+            .with_endpoints(local_endpoints(&base));
+            let err = request.extract().await.unwrap_err();
+            assert!(
+                matches!(err, ExtractorError::ValidationError(ref msg) if msg.contains("Verification challenge")),
+                "challenge_body={challenge_body}, err={err:?}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn pc_empty_room_routing_handles_web_offline_and_preserves_reflow_fallback() {
+        // Explicit web offline (room_status=2) with empty data finishes in a single request
+        // for both default and force_mobile_api modes.
+        let offline_pc = json!({
+            "status_code": 0,
+            "data": {
+                "data": [],
+                "enter_room_id": "",
+                "enter_mode": 0,
+                "room_status": 2,
+                "user": {
+                    "id_str": "12345",
+                    "sec_uid": "sec_12345",
+                    "nickname": "Offline Host"
+                }
+            }
+        })
+        .to_string();
+        for force_mobile in [false, true] {
+            let config = Douyin::new(TEST_URL.to_string(), default_client(), None, None)
+                .ttwid("test_ttwid".to_string())
+                .force_mobile_api(force_mobile);
+            let (base, received) = serve_in_order(vec![("200 OK", offline_pc.clone())]).await;
+            let mut request = DouyinRequest::new(
+                config.extractor.cookies.clone(),
+                &config,
+                "PenguinVal".to_string(),
+            )
+            .with_endpoints(local_endpoints(&base));
+            let info = request.extract().await.unwrap();
+            assert!(!info.is_live, "force_mobile={force_mobile}");
+            assert_eq!(info.artist, "Offline Host");
+            assert_eq!(received.lock().unwrap().len(), 1);
+        }
+
+        let config = Douyin::new(TEST_URL.to_string(), default_client(), None, None)
+            .ttwid("test_ttwid".to_string());
+
+        // Non-app-only empty data with a valid enter_room_id and sec_uid still falls back to reflow/info.
+        let reflow_pc = json!({
+            "status_code": 0,
+            "data": {
+                "data": [],
+                "enter_room_id": "7000000000000000001",
+                "enter_mode": 0,
+                "room_status": 0,
+                "user": {
+                    "id_str": "100000000000",
+                    "sec_uid": "MS4wLjABAAAA_test_sec_uid",
+                    "nickname": "Test User"
+                }
+            }
+        })
+        .to_string();
+        let (base, received) = serve_in_order(vec![
+            Reply::json("200 OK", reflow_pc),
+            Reply::json("200 OK", REFLOW_LIVE_ROOM),
+        ])
+        .await;
+        let mut request = DouyinRequest::new(
+            config.extractor.cookies.clone(),
+            &config,
+            "PenguinVal".to_string(),
+        )
+        .with_endpoints(local_endpoints(&base));
+        let info = request.extract().await.unwrap();
+        assert!(info.is_live);
+        {
+            let reqs = received.lock().unwrap();
+            assert_eq!(reqs.len(), 2);
+            let second_line = reqs[1].lines().next().unwrap_or("");
+            assert!(
+                second_line.contains("/webcast/room/reflow/info/"),
+                "second_line={second_line}"
+            );
+            assert!(
+                second_line.contains("room_id=7000000000000000001"),
+                "second_line={second_line}"
+            );
+        }
+
+        // When sec_uid is blank/empty, reflow cannot run; route to info_by_user using user_id.
+        let missing_sec_pc = json!({
+            "status_code": 0,
+            "data": {
+                "data": [],
+                "enter_room_id": "7000000000000000001",
+                "enter_mode": 0,
+                "room_status": 0,
+                "user": {
+                    "id_str": "545777454208924",
+                    "sec_uid": "   ",
+                    "nickname": "Radio Host"
+                }
+            }
+        })
+        .to_string();
+        let (base, received) = serve_in_order(vec![
+            ("200 OK", missing_sec_pc),
+            ("200 OK", user_room_live_body("7717367058983389971")),
+        ])
+        .await;
+        let mut request = DouyinRequest::new(
+            config.extractor.cookies.clone(),
+            &config,
+            "PenguinVal".to_string(),
+        )
+        .with_endpoints(local_endpoints(&base));
+        let info = request.extract().await.unwrap();
+        assert!(info.is_live);
+        let reqs = received.lock().unwrap();
+        assert_eq!(reqs.len(), 2);
+        assert!(
+            reqs[1]
+                .lines()
+                .next()
+                .unwrap_or("")
+                .contains("/webcast/room/info_by_user/")
+        );
     }
 }

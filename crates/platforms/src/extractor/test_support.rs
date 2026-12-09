@@ -1,5 +1,6 @@
 //! Helpers shared by extractor tests.
 
+use std::borrow::Cow;
 use std::sync::{Arc, Mutex};
 
 /// The request lines and headers a local server received, one entry per request.
@@ -9,16 +10,16 @@ pub(crate) type ReceivedRequests = Arc<Mutex<Vec<String>>>;
 pub(crate) struct Reply {
     status: &'static str,
     headers: Vec<(&'static str, &'static str)>,
-    body: &'static str,
+    body: Cow<'static, str>,
 }
 
 impl Reply {
     /// A JSON body with the given status line.
-    pub(crate) fn json(status: &'static str, body: &'static str) -> Self {
+    pub(crate) fn json(status: &'static str, body: impl Into<Cow<'static, str>>) -> Self {
         Self {
             status,
             headers: vec![("content-type", "application/json")],
-            body,
+            body: body.into(),
         }
     }
 
@@ -26,12 +27,12 @@ impl Reply {
     pub(crate) fn raw(
         status: &'static str,
         content_type: &'static str,
-        body: &'static str,
+        body: impl Into<Cow<'static, str>>,
     ) -> Self {
         Self {
             status,
             headers: vec![("content-type", content_type)],
-            body,
+            body: body.into(),
         }
     }
 
@@ -44,6 +45,12 @@ impl Reply {
 
 impl From<(&'static str, &'static str)> for Reply {
     fn from((status, body): (&'static str, &'static str)) -> Self {
+        Self::json(status, body)
+    }
+}
+
+impl From<(&'static str, String)> for Reply {
+    fn from((status, body): (&'static str, String)) -> Self {
         Self::json(status, body)
     }
 }

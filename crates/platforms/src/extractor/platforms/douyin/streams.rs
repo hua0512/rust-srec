@@ -83,13 +83,20 @@ pub(super) fn extract_streams(
         ));
     }
 
-    let sdk_pull_data = &stream_url.live_core_sdk_data.pull_data;
-    Ok(extract_from_qualities(
-        config.force_origin_quality,
-        &sdk_pull_data.stream_data,
-        &sdk_pull_data.options.qualities,
-        stream_url,
-    ))
+    if let Some(sdk_pull_data) = stream_url
+        .live_core_sdk_data
+        .as_ref()
+        .and_then(|sdk| sdk.pull_data.as_ref())
+    {
+        return Ok(extract_from_qualities(
+            config.force_origin_quality,
+            &sdk_pull_data.stream_data,
+            &sdk_pull_data.options.qualities,
+            stream_url,
+        ));
+    }
+
+    Ok(extract_legacy_streams(stream_url))
 }
 
 fn extract_from_qualities<Q: QualitySpec>(
