@@ -203,4 +203,69 @@ describe('ThemeSettingsSync', () => {
     expect(styleEl()).toBeNull();
     expect(localStorage.getItem(THEME_CSS_CACHE_KEY)).toBeNull();
   });
+
+  it.each([
+    {
+      name: 'maps legacy default radius to null so the preset radius applies',
+      preset: 'neo-brutalism',
+      persistedRadius: '0.625rem',
+      expectedRadius: null,
+      expectedCssRadius: '--radius:0.25rem;',
+    },
+    {
+      name: 'preserves explicit non-default radius overrides',
+      preset: 'obsidian',
+      persistedRadius: '1rem',
+      expectedRadius: '1rem',
+      expectedCssRadius: '--radius:1rem;',
+    },
+  ])(
+    'version-1 migration $name',
+    ({ preset, persistedRadius, expectedRadius, expectedCssRadius }) => {
+      localStorage.setItem(
+        STORAGE_KEY_SETTINGS,
+        JSON.stringify({
+          state: { ...DEFAULT_SETTINGS, preset, radius: persistedRadius },
+          version: 1,
+        }),
+      );
+
+      render(<ThemeSettingsSync />);
+
+      expect(useThemeSettings.getState().radius).toBe(expectedRadius);
+      expect(styleEl()!.textContent).toContain(expectedCssRadius);
+    },
+  );
+
+  it('scopes mode overrides to only light or dark without leaking into the opposite mode', () => {
+    render(<ThemeSettingsSync />);
+
+    useThemeSettings.getState().setOverride('--primary', '#ff00aa', 'dark');
+
+    const css = styleEl()!.textContent ?? '';
+    const [lightBlock, darkBlock] = css.split(':root:root.dark{');
+    expect(lightBlock).not.toContain('--primary:#ff00aa;');
+    expect(darkBlock).toContain('--primary:#ff00aa;');
+  });
+
+  it('atomically clears importedTheme when selecting a preset and strips unsafe override values', () => {
+    render(<ThemeSettingsSync />);
+    useThemeSettings.getState().setImportedTheme({
+      light: {
+        primary: '#112233',
+        evil: 'red } body { display: none',
+      },
+      dark: {},
+    });
+
+    const importedCss = styleEl()!.textContent ?? '';
+    expect(importedCss).toContain('--primary:#112233;');
+    expect(importedCss).not.toContain('display: none');
+    expect(importedCss).not.toContain('--evil');
+
+    useThemeSettings.getState().setPreset('tokyo-night');
+    expect(useThemeSettings.getState().base).toBe('preset');
+    expect(useThemeSettings.getState().importedTheme).toBeNull();
+    expect(useThemeSettings.getState().preset).toBe('tokyo-night');
+  });
 });

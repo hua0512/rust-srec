@@ -6,9 +6,14 @@ import {
   THEME_CSS_CACHE_KEY,
   USER_THEME_STYLE_ID,
 } from '@/lib/theme-script';
-import { shadcnThemePresets } from '@/config/shadcn-ui-theme-presets';
 import {
-  DEFAULT_SETTINGS,
+  sanitizeCssVarName,
+  sanitizeCssVarValue,
+  scheduleThemeColorMetaSync,
+} from '@/lib/theme-css';
+import { allThemePresets, resolveActivePresetId } from '@/config/theme-data';
+import {
+  isPristineThemeSettings,
   STORAGE_KEY_SETTINGS,
   useThemeSettings,
   type ThemeSettingsSnapshot,
@@ -41,26 +46,33 @@ function withSidebarVars(vars: Record<string, string>): Record<string, string> {
 
 /**
  * Resolve the full CSS variable map for a given mode (light/dark).
- * `radius` and `overrides` apply identically to both modes.
+ * `radius` (when explicitly overridden) applies to both modes; `modeOverrides`
+ * apply only to their respective mode on top of any legacy shared `overrides`.
  */
 function resolveVars(
   settings: ThemeSettingsSnapshot,
   isDark: boolean,
 ): Record<string, string> {
-  const defaultPreset = shadcnThemePresets[DEFAULT_SETTINGS.preset];
-  const baseVars =
-    settings.base === 'imported' && settings.importedTheme
-      ? isDark
-        ? settings.importedTheme.dark
-        : settings.importedTheme.light
-      : isDark
-        ? (shadcnThemePresets[settings.preset] ?? defaultPreset).styles.dark
-        : (shadcnThemePresets[settings.preset] ?? defaultPreset).styles.light;
+  const modeKey = isDark ? 'dark' : 'light';
+  const presetKey = resolveActivePresetId(settings.preset);
+  const isImported = settings.base === 'imported' && settings.importedTheme;
+  const baseVars = (
+    isImported
+      ? settings.importedTheme![modeKey]
+      : allThemePresets[presetKey].styles[modeKey]
+  ) as Record<string, string>;
 
+  const resolved = withSidebarVars(baseVars);
+  if (isImported && baseVars['font-sans'] && !resolved['theme-font-sans']) {
+    resolved['theme-font-sans'] = baseVars['font-sans'];
+  }
+  if (settings.radius) {
+    resolved.radius = settings.radius;
+  }
   return {
-    ...withSidebarVars(baseVars),
-    ...(settings.radius ? { radius: settings.radius } : {}),
+    ...resolved,
     ...settings.overrides,
+    ...settings.modeOverrides?.[modeKey],
   };
 }
 
@@ -77,30 +89,24 @@ function resolveVars(
  * the stylesheet's `.dark` fallback while dark mode is active.
  */
 function compileThemeCss(settings: ThemeSettingsSnapshot): string {
-  const block = (vars: Record<string, string>) =>
-    Object.entries(vars)
-      .map(([key, value]) => `--${key}:${value};`)
-      .join('');
+  const block = (vars: Record<string, string>) => {
+    const parts: string[] = [];
+    for (const [rawKey, rawValue] of Object.entries(vars)) {
+      const key = sanitizeCssVarName(rawKey);
+      const value = sanitizeCssVarValue(rawValue);
+      if (key && value) {
+        parts.push(`--${key}:${value};`);
+      }
+    }
+    return parts.join('');
+  };
   return `:root:root:not(.dark){${block(resolveVars(settings, false))}}\n:root:root.dark{${block(resolveVars(settings, true))}}`;
 }
 
 /**
- * Pristine settings need no injected stylesheet: styles.css already carries
- * every default-preset value (enforced by theme-default-drift.test.ts).
- */
-function isPristine(settings: ThemeSettingsSnapshot): boolean {
-  return (
-    settings.base === DEFAULT_SETTINGS.base &&
-    settings.preset === DEFAULT_SETTINGS.preset &&
-    settings.radius === DEFAULT_SETTINGS.radius &&
-    Object.keys(settings.overrides).length === 0 &&
-    settings.importedTheme === null
-  );
-}
-
-/**
  * Apply every settings-derived side effect for one snapshot: the live
- * `<style id="user-theme-vars">` element and the pre-paint `theme-css-cache`.
+ * `<style id="user-theme-vars">` element, `<meta name="theme-color">`, and the
+ * pre-paint `theme-css-cache`.
  *
  * Compiles the css exactly once and drives both sinks from it. Runs
  * synchronously from the store subscription below (inside the same zustand
@@ -110,8 +116,11 @@ function isPristine(settings: ThemeSettingsSnapshot): boolean {
  *   - the live `<style>` element updates without a React render, so dragging
  *     a color picker does not recompile twice or re-render this component.
  */
+let applyRevision = 0;
+
 function applyThemeSideEffects(settings: ThemeSettingsSnapshot): void {
   if (typeof document === 'undefined') return;
+  applyRevision++;
 
   // The blocking script (theme-script.ts) can run both at parse time and when
   // the router evaluates head() scripts after hydration. It guards against
@@ -126,13 +135,16 @@ function applyThemeSideEffects(settings: ThemeSettingsSnapshot): void {
 
   const existing = document.getElementById(USER_THEME_STYLE_ID);
 
-  if (isPristine(settings)) {
+  if (isPristineThemeSettings(settings)) {
     existing?.remove();
     try {
-      localStorage.removeItem(THEME_CSS_CACHE_KEY);
+      if (localStorage.getItem(THEME_CSS_CACHE_KEY) !== null) {
+        localStorage.removeItem(THEME_CSS_CACHE_KEY);
+      }
     } catch {
       // localStorage unavailable
     }
+    scheduleThemeColorMetaSync();
     return;
   }
 
@@ -148,13 +160,15 @@ function applyThemeSideEffects(settings: ThemeSettingsSnapshot): void {
   }
 
   try {
-    localStorage.setItem(
-      THEME_CSS_CACHE_KEY,
-      JSON.stringify({ v: getThemeCacheId(), css }),
-    );
+    const payload = JSON.stringify({ v: getThemeCacheId(), css });
+    if (localStorage.getItem(THEME_CSS_CACHE_KEY) !== payload) {
+      localStorage.setItem(THEME_CSS_CACHE_KEY, payload);
+    }
   } catch {
     // full or unavailable — next load falls back to stylesheet defaults
   }
+
+  scheduleThemeColorMetaSync();
 }
 
 // Register once at module load: zustand's persist middleware writes
@@ -186,11 +200,14 @@ export function ThemeSettingsSync() {
       }
     }
 
+    const before = applyRevision;
     void useThemeSettings.persist.rehydrate();
-    // rehydrate() runs through setState and thus fires the subscription, but
-    // apply once explicitly to cover a pristine session holding a stale cache
-    // or a customized session whose cache predates a cache-id change.
-    applyThemeSideEffects(useThemeSettings.getState());
+    // rehydrate() runs through setState and fires the subscription whenever
+    // persisted state exists; only apply explicitly if rehydrate was a no-op
+    // (e.g. a pristine session holding a stale cache or cache-id bump).
+    if (applyRevision === before) {
+      applyThemeSideEffects(useThemeSettings.getState());
+    }
   }, []);
 
   // Cross-tab: re-read persisted settings when another tab writes them —

@@ -55,7 +55,7 @@ export function CardIconTile({
   return (
     <div
       className={cn(
-        'p-3 rounded-2xl shrink-0 ring-1 ring-inset ring-black/5 dark:ring-white/5 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3',
+        'p-3 rounded-xl shrink-0 ring-1 ring-inset ring-black/5 dark:ring-white/5 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3',
         className,
       )}
     >
@@ -156,7 +156,7 @@ export function CardMetaFooter({
   return (
     <CardFooter
       className={cn(
-        'relative pt-0 text-[10px] text-muted-foreground flex justify-between items-center z-10 border-t border-border/20 mt-auto px-6 py-3 bg-muted/5',
+        'relative pt-0 text-[10px] text-muted-foreground flex justify-between items-center z-10 border-t border-border/40 mt-auto px-6 py-3 bg-muted/10',
         className,
       )}
       {...props}

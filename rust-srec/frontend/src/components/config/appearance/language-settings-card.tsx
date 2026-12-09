@@ -84,19 +84,19 @@ export function LanguageSettingsCard() {
               disabled={pendingLocale !== null}
               onClick={() => void changeLocale(locale.code)}
               className={cn(
-                'group flex items-center justify-between gap-3.5 rounded-xl border p-4 text-left transition-colors cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60',
+                'group flex items-center justify-between gap-3.5 rounded-xl border-solid [border-width:var(--control-border-width,1px)] p-4 text-left transition-colors cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60',
                 isActive
-                  ? 'border-primary bg-primary/[0.06]'
-                  : 'border-border/60 bg-background/50 hover:bg-muted/40 hover:border-border',
+                  ? 'border-primary bg-primary/[0.08] [box-shadow:var(--control-shadow,none)]'
+                  : 'border-border/70 bg-card/60 hover:bg-muted/40 hover:border-border',
               )}
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-sm font-bold tracking-tight transition-colors',
+                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-solid [border-width:var(--control-border-width,1px)] text-sm font-bold tracking-tight transition-colors',
                     isActive
-                      ? 'border-primary/30 bg-primary/15 text-primary'
+                      ? 'border-primary/35 bg-primary/15 text-primary'
                       : 'border-border/60 bg-muted/60 text-muted-foreground group-hover:text-foreground',
                   )}
                 >

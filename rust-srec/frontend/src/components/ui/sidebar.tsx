@@ -173,8 +173,10 @@ function Sidebar({
       <div
         data-slot="sidebar"
         className={cn(
-          'bg-sidebar/80 backdrop-blur-xl text-sidebar-foreground flex h-full w-(--sidebar-width) flex-col border-border/50',
-          side === 'left' ? 'border-r' : 'border-l',
+          'bg-sidebar [backdrop-filter:var(--sidebar-backdrop,none)] text-sidebar-foreground flex h-full w-(--sidebar-width) flex-col border-solid border-sidebar-border',
+          side === 'left'
+            ? '[border-right-width:var(--card-border-width,1px)]'
+            : '[border-left-width:var(--card-border-width,1px)]',
           className,
         )}
         {...props}
@@ -223,7 +225,7 @@ function Sidebar({
           // Adjust the padding for floating and inset variants.
           variant === 'floating' || variant === 'inset'
             ? 'p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]'
-            : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l border-border/50',
+            : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon) border-solid border-sidebar-border group-data-[side=left]:[border-right-width:var(--card-border-width,1px)] group-data-[side=right]:[border-left-width:var(--card-border-width,1px)]',
           className,
         )}
         {...props}
@@ -231,7 +233,7 @@ function Sidebar({
         <div
           data-sidebar="sidebar"
           data-slot="sidebar-inner"
-          className="bg-sidebar/80 backdrop-blur-xl group-data-[variant=floating]:border-sidebar-border flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:shadow-sm"
+          className="bg-sidebar [backdrop-filter:var(--sidebar-backdrop,none)] group-data-[variant=floating]:border-sidebar-border flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:border group-data-[variant=floating]:shadow-sm"
         >
           {children}
         </div>
@@ -362,13 +364,13 @@ function SidebarMobile({
         data-drawer={drawer}
         data-side={side}
         className={cn(
-          'bg-sidebar text-sidebar-foreground border-border/50 fixed inset-y-0 z-50 flex h-full w-(--sidebar-width) flex-col shadow-lg outline-hidden data-[drawer=closed]:invisible',
+          'bg-sidebar text-sidebar-foreground border-sidebar-border border-solid [backdrop-filter:var(--sidebar-backdrop,none)] fixed inset-y-0 z-50 flex h-full w-(--sidebar-width) flex-col shadow-lg outline-hidden data-[drawer=closed]:invisible',
           // Visible as soon as it opens so it can take focus; hidden only once
           // the slide-out has finished.
           'motion-safe:transition-[translate] motion-safe:duration-400 motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)] motion-safe:data-[drawer=closed]:transition-[translate,visibility] motion-safe:data-[drawer=closed]:duration-350',
           side === 'left'
-            ? 'left-0 border-r data-[drawer=closed]:-translate-x-full starting:-translate-x-full'
-            : 'right-0 border-l data-[drawer=closed]:translate-x-full starting:translate-x-full',
+            ? 'left-0 [border-right-width:var(--card-border-width,1px)] data-[drawer=closed]:-translate-x-full starting:-translate-x-full'
+            : 'right-0 [border-left-width:var(--card-border-width,1px)] data-[drawer=closed]:translate-x-full starting:translate-x-full',
           className,
         )}
         style={
@@ -448,8 +450,8 @@ function SidebarInset({ className, ...props }: React.ComponentProps<'main'>) {
         // Without it, the widest unbreakable content (such as a scrollable
         // tab strip's full row of tabs) sets the inset's minimum width and
         // the whole page scrolls sideways instead of that content.
-        'bg-background relative flex w-full min-w-0 flex-1 flex-col',
-        'md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2',
+        'relative flex w-full min-w-0 flex-1 flex-col',
+        'md:peer-data-[variant=inset]:bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2',
         className,
       )}
       {...props}

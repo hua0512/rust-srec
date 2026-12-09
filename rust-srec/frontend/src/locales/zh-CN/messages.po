@@ -979,6 +979,16 @@ msgstr "绝对路径，或在 PATH 中时填写“ffmpeg”"
 msgid "Absolute path or 'streamlink' in PATH"
 msgstr "绝对路径，或在 PATH 中时填写“streamlink”"
 
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:83
+msgctxt "theme-color-token"
+msgid "Accent"
+msgstr "强调色"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:84
+msgctxt "theme-color-token"
+msgid "Accent Foreground"
+msgstr "强调前景色"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:510
 msgid "Accept Invalid Certificates"
 msgstr "接受无效证书"
@@ -1084,7 +1094,6 @@ msgid "Accounts, in the order they are tried"
 msgstr "账号（按尝试顺序）"
 
 #: src/components/pipeline/presets/editor/preset-meta-fields.tsx:96
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:522
 msgid "Action"
 msgstr "操作"
 
@@ -1099,7 +1108,7 @@ msgstr "请选择操作"
 #: src/components/config/backup/restore-shared.tsx:195
 #: src/components/config/backup/restore-shared.tsx:200
 #: src/components/config/backup/restore-shared.tsx:205
-#: src/components/layout/site-header.tsx:81
+#: src/components/layout/site-header.tsx:79
 #: src/components/pipeline/workflows/step-library.tsx:752
 #: src/components/proxies/proxy-references.tsx:164
 #: src/lib/menu-list.ts:88
@@ -1122,6 +1131,7 @@ msgstr "激活许可证"
 #: src/components/config/appearance/language-settings-card.tsx:116
 #: src/components/config/desktop/backend-security-card.tsx:121
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:245
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:501
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:274
 msgid "Active"
 msgstr "启用"
@@ -1440,18 +1450,14 @@ msgstr "地址已复制"
 msgid "Address to check"
 msgstr "要检查的地址"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:346
-msgid "Adjust sidebar style and behavior."
-msgstr "调整侧边栏样式和行为。"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:308
-msgid "Adjust the roundness of UI elements."
-msgstr "调整 UI 元素的圆角程度。"
-
 #: src/components/config/engines/forms/setting-sections.tsx:553
 #: src/components/streamers/streamer-editor.tsx:182
 msgid "Advanced"
 msgstr "高级"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:495
+msgid "Advanced · Import Custom CSS"
+msgstr "高级 · 导入自定义 CSS"
 
 #: src/components/streamers/streamer-editor.tsx:186
 msgid "Advanced Configuration"
@@ -1561,6 +1567,10 @@ msgstr "全部"
 msgctxt "day-of-week preset"
 msgid "All"
 msgstr "全部"
+
+#: src/components/sidebar/mode-toggle.tsx:223
+msgid "All {totalThemes} themes & colors"
+msgstr "查看全部 {totalThemes} 套主题与配色"
 
 #: src/components/logging/module-log-levels-card.tsx:686
 msgid "All built-in modules are added. Type a crate or module path to add a custom target."
@@ -1755,7 +1765,7 @@ msgstr "API 密钥已创建"
 msgid "API key revoked"
 msgstr "API 密钥已吊销"
 
-#: src/components/layout/site-header.tsx:70
+#: src/components/layout/site-header.tsx:68
 #: src/components/sidebar/settings-menu.tsx:103
 #: src/components/sidebar/user-menu.tsx:123
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:146
@@ -1790,11 +1800,11 @@ msgstr "应用令牌"
 msgid "App uses anonymous playback. Web is retained for compatibility. Audio only always uses Web."
 msgstr "App 使用匿名播放。Web 为兼容旧配置而保留。仅音频始终使用 Web。"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:115
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:538
 msgid "Appearance"
 msgstr "外观"
 
-#: src/components/layout/site-header.tsx:76
+#: src/components/layout/site-header.tsx:74
 #: src/components/sidebar/settings-menu.tsx:135
 msgid "Appearance & Language"
 msgstr "外观与语言"
@@ -1885,6 +1895,11 @@ msgstr "云端归档"
 #: src/components/notifications/forms/telegram-preview.tsx:178
 msgid "Archived"
 msgstr "已归档"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:77
+msgctxt "theme-tagline"
+msgid "Arctic · Polar night"
+msgstr "极地 · 极夜冰蓝"
 
 #. placeholder {0}: template.name
 #: src/components/config/templates/template-card.tsx:274
@@ -2131,7 +2146,7 @@ msgstr "自动（最高画质）"
 msgid "auto aspect"
 msgstr "自动匹配宽高比"
 
-#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:583
+#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:586
 msgid "Auto Layout"
 msgstr "自动布局"
 
@@ -2318,7 +2333,7 @@ msgstr "后端与安全"
 msgid "Backend mode"
 msgstr "后端模式"
 
-#: src/components/sidebar/footer.tsx:38
+#: src/components/sidebar/footer.tsx:41
 msgid "Backend: {backendLabel}"
 msgstr "后端：{backendLabel}"
 
@@ -2330,7 +2345,7 @@ msgstr "后台"
 msgid "Backoff Multiplier"
 msgstr "退避倍率"
 
-#: src/components/layout/site-header.tsx:66
+#: src/components/layout/site-header.tsx:64
 msgid "Backup"
 msgstr "备份"
 
@@ -2396,6 +2411,11 @@ msgid "BaiduPCS-Go Executable (Optional)"
 msgstr "BaiduPCS-Go 可执行文件（可选）"
 
 #: src/components/player/player-card.tsx:332
+msgid "Balanced"
+msgstr "均衡"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:67
+msgctxt "corner-radius"
 msgid "Balanced"
 msgstr "均衡"
 
@@ -2603,6 +2623,11 @@ msgstr "蓝光 (400)"
 msgid "Blu-ray Dolby (401)"
 msgstr "蓝光杜比 (401)"
 
+#: src/components/layout/themes/theme-preset-picker.tsx:25
+msgctxt "theme-tagline"
+msgid "Bold ink · Hard shadow"
+msgstr "粗描边 · 硬阴影"
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:114
 msgid "Bold outlined danmaku matching Bilibili's web player (SimHei 38px, 80% opacity, 75% screen, no overlap, deduplicate repeats)."
 msgstr "贴近 B 站网页播放器的粗体黑边弹幕（黑体 38px、80% 不透明度、75% 屏显、不重叠并合并刷屏）。"
@@ -2614,10 +2639,6 @@ msgstr "黑体加粗配 1px 黑描边、80% 不透明度、3/4 屏防挡字幕�
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:760
 msgid "Bold Text"
 msgstr "粗体文字"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:305
-msgid "Border Radius"
-msgstr "圆角半径"
 
 #: src/components/notifications/forms/discord-form.tsx:58
 msgid "Bot Name"
@@ -2651,9 +2672,9 @@ msgstr "底部固定"
 msgid "Branching flow"
 msgstr "分支流程"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:278
-msgid "Brand Colors"
-msgstr "品牌颜色"
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:416
+msgid "Brand & Surface Colors"
+msgstr "品牌与界面色彩"
 
 #: src/components/ui/breadcrumb.tsx:15
 msgid "Breadcrumb"
@@ -2808,7 +2829,7 @@ msgstr "C:path1.flv,C:path2.flv"
 #: src/components/downloads/quick-download-bar.tsx:582
 #: src/components/downloads/retry-download-dialog.tsx:378
 #: src/components/filters/FilterDialog.tsx:285
-#: src/components/layout/themes/import-modal.tsx:107
+#: src/components/layout/themes/import-modal.tsx:127
 #: src/components/logging/module-log-levels-card.tsx:1486
 #: src/components/notifications/channel-card.tsx:178
 #: src/components/notifications/channel-form.tsx:519
@@ -2954,7 +2975,7 @@ msgstr "CDN"
 msgid "Change"
 msgstr "更改"
 
-#: src/components/layout/site-header.tsx:58
+#: src/components/layout/site-header.tsx:56
 #: src/components/sidebar/user-menu.tsx:129
 #: src/routes/_authed/change-password.lazy.tsx:163
 #: src/routes/_authed/change-password.lazy.tsx:279
@@ -3282,6 +3303,20 @@ msgstr "分片大小（KB）"
 msgid "Chunk Timeout (s)"
 msgstr "分片超时（秒）"
 
+#: src/components/layout/themes/theme-preset-picker.tsx:400
+msgid "Classic Colors"
+msgstr "经典纯色"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:21
+msgctxt "theme-tagline"
+msgid "Claude · Editorial"
+msgstr "温润纸感 · 刊物风"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:29
+msgctxt "theme-tagline"
+msgid "Clay · Pastel plush"
+msgstr "黏土柔光 · 糖果圆角"
+
 #: src/components/pipeline/preset-summary.ts:47
 msgctxt "step intent"
 msgid "Clean up"
@@ -3294,10 +3329,15 @@ msgstr "清理"
 #: src/components/logging/log-viewer.tsx:351
 #: src/components/notifications/desktop-channel-dialog.tsx:177
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:263
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:267
+#: src/components/sidebar/mode-toggle.tsx:208
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:220
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:460
 msgid "Clear"
 msgstr "清空"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:447
+msgid "Clear all overrides"
+msgstr "清除全部覆盖"
 
 #: src/components/logging/log-file-browser.tsx:212
 msgid "Clear date range"
@@ -3312,6 +3352,10 @@ msgstr "清除日期范围"
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:453
 msgid "Clear filters"
 msgstr "清除筛选"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:445
+msgid "Clear overrides"
+msgstr "清除覆盖"
 
 #: src/components/downloads/retry-download-dialog.tsx:315
 msgid "Clear saved headers"
@@ -3493,13 +3537,13 @@ msgstr "收起高级项"
 msgid "Collapse sidebar"
 msgstr "收起侧边栏"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:388
-msgid "Collapsible"
-msgstr "折叠方式"
-
 #: src/components/config/shared/danmu-statistics-card.tsx:186
 msgid "Collect statistics"
 msgstr "收集统计"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:333
+msgid "Color & Corner Overrides"
+msgstr "色彩与圆角微调"
 
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:317
 msgctxt "danmaku block mode"
@@ -4114,6 +4158,10 @@ msgstr "复制链接"
 msgid "Core domain models & utilities"
 msgstr "核心领域模型与工具"
 
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:370
+msgid "Corner Radius"
+msgstr "圆角风格"
+
 #: src/components/config/engines/engines-panel.tsx:205
 msgid "Could not check whether this tool is installed."
 msgstr "无法检测该工具是否已安装。"
@@ -4227,7 +4275,7 @@ msgid "CQ (Constant Quality)"
 msgstr "CQ (恒定质量)"
 
 #: src/components/config/templates/template-editor.tsx:248
-#: src/components/layout/site-header.tsx:86
+#: src/components/layout/site-header.tsx:84
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:521
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:142
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:404
@@ -4532,6 +4580,10 @@ msgstr "自定义配置"
 msgid "Custom config dir"
 msgstr "自定义配置目录"
 
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:122
+msgid "Custom CSS"
+msgstr "自定义 CSS"
+
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:331
 msgid "Custom drive ID"
 msgstr "自定义网盘 ID"
@@ -4586,13 +4638,17 @@ msgstr "自定义请求头：{0}"
 msgid "Custom here"
 msgstr "此处自定义"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:256
-msgid "Custom imported theme is active."
-msgstr "自定义导入主题已激活。"
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:211
+msgid "Custom imported CSS theme is active."
+msgstr "当前正在使用导入的自定义 CSS 主题。"
 
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:90
 msgid "Custom output file template (supports {STREAMER_TOKEN}, {TITLE_TOKEN}, %Y%m%d). Defaults to *_merged next to the first part."
 msgstr "自定义输出文件路径模板（支持 {STREAMER_TOKEN}、{TITLE_TOKEN}、%Y%m%d）。留空则在首个分段旁生成 *_merged 文件。"
+
+#: src/components/sidebar/mode-toggle.tsx:200
+msgid "Custom overrides active ({customizationCount})"
+msgstr "自定义覆盖生效中（{customizationCount}）"
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:119
 msgid "Custom passthrough"
@@ -4630,10 +4686,6 @@ msgstr "已在此自定义“{stageLabel}”"
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:83
 msgid "Customize specific engine settings for this template."
 msgstr "为此模板自定义特定的引擎设置。"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:117
-msgid "Customize theme mode, color preset, brand accents, and corner radius."
-msgstr "自定义主题模式、配色预设、主题色与圆角大小。"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:534
 msgid "Cutoff"
@@ -4740,7 +4792,9 @@ msgstr "弹幕/分钟"
 msgid "Danmus"
 msgstr "弹幕数"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:154
+#: src/components/sidebar/mode-toggle.tsx:56
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:60
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:423
 msgid "Dark"
 msgstr "深色"
 
@@ -4749,7 +4803,7 @@ msgctxt "danmaku preview scene"
 msgid "Dark"
 msgstr "暗景"
 
-#: src/components/layout/site-header.tsx:52
+#: src/components/layout/site-header.tsx:50
 #: src/lib/menu-list.ts:48
 msgid "Dashboard"
 msgstr "仪表盘"
@@ -4781,6 +4835,11 @@ msgstr "日期占位符锚点"
 #: src/components/logging/log-file-browser.tsx:249
 msgid "Date range:"
 msgstr "日期范围："
+
+#: src/components/layout/themes/theme-preset-picker.tsx:65
+msgctxt "theme-tagline"
+msgid "Dawn & Soho moon"
+msgstr "晨曦与月影"
 
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:73
 msgid "Day (01-31)"
@@ -4822,7 +4881,6 @@ msgstr "默认"
 #: src/components/pipeline/presets/processors/video-encoding.ts:96
 #: src/components/pipeline/presets/processors/video-encoding.ts:105
 #: src/components/player/stream-info-card.tsx:47
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:372
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:529
 msgid "Default"
 msgstr "默认"
@@ -5286,7 +5344,7 @@ msgstr "描述由系统管理"
 msgid "Deselect All"
 msgstr "取消全选"
 
-#: src/components/layout/site-header.tsx:73
+#: src/components/layout/site-header.tsx:71
 #: src/components/sidebar/settings-menu.tsx:142
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:191
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:520
@@ -5423,6 +5481,10 @@ msgstr "自动识别各分段视频的横竖屏与宽高比，并将短边对齐
 #: src/components/streamers/config/streamer-identity-fields.tsx:214
 msgid "Determined from the URL. Platform settings apply automatically."
 msgstr "根据链接自动识别，并自动应用该平台的设置。"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:395
+msgid "Developer Palettes"
+msgstr "极客配色"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:271
 msgid "Device ID source"
@@ -5772,7 +5834,7 @@ msgstr "下载"
 msgid "Drag actions to reorder or move them between stages."
 msgstr "拖动操作即可调整顺序，或在阶段之间移动。"
 
-#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:593
+#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:596
 msgid "Drag from edge to link steps"
 msgstr "从边缘拖动以连接步骤"
 
@@ -6043,7 +6105,7 @@ msgstr "前面的步骤不会把文件传下去，所以它拿不到任何可处
 #: src/components/config/templates/template-card.tsx:150
 #: src/components/credentials/account-row.tsx:232
 #: src/components/credentials/account-row.tsx:290
-#: src/components/layout/site-header.tsx:87
+#: src/components/layout/site-header.tsx:85
 #: src/components/logging/module-log-levels-card.tsx:1556
 #: src/components/notifications/channel-card.tsx:145
 #: src/components/pipeline/presets/preset-card.tsx:106
@@ -6284,7 +6346,7 @@ msgstr "引擎、输出与工作流"
 #: src/components/config/backup/restore-shared.tsx:167
 #: src/components/config/engines/engines-panel.tsx:358
 #: src/components/config/templates/template-editor.tsx:293
-#: src/components/layout/site-header.tsx:67
+#: src/components/layout/site-header.tsx:65
 #: src/components/sidebar/settings-menu.tsx:85
 msgid "Engines"
 msgstr "引擎列表"
@@ -6450,6 +6512,11 @@ msgctxt "log-level-hint"
 msgid "Errors only"
 msgstr "仅错误"
 
+#: src/components/layout/themes/theme-preset-picker.tsx:41
+msgctxt "theme-tagline"
+msgid "Espresso · Caramel"
+msgstr "意式浓缩 · 焦糖"
+
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:303
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:310
 msgid "Event Type"
@@ -6459,7 +6526,7 @@ msgstr "事件类型"
 msgid "Event Types"
 msgstr "事件类型"
 
-#: src/components/layout/site-header.tsx:63
+#: src/components/layout/site-header.tsx:61
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:188
 msgid "Events"
 msgstr "事件"
@@ -6553,7 +6620,7 @@ msgstr "执行设置"
 msgid "Execution time (default)"
 msgstr "执行时间（默认）"
 
-#: src/components/layout/site-header.tsx:78
+#: src/components/layout/site-header.tsx:76
 msgid "Executions"
 msgstr "执行记录"
 
@@ -7157,6 +7224,10 @@ msgstr "吊销 API 密钥失败"
 msgid "Failed to save backend settings and restart"
 msgstr "保存后端设置并重启失败"
 
+#: src/components/layout/themes/import-modal.tsx:60
+msgid "Failed to save imported theme. Check browser storage."
+msgstr "保存导入的主题失败，请检查浏览器存储空间。"
+
 #. placeholder {0}: error.message
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:61
 msgid "Failed to save preset: {0}"
@@ -7386,6 +7457,10 @@ msgstr "严重错误"
 msgid "Fatal:"
 msgstr "致命："
 
+#: src/components/layout/themes/theme-preset-picker.tsx:390
+msgid "Featured Styles"
+msgstr "精选风格"
+
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:646
 msgid "FFmpeg Audio Filter (-af)"
 msgstr "FFmpeg 音频滤镜（-af）"
@@ -7560,9 +7635,9 @@ msgstr "正在保存录制，即将退出…"
 msgid "Finalizing..."
 msgstr "正在收尾…"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:281
-msgid "Fine tune brand and surface colors."
-msgstr "微调品牌和表面颜色。"
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:344
+msgid "Fine-tune accent tokens or override the active theme's corner radius."
+msgstr "微调主题色彩变量，或覆盖当前主题的圆角风格。"
 
 #: src/components/streamers/card/lossless-cut-action.tsx:123
 msgid "Finish this file and continue recording at the next safe boundary."
@@ -7641,10 +7716,6 @@ msgstr "固定分辨率"
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:848
 msgid "Fixed resolution (from custom width/height)"
 msgstr "固定分辨率（沿用自定义宽高）"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:374
-msgid "Floating"
-msgstr "悬浮"
 
 #: src/components/pipeline/workflows/step-config-dialog.tsx:469
 msgid "Flow & Dependencies"
@@ -7983,7 +8054,7 @@ msgid "Gift items"
 msgstr "礼物数"
 
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:120
-#: src/components/layout/site-header.tsx:77
+#: src/components/layout/site-header.tsx:75
 #: src/components/pipeline/review/review-entry-card.tsx:91
 #: src/components/pipeline/step-in-use-dialog.tsx:110
 #: src/components/proxies/proxy-references.tsx:82
@@ -8060,6 +8131,11 @@ msgstr "跳转到第 {pageNumber} 页"
 msgid "Go to previous page"
 msgstr "上一页"
 
+#: src/components/layout/themes/theme-preset-picker.tsx:81
+msgctxt "theme-tagline"
+msgid "Gothic · Vivid violet"
+msgstr "哥特 · 魅紫霓虹"
+
 #: src/components/notifications/forms/gotify-form.tsx:63
 msgid "Gotify application token"
 msgstr "Gotify 应用令牌"
@@ -8134,6 +8210,11 @@ msgstr "优雅停止超时"
 #: src/components/pipeline/workflows/workflow-structure-panel.tsx:189
 msgid "Graph"
 msgstr "图表"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:33
+msgctxt "theme-tagline"
+msgid "Graphite · Emerald"
+msgstr "石墨灰 · 祖母绿"
 
 #: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:680
 msgctxt "danmaku preview scene"
@@ -8232,7 +8313,7 @@ msgstr "请求头 ({0})"
 msgid "Headers & Proxy"
 msgstr "请求头与代理"
 
-#: src/components/layout/site-header.tsx:84
+#: src/components/layout/site-header.tsx:82
 msgid "Health"
 msgstr "健康"
 
@@ -8384,7 +8465,7 @@ msgid "HLS stream fixing pipeline"
 msgstr "HLS 流修复管道"
 
 #: src/components/default-catch-boundary.tsx:81
-#: src/components/layout/site-header.tsx:116
+#: src/components/layout/site-header.tsx:113
 msgid "Home"
 msgstr "主页"
 
@@ -8548,10 +8629,6 @@ msgstr "虎牙批量检测"
 msgid "I have saved this recovery key in a safe place and understand it will not be shown again."
 msgstr "我已妥善保存此恢复码，并知晓关闭后将无法再次查看。"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:396
-msgid "Icon"
-msgstr "图标"
-
 #: src/components/pipeline/presets/editor/preset-meta-fields.tsx:139
 msgid "ID"
 msgstr "ID"
@@ -8619,17 +8696,13 @@ msgstr "图片"
 msgid "Immersive Mode"
 msgstr "沉浸模式"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:215
-msgid "Import"
-msgstr "导入"
-
 #: src/components/config/global/backup-restore-card.tsx:306
 #: src/components/config/global/backup-restore-card.tsx:363
 msgid "Import Configuration"
 msgstr "导入配置"
 
-#: src/components/layout/themes/import-modal.tsx:68
-#: src/components/layout/themes/import-modal.tsx:83
+#: src/components/layout/themes/import-modal.tsx:75
+#: src/components/layout/themes/import-modal.tsx:90
 msgid "Import Custom CSS"
 msgstr "导入自定义 CSS"
 
@@ -8641,7 +8714,7 @@ msgstr "导入策略"
 msgid "Import Successful"
 msgstr "导入成功"
 
-#: src/components/layout/themes/import-modal.tsx:114
+#: src/components/layout/themes/import-modal.tsx:134
 msgid "Import Theme"
 msgstr "导入主题"
 
@@ -8774,10 +8847,6 @@ msgstr "内联"
 msgid "Inline: {stepName}"
 msgstr "内联：{stepName}"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:539
-msgid "Input"
-msgstr "输入"
-
 #: src/components/config/engines/forms/ffmpeg-form.tsx:47
 msgid "Input Arguments"
 msgstr "输入参数"
@@ -8793,10 +8862,6 @@ msgstr "输入路径"
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:304
 msgid "Input Paths (comma separated)"
 msgstr "输入路径（逗号分隔）"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:376
-msgid "Inset"
-msgstr "嵌入"
 
 #: src/components/streamers/card/use-streamer-status.tsx:450
 #: src/components/streamers/card/use-streamer-status.tsx:459
@@ -8951,7 +9016,7 @@ msgstr "已开始重试处理任务"
 msgid "Job Timeouts"
 msgstr "任务超时"
 
-#: src/components/layout/site-header.tsx:79
+#: src/components/layout/site-header.tsx:77
 #: src/lib/menu-list.ts:98
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:410
 msgid "Jobs"
@@ -9125,7 +9190,7 @@ msgid "Label"
 msgstr "名称"
 
 #: src/components/config/appearance/language-settings-card.tsx:68
-#: src/components/layout/site-header.tsx:72
+#: src/components/layout/site-header.tsx:70
 msgid "Language"
 msgstr "语言"
 
@@ -9200,6 +9265,11 @@ msgstr "延迟"
 msgctxt "cloud-backup"
 msgid "Latest"
 msgstr "最新"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:57
+msgctxt "theme-tagline"
+msgid "Latte & Mocha"
+msgstr "拿铁与摩卡"
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:578
 msgid "Launch at login"
@@ -9280,10 +9350,6 @@ msgstr "保持录制文件的原始格式（FLV / TS）"
 msgid "Leave this off to only remove the records and keep the files where they are."
 msgstr "不勾选则仅删除记录，磁盘上的文件保持原样。"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:441
-msgid "Left"
-msgstr "左侧"
-
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:333
 msgctxt "danmaku block mode"
 msgid "Left-to-right"
@@ -9307,7 +9373,7 @@ msgstr "级别 {level}"
 
 #: src/components/config/license/license-panel.tsx:314
 #: src/components/config/license/license-panel.tsx:471
-#: src/components/layout/site-header.tsx:68
+#: src/components/layout/site-header.tsx:66
 #: src/components/sidebar/settings-menu.tsx:120
 msgid "License"
 msgstr "许可证"
@@ -9337,7 +9403,9 @@ msgstr "已从文件加载许可证令牌"
 msgid "License updated"
 msgstr "许可证已更新"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:152
+#: src/components/sidebar/mode-toggle.tsx:55
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:59
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:425
 msgid "Light"
 msgstr "浅色"
 
@@ -9464,10 +9532,6 @@ msgstr "实时轮询通知已启用"
 
 #: src/components/notifications/forms/telegram-preview.tsx:124
 msgid "Live preview"
-msgstr "实时预览"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:471
-msgid "Live Preview"
 msgstr "实时预览"
 
 #: src/components/notifications/forms/telegram-form.tsx:264
@@ -9643,7 +9707,7 @@ msgstr "已退出阿里云盘登录"
 msgid "Logged out of Baidu Netdisk"
 msgstr "已退出百度网盘"
 
-#: src/components/layout/site-header.tsx:71
+#: src/components/layout/site-header.tsx:69
 #: src/components/sidebar/settings-menu.tsx:108
 msgid "Logging"
 msgstr "日志"
@@ -9668,7 +9732,7 @@ msgstr "登录失败"
 msgid "Login invalid"
 msgstr "登录失效"
 
-#: src/components/layout/site-header.tsx:57
+#: src/components/layout/site-header.tsx:55
 msgid "Logs"
 msgstr "日志"
 
@@ -9699,6 +9763,11 @@ msgstr "不会使用无损分段"
 #: src/components/sessions/recordings-tab.tsx:350
 msgid "Lossless Split"
 msgstr "无损分割"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:73
+msgctxt "theme-tagline"
+msgid "Lotus & Great Wave"
+msgstr "浮世绘 · 神奈川浪"
 
 #: src/components/player/player-card.tsx:331
 #: src/components/streamers/config/streamer-recording-fields.tsx:113
@@ -9838,6 +9907,11 @@ msgstr "匹配视频宽高比（基准短边 1080p）"
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:863
 msgid "Match video pixel resolution"
 msgstr "匹配视频实际像素分辨率"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:85
+msgctxt "theme-tagline"
+msgid "Matcha · Pine calm"
+msgstr "抹茶 · 松林静谧"
 
 #: src/components/config/backup/cloud-backup-setup.tsx:439
 msgid "Matches"
@@ -10404,6 +10478,16 @@ msgstr "必须大于 {count}"
 msgid "Must be less than {count}"
 msgstr "必须小于 {count}"
 
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:88
+msgctxt "theme-color-token"
+msgid "Muted"
+msgstr "柔和背景色"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:89
+msgctxt "theme-color-token"
+msgid "Muted Foreground"
+msgstr "次要文字色"
+
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:221
 msgid "My Archiving Workflow"
 msgstr "我的归档工作流"
@@ -10544,7 +10628,7 @@ msgstr "尚未备份"
 msgid "Never silent (always alert)"
 msgstr "从不静音（始终提醒）"
 
-#: src/components/layout/site-header.tsx:85
+#: src/components/layout/site-header.tsx:83
 msgid "New"
 msgstr "新建"
 
@@ -11061,6 +11145,10 @@ msgstr "此会话未记录任何标题变更或生命周期事件。"
 msgid "No uploads or copies"
 msgstr "无上传或复制"
 
+#: src/components/layout/themes/import-modal.tsx:47
+msgid "No valid CSS variables found. Include a :root or .dark block with --variable: value declarations."
+msgstr "未检测到有效的 CSS 变量。请包含 :root 或 .dark 区块以及 --variable: value 声明。"
+
 #: src/components/sessions/danmu-stats-panel.tsx:607
 msgid "No word data"
 msgstr "暂无词频数据"
@@ -11089,7 +11177,6 @@ msgstr "这个分段里没有人发弹幕，所以没有可转成字幕的内容
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:54
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:55
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:171
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:397
 msgid "None"
 msgstr "无"
 
@@ -11127,6 +11214,11 @@ msgstr "未检测到"
 #: src/components/credentials/account-selection-section.tsx:95
 msgid "None of the selected accounts could sign in within the attempt limit. Check their status or log in again to one of them."
 msgstr "所选账号在尝试次数内都未能登录。请检查它们的状态，或重新登录其中一个。"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:17
+msgctxt "theme-tagline"
+msgid "Nordic · Frosted glass"
+msgstr "北欧 · 液态毛玻璃"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:110
 #: src/components/streamers/streamer-batch-action-bar.tsx:174
@@ -11314,7 +11406,7 @@ msgstr "通知保留"
 msgid "Notification Service"
 msgstr "通知服务"
 
-#: src/components/layout/site-header.tsx:62
+#: src/components/layout/site-header.tsx:60
 #: src/lib/menu-list.ts:132
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:92
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:178
@@ -11403,10 +11495,6 @@ msgctxt "inherited flag"
 msgid "Off"
 msgstr "关"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:394
-msgid "Off Canvas"
-msgstr "侧滑"
-
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:142
 msgid "Off polls these streamers even while BIGO live notifications are on in the Bigo platform settings."
 msgstr "选择“关”时，即使 Bigo 平台设置中已开启 BIGO 开播通知，这些主播仍会通过轮询检查。"
@@ -11479,9 +11567,10 @@ msgstr "确认离线所需的离线信号次数。正常结束的录制计为第
 msgid "Offset Consistency Check"
 msgstr "偏移一致性检查"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:512
-msgid "OK"
-msgstr "正常"
+#: src/components/layout/themes/theme-preset-picker.tsx:16
+msgctxt "theme-tagline"
+msgid "OLED · Sharp 1px"
+msgstr "OLED · 锐利极细线"
 
 #: src/components/config/engines/forms/setting-fields.tsx:126
 #: src/components/config/engines/forms/setting-fields.tsx:661
@@ -11827,7 +11916,7 @@ msgstr "输出保留时间（天）"
 msgid "Output Settings"
 msgstr "输出设置"
 
-#: src/components/layout/site-header.tsx:80
+#: src/components/layout/site-header.tsx:78
 #: src/components/sessions/overview-tab.tsx:162
 #: src/lib/menu-list.ts:103
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:439
@@ -11865,6 +11954,10 @@ msgstr "在此覆盖"
 #: src/components/config/shared/monitoring-check-card.tsx:61
 msgid "Override how often streams are checked and how offline states are confirmed."
 msgstr "覆盖直播检查频率以及确认离线的方式。"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:430
+msgid "Override individual CSS color tokens for the active mode without affecting the opposite mode."
+msgstr "仅为当前明暗模式单独微调 CSS 颜色变量，不会影响另一模式的配色。"
 
 #: src/components/config/shared/output-settings-card.tsx:86
 msgid "Override output folder."
@@ -12134,7 +12227,11 @@ msgstr "粘贴 FLV 或 HLS (M3U8) 链接即可开始下载。"
 msgid "Paste cookies"
 msgstr "粘贴 Cookie"
 
-#: src/components/layout/themes/import-modal.tsx:71
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:506
+msgid "Paste shadcn/ui or tweakcn CSS variables for light and dark modes."
+msgstr "粘贴包含浅色和深色模式的 shadcn/ui 或 tweakcn CSS 变量。"
+
+#: src/components/layout/themes/import-modal.tsx:78
 msgid "Paste your CSS theme below. Include both <0>:root</0> (light mode) and <1>.dark</1> (dark mode) sections with CSS variables like <2>--primary</2>, <3>--background</3>, etc. The theme will automatically switch between light and dark modes."
 msgstr "在下方粘贴你的 CSS 主题。请同时包含 <0>:root</0>（浅色模式）和 <1>.dark</1>（深色模式）部分，并使用 <2>--primary</2>、<3>--background</3> 等 CSS 变量。主题会在浅色和深色模式之间自动切换。"
 
@@ -12249,9 +12346,14 @@ msgstr "永久删除磁盘上有记录的输出文件。仍在使用的文件将
 msgid "Permission required"
 msgstr "需要权限"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:201
-msgid "Pick a preset theme or import a custom one."
-msgstr "选择预设主题或导入自定义主题。"
+#: src/components/layout/themes/theme-preset-picker.tsx:49
+msgctxt "theme-tagline"
+msgid "Phosphor · Monospace"
+msgstr "荧光绿 · 等宽终端"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:540
+msgid "Pick a theme style, switch light or dark mode, or tune accent colors."
+msgstr "选择界面主题风格、切换浅色或深色模式，或微调配色。"
 
 #: src/components/config/shared/pipeline-recipe-bar.tsx:177
 msgid "Pick an outcome to fill the right stages automatically, or open the wizard for custom choices."
@@ -12262,7 +12364,7 @@ msgid "Pick one or more ready-made recipes, or answer a few quick questions to b
 msgstr "选择一个或多个现成配方，或回答几个简单问题自动生成专属方案。"
 
 #: src/components/config/shared-config-editor.tsx:376
-#: src/components/layout/site-header.tsx:61
+#: src/components/layout/site-header.tsx:59
 #: src/lib/menu-list.ts:78
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:91
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1408
@@ -12436,7 +12538,7 @@ msgstr "平台 URL 提取器"
 
 #: src/components/config/backup/restore-shared.tsx:173
 #: src/components/config/templates/template-editor.tsx:304
-#: src/components/layout/site-header.tsx:74
+#: src/components/layout/site-header.tsx:72
 #: src/components/pipeline/step-in-use-dialog.tsx:111
 #: src/components/proxies/proxy-references.tsx:91
 #: src/components/sidebar/settings-menu.tsx:75
@@ -12481,7 +12583,7 @@ msgstr "播放错误"
 msgid "Playback stalled while seeking. Retry to reload the video."
 msgstr "跳转时播放停滞。请重试以重新加载视频。"
 
-#: src/components/layout/site-header.tsx:64
+#: src/components/layout/site-header.tsx:62
 #: src/lib/menu-list.ts:110
 msgid "Player"
 msgstr "播放器"
@@ -12546,9 +12648,19 @@ msgstr "请重试。"
 msgid "Please wait while we resolve the stream URL."
 msgstr "正在解析流 URL，请稍候。"
 
+#: src/components/layout/themes/theme-preset-picker.tsx:45
+msgctxt "theme-tagline"
+msgid "Plum · Blossom glow"
+msgstr "暮樱 · 梅粉流光"
+
 #: src/components/pipeline/pipeline-outcome-bar.tsx:176
 msgid "Plus custom command output"
 msgstr "另含自定义命令的输出"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:69
+msgctxt "corner-radius"
+msgid "Plush"
+msgstr "大圆角"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:144
 msgid "Podcast Extraction"
@@ -12571,10 +12683,6 @@ msgstr "池默认值"
 #: src/components/notifications/forms/email-form.tsx:63
 msgid "Port"
 msgstr "端口"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:437
-msgid "Position"
-msgstr "位置"
 
 #: src/components/config/global/pipeline-config-card.tsx:23
 #: src/routes/_authed/_dashboard/config/global.lazy.tsx:106
@@ -12613,7 +12721,7 @@ msgstr "这里无法设置直播结束时的后处理。"
 msgid "Post-processing Workflow (Optional)"
 msgstr "后处理工作流（可选）"
 
-#: src/components/sidebar/footer.tsx:26
+#: src/components/sidebar/footer.tsx:29
 msgid "Powered by <0>Rust-srec</0>."
 msgstr "由 <0>Rust-srec</0> 提供支持。"
 
@@ -12790,17 +12898,19 @@ msgstr "上一步骤产出的文件"
 msgid "Previous Title"
 msgstr "上一个标题"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:516
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:73
+msgctxt "theme-color-token"
 msgid "Primary"
-msgstr "主要"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:549
-msgid "Primary Action"
-msgstr "主要操作"
+msgstr "主色调"
 
 #: src/components/credentials/credential-selection-editor.tsx:254
 msgid "Primary and backups"
 msgstr "主账号与备用账号"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:74
+msgctxt "theme-color-token"
+msgid "Primary Foreground"
+msgstr "主色前景文字"
 
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:44
 msgid "Prime Time"
@@ -12945,7 +13055,7 @@ msgstr "保护设置"
 msgid "Protocol Settings"
 msgstr "协议设置"
 
-#: src/components/layout/site-header.tsx:69
+#: src/components/layout/site-header.tsx:67
 #: src/components/proxies/proxies-panel.tsx:241
 #: src/components/sidebar/settings-menu.tsx:98
 msgid "Proxies"
@@ -13053,6 +13163,10 @@ msgstr "排队刷新阈值"
 msgid "Quick Share"
 msgstr "快速分享"
 
+#: src/components/sidebar/mode-toggle.tsx:141
+msgid "Quick Themes"
+msgstr "快速切换主题"
+
 #: src/components/config/shared/pipeline-recipe-bar.tsx:174
 msgid "Quick-start recipes"
 msgstr "快速上手配方"
@@ -13065,10 +13179,6 @@ msgstr "精简"
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:198
 msgid "RAM utilization"
 msgstr "内存使用率"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:232
-msgid "Random"
-msgstr "随机"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:235
 msgid "Random model"
@@ -13889,7 +13999,8 @@ msgstr "需要 Premium 后端。"
 msgid "Requires Record Danmu enabled"
 msgstr "需要开启录制弹幕"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:133
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:183
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:318
 msgid "Reset"
 msgstr "重置"
 
@@ -14045,6 +14156,11 @@ msgstr "重试与超时"
 msgid "Retries for locked files"
 msgstr "锁定文件重试次数"
 
+#: src/components/layout/themes/theme-preset-picker.tsx:69
+msgctxt "theme-tagline"
+msgid "Retro · Warm groove"
+msgstr "复古 · 暖调律动"
+
 #: src/components/config/desktop/external-tools-card.tsx:155
 #: src/components/downloads/download-card.tsx:285
 #: src/components/downloads/download-card.tsx:537
@@ -14122,7 +14238,7 @@ msgstr "供多位主播复用的录制、引擎和后处理配置模板。"
 msgid "Review recorded streams and manage archives"
 msgstr "查看录制内容并管理归档"
 
-#: src/components/layout/site-header.tsx:83
+#: src/components/layout/site-header.tsx:81
 #: src/components/pipeline/review/review-setups-notice.tsx:42
 #: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:42
 msgid "Review setups"
@@ -14149,10 +14265,6 @@ msgctxt "license-status"
 msgid "Revoked"
 msgstr "已吊销"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:442
-msgid "Right"
-msgstr "右侧"
-
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:329
 msgctxt "danmaku block mode"
 msgid "Right-to-left"
@@ -14170,6 +14282,11 @@ msgstr "直播间被封禁"
 msgid "Round-robin pool"
 msgstr "轮询账号池"
 
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:68
+msgctxt "corner-radius"
+msgid "Rounded"
+msgstr "圆润"
+
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:393
 msgid "rship default: 4"
 msgstr "rship 默认值：4"
@@ -14181,10 +14298,6 @@ msgstr "rship 默认值"
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:471
 msgid "rship Executable (Optional)"
 msgstr "rship 可执行文件（可选）"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:525
-msgid "Run"
-msgstr "运行"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:104
 msgid "Run a custom FFmpeg command. Edit the args to customize."
@@ -14716,10 +14829,15 @@ msgstr "搜索工作流..."
 msgid "Second (00-59)"
 msgstr "秒 (00-59)"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:529
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:552
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:78
+msgctxt "theme-color-token"
 msgid "Secondary"
-msgstr "次要"
+msgstr "次要色调"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:79
+msgctxt "theme-color-token"
+msgid "Secondary Foreground"
+msgstr "次要前景文字"
 
 #: src/components/notifications/forms/webhook-form.tsx:336
 msgid "secret"
@@ -14947,10 +15065,6 @@ msgstr "选择必须在此步骤运行前成功完成的步骤。"
 msgid "Select type"
 msgstr "选择类型"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:144
-msgid "Select your preferred color scheme."
-msgstr "选择你偏好的配色方案。"
-
 #: src/components/streamers/edit/status-check-history.tsx:307
 msgid "Selected"
 msgstr "已选择"
@@ -15106,7 +15220,7 @@ msgstr "会话已启动。其他详细信息不可用。"
 msgid "Session thumbnail"
 msgstr "会话缩略图"
 
-#: src/components/layout/site-header.tsx:53
+#: src/components/layout/site-header.tsx:51
 #: src/lib/menu-list.ts:66
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:88
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:259
@@ -15161,8 +15275,8 @@ msgstr "正在迁移新设备或恢复配置？使用你的同步口令或恢复
 
 #: src/components/filters/FilterDialog.tsx:268
 #: src/components/layout/app-sidebar.tsx:98
+#: src/components/layout/site-header.tsx:52
 #: src/components/layout/site-header.tsx:54
-#: src/components/layout/site-header.tsx:56
 #: src/components/sidebar/settings-menu.tsx:156
 #: src/lib/menu-list.ts:127
 msgid "Settings"
@@ -15198,6 +15312,11 @@ msgstr "配置向导方案"
 #: src/components/logging/module-log-levels-card.tsx:280
 msgid "Shared pipeline utilities"
 msgstr "共享的处理管道工具"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:66
+msgctxt "corner-radius"
+msgid "Sharp"
+msgstr "利落"
 
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:150
 msgid "Shell command"
@@ -15271,13 +15390,9 @@ msgstr "查看主播"
 msgid "Shows notifications while the application tab is open by polling recent events."
 msgstr "在应用标签页打开时，通过轮询最近事件来显示通知。"
 
-#: src/components/ui/sidebar.tsx:357
+#: src/components/ui/sidebar.tsx:359
 msgid "Sidebar"
 msgstr "侧边栏"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:345
-msgid "Sidebar Layout"
-msgstr "侧边栏布局"
 
 #: src/integrations/lingui/router-plugin.test.tsx:42
 #: src/routes/_public/login.lazy.tsx:343
@@ -15296,7 +15411,7 @@ msgstr "使用平台 App 扫描二维码登录，无需复制粘贴。"
 msgid "Sign in to the server before using the stream proxy."
 msgstr "使用直播代理前，请先登录服务器。"
 
-#: src/components/layout/site-header.tsx:59
+#: src/components/layout/site-header.tsx:57
 #: src/components/sidebar/user-menu.tsx:140
 msgid "Sign out"
 msgstr "退出登录"
@@ -15313,6 +15428,11 @@ msgstr "登录已通过验证，但浏览器未保存会话 Cookie。请改用 H
 #: src/lib/split-reason.ts:239
 msgid "Signature"
 msgstr "签名"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:53
+msgctxt "theme-tagline"
+msgid "Signature · Warm glow"
+msgstr "经典 · 暖橙辉光"
 
 #: src/components/config/license/license-panel.tsx:525
 msgid "Signature verified locally"
@@ -15716,7 +15836,6 @@ msgid "Stats overlay"
 msgstr "统计叠加层"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:204
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:509
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:295
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:419
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:154
@@ -15828,6 +15947,11 @@ msgstr "请将其存入密码管理器或离线备份。如果你忘记了同步
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:223
 msgid "Stores these credentials on the server (plaintext, like platform cookies) so upload jobs can log in again by themselves when the session expires. Logging out forgets them."
 msgstr "将这些凭据保存在服务器上（明文，与平台 Cookie 相同），登录会话过期时上传任务可以自行重新登录。退出登录会一并清除。"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:61
+msgctxt "theme-tagline"
+msgid "Storm · Neon indigo"
+msgstr "夜岚 · 霓虹靛蓝"
 
 #: src/components/player/player-card.tsx:486
 msgid "Stream"
@@ -16022,7 +16146,7 @@ msgstr "主播更新成功"
 #: src/components/config/backup/restore-shared.tsx:146
 #: src/components/config/backup/restore-shared.tsx:151
 #: src/components/config/global/backup-restore-card.tsx:237
-#: src/components/layout/site-header.tsx:55
+#: src/components/layout/site-header.tsx:53
 #: src/components/pipeline/step-in-use-dialog.tsx:113
 #: src/components/proxies/proxy-references.tsx:119
 #: src/lib/menu-list.ts:60
@@ -16167,8 +16291,8 @@ msgstr "切换默认网盘"
 msgid "Switch language"
 msgstr "切换语言"
 
-#: src/components/sidebar/mode-toggle.tsx:37
-#: src/components/sidebar/mode-toggle.tsx:42
+#: src/components/sidebar/mode-toggle.tsx:257
+#: src/components/sidebar/mode-toggle.tsx:263
 msgid "Switch Theme"
 msgstr "切换主题"
 
@@ -16224,10 +16348,11 @@ msgstr "同步口令"
 msgid "Sync passphrase updated"
 msgstr "同步口令已更新"
 
-#: src/components/layout/site-header.tsx:65
+#: src/components/layout/site-header.tsx:63
+#: src/components/sidebar/mode-toggle.tsx:57
 #: src/lib/menu-list.ts:118
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:93
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:158
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:61
 msgid "System"
 msgstr "系统"
 
@@ -16277,6 +16402,11 @@ msgstr "四"
 msgctxt "Tuesday initial"
 msgid "T"
 msgstr "二"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:37
+msgctxt "theme-tagline"
+msgid "T3 · Violet bloom"
+msgstr "紫罗兰 · 霓雾微光"
 
 #: src/components/pipeline/preset-summary.ts:254
 msgctxt "io chip"
@@ -16357,7 +16487,7 @@ msgstr "模板更新成功"
 #: src/components/config/backup/restore-shared.tsx:125
 #: src/components/config/backup/restore-shared.tsx:130
 #: src/components/config/backup/restore-shared.tsx:135
-#: src/components/layout/site-header.tsx:75
+#: src/components/layout/site-header.tsx:73
 #: src/components/pipeline/step-in-use-dialog.tsx:112
 #: src/components/proxies/proxy-references.tsx:107
 #: src/components/sidebar/settings-menu.tsx:80
@@ -16613,13 +16743,15 @@ msgstr "用于录制的底层工具。"
 msgid "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 msgstr "{name} 的上传将立即停止。已完成的文件会保留在目标位置，之后可以重试该任务。"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:141
-msgid "Theme Mode"
-msgstr "主题模式"
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:65
+msgctxt "corner-radius"
+msgid "Theme"
+msgstr "跟随主题"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:198
-msgid "Theme Preset"
-msgstr "主题预设"
+#: src/components/sidebar/mode-toggle.tsx:105
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:140
+msgid "Theme mode"
+msgstr "明暗模式"
 
 #: src/components/credentials/account-selection-section.tsx:209
 msgid "then"
@@ -17057,9 +17189,9 @@ msgstr "今天"
 msgid "Toggle navigation menu"
 msgstr "切换导航菜单"
 
-#: src/components/ui/sidebar.tsx:410
-#: src/components/ui/sidebar.tsx:424
-#: src/components/ui/sidebar.tsx:427
+#: src/components/ui/sidebar.tsx:412
+#: src/components/ui/sidebar.tsx:426
+#: src/components/ui/sidebar.tsx:429
 msgid "Toggle Sidebar"
 msgstr "切换侧边栏"
 
@@ -17367,15 +17499,11 @@ msgstr "Twitch 代理播放列表排除"
 msgid "Type"
 msgstr "类型"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:543
-msgid "Type something..."
-msgstr "输入内容..."
-
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:688
 msgid "Typography & Appearance"
 msgstr "字体与外观"
 
-#: src/components/sidebar/footer.tsx:40
+#: src/components/sidebar/footer.tsx:43
 msgid "UI: {UI_BUILD}"
 msgstr "界面：{UI_BUILD}"
 
@@ -17804,6 +17932,10 @@ msgstr "请使用 http、https、socks5 或 socks5h 地址。"
 msgid "Use BIGO live notifications instead of checking each streamer: stream starts are noticed within seconds. Needs a signed-in account (below)."
 msgstr "使用 BIGO 开播通知代替逐个检查主播：开播在几秒内即可发现。需要一个已登录的账号（见下方）。"
 
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:373
+msgid "Use each theme's built-in geometry or override it globally."
+msgstr "使用各主题自带的圆角风格，或在此进行全局覆盖。"
+
 #: src/components/config/engines/forms/setting-fields.tsx:117
 msgid "Use engine setting ({inherited})"
 msgstr "使用引擎设置（{inherited}）"
@@ -17910,7 +18042,7 @@ msgstr "必须填写用户名"
 #: src/components/config/backup/restore-shared.tsx:243
 #: src/components/config/backup/restore-shared.tsx:248
 #: src/components/config/backup/restore-shared.tsx:253
-#: src/components/layout/site-header.tsx:60
+#: src/components/layout/site-header.tsx:58
 msgid "Users"
 msgstr "用户"
 
@@ -17987,10 +18119,6 @@ msgstr "校验服务不可用"
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:153
 msgid "Value"
 msgstr "值"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:352
-msgid "Variant"
-msgstr "样式"
 
 #: src/components/config/license/license-panel.tsx:720
 msgid "Verification status"
@@ -18462,7 +18590,7 @@ msgstr "工作流"
 #: src/components/config/backup/restore-shared.tsx:211
 #: src/components/config/backup/restore-shared.tsx:216
 #: src/components/config/backup/restore-shared.tsx:221
-#: src/components/layout/site-header.tsx:82
+#: src/components/layout/site-header.tsx:80
 #: src/components/pipeline/step-in-use-dialog.tsx:114
 #: src/components/pipeline/workflows/step-library.tsx:755
 #: src/lib/menu-list.ts:93

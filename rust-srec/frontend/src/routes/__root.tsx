@@ -230,7 +230,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 
 function AppLoadingScreen() {
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-zinc-950 via-zinc-900 to-zinc-950 text-zinc-100">
+    <div className="min-h-dvh bg-background text-foreground">
       <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-6 px-6">
         <img src="/stream-rec-color.svg" alt="" className="h-16 w-16" />
 
@@ -238,7 +238,9 @@ function AppLoadingScreen() {
           <div className="text-2xl font-semibold tracking-tight">Rust-Srec</div>
           {/* Not run through the catalog: on desktop this can render while the locale is
               active with an empty catalog, which would show a message id. */}
-          <div className="mt-1 text-sm text-zinc-400">Starting up...</div>
+          <div className="mt-1 text-sm text-muted-foreground">
+            Starting up...
+          </div>
         </div>
 
         <div className="flex items-center gap-2">

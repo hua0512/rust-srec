@@ -21,24 +21,59 @@
 
 body {
   @apply m-0;
-  font-family:
-    'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans',
-    'Helvetica Neue', sans-serif;
+  position: relative;
+  isolation: isolate;
+  font-family: var(
+    --theme-font-sans,
+    'Inter Variable',
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'Roboto',
+    'Oxygen',
+    'Ubuntu',
+    'Cantarell',
+    'Fira Sans',
+    'Droid Sans',
+    'Helvetica Neue',
+    sans-serif
+  );
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Single fixed backdrop layer for theme radial auras and subtle patterns.
+   Using a fixed pseudo-element avoids `background-attachment: fixed` scroll
+   repaints on Safari/iOS/WebKitGTK and double-painting across nested shells. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--body-bg-image, none);
+  background-size: var(--body-bg-size, auto);
+}
+
 code {
-  font-family:
-    source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+  font-family: var(
+    --font-mono,
+    source-code-pro,
+    Menlo,
+    Monaco,
+    Consolas,
+    'Courier New',
+    monospace
+  );
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -81,9 +116,36 @@ code {
   --foreground: oklch(0.141 0.005 285.823);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.141 0.005 285.823);
-  /* Translucent card surface and subtle hairline border shared across all card containers. */
+  /* Translucent card surface, hairline border, and material elevation tokens shared across themes. */
   --card-surface: color-mix(in oklab, var(--card) 60%, transparent);
   --card-border: rgb(0 0 0 / 5%);
+  --card-border-width: 1px;
+  --card-shadow: 0 1px 2px 0 rgb(0 0 0 / 5%);
+  --card-hover-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 8%), 0 4px 6px -4px rgb(0 0 0 / 5%);
+  --card-backdrop: none;
+  --header-surface: color-mix(in oklab, var(--background) 68%, transparent);
+  --header-border: color-mix(in oklab, var(--border) 65%, transparent);
+  --header-backdrop: blur(16px) saturate(140%);
+  --sidebar-backdrop: none;
+  --sidebar-active-bg: color-mix(
+    in oklab,
+    var(--sidebar-primary) 12%,
+    transparent
+  );
+  --sidebar-active-fg: var(--sidebar-primary);
+  --sidebar-active-border: transparent;
+  --sidebar-active-shadow: 0 1px 2px 0
+    color-mix(in oklab, var(--sidebar-primary) 8%, transparent);
+  --sidebar-active-indicator: var(--sidebar-primary);
+  --control-border: transparent;
+  --control-border-width: 1px;
+  --control-shadow: none;
+  --control-press-shift: 0px;
+  --badge-radius: 9999px;
+  --icon-btn-radius: 9999px;
+  --body-bg-image: none;
+  --body-bg-size: auto;
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.141 0.005 285.823);
   --primary: oklch(0.646 0.222 41.116);
@@ -121,6 +183,10 @@ code {
   --card-foreground: oklch(0.985 0 0);
   --card-surface: color-mix(in oklab, var(--card) 40%, transparent);
   --card-border: rgb(255 255 255 / 5%);
+  --card-shadow: 0 25px 50px -12px rgb(0 0 0 / 5%);
+  --card-hover-shadow: 0 12px 24px -6px rgb(0 0 0 / 28%);
+  --header-surface: color-mix(in oklab, var(--background) 68%, transparent);
+  --header-border: color-mix(in oklab, var(--border) 75%, transparent);
   --popover: oklch(0.21 0.006 285.885);
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.705 0.213 47.604);
@@ -195,25 +261,6 @@ html {
     --sidebar-duration: 0s;
     --sidebar-fade-out: 0s;
     --sidebar-fade-delay: 0s;
-  }
-}
-
-/* Sidebar layout fixes (shadcn/ui sidebar) */
-.sidebar-none-mode [data-slot='sidebar'] {
-  height: 100vh !important;
-  min-height: 100vh !important;
-}
-
-@media (min-width: 768px) {
-  /* Right sidebar inset variant - margin adjustments */
-  [data-side='right'][data-variant='inset'] ~ [data-slot='sidebar-inset'] {
-    margin-right: 0 !important;
-  }
-
-  /* Right sidebar inset variant - collapsed state margin */
-  [data-side='right'][data-variant='inset'][data-state='collapsed']
-    ~ [data-slot='sidebar-inset'] {
-    margin-right: 0.5rem !important;
   }
 }
 
@@ -658,6 +705,30 @@ html {
 
 .rs-download-flow {
   animation: rs-download-flow 2.4s ease-in-out infinite;
+}
+
+/* Higher specificity (0-4-0) than user-theme-vars (0-3-0) so OS accessibility
+   preferences always take precedence over theme translucency and shadows. */
+@media (prefers-reduced-transparency: reduce) {
+  :root:root:root:not(.dark),
+  :root:root:root.dark {
+    --card-surface: var(--card);
+    --card-backdrop: none;
+    --header-surface: var(--background);
+    --header-backdrop: none;
+    --sidebar-backdrop: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :root:root:root:not(.dark),
+  :root:root:root.dark {
+    --card-border: CanvasText;
+    --card-shadow: none;
+    --card-hover-shadow: none;
+    --control-shadow: none;
+    --body-bg-image: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

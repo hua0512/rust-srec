@@ -52,19 +52,19 @@ export const UserMenu = React.memo(function UserMenu({
               <Button
                 variant="ghost"
                 className={cn(
-                  'w-full h-12 gap-0 justify-start group/row overflow-hidden rounded-xl transition-[padding,color,background-color] duration-(--sidebar-duration) ease-(--sidebar-ease)',
+                  'w-full h-12 gap-0 justify-start group/row overflow-hidden rounded-lg transition-[padding,color,background-color] duration-(--sidebar-duration) ease-(--sidebar-ease)',
                   isOpen
-                    ? 'px-2.5 hover:bg-accent/60'
+                    ? 'px-2.5 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                     : 'pl-[calc(var(--sidebar-rail)/2-1.125rem)] pr-0',
                 )}
               >
                 <div className="relative shrink-0">
-                  <Avatar className="size-9 rounded-xl border border-primary/20 bg-gradient-to-br from-primary/20 via-primary/10 to-primary/5 shadow-xs transition-all duration-300 group-hover/row:scale-105 group-hover/row:shadow-md group-hover/row:shadow-primary/10 group-hover/row:border-primary/30">
-                    <AvatarFallback className="rounded-xl bg-transparent text-primary text-sm font-semibold tracking-wide select-none">
+                  <Avatar className="size-9 rounded-lg border border-sidebar-primary/30 bg-gradient-to-br from-sidebar-primary/20 via-sidebar-primary/10 to-sidebar-primary/5 shadow-xs transition-all duration-300 group-hover/row:scale-105 group-hover/row:border-sidebar-primary/50">
+                    <AvatarFallback className="rounded-lg bg-transparent text-sidebar-primary text-sm font-semibold tracking-wide select-none">
                       {initial}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-background ring-offset-0" />
+                  <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-sidebar ring-offset-0" />
                 </div>
                 <div
                   className={cn(
@@ -74,16 +74,16 @@ export const UserMenu = React.memo(function UserMenu({
                   )}
                 >
                   <div className="flex flex-col items-start min-w-0">
-                    <span className="truncate text-sm font-medium leading-tight text-foreground/90 group-hover/row:text-foreground transition-colors">
+                    <span className="truncate text-sm font-medium leading-tight text-sidebar-foreground/90 group-hover/row:text-sidebar-foreground transition-colors">
                       {username}
                     </span>
                     {roles && (
-                      <span className="truncate text-[10px] text-muted-foreground/80 leading-tight">
+                      <span className="truncate text-[10px] text-sidebar-foreground/60 leading-tight">
                         {roles}
                       </span>
                     )}
                   </div>
-                  <ChevronsUpDown className="ml-auto h-4 w-4 shrink-0 text-muted-foreground/70 group-hover/row:text-muted-foreground transition-colors" />
+                  <ChevronsUpDown className="ml-auto h-4 w-4 shrink-0 text-sidebar-foreground/60 group-hover/row:text-sidebar-foreground transition-colors" />
                 </div>
               </Button>
             </DropdownMenuTrigger>
@@ -95,7 +95,7 @@ export const UserMenu = React.memo(function UserMenu({
         <DropdownMenuContent
           side="top"
           align={!isOpen ? 'center' : 'start'}
-          className="w-60 p-1.5 rounded-xl border-border/50 bg-background/95 backdrop-blur-xl shadow-2xl"
+          className="w-60 p-1.5 rounded-xl"
         >
           <DropdownMenuLabel className="p-2 font-normal">
             <div className="flex items-center gap-3">

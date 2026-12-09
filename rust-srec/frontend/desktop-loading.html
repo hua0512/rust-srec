@@ -6,35 +6,43 @@
     <title>Rust-Srec</title>
     <style>
       :root {
-        /* Base tokens - Light (Default) */
-        --bg-core: #ffffff;
-        --bg-surface: #f4f4f5;
-        --border-subtle: #e4e4e7;
-        --text-primary: #18181b;
-        --text-secondary: #71717a;
-        --accent: #e44d26;
-        --accent-end: #fb923c;
-        --accent-glow: rgba(241, 101, 41, 0.22);
+        /* Base tokens - Light (Default), inheriting active user-theme vars when present */
+        --bg-core: var(--background, #ffffff);
+        --bg-surface: var(--card, #f4f4f5);
+        --border-subtle: var(--border, #e4e4e7);
+        --text-primary: var(--foreground, #18181b);
+        --text-secondary: var(--muted-foreground, #71717a);
+        --accent: var(--primary, #e44d26);
+        --accent-end: var(--ring, #fb923c);
+        --accent-glow: color-mix(in oklab, var(--accent) 24%, transparent);
 
-        --font-sans:
-          'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-          Helvetica, Arial, sans-serif;
+        --font-sans: var(
+          --theme-font-sans,
+          'Inter',
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          Helvetica,
+          Arial,
+          sans-serif
+        );
         --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
       }
 
       /* Dark palette keyed off the html.dark class set by the pre-paint
          script (vite.desktop.config.ts themePrePaint): the splash follows the
-         saved mode in localStorage['theme'], not just the OS scheme, so it
+         saved mode and cached theme tokens, not just the OS scheme, so it
          matches the main window's theme. */
       html.dark {
-        --bg-core: #09090b;
-        --bg-surface: #18181b;
-        --border-subtle: #27272a;
-        --text-primary: #f4f4f5;
-        --text-secondary: #a1a1aa;
-        --accent: #f16529;
-        --accent-end: #fb923c;
-        --accent-glow: rgba(241, 101, 41, 0.36);
+        --bg-core: var(--background, #09090b);
+        --bg-surface: var(--card, #18181b);
+        --border-subtle: var(--border, #27272a);
+        --text-primary: var(--foreground, #f4f4f5);
+        --text-secondary: var(--muted-foreground, #a1a1aa);
+        --accent: var(--primary, #f16529);
+        --accent-end: var(--ring, #fb923c);
+        --accent-glow: color-mix(in oklab, var(--accent) 36%, transparent);
       }
 
       * {
@@ -92,7 +100,7 @@
         opacity: 0.65;
         background: radial-gradient(
           circle,
-          rgba(251, 146, 60, 0.22) 0%,
+          color-mix(in oklab, var(--accent-end) 24%, transparent) 0%,
           transparent 70%
         );
       }

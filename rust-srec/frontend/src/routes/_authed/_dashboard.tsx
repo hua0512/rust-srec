@@ -6,8 +6,6 @@ import { SiteHeader } from '@/components/layout/site-header';
 import { Footer } from '@/components/sidebar/footer';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { SidebarConfigProvider } from '@/contexts/sidebar-context';
-import { useSidebarConfig } from '@/contexts/sidebar-context';
 import {
   SIDEBAR_COOKIE_KEY,
   SIDEBAR_COOKIE_MAX_AGE_SECONDS,
@@ -47,15 +45,14 @@ function getClientSidebarState(): boolean | undefined {
 
 function DashboardBaseLayout() {
   return (
-    <SidebarConfigProvider>
+    <>
       <ScriptOnce>{SIDEBAR_INIT_SCRIPT}</ScriptOnce>
       <DashboardLayout />
-    </SidebarConfigProvider>
+    </>
   );
 }
 
 function DashboardLayout() {
-  const { config } = useSidebarConfig();
   const { sidebar: ssrSidebar } = Route.useRouteContext();
 
   // First render: use the value the request middleware read from the cookie,
@@ -76,11 +73,7 @@ function DashboardLayout() {
   }, []);
 
   const sidebar = (
-    <AppSidebar
-      variant={config.variant}
-      collapsible={config.collapsible}
-      side={config.side}
-    />
+    <AppSidebar variant="sidebar" collapsible="icon" side="left" />
   );
 
   const main = (
@@ -107,19 +100,9 @@ function DashboardLayout() {
           '--sidebar-width-icon': '90px',
         } as React.CSSProperties
       }
-      className={config.collapsible === 'none' ? 'sidebar-none-mode' : ''}
     >
-      {config.side === 'left' ? (
-        <>
-          {sidebar}
-          {main}
-        </>
-      ) : (
-        <>
-          {main}
-          {sidebar}
-        </>
-      )}
+      {sidebar}
+      {main}
     </SidebarProvider>
   );
 }

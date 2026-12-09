@@ -22,6 +22,7 @@ import { Route as AuthedDashboardConfigRouteRouteImport } from './routes/_authed
 import { Route as AuthedDashboardDashboardRouteImport } from './routes/_authed/_dashboard/dashboard'
 import { Route as AuthedDashboardConfigGlobalRouteImport } from './routes/_authed/_dashboard/config/global'
 import { Route as AuthedDashboardConfigLanguageRouteImport } from './routes/_authed/_dashboard/config/language'
+import { Route as AuthedDashboardConfigThemeRouteImport } from './routes/_authed/_dashboard/config/theme'
 import { Route as AuthedDashboardDownloadsIndexRouteImport } from './routes/_authed/_dashboard/downloads/index'
 import { Route as AuthedDashboardNotificationsEventsRouteImport } from './routes/_authed/_dashboard/notifications/events'
 import { Route as AuthedDashboardPipelineIndexRouteImport } from './routes/_authed/_dashboard/pipeline/index'
@@ -59,9 +60,6 @@ const AuthedDashboardConfigLoggingLazyRouteImport = createFileRoute(
 )()
 const AuthedDashboardConfigProxiesLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/config/proxies',
-)()
-const AuthedDashboardConfigThemeLazyRouteImport = createFileRoute(
-  '/_authed/_dashboard/config/theme',
 )()
 const AuthedDashboardNotificationsIndexLazyRouteImport = createFileRoute(
   '/_authed/_dashboard/notifications/',
@@ -244,8 +242,8 @@ const AuthedDashboardConfigProxiesLazyRoute =
       (d) => d.Route,
     ),
   )
-const AuthedDashboardConfigThemeLazyRoute =
-  AuthedDashboardConfigThemeLazyRouteImport.update({
+const AuthedDashboardConfigThemeRoute =
+  AuthedDashboardConfigThemeRouteImport.update({
     id: '/theme',
     path: '/theme',
     getParentRoute: () => AuthedDashboardConfigRouteRoute,
@@ -581,6 +579,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthedDashboardDashboardRoute
   '/config/global': typeof AuthedDashboardConfigGlobalRoute
   '/config/language': typeof AuthedDashboardConfigLanguageRoute
+  '/config/theme': typeof AuthedDashboardConfigThemeRoute
   '/notifications/events': typeof AuthedDashboardNotificationsEventsRoute
   '/pipeline/outputs': typeof AuthedDashboardPipelineOutputsRoute
   '/config/api-keys': typeof AuthedDashboardConfigApiKeysLazyRoute
@@ -589,7 +588,6 @@ export interface FileRoutesByFullPath {
   '/config/license': typeof AuthedDashboardConfigLicenseLazyRoute
   '/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
-  '/config/theme': typeof AuthedDashboardConfigThemeLazyRoute
   '/pipeline/review': typeof AuthedDashboardPipelineReviewLazyRoute
   '/sessions/$sessionId': typeof AuthedDashboardSessionsSessionIdLazyRoute
   '/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
@@ -631,6 +629,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthedDashboardDashboardRoute
   '/config/global': typeof AuthedDashboardConfigGlobalRoute
   '/config/language': typeof AuthedDashboardConfigLanguageRoute
+  '/config/theme': typeof AuthedDashboardConfigThemeRoute
   '/notifications/events': typeof AuthedDashboardNotificationsEventsRoute
   '/pipeline/outputs': typeof AuthedDashboardPipelineOutputsRoute
   '/config/api-keys': typeof AuthedDashboardConfigApiKeysLazyRoute
@@ -639,7 +638,6 @@ export interface FileRoutesByTo {
   '/config/license': typeof AuthedDashboardConfigLicenseLazyRoute
   '/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
-  '/config/theme': typeof AuthedDashboardConfigThemeLazyRoute
   '/pipeline/review': typeof AuthedDashboardPipelineReviewLazyRoute
   '/sessions/$sessionId': typeof AuthedDashboardSessionsSessionIdLazyRoute
   '/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
@@ -685,6 +683,7 @@ export interface FileRoutesById {
   '/_authed/_dashboard/dashboard': typeof AuthedDashboardDashboardRoute
   '/_authed/_dashboard/config/global': typeof AuthedDashboardConfigGlobalRoute
   '/_authed/_dashboard/config/language': typeof AuthedDashboardConfigLanguageRoute
+  '/_authed/_dashboard/config/theme': typeof AuthedDashboardConfigThemeRoute
   '/_authed/_dashboard/notifications/events': typeof AuthedDashboardNotificationsEventsRoute
   '/_authed/_dashboard/pipeline/outputs': typeof AuthedDashboardPipelineOutputsRoute
   '/_authed/_dashboard/config/api-keys': typeof AuthedDashboardConfigApiKeysLazyRoute
@@ -693,7 +692,6 @@ export interface FileRoutesById {
   '/_authed/_dashboard/config/license': typeof AuthedDashboardConfigLicenseLazyRoute
   '/_authed/_dashboard/config/logging': typeof AuthedDashboardConfigLoggingLazyRoute
   '/_authed/_dashboard/config/proxies': typeof AuthedDashboardConfigProxiesLazyRoute
-  '/_authed/_dashboard/config/theme': typeof AuthedDashboardConfigThemeLazyRoute
   '/_authed/_dashboard/pipeline/review': typeof AuthedDashboardPipelineReviewLazyRoute
   '/_authed/_dashboard/sessions/$sessionId': typeof AuthedDashboardSessionsSessionIdLazyRoute
   '/_authed/_dashboard/streamers/new': typeof AuthedDashboardStreamersNewLazyRoute
@@ -737,6 +735,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/config/global'
     | '/config/language'
+    | '/config/theme'
     | '/notifications/events'
     | '/pipeline/outputs'
     | '/config/api-keys'
@@ -745,7 +744,6 @@ export interface FileRouteTypes {
     | '/config/license'
     | '/config/logging'
     | '/config/proxies'
-    | '/config/theme'
     | '/pipeline/review'
     | '/sessions/$sessionId'
     | '/streamers/new'
@@ -787,6 +785,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/config/global'
     | '/config/language'
+    | '/config/theme'
     | '/notifications/events'
     | '/pipeline/outputs'
     | '/config/api-keys'
@@ -795,7 +794,6 @@ export interface FileRouteTypes {
     | '/config/license'
     | '/config/logging'
     | '/config/proxies'
-    | '/config/theme'
     | '/pipeline/review'
     | '/sessions/$sessionId'
     | '/streamers/new'
@@ -840,6 +838,7 @@ export interface FileRouteTypes {
     | '/_authed/_dashboard/dashboard'
     | '/_authed/_dashboard/config/global'
     | '/_authed/_dashboard/config/language'
+    | '/_authed/_dashboard/config/theme'
     | '/_authed/_dashboard/notifications/events'
     | '/_authed/_dashboard/pipeline/outputs'
     | '/_authed/_dashboard/config/api-keys'
@@ -848,7 +847,6 @@ export interface FileRouteTypes {
     | '/_authed/_dashboard/config/license'
     | '/_authed/_dashboard/config/logging'
     | '/_authed/_dashboard/config/proxies'
-    | '/_authed/_dashboard/config/theme'
     | '/_authed/_dashboard/pipeline/review'
     | '/_authed/_dashboard/sessions/$sessionId'
     | '/_authed/_dashboard/streamers/new'
@@ -1021,7 +1019,7 @@ declare module '@tanstack/react-router' {
       id: '/_authed/_dashboard/config/theme'
       path: '/theme'
       fullPath: '/config/theme'
-      preLoaderRoute: typeof AuthedDashboardConfigThemeLazyRouteImport
+      preLoaderRoute: typeof AuthedDashboardConfigThemeRouteImport
       parentRoute: typeof AuthedDashboardConfigRouteRoute
     }
     '/_authed/_dashboard/downloads/': {
@@ -1254,13 +1252,13 @@ declare module '@tanstack/react-router' {
 interface AuthedDashboardConfigRouteRouteChildren {
   AuthedDashboardConfigGlobalRoute: typeof AuthedDashboardConfigGlobalRoute
   AuthedDashboardConfigLanguageRoute: typeof AuthedDashboardConfigLanguageRoute
+  AuthedDashboardConfigThemeRoute: typeof AuthedDashboardConfigThemeRoute
   AuthedDashboardConfigApiKeysLazyRoute: typeof AuthedDashboardConfigApiKeysLazyRoute
   AuthedDashboardConfigBackupLazyRoute: typeof AuthedDashboardConfigBackupLazyRoute
   AuthedDashboardConfigDesktopLazyRoute: typeof AuthedDashboardConfigDesktopLazyRoute
   AuthedDashboardConfigLicenseLazyRoute: typeof AuthedDashboardConfigLicenseLazyRoute
   AuthedDashboardConfigLoggingLazyRoute: typeof AuthedDashboardConfigLoggingLazyRoute
   AuthedDashboardConfigProxiesLazyRoute: typeof AuthedDashboardConfigProxiesLazyRoute
-  AuthedDashboardConfigThemeLazyRoute: typeof AuthedDashboardConfigThemeLazyRoute
   AuthedDashboardConfigPlatformsPlatformIdRoute: typeof AuthedDashboardConfigPlatformsPlatformIdRoute
   AuthedDashboardConfigTemplatesTemplateIdRoute: typeof AuthedDashboardConfigTemplatesTemplateIdRoute
   AuthedDashboardConfigEnginesEngineIdLazyRoute: typeof AuthedDashboardConfigEnginesEngineIdLazyRoute
@@ -1275,6 +1273,7 @@ const AuthedDashboardConfigRouteRouteChildren: AuthedDashboardConfigRouteRouteCh
   {
     AuthedDashboardConfigGlobalRoute: AuthedDashboardConfigGlobalRoute,
     AuthedDashboardConfigLanguageRoute: AuthedDashboardConfigLanguageRoute,
+    AuthedDashboardConfigThemeRoute: AuthedDashboardConfigThemeRoute,
     AuthedDashboardConfigApiKeysLazyRoute:
       AuthedDashboardConfigApiKeysLazyRoute,
     AuthedDashboardConfigBackupLazyRoute: AuthedDashboardConfigBackupLazyRoute,
@@ -1286,7 +1285,6 @@ const AuthedDashboardConfigRouteRouteChildren: AuthedDashboardConfigRouteRouteCh
       AuthedDashboardConfigLoggingLazyRoute,
     AuthedDashboardConfigProxiesLazyRoute:
       AuthedDashboardConfigProxiesLazyRoute,
-    AuthedDashboardConfigThemeLazyRoute: AuthedDashboardConfigThemeLazyRoute,
     AuthedDashboardConfigPlatformsPlatformIdRoute:
       AuthedDashboardConfigPlatformsPlatformIdRoute,
     AuthedDashboardConfigTemplatesTemplateIdRoute:

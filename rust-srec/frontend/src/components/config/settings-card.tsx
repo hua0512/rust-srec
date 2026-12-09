@@ -45,7 +45,8 @@ export function SettingsCard({
       <div
         className={cn(
           'px-5 py-4 sm:px-6 flex flex-col @lg:flex-row @lg:items-center justify-between gap-3.5',
-          hasBody && 'border-b border-border/50',
+          hasBody &&
+            'border-solid [border-bottom-width:var(--card-border-width,1px)] border-border/60',
           tone === 'hero' &&
             'bg-[radial-gradient(640px_circle_at_0%_0%,color-mix(in_oklab,var(--primary)_9%,transparent),transparent_62%)]',
         )}
@@ -53,10 +54,10 @@ export function SettingsCard({
         <div className="flex items-start @sm:items-center gap-3.5 min-w-0">
           <div
             className={cn(
-              'h-10 w-10 rounded-xl border flex items-center justify-center shrink-0',
+              'h-10 w-10 rounded-lg border-solid [border-width:var(--control-border-width,1px)] flex items-center justify-center shrink-0',
               iconBgColor
                 ? cn('border-border/60', iconBgColor)
-                : 'border-primary/20 bg-primary/10',
+                : 'border-primary/25 bg-primary/10',
             )}
           >
             <Icon className={cn('w-5 h-5', iconColor)} aria-hidden="true" />
@@ -87,7 +88,11 @@ export function SettingsCard({
           {children}
         </CardContent>
       )}
-      {footer && <div className="border-t border-border/50">{footer}</div>}
+      {footer && (
+        <div className="border-solid [border-top-width:var(--card-border-width,1px)] border-border/60">
+          {footer}
+        </div>
+      )}
     </Card>
   );
 }

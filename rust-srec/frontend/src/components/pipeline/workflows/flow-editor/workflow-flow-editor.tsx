@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useState, memo, useMemo, useRef } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useState,
+  memo,
+  useMemo,
+  useRef,
+  type CSSProperties,
+} from 'react';
 import {
   ReactFlow,
   Background,
@@ -547,6 +555,16 @@ const WorkflowFlowEditorInner = memo(
         <PresetLookupStatus {...lookup} />
         <GraphViewport className="flex-1 min-h-0">
           <ReactFlow
+            style={
+              {
+                '--xy-controls-button-background-color': 'var(--card-surface)',
+                '--xy-controls-button-background-color-hover': 'var(--accent)',
+                '--xy-controls-button-color': 'var(--foreground)',
+                '--xy-controls-button-color-hover': 'var(--accent-foreground)',
+                '--xy-controls-button-border-color':
+                  'var(--card-border, var(--border))',
+              } as CSSProperties
+            }
             nodes={nodes}
             edges={edges}
             onNodesChange={handleNodesChange}
@@ -565,12 +583,12 @@ const WorkflowFlowEditorInner = memo(
               color="currentColor"
               gap={20}
               size={1}
-              className="opacity-[0.02]"
+              className="opacity-[0.04]"
             />
-            <Controls className="!bg-background/40 !border-border/40 !backdrop-blur-md !shadow-2xl !rounded-lg overflow-hidden" />
+            <Controls className="!bg-card-surface !border-solid ![border-width:var(--card-border-width,1px)] !border-card-border ![backdrop-filter:var(--card-backdrop,blur(12px))] ![box-shadow:var(--card-shadow)] !rounded-lg overflow-hidden" />
 
             <Panel position="top-right" className="flex gap-2">
-              <div className="bg-background/40 backdrop-blur-md border border-border/40 rounded-lg p-1 flex gap-1 shadow-2xl">
+              <div className="bg-card-surface [backdrop-filter:var(--card-backdrop,blur(12px))] border-solid [border-width:var(--card-border-width,1px)] border-card-border rounded-lg p-1 flex gap-1 [box-shadow:var(--card-shadow)]">
                 <Button
                   type="button"
                   variant="ghost"
@@ -587,9 +605,9 @@ const WorkflowFlowEditorInner = memo(
             </Panel>
 
             <Panel position="bottom-center">
-              <div className="bg-card/70 backdrop-blur-md border border-primary/20 rounded-full px-5 py-2 flex items-center gap-3 shadow-2xl">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-blue-500" />
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/60">
+              <div className="bg-card-surface [backdrop-filter:var(--card-backdrop,blur(12px))] border-solid [border-width:var(--card-border-width,1px)] border-primary/25 rounded-(--badge-radius,9999px) px-5 py-2 flex items-center gap-3 [box-shadow:var(--card-shadow)]">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground/70">
                   <Trans>Drag from edge to link steps</Trans>
                 </span>
               </div>
