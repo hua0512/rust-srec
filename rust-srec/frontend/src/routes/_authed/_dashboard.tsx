@@ -13,6 +13,40 @@ import {
 } from '@/lib/sidebar-cookie';
 import { STAT_GRID } from '@/lib/grid';
 import { cn } from '@/lib/utils';
+import { isDesktopBuild } from '@/utils/desktop';
+
+const DesktopDashboardListeners = (() => {
+  if (!isDesktopBuild()) {
+    return function DesktopDashboardListenersDisabled() {
+      return null;
+    };
+  }
+
+  return function DesktopDashboardListenersEnabled() {
+    const [LicenseDeepLinkListener, setLicenseDeepLinkListener] =
+      React.useState<React.ComponentType | null>(null);
+
+    React.useEffect(() => {
+      let cancelled = false;
+
+      void import('@/desktop/desktop-license-deep-link-listener').then(
+        (mod) => {
+          if (!cancelled) {
+            setLicenseDeepLinkListener(
+              () => mod.DesktopLicenseDeepLinkListener,
+            );
+          }
+        },
+      );
+
+      return () => {
+        cancelled = true;
+      };
+    }, []);
+
+    return LicenseDeepLinkListener ? <LicenseDeepLinkListener /> : null;
+  };
+})();
 
 export const Route = createFileRoute('/_authed/_dashboard')({
   component: DashboardBaseLayout,
@@ -48,6 +82,7 @@ function DashboardBaseLayout() {
     <>
       <ScriptOnce>{SIDEBAR_INIT_SCRIPT}</ScriptOnce>
       <DashboardLayout />
+      <DesktopDashboardListeners />
     </>
   );
 }

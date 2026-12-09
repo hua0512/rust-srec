@@ -1125,8 +1125,13 @@ msgid "Actions"
 msgstr "操作"
 
 #: src/components/config/license/license-panel.tsx:660
+#: src/desktop/desktop-license-deep-link-listener.tsx:334
 msgid "Activate license"
 msgstr "激活许可证"
+
+#: src/desktop/desktop-license-deep-link-listener.tsx:253
+msgid "Activate license?"
+msgstr "确认激活许可证？"
 
 #: src/components/config/appearance/language-settings-card.tsx:116
 #: src/components/config/desktop/backend-security-card.tsx:121
@@ -1568,7 +1573,7 @@ msgctxt "day-of-week preset"
 msgid "All"
 msgstr "全部"
 
-#: src/components/sidebar/mode-toggle.tsx:223
+#: src/components/sidebar/mode-toggle.tsx:224
 msgid "All {totalThemes} themes & colors"
 msgstr "查看全部 {totalThemes} 套主题与配色"
 
@@ -1699,6 +1704,14 @@ msgstr "该账号已存在云端加密密钥"
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:304
 msgid "An explicit Device ID overrides the acf_did cookie and selected source. Server registration requires an additional request and is reused by this extractor."
 msgstr "指定的设备 ID 优先于 acf_did Cookie 和所选来源。服务端注册需要额外请求，同一提取器会复用注册结果。"
+
+#: src/desktop/desktop-license-deep-link-listener.tsx:267
+msgid "An external link requested activating a license on this instance. Confirm only if you opened this link yourself."
+msgstr "有外部链接请求在当前实例上激活许可证。请仅在由你本人主动打开该链接时确认。"
+
+#: src/desktop/desktop-license-deep-link-listener.tsx:261
+msgid "An external link requested replacing the license currently installed on this instance. Confirm only if you opened this link yourself."
+msgstr "有外部链接请求替换当前实例已安装的许可证。请仅在由你本人主动打开该链接时确认。"
 
 #: src/main.desktop.tsx:85
 msgid "An unexpected error occurred"
@@ -2146,7 +2159,7 @@ msgstr "自动（最高画质）"
 msgid "auto aspect"
 msgstr "自动匹配宽高比"
 
-#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:586
+#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:601
 msgid "Auto Layout"
 msgstr "自动布局"
 
@@ -2856,6 +2869,7 @@ msgstr "C:path1.flv,C:path2.flv"
 #: src/components/proxies/proxy-editor-dialog.tsx:360
 #: src/components/shared/confirm-dialog.tsx:54
 #: src/components/streamers/streamer-editor.tsx:252
+#: src/desktop/desktop-license-deep-link-listener.tsx:312
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:512
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:250
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:680
@@ -3329,7 +3343,7 @@ msgstr "清理"
 #: src/components/logging/log-viewer.tsx:351
 #: src/components/notifications/desktop-channel-dialog.tsx:177
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:263
-#: src/components/sidebar/mode-toggle.tsx:208
+#: src/components/sidebar/mode-toggle.tsx:209
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:220
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:460
 msgid "Clear"
@@ -4520,6 +4534,11 @@ msgstr "CUDA (NVIDIA)"
 msgid "Current Filter Directive"
 msgstr "当前过滤指令"
 
+#: src/desktop/desktop-license-deep-link-listener.tsx:289
+msgctxt "license-deep-link"
+msgid "Current license"
+msgstr "当前许可证"
+
 #: src/routes/_authed/change-password.lazy.tsx:198
 msgid "Current password"
 msgstr "当前密码"
@@ -4646,7 +4665,7 @@ msgstr "当前正在使用导入的自定义 CSS 主题。"
 msgid "Custom output file template (supports {STREAMER_TOKEN}, {TITLE_TOKEN}, %Y%m%d). Defaults to *_merged next to the first part."
 msgstr "自定义输出文件路径模板（支持 {STREAMER_TOKEN}、{TITLE_TOKEN}、%Y%m%d）。留空则在首个分段旁生成 *_merged 文件。"
 
-#: src/components/sidebar/mode-toggle.tsx:200
+#: src/components/sidebar/mode-toggle.tsx:201
 msgid "Custom overrides active ({customizationCount})"
 msgstr "自定义覆盖生效中（{customizationCount}）"
 
@@ -5834,7 +5853,7 @@ msgstr "下载"
 msgid "Drag actions to reorder or move them between stages."
 msgstr "拖动操作即可调整顺序，或在阶段之间移动。"
 
-#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:596
+#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:611
 msgid "Drag from edge to link steps"
 msgstr "从边缘拖动以连接步骤"
 
@@ -6814,6 +6833,10 @@ msgstr "清单连续刷新失败多少次后录制失败。"
 msgid "Failed steps retry initiated"
 msgstr "已开始重试失败的步骤"
 
+#: src/desktop/desktop-license-deep-link-listener.tsx:207
+msgid "Failed to activate license"
+msgstr "激活许可证失败"
+
 #: src/hooks/use-streamer-form.ts:130
 msgid "Failed to autofill name"
 msgstr "自动填充名称失败"
@@ -7061,6 +7084,7 @@ msgstr "加载任务失败"
 
 #: src/components/config/license/license-panel.tsx:296
 #: src/components/config/license/license-panel.tsx:339
+#: src/desktop/desktop-license-deep-link-listener.tsx:139
 msgid "Failed to load license status"
 msgstr "加载许可证状态失败"
 
@@ -8779,6 +8803,11 @@ msgstr "包含内容："
 msgid "Incoming files"
 msgstr "传入文件"
 
+#: src/desktop/desktop-license-deep-link-listener.tsx:299
+msgctxt "license-deep-link"
+msgid "Incoming token"
+msgstr "待导入令牌"
+
 #: src/components/pipeline/pipeline-outcome-bar.tsx:85
 msgid "Individual video parts"
 msgstr "各个原始视频分段"
@@ -9378,6 +9407,10 @@ msgstr "级别 {level}"
 msgid "License"
 msgstr "许可证"
 
+#: src/desktop/desktop-license-deep-link-listener.tsx:201
+msgid "License activated"
+msgstr "许可证已激活"
+
 #: src/components/config/license/license-panel.tsx:588
 msgid "License change rejected"
 msgstr "许可证修改被拒绝"
@@ -9389,6 +9422,10 @@ msgstr "当前服务端实例未启用许可证管理。"
 #: src/components/config/license/license-panel.tsx:267
 msgid "License removed"
 msgstr "已移除许可证"
+
+#: src/desktop/desktop-license-deep-link-listener.tsx:200
+msgid "License replaced"
+msgstr "许可证已替换"
 
 #: src/components/config/license/license-panel.tsx:606
 #: src/components/config/license/license-panel.tsx:630
@@ -13900,7 +13937,12 @@ msgstr "替换凭据"
 msgid "Replace destination files if they exist"
 msgstr "如果目标文件已存在则替换"
 
+#: src/desktop/desktop-license-deep-link-listener.tsx:251
+msgid "Replace existing license?"
+msgstr "确认替换现有许可证？"
+
 #: src/components/config/license/license-panel.tsx:658
+#: src/desktop/desktop-license-deep-link-listener.tsx:332
 msgid "Replace license"
 msgstr "替换许可证"
 
@@ -14642,6 +14684,7 @@ msgstr "保存中..."
 
 #: src/components/config/license/license-panel.tsx:655
 #: src/components/credentials/account-row.tsx:71
+#: src/desktop/desktop-license-deep-link-listener.tsx:329
 msgid "Saving…"
 msgstr "正在保存…"
 
@@ -16291,8 +16334,8 @@ msgstr "切换默认网盘"
 msgid "Switch language"
 msgstr "切换语言"
 
-#: src/components/sidebar/mode-toggle.tsx:257
-#: src/components/sidebar/mode-toggle.tsx:263
+#: src/components/sidebar/mode-toggle.tsx:258
+#: src/components/sidebar/mode-toggle.tsx:264
 msgid "Switch Theme"
 msgstr "切换主题"
 
@@ -16434,6 +16477,11 @@ msgstr "目标配置"
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:365
 msgid "Target Drive"
 msgstr "目标网盘"
+
+#: src/desktop/desktop-license-deep-link-listener.tsx:278
+msgctxt "license-deep-link"
+msgid "Target server"
+msgstr "目标服务端"
 
 #: src/components/ui/input-with-unit.tsx:31
 msgid "TB"
@@ -16887,6 +16935,10 @@ msgstr "此许可证已被吊销，请激活新的许可证令牌以恢复功能
 msgid "This license is configured through a server environment variable. License activation and removal are read-only here; update the environment variable and restart the server to make changes."
 msgstr "当前许可证通过服务端环境变量配置，此处不支持激活或移除。如需变更，请修改对应环境变量并重启服务端。"
 
+#: src/desktop/desktop-license-deep-link-listener.tsx:124
+msgid "This license is managed by a server environment variable and cannot be replaced from a link."
+msgstr "当前许可证由服务端环境变量管理，无法通过链接替换。"
+
 #: src/components/player/playback-state.ts:32
 msgid "This media format is not supported by your browser. Choose another format or browser."
 msgstr "浏览器不支持此媒体格式。请选择其他格式或使用其他浏览器。"
@@ -16951,6 +17003,10 @@ msgstr "此直播间当前已被平台或主播隐藏。"
 #: src/components/config/license/license-panel.tsx:325
 msgid "This server does not expose license management endpoints."
 msgstr "当前服务端未提供许可证管理接口。"
+
+#: src/desktop/desktop-license-deep-link-listener.tsx:100
+msgid "This server does not support license management."
+msgstr "当前服务端不支持许可证管理。"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:595
 msgid "This server exposes a built-in MCP endpoint (streamable HTTP). Add it to Claude, Cursor, or any MCP client with an API key to let the assistant inspect recordings, analyze danmu, and manage configuration."
