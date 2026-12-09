@@ -136,6 +136,7 @@ pub struct DesktopBackendState {
     pub(crate) frontend_ready_received: AtomicBool,
     pub(crate) exit_confirm_open: AtomicBool,
     pub(crate) tray_controller: std::sync::Mutex<Option<tray::TrayController>>,
+    pending_license_token: std::sync::Mutex<Option<String>>,
 }
 
 impl DesktopBackendState {
@@ -183,6 +184,7 @@ impl DesktopBackendState {
             frontend_ready_received: AtomicBool::new(false),
             exit_confirm_open: AtomicBool::new(false),
             tray_controller: std::sync::Mutex::new(None),
+            pending_license_token: std::sync::Mutex::new(None),
         }
     }
 
@@ -198,6 +200,31 @@ impl DesktopBackendState {
         if let Ok(mut lock) = self.tray_controller.lock() {
             *lock = Some(controller);
         }
+    }
+
+    pub(crate) fn set_pending_license_token(&self, token: String) {
+        if let Ok(mut lock) = self.pending_license_token.lock() {
+            *lock = Some(token);
+        }
+    }
+
+    pub(crate) fn peek_pending_license_token(&self) -> Option<String> {
+        self.pending_license_token
+            .lock()
+            .ok()
+            .and_then(|lock| lock.clone())
+    }
+
+    /// Clear the pending token only if it still matches `expected`, preserving
+    /// any newer deep-link token that arrived while the previous prompt was active.
+    pub(crate) fn clear_pending_license_token(&self, expected: &str) -> bool {
+        if let Ok(mut lock) = self.pending_license_token.lock()
+            && lock.as_deref() == Some(expected)
+        {
+            *lock = None;
+            return true;
+        }
+        false
     }
 
     pub(crate) fn active_locale(&self) -> DesktopLocale {
@@ -633,5 +660,40 @@ mod tests {
             wait_for_boot_settled(rx, Duration::from_millis(20)).await,
             BootSettle::TimedOut
         );
+    }
+
+    #[test]
+    fn clear_pending_license_token_preserves_newer_token() {
+        let (_tx, rx) = tokio::sync::watch::channel(BootPhase::Preparing);
+        let state = DesktopBackendState::new(
+            None,
+            PathBuf::new(),
+            PathBuf::new(),
+            DesktopNotificationConfig::default(),
+            DesktopSettings::default(),
+            DesktopLocale::En,
+            BackendMode::Local,
+            None,
+            false,
+            rx,
+        );
+
+        state.set_pending_license_token("token_a".to_string());
+        assert_eq!(
+            state.peek_pending_license_token().as_deref(),
+            Some("token_a")
+        );
+
+        // Newer token arrives before token_a is cleared.
+        state.set_pending_license_token("token_b".to_string());
+        assert!(!state.clear_pending_license_token("token_a"));
+        assert_eq!(
+            state.peek_pending_license_token().as_deref(),
+            Some("token_b")
+        );
+
+        // Clearing the matching token empties the slot.
+        assert!(state.clear_pending_license_token("token_b"));
+        assert_eq!(state.peek_pending_license_token(), None);
     }
 }

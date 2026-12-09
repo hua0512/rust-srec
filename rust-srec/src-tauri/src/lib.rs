@@ -7,8 +7,11 @@ use std::time::{Duration, Instant};
 
 use rust_srec::backend::{self, DownloadProgressEvent};
 use tauri::{Emitter, Listener, Manager};
+#[cfg(desktop)]
+use tauri_plugin_deep_link::DeepLinkExt;
 
 mod boot_error;
+mod deep_link;
 mod desktop_media;
 mod desktop_notifications;
 mod desktop_settings;
@@ -790,6 +793,7 @@ pub fn run() {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
             show_main_window(app);
         }));
+        builder = builder.plugin(tauri_plugin_deep_link::init());
         builder = builder.plugin(tauri_plugin_notification::init());
         builder = builder.plugin(tauri_plugin_opener::init());
         builder = builder.plugin(tauri_plugin_dialog::init());
@@ -829,7 +833,9 @@ pub fn run() {
             desktop_settings::test_remote_backend_connection,
             desktop_settings::desktop_auto_login,
             desktop_settings::set_desktop_password,
-            desktop_settings::switch_to_local_backend
+            desktop_settings::switch_to_local_backend,
+            deep_link::peek_pending_license_deep_link,
+            deep_link::clear_pending_license_deep_link
         ])
         .setup(move |app| {
             backend::install_rustls_provider();
@@ -917,6 +923,44 @@ pub fn run() {
 
             register_desktop_notifications_ipc(app.handle());
 
+            #[cfg(desktop)]
+            {
+                // Register `rust-srec://` on Windows/Linux in release builds (or when
+                // explicitly opted in during dev) off the main thread so portable builds
+                // handle deep links without blocking startup or hijacking an installed
+                // release binary's registry entry from `cargo tauri dev`.
+                #[cfg(any(target_os = "windows", target_os = "linux"))]
+                if !cfg!(debug_assertions)
+                    || std::env::var_os("RUST_SREC_REGISTER_DEEP_LINK").is_some()
+                {
+                    let reg_handle = app.handle().clone();
+                    tauri::async_runtime::spawn_blocking(move || {
+                        let registered = reg_handle
+                            .deep_link()
+                            .is_registered(deep_link::DEEP_LINK_SCHEME)
+                            .unwrap_or(false);
+                        if !registered
+                            && let Err(error) = reg_handle.deep_link().register_all()
+                        {
+                            log::warn!("Failed to register desktop deep-link scheme: {}", error);
+                        }
+                    });
+                }
+
+                match app.deep_link().get_current() {
+                    Ok(Some(urls)) => deep_link::handle_deep_link_urls(app.handle(), &urls),
+                    Ok(None) => {}
+                    Err(error) => {
+                        log::warn!("Failed to inspect startup deep-link URLs: {}", error);
+                    }
+                }
+
+                let deep_link_handle = app.handle().clone();
+                app.deep_link().on_open_url(move |event| {
+                    deep_link::handle_deep_link_urls(&deep_link_handle, &event.urls());
+                });
+            }
+
             // Create system tray icon early so the app is controllable during startup.
             #[cfg(desktop)]
             {
@@ -964,8 +1008,13 @@ pub fn run() {
             };
 
             // Show a lightweight loading window while the backend starts unless
-            // launched minimized to the system tray.
-            if !start_minimized_boot {
+            // launched minimized to the system tray (a startup deep link clears
+            // `start_minimized_boot` above so the confirmation dialog appears).
+            if !app
+                .state::<DesktopBackendState>()
+                .start_minimized_boot
+                .load(Ordering::SeqCst)
+            {
                 let splash_url = desktop_page_url("desktop-loading.html");
                 let splash_init = {
                     let state = app.state::<DesktopBackendState>();
