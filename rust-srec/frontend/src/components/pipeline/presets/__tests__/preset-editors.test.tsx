@@ -571,6 +571,89 @@ describe.each<Editor>(['preset', 'workflow'])(
         }),
       );
     });
+
+    it('switches resolution modes, previews portrait auto layout, and strips default mode on reset', async () => {
+      const { onSave } = renderEditor(
+        editor,
+        {
+          resolution_mode: null,
+          width: null,
+          height: null,
+        },
+        'danmaku_factory',
+      );
+
+      // Default auto mode shows the 16:9 / 9:16 preview switcher and flips canvas dimensions.
+      const portraitTab = await screen.findByRole('tab', { name: '9:16' });
+      expect(screen.getByText('Auto · 1920×1080')).toBeInTheDocument();
+      fireEvent.mouseDown(portraitTab);
+      fireEvent.click(portraitTab);
+      await waitFor(() =>
+        expect(screen.getByText('Auto · 1080×1920')).toBeInTheDocument(),
+      );
+
+      // Choosing an explicit mode saves it alongside fallback dimensions.
+      await chooseOption(
+        screen.getByRole('combobox', { name: 'Canvas Resolution' }),
+        'Match video pixel resolution',
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() =>
+        expect(onSave).toHaveBeenCalledWith(
+          expect.objectContaining({ resolution_mode: 'match_video' }),
+        ),
+      );
+
+      // Switching to Fixed resolution hides the auto preview orientation switcher.
+      onSave.mockClear();
+      await chooseOption(
+        screen.getByRole('combobox', { name: 'Canvas Resolution' }),
+        'Fixed resolution',
+      );
+      await waitFor(() =>
+        expect(
+          screen.queryByRole('tab', { name: '9:16' }),
+        ).not.toBeInTheDocument(),
+      );
+      expect(screen.getByText('1920×1080')).toBeInTheDocument();
+
+      // Custom canvas dimensions survive applying a visual style preset.
+      const widthInput = screen.getByLabelText('Canvas Width');
+      const heightInput = screen.getByLabelText('Canvas Height');
+      fireEvent.change(widthInput, { target: { value: '1080' } });
+      fireEvent.change(heightInput, { target: { value: '1920' } });
+      fireEvent.click(
+        screen.getByRole('button', { name: /Bilibili Web Style/i }),
+      );
+      expect(widthInput).toHaveValue(1080);
+      expect(heightInput).toHaveValue(1920);
+
+      // Returning resolution_mode to default while custom dimensions remain displays implicit fixed mode.
+      await chooseOption(
+        screen.getByRole('combobox', { name: 'Canvas Resolution' }),
+        'Fixed resolution (from custom width/height)',
+      );
+      expect(
+        screen.getByRole('combobox', { name: 'Canvas Resolution' }),
+      ).toHaveTextContent('Fixed resolution (from custom width/height)');
+
+      // Clearing custom dimensions restores auto mode and strips resolution_mode on save.
+      fireEvent.change(widthInput, { target: { value: '' } });
+      fireEvent.change(heightInput, { target: { value: '' } });
+      await waitFor(() =>
+        expect(
+          screen.getByRole('combobox', { name: 'Canvas Resolution' }),
+        ).toHaveTextContent('Auto — match video aspect ratio (default)'),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() => {
+        expect(onSave).toHaveBeenCalledTimes(1);
+        const saved = onSave.mock.calls[0]?.[0] as Record<string, unknown>;
+        expect(saved.resolution_mode).toBeUndefined();
+        expect(saved.width).toBeUndefined();
+        expect(saved.height).toBeUndefined();
+      });
+    });
   },
 );
 

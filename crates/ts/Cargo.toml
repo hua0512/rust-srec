@@ -14,6 +14,9 @@ workspace = true
 thiserror = { workspace = true }
 bytes = { workspace = true }
 memchr = { workspace = true }
+media-types = { path = "../media-types" }
+h264 = { path = "../h264" }
+h265 = { path = "../h265" }
 
 [dev-dependencies]
 criterion = { workspace = true }

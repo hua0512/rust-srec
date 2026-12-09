@@ -4,6 +4,7 @@ use std::io::Read;
 use ::aac::PartialAudioSpecificConfig;
 use bytes::{Buf, Bytes};
 use bytes_util::BytesCursorExt;
+use media_types::VideoGeometry;
 use tracing::{debug, trace};
 
 use crate::audio::{AudioCodec, AudioFourCC, AudioPacketType, SoundFormat};
@@ -676,18 +677,14 @@ impl FlvTag {
         ScriptData::demux(&mut cursor)
     }
 
-    /// Get the video resolution from the tag
-    pub fn get_video_resolution(&self) -> Option<Resolution> {
-        if self.is_filtered {
-            return None;
-        }
-        // Only video tags have a resolution
-        if self.tag_type != FlvTagType::Video {
+    /// Extract video display geometry (coded cropped dimensions and VUI SAR)
+    /// from a video sequence header tag.
+    pub fn video_geometry(&self) -> Option<VideoGeometry> {
+        if self.is_filtered || self.tag_type != FlvTagType::Video {
             return None;
         }
 
-        // Best-effort parsing: avoid noisy demux errors for truncated/placeholder tags.
-        // (The AVC/HEVC header alone is already >= 5 bytes; anything shorter can't be parsed.)
+        // The AVC/HEVC header alone is >= 5 bytes; shorter payloads cannot carry a sequence header.
         if self.data.len() < 5 {
             trace!(
                 len = self.data.len(),
@@ -696,15 +693,12 @@ impl FlvTag {
             return None;
         }
 
-        let data = self.data.clone();
-        let mut reader = std::io::Cursor::new(data);
-        // parse to owned version
+        let mut reader = std::io::Cursor::new(self.data.clone());
         match VideoData::demux(&mut reader) {
-            Ok(video_data) => {
-                let body = video_data.body;
-                body.get_video_resolution()
-                    .filter(|res| res.width > 0.0 && res.height > 0.0)
-            }
+            Ok(video_data) => video_data
+                .body
+                .video_geometry()
+                .filter(|geom| geom.coded.width > 0 && geom.coded.height > 0),
             Err(e) => {
                 debug!(
                     len = self.data.len(),
@@ -714,6 +708,14 @@ impl FlvTag {
                 None
             }
         }
+    }
+
+    /// Get the video resolution from the tag
+    pub fn get_video_resolution(&self) -> Option<Resolution> {
+        self.video_geometry().map(|geom| Resolution {
+            width: geom.coded.width as f32,
+            height: geom.coded.height as f32,
+        })
     }
 
     pub fn get_video_codec_id(&self) -> Option<VideoCodecId> {

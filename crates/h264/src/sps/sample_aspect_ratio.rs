@@ -84,6 +84,20 @@ impl SarDimensions {
     pub fn bytesize(&self) -> u64 {
         self.bitsize().div_ceil(8)
     }
+
+    /// Effective `(sar_width, sar_height)` when specified with positive components.
+    pub const fn ratio(&self) -> Option<(u32, u32)> {
+        match self.aspect_ratio_idc {
+            AspectRatioIdc::ExtendedSar => {
+                if self.sar_width > 0 && self.sar_height > 0 {
+                    Some((self.sar_width as u32, self.sar_height as u32))
+                } else {
+                    None
+                }
+            }
+            other => other.ratio(),
+        }
+    }
 }
 
 #[cfg(test)]

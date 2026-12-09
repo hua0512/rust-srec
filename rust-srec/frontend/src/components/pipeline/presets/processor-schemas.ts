@@ -317,6 +317,11 @@ export const ExecuteConfigSchema = z
   });
 
 // --- DanmakuFactory Processor ---
+const DanmakuResolutionModeSchema = z.enum([
+  'match_aspect',
+  'match_video',
+  'fixed',
+]);
 const DanmakuWidthModeSchema = z.enum(['proportional', 'legacy']);
 const DanmakuScrollSpeedSchema = z.enum([
   'bilibili_smooth',
@@ -373,6 +378,9 @@ export const DanmakuFactoryConfigSchema = z
     prefer_manifest: z.boolean().default(true),
     passthrough_inputs: z.boolean().default(true),
     delete_source_xml_on_success: z.boolean().default(false),
+    resolution_mode: DanmakuResolutionModeSchema.nullable()
+      .optional()
+      .transform((value) => value ?? undefined),
     width: optionalBoundedInt(1, 16384),
     height: optionalBoundedInt(1, 16384),
     display_area: optionalBoundedFloat(0, 1, true),

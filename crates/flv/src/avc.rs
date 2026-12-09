@@ -4,6 +4,7 @@ use byteorder::{BigEndian, ReadBytesExt};
 use bytes::Bytes;
 use bytes_util::BytesCursorExt;
 use h264::AVCDecoderConfigurationRecord;
+use media_types::{SampleAspectRatio, VideoGeometry};
 
 use crate::resolution::Resolution;
 
@@ -47,30 +48,29 @@ impl AvcPacket {
         }
     }
 
-    pub fn get_video_resolution(&self) -> Option<Resolution> {
-        match self {
-            AvcPacket::SequenceHeader(config) => {
-                if (config.sps.is_empty()) || config.pps.is_empty() {
-                    return None;
-                }
-                // Parse the first SPS to get the resolution
-                let sps = &config.sps[0];
-
-                match h264::Sps::parse_with_emulation_prevention(std::io::Cursor::new(&sps)) {
-                    Ok(sps) => {
-                        let width = sps.width();
-                        let height = sps.height();
-                        Some(Resolution {
-                            width: width as f32,
-                            height: height as f32,
-                        })
-                    }
-                    Err(_) => None,
-                }
-            }
-            // We are not able to parse other packets to get the resolution
-            _ => None,
+    /// Extracts video geometry (coded cropped dimensions and VUI SAR) from an
+    /// AVC sequence header.
+    pub fn video_geometry(&self) -> Option<VideoGeometry> {
+        let AvcPacket::SequenceHeader(config) = self else {
+            return None;
+        };
+        let sps_bytes = config.sps.first()?;
+        let sps =
+            h264::Sps::parse_with_emulation_prevention(io::Cursor::new(sps_bytes.as_ref())).ok()?;
+        let width = u32::try_from(sps.width()).ok()?;
+        let height = u32::try_from(sps.height()).ok()?;
+        if width == 0 || height == 0 {
+            return None;
         }
+        let sar = sps.sar().and_then(|(n, d)| SampleAspectRatio::new(n, d));
+        Some(VideoGeometry::new(width, height).with_sar(sar))
+    }
+
+    pub fn get_video_resolution(&self) -> Option<Resolution> {
+        self.video_geometry().map(|geom| Resolution {
+            width: geom.coded.width as f32,
+            height: geom.coded.height as f32,
+        })
     }
 }
 

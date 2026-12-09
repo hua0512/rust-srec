@@ -57,9 +57,9 @@ pub use processors::{
     AliyunPanConfig, AliyunPanDrive, AliyunPanPolicy, AliyunPanProcessor, AssBurnInConfig,
     AssBurnInProcessor, AssMatchStrategy, BaiduPcsConfig, BaiduPcsPolicy, BaiduPcsProcessor,
     ConfirmedUpload, CopyMoveConfig, CopyMoveOperation, CopyMoveProcessor, DanmakuFactoryConfig,
-    DanmakuFactoryProcessor, ExecuteCommandProcessor, LocalFileFingerprint, MergeConfig,
-    MergeProcessor, Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType,
-    RcloneProcessor, RemuxProcessor, RshipConfig, RshipOperation, RshipProcessor,
+    DanmakuFactoryProcessor, DanmakuResolutionMode, ExecuteCommandProcessor, LocalFileFingerprint,
+    MergeConfig, MergeProcessor, Processor, ProcessorContext, ProcessorInput, ProcessorOutput,
+    ProcessorType, RcloneProcessor, RemuxProcessor, RshipConfig, RshipOperation, RshipProcessor,
     ThumbnailProcessor, UploadItemStatus, UploadResultItem, ZipArchiveEntry, ZipArchiveError,
     write_streaming_zip,
 };

@@ -8,8 +8,8 @@ use bytes::Bytes;
 use media_types::{AudioCodecInfo, VideoCodecInfo};
 use tracing::debug;
 
-use crate::Resolution;
 use crate::box_utils::{box_at, find_first_box_payload};
+use crate::{Resolution, Rotation, SampleAspectRatio, VideoGeometry};
 
 #[cfg(test)]
 use crate::box_utils::read_box_header;
@@ -67,8 +67,14 @@ pub struct InitSegmentInfo {
     /// Best-effort video resolution extracted from codec configuration (falling
     /// back to `VisualSampleEntry` width/height), if available.
     pub video_resolution: Option<Resolution>,
+    /// Sample aspect ratio extracted from `pasp` or codec VUI parameters, if available.
+    pub video_sar: Option<SampleAspectRatio>,
+    /// Clockwise display rotation parsed from the video track's `tkhd` matrix.
+    pub video_rotation: Rotation,
     /// Fallback video resolution read from `VisualSampleEntry` width/height.
     sample_entry_resolution: Option<Resolution>,
+    /// Container-level `pasp` sample aspect ratio from `VisualSampleEntry`.
+    pasp_sar: Option<SampleAspectRatio>,
     /// Normalized audio codec identifier (`"AAC"`, `"AC3"`, `"EAC3"`, `"Opus"`).
     pub audio_codec: Option<&'static str>,
     /// Best-effort audio sample rate in Hz.
@@ -93,9 +99,13 @@ pub fn parse_init_segment_with_options(data: &Bytes, options: ParseOptions) -> I
     let mut info = InitSegmentInfo::default();
     walk_boxes_bytes(data, 0, data.len(), &mut info);
     if options.include_resolution {
-        info.video_resolution = info
-            .video_resolution_from_codec_config()
+        let codec_geom = info.video_geometry_from_codec_config();
+        info.video_resolution = codec_geom
+            .map(|(res, _)| res)
             .or(info.sample_entry_resolution);
+        info.video_sar = info.pasp_sar.or(codec_geom.and_then(|(_, sar)| sar));
+    } else {
+        info.video_sar = info.pasp_sar;
     }
     info
 }
@@ -107,13 +117,45 @@ fn walk_boxes_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegme
             break;
         };
 
-        if CONTAINER_BOXES.contains(&parsed.fourcc) {
+        if parsed.fourcc == *b"trak" {
+            walk_trak_bytes(data, parsed.body_start, parsed.body_end, info);
+        } else if CONTAINER_BOXES.contains(&parsed.fourcc) {
             walk_boxes_bytes(data, parsed.body_start, parsed.body_end, info);
         } else if parsed.fourcc == *b"stsd" {
             parse_stsd_bytes(data, parsed.body_start, parsed.body_end, info);
         }
 
         offset = parsed.end;
+    }
+}
+
+fn walk_trak_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegmentInfo) {
+    let had_video_before = info.has_video_track();
+    let mut trak_rotation: Option<Rotation> = None;
+    let mut offset = start;
+    while offset < end {
+        let Some(parsed) = box_at(data, offset, end) else {
+            break;
+        };
+
+        if parsed.fourcc == *b"tkhd" {
+            if let Some(tkhd) = parse_tkhd_geometry(&data[parsed.body_start..parsed.body_end]) {
+                trak_rotation = Some(tkhd.rotation);
+            }
+        } else if CONTAINER_BOXES.contains(&parsed.fourcc) {
+            walk_boxes_bytes(data, parsed.body_start, parsed.body_end, info);
+        } else if parsed.fourcc == *b"stsd" {
+            parse_stsd_bytes(data, parsed.body_start, parsed.body_end, info);
+        }
+
+        offset = parsed.end;
+    }
+
+    if !had_video_before
+        && info.has_video_track()
+        && let Some(rotation) = trak_rotation
+    {
+        info.video_rotation = rotation;
     }
 }
 
@@ -154,6 +196,11 @@ fn parse_stsd_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegme
                     let inner_start = offset + inner_offset;
                     let inner_end = parsed.end;
                     info.av1c_data = find_first_box_payload(data, inner_start, inner_end, *b"av1C");
+                    if let Some(pasp) =
+                        find_first_box_payload(data, inner_start, inner_end, *b"pasp")
+                    {
+                        info.pasp_sar = parse_pasp_box(&pasp);
+                    }
                 }
             }
             b"avc1" | b"avc3" => {
@@ -164,6 +211,11 @@ fn parse_stsd_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegme
                     let inner_start = offset + inner_offset;
                     let inner_end = parsed.end;
                     info.avcc_data = find_first_box_payload(data, inner_start, inner_end, *b"avcC");
+                    if let Some(pasp) =
+                        find_first_box_payload(data, inner_start, inner_end, *b"pasp")
+                    {
+                        info.pasp_sar = parse_pasp_box(&pasp);
+                    }
                 }
             }
             b"hvc1" | b"hev1" => {
@@ -174,6 +226,11 @@ fn parse_stsd_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegme
                     let inner_start = offset + inner_offset;
                     let inner_end = parsed.end;
                     info.hvcc_data = find_first_box_payload(data, inner_start, inner_end, *b"hvcC");
+                    if let Some(pasp) =
+                        find_first_box_payload(data, inner_start, inner_end, *b"pasp")
+                    {
+                        info.pasp_sar = parse_pasp_box(&pasp);
+                    }
                 }
             }
             b"mp4a" => {
@@ -483,46 +540,268 @@ impl InitSegmentInfo {
         })
     }
 
-    fn video_resolution_from_codec_config(&self) -> Option<Resolution> {
-        if self.has_av1 {
-            let av1c = self.av1c_data.as_ref()?;
-            let config_obu = av1::AV1CodecConfigurationRecord::config_obu_bytes(av1c).ok()?;
-            if config_obu.is_empty() {
-                return None;
-            }
-
-            let mut obu_cursor = std::io::Cursor::new(config_obu);
-            let header = av1::ObuHeader::parse(&mut obu_cursor).ok()?;
-            let seq = av1::seq::SequenceHeaderObu::parse(header, &mut obu_cursor).ok()?;
-            return Some(Resolution::new(
-                seq.max_frame_width as u32,
-                seq.max_frame_height as u32,
-            ));
-        }
-
-        if self.has_h265 {
-            let hvcc = self.hvcc_data.as_ref()?;
-            let sps_bytes =
-                h265::HEVCDecoderConfigurationRecord::first_sps_nalu_bytes(hvcc).ok()?;
-            let sps = h265::SpsNALUnit::parse(std::io::Cursor::new(sps_bytes.as_ref())).ok()?;
-            return Some(Resolution::new(
-                sps.rbsp.cropped_width() as u32,
-                sps.rbsp.cropped_height() as u32,
-            ));
-        }
-
-        if self.has_h264 {
-            let avcc = self.avcc_data.as_ref()?;
-            let sps_bytes = h264::AVCDecoderConfigurationRecord::first_sps_nalu_bytes(avcc).ok()?;
-            let sps = h264::Sps::parse_with_emulation_prevention(std::io::Cursor::new(
-                sps_bytes.as_ref(),
-            ))
-            .ok()?;
-            return Some(Resolution::new(sps.width() as u32, sps.height() as u32));
-        }
-
-        None
+    fn has_video_track(&self) -> bool {
+        self.has_av1 || self.has_h264 || self.has_h265 || self.sample_entry_resolution.is_some()
     }
+
+    /// Best-effort video display geometry (coded dimensions, SAR, and `tkhd`
+    /// rotation) extracted from this init segment.
+    ///
+    /// Populates codec-level resolution and VUI SAR when parsed with
+    /// `ParseOptions { include_resolution: true }`, falling back to the
+    /// container `VisualSampleEntry` dimensions otherwise.
+    pub fn video_geometry(&self) -> Option<VideoGeometry> {
+        let coded = self.video_resolution.or(self.sample_entry_resolution)?;
+        if coded.width == 0 || coded.height == 0 {
+            return None;
+        }
+        Some(
+            VideoGeometry::new(coded.width, coded.height)
+                .with_sar(self.video_sar.or(self.pasp_sar))
+                .with_rotation(self.video_rotation),
+        )
+    }
+
+    fn video_geometry_from_codec_config(&self) -> Option<(Resolution, Option<SampleAspectRatio>)> {
+        decode_codec_geometry(
+            self.has_av1.then_some(self.av1c_data.as_ref()).flatten(),
+            self.has_h265.then_some(self.hvcc_data.as_ref()).flatten(),
+            self.has_h264.then_some(self.avcc_data.as_ref()).flatten(),
+        )
+    }
+}
+
+/// Geometry parsed from an ISOBMFF `tkhd` box (ISO/IEC 14496-12 §8.3.2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct TkhdGeometry {
+    pub(crate) enabled: bool,
+    pub(crate) rotation: Rotation,
+    pub(crate) display_size: Option<Resolution>,
+}
+
+/// Geometry parsed from a visual track's `stsd` box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct VisualStsdGeometry {
+    pub(crate) coded: Option<Resolution>,
+    pub(crate) sar: Option<SampleAspectRatio>,
+    pub(crate) is_still_image: bool,
+}
+
+/// Parse a `pasp` (PixelAspectRatioBox, ISO/IEC 14496-12 §12.1.4.2).
+pub(crate) fn parse_pasp_box(payload: &[u8]) -> Option<SampleAspectRatio> {
+    if payload.len() < 8 {
+        return None;
+    }
+    let h_spacing = u32::from_be_bytes([payload[0], payload[1], payload[2], payload[3]]);
+    let v_spacing = u32::from_be_bytes([payload[4], payload[5], payload[6], payload[7]]);
+    SampleAspectRatio::new(h_spacing, v_spacing)
+}
+
+/// Parse track enable flag, transformation matrix rotation, and fallback 16.16
+/// display dimensions from a `tkhd` FullBox body (ISO/IEC 14496-12 §8.3.2).
+pub(crate) fn parse_tkhd_geometry(body: &[u8]) -> Option<TkhdGeometry> {
+    if body.len() < 4 {
+        return None;
+    }
+    let version = body[0];
+    let flags = u32::from_be_bytes([0, body[1], body[2], body[3]]);
+    let enabled = (flags & 0x0000_0001) != 0;
+
+    let matrix_offset = match version {
+        0 => 40usize,
+        1 => 52usize,
+        _ => return None,
+    };
+    let size_offset = matrix_offset + 36;
+    if body.len() < size_offset + 8 {
+        return None;
+    }
+
+    let read_i32 =
+        |off: usize| i32::from_be_bytes([body[off], body[off + 1], body[off + 2], body[off + 3]]);
+    // 3x3 row-major matrix [a, b, u, c, d, v, tx, ty, w]; (a, b, c, d) are 16.16 fixed-point.
+    let a = f64::from(read_i32(matrix_offset)) / 65536.0;
+    let b = f64::from(read_i32(matrix_offset + 4)) / 65536.0;
+    let c = f64::from(read_i32(matrix_offset + 12)) / 65536.0;
+    let d = f64::from(read_i32(matrix_offset + 16)) / 65536.0;
+
+    let scale_x = a.hypot(c);
+    let scale_y = b.hypot(d);
+    let rotation = if scale_x.is_finite() && scale_y.is_finite() && scale_x > 0.0 && scale_y > 0.0 {
+        let deg = (b / scale_y).atan2(a / scale_x).to_degrees();
+        Rotation::from_degrees_approx(deg).unwrap_or(Rotation::Deg0)
+    } else {
+        Rotation::Deg0
+    };
+
+    let raw_w = u32::from_be_bytes([
+        body[size_offset],
+        body[size_offset + 1],
+        body[size_offset + 2],
+        body[size_offset + 3],
+    ]);
+    let raw_h = u32::from_be_bytes([
+        body[size_offset + 4],
+        body[size_offset + 5],
+        body[size_offset + 6],
+        body[size_offset + 7],
+    ]);
+    let w = raw_w.saturating_add(0x8000) >> 16;
+    let h = raw_h.saturating_add(0x8000) >> 16;
+    let display_size = (w > 0 && h > 0).then_some(Resolution::new(w, h));
+
+    Some(TkhdGeometry {
+        enabled,
+        rotation,
+        display_size,
+    })
+}
+
+/// Extract coded resolution and VUI SAR from `av1C` / `hvcC` / `avcC` payloads.
+pub(crate) fn decode_codec_geometry(
+    av1c: Option<&Bytes>,
+    hvcc: Option<&Bytes>,
+    avcc: Option<&Bytes>,
+) -> Option<(Resolution, Option<SampleAspectRatio>)> {
+    if let Some(av1c) = av1c
+        && let Ok(config_obu) = av1::AV1CodecConfigurationRecord::config_obu_bytes(av1c)
+        && !config_obu.is_empty()
+    {
+        let mut obu_cursor = std::io::Cursor::new(config_obu);
+        if let Ok(header) = av1::ObuHeader::parse(&mut obu_cursor)
+            && let Ok(seq) = av1::seq::SequenceHeaderObu::parse(header, &mut obu_cursor)
+            && let (Ok(w), Ok(h)) = (
+                u32::try_from(seq.max_frame_width),
+                u32::try_from(seq.max_frame_height),
+            )
+            && w > 0
+            && h > 0
+        {
+            return Some((Resolution::new(w, h), None));
+        }
+    }
+
+    if let Some(hvcc) = hvcc
+        && let Ok(sps_bytes) = h265::HEVCDecoderConfigurationRecord::first_sps_nalu_bytes(hvcc)
+        && let Ok(sps) = h265::SpsNALUnit::parse(std::io::Cursor::new(sps_bytes.as_ref()))
+        && let (Ok(w), Ok(h)) = (
+            u32::try_from(sps.rbsp.cropped_width()),
+            u32::try_from(sps.rbsp.cropped_height()),
+        )
+        && w > 0
+        && h > 0
+    {
+        let sar = sps
+            .rbsp
+            .sar()
+            .and_then(|(n, d)| SampleAspectRatio::new(n, d));
+        return Some((Resolution::new(w, h), sar));
+    }
+
+    if let Some(avcc) = avcc
+        && let Ok(sps_bytes) = h264::AVCDecoderConfigurationRecord::first_sps_nalu_bytes(avcc)
+        && let Ok(sps) =
+            h264::Sps::parse_with_emulation_prevention(std::io::Cursor::new(sps_bytes.as_ref()))
+        && let (Ok(w), Ok(h)) = (u32::try_from(sps.width()), u32::try_from(sps.height()))
+        && w > 0
+        && h > 0
+    {
+        let sar = sps.sar().and_then(|(n, d)| SampleAspectRatio::new(n, d));
+        return Some((Resolution::new(w, h), sar));
+    }
+
+    None
+}
+
+/// Extract visual geometry from an `stsd` FullBox body (ISO/IEC 14496-12 §8.5.2).
+///
+/// When `assume_video_track` is `true` (confirmed via `hdlr == "vide"`), any
+/// visual sample entry (including VP9, MPEG-4, ProRes, or encrypted `encv`) is
+/// inspected for `VisualSampleEntry` dimensions, `pasp`, and nested codec
+/// configuration boxes.
+pub(crate) fn parse_visual_stsd_geometry(
+    data: &Bytes,
+    assume_video_track: bool,
+) -> Option<VisualStsdGeometry> {
+    if data.len() < 8 {
+        return None;
+    }
+
+    let entry_count = u32::from_be_bytes([data[4], data[5], data[6], data[7]]) as usize;
+    let mut offset = 8usize;
+    let end = data.len();
+    let mut fallback: Option<VisualStsdGeometry> = None;
+
+    for _ in 0..entry_count.min(64) {
+        if offset + 8 > end {
+            break;
+        }
+        let Some(parsed) = box_at(data, offset, end) else {
+            break;
+        };
+
+        let is_known_video = matches!(
+            &parsed.fourcc,
+            b"av01"
+                | b"avc1"
+                | b"avc2"
+                | b"avc3"
+                | b"avc4"
+                | b"hvc1"
+                | b"hev1"
+                | b"dvh1"
+                | b"dvhe"
+                | b"vp08"
+                | b"vp09"
+                | b"mp4v"
+                | b"encv"
+        );
+        let is_still_image = matches!(&parsed.fourcc, b"jpeg" | b"png " | b"mjp2");
+
+        let body_len = parsed.body_end.saturating_sub(parsed.body_start);
+        if (is_known_video && body_len >= 28)
+            || (assume_video_track && body_len >= VISUAL_SAMPLE_ENTRY_HEADER)
+        {
+            let body = &data[parsed.body_start..parsed.body_end];
+            let entry_w = u16::from_be_bytes([body[24], body[25]]) as u32;
+            let entry_h = u16::from_be_bytes([body[26], body[27]]) as u32;
+            let sample_entry_res =
+                (entry_w > 0 && entry_h > 0).then_some(Resolution::new(entry_w, entry_h));
+
+            let inner_start = parsed.body_start.saturating_add(VISUAL_SAMPLE_ENTRY_HEADER);
+            let inner_end = parsed.body_end;
+            let (av1c, hvcc, avcc, pasp_sar) = if inner_start < inner_end {
+                let av1c = find_first_box_payload(data, inner_start, inner_end, *b"av1C");
+                let hvcc = find_first_box_payload(data, inner_start, inner_end, *b"hvcC");
+                let avcc = find_first_box_payload(data, inner_start, inner_end, *b"avcC");
+                let pasp = find_first_box_payload(data, inner_start, inner_end, *b"pasp")
+                    .and_then(|p| parse_pasp_box(&p));
+                (av1c, hvcc, avcc, pasp)
+            } else {
+                (None, None, None, None)
+            };
+
+            let codec_geom = decode_codec_geometry(av1c.as_ref(), hvcc.as_ref(), avcc.as_ref());
+            let coded = codec_geom.map(|(res, _)| res).or(sample_entry_res);
+            let sar = pasp_sar.or(codec_geom.and_then(|(_, s)| s));
+
+            let entry_geom = VisualStsdGeometry {
+                coded,
+                sar,
+                is_still_image,
+            };
+            if entry_geom.coded.is_some() {
+                return Some(entry_geom);
+            }
+            if fallback.is_none() {
+                fallback = Some(entry_geom);
+            }
+        }
+
+        offset = parsed.end;
+    }
+
+    fallback
 }
 
 #[cfg(test)]

@@ -12,6 +12,62 @@ import { cn } from '@/lib/utils';
 type SceneMode = 'dark' | 'bright' | 'grid';
 type ZoomMode = 'fit' | 'closeup' | 'collapsed';
 type MotionMode = 'scroll' | 'freeze';
+type OrientationMode = 'landscape' | 'portrait';
+type ResolutionMode = 'match_aspect' | 'match_video' | 'fixed';
+
+const MAX_CANVAS_DIM = 16384;
+
+function resolveEffectiveResolutionMode(
+  cfg: Record<string, unknown> | undefined,
+): ResolutionMode {
+  const mode = asNonEmptyString(cfg?.resolution_mode);
+  if (mode === 'match_aspect' || mode === 'match_video' || mode === 'fixed') {
+    return mode;
+  }
+  const hasExplicitDims =
+    asFiniteNumber(cfg?.width) !== undefined ||
+    asFiniteNumber(cfg?.height) !== undefined;
+  return hasExplicitDims ? 'fixed' : 'match_aspect';
+}
+
+function resolvePreviewCanvas(
+  cfg: Record<string, unknown> | undefined,
+  orientation: OrientationMode,
+): { resolutionMode: ResolutionMode; canvasW: number; canvasH: number } {
+  const resolutionMode = resolveEffectiveResolutionMode(cfg);
+  const rawW = asFiniteNumber(cfg?.width);
+  const rawH = asFiniteNumber(cfg?.height);
+  if (resolutionMode === 'fixed') {
+    return {
+      resolutionMode,
+      canvasW: clamp(Math.round(rawW ?? 1920), 1, MAX_CANVAS_DIM),
+      canvasH: clamp(Math.round(rawH ?? 1080), 1, MAX_CANVAS_DIM),
+    };
+  }
+  const baselineShort = clamp(
+    Math.round(
+      rawW !== undefined && rawH !== undefined
+        ? Math.min(rawW, rawH)
+        : rawH !== undefined
+          ? rawH
+          : rawW !== undefined
+            ? Math.min(rawW, 1080)
+            : 1080,
+    ),
+    1,
+    MAX_CANVAS_DIM,
+  );
+  const scaledLong = Math.round((baselineShort * 16) / 9);
+  let shortDim = baselineShort;
+  let longDim = scaledLong;
+  if (scaledLong > MAX_CANVAS_DIM) {
+    longDim = MAX_CANVAS_DIM;
+    shortDim = clamp(Math.round((MAX_CANVAS_DIM * 9) / 16), 1, MAX_CANVAS_DIM);
+  }
+  return orientation === 'portrait'
+    ? { resolutionMode, canvasW: shortDim, canvasH: longDim }
+    : { resolutionMode, canvasW: longDim, canvasH: shortDim };
+}
 
 interface SampleDanmaku {
   id: string;
@@ -181,13 +237,21 @@ function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${clamp(alpha, 0, 1).toFixed(3)})`;
 }
 
-function buildCliPreview(cfg: Record<string, unknown> | undefined): string {
+function buildCliPreview(
+  cfg: Record<string, unknown> | undefined,
+  orientation: OrientationMode,
+): string {
   if (!cfg) return '(default settings)';
   const flags: string[] = [];
-  const w = asFiniteNumber(cfg.width);
-  const h = asFiniteNumber(cfg.height);
-  if (w !== undefined || h !== undefined) {
-    flags.push(`-s ${Math.round(w ?? 1920)}x${Math.round(h ?? 1080)}`);
+  const { resolutionMode, canvasW, canvasH } = resolvePreviewCanvas(
+    cfg,
+    orientation,
+  );
+  const hasExplicitDims =
+    asFiniteNumber(cfg.width) !== undefined ||
+    asFiniteNumber(cfg.height) !== undefined;
+  if (resolutionMode !== 'fixed' || hasExplicitDims) {
+    flags.push(`-r ${canvasW}x${canvasH}`);
   }
   const displayArea = asFiniteNumber(cfg.display_area);
   if (displayArea !== undefined) flags.push(`--displayarea ${displayArea}`);
@@ -271,6 +335,7 @@ export function DanmakuLivePreview({ config }: DanmakuLivePreviewProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [scene, setScene] = useState<SceneMode>('dark');
   const [zoom, setZoom] = useState<ZoomMode>('fit');
+  const [orientation, setOrientation] = useState<OrientationMode>('landscape');
   const [motionMode, setMotionMode] = useState<MotionMode>(() =>
     prefersReducedMotion ? 'freeze' : 'scroll',
   );
@@ -298,15 +363,9 @@ export function DanmakuLivePreview({ config }: DanmakuLivePreviewProps) {
 
   const parsed = useMemo(() => {
     const c = config ?? {};
-    const canvasW = clamp(
-      Math.round(asFiniteNumber(c.width) ?? 1920),
-      320,
-      16384,
-    );
-    const canvasH = clamp(
-      Math.round(asFiniteNumber(c.height) ?? 1080),
-      240,
-      16384,
+    const { resolutionMode, canvasW, canvasH } = resolvePreviewCanvas(
+      c,
+      orientation,
     );
     const displayArea = clamp(asFiniteNumber(c.display_area) ?? 1.0, 0.05, 1.0);
     const scrollArea = clamp(asFiniteNumber(c.scroll_area) ?? 1.0, 0.05, 1.0);
@@ -369,6 +428,7 @@ export function DanmakuLivePreview({ config }: DanmakuLivePreviewProps) {
     );
 
     return {
+      resolutionMode,
       canvasW,
       canvasH,
       displayArea,
@@ -396,7 +456,7 @@ export function DanmakuLivePreview({ config }: DanmakuLivePreviewProps) {
       giftMinPrice,
       statSet,
     };
-  }, [config]);
+  }, [config, orientation]);
 
   // Fill card width cleanly on 16:9 while still capping portrait / square canvases.
   const innerHostW = Math.max(200, hostWidth - 16);
@@ -521,8 +581,13 @@ export function DanmakuLivePreview({ config }: DanmakuLivePreviewProps) {
     return style;
   };
 
-  const cliPreview = useMemo(() => buildCliPreview(config), [config]);
+  const cliPreview = useMemo(
+    () => buildCliPreview(config, orientation),
+    [config, orientation],
+  );
   const isPaused = motionMode === 'freeze';
+  const isAutoResolution = parsed.resolutionMode !== 'fixed';
+  const isPortraitCanvas = parsed.canvasW < parsed.canvasH;
   const displayAreaPct = Math.round(parsed.displayArea * 100);
   const densitySummary =
     parsed.density === -1
@@ -546,7 +611,15 @@ export function DanmakuLivePreview({ config }: DanmakuLivePreviewProps) {
             variant="secondary"
             className="text-[10px] h-5 px-1.5 font-mono font-normal"
           >
-            {parsed.canvasW}×{parsed.canvasH}
+            {isAutoResolution ? (
+              <Trans context="danmaku preview resolution">
+                Auto · {parsed.canvasW}×{parsed.canvasH}
+              </Trans>
+            ) : (
+              <>
+                {parsed.canvasW}×{parsed.canvasH}
+              </>
+            )}
           </Badge>
           <Badge
             variant="outline"
@@ -567,6 +640,31 @@ export function DanmakuLivePreview({ config }: DanmakuLivePreviewProps) {
         <div className="flex flex-wrap items-center gap-1.5">
           {zoom !== 'collapsed' && (
             <>
+              {isAutoResolution && (
+                <Tabs
+                  value={orientation}
+                  onValueChange={(v) => setOrientation(v as OrientationMode)}
+                >
+                  <TabsList
+                    aria-label={i18n._(msg`Preview orientation`)}
+                    className="h-7 p-0.5 bg-background/70 border border-border/50"
+                  >
+                    <TabsTrigger
+                      value="landscape"
+                      className="h-6 px-2 text-[11px]"
+                    >
+                      <Trans context="danmaku preview orientation">16:9</Trans>
+                    </TabsTrigger>
+                    <TabsTrigger
+                      value="portrait"
+                      className="h-6 px-2 text-[11px]"
+                    >
+                      <Trans context="danmaku preview orientation">9:16</Trans>
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              )}
+
               <Tabs
                 value={scene}
                 onValueChange={(v) => setScene(v as SceneMode)}
@@ -815,7 +913,10 @@ export function DanmakuLivePreview({ config }: DanmakuLivePreviewProps) {
                   style={{
                     fontSize: `${clamp(parsed.msgboxFontSize * baseScale * 0.78, 8.5, 14).toFixed(1)}px`,
                   }}
-                  className="pointer-events-none absolute left-2.5 bottom-2.5 flex flex-col gap-1 max-w-[27%]"
+                  className={cn(
+                    'pointer-events-none absolute left-2.5 bottom-2.5 flex flex-col gap-1',
+                    isPortraitCanvas ? 'max-w-[42%]' : 'max-w-[27%]',
+                  )}
                 >
                   {parsed.giftMinPrice <= 9.9 && (
                     <div className="rounded-md bg-black/65 px-2 py-0.5 text-amber-200 backdrop-blur-[1px] border border-white/10 truncate">

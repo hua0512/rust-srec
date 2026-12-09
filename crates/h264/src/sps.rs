@@ -11,7 +11,7 @@ mod pic_order_count_type1;
 use self::pic_order_count_type1::PicOrderCountType1;
 
 mod sample_aspect_ratio;
-use self::sample_aspect_ratio::SarDimensions;
+pub use self::sample_aspect_ratio::SarDimensions;
 
 mod sps_ext;
 pub use self::sps_ext::SpsExtended;
@@ -798,6 +798,14 @@ impl Sps {
     /// `frame_rate = time_scale as f64 / (2.0 * num_units_in_tick as f64)`
     pub fn frame_rate(&self) -> Option<f64> {
         self.timing_info.as_ref().map(|timing| timing.frame_rate())
+    }
+
+    /// Returns the VUI sample aspect ratio `(sar_width, sar_height)` when
+    /// `aspect_ratio_info_present_flag` is set and specifies a positive ratio.
+    pub fn sar(&self) -> Option<(u32, u32)> {
+        self.sample_aspect_ratio
+            .as_ref()
+            .and_then(SarDimensions::ratio)
     }
 }
 

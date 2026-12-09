@@ -3,22 +3,37 @@
 //! Designed for paired/session DAG pipelines where `inputs[]` may contain video and danmu files.
 //! This processor:
 //! - Selects danmu XML inputs (the session pairing's danmu files when the job carries one)
+//! - Automatically resolves per-segment canvas dimensions from the paired video natively for
+//!   FLV, MP4/MOV/M4S, and MPEG-TS/M2TS (falling back to `ffprobe` for other containers)
+//!   (unless configured in `fixed` mode or overridden by explicit dimensions/flags)
 //! - Converts them to `.ass` files natively in-process using the built-in `danmaku` Rust engine by
 //!   default (external `DanmakuFactory` CLI execution via `binary_path` or `DANMAKU_FACTORY_PATH`
 //!   is deprecated and will be removed in a future release), staged and published together
 //! - Returns outputs that include the original inputs plus generated `.ass` paths for downstream steps
 
-use async_trait::async_trait;
-use serde::{Deserialize, Serialize};
+mod resolution;
+#[cfg(test)]
+mod tests;
+
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 use tracing::{debug, info, warn};
+
+pub use resolution::DanmakuResolutionMode;
 
 use super::outputs::OutputBatch;
 use super::paths::{CasePolicy, lexical_absolute, spelling_equal};
 use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
 use super::utils::parse_config_or_default;
+use resolution::{
+    VideoResolutionResolver, adapt_default_msgbox_for_canvas, inspect_msgbox_flags,
+    inspect_resolution_flags, normalized_danmu_stem_key, stem_key,
+};
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
     FileKind, JobLogEntry, JobProgressSnapshot, Needs, PipelineInputManifest, ProcessorContract,
@@ -88,6 +103,11 @@ pub struct DanmakuFactoryConfig {
     pub delete_source_xml_on_success: bool,
 
     // --- Optional visual, layout & filtering overrides (applied after `args` and before `extra_args`) ---
+    /// How canvas resolution (`PlayResX` × `PlayResY`) is selected. When omitted, defaults to
+    /// [`DanmakuResolutionMode::MatchAspect`] if both `width` and `height` are unset, or
+    /// [`DanmakuResolutionMode::Fixed`] when explicit dimensions are configured.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolution_mode: Option<DanmakuResolutionMode>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub width: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -161,6 +181,7 @@ impl Default for DanmakuFactoryConfig {
             prefer_manifest: true,
             passthrough_inputs: true,
             delete_source_xml_on_success: false,
+            resolution_mode: None,
             width: None,
             height: None,
             display_area: None,
@@ -196,6 +217,28 @@ impl Default for DanmakuFactoryConfig {
 }
 
 impl DanmakuFactoryConfig {
+    /// Effective resolution mode after applying defaults for configs that omit `resolution_mode`.
+    pub fn effective_resolution_mode(&self) -> DanmakuResolutionMode {
+        match self.resolution_mode {
+            Some(mode) => mode,
+            None if self.width.is_some() || self.height.is_some() => DanmakuResolutionMode::Fixed,
+            None => DanmakuResolutionMode::MatchAspect,
+        }
+    }
+
+    /// Resolution mode accounting for CLI resolution flags in `args` and `extra_args`.
+    fn runtime_resolution_mode(&self) -> DanmakuResolutionMode {
+        let args_flags = inspect_resolution_flags(&self.args);
+        let extra_flags = inspect_resolution_flags(&self.extra_args);
+        if extra_flags.sets_both() {
+            return DanmakuResolutionMode::Fixed;
+        }
+        if self.resolution_mode.is_none() && (args_flags.sets_any() || extra_flags.sets_any()) {
+            return DanmakuResolutionMode::Fixed;
+        }
+        self.effective_resolution_mode()
+    }
+
     /// Apply typed configuration overrides directly onto a native [`danmaku::Config`].
     fn apply_typed_overrides(&self, config: &mut danmaku::Config) -> Result<()> {
         let invalid = |msg: String| {
@@ -212,9 +255,21 @@ impl DanmakuFactoryConfig {
         };
 
         if let Some(w) = self.width {
+            if !(1..=danmaku::MAX_CANVAS_DIM).contains(&w) {
+                return Err(invalid(format!(
+                    "width must be in 1..={}, got {w}",
+                    danmaku::MAX_CANVAS_DIM
+                )));
+            }
             config.canvas.resolution.width = w;
         }
         if let Some(h) = self.height {
+            if !(1..=danmaku::MAX_CANVAS_DIM).contains(&h) {
+                return Err(invalid(format!(
+                    "height must be in 1..={}, got {h}",
+                    danmaku::MAX_CANVAS_DIM
+                )));
+            }
             config.canvas.resolution.height = h;
         }
         if let Some(v) = self.display_area {
@@ -372,6 +427,11 @@ struct ExternalBinarySelection {
     source: ExternalBinarySource,
 }
 
+enum ConversionOutcome {
+    Produced { duration_secs: f64 },
+    Empty { duration_secs: f64 },
+}
+
 pub struct DanmakuFactoryProcessor;
 
 impl DanmakuFactoryProcessor {
@@ -437,16 +497,20 @@ impl DanmakuFactoryProcessor {
     ///
     /// Native-only extensions (`width_mode` and `scroll_speed`) are intentionally omitted.
     /// External CLI support is deprecated and will be removed in a future release.
-    fn append_structured_args(config: &DanmakuFactoryConfig, args: &mut Vec<String>) {
+    fn append_structured_args(
+        config: &DanmakuFactoryConfig,
+        resolved_canvas: Option<danmaku::Resolution>,
+        args: &mut Vec<String>,
+    ) {
         fn push_kv(args: &mut Vec<String>, flag: &str, val: impl ToString) {
             args.push(flag.to_string());
             args.push(val.to_string());
         }
 
-        if let Some(w) = config.width {
+        if let Some(w) = resolved_canvas.map(|c| c.width).or(config.width) {
             push_kv(args, "--resx", w);
         }
-        if let Some(h) = config.height {
+        if let Some(h) = resolved_canvas.map(|c| c.height).or(config.height) {
             push_kv(args, "--resy", h);
         }
         if let Some(v) = config.display_area {
@@ -561,8 +625,8 @@ impl DanmakuFactoryProcessor {
     }
 
     /// XML inputs to convert. With a session pairing, the recorded danmu paths
-    /// are resolved against the job's `.xml` inputs by spelling, then by stem so
-    /// a file an upstream step relocated still converts; when none resolves,
+    /// are resolved against the job's `.xml` inputs by spelling, then by exact or
+    /// `_danmaku`-stripped stem so a relocated file still converts; when none resolves,
     /// every `.xml` input is converted, as without a pairing.
     fn select_danmu_xml_inputs(
         inputs: &[String],
@@ -581,10 +645,16 @@ impl DanmakuFactoryProcessor {
                         spelling_equal(&lexical_absolute(input), &danmu_abs, CasePolicy::Windows)
                     })
                     .or_else(|| {
-                        let stem = Self::stem_key(danmu)?;
+                        let stem = stem_key(danmu)?;
                         xml_inputs
                             .iter()
-                            .find(|input| Self::stem_key(input).is_some_and(|key| key == stem))
+                            .find(|input| stem_key(input).is_some_and(|key| key == stem))
+                    })
+                    .or_else(|| {
+                        let stem = normalized_danmu_stem_key(danmu)?;
+                        xml_inputs.iter().find(|input| {
+                            normalized_danmu_stem_key(input).is_some_and(|key| key == stem)
+                        })
                     });
                 if let Some(input) = resolved
                     && seen.insert(input.as_str())
@@ -598,12 +668,6 @@ impl DanmakuFactoryProcessor {
         }
 
         xml_inputs.into_iter().cloned().collect()
-    }
-
-    fn stem_key(path: &str) -> Option<String> {
-        Path::new(path)
-            .file_stem()
-            .map(|stem| stem.to_string_lossy().to_lowercase())
     }
 
     fn build_outputs_for_chaining(
@@ -633,6 +697,259 @@ impl DanmakuFactoryProcessor {
         }
 
         out
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn convert_one_external(
+        external: &ExternalBinarySelection,
+        warned_external: &mut bool,
+        config: &DanmakuFactoryConfig,
+        resolved_canvas: Option<danmaku::Resolution>,
+        xml_path: &str,
+        ass: &Path,
+        temp_path: &Path,
+        ctx: &ProcessorContext,
+        logs: &mut Vec<JobLogEntry>,
+    ) -> Result<ConversionOutcome> {
+        if !*warned_external {
+            *warned_external = true;
+            let source = external.source.as_str();
+            let recommendation = match external.source {
+                ExternalBinarySource::Config => {
+                    "Clear `binary_path` to use the built-in Rust engine."
+                }
+                ExternalBinarySource::Env => {
+                    "Unset `DANMAKU_FACTORY_PATH` to use the built-in Rust engine."
+                }
+            };
+            let deprecation_msg = format!(
+                "External DanmakuFactory CLI configured via `{source}` is deprecated and will be removed in a future release. {recommendation}"
+            );
+            warn!(
+                job_id = %ctx.job_id,
+                source,
+                binary = %external.binary,
+                "{deprecation_msg}"
+            );
+            let warn_entry = JobLogEntry::warn(deprecation_msg);
+            ctx.log_sink.try_send(warn_entry.clone());
+            logs.push(warn_entry);
+        }
+
+        let temp = temp_path.to_string_lossy().into_owned();
+        let mut args = Self::substitute_args(&config.args, xml_path, &temp);
+        Self::append_structured_args(config, resolved_canvas, &mut args);
+        args.extend(config.extra_args.iter().cloned());
+
+        let mut cmd = Command::new(&external.binary);
+        cmd.args(&args);
+        debug!("DanmakuFactory args: {:?}", args);
+
+        let command_output =
+            crate::processors::utils::run_command_with_logs(&mut cmd, Some(ctx.log_sink.clone()))
+                .await?;
+        logs.extend(command_output.logs);
+
+        if !command_output.status.success() {
+            return Err(srec_core::CoreError::PipelineError(format!(
+                "DanmakuFactory failed with exit code {:?} for input {}",
+                command_output.status.code(),
+                xml_path
+            )));
+        }
+
+        if !super::utils::try_exists(temp_path).await? {
+            if config.verify_output_exists {
+                return Err(srec_core::CoreError::PipelineError(format!(
+                    "DanmakuFactory reported success but output file was not created: {}",
+                    ass.display()
+                )));
+            }
+            let msg =
+                format!("DanmakuFactory produced no output for {xml_path}; nothing to publish");
+            warn!("{}", msg);
+            logs.push(JobLogEntry::warn(msg));
+            return Ok(ConversionOutcome::Empty {
+                duration_secs: command_output.duration,
+            });
+        }
+
+        Ok(ConversionOutcome::Produced {
+            duration_secs: command_output.duration,
+        })
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn convert_one_native(
+        config: Arc<DanmakuFactoryConfig>,
+        resolved_canvas: Option<danmaku::Resolution>,
+        xml_path: &str,
+        ass: &Path,
+        temp_path: &Path,
+        ctx: &ProcessorContext,
+        logs: &mut Vec<JobLogEntry>,
+    ) -> Result<ConversionOutcome> {
+        let temp = temp_path.to_string_lossy().into_owned();
+        let base_args = Self::substitute_args(&config.args, xml_path, &temp);
+        debug!(
+            "DanmakuFactory native base_args={:?} extra_args={:?}",
+            base_args, config.extra_args
+        );
+
+        let item_start = std::time::Instant::now();
+        let xml_display = xml_path.to_owned();
+        let verify_output_exists = config.verify_output_exists;
+
+        let (ignore_warnings, warnings, maybe_stats) =
+            tokio::task::spawn_blocking(move || -> Result<_> {
+                let mut inv = match danmaku::cli::parse_args(&base_args, None) {
+                    Ok(danmaku::cli::CliAction::Convert(inv)) => inv,
+                    Ok(danmaku::cli::CliAction::Help | danmaku::cli::CliAction::Version) => {
+                        return Err(srec_core::CoreError::PipelineError(
+                            "DanmakuFactory arguments requested help/version instead of conversion"
+                                .to_string(),
+                        ));
+                    }
+                    Err(err) => {
+                        return Err(srec_core::CoreError::PipelineError(format!(
+                            "Invalid DanmakuFactory arguments for {xml_display}: {err}"
+                        )));
+                    }
+                };
+
+                let default_msgbox = danmaku::MsgBoxConfig::default();
+                let args_msgbox = inspect_msgbox_flags(&base_args);
+                let extra_msgbox = inspect_msgbox_flags(&config.extra_args);
+                let args_customized_msgbox = args_msgbox.sets_geometry
+                    || inv.config.msgbox.size != default_msgbox.size
+                    || inv.config.msgbox.pos != default_msgbox.pos;
+                let user_set_msgbox_font = config.msgbox_font_size.is_some()
+                    || args_msgbox.sets_font_size
+                    || inv.config.msgbox.font_size != default_msgbox.font_size;
+
+                config.apply_typed_overrides(&mut inv.config)?;
+                if let Some(canvas) = resolved_canvas {
+                    inv.config.canvas.resolution = canvas;
+                }
+                if !args_customized_msgbox {
+                    adapt_default_msgbox_for_canvas(&mut inv.config, user_set_msgbox_font);
+                }
+
+                let resolution_before_extra = inv.config.canvas.resolution;
+                if !config.extra_args.is_empty() {
+                    let extra_warnings = danmaku::cli::apply_flags(
+                        &mut inv.config,
+                        &mut inv.blacklist_path,
+                        &config.extra_args,
+                    )
+                    .map_err(|err| {
+                        srec_core::CoreError::PipelineError(format!(
+                            "Invalid DanmakuFactory extra_args for {xml_display}: {err}"
+                        ))
+                    })?;
+                    inv.warnings.extend(extra_warnings);
+
+                    if !args_customized_msgbox
+                        && !extra_msgbox.sets_geometry
+                        && inv.config.canvas.resolution != resolution_before_extra
+                    {
+                        let final_user_font = user_set_msgbox_font || extra_msgbox.sets_font_size;
+                        if !final_user_font {
+                            inv.config.msgbox.font_size = default_msgbox.font_size;
+                        }
+                        adapt_default_msgbox_for_canvas(&mut inv.config, final_user_font);
+                    }
+                }
+
+                if let Some(ref bp) = inv.blacklist_path {
+                    inv.config.filter.extend_from_file(bp).map_err(|err| {
+                        srec_core::CoreError::PipelineError(format!(
+                            "DanmakuFactory failed to load blacklist for {xml_display}: {err}"
+                        ))
+                    })?;
+                }
+
+                let converter = danmaku::Converter::new(inv.config).map_err(|err| {
+                    srec_core::CoreError::PipelineError(format!(
+                        "Invalid DanmakuFactory configuration for {xml_display}: {err}"
+                    ))
+                })?;
+
+                let mut pool = converter.parse_files(&inv.inputs).map_err(|err| {
+                    srec_core::CoreError::PipelineError(format!(
+                        "DanmakuFactory native parse failed for {xml_display}: {err}"
+                    ))
+                })?;
+
+                let mut all_warnings = inv.warnings;
+                all_warnings.extend_from_slice(pool.warnings());
+
+                if pool.is_empty() && !verify_output_exists {
+                    return Ok((inv.ignore_warnings, all_warnings, None));
+                }
+
+                let write_opts = danmaku::WriteOptions::new()
+                    .maybe_format(inv.write_options.format)
+                    .overwrite(true)
+                    .atomic(false);
+
+                let report = converter
+                    .write_pool_file(&mut pool, &inv.output_path, write_opts)
+                    .map_err(|err| {
+                        srec_core::CoreError::PipelineError(format!(
+                            "DanmakuFactory native conversion failed for {xml_display}: {err}"
+                        ))
+                    })?;
+
+                Ok((inv.ignore_warnings, all_warnings, Some(report.stats)))
+            })
+            .await
+            .map_err(|err| {
+                srec_core::CoreError::PipelineError(format!(
+                    "DanmakuFactory native conversion task failed for {xml_path}: {err}"
+                ))
+            })??;
+
+        let elapsed = item_start.elapsed().as_secs_f64();
+
+        if !ignore_warnings {
+            for warning in &warnings {
+                let msg = warning.to_string();
+                warn!("DanmakuFactory warning: {}", msg);
+                let entry = JobLogEntry::warn(msg);
+                ctx.log_sink.try_send(entry.clone());
+                logs.push(entry);
+            }
+        }
+
+        let Some(stats) = maybe_stats else {
+            let msg = format!(
+                "DanmakuFactory input {xml_path} contained no danmaku entries; nothing to publish"
+            );
+            warn!("{}", msg);
+            let warn_entry = JobLogEntry::warn(msg);
+            ctx.log_sink.try_send(warn_entry.clone());
+            logs.push(warn_entry);
+            return Ok(ConversionOutcome::Empty {
+                duration_secs: elapsed,
+            });
+        };
+
+        let info_entry = JobLogEntry::info(format!(
+            "Converted {} -> {} (parsed={}, active={}, blocked={}, msgbox={})",
+            xml_path,
+            ass.display(),
+            stats.total_parsed,
+            stats.active_danmaku,
+            stats.blocked_danmaku,
+            stats.msgbox_rendered
+        ));
+        ctx.log_sink.try_send(info_entry.clone());
+        logs.push(info_entry);
+
+        Ok(ConversionOutcome::Produced {
+            duration_secs: elapsed,
+        })
     }
 }
 
@@ -680,27 +997,40 @@ impl Processor for DanmakuFactoryProcessor {
         ctx: &ProcessorContext,
     ) -> Result<ProcessorOutput> {
         let env_binary = std::env::var("DANMAKU_FACTORY_PATH").ok();
-        self.process_with_env(input, ctx, env_binary.as_deref())
+        let ffprobe_binary = srec_core::utils::tools::resolve(None, "FFPROBE_PATH", "ffprobe");
+        self.process_with_tools(input, ctx, env_binary.as_deref(), &ffprobe_binary)
             .await
     }
 }
 
 impl DanmakuFactoryProcessor {
+    #[cfg(test)]
     async fn process_with_env(
         &self,
         input: &ProcessorInput,
         ctx: &ProcessorContext,
         env_binary: Option<&str>,
     ) -> Result<ProcessorOutput> {
+        self.process_with_tools(input, ctx, env_binary, "ffprobe")
+            .await
+    }
+
+    async fn process_with_tools(
+        &self,
+        input: &ProcessorInput,
+        ctx: &ProcessorContext,
+        env_binary: Option<&str>,
+        ffprobe_binary: &str,
+    ) -> Result<ProcessorOutput> {
         let start = std::time::Instant::now();
         let mut logs = Vec::new();
 
-        let config: DanmakuFactoryConfig = parse_config_or_default(
+        let config = Arc::new(parse_config_or_default::<DanmakuFactoryConfig>(
             input.config.as_deref(),
             ctx,
             "danmaku_factory",
             Some(&mut logs),
-        );
+        ));
 
         if input.inputs.is_empty() {
             return Err(srec_core::CoreError::PipelineError(
@@ -762,18 +1092,29 @@ impl DanmakuFactoryProcessor {
             .collect();
 
         let external_binary = Self::explicit_external_binary_with_env(&config, env_binary);
+        let mut resolver = VideoResolutionResolver::new(
+            ffprobe_binary,
+            config.runtime_resolution_mode(),
+            config.width,
+            config.height,
+            &input.inputs,
+            input.manifest.as_deref(),
+            config.prefer_manifest,
+            xml_count,
+        );
         let mut warned_external = false;
         let mut duration_secs = 0.0;
         let mut delete_warnings: Vec<String> = Vec::new();
 
         info!(
-            "DanmakuFactory converting {} XML files (engine={}, passthrough_inputs={})",
+            "DanmakuFactory converting {} XML files (engine={}, resolution_mode={}, passthrough_inputs={})",
             xml_count,
             if external_binary.is_some() {
                 "external"
             } else {
                 "native"
             },
+            resolver.mode().as_str(),
             config.passthrough_inputs
         );
 
@@ -812,222 +1153,50 @@ impl DanmakuFactoryProcessor {
             }
 
             let temp_path = batch.stage(&ass, config.overwrite).await?;
-            let temp = temp_path.to_string_lossy().into_owned();
+            let resolved_canvas = resolver.resolve_for_xml(xml_path, ctx, &mut logs).await?;
 
-            if let Some(ref external) = external_binary {
-                if !warned_external {
-                    warned_external = true;
-                    let source = external.source.as_str();
-                    let recommendation = match external.source {
-                        ExternalBinarySource::Config => {
-                            "Clear `binary_path` to use the built-in Rust engine."
-                        }
-                        ExternalBinarySource::Env => {
-                            "Unset `DANMAKU_FACTORY_PATH` to use the built-in Rust engine."
-                        }
-                    };
-                    let deprecation_msg = format!(
-                        "External DanmakuFactory CLI configured via `{source}` is deprecated and will be removed in a future release. {recommendation}"
-                    );
-                    warn!(
-                        job_id = %ctx.job_id,
-                        source,
-                        binary = %external.binary,
-                        "{deprecation_msg}"
-                    );
-                    let warn_entry = JobLogEntry::warn(deprecation_msg);
-                    ctx.log_sink.try_send(warn_entry.clone());
-                    logs.push(warn_entry);
-                }
-
-                let mut args = Self::substitute_args(&config.args, xml_path, &temp);
-                Self::append_structured_args(&config, &mut args);
-                args.extend(config.extra_args.iter().cloned());
-
-                let mut cmd = Command::new(&external.binary);
-                cmd.args(&args);
-
-                debug!("DanmakuFactory args: {:?}", args);
-
-                let command_output = crate::processors::utils::run_command_with_logs(
-                    &mut cmd,
-                    Some(ctx.log_sink.clone()),
+            let outcome = if let Some(ref external) = external_binary {
+                Self::convert_one_external(
+                    external,
+                    &mut warned_external,
+                    &config,
+                    resolved_canvas,
+                    xml_path,
+                    &ass,
+                    &temp_path,
+                    ctx,
+                    &mut logs,
                 )
-                .await?;
-
-                duration_secs += command_output.duration;
-                logs.extend(command_output.logs);
-
-                if !command_output.status.success() {
-                    return Err(srec_core::CoreError::PipelineError(format!(
-                        "DanmakuFactory failed with exit code {:?} for input {}",
-                        command_output.status.code(),
-                        xml.display()
-                    )));
-                }
-
-                if !super::utils::try_exists(&temp_path).await? {
-                    if config.verify_output_exists {
-                        return Err(srec_core::CoreError::PipelineError(format!(
-                            "DanmakuFactory reported success but output file was not created: {}",
-                            ass.display()
-                        )));
-                    }
-                    let msg = format!(
-                        "DanmakuFactory produced no output for {}; nothing to publish",
-                        xml.display()
-                    );
-                    warn!("{}", msg);
-                    logs.push(JobLogEntry::warn(msg));
-                    batch.discard(&temp_path);
-                    empty_xml.push(xml_path.clone());
-                    continue;
-                }
+                .await?
             } else {
-                let base_args = Self::substitute_args(&config.args, xml_path, &temp);
-                debug!(
-                    "DanmakuFactory native base_args={:?} extra_args={:?}",
-                    base_args, config.extra_args
-                );
+                Self::convert_one_native(
+                    Arc::clone(&config),
+                    resolved_canvas,
+                    xml_path,
+                    &ass,
+                    &temp_path,
+                    ctx,
+                    &mut logs,
+                )
+                .await?
+            };
 
-                let item_start = std::time::Instant::now();
-                let xml_display = xml.display().to_string();
-                let native_cfg = config.clone();
-                let verify_output_exists = config.verify_output_exists;
-
-                let (ignore_warnings, warnings, maybe_stats) =
-                    tokio::task::spawn_blocking(move || -> Result<_> {
-                        let mut inv = match danmaku::cli::parse_args(&base_args, None) {
-                            Ok(danmaku::cli::CliAction::Convert(inv)) => inv,
-                            Ok(
-                                danmaku::cli::CliAction::Help | danmaku::cli::CliAction::Version,
-                            ) => {
-                                return Err(srec_core::CoreError::PipelineError(
-                                    "DanmakuFactory arguments requested help/version instead of conversion"
-                                        .to_string(),
-                                ));
-                            }
-                            Err(err) => {
-                                return Err(srec_core::CoreError::PipelineError(format!(
-                                    "Invalid DanmakuFactory arguments for {}: {}",
-                                    xml_display, err
-                                )));
-                            }
-                        };
-
-                        native_cfg.apply_typed_overrides(&mut inv.config)?;
-
-                        if !native_cfg.extra_args.is_empty() {
-                            let extra_warnings = danmaku::cli::apply_flags(
-                                &mut inv.config,
-                                &mut inv.blacklist_path,
-                                &native_cfg.extra_args,
-                            )
-                            .map_err(|err| {
-                                srec_core::CoreError::PipelineError(format!(
-                                    "Invalid DanmakuFactory extra_args for {}: {}",
-                                    xml_display, err
-                                ))
-                            })?;
-                            inv.warnings.extend(extra_warnings);
-                        }
-
-                        if let Some(ref bp) = inv.blacklist_path {
-                            inv.config.filter.extend_from_file(bp).map_err(|err| {
-                                srec_core::CoreError::PipelineError(format!(
-                                    "DanmakuFactory failed to load blacklist for {}: {}",
-                                    xml_display, err
-                                ))
-                            })?;
-                        }
-
-                        let converter = danmaku::Converter::new(inv.config).map_err(|err| {
-                            srec_core::CoreError::PipelineError(format!(
-                                "Invalid DanmakuFactory configuration for {}: {}",
-                                xml_display, err
-                            ))
-                        })?;
-
-                        let mut pool = converter.parse_files(&inv.inputs).map_err(|err| {
-                            srec_core::CoreError::PipelineError(format!(
-                                "DanmakuFactory native parse failed for {}: {}",
-                                xml_display, err
-                            ))
-                        })?;
-
-                        let mut all_warnings = inv.warnings;
-                        all_warnings.extend_from_slice(pool.warnings());
-
-                        if pool.is_empty() && !verify_output_exists {
-                            return Ok((inv.ignore_warnings, all_warnings, None));
-                        }
-
-                        let write_opts = danmaku::WriteOptions::new()
-                            .maybe_format(inv.write_options.format)
-                            .overwrite(true)
-                            .atomic(false);
-
-                        let report = converter
-                            .write_pool_file(&mut pool, &inv.output_path, write_opts)
-                            .map_err(|err| {
-                                srec_core::CoreError::PipelineError(format!(
-                                    "DanmakuFactory native conversion failed for {}: {}",
-                                    xml_display, err
-                                ))
-                            })?;
-
-                        Ok((inv.ignore_warnings, all_warnings, Some(report.stats)))
-                    })
-                    .await
-                    .map_err(|err| {
-                        srec_core::CoreError::PipelineError(format!(
-                            "DanmakuFactory native conversion task failed for {}: {}",
-                            xml.display(),
-                            err
-                        ))
-                    })??;
-
-                duration_secs += item_start.elapsed().as_secs_f64();
-
-                if !ignore_warnings {
-                    for warning in &warnings {
-                        let msg = warning.to_string();
-                        warn!("DanmakuFactory warning: {}", msg);
-                        let entry = JobLogEntry::warn(msg);
-                        ctx.log_sink.try_send(entry.clone());
-                        logs.push(entry);
-                    }
+            match outcome {
+                ConversionOutcome::Produced {
+                    duration_secs: item_secs,
+                } => {
+                    duration_secs += item_secs;
+                    produced.push(ass_path.clone());
+                    converted_xml.push(xml_path.clone());
                 }
-
-                let Some(stats) = maybe_stats else {
-                    let msg = format!(
-                        "DanmakuFactory input {} contained no danmaku entries; nothing to publish",
-                        xml.display()
-                    );
-                    warn!("{}", msg);
-                    let warn_entry = JobLogEntry::warn(msg);
-                    ctx.log_sink.try_send(warn_entry.clone());
-                    logs.push(warn_entry);
+                ConversionOutcome::Empty {
+                    duration_secs: item_secs,
+                } => {
+                    duration_secs += item_secs;
                     batch.discard(&temp_path);
                     empty_xml.push(xml_path.clone());
-                    continue;
-                };
-
-                let info_entry = JobLogEntry::info(format!(
-                    "Converted {} -> {} (parsed={}, active={}, blocked={}, msgbox={})",
-                    xml.display(),
-                    ass.display(),
-                    stats.total_parsed,
-                    stats.active_danmaku,
-                    stats.blocked_danmaku,
-                    stats.msgbox_rendered
-                ));
-                ctx.log_sink.try_send(info_entry.clone());
-                logs.push(info_entry);
+                }
             }
-
-            produced.push(ass_path.clone());
-            converted_xml.push(xml_path.clone());
         }
 
         batch.commit().await?;
@@ -1073,6 +1242,7 @@ impl DanmakuFactoryProcessor {
                 serde_json::json!({
                     "xml_inputs": xml_count,
                     "ass_outputs": produced.len(),
+                    "resolution_mode": resolver.mode().as_str(),
                     "passthrough_inputs": config.passthrough_inputs,
                     "delete_source_xml_on_success": config.delete_source_xml_on_success,
                     "removed_xml_count": removed_xml_count,
@@ -1087,468 +1257,5 @@ impl DanmakuFactoryProcessor {
             logs,
             ..Default::default()
         })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use tempfile::TempDir;
-
-    fn manifest(danmu: &[&str]) -> PipelineInputManifest {
-        use srec_core::domain::processor::{ManifestScope, ManifestSegment};
-        PipelineInputManifest::new(
-            "session",
-            "streamer",
-            ManifestScope::Segment { index: 0 },
-            vec![ManifestSegment {
-                segment_index: 0,
-                video: vec!["/rec/a.mp4".to_string()],
-                danmu: danmu.iter().map(|path| path.to_string()).collect(),
-            }],
-        )
-    }
-
-    fn strings(paths: &[&str]) -> Vec<String> {
-        paths.iter().map(|path| path.to_string()).collect()
-    }
-
-    #[test]
-    fn session_pairing_selects_recorded_danmu_by_spelling_then_stem() {
-        let inputs = strings(&["/rec/a.mp4", "/rec/a.xml", "/rec/b.xml", "/rec/c.ass"]);
-        assert_eq!(
-            DanmakuFactoryProcessor::select_danmu_xml_inputs(
-                &inputs,
-                Some(&manifest(&["/rec/a.xml"])),
-                true
-            ),
-            vec!["/rec/a.xml"]
-        );
-
-        // An upstream step moved the recording: the stem still resolves it.
-        let relocated = strings(&["/archive/a.mp4", "/archive/A.xml", "/archive/b.xml"]);
-        assert_eq!(
-            DanmakuFactoryProcessor::select_danmu_xml_inputs(
-                &relocated,
-                Some(&manifest(&["/rec/a.xml", "/rec/a.xml"])),
-                true
-            ),
-            vec!["/archive/A.xml"]
-        );
-
-        // Nothing recorded is present, no pairing, or pairing disabled: every `.xml` input.
-        for (manifest, prefer) in [
-            (Some(manifest(&["/rec/zzz.xml"])), true),
-            (None, true),
-            (Some(manifest(&["/rec/a.xml"])), false),
-        ] {
-            assert_eq!(
-                DanmakuFactoryProcessor::select_danmu_xml_inputs(
-                    &inputs,
-                    manifest.as_ref(),
-                    prefer
-                ),
-                vec!["/rec/a.xml", "/rec/b.xml"]
-            );
-        }
-    }
-
-    /// A stand-in DanmakuFactory that writes its `-o` argument; an input named
-    /// `fail*` writes and then exits non-zero, one named `nothing*` exits zero
-    /// without writing anything.
-    fn fake_danmaku_factory(dir: &Path) -> String {
-        #[cfg(windows)]
-        let (name, script) = (
-            "DanmakuFactory.cmd",
-            concat!(
-                "@echo off\r\nsetlocal\r\n:args\r\nif \"%~1\"==\"\" goto run\r\n",
-                "if \"%~1\"==\"-o\" set \"output=%~2\"\r\n",
-                "if \"%~1\"==\"-i\" set \"input=%~2\"\r\n",
-                "shift\r\ngoto args\r\n:run\r\n",
-                "if not \"%input:nothing=%\"==\"%input%\" exit /b 0\r\n",
-                "echo [Script Info]> \"%output%\"\r\n",
-                "if not \"%input:fail=%\"==\"%input%\" exit /b 3\r\nexit /b 0\r\n",
-            ),
-        );
-        #[cfg(not(windows))]
-        let (name, script) = (
-            "DanmakuFactory.sh",
-            concat!(
-                "#!/bin/sh\nwhile [ $# -gt 0 ]; do\n  case \"$1\" in\n",
-                "    -o) output=\"$2\"; shift;;\n",
-                "    -i) input=\"$2\"; shift;;\n",
-                "  esac\n  shift\ndone\n",
-                "case \"$input\" in *nothing*) exit 0;; esac\n",
-                "printf '[Script Info]' > \"$output\"\n",
-                "case \"$input\" in *fail*) exit 3;; esac\nexit 0\n",
-            ),
-        );
-        let path = dir.join(name);
-        std::fs::write(&path, script).unwrap();
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700)).unwrap();
-        }
-        path.to_string_lossy().into_owned()
-    }
-
-    #[tokio::test]
-    async fn staged_subtitles_are_published_together_or_not_at_all() {
-        let temp = TempDir::new().unwrap();
-        let binary = fake_danmaku_factory(temp.path());
-        let good = temp.path().join("good.xml");
-        let fail = temp.path().join("fail.xml");
-        tokio::fs::write(&good, "<i></i>").await.unwrap();
-        tokio::fs::write(&fail, "<i></i>").await.unwrap();
-        let processor = DanmakuFactoryProcessor::new();
-        let ctx = ProcessorContext::noop("test");
-
-        let failing = ProcessorInput {
-            inputs: strings(&[&good.to_string_lossy(), &fail.to_string_lossy()]),
-            config: Some(serde_json::json!({ "binary_path": binary }).to_string()),
-            ..Default::default()
-        };
-        let error = processor.process(&failing, &ctx).await.unwrap_err();
-        assert!(error.to_string().contains("exit code"), "{error}");
-        assert!(!good.with_extension("ass").exists());
-        assert!(!fail.with_extension("ass").exists());
-
-        let succeeding = ProcessorInput {
-            inputs: strings(&[&good.to_string_lossy()]),
-            config: Some(serde_json::json!({ "binary_path": binary }).to_string()),
-            ..Default::default()
-        };
-        let output = processor.process(&succeeding, &ctx).await.unwrap();
-        let ass = good.with_extension("ass");
-        // The Windows stand-in writes through `echo`, which appends CRLF.
-        assert_eq!(
-            tokio::fs::read_to_string(&ass).await.unwrap().trim_end(),
-            "[Script Info]"
-        );
-        assert_eq!(output.items_produced, vec![ass.to_string_lossy()]);
-        assert_eq!(
-            output.outputs,
-            vec![
-                good.to_string_lossy().into_owned(),
-                ass.to_string_lossy().into_owned()
-            ]
-        );
-        let leftovers: Vec<_> = std::fs::read_dir(temp.path())
-            .unwrap()
-            .filter_map(|entry| entry.ok())
-            .map(|entry| entry.file_name().to_string_lossy().into_owned())
-            .filter(|name| name.contains(".tmp-"))
-            .collect();
-        assert!(leftovers.is_empty(), "{leftovers:?}");
-    }
-
-    /// With output verification off, an XML whose conversion wrote nothing is
-    /// reported as skipped and passed through; only converted XMLs are deleted.
-    #[tokio::test]
-    async fn source_xml_is_deleted_only_when_its_subtitle_was_published() {
-        let temp = TempDir::new().unwrap();
-        let binary = fake_danmaku_factory(temp.path());
-        let good = temp.path().join("good.xml");
-        let nothing = temp.path().join("nothing.xml");
-        tokio::fs::write(&good, "<i></i>").await.unwrap();
-        tokio::fs::write(&nothing, "<i></i>").await.unwrap();
-        let input = ProcessorInput {
-            inputs: strings(&[&good.to_string_lossy(), &nothing.to_string_lossy()]),
-            config: Some(
-                serde_json::json!({
-                    "binary_path": binary,
-                    "verify_output_exists": false,
-                    "delete_source_xml_on_success": true,
-                })
-                .to_string(),
-            ),
-            ..Default::default()
-        };
-
-        let output = DanmakuFactoryProcessor::new()
-            .process(&input, &ProcessorContext::noop("test"))
-            .await
-            .unwrap();
-        let ass = good.with_extension("ass");
-        assert!(!good.exists(), "a converted XML is deleted");
-        assert!(nothing.exists(), "an XML that produced nothing is kept");
-        assert!(!nothing.with_extension("ass").exists());
-        assert_eq!(output.succeeded_inputs, vec![good.to_string_lossy()]);
-        assert_eq!(
-            output.skipped_inputs,
-            vec![SkippedInput::new(
-                nothing.to_string_lossy(),
-                SkipReason::NoOutputProduced,
-                true
-            )]
-        );
-        assert_eq!(
-            output.outputs,
-            vec![
-                nothing.to_string_lossy().into_owned(),
-                ass.to_string_lossy().into_owned()
-            ]
-        );
-    }
-
-    #[test]
-    fn tool_command_is_none_by_default_and_some_when_binary_path_or_env_is_set() {
-        let processor = DanmakuFactoryProcessor::new();
-
-        assert_eq!(
-            processor.tool_command_with_env(Tool::DanmakuFactory, None, None),
-            None
-        );
-        assert_eq!(
-            processor.tool_command_with_env(
-                Tool::DanmakuFactory,
-                Some(r#"{"binary_path": "   "}"#),
-                Some("   ")
-            ),
-            None
-        );
-        assert_eq!(
-            processor.tool_command_with_env(
-                Tool::DanmakuFactory,
-                None,
-                Some(" /usr/local/bin/DanmakuFactory ")
-            ),
-            Some("/usr/local/bin/DanmakuFactory".to_string())
-        );
-        assert_eq!(
-            processor.tool_command_with_env(
-                Tool::DanmakuFactory,
-                Some(r#"{"binary_path": " /opt/bin/DanmakuFactory "}"#),
-                Some("/usr/local/bin/DanmakuFactory")
-            ),
-            Some("/opt/bin/DanmakuFactory".to_string())
-        );
-        assert_eq!(
-            processor.tool_command_with_env(
-                Tool::Ffmpeg,
-                Some(r#"{"binary_path": "/opt/bin/DanmakuFactory"}"#),
-                Some("/usr/local/bin/DanmakuFactory")
-            ),
-            None
-        );
-    }
-
-    #[tokio::test]
-    async fn native_in_process_conversion_applies_extra_args_and_handles_empty_xml() {
-        let temp = TempDir::new().unwrap();
-        let xml = temp.path().join("chat.xml");
-        let empty = temp.path().join("quiet.xml");
-        tokio::fs::write(
-            &xml,
-            concat!(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?><i>",
-                "<d p=\"1.5,1,25,16777215,1700000000,0,12345,0\" user=\"Alice\">hello world</d>",
-                "</i>"
-            ),
-        )
-        .await
-        .unwrap();
-        tokio::fs::write(&empty, "<?xml version=\"1.0\" encoding=\"UTF-8\"?><i></i>")
-            .await
-            .unwrap();
-
-        let processor = DanmakuFactoryProcessor::new();
-        let ctx = ProcessorContext::noop("native-test");
-
-        // 1. Native conversion with structured visual settings + extra_args override precedence.
-        let input = ProcessorInput {
-            inputs: strings(&[&xml.to_string_lossy()]),
-            config: Some(
-                serde_json::json!({
-                    "width": 1280,
-                    "height": 720,
-                    "font_name": "SimHei",
-                    "font_size": 36,
-                    "bold": true,
-                    "opacity": 204,
-                    "outline": 1.0,
-                    "shadow": 0.0,
-                    "display_area": 0.75,
-                    "density": -1,
-                    "block_modes": ["REPEAT"],
-                    "show_msgbox": false,
-                    "width_mode": "proportional",
-                    "scroll_speed": "constant",
-                    "extra_args": [
-                        "--fontsize", "48",
-                        "-N", "CustomFont",
-                        "--giftmergetolerance", "5"
-                    ]
-                })
-                .to_string(),
-            ),
-            ..Default::default()
-        };
-        let output = processor
-            .process_with_env(&input, &ctx, None)
-            .await
-            .unwrap();
-        let ass = xml.with_extension("ass");
-        assert!(ass.exists(), "native conversion should publish ASS file");
-        let content = tokio::fs::read_to_string(&ass).await.unwrap();
-        assert!(content.contains("[Script Info]"), "{content}");
-        assert!(content.contains("PlayResX: 1280"), "{content}");
-        assert!(content.contains("PlayResY: 720"), "{content}");
-        // `extra_args` overrides structured `font_name`/`font_size`, while structured `bold`, `opacity`, and `outline` apply.
-        assert!(
-            content.contains(
-                "Style: R2L,CustomFont,48,&H33FFFFFF,&H00FFFFFF,&H00000000,&H00000000,1,"
-            ),
-            "{content}"
-        );
-        assert!(content.contains("hello\\hworld"), "{content}");
-        assert_eq!(output.items_produced, vec![ass.to_string_lossy()]);
-        assert!(
-            output
-                .logs
-                .iter()
-                .any(|entry| entry.message.contains("giftmergetolerance")),
-            "deprecated flag warning should be recorded in job logs"
-        );
-        assert!(
-            !output
-                .logs
-                .iter()
-                .any(|entry| entry.message.contains("External DanmakuFactory CLI")),
-            "native conversion should not emit external CLI deprecation warning"
-        );
-
-        // 2. Empty XML with default verify_output_exists=true writes valid header-only ASS.
-        let empty_keep = ProcessorInput {
-            inputs: strings(&[&empty.to_string_lossy()]),
-            ..Default::default()
-        };
-        let keep_out = processor
-            .process_with_env(&empty_keep, &ctx, None)
-            .await
-            .unwrap();
-        let empty_ass = empty.with_extension("ass");
-        assert!(empty_ass.exists());
-        let empty_content = tokio::fs::read_to_string(&empty_ass).await.unwrap();
-        assert!(empty_content.contains("[Events]"), "{empty_content}");
-        assert_eq!(keep_out.items_produced, vec![empty_ass.to_string_lossy()]);
-        tokio::fs::remove_file(&empty_ass).await.unwrap();
-
-        // 3. Empty XML with verify_output_exists=false skips publishing.
-        let empty_skip = ProcessorInput {
-            inputs: strings(&[&empty.to_string_lossy()]),
-            config: Some(serde_json::json!({ "verify_output_exists": false }).to_string()),
-            ..Default::default()
-        };
-        let skip_out = processor
-            .process_with_env(&empty_skip, &ctx, None)
-            .await
-            .unwrap();
-        assert!(!empty_ass.exists());
-        assert!(skip_out.items_produced.is_empty());
-        assert_eq!(
-            skip_out.skipped_inputs,
-            vec![SkippedInput::new(
-                empty.to_string_lossy(),
-                SkipReason::NoOutputProduced,
-                true
-            )]
-        );
-    }
-
-    #[tokio::test]
-    async fn external_binary_emits_single_deprecation_warning_to_logs_and_sink() {
-        use std::sync::Arc;
-        use std::sync::atomic::AtomicUsize;
-
-        use srec_core::domain::processor::{LogLevel, ProgressReporter};
-        use tokio_util::sync::CancellationToken;
-
-        use super::super::traits::JobLogSink;
-
-        let temp = TempDir::new().unwrap();
-        let binary = fake_danmaku_factory(temp.path());
-        let first = temp.path().join("first.xml");
-        let second = temp.path().join("second.xml");
-        tokio::fs::write(&first, "<i></i>").await.unwrap();
-        tokio::fs::write(&second, "<i></i>").await.unwrap();
-
-        let processor = DanmakuFactoryProcessor::new();
-        let cases = [
-            (
-                "config",
-                Some(serde_json::json!({ "binary_path": binary }).to_string()),
-                None,
-                "binary_path",
-                "DANMAKU_FACTORY_PATH",
-            ),
-            (
-                "env",
-                None,
-                Some(binary.as_str()),
-                "DANMAKU_FACTORY_PATH",
-                "binary_path",
-            ),
-            (
-                "config_overrides_env",
-                Some(serde_json::json!({ "binary_path": binary }).to_string()),
-                Some("/ignored/env/DanmakuFactory"),
-                "binary_path",
-                "DANMAKU_FACTORY_PATH",
-            ),
-        ];
-
-        for (label, config, env_binary, expected_source, unexpected_source) in cases {
-            let (log_tx, mut log_rx) = tokio::sync::mpsc::channel(32);
-            let ctx = ProcessorContext::new(
-                format!("deprecation-{label}"),
-                ProgressReporter::noop(format!("deprecation-{label}")),
-                JobLogSink::new(log_tx, Arc::new(AtomicUsize::new(0))),
-                CancellationToken::new(),
-            );
-            let input = ProcessorInput {
-                inputs: strings(&[&first.to_string_lossy(), &second.to_string_lossy()]),
-                config,
-                ..Default::default()
-            };
-
-            let output = processor
-                .process_with_env(&input, &ctx, env_binary)
-                .await
-                .unwrap();
-
-            let mut sink_logs = Vec::new();
-            while let Ok(entry) = log_rx.try_recv() {
-                sink_logs.push(entry);
-            }
-
-            for (channel_name, entries) in [("output.logs", &output.logs), ("log_sink", &sink_logs)]
-            {
-                let warnings: Vec<_> = entries
-                    .iter()
-                    .filter(|entry| {
-                        entry.level == LogLevel::Warn
-                            && entry.message.contains("External DanmakuFactory CLI")
-                            && entry.message.contains("deprecated")
-                    })
-                    .collect();
-                assert_eq!(
-                    warnings.len(),
-                    1,
-                    "{label}/{channel_name} should record exactly one deprecation warning per job: {entries:?}"
-                );
-                assert!(
-                    warnings[0].message.contains(expected_source),
-                    "{label}/{channel_name} should identify {expected_source}: {}",
-                    warnings[0].message
-                );
-                assert!(
-                    !warnings[0].message.contains(unexpected_source),
-                    "{label}/{channel_name} should not name {unexpected_source}: {}",
-                    warnings[0].message
-                );
-            }
-        }
     }
 }

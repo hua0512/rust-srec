@@ -13,7 +13,7 @@ use ts::{PatRef, PesHeader, PmtRef, SpliceInfoSection, StreamType, TsPacketRef, 
 use crate::playlist::MediaSegment;
 
 use crate::profile::{SegmentType, StreamProfile, StreamProfileOptions};
-use crate::resolution::{Resolution, StreamingResolutionDetector};
+use crate::resolution::{Resolution, StreamingVideoProbe};
 
 #[derive(Debug, Default)]
 struct TsAnalysisCache {
@@ -112,7 +112,7 @@ struct TsAnalysisBuilder {
     last_pcr: Option<f64>,
     has_psi: bool,
     has_random_access: bool,
-    resolution_detector: Option<StreamingResolutionDetector>,
+    resolution_detector: Option<StreamingVideoProbe>,
 }
 
 impl TsAnalysisBuilder {
@@ -131,7 +131,7 @@ impl TsAnalysisBuilder {
             last_pcr: None,
             has_psi: false,
             has_random_access: false,
-            resolution_detector: include_resolution.then(StreamingResolutionDetector::new),
+            resolution_detector: include_resolution.then(StreamingVideoProbe::new),
         }
     }
 
@@ -150,7 +150,7 @@ impl TsAnalysisBuilder {
         let resolution = self
             .resolution_detector
             .take()
-            .and_then(StreamingResolutionDetector::finish);
+            .and_then(StreamingVideoProbe::finish_resolution);
 
         let independent_start = self.has_pat
             && !self.programs.is_empty()

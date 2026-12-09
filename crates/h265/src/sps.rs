@@ -558,6 +558,14 @@ impl SpsRbsp {
         self.pic_height_in_luma_samples.get().saturating_sub(crop)
     }
 
+    /// Returns the VUI sample aspect ratio `(sar_width, sar_height)` when
+    /// `vui_parameters_present_flag` is set and specifies a positive ratio.
+    pub fn sar(&self) -> Option<(u32, u32)> {
+        self.vui_parameters
+            .as_ref()
+            .and_then(|vui| vui.aspect_ratio_info.ratio())
+    }
+
     /// - If [`separate_colour_plane_flag`](Self::separate_colour_plane_flag) is equal to `false`, `ChromaArrayType` is set equal to [`chroma_format_idc`](Self::chroma_format_idc).
     /// - Otherwise ([`separate_colour_plane_flag`](Self::separate_colour_plane_flag) is equal to `true`), `ChromaArrayType` is set equal to 0.
     ///

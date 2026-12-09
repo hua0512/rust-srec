@@ -172,6 +172,33 @@ impl AspectRatioIdc {
             255 => Self::ExtendedSar,
         }
     }
+
+    /// Standard `(sar_width, sar_height)` ratio for predefined values (`1..=16`,
+    /// ISO/IEC 14496-10 Table E-1).
+    ///
+    /// Returns `None` for `Unspecified`, `Reserved`, and `ExtendedSar` (which
+    /// carries explicit `sar_width`/`sar_height` fields in [`crate::SarDimensions`]).
+    pub const fn ratio(self) -> Option<(u32, u32)> {
+        match self {
+            Self::Square => Some((1, 1)),
+            Self::Aspect12_11 => Some((12, 11)),
+            Self::Aspect10_11 => Some((10, 11)),
+            Self::Aspect16_11 => Some((16, 11)),
+            Self::Aspect40_33 => Some((40, 33)),
+            Self::Aspect24_11 => Some((24, 11)),
+            Self::Aspect20_11 => Some((20, 11)),
+            Self::Aspect32_11 => Some((32, 11)),
+            Self::Aspect80_33 => Some((80, 33)),
+            Self::Aspect18_11 => Some((18, 11)),
+            Self::Aspect15_11 => Some((15, 11)),
+            Self::Aspect64_33 => Some((64, 33)),
+            Self::Aspect160_99 => Some((160, 99)),
+            Self::Aspect4_3 => Some((4, 3)),
+            Self::Aspect3_2 => Some((3, 2)),
+            Self::Aspect2_1 => Some((2, 1)),
+            Self::Unspecified | Self::Reserved | Self::ExtendedSar => None,
+        }
+    }
 }
 
 impl From<AspectRatioIdc> for u8 {

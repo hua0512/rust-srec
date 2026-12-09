@@ -76,8 +76,6 @@ const OUTPUT_TOKEN = '{output}';
 const UNSET_SELECT_VALUE = '__default__';
 
 type StyleFieldKey =
-  | 'width'
-  | 'height'
   | 'display_area'
   | 'scroll_area'
   | 'scroll_time'
@@ -108,8 +106,6 @@ type StyleFieldKey =
   | 'stat_modes';
 
 const STYLE_FIELDS: ReadonlyArray<StyleFieldKey> = [
-  'width',
-  'height',
   'display_area',
   'scroll_area',
   'scroll_time',
@@ -152,6 +148,7 @@ const TYPOGRAPHY_FIELDS: ReadonlyArray<keyof DanmakuFactoryConfig> = [
 ];
 
 const LAYOUT_FIELDS: ReadonlyArray<keyof DanmakuFactoryConfig> = [
+  'resolution_mode',
   'width',
   'height',
   'display_area',
@@ -200,8 +197,6 @@ const EMPTY_STYLE_VALUES: Record<
   StyleFieldKey,
   DanmakuFactoryConfig[StyleFieldKey]
 > = {
-  width: undefined,
-  height: undefined,
   display_area: undefined,
   scroll_area: undefined,
   scroll_time: undefined,
@@ -599,6 +594,18 @@ export function DanmakuFactoryConfigForm({
       ? watchedConfig.binary_path.trim()
       : '';
 
+  const configuredResolutionMode =
+    typeof watchedConfig?.resolution_mode === 'string'
+      ? (watchedConfig.resolution_mode as DanmakuFactoryConfig['resolution_mode'])
+      : undefined;
+  const hasExplicitDimensions =
+    watchedConfig?.width != null || watchedConfig?.height != null;
+  const effectiveResolutionMode =
+    configuredResolutionMode ??
+    (hasExplicitDimensions ? 'fixed' : 'match_aspect');
+  const isImplicitFixed =
+    configuredResolutionMode === undefined && hasExplicitDimensions;
+
   const executionSummary = useMemo<DisclosureSummaryChip[]>(() => {
     const chips: DisclosureSummaryChip[] = [];
     if (externalBinaryPath) {
@@ -809,6 +816,92 @@ export function DanmakuFactoryConfigForm({
           fields={LAYOUT_FIELDS}
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <ProcessorFilterField
+              fieldKeys={['resolution_mode']}
+              className="sm:col-span-2"
+            >
+              <FormField
+                control={control}
+                name={fieldPath('resolution_mode')}
+                render={({ field }) => (
+                  <FormItem className="gap-1.5">
+                    <ProcessorFieldLabel
+                      label={<Trans>Canvas Resolution</Trans>}
+                      fieldKey="resolution_mode"
+                    />
+                    <Select
+                      value={configuredResolutionMode ?? UNSET_SELECT_VALUE}
+                      onValueChange={(val) =>
+                        field.onChange(
+                          val === UNSET_SELECT_VALUE ? undefined : val,
+                        )
+                      }
+                    >
+                      <FormControl>
+                        <SelectTrigger className={PROCESSOR_SELECT_TRIGGER}>
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent className={CONFIG_SELECT_CONTENT}>
+                        <SelectItem value={UNSET_SELECT_VALUE}>
+                          {hasExplicitDimensions ? (
+                            <Trans>
+                              Fixed resolution (from custom width/height)
+                            </Trans>
+                          ) : (
+                            <Trans>
+                              Auto — match video aspect ratio (default)
+                            </Trans>
+                          )}
+                        </SelectItem>
+                        <SelectItem value="match_aspect">
+                          <Trans>
+                            Match video aspect ratio (1080p baseline)
+                          </Trans>
+                        </SelectItem>
+                        <SelectItem value="match_video">
+                          <Trans>Match video pixel resolution</Trans>
+                        </SelectItem>
+                        <SelectItem value="fixed">
+                          <Trans>Fixed resolution</Trans>
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription className={CONFIG_DESCRIPTION}>
+                      {isImplicitFixed ? (
+                        <Trans>
+                          Using fixed dimensions because Canvas Width or Height
+                          is set. Choose a match mode explicitly to probe the
+                          segment video and use those dimensions as the
+                          fallback.
+                        </Trans>
+                      ) : effectiveResolutionMode === 'match_aspect' ? (
+                        <Trans>
+                          Detects each segment video's orientation and aspect
+                          ratio while aligning the short edge to the fallback
+                          baseline (1080px by default), keeping font size and
+                          borders consistent across landscape, portrait, 720p
+                          and 4K.
+                        </Trans>
+                      ) : effectiveResolutionMode === 'match_video' ? (
+                        <Trans>
+                          Detects each segment video's display pixel dimensions
+                          (including rotation) and applies them directly. Falls
+                          back to Canvas Width and Height if no video is
+                          available.
+                        </Trans>
+                      ) : (
+                        <Trans>
+                          Always uses the configured Canvas Width and Height
+                          (1920×1080 by default) without probing the video.
+                        </Trans>
+                      )}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </ProcessorFilterField>
             <ProcessorNumberField
               control={control}
               name={fieldPath('width')}
@@ -816,6 +909,17 @@ export function DanmakuFactoryConfigForm({
               placeholder="1920"
               min={1}
               max={16384}
+              description={
+                configuredResolutionMode === 'match_aspect' ||
+                configuredResolutionMode === 'match_video' ? (
+                  <Trans>Fallback width when no paired video is probed.</Trans>
+                ) : configuredResolutionMode === undefined ? (
+                  <Trans>
+                    Leave empty to auto-detect; entering a value uses fixed
+                    resolution unless a match mode is chosen above.
+                  </Trans>
+                ) : undefined
+              }
             />
             <ProcessorNumberField
               control={control}
@@ -824,6 +928,20 @@ export function DanmakuFactoryConfigForm({
               placeholder="1080"
               min={1}
               max={16384}
+              description={
+                configuredResolutionMode === 'match_aspect' ||
+                configuredResolutionMode === 'match_video' ? (
+                  <Trans>
+                    Fallback height (shorter side sets the baseline in aspect
+                    mode).
+                  </Trans>
+                ) : configuredResolutionMode === undefined ? (
+                  <Trans>
+                    Leave empty to auto-detect; entering a value uses fixed
+                    resolution unless a match mode is chosen above.
+                  </Trans>
+                ) : undefined
+              }
             />
             <ProcessorNumberField
               control={control}

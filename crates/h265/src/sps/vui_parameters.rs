@@ -357,6 +357,25 @@ pub enum AspectRatioInfo {
     },
 }
 
+impl AspectRatioInfo {
+    /// Effective `(sar_width, sar_height)` when specified with positive components.
+    pub const fn ratio(&self) -> Option<(u32, u32)> {
+        match self {
+            Self::Predefined(idc) => idc.ratio(),
+            Self::ExtendedSar {
+                sar_width,
+                sar_height,
+            } => {
+                if *sar_width > 0 && *sar_height > 0 {
+                    Some((*sar_width as u32, *sar_height as u32))
+                } else {
+                    None
+                }
+            }
+        }
+    }
+}
+
 /// Directly part of [`VuiParameters`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct VideoSignalType {

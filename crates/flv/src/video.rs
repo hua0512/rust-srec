@@ -76,6 +76,7 @@ use av1::{AV1CodecConfigurationRecord, AV1VideoDescriptor};
 use bytes_util::BytesCursorExt;
 use h264::AVCDecoderConfigurationRecord;
 use h265::HEVCDecoderConfigurationRecord;
+use media_types::VideoGeometry;
 use tracing::debug;
 
 use super::av1::Av1Packet;
@@ -548,15 +549,24 @@ impl EnhancedPacket {
         )
     }
 
+    /// Video geometry (coded cropped dimensions and VUI SAR) from this packet's
+    /// decoder configuration record, when it carries one.
+    pub fn video_geometry(&self) -> Option<VideoGeometry> {
+        match self {
+            EnhancedPacket::Av1(av1_data) => av1_data.video_geometry(),
+            EnhancedPacket::Avc(avc_data) => avc_data.video_geometry(),
+            EnhancedPacket::Hevc(hevc_data) => hevc_data.video_geometry(),
+            _ => None,
+        }
+    }
+
     /// Resolution from this packet's decoder configuration record, when it
     /// carries one.
     pub fn get_video_resolution(&self) -> Option<Resolution> {
-        match self {
-            EnhancedPacket::Av1(av1_data) => av1_data.get_video_resolution(),
-            EnhancedPacket::Avc(avc_data) => avc_data.get_video_resolution(),
-            EnhancedPacket::Hevc(hevc_data) => hevc_data.get_video_resolution(),
-            _ => None,
-        }
+        self.video_geometry().map(|geom| Resolution {
+            width: geom.coded.width as f32,
+            height: geom.coded.height as f32,
+        })
     }
 }
 
@@ -773,16 +783,25 @@ impl VideoTagBody {
         }
     }
 
-    pub fn get_video_resolution(&self) -> Option<Resolution> {
+    /// Video geometry (coded cropped dimensions and VUI SAR) from this video
+    /// tag body's sequence header, when present.
+    pub fn video_geometry(&self) -> Option<VideoGeometry> {
         match self {
-            VideoTagBody::Avc(avc_data) => avc_data.get_video_resolution(),
-            VideoTagBody::Hevc(hevc_data) => hevc_data.get_video_resolution(),
-            VideoTagBody::Enhanced(packet) => packet.get_video_resolution(),
-            VideoTagBody::Multitrack(tracks) => tracks
-                .iter()
-                .find_map(|track| track.body.get_video_resolution()),
+            VideoTagBody::Avc(avc_data) => avc_data.video_geometry(),
+            VideoTagBody::Hevc(hevc_data) => hevc_data.video_geometry(),
+            VideoTagBody::Enhanced(packet) => packet.video_geometry(),
+            VideoTagBody::Multitrack(tracks) => {
+                tracks.iter().find_map(|track| track.body.video_geometry())
+            }
             _ => None,
         }
+    }
+
+    pub fn get_video_resolution(&self) -> Option<Resolution> {
+        self.video_geometry().map(|geom| Resolution {
+            width: geom.coded.width as f32,
+            height: geom.coded.height as f32,
+        })
     }
 }
 

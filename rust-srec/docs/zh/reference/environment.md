@@ -124,7 +124,7 @@
 | 变量 | 说明 | 默认值 |
 |------|------|--------|
 | `FFMPEG_PATH` | 处理管道处理器使用的 FFmpeg 程序；Streamlink 引擎配置未指定 FFmpeg 路径时，以及 FFmpeg 下载引擎配置未指定程序路径时，也使用它。 | `ffmpeg` |
-| `FFPROBE_PATH` | `audio_extract` 处理器使用的 FFprobe 程序 | `ffprobe` |
+| `FFPROBE_PATH` | `audio_extract` 使用的 FFprobe 程序；同时在 `danmaku_factory` 探测非 FLV、MP4/MOV/fMP4、MPEG-TS 容器时作为回退使用 | `ffprobe` |
 | `STREAMLINK_PATH` | 使用 Streamlink 获取直播流，以及添加主播时检查 Streamlink 能否处理该地址所用的 Streamlink 程序，平台设置中的 `streamlink.binary_path` 指定了其他程序时除外。Streamlink 下载引擎使用其自身配置中的程序路径。 | `streamlink` |
 | `RCLONE_PATH` | `rclone` 处理器使用的 rclone 程序 | `rclone` |
 | `RSHIP_PATH` | 预设未设置 `binary_path` 时使用的 rship 程序 | `rship` |

@@ -1425,12 +1425,14 @@ fn extracted_layer1_manifests_isolate_forbidden_dependencies() {
         "srec-engines",
         "mesio",
         "mesio-engine",
-        "flv",
         "flv-fix",
         "hls",
         "hls-fix",
     ];
     let processor_only_deps = ["srec-processors", "zip", "tar"];
+    // Pure container format crates shared by `srec-engines` and `srec-processors`
+    // must still stay out of `srec-notify`.
+    let container_format_deps = ["flv", "mp4", "ts"];
 
     let mut violations = Vec::new();
 
@@ -1467,6 +1469,7 @@ fn extracted_layer1_manifests_isolate_forbidden_dependencies() {
     for forbidden in common_forbidden
         .into_iter()
         .chain(engine_only_deps)
+        .chain(container_format_deps)
         .chain(processor_only_deps)
     {
         if notify_deps.contains(forbidden) {

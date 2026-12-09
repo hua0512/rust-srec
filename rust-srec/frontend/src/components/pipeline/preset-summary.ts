@@ -392,6 +392,22 @@ export function summarizePresetConfig(
     }
 
     case 'danmaku_factory': {
+      const resMode = asString(config.resolution_mode);
+      const width = asNumber(config.width);
+      const height = asNumber(config.height);
+      if (resMode === 'match_video') {
+        parts.push(i18n._(msg`video resolution`));
+      } else if (
+        resMode === 'fixed' ||
+        (resMode === undefined && (width !== undefined || height !== undefined))
+      ) {
+        parts.push(
+          `${Math.round(width ?? 1920)}×${Math.round(height ?? 1080)}`,
+        );
+      } else if (resMode === 'match_aspect') {
+        parts.push(i18n._(msg`auto aspect`));
+      }
+
       const fontName = asString(config.font_name);
       const fontSize = asNumber(config.font_size);
       if (fontName && fontSize !== undefined) {

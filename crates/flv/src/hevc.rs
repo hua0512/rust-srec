@@ -4,6 +4,7 @@ use byteorder::{BigEndian, ReadBytesExt};
 use bytes::Bytes;
 use bytes_util::BytesCursorExt;
 use h265::{HEVCDecoderConfigurationRecord, NALUnitType};
+use media_types::{SampleAspectRatio, VideoGeometry};
 
 use crate::resolution::Resolution;
 
@@ -79,29 +80,38 @@ impl HevcPacket {
         }
     }
 
-    pub fn get_video_resolution(&self) -> Option<Resolution> {
-        match self {
-            HevcPacket::SequenceStart(config) => {
-                // Find first SPS NAL unit
-                config
-                    .arrays
-                    .iter()
-                    .find(|array| array.nal_unit_type == NALUnitType::SpsNut)
-                    .and_then(|sps_array| sps_array.nalus.first())
-                    .and_then(|sps| {
-                        if sps.len() < 4 {
-                            return None;
-                        }
-                        h265::SpsNALUnit::parse(std::io::Cursor::new(sps.clone()))
-                            .ok()
-                            .map(|sps_nalu| Resolution {
-                                width: sps_nalu.rbsp.cropped_width() as f32,
-                                height: sps_nalu.rbsp.cropped_height() as f32,
-                            })
-                    })
-            }
-            _ => None,
+    /// Extracts video geometry (coded cropped dimensions and VUI SAR) from an
+    /// HEVC sequence start record.
+    pub fn video_geometry(&self) -> Option<VideoGeometry> {
+        let HevcPacket::SequenceStart(config) = self else {
+            return None;
+        };
+        let sps_bytes = config
+            .arrays
+            .iter()
+            .find(|array| array.nal_unit_type == NALUnitType::SpsNut)
+            .and_then(|sps_array| sps_array.nalus.first())?;
+        if sps_bytes.len() < 4 {
+            return None;
         }
+        let sps = h265::SpsNALUnit::parse(io::Cursor::new(sps_bytes.as_ref())).ok()?;
+        let width = u32::try_from(sps.rbsp.cropped_width()).ok()?;
+        let height = u32::try_from(sps.rbsp.cropped_height()).ok()?;
+        if width == 0 || height == 0 {
+            return None;
+        }
+        let sar = sps
+            .rbsp
+            .sar()
+            .and_then(|(n, d)| SampleAspectRatio::new(n, d));
+        Some(VideoGeometry::new(width, height).with_sar(sar))
+    }
+
+    pub fn get_video_resolution(&self) -> Option<Resolution> {
+        self.video_geometry().map(|geom| Resolution {
+            width: geom.coded.width as f32,
+            height: geom.coded.height as f32,
+        })
     }
 }
 

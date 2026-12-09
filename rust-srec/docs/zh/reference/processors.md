@@ -10,7 +10,7 @@
 |----------|------|------|---------|
 | `remux` | **转换** | 更改容器格式，也可选择重新编码 | `format`, `video_codec`, `audio_codec`, `crf`, `preset`, `hwaccel`, `hwaccel_device`, `start_time`, `duration`, `end_time`, `include_recording_metadata`, `remove_input_on_success` |
 | `merge` | **合并** | 使用 FFmpeg `concat` 解复用器将同编码录制分段无损拼接为一个视频 | `format`, `output_path`, `faststart`, `overwrite`, `remove_input_on_success`, `passthrough_non_video`, `extra_args` |
-| `danmaku_factory` | **弹幕转字幕** | 内置将弹幕 XML 转换为 ASS 字幕（通过 `binary_path` 或 `DANMAKU_FACTORY_PATH` 调用外部 DanmakuFactory 程序 **已弃用**，将在后续版本移除） | `font_name`, `font_size`, `bold`, `opacity`, `outline`, `shadow`, `display_area`, `scroll_time`, `scroll_speed`, `density`, `block_modes`, `show_msgbox`, `stat_modes`, `binary_path`（已弃用）, `args`, `extra_args`, `delete_source_xml_on_success` |
+| `danmaku_factory` | **弹幕转字幕** | 内置将弹幕 XML 转换为 ASS 字幕（通过 `binary_path` 或 `DANMAKU_FACTORY_PATH` 调用外部 DanmakuFactory 程序 **已弃用**，将在后续版本移除） | `resolution_mode`, `width`, `height`, `font_name`, `font_size`, `bold`, `opacity`, `outline`, `shadow`, `display_area`, `scroll_time`, `scroll_speed`, `density`, `block_modes`, `show_msgbox`, `stat_modes`, `binary_path`（已弃用）, `args`, `extra_args`, `delete_source_xml_on_success` |
 | `ass_burnin` | **弹幕压制** | 将 ASS 字幕硬烧录进对应的视频（官方 Docker 镜像已预装 `fontconfig` 与 `fonts-wqy-microhei` 提供中文自动回退） | `match_strategy`, `video_codec`, `video_bitrate`, `crf`, `preset`, `hwaccel`, `hwaccel_device`, `fonts_dir`, `output_options`, `delete_source_videos_on_success` |
 | `thumbnail` | **缩略图** | 从视频中提取画面作为图片 | `timestamp_secs`, `width`, `quality`, `preserve_resolution` |
 | `audio_extract` | **提取音频** | 提取音轨 | `format`, `bitrate`, `sample_rate`, `channels`, `output_path` |
@@ -60,6 +60,22 @@
 视频会按会话清单中的录制分段顺序排序（经过重封装的文件会按不含扩展名的文件名匹配对应分段），清单外的视频按原输入顺序排在后面。由于 `-c copy` 执行的是无损流复制，所有输入分段必须具有兼容的音视频编码与参数；如果直播中途切换了分辨率或编码，无法直接流复制拼接，需先统一重编码或保留为独立分段。
 
 如果整场会话只有一个视频分段，`merge` 不会启动 FFmpeg：任务会以 **已完成 · 无需处理**（`single_input`）结束，保留原文件不动（即使启用了 `remove_input_on_success` 也不会删除它），并将输入透传给后续步骤。
+
+### 弹幕转字幕（`danmaku_factory`） {#danmaku-factory}
+
+`danmaku_factory` 处理器（别名：`danmu_to_ass`、`danmu`）使用内置 Rust 引擎直接将弹幕 XML 转换为 `.ass` 字幕。针对同一位主播在不同分段切换横屏（如游戏）与竖屏（如户外）的情况，可通过 **画布分辨率**（`resolution_mode`）控制每个分段的 ASS 画布尺寸（`PlayResX` × `PlayResY`）：
+
+| 取值 | 说明 |
+|------|------|
+| `match_aspect` | 识别对应分段视频的横竖屏与宽高比（自动考虑像素宽高比与旋转元数据），并将短边对齐到回退基准（默认 `1080`）。例如 `1280×720` 与 `1920×1080` 均映射为 `1920×1080`，`720×1280` 与 `1080×1920` 均映射为 `1080×1920`，使 720p、1080p 与 4K 画面上的字号和描边比例保持一致。 |
+| `match_video` | 识别对应分段视频的实际显示像素分辨率（含像素宽高比与旋转修正），直接写入字幕画布尺寸。 |
+| `fixed` | 始终使用静态配置的 `width` × `height`（默认 `1920×1080`），不探测视频分辨率。 |
+
+未设置 `resolution_mode` 时，如果 `width` 与 `height` 均留空（且 `args` 与 `extra_args` 均未指定分辨率参数），默认采用 `match_aspect`；如果手动填写了 `width` / `height` 或传入了分辨率参数，则默认沿用 `fixed`。当 `extra_args` 已显式同时指定宽高（如 `-r 1600x900`）时，将直接跳过视频探测。
+
+对于常见的 FLV、MP4/M4V/MOV/fMP4 与 MPEG-TS/M2TS 录像，处理器优先使用内置纯 Rust 解析器直接读取分辨率，无需安装 FFmpeg 或 FFprobe；其他容器（如 MKV、WebM、AVI）会自动回退到 FFprobe（读取 `FFPROBE_PATH`）。
+
+在 **分段 + 弹幕** 和 **直播结束** 阶段，处理器会优先按会话配对清单查找当前分段对应的视频（重封装或衍生文件如 `_remux`、`_meta` 会按主文件名匹配），其次在任务输入中按主文件名匹配；在 **每个分段** 阶段，会自动查找磁盘上同目录同主文件名的视频文件。找不到对应视频时直接回退到 `width` × `height`（默认 `1920×1080`）；探测失败或非内置容器缺少 FFprobe 时会记录警告并同样回退。只要最终画布尺寸不同于 `1920×1080`，且未在 `args` 或 `extra_args` 中自定义留言框尺寸或位置，默认的醒目留言与礼物消息框也会自动适配竖屏与较小画布。
 
 ### 上传代理 {#upload-proxy}
 

@@ -15,7 +15,10 @@ async-trait = { workspace = true }
 danmaku = { workspace = true, features = ["cli"] }
 dashmap = { workspace = true }
 flate2 = { workspace = true }
+flv = { path = "../../../crates/flv" }
 jiff = { workspace = true }
+media-types = { path = "../../../crates/media-types" }
+mp4 = { path = "../../../crates/mp4" }
 parking_lot = { workspace = true }
 pipeline-common = { path = "../../../crates/pipeline-common" }
 process-utils = { path = "../../../crates/process-utils" }
@@ -31,6 +34,7 @@ thiserror = { workspace = true }
 tokio = { workspace = true }
 tokio-util = { workspace = true }
 tracing = { workspace = true }
+ts = { path = "../../../crates/ts" }
 unicode-normalization = "0.1"
 uuid = { workspace = true }
 zip = { workspace = true }

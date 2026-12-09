@@ -8,9 +8,9 @@ Lower layers never depend on higher ones. Changing a lower crate affects every c
 
 | Layer | Crates | Purpose |
 | --- | --- | --- |
-| Primitives | `bytes-util`, `expgolomb`, `media-types`, `amf0`, `tars-codec`, `process-utils`, `proxy-target` | Bit/byte readers, Exp-Golomb, shared `Resolution`/`SplitReason`/codec info, AMF0, Tencent TARS codec (Huya), child-process helpers, the proxy endpoint and target types shared by `mesio-engine`, `platforms-parser`, and the backend (`srec-core` re-exports them) |
-| Codecs | `aac`, `h264`, `h265`, `av1` | Bitstream headers and parameter sets |
-| Containers | `flv`, `ts`, `mp4`, `hls` | FLV tag/header parsing and writing (incl. Enhanced RTMP, see `flv/enhanced-rtmp-v2.md`), MPEG-TS packets/PSI/PES/SCTE-35, ISOBMFF/fMP4 boxes, track merging, and ISO/IEC 23001-7 CENC decryption, HLS segment data (`HlsData`, TS/fMP4 segments, stream profiles) |
+| Primitives | `bytes-util`, `expgolomb`, `media-types`, `amf0`, `tars-codec`, `process-utils`, `proxy-target` | Bit/byte readers, Exp-Golomb, shared `Resolution`/`SampleAspectRatio`/`Rotation`/`VideoGeometry`/`SplitReason`/codec info, AMF0, Tencent TARS codec (Huya), child-process helpers, the proxy endpoint and target types shared by `mesio-engine`, `platforms-parser`, and the backend (`srec-core` re-exports them) |
+| Codecs | `aac`, `h264`, `h265`, `av1` | Bitstream headers, parameter sets, and VUI SAR extraction |
+| Containers | `flv`, `ts`, `mp4`, `hls` | FLV tag/header parsing, writing and video geometry probing (incl. Enhanced RTMP, see `flv/enhanced-rtmp-v2.md`), MPEG-TS packets/PSI/PES/SCTE-35 and SPS video geometry probing (`ts::probe`), ISOBMFF/fMP4 boxes, seek-based video geometry probing (`mp4::probe`), track merging, and ISO/IEC 23001-7 CENC decryption, HLS segment data (`HlsData`, TS/fMP4 segments, stream profiles) |
 | Processing | `pipeline-common`, `flv-fix`, `hls-fix`, `danmaku` | Generic processor pipeline and writer task; FLV and HLS repair/split operators; multi-format danmaku (XML/JSON/ASS) conversion, filtering, MsgBox and statistics ASS layout |
 | Engine | `mesio` (`mesio-engine`) | HLS, MPEG-DASH and FLV downloader |
 | Extraction | `platforms` (`platforms-parser`) | Platform stream URL extraction and danmaku (live chat) |

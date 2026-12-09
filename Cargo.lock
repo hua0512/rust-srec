@@ -2740,11 +2740,8 @@ name = "hls"
 version = "0.2.0"
 dependencies = [
  "bytes",
- "h264",
- "h265",
  "jiff 1.1.0",
  "media-types",
- "memchr",
  "mp4",
  "thiserror 2.0.21",
  "tracing",
@@ -6958,9 +6955,12 @@ dependencies = [
  "danmaku",
  "dashmap",
  "flate2",
+ "flv",
  "futures",
  "jiff 1.1.0",
  "libc",
+ "media-types",
+ "mp4",
  "parking_lot",
  "pipeline-common",
  "process-utils",
@@ -6976,6 +6976,7 @@ dependencies = [
  "tokio",
  "tokio-util",
  "tracing",
+ "ts",
  "unicode-normalization",
  "uuid",
  "windows-sys 0.61.2",
@@ -8264,6 +8265,9 @@ version = "0.1.4"
 dependencies = [
  "bytes",
  "criterion",
+ "h264",
+ "h265",
+ "media-types",
  "memchr",
  "thiserror 2.0.21",
 ]

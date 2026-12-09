@@ -64,6 +64,27 @@ const CAPTURE_OUTPUT_LIMIT: usize = 4 * 1024 * 1024;
 const CAPTURE_TERMINATE_GRACE: Duration = Duration::from_secs(5);
 const CAPTURE_PIPE_DRAIN_GRACE: Duration = Duration::from_secs(2);
 
+/// Typed outcome when a short-lived contained CLI capture fails.
+#[derive(Debug)]
+pub(crate) enum CaptureError {
+    /// Executable could not be located (`io::ErrorKind::NotFound`).
+    BinaryNotFound(String),
+    /// Capture was stopped because the caller's cancellation token triggered.
+    Cancelled,
+    /// Any other spawn, timeout, or wait failure.
+    Failed(Error),
+}
+
+impl CaptureError {
+    pub(crate) fn into_core_error(self, tool_label: &str) -> Error {
+        match self {
+            Self::BinaryNotFound(msg) => Error::Other(msg),
+            Self::Cancelled => Error::Other(format!("{tool_label} command cancelled")),
+            Self::Failed(err) => err,
+        }
+    }
+}
+
 /// Run a short-lived CLI command to completion inside a [`ContainedChild`] so
 /// timeouts and cancellations reap the entire process tree cleanly.
 pub async fn run_capture(
@@ -79,13 +100,35 @@ pub async fn run_capture(
 /// bounded stdout/stderr draining, explicit cancellation handling, and a
 /// callback invoked if process-tree termination cannot be confirmed.
 pub(crate) async fn run_contained_capture(
-    mut command: Command,
+    command: Command,
     stdin_input: Option<&[u8]>,
     timeout: Duration,
     tool_label: &str,
     cancel: Option<&CancellationToken>,
     on_unconfirmed_cleanup: impl FnOnce(ContainmentError),
 ) -> Result<CliOutput> {
+    run_contained_capture_typed(
+        command,
+        stdin_input,
+        timeout,
+        tool_label,
+        cancel,
+        on_unconfirmed_cleanup,
+    )
+    .await
+    .map_err(|err| err.into_core_error(tool_label))
+}
+
+/// [`run_contained_capture`] returning a typed [`CaptureError`] so callers can
+/// distinguish a missing binary or cancellation from per-file probe failures.
+pub(crate) async fn run_contained_capture_typed(
+    mut command: Command,
+    stdin_input: Option<&[u8]>,
+    timeout: Duration,
+    tool_label: &str,
+    cancel: Option<&CancellationToken>,
+    on_unconfirmed_cleanup: impl FnOnce(ContainmentError),
+) -> std::result::Result<CliOutput, CaptureError> {
     command.no_window();
     command.stdin(if stdin_input.is_some() {
         Stdio::piped()
@@ -96,8 +139,12 @@ pub(crate) async fn run_contained_capture(
     command.stderr(Stdio::piped());
     process_utils::use_system_thp(&mut command);
 
-    let mut child = ContainedChild::spawn(&mut command)
-        .map_err(|e| Error::Other(format!("Failed to spawn {tool_label}: {e}")))?;
+    let mut child = ContainedChild::spawn(&mut command).map_err(|e| match &e {
+        ContainmentError::Io { source, .. } if source.kind() == io::ErrorKind::NotFound => {
+            CaptureError::BinaryNotFound(format!("Failed to spawn {tool_label}: {e}"))
+        }
+        _ => CaptureError::Failed(Error::Other(format!("Failed to spawn {tool_label}: {e}"))),
+    })?;
 
     let stdout_label = tool_label.to_owned();
     let stdout_task = child.take_stdout().map(|stdout| {
@@ -149,9 +196,9 @@ pub(crate) async fn run_contained_capture(
                 on_unconfirmed_cleanup(err);
             }
             abort_capture_readers(stdout_task, stderr_task);
-            return Err(Error::Other(format!(
+            return Err(CaptureError::Failed(Error::Other(format!(
                 "Failed to wait for {tool_label}: {e}"
-            )));
+            ))));
         }
         Outcome::TimedOut => {
             if let Err(err) = child
@@ -161,10 +208,10 @@ pub(crate) async fn run_contained_capture(
                 on_unconfirmed_cleanup(err);
             }
             abort_capture_readers(stdout_task, stderr_task);
-            return Err(Error::Other(format!(
+            return Err(CaptureError::Failed(Error::Other(format!(
                 "{tool_label} did not finish within {}s",
                 timeout.as_secs()
-            )));
+            ))));
         }
         Outcome::Cancelled => {
             if let Err(err) = child
@@ -174,7 +221,7 @@ pub(crate) async fn run_contained_capture(
                 on_unconfirmed_cleanup(err);
             }
             abort_capture_readers(stdout_task, stderr_task);
-            return Err(Error::Other(format!("{tool_label} command cancelled")));
+            return Err(CaptureError::Cancelled);
         }
     };
 

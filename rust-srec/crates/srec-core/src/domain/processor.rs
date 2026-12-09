@@ -198,15 +198,16 @@ impl PipelineInputManifest {
 
     /// Danmu paths recorded for the segment that produced `video`.
     ///
-    /// The segment is found by exact spelling first, then by file stem so a
-    /// relocated or remuxed copy of the video still resolves. Returns an empty
-    /// slice when no segment lists the video.
+    /// The segment is found by exact path first (case-insensitive on Windows),
+    /// then by file stem so a relocated or remuxed copy of the video still
+    /// resolves. Returns an empty slice when no segment lists the video.
     pub fn danmu_for_video(&self, video: &str) -> &[String] {
-        if let Some(segment) = self
-            .segments
-            .iter()
-            .find(|segment| segment.video.iter().any(|candidate| candidate == video))
-        {
+        if let Some(segment) = self.segments.iter().find(|segment| {
+            segment
+                .video
+                .iter()
+                .any(|candidate| paths_match(candidate, video))
+        }) {
             return &segment.danmu;
         }
         let Some(stem) = file_stem(video) else {
@@ -221,6 +222,48 @@ impl PipelineInputManifest {
                     .any(|candidate| file_stem(candidate).is_some_and(|other| other == stem))
             })
             .map(|segment| segment.danmu.as_slice())
+            .unwrap_or(&[])
+    }
+
+    /// Video paths recorded for the segment that produced `danmu`.
+    ///
+    /// The segment is found by exact path first (case-insensitive on Windows),
+    /// then by exact file stem, and finally by stem with a trailing `_danmaku`
+    /// suffix stripped so relocated or renamed danmu files still resolve.
+    /// Returns an empty slice when no segment lists the danmu file.
+    pub fn video_for_danmu(&self, danmu: &str) -> &[String] {
+        if let Some(segment) = self.segments.iter().find(|segment| {
+            segment
+                .danmu
+                .iter()
+                .any(|candidate| paths_match(candidate, danmu))
+        }) {
+            return &segment.video;
+        }
+        let Some(stem) = file_stem(danmu) else {
+            return &[];
+        };
+        if let Some(segment) = self.segments.iter().find(|segment| {
+            segment
+                .danmu
+                .iter()
+                .any(|candidate| file_stem(candidate).is_some_and(|other| other == stem))
+        }) {
+            return &segment.video;
+        }
+        let Some(stripped) = stem.strip_suffix("_danmaku").filter(|s| !s.is_empty()) else {
+            return &[];
+        };
+        self.segments
+            .iter()
+            .find(|segment| {
+                segment.danmu.iter().any(|candidate| {
+                    file_stem(candidate).is_some_and(|other| {
+                        other == stripped || other.strip_suffix("_danmaku") == Some(stripped)
+                    })
+                })
+            })
+            .map(|segment| segment.video.as_slice())
             .unwrap_or(&[])
     }
 
@@ -244,10 +287,24 @@ impl PipelineInputManifest {
     }
 }
 
+fn paths_match(left: &str, right: &str) -> bool {
+    if left == right {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        left.eq_ignore_ascii_case(right)
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
+
 fn file_stem(path: &str) -> Option<String> {
     Path::new(path)
         .file_stem()
-        .map(|stem| stem.to_string_lossy().to_ascii_lowercase())
+        .map(|stem| stem.to_string_lossy().to_lowercase())
 }
 
 // ============================================================================
@@ -1171,6 +1228,45 @@ mod tests {
         );
         assert!(manifest.danmu_for_video("/rec/part1.mp4").is_empty());
         assert!(manifest.danmu_for_video("/rec/unknown.mp4").is_empty());
+
+        assert_eq!(
+            manifest.video_for_danmu("/rec/part2.xml"),
+            &["/rec/part2.mp4".to_owned(), "/rec/part2b.mp4".to_owned()]
+        );
+        assert_eq!(
+            manifest.video_for_danmu("/archive/PART0.xml"),
+            &["/rec/part0.mp4".to_owned()]
+        );
+        assert_eq!(
+            manifest.video_for_danmu("/archive/PART0_danmaku.xml"),
+            &["/rec/part0.mp4".to_owned()]
+        );
+        assert!(manifest.video_for_danmu("/rec/unknown.xml").is_empty());
+
+        #[cfg(windows)]
+        {
+            let same_stem = PipelineInputManifest::new(
+                "session",
+                "streamer",
+                ManifestScope::Session,
+                vec![
+                    ManifestSegment {
+                        segment_index: 0,
+                        video: vec![r"D:\Rec\day1\001.mp4".to_owned()],
+                        danmu: vec![r"D:\Rec\day1\001.xml".to_owned()],
+                    },
+                    ManifestSegment {
+                        segment_index: 1,
+                        video: vec![r"D:\Rec\day2\001.mp4".to_owned()],
+                        danmu: vec![r"D:\Rec\day2\001.xml".to_owned()],
+                    },
+                ],
+            );
+            assert_eq!(
+                same_stem.video_for_danmu(r"d:\rec\day2\001.xml"),
+                &[r"D:\Rec\day2\001.mp4".to_owned()]
+            );
+        }
     }
 
     #[test]

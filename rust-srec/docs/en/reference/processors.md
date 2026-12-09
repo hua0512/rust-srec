@@ -10,7 +10,7 @@ Each post-processing step runs one action:
 |--------------|--------|----------|-----------------|
 | `remux` | **Convert** | Changes container format, optionally re-encoding | `format`, `video_codec`, `audio_codec`, `crf`, `preset`, `hwaccel`, `hwaccel_device`, `start_time`, `duration`, `end_time`, `include_recording_metadata`, `remove_input_on_success` |
 | `merge` | **Merge** | Concatenates same-codec recording parts into one video without re-encoding (FFmpeg `concat` demuxer) | `format`, `output_path`, `faststart`, `overwrite`, `remove_input_on_success`, `passthrough_non_video`, `extra_args` |
-| `danmaku_factory` | **Chat to subtitles** | Converts danmaku XML to ASS subtitles built-in (invoking an external DanmakuFactory binary via `binary_path` or `DANMAKU_FACTORY_PATH` is **deprecated** and will be removed in a future release) | `font_name`, `font_size`, `bold`, `opacity`, `outline`, `shadow`, `display_area`, `scroll_time`, `scroll_speed`, `density`, `block_modes`, `show_msgbox`, `stat_modes`, `binary_path` (deprecated), `args`, `extra_args`, `delete_source_xml_on_success` |
+| `danmaku_factory` | **Chat to subtitles** | Converts danmaku XML to ASS subtitles built-in (invoking an external DanmakuFactory binary via `binary_path` or `DANMAKU_FACTORY_PATH` is **deprecated** and will be removed in a future release) | `resolution_mode`, `width`, `height`, `font_name`, `font_size`, `bold`, `opacity`, `outline`, `shadow`, `display_area`, `scroll_time`, `scroll_speed`, `density`, `block_modes`, `show_msgbox`, `stat_modes`, `binary_path` (deprecated), `args`, `extra_args`, `delete_source_xml_on_success` |
 | `ass_burnin` | **Burn chat in** | Hard-burns ASS subtitles into the matching video (the official Docker image pre-installs `fontconfig` and `fonts-wqy-microhei` for automatic CJK fallback) | `match_strategy`, `video_codec`, `video_bitrate`, `crf`, `preset`, `hwaccel`, `hwaccel_device`, `fonts_dir`, `output_options`, `delete_source_videos_on_success` |
 | `thumbnail` | **Thumbnail** | Extracts a video frame as an image | `timestamp_secs`, `width`, `quality`, `preserve_resolution` |
 | `audio_extract` | **Extract audio** | Extracts an audio track | `format`, `bitrate`, `sample_rate`, `channels`, `output_path` |
@@ -60,6 +60,22 @@ The `merge` processor (aliases: `concat`, `join`) concatenates multiple video pa
 Videos are ordered by their recording segment order from the session manifest (matching remuxed copies by file stem when needed), with any additional videos following in input order. Because `-c copy` performs lossless stream copy, all input parts must share compatible video and audio codecs and parameters; recordings whose resolution or codec changed mid-stream cannot be stream-copied together and must be re-encoded first (or kept as separate parts).
 
 When a session has only one video part, `merge` does not launch FFmpeg: the job completes as **Done — nothing to do** (`single_input`), keeps the original file untouched (never deleting it even when `remove_input_on_success` is enabled), and passes the inputs through to downstream steps.
+
+### Chat to subtitles (`danmaku_factory`) {#danmaku-factory}
+
+The `danmaku_factory` processor (aliases: `danmu_to_ass`, `danmu`) converts danmaku XML files to `.ass` subtitles in-process using the built-in Rust engine. Because a single streamer may broadcast in different orientations across parts (for example, landscape games and portrait outdoor streams), you can control how the ASS canvas resolution (`PlayResX` × `PlayResY`) is chosen per part with **Canvas Resolution** (`resolution_mode`):
+
+| Value | Behaviour |
+|-------|-----------|
+| `match_aspect` | Probes the paired part's video (accounting for pixel aspect ratio and rotation metadata) and matches its aspect ratio while aligning the shorter edge to the configured baseline (`1080` by default). For example, `1280×720` and `1920×1080` both map to `1920×1080`, while `720×1280` and `1080×1920` map to `1080×1920`, keeping font size and outline proportions uniform across 720p, 1080p and 4K. |
+| `match_video` | Probes the paired part's video and applies its display pixel dimensions directly (accounting for pixel aspect ratio and rotation metadata). |
+| `fixed` | Always uses `width` × `height` (`1920×1080` by default) without probing video. |
+
+When `resolution_mode` is omitted, `danmaku_factory` defaults to `match_aspect` whenever both `width` and `height` are unset (and neither `args` nor `extra_args` specifies a resolution flag), or `fixed` when explicit dimensions or resolution flags are configured. If `extra_args` sets both canvas dimensions explicitly (such as `-r 1600x900`), probing is skipped.
+
+FLV, MP4/M4V/MOV/fMP4 and MPEG-TS/M2TS recordings are probed in-process by the built-in Rust parsers without requiring FFmpeg or FFprobe. Other containers (such as MKV, WebM or AVI) fall back to FFprobe (using `FFPROBE_PATH`).
+
+Under **Part + chat ready** and **Stream ended**, each `.xml` file is matched to its part's video through the session pairing first (including remuxed or derivative copies such as `_remux` and `_meta` by stem), then by file stem among job inputs; under **Every part**, it checks for a same-stem sibling video on disk. When no video is found, or if probing fails (logged as a warning), conversion falls back to `width` × `height` (`1920×1080` by default). Whenever the effective canvas differs from `1920×1080`, the default paid message box geometry also adapts to fit portrait and smaller canvases unless overridden via `args` or `extra_args`.
 
 ### Upload proxy {#upload-proxy}
 

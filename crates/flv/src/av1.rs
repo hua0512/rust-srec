@@ -1,5 +1,6 @@
 use av1::{AV1CodecConfigurationRecord, ObuHeader, seq::SequenceHeaderObu};
 use bytes::Bytes;
+use media_types::VideoGeometry;
 
 use crate::resolution::Resolution;
 
@@ -17,6 +18,26 @@ pub enum Av1Packet {
 }
 
 impl Av1Packet {
+    /// Extracts video geometry from a [`SequenceStart`](Av1Packet::SequenceStart)
+    /// sequence header OBU.
+    pub fn video_geometry(&self) -> Option<VideoGeometry> {
+        let Av1Packet::SequenceStart(config) = self else {
+            return None;
+        };
+        if config.config_obu.is_empty() {
+            return None;
+        }
+        let mut cursor = std::io::Cursor::new(config.config_obu.as_ref());
+        let header = ObuHeader::parse(&mut cursor).ok()?;
+        let seq = SequenceHeaderObu::parse(header, &mut cursor).ok()?;
+        let width = u32::try_from(seq.max_frame_width).ok()?;
+        let height = u32::try_from(seq.max_frame_height).ok()?;
+        if width == 0 || height == 0 {
+            return None;
+        }
+        Some(VideoGeometry::new(width, height))
+    }
+
     /// Extracts the video resolution from a [`SequenceStart`](Av1Packet::SequenceStart) packet.
     ///
     /// Parses the sequence header OBU embedded in the codec configuration record
@@ -24,22 +45,9 @@ impl Av1Packet {
     ///
     /// Returns `None` for non-`SequenceStart` variants or if parsing fails.
     pub fn get_video_resolution(&self) -> Option<Resolution> {
-        let config = match self {
-            Av1Packet::SequenceStart(config) => config,
-            _ => return None,
-        };
-
-        if config.config_obu.is_empty() {
-            return None;
-        }
-
-        let mut cursor = std::io::Cursor::new(config.config_obu.clone());
-        let header = ObuHeader::parse(&mut cursor).ok()?;
-        let seq = SequenceHeaderObu::parse(header, &mut cursor).ok()?;
-
-        Some(Resolution {
-            width: seq.max_frame_width as f32,
-            height: seq.max_frame_height as f32,
+        self.video_geometry().map(|geom| Resolution {
+            width: geom.coded.width as f32,
+            height: geom.coded.height as f32,
         })
     }
 }

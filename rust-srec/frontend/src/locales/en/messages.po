@@ -24,7 +24,7 @@ msgstr " - Session: {0}"
 msgid "--flag value"
 msgstr "--flag value"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:971
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1089
 msgid "-1 = non-overlapping, 0 = unlimited, >0 = max on-screen items."
 msgstr "-1 = non-overlapping, 0 = unlimited, >0 = max on-screen items."
 
@@ -121,7 +121,7 @@ msgstr "(Preserve source)"
 msgid "(Update batch)"
 msgstr "(Update batch)"
 
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:670
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:768
 msgid "[Video Subtitle] What a clutch play right there!"
 msgstr "[Video Subtitle] What a clutch play right there!"
 
@@ -319,7 +319,7 @@ msgid "{0} / {1}"
 msgstr "{0} / {1}"
 
 #. placeholder {0}: blocks.length
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:564
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:559
 msgid "{0} blocked"
 msgstr "{0} blocked"
 
@@ -365,7 +365,7 @@ msgid "{0} s"
 msgstr "{0} s"
 
 #. placeholder {0}: layout.blockedCount
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:562
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:635
 msgid "{0} sample filtered"
 msgstr "{0} sample filtered"
 
@@ -503,7 +503,7 @@ msgstr "{count} custom flags"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:336
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:206
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:615
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:622
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:170
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:198
 msgid "{count} extra args"
@@ -604,7 +604,7 @@ msgstr "{parallel} workers"
 msgid "{parsedBatchCount} URL(s) ready"
 msgstr "{parsedBatchCount} URL(s) ready"
 
-#: src/components/pipeline/preset-summary.ts:408
+#: src/components/pipeline/preset-summary.ts:424
 msgid "{pct}% screen"
 msgstr "{pct}% screen"
 
@@ -771,7 +771,7 @@ msgid "<0>Recording uses</0> {names}"
 msgstr "<0>Recording uses</0> {names}"
 
 #. placeholder {0}: layout.maxLanes
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:555
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:628
 msgid "~{0} lanes"
 msgstr "~{0} lanes"
 
@@ -822,18 +822,23 @@ msgctxt "danmu area"
 msgid "1/2"
 msgstr "1/2"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:846
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:964
 #: src/components/player/danmu-settings-panel.tsx:33
 msgctxt "danmu area"
 msgid "1/4"
 msgstr "1/4"
 
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:606
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:704
 msgctxt "danmaku preview zoom"
 msgid "1× Frame"
 msgstr "1× Frame"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:764
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:656
+msgctxt "danmaku preview orientation"
+msgid "16:9"
+msgstr "16:9"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:771
 msgid "180 ≈ 70% default, 204 = 80%, 255 = opaque."
 msgstr "180 ≈ 70% default, 204 = 80%, 255 = opaque."
 
@@ -841,7 +846,7 @@ msgstr "180 ≈ 70% default, 204 = 80%, 255 = opaque."
 msgid "2. Chat (Danmu)"
 msgstr "2. Chat (Danmu)"
 
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:609
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:707
 msgctxt "danmaku preview zoom"
 msgid "2× Text"
 msgstr "2× Text"
@@ -854,7 +859,7 @@ msgstr "24-hour timeline"
 msgid "3. Extras (optional)"
 msgstr "3. Extras (optional)"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:854
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:972
 #: src/components/player/danmu-settings-panel.tsx:35
 msgctxt "danmu area"
 msgid "3/4"
@@ -864,7 +869,7 @@ msgstr "3/4"
 msgid "30 days"
 msgstr "30 days"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:295
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:290
 msgid "36px outlined chat across full canvas, non-overlapping lanes, SuperChat & Guard cards kept."
 msgstr "36px outlined chat across full canvas, non-overlapping lanes, SuperChat & Guard cards kept."
 
@@ -891,6 +896,11 @@ msgstr "7 days"
 #: src/routes/_authed/change-password.lazy.tsx:229
 msgid "8+ characters"
 msgstr "8+ characters"
+
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:662
+msgctxt "danmaku preview orientation"
+msgid "9:16"
+msgstr "9:16"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:501
 msgid "90 days"
@@ -1230,7 +1240,7 @@ msgstr "Add anyway"
 msgid "Add argument"
 msgstr "Add argument"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1273
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1391
 msgid "Add argument template"
 msgstr "Add argument template"
 
@@ -1274,7 +1284,7 @@ msgstr "Add engine"
 msgid "Add exclude regex pattern"
 msgstr "Add exclude regex pattern"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1285
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1403
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:176
 msgid "Add extra argument"
 msgstr "Add extra argument"
@@ -1405,7 +1415,7 @@ msgstr "Added to every HLS request, for example for signed URLs or CDN routing."
 msgid "Additional CLI Flags"
 msgstr "Additional CLI Flags"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1280
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1398
 msgid "Additional CLI flags appended last (overrides visual fields above, e.g. --blacklist)."
 msgstr "Additional CLI flags appended last (overrides visual fields above, e.g. --blacklist)."
 
@@ -1660,6 +1670,10 @@ msgstr "Also turned on Record Danmu so chat steps can run."
 msgid "Always use Streamlink"
 msgstr "Always use Streamlink"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:894
+msgid "Always uses the configured Canvas Width and Height (1920×1080 by default) without probing the video."
+msgstr "Always uses the configured Canvas Width and Height (1920×1080 by default) without probing the video."
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:59
 msgid "AMF H.264"
 msgstr "AMF H.264"
@@ -1813,7 +1827,7 @@ msgctxt "filter directive"
 msgid "Apply"
 msgstr "Apply"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:639
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:646
 msgid "Apply a starting style with one click, then fine-tune any field below."
 msgstr "Apply a starting style with one click, then fine-tune any field below."
 
@@ -2098,9 +2112,24 @@ msgctxt "license-network-route"
 msgid "Auto"
 msgstr "Auto"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:852
+msgid "Auto — match video aspect ratio (default)"
+msgstr "Auto — match video aspect ratio (default)"
+
+#. placeholder {0}: parsed.canvasW
+#. placeholder {1}: parsed.canvasH
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:615
+msgctxt "danmaku preview resolution"
+msgid "Auto · {0}×{1}"
+msgstr "Auto · {0}×{1}"
+
 #: src/components/downloads/quick-download-bar.tsx:538
 msgid "Auto (Best)"
 msgstr "Auto (Best)"
+
+#: src/components/pipeline/preset-summary.ts:408
+msgid "auto aspect"
+msgstr "auto aspect"
 
 #: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:583
 msgid "Auto Layout"
@@ -2404,7 +2433,7 @@ msgstr "Base path for remote storage. Supports metadata and time placeholders."
 msgid "Base URL where you reach this rust-srec Web UI."
 msgstr "Base URL where you reach this rust-srec Web UI."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:747
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:754
 msgid "Baseline font height at 1080p (default: 38)."
 msgstr "Baseline font height at 1080p (default: 38)."
 
@@ -2519,15 +2548,15 @@ msgstr "Bigo streamers are polled until a notification arrives, so stream starts
 msgid "BIGO tells rust-srec when this streamer goes live, and it is checked at once. Offline checks need no request of their own, apart from a real check at least every 10 minutes."
 msgstr "BIGO tells rust-srec when this streamer goes live, and it is checked at once. Offline checks need no request of their own, apart from a real check at least every 10 minutes."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:937
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1055
 msgid "Bilibili smooth curve"
 msgstr "Bilibili smooth curve"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:934
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1052
 msgid "Bilibili smooth curve (default)"
 msgstr "Bilibili smooth curve (default)"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:249
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:244
 msgid "Bilibili Web Style"
 msgstr "Bilibili Web Style"
 
@@ -2558,7 +2587,7 @@ msgstr "Blocked"
 msgid "Blocked by browser"
 msgstr "Blocked by browser"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1077
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1195
 msgid "Blocked Danmaku Categories"
 msgstr "Blocked Danmaku Categories"
 
@@ -2578,11 +2607,11 @@ msgstr "Blu-ray Dolby (401)"
 msgid "Bold outlined danmaku matching Bilibili's web player (SimHei 38px, 80% opacity, 75% screen, no overlap, deduplicate repeats)."
 msgstr "Bold outlined danmaku matching Bilibili's web player (SimHei 38px, 80% opacity, 75% screen, no overlap, deduplicate repeats)."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:251
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:246
 msgid "Bold SimHei with 1px dark outline, 80% opacity, 75% upper screen, no overlap, repeat dedup."
 msgstr "Bold SimHei with 1px dark outline, 80% opacity, 75% upper screen, no overlap, repeat dedup."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:753
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:760
 msgid "Bold Text"
 msgstr "Bold Text"
 
@@ -2603,7 +2632,7 @@ msgstr "Bot Token"
 msgid "both directions at 10 MiB/s"
 msgstr "both directions at 10 MiB/s"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:330
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:325
 msgctxt "danmaku block mode"
 msgid "Bottom"
 msgstr "Bottom"
@@ -2638,7 +2667,7 @@ msgstr "Break"
 msgid "Briefly describe what files this recipe produces"
 msgstr "Briefly describe what files this recipe produces"
 
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:579
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:677
 msgctxt "danmaku preview scene"
 msgid "Bright"
 msgstr "Bright"
@@ -2719,8 +2748,8 @@ msgstr "Built-in"
 msgid "Built-in local backend"
 msgstr "Built-in local backend"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:608
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1254
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:615
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1372
 msgid "Built-in native engine"
 msgstr "Built-in native engine"
 
@@ -2857,15 +2886,19 @@ msgctxt "terminal-cause"
 msgid "Cancelled"
 msgstr "Cancelled"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:808
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:815
 msgid "Canvas & Screen Layout"
 msgstr "Canvas & Screen Layout"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:823
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:927
 msgid "Canvas Height"
 msgstr "Canvas Height"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:815
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:829
+msgid "Canvas Resolution"
+msgstr "Canvas Resolution"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:908
 msgid "Canvas Width"
 msgstr "Canvas Width"
 
@@ -3058,7 +3091,7 @@ msgstr "Check for updates"
 msgid "Check for updates automatically"
 msgstr "Check for updates automatically"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1174
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1292
 msgid "Check if file exists after conversion"
 msgstr "Check if file exists after conversion"
 
@@ -3468,7 +3501,7 @@ msgstr "Collapsible"
 msgid "Collect statistics"
 msgstr "Collect statistics"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:322
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:317
 msgctxt "danmaku block mode"
 msgid "Colored"
 msgstr "Colored"
@@ -3498,7 +3531,7 @@ msgstr "Comma-separated rules (for example, <0>rust_srec=debug,sqlx=warn</0>). P
 msgid "Command"
 msgstr "Command"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1264
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1382
 msgid "Command Arguments"
 msgstr "Command Arguments"
 
@@ -3506,7 +3539,7 @@ msgstr "Command Arguments"
 msgid "Command Palette"
 msgstr "Command Palette"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1268
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1386
 msgid "Command template args. Use {INPUT_TOKEN} and {OUTPUT_TOKEN} placeholders."
 msgstr "Command template args. Use {INPUT_TOKEN} and {OUTPUT_TOKEN} placeholders."
 
@@ -3851,7 +3884,7 @@ msgctxt "terminal-cause"
 msgid "Consecutive Failures"
 msgstr "Consecutive Failures"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:940
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1058
 msgid "Constant duration (legacy)"
 msgstr "Constant duration (legacy)"
 
@@ -3924,7 +3957,7 @@ msgstr "Convert each recorded part to MP4 and generate a preview thumbnail."
 msgid "Convert each recorded part to MP4 without re-encoding and keep the original file."
 msgstr "Convert each recorded part to MP4 without re-encoding and keep the original file."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1181
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1299
 msgid "Convert only the danmu recorded for this session's segments"
 msgstr "Convert only the danmu recorded for this session's segments"
 
@@ -4636,7 +4669,7 @@ msgstr "Daily automatic backups disabled"
 msgid "Daily automatic backups enabled"
 msgstr "Daily automatic backups enabled"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:945
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1063
 msgid "Dampens speed on long sentences so viewers have time to read them."
 msgstr "Dampens speed on long sentences so viewers have time to read them."
 
@@ -4711,7 +4744,7 @@ msgstr "Danmus"
 msgid "Dark"
 msgstr "Dark"
 
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:576
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:674
 msgctxt "danmaku preview scene"
 msgid "Dark"
 msgstr "Dark"
@@ -4808,14 +4841,14 @@ msgstr "Default ({fallback})"
 msgid "Default (Mesio)"
 msgstr "Default (Mesio)"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:754
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1091
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1097
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:761
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1209
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1215
 msgid "Default (Off)"
 msgstr "Default (Off)"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1103
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1116
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1221
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1234
 msgid "Default (On)"
 msgstr "Default (On)"
 
@@ -4879,7 +4912,7 @@ msgid "Default: Dolby Vision (30000)"
 msgstr "Default: Dolby Vision (30000)"
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:122
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:578
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:573
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:373
 msgid "Defaults"
 msgstr "Defaults"
@@ -5090,7 +5123,7 @@ msgstr "Delete source file after successful processing"
 msgid "Delete Source Videos"
 msgstr "Delete Source Videos"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1196
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1314
 msgid "Delete Source XML"
 msgstr "Delete Source XML"
 
@@ -5126,7 +5159,7 @@ msgstr "Delete with files"
 msgid "Delete Workflow?"
 msgstr "Delete Workflow?"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1198
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1316
 msgid "Delete XML files after successful conversion"
 msgstr "Delete XML files after successful conversion"
 
@@ -5166,7 +5199,7 @@ msgid "deletes local"
 msgstr "deletes local"
 
 #: src/components/pipeline/preset-summary.ts:308
-#: src/components/pipeline/preset-summary.ts:450
+#: src/components/pipeline/preset-summary.ts:466
 msgid "deletes original"
 msgstr "deletes original"
 
@@ -5178,15 +5211,15 @@ msgstr "Deletes original"
 msgid "deletes parts"
 msgstr "deletes parts"
 
-#: src/components/pipeline/preset-summary.ts:437
+#: src/components/pipeline/preset-summary.ts:453
 msgid "deletes source video"
 msgstr "deletes source video"
 
-#: src/components/pipeline/preset-summary.ts:420
+#: src/components/pipeline/preset-summary.ts:436
 msgid "deletes source XML"
 msgstr "deletes source XML"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:586
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:581
 msgid "Deletes source XML"
 msgstr "Deletes source XML"
 
@@ -5194,7 +5227,7 @@ msgstr "Deletes source XML"
 msgid "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 msgstr "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 
-#: src/components/pipeline/preset-summary.ts:457
+#: src/components/pipeline/preset-summary.ts:473
 msgid "deletes the previous step's output"
 msgstr "deletes the previous step's output"
 
@@ -5212,7 +5245,7 @@ msgstr "Deliver quieter events without sound or vibration."
 msgid "Delivery Policy"
 msgstr "Delivery Policy"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:353
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:348
 msgctxt "danmaku stat mode"
 msgid "Density histogram"
 msgstr "Density histogram"
@@ -5221,8 +5254,8 @@ msgstr "Density histogram"
 msgid "Depends On (Ancestors)"
 msgstr "Depends On (Ancestors)"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:606
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1223
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:613
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1341
 msgid "Deprecated"
 msgstr "Deprecated"
 
@@ -5379,6 +5412,14 @@ msgstr "Detected HLS variants (click to select a specific stream):"
 msgid "Detecting…"
 msgstr "Detecting…"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:887
+msgid "Detects each segment video's display pixel dimensions (including rotation) and applies them directly. Falls back to Canvas Width and Height if no video is available."
+msgstr "Detects each segment video's display pixel dimensions (including rotation) and applies them directly. Falls back to Canvas Width and Height if no video is available."
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:879
+msgid "Detects each segment video's orientation and aspect ratio while aligning the short edge to the fallback baseline (1080px by default), keeping font size and borders consistent across landscape, portrait, 720p and 4K."
+msgstr "Detects each segment video's orientation and aspect ratio while aligning the short edge to the fallback baseline (1080px by default), keeping font size and borders consistent across landscape, portrait, 720p and 4K."
+
 #: src/components/streamers/config/streamer-identity-fields.tsx:214
 msgid "Determined from the URL. Platform settings apply automatically."
 msgstr "Determined from the URL. Platform settings apply automatically."
@@ -5475,7 +5516,7 @@ msgstr "disabled"
 msgid "Disabled"
 msgstr "Disabled"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:413
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:408
 msgctxt "boolean select"
 msgid "Disabled"
 msgstr "Disabled"
@@ -5538,11 +5579,11 @@ msgstr "Dismiss"
 msgid "Display area"
 msgstr "Display area"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:831
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:949
 msgid "Display Area (0–1)"
 msgstr "Display Area (0–1)"
 
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:686
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:784
 msgid "Display limit {displayAreaPct}%"
 msgstr "Display limit {displayAreaPct}%"
 
@@ -5767,7 +5808,7 @@ msgstr "Drop JSON backup file to restore"
 msgid "Drop Repeated Stream Headers"
 msgstr "Drop Repeated Stream Headers"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:779
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:786
 msgid "Drop Shadow (0–4)"
 msgstr "Drop Shadow (0–4)"
 
@@ -5795,7 +5836,7 @@ msgstr "Duplicate"
 msgid "Duplicate recipe"
 msgstr "Duplicate recipe"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:318
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:313
 msgctxt "danmaku block mode"
 msgid "Duplicate text"
 msgstr "Duplicate text"
@@ -6109,7 +6150,7 @@ msgstr "Enable selected"
 msgid "Enabled"
 msgstr "Enabled"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:410
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:405
 msgctxt "boolean select"
 msgid "Enabled"
 msgstr "Enabled"
@@ -6202,7 +6243,7 @@ msgstr "Engine & Hardware"
 msgid "Engine created successfully"
 msgstr "Engine created successfully"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:240
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:235
 msgid "Engine defaults: 38px light shadow, 70% opacity, full screen, paid cards enabled."
 msgstr "Engine defaults: 38px light shadow, 70% opacity, full screen, paid cards enabled."
 
@@ -6504,7 +6545,7 @@ msgstr "Execution"
 msgid "Execution mode"
 msgstr "Execution mode"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1208
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1326
 msgid "Execution Settings"
 msgstr "Execution Settings"
 
@@ -6590,7 +6631,7 @@ msgstr "Exported JSON files contain platform cookies and saved credentials in pl
 msgid "External Access"
 msgstr "External Access"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1217
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1335
 msgid "External Binary Path"
 msgstr "External Binary Path"
 
@@ -6604,7 +6645,7 @@ msgstr "External Tools"
 
 #: src/components/config/engines/forms/streamlink-form.tsx:30
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:389
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1278
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1396
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:170
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:568
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:511
@@ -7260,6 +7301,10 @@ msgctxt "log fallback"
 msgid "Fallback"
 msgstr "Fallback"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:934
+msgid "Fallback height (shorter side sets the baseline in aspect mode)."
+msgstr "Fallback height (shorter side sets the baseline in aspect mode)."
+
 #: src/components/logging/module-log-levels-card.tsx:646
 #: src/components/logging/module-log-levels-card.tsx:1259
 msgid "Fallback level for unlisted modules"
@@ -7268,6 +7313,10 @@ msgstr "Fallback level for unlisted modules"
 #: src/components/notifications/forms/telegram-form.tsx:369
 msgid "Fallback topic thread ID in a Telegram Forum supergroup."
 msgstr "Fallback topic thread ID in a Telegram Forum supergroup."
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:915
+msgid "Fallback width when no paired video is probed."
+msgstr "Fallback width when no paired video is probed."
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:542
 msgid "Falls back to the ALIYUNPAN_PATH environment variable, then PATH lookup."
@@ -7488,7 +7537,7 @@ msgstr "Filtered"
 msgid "Filtered:"
 msgstr "Filtered:"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1068
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1186
 msgid "Filtering, Paid Events & Stats"
 msgstr "Filtering, Paid Events & Stats"
 
@@ -7573,7 +7622,7 @@ msgstr "Fixed account"
 msgid "Fixed delay"
 msgstr "Fixed delay"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:958
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1076
 msgid "Fixed Duration (s)"
 msgstr "Fixed Duration (s)"
 
@@ -7584,6 +7633,14 @@ msgstr "Fixed executable name or path on the server. Placeholders are expanded o
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:295
 msgid "Fixed fallback"
 msgstr "Fixed fallback"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:866
+msgid "Fixed resolution"
+msgstr "Fixed resolution"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:848
+msgid "Fixed resolution (from custom width/height)"
+msgstr "Fixed resolution (from custom width/height)"
 
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:374
 msgid "Floating"
@@ -7626,7 +7683,7 @@ msgstr "Follow the recording's proxy"
 msgid "Follows the recording"
 msgstr "Follows the recording"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:688
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:695
 msgid "Font Family"
 msgstr "Font Family"
 
@@ -7634,7 +7691,7 @@ msgstr "Font Family"
 msgid "Font size"
 msgstr "Font size"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:742
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:749
 msgid "Font Size (px)"
 msgstr "Font Size (px)"
 
@@ -7704,7 +7761,7 @@ msgstr "Forum topic routing (optional)"
 msgid "Forward companion chat, subtitle, and thumbnail files to later steps"
 msgstr "Forward companion chat, subtitle, and thumbnail files to later steps"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:837
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:955
 msgid "Fraction of screen height used (e.g. 0.75 keeps bottom 25% clear)."
 msgstr "Fraction of screen height used (e.g. 0.75 keeps bottom 25% clear)."
 
@@ -7728,7 +7785,7 @@ msgstr "Free local disk after cloud upload finishes"
 msgid "Free space on the disks recordings are written to."
 msgstr "Free space on the disks recordings are written to."
 
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:596
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:694
 msgctxt "danmaku preview motion"
 msgid "Freeze"
 msgstr "Freeze"
@@ -7805,7 +7862,7 @@ msgstr "from the streamer"
 msgid "from the template"
 msgstr "from the template"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:858
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:976
 #: src/components/player/danmu-settings-panel.tsx:36
 msgctxt "danmu area"
 msgid "Full"
@@ -8078,7 +8135,7 @@ msgstr "Graceful Stop Timeout"
 msgid "Graph"
 msgstr "Graph"
 
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:582
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:680
 msgctxt "danmaku preview scene"
 msgid "Grid"
 msgstr "Grid"
@@ -8095,12 +8152,12 @@ msgstr "H.264"
 msgid "H.264 medium compression (CRF 23) optimized for long-term storage."
 msgstr "H.264 medium compression (CRF 23) optimized for long-term storage."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:850
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:968
 msgctxt "danmu area"
 msgid "Half"
 msgstr "Half"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:271
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:266
 msgid "Half-Screen Subtitle Safe"
 msgstr "Half-Screen Subtitle Safe"
 
@@ -8191,7 +8248,7 @@ msgstr "Healthy"
 msgid "Height"
 msgstr "Height"
 
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:612
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:710
 msgctxt "danmaku preview zoom"
 msgid "Hide"
 msgstr "Hide"
@@ -8625,7 +8682,7 @@ msgstr "Include"
 msgid "Include Keywords"
 msgstr "Include Keywords"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1190
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1308
 msgid "Include original files in outputs"
 msgstr "Include original files in outputs"
 
@@ -9005,8 +9062,8 @@ msgid "keeps local"
 msgstr "keeps local"
 
 #: src/components/pipeline/preset-summary.ts:309
-#: src/components/pipeline/preset-summary.ts:438
-#: src/components/pipeline/preset-summary.ts:451
+#: src/components/pipeline/preset-summary.ts:454
+#: src/components/pipeline/preset-summary.ts:467
 msgid "keeps original"
 msgstr "keeps original"
 
@@ -9014,11 +9071,11 @@ msgstr "keeps original"
 msgid "keeps parts"
 msgstr "keeps parts"
 
-#: src/components/pipeline/preset-summary.ts:421
+#: src/components/pipeline/preset-summary.ts:437
 msgid "keeps source XML"
 msgstr "keeps source XML"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:592
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:587
 msgid "Keeps source XML"
 msgstr "Keeps source XML"
 
@@ -9173,6 +9230,11 @@ msgstr "Leave empty for automatic naming"
 msgid "Leave empty for stream copy"
 msgstr "Leave empty for stream copy"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:917
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:939
+msgid "Leave empty to auto-detect; entering a value uses fixed resolution unless a match mode is chosen above."
+msgstr "Leave empty to auto-detect; entering a value uses fixed resolution unless a match mode is chosen above."
+
 #: src/components/proxies/proxy-editor-dialog.tsx:317
 msgid "Leave empty to keep the current password."
 msgstr "Leave empty to keep the current password."
@@ -9189,7 +9251,7 @@ msgstr "Leave empty to retry without custom HTTP headers."
 msgid "Leave empty to use ALIYUNPAN_CONFIG_DIR or aliyunpan's default location."
 msgstr "Leave empty to use ALIYUNPAN_CONFIG_DIR or aliyunpan's default location."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1227
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1345
 msgid "Leave empty to use the built-in Rust engine (default). External DanmakuFactory binaries and DANMAKU_FACTORY_PATH are deprecated and will be removed in a future release."
 msgstr "Leave empty to use the built-in Rust engine (default). External DanmakuFactory binaries and DANMAKU_FACTORY_PATH are deprecated and will be removed in a future release."
 
@@ -9222,12 +9284,12 @@ msgstr "Leave this off to only remove the records and keep the files where they 
 msgid "Left"
 msgstr "Left"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:338
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:333
 msgctxt "danmaku block mode"
 msgid "Left-to-right"
 msgstr "Left-to-right"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1050
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1168
 msgid "Legacy C formula"
 msgstr "Legacy C formula"
 
@@ -9298,7 +9360,7 @@ msgstr "Limits & Validation"
 msgid "Limits each individual file's transfer rate rather than the overall total."
 msgstr "Limits each individual file's transfer rate rather than the overall total."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1013
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1131
 msgid "Line Spacing (px)"
 msgstr "Line Spacing (px)"
 
@@ -9416,7 +9478,7 @@ msgstr "Live session card"
 msgid "Live Speed"
 msgstr "Live Speed"
 
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:543
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:608
 msgid "Live Stage Preview"
 msgstr "Live Stage Preview"
 
@@ -9424,7 +9486,7 @@ msgstr "Live Stage Preview"
 msgid "Live Start Position"
 msgstr "Live Start Position"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:293
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:288
 msgid "Live Stream Full Archive"
 msgstr "Live Stream Full Archive"
 
@@ -9506,7 +9568,7 @@ msgstr "Local Folders"
 msgid "Local generation"
 msgstr "Local generation"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1096
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1214
 msgid "Lock Uniform Font Size"
 msgstr "Lock Uniform Font Size"
 
@@ -9769,6 +9831,14 @@ msgstr "Marked all as read"
 msgid "Match Strategy"
 msgstr "Match Strategy"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:858
+msgid "Match video aspect ratio (1080p baseline)"
+msgstr "Match video aspect ratio (1080p baseline)"
+
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:863
+msgid "Match video pixel resolution"
+msgstr "Match video pixel resolution"
+
 #: src/components/config/backup/cloud-backup-setup.tsx:439
 msgid "Matches"
 msgstr "Matches"
@@ -9778,7 +9848,7 @@ msgid "Matching resolution"
 msgstr "Matching resolution"
 
 #. placeholder {0}: parsed.density
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:532
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:597
 msgid "Max {0}"
 msgstr "Max {0}"
 
@@ -9787,15 +9857,15 @@ msgstr "Max {0}"
 msgid "max {0} each"
 msgstr "max {0} each"
 
-#: src/components/pipeline/preset-summary.ts:415
+#: src/components/pipeline/preset-summary.ts:431
 msgid "max {density}"
 msgstr "max {density}"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:981
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1099
 msgid "Max 30"
 msgstr "Max 30"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:982
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1100
 msgid "Max 50"
 msgstr "Max 50"
 
@@ -10006,7 +10076,7 @@ msgstr "Merged video ({0})"
 msgid "Message"
 msgstr "Message"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1121
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1239
 msgid "Message Box Font Size"
 msgstr "Message Box Font Size"
 
@@ -10051,7 +10121,7 @@ msgstr "Min Segment Size"
 msgid "Minimize to system tray"
 msgstr "Minimize to system tray"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1129
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1247
 msgid "Minimum Gift Price (CNY)"
 msgstr "Minimum Gift Price (CNY)"
 
@@ -10094,7 +10164,7 @@ msgstr "Missing presets: {0}"
 msgid "Missing tools on server"
 msgstr "Missing tools on server"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:342
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:337
 msgctxt "danmaku block mode"
 msgid "Mode-7 special"
 msgstr "Mode-7 special"
@@ -10773,15 +10843,15 @@ msgstr "No output generated"
 msgid "No outputs found"
 msgstr "No outputs found"
 
-#: src/components/pipeline/preset-summary.ts:413
+#: src/components/pipeline/preset-summary.ts:429
 msgid "no overlap"
 msgstr "no overlap"
 
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:529
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:594
 msgid "No overlap"
 msgstr "No overlap"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:979
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1097
 msgid "No Overlap (-1)"
 msgstr "No Overlap (-1)"
 
@@ -11588,7 +11658,7 @@ msgstr "Optional device path or GPU index (leave blank for default)"
 msgid "Optional explicit drive ID"
 msgstr "Optional explicit drive ID"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1143
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1261
 msgid "Optional HUD summary table and live density chart rendered into the subtitle stream."
 msgstr "Optional HUD summary table and live density chart rendered into the subtitle stream."
 
@@ -11664,15 +11734,15 @@ msgstr "Out of Space"
 msgid "Out: {outputSize}"
 msgstr "Out: {outputSize}"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:788
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:795
 msgid "Outline Blur"
 msgstr "Outline Blur"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:797
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:804
 msgid "Outline Opacity (0–255)"
 msgstr "Outline Opacity (0–255)"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:770
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:777
 msgid "Outline Width (0–4)"
 msgstr "Outline Width (0–4)"
 
@@ -11764,7 +11834,7 @@ msgstr "Output Settings"
 msgid "Outputs"
 msgstr "Outputs"
 
-#: src/components/pipeline/preset-summary.ts:424
+#: src/components/pipeline/preset-summary.ts:440
 msgid "outputs subtitles only"
 msgstr "outputs subtitles only"
 
@@ -11833,7 +11903,7 @@ msgstr "Overwrite"
 msgid "Overwrite Existing"
 msgstr "Overwrite Existing"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1168
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1286
 msgid "Overwrite existing .ass files"
 msgstr "Overwrite existing .ass files"
 
@@ -11865,7 +11935,7 @@ msgstr "Overwrite key"
 msgid "Overwrite only when size changed"
 msgstr "Overwrite only when size changed"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1167
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1285
 msgid "Overwrite Output"
 msgstr "Overwrite Output"
 
@@ -11881,11 +11951,11 @@ msgstr "Page"
 msgid "pagination"
 msgstr "pagination"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:569
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:564
 msgid "Paid box hidden"
 msgstr "Paid box hidden"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1115
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1233
 msgid "Paid Message Box"
 msgstr "Paid Message Box"
 
@@ -11967,7 +12037,7 @@ msgid "Passphrase exceeds the 1024-byte maximum length."
 msgstr "Passphrase exceeds the 1024-byte maximum length."
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:259
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1189
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1307
 msgid "Passthrough Inputs"
 msgstr "Passthrough Inputs"
 
@@ -12555,7 +12625,7 @@ msgstr "Precision Schedule"
 msgid "Prefer HEVC when available, with AVC fallback. Ignored for audio only."
 msgstr "Prefer HEVC when available, with AVC fallback. Ignored for audio only."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1179
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1297
 msgid "Prefer session pairing"
 msgstr "Prefer session pairing"
 
@@ -12678,6 +12748,10 @@ msgstr "Preview failed"
 msgid "Preview Gallery"
 msgstr "Preview Gallery"
 
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:649
+msgid "Preview orientation"
+msgstr "Preview orientation"
+
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:295
 msgid "Preview stream"
 msgstr "Preview stream"
@@ -12798,7 +12872,7 @@ msgstr "processing"
 msgid "Processing"
 msgstr "Processing"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1157
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1275
 msgid "Processing Behavior & Cleanup"
 msgstr "Processing Behavior & Cleanup"
 
@@ -12848,11 +12922,11 @@ msgstr "Progress Update Interval (ms)"
 msgid "Progress:"
 msgstr "Progress:"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1047
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1165
 msgid "Proportional Unicode"
 msgstr "Proportional Unicode"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1044
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1162
 msgid "Proportional Unicode (default)"
 msgstr "Proportional Unicode (default)"
 
@@ -14079,7 +14153,7 @@ msgstr "Revoked"
 msgid "Right"
 msgstr "Right"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:334
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:329
 msgctxt "danmaku block mode"
 msgid "Right-to-left"
 msgstr "Right-to-left"
@@ -14302,7 +14376,7 @@ msgstr "Save as recipe"
 msgid "Save as reusable recipe"
 msgstr "Save as reusable recipe"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1102
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1220
 msgid "Save Blocked as Comments"
 msgstr "Save Blocked as Comments"
 
@@ -14499,7 +14573,7 @@ msgid "Scanning replaces this account's saved login. Account selections are not 
 msgstr "Scanning replaces this account's saved login. Account selections are not changed."
 
 #. placeholder {0}: truncateText(scanDir, 24)
-#: src/components/pipeline/preset-summary.ts:465
+#: src/components/pipeline/preset-summary.ts:481
 msgid "scans {0}"
 msgstr "scans {0}"
 
@@ -14515,25 +14589,25 @@ msgstr "Scheduled"
 msgid "Scheduler"
 msgstr "Scheduler"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:967
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1085
 msgid "Screen Density"
 msgstr "Screen Density"
 
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:593
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:691
 msgctxt "danmaku preview motion"
 msgid "Scroll"
 msgstr "Scroll"
 
 #. placeholder {0}: Math.round(parsed.scrollArea * 100)
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:699
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:797
 msgid "Scroll {0}%"
 msgstr "Scroll {0}%"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:900
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1018
 msgid "Scroll Duration (s)"
 msgstr "Scroll Duration (s)"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:913
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1031
 msgid "Scroll Speed Curve"
 msgstr "Scroll Speed Curve"
 
@@ -14547,7 +14621,7 @@ msgctxt "danmu"
 msgid "Scrolling"
 msgstr "Scrolling"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:891
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1009
 msgid "Scrolling Area (0–1)"
 msgstr "Scrolling Area (0–1)"
 
@@ -14757,7 +14831,7 @@ msgstr "Select at least one day."
 msgid "Select behavior"
 msgstr "Select behavior"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1079
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1197
 msgid "Select categories to filter out before track layout."
 msgstr "Select categories to filter out before track layout."
 
@@ -15185,7 +15259,7 @@ msgstr "Show password"
 msgid "Show QR code"
 msgstr "Show QR code"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1090
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1208
 msgid "Show Sender Names"
 msgstr "Show Sender Names"
 
@@ -15417,7 +15491,7 @@ msgstr "Snapshot source files before upload"
 msgid "Snapshots uploaded from any connected device will appear here."
 msgstr "Snapshots uploaded from any connected device will appear here."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:238
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:233
 msgid "Soft Default"
 msgstr "Soft Default"
 
@@ -15633,11 +15707,11 @@ msgstr "State"
 msgid "State Directory (Optional)"
 msgstr "State Directory (Optional)"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1141
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1259
 msgid "Statistics Overlay"
 msgstr "Statistics Overlay"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:575
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:570
 msgid "Stats overlay"
 msgstr "Stats overlay"
 
@@ -16011,7 +16085,7 @@ msgstr "Streams per file (--multi-thread-streams)."
 msgid "Streams, Tags & Custom Flags"
 msgstr "Streams, Tags & Custom Flags"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:635
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:642
 msgid "Style Presets"
 msgstr "Style Presets"
 
@@ -16036,7 +16110,7 @@ msgstr "subtitle"
 msgid "Subtitle"
 msgstr "Subtitle"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:692
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:699
 msgid "Subtitle font name (on Linux/Docker without YaHei, libass falls back to WenQuanYi Micro Hei or Noto Sans CJK)."
 msgstr "Subtitle font name (on Linux/Docker without YaHei, libass falls back to WenQuanYi Micro Hei or Noto Sans CJK)."
 
@@ -16052,11 +16126,11 @@ msgstr "Subtitles (.ass)"
 msgid "Subtitles (ASS)"
 msgstr "Subtitles (ASS)"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:589
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:584
 msgid "Subtitles only"
 msgstr "Subtitles only"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:349
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:344
 msgctxt "danmaku stat mode"
 msgid "Summary table"
 msgstr "Summary table"
@@ -16070,7 +16144,7 @@ msgctxt "danmu"
 msgid "Super chats"
 msgstr "Super chats"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1109
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1227
 msgid "SuperChat, Gift & Guard Box"
 msgstr "SuperChat, Gift & Guard Box"
 
@@ -16327,11 +16401,11 @@ msgstr "Test notification sent"
 msgid "Testing…"
 msgstr "Testing…"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:759
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:766
 msgid "Text Opacity (1–255)"
 msgstr "Text Opacity (1–255)"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1023
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1141
 msgid "Text Width Estimation"
 msgstr "Text Width Estimation"
 
@@ -16770,7 +16844,7 @@ msgstr "This step ID is reserved."
 msgid "This step is a sub-workflow: <0>{workflowName}</0>."
 msgstr "This step is a sub-workflow: <0>{workflowName}</0>."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1244
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1362
 msgid "This step is configured to run an external DanmakuFactory binary, which is deprecated and will be removed in a future release. Clear this field to switch to the built-in Rust engine."
 msgstr "This step is configured to run an external DanmakuFactory binary, which is deprecated and will be removed in a future release. Clear this field to switch to the built-in Rust engine."
 
@@ -17009,7 +17083,7 @@ msgstr "Tool loading"
 msgid "Tool Location & Extra Arguments"
 msgstr "Tool Location & Extra Arguments"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:326
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:321
 msgctxt "danmaku block mode"
 msgid "Top"
 msgstr "Top"
@@ -17019,7 +17093,7 @@ msgctxt "danmu"
 msgid "Top"
 msgstr "Top"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:273
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:268
 msgid "Top 50% only to keep bottom subtitles clear, blocks bottom & duplicate chat, hides paid box."
 msgstr "Top 50% only to keep bottom subtitles clear, blocks bottom & duplicate chat, hides paid box."
 
@@ -17297,7 +17371,7 @@ msgstr "Type"
 msgid "Type something..."
 msgstr "Type something..."
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:681
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:688
 msgid "Typography & Appearance"
 msgstr "Typography & Appearance"
 
@@ -17401,11 +17475,11 @@ msgid "Unknown filter type"
 msgstr "Unknown filter type"
 
 #: src/components/config/global/resource-limits-card.tsx:68
-#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:531
+#: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:596
 msgid "Unlimited"
 msgstr "Unlimited"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:980
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1098
 msgid "Unlimited (0)"
 msgstr "Unlimited (0)"
 
@@ -17864,6 +17938,10 @@ msgstr "Uses the streamer's setting"
 msgid "Uses the template's setting"
 msgstr "Uses the template's setting"
 
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:872
+msgid "Using fixed dimensions because Canvas Width or Height is set. Choose a match mode explicitly to probe the segment video and use those dimensions as the fallback."
+msgstr "Using fixed dimensions because Canvas Width or Height is set. Choose a match mode explicitly to probe the segment video and use those dimensions as the fallback."
+
 #: src/routes/_public/login.lazy.tsx:183
 msgid "Using remote server"
 msgstr "Using remote server"
@@ -17930,7 +18008,7 @@ msgstr "Verified locally with signed offline tokens — covered builds keep work
 msgid "Verify Integrity"
 msgstr "Verify Integrity"
 
-#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1173
+#: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1291
 msgid "Verify Output"
 msgstr "Verify Output"
 
@@ -18036,6 +18114,10 @@ msgstr "Video Player"
 #: src/components/config/engines/forms/mesio-sections.tsx:717
 msgid "Video Quality"
 msgstr "Video Quality"
+
+#: src/components/pipeline/preset-summary.ts:399
+msgid "video resolution"
+msgstr "video resolution"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:39
 msgid "Video with chat"
