@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { ThemeSettingsSync } from '@/components/providers/theme-settings-sync';
+import { scheduleThemeColorMetaSync } from '@/lib/theme-css';
 import {
   DEFAULT_MODE,
   STORAGE_KEY_MODE,
@@ -81,6 +82,7 @@ function applyToDOM(resolved: ResolvedMode) {
   el.classList.remove('light', 'dark');
   el.classList.add(resolved);
   el.style.colorScheme = resolved;
+  scheduleThemeColorMetaSync();
 }
 
 export function ThemeProvider({ children, serverMode }: ThemeProviderProps) {

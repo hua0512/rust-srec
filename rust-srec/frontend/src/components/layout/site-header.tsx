@@ -12,7 +12,6 @@ import { StalledOperationsIndicator } from '@/components/stalled-operations-indi
 import { UploadStatusIndicator } from '@/components/upload-status-indicator';
 import { ModeToggle } from '@/components/sidebar/mode-toggle';
 import { Button } from '@/components/ui/button';
-import { useSidebarConfig } from '@/contexts/sidebar-context';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -21,7 +20,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
+import { useSidebar } from '@/components/ui/sidebar';
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,7 +42,6 @@ function SegmentLabel({ segment }: { segment: string }) {
 }
 
 export function SiteHeader() {
-  const { config } = useSidebarConfig();
   const { isMobile, toggleSidebar } = useSidebar();
   const location = useLocation();
   const pathSegments = location.pathname.split('/').filter(Boolean);
@@ -88,25 +86,24 @@ export function SiteHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-15 w-full bg-background/95 shadow backdrop-blur supports-[backdrop-filter]:bg-background/60 dark:shadow-secondary">
+    <header
+      data-slot="site-header"
+      className="sticky top-0 z-15 w-full [background-color:var(--header-surface)] border-solid [border-bottom-width:var(--card-border-width,1px)] [border-color:var(--header-border)] [backdrop-filter:var(--header-backdrop,none)]"
+    >
       <div className="px-4 sm:px-8 flex h-14 items-center">
         <div className="flex items-center space-x-4 lg:space-x-0">
-          {config.collapsible !== 'none' ? (
-            isMobile ? (
-              <Button
-                className="h-8"
-                variant="outline"
-                size="icon"
-                onClick={toggleSidebar}
-              >
-                <MenuIcon size={20} />
-                <span className="sr-only">
-                  <Trans>Toggle navigation menu</Trans>
-                </span>
-              </Button>
-            ) : config.collapsible === 'offcanvas' ? (
-              <SidebarTrigger variant="outline" className="-ml-1 size-8" />
-            ) : null
+          {isMobile ? (
+            <Button
+              className="h-8"
+              variant="outline"
+              size="icon"
+              onClick={toggleSidebar}
+            >
+              <MenuIcon size={20} />
+              <span className="sr-only">
+                <Trans>Toggle navigation menu</Trans>
+              </span>
+            </Button>
           ) : null}
           <Breadcrumb className="hidden sm:block">
             <BreadcrumbList>
@@ -142,7 +139,7 @@ export function SiteHeader() {
             </BreadcrumbList>
           </Breadcrumb>
         </div>
-        <div className="flex flex-1 items-center justify-end space-x-4">
+        <div className="flex flex-1 items-center justify-end gap-2">
           <CredentialAttentionIndicator />
           <StalledOperationsIndicator />
           <InterruptedOutputsIndicator />

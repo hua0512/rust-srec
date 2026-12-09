@@ -25,7 +25,7 @@ export const SidebarToggle = React.memo(function SidebarToggle({
     >
       <Button
         onClick={() => setIsOpen()}
-        className="rounded-md w-8 h-8"
+        className="rounded-md w-8 h-8 bg-sidebar hover:bg-sidebar-accent text-sidebar-foreground border-sidebar-border"
         variant="outline"
         size="icon"
       >

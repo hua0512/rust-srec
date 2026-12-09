@@ -35,12 +35,12 @@ function AppSidebarBrand({
         onClick={onNavigate}
         className="flex items-center gap-4"
       >
-        <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shrink-0 shadow-lg shadow-primary/20">
-          <div className="w-6 h-6 bg-primary-foreground [mask-image:url(/stream-rec-white.svg)] [mask-size:contain] [mask-repeat:no-repeat] [mask-position:center]" />
+        <div className="w-10 h-10 bg-sidebar-primary rounded-lg border-solid [border-width:var(--control-border-width,0px)] [border-color:var(--control-border,transparent)] flex items-center justify-center shrink-0 [box-shadow:var(--control-shadow,0_10px_15px_-3px_color-mix(in_oklab,var(--sidebar-primary)_20%,transparent))]">
+          <div className="w-6 h-6 bg-sidebar-primary-foreground [mask-image:url(/stream-rec-white.svg)] [mask-size:contain] [mask-repeat:no-repeat] [mask-position:center]" />
         </div>
         <h1
           className={cn(
-            'font-bold text-xl tracking-tight whitespace-nowrap transition-opacity duration-(--sidebar-duration) ease-(--sidebar-ease)',
+            'font-bold text-xl tracking-tight text-sidebar-foreground whitespace-nowrap transition-opacity duration-(--sidebar-duration) ease-(--sidebar-ease)',
             !isOpen &&
               'opacity-0 duration-(--sidebar-fade-out) pointer-events-none',
           )}
@@ -77,20 +77,20 @@ function SettingsSidebarHeader({
         iconMotion="nudge-left"
         tooltipSide={tooltipSide}
         onNavigate={onNavigate}
-        className="mb-3 rounded-xl hover:bg-muted/60"
+        className="mb-3 rounded-lg hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
       />
       <div
         className={cn(
-          'flex items-center gap-3 pb-3 mb-1 border-b border-border/50 transition-[padding] duration-(--sidebar-duration) ease-(--sidebar-ease)',
+          'flex items-center gap-3 pb-3 mb-1 border-b border-sidebar-border transition-[padding] duration-(--sidebar-duration) ease-(--sidebar-ease)',
           isOpen ? 'px-3.5' : 'pl-[calc(var(--sidebar-rail)/2-1rem)] pr-0',
         )}
       >
-        <div className="h-8 w-8 rounded-lg bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
+        <div className="h-8 w-8 rounded-lg bg-sidebar-primary/15 border border-sidebar-primary/30 text-sidebar-primary flex items-center justify-center shrink-0">
           <Settings className="h-4 w-4" aria-hidden="true" />
         </div>
         <h2
           className={cn(
-            'text-sm font-semibold tracking-tight leading-none whitespace-nowrap transition-opacity duration-(--sidebar-duration) ease-(--sidebar-ease)',
+            'text-sm font-semibold tracking-tight text-sidebar-foreground leading-none whitespace-nowrap transition-opacity duration-(--sidebar-duration) ease-(--sidebar-ease)',
             !isOpen &&
               'opacity-0 duration-(--sidebar-fade-out) pointer-events-none',
           )}
@@ -171,7 +171,7 @@ export function AppSidebar({
           />
         )}
 
-        <div className="shrink-0 pt-2 border-t border-border/40">
+        <div className="shrink-0 pt-2 border-t border-sidebar-border">
           <UserMenu isOpen={isOpen} tooltipSide={tooltipSide} />
         </div>
       </div>

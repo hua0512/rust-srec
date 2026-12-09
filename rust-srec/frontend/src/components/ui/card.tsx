@@ -11,21 +11,23 @@ const CARD_GLOW_ACCENTS = {
 type CardGlowAccent = keyof typeof CARD_GLOW_ACCENTS;
 
 const cardSurfaceVariants = cva(
-  'text-card-foreground rounded-xl border transition-all duration-300',
+  'text-card-foreground rounded-xl border-solid transition-[border-color,box-shadow,transform] duration-300',
   {
     variants: {
       surface: {
         default:
-          'bg-card-surface border-card-border shadow-sm dark:shadow-2xl dark:shadow-black/5',
-        inset: 'bg-muted/20 border-muted/40 shadow-none',
-        solid: 'bg-card border-border shadow-sm',
-        unstyled: '',
+          'bg-card-surface border-card-border [border-width:var(--card-border-width,1px)] [box-shadow:var(--card-shadow)] [backdrop-filter:var(--card-backdrop,none)]',
+        inset:
+          'bg-muted/25 border-border/60 [border-width:var(--card-border-width,1px)] shadow-none',
+        solid:
+          'bg-card border-card-border [border-width:var(--card-border-width,1px)] [box-shadow:var(--card-shadow)]',
+        unstyled: 'border-0',
       },
       hover: {
         none: '',
-        lift: 'hover:shadow-md dark:hover:shadow-black/10',
+        lift: 'hover:[box-shadow:var(--card-hover-shadow,var(--card-shadow))]',
         interactive:
-          'cursor-pointer hover:shadow-lg hover:shadow-primary/5 hover:border-primary/40 dark:hover:shadow-black/10 active:scale-[0.98]',
+          'cursor-pointer hover:[box-shadow:var(--card-hover-shadow,var(--card-shadow))] hover:border-primary/50 active:scale-[0.985]',
       },
     },
     defaultVariants: {

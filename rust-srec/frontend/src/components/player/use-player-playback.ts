@@ -5,6 +5,7 @@ import { ManagedStreamSchema } from '@/api/schemas/system';
 import { isDesktopBuild } from '@/utils/desktop';
 import { BASE_URL } from '@/utils/env';
 import { streamProxyUrl, type StreamProxyTarget } from '@/lib/url';
+import { cssColorToHex } from '@/lib/theme-css';
 import { getDesktopAccessToken } from '@/utils/session';
 import { MpegtsPlaybackController } from './mpegts-playback';
 import { hlsPlaybackConfig, type PlaybackPreset } from './playback-presets';
@@ -27,6 +28,20 @@ type ArtplayerOptions = ConstructorParameters<
 >[0];
 type ArtplayerMediaType = NonNullable<ArtplayerOptions['type']>;
 type HlsInstance = InstanceType<(typeof import('hls.js'))['default']>;
+
+const FALLBACK_PLAYER_THEME = '#3b82f6';
+
+function resolvePlayerThemeColor(): string {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return FALLBACK_PLAYER_THEME;
+  }
+  const raw = window
+    .getComputedStyle(document.documentElement)
+    .getPropertyValue('--primary')
+    .trim();
+  if (!raw) return FALLBACK_PLAYER_THEME;
+  return cssColorToHex(raw) ?? raw;
+}
 
 interface PlaybackSource {
   url: string;
@@ -416,7 +431,7 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
           fullscreenWeb: true,
           isLive,
           miniProgressBar: !isLive,
-          theme: '#3b82f6',
+          theme: resolvePlayerThemeColor(),
           type: artplayerType,
         };
 

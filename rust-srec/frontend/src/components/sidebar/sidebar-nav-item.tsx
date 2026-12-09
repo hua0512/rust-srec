@@ -38,7 +38,7 @@ export const SidebarGroupHeader = React.memo(function SidebarGroupHeader({
     <div className={cn('grid grid-cols-1', isCompact ? 'pb-2' : 'pb-3')}>
       <p
         className={cn(
-          'col-start-1 row-start-1 w-(--sidebar-row) truncate text-xs font-semibold uppercase tracking-wider text-muted-foreground/60 transition-opacity ease-(--sidebar-ease)',
+          'col-start-1 row-start-1 w-(--sidebar-row) truncate text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/50 transition-opacity ease-(--sidebar-ease)',
           isCompact ? 'px-3.5' : 'px-4',
           isOpen
             ? 'duration-(--sidebar-duration) delay-(--sidebar-fade-delay)'
@@ -58,7 +58,7 @@ export const SidebarGroupHeader = React.memo(function SidebarGroupHeader({
               : 'duration-(--sidebar-fade-out) delay-(--sidebar-fade-delay)',
           )}
         >
-          <Ellipsis className="h-5 w-5 text-muted-foreground/40" />
+          <Ellipsis className="h-5 w-5 text-sidebar-foreground/40" />
         </TooltipTrigger>
         {!isOpen && (
           <TooltipContent side={tooltipSide}>
@@ -122,8 +122,8 @@ export const SidebarNavItem = React.memo(function SidebarNavItem({
                   : 'px-4'
                 : 'pl-[calc(var(--sidebar-rail)/2-0.5rem)] pr-0',
               isActive
-                ? 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary shadow-sm shadow-primary/5'
-                : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                ? '[background:var(--sidebar-active-bg)] [color:var(--sidebar-active-fg)] border-solid [border-width:var(--control-border-width,1px)] [border-color:var(--sidebar-active-border)] [box-shadow:var(--sidebar-active-shadow)] hover:[background:var(--sidebar-active-bg)] hover:[color:var(--sidebar-active-fg)]'
+                : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
               className,
             )}
             asChild
@@ -136,7 +136,7 @@ export const SidebarNavItem = React.memo(function SidebarNavItem({
               {isActive && (
                 <div
                   className={cn(
-                    'absolute left-0 top-1/2 -translate-y-1/2 w-1.5 bg-primary rounded-r-full',
+                    'absolute left-0 top-1/2 -translate-y-1/2 w-1.5 [background-color:var(--sidebar-active-indicator)] rounded-r-full',
                     isCompact ? 'h-5' : 'h-6',
                   )}
                 />

@@ -40,8 +40,8 @@ export function SettingsCardSkeleton({
         className,
       )}
     >
-      <div className="flex items-center gap-3.5 px-5 py-4 sm:px-6 border-b border-border/50">
-        <Skeleton className="h-10 w-10 rounded-xl shrink-0" />
+      <div className="flex items-center gap-3.5 px-5 py-4 sm:px-6 border-solid [border-bottom-width:var(--card-border-width,1px)] border-border/60">
+        <Skeleton className="h-10 w-10 rounded-lg shrink-0" />
         <div className="space-y-1.5">
           <Skeleton className="h-4 w-40" />
           <Skeleton className="h-3 w-56" />

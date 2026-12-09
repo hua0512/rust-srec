@@ -15,7 +15,7 @@ export function GraphViewport({
   return (
     <div
       className={cn(
-        'relative w-full h-full overflow-hidden bg-muted/30 backdrop-blur-2xl rounded-2xl border border-border/80 shadow-2xl group/graph',
+        'relative w-full h-full overflow-hidden bg-muted/30 [backdrop-filter:var(--card-backdrop,blur(12px))] rounded-2xl border-solid [border-width:var(--card-border-width,1px)] border-card-border [box-shadow:var(--card-shadow)] group/graph',
         className,
       )}
       style={style}
@@ -65,9 +65,9 @@ export function GlassNode({
   return (
     <div
       className={cn(
-        'group relative p-5 rounded-2xl border transition-[border-color,box-shadow] duration-500',
-        'bg-card backdrop-blur-3xl shadow-xl',
-        'border-border/60 hover:border-primary/40',
+        'group relative p-5 rounded-2xl border-solid [border-width:var(--card-border-width,1px)] transition-[border-color,box-shadow] duration-500',
+        'bg-card [backdrop-filter:var(--card-backdrop,none)] [box-shadow:var(--card-shadow)]',
+        'border-card-border hover:border-primary/40',
         glow,
         isClickable && 'cursor-pointer',
         className,

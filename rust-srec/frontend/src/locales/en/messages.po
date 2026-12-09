@@ -979,6 +979,16 @@ msgstr "Absolute path or 'ffmpeg' if in PATH"
 msgid "Absolute path or 'streamlink' in PATH"
 msgstr "Absolute path or 'streamlink' in PATH"
 
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:83
+msgctxt "theme-color-token"
+msgid "Accent"
+msgstr "Accent"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:84
+msgctxt "theme-color-token"
+msgid "Accent Foreground"
+msgstr "Accent Foreground"
+
 #: src/components/config/engines/forms/mesio-sections.tsx:510
 msgid "Accept Invalid Certificates"
 msgstr "Accept Invalid Certificates"
@@ -1084,7 +1094,6 @@ msgid "Accounts, in the order they are tried"
 msgstr "Accounts, in the order they are tried"
 
 #: src/components/pipeline/presets/editor/preset-meta-fields.tsx:96
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:522
 msgid "Action"
 msgstr "Action"
 
@@ -1099,7 +1108,7 @@ msgstr "Action is required"
 #: src/components/config/backup/restore-shared.tsx:195
 #: src/components/config/backup/restore-shared.tsx:200
 #: src/components/config/backup/restore-shared.tsx:205
-#: src/components/layout/site-header.tsx:81
+#: src/components/layout/site-header.tsx:79
 #: src/components/pipeline/workflows/step-library.tsx:752
 #: src/components/proxies/proxy-references.tsx:164
 #: src/lib/menu-list.ts:88
@@ -1122,6 +1131,7 @@ msgstr "Activate license"
 #: src/components/config/appearance/language-settings-card.tsx:116
 #: src/components/config/desktop/backend-security-card.tsx:121
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:245
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:501
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:274
 msgid "Active"
 msgstr "Active"
@@ -1440,18 +1450,14 @@ msgstr "Address copied"
 msgid "Address to check"
 msgstr "Address to check"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:346
-msgid "Adjust sidebar style and behavior."
-msgstr "Adjust sidebar style and behavior."
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:308
-msgid "Adjust the roundness of UI elements."
-msgstr "Adjust the roundness of UI elements."
-
 #: src/components/config/engines/forms/setting-sections.tsx:553
 #: src/components/streamers/streamer-editor.tsx:182
 msgid "Advanced"
 msgstr "Advanced"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:495
+msgid "Advanced · Import Custom CSS"
+msgstr "Advanced · Import Custom CSS"
 
 #: src/components/streamers/streamer-editor.tsx:186
 msgid "Advanced Configuration"
@@ -1561,6 +1567,10 @@ msgstr "All"
 msgctxt "day-of-week preset"
 msgid "All"
 msgstr "All"
+
+#: src/components/sidebar/mode-toggle.tsx:223
+msgid "All {totalThemes} themes & colors"
+msgstr "All {totalThemes} themes & colors"
 
 #: src/components/logging/module-log-levels-card.tsx:686
 msgid "All built-in modules are added. Type a crate or module path to add a custom target."
@@ -1755,7 +1765,7 @@ msgstr "API key created"
 msgid "API key revoked"
 msgstr "API key revoked"
 
-#: src/components/layout/site-header.tsx:70
+#: src/components/layout/site-header.tsx:68
 #: src/components/sidebar/settings-menu.tsx:103
 #: src/components/sidebar/user-menu.tsx:123
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:146
@@ -1790,11 +1800,11 @@ msgstr "App Token"
 msgid "App uses anonymous playback. Web is retained for compatibility. Audio only always uses Web."
 msgstr "App uses anonymous playback. Web is retained for compatibility. Audio only always uses Web."
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:115
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:538
 msgid "Appearance"
 msgstr "Appearance"
 
-#: src/components/layout/site-header.tsx:76
+#: src/components/layout/site-header.tsx:74
 #: src/components/sidebar/settings-menu.tsx:135
 msgid "Appearance & Language"
 msgstr "Appearance & Language"
@@ -1885,6 +1895,11 @@ msgstr "Archive to Cloud"
 #: src/components/notifications/forms/telegram-preview.tsx:178
 msgid "Archived"
 msgstr "Archived"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:77
+msgctxt "theme-tagline"
+msgid "Arctic · Polar night"
+msgstr "Arctic · Polar night"
 
 #. placeholder {0}: template.name
 #: src/components/config/templates/template-card.tsx:274
@@ -2131,7 +2146,7 @@ msgstr "Auto (Best)"
 msgid "auto aspect"
 msgstr "auto aspect"
 
-#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:583
+#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:586
 msgid "Auto Layout"
 msgstr "Auto Layout"
 
@@ -2318,7 +2333,7 @@ msgstr "Backend & Security"
 msgid "Backend mode"
 msgstr "Backend mode"
 
-#: src/components/sidebar/footer.tsx:38
+#: src/components/sidebar/footer.tsx:41
 msgid "Backend: {backendLabel}"
 msgstr "Backend: {backendLabel}"
 
@@ -2330,7 +2345,7 @@ msgstr "Background"
 msgid "Backoff Multiplier"
 msgstr "Backoff Multiplier"
 
-#: src/components/layout/site-header.tsx:66
+#: src/components/layout/site-header.tsx:64
 msgid "Backup"
 msgstr "Backup"
 
@@ -2396,6 +2411,11 @@ msgid "BaiduPCS-Go Executable (Optional)"
 msgstr "BaiduPCS-Go Executable (Optional)"
 
 #: src/components/player/player-card.tsx:332
+msgid "Balanced"
+msgstr "Balanced"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:67
+msgctxt "corner-radius"
 msgid "Balanced"
 msgstr "Balanced"
 
@@ -2603,6 +2623,11 @@ msgstr "Blu-ray (400)"
 msgid "Blu-ray Dolby (401)"
 msgstr "Blu-ray Dolby (401)"
 
+#: src/components/layout/themes/theme-preset-picker.tsx:25
+msgctxt "theme-tagline"
+msgid "Bold ink · Hard shadow"
+msgstr "Bold ink · Hard shadow"
+
 #: src/components/pipeline/presets/default-presets-i18n.ts:114
 msgid "Bold outlined danmaku matching Bilibili's web player (SimHei 38px, 80% opacity, 75% screen, no overlap, deduplicate repeats)."
 msgstr "Bold outlined danmaku matching Bilibili's web player (SimHei 38px, 80% opacity, 75% screen, no overlap, deduplicate repeats)."
@@ -2614,10 +2639,6 @@ msgstr "Bold SimHei with 1px dark outline, 80% opacity, 75% upper screen, no ove
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:760
 msgid "Bold Text"
 msgstr "Bold Text"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:305
-msgid "Border Radius"
-msgstr "Border Radius"
 
 #: src/components/notifications/forms/discord-form.tsx:58
 msgid "Bot Name"
@@ -2651,9 +2672,9 @@ msgstr "Bottom Fixed"
 msgid "Branching flow"
 msgstr "Branching flow"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:278
-msgid "Brand Colors"
-msgstr "Brand Colors"
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:416
+msgid "Brand & Surface Colors"
+msgstr "Brand & Surface Colors"
 
 #: src/components/ui/breadcrumb.tsx:15
 msgid "Breadcrumb"
@@ -2808,7 +2829,7 @@ msgstr "C:path1.flv,C:path2.flv"
 #: src/components/downloads/quick-download-bar.tsx:582
 #: src/components/downloads/retry-download-dialog.tsx:378
 #: src/components/filters/FilterDialog.tsx:285
-#: src/components/layout/themes/import-modal.tsx:107
+#: src/components/layout/themes/import-modal.tsx:127
 #: src/components/logging/module-log-levels-card.tsx:1486
 #: src/components/notifications/channel-card.tsx:178
 #: src/components/notifications/channel-form.tsx:519
@@ -2954,7 +2975,7 @@ msgstr "CDN"
 msgid "Change"
 msgstr "Change"
 
-#: src/components/layout/site-header.tsx:58
+#: src/components/layout/site-header.tsx:56
 #: src/components/sidebar/user-menu.tsx:129
 #: src/routes/_authed/change-password.lazy.tsx:163
 #: src/routes/_authed/change-password.lazy.tsx:279
@@ -3282,6 +3303,20 @@ msgstr "Chunk Size (KB)"
 msgid "Chunk Timeout (s)"
 msgstr "Chunk Timeout (s)"
 
+#: src/components/layout/themes/theme-preset-picker.tsx:400
+msgid "Classic Colors"
+msgstr "Classic Colors"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:21
+msgctxt "theme-tagline"
+msgid "Claude · Editorial"
+msgstr "Claude · Editorial"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:29
+msgctxt "theme-tagline"
+msgid "Clay · Pastel plush"
+msgstr "Clay · Pastel plush"
+
 #: src/components/pipeline/preset-summary.ts:47
 msgctxt "step intent"
 msgid "Clean up"
@@ -3294,10 +3329,15 @@ msgstr "Cleanup"
 #: src/components/logging/log-viewer.tsx:351
 #: src/components/notifications/desktop-channel-dialog.tsx:177
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:263
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:267
+#: src/components/sidebar/mode-toggle.tsx:208
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:220
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:460
 msgid "Clear"
 msgstr "Clear"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:447
+msgid "Clear all overrides"
+msgstr "Clear all overrides"
 
 #: src/components/logging/log-file-browser.tsx:212
 msgid "Clear date range"
@@ -3312,6 +3352,10 @@ msgstr "Clear date range"
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:453
 msgid "Clear filters"
 msgstr "Clear filters"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:445
+msgid "Clear overrides"
+msgstr "Clear overrides"
 
 #: src/components/downloads/retry-download-dialog.tsx:315
 msgid "Clear saved headers"
@@ -3493,13 +3537,13 @@ msgstr "Collapse advanced"
 msgid "Collapse sidebar"
 msgstr "Collapse sidebar"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:388
-msgid "Collapsible"
-msgstr "Collapsible"
-
 #: src/components/config/shared/danmu-statistics-card.tsx:186
 msgid "Collect statistics"
 msgstr "Collect statistics"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:333
+msgid "Color & Corner Overrides"
+msgstr "Color & Corner Overrides"
 
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:317
 msgctxt "danmaku block mode"
@@ -4114,6 +4158,10 @@ msgstr "Copy URL"
 msgid "Core domain models & utilities"
 msgstr "Core domain models & utilities"
 
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:370
+msgid "Corner Radius"
+msgstr "Corner Radius"
+
 #: src/components/config/engines/engines-panel.tsx:205
 msgid "Could not check whether this tool is installed."
 msgstr "Could not check whether this tool is installed."
@@ -4227,7 +4275,7 @@ msgid "CQ (Constant Quality)"
 msgstr "CQ (Constant Quality)"
 
 #: src/components/config/templates/template-editor.tsx:248
-#: src/components/layout/site-header.tsx:86
+#: src/components/layout/site-header.tsx:84
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:521
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:142
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:404
@@ -4532,6 +4580,10 @@ msgstr "Custom Config"
 msgid "Custom config dir"
 msgstr "Custom config dir"
 
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:122
+msgid "Custom CSS"
+msgstr "Custom CSS"
+
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:331
 msgid "Custom drive ID"
 msgstr "Custom drive ID"
@@ -4586,13 +4638,17 @@ msgstr "Custom headers: {0}"
 msgid "Custom here"
 msgstr "Custom here"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:256
-msgid "Custom imported theme is active."
-msgstr "Custom imported theme is active."
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:211
+msgid "Custom imported CSS theme is active."
+msgstr "Custom imported CSS theme is active."
 
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:90
 msgid "Custom output file template (supports {STREAMER_TOKEN}, {TITLE_TOKEN}, %Y%m%d). Defaults to *_merged next to the first part."
 msgstr "Custom output file template (supports {STREAMER_TOKEN}, {TITLE_TOKEN}, %Y%m%d). Defaults to *_merged next to the first part."
+
+#: src/components/sidebar/mode-toggle.tsx:200
+msgid "Custom overrides active ({customizationCount})"
+msgstr "Custom overrides active ({customizationCount})"
 
 #: src/components/pipeline/presets/processors/ass-burnin-config-form.tsx:119
 msgid "Custom passthrough"
@@ -4630,10 +4686,6 @@ msgstr "Customising “{stageLabel}” here"
 #: src/components/config/templates/tabs/engine-overrides-tab.tsx:83
 msgid "Customize specific engine settings for this template."
 msgstr "Customize specific engine settings for this template."
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:117
-msgid "Customize theme mode, color preset, brand accents, and corner radius."
-msgstr "Customize theme mode, color preset, brand accents, and corner radius."
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:534
 msgid "Cutoff"
@@ -4740,7 +4792,9 @@ msgstr "Danmu/min"
 msgid "Danmus"
 msgstr "Danmus"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:154
+#: src/components/sidebar/mode-toggle.tsx:56
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:60
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:423
 msgid "Dark"
 msgstr "Dark"
 
@@ -4749,7 +4803,7 @@ msgctxt "danmaku preview scene"
 msgid "Dark"
 msgstr "Dark"
 
-#: src/components/layout/site-header.tsx:52
+#: src/components/layout/site-header.tsx:50
 #: src/lib/menu-list.ts:48
 msgid "Dashboard"
 msgstr "Dashboard"
@@ -4781,6 +4835,11 @@ msgstr "Date placeholder anchor"
 #: src/components/logging/log-file-browser.tsx:249
 msgid "Date range:"
 msgstr "Date range:"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:65
+msgctxt "theme-tagline"
+msgid "Dawn & Soho moon"
+msgstr "Dawn & Soho moon"
 
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:73
 msgid "Day (01-31)"
@@ -4822,7 +4881,6 @@ msgstr "default"
 #: src/components/pipeline/presets/processors/video-encoding.ts:96
 #: src/components/pipeline/presets/processors/video-encoding.ts:105
 #: src/components/player/stream-info-card.tsx:47
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:372
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:529
 msgid "Default"
 msgstr "Default"
@@ -5286,7 +5344,7 @@ msgstr "Description is managed by the system"
 msgid "Deselect All"
 msgstr "Deselect All"
 
-#: src/components/layout/site-header.tsx:73
+#: src/components/layout/site-header.tsx:71
 #: src/components/sidebar/settings-menu.tsx:142
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:191
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:520
@@ -5423,6 +5481,10 @@ msgstr "Detects each segment video's orientation and aspect ratio while aligning
 #: src/components/streamers/config/streamer-identity-fields.tsx:214
 msgid "Determined from the URL. Platform settings apply automatically."
 msgstr "Determined from the URL. Platform settings apply automatically."
+
+#: src/components/layout/themes/theme-preset-picker.tsx:395
+msgid "Developer Palettes"
+msgstr "Developer Palettes"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:271
 msgid "Device ID source"
@@ -5772,7 +5834,7 @@ msgstr "Downloads"
 msgid "Drag actions to reorder or move them between stages."
 msgstr "Drag actions to reorder or move them between stages."
 
-#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:593
+#: src/components/pipeline/workflows/flow-editor/workflow-flow-editor.tsx:596
 msgid "Drag from edge to link steps"
 msgstr "Drag from edge to link steps"
 
@@ -6043,7 +6105,7 @@ msgstr "Earlier steps pass no files on, so it receives nothing to work on."
 #: src/components/config/templates/template-card.tsx:150
 #: src/components/credentials/account-row.tsx:232
 #: src/components/credentials/account-row.tsx:290
-#: src/components/layout/site-header.tsx:87
+#: src/components/layout/site-header.tsx:85
 #: src/components/logging/module-log-levels-card.tsx:1556
 #: src/components/notifications/channel-card.tsx:145
 #: src/components/pipeline/presets/preset-card.tsx:106
@@ -6284,7 +6346,7 @@ msgstr "Engine, Output & Workflow"
 #: src/components/config/backup/restore-shared.tsx:167
 #: src/components/config/engines/engines-panel.tsx:358
 #: src/components/config/templates/template-editor.tsx:293
-#: src/components/layout/site-header.tsx:67
+#: src/components/layout/site-header.tsx:65
 #: src/components/sidebar/settings-menu.tsx:85
 msgid "Engines"
 msgstr "Engines"
@@ -6450,6 +6512,11 @@ msgctxt "log-level-hint"
 msgid "Errors only"
 msgstr "Errors only"
 
+#: src/components/layout/themes/theme-preset-picker.tsx:41
+msgctxt "theme-tagline"
+msgid "Espresso · Caramel"
+msgstr "Espresso · Caramel"
+
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:303
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:310
 msgid "Event Type"
@@ -6459,7 +6526,7 @@ msgstr "Event Type"
 msgid "Event Types"
 msgstr "Event Types"
 
-#: src/components/layout/site-header.tsx:63
+#: src/components/layout/site-header.tsx:61
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:188
 msgid "Events"
 msgstr "Events"
@@ -6553,7 +6620,7 @@ msgstr "Execution Settings"
 msgid "Execution time (default)"
 msgstr "Execution time (default)"
 
-#: src/components/layout/site-header.tsx:78
+#: src/components/layout/site-header.tsx:76
 msgid "Executions"
 msgstr "Executions"
 
@@ -7157,6 +7224,10 @@ msgstr "Failed to revoke API key"
 msgid "Failed to save backend settings and restart"
 msgstr "Failed to save backend settings and restart"
 
+#: src/components/layout/themes/import-modal.tsx:60
+msgid "Failed to save imported theme. Check browser storage."
+msgstr "Failed to save imported theme. Check browser storage."
+
 #. placeholder {0}: error.message
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:61
 msgid "Failed to save preset: {0}"
@@ -7386,6 +7457,10 @@ msgstr "Fatal Error"
 msgid "Fatal:"
 msgstr "Fatal:"
 
+#: src/components/layout/themes/theme-preset-picker.tsx:390
+msgid "Featured Styles"
+msgstr "Featured Styles"
+
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:646
 msgid "FFmpeg Audio Filter (-af)"
 msgstr "FFmpeg Audio Filter (-af)"
@@ -7560,9 +7635,9 @@ msgstr "Finalizing recordings before exit…"
 msgid "Finalizing..."
 msgstr "Finalizing..."
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:281
-msgid "Fine tune brand and surface colors."
-msgstr "Fine tune brand and surface colors."
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:344
+msgid "Fine-tune accent tokens or override the active theme's corner radius."
+msgstr "Fine-tune accent tokens or override the active theme's corner radius."
 
 #: src/components/streamers/card/lossless-cut-action.tsx:123
 msgid "Finish this file and continue recording at the next safe boundary."
@@ -7641,10 +7716,6 @@ msgstr "Fixed resolution"
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:848
 msgid "Fixed resolution (from custom width/height)"
 msgstr "Fixed resolution (from custom width/height)"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:374
-msgid "Floating"
-msgstr "Floating"
 
 #: src/components/pipeline/workflows/step-config-dialog.tsx:469
 msgid "Flow & Dependencies"
@@ -7983,7 +8054,7 @@ msgid "Gift items"
 msgstr "Gift items"
 
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:120
-#: src/components/layout/site-header.tsx:77
+#: src/components/layout/site-header.tsx:75
 #: src/components/pipeline/review/review-entry-card.tsx:91
 #: src/components/pipeline/step-in-use-dialog.tsx:110
 #: src/components/proxies/proxy-references.tsx:82
@@ -8060,6 +8131,11 @@ msgstr "Go to page {pageNumber}"
 msgid "Go to previous page"
 msgstr "Go to previous page"
 
+#: src/components/layout/themes/theme-preset-picker.tsx:81
+msgctxt "theme-tagline"
+msgid "Gothic · Vivid violet"
+msgstr "Gothic · Vivid violet"
+
 #: src/components/notifications/forms/gotify-form.tsx:63
 msgid "Gotify application token"
 msgstr "Gotify application token"
@@ -8134,6 +8210,11 @@ msgstr "Graceful Stop Timeout"
 #: src/components/pipeline/workflows/workflow-structure-panel.tsx:189
 msgid "Graph"
 msgstr "Graph"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:33
+msgctxt "theme-tagline"
+msgid "Graphite · Emerald"
+msgstr "Graphite · Emerald"
 
 #: src/components/pipeline/presets/processors/danmaku-live-preview.tsx:680
 msgctxt "danmaku preview scene"
@@ -8232,7 +8313,7 @@ msgstr "Headers ({0})"
 msgid "Headers & Proxy"
 msgstr "Headers & Proxy"
 
-#: src/components/layout/site-header.tsx:84
+#: src/components/layout/site-header.tsx:82
 msgid "Health"
 msgstr "Health"
 
@@ -8384,7 +8465,7 @@ msgid "HLS stream fixing pipeline"
 msgstr "HLS stream fixing pipeline"
 
 #: src/components/default-catch-boundary.tsx:81
-#: src/components/layout/site-header.tsx:116
+#: src/components/layout/site-header.tsx:113
 msgid "Home"
 msgstr "Home"
 
@@ -8548,10 +8629,6 @@ msgstr "Huya Batch Detection"
 msgid "I have saved this recovery key in a safe place and understand it will not be shown again."
 msgstr "I have saved this recovery key in a safe place and understand it will not be shown again."
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:396
-msgid "Icon"
-msgstr "Icon"
-
 #: src/components/pipeline/presets/editor/preset-meta-fields.tsx:139
 msgid "ID"
 msgstr "ID"
@@ -8619,17 +8696,13 @@ msgstr "image"
 msgid "Immersive Mode"
 msgstr "Immersive Mode"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:215
-msgid "Import"
-msgstr "Import"
-
 #: src/components/config/global/backup-restore-card.tsx:306
 #: src/components/config/global/backup-restore-card.tsx:363
 msgid "Import Configuration"
 msgstr "Import Configuration"
 
-#: src/components/layout/themes/import-modal.tsx:68
-#: src/components/layout/themes/import-modal.tsx:83
+#: src/components/layout/themes/import-modal.tsx:75
+#: src/components/layout/themes/import-modal.tsx:90
 msgid "Import Custom CSS"
 msgstr "Import Custom CSS"
 
@@ -8641,7 +8714,7 @@ msgstr "Import Strategy"
 msgid "Import Successful"
 msgstr "Import Successful"
 
-#: src/components/layout/themes/import-modal.tsx:114
+#: src/components/layout/themes/import-modal.tsx:134
 msgid "Import Theme"
 msgstr "Import Theme"
 
@@ -8774,10 +8847,6 @@ msgstr "inline"
 msgid "Inline: {stepName}"
 msgstr "Inline: {stepName}"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:539
-msgid "Input"
-msgstr "Input"
-
 #: src/components/config/engines/forms/ffmpeg-form.tsx:47
 msgid "Input Arguments"
 msgstr "Input Arguments"
@@ -8793,10 +8862,6 @@ msgstr "Input Path"
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:304
 msgid "Input Paths (comma separated)"
 msgstr "Input Paths (comma separated)"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:376
-msgid "Inset"
-msgstr "Inset"
 
 #: src/components/streamers/card/use-streamer-status.tsx:450
 #: src/components/streamers/card/use-streamer-status.tsx:459
@@ -8951,7 +9016,7 @@ msgstr "Job retry initiated"
 msgid "Job Timeouts"
 msgstr "Job Timeouts"
 
-#: src/components/layout/site-header.tsx:79
+#: src/components/layout/site-header.tsx:77
 #: src/lib/menu-list.ts:98
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:410
 msgid "Jobs"
@@ -9125,7 +9190,7 @@ msgid "Label"
 msgstr "Label"
 
 #: src/components/config/appearance/language-settings-card.tsx:68
-#: src/components/layout/site-header.tsx:72
+#: src/components/layout/site-header.tsx:70
 msgid "Language"
 msgstr "Language"
 
@@ -9200,6 +9265,11 @@ msgstr "Latency"
 msgctxt "cloud-backup"
 msgid "Latest"
 msgstr "Latest"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:57
+msgctxt "theme-tagline"
+msgid "Latte & Mocha"
+msgstr "Latte & Mocha"
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:578
 msgid "Launch at login"
@@ -9280,10 +9350,6 @@ msgstr "Leave recordings in their original format (FLV / TS)"
 msgid "Leave this off to only remove the records and keep the files where they are."
 msgstr "Leave this off to only remove the records and keep the files where they are."
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:441
-msgid "Left"
-msgstr "Left"
-
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:333
 msgctxt "danmaku block mode"
 msgid "Left-to-right"
@@ -9307,7 +9373,7 @@ msgstr "level {level}"
 
 #: src/components/config/license/license-panel.tsx:314
 #: src/components/config/license/license-panel.tsx:471
-#: src/components/layout/site-header.tsx:68
+#: src/components/layout/site-header.tsx:66
 #: src/components/sidebar/settings-menu.tsx:120
 msgid "License"
 msgstr "License"
@@ -9337,7 +9403,9 @@ msgstr "License token loaded from file"
 msgid "License updated"
 msgstr "License updated"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:152
+#: src/components/sidebar/mode-toggle.tsx:55
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:59
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:425
 msgid "Light"
 msgstr "Light"
 
@@ -9465,10 +9533,6 @@ msgstr "Live polling notifications enabled"
 #: src/components/notifications/forms/telegram-preview.tsx:124
 msgid "Live preview"
 msgstr "Live preview"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:471
-msgid "Live Preview"
-msgstr "Live Preview"
 
 #: src/components/notifications/forms/telegram-form.tsx:264
 msgid "Live session card"
@@ -9643,7 +9707,7 @@ msgstr "Logged out of Aliyun Drive"
 msgid "Logged out of Baidu Netdisk"
 msgstr "Logged out of Baidu Netdisk"
 
-#: src/components/layout/site-header.tsx:71
+#: src/components/layout/site-header.tsx:69
 #: src/components/sidebar/settings-menu.tsx:108
 msgid "Logging"
 msgstr "Logging"
@@ -9668,7 +9732,7 @@ msgstr "Login failed"
 msgid "Login invalid"
 msgstr "Login invalid"
 
-#: src/components/layout/site-header.tsx:57
+#: src/components/layout/site-header.tsx:55
 msgid "Logs"
 msgstr "Logs"
 
@@ -9699,6 +9763,11 @@ msgstr "Lossless cutting will not be used"
 #: src/components/sessions/recordings-tab.tsx:350
 msgid "Lossless Split"
 msgstr "Lossless Split"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:73
+msgctxt "theme-tagline"
+msgid "Lotus & Great Wave"
+msgstr "Lotus & Great Wave"
 
 #: src/components/player/player-card.tsx:331
 #: src/components/streamers/config/streamer-recording-fields.tsx:113
@@ -9838,6 +9907,11 @@ msgstr "Match video aspect ratio (1080p baseline)"
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:863
 msgid "Match video pixel resolution"
 msgstr "Match video pixel resolution"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:85
+msgctxt "theme-tagline"
+msgid "Matcha · Pine calm"
+msgstr "Matcha · Pine calm"
 
 #: src/components/config/backup/cloud-backup-setup.tsx:439
 msgid "Matches"
@@ -10404,6 +10478,16 @@ msgstr "Must be greater than {count}"
 msgid "Must be less than {count}"
 msgstr "Must be less than {count}"
 
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:88
+msgctxt "theme-color-token"
+msgid "Muted"
+msgstr "Muted"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:89
+msgctxt "theme-color-token"
+msgid "Muted Foreground"
+msgstr "Muted Foreground"
+
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:221
 msgid "My Archiving Workflow"
 msgstr "My Archiving Workflow"
@@ -10544,7 +10628,7 @@ msgstr "Never backed up"
 msgid "Never silent (always alert)"
 msgstr "Never silent (always alert)"
 
-#: src/components/layout/site-header.tsx:85
+#: src/components/layout/site-header.tsx:83
 msgid "New"
 msgstr "New"
 
@@ -11061,6 +11145,10 @@ msgstr "No title changes or lifecycle events were recorded for this session."
 msgid "No uploads or copies"
 msgstr "No uploads or copies"
 
+#: src/components/layout/themes/import-modal.tsx:47
+msgid "No valid CSS variables found. Include a :root or .dark block with --variable: value declarations."
+msgstr "No valid CSS variables found. Include a :root or .dark block with --variable: value declarations."
+
 #: src/components/sessions/danmu-stats-panel.tsx:607
 msgid "No word data"
 msgstr "No word data"
@@ -11089,7 +11177,6 @@ msgstr "Nobody chatted during this part, so there was nothing to turn into subti
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:54
 #: src/components/pipeline/presets/processors/merge-config-form.tsx:55
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:171
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:397
 msgid "None"
 msgstr "None"
 
@@ -11127,6 +11214,11 @@ msgstr "none detected"
 #: src/components/credentials/account-selection-section.tsx:95
 msgid "None of the selected accounts could sign in within the attempt limit. Check their status or log in again to one of them."
 msgstr "None of the selected accounts could sign in within the attempt limit. Check their status or log in again to one of them."
+
+#: src/components/layout/themes/theme-preset-picker.tsx:17
+msgctxt "theme-tagline"
+msgid "Nordic · Frosted glass"
+msgstr "Nordic · Frosted glass"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:110
 #: src/components/streamers/streamer-batch-action-bar.tsx:174
@@ -11314,7 +11406,7 @@ msgstr "Notification Retention"
 msgid "Notification Service"
 msgstr "Notification Service"
 
-#: src/components/layout/site-header.tsx:62
+#: src/components/layout/site-header.tsx:60
 #: src/lib/menu-list.ts:132
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:92
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:178
@@ -11403,10 +11495,6 @@ msgctxt "inherited flag"
 msgid "Off"
 msgstr "Off"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:394
-msgid "Off Canvas"
-msgstr "Off Canvas"
-
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:142
 msgid "Off polls these streamers even while BIGO live notifications are on in the Bigo platform settings."
 msgstr "Off polls these streamers even while BIGO live notifications are on in the Bigo platform settings."
@@ -11479,9 +11567,10 @@ msgstr "Offline signals needed to confirm offline. A recording that ends cleanly
 msgid "Offset Consistency Check"
 msgstr "Offset Consistency Check"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:512
-msgid "OK"
-msgstr "OK"
+#: src/components/layout/themes/theme-preset-picker.tsx:16
+msgctxt "theme-tagline"
+msgid "OLED · Sharp 1px"
+msgstr "OLED · Sharp 1px"
 
 #: src/components/config/engines/forms/setting-fields.tsx:126
 #: src/components/config/engines/forms/setting-fields.tsx:661
@@ -11827,7 +11916,7 @@ msgstr "Output retention (days)"
 msgid "Output Settings"
 msgstr "Output Settings"
 
-#: src/components/layout/site-header.tsx:80
+#: src/components/layout/site-header.tsx:78
 #: src/components/sessions/overview-tab.tsx:162
 #: src/lib/menu-list.ts:103
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:439
@@ -11865,6 +11954,10 @@ msgstr "Override here"
 #: src/components/config/shared/monitoring-check-card.tsx:61
 msgid "Override how often streams are checked and how offline states are confirmed."
 msgstr "Override how often streams are checked and how offline states are confirmed."
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:430
+msgid "Override individual CSS color tokens for the active mode without affecting the opposite mode."
+msgstr "Override individual CSS color tokens for the active mode without affecting the opposite mode."
 
 #: src/components/config/shared/output-settings-card.tsx:86
 msgid "Override output folder."
@@ -12134,7 +12227,11 @@ msgstr "Paste an FLV or HLS (M3U8) URL to start a direct download."
 msgid "Paste cookies"
 msgstr "Paste cookies"
 
-#: src/components/layout/themes/import-modal.tsx:71
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:506
+msgid "Paste shadcn/ui or tweakcn CSS variables for light and dark modes."
+msgstr "Paste shadcn/ui or tweakcn CSS variables for light and dark modes."
+
+#: src/components/layout/themes/import-modal.tsx:78
 msgid "Paste your CSS theme below. Include both <0>:root</0> (light mode) and <1>.dark</1> (dark mode) sections with CSS variables like <2>--primary</2>, <3>--background</3>, etc. The theme will automatically switch between light and dark modes."
 msgstr "Paste your CSS theme below. Include both <0>:root</0> (light mode) and <1>.dark</1> (dark mode) sections with CSS variables like <2>--primary</2>, <3>--background</3>, etc. The theme will automatically switch between light and dark modes."
 
@@ -12249,9 +12346,14 @@ msgstr "Permanently deletes tracked output files from disk. Files still in use a
 msgid "Permission required"
 msgstr "Permission required"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:201
-msgid "Pick a preset theme or import a custom one."
-msgstr "Pick a preset theme or import a custom one."
+#: src/components/layout/themes/theme-preset-picker.tsx:49
+msgctxt "theme-tagline"
+msgid "Phosphor · Monospace"
+msgstr "Phosphor · Monospace"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:540
+msgid "Pick a theme style, switch light or dark mode, or tune accent colors."
+msgstr "Pick a theme style, switch light or dark mode, or tune accent colors."
 
 #: src/components/config/shared/pipeline-recipe-bar.tsx:177
 msgid "Pick an outcome to fill the right stages automatically, or open the wizard for custom choices."
@@ -12262,7 +12364,7 @@ msgid "Pick one or more ready-made recipes, or answer a few quick questions to b
 msgstr "Pick one or more ready-made recipes, or answer a few quick questions to build a tailored plan."
 
 #: src/components/config/shared-config-editor.tsx:376
-#: src/components/layout/site-header.tsx:61
+#: src/components/layout/site-header.tsx:59
 #: src/lib/menu-list.ts:78
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:91
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1408
@@ -12436,7 +12538,7 @@ msgstr "Platform URL extractors"
 
 #: src/components/config/backup/restore-shared.tsx:173
 #: src/components/config/templates/template-editor.tsx:304
-#: src/components/layout/site-header.tsx:74
+#: src/components/layout/site-header.tsx:72
 #: src/components/pipeline/step-in-use-dialog.tsx:111
 #: src/components/proxies/proxy-references.tsx:91
 #: src/components/sidebar/settings-menu.tsx:75
@@ -12481,7 +12583,7 @@ msgstr "Playback Error"
 msgid "Playback stalled while seeking. Retry to reload the video."
 msgstr "Playback stalled while seeking. Retry to reload the video."
 
-#: src/components/layout/site-header.tsx:64
+#: src/components/layout/site-header.tsx:62
 #: src/lib/menu-list.ts:110
 msgid "Player"
 msgstr "Player"
@@ -12546,9 +12648,19 @@ msgstr "Please try again."
 msgid "Please wait while we resolve the stream URL."
 msgstr "Please wait while we resolve the stream URL."
 
+#: src/components/layout/themes/theme-preset-picker.tsx:45
+msgctxt "theme-tagline"
+msgid "Plum · Blossom glow"
+msgstr "Plum · Blossom glow"
+
 #: src/components/pipeline/pipeline-outcome-bar.tsx:176
 msgid "Plus custom command output"
 msgstr "Plus custom command output"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:69
+msgctxt "corner-radius"
+msgid "Plush"
+msgstr "Plush"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:144
 msgid "Podcast Extraction"
@@ -12571,10 +12683,6 @@ msgstr "pool default"
 #: src/components/notifications/forms/email-form.tsx:63
 msgid "Port"
 msgstr "Port"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:437
-msgid "Position"
-msgstr "Position"
 
 #: src/components/config/global/pipeline-config-card.tsx:23
 #: src/routes/_authed/_dashboard/config/global.lazy.tsx:106
@@ -12613,7 +12721,7 @@ msgstr "Post-processing when the stream ends is not available here."
 msgid "Post-processing Workflow (Optional)"
 msgstr "Post-processing Workflow (Optional)"
 
-#: src/components/sidebar/footer.tsx:26
+#: src/components/sidebar/footer.tsx:29
 msgid "Powered by <0>Rust-srec</0>."
 msgstr "Powered by <0>Rust-srec</0>."
 
@@ -12790,17 +12898,19 @@ msgstr "Previous step's outputs"
 msgid "Previous Title"
 msgstr "Previous Title"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:516
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:73
+msgctxt "theme-color-token"
 msgid "Primary"
 msgstr "Primary"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:549
-msgid "Primary Action"
-msgstr "Primary Action"
 
 #: src/components/credentials/credential-selection-editor.tsx:254
 msgid "Primary and backups"
 msgstr "Primary and backups"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:74
+msgctxt "theme-color-token"
+msgid "Primary Foreground"
+msgstr "Primary Foreground"
 
 #: src/components/filters/forms/TimeBasedFilterForm.tsx:44
 msgid "Prime Time"
@@ -12945,7 +13055,7 @@ msgstr "Protection Settings"
 msgid "Protocol Settings"
 msgstr "Protocol Settings"
 
-#: src/components/layout/site-header.tsx:69
+#: src/components/layout/site-header.tsx:67
 #: src/components/proxies/proxies-panel.tsx:241
 #: src/components/sidebar/settings-menu.tsx:98
 msgid "Proxies"
@@ -13053,6 +13163,10 @@ msgstr "Queued Refresh Threshold"
 msgid "Quick Share"
 msgstr "Quick Share"
 
+#: src/components/sidebar/mode-toggle.tsx:141
+msgid "Quick Themes"
+msgstr "Quick Themes"
+
 #: src/components/config/shared/pipeline-recipe-bar.tsx:174
 msgid "Quick-start recipes"
 msgstr "Quick-start recipes"
@@ -13065,10 +13179,6 @@ msgstr "Quiet"
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:198
 msgid "RAM utilization"
 msgstr "RAM utilization"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:232
-msgid "Random"
-msgstr "Random"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:235
 msgid "Random model"
@@ -13889,7 +13999,8 @@ msgstr "Requires a Premium backend."
 msgid "Requires Record Danmu enabled"
 msgstr "Requires Record Danmu enabled"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:133
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:183
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:318
 msgid "Reset"
 msgstr "Reset"
 
@@ -14045,6 +14156,11 @@ msgstr "Retries and timeout"
 msgid "Retries for locked files"
 msgstr "Retries for locked files"
 
+#: src/components/layout/themes/theme-preset-picker.tsx:69
+msgctxt "theme-tagline"
+msgid "Retro · Warm groove"
+msgstr "Retro · Warm groove"
+
 #: src/components/config/desktop/external-tools-card.tsx:155
 #: src/components/downloads/download-card.tsx:285
 #: src/components/downloads/download-card.tsx:537
@@ -14122,7 +14238,7 @@ msgstr "Reusable recording, engine, and post-processing presets shared across st
 msgid "Review recorded streams and manage archives"
 msgstr "Review recorded streams and manage archives"
 
-#: src/components/layout/site-header.tsx:83
+#: src/components/layout/site-header.tsx:81
 #: src/components/pipeline/review/review-setups-notice.tsx:42
 #: src/routes/_authed/_dashboard/pipeline/review.lazy.tsx:42
 msgid "Review setups"
@@ -14149,10 +14265,6 @@ msgctxt "license-status"
 msgid "Revoked"
 msgstr "Revoked"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:442
-msgid "Right"
-msgstr "Right"
-
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:329
 msgctxt "danmaku block mode"
 msgid "Right-to-left"
@@ -14170,6 +14282,11 @@ msgstr "Room locked"
 msgid "Round-robin pool"
 msgstr "Round-robin pool"
 
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:68
+msgctxt "corner-radius"
+msgid "Rounded"
+msgstr "Rounded"
+
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:393
 msgid "rship default: 4"
 msgstr "rship default: 4"
@@ -14181,10 +14298,6 @@ msgstr "rship defaults"
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:471
 msgid "rship Executable (Optional)"
 msgstr "rship Executable (Optional)"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:525
-msgid "Run"
-msgstr "Run"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:104
 msgid "Run a custom FFmpeg command. Edit the args to customize."
@@ -14716,10 +14829,15 @@ msgstr "Search workflows..."
 msgid "Second (00-59)"
 msgstr "Second (00-59)"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:529
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:552
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:78
+msgctxt "theme-color-token"
 msgid "Secondary"
 msgstr "Secondary"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:79
+msgctxt "theme-color-token"
+msgid "Secondary Foreground"
+msgstr "Secondary Foreground"
 
 #: src/components/notifications/forms/webhook-form.tsx:336
 msgid "secret"
@@ -14947,10 +15065,6 @@ msgstr "Select the steps that must complete successfully before this step runs."
 msgid "Select type"
 msgstr "Select type"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:144
-msgid "Select your preferred color scheme."
-msgstr "Select your preferred color scheme."
-
 #: src/components/streamers/edit/status-check-history.tsx:307
 msgid "Selected"
 msgstr "Selected"
@@ -15106,7 +15220,7 @@ msgstr "Session started. Additional details are unavailable."
 msgid "Session thumbnail"
 msgstr "Session thumbnail"
 
-#: src/components/layout/site-header.tsx:53
+#: src/components/layout/site-header.tsx:51
 #: src/lib/menu-list.ts:66
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:88
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:259
@@ -15161,8 +15275,8 @@ msgstr "Setting up another device or restoring? Unlock your existing cloud backu
 
 #: src/components/filters/FilterDialog.tsx:268
 #: src/components/layout/app-sidebar.tsx:98
+#: src/components/layout/site-header.tsx:52
 #: src/components/layout/site-header.tsx:54
-#: src/components/layout/site-header.tsx:56
 #: src/components/sidebar/settings-menu.tsx:156
 #: src/lib/menu-list.ts:127
 msgid "Settings"
@@ -15198,6 +15312,11 @@ msgstr "Setup wizard plan"
 #: src/components/logging/module-log-levels-card.tsx:280
 msgid "Shared pipeline utilities"
 msgstr "Shared pipeline utilities"
+
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:66
+msgctxt "corner-radius"
+msgid "Sharp"
+msgstr "Sharp"
 
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:150
 msgid "Shell command"
@@ -15271,13 +15390,9 @@ msgstr "Show streamers"
 msgid "Shows notifications while the application tab is open by polling recent events."
 msgstr "Shows notifications while the application tab is open by polling recent events."
 
-#: src/components/ui/sidebar.tsx:357
+#: src/components/ui/sidebar.tsx:359
 msgid "Sidebar"
 msgstr "Sidebar"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:345
-msgid "Sidebar Layout"
-msgstr "Sidebar Layout"
 
 #: src/integrations/lingui/router-plugin.test.tsx:42
 #: src/routes/_public/login.lazy.tsx:343
@@ -15296,7 +15411,7 @@ msgstr "Sign in by scanning a QR code with the platform's app. Nothing to copy o
 msgid "Sign in to the server before using the stream proxy."
 msgstr "Sign in to the server before using the stream proxy."
 
-#: src/components/layout/site-header.tsx:59
+#: src/components/layout/site-header.tsx:57
 #: src/components/sidebar/user-menu.tsx:140
 msgid "Sign out"
 msgstr "Sign out"
@@ -15313,6 +15428,11 @@ msgstr "Sign-in succeeded, but the browser did not save the session cookie. Use 
 #: src/lib/split-reason.ts:239
 msgid "Signature"
 msgstr "Signature"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:53
+msgctxt "theme-tagline"
+msgid "Signature · Warm glow"
+msgstr "Signature · Warm glow"
 
 #: src/components/config/license/license-panel.tsx:525
 msgid "Signature verified locally"
@@ -15716,7 +15836,6 @@ msgid "Stats overlay"
 msgstr "Stats overlay"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:204
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:509
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:295
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:419
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:154
@@ -15828,6 +15947,11 @@ msgstr "Store it in a password manager or offline backup. If you forget your syn
 #: src/components/pipeline/presets/processors/baidupcs-login-dialog.tsx:223
 msgid "Stores these credentials on the server (plaintext, like platform cookies) so upload jobs can log in again by themselves when the session expires. Logging out forgets them."
 msgstr "Stores these credentials on the server (plaintext, like platform cookies) so upload jobs can log in again by themselves when the session expires. Logging out forgets them."
+
+#: src/components/layout/themes/theme-preset-picker.tsx:61
+msgctxt "theme-tagline"
+msgid "Storm · Neon indigo"
+msgstr "Storm · Neon indigo"
 
 #: src/components/player/player-card.tsx:486
 msgid "Stream"
@@ -16022,7 +16146,7 @@ msgstr "Streamer updated successfully"
 #: src/components/config/backup/restore-shared.tsx:146
 #: src/components/config/backup/restore-shared.tsx:151
 #: src/components/config/global/backup-restore-card.tsx:237
-#: src/components/layout/site-header.tsx:55
+#: src/components/layout/site-header.tsx:53
 #: src/components/pipeline/step-in-use-dialog.tsx:113
 #: src/components/proxies/proxy-references.tsx:119
 #: src/lib/menu-list.ts:60
@@ -16167,8 +16291,8 @@ msgstr "Switch default drive"
 msgid "Switch language"
 msgstr "Switch language"
 
-#: src/components/sidebar/mode-toggle.tsx:37
-#: src/components/sidebar/mode-toggle.tsx:42
+#: src/components/sidebar/mode-toggle.tsx:257
+#: src/components/sidebar/mode-toggle.tsx:263
 msgid "Switch Theme"
 msgstr "Switch Theme"
 
@@ -16224,10 +16348,11 @@ msgstr "Sync passphrase"
 msgid "Sync passphrase updated"
 msgstr "Sync passphrase updated"
 
-#: src/components/layout/site-header.tsx:65
+#: src/components/layout/site-header.tsx:63
+#: src/components/sidebar/mode-toggle.tsx:57
 #: src/lib/menu-list.ts:118
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:93
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:158
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:61
 msgid "System"
 msgstr "System"
 
@@ -16277,6 +16402,11 @@ msgstr "T"
 msgctxt "Tuesday initial"
 msgid "T"
 msgstr "T"
+
+#: src/components/layout/themes/theme-preset-picker.tsx:37
+msgctxt "theme-tagline"
+msgid "T3 · Violet bloom"
+msgstr "T3 · Violet bloom"
 
 #: src/components/pipeline/preset-summary.ts:254
 msgctxt "io chip"
@@ -16357,7 +16487,7 @@ msgstr "Template updated successfully"
 #: src/components/config/backup/restore-shared.tsx:125
 #: src/components/config/backup/restore-shared.tsx:130
 #: src/components/config/backup/restore-shared.tsx:135
-#: src/components/layout/site-header.tsx:75
+#: src/components/layout/site-header.tsx:73
 #: src/components/pipeline/step-in-use-dialog.tsx:112
 #: src/components/proxies/proxy-references.tsx:107
 #: src/components/sidebar/settings-menu.tsx:80
@@ -16613,13 +16743,15 @@ msgstr "The underlying tool used for downloading."
 msgid "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 msgstr "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:141
-msgid "Theme Mode"
-msgstr "Theme Mode"
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:65
+msgctxt "corner-radius"
+msgid "Theme"
+msgstr "Theme"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:198
-msgid "Theme Preset"
-msgstr "Theme Preset"
+#: src/components/sidebar/mode-toggle.tsx:105
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:140
+msgid "Theme mode"
+msgstr "Theme mode"
 
 #: src/components/credentials/account-selection-section.tsx:209
 msgid "then"
@@ -17057,9 +17189,9 @@ msgstr "Today"
 msgid "Toggle navigation menu"
 msgstr "Toggle navigation menu"
 
-#: src/components/ui/sidebar.tsx:410
-#: src/components/ui/sidebar.tsx:424
-#: src/components/ui/sidebar.tsx:427
+#: src/components/ui/sidebar.tsx:412
+#: src/components/ui/sidebar.tsx:426
+#: src/components/ui/sidebar.tsx:429
 msgid "Toggle Sidebar"
 msgstr "Toggle Sidebar"
 
@@ -17367,15 +17499,11 @@ msgstr "Twitch Proxy Playlist Exclude"
 msgid "Type"
 msgstr "Type"
 
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:543
-msgid "Type something..."
-msgstr "Type something..."
-
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:688
 msgid "Typography & Appearance"
 msgstr "Typography & Appearance"
 
-#: src/components/sidebar/footer.tsx:40
+#: src/components/sidebar/footer.tsx:43
 msgid "UI: {UI_BUILD}"
 msgstr "UI: {UI_BUILD}"
 
@@ -17804,6 +17932,10 @@ msgstr "Use an http, https, socks5 or socks5h address."
 msgid "Use BIGO live notifications instead of checking each streamer: stream starts are noticed within seconds. Needs a signed-in account (below)."
 msgstr "Use BIGO live notifications instead of checking each streamer: stream starts are noticed within seconds. Needs a signed-in account (below)."
 
+#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:373
+msgid "Use each theme's built-in geometry or override it globally."
+msgstr "Use each theme's built-in geometry or override it globally."
+
 #: src/components/config/engines/forms/setting-fields.tsx:117
 msgid "Use engine setting ({inherited})"
 msgstr "Use engine setting ({inherited})"
@@ -17910,7 +18042,7 @@ msgstr "Username is required"
 #: src/components/config/backup/restore-shared.tsx:243
 #: src/components/config/backup/restore-shared.tsx:248
 #: src/components/config/backup/restore-shared.tsx:253
-#: src/components/layout/site-header.tsx:60
+#: src/components/layout/site-header.tsx:58
 msgid "Users"
 msgstr "Users"
 
@@ -17987,10 +18119,6 @@ msgstr "Validation service unavailable"
 #: src/components/pipeline/presets/processors/remux-config-form.tsx:153
 msgid "Value"
 msgstr "Value"
-
-#: src/routes/_authed/_dashboard/config/theme.lazy.tsx:352
-msgid "Variant"
-msgstr "Variant"
 
 #: src/components/config/license/license-panel.tsx:720
 msgid "Verification status"
@@ -18462,7 +18590,7 @@ msgstr "workflows"
 #: src/components/config/backup/restore-shared.tsx:211
 #: src/components/config/backup/restore-shared.tsx:216
 #: src/components/config/backup/restore-shared.tsx:221
-#: src/components/layout/site-header.tsx:82
+#: src/components/layout/site-header.tsx:80
 #: src/components/pipeline/step-in-use-dialog.tsx:114
 #: src/components/pipeline/workflows/step-library.tsx:755
 #: src/lib/menu-list.ts:93

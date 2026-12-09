@@ -9,13 +9,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
+        default:
+          'bg-primary text-primary-foreground border-solid [border-width:var(--control-border-width,1px)] [border-color:var(--control-border,transparent)] [box-shadow:var(--control-shadow,none)] hover:bg-primary/90 active:translate-x-[var(--control-press-shift,0px)] active:translate-y-[var(--control-press-shift,0px)]',
         destructive:
-          'bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60',
+          'bg-destructive text-white border-solid [border-width:var(--control-border-width,1px)] [border-color:var(--control-border,transparent)] [box-shadow:var(--control-shadow,none)] hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60 active:translate-x-[var(--control-press-shift,0px)] active:translate-y-[var(--control-press-shift,0px)]',
         outline:
-          'border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50',
+          'border-solid [border-width:var(--control-border-width,1px)] border-border bg-background [box-shadow:var(--control-shadow,0_1px_2px_0_rgb(0_0_0/0.05))] hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 active:translate-x-[var(--control-press-shift,0px)] active:translate-y-[var(--control-press-shift,0px)]',
         secondary:
-          'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+          'bg-secondary text-secondary-foreground border-solid [border-width:var(--control-border-width,1px)] [border-color:var(--control-border,transparent)] [box-shadow:var(--control-shadow,none)] hover:bg-secondary/80 active:translate-x-[var(--control-press-shift,0px)] active:translate-y-[var(--control-press-shift,0px)]',
         ghost:
           'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50',
         link: 'text-primary underline-offset-4 hover:underline',

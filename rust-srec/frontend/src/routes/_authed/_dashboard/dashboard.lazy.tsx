@@ -646,7 +646,7 @@ function Dashboard() {
                       overallTone.textClass,
                       'hover:opacity-90',
                     )
-                  : 'bg-card/50 backdrop-blur-md border-primary/20 hover:bg-primary/10 hover:border-primary/40',
+                  : 'bg-card-surface hover:bg-accent hover:text-accent-foreground',
               )}
             >
               <Link to="/system/health" title={healthButtonTitle}>
@@ -703,7 +703,7 @@ function Dashboard() {
             variant="outline"
             size="sm"
             asChild
-            className="bg-card/50 backdrop-blur-md border-primary/20 hover:bg-primary/10 hover:border-primary/40 transition-all duration-300"
+            className="bg-card-surface hover:bg-accent hover:text-accent-foreground transition-all duration-300"
           >
             <Link to="/sessions">
               <Trans>View All</Trans>
@@ -774,7 +774,7 @@ function Dashboard() {
             variant="outline"
             size="sm"
             asChild
-            className="bg-card/50 backdrop-blur-md border-primary/20 hover:bg-primary/10 hover:border-primary/40 transition-all duration-300"
+            className="bg-card-surface hover:bg-accent hover:text-accent-foreground transition-all duration-300"
           >
             <Link to="/streamers">
               <Trans>View All</Trans>
@@ -1626,7 +1626,7 @@ const RecentSessionCard = memo(
 
           <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums min-w-0">
             {durationClock && (
-              <span className="inline-flex items-center rounded-md bg-secondary/80 px-2 py-0.5 font-mono text-xs font-medium text-foreground/85 shrink-0">
+              <span className="inline-flex items-center rounded-md bg-secondary/80 px-2 py-0.5 font-mono text-xs font-medium text-secondary-foreground shrink-0">
                 {durationClock}
               </span>
             )}

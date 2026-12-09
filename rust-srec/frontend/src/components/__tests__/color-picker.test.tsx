@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { ColorPicker } from '../color-picker';
 
@@ -75,5 +75,38 @@ describe('color picker', () => {
     );
 
     expect(textInput().value).toBe('#222222');
+  });
+
+  it('expands 3-digit hex values for the native color input', () => {
+    renderPicker({ value: '#abc', themeKey: 'preset:orange:none:dark' });
+
+    const colorInput = document.getElementById(
+      'color---primary',
+    ) as HTMLInputElement;
+    expect(colorInput.value).toBe('#aabbcc');
+  });
+
+  it('blocks unsafe CSS text input while normalizing trailing semicolons', () => {
+    const onChange = vi.fn();
+    render(
+      <ColorPicker
+        label="Primary"
+        cssVar="--primary"
+        value=""
+        themeKey="preset:orange:none:dark"
+        onChange={onChange}
+      />,
+    );
+
+    const input = textInput();
+    fireEvent.change(input, {
+      target: { value: '#ff0000 } body { display: none' },
+    });
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.change(input, { target: { value: '#123456;' } });
+    expect(input).toHaveAttribute('aria-invalid', 'false');
+    expect(onChange).toHaveBeenCalledWith('--primary', '#123456');
   });
 });

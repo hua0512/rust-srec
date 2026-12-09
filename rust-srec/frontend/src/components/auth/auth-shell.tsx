@@ -39,7 +39,7 @@ export function AuthShell({
   children,
 }: AuthShellProps) {
   return (
-    <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-muted/40 text-foreground selection:bg-primary/20 dark:bg-background">
+    <div className="relative flex min-h-dvh w-full flex-col overflow-x-clip bg-background text-foreground selection:bg-primary/20">
       <AuthBackdrop />
 
       <header
@@ -51,13 +51,13 @@ export function AuthShell({
         {topLeft}
         <div className="flex items-center gap-2">
           <LanguageSwitcher />
-          <ModeToggle />
+          <ModeToggle showSettingsLink={false} />
         </div>
       </header>
 
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 pt-2 pb-10 sm:px-6">
         <div className="rs-auth-card-enter w-full max-w-[420px] space-y-4">
-          <div className="relative overflow-hidden rounded-2xl border border-border/80 bg-card/90 shadow-[0_1px_2px_rgba(0,0,0,0.03),0_18px_50px_-16px_rgba(0,0,0,0.1)] backdrop-blur-2xl dark:border-white/[0.09] dark:bg-card/80 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.02),0_24px_64px_-16px_rgba(0,0,0,0.68)]">
+          <div className="relative overflow-hidden rounded-2xl border-solid [border-width:var(--card-border-width,1px)] [border-color:var(--card-border,var(--border))] bg-card/90 [box-shadow:var(--card-shadow,0_18px_50px_-16px_rgba(0,0,0,0.1))] [backdrop-filter:var(--card-backdrop,blur(20px))] dark:bg-card/85">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent"

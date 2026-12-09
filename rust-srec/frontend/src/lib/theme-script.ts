@@ -36,14 +36,13 @@ export function getThemeCacheId(): string {
 }
 
 /**
- * Pre-stylesheet background so a frame painted before styles.css loads is
- * never white in dark mode (matters on desktop, where styles.css is a bundled
- * asset rather than a render-blocking SSR <link>). Values duplicate
- * `--background` in styles.css :root/.dark — guarded by
- * theme-default-drift.test.ts.
+ * Pre-stylesheet background so a frame painted before styles.css loads uses
+ * the cached theme's `--background` when present and falls back to the default
+ * light/dark values (matters on desktop, where styles.css is a bundled asset
+ * rather than a render-blocking SSR <link>).
  */
 export const CRITICAL_THEME_CSS =
-  'html{background-color:oklch(1 0 0)}html.dark{background-color:oklch(0.141 0.005 285.823)}';
+  'html{background-color:var(--background,oklch(1 0 0))}html.dark{background-color:var(--background,oklch(0.141 0.005 285.823))}';
 
 /**
  * Blocking inline script that runs before first paint.

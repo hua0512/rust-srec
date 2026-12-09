@@ -1,18 +1,20 @@
-import React from 'react';
+import * as React from 'react';
 import { createLazyFileRoute } from '@tanstack/react-router';
-import { Trans } from '@lingui/react/macro';
+import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
+import { Trans } from '@lingui/react/macro';
 import {
-  Layout,
-  Palette,
-  Settings,
-  Upload,
-  RotateCcw,
+  ChevronRight,
+  Code2,
   Monitor,
   Moon,
+  Palette,
+  RotateCcw,
+  SlidersHorizontal,
   Sun,
 } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 
 import { ColorPicker } from '@/components/color-picker';
 import { LanguageSettingsCard } from '@/components/config/appearance/language-settings-card';
@@ -20,539 +22,553 @@ import { SettingsCard } from '@/components/config/settings-card';
 import { ImportModal } from '@/components/layout/themes/import-modal';
 import { ThemePresetPicker } from '@/components/layout/themes/theme-preset-picker';
 import { useTheme } from '@/components/providers/theme-provider';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  Disclosure,
+  DisclosureContent,
+  DisclosureTrigger,
+} from '@/components/ui/disclosure';
 import { Separator } from '@/components/ui/separator';
-import { useSidebar } from '@/components/ui/sidebar';
 import { baseColors, radiusOptions } from '@/config/theme-customizer-constants';
-import { colorThemes } from '@/config/theme-data';
-import { useSidebarConfig } from '@/contexts/sidebar-context';
+import {
+  colorThemes,
+  resolveActivePresetId,
+  themeById,
+} from '@/config/theme-data';
 import { useCircularTransition } from '@/hooks/use-circular-transition';
+import type { Mode } from '@/lib/theme-config';
 import { cn } from '@/lib/utils';
-import { useThemeSettings } from '@/store/theme-settings';
+import {
+  countThemeCustomizations,
+  getModeOverrides,
+  isPristineThemeSettings,
+  useThemeSettings,
+} from '@/store/theme-settings';
 import type { ImportedTheme } from '@/types/theme-customizer';
-import { useShallow } from 'zustand/react/shallow';
 
 export const Route = createLazyFileRoute('/_authed/_dashboard/config/theme')({
   component: ConfigTheme,
 });
 
-function optionTileClass(active: boolean, className?: string) {
-  return cn(
-    'rounded-xl border p-3.5 cursor-pointer transition-colors hover:bg-muted/40 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-    active
-      ? 'border-primary bg-primary/[0.06] text-foreground'
-      : 'border-border/60 bg-background/50 text-muted-foreground',
-    className,
-  );
-}
+const MODE_OPTIONS: ReadonlyArray<{
+  value: Mode;
+  icon: React.ComponentType<{ className?: string }>;
+  label: React.ReactNode;
+}> = [
+  { value: 'light', icon: Sun, label: <Trans>Light</Trans> },
+  { value: 'dark', icon: Moon, label: <Trans>Dark</Trans> },
+  { value: 'system', icon: Monitor, label: <Trans>System</Trans> },
+];
 
-function ConfigTheme() {
+const RADIUS_LABEL_DESCRIPTORS: Record<string, MessageDescriptor> = {
+  Theme: msg({ message: 'Theme', context: 'corner-radius' }),
+  Sharp: msg({ message: 'Sharp', context: 'corner-radius' }),
+  Balanced: msg({ message: 'Balanced', context: 'corner-radius' }),
+  Rounded: msg({ message: 'Rounded', context: 'corner-radius' }),
+  Plush: msg({ message: 'Plush', context: 'corner-radius' }),
+};
+
+const BASE_COLOR_LABEL_DESCRIPTORS: Record<string, MessageDescriptor> = {
+  '--primary': msg({ message: 'Primary', context: 'theme-color-token' }),
+  '--primary-foreground': msg({
+    message: 'Primary Foreground',
+    context: 'theme-color-token',
+  }),
+  '--secondary': msg({ message: 'Secondary', context: 'theme-color-token' }),
+  '--secondary-foreground': msg({
+    message: 'Secondary Foreground',
+    context: 'theme-color-token',
+  }),
+  '--accent': msg({ message: 'Accent', context: 'theme-color-token' }),
+  '--accent-foreground': msg({
+    message: 'Accent Foreground',
+    context: 'theme-color-token',
+  }),
+  '--muted': msg({ message: 'Muted', context: 'theme-color-token' }),
+  '--muted-foreground': msg({
+    message: 'Muted Foreground',
+    context: 'theme-color-token',
+  }),
+};
+
+const OVERRIDE_PREVIEW_SWATCHES = [
+  'var(--primary)',
+  'var(--secondary)',
+  'var(--accent)',
+  'var(--muted)',
+] as const;
+
+const AppearanceActiveBadge = React.memo(function AppearanceActiveBadge() {
+  const { base, preset, hasImported } = useThemeSettings(
+    useShallow((state) => ({
+      base: state.base,
+      preset: state.preset,
+      hasImported: state.importedTheme !== null,
+    })),
+  );
+
+  const resolvedPreset = resolveActivePresetId(preset);
+  const label =
+    base === 'imported' && hasImported
+      ? null
+      : (themeById[resolvedPreset]?.name ?? resolvedPreset);
+
+  return (
+    <Badge
+      variant="outline"
+      className="border-primary/30 bg-primary/10 text-primary text-[11px] font-medium"
+    >
+      {label ?? <Trans>Custom CSS</Trans>}
+    </Badge>
+  );
+});
+
+const AppearanceHeaderActions = React.memo(function AppearanceHeaderActions() {
   const { i18n } = useLingui();
-  const { mode, resolvedMode } = useTheme();
+  const { mode } = useTheme();
   const { setModeWithReveal } = useCircularTransition();
-  const { config: sidebarConfig, updateConfig: updateSidebarConfig } =
-    useSidebarConfig();
-  const { toggleSidebar, state: sidebarState, isMobile } = useSidebar();
-  const themeSettings = useThemeSettings(
+  const isPristine = useThemeSettings((state) =>
+    isPristineThemeSettings(state),
+  );
+  const reset = useThemeSettings((state) => state.reset);
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <div
+        role="group"
+        aria-label={i18n._(msg`Theme mode`)}
+        className="inline-flex items-center gap-0.5 rounded-lg border-solid [border-width:var(--control-border-width,1px)] border-border/60 bg-muted/60 p-1"
+      >
+        {MODE_OPTIONS.map(({ value, icon: Icon, label }) => {
+          const active = mode === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={active}
+              onClick={(event) => {
+                if (active) return;
+                setModeWithReveal(value, event);
+              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+                active
+                  ? 'bg-background text-foreground [box-shadow:var(--control-shadow,0_1px_2px_0_rgb(0_0_0/0.05))]'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <Icon
+                className={cn(
+                  'size-3.5',
+                  active ? 'text-primary' : 'text-muted-foreground',
+                )}
+                aria-hidden="true"
+              />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        disabled={isPristine}
+        onClick={reset}
+        className="cursor-pointer gap-1.5 h-8"
+      >
+        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+        <Trans>Reset</Trans>
+      </Button>
+    </div>
+  );
+});
+
+const ThemeGallerySection = React.memo(function ThemeGallerySection() {
+  const { resolvedMode } = useTheme();
+  const { base, preset, hasImported, setPreset, setImportedTheme } =
+    useThemeSettings(
+      useShallow((state) => ({
+        base: state.base,
+        preset: state.preset,
+        hasImported: state.importedTheme !== null,
+        setPreset: state.setPreset,
+        setImportedTheme: state.setImportedTheme,
+      })),
+    );
+
+  const handleClearImported = React.useCallback(() => {
+    setImportedTheme(null);
+  }, [setImportedTheme]);
+
+  return (
+    <>
+      {base === 'imported' && hasImported ? (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/[0.06] px-3.5 py-2.5">
+          <p className="text-xs text-foreground">
+            <Trans>Custom imported CSS theme is active.</Trans>
+          </p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleClearImported}
+            className="cursor-pointer h-7 text-xs"
+          >
+            <Trans>Clear</Trans>
+          </Button>
+        </div>
+      ) : null}
+
+      <ThemePresetPicker
+        themes={colorThemes}
+        value={base === 'preset' ? resolveActivePresetId(preset) : null}
+        resolvedMode={resolvedMode}
+        onValueChange={setPreset}
+      />
+    </>
+  );
+});
+
+/**
+ * Isolated overrides disclosure so color-picker drags and corner tweaks never
+ * trigger re-renders of the theme preview gallery or sibling settings cards.
+ */
+const ThemeOverridesPanel = React.memo(function ThemeOverridesPanel() {
+  const { i18n } = useLingui();
+  const { resolvedMode } = useTheme();
+  const {
+    base,
+    preset,
+    radius,
+    overrides,
+    modeOverrides,
+    importedTheme,
+    setRadius,
+    setOverride,
+    clearOverrides,
+  } = useThemeSettings(
     useShallow((state) => ({
       base: state.base,
       preset: state.preset,
       radius: state.radius,
       overrides: state.overrides,
+      modeOverrides: state.modeOverrides,
       importedTheme: state.importedTheme,
-      setPreset: state.setPreset,
       setRadius: state.setRadius,
       setOverride: state.setOverride,
-      setImportedTheme: state.setImportedTheme,
-      reset: state.reset,
+      clearOverrides: state.clearOverrides,
     })),
   );
 
-  const [importModalOpen, setImportModalOpen] = React.useState(false);
-
-  // What a brand variable computes to depends on the active preset (or the
-  // imported theme), on which of the light/dark blocks applies, and on the
-  // overrides, since an imported theme may define one variable in terms of
-  // another. The color pickers re-read the document whenever this changes.
   const importedThemeId = React.useMemo(
-    () =>
-      themeSettings.importedTheme
-        ? JSON.stringify(themeSettings.importedTheme)
-        : 'none',
-    [themeSettings.importedTheme],
+    () => (importedTheme ? JSON.stringify(importedTheme) : 'none'),
+    [importedTheme],
   );
-  const overridesId = React.useMemo(
-    () => JSON.stringify(themeSettings.overrides),
-    [themeSettings.overrides],
+  // Deliberately omits overrides: the 8 base color tokens do not reference each
+  // other, so dragging one picker keeps the other 7 memoized without re-running
+  // getComputedStyle on every frame.
+  const themeKey = `${base}:${resolveActivePresetId(preset)}:${importedThemeId}:${resolvedMode}`;
+
+  const activeOverrides = React.useMemo(
+    () => getModeOverrides({ overrides, modeOverrides }, resolvedMode),
+    [overrides, modeOverrides, resolvedMode],
   );
-  const themeKey = `${themeSettings.base}:${themeSettings.preset}:${importedThemeId}:${resolvedMode}:${overridesId}`;
+  const activeOverrideCount = Object.keys(activeOverrides).length;
+  const { overrides: totalOverrideCount, total: customizationCount } =
+    React.useMemo(
+      () => countThemeCustomizations({ radius, overrides, modeOverrides }),
+      [radius, overrides, modeOverrides],
+    );
 
-  const handleReset = () => {
-    themeSettings.reset();
+  // Start closed to match SSR markup (store uses skipHydration), then auto-open
+  // once after rehydration if persisted customizations exist.
+  const userToggledRef = React.useRef(false);
+  const [open, setOpen] = React.useState(false);
 
-    updateSidebarConfig({
-      variant: 'sidebar',
-      collapsible: 'icon',
-      side: 'left',
-    });
-  };
+  React.useEffect(() => {
+    if (userToggledRef.current) return;
+    if (customizationCount > 0 && !open) {
+      setOpen(true);
+    }
+  }, [customizationCount, open]);
 
-  const handleImport = (themeData: ImportedTheme) => {
-    themeSettings.setImportedTheme(themeData);
-  };
+  const handleOpenChange = React.useCallback((next: boolean) => {
+    userToggledRef.current = true;
+    setOpen(next);
+  }, []);
+
+  const handleColorOverride = React.useCallback(
+    (cssVar: string, nextValue: string) => {
+      setOverride(cssVar, nextValue, resolvedMode);
+    },
+    [setOverride, resolvedMode],
+  );
+
+  const handleClearOverrides = React.useCallback(() => {
+    if (activeOverrideCount > 0) {
+      clearOverrides(resolvedMode);
+    } else {
+      clearOverrides();
+    }
+  }, [activeOverrideCount, clearOverrides, resolvedMode]);
+
+  const resetLabel = i18n._(msg`Reset`);
+
+  return (
+    <Disclosure open={open} onOpenChange={handleOpenChange}>
+      <DisclosureTrigger
+        icon={
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/50 text-muted-foreground">
+            <SlidersHorizontal className="size-4" aria-hidden="true" />
+          </span>
+        }
+        className="cursor-pointer px-4 py-3.5 hover:bg-muted/30 transition-colors"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 pr-2">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <Trans>Color & Corner Overrides</Trans>
+              {customizationCount > 0 ? (
+                <Badge
+                  variant="secondary"
+                  className="h-4.5 px-1.5 text-[10px] font-medium tabular-nums"
+                >
+                  {customizationCount}
+                </Badge>
+              ) : null}
+            </div>
+            <p className="text-xs font-normal text-muted-foreground">
+              <Trans>
+                Fine-tune accent tokens or override the active theme&apos;s
+                corner radius.
+              </Trans>
+            </p>
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="hidden @sm:flex items-center gap-1.5"
+          >
+            {OVERRIDE_PREVIEW_SWATCHES.map((swatch) => (
+              <span
+                key={swatch}
+                className="size-4 rounded-full border border-black/15 dark:border-white/20 shadow-xs"
+                style={{ backgroundColor: swatch }}
+              />
+            ))}
+          </div>
+        </div>
+      </DisclosureTrigger>
+
+      <DisclosureContent className="border-t border-border/50 bg-muted/15 p-4 space-y-5">
+        <div className="space-y-2.5">
+          <div className="space-y-0.5">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <Trans>Corner Radius</Trans>
+            </h4>
+            <p className="text-xs text-muted-foreground">
+              <Trans>
+                Use each theme&apos;s built-in geometry or override it globally.
+              </Trans>
+            </p>
+          </div>
+          <div className="grid grid-cols-2 @sm:grid-cols-5 gap-2">
+            {radiusOptions.map((option) => {
+              const active = radius === option.value;
+              const descriptor = RADIUS_LABEL_DESCRIPTORS[option.name];
+              return (
+                <button
+                  key={option.name}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setRadius(option.value)}
+                  className={cn(
+                    'flex items-center justify-center gap-2 rounded-lg border-solid [border-width:var(--control-border-width,1px)] px-3 py-2 text-xs font-medium transition-colors cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                    active
+                      ? 'border-primary bg-primary/[0.08] text-primary [box-shadow:var(--control-shadow,none)]'
+                      : 'border-border/70 bg-card/60 text-muted-foreground hover:border-border hover:text-foreground',
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-3.5 border-t-2 border-l-2 border-current"
+                    style={{
+                      borderTopLeftRadius: option.value ?? 'var(--radius)',
+                    }}
+                  />
+                  <span>{descriptor ? i18n._(descriptor) : option.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <Separator />
+
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <Trans>Brand & Surface Colors</Trans>
+                </h4>
+                <Badge
+                  variant="outline"
+                  className="h-4.5 px-1.5 text-[10px] font-medium"
+                >
+                  {resolvedMode === 'dark' ? (
+                    <Trans>Dark</Trans>
+                  ) : (
+                    <Trans>Light</Trans>
+                  )}
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                <Trans>
+                  Override individual CSS color tokens for the active mode
+                  without affecting the opposite mode.
+                </Trans>
+              </p>
+            </div>
+            {totalOverrideCount > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleClearOverrides}
+                className="cursor-pointer h-7 text-xs text-muted-foreground hover:text-foreground"
+              >
+                {activeOverrideCount > 0 ? (
+                  <Trans>Clear overrides</Trans>
+                ) : (
+                  <Trans>Clear all overrides</Trans>
+                )}
+              </Button>
+            ) : null}
+          </div>
+          <div className="grid @md:grid-cols-2 gap-4">
+            {baseColors.map((color) => {
+              const descriptor = BASE_COLOR_LABEL_DESCRIPTORS[color.cssVar];
+              const label = descriptor ? i18n._(descriptor) : color.name;
+              return (
+                <ColorPicker
+                  key={color.cssVar}
+                  label={label}
+                  cssVar={color.cssVar}
+                  value={activeOverrides[color.cssVar.slice(2)] || ''}
+                  themeKey={themeKey}
+                  onChange={handleColorOverride}
+                  resetLabel={resetLabel}
+                />
+              );
+            })}
+          </div>
+        </div>
+      </DisclosureContent>
+    </Disclosure>
+  );
+});
+
+const ImportCssRow = React.memo(function ImportCssRow({
+  onOpen,
+}: {
+  onOpen: () => void;
+}) {
+  const isImportedActive = useThemeSettings(
+    (state) => state.base === 'imported' && state.importedTheme !== null,
+  );
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/30 cursor-pointer outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    >
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/50 text-muted-foreground">
+        <Code2 className="size-4" aria-hidden="true" />
+      </span>
+      <div className="flex-1 min-w-0 space-y-0.5">
+        <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+          <Trans>Advanced · Import Custom CSS</Trans>
+          {isImportedActive ? (
+            <Badge
+              variant="outline"
+              className="h-4.5 border-primary/30 bg-primary/10 px-1.5 text-[10px] text-primary"
+            >
+              <Trans>Active</Trans>
+            </Badge>
+          ) : null}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          <Trans>
+            Paste shadcn/ui or tweakcn CSS variables for light and dark modes.
+          </Trans>
+        </p>
+      </div>
+      <ChevronRight
+        className="size-4 shrink-0 text-muted-foreground"
+        aria-hidden="true"
+      />
+    </button>
+  );
+});
+
+function ConfigTheme() {
+  const [importModalOpen, setImportModalOpen] = React.useState(false);
+  const setImportedTheme = useThemeSettings((state) => state.setImportedTheme);
+
+  const handleOpenImport = React.useCallback(() => {
+    setImportModalOpen(true);
+  }, []);
+
+  const handleImport = React.useCallback(
+    (themeData: ImportedTheme) => {
+      setImportedTheme(themeData);
+    },
+    [setImportedTheme],
+  );
 
   return (
     <>
-      {/* The preview sits beside the form only when the content area is wide
-          enough beside the app sidebar. */}
-      <div className="@container">
-        <div className="space-y-6 @4xl:grid @4xl:grid-cols-[minmax(0,1fr)_320px] @6xl:grid-cols-[minmax(0,1fr)_360px] @4xl:gap-6 items-start">
-          <div className="space-y-6 min-w-0">
-            <SettingsCard
-              title={<Trans>Appearance</Trans>}
-              description={
-                <Trans>
-                  Customize theme mode, color preset, brand accents, and corner
-                  radius.
-                </Trans>
-              }
-              icon={Palette}
-              tone="hero"
-              action={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleReset}
-                  className="cursor-pointer gap-1.5"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  <Trans>Reset</Trans>
-                </Button>
-              }
-            >
-              <div className="space-y-6">
-                <section className="space-y-3">
-                  <div className="space-y-0.5">
-                    <h3 className="text-sm font-semibold">
-                      <Trans>Theme Mode</Trans>
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      <Trans>Select your preferred color scheme.</Trans>
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-3 gap-3">
-                    {[
-                      {
-                        value: 'light',
-                        icon: Sun,
-                        label: <Trans>Light</Trans>,
-                      },
-                      { value: 'dark', icon: Moon, label: <Trans>Dark</Trans> },
-                      {
-                        value: 'system',
-                        icon: Monitor,
-                        label: <Trans>System</Trans>,
-                      },
-                    ].map(({ value, icon: Icon, label }) => (
-                      <button
-                        key={value}
-                        type="button"
-                        aria-pressed={mode === value}
-                        onClick={(event) => {
-                          if (mode === value) return;
-                          setModeWithReveal(
-                            value as 'light' | 'dark' | 'system',
-                            event,
-                          );
-                        }}
-                        className={optionTileClass(
-                          mode === value,
-                          'flex flex-col items-center justify-between',
-                        )}
-                      >
-                        <Icon
-                          className={cn(
-                            'w-5 h-5 mb-2',
-                            mode === value
-                              ? 'text-primary'
-                              : 'text-muted-foreground',
-                          )}
-                          aria-hidden="true"
-                        />
-                        <span className="text-xs font-medium">{label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
+      <div className="max-w-5xl mx-auto space-y-6">
+        <SettingsCard
+          title={<Trans>Appearance</Trans>}
+          description={
+            <Trans>
+              Pick a theme style, switch light or dark mode, or tune accent
+              colors.
+            </Trans>
+          }
+          icon={Palette}
+          tone="hero"
+          badge={<AppearanceActiveBadge />}
+          action={<AppearanceHeaderActions />}
+        >
+          <div className="space-y-5">
+            <ThemeGallerySection />
 
-                <Separator />
+            <Separator />
 
-                <section className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="space-y-0.5">
-                      <h3 className="text-sm font-semibold">
-                        <Trans>Theme Preset</Trans>
-                      </h3>
-                      <p className="text-xs text-muted-foreground">
-                        <Trans>
-                          Pick a preset theme or import a custom one.
-                        </Trans>
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setImportModalOpen(true)}
-                        className="cursor-pointer gap-1.5"
-                      >
-                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                        <Trans>Import</Trans>
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          const randomTheme =
-                            colorThemes[
-                              Math.floor(Math.random() * colorThemes.length)
-                            ];
-                          themeSettings.setImportedTheme(null);
-                          themeSettings.setPreset(randomTheme.value);
-                        }}
-                        className="cursor-pointer gap-1.5"
-                      >
-                        <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-                        <Trans>Random</Trans>
-                      </Button>
-                    </div>
-                  </div>
-
-                  <div className="rounded-xl border border-border/60 bg-muted/20 p-3.5">
-                    <ThemePresetPicker
-                      themes={colorThemes}
-                      value={
-                        themeSettings.base === 'preset'
-                          ? themeSettings.preset
-                          : null
-                      }
-                      onValueChange={(value) => {
-                        themeSettings.setImportedTheme(null);
-                        themeSettings.setPreset(value);
-                      }}
-                    />
-                  </div>
-
-                  {themeSettings.base === 'imported' &&
-                  themeSettings.importedTheme ? (
-                    <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/30 px-3 py-2">
-                      <p className="text-xs text-muted-foreground">
-                        <Trans>Custom imported theme is active.</Trans>
-                      </p>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          themeSettings.setImportedTheme(null);
-                        }}
-                        className="cursor-pointer h-7 text-xs"
-                      >
-                        <Trans>Clear</Trans>
-                      </Button>
-                    </div>
-                  ) : null}
-                </section>
-
-                <Separator />
-
-                <section className="space-y-3">
-                  <div className="space-y-0.5">
-                    <h3 className="text-sm font-semibold">
-                      <Trans>Brand Colors</Trans>
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      <Trans>Fine tune brand and surface colors.</Trans>
-                    </p>
-                  </div>
-                  <div className="grid @md:grid-cols-2 gap-4">
-                    {baseColors.map((color) => (
-                      <ColorPicker
-                        key={color.cssVar}
-                        label={color.name}
-                        cssVar={color.cssVar}
-                        value={
-                          themeSettings.overrides[color.cssVar.slice(2)] || ''
-                        }
-                        themeKey={themeKey}
-                        onChange={themeSettings.setOverride}
-                      />
-                    ))}
-                  </div>
-                </section>
-
-                <Separator />
-
-                <section className="space-y-3">
-                  <div className="space-y-0.5">
-                    <h3 className="text-sm font-semibold">
-                      <Trans>Border Radius</Trans>
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      <Trans>Adjust the roundness of UI elements.</Trans>
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-3 @md:grid-cols-6 gap-2">
-                    {radiusOptions.map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        aria-pressed={themeSettings.radius === option.value}
-                        className={cn(
-                          'relative cursor-pointer rounded-lg p-2.5 border transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                          themeSettings.radius === option.value
-                            ? 'border-primary bg-primary/[0.06] text-primary'
-                            : 'border-border/60 text-muted-foreground hover:border-border hover:text-foreground',
-                        )}
-                        onClick={() => {
-                          themeSettings.setRadius(option.value);
-                        }}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="mx-auto mb-1.5 block size-4 border-t-2 border-l-2 border-current"
-                          style={{ borderTopLeftRadius: option.value }}
-                        />
-                        <span className="block text-center text-xs font-medium">
-                          {option.name}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              </div>
-            </SettingsCard>
-
-            <LanguageSettingsCard />
-
-            <SettingsCard
-              title={<Trans>Sidebar Layout</Trans>}
-              description={<Trans>Adjust sidebar style and behavior.</Trans>}
-              icon={Layout}
-            >
-              <div className="space-y-5">
-                <div className="space-y-2.5">
-                  <Label className="text-[13px] font-medium text-foreground/90">
-                    <Trans>Variant</Trans>
-                  </Label>
-                  <div className="grid grid-cols-3 gap-3">
-                    {['sidebar', 'floating', 'inset'].map((value) => (
-                      <button
-                        key={value}
-                        type="button"
-                        aria-pressed={sidebarConfig.variant === value}
-                        onClick={() =>
-                          updateSidebarConfig({
-                            variant: value as 'sidebar' | 'floating' | 'inset',
-                          })
-                        }
-                        className={optionTileClass(
-                          sidebarConfig.variant === value,
-                          'text-center',
-                        )}
-                      >
-                        <span className="text-xs font-medium capitalize">
-                          {value === 'sidebar' ? (
-                            <Trans>Default</Trans>
-                          ) : value === 'floating' ? (
-                            <Trans>Floating</Trans>
-                          ) : (
-                            <Trans>Inset</Trans>
-                          )}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <Separator />
-
-                <div className="space-y-2.5">
-                  <Label className="text-[13px] font-medium text-foreground/90">
-                    <Trans>Collapsible</Trans>
-                  </Label>
-                  <div className="grid grid-cols-3 gap-3">
-                    {[
-                      {
-                        value: 'offcanvas',
-                        label: <Trans>Off Canvas</Trans>,
-                      },
-                      { value: 'icon', label: <Trans>Icon</Trans> },
-                      { value: 'none', label: <Trans>None</Trans> },
-                    ].map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        aria-pressed={
-                          sidebarConfig.collapsible === option.value
-                        }
-                        onClick={() => {
-                          updateSidebarConfig({
-                            collapsible: option.value as
-                              | 'offcanvas'
-                              | 'icon'
-                              | 'none',
-                          });
-                          if (
-                            option.value === 'icon' &&
-                            !isMobile &&
-                            sidebarState === 'expanded'
-                          ) {
-                            toggleSidebar();
-                          }
-                        }}
-                        className={optionTileClass(
-                          sidebarConfig.collapsible === option.value,
-                          'text-center',
-                        )}
-                      >
-                        <span className="text-xs font-medium">
-                          {option.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <Separator />
-
-                <div className="space-y-2.5">
-                  <Label className="text-[13px] font-medium text-foreground/90">
-                    <Trans>Position</Trans>
-                  </Label>
-                  <div className="grid grid-cols-2 gap-3">
-                    {[
-                      { value: 'left', label: <Trans>Left</Trans> },
-                      { value: 'right', label: <Trans>Right</Trans> },
-                    ].map((option) => (
-                      <button
-                        key={option.value}
-                        type="button"
-                        aria-pressed={sidebarConfig.side === option.value}
-                        onClick={() =>
-                          updateSidebarConfig({
-                            side: option.value as 'left' | 'right',
-                          })
-                        }
-                        className={optionTileClass(
-                          sidebarConfig.side === option.value,
-                          'text-center',
-                        )}
-                      >
-                        <span className="text-xs font-medium">
-                          {option.label}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </SettingsCard>
+            <div className="divide-y divide-border/50 rounded-xl border-solid [border-width:var(--control-border-width,1px)] border-border/70 bg-card/45 overflow-hidden">
+              <ThemeOverridesPanel />
+              <ImportCssRow onOpen={handleOpenImport} />
+            </div>
           </div>
+        </SettingsCard>
 
-          <div className="hidden @4xl:block sticky top-20 space-y-3">
-            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-1">
-              <Trans>Live Preview</Trans>
-            </h2>
-            <ThemePreview i18n={i18n} />
-          </div>
-        </div>
+        <LanguageSettingsCard />
       </div>
 
-      <ImportModal
-        open={importModalOpen}
-        onOpenChange={setImportModalOpen}
-        onImport={handleImport}
-      />
+      {importModalOpen ? (
+        <ImportModal
+          open={importModalOpen}
+          onOpenChange={setImportModalOpen}
+          onImport={handleImport}
+        />
+      ) : null}
     </>
-  );
-}
-
-function ThemePreview({
-  i18n,
-}: {
-  i18n: ReturnType<typeof useLingui>['i18n'];
-}) {
-  return (
-    <Card className="overflow-hidden border-border/60 py-0 gap-0">
-      <div className="border-b border-border/50 bg-muted/30 px-4 py-3 flex items-center gap-2">
-        <div className="flex gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-full bg-red-500/50" />
-          <div className="w-2.5 h-2.5 rounded-full bg-amber-500/50" />
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/50" />
-        </div>
-        <div className="ml-3 h-5 w-full max-w-[200px] rounded-md bg-background/60 text-[10px] flex items-center px-2.5 text-muted-foreground font-mono">
-          dashboard.rust-srec.local
-        </div>
-      </div>
-      <div className="p-5 space-y-5">
-        <div className="grid grid-cols-2 gap-3">
-          <Card surface="solid" className="p-3.5 gap-2.5">
-            <div className="space-y-0.5">
-              <div className="text-xs text-muted-foreground">
-                <Trans>Status</Trans>
-              </div>
-              <div className="text-xl font-bold">
-                <Trans>OK</Trans>
-              </div>
-            </div>
-            <Button size="sm" className="w-full">
-              <Trans>Primary</Trans>
-            </Button>
-          </Card>
-          <Card surface="solid" className="p-3.5 gap-2.5">
-            <div className="space-y-0.5">
-              <div className="text-xs text-muted-foreground">
-                <Trans>Action</Trans>
-              </div>
-              <div className="text-xl font-bold">
-                <Trans>Run</Trans>
-              </div>
-            </div>
-            <Button size="sm" variant="secondary" className="w-full">
-              <Trans>Secondary</Trans>
-            </Button>
-          </Card>
-        </div>
-
-        <div className="space-y-1.5">
-          <Label
-            htmlFor="theme-preview-input"
-            className="text-xs text-muted-foreground"
-          >
-            <Trans>Input</Trans>
-          </Label>
-          <Input
-            id="theme-preview-input"
-            placeholder={i18n._(msg`Type something...`)}
-          />
-        </div>
-
-        <div className="flex gap-2">
-          <Button className="flex-1">
-            <Trans>Primary Action</Trans>
-          </Button>
-          <Button variant="secondary" className="flex-1">
-            <Trans>Secondary</Trans>
-          </Button>
-        </div>
-      </div>
-    </Card>
   );
 }

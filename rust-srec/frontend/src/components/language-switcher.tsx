@@ -45,7 +45,7 @@ export function LanguageSwitcher() {
               <Button
                 variant="outline"
                 size="icon"
-                className="rounded-full w-8 h-8 bg-background"
+                className="rounded-(--icon-btn-radius,9999px) w-8 h-8"
               >
                 <Languages className="h-[1.2rem] w-[1.2rem]" />
                 <span className="sr-only">
