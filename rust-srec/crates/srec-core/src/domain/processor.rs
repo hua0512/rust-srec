@@ -288,16 +288,13 @@ impl PipelineInputManifest {
 }
 
 fn paths_match(left: &str, right: &str) -> bool {
-    if left == right {
-        return true;
-    }
     #[cfg(windows)]
     {
         left.eq_ignore_ascii_case(right)
     }
     #[cfg(not(windows))]
     {
-        false
+        left == right
     }
 }
 

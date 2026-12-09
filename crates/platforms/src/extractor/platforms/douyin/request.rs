@@ -13,14 +13,53 @@ use crate::extractor::error::ExtractorError;
 use crate::media::media_info::MediaInfo;
 
 use super::abogus::ABogus;
-use super::apis::{APP_REFLOW_URL, LIVE_DOUYIN_URL, WEBCAST_ENTER_URL};
+use super::apis::{APP_REFLOW_URL, LIVE_DOUYIN_URL, WEBCAST_ENTER_URL, WEBCAST_INFO_BY_USER_URL};
 use super::builder::{Douyin, TtwidManagementMode};
 use super::models::{
     DouyinAppResponse, DouyinAvatarThumb, DouyinPcData, DouyinPcResponse, DouyinUserInfo,
+    DouyinUserRoomEnvelope, DouyinUserRoomResponse,
 };
 use super::sign::gen_verify_fp;
 use super::streams::extract_streams;
 use super::utils::{GlobalTtwidManager, fetch_ttwid, generate_odin_ttid, get_common_params};
+
+#[derive(Debug, Clone)]
+pub(super) struct DouyinEndpoints {
+    pub enter_url: Cow<'static, str>,
+    pub info_by_user_url: Cow<'static, str>,
+    pub reflow_url: Cow<'static, str>,
+}
+
+impl Default for DouyinEndpoints {
+    fn default() -> Self {
+        Self {
+            enter_url: Cow::Borrowed(WEBCAST_ENTER_URL),
+            info_by_user_url: Cow::Borrowed(WEBCAST_INFO_BY_USER_URL),
+            reflow_url: Cow::Borrowed(APP_REFLOW_URL),
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+struct CachedUser {
+    nickname: String,
+    avatar_url: Option<String>,
+}
+
+impl CachedUser {
+    fn from_user_info(user: &DouyinUserInfo<'_>) -> Self {
+        Self {
+            nickname: user.nickname.clone(),
+            avatar_url: first_avatar_url(user.avatar_thumb.as_ref()),
+        }
+    }
+}
+
+enum PcOutcome {
+    MediaInfo(Box<MediaInfo>),
+    FallbackUserRoom,
+    FallbackReflow,
+}
 
 /// Handles the state and logic for a single `extract` call.
 pub(super) struct DouyinRequest<'a> {
@@ -28,8 +67,13 @@ pub(super) struct DouyinRequest<'a> {
     pub(super) web_rid: String,
     pub(super) cookies: FxHashMap<String, String>,
     pub(super) id_str: Option<String>,
+    pub(super) user_id: Option<String>,
     pub(super) sec_rid: Option<String>,
+    cached_user: Option<CachedUser>,
+    pc_is_app_only: bool,
+    pc_is_web_offline: bool,
     pub(super) platform_metadata: Option<crate::media::PlatformMetadata>,
+    endpoints: DouyinEndpoints,
 }
 
 impl<'a> DouyinRequest<'a> {
@@ -47,16 +91,28 @@ impl<'a> DouyinRequest<'a> {
             web_rid,
             cookies,
             id_str: None,
+            user_id: None,
             sec_rid: None,
+            cached_user: None,
+            pc_is_app_only: false,
+            pc_is_web_offline: false,
             platform_metadata: None,
+            endpoints: DouyinEndpoints::default(),
         }
+    }
+
+    #[cfg(test)]
+    pub(super) fn with_endpoints(mut self, endpoints: DouyinEndpoints) -> Self {
+        self.endpoints = endpoints;
+        self
     }
 
     /// The main entry point for the extraction logic.
     pub(super) async fn extract(&mut self) -> Result<MediaInfo, ExtractorError> {
         self.ensure_all_requirements().await?;
 
-        // Force mobile API if configured; PC API is still queried first for sec_user_id and room_id.
+        // Force mobile API if configured; PC API is still queried first for broadcaster identity
+        // and room_id. App-only rooms and responses lacking reflow keys fall back to info_by_user.
         if self.config.force_mobile_api {
             let pc_response = self.get_pc_response().await?;
             if let Err(e) = self.extract_user_info_from_pc_response(&pc_response) {
@@ -66,25 +122,32 @@ impl<'a> DouyinRequest<'a> {
                 );
                 return Err(e);
             }
-            let app_response = self.get_app_response().await?;
-            return self.parse_app_response(&app_response);
+            if !self.pc_is_app_only && self.can_query_reflow() {
+                let app_response = self.get_app_response().await?;
+                return self.parse_app_response(&app_response);
+            }
+            if !self.pc_is_app_only && self.pc_is_web_offline {
+                return Ok(self.offline_from_cached_user());
+            }
+            let user_room_response = self.get_user_room_response().await?;
+            return self.parse_user_room_response(&user_room_response);
         }
 
         let pc_response = self.get_pc_response().await?;
-        match self.parse_pc_response(&pc_response) {
-            Ok(media_info) => Ok(media_info),
-            Err(err) => {
-                if matches!(err, ExtractorError::ValidationError(ref msg) if msg == "No room data available")
-                {
-                    let app_response = self.get_app_response().await?;
-                    return self.parse_app_response(&app_response);
-                }
-                Err(err)
+        match self.parse_pc_outcome(&pc_response)? {
+            PcOutcome::MediaInfo(media_info) => Ok(*media_info),
+            PcOutcome::FallbackUserRoom => {
+                let user_room_response = self.get_user_room_response().await?;
+                self.parse_user_room_response(&user_room_response)
+            }
+            PcOutcome::FallbackReflow => {
+                let app_response = self.get_app_response().await?;
+                self.parse_app_response(&app_response)
             }
         }
     }
 
-    /// Extracts only the user info (`sec_uid` and `room_id`) from PC response.
+    /// Extracts only the user info (`user_id`, `sec_uid`, and `room_id`) from PC response.
     pub(super) fn extract_user_info_from_pc_response(
         &mut self,
         body: &str,
@@ -108,7 +171,7 @@ impl<'a> DouyinRequest<'a> {
             if user.is_cancelled() {
                 return Err(ExtractorError::StreamerNotFound);
             }
-            self.sec_rid = Some(user.sec_uid.to_string());
+            self.record_user_info(user);
             if response.is_success() {
                 self.platform_metadata = super::metadata::metadata(&self.web_rid, user.id_str);
             }
@@ -117,9 +180,22 @@ impl<'a> DouyinRequest<'a> {
             return Err(ExtractorError::ValidationError(format!("API error: {msg}")));
         }
 
-        self.id_str = response.data.enter_room_id.map(|v| v.to_string());
+        self.id_str = normalize_room_id(response.data.enter_room_id);
+        self.pc_is_app_only = response.data.is_app_only();
+        self.pc_is_web_offline = response.data.is_web_offline();
 
         Ok(())
+    }
+
+    fn can_query_reflow(&self) -> bool {
+        self.id_str.is_some() && self.sec_rid.is_some()
+    }
+
+    fn record_user_info(&mut self, user: &DouyinUserInfo<'_>) {
+        self.user_id = super::metadata::canonical_user_id(user.id_str);
+        let sec_uid = user.sec_uid.trim();
+        self.sec_rid = (!sec_uid.is_empty()).then(|| sec_uid.to_string());
+        self.cached_user = Some(CachedUser::from_user_info(user));
     }
 
     fn request(&self, method: reqwest::Method, url: &str) -> RequestBuilder {
@@ -171,20 +247,44 @@ impl<'a> DouyinRequest<'a> {
         params.insert("web_rid", &self.web_rid);
         params.insert("cookie_enabled", "true");
         let abogus = self.get_a_bogus_params(&params, DEFAULT_UA).await?;
-        let url = format!("{WEBCAST_ENTER_URL}?{abogus}");
+        let url = format!("{}?{abogus}", self.endpoints.enter_url);
         debug!("Prepared Douyin API request");
 
         let response =
             ExtractorError::check_response(self.request(reqwest::Method::GET, &url).send().await?)?;
 
-        self.parse_and_store_cookies(response.headers());
+        self.read_response_body(response, "PC").await
+    }
 
-        response.text().await.map_err(ExtractorError::from)
+    async fn get_user_room_response(&mut self) -> Result<String, ExtractorError> {
+        // `info_by_user` requires the web gateway `aid=6383`; `aid=1128` returns an empty body.
+        let mut query = vec![("aid", "6383"), ("device_platform", "web")];
+        if let Some(user_id) = self.user_id.as_deref() {
+            query.push(("user_id", user_id));
+        } else if let Some(sec_uid) = self.sec_rid.as_deref() {
+            query.push(("sec_user_id", sec_uid));
+        } else {
+            return Err(ExtractorError::ValidationError(
+                "Missing user_id and sec_user_id".to_string(),
+            ));
+        }
+
+        debug!("Prepared Douyin info_by_user API request");
+        let response = ExtractorError::check_response(
+            self.request(reqwest::Method::GET, &self.endpoints.info_by_user_url)
+                .query(&query)
+                .send()
+                .await?,
+        )?;
+
+        self.read_response_body(response, "user room").await
     }
 
     async fn get_app_response(&mut self) -> Result<String, ExtractorError> {
-        let default_room_id = "2";
-        let room_id = self.id_str.as_ref().map_or(default_room_id, |v| v.as_str());
+        let room_id = self
+            .id_str
+            .as_deref()
+            .ok_or_else(|| ExtractorError::ValidationError("Missing room_id".to_string()))?;
         let sec_rid = self
             .sec_rid
             .as_deref()
@@ -203,7 +303,7 @@ impl<'a> DouyinRequest<'a> {
 
         let abogus = self.get_a_bogus_params(&params, DEFAULT_MOBILE_UA).await?;
 
-        let url = format!("{APP_REFLOW_URL}?{abogus}");
+        let url = format!("{}?{abogus}", self.endpoints.reflow_url);
         debug!("Prepared Douyin API request");
 
         // Build request directly so `platform_params` do not alter signed query params.
@@ -231,9 +331,37 @@ impl<'a> DouyinRequest<'a> {
         debug!("Prepared Douyin request headers");
         let response = ExtractorError::check_response(builder.send().await?)?;
 
+        self.read_response_body(response, "APP").await
+    }
+
+    async fn read_response_body(
+        &mut self,
+        response: reqwest::Response,
+        api_label: &str,
+    ) -> Result<String, ExtractorError> {
+        let has_verify_challenge = ["bdturing-verify", "x-vc-bdturing-parameters"]
+            .into_iter()
+            .any(|name| {
+                response
+                    .headers()
+                    .get(name)
+                    .and_then(|value| value.to_str().ok())
+                    .is_some_and(|value| !value.trim().is_empty())
+            });
         self.parse_and_store_cookies(response.headers());
 
-        response.text().await.map_err(ExtractorError::from)
+        let body = response.text().await.map_err(ExtractorError::from)?;
+        if has_verify_challenge {
+            debug!(
+                api = api_label,
+                response_bytes = body.len(),
+                "Douyin verification challenge triggered"
+            );
+            return Err(ExtractorError::ValidationError(format!(
+                "Verification challenge triggered by Douyin {api_label} API"
+            )));
+        }
+        Ok(body)
     }
 
     fn parse_and_store_cookies(&mut self, headers: &reqwest::header::HeaderMap) {
@@ -287,7 +415,17 @@ impl<'a> DouyinRequest<'a> {
         self.cookies.insert("odin_ttid".to_string(), odin_ttid);
     }
 
+    #[cfg(test)]
     pub(super) fn parse_pc_response(&mut self, body: &str) -> Result<MediaInfo, ExtractorError> {
+        match self.parse_pc_outcome(body)? {
+            PcOutcome::MediaInfo(info) => Ok(*info),
+            PcOutcome::FallbackUserRoom | PcOutcome::FallbackReflow => Err(
+                ExtractorError::ValidationError("No room data available".to_string()),
+            ),
+        }
+    }
+
+    fn parse_pc_outcome(&mut self, body: &str) -> Result<PcOutcome, ExtractorError> {
         if body.is_empty() {
             return Err(ExtractorError::ValidationError(
                 "Empty response from API".to_string(),
@@ -324,7 +462,7 @@ impl<'a> DouyinRequest<'a> {
         }
 
         if let Some(prompts) = &response.data.prompts
-            && (prompts.contains("直播已结束") || prompts.contains("你不在主播设置的可见范围内"))
+            && is_offline_prompt(prompts)
         {
             debug!("Douyin stream ended or visibility restricted");
             let title = response
@@ -348,13 +486,11 @@ impl<'a> DouyinRequest<'a> {
                 .and_then(|d| d.cover.as_ref())
                 .and_then(|cover| cover.url_list.first())
                 .map(|url| url.to_string());
-            let avatar_url = user
-                .as_ref()
-                .and_then(|u| u.avatar_thumb.as_ref())
-                .and_then(|avatar| avatar.url_list.first())
-                .map(|url| url.to_string());
+            let avatar_url = user.and_then(|u| first_avatar_url(u.avatar_thumb.as_ref()));
 
-            return Ok(self.create_offline_media_info(title, artist, cover_url, avatar_url));
+            return Ok(PcOutcome::MediaInfo(Box::new(
+                self.create_offline_media_info(title, artist, cover_url, avatar_url),
+            )));
         }
 
         self.validate_response(&response)?;
@@ -362,12 +498,109 @@ impl<'a> DouyinRequest<'a> {
         let user = response.data.user.as_ref().ok_or_else(|| {
             ExtractorError::ValidationError("User data not available".to_string())
         })?;
-        self.id_str = response.data.enter_room_id.map(|v| v.to_string());
-        self.sec_rid = Some(user.sec_uid.to_string());
+        self.id_str = normalize_room_id(response.data.enter_room_id);
+        self.record_user_info(user);
 
-        let data = self.extract_data(&response)?;
+        let room = response.data.data.as_ref().and_then(|data| data.first());
+        if response.data.is_app_only() && room.is_none_or(|room| room.stream_url.is_none()) {
+            return Ok(PcOutcome::FallbackUserRoom);
+        }
 
-        self.build_media_info(data, user)
+        let Some(data) = room else {
+            if response.data.is_web_offline() {
+                let (artist, avatar_url) = streamer_identity(Some(user), None);
+                let artist = artist.unwrap_or("Douyin Streamer");
+                return Ok(PcOutcome::MediaInfo(Box::new(
+                    self.create_offline_media_info("", artist, None, avatar_url),
+                )));
+            }
+            return Ok(if self.can_query_reflow() {
+                PcOutcome::FallbackReflow
+            } else {
+                PcOutcome::FallbackUserRoom
+            });
+        };
+
+        Ok(PcOutcome::MediaInfo(Box::new(
+            self.build_media_info(data, Some(user))?,
+        )))
+    }
+
+    pub(super) fn parse_user_room_response(
+        &mut self,
+        body: &str,
+    ) -> Result<MediaInfo, ExtractorError> {
+        if body.is_empty() {
+            return Err(ExtractorError::ValidationError(
+                "Empty response from user room API".to_string(),
+            ));
+        }
+
+        let trimmed = body.trim_start();
+        if trimmed.starts_with("<!") || trimmed.starts_with("<html") {
+            debug!(
+                response_bytes = body.len(),
+                "Received HTML instead of Douyin user room JSON"
+            );
+            return Err(ExtractorError::ValidationError(
+                "Received HTML error page from user room API".to_string(),
+            ));
+        }
+
+        let envelope: DouyinUserRoomEnvelope = match serde_json::from_str(body) {
+            Ok(resp) => resp,
+            Err(e) => {
+                debug!(
+                    category = ?e.classify(),
+                    response_bytes = body.len(),
+                    "Failed to parse Douyin user room JSON envelope"
+                );
+                return Err(ExtractorError::JsonError(e));
+            }
+        };
+
+        if let Some(prompts) = envelope.data.as_ref().and_then(|d| d.prompts.as_deref()) {
+            if is_offline_prompt(prompts) {
+                debug!("Douyin stream ended or visibility restricted");
+                return Ok(self.offline_from_cached_user());
+            }
+            return Err(ExtractorError::ValidationError(format!(
+                "API error: {prompts}"
+            )));
+        }
+
+        if !envelope.is_success() {
+            let msg = envelope
+                .data
+                .as_ref()
+                .and_then(|d| d.message.as_deref())
+                .unwrap_or("Unknown error");
+            return Err(ExtractorError::ValidationError(format!("API error: {msg}")));
+        }
+
+        let Some(probe) = envelope.data.as_ref() else {
+            return Err(ExtractorError::ValidationError(
+                "Missing data in user room API response".to_string(),
+            ));
+        };
+
+        if probe.is_empty {
+            return Ok(self.offline_from_cached_user());
+        }
+
+        let response: DouyinUserRoomResponse = match serde_json::from_str(body) {
+            Ok(resp) => resp,
+            Err(e) => {
+                debug!(
+                    category = ?e.classify(),
+                    response_bytes = body.len(),
+                    "Failed to parse Douyin user room JSON response"
+                );
+                return Err(ExtractorError::JsonError(e));
+            }
+        };
+
+        self.build_media_info(&response.data, None)
     }
 
     pub(super) fn parse_app_response(&mut self, body: &str) -> Result<MediaInfo, ExtractorError> {
@@ -396,8 +629,7 @@ impl<'a> DouyinRequest<'a> {
             }
         };
         if let Some(prompts) = &response.data.prompts {
-            if prompts.contains("直播已结束") || prompts.contains("你不在主播设置的可见范围内")
-            {
+            if is_offline_prompt(prompts) {
                 debug!("Douyin stream ended or visibility restricted");
                 let user = response.data.user.as_ref();
                 let title = response
@@ -446,7 +678,7 @@ impl<'a> DouyinRequest<'a> {
             data.as_ref().ok_or_else(|| {
                 ExtractorError::ValidationError("Room data not available".to_string())
             })?,
-            user,
+            Some(user),
         )
     }
 
@@ -467,29 +699,20 @@ impl<'a> DouyinRequest<'a> {
         Ok(())
     }
 
-    fn extract_data<'b>(
-        &self,
-        response: &'b DouyinPcResponse,
-    ) -> Result<&'b DouyinPcData<'b>, ExtractorError> {
-        response
-            .data
-            .data
-            .as_ref()
-            .and_then(|data| data.first())
-            .ok_or_else(|| ExtractorError::ValidationError("No room data available".to_string()))
-    }
-
     fn build_media_info(
         &self,
         data: &DouyinPcData,
-        user: &DouyinUserInfo,
+        user: Option<&DouyinUserInfo>,
     ) -> Result<MediaInfo, ExtractorError> {
-        // Reflow rooms can keep status=2 and playable streams after the broadcast ends
-        // or while serving a replay, so `status` alone does not mean live.
+        // Reflow and info_by_user rooms can keep status=2 and playable streams after the
+        // broadcast ends or while serving a replay, so `status` alone does not mean live.
         let is_live = data.status == 2 && !data.has_ended() && data.is_replay != Some(true);
 
         let title = &data.title;
-        let (artist, avatar_url) = streamer_identity(Some(user), Some(data));
+        let (artist, avatar_url) = match user {
+            Some(user) => streamer_identity(Some(user), Some(data)),
+            None => cached_or_owner_identity(self.cached_user.as_ref(), Some(data)),
+        };
         let artist = artist.unwrap_or_default();
         let cover_url = data
             .cover
@@ -517,11 +740,7 @@ impl<'a> DouyinRequest<'a> {
             return Ok(self.create_offline_media_info(title, artist, cover_url, avatar_url));
         }
         let mut extras = FxHashMap::default();
-        if let Some(id) = self
-            .id_str
-            .clone()
-            .or_else(|| (!data.id_str.is_empty()).then(|| data.id_str.to_string()))
-        {
+        if let Some(id) = normalize_room_id(Some(data.id_str)).or_else(|| self.id_str.clone()) {
             extras.insert("id_str".to_string(), id);
         }
 
@@ -538,6 +757,20 @@ impl<'a> DouyinRequest<'a> {
         );
         info.platform_metadata = self.platform_metadata.clone();
         Ok(info)
+    }
+
+    fn offline_from_cached_user(&self) -> MediaInfo {
+        let artist = self
+            .cached_user
+            .as_ref()
+            .map(|user| user.nickname.as_str())
+            .filter(|name| !name.is_empty())
+            .unwrap_or("Douyin Streamer");
+        let avatar_url = self
+            .cached_user
+            .as_ref()
+            .and_then(|user| user.avatar_url.clone());
+        self.create_offline_media_info("", artist, None, avatar_url)
     }
 
     fn create_offline_media_info(
@@ -563,28 +796,64 @@ impl<'a> DouyinRequest<'a> {
     }
 }
 
+fn is_offline_prompt(prompts: &str) -> bool {
+    prompts.contains("直播已结束") || prompts.contains("你不在主播设置的可见范围内")
+}
+
+fn normalize_room_id(value: Option<&str>) -> Option<String> {
+    value
+        .map(str::trim)
+        .filter(|id| !id.is_empty() && *id != "0")
+        .map(ToOwned::to_owned)
+}
+
+fn first_avatar_url(avatar: Option<&DouyinAvatarThumb<'_>>) -> Option<String> {
+    avatar
+        .and_then(|avatar| avatar.url_list.first())
+        .filter(|url| !url.is_empty())
+        .map(|url| url.to_string())
+}
+
+/// Returns the streamer's name and avatar URL, preferring `primary_name` / `primary_avatar`
+/// when non-empty and otherwise falling back to `room.owner`.
+fn resolve_identity<'d>(
+    primary_name: Option<&'d str>,
+    primary_avatar: Option<String>,
+    room: Option<&'d DouyinPcData<'_>>,
+) -> (Option<&'d str>, Option<String>) {
+    let owner = room.and_then(|room| room.owner.as_ref());
+    let name = primary_name.filter(|name| !name.is_empty()).or_else(|| {
+        owner
+            .and_then(|owner| owner.nickname.as_deref())
+            .filter(|name| !name.is_empty())
+    });
+    let avatar = primary_avatar
+        .or_else(|| first_avatar_url(owner.and_then(|owner| owner.avatar_thumb.as_ref())));
+    (name, avatar)
+}
+
 /// Returns the streamer's name and avatar URL, taking each from `user` when it is set
 /// and otherwise from the room owner.
 fn streamer_identity<'d>(
     user: Option<&'d DouyinUserInfo<'_>>,
     room: Option<&'d DouyinPcData<'_>>,
 ) -> (Option<&'d str>, Option<String>) {
-    let owner = room.and_then(|room| room.owner.as_ref());
-    let name = user
-        .map(|user| user.nickname.as_str())
-        .filter(|name| !name.is_empty())
-        .or_else(|| {
-            owner
-                .and_then(|owner| owner.nickname.as_deref())
-                .filter(|name| !name.is_empty())
-        });
-    let first_url = |avatar: Option<&DouyinAvatarThumb<'_>>| {
-        avatar
-            .and_then(|avatar| avatar.url_list.first())
-            .filter(|url| !url.is_empty())
-            .map(|url| url.to_string())
-    };
-    let avatar = first_url(user.and_then(|user| user.avatar_thumb.as_ref()))
-        .or_else(|| first_url(owner.and_then(|owner| owner.avatar_thumb.as_ref())));
-    (name, avatar)
+    resolve_identity(
+        user.map(|user| user.nickname.as_str()),
+        first_avatar_url(user.and_then(|user| user.avatar_thumb.as_ref())),
+        room,
+    )
+}
+
+/// Returns the streamer's name and avatar URL from cached `web/enter` user info,
+/// falling back to `room.owner` when a field is absent.
+fn cached_or_owner_identity<'d>(
+    cached: Option<&'d CachedUser>,
+    room: Option<&'d DouyinPcData<'_>>,
+) -> (Option<&'d str>, Option<String>) {
+    resolve_identity(
+        cached.map(|user| user.nickname.as_str()),
+        cached.and_then(|user| user.avatar_url.clone()),
+        room,
+    )
 }
