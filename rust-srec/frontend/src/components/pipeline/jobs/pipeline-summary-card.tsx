@@ -142,7 +142,7 @@ export const PipelineSummaryCard = memo(function PipelineSummaryCard({
       }}
       className={cn(
         selectionMode && 'select-none [&_a]:pointer-events-none',
-        isSelected && 'border-primary/50 ring-2 ring-primary',
+        isSelected && 'border-primary/50 outline-2 outline-primary',
       )}
     >
       {selectionMode && (

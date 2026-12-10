@@ -266,7 +266,7 @@ msgstr "{0, plural, other {# 个工作流}}"
 
 #. placeholder {0}: result.cancelled_steps
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:104
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:206
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:203
 msgid "{0, plural, one {Cancelled # step in pipeline} other {Cancelled # steps in pipeline}}"
 msgstr "{0, plural, other {已取消处理管道中的 # 个步骤}}"
 
@@ -281,7 +281,7 @@ msgid "{0, plural, one {Deleted # partial file} other {Deleted # partial files}}
 msgstr "{0, plural, other {已删除 # 个残留文件}}"
 
 #. placeholder {0}: result.deleted
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:239
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:234
 msgid "{0, plural, one {Deleted # session} other {Deleted # sessions}}"
 msgstr "{0, plural, other {已删除 # 个会话}}"
 
@@ -292,7 +292,7 @@ msgstr "{0, plural, other {个文件}}"
 
 #. placeholder {0}: result.count
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:507
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:255
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:252
 msgid "{0, plural, one {Retried # pipeline} other {Retried # pipelines}}"
 msgstr "{0, plural, other {已重试 # 个处理任务}}"
 
@@ -677,27 +677,27 @@ msgstr "{site} 已属于账号 {label}。一个网站只能属于一个账号。
 msgid "{subscribed} of {total}"
 msgstr "{subscribed} / {total}"
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:199
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:203
 msgid "{succeeded, plural, one {Deleted # output} other {Deleted # outputs}}"
 msgstr "{succeeded, plural, other {已删除 # 个产物}}"
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:206
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:210
 msgid "{succeeded, plural, one {Deleted # output} other {Deleted # outputs}}; {failed} failed"
 msgstr "{succeeded, plural, other {已删除 # 个产物}}；{failed} 个失败"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:287
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:284
 msgid "{succeeded, plural, one {Processed # pipeline} other {Processed # pipelines}}"
 msgstr "{succeeded, plural, other {已处理 # 个流水线}}"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:294
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:291
 msgid "{succeeded, plural, one {Processed # pipeline} other {Processed # pipelines}}; {failed} failed"
 msgstr "{succeeded, plural, other {已处理 # 个流水线}}；{failed} 个失败"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:270
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:263
 msgid "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}"
 msgstr "{succeeded, plural, other {已处理 # 个主播}}"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:277
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:270
 msgid "{succeeded, plural, one {Processed # streamer} other {Processed # streamers}}; {failed} failed"
 msgstr "{succeeded, plural, other {已处理 # 个主播}}；{failed} 个失败"
 
@@ -709,15 +709,15 @@ msgstr "{tags} 个标签"
 msgid "{tool} was not found on the server, so this step will fail."
 msgstr "服务器上找不到 {tool}，这个步骤会失败。"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:446
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:447
 msgid "{totalDownloads, plural, one {# download} other {# downloads}}"
 msgstr "{totalDownloads, plural, other {# 个下载}}"
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:260
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:258
 msgid "{totalOutputs, plural, one {# file} other {# files}}"
 msgstr "{totalOutputs, plural, other {# 个文件}}"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:383
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:380
 msgid "{totalPipelines, plural, one {# pipeline} other {# pipelines}}"
 msgstr "{totalPipelines, plural, other {# 个处理管道}}"
 
@@ -1112,7 +1112,7 @@ msgstr "请选择操作"
 #: src/components/pipeline/workflows/step-library.tsx:752
 #: src/components/proxies/proxy-references.tsx:164
 #: src/lib/menu-list.ts:88
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:213
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:211
 msgid "Action presets"
 msgstr "操作预设"
 
@@ -1141,7 +1141,7 @@ msgstr "确认激活许可证？"
 msgid "Active"
 msgstr "启用"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:475
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:476
 msgctxt "downloads"
 msgid "Active"
 msgstr "进行中"
@@ -1395,8 +1395,8 @@ msgid "Add stream room and Web UI quick-open links below cards."
 msgstr "在卡片底部添加直播间与 Web 界面快捷跳转按钮。"
 
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:841
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:695
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:714
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:688
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:704
 msgid "Add Streamer"
 msgstr "添加主播"
 
@@ -1558,13 +1558,13 @@ msgstr "aliyunpan 可执行文件（可选）"
 #: src/components/pipeline/workflows/step-library.tsx:143
 #: src/lib/priority.ts:48
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:653
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:372
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:171
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:85
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:286
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:246
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:164
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:95
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:373
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:181
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:90
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:284
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:244
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:159
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:93
 msgid "All"
 msgstr "全部"
 
@@ -1600,7 +1600,7 @@ msgstr "本场直播的全部文件"
 msgid "All Levels"
 msgstr "所有级别"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:369
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:362
 msgid "All Platforms"
 msgstr "所有平台"
 
@@ -1616,16 +1616,16 @@ msgstr "所选账号都需要重新登录。请重新登录其中一个，或替
 msgid "All stream files"
 msgstr "整场直播的全部文件"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:403
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:396
 msgid "All Templates"
 msgstr "所有模板"
 
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:174
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:169
 msgid "All Time"
 msgstr "全部时间"
 
 #: src/components/danmu/danmu-viewer.tsx:236
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:314
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:312
 msgid "All Types"
 msgstr "所有类型"
 
@@ -1653,7 +1653,7 @@ msgstr "允许私有网络流代理目标"
 msgid "Also delete files from disk"
 msgstr "同时从磁盘删除文件"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:661
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:657
 msgid "Also delete files on disk"
 msgstr "同时删除磁盘上的文件"
 
@@ -1766,7 +1766,7 @@ msgstr "“任何头部变化”会在流头部字节变化时分割，较安全
 msgid "Any language"
 msgstr "任意语言"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:490
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:483
 msgid "Any priority"
 msgstr "任意优先级"
 
@@ -1927,7 +1927,7 @@ msgstr "极地 · 极夜冰蓝"
 msgid "Are you sure you want to delete the template \"{0}\"? This action cannot be undone."
 msgstr "确定要删除模板“{0}”吗？此操作无法撤销。"
 
-#: src/components/sessions/session-card.tsx:308
+#: src/components/sessions/session-card.tsx:362
 msgid "Are you sure you want to delete this session? This action cannot be undone."
 msgstr "确定要删除此会话吗？此操作无法撤销。"
 
@@ -2268,7 +2268,7 @@ msgstr "平均/分钟"
 msgid "Avg. {0}"
 msgstr "平均耗时 {0}"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:444
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:441
 msgid "Avg. Duration"
 msgstr "平均时长"
 
@@ -2276,8 +2276,8 @@ msgstr "平均时长"
 msgid "Awaiting first check"
 msgstr "等待首次检查"
 
-#: src/components/config/settings-card.tsx:195
-#: src/components/config/settings-card.tsx:207
+#: src/components/config/settings-card.tsx:208
+#: src/components/config/settings-card.tsx:220
 msgid "Back"
 msgstr "返回"
 
@@ -2511,7 +2511,7 @@ msgid "Batch parse error: {0}"
 msgstr "批量解析失败：{0}"
 
 #: src/components/player/url-input-form.tsx:301
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:463
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:464
 msgid "Batch URLs"
 msgstr "批量 URL"
 
@@ -2726,7 +2726,7 @@ msgstr "选择文件"
 msgid "Browse folder"
 msgstr "选择文件夹"
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:244
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:242
 msgid "Browse generated media artifacts from pipeline jobs"
 msgstr "浏览处理任务生成的媒体文件"
 
@@ -2791,7 +2791,7 @@ msgstr "内置原生引擎"
 msgid "Built-in preset affecting {usageSummary}. Duplicate it to customise your own copy without affecting those pipelines."
 msgstr "此内置预设正影响 {usageSummary}。复制一份即可自定义副本，而不影响这些处理管道。"
 
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:190
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:187
 msgid "Bundle stage workflows into reusable recipes you can apply to any template or streamer in one click."
 msgstr "将各阶段的工作流打包为可复用的配方，一键应用到任意模板或主播。"
 
@@ -2872,11 +2872,11 @@ msgstr "C:path1.flv,C:path2.flv"
 #: src/desktop/desktop-license-deep-link-listener.tsx:312
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:522
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:250
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:680
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:676
 #: src/routes/_authed/_dashboard/pipeline/jobs/new.lazy.tsx:175
 #: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:200
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:394
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:248
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:386
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:239
 msgid "Cancel"
 msgstr "取消"
 
@@ -2905,14 +2905,14 @@ msgstr "取消此上传？"
 msgid "Cancel upload"
 msgstr "取消上传"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:233
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:240
 msgid "Cancellation requested"
 msgstr "已请求停止下载"
 
 #: src/components/downloads/download-card.tsx:185
 #: src/components/pipeline/status-config.ts:185
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:402
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:100
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:403
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:105
 msgid "Cancelled"
 msgstr "已取消"
 
@@ -3054,7 +3054,7 @@ msgstr "个渠道"
 #: src/components/config/backup/restore-shared.tsx:189
 #: src/components/pipeline/presets/processors/audio-extract-config-form.tsx:83
 #: src/lib/split-reason.ts:233
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:373
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:371
 msgid "Channels"
 msgstr "声道"
 
@@ -3328,7 +3328,7 @@ msgstr "清理"
 #: src/components/pipeline/recipes/choose-pipeline-dialog.tsx:263
 #: src/components/sidebar/mode-toggle.tsx:209
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:220
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:460
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:453
 msgid "Clear"
 msgstr "清空"
 
@@ -3341,12 +3341,12 @@ msgid "Clear date range"
 msgstr "清除日期范围"
 
 #: src/components/pipeline/presets/processors/processor-form-context.tsx:408
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:587
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:330
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:331
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:370
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:371
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:453
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:588
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:328
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:329
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:365
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:366
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:434
 msgid "Clear filters"
 msgstr "清除筛选"
 
@@ -3403,11 +3403,11 @@ msgstr "客户端类型 (ctype)"
 #: src/components/config/templates/template-card.tsx:154
 #: src/components/pipeline/presets/preset-card.tsx:114
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:259
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:403
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:395
 msgid "Clone"
 msgstr "克隆"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:368
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:360
 msgid "Clone Preset"
 msgstr "克隆预设"
 
@@ -3417,7 +3417,7 @@ msgstr "克隆模板"
 
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:257
 #: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:207
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:401
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:393
 msgid "Cloning..."
 msgstr "正在克隆..."
 
@@ -3640,12 +3640,12 @@ msgstr "已完成"
 
 #: src/components/downloads/download-card.tsx:171
 #: src/components/pipeline/status-config.ts:179
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:390
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:495
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:391
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:496
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:273
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:576
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:94
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:430
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:99
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:427
 msgid "Completed"
 msgstr "已完成"
 
@@ -4061,7 +4061,7 @@ msgid "Cooling down"
 msgstr "冷却中"
 
 #: src/components/logging/module-log-levels-card.tsx:1314
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:492
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:463
 msgid "Copied"
 msgstr "已复制"
 
@@ -4142,7 +4142,7 @@ msgstr "复制文件"
 msgid "Copy ID"
 msgstr "复制 ID"
 
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:496
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:467
 msgid "Copy JSON"
 msgstr "复制 JSON"
 
@@ -4256,7 +4256,7 @@ msgstr "无法加载预设：{0}"
 msgid "Could not load the preset <0>{presetName}</0>. Check that the server is reachable and try again."
 msgstr "无法加载预设 <0>{presetName}</0>。请确认服务器可访问后重试。"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:312
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:319
 msgid "Could not open in external player"
 msgstr "无法在外部播放器中打开"
 
@@ -4272,7 +4272,7 @@ msgstr "无法读取存储容量。"
 msgid "Could not request lossless cutting. Refresh the recording status and try again."
 msgstr "无法请求无损分段。请刷新录制状态后重试。"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:278
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:285
 msgid "Could not show the file in folder"
 msgstr "无法在文件夹中显示该文件"
 
@@ -4320,7 +4320,7 @@ msgstr "CQ (恒定质量)"
 #: src/components/layout/site-header.tsx:84
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:531
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:142
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:404
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:401
 msgid "Create"
 msgstr "创建"
 
@@ -4332,7 +4332,7 @@ msgstr "创建"
 #. placeholder {0}: presetToClone?.name
 #. placeholder {0}: templateToClone?.name
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:230
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:371
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:363
 msgid "Create a copy of \"{0}\" with a new name."
 msgstr "创建“{0}”的副本并使用新名称。"
 
@@ -4413,13 +4413,13 @@ msgstr "创建新工作流"
 msgid "Create one to let scripts or AI assistants access this server."
 msgstr "创建一个以便脚本或 AI 助手访问此服务器。"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:401
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:398
 msgid "Create Pipeline"
 msgstr "创建处理管道"
 
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:93
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:347
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:410
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:345
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:402
 msgid "Create Preset"
 msgstr "创建预设"
 
@@ -4428,8 +4428,8 @@ msgstr "创建预设"
 msgid "Create recipe"
 msgstr "创建配方"
 
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:200
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:216
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:197
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:207
 msgid "Create Recipe"
 msgstr "创建配方"
 
@@ -4442,16 +4442,16 @@ msgstr "创建主播"
 msgid "Create Template"
 msgstr "创建模板"
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:241
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:258
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:239
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:250
 msgid "Create Workflow"
 msgstr "创建工作流"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:337
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:335
 msgid "Create your first action preset to save action settings you can reuse in post-processing."
 msgstr "创建你的第一个操作预设，保存可在后处理中复用的操作设置。"
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:231
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:229
 msgid "Create your first workflow to define a sequence of processing steps for your recordings."
 msgstr "创建你的第一个工作流，用于定义录制内容的处理步骤序列。"
 
@@ -4525,7 +4525,7 @@ msgstr "凭据不可用"
 msgid "CRF (Constant Rate Factor)"
 msgstr "CRF（恒定码率因子）"
 
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:174
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:184
 msgid "Critical"
 msgstr "严重"
 
@@ -4600,7 +4600,7 @@ msgstr "自定义"
 #: src/components/logging/module-log-levels-card.tsx:1542
 #: src/components/pipeline/presets/default-presets-i18n.ts:73
 #: src/components/pipeline/workflows/step-library.tsx:248
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:313
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:308
 msgid "Custom"
 msgstr "自定义"
 
@@ -4936,7 +4936,7 @@ msgstr "默认"
 #: src/components/pipeline/presets/processors/video-encoding.ts:96
 #: src/components/pipeline/presets/processors/video-encoding.ts:105
 #: src/components/player/stream-info-card.tsx:47
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:529
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:522
 msgid "Default"
 msgstr "默认"
 
@@ -5003,8 +5003,8 @@ msgstr "每次录制默认的后处理。为每个阶段选择要运行的操作
 msgid "Default proxy"
 msgstr "默认代理"
 
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:254
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:464
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:253
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:463
 msgid "Default settings inherited by platforms, templates, and streamers unless overridden."
 msgstr "未单独覆盖时，平台、模板和主播默认继承的全局设置。"
 
@@ -5038,7 +5038,7 @@ msgstr "定义此步骤如何标识自身以及如何连接到其他步骤。"
 msgid "Define rules to automatically record or skip streams based on title, time, or language."
 msgstr "根据标题、时间或语言定义自动录制或跳过的规则。"
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:139
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:137
 msgid "Define sequences of processing steps for your recordings"
 msgstr "为录制内容定义处理步骤序列"
 
@@ -5085,11 +5085,11 @@ msgstr "用于确认主播确实已下播的复查之间的间隔。"
 #: src/components/proxies/delete-proxy-dialog.tsx:112
 #: src/components/proxies/proxy-row.tsx:218
 #: src/components/sessions/session-batch-action-bar.tsx:62
-#: src/components/sessions/session-card.tsx:292
+#: src/components/sessions/session-card.tsx:349
 #: src/components/shared/confirm-dialog.tsx:66
 #: src/components/streamers/card/stream-actions-menu.tsx:111
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:697
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:259
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:693
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:250
 msgid "Delete"
 msgstr "删除"
 
@@ -5131,7 +5131,7 @@ msgstr "删除云端备份"
 msgid "Delete cloud backup?"
 msgstr "确认删除此云端备份？"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:648
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:644
 msgid "Delete Download"
 msgstr "删除下载"
 
@@ -5182,7 +5182,7 @@ msgstr "删除预设？"
 msgid "Delete proxy"
 msgstr "删除代理"
 
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:234
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:225
 msgid "Delete Recipe?"
 msgstr "确认删除配方？"
 
@@ -5213,7 +5213,7 @@ msgstr "删除所选流水线？"
 msgid "Delete selected streamers?"
 msgstr "删除所选主播？"
 
-#: src/components/sessions/session-card.tsx:306
+#: src/components/sessions/session-card.tsx:360
 msgid "Delete session"
 msgstr "删除会话"
 
@@ -5638,7 +5638,7 @@ msgstr "禁用"
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:299
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:322
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:331
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:99
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:97
 msgid "Disabled"
 msgstr "已禁用"
 
@@ -5666,7 +5666,7 @@ msgstr "此处已禁用"
 
 #: src/components/logging/module-log-levels-card.tsx:1381
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:76
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:572
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:571
 msgctxt "form action"
 msgid "Discard"
 msgstr "放弃更改"
@@ -5745,7 +5745,7 @@ msgid "Dolby Vision (30000)"
 msgstr "杜比视界 (30000)"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:432
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:166
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:161
 msgid "Done"
 msgstr "已完成"
 
@@ -5814,7 +5814,7 @@ msgid "Download All"
 msgstr "下载全部"
 
 #. placeholder {0}: res.files_deleted
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:248
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:255
 msgid "Download and {0} file(s) deleted"
 msgstr "已删除下载记录及 {0} 个文件"
 
@@ -5823,7 +5823,7 @@ msgstr "已删除下载记录及 {0} 个文件"
 msgid "Download Concurrency"
 msgstr "下载并发数"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:251
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:258
 msgid "Download deleted"
 msgstr "已删除下载记录"
 
@@ -5885,7 +5885,7 @@ msgstr "两次进度更新之间下载的字节数。0 表示每个数据块都�
 
 #: src/components/downloads/download-card.tsx:164
 #: src/components/streamers/edit/active-download-card.tsx:109
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:378
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:379
 msgid "Downloading"
 msgstr "下载中"
 
@@ -5899,7 +5899,7 @@ msgid "Downloading..."
 msgstr "下载中..."
 
 #: src/lib/menu-list.ts:72
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:424
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:425
 msgid "Downloads"
 msgstr "下载"
 
@@ -6351,10 +6351,6 @@ msgctxt "post-processing stage"
 msgid "Ended"
 msgstr "直播结束"
 
-#: src/components/sessions/session-card.tsx:171
-msgid "ENDED"
-msgstr "已结束"
-
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:676
 msgid "Endpoint"
 msgstr "端点"
@@ -6441,7 +6437,7 @@ msgstr "请输入数字"
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:107
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:244
 #: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:191
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:385
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:377
 msgid "Enter a unique name"
 msgstr "输入唯一名称"
 
@@ -6540,7 +6536,7 @@ msgstr "环境变量"
 #: src/components/config/desktop/external-tools-card.tsx:62
 #: src/components/notifications/events/payload-preview.tsx:34
 #: src/components/streamers/card/use-streamer-status.tsx:145
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:98
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:96
 msgid "Error"
 msgstr "错误"
 
@@ -6596,8 +6592,8 @@ msgctxt "theme-tagline"
 msgid "Espresso · Caramel"
 msgstr "意式浓缩 · 焦糖"
 
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:303
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:310
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:301
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:308
 msgid "Event Type"
 msgstr "事件类型"
 
@@ -6643,7 +6639,7 @@ msgstr "示例输出"
 msgid "Examples:"
 msgstr "示例："
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:556
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:549
 msgid "Exceptional states"
 msgstr "异常状态"
 
@@ -6687,7 +6683,7 @@ msgstr "执行超时"
 
 #: src/components/config/global/concurrency-card.tsx:85
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:137
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:123
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:122
 msgid "Execution"
 msgstr "执行"
 
@@ -6756,10 +6752,6 @@ msgstr "说明使用此配方最终会得到哪些文件"
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:580
 msgid "Explicit drive ID passed via -driveId. Overrides the Target Drive selection when set."
 msgstr "通过 -driveId 显式传入的网盘 ID。设置后会覆盖目标网盘选项。"
-
-#: src/components/sessions/session-card.tsx:236
-msgid "Explore"
-msgstr "浏览"
 
 #: src/components/config/global/backup-restore-card.tsx:189
 msgid "Export a snapshot to your device or restore configuration from a local JSON file."
@@ -6872,10 +6864,10 @@ msgstr "项失败"
 #: src/components/pipeline/jobs/job-uploads-card.tsx:52
 #: src/components/pipeline/status-config.ts:181
 #: src/components/upload-status-indicator.tsx:413
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:396
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:504
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:97
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:437
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:397
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:505
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:102
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:434
 msgid "Failed"
 msgstr "失败"
 
@@ -6910,7 +6902,7 @@ msgid "Failed to cancel job"
 msgstr "取消处理任务失败"
 
 #: src/routes/_authed/_dashboard/pipeline/executions.$pipelineId.lazy.tsx:117
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:228
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:225
 msgid "Failed to cancel pipeline"
 msgstr "取消处理管道失败"
 
@@ -6941,7 +6933,7 @@ msgstr "检查该链接失败，请重试。"
 #. placeholder {0}: err.message
 #. placeholder {0}: error.message
 #: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:78
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:176
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:174
 msgid "Failed to clone preset: {0}"
 msgstr "克隆预设失败：{0}"
 
@@ -7001,7 +6993,7 @@ msgstr "删除渠道失败"
 msgid "Failed to delete cloud backup"
 msgstr "删除云端备份失败"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:257
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:264
 msgid "Failed to delete download"
 msgstr "删除下载失败"
 
@@ -7017,33 +7009,33 @@ msgstr "删除过滤器失败"
 msgid "Failed to delete job"
 msgstr "删除处理任务失败"
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:188
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:192
 msgid "Failed to delete output"
 msgstr "删除产物失败"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:244
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:241
 msgid "Failed to delete pipeline"
 msgstr "删除处理管道失败"
 
 #. placeholder {0}: error.message
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:148
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:146
 msgid "Failed to delete preset: {0}"
 msgstr "删除预设失败：{0}"
 
 #. placeholder {0}: err.message
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:97
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:94
 msgid "Failed to delete recipe: {0}"
 msgstr "删除配方失败：{0}"
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:211
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:215
 msgid "Failed to delete selected outputs"
 msgstr "删除所选产物失败"
 
-#: src/components/sessions/session-card.tsx:83
+#: src/components/sessions/session-card.tsx:145
 msgid "Failed to delete session"
 msgstr "删除会话失败"
 
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:250
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:245
 msgid "Failed to delete sessions"
 msgstr "删除会话失败"
 
@@ -7057,7 +7049,7 @@ msgid "Failed to delete template: {0}"
 msgstr "删除模板失败：{0}"
 
 #. placeholder {0}: error.message
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:108
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:106
 msgid "Failed to delete workflow: {0}"
 msgstr "删除工作流失败：{0}"
 
@@ -7126,7 +7118,7 @@ msgstr "加载弹幕统计失败。"
 msgid "Failed to load desktop settings"
 msgstr "加载桌面设置失败"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:543
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:544
 msgid "Failed to load downloads"
 msgstr "加载下载列表失败"
 
@@ -7134,15 +7126,15 @@ msgstr "加载下载列表失败"
 msgid "Failed to load engines"
 msgstr "加载引擎失败"
 
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:385
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:383
 msgid "Failed to load events"
 msgstr "加载事件失败"
 
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:263
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:262
 msgid "Failed to load global settings"
 msgstr "加载全局设置失败"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:476
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:473
 msgid "Failed to load jobs"
 msgstr "加载任务失败"
 
@@ -7160,7 +7152,7 @@ msgstr "加载日志文件失败"
 msgid "Failed to load logging configuration"
 msgstr "加载日志配置失败"
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:318
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:316
 msgid "Failed to load outputs"
 msgstr "加载媒体输出失败"
 
@@ -7168,7 +7160,7 @@ msgstr "加载媒体输出失败"
 msgid "Failed to load platforms"
 msgstr "加载平台失败"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:274
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:272
 msgid "Failed to load presets"
 msgstr "加载预设失败"
 
@@ -7176,15 +7168,15 @@ msgstr "加载预设失败"
 msgid "Failed to load proxies"
 msgstr "加载代理失败"
 
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:140
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:137
 msgid "Failed to load recipes"
 msgstr "加载配方失败"
 
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:390
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:385
 msgid "Failed to load sessions"
 msgstr "加载录制会话失败"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:631
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:624
 msgid "Failed to load streamers"
 msgstr "加载主播失败"
 
@@ -7201,7 +7193,7 @@ msgstr "加载模板失败"
 msgid "Failed to load the review"
 msgstr "无法加载检查结果"
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:169
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:167
 msgid "Failed to load workflows"
 msgstr "加载工作流失败"
 
@@ -7214,7 +7206,7 @@ msgstr "无法打开文件夹"
 msgid "Failed to open path picker"
 msgstr "无法打开路径选择器"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:297
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:304
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:287
 msgid "Failed to open the download link"
 msgstr "无法打开下载链接"
@@ -7236,11 +7228,11 @@ msgstr "解析 URL 失败"
 msgid "Failed to probe stream URL"
 msgstr "探测流链接失败"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:299
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:296
 msgid "Failed to process selected pipelines"
 msgstr "处理所选流水线失败"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:282
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:275
 msgid "Failed to process selected streamers"
 msgstr "处理所选主播失败"
 
@@ -7280,7 +7272,7 @@ msgstr "重启 Rust-Srec 失败"
 msgid "Failed to restore cloud backup"
 msgstr "恢复云端备份失败"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:270
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:267
 msgid "Failed to retry all failed pipelines"
 msgstr "重试所有失败的处理任务失败"
 
@@ -7353,7 +7345,7 @@ msgstr "启动批量下载失败"
 msgid "Failed to start download"
 msgstr "启动下载失败"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:236
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:243
 msgid "Failed to stop download"
 msgstr "停止下载失败"
 
@@ -7412,7 +7404,7 @@ msgstr "更新预设失败：{0}"
 msgid "Failed to update priority"
 msgstr "更新优先级失败"
 
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:413
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:412
 msgid "Failed to update settings"
 msgstr "更新设置失败"
 
@@ -7710,7 +7702,7 @@ msgstr "过滤、付费卡片与统计图表"
 
 #: src/components/config/shared-config-editor.tsx:342
 #: src/components/config/templates/template-card.tsx:138
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:430
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:423
 msgid "Filters"
 msgstr "过滤器"
 
@@ -8198,8 +8190,8 @@ msgstr "全局质量 (ICQ)"
 msgid "Global settings"
 msgstr "全局设置"
 
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:252
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:462
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:251
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:461
 msgid "Global Settings"
 msgstr "全局设置"
 
@@ -8215,7 +8207,7 @@ msgstr "返回"
 msgid "Go to next page"
 msgstr "下一页"
 
-#: src/components/shared/list-pagination.tsx:164
+#: src/components/shared/list-pagination.tsx:176
 msgid "Go to page {pageNumber}"
 msgstr "跳转到第 {pageNumber} 页"
 
@@ -8457,7 +8449,7 @@ msgstr "在文字通知中隐藏网页链接预览卡片。"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:107
 #: src/components/streamers/streamer-batch-action-bar.tsx:172
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:493
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:486
 msgid "High"
 msgstr "高"
 
@@ -8503,7 +8495,7 @@ msgid "High-priority slot waiting (concurrency limit reached)"
 msgstr "高优先级槽位等待中（已达到并发限制）"
 
 #: src/lib/priority.ts:46
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:180
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:190
 msgid "High+"
 msgstr "高+"
 
@@ -8999,7 +8991,7 @@ msgctxt "license-status"
 msgid "Invalid"
 msgstr "无效"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:290
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:297
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:277
 msgid "Invalid download URL"
 msgstr "下载链接无效"
@@ -9119,7 +9111,7 @@ msgstr "任务超时"
 msgid "Jobs"
 msgstr "处理任务"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:520
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:517
 msgid "Jobs will appear here when recordings are processed."
 msgstr "处理录制内容后，处理任务将显示在此处。"
 
@@ -9578,13 +9570,13 @@ msgstr "直播中"
 #: src/components/streamers/edit/status-check-history.tsx:456
 #: src/components/streamers/edit/status-check-history.tsx:525
 #: src/components/streamers/edit/streamer-header.tsx:89
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:165
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:96
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:160
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:94
 msgid "Live"
 msgstr "直播"
 
 #: src/components/player/player-card.tsx:371
-#: src/components/sessions/session-card.tsx:165
+#: src/components/sessions/session-card.tsx:176
 #: src/components/sessions/session-header.tsx:15
 msgid "LIVE"
 msgstr "直播中"
@@ -9649,7 +9641,7 @@ msgstr "实时预览"
 msgid "Live session card"
 msgstr "会话活卡片"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:483
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:484
 msgid "Live Speed"
 msgstr "实时速率"
 
@@ -9883,7 +9875,7 @@ msgstr "浮世绘 · 神奈川浪"
 #: src/components/player/player-card.tsx:331
 #: src/components/streamers/config/streamer-recording-fields.tsx:113
 #: src/components/streamers/streamer-batch-action-bar.tsx:176
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:499
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:492
 msgid "Low"
 msgstr "低"
 
@@ -9967,7 +9959,7 @@ msgstr "管理传输任务"
 msgid "Manage where system notifications are sent"
 msgstr "管理系统通知发送到哪里"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:299
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:292
 msgid "Manage your monitored channels and downloads"
 msgstr "管理你监控的主播及录制"
 
@@ -10003,11 +9995,11 @@ msgstr "手动任务"
 msgid "Manual only"
 msgstr "仅手动"
 
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:347
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:345
 msgid "Mark Read"
 msgstr "标记已读"
 
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:166
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:176
 msgid "Marked all as read"
 msgstr "已全部标记为已读"
 
@@ -10205,11 +10197,11 @@ msgctxt "io chip"
 msgid "media"
 msgstr "媒体"
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:242
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:240
 msgid "Media Outputs"
 msgstr "媒体文件"
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:391
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:389
 msgid "Media outputs will appear here when pipeline jobs complete."
 msgstr "处理任务完成后，媒体文件将显示在此处。"
 
@@ -10383,7 +10375,7 @@ msgstr "模块日志级别"
 msgid "Monday"
 msgstr "星期一"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:364
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:361
 msgid "Monitor and manage processing jobs"
 msgstr "监控并管理处理任务"
 
@@ -10415,7 +10407,7 @@ msgstr "监控间隔与默认代理。"
 msgid "Monitoring Stopped"
 msgstr "已停止监控"
 
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:178
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:173
 msgid "Month"
 msgstr "本月"
 
@@ -10439,8 +10431,8 @@ msgstr "{0} 的更多操作"
 msgid "More actions for {displayName}"
 msgstr "{displayName} 的更多操作"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:421
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:446
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:414
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:439
 msgid "More filters"
 msgstr "更多筛选"
 
@@ -10635,7 +10627,7 @@ msgstr "名称"
 msgid "Name (Optional)"
 msgstr "名称（可选）"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:535
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:528
 msgid "Name A-Z"
 msgstr "名称 A-Z"
 
@@ -10658,7 +10650,7 @@ msgstr "名称自动填充成功"
 msgid "Name is required"
 msgstr "必须填写名称"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:538
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:531
 msgid "Name Z-A"
 msgstr "名称 Z-A"
 
@@ -10699,7 +10691,7 @@ msgid "Netdisk folder path. Supports placeholders: {PLACEHOLDER_TOKENS} and time
 msgstr "网盘文件夹路径。支持占位符：{PLACEHOLDER_TOKENS}，以及 %Y/%m/%d 等时间标记。"
 
 #: src/components/config/shared-config-editor.tsx:374
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:140
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:139
 msgid "Network"
 msgstr "网络"
 
@@ -10755,7 +10747,7 @@ msgstr "从不静音（始终提醒）"
 msgid "New"
 msgstr "新建"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:595
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:596
 msgid "New Download"
 msgstr "新建下载"
 
@@ -10774,7 +10766,7 @@ msgid "New password (min 8 chars)"
 msgstr "新密码（至少 8 个字符）"
 
 #: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:185
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:379
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:371
 msgid "New Preset Name"
 msgstr "新预设名称"
 
@@ -10790,10 +10782,6 @@ msgstr "新同步口令"
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:238
 msgid "New Template Name"
 msgstr "新模板名称"
-
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:454
-msgid "Next"
-msgstr "下一步"
 
 #: src/components/ui/pagination.tsx:109
 msgctxt "pagination"
@@ -10858,7 +10846,7 @@ msgstr "10 秒内无响应"
 msgid "No API keys yet"
 msgstr "还没有 API 密钥"
 
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:460
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:441
 msgid "No Archives Found"
 msgstr "未找到归档"
 
@@ -10915,7 +10903,7 @@ msgstr "未设置目标路径"
 msgid "No detailed error message available"
 msgstr "没有可用的详细错误信息"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:563
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:564
 msgid "No downloads yet"
 msgstr "暂无下载任务"
 
@@ -10932,7 +10920,7 @@ msgstr "暂无引擎"
 msgid "No errors found. Max depth: {0}"
 msgstr "未发现错误。最大深度：{0}"
 
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:409
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:407
 msgid "No events found"
 msgstr "未找到事件"
 
@@ -10965,7 +10953,7 @@ msgstr "没有输入路径"
 msgid "No issues detected"
 msgstr "未检测到问题"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:511
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:508
 msgid "No jobs found"
 msgstr "未找到处理任务"
 
@@ -11003,7 +10991,7 @@ msgstr "该执行记录暂无日志。"
 msgid "No logs to display"
 msgstr "暂无日志可显示"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:561
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:562
 msgid "No matching downloads"
 msgstr "没有匹配的下载任务"
 
@@ -11019,7 +11007,7 @@ msgstr "未找到匹配的配方。"
 msgid "No media outputs generated yet."
 msgstr "尚未生成媒体输出。"
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:384
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:382
 msgid "No media outputs yet"
 msgstr "暂无媒体文件"
 
@@ -11047,7 +11035,7 @@ msgstr "没有其他可依赖的步骤。"
 msgid "No output generated"
 msgstr "未生成输出"
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:382
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:380
 msgid "No outputs found"
 msgstr "未找到媒体文件"
 
@@ -11075,12 +11063,12 @@ msgstr "还没有录制过历史直播"
 msgid "No pipeline DAGs found."
 msgstr "未发现处理管道 DAG。"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:513
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:510
 msgid "No pipeline jobs yet"
 msgstr "暂无处理任务"
 
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:503
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:251
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:248
 msgid "No pipelines were retried"
 msgstr "没有重试任何处理任务"
 
@@ -11122,11 +11110,11 @@ msgid "No preset named <0>{presetName}</0> is defined. If an action goes by that
 msgstr "没有名为 <0>{presetName}</0> 的预设。如果有同名的操作，这个步骤会以默认设置运行它；否则后处理将无法启动。把步骤指向一个已有的预设，即可在这里查看和编辑它的设置。"
 
 #: src/components/pipeline/workflows/step-library.tsx:830
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:328
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:326
 msgid "No presets found"
 msgstr "未找到预设"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:330
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:328
 msgid "No presets yet"
 msgstr "暂无预设"
 
@@ -11155,11 +11143,11 @@ msgstr "不重新编码"
 msgid "No recent sessions found."
 msgstr "未找到最近的录制会话。"
 
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:181
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:178
 msgid "No recipes found"
 msgstr "未找到配方"
 
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:183
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:180
 msgid "No recipes yet"
 msgstr "暂无配方"
 
@@ -11187,11 +11175,11 @@ msgstr "所选账号目前都无法使用。"
 msgid "No selected account worked within the attempt limit."
 msgstr "在尝试次数上限内，所选账号均未成功。"
 
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:446
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:427
 msgid "No sessions found"
 msgstr "未找到会话"
 
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:448
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:429
 msgid "No sessions match the current search or filters."
 msgstr "没有符合当前搜索或筛选条件的会话。"
 
@@ -11224,7 +11212,7 @@ msgstr "此处未定义步骤——录制文件将沿用平台或全局的后处
 msgid "No streamers"
 msgstr "无主播"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:682
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:675
 msgid "No streamers found"
 msgstr "未找到主播"
 
@@ -11245,7 +11233,7 @@ msgid "No talker data"
 msgstr "暂无发言用户数据"
 
 #: src/components/streamers/streamer-batch-action-bar.tsx:128
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:406
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:399
 msgid "No template assigned"
 msgstr "未分配模板"
 
@@ -11278,11 +11266,11 @@ msgid "No word data"
 msgstr "暂无词频数据"
 
 #: src/components/pipeline/workflows/step-library.tsx:960
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:222
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:220
 msgid "No workflows found"
 msgstr "未找到工作流"
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:224
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:222
 msgid "No workflows yet"
 msgstr "暂无工作流"
 
@@ -11346,7 +11334,7 @@ msgstr "北欧 · 液态毛玻璃"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:110
 #: src/components/streamers/streamer-batch-action-bar.tsx:174
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:496
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:489
 msgid "Normal"
 msgstr "正常"
 
@@ -11366,7 +11354,7 @@ msgid "Normal"
 msgstr "普通"
 
 #: src/lib/priority.ts:47
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:186
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:196
 msgid "Normal+"
 msgstr "普通+"
 
@@ -11520,7 +11508,7 @@ msgstr "通知渠道"
 msgid "Notification channels & alerts"
 msgstr "通知渠道与告警推送"
 
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:269
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:267
 msgid "Notification Events"
 msgstr "通知事件"
 
@@ -11651,7 +11639,7 @@ msgstr "办公室代理"
 #: src/components/streamers/edit/status-check-history.tsx:437
 #: src/components/streamers/edit/status-check-history.tsx:458
 #: src/components/streamers/edit/streamer-header.tsx:91
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:97
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:95
 msgid "Offline"
 msgstr "离线"
 
@@ -11744,13 +11732,9 @@ msgstr "包含数字"
 msgid "One word per line"
 msgstr "每行一个词"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:426
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:427
 msgid "One-shot downloads for live and VOD FLV or HLS (M3U8) streams"
 msgstr "按需下载直播或点播 FLV / HLS (M3U8) 流"
-
-#: src/components/sessions/session-card.tsx:90
-msgid "Ongoing"
-msgstr "进行中"
 
 #: src/components/notifications/forms/telegram-preview.tsx:176
 msgid "Online"
@@ -11828,7 +11812,7 @@ msgstr "用系统播放器打开"
 msgid "Open local directories used for recordings, data, and logs."
 msgstr "快速打开录制、数据和日志所在的本地目录。"
 
-#: src/components/sessions/session-card.tsx:249
+#: src/components/sessions/session-card.tsx:323
 #: src/components/shared/decorated-card.tsx:145
 #: src/components/streamers/card/stream-actions-menu.tsx:49
 msgid "Open menu"
@@ -11983,7 +11967,7 @@ msgstr "描边宽度（0–4）"
 msgid "Output"
 msgstr "输出"
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:180
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:184
 msgid "Output and its file deleted"
 msgstr "已删除产物及其文件"
 
@@ -11999,7 +11983,7 @@ msgstr "输出清理与历史记录保留。"
 msgid "Output Configuration"
 msgstr "输出配置"
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:181
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:185
 msgid "Output deleted"
 msgstr "已删除产物"
 
@@ -12177,10 +12161,6 @@ msgstr "覆盖输出"
 #: src/components/credentials/account-row.tsx:165
 msgid "Own proxy setting"
 msgstr "独立代理设置"
-
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:443
-msgid "Page"
-msgstr "页码"
 
 #: src/components/ui/pagination.tsx:19
 msgid "pagination"
@@ -12361,7 +12341,7 @@ msgstr "在下方粘贴许可证令牌以激活服务端扩展功能。"
 msgid "Paste an FLV or HLS (M3U8) stream URL and press Enter..."
 msgstr "粘贴 FLV 或 HLS (M3U8) 流链接，按回车开始下载..."
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:570
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:571
 msgid "Paste an FLV or HLS (M3U8) URL to start a direct download."
 msgstr "粘贴 FLV 或 HLS (M3U8) 链接即可开始下载。"
 
@@ -12432,9 +12412,9 @@ msgstr "待处理"
 
 #: src/components/downloads/download-card.tsx:157
 #: src/components/pipeline/status-config.ts:171
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:384
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:86
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:417
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:385
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:91
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:414
 msgid "Pending"
 msgstr "待处理"
 
@@ -12446,7 +12426,7 @@ msgstr "待确认"
 msgid "Pending Error Clears"
 msgstr "待清除错误"
 
-#: src/components/shared/list-pagination.tsx:105
+#: src/components/shared/list-pagination.tsx:117
 msgid "Per page:"
 msgstr "每页："
 
@@ -12476,7 +12456,7 @@ msgid "Performance"
 msgstr "性能"
 
 #. placeholder {0}: deleteTarget.files.length
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:664
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:660
 msgid "Permanently deletes {0} saved output file(s)."
 msgstr "将永久删除 {0} 个已保存的输出文件。"
 
@@ -12519,7 +12499,7 @@ msgstr "处理管道"
 msgid "Pipeline cancelled"
 msgstr "管道已取消"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:236
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:233
 msgid "Pipeline deleted successfully"
 msgstr "处理管道已删除"
 
@@ -12544,7 +12524,7 @@ msgstr "处理管道中有失败的处理任务。点击查看详情。"
 msgid "Pipeline History Retention"
 msgstr "流水线历史保留期"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:223
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:220
 msgid "Pipeline is already completed or cancelled"
 msgstr "该处理管道已结束或已取消"
 
@@ -12561,7 +12541,7 @@ msgid "Pipeline job created successfully"
 msgstr "处理任务创建成功"
 
 #: src/components/sessions/jobs-tab.tsx:38
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:363
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:360
 msgid "Pipeline Jobs"
 msgstr "处理任务"
 
@@ -12620,8 +12600,8 @@ msgstr "平台"
 #: src/components/config/shared/pipeline-scope-strip.tsx:249
 #: src/components/notifications/events/payload-preview.tsx:48
 #: src/components/streamers/config/streamer-identity-fields.tsx:177
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:347
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:363
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:340
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:356
 msgid "Platform"
 msgstr "平台"
 
@@ -12832,7 +12812,7 @@ msgstr "端口"
 
 #: src/components/config/global/pipeline-config-card.tsx:23
 #: src/components/config/shared-config-editor.tsx:622
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:113
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:112
 msgid "Post-processing"
 msgstr "后处理"
 
@@ -12949,7 +12929,7 @@ msgid "preset"
 msgstr "预设"
 
 #: src/routes/_authed/_dashboard/pipeline/presets/$presetId.lazy.tsx:67
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:159
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:157
 msgid "Preset cloned successfully"
 msgstr "预设克隆成功"
 
@@ -12957,7 +12937,7 @@ msgstr "预设克隆成功"
 msgid "Preset created successfully"
 msgstr "预设创建成功"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:137
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:135
 msgid "Preset deleted successfully"
 msgstr "预设删除成功"
 
@@ -12977,7 +12957,7 @@ msgstr "预设步骤"
 msgid "Preset updated successfully"
 msgstr "预设更新成功"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:231
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:229
 msgid "presets"
 msgstr "预设"
 
@@ -13028,10 +13008,6 @@ msgstr "预览不可用"
 msgid "Preview with last stream"
 msgstr "用上次直播预览"
 
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:439
-msgid "Previous"
-msgstr "上一页"
-
 #: src/components/ui/pagination.tsx:90
 msgctxt "pagination"
 msgid "Previous"
@@ -13077,7 +13053,7 @@ msgstr "优先选择特定流媒体协议。按 Enter 添加。"
 
 #: src/components/streamers/config/streamer-recording-fields.tsx:97
 #: src/components/streamers/streamer-batch-action-bar.tsx:158
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:468
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:461
 msgid "Priority"
 msgstr "优先级"
 
@@ -13086,11 +13062,11 @@ msgstr "优先级"
 msgid "Priority Filter"
 msgstr "优先级过滤器"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:541
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:534
 msgid "Priority high-low"
 msgstr "优先级从高到低"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:544
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:537
 msgid "Priority low-high"
 msgstr "优先级从低到高"
 
@@ -13124,8 +13100,8 @@ msgid "processing"
 msgstr "处理中"
 
 #: src/components/pipeline/status-config.ts:173
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:89
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:423
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:94
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:420
 msgid "Processing"
 msgstr "处理中"
 
@@ -13449,7 +13425,7 @@ msgstr "就绪，等待播放"
 msgid "Ready to Watch"
 msgstr "准备观看"
 
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:110
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:107
 msgid "Ready-made post-processing bundles linking stages together by outcome"
 msgstr "按结果组织的现成后处理组合，一键关联各个阶段"
 
@@ -13486,7 +13462,7 @@ msgstr "接收推送消息"
 msgid "Received no files from earlier steps."
 msgstr "没有从前面的步骤收到文件。"
 
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:271
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:269
 msgid "Recent notification events persisted by the backend"
 msgstr "后端持久化的最近通知事件"
 
@@ -13498,11 +13474,11 @@ msgstr "近期录播"
 msgid "Recent Sessions"
 msgstr "最近录制会话"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:532
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:525
 msgid "Recently updated"
 msgstr "最近更新"
 
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:88
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:85
 msgid "Recipe deleted successfully"
 msgstr "配方已删除"
 
@@ -13515,7 +13491,7 @@ msgstr "配方名称"
 msgid "Recipe: {0}"
 msgstr "配方：{0}"
 
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:129
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:126
 msgid "recipes"
 msgstr "个配方"
 
@@ -13525,7 +13501,7 @@ msgstr "个配方"
 #: src/components/config/shared/pipeline-recipe-bar.tsx:153
 #: src/components/pipeline/step-in-use-dialog.tsx:115
 #: src/lib/menu-list.ts:83
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:108
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:105
 msgid "Recipes"
 msgstr "配方"
 
@@ -13597,7 +13573,7 @@ msgctxt "engine settings section"
 msgid "Recording"
 msgstr "录制"
 
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:98
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:97
 msgctxt "global-settings-tab"
 msgid "Recording"
 msgstr "录制与文件"
@@ -13717,13 +13693,13 @@ msgstr "小红书批量检测"
 msgid "Referer"
 msgstr "Referer"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:449
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:442
 msgid "Refine and sort streamers"
 msgstr "筛选并排序主播"
 
 #: src/components/credentials/account-row.tsx:284
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:363
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:470
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:361
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:451
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:144
 msgid "Refresh"
 msgstr "刷新"
@@ -13813,7 +13789,7 @@ msgid "Remove"
 msgstr "移除"
 
 #. placeholder {0}: deleteTarget?.name
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:651
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:647
 msgid "Remove “{0}” from download history?"
 msgstr "确定从下载历史中移除“{0}”吗？"
 
@@ -14296,7 +14272,7 @@ msgstr "最多保留 {0} 份快照"
 msgid "Retention"
 msgstr "保留策略"
 
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:153
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:152
 msgctxt "global-settings-tab"
 msgid "Retention & Chat"
 msgstr "保留与弹幕"
@@ -14330,7 +14306,7 @@ msgstr "复古 · 暖调律动"
 msgid "Retry"
 msgstr "重试"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:565
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:559
 msgid "Retry All Failed"
 msgstr "重试所有失败任务"
 
@@ -14392,7 +14368,7 @@ msgstr "等待重试…"
 msgid "Reusable recording, engine, and post-processing presets shared across streamers."
 msgstr "供多位主播复用的录制、引擎和后处理配置模板。"
 
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:260
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:255
 msgid "Review recorded streams and manage archives"
 msgstr "查看录制内容并管理归档"
 
@@ -14662,13 +14638,13 @@ msgid "Save changes"
 msgstr "保存更改"
 
 #: src/components/config/engines/engine-editor.tsx:211
-#: src/components/config/settings-card.tsx:224
+#: src/components/config/settings-card.tsx:237
 #: src/components/config/templates/template-editor.tsx:213
 #: src/components/logging/module-log-levels-card.tsx:1401
 #: src/components/notifications/subscription-manager.tsx:487
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:95
 #: src/components/pipeline/workflows/step-config-dialog.tsx:848
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:592
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:591
 msgid "Save Changes"
 msgstr "保存更改"
 
@@ -14726,7 +14702,7 @@ msgstr "保存你的一次性恢复码"
 msgid "Saved action preset “{0}”"
 msgstr "已保存操作预设“{0}”"
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:215
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:213
 msgid "Saved action settings to reuse in post-processing steps"
 msgstr "保存的操作设置，可在后处理步骤中复用"
 
@@ -14790,11 +14766,11 @@ msgstr "在此保存更改会同步应用到引用此预设的 {usageSummary}。
 msgid "Saving changes here applies to every pipeline referencing this workflow."
 msgstr "在此保存更改会影响所有引用此工作流的处理管道。"
 
-#: src/components/config/settings-card.tsx:222
+#: src/components/config/settings-card.tsx:235
 #: src/components/logging/module-log-levels-card.tsx:1399
 #: src/components/pipeline/workflows/save-as-preset-dialog.tsx:152
 #: src/components/pipeline/workflows/workflow-editor.tsx:171
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:590
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:589
 msgid "Saving..."
 msgstr "保存中..."
 
@@ -14910,7 +14886,7 @@ msgstr "按名称或描述搜索..."
 msgid "Search comments..."
 msgstr "搜索弹幕…"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:437
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:438
 msgid "Search downloads..."
 msgstr "搜索下载任务..."
 
@@ -14927,7 +14903,7 @@ msgstr "搜索事件..."
 msgid "Search for a command to run..."
 msgstr "搜索要运行的命令..."
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:372
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:369
 msgid "Search jobs..."
 msgstr "搜索处理任务..."
 
@@ -14940,7 +14916,7 @@ msgstr "搜索日志..."
 msgid "Search or enter module..."
 msgstr "搜索或输入模块名..."
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:253
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:251
 msgid "Search outputs..."
 msgstr "搜索媒体文件..."
 
@@ -14952,11 +14928,11 @@ msgstr "搜索平台…"
 msgid "Search platforms..."
 msgstr "搜索平台..."
 
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:224
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:222
 msgid "Search presets..."
 msgstr "搜索预设..."
 
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:122
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:119
 msgid "Search recipes..."
 msgstr "搜索配方…"
 
@@ -14964,15 +14940,15 @@ msgstr "搜索配方…"
 msgid "Search recipes…"
 msgstr "搜索配方…"
 
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:269
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:264
 msgid "Search sessions..."
 msgstr "搜索录制会话..."
 
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:278
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:276
 msgid "Search streamer..."
 msgstr "搜索主播..."
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:307
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:300
 msgid "Search streamers..."
 msgstr "搜索主播..."
 
@@ -14980,7 +14956,7 @@ msgstr "搜索主播..."
 msgid "Search templates..."
 msgstr "搜索模板..."
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:150
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:148
 msgid "Search workflows..."
 msgstr "搜索工作流..."
 
@@ -15054,7 +15030,7 @@ msgid "Segments downloaded at once."
 msgstr "同时下载的分段数。"
 
 #: src/components/shared/page-actions.tsx:67
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:609
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:602
 msgid "Select"
 msgstr "选择"
 
@@ -15164,11 +15140,11 @@ msgstr "选择操作"
 msgid "Select or type a rate"
 msgstr "选择或输入画质值"
 
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:278
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:276
 msgid "Select outputs"
 msgstr "选择产物"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:392
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:389
 msgid "Select pipelines"
 msgstr "选择流水线"
 
@@ -15185,7 +15161,7 @@ msgstr "选择预设"
 msgid "Select priority"
 msgstr "选择优先级"
 
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:381
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:376
 msgid "Select sessions"
 msgstr "选择录制会话"
 
@@ -15193,7 +15169,7 @@ msgstr "选择录制会话"
 msgid "Select strategy"
 msgstr "选择策略"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:600
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:593
 msgid "Select streamers"
 msgstr "选择主播"
 
@@ -15316,7 +15292,7 @@ msgstr "会话 {sessionLabel}"
 msgid "Session cookies not saved"
 msgstr "会话 Cookie 未保存"
 
-#: src/components/sessions/session-card.tsx:76
+#: src/components/sessions/session-card.tsx:138
 msgid "Session deleted successfully"
 msgstr "会话已删除"
 
@@ -15349,10 +15325,6 @@ msgstr "录制会话 ID"
 msgid "Session ID is required"
 msgstr "会话 ID 是必需的"
 
-#: src/components/sessions/session-card.tsx:260
-msgid "Session Menu"
-msgstr "会话菜单"
-
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:358
 msgid "Session not found"
 msgstr "未找到录制会话"
@@ -15384,7 +15356,7 @@ msgstr "会话缩略图"
 #: src/components/layout/site-header.tsx:51
 #: src/lib/menu-list.ts:66
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:92
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:259
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:254
 msgid "Sessions"
 msgstr "录制会话"
 
@@ -15452,7 +15424,7 @@ msgstr "设置"
 msgid "Settings being removed let go of it once the recordings using them finish."
 msgstr "正在移除的配置会在使用它们的录制结束后释放它。"
 
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:404
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:403
 msgid "Settings updated successfully"
 msgstr "设置更新成功"
 
@@ -15801,7 +15773,7 @@ msgctxt "license-network-route"
 msgid "Soon"
 msgstr "即将推出"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:507
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:500
 msgid "Sort by"
 msgstr "排序方式"
 
@@ -15989,7 +15961,7 @@ msgstr "以 CloudDrive2 中显示的云盘名称开头，例如 /115/Recordings�
 msgid "Startup & Window"
 msgstr "启动与窗口"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:547
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:540
 msgid "State"
 msgstr "状态"
 
@@ -16300,7 +16272,7 @@ msgctxt "terminal-cause"
 msgid "Streamer Offline"
 msgstr "主播离线"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:708
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:698
 msgid "Streamer pagination"
 msgstr "主播分页"
 
@@ -16321,7 +16293,7 @@ msgstr "主播更新成功"
 #: src/components/proxies/proxy-references.tsx:119
 #: src/lib/menu-list.ts:60
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:93
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:298
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:291
 msgid "Streamers"
 msgstr "主播"
 
@@ -16618,8 +16590,8 @@ msgstr "TB"
 #: src/components/config/shared/pipeline-scope-strip.tsx:264
 #: src/components/streamers/config/streamer-recording-fields.tsx:59
 #: src/components/streamers/streamer-batch-action-bar.tsx:115
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:381
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:397
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:374
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:390
 msgid "Template"
 msgstr "模板"
 
@@ -16799,7 +16771,7 @@ msgstr "文件已经不存在了。"
 msgid "The folders below the drive are created during upload; the drive itself is never created."
 msgstr "云盘下的文件夹会在上传时自动创建，但不会创建云盘本身。"
 
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:477
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:448
 msgid "The full event payload as JSON."
 msgstr "以 JSON 格式显示的完整事件数据。"
 
@@ -17128,7 +17100,7 @@ msgid "This removes {countLabel} from the recording's file list. This action can
 msgstr "这会从录制的文件列表中移除 {countLabel}。此操作无法撤销。"
 
 #. placeholder {0}: getRecipeName(pendingDelete, i18n)
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:238
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:229
 msgid "This removes the recipe “{0}”. Its stage workflows and any existing streamer or template settings stay intact."
 msgstr "这将移除配方“{0}”。其关联的阶段工作流以及现有主播或模板配置都会保留不变。"
 
@@ -17381,7 +17353,7 @@ msgstr "收件人地址"
 msgid "To stop using it right away, disable it instead."
 msgstr "如需立即停止使用，请改为禁用它。"
 
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:175
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:170
 msgid "Today"
 msgstr "今天"
 
@@ -17475,7 +17447,7 @@ msgstr "话题 ID 必须为整数"
 msgid "Topic ID must be greater than zero"
 msgstr "话题 ID 必须大于 0"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:315
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:308
 msgid "total"
 msgstr "总计"
 
@@ -17632,7 +17604,7 @@ msgstr "调试排查"
 msgid "Try adjusting the date range"
 msgstr "尝试调整日期范围"
 
-#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:410
+#: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:408
 msgid "Try adjusting your filters or limit"
 msgstr "尝试调整过滤器或限制"
 
@@ -17641,24 +17613,24 @@ msgstr "尝试调整过滤器或限制"
 msgid "Try adjusting your search or filters"
 msgstr "尝试调整搜索或过滤器"
 
-#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:684
+#: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:677
 msgid "Try adjusting your search or filters, or add a new streamer to start monitoring."
 msgstr "尝试调整搜索或过滤器，或添加新主播以开始监控。"
 
-#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:518
-#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:389
-#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:335
+#: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:515
+#: src/routes/_authed/_dashboard/pipeline/outputs.lazy.tsx:387
+#: src/routes/_authed/_dashboard/pipeline/presets/index.lazy.tsx:333
 msgid "Try adjusting your search or filters."
 msgstr "尝试调整搜索或过滤器。"
 
 #: src/routes/_authed/_dashboard/config/platforms/index.lazy.tsx:136
 #: src/routes/_authed/_dashboard/config/templates/index.lazy.tsx:201
-#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:188
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:229
+#: src/routes/_authed/_dashboard/pipeline/recipes/index.lazy.tsx:185
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:227
 msgid "Try adjusting your search."
 msgstr "尝试调整搜索。"
 
-#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:568
+#: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:569
 msgid "Try adjusting your status filter or search query."
 msgstr "尝试调整状态筛选条件或搜索关键词。"
 
@@ -17889,7 +17861,7 @@ msgstr "不支持的链接"
 msgid "Until"
 msgstr "直到"
 
-#: src/components/sessions/session-card.tsx:180
+#: src/components/sessions/session-card.tsx:149
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1612
 msgid "Untitled Stream"
 msgstr "无标题直播"
@@ -18533,7 +18505,7 @@ msgid "View Detailed Logs & Outputs"
 msgstr "查看详细日志与输出"
 
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:210
-#: src/components/sessions/session-card.tsx:275
+#: src/components/sessions/session-card.tsx:340
 msgid "View Details"
 msgstr "查看详情"
 
@@ -18699,7 +18671,7 @@ msgstr "WebSocket 连接"
 msgid "Wednesday"
 msgstr "星期三"
 
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:177
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:172
 msgid "Week"
 msgstr "本周"
 
@@ -18805,7 +18777,7 @@ msgstr "工作流"
 msgid "Workflow created successfully"
 msgstr "工作流创建成功"
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:97
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:95
 msgid "Workflow deleted successfully"
 msgstr "工作流删除成功"
 
@@ -18825,7 +18797,7 @@ msgstr "工作流步骤"
 msgid "Workflow updated successfully"
 msgstr "工作流更新成功"
 
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:157
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:155
 msgid "workflows"
 msgstr "工作流"
 
@@ -18836,7 +18808,7 @@ msgstr "工作流"
 #: src/components/pipeline/step-in-use-dialog.tsx:114
 #: src/components/pipeline/workflows/step-library.tsx:755
 #: src/lib/menu-list.ts:93
-#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:137
+#: src/routes/_authed/_dashboard/pipeline/workflows/index.lazy.tsx:135
 msgid "Workflows"
 msgstr "工作流"
 
@@ -18862,7 +18834,7 @@ msgstr "WUP"
 msgid "Year (4 digits)"
 msgstr "年 (4 位数字)"
 
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:176
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:171
 msgid "Yesterday"
 msgstr "昨天"
 
@@ -18886,7 +18858,7 @@ msgstr "最终得到"
 
 #: src/components/logging/module-log-levels-card.tsx:1362
 #: src/components/pipeline/presets/editor/preset-action-bar.tsx:49
-#: src/routes/_authed/_dashboard/config/global.lazy.tsx:559
+#: src/routes/_authed/_dashboard/config/global.lazy.tsx:558
 msgid "You have unsaved changes."
 msgstr "有尚未保存的更改。"
 
@@ -18902,7 +18874,7 @@ msgstr "你对此配置所做的更改将会丢失。"
 msgid "Your configuration is encrypted on this server before upload. Save the one-time recovery key shown next — if you lose both your sync passphrase and recovery key, cloud backups cannot be decrypted."
 msgstr "你的配置在上传前会先在此服务器完成加密。请务必保存下一步显示的一次性恢复码——如果同时遗忘同步口令并丢失恢复码，云端备份将无法解密。"
 
-#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:462
+#: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:443
 msgid "Your digital library is currently empty. Start recording to populate your sessions here."
 msgstr "你的数字库目前为空。开始录制以在此显示会话。"
 

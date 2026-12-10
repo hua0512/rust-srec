@@ -129,7 +129,7 @@ export function RecipeCard({
     <DecoratedCard
       className={cn(
         selected
-          ? 'border-primary ring-2 ring-primary/20 bg-primary/[0.03]'
+          ? 'border-primary outline-2 outline-primary/20 bg-primary/[0.03]'
           : 'hover:border-primary/40',
         compact ? 'p-3.5 gap-2.5' : 'p-4 gap-3.5',
       )}
