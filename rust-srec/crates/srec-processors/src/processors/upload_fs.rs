@@ -471,7 +471,7 @@ fn verify_and_remove_sync(path: &Path, expected: LocalFileFingerprint) -> Verifi
     if is_reparse_point || fingerprint_from_file(&mut file) != Some(expected) {
         return VerifiedRemoval::Changed;
     }
-    let disposition = FILE_DISPOSITION_INFO { DeleteFile: true };
+    let disposition = FILE_DISPOSITION_INFO { DeleteFile: 1 };
     // SAFETY: `file` is a valid open handle with DELETE access and `disposition`
     // is a properly aligned `FILE_DISPOSITION_INFO` valid for the call.
     let ok = unsafe {
