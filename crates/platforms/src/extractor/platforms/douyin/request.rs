@@ -11,9 +11,13 @@ use tracing::debug;
 use crate::extractor::default::{DEFAULT_MOBILE_UA, DEFAULT_UA};
 use crate::extractor::error::ExtractorError;
 use crate::media::media_info::MediaInfo;
+use crate::media::stream_info::StreamInfo;
 
 use super::abogus::ABogus;
-use super::apis::{APP_REFLOW_URL, LIVE_DOUYIN_URL, WEBCAST_ENTER_URL, WEBCAST_INFO_BY_USER_URL};
+use super::apis::{
+    APP_REFLOW_URL, LIVE_DOUYIN_URL, UNION_REGISTER_URL, WEBCAST_ENTER_URL,
+    WEBCAST_INFO_BY_USER_URL,
+};
 use super::builder::{Douyin, TtwidManagementMode};
 use super::models::{
     DouyinAppResponse, DouyinAvatarThumb, DouyinPcData, DouyinPcResponse, DouyinUserInfo,
@@ -21,13 +25,17 @@ use super::models::{
 };
 use super::sign::gen_verify_fp;
 use super::streams::extract_streams;
-use super::utils::{GlobalTtwidManager, fetch_ttwid, generate_odin_ttid, get_common_params};
+use super::utils::{
+    GlobalTtwidManager, append_encoded_a_bogus, encode_sorted_query, fetch_ttwid_from,
+    generate_odin_ttid, get_common_params,
+};
 
 #[derive(Debug, Clone)]
 pub(super) struct DouyinEndpoints {
     pub enter_url: Cow<'static, str>,
     pub info_by_user_url: Cow<'static, str>,
     pub reflow_url: Cow<'static, str>,
+    pub ttwid_register_url: Cow<'static, str>,
 }
 
 impl Default for DouyinEndpoints {
@@ -36,6 +44,7 @@ impl Default for DouyinEndpoints {
             enter_url: Cow::Borrowed(WEBCAST_ENTER_URL),
             info_by_user_url: Cow::Borrowed(WEBCAST_INFO_BY_USER_URL),
             reflow_url: Cow::Borrowed(APP_REFLOW_URL),
+            ttwid_register_url: Cow::Borrowed(UNION_REGISTER_URL),
         }
     }
 }
@@ -72,6 +81,7 @@ pub(super) struct DouyinRequest<'a> {
     cached_user: Option<CachedUser>,
     pc_is_app_only: bool,
     pc_is_web_offline: bool,
+    auto_fetched_ttwid: Option<String>,
     pub(super) platform_metadata: Option<crate::media::PlatformMetadata>,
     endpoints: DouyinEndpoints,
 }
@@ -83,9 +93,6 @@ impl<'a> DouyinRequest<'a> {
         config: &'a Douyin,
         web_rid: String,
     ) -> Self {
-        let mut cookies = cookies;
-        cookies.insert("hevc_supported".to_string(), "true".to_string());
-
         Self {
             config,
             web_rid,
@@ -96,6 +103,7 @@ impl<'a> DouyinRequest<'a> {
             cached_user: None,
             pc_is_app_only: false,
             pc_is_web_offline: false,
+            auto_fetched_ttwid: None,
             platform_metadata: None,
             endpoints: DouyinEndpoints::default(),
         }
@@ -135,7 +143,15 @@ impl<'a> DouyinRequest<'a> {
 
         let pc_response = self.get_pc_response().await?;
         match self.parse_pc_outcome(&pc_response)? {
-            PcOutcome::MediaInfo(media_info) => Ok(*media_info),
+            PcOutcome::MediaInfo(media_info) => {
+                if media_info.is_live
+                    && is_degraded_web_enter_streams(&media_info.streams)
+                    && let Some(upgraded) = self.retry_pc_after_degraded_ttwid().await
+                {
+                    return Ok(upgraded);
+                }
+                Ok(*media_info)
+            }
             PcOutcome::FallbackUserRoom => {
                 let user_room_response = self.get_user_room_response().await?;
                 self.parse_user_room_response(&user_room_response)
@@ -199,54 +215,37 @@ impl<'a> DouyinRequest<'a> {
     }
 
     fn request(&self, method: reqwest::Method, url: &str) -> RequestBuilder {
-        let mut cookies = String::new();
-
-        if !self.cookies.is_empty() {
-            let cookie_string = self
-                .cookies
-                .iter()
-                .map(|(name, value)| format!("{name}={value}"))
-                .collect::<Vec<_>>()
-                .join("; ");
-            if let Ok(cookie_value) = reqwest::header::HeaderValue::from_str(&cookie_string) {
-                cookies = cookie_value.to_str().unwrap_or("").to_string();
-            }
+        if self.cookies.is_empty() {
+            return self.config.extractor.request(method, url);
         }
 
-        let mut builder = self.config.extractor.request(method, url);
-        if !cookies.is_empty()
-            && let Ok(mut val) = reqwest::header::HeaderValue::from_str(&cookies)
-        {
-            val.set_sensitive(true);
-            builder = builder.header(reqwest::header::COOKIE, val);
-        }
-        builder
+        let cookie_string = self
+            .cookies
+            .iter()
+            .map(|(name, value)| format!("{name}={value}"))
+            .collect::<Vec<_>>()
+            .join("; ");
+        self.config
+            .extractor
+            .request_with_cookie(method, url, &cookie_string)
     }
 
-    async fn get_a_bogus_params(
-        &self,
-        params: &HashMap<&str, &str>,
-        user_agent: &str,
-    ) -> Result<String, ExtractorError> {
-        let params_str = params
-            .iter()
-            .map(|(k, v)| format!("{k}={v}"))
-            .collect::<Vec<_>>()
-            .join("&");
+    fn get_a_bogus_params(&self, params: &HashMap<&str, &str>, user_agent: &str) -> String {
+        let query = encode_sorted_query(params);
         debug!(
             parameter_count = params.len(),
             "Signing Douyin request parameters"
         );
         let mut abogus = ABogus::new(None, Some(user_agent), None);
-        let (final_params, _, _, _) = abogus.generate_abogus(&params_str, "");
-        Ok(final_params)
+        let (_, token, _, _) = abogus.generate_abogus(&query, "");
+        append_encoded_a_bogus(&query, &token)
     }
 
     async fn get_pc_response(&mut self) -> Result<String, ExtractorError> {
         let mut params = get_common_params();
         params.insert("web_rid", &self.web_rid);
         params.insert("cookie_enabled", "true");
-        let abogus = self.get_a_bogus_params(&params, DEFAULT_UA).await?;
+        let abogus = self.get_a_bogus_params(&params, DEFAULT_UA);
         let url = format!("{}?{abogus}", self.endpoints.enter_url);
         debug!("Prepared Douyin API request");
 
@@ -301,7 +300,7 @@ impl<'a> DouyinRequest<'a> {
         let verify_fp = gen_verify_fp();
         params.insert("verifyFp", verify_fp.as_str());
 
-        let abogus = self.get_a_bogus_params(&params, DEFAULT_MOBILE_UA).await?;
+        let abogus = self.get_a_bogus_params(&params, DEFAULT_MOBILE_UA);
 
         let url = format!("{}?{abogus}", self.endpoints.reflow_url);
         debug!("Prepared Douyin API request");
@@ -391,20 +390,110 @@ impl<'a> DouyinRequest<'a> {
             return Ok(());
         }
 
-        let ttwid = match self.config.ttwid_management_mode {
-            TtwidManagementMode::Global => {
-                GlobalTtwidManager::ensure_global_ttwid(&self.config.extractor.client).await?
-            }
+        let (ttwid, auto_fetched) = match self.config.ttwid_management_mode {
+            TtwidManagementMode::Global => (
+                GlobalTtwidManager::ensure_global_ttwid_from(
+                    &self.config.extractor.client,
+                    &self.endpoints.ttwid_register_url,
+                )
+                .await?,
+                true,
+            ),
             TtwidManagementMode::PerExtractor => {
                 if let Some(ttwid) = &self.config.ttwid {
-                    ttwid.clone()
+                    (ttwid.clone(), false)
                 } else {
-                    fetch_ttwid(&self.config.extractor.client).await?
+                    (
+                        fetch_ttwid_from(
+                            &self.config.extractor.client,
+                            &self.endpoints.ttwid_register_url,
+                        )
+                        .await?,
+                        true,
+                    )
                 }
             }
         };
+        if auto_fetched {
+            self.auto_fetched_ttwid = Some(ttwid.clone());
+        }
         self.cookies.insert("ttwid".to_string(), ttwid);
         Ok(())
+    }
+
+    fn has_auth_cookies(&self) -> bool {
+        [
+            "sessionid",
+            "sessionid_ss",
+            "sid_tt",
+            "sid_guard",
+            "uid_tt",
+            "uid_tt_ss",
+        ]
+        .iter()
+        .any(|name| self.cookies.contains_key(*name))
+    }
+
+    /// Rotates an auto-fetched anonymous `ttwid` once when `web/enter` lands in Douyin's
+    /// 720p `_hd.` downgrade bucket, returning the upgraded `MediaInfo` if the retry succeeds.
+    async fn retry_pc_after_degraded_ttwid(&mut self) -> Option<MediaInfo> {
+        if self.has_auth_cookies() {
+            return None;
+        }
+        let stale_ttwid = self.auto_fetched_ttwid.take()?;
+        let refreshed = match self.config.ttwid_management_mode {
+            TtwidManagementMode::Global => {
+                GlobalTtwidManager::refresh_global_ttwid_if_matches(
+                    &self.config.extractor.client,
+                    &self.endpoints.ttwid_register_url,
+                    &stale_ttwid,
+                )
+                .await
+            }
+            TtwidManagementMode::PerExtractor => fetch_ttwid_from(
+                &self.config.extractor.client,
+                &self.endpoints.ttwid_register_url,
+            )
+            .await
+            .map(Some),
+        };
+        let fresh_ttwid = match refreshed {
+            Ok(Some(ttwid)) if !ttwid.is_empty() && ttwid != stale_ttwid => ttwid,
+            Ok(_) => return None,
+            Err(err) => {
+                debug!(
+                    category = err.category(),
+                    "Failed to refresh degraded Douyin ttwid; keeping base streams"
+                );
+                return None;
+            }
+        };
+
+        debug!("Detected degraded web/enter ttwid bucket; retrying once with refreshed ttwid");
+        // Reset per-request cookies so any cookies set by the degraded response do not carry over.
+        self.cookies = self.config.extractor.cookies.clone();
+        self.cookies.insert("ttwid".to_string(), fresh_ttwid);
+        self.ensure_odin_ttid();
+        let retry_body = match self.get_pc_response().await {
+            Ok(body) => body,
+            Err(err) => {
+                debug!(
+                    category = err.category(),
+                    "Degraded ttwid retry request failed; keeping base streams"
+                );
+                return None;
+            }
+        };
+        match self.parse_pc_outcome(&retry_body) {
+            Ok(PcOutcome::MediaInfo(retry_info))
+                if retry_info.is_live
+                    && !retry_info.streams.is_empty()
+                    && is_upgraded_web_enter_streams(&retry_info.streams) =>
+            {
+                Some(*retry_info)
+            }
+            _ => None,
+        }
     }
 
     fn ensure_odin_ttid(&mut self) {
@@ -856,4 +945,125 @@ fn cached_or_owner_identity<'d>(
         cached.and_then(|user| user.avatar_url.clone()),
         room,
     )
+}
+
+fn url_path_is_hd_variant(url: &str) -> bool {
+    let after_scheme = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let Some(slash) = after_scheme.find('/') else {
+        return false;
+    };
+    let path = after_scheme[slash..].split(['?', '#']).next().unwrap_or("");
+    path.contains("_hd.") || path.contains("_hd/")
+}
+
+struct WebEnterStreamClassification {
+    has_degraded_origin: bool,
+    has_healthy_origin: bool,
+    has_high_tier: bool,
+}
+
+fn classify_web_enter_streams(streams: &[StreamInfo]) -> WebEnterStreamClassification {
+    let mut has_degraded_origin = false;
+    let mut has_healthy_origin = false;
+    let mut has_high_tier = false;
+
+    for stream in streams {
+        let Some(sdk_key) = stream
+            .extras
+            .as_ref()
+            .and_then(|e| e.get("sdk_key"))
+            .and_then(serde_json::Value::as_str)
+        else {
+            continue;
+        };
+        if sdk_key == "origin" && !stream.is_audio_only {
+            if url_path_is_hd_variant(&stream.url) {
+                has_degraded_origin = true;
+            } else {
+                has_healthy_origin = true;
+            }
+        } else if matches!(sdk_key, "uhd" | "xuhd") {
+            has_high_tier = true;
+        }
+    }
+
+    WebEnterStreamClassification {
+        has_degraded_origin,
+        has_healthy_origin,
+        has_high_tier,
+    }
+}
+
+/// Detects Douyin's anonymous `web/enter` 720p downgrade bucket: all `origin` video
+/// streams are `_hd.`/`_hd/` variants and `uhd`/`xuhd` tiers are omitted.
+fn is_degraded_web_enter_streams(streams: &[StreamInfo]) -> bool {
+    let class = classify_web_enter_streams(streams);
+    class.has_degraded_origin && !class.has_healthy_origin && !class.has_high_tier
+}
+
+/// Returns `true` only when a retry actually obtained an upgraded video tier
+/// (`uhd`/`xuhd` or a non-degraded `origin` video stream), preventing silent downgrades
+/// to `sd`/`ld`/`ao`.
+fn is_upgraded_web_enter_streams(streams: &[StreamInfo]) -> bool {
+    let class = classify_web_enter_streams(streams);
+    class.has_high_tier || class.has_healthy_origin
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::media::formats::{MediaFormat, StreamFormat};
+    use serde_json::json;
+
+    fn make_stream(sdk_key: &str, url: &str) -> StreamInfo {
+        StreamInfo::builder(url, StreamFormat::Flv, MediaFormat::Flv)
+            .extras(json!({"sdk_key": sdk_key}))
+            .is_audio_only(sdk_key == "ao")
+            .build()
+    }
+
+    #[test]
+    fn degraded_and_upgraded_stream_classification_handles_path_hls_and_tier_boundaries() {
+        // Degraded FLV and HLS directory variants without uhd/xuhd.
+        assert!(is_degraded_web_enter_streams(&[make_stream(
+            "origin",
+            "https://pull-flv.example.com/third/stream-1_hd.flv?expire=1"
+        )]));
+        assert!(is_degraded_web_enter_streams(&[make_stream(
+            "origin",
+            "https://pull-hls.example.com/third/stream-1_hd/index.m3u8"
+        )]));
+
+        // Not degraded: uhd present, _or4 origin, healthy primary + _hd backup, or _hd in host/query.
+        assert!(!is_degraded_web_enter_streams(&[
+            make_stream("origin", "https://pull-flv.example.com/stream_hd.flv"),
+            make_stream("uhd", "https://pull-flv.example.com/stream_uhd.flv"),
+        ]));
+        assert!(!is_degraded_web_enter_streams(&[make_stream(
+            "origin",
+            "https://pull-flv.example.com/stream_or4.flv"
+        )]));
+        assert!(!is_degraded_web_enter_streams(&[
+            make_stream("origin", "https://pull-flv.example.com/stream.flv"),
+            make_stream("origin", "https://pull-flv-bak.example.com/stream_hd.flv"),
+        ]));
+        assert!(!is_degraded_web_enter_streams(&[make_stream(
+            "origin",
+            "https://cdn_hd.example.com/stream.flv?tag=_hd.1"
+        )]));
+
+        // Retry acceptance requires uhd/xuhd or non-degraded origin (rejects sd/ao-only downgrades).
+        assert!(!is_upgraded_web_enter_streams(&[
+            make_stream("sd", "https://pull-flv.example.com/stream_sd.flv"),
+            make_stream("ao", "https://pull-flv.example.com/stream.flv?only_audio=1"),
+        ]));
+        assert!(is_upgraded_web_enter_streams(&[make_stream(
+            "origin",
+            "https://pull-flv.example.com/stream_or4.flv"
+        )]));
+        assert!(is_upgraded_web_enter_streams(&[make_stream(
+            "uhd",
+            "https://pull-flv.example.com/stream_uhd.flv"
+        )]));
+    }
 }

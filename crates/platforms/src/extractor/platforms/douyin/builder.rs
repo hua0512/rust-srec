@@ -817,6 +817,7 @@ mod tests {
             enter_url: format!("{base}/webcast/room/web/enter/").into(),
             info_by_user_url: format!("{base}/webcast/room/info_by_user/").into(),
             reflow_url: format!("{base}/webcast/room/reflow/info/").into(),
+            ttwid_register_url: format!("{base}/ttwid/union/register/").into(),
         }
     }
 
@@ -1174,5 +1175,233 @@ mod tests {
                 .unwrap_or("")
                 .contains("/webcast/room/info_by_user/")
         );
+    }
+
+    #[tokio::test]
+    async fn web_enter_degraded_ttwid_retries_once_and_aligns_web_request_hygiene() {
+        let make_pc_body = |qualities: serde_json::Map<String, Value>| {
+            json!({
+                "status_code": 0,
+                "data": {
+                    "enter_room_id": "7717367058983389971",
+                    "enter_mode": 0,
+                    "room_status": 0,
+                    "user": {"id_str": "545777454208924", "sec_uid": "MS4wLjABAAAA_test", "nickname": "Host"},
+                    "data": [{
+                        "id_str": "7717367058983389971",
+                        "status": 2,
+                        "title": "Live",
+                        "stream_url": {
+                            "live_core_sdk_data": {
+                                "pull_data": {
+                                    "options": {"qualities": []},
+                                    "stream_data": json!({"data": qualities}).to_string()
+                                }
+                            }
+                        }
+                    }]
+                }
+            })
+            .to_string()
+        };
+
+        let degraded_body = make_pc_body(serde_json::Map::from_iter([(
+            "origin".to_string(),
+            json!({"main": {"flv": "https://pull-flv.example.com/stream_hd.flv", "hls": ""}}),
+        )]));
+        let upgraded_body = make_pc_body(serde_json::Map::from_iter([
+            (
+                "origin".to_string(),
+                json!({"main": {"flv": "https://pull-flv.example.com/stream_or4.flv", "hls": ""}}),
+            ),
+            (
+                "uhd".to_string(),
+                json!({"main": {"flv": "https://pull-flv.example.com/stream_uhd.flv", "hls": ""}}),
+            ),
+        ]));
+        let sd_only_body = make_pc_body(serde_json::Map::from_iter([(
+            "sd".to_string(),
+            json!({"main": {"flv": "https://pull-flv.example.com/stream_sd.flv", "hls": ""}}),
+        )]));
+
+        // 1. Auto-fetched anonymous ttwid (with a non-auth cookie) hitting degraded bucket rotates
+        // ttwid once, upgrades streams, sends a single Cookie header, sets `browser_name=Chrome`,
+        // omits `hevc_supported`, drops degraded Set-Cookie state, and sorts/percent-encodes query.
+        let (base, received) = serve_in_order(vec![
+            Reply::json("200 OK", "{}").header("set-cookie", "ttwid=bad_bucket; Path=/"),
+            Reply::json("200 OK", degraded_body.clone())
+                .header("set-cookie", "degraded_sticky=1; Path=/"),
+            Reply::json("200 OK", "{}").header("set-cookie", "ttwid=good_bucket; Path=/"),
+            Reply::json("200 OK", upgraded_body),
+        ])
+        .await;
+        let config = Douyin::new(
+            TEST_URL.to_string(),
+            default_client(),
+            Some("s_v_web_id=visitor_1".to_string()),
+            None,
+        )
+        .ttwid_mode(TtwidManagementMode::PerExtractor);
+        let mut req = DouyinRequest::new(
+            config.extractor.cookies.clone(),
+            &config,
+            "PenguinVal".to_string(),
+        )
+        .with_endpoints(local_endpoints(&base));
+        let info = req.extract().await.unwrap();
+        assert!(info.is_live);
+        assert_eq!(
+            info.streams[0].url,
+            "https://pull-flv.example.com/stream_or4.flv"
+        );
+        {
+            let reqs = received.lock().unwrap();
+            assert_eq!(reqs.len(), 4);
+            let first_enter = &reqs[1];
+            let target = first_enter
+                .lines()
+                .next()
+                .unwrap()
+                .split_whitespace()
+                .nth(1)
+                .unwrap();
+            let (query_without_sig, encoded_sig) = target
+                .split_once('?')
+                .unwrap()
+                .1
+                .rsplit_once("&a_bogus=")
+                .expect("web/enter must carry a_bogus");
+            assert!(query_without_sig.contains("browser_name=Chrome"));
+            let keys: Vec<&str> = query_without_sig
+                .split('&')
+                .map(|pair| pair.split('=').next().unwrap())
+                .collect();
+            let mut sorted_keys = keys.clone();
+            sorted_keys.sort_unstable();
+            assert_eq!(keys, sorted_keys, "query params must be sorted");
+            assert!(!encoded_sig.is_empty());
+            assert!(!encoded_sig.contains("%25"), "must not double-encode");
+            assert!(
+                encoded_sig
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric()
+                        || matches!(b, b'-' | b'_' | b'.' | b'~' | b'%')),
+                "a_bogus must be RFC-3986 percent-encoded: {encoded_sig}"
+            );
+            let lower_first = first_enter.to_ascii_lowercase();
+            assert_eq!(
+                lower_first.matches("\r\ncookie:").count(),
+                1,
+                "must emit exactly one Cookie header"
+            );
+            assert!(!lower_first.contains("hevc_supported="));
+            assert!(lower_first.contains("ttwid=bad_bucket"));
+            let lower_retry = reqs[3].to_ascii_lowercase();
+            assert_eq!(lower_retry.matches("\r\ncookie:").count(), 1);
+            assert!(lower_retry.contains("ttwid=good_bucket"));
+            assert!(!lower_retry.contains("ttwid=bad_bucket"));
+            assert!(!lower_retry.contains("degraded_sticky=1"));
+        }
+
+        // 2. Refresh/retry failure, same-ttwid echo, still-degraded retry, or sd-only downgrade
+        // all preserve the original 720p live MediaInfo and stop after at most 1 retry.
+        for (replies, expected_reqs) in [
+            (
+                vec![
+                    Reply::json("200 OK", "{}").header("set-cookie", "ttwid=bad_bucket; Path=/"),
+                    Reply::json("200 OK", degraded_body.clone()),
+                    Reply::json("500 Internal Server Error", "{}"),
+                ],
+                3,
+            ),
+            (
+                vec![
+                    Reply::json("200 OK", "{}").header("set-cookie", "ttwid=bad_bucket; Path=/"),
+                    Reply::json("200 OK", degraded_body.clone()),
+                    Reply::json("200 OK", "{}").header("set-cookie", "ttwid=bad_bucket; Path=/"),
+                ],
+                3,
+            ),
+            (
+                vec![
+                    Reply::json("200 OK", "{}").header("set-cookie", "ttwid=bad_bucket; Path=/"),
+                    Reply::json("200 OK", degraded_body.clone()),
+                    Reply::json("200 OK", "{}").header("set-cookie", "ttwid=good_bucket; Path=/"),
+                    Reply::json("500 Internal Server Error", "{}"),
+                ],
+                4,
+            ),
+            (
+                vec![
+                    Reply::json("200 OK", "{}").header("set-cookie", "ttwid=bad_bucket; Path=/"),
+                    Reply::json("200 OK", degraded_body.clone()),
+                    Reply::json("200 OK", "{}").header("set-cookie", "ttwid=good_bucket; Path=/"),
+                    Reply::json("200 OK", degraded_body.clone()),
+                ],
+                4,
+            ),
+            (
+                vec![
+                    Reply::json("200 OK", "{}").header("set-cookie", "ttwid=bad_bucket; Path=/"),
+                    Reply::json("200 OK", degraded_body.clone()),
+                    Reply::json("200 OK", "{}").header("set-cookie", "ttwid=good_bucket; Path=/"),
+                    Reply::json("200 OK", sd_only_body),
+                ],
+                4,
+            ),
+        ] {
+            let (base_fb, received_fb) = serve_in_order(replies).await;
+            let anon_cfg = Douyin::new(TEST_URL.to_string(), default_client(), None, None)
+                .ttwid_mode(TtwidManagementMode::PerExtractor);
+            let mut req_fb = DouyinRequest::new(
+                anon_cfg.extractor.cookies.clone(),
+                &anon_cfg,
+                "PenguinVal".to_string(),
+            )
+            .with_endpoints(local_endpoints(&base_fb));
+            let kept = req_fb.extract().await.unwrap();
+            assert!(kept.is_live);
+            assert_eq!(
+                kept.streams[0].url,
+                "https://pull-flv.example.com/stream_hd.flv"
+            );
+            assert_eq!(received_fb.lock().unwrap().len(), expected_reqs);
+        }
+
+        // 3. Explicit ttwid (builder or cookie) and auth cookies never trigger a refresh retry
+        // and still emit exactly one Cookie header.
+        for (cookies, explicit_ttwid, expected_reqs) in [
+            (None, Some("explicit_ttwid".to_string()), 1),
+            (Some("ttwid=cookie_ttwid".to_string()), None, 1),
+            (Some("sessionid=auth_cookie".to_string()), None, 2),
+            (Some("sessionid_ss=auth_cookie".to_string()), None, 2),
+        ] {
+            let replies = if expected_reqs == 1 {
+                vec![Reply::json("200 OK", degraded_body.clone())]
+            } else {
+                vec![
+                    Reply::json("200 OK", "{}").header("set-cookie", "ttwid=bad_bucket; Path=/"),
+                    Reply::json("200 OK", degraded_body.clone()),
+                ]
+            };
+            let (base_no_retry, received_no_retry) = serve_in_order(replies).await;
+            let mut cfg = Douyin::new(TEST_URL.to_string(), default_client(), cookies, None)
+                .ttwid_mode(TtwidManagementMode::PerExtractor);
+            if let Some(t) = explicit_ttwid {
+                cfg = cfg.ttwid(t);
+            }
+            let mut req_no = DouyinRequest::new(
+                cfg.extractor.cookies.clone(),
+                &cfg,
+                "PenguinVal".to_string(),
+            )
+            .with_endpoints(local_endpoints(&base_no_retry));
+            let res = req_no.extract().await.unwrap();
+            assert!(res.is_live);
+            let reqs = received_no_retry.lock().unwrap();
+            assert_eq!(reqs.len(), expected_reqs);
+            let enter_req = reqs.last().unwrap().to_ascii_lowercase();
+            assert_eq!(enter_req.matches("\r\ncookie:").count(), 1);
+        }
     }
 }
