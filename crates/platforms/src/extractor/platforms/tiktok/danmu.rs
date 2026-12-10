@@ -8,7 +8,7 @@
 //! payloads decode to a `Response` carrying `WebcastChatMessage`,
 //! `WebcastGiftMessage`, `WebcastControlMessage`, and similar messages.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::HashMap;
 use std::time::Duration;
 
 use bytes::Bytes;
@@ -22,8 +22,8 @@ use url::form_urlencoded;
 
 use crate::danmaku::error::{DanmakuError, Result};
 use crate::danmaku::websocket::{
-    DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, MAX_DECOMPRESSED_FRAME_BYTES,
-    WebSocketDanmuProvider, read_bounded,
+    BoundedIdSet, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput,
+    MAX_DECOMPRESSED_FRAME_BYTES, WebSocketDanmuProvider, read_bounded,
 };
 use crate::danmaku::{DanmuControlEvent, DanmuItem, DanmuMessage};
 use crate::extractor::default::{DEFAULT_UA, default_client};
@@ -32,7 +32,7 @@ use crate::extractor::platforms::tiktok::utils::{
     TIKTOK_WEB_URL, WEBCAST_AID, WEBCAST_APP_NAME, ensure_global_ttwid,
 };
 use crate::extractor::platforms::tiktok::{TikTok, URL_REGEX};
-use crate::extractor::utils::capture_group_1_owned;
+use crate::extractor::utils::{capture_group_1_owned, has_cookie};
 
 /// Global webcast WebSocket edge. Regional edges (`webcast-ws.eu.tiktok.com`,
 /// `webcast-ws.us.tiktok.com`) accept the same request; the global host works
@@ -66,33 +66,32 @@ pub struct TikTokDanmuProtocol {
     ttwid: Option<String>,
     /// Numeric webcast room ID resolved for the current attempt.
     room_id: Option<String>,
-    seen: VecDeque<i64>,
-    seen_set: HashSet<i64>,
+    seen: BoundedIdSet<i64>,
 }
 
 impl Default for TikTokDanmuProtocol {
     fn default() -> Self {
-        Self {
-            client: default_client(),
-            cookies: None,
-            ttwid: None,
-            room_id: None,
-            seen: VecDeque::with_capacity(SEEN_MESSAGE_CAPACITY),
-            seen_set: HashSet::with_capacity(SEEN_MESSAGE_CAPACITY),
-        }
+        Self::from_parts(default_client(), None)
     }
 }
 
 impl TikTokDanmuProtocol {
+    fn from_parts(client: Client, cookies: Option<String>) -> Self {
+        Self {
+            client,
+            cookies,
+            ttwid: None,
+            room_id: None,
+            seen: BoundedIdSet::new(SEEN_MESSAGE_CAPACITY),
+        }
+    }
+
     pub fn new() -> Self {
         Self::default()
     }
 
     pub fn with_cookies(cookies: impl Into<String>) -> Self {
-        Self {
-            cookies: Some(cookies.into()),
-            ..Self::default()
-        }
+        Self::from_parts(default_client(), Some(cookies.into()))
     }
 
     fn numeric_room_id(room_id: &str) -> bool {
@@ -232,23 +231,6 @@ impl TikTokDanmuProtocol {
         Ok((frame, Some(response)))
     }
 
-    /// Returns `false` when `msg_id` was already delivered on this connection.
-    fn mark_seen(&mut self, msg_id: i64) -> bool {
-        if msg_id == 0 {
-            return true;
-        }
-        if !self.seen_set.insert(msg_id) {
-            return false;
-        }
-        self.seen.push_back(msg_id);
-        while self.seen.len() > SEEN_MESSAGE_CAPACITY {
-            if let Some(old) = self.seen.pop_front() {
-                self.seen_set.remove(&old);
-            }
-        }
-        true
-    }
-
     fn timestamp_from_common(common: Option<&proto::Common>) -> jiff::Timestamp {
         common
             .map(|c| c.create_time)
@@ -357,7 +339,7 @@ impl TikTokDanmuProtocol {
     fn parse_response_messages(&mut self, messages: &[proto::Message]) -> Vec<DanmuItem> {
         let mut items = Vec::new();
         for message in messages {
-            if !self.mark_seen(message.msg_id) {
+            if message.msg_id != 0 && !self.seen.insert(message.msg_id) {
                 continue;
             }
             let parsed = match message.method.as_str() {
@@ -406,11 +388,7 @@ impl DanmuProtocolFactory for TikTokDanmuProtocol {
     }
 
     fn create_protocol(&self) -> Self::Protocol {
-        Self {
-            client: self.client.clone(),
-            cookies: self.cookies.clone(),
-            ..Self::default()
-        }
+        Self::from_parts(self.client.clone(), self.cookies.clone())
     }
 }
 
@@ -439,7 +417,6 @@ impl DanmuProtocol for TikTokDanmuProtocol {
             .map(str::to_owned);
         self.ttwid = None;
         self.seen.clear();
-        self.seen_set.clear();
     }
 
     async fn websocket_url(&mut self, room_id: &str) -> Result<String> {
@@ -458,7 +435,7 @@ impl DanmuProtocol for TikTokDanmuProtocol {
         let has_user_ttwid = self
             .cookies
             .as_deref()
-            .is_some_and(|c| c.split(';').any(|p| p.trim().starts_with("ttwid=")));
+            .is_some_and(|c| has_cookie(c, "ttwid"));
         if !has_user_ttwid {
             let ttwid = ensure_global_ttwid(&self.client)
                 .await
