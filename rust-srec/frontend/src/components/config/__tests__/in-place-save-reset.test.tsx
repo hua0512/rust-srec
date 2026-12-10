@@ -343,7 +343,7 @@ describe('config editors reset dirty state after saving in place', () => {
     });
     expect(isGuardActive()).toBe('true');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(isGuardActive()).toBe('false'));

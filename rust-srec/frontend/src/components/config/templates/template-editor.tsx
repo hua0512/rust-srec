@@ -8,22 +8,17 @@ import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { motion } from 'motion/react';
 import { Form } from '@/components/ui/form';
-import { Button } from '@/components/ui/button';
 import { SaveFab } from '@/components/shared/save-fab';
 import { useQuery } from '@tanstack/react-query';
+import { Settings, Server, LayoutTemplate } from 'lucide-react';
 import {
-  Settings,
-  Save,
-  Loader2,
-  Server,
-  FileBox,
-  ArrowLeft,
-} from 'lucide-react';
+  SettingsEditorActions,
+  SettingsIdBadge,
+} from '@/components/config/settings-card';
 import { TemplateSchema, UpdateTemplateRequestSchema } from '@/api/schemas';
 import { GeneralTab } from './tabs/general-tab';
 import { EngineOverridesTab } from './tabs/engine-overrides-tab';
 import { PlatformOverridesTab } from './tabs/platform-overrides-tab';
-import { cn } from '@/lib/utils';
 import { danmuStatisticsFormValue } from '../shared/danmu-statistics-value';
 import { platformOverridesFormValue } from '../platforms/platform-options-value';
 import { SharedConfigEditor } from '../shared-config-editor';
@@ -179,83 +174,48 @@ export function TemplateEditor({
       <form
         id="template-form"
         onSubmit={form.handleSubmit(handleSubmit)}
-        className="min-h-screen pb-20"
+        className="pb-12 md:pb-0"
       >
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="max-w-8xl space-y-6 sm:space-y-8 px-3 sm:px-6 lg:px-8 py-4 sm:py-8"
+          transition={{ duration: 0.25 }}
         >
-          {/* Header Section */}
-          <div className="flex flex-col gap-6">
-            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-4">
-              <div className="flex min-w-0 items-center gap-4">
-                <div className="p-2 sm:p-3 rounded-2xl ring-1 ring-inset ring-black/5 dark:ring-white/10 shadow-sm bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0">
-                  <FileBox className="w-6 h-6 sm:w-8 sm:h-8" />
-                </div>
-                <div className="space-y-1 min-w-0">
-                  <h1 className="text-xl sm:text-3xl font-bold tracking-tight truncate">
-                    {mode === 'create' ? (
-                      <Trans>Create Template</Trans>
-                    ) : (
-                      template?.name
-                    )}
-                  </h1>
-                  {mode === 'edit' && (
-                    <p className="text-muted-foreground text-xs flex items-center gap-2">
-                      <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 px-2 py-0.5 rounded-full bg-accent/50 text-xs font-medium border border-border/50">
-                        ID:{' '}
-                        <span className="min-w-0 font-mono truncate max-w-[100px] sm:max-w-none">
-                          {template?.id}
-                        </span>
-                      </span>
-                    </p>
-                  )}
-                </div>
-              </div>
-              <div className="flex gap-2 w-full sm:w-auto">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => goBack()}
-                  className="gap-2 shrink-0 h-9 sm:h-10"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  <span className="hidden sm:inline">
-                    <Trans>Back</Trans>
-                  </span>
-                  <span className="sm:hidden text-xs">
-                    <Trans>Back</Trans>
-                  </span>
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className={cn(
-                    'flex-1 sm:min-w-[140px] gap-2 h-9 sm:h-10 shadow-lg shadow-primary/20 transition-all hover:scale-105 active:scale-95 text-xs sm:text-sm',
-                    isSubmitting && 'opacity-80',
-                  )}
-                >
-                  {isSubmitting ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Save className="w-4 h-4" />
-                  )}
-                  {isSubmitting ? (
-                    <Trans>Saving...</Trans>
-                  ) : mode === 'create' ? (
-                    <Trans>Create</Trans>
-                  ) : (
-                    <Trans>Save Changes</Trans>
-                  )}
-                </Button>
-              </div>
-            </div>
-          </div>
           <SharedConfigEditor
             form={form}
             pipelineStage={initialPlatform ? undefined : pipelineStage}
+            heroHeader={{
+              title:
+                mode === 'create' ? (
+                  <Trans>Create Template</Trans>
+                ) : (
+                  template?.name
+                ),
+              description: (
+                <Trans>
+                  Reusable recording, engine, and post-processing presets shared
+                  across streamers.
+                </Trans>
+              ),
+              icon: LayoutTemplate,
+              badge:
+                mode === 'edit' && template?.id ? (
+                  <SettingsIdBadge id={template.id} />
+                ) : undefined,
+              action: (
+                <SettingsEditorActions
+                  onBack={() => goBack()}
+                  isSaving={isSubmitting}
+                  submitLabel={
+                    mode === 'create' ? (
+                      <Trans>Create</Trans>
+                    ) : (
+                      <Trans>Save Changes</Trans>
+                    )
+                  }
+                />
+              ),
+            }}
             paths={{
               streamSelection: 'stream_selection_config',
               proxyRoute: 'proxy_route',

@@ -9,7 +9,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent } from '@/components/ui/card';
+import { SettingsCard } from '@/components/config/settings-card';
 import { Trans } from '@lingui/react/macro';
 import { Boxes, Code, List } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
@@ -150,7 +150,7 @@ function RawJsonEditor<TFieldValues extends FieldValues>({
   };
 
   return (
-    <div className="p-6 md:p-8 space-y-4">
+    <div className="space-y-4">
       <div className="flex items-center gap-2 text-indigo-500">
         <Code className="w-4 h-4" />
         <span className="text-sm font-bold uppercase tracking-wider">
@@ -244,30 +244,22 @@ export function PlatformSpecificTab<TFieldValues extends FieldValues>({
   };
 
   return (
-    <Card className="overflow-hidden">
-      {/* Premium Header Banner */}
-      <div className="border-b border-border/40 px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0 border border-indigo-500/10">
-            <Boxes className="w-5 h-5" />
-          </div>
-          <div className="grid gap-0.5 min-w-0">
-            <h3 className="text-lg font-bold tracking-tight text-foreground truncate">
-              {displayName ? (
-                <Trans>{displayName} Configuration</Trans>
-              ) : (
-                <Trans>Platform Specific Configuration</Trans>
-              )}
-            </h3>
-            <p className="text-xs text-muted-foreground truncate font-medium">
-              <Trans>
-                Manage specialized extraction and identification options.
-              </Trans>
-            </p>
-          </div>
-        </div>
-
-        {hasSpecificFields && (
+    <SettingsCard
+      title={
+        displayName ? (
+          <Trans>{displayName} Configuration</Trans>
+        ) : (
+          <Trans>Platform Specific Configuration</Trans>
+        )
+      }
+      description={
+        <Trans>Manage specialized extraction and identification options.</Trans>
+      }
+      icon={Boxes}
+      iconColor="text-indigo-600 dark:text-indigo-400"
+      iconBgColor="bg-indigo-500/10"
+      action={
+        hasSpecificFields && (
           <div className="flex items-center p-1 bg-background/50 backdrop-blur-sm rounded-lg border border-border/50 shrink-0 self-start sm:self-auto">
             <Button
               type="button"
@@ -302,38 +294,32 @@ export function PlatformSpecificTab<TFieldValues extends FieldValues>({
               </span>
             </Button>
           </div>
+        )
+      }
+    >
+      <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+        {viewMode === 'form' ? (
+          renderPlatformFields() || (
+            <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-2xl bg-muted/20">
+              <Trans>No specialized options available for this platform.</Trans>
+            </div>
+          )
+        ) : (
+          <FormField
+            control={form.control}
+            name={fieldName}
+            render={({ field }) => (
+              <RawJsonEditor
+                form={form}
+                fieldName={fieldName}
+                platformName={platformName}
+                value={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
         )}
       </div>
-
-      <CardContent className="p-0">
-        <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-          {viewMode === 'form' ? (
-            <div className="p-6 md:p-8">
-              {renderPlatformFields() || (
-                <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-2xl bg-muted/20">
-                  <Trans>
-                    No specialized options available for this platform.
-                  </Trans>
-                </div>
-              )}
-            </div>
-          ) : (
-            <FormField
-              control={form.control}
-              name={fieldName}
-              render={({ field }) => (
-                <RawJsonEditor
-                  form={form}
-                  fieldName={fieldName}
-                  platformName={platformName}
-                  value={field.value}
-                  onChange={field.onChange}
-                />
-              )}
-            />
-          )}
-        </div>
-      </CardContent>
-    </Card>
+    </SettingsCard>
   );
 }

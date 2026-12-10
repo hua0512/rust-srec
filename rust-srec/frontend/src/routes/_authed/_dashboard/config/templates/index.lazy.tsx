@@ -9,9 +9,11 @@ import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
 import { CardSkeleton } from '@/components/shared/card-skeleton';
-import { SettingsCard } from '@/components/config/settings-card';
+import {
+  SettingsCard,
+  SettingsCountBadge,
+} from '@/components/config/settings-card';
 import { TemplateCard } from '@/components/config/templates/template-card';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Plus, LayoutTemplate } from 'lucide-react';
@@ -124,9 +126,7 @@ function TemplatesConfigPage() {
         icon={LayoutTemplate}
         tone="hero"
         badge={
-          <Badge variant="secondary" className="text-xs font-mono h-5 px-2">
-            {filteredTemplates.length}
-          </Badge>
+          <SettingsCountBadge>{filteredTemplates.length}</SettingsCountBadge>
         }
         action={
           <div className="flex flex-wrap items-center gap-2.5 w-full @lg:w-auto shrink-0">

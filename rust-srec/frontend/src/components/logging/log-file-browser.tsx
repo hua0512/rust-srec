@@ -13,8 +13,10 @@ import { queryKeys } from '@/api/query-keys';
 import { listLogFiles, getLogsDownloadUrl } from '@/server/functions/logging';
 import type { LogFileInfo } from '@/api/schemas/logging';
 import { Button } from '@/components/ui/button';
-import { SettingsCard } from '@/components/config/settings-card';
-import { Badge } from '@/components/ui/badge';
+import {
+  SettingsCard,
+  SettingsCountBadge,
+} from '@/components/config/settings-card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ListPanelEmpty } from '@/components/shared/list-panel';
 import { QueryError } from '@/components/shared/query-error';
@@ -139,15 +141,13 @@ export function LogFileBrowser() {
 
   return (
     <SettingsCard
-      title={
-        <span className="inline-flex flex-wrap items-center gap-2">
-          <Trans>Log Files</Trans>
-          {data && (
-            <Badge variant="outline" className="text-xs font-normal">
-              {data.total} <Trans>files</Trans>
-            </Badge>
-          )}
-        </span>
+      title={<Trans>Log Files</Trans>}
+      badge={
+        data && (
+          <SettingsCountBadge>
+            {data.total} <Trans>files</Trans>
+          </SettingsCountBadge>
+        )
       }
       description={
         <Trans>

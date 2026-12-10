@@ -56,11 +56,15 @@ import {
   type ParsedLogFilter,
   type RawDirectiveValidationError,
 } from '@/api/schemas/logging';
+import {
+  SettingsCard,
+  SettingsCountBadge,
+} from '@/components/config/settings-card';
+import { SettingsCardSkeleton } from '@/components/config/settings-card-skeleton';
 import { LOG_LEVEL_STYLE } from '@/components/logging/log-level-style';
 import { QueryError } from '@/components/shared/query-error';
 import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
 import { Button } from '@/components/ui/button';
-import { cardSurfaceVariants } from '@/components/ui/card';
 import {
   Command,
   CommandGroup,
@@ -772,21 +776,22 @@ function FilterDirectiveDisplay({ state }: { state: ParsedLogFilter }) {
 
 function ModuleLogLevelsSkeleton() {
   return (
-    <div className={cn(cardSurfaceVariants(), '@container overflow-hidden')}>
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/50 bg-gradient-to-br from-primary/[0.06] via-transparent to-transparent px-5 py-4">
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-10 rounded-xl" />
-          <div className="space-y-1.5">
-            <Skeleton className="h-4 w-36" />
-            <Skeleton className="h-3 w-56" />
-          </div>
-        </div>
+    <SettingsCardSkeleton
+      tone="hero"
+      sections={[]}
+      action={
         <div className="flex items-center gap-2">
           <Skeleton className="h-8 w-36 rounded-lg" />
           <Skeleton className="h-8 w-24 rounded-lg" />
         </div>
-      </div>
-      <div className="grid grid-cols-1 gap-2.5 p-5 @xl:grid-cols-2 @5xl:grid-cols-3">
+      }
+      footer={
+        <div className="bg-muted/25 px-5 py-3 sm:px-6">
+          <Skeleton className="h-4 w-2/3" />
+        </div>
+      }
+    >
+      <div className="grid grid-cols-1 gap-2.5 @xl:grid-cols-2 @5xl:grid-cols-3">
         {Array.from({ length: 6 }).map((_, index) => (
           <div
             key={index}
@@ -803,10 +808,7 @@ function ModuleLogLevelsSkeleton() {
           </div>
         ))}
       </div>
-      <div className="border-t border-border/50 bg-muted/25 px-5 py-3">
-        <Skeleton className="h-4 w-2/3" />
-      </div>
-    </div>
+    </SettingsCardSkeleton>
   );
 }
 
@@ -1078,13 +1080,22 @@ export function ModuleLogLevelsCard() {
 
   if (error && !config) {
     return (
-      <div className={cn(cardSurfaceVariants(), 'overflow-hidden p-5')}>
+      <SettingsCard
+        title={<Trans>Module Log Levels</Trans>}
+        description={
+          <Trans>
+            Control verbosity for each module. Lower levels include higher ones.
+          </Trans>
+        }
+        icon={SlidersHorizontal}
+        tone="hero"
+      >
         <QueryError
           title={<Trans>Failed to load logging configuration</Trans>}
           error={error}
           onRetry={() => void refetch()}
         />
-      </div>
+      </SettingsCard>
     );
   }
 
@@ -1121,52 +1132,37 @@ export function ModuleLogLevelsCard() {
     <>
       <UnsavedChangesGuard when={isDirty && !updateMutation.isPending} />
 
-      <section
-        className={cn(cardSurfaceVariants(), '@container overflow-hidden')}
-      >
-        {/* Soft-gradient Hero Header with integrated presets & Add module */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/50 bg-gradient-to-br from-primary/[0.06] via-transparent to-transparent px-5 py-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <div
-              className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-2xs"
-              aria-hidden="true"
-            >
-              <SlidersHorizontal className="size-4.5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold tracking-tight text-foreground">
-                  <Trans>Module Log Levels</Trans>
-                </h2>
-                <span className="rounded-full bg-muted/80 px-2 py-0.5 font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
-                  {totalCount}
-                </span>
-                {isDirty && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-                    <span
-                      className="size-1.5 rounded-full bg-primary"
-                      aria-hidden="true"
-                    />
-                    {changeCount > 0 ? (
-                      t(i18n)`${plural(changeCount, {
-                        one: '# unsaved change',
-                        other: '# unsaved changes',
-                      })}`
-                    ) : (
-                      <Trans>Unsaved changes</Trans>
-                    )}
-                  </span>
+      <SettingsCard
+        title={<Trans>Module Log Levels</Trans>}
+        description={
+          <Trans>
+            Control verbosity for each module. Lower levels include higher ones.
+          </Trans>
+        }
+        icon={SlidersHorizontal}
+        tone="hero"
+        badge={
+          <>
+            <SettingsCountBadge>{totalCount}</SettingsCountBadge>
+            {isDirty && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                <span
+                  className="size-1.5 rounded-full bg-primary"
+                  aria-hidden="true"
+                />
+                {changeCount > 0 ? (
+                  t(i18n)`${plural(changeCount, {
+                    one: '# unsaved change',
+                    other: '# unsaved changes',
+                  })}`
+                ) : (
+                  <Trans>Unsaved changes</Trans>
                 )}
-              </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                <Trans>
-                  Control verbosity for each module. Lower levels include higher
-                  ones.
-                </Trans>
-              </p>
-            </div>
-          </div>
-
+              </span>
+            )}
+          </>
+        }
+        action={
           <div className="flex flex-wrap items-center gap-2">
             <div
               role="group"
@@ -1208,10 +1204,213 @@ export function ModuleLogLevelsCard() {
               onAddDefaultLevel={handleDefaultLevelChange}
             />
           </div>
-        </div>
+        }
+        footer={
+          <>
+            {/* Docked Current Filter Directive Footer */}
+            <div className="bg-muted/25 px-5 py-3 sm:px-6">
+              {isEditingRaw ? (
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Input
+                      ref={rawInputRef}
+                      autoFocus
+                      value={rawDraft}
+                      spellCheck={false}
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      aria-label={i18n._(msg`Filter directive`)}
+                      aria-invalid={rawError !== null}
+                      placeholder="rust_srec=info,sqlx=warn"
+                      className="h-8 flex-1 bg-background/90 font-mono text-xs"
+                      onChange={(event) => {
+                        setRawDraft(event.target.value);
+                        if (rawError) setRawError(null);
+                      }}
+                      onKeyDown={(event) => {
+                        if (
+                          event.key === 'Enter' &&
+                          !event.nativeEvent.isComposing
+                        ) {
+                          event.preventDefault();
+                          commitRawDraft();
+                        } else if (event.key === 'Escape') {
+                          event.preventDefault();
+                          handleCancelRawEdit();
+                        }
+                      }}
+                    />
+                    <div className="flex items-center gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2.5 text-xs text-muted-foreground"
+                        onClick={handleCancelRawEdit}
+                      >
+                        <Trans>Cancel</Trans>
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-8 px-3 text-xs"
+                        onClick={() => {
+                          commitRawDraft();
+                        }}
+                      >
+                        <Trans context="filter directive">Apply</Trans>
+                      </Button>
+                    </div>
+                  </div>
+                  {rawError ? (
+                    <p role="alert" className="text-xs text-destructive">
+                      {rawError}
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-muted-foreground">
+                      <Trans>
+                        Comma-separated rules (for example,{' '}
+                        <code className="font-mono">
+                          rust_srec=debug,sqlx=warn
+                        </code>
+                        ). Press Enter to apply.
+                      </Trans>
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex min-w-0 flex-1 items-baseline gap-2">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
+                      <Terminal
+                        className="size-3.5 shrink-0"
+                        aria-hidden="true"
+                      />
+                      <Trans>Current Filter Directive</Trans>
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <FilterDirectiveDisplay state={filterState} />
+                    </div>
+                  </div>
 
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={!currentDirective}
+                      className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+                      onClick={handleCopyDirective}
+                    >
+                      {copied ? (
+                        <Check
+                          className="size-3.5 text-emerald-600 dark:text-emerald-400"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Copy className="size-3.5" aria-hidden="true" />
+                      )}
+                      <span>
+                        {copied ? <Trans>Copied</Trans> : <Trans>Copy</Trans>}
+                      </span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+                      onClick={handleStartRawEdit}
+                    >
+                      <Pencil className="size-3.5" aria-hidden="true" />
+                      <span>
+                        <Trans>Edit</Trans>
+                      </span>
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Docked Unsaved Changes Bar */}
+            <AnimatePresence initial={false}>
+              {isDirty && (
+                <motion.div
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, height: 0 }
+                  }
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0, height: 0 }
+                  }
+                  transition={{ duration: 0.16 }}
+                  className="overflow-hidden"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-primary/25 bg-primary/[0.06] px-5 py-2.5 sm:px-6">
+                    <div className="flex items-center gap-2 text-xs font-medium text-foreground">
+                      <span
+                        className={cn(
+                          'size-2 shrink-0 rounded-full',
+                          effectiveDirective ? 'bg-primary' : 'bg-amber-500',
+                        )}
+                        aria-hidden="true"
+                      />
+                      {effectiveDirective ? (
+                        <Trans>You have unsaved changes.</Trans>
+                      ) : (
+                        <Trans>
+                          Add at least one module or discard changes before
+                          saving.
+                        </Trans>
+                      )}
+                    </div>
+
+                    <div className="ml-auto flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 gap-1.5 bg-card text-xs"
+                        disabled={updateMutation.isPending}
+                        onClick={handleDiscard}
+                      >
+                        <RotateCcw className="size-3.5" aria-hidden="true" />
+                        <Trans context="form action">Discard</Trans>
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="h-8 gap-1.5 px-3.5 text-xs font-semibold"
+                        disabled={!canSave}
+                        onClick={handleSave}
+                      >
+                        {updateMutation.isPending ? (
+                          <Loader2
+                            className="size-3.5 animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Save className="size-3.5" aria-hidden="true" />
+                        )}
+                        {updateMutation.isPending ? (
+                          <Trans>Saving...</Trans>
+                        ) : (
+                          <Trans>Save Changes</Trans>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </>
+        }
+      >
         {/* Responsive Bento Module Grid */}
-        <div className="space-y-3 p-5">
+        <div className="space-y-3">
           {totalCount > 0 ? (
             <div className="grid grid-cols-1 gap-2.5 @xl:grid-cols-2 @5xl:grid-cols-3">
               {/* Optional Global Default Card */}
@@ -1441,201 +1640,7 @@ export function ModuleLogLevelsCard() {
             </div>
           )}
         </div>
-
-        {/* Docked Current Filter Directive Footer */}
-        <div className="border-t border-border/50 bg-muted/25 px-5 py-3">
-          {isEditingRaw ? (
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <Input
-                  ref={rawInputRef}
-                  autoFocus
-                  value={rawDraft}
-                  spellCheck={false}
-                  autoCapitalize="off"
-                  autoCorrect="off"
-                  aria-label={i18n._(msg`Filter directive`)}
-                  aria-invalid={rawError !== null}
-                  placeholder="rust_srec=info,sqlx=warn"
-                  className="h-8 flex-1 bg-background/90 font-mono text-xs"
-                  onChange={(event) => {
-                    setRawDraft(event.target.value);
-                    if (rawError) setRawError(null);
-                  }}
-                  onKeyDown={(event) => {
-                    if (
-                      event.key === 'Enter' &&
-                      !event.nativeEvent.isComposing
-                    ) {
-                      event.preventDefault();
-                      commitRawDraft();
-                    } else if (event.key === 'Escape') {
-                      event.preventDefault();
-                      handleCancelRawEdit();
-                    }
-                  }}
-                />
-                <div className="flex items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 px-2.5 text-xs text-muted-foreground"
-                    onClick={handleCancelRawEdit}
-                  >
-                    <Trans>Cancel</Trans>
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="h-8 px-3 text-xs"
-                    onClick={() => {
-                      commitRawDraft();
-                    }}
-                  >
-                    <Trans context="filter directive">Apply</Trans>
-                  </Button>
-                </div>
-              </div>
-              {rawError ? (
-                <p role="alert" className="text-xs text-destructive">
-                  {rawError}
-                </p>
-              ) : (
-                <p className="text-[11px] text-muted-foreground">
-                  <Trans>
-                    Comma-separated rules (for example,{' '}
-                    <code className="font-mono">rust_srec=debug,sqlx=warn</code>
-                    ). Press Enter to apply.
-                  </Trans>
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 flex-1 items-baseline gap-2">
-                <span className="inline-flex shrink-0 items-center gap-1.5 text-[11.5px] font-medium text-muted-foreground">
-                  <Terminal className="size-3.5 shrink-0" aria-hidden="true" />
-                  <Trans>Current Filter Directive</Trans>
-                </span>
-                <div className="min-w-0 flex-1">
-                  <FilterDirectiveDisplay state={filterState} />
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-0.5">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={!currentDirective}
-                  className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
-                  onClick={handleCopyDirective}
-                >
-                  {copied ? (
-                    <Check
-                      className="size-3.5 text-emerald-600 dark:text-emerald-400"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Copy className="size-3.5" aria-hidden="true" />
-                  )}
-                  <span>
-                    {copied ? <Trans>Copied</Trans> : <Trans>Copy</Trans>}
-                  </span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
-                  onClick={handleStartRawEdit}
-                >
-                  <Pencil className="size-3.5" aria-hidden="true" />
-                  <span>
-                    <Trans>Edit</Trans>
-                  </span>
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Docked Unsaved Changes Bar */}
-        <AnimatePresence initial={false}>
-          {isDirty && (
-            <motion.div
-              initial={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, height: 0 }
-              }
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={
-                prefersReducedMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, height: 0 }
-              }
-              transition={{ duration: 0.16 }}
-              className="overflow-hidden"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-primary/25 bg-primary/[0.06] px-5 py-2.5">
-                <div className="flex items-center gap-2 text-xs font-medium text-foreground">
-                  <span
-                    className={cn(
-                      'size-2 shrink-0 rounded-full',
-                      effectiveDirective ? 'bg-primary' : 'bg-amber-500',
-                    )}
-                    aria-hidden="true"
-                  />
-                  {effectiveDirective ? (
-                    <Trans>You have unsaved changes.</Trans>
-                  ) : (
-                    <Trans>
-                      Add at least one module or discard changes before saving.
-                    </Trans>
-                  )}
-                </div>
-
-                <div className="ml-auto flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-8 gap-1.5 bg-card text-xs"
-                    disabled={updateMutation.isPending}
-                    onClick={handleDiscard}
-                  >
-                    <RotateCcw className="size-3.5" aria-hidden="true" />
-                    <Trans context="form action">Discard</Trans>
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="h-8 gap-1.5 px-3.5 text-xs font-semibold"
-                    disabled={!canSave}
-                    onClick={handleSave}
-                  >
-                    {updateMutation.isPending ? (
-                      <Loader2
-                        className="size-3.5 animate-spin"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Save className="size-3.5" aria-hidden="true" />
-                    )}
-                    {updateMutation.isPending ? (
-                      <Trans>Saving...</Trans>
-                    ) : (
-                      <Trans>Save Changes</Trans>
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </section>
+      </SettingsCard>
     </>
   );
 }

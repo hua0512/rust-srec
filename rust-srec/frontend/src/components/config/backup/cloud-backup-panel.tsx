@@ -28,12 +28,13 @@ import {
   type CloudBackupItem,
   type SetupCloudBackupResponse,
 } from '@/api/schemas/cloud-backup';
+import { SettingsCard } from '@/components/config/settings-card';
+import { SettingsCardSkeleton } from '@/components/config/settings-card-skeleton';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { QueryError } from '@/components/shared/query-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
@@ -83,6 +84,40 @@ function shortBackupId(id: string): string {
   return id.length > 12 ? id.slice(0, 12).replace(/-+$/, '') : id;
 }
 
+function useCloudBackupAccess() {
+  const healthQuery = useQuery({
+    ...systemHealthQueryOptions,
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+
+  const capabilities = healthQuery.data?.capabilities ?? [];
+  const hasConfigSync = capabilities.includes('config_sync');
+  const canProbeRecovery =
+    !hasConfigSync &&
+    capabilities.includes('license_management') &&
+    healthQuery.data?.license?.status === 'updates_expired';
+  const shouldProbeStatus = hasConfigSync || canProbeRecovery;
+
+  const statusQuery = useQuery({
+    queryKey: queryKeys.cloudBackups.status(),
+    queryFn: () => getCloudBackupStatus(),
+    enabled: shouldProbeStatus,
+    retry: false,
+  });
+
+  const visible =
+    shouldProbeStatus && !isFeatureNotEnabledError(statusQuery.error);
+
+  return { hasConfigSync, statusQuery, visible };
+}
+
+/** Whether `CloudBackupPanel` renders on this server (including read-only recovery access). */
+export function useIsCloudBackupVisible(): boolean {
+  return useCloudBackupAccess().visible;
+}
+
 /**
  * Capability-gated Encrypted Cloud Backup Vault console.
  *
@@ -110,27 +145,7 @@ export function CloudBackupPanel() {
     null,
   );
 
-  const healthQuery = useQuery({
-    ...systemHealthQueryOptions,
-    staleTime: 5 * 60 * 1000,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-
-  const capabilities = healthQuery.data?.capabilities ?? [];
-  const hasConfigSync = capabilities.includes('config_sync');
-  const canProbeRecovery =
-    !hasConfigSync &&
-    capabilities.includes('license_management') &&
-    healthQuery.data?.license?.status === 'updates_expired';
-  const shouldProbeStatus = hasConfigSync || canProbeRecovery;
-
-  const statusQuery = useQuery({
-    queryKey: queryKeys.cloudBackups.status(),
-    queryFn: () => getCloudBackupStatus(),
-    enabled: shouldProbeStatus,
-    retry: false,
-  });
+  const { hasConfigSync, statusQuery, visible } = useCloudBackupAccess();
 
   const status = statusQuery.data;
   const listQuery = useQuery({
@@ -234,44 +249,39 @@ export function CloudBackupPanel() {
     );
   }, [effectiveDevice, sortedBackups]);
 
-  // Completely silent on servers without cloud backup capability (OSS or unlicensed).
-  if (!shouldProbeStatus) {
-    return null;
-  }
-
-  // Hide cleanly whenever the backend reports cloud backups are not enabled
-  // (including an expired license without config_sync or a license removed while
-  // the health query cache is still warm).
-  if (isFeatureNotEnabledError(statusQuery.error)) {
+  // Stay completely hidden when cloud backups are unavailable or rejected as
+  // FEATURE_NOT_ENABLED (OSS, unlicensed, or an expired license without recovery access).
+  if (!visible) {
     return null;
   }
 
   if (statusQuery.isLoading) {
     return (
-      <Card className="overflow-hidden">
-        <div className="p-5 sm:p-6 space-y-4">
-          <div className="flex items-center gap-3">
-            <Skeleton className="h-11 w-11 rounded-xl" />
-            <div className="space-y-2 flex-1">
-              <Skeleton className="h-5 w-48" />
-              <Skeleton className="h-3.5 w-72" />
-            </div>
-          </div>
-          <Skeleton className="h-24 w-full rounded-xl" />
-        </div>
-      </Card>
+      <SettingsCardSkeleton tone="hero" sections={[]}>
+        <Skeleton className="h-24 w-full rounded-xl" />
+      </SettingsCardSkeleton>
     );
   }
 
   if (statusQuery.error || !status) {
     return (
-      <Card className="overflow-hidden p-5 sm:p-6">
+      <SettingsCard
+        title={<Trans>Encrypted Cloud Backup</Trans>}
+        description={
+          <Trans>
+            End-to-end encrypted configuration snapshots for safe cross-device
+            migration and disaster recovery.
+          </Trans>
+        }
+        icon={Cloud}
+        tone="hero"
+      >
         <QueryError
           title={<Trans>Failed to load cloud backup status</Trans>}
           error={statusQuery.error}
           onRetry={() => void statusQuery.refetch()}
         />
-      </Card>
+      </SettingsCard>
     );
   }
 
@@ -343,159 +353,176 @@ export function CloudBackupPanel() {
         )
       : 0;
 
+  const headerIcon = status.offline
+    ? WifiOff
+    : status.configured
+      ? ShieldCheck
+      : Cloud;
+  const headerWarning = status.offline || isReadOnly;
+
   return (
     <>
-      <Card className="@container overflow-hidden py-0 gap-0">
-        {/* Vault Hero Header */}
-        <div
-          className={cn(
-            'relative px-5 py-5 sm:px-6 border-b border-border/50',
-            'bg-[radial-gradient(640px_circle_at_0%_0%,color-mix(in_oklab,var(--primary)_11%,transparent),transparent_62%)]',
-          )}
-        >
-          <div className="flex flex-col @lg:flex-row @lg:items-center justify-between gap-4">
-            <div className="flex items-start @sm:items-center gap-3.5 min-w-0">
-              <div
-                className={cn(
-                  'h-11 w-11 rounded-xl border flex items-center justify-center shrink-0 shadow-xs',
-                  status.offline || isReadOnly
-                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
-                    : status.configured
-                      ? 'bg-primary/15 border-primary/30 text-primary'
-                      : 'bg-muted/60 border-border text-muted-foreground',
-                )}
+      <SettingsCard
+        title={<Trans>Encrypted Cloud Backup</Trans>}
+        icon={headerIcon}
+        tone="hero"
+        heroAccent={headerWarning ? 'warning' : 'primary'}
+        iconColor={
+          headerWarning
+            ? 'text-amber-600 dark:text-amber-400'
+            : status.configured
+              ? undefined
+              : 'text-muted-foreground'
+        }
+        iconBgColor={
+          headerWarning
+            ? 'bg-amber-500/10 border-amber-500/30'
+            : status.configured
+              ? undefined
+              : 'bg-muted/60'
+        }
+        badge={
+          <>
+            {status.offline ? (
+              <Badge
+                variant="outline"
+                className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
               >
-                {status.offline ? (
-                  <WifiOff className="h-5 w-5" aria-hidden="true" />
-                ) : status.configured ? (
-                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                <Trans context="cloud-backup">Offline</Trans>
+              </Badge>
+            ) : isReadOnly ? (
+              <Badge
+                variant="outline"
+                className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+              >
+                <Trans context="cloud-backup">Read-only recovery</Trans>
+              </Badge>
+            ) : status.configured ? (
+              <Badge
+                variant="outline"
+                className="border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 gap-1.5"
+              >
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                  aria-hidden="true"
+                />
+                <Trans context="cloud-backup">Protected</Trans>
+              </Badge>
+            ) : (
+              <Badge
+                variant="outline"
+                className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+              >
+                <Trans context="cloud-backup">Setup required</Trans>
+              </Badge>
+            )}
+
+            {status.configured && status.install_label && (
+              <Badge
+                variant="secondary"
+                className="font-mono text-[11px] h-5 max-w-[180px] truncate"
+                title={status.install_label}
+              >
+                {status.install_label}
+              </Badge>
+            )}
+          </>
+        }
+        description={
+          status.configured && !status.offline ? (
+            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span>
+                {lastBackupRelative ? (
+                  <Trans>Last backup {lastBackupRelative}</Trans>
                 ) : (
-                  <Cloud className="h-5 w-5" aria-hidden="true" />
+                  <Trans>No snapshots uploaded yet</Trans>
                 )}
-              </div>
-
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-lg font-semibold tracking-tight leading-none">
-                    <Trans>Encrypted Cloud Backup</Trans>
-                  </h2>
-
-                  {status.offline ? (
-                    <Badge
-                      variant="outline"
-                      className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                    >
-                      <Trans context="cloud-backup">Offline</Trans>
-                    </Badge>
-                  ) : isReadOnly ? (
-                    <Badge
-                      variant="outline"
-                      className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                    >
-                      <Trans context="cloud-backup">Read-only recovery</Trans>
-                    </Badge>
-                  ) : status.configured ? (
-                    <Badge
-                      variant="outline"
-                      className="border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 gap-1.5"
-                    >
-                      <span
-                        className="h-1.5 w-1.5 rounded-full bg-emerald-500"
-                        aria-hidden="true"
-                      />
-                      <Trans context="cloud-backup">Protected</Trans>
-                    </Badge>
-                  ) : (
-                    <Badge
-                      variant="outline"
-                      className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                    >
-                      <Trans context="cloud-backup">Setup required</Trans>
-                    </Badge>
-                  )}
-
-                  {status.configured && status.install_label && (
-                    <Badge
-                      variant="secondary"
-                      className="font-mono text-[11px] h-5 max-w-[180px] truncate"
-                      title={status.install_label}
-                    >
-                      {status.install_label}
-                    </Badge>
-                  )}
-                </div>
-
-                <p className="text-xs text-muted-foreground leading-snug">
-                  {status.configured && !status.offline ? (
-                    <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                      <span>
-                        {lastBackupRelative ? (
-                          <Trans>Last backup {lastBackupRelative}</Trans>
-                        ) : (
-                          <Trans>No snapshots uploaded yet</Trans>
-                        )}
-                      </span>
-                      {!isReadOnly && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            {status.auto_backup_enabled ? (
-                              <Trans>Daily auto-backup on</Trans>
-                            ) : (
-                              <Trans>Manual backups only</Trans>
-                            )}
-                          </span>
-                        </>
-                      )}
-                    </span>
-                  ) : (
-                    <Trans>
-                      End-to-end encrypted configuration snapshots for safe
-                      cross-device migration and disaster recovery.
-                    </Trans>
-                  )}
-                </p>
-              </div>
+              </span>
+              {!isReadOnly && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {status.auto_backup_enabled ? (
+                      <Trans>Daily auto-backup on</Trans>
+                    ) : (
+                      <Trans>Manual backups only</Trans>
+                    )}
+                  </span>
+                </>
+              )}
+            </span>
+          ) : (
+            <Trans>
+              End-to-end encrypted configuration snapshots for safe cross-device
+              migration and disaster recovery.
+            </Trans>
+          )
+        }
+        action={
+          status.configured &&
+          !status.offline &&
+          !isReadOnly && (
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <Button
+                type="button"
+                onClick={() => backupNowMutation.mutate()}
+                disabled={isMutating}
+                className="gap-2"
+              >
+                {backupNowMutation.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Trans>Uploading…</Trans>
+                  </>
+                ) : (
+                  <>
+                    <CloudUpload className="h-4 w-4" />
+                    <Trans>Back up now</Trans>
+                  </>
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant={settingsOpen ? 'secondary' : 'outline'}
+                aria-expanded={settingsOpen}
+                onClick={() => setSettingsOpen((prev) => !prev)}
+                className="gap-1.5"
+              >
+                <Settings2 className="h-4 w-4" aria-hidden="true" />
+                <Trans context="cloud-backup">Settings</Trans>
+              </Button>
             </div>
-
-            {status.configured && !status.offline && !isReadOnly && (
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <Button
-                  type="button"
-                  onClick={() => backupNowMutation.mutate()}
-                  disabled={isMutating}
-                  className="gap-2"
-                >
-                  {backupNowMutation.isPending ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <Trans>Uploading…</Trans>
-                    </>
-                  ) : (
-                    <>
-                      <CloudUpload className="h-4 w-4" />
-                      <Trans>Back up now</Trans>
-                    </>
-                  )}
-                </Button>
-                <Button
-                  type="button"
-                  variant={settingsOpen ? 'secondary' : 'outline'}
-                  aria-expanded={settingsOpen}
-                  onClick={() => setSettingsOpen((prev) => !prev)}
-                  className="gap-1.5"
-                >
-                  <Settings2 className="h-4 w-4" aria-hidden="true" />
-                  <Trans context="cloud-backup">Settings</Trans>
-                </Button>
-              </div>
+          )
+        }
+        flush
+        footer={
+          <div className="px-5 py-2.5 sm:px-6 bg-muted/15 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <Lock
+                className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
+                aria-hidden="true"
+              />
+              <Trans>
+                End-to-end encrypted before upload — only ciphertext is stored
+                remotely.
+              </Trans>
+            </span>
+            {quota && (
+              <span>
+                <Trans>Retains up to {quota.max_versions} snapshots</Trans>
+              </span>
             )}
           </div>
-        </div>
-
+        }
+      >
         {/* Contextual Banners */}
         {(status.offline || isReadOnly || status.last_backup_error) && (
-          <div className="px-5 py-4 sm:px-6 space-y-3 border-b border-border/50">
+          <div
+            className={cn(
+              'px-5 py-4 sm:px-6 space-y-3',
+              !status.offline && 'border-b border-border/50',
+            )}
+          >
             {status.offline && (
               <Alert className="border-amber-500/40 bg-amber-500/5 text-amber-800 dark:text-amber-200">
                 <WifiOff className="h-4 w-4 text-amber-600 dark:text-amber-400" />
@@ -616,7 +643,7 @@ export function CloudBackupPanel() {
         {/* 3-Column Quiet Telemetry Strip (Configured + Online) */}
         {status.configured && !status.offline && (
           <div className="grid grid-cols-1 @md:grid-cols-3 divide-y @md:divide-y-0 @md:divide-x divide-border/50 border-b border-border/50 bg-muted/15">
-            <div className="px-5 py-3.5 space-y-1.5 min-w-0">
+            <div className="px-5 py-3.5 sm:px-6 space-y-1.5 min-w-0">
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>
                   <Trans>Versions</Trans>
@@ -643,7 +670,7 @@ export function CloudBackupPanel() {
               />
             </div>
 
-            <div className="px-5 py-3.5 space-y-1.5 min-w-0">
+            <div className="px-5 py-3.5 sm:px-6 space-y-1.5 min-w-0">
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>
                   <Trans>Cloud storage</Trans>
@@ -676,7 +703,7 @@ export function CloudBackupPanel() {
               />
             </div>
 
-            <div className="px-5 py-3.5 space-y-1.5 min-w-0">
+            <div className="px-5 py-3.5 sm:px-6 space-y-1.5 min-w-0">
               <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <Label
                   htmlFor={autoBackupSwitchId}
@@ -969,26 +996,7 @@ export function CloudBackupPanel() {
             )}
           </div>
         )}
-
-        {/* Calm Security Footer */}
-        <div className="px-5 py-2.5 sm:px-6 border-t border-border/50 bg-muted/15 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <Lock
-              className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
-              aria-hidden="true"
-            />
-            <Trans>
-              End-to-end encrypted before upload — only ciphertext is stored
-              remotely.
-            </Trans>
-          </span>
-          {quota && (
-            <span>
-              <Trans>Retains up to {quota.max_versions} snapshots</Trans>
-            </span>
-          )}
-        </div>
-      </Card>
+      </SettingsCard>
 
       <RecoveryKeyDialog
         recoveryKey={pendingRecoveryKey}

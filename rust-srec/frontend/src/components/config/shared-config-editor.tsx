@@ -9,11 +9,19 @@ import {
   type UseFormReturn,
 } from 'react-hook-form';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
+import {
+  SETTINGS_DOCKED_TAB_TRIGGER_CLASS,
+  SETTINGS_DOCKED_TABS_FOOTER_CLASS,
+  SETTINGS_DOCKED_TABS_LIST_CLASS,
+  SettingsCard,
+  type SettingsCardProps,
+} from '@/components/config/settings-card';
 import type { EngineConfig, Stage } from '@/api/schemas';
 import { Trans } from '@lingui/react/macro';
 import {
   Filter,
   FolderOutput,
+  Layers,
   Network,
   MessageSquare,
   Shield,
@@ -121,6 +129,11 @@ export interface SharedConfigEditorProps<T extends FieldValues> {
   pipelineScope?: PipelineScopeKind;
   /** Optional contextual notice shown inside the Monitoring card. */
   monitoringNotice?: ReactNode;
+  /**
+   * When provided, renders a hero `SettingsCard` with the tabs docked in its
+   * footer (matching Global Settings) instead of a standalone floating tab bar.
+   */
+  heroHeader?: Omit<SettingsCardProps, 'children' | 'footer'>;
 }
 
 const tabContentVariants = {
@@ -138,18 +151,20 @@ const tabContentVariants = {
   exit: { opacity: 0, y: -10, scale: 0.98, transition: { duration: 0.2 } },
 };
 
-const TAB_TRIGGER_CLASS =
-  'gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 h-9 sm:h-10 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm rounded-xl transition-all shrink-0';
+const STANDALONE_TAB_TRIGGER_CLASS =
+  'gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 sm:py-2.5 h-9 sm:h-10 data-[state=active]:bg-background data-[state=active]:text-foreground rounded-xl transition-all shrink-0 cursor-pointer';
 
 const ConfigTabTrigger = memo(function ConfigTabTrigger({
   control,
   value,
   errorPaths,
+  docked,
   children,
 }: {
   control: Control<FieldValues>;
   value: string;
   errorPaths?: readonly string[];
+  docked: boolean;
   children: ReactNode;
 }) {
   const { errors } = useFormState({ control });
@@ -161,12 +176,16 @@ const ConfigTabTrigger = memo(function ConfigTabTrigger({
     <TabsTrigger
       value={value}
       aria-invalid={hasError || undefined}
-      className={TAB_TRIGGER_CLASS}
+      className={
+        docked
+          ? SETTINGS_DOCKED_TAB_TRIGGER_CLASS
+          : STANDALONE_TAB_TRIGGER_CLASS
+      }
     >
       {children}
       {hasError && (
         <span
-          className="ml-1 size-2 rounded-full bg-destructive shrink-0"
+          className="size-1.5 rounded-full bg-destructive shrink-0"
           aria-hidden="true"
         />
       )}
@@ -199,6 +218,7 @@ export function SharedConfigEditor<T extends FieldValues>({
   streamerId,
   pipelineScope,
   monitoringNotice,
+  heroHeader,
 }: SharedConfigEditorProps<T>) {
   // Held here because the tab content remounts on re-entry: once shown, a linked stage is not
   // applied again.
@@ -284,103 +304,156 @@ export function SharedConfigEditor<T extends FieldValues>({
   ]);
 
   const formControl = form.control as unknown as Control<FieldValues>;
+  const docked = heroHeader !== undefined;
+
+  const tabTriggers = (
+    <>
+      {extraTabs.map((tab) => (
+        <ConfigTabTrigger
+          key={tab.value}
+          control={formControl}
+          value={tab.value}
+          errorPaths={tab.errorPaths}
+          docked={docked}
+        >
+          {tab.icon && (
+            <tab.icon
+              className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
+              aria-hidden="true"
+            />
+          )}
+          <span className={docked ? undefined : 'text-xs sm:text-sm'}>
+            {tab.label}
+          </span>
+        </ConfigTabTrigger>
+      ))}
+      {showTab('filters') && (
+        <ConfigTabTrigger
+          control={formControl}
+          value="filters"
+          errorPaths={tabErrorPaths.filters}
+          docked={docked}
+        >
+          <Filter
+            className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
+            aria-hidden="true"
+          />
+          <span className={docked ? undefined : 'text-xs sm:text-sm'}>
+            <Trans>Filters</Trans>
+          </span>
+        </ConfigTabTrigger>
+      )}
+      {showTab('output') && (
+        <ConfigTabTrigger
+          control={formControl}
+          value="output"
+          errorPaths={tabErrorPaths.output}
+          docked={docked}
+        >
+          <FolderOutput
+            className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
+            aria-hidden="true"
+          />
+          <span className={docked ? undefined : 'text-xs sm:text-sm'}>
+            <Trans>Output</Trans>
+          </span>
+        </ConfigTabTrigger>
+      )}
+      {showTab('network') && (
+        <ConfigTabTrigger
+          control={formControl}
+          value="network"
+          errorPaths={tabErrorPaths.network}
+          docked={docked}
+        >
+          <Network
+            className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
+            aria-hidden="true"
+          />
+          <span className={docked ? undefined : 'text-xs sm:text-sm'}>
+            <Trans>Network</Trans>
+          </span>
+        </ConfigTabTrigger>
+      )}
+      {showTab('proxy') && (
+        <ConfigTabTrigger
+          control={formControl}
+          value="proxy"
+          errorPaths={tabErrorPaths.proxy}
+          docked={docked}
+        >
+          <Shield
+            className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
+            aria-hidden="true"
+          />
+          <span className={docked ? undefined : 'text-xs sm:text-sm'}>
+            <Trans>Proxy</Trans>
+          </span>
+        </ConfigTabTrigger>
+      )}
+      {showTab('danmu') && (
+        <ConfigTabTrigger
+          control={formControl}
+          value="danmu"
+          errorPaths={tabErrorPaths.danmu}
+          docked={docked}
+        >
+          <MessageSquare
+            className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
+            aria-hidden="true"
+          />
+          <span className={docked ? undefined : 'text-xs sm:text-sm'}>
+            <Trans>Danmu</Trans>
+          </span>
+        </ConfigTabTrigger>
+      )}
+      {showTab('pipeline') && (
+        <ConfigTabTrigger
+          control={formControl}
+          value="pipeline"
+          errorPaths={tabErrorPaths.pipeline}
+          docked={docked}
+        >
+          <Workflow
+            className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
+            aria-hidden="true"
+          />
+          <span className={docked ? undefined : 'text-xs sm:text-sm'}>
+            <Trans>Pipeline</Trans>
+          </span>
+        </ConfigTabTrigger>
+      )}
+    </>
+  );
 
   return (
     <Tabs
       defaultValue={
         pipelineStage && showTab('pipeline') ? 'pipeline' : defaultTab
       }
-      className="w-full"
+      className={docked ? 'w-full gap-6' : 'w-full'}
     >
-      <div className="bg-muted/50 p-1 rounded-2xl backdrop-blur-sm border border-border/50 flex w-full relative group">
-        <TabsList className="h-auto bg-transparent p-0 py-0.5 gap-1 flex w-full overflow-x-auto no-scrollbar justify-start scroll-smooth">
-          {extraTabs.map((tab) => (
-            <ConfigTabTrigger
-              key={tab.value}
-              control={formControl}
-              value={tab.value}
-              errorPaths={tab.errorPaths}
-            >
-              {tab.icon && <tab.icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
-              <span className="text-xs sm:text-sm">{tab.label}</span>
-            </ConfigTabTrigger>
-          ))}
-          {showTab('filters') && (
-            <ConfigTabTrigger
-              control={formControl}
-              value="filters"
-              errorPaths={tabErrorPaths.filters}
-            >
-              <Filter className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="text-xs sm:text-sm">
-                <Trans>Filters</Trans>
-              </span>
-            </ConfigTabTrigger>
-          )}
-          {showTab('output') && (
-            <ConfigTabTrigger
-              control={formControl}
-              value="output"
-              errorPaths={tabErrorPaths.output}
-            >
-              <FolderOutput className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="text-xs sm:text-sm">
-                <Trans>Output</Trans>
-              </span>
-            </ConfigTabTrigger>
-          )}
-          {showTab('network') && (
-            <ConfigTabTrigger
-              control={formControl}
-              value="network"
-              errorPaths={tabErrorPaths.network}
-            >
-              <Network className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="text-xs sm:text-sm">
-                <Trans>Network</Trans>
-              </span>
-            </ConfigTabTrigger>
-          )}
-          {showTab('proxy') && (
-            <ConfigTabTrigger
-              control={formControl}
-              value="proxy"
-              errorPaths={tabErrorPaths.proxy}
-            >
-              <Shield className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="text-xs sm:text-sm">
-                <Trans>Proxy</Trans>
-              </span>
-            </ConfigTabTrigger>
-          )}
-          {showTab('danmu') && (
-            <ConfigTabTrigger
-              control={formControl}
-              value="danmu"
-              errorPaths={tabErrorPaths.danmu}
-            >
-              <MessageSquare className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="text-xs sm:text-sm">
-                <Trans>Danmu</Trans>
-              </span>
-            </ConfigTabTrigger>
-          )}
-          {showTab('pipeline') && (
-            <ConfigTabTrigger
-              control={formControl}
-              value="pipeline"
-              errorPaths={tabErrorPaths.pipeline}
-            >
-              <Workflow className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span className="text-xs sm:text-sm">
-                <Trans>Pipeline</Trans>
-              </span>
-            </ConfigTabTrigger>
-          )}
-        </TabsList>
-      </div>
+      {heroHeader ? (
+        <SettingsCard
+          tone="hero"
+          {...heroHeader}
+          footer={
+            <div className={SETTINGS_DOCKED_TABS_FOOTER_CLASS}>
+              <TabsList className={SETTINGS_DOCKED_TABS_LIST_CLASS}>
+                {tabTriggers}
+              </TabsList>
+            </div>
+          }
+        />
+      ) : (
+        <div className="bg-muted/50 p-1 rounded-2xl backdrop-blur-sm border border-border/50 flex w-full relative group">
+          <TabsList className="h-auto border-none bg-transparent p-0 py-0.5 gap-1 flex w-full overflow-x-auto no-scrollbar justify-start scroll-smooth">
+            {tabTriggers}
+          </TabsList>
+        </div>
+      )}
 
-      <div className="mt-6">
+      <div className={docked ? undefined : 'mt-6'}>
         {extraTabs.map((tab) => (
           <TabsContent
             key={tab.value}
@@ -545,22 +618,34 @@ export function SharedConfigEditor<T extends FieldValues>({
               exit="exit"
               className="space-y-6"
             >
-              <PipelineTabsSection
-                form={form}
-                names={{
-                  perSegment: paths.pipeline,
-                  paired: paths.pairedSegmentPipeline,
-                  session: paths.sessionCompletePipeline,
-                }}
-                mode={configMode}
-                danmuUnsupported={danmuUnsupported}
-                recordDanmu={recordDanmu}
-                pipelineInherits={pipelineInherits}
-                initialStage={linkedStage}
-                onInitialStageShown={clearLinkedStage}
-                streamerId={streamerId}
-                scope={pipelineScope}
-              />
+              <SettingsCard
+                title={<Trans>Post-processing</Trans>}
+                description={
+                  <Trans>
+                    Choose the actions to run at each recording stage.
+                  </Trans>
+                }
+                icon={Layers}
+                iconColor="text-orange-500"
+                iconBgColor="bg-orange-500/10"
+              >
+                <PipelineTabsSection
+                  form={form}
+                  names={{
+                    perSegment: paths.pipeline,
+                    paired: paths.pairedSegmentPipeline,
+                    session: paths.sessionCompletePipeline,
+                  }}
+                  mode={configMode}
+                  danmuUnsupported={danmuUnsupported}
+                  recordDanmu={recordDanmu}
+                  pipelineInherits={pipelineInherits}
+                  initialStage={linkedStage}
+                  onInitialStageShown={clearLinkedStage}
+                  streamerId={streamerId}
+                  scope={pipelineScope}
+                />
+              </SettingsCard>
             </motion.div>
           </TabsContent>
         )}

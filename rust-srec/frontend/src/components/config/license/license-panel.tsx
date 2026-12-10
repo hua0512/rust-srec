@@ -33,12 +33,16 @@ import type {
   LicenseState,
   LicenseStatus,
 } from '@/api/schemas/license';
+import {
+  SettingsCard,
+  type SettingsCardHeroAccent,
+} from '@/components/config/settings-card';
+import { SettingsCardSkeleton } from '@/components/config/settings-card-skeleton';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { QueryError } from '@/components/shared/query-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
@@ -177,9 +181,11 @@ function LicenseSourceBadge({
   return null;
 }
 
-function LicenseCardShell({ children }: { children: React.ReactNode }) {
+function LicensePanelSkeleton() {
   return (
-    <Card className="@container overflow-hidden py-0 gap-0">{children}</Card>
+    <SettingsCardSkeleton tone="hero" sections={[]}>
+      <Skeleton className="h-24 w-full rounded-xl" />
+    </SettingsCardSkeleton>
   );
 }
 
@@ -272,94 +278,67 @@ export function LicensePanel() {
   });
 
   if (healthQuery.isPending) {
-    return (
-      <LicenseCardShell>
-        <div className="p-5 sm:p-6 space-y-4">
-          <div className="flex items-center gap-3.5">
-            <Skeleton className="h-11 w-11 rounded-xl" />
-            <div className="space-y-2 flex-1">
-              <Skeleton className="h-5 w-44" />
-              <Skeleton className="h-3.5 w-72" />
-            </div>
-          </div>
-          <Skeleton className="h-24 w-full rounded-xl" />
-        </div>
-      </LicenseCardShell>
-    );
+    return <LicensePanelSkeleton />;
   }
 
   if (healthQuery.error && !healthQuery.data) {
     return (
-      <LicenseCardShell>
-        <div className="p-5 sm:p-6">
-          <QueryError
-            title={<Trans>Failed to load license status</Trans>}
-            error={healthQuery.error}
-            onRetry={() => void healthQuery.refetch()}
-          />
-        </div>
-      </LicenseCardShell>
+      <SettingsCard
+        title={<Trans>License</Trans>}
+        icon={BadgeCheck}
+        tone="hero"
+      >
+        <QueryError
+          title={<Trans>Failed to load license status</Trans>}
+          error={healthQuery.error}
+          onRetry={() => void healthQuery.refetch()}
+        />
+      </SettingsCard>
     );
   }
 
   if (!hasLicenseManagement) {
     return (
-      <LicenseCardShell>
-        <div className="px-5 py-5 sm:px-6 border-b border-border/50 flex items-center gap-3.5">
-          <div className="h-11 w-11 rounded-xl border border-border bg-muted/60 text-muted-foreground flex items-center justify-center shrink-0">
-            <BadgeCheck className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold tracking-tight leading-none">
-              <Trans>License</Trans>
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              <Trans>
-                License management is not enabled on this server instance.
-              </Trans>
-            </p>
-          </div>
-        </div>
-        <div className="px-5 py-4 sm:px-6">
-          <p className="text-sm text-muted-foreground">
-            <Trans>
-              This server does not expose license management endpoints.
-            </Trans>
-          </p>
-        </div>
-      </LicenseCardShell>
+      <SettingsCard
+        title={<Trans>License</Trans>}
+        description={
+          <Trans>
+            License management is not enabled on this server instance.
+          </Trans>
+        }
+        icon={BadgeCheck}
+        iconColor="text-muted-foreground"
+        iconBgColor="bg-muted/60"
+        tone="hero"
+        heroAccent="none"
+      >
+        <p className="text-sm text-muted-foreground">
+          <Trans>
+            This server does not expose license management endpoints.
+          </Trans>
+        </p>
+      </SettingsCard>
     );
   }
 
   if (licenseQuery.error && !licenseQuery.data) {
     return (
-      <LicenseCardShell>
-        <div className="p-5 sm:p-6">
-          <QueryError
-            title={<Trans>Failed to load license status</Trans>}
-            error={licenseQuery.error}
-            onRetry={() => void licenseQuery.refetch()}
-          />
-        </div>
-      </LicenseCardShell>
+      <SettingsCard
+        title={<Trans>License</Trans>}
+        icon={BadgeCheck}
+        tone="hero"
+      >
+        <QueryError
+          title={<Trans>Failed to load license status</Trans>}
+          error={licenseQuery.error}
+          onRetry={() => void licenseQuery.refetch()}
+        />
+      </SettingsCard>
     );
   }
 
   if (licenseQuery.isLoading || !licenseQuery.data) {
-    return (
-      <LicenseCardShell>
-        <div className="p-5 sm:p-6 space-y-4">
-          <div className="flex items-center gap-3.5">
-            <Skeleton className="h-11 w-11 rounded-xl" />
-            <div className="space-y-2 flex-1">
-              <Skeleton className="h-5 w-44" />
-              <Skeleton className="h-3.5 w-72" />
-            </div>
-          </div>
-          <Skeleton className="h-24 w-full rounded-xl" />
-        </div>
-      </LicenseCardShell>
-    );
+    return <LicensePanelSkeleton />;
   }
 
   const license = licenseQuery.data;
@@ -418,131 +397,139 @@ export function LicensePanel() {
     routeMutation.mutate(nextRoute);
   };
 
-  const heroTintClass =
-    license.status === 'revoked' || license.status === 'invalid'
-      ? 'bg-[radial-gradient(640px_circle_at_0%_0%,color-mix(in_oklab,var(--destructive)_10%,transparent),transparent_62%)]'
-      : license.status === 'updates_expired' || license.offline
-        ? 'bg-[radial-gradient(640px_circle_at_0%_0%,color-mix(in_oklab,#f59e0b_11%,transparent),transparent_62%)]'
+  const isErrorStatus =
+    license.status === 'revoked' || license.status === 'invalid';
+  const isWarningStatus =
+    license.status === 'updates_expired' || license.offline;
+  const heroAccent: SettingsCardHeroAccent = isErrorStatus
+    ? 'destructive'
+    : isWarningStatus
+      ? 'warning'
+      : license.status === 'active'
+        ? 'primary'
+        : 'none';
+  const headerIcon = license.offline
+    ? WifiOff
+    : isErrorStatus
+      ? AlertCircle
+      : license.status === 'updates_expired'
+        ? Clock
         : license.status === 'active'
-          ? 'bg-[radial-gradient(640px_circle_at_0%_0%,color-mix(in_oklab,var(--primary)_11%,transparent),transparent_62%)]'
-          : '';
+          ? BadgeCheck
+          : KeyRound;
 
   return (
     <>
-      <LicenseCardShell>
-        {/* Credential Hero Header */}
-        <div
-          className={cn(
-            'relative px-5 py-5 sm:px-6 border-b border-border/50',
-            heroTintClass,
-          )}
-        >
-          <div className="flex flex-col @lg:flex-row @lg:items-center justify-between gap-4">
-            <div className="flex items-start @sm:items-center gap-3.5 min-w-0">
-              <div
-                className={cn(
-                  'h-11 w-11 rounded-xl border flex items-center justify-center shrink-0 shadow-xs',
-                  license.status === 'revoked' || license.status === 'invalid'
-                    ? 'bg-destructive/10 border-destructive/30 text-destructive'
-                    : license.status === 'updates_expired' || license.offline
-                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
-                      : license.status === 'active'
-                        ? 'bg-primary/15 border-primary/30 text-primary'
-                        : 'bg-muted/60 border-border text-muted-foreground',
-                )}
+      <SettingsCard
+        title={<Trans>License</Trans>}
+        icon={headerIcon}
+        tone="hero"
+        heroAccent={heroAccent}
+        iconColor={
+          isErrorStatus
+            ? 'text-destructive'
+            : isWarningStatus
+              ? 'text-amber-600 dark:text-amber-400'
+              : license.status === 'active'
+                ? undefined
+                : 'text-muted-foreground'
+        }
+        iconBgColor={
+          isErrorStatus
+            ? 'bg-destructive/10 border-destructive/30'
+            : isWarningStatus
+              ? 'bg-amber-500/10 border-amber-500/30'
+              : license.status === 'active'
+                ? undefined
+                : 'bg-muted/60'
+        }
+        badge={
+          <>
+            {license.plan && (
+              <Badge
+                variant="outline"
+                className="border-primary/35 bg-primary/10 text-primary font-semibold"
               >
-                {license.offline ? (
-                  <WifiOff className="h-5 w-5" aria-hidden="true" />
-                ) : license.status === 'revoked' ||
-                  license.status === 'invalid' ? (
-                  <AlertCircle className="h-5 w-5" aria-hidden="true" />
-                ) : license.status === 'updates_expired' ? (
-                  <Clock className="h-5 w-5" aria-hidden="true" />
-                ) : license.status === 'active' ? (
-                  <BadgeCheck className="h-5 w-5" aria-hidden="true" />
-                ) : (
-                  <KeyRound className="h-5 w-5" aria-hidden="true" />
-                )}
-              </div>
-
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-lg font-semibold tracking-tight leading-none">
-                    <Trans>License</Trans>
-                  </h2>
-
-                  {license.plan && (
-                    <Badge
-                      variant="outline"
-                      className="border-primary/35 bg-primary/10 text-primary font-semibold"
-                    >
-                      {formatPlanName(license.plan)}
-                    </Badge>
-                  )}
-
-                  <LicenseStatusBadge status={license.status} />
-
-                  {license.license_id && (
-                    <code className="rounded-md bg-muted/70 px-1.5 py-0.5 text-[11px] font-mono text-foreground/80">
-                      {license.license_id}
-                    </code>
-                  )}
-
-                  <LicenseSourceBadge source={license.source} />
-                </div>
-
-                <p className="text-xs text-muted-foreground leading-snug">
-                  {license.status === 'none' ? (
-                    <Trans>
-                      Paste a license token below to activate licensed server
-                      features.
-                    </Trans>
-                  ) : license.status === 'revoked' ? (
-                    <Trans>
-                      This license has been revoked. Activate a replacement
-                      license token to restore licensed features.
-                    </Trans>
-                  ) : license.status === 'invalid' ? (
-                    <Trans>
-                      The stored license token failed signature verification.
-                      Paste a valid token to replace it.
-                    </Trans>
-                  ) : license.status === 'updates_expired' ? (
-                    <Trans>
-                      This build is newer than your update window. Renew your
-                      plan or use an earlier build covered by your license.
-                    </Trans>
-                  ) : license.offline ? (
-                    <Trans>
-                      Verified locally in offline mode — automatic online
-                      refresh is paused.
-                    </Trans>
-                  ) : refreshedAt ? (
-                    <Trans>
-                      Signature verified locally · Last refreshed {refreshedAt}
-                    </Trans>
-                  ) : (
-                    <Trans>Signature verified locally</Trans>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            {hasInstalledLicense && !isEnvManaged && !needsKeyAttention && (
-              <Button
-                type="button"
-                variant={manageOpen ? 'secondary' : 'outline'}
-                aria-expanded={manageOpen}
-                onClick={() => setManageOpen((prev) => !prev)}
-                className="gap-1.5 shrink-0 self-start @lg:self-auto"
-              >
-                <KeyRound className="h-4 w-4" aria-hidden="true" />
-                <Trans context="license">Manage key</Trans>
-              </Button>
+                {formatPlanName(license.plan)}
+              </Badge>
             )}
-          </div>
-        </div>
 
+            <LicenseStatusBadge status={license.status} />
+
+            {license.license_id && (
+              <code className="rounded-md bg-muted/70 px-1.5 py-0.5 text-[11px] font-mono text-foreground/80">
+                {license.license_id}
+              </code>
+            )}
+
+            <LicenseSourceBadge source={license.source} />
+          </>
+        }
+        description={
+          license.status === 'none' ? (
+            <Trans>
+              Paste a license token below to activate licensed server features.
+            </Trans>
+          ) : license.status === 'revoked' ? (
+            <Trans>
+              This license has been revoked. Activate a replacement license
+              token to restore licensed features.
+            </Trans>
+          ) : license.status === 'invalid' ? (
+            <Trans>
+              The stored license token failed signature verification. Paste a
+              valid token to replace it.
+            </Trans>
+          ) : license.status === 'updates_expired' ? (
+            <Trans>
+              This build is newer than your update window. Renew your plan or
+              use an earlier build covered by your license.
+            </Trans>
+          ) : license.offline ? (
+            <Trans>
+              Verified locally in offline mode — automatic online refresh is
+              paused.
+            </Trans>
+          ) : refreshedAt ? (
+            <Trans>
+              Signature verified locally · Last refreshed {refreshedAt}
+            </Trans>
+          ) : (
+            <Trans>Signature verified locally</Trans>
+          )
+        }
+        action={
+          hasInstalledLicense &&
+          !isEnvManaged &&
+          !needsKeyAttention && (
+            <Button
+              type="button"
+              variant={manageOpen ? 'secondary' : 'outline'}
+              aria-expanded={manageOpen}
+              onClick={() => setManageOpen((prev) => !prev)}
+              className="gap-1.5 shrink-0 self-start @lg:self-auto"
+            >
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+              <Trans context="license">Manage key</Trans>
+            </Button>
+          )
+        }
+        flush
+        footer={
+          <div className="px-5 py-2.5 sm:px-6 bg-muted/15 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
+            <Lock
+              className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
+              aria-hidden="true"
+            />
+            <span>
+              <Trans>
+                Verified locally with signed offline tokens — covered builds
+                keep working even if the verification service is unreachable.
+              </Trans>
+            </span>
+          </div>
+        }
+      >
         {/* Contextual Alerts */}
         {(license.offline ||
           isEnvManaged ||
@@ -681,7 +668,7 @@ export function LicensePanel() {
         {/* 3-Column Quiet Telemetry Strip (Installed License) */}
         {hasInstalledLicense && (
           <div className="grid grid-cols-1 @md:grid-cols-3 divide-y @md:divide-y-0 @md:divide-x divide-border/50 border-b border-border/50 bg-muted/15">
-            <div className="px-5 py-3.5 space-y-1 min-w-0">
+            <div className="px-5 py-3.5 sm:px-6 space-y-1 min-w-0">
               <div className="text-xs text-muted-foreground">
                 <Trans>Updates included until</Trans>
               </div>
@@ -699,7 +686,7 @@ export function LicensePanel() {
               </div>
             </div>
 
-            <div className="px-5 py-3.5 space-y-1 min-w-0">
+            <div className="px-5 py-3.5 sm:px-6 space-y-1 min-w-0">
               <div className="text-xs text-muted-foreground">
                 <Trans>Cloud features active until</Trans>
               </div>
@@ -715,7 +702,7 @@ export function LicensePanel() {
               </div>
             </div>
 
-            <div className="px-5 py-3.5 space-y-1 min-w-0">
+            <div className="px-5 py-3.5 sm:px-6 space-y-1 min-w-0">
               <div className="text-xs text-muted-foreground">
                 <Trans>Verification status</Trans>
               </div>
@@ -849,21 +836,7 @@ export function LicensePanel() {
             </button>
           </div>
         </div>
-
-        {/* Calm Security Footer */}
-        <div className="px-5 py-2.5 sm:px-6 border-t border-border/50 bg-muted/15 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
-          <Lock
-            className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0"
-            aria-hidden="true"
-          />
-          <span>
-            <Trans>
-              Verified locally with signed offline tokens — covered builds keep
-              working even if the verification service is unreachable.
-            </Trans>
-          </span>
-        </div>
-      </LicenseCardShell>
+      </SettingsCard>
 
       <ConfirmDialog
         open={removeDialogOpen}

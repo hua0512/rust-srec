@@ -43,10 +43,17 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { SettingsCard } from '@/components/config/settings-card';
-import { SettingsCardSkeleton } from '@/components/config/settings-card-skeleton';
+import {
+  SETTINGS_DOCKED_TAB_TRIGGER_CLASS,
+  SETTINGS_DOCKED_TABS_FOOTER_CLASS,
+  SETTINGS_DOCKED_TABS_LIST_CLASS,
+  SettingsCard,
+} from '@/components/config/settings-card';
+import {
+  SettingsCardSkeleton,
+  SettingsTabbedHeaderSkeleton,
+} from '@/components/config/settings-card-skeleton';
 import { FileConfigCard } from '@/components/config/global/file-config-card';
 import { ResourceLimitsCard } from '@/components/config/global/resource-limits-card';
 import { ConcurrencyCard } from '@/components/config/global/concurrency-card';
@@ -58,7 +65,6 @@ import { UnsavedChangesGuard } from '@/components/shared/unsaved-changes-guard';
 import { danmuStatisticsFormValue } from '@/components/config/shared/danmu-statistics-value';
 import { invalidateLintReport } from '@/components/pipeline/review/use-lint-report';
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
-import { cn } from '@/lib/utils';
 
 const PipelineConfigCard = lazy(() =>
   import('@/components/config/global/pipeline-config-card').then((m) => ({
@@ -192,25 +198,6 @@ function PipelineSkeletonBody() {
   );
 }
 
-function GlobalSettingsHeaderSkeleton() {
-  return (
-    <Card className="@container overflow-hidden py-0 gap-0">
-      <div className="px-5 py-4 sm:px-6 border-b border-border/50 flex items-center gap-3.5">
-        <Skeleton className="h-10 w-10 rounded-xl shrink-0" />
-        <div className="space-y-1.5">
-          <Skeleton className="h-5 w-36" />
-          <Skeleton className="h-3.5 w-72 max-w-full" />
-        </div>
-      </div>
-      <div className="px-3 py-2 sm:px-4 bg-muted/20 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        {[1, 2, 3, 4, 5].map((i) => (
-          <Skeleton key={i} className="h-9 w-28 rounded-lg shrink-0" />
-        ))}
-      </div>
-    </Card>
-  );
-}
-
 function TabLoadingSkeleton({ tab }: { tab: GlobalSettingsTab }) {
   switch (tab) {
     case 'recording':
@@ -283,7 +270,7 @@ function GlobalConfigPage() {
   if (isLoading || !config) {
     return (
       <div className="@container space-y-6 pb-20">
-        <GlobalSettingsHeaderSkeleton />
+        <SettingsTabbedHeaderSkeleton tabCount={TAB_DEFS.length} />
         <TabLoadingSkeleton tab={resolvedInitialTab} />
       </div>
     );
@@ -351,10 +338,7 @@ function GlobalTabTrigger({
     <TabsTrigger
       value={tab.id}
       aria-invalid={hasError || undefined}
-      className={cn(
-        'flex-none gap-2 px-3 py-2 h-9 rounded-lg text-xs sm:text-[13px] font-medium text-muted-foreground hover:text-foreground transition-all shrink-0 cursor-pointer',
-        'data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs data-[state=active]:border-border/60',
-      )}
+      className={SETTINGS_DOCKED_TAB_TRIGGER_CLASS}
     >
       <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
       <span>{tab.label}</span>
@@ -484,8 +468,8 @@ export function GlobalConfigForm({
             icon={Globe}
             tone="hero"
             footer={
-              <div className="px-3 py-2 sm:px-4 bg-muted/20">
-                <TabsList className="h-auto bg-transparent p-0 gap-1 flex w-full overflow-x-auto no-scrollbar justify-start">
+              <div className={SETTINGS_DOCKED_TABS_FOOTER_CLASS}>
+                <TabsList className={SETTINGS_DOCKED_TABS_LIST_CLASS}>
                   {TAB_DEFS.map((tab) => (
                     <GlobalTabTrigger
                       key={tab.id}

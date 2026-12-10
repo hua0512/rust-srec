@@ -482,7 +482,7 @@ export const ThemePresetPicker = React.memo(function ThemePresetPicker({
 
       {CATEGORY_TABS.map(({ id }) => (
         <TabsContent key={id} value={id} className="mt-0">
-          <div className="grid grid-cols-1 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4 @6xl:grid-cols-5 gap-3">
             {grouped[id].map((theme) => {
               const descriptor = THEME_TAGLINE_DESCRIPTORS[theme.value];
               const tagline = descriptor ? i18n._(descriptor) : theme.tagline;

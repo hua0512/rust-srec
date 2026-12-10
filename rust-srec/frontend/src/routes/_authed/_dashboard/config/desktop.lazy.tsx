@@ -191,6 +191,7 @@ function DesktopUnavailableNotice() {
           title={<Trans>Desktop</Trans>}
           description={<Trans>Tray, startup &amp; window behavior</Trans>}
           icon={Monitor}
+          tone="hero"
         >
           <div className="flex items-start gap-3 rounded-xl border border-dashed border-border/70 bg-muted/30 p-4 text-sm text-muted-foreground">
             <Info
@@ -504,7 +505,7 @@ function DesktopSettingsContent() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <SettingsCardSkeleton sections={[4]} />
+        <SettingsCardSkeleton tone="hero" sections={[4]} />
         <SettingsCardSkeleton sections={[2]} />
         <SettingsCardSkeleton sections={[2]} />
         <SettingsCardSkeleton sections={[3]} />
@@ -520,6 +521,7 @@ function DesktopSettingsContent() {
           title={<Trans>Desktop</Trans>}
           description={<Trans>Tray, startup &amp; window behavior</Trans>}
           icon={Monitor}
+          tone="hero"
         >
           <div className="flex flex-col items-start justify-between gap-4 rounded-xl border border-destructive/30 bg-destructive/5 p-4 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
@@ -571,6 +573,7 @@ function DesktopSettingsContent() {
             </Trans>
           }
           icon={Monitor}
+          tone="hero"
         >
           <div className="space-y-4">
             <SettingToggleRow

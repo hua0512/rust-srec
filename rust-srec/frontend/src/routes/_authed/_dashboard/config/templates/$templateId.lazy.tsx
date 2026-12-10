@@ -12,9 +12,11 @@ import {
   TemplateEditor,
   TemplateFormValues,
 } from '@/components/config/templates/template-editor';
-import { Skeleton } from '@/components/ui/skeleton';
 import { DetailLoadError } from '@/components/shared/detail-page';
-import { SettingsCardSkeleton } from '@/components/config/settings-card-skeleton';
+import {
+  SettingsCardSkeleton,
+  SettingsTabbedHeaderSkeleton,
+} from '@/components/config/settings-card-skeleton';
 
 export const Route = createLazyFileRoute(
   '/_authed/_dashboard/config/templates/$templateId',
@@ -55,11 +57,7 @@ function EditTemplatePage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-3 px-3">
-          {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <Skeleton key={i} className="h-10 w-32 shrink-0 rounded-lg" />
-          ))}
-        </div>
+        <SettingsTabbedHeaderSkeleton tabCount={9} />
         {/* `defaultTab="general"` opens on `GeneralTab`'s single card, which holds only the
             template name field. */}
         <SettingsCardSkeleton sections={[1]} />

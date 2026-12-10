@@ -29,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { SettingsCard } from '../settings-card';
 import { FormField, FormItem, FormMessage } from '@/components/ui/form';
 import { Label } from '@/components/ui/label';
 import { Callout } from '@/components/shared/callout';
@@ -443,35 +443,26 @@ export function ProxyRouteCard<T extends FieldValues>({
     enginePath !== undefined &&
     isFfmpegEngine(typeof engine === 'string' ? engine : undefined, engines);
   return (
-    <Card>
-      <CardHeader className="px-6 pt-6 pb-3">
-        <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-indigo-500/10 p-2 text-indigo-600 dark:text-indigo-400">
-            <Shield className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-lg font-semibold leading-none">
-              <Trans>Proxy</Trans>
-            </h3>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              <Trans>
-                How checks, recordings, danmu and playback here connect. An
-                account with its own proxy setting keeps it.
-              </Trans>
-            </p>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="px-6 pt-0 pb-6">
-        <ProxyRouteField<T> name={name} inherit={inherit} ffmpeg={ffmpeg} />
-        <p className="mt-3 flex items-start gap-1.5 px-1 text-[11px] text-muted-foreground/80">
-          <Info className="mt-px size-3 shrink-0" />
-          <Trans>
-            Changes apply to the next check or recording; ones already running
-            keep their connection.
-          </Trans>
-        </p>
-      </CardContent>
-    </Card>
+    <SettingsCard
+      title={<Trans>Proxy</Trans>}
+      description={
+        <Trans>
+          How checks, recordings, danmu and playback here connect. An account
+          with its own proxy setting keeps it.
+        </Trans>
+      }
+      icon={Shield}
+      iconColor="text-indigo-600 dark:text-indigo-400"
+      iconBgColor="bg-indigo-500/10"
+    >
+      <ProxyRouteField<T> name={name} inherit={inherit} ffmpeg={ffmpeg} />
+      <p className="mt-3 flex items-start gap-1.5 px-1 text-[11px] text-muted-foreground/80">
+        <Info className="mt-px size-3 shrink-0" />
+        <Trans>
+          Changes apply to the next check or recording; ones already running
+          keep their connection.
+        </Trans>
+      </p>
+    </SettingsCard>
   );
 }

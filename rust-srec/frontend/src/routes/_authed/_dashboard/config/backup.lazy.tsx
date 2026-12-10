@@ -1,40 +1,32 @@
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { motion } from 'motion/react';
-import { CloudBackupPanel } from '@/components/config/backup/cloud-backup-panel';
+import {
+  CloudBackupPanel,
+  useIsCloudBackupVisible,
+} from '@/components/config/backup/cloud-backup-panel';
 import { BackupRestoreCard } from '@/components/config/global/backup-restore-card';
-import { useHasBackendCapability } from '@/hooks/use-backend-capabilities';
+import { containerVariants, itemVariants } from '@/lib/animation';
 
 export const Route = createLazyFileRoute('/_authed/_dashboard/config/backup')({
   component: BackupPage,
 });
 
 function BackupPage() {
-  const hasCloudBackup = useHasBackendCapability('config_sync');
+  const showCloudBackup = useIsCloudBackupVisible();
 
   return (
-    <div className="space-y-6">
-      <motion.div
-        className="grid gap-6"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.3 }}
-      >
-        <motion.div
-          className="empty:hidden"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0 }}
-        >
-          <CloudBackupPanel />
-        </motion.div>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.05 }}
-        >
-          <BackupRestoreCard compact={hasCloudBackup} />
-        </motion.div>
+    <motion.div
+      className="flex flex-col gap-6"
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+    >
+      <motion.div className="empty:hidden" variants={itemVariants}>
+        <CloudBackupPanel />
       </motion.div>
-    </div>
+      <motion.div variants={itemVariants}>
+        <BackupRestoreCard compact={showCloudBackup} />
+      </motion.div>
+    </motion.div>
   );
 }
