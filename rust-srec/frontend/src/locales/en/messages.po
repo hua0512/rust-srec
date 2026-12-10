@@ -1657,6 +1657,10 @@ msgstr "Also delete files from disk"
 msgid "Also delete files on disk"
 msgstr "Also delete files on disk"
 
+#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:29
+msgid "Also detects new broadcasts across sessions."
+msgstr "Also detects new broadcasts across sessions."
+
 #: src/components/config/engines/forms/mesio-sections.tsx:145
 msgid "Also removes replays whose timestamps were shifted."
 msgstr "Also removes replays whose timestamps were shifted."
@@ -1701,7 +1705,7 @@ msgstr "AMF HEVC"
 msgid "An encryption key already exists for this account"
 msgstr "An encryption key already exists for this account"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:304
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:303
 msgid "An explicit Device ID overrides the acf_did cookie and selected source. Server registration requires an additional request and is reused by this extractor."
 msgstr "An explicit Device ID overrides the acf_did cookie and selected source. Server registration requires an additional request and is reused by this extractor."
 
@@ -1717,11 +1721,11 @@ msgstr "An external link requested replacing the license currently installed on 
 msgid "An unexpected error occurred"
 msgstr "An unexpected error occurred"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:99
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:98
 msgid "Android App"
 msgstr "Android App"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:239
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:238
 msgid "Android Version"
 msgstr "Android Version"
 
@@ -1785,23 +1789,23 @@ msgstr "API key revoked"
 msgid "API Keys"
 msgstr "API Keys"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:108
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:106
 msgid "API protocol to use for live stream extraction. WUP is the standard protocol for the PC app. Note that WUP and MP only work with numeric room IDs."
 msgstr "API protocol to use for live stream extraction. WUP is the standard protocol for the PC app. Note that WUP and MP only work with numeric room IDs."
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:346
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:345
 msgid "API Request Retries"
 msgstr "API Request Retries"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:179
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:178
 msgid "App CDN examples: hw, tct, hs, ws. Legacy -h5 suffixes are accepted."
 msgstr "App CDN examples: hw, tct, hs, ws. Legacy -h5 suffixes are accepted."
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:222
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:221
 msgid "App Device"
 msgstr "App Device"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:225
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:224
 msgid "App requests share one device identity across retries. The user agent follows the model and Android version."
 msgstr "App requests share one device identity across retries. The user agent follows the model and Android version."
 
@@ -1809,7 +1813,7 @@ msgstr "App requests share one device identity across retries. The user agent fo
 msgid "App Token"
 msgstr "App Token"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:107
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:106
 msgid "App uses anonymous playback. Web is retained for compatibility. Audio only always uses Web."
 msgstr "App uses anonymous playback. Web is retained for compatibility. Audio only always uses Web."
 
@@ -2036,7 +2040,7 @@ msgstr "Attempt {attempt} of {maxAttempts}"
 msgid "Attempts (including the first run)"
 msgstr "Attempts (including the first run)"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:52
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:49
 msgid "Attempts to get origin quality by replacing the audio stream. May result in audio-only streams if it fails."
 msgstr "Attempts to get origin quality by replacing the audio stream. May result in audio-only streams if it fails."
 
@@ -2491,13 +2495,7 @@ msgid "Basic settings for the streamer."
 msgstr "Basic settings for the streamer."
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:139
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:156
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:178
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:393
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:209
-#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:47
-#: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:134
-#: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:47
+#: src/components/config/shared/batch-detection-field.tsx:50
 msgid "Batch Detection"
 msgstr "Batch Detection"
 
@@ -2949,7 +2947,7 @@ msgstr "Capture Mode"
 msgid "Capture real-time comments and chat messages if available."
 msgstr "Capture real-time comments and chat messages if available."
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:65
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:62
 msgid "Capture separate stream data."
 msgstr "Capture separate stream data."
 
@@ -3130,13 +3128,9 @@ msgstr "Check for updates automatically"
 msgid "Check if file exists after conversion"
 msgstr "Check if file exists after conversion"
 
-#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:50
-msgid "Check monitored Redbook users together in one request to detect new broadcasts across sessions."
-msgstr "Check monitored Redbook users together in one request to detect new broadcasts across sessions."
-
-#: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:50
-msgid "Check monitored Weibo users together in one request using the public live list. Only covers public vertical app broadcasts."
-msgstr "Check monitored Weibo users together in one request using the public live list. Only covers public vertical app broadcasts."
+#: src/components/config/shared/batch-detection-field.tsx:53
+msgid "Check multiple offline streamers in one request to reduce polling. A stream start can be noticed up to a quarter of the check interval later."
+msgstr "Check multiple offline streamers in one request to reduce polling. A stream start can be noticed up to a quarter of the check interval later."
 
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:119
 msgid "Check size after copy"
@@ -3157,23 +3151,6 @@ msgstr "Check the status and versions of local recording and media tools."
 #: src/components/streamers/config/streamer-recording-fields.tsx:136
 msgid "Check this streamer and record when it goes live."
 msgstr "Check this streamer and record when it goes live."
-
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:212
-msgid "Check up to 100 streamers in one request after an initial individual check."
-msgstr "Check up to 100 streamers in one request after an initial individual check."
-
-#: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:158
-#: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:136
-msgid "Check up to 100 streamers in one request and skip the individual check of those still offline. Uses fewer requests, but a stream start can be noticed up to a quarter of the check interval later."
-msgstr "Check up to 100 streamers in one request and skip the individual check of those still offline. Uses fewer requests, but a stream start can be noticed up to a quarter of the check interval later."
-
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:396
-msgid "Check up to 30 streamers in one request after an initial individual check."
-msgstr "Check up to 30 streamers in one request after an initial individual check."
-
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:181
-msgid "Check up to 50 streamers in one request after an initial individual check."
-msgstr "Check up to 50 streamers in one request after an initial individual check."
 
 #: src/components/credentials/credential-selection-editor.tsx:433
 msgid "Check without an account when no account can be used"
@@ -3409,11 +3386,11 @@ msgstr "Click Back up now above to upload your first encrypted snapshot."
 msgid "Click to add. You can reorder steps in the editor."
 msgstr "Click to add. You can reorder steps in the editor."
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:151
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:149
 msgid "Client platform type used for stream authentication signing. Different platforms use different signing methods."
 msgstr "Client platform type used for stream authentication signing. Different platforms use different signing methods."
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:124
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:122
 msgid "Client Type (ctype)"
 msgstr "Client Type (ctype)"
 
@@ -4770,7 +4747,7 @@ msgstr "Danmaku to ASS Subtitles"
 msgid "Danmu"
 msgstr "Danmu"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:145
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:142
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:116
 msgid "Danmu Control"
 msgstr "Danmu Control"
@@ -4891,8 +4868,8 @@ msgstr "Decrypts MPEG-DASH and HLS fMP4 streams using keys you provide. Applies 
 msgid "default"
 msgstr "default"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:90
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:143
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:88
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:141
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:72
 #: src/components/pipeline/presets/processors/video-encoding.ts:66
 #: src/components/pipeline/presets/processors/video-encoding.ts:82
@@ -5505,7 +5482,7 @@ msgstr "Determined from the URL. Platform settings apply automatically."
 msgid "Developer Palettes"
 msgstr "Developer Palettes"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:271
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:270
 msgid "Device ID source"
 msgstr "Device ID source"
 
@@ -5528,7 +5505,7 @@ msgstr "Device label must be at most 128 characters with no control characters."
 msgid "Device label updated"
 msgstr "Device label updated"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:234
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:233
 msgid "Device Model"
 msgstr "Device Model"
 
@@ -5710,7 +5687,7 @@ msgstr "Done — nothing to do"
 msgid "Double click to edit items."
 msgstr "Double click to edit items."
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:64
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:61
 msgid "Double Screen Data"
 msgstr "Double Screen Data"
 
@@ -6778,18 +6755,18 @@ msgstr "Extract MP3"
 msgid "Extract MP3 audio"
 msgstr "Extract MP3 audio"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:75
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:73
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:57
 msgid "Extraction API Mode"
 msgstr "Extraction API Mode"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:81
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:80
 msgid "Extraction Method"
 msgstr "Extraction Method"
 
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:66
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:40
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:70
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:37
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:69
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:47
 msgid "Extraction Settings"
 msgstr "Extraction Settings"
@@ -7598,7 +7575,7 @@ msgstr "Filter directive copied"
 msgid "Filter events below this priority"
 msgstr "Filter events below this priority"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:326
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:325
 msgid "Filter Interactive Games"
 msgstr "Filter Interactive Games"
 
@@ -7729,7 +7706,7 @@ msgstr "Fixed Duration (s)"
 msgid "Fixed executable name or path on the server. Placeholders are expanded only in arguments. On Windows servers, use shell command mode for .bat or .cmd files."
 msgstr "Fixed executable name or path on the server. Placeholders are expanded only in arguments. On Windows servers, use shell command mode for .bat or .cmd files."
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:295
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:294
 msgid "Fixed fallback"
 msgstr "Fixed fallback"
 
@@ -7810,12 +7787,12 @@ msgstr "Force IPv4"
 msgid "Force IPv6"
 msgstr "Force IPv6"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:72
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:69
 msgid "Force Mobile API"
 msgstr "Force Mobile API"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:50
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:175
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:47
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:173
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:100
 msgid "Force Origin Quality"
 msgstr "Force Origin Quality"
@@ -7825,7 +7802,7 @@ msgstr "Force Origin Quality"
 msgid "Force overwrite if output exists"
 msgstr "Force overwrite if output exists"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:177
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:175
 msgid "Force requesting the highest origin quality available (Direct stream)."
 msgstr "Force requesting the highest origin quality available (Direct stream)."
 
@@ -8077,7 +8054,7 @@ msgstr "Generating QR code..."
 msgid "Gift items"
 msgstr "Gift items"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:120
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:117
 #: src/components/layout/site-header.tsx:75
 #: src/components/pipeline/review/review-entry-card.tsx:91
 #: src/components/pipeline/step-in-use-dialog.tsx:110
@@ -8837,7 +8814,7 @@ msgid "Inherit (the site's account)"
 msgstr "Inherit (the site's account)"
 
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:58
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:63
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:62
 #: src/components/config/shared/monitoring-check-card.tsx:47
 msgid "Inherited"
 msgstr "Inherited"
@@ -8957,7 +8934,7 @@ msgstr "IO Job"
 msgid "IO Job Timeout"
 msgstr "IO Job Timeout"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:132
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:129
 msgid "Isolation level for tracking identifiers. Global is usually best."
 msgstr "Isolation level for tracking identifiers. Global is usually best."
 
@@ -9664,8 +9641,8 @@ msgstr "Local File Backup"
 msgid "Local Folders"
 msgstr "Local Folders"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:286
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:289
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:285
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:288
 msgid "Local generation"
 msgstr "Local generation"
 
@@ -10084,7 +10061,7 @@ msgstr "Max Uploads"
 msgid "Maximum attempts (1–10)"
 msgstr "Maximum attempts (1–10)"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:361
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:360
 msgid "Maximum attempts for metadata and App playback requests."
 msgstr "Maximum attempts for metadata and App playback requests."
 
@@ -10447,7 +10424,7 @@ msgstr "Moved {label} to position {0} in {1}."
 msgid "Moved step to {0}."
 msgstr "Moved step to {0}."
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:94
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:92
 msgid "MP"
 msgstr "MP"
 
@@ -10622,7 +10599,7 @@ msgstr "Netdisk folder path. Supports placeholders: {PLACEHOLDER_TOKENS} and tim
 msgid "Network"
 msgstr "Network"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:316
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:315
 msgid "Network & Content"
 msgstr "Network & Content"
 
@@ -11484,8 +11461,8 @@ msgstr "Number of days to keep completed, failed, or cancelled jobs and workflow
 msgid "Number of days to keep the notification event log. Set to 0 to retain events indefinitely."
 msgstr "Number of days to keep the notification event log. Set to 0 to retain events indefinitely."
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:96
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:102
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:94
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:100
 msgid "Numeric Room IDs Only"
 msgstr "Numeric Room IDs Only"
 
@@ -11663,6 +11640,10 @@ msgstr "Online refresh"
 #: src/components/notifications/forms/telegram-form.tsx:242
 msgid "Only alert on Critical"
 msgstr "Only alert on Critical"
+
+#: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:29
+msgid "Only covers public vertical app broadcasts."
+msgstr "Only covers public vertical app broadcasts."
 
 #: src/components/pipeline/presets/processors/execute-config-form.tsx:406
 msgid "Only include files with this extension (without dot)"
@@ -12361,7 +12342,7 @@ msgstr "Per-File Bandwidth Limit help"
 msgid "Per-file cap (rclone --bwlimit-file). Same syntax as Bandwidth Limit; composes with it."
 msgstr "Per-file cap (rclone --bwlimit-file). Same syntax as Bandwidth Limit; composes with it."
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:126
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:123
 msgid "Per-Streamer"
 msgstr "Per-Streamer"
 
@@ -12766,7 +12747,7 @@ msgstr "Powered by <0>Rust-srec</0>."
 msgid "Precision Schedule"
 msgstr "Precision Schedule"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:143
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:142
 msgid "Prefer HEVC when available, with AVC fallback. Ignored for audio only."
 msgstr "Prefer HEVC when available, with AVC fallback. Ignored for audio only."
 
@@ -12787,7 +12768,7 @@ msgstr "Preferences"
 msgid "Preferred Audio Language"
 msgstr "Preferred Audio Language"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:163
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:162
 msgid "Preferred CDN"
 msgstr "Preferred CDN"
 
@@ -12811,7 +12792,7 @@ msgstr "Preferred Quality (QN)"
 msgid "Preferred route used by the server when verifying or refreshing the license."
 msgstr "Preferred route used by the server when verifying or refreshing the license."
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:121
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:120
 msgid "Preferred Video Codec"
 msgstr "Preferred Video Codec"
 
@@ -13088,7 +13069,7 @@ msgstr "Protected"
 msgid "Protection Settings"
 msgstr "Protection Settings"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:65
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:63
 msgid "Protocol Settings"
 msgstr "Protocol Settings"
 
@@ -13160,11 +13141,11 @@ msgstr "Quality (-q:v)"
 msgid "Quality (qscale)"
 msgstr "Quality (qscale)"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:193
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:192
 msgid "Quality Rate"
 msgstr "Quality Rate"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:165
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:163
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:75
 msgid "Quality Settings"
 msgstr "Quality Settings"
@@ -13217,7 +13198,7 @@ msgstr "Quiet"
 msgid "RAM utilization"
 msgstr "RAM utilization"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:235
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:234
 msgid "Random model"
 msgstr "Random model"
 
@@ -14029,11 +14010,7 @@ msgstr "Required if the stream is password-protected by the broadcaster."
 msgid "Requires \"Record Danmu\" to be enabled."
 msgstr "Requires \"Record Danmu\" to be enabled."
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:188
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:403
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:219
-#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:57
-#: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:57
+#: src/components/config/shared/batch-detection-field.tsx:67
 msgid "Requires a Premium backend."
 msgstr "Requires a Premium backend."
 
@@ -14890,7 +14867,7 @@ msgstr "secret"
 msgid "Secs"
 msgstr "Secs"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:97
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:94
 msgid "Security & Identity"
 msgstr "Security & Identity"
 
@@ -14958,7 +14935,7 @@ msgstr "Select a format"
 msgid "Select a past stream to preview"
 msgstr "Select a past stream to preview"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:205
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:204
 msgid "Select a preset or type a Douyu rate. Audio only requests AAC without video."
 msgstr "Select a preset or type a Douyu rate. Audio only requests AAC without video."
 
@@ -14979,7 +14956,7 @@ msgstr "Select All"
 msgid "Select an engine"
 msgstr "Select an engine"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:83
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:81
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:65
 msgid "Select API Mode"
 msgstr "Select API Mode"
@@ -15000,7 +14977,7 @@ msgstr "Select categories to filter out before track layout."
 msgid "Select category"
 msgstr "Select category"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:133
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:131
 msgid "Select Client Type"
 msgstr "Select Client Type"
 
@@ -15176,7 +15153,7 @@ msgstr "Server proxy"
 msgid "Server proxy relays playback through this app's server with the source's upstream proxy settings."
 msgstr "Server proxy relays playback through this app's server with the source's upstream proxy settings."
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:292
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:291
 msgid "Server registration"
 msgstr "Server registration"
 
@@ -15570,7 +15547,7 @@ msgstr "Skip after duration"
 msgid "Skip existing files (default)"
 msgstr "Skip existing files (default)"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:83
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:80
 msgid "Skip Interactive Games"
 msgstr "Skip Interactive Games"
 
@@ -15888,12 +15865,12 @@ msgstr "Status"
 
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:134
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:151
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:159
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:374
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:190
-#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:28
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:156
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:373
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:188
+#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:22
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:129
-#: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:28
+#: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:22
 msgid "Status Checks"
 msgstr "Status Checks"
 
@@ -17398,11 +17375,11 @@ msgstr "Transient monitoring errors are being preserved until sustained download
 msgid "Tray, startup & window behavior"
 msgstr "Tray, startup & window behavior"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:85
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:82
 msgid "Treat interactive game streams (互动玩法) as offline."
 msgstr "Treat interactive game streams (互动玩法) as offline."
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:328
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:327
 msgid "Treat interactive games as offline platforms during extraction checks."
 msgstr "Treat interactive games as offline platforms during extraction checks."
 
@@ -17519,7 +17496,7 @@ msgstr "Try Again"
 msgid "Try server proxy"
 msgstr "Try server proxy"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:107
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:104
 msgid "TTWID Management Mode"
 msgstr "TTWID Management Mode"
 
@@ -18004,7 +17981,7 @@ msgstr "Use engine settings"
 msgid "Use here anyway"
 msgstr "Use here anyway"
 
-#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:73
+#: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:70
 msgid "Use mobile endpoint for extraction."
 msgstr "Use mobile endpoint for extraction."
 
@@ -18444,11 +18421,11 @@ msgstr "Warnings+"
 msgid "Watch"
 msgstr "Watch"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:88
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:86
 msgid "WEB"
 msgstr "WEB"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:102
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:101
 msgid "Web (deprecated)"
 msgstr "Web (deprecated)"
 
@@ -18668,7 +18645,7 @@ msgstr "Worst"
 msgid "Write Timeout (ms)"
 msgstr "Write Timeout (ms)"
 
-#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:100
+#: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:98
 msgid "WUP"
 msgstr "WUP"
 
