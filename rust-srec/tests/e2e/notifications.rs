@@ -98,8 +98,9 @@ fn email_settings(host: &str, port: u16, username: &str) -> Value {
 }
 
 fn event_ids(body: &Value) -> Vec<&str> {
-    body.as_array()
-        .expect("event array")
+    body["items"]
+        .as_array()
+        .expect("event items array")
         .iter()
         .map(|event| event["id"].as_str().expect("event id"))
         .collect()
@@ -954,10 +955,13 @@ async fn the_event_log_lists_newest_first_and_filters_and_pages() {
     let [e1, e2, e3, e4] = ids.each_ref().map(String::as_str);
 
     let all = app.get_ok("/api/notifications/events", &token).await;
+    assert_eq!(all["total"], 1005);
+    assert_eq!(all["limit"], 200);
+    assert_eq!(all["offset"], 0);
     let ids = event_ids(&all);
     assert_eq!(ids.len(), 200, "the default page holds 200 events");
     assert_eq!(ids[..4], [e4, e3, e2, e1], "newest first");
-    let entries = all.as_array().expect("events");
+    let entries = all["items"].as_array().expect("events");
     assert_eq!(
         sorted_keys(&entries[1]),
         [
@@ -986,34 +990,50 @@ async fn the_event_log_lists_newest_first_and_filters_and_pages() {
         .get_ok("/api/notifications/events?limit=5000", &token)
         .await;
     assert_eq!(
-        largest.as_array().map(Vec::len),
+        largest["items"].as_array().map(Vec::len),
         Some(1000),
         "the limit is capped at 1000"
     );
+    assert_eq!(largest["limit"], 1000);
+    assert_eq!(largest["total"], 1005);
+
+    let trailing = app
+        .get_ok("/api/notifications/events?limit=20&offset=1000", &token)
+        .await;
+    assert_eq!(trailing["items"].as_array().map(Vec::len), Some(5));
+    assert_eq!(trailing["total"], 1005);
+
+    let past_end = app
+        .get_ok("/api/notifications/events?limit=20&offset=5000", &token)
+        .await;
+    assert_eq!(past_end["items"].as_array().map(Vec::len), Some(0));
+    assert_eq!(past_end["total"], 1005);
+
     let by_alpha = format!("streamer_id={alpha}");
     let fatal_for_beta = format!("event_type=fatal_error&streamer_id={beta}");
-    let queries: [(&str, Vec<&str>); 13] = [
-        ("event_type=stream_online", vec![e1]),
-        (&by_alpha, vec![e3, e1]),
-        (&fatal_for_beta, vec![]),
-        ("priority=high", vec![e3, e2]),
-        ("priority=8", vec![e3, e2]),
-        ("priority=critical", vec![e3]),
+    let queries: [(&str, Vec<&str>, u64); 13] = [
+        ("event_type=stream_online", vec![e1], 1),
+        (&by_alpha, vec![e3, e1], 2),
+        (&fatal_for_beta, vec![], 0),
+        ("priority=high", vec![e3, e2], 2),
+        ("priority=8", vec![e3, e2], 2),
+        ("priority=critical", vec![e3], 1),
         // Payload text and the streamer's name, ASCII case-insensitive.
-        ("search=disk%20quota", vec![e2]),
-        ("search=BETA%20caster", vec![e2]),
+        ("search=disk%20quota", vec![e2], 1),
+        ("search=BETA%20caster", vec![e2], 1),
         // `%` is literal, not a wildcard.
-        ("search=%25", vec![]),
-        ("limit=2", vec![e4, e3]),
-        ("limit=2&offset=2", vec![e2, e1]),
-        ("limit=0", vec![e4]),
-        ("offset=-5&limit=1", vec![e4]),
+        ("search=%25", vec![], 0),
+        ("limit=2", vec![e4, e3], 1005),
+        ("limit=2&offset=2", vec![e2, e1], 1005),
+        ("limit=0", vec![e4], 1005),
+        ("offset=-5&limit=1", vec![e4], 1005),
     ];
-    for (query, expected) in queries {
+    for (query, expected, expected_total) in queries {
         let response = app
             .get_ok(&format!("/api/notifications/events?{query}"), &token)
             .await;
         assert_eq!(event_ids(&response), expected, "?{query}");
+        assert_eq!(response["total"], expected_total, "total for ?{query}");
     }
 
     app.shutdown().await;
@@ -1024,10 +1044,10 @@ async fn credential_unavailable_log(app: &TestApp, token: &str) -> Vec<Value> {
         "/api/notifications/events?event_type=credential_unavailable",
         token,
     )
-    .await
-    .as_array()
-    .expect("events")
-    .clone()
+    .await["items"]
+        .as_array()
+        .expect("events")
+        .clone()
 }
 
 #[tokio::test]
@@ -1286,7 +1306,7 @@ async fn logged_event_types(app: &TestApp, token: &str, streamer_id: &str) -> Ve
             token,
         )
         .await;
-    let mut types: Vec<String> = log
+    let mut types: Vec<String> = log["items"]
         .as_array()
         .expect("event log")
         .iter()

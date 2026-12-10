@@ -23,6 +23,7 @@ import { msg } from '@lingui/core/macro';
 import { Badge } from '@/components/ui/badge';
 import { SearchInput } from '@/components/shared/search-input';
 import { useUpdateSearch } from '@/hooks/use-update-search';
+import { useListPagination } from '@/hooks/use-list-pagination';
 import { DashboardHeader } from '@/components/shared/dashboard-header';
 import { containerVariants, itemVariants } from '@/lib/animation';
 import { FileVideo, Film, Layers } from 'lucide-react';
@@ -62,9 +63,12 @@ function PipelineOutputsPage() {
   // across navigation away from this page and reloads.
   const selectedFormat = search.format ?? null;
   const debouncedSearch = search.q ?? '';
-  const pageSize = search.size ?? 24;
-  // The URL counts pages from 1; the pager counts them from 0.
-  const currentPage = (search.page ?? 1) - 1;
+  const {
+    pageIndex: currentPage,
+    pageSize,
+    offset,
+    paginationProps,
+  } = useListPagination({ search, updateSearch });
 
   // Reset page when the type changes: the previous offset almost never lands on
   // a valid page of the narrower result set.
@@ -92,7 +96,7 @@ function PipelineOutputsPage() {
           file_type: selectedFormat || undefined,
           search: debouncedSearch || undefined,
           limit: pageSize,
-          offset: currentPage * pageSize,
+          offset,
         },
       }),
     refetchInterval: 10000,
@@ -226,12 +230,6 @@ function PipelineOutputsPage() {
       });
     },
     [selectedIds, batchDeleteMutation],
-  );
-
-  const handlePageIndexChange = useCallback(
-    (index: number) =>
-      updateSearch({ page: index > 0 ? index + 1 : undefined }),
-    [updateSearch],
   );
 
   return (
@@ -397,13 +395,7 @@ function PipelineOutputsPage() {
           )}
         </AnimatePresence>
 
-        <ListPagination
-          pageIndex={currentPage}
-          totalCount={outputsData?.total}
-          pageSize={pageSize}
-          onPageIndexChange={handlePageIndexChange}
-          onPageSizeChange={(size) => updateSearch({ size, page: undefined })}
-        />
+        <ListPagination {...paginationProps} totalCount={outputsData?.total} />
       </div>
 
       <AnimatePresence>

@@ -1,3 +1,7 @@
+import {
+  DEFAULT_LIST_PAGE_SIZE,
+  setPreferredListPageSize,
+} from '@/lib/pagination';
 import { streamersListQueryOptions } from './streamers';
 
 const listStreamersMock = vi.hoisted(() => vi.fn());
@@ -8,6 +12,8 @@ vi.mock('@/server/functions/streamers', () => ({
 
 describe('streamersListQueryOptions', () => {
   beforeEach(() => {
+    localStorage.clear();
+    setPreferredListPageSize(DEFAULT_LIST_PAGE_SIZE);
     listStreamersMock.mockReset();
     listStreamersMock.mockResolvedValue({
       items: [],
@@ -15,6 +21,10 @@ describe('streamersListQueryOptions', () => {
       limit: 24,
       offset: 0,
     });
+  });
+
+  afterEach(() => {
+    localStorage.clear();
   });
 
   it('turns the search params into the backend filters', async () => {
@@ -46,5 +56,18 @@ describe('streamersListQueryOptions', () => {
         sortDir: 'desc',
       },
     });
+  });
+
+  it('uses the remembered preferred page size when the URL omits size', async () => {
+    setPreferredListPageSize(96);
+    const { queryFn } = streamersListQueryOptions({});
+
+    await (queryFn as () => Promise<unknown>)();
+
+    expect(listStreamersMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ page: 1, limit: 96 }),
+      }),
+    );
   });
 });

@@ -3762,8 +3762,7 @@ async fn a_step_left_without_inputs_settles_without_a_job_on_completion_and_on_r
 /// `job_id`, newest first.
 async fn pipeline_failure_notices(app: &TestApp, token: &str, job_id: &str) -> Vec<String> {
     let events = "/api/notifications/events?event_type=pipeline_failed";
-    app.get_ok(events, token)
-        .await
+    app.get_ok(events, token).await["items"]
         .as_array()
         .expect("events")
         .iter()

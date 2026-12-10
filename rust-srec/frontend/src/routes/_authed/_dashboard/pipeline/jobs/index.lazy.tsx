@@ -47,6 +47,7 @@ import { SearchInput } from '@/components/shared/search-input';
 import { DashboardHeader } from '@/components/shared/dashboard-header';
 import { ReviewSetupsNotice } from '@/components/pipeline/review/review-setups-notice';
 import { useUpdateSearch } from '@/hooks/use-update-search';
+import { useListPagination } from '@/hooks/use-list-pagination';
 import {
   useBatchActionMutation,
   useBatchSelection,
@@ -70,13 +71,17 @@ function PipelineJobsPage() {
 
   // Read state from URL search params
   const search = Route.useSearch();
-  const { q, status, page, size } = search;
+  const updateSearch = useUpdateSearch<typeof search>();
+  const { q, status } = search;
 
   // Derive state from URL params with defaults
   const selectedStatus = status ?? null;
-  // The URL counts pages from 1; the pager counts them from 0.
-  const currentPage = (page ?? 1) - 1;
-  const pageSize = size ?? 24;
+  const {
+    pageIndex: currentPage,
+    pageSize,
+    offset,
+    paginationProps,
+  } = useListPagination({ search, updateSearch });
 
   // Memoize STATUS_FILTERS to prevent recreation on every render
   const STATUS_FILTERS = useMemo(
@@ -103,8 +108,6 @@ function PipelineJobsPage() {
       ] as const,
     [i18n],
   );
-
-  const updateSearch = useUpdateSearch<typeof search>();
 
   // Reset page when status changes
   const handleStatusChange = useCallback(
@@ -140,7 +143,7 @@ function PipelineJobsPage() {
           status: selectedStatus || undefined,
           search: q || undefined,
           limit: pageSize,
-          offset: currentPage * pageSize,
+          offset,
         },
       }),
     refetchInterval: 10000, // Reduced from 5s to 10s
@@ -191,12 +194,6 @@ function PipelineJobsPage() {
     }
     return { cancellable, retryable };
   }, [pipelines, selectedIds]);
-
-  const handlePageIndexChange = useCallback(
-    (index: number) =>
-      updateSearch({ page: index > 0 ? index + 1 : undefined }),
-    [updateSearch],
-  );
 
   const cancelPipelineMutation = useMutation({
     mutationFn: (pipelineId: string) => cancelDag({ data: pipelineId }),
@@ -527,11 +524,8 @@ function PipelineJobsPage() {
         </AnimatePresence>
 
         <ListPagination
-          pageIndex={currentPage}
+          {...paginationProps}
           totalCount={pipelinesData?.total}
-          pageSize={pageSize}
-          onPageIndexChange={handlePageIndexChange}
-          onPageSizeChange={(size) => updateSearch({ size, page: undefined })}
         />
       </div>
       {/* Retry All Failed FAB. Hidden while selecting so it cannot overlap the

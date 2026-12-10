@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo } from 'react';
+import { memo, useEffect, useId, useMemo } from 'react';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
@@ -18,10 +18,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { clampPageIndex, getPaginationPages } from '@/lib/pagination';
+import {
+  clampPageIndex,
+  getPaginationPages,
+  LIST_PAGE_SIZES,
+} from '@/lib/pagination';
 import { cn } from '@/lib/utils';
-
-const LIST_PAGE_SIZES = [12, 24, 48, 96] as const;
 
 interface ListPaginationProps {
   /** Zero-based index of the page on screen. */
@@ -53,7 +55,7 @@ interface ListPaginationProps {
  * page would otherwise leave an empty page with no way to tell it apart from
  * an empty list.
  */
-export function ListPagination({
+export const ListPagination = memo(function ListPagination({
   pageIndex,
   totalCount,
   pageSize,
@@ -77,6 +79,16 @@ export function ListPagination({
   const pages = useMemo(
     () => getPaginationPages(totalPages ?? 0, pageIndex),
     [totalPages, pageIndex],
+  );
+
+  // Include a custom URL pageSize so Radix Select still displays the active
+  // value instead of a blank trigger (for example an older `?limit=20` link).
+  const sizeOptions = useMemo(
+    () =>
+      pageSizes.includes(pageSize)
+        ? pageSizes
+        : [...pageSizes, pageSize].sort((a, b) => a - b),
+    [pageSizes, pageSize],
   );
 
   if (totalCount === undefined || totalPages === undefined) return null;
@@ -117,7 +129,7 @@ export function ListPagination({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {pageSizes.map((size) => (
+              {sizeOptions.map((size) => (
                 <SelectItem key={size} value={size.toString()}>
                   {size}
                 </SelectItem>
@@ -186,4 +198,4 @@ export function ListPagination({
       )}
     </div>
   );
-}
+});

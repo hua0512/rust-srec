@@ -114,7 +114,7 @@ export function BrowserNotificationListener() {
 
   const shouldPoll = isSupported && enabled && permission === 'granted';
 
-  const { data: events } = useQuery({
+  const { data: eventsData } = useQuery({
     queryKey: queryKeys.notifications.browserCriticalEvents(),
     queryFn: () =>
       listEvents({ data: { limit: 50, offset: 0, priority: '10' } }),
@@ -125,6 +125,8 @@ export function BrowserNotificationListener() {
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: true,
   });
+
+  const events = eventsData?.items;
 
   useEffect(() => {
     if (!shouldPoll) return;

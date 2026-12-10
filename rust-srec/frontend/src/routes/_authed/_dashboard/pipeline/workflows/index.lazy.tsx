@@ -6,7 +6,7 @@ import {
   keepPreviousData,
 } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'motion/react';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { queryKeys } from '@/api/query-keys';
 import { invalidateProxyQueries } from '@/api/proxies';
 import { invalidatePipelineChecks } from '@/components/pipeline/review/use-lint-report';
@@ -30,6 +30,7 @@ import {
 } from '@/components/pipeline/step-in-use-dialog';
 import { SearchInput } from '@/components/shared/search-input';
 import { useUpdateSearch } from '@/hooks/use-update-search';
+import { useListPagination } from '@/hooks/use-list-pagination';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CardSkeleton } from '@/components/shared/card-skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -59,9 +60,12 @@ function WorkflowsPage() {
   // Search + pagination live in the URL so they persist across navigation into
   // workflows/$workflowId and reloads.
   const debouncedSearch = search.q ?? '';
-  const pageSize = search.size ?? 24;
-  // The URL counts pages from 1; the pager counts them from 0.
-  const currentPage = (search.page ?? 1) - 1;
+  const {
+    pageIndex: currentPage,
+    pageSize,
+    offset,
+    paginationProps,
+  } = useListPagination({ search, updateSearch });
 
   const [inUse, setInUse] = useState<StepInUse>();
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -75,7 +79,7 @@ function WorkflowsPage() {
         data: {
           search: debouncedSearch || undefined,
           limit: pageSize,
-          offset: currentPage * pageSize,
+          offset,
         },
       }),
     staleTime: 30000, // 30 seconds
@@ -84,12 +88,6 @@ function WorkflowsPage() {
 
   const workflows = data?.presets;
   const totalCount = data?.total ?? 0;
-
-  const handlePageIndexChange = useCallback(
-    (index: number) =>
-      updateSearch({ page: index > 0 ? index + 1 : undefined }),
-    [updateSearch],
-  );
 
   const deleteMutation = useMutation({
     mutationFn: deletePipelinePreset,
@@ -246,13 +244,7 @@ function WorkflowsPage() {
           )}
         </AnimatePresence>
 
-        <ListPagination
-          pageIndex={currentPage}
-          totalCount={data?.total}
-          pageSize={pageSize}
-          onPageIndexChange={handlePageIndexChange}
-          onPageSizeChange={(size) => updateSearch({ size, page: undefined })}
-        />
+        <ListPagination {...paginationProps} totalCount={data?.total} />
 
         <CreateFab
           label={i18n._(msg`Create Workflow`)}

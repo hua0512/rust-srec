@@ -1,7 +1,7 @@
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { BookOpen, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Trans } from '@lingui/react/macro';
@@ -30,6 +30,7 @@ import { PageEmptyState } from '@/components/shared/list-panel';
 import { CreateFab } from '@/components/shared/page-actions';
 import { QueryError } from '@/components/shared/query-error';
 import { useUpdateSearch } from '@/hooks/use-update-search';
+import { useListPagination } from '@/hooks/use-list-pagination';
 import { containerVariants, itemVariants } from '@/lib/animation';
 import { CARD_GRID } from '@/lib/grid';
 import { cn } from '@/lib/utils';
@@ -54,8 +55,10 @@ function RecipesPage() {
   const { i18n } = useLingui();
 
   const debouncedSearch = search.q ?? '';
-  const pageSize = search.size ?? 24;
-  const currentPage = (search.page ?? 1) - 1;
+  const { pageSize, offset, paginationProps } = useListPagination({
+    search,
+    updateSearch,
+  });
 
   const [editorState, setEditorState] = useState<{
     open: boolean;
@@ -69,18 +72,12 @@ function RecipesPage() {
   const { data, isLoading, isError, error, refetch } = usePipelineRecipes({
     search: debouncedSearch || undefined,
     limit: pageSize,
-    offset: currentPage * pageSize,
+    offset,
   });
   const presets = useRecipeJobPresets(true);
 
   const recipes = data?.recipes ?? [];
   const totalCount = data?.total ?? 0;
-
-  const handlePageIndexChange = useCallback(
-    (index: number) =>
-      updateSearch({ page: index > 0 ? index + 1 : undefined }),
-    [updateSearch],
-  );
 
   const deleteMutation = useMutation({
     mutationFn: deletePipelineRecipe,
@@ -205,13 +202,7 @@ function RecipesPage() {
           )}
         </AnimatePresence>
 
-        <ListPagination
-          pageIndex={currentPage}
-          totalCount={data?.total}
-          pageSize={pageSize}
-          onPageIndexChange={handlePageIndexChange}
-          onPageSizeChange={(size) => updateSearch({ size, page: undefined })}
-        />
+        <ListPagination {...paginationProps} totalCount={data?.total} />
 
         <CreateFab label={i18n._(msg`Create Recipe`)} onClick={openCreate} />
 

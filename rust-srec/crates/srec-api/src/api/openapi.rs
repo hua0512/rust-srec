@@ -449,6 +449,7 @@ pub struct MessageResponse {
             crate::api::schemas::NotificationChannelDbModel,
             crate::api::schemas::ChannelType,
             crate::api::schemas::NotificationEventLogDbModel,
+            PaginatedResponse<crate::api::schemas::NotificationEventLogDbModel>,
             crate::api::schemas::NotificationEventTypeInfo,
             crate::api::schemas::NotificationChannelInstance,
             // Job preset schemas

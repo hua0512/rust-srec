@@ -61,6 +61,7 @@ import { RetryDownloadDialog } from '@/components/downloads/retry-download-dialo
 import { useSavedProxies } from '@/components/proxies/proxy-route-label';
 import { useDirectDownloadsWs } from '@/hooks/use-direct-downloads-ws';
 import { useUpdateSearch } from '@/hooks/use-update-search';
+import { useListPagination } from '@/hooks/use-list-pagination';
 import {
   directDownloadsListQueryOptions,
   directDownloadStatsQueryOptions,
@@ -105,8 +106,6 @@ export const Route = createLazyFileRoute('/_authed/_dashboard/downloads/')({
 
 type DownloadsSearch = ReturnType<typeof Route.useSearch>;
 type FilterStatus = NonNullable<DownloadsSearch['status']>;
-
-const DEFAULT_LIMIT = 24;
 
 function saveAs(href: string, filename: string) {
   const anchor = document.createElement('a');
@@ -202,8 +201,16 @@ function DownloadsPage() {
   } | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
-  const limit = search.limit || DEFAULT_LIMIT;
-  const currentPage = search.page || 1;
+  const {
+    page: currentPage,
+    pageSize: limit,
+    offset,
+    paginationProps,
+  } = useListPagination({
+    search,
+    updateSearch,
+    sizeParam: 'limit',
+  });
   const statusFilter: DirectDownloadStatus | undefined =
     search.status && search.status !== 'all' ? search.status : undefined;
 
@@ -212,7 +219,7 @@ function DownloadsPage() {
       status: statusFilter,
       search: search.search || undefined,
       limit,
-      offset: (currentPage - 1) * limit,
+      offset,
     }),
     placeholderData: keepPreviousData,
     refetchInterval: wsStatus === 'connected' ? false : 15_000,
@@ -321,12 +328,6 @@ function DownloadsPage() {
       setPlayingFile({ download, file });
     },
     [],
-  );
-
-  const handlePageIndexChange = useCallback(
-    (index: number) =>
-      updateSearch({ page: index > 0 ? index + 1 : undefined }),
-    [updateSearch],
   );
 
   const handleSelectStatus = useCallback(
@@ -618,13 +619,8 @@ function DownloadsPage() {
         )}
 
         <ListPagination
-          pageIndex={currentPage - 1}
+          {...paginationProps}
           totalCount={listQuery.data?.total}
-          pageSize={limit}
-          onPageIndexChange={handlePageIndexChange}
-          onPageSizeChange={(size) =>
-            updateSearch({ limit: size, page: undefined })
-          }
         />
       </div>
 

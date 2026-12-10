@@ -1,3 +1,95 @@
+/**
+ * Page sizes offered by card-grid list pages. Multiples of 12 fill 1/2/3/4-column
+ * rows without trailing orphans and stay within the backend's 100-item limit.
+ */
+export const LIST_PAGE_SIZES = [12, 24, 48, 96] as const;
+
+export type ListPageSize = (typeof LIST_PAGE_SIZES)[number];
+
+/** Default number of items per page for card-grid list pages. */
+export const DEFAULT_LIST_PAGE_SIZE: ListPageSize = 24;
+
+export const LIST_PAGE_SIZE_STORAGE_KEY = 'rust-srec.list.pageSize';
+
+export function isListPageSize(value: number): value is ListPageSize {
+  return (LIST_PAGE_SIZES as readonly number[]).includes(value);
+}
+
+function parseListPageSize(raw: string | null): ListPageSize | null {
+  if (!raw) return null;
+  const parsed = Number(raw);
+  return isListPageSize(parsed) ? parsed : null;
+}
+
+const pageSizeListeners = new Set<() => void>();
+let inMemoryPageSize: ListPageSize | null = null;
+
+function notifyPageSizeListeners(): void {
+  for (const listener of pageSizeListeners) listener();
+}
+
+function onPageSizeStorage(event: StorageEvent): void {
+  if (event.key === null || event.key === LIST_PAGE_SIZE_STORAGE_KEY) {
+    inMemoryPageSize = null;
+    notifyPageSizeListeners();
+  }
+}
+
+/**
+ * Remembered card-grid page size from `localStorage`, or
+ * {@link DEFAULT_LIST_PAGE_SIZE} on the server / when unset or invalid.
+ */
+export function getPreferredListPageSize(): ListPageSize {
+  if (typeof window === 'undefined') return DEFAULT_LIST_PAGE_SIZE;
+  if (inMemoryPageSize !== null) return inMemoryPageSize;
+  try {
+    return (
+      parseListPageSize(
+        window.localStorage.getItem(LIST_PAGE_SIZE_STORAGE_KEY),
+      ) ?? DEFAULT_LIST_PAGE_SIZE
+    );
+  } catch {
+    return DEFAULT_LIST_PAGE_SIZE;
+  }
+}
+
+/**
+ * Persists a page size from {@link LIST_PAGE_SIZES} and notifies subscribers.
+ * Removing the key for the default size keeps storage clean and syncs across tabs.
+ */
+export function setPreferredListPageSize(size: number): void {
+  if (!isListPageSize(size)) return;
+  if (typeof window === 'undefined') return;
+  try {
+    if (size === DEFAULT_LIST_PAGE_SIZE) {
+      window.localStorage.removeItem(LIST_PAGE_SIZE_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(LIST_PAGE_SIZE_STORAGE_KEY, String(size));
+    }
+    inMemoryPageSize = null;
+  } catch {
+    // Storage unavailable; keep the selection in memory for this tab.
+    inMemoryPageSize = size;
+  }
+  notifyPageSizeListeners();
+}
+
+/** Subscribe to page-size preference changes in this tab and across tabs. */
+export function subscribePreferredListPageSize(
+  listener: () => void,
+): () => void {
+  if (typeof window !== 'undefined' && pageSizeListeners.size === 0) {
+    window.addEventListener('storage', onPageSizeStorage);
+  }
+  pageSizeListeners.add(listener);
+  return () => {
+    pageSizeListeners.delete(listener);
+    if (typeof window !== 'undefined' && pageSizeListeners.size === 0) {
+      window.removeEventListener('storage', onPageSizeStorage);
+    }
+  };
+}
+
 /** Zero-based page indices, with gaps between the current page and the ends. */
 export function getPaginationPages(
   totalPages: number,
