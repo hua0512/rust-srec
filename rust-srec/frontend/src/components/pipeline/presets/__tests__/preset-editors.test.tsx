@@ -24,6 +24,15 @@ vi.mock('@/server/functions/ffmpeg', () => ({
     throw new Error('offline');
   }),
 }));
+vi.mock('@/server/functions/clouddrive2', () => ({
+  getCloudDrive2Status: vi.fn(async () => ({
+    configured: false,
+    server_url: null,
+    status: null,
+  })),
+  connectCloudDrive2: vi.fn(),
+  disconnectCloudDrive2: vi.fn(),
+}));
 
 type Editor = 'preset' | 'workflow';
 
@@ -300,6 +309,7 @@ describe('Preset editor', () => {
     ['rship', {}],
     ['baidupcs', {}],
     ['aliyunpan', {}],
+    ['clouddrive2', { destination_root: '/115/Recordings' }],
     ['thumbnail', {}],
     ['audio_extract', {}],
     ['compression', {}],
@@ -496,6 +506,47 @@ describe.each<Editor>(['preset', 'workflow'])(
           max_retries: 3,
           args: [],
           remove_source_after_upload: false,
+        }),
+      );
+    });
+  },
+);
+
+describe.each<Editor>(['preset', 'workflow'])(
+  'CloudDrive2 %s editor',
+  (editor) => {
+    it('requires a destination starting with a drive and saves no connection fields', async () => {
+      const { onSave } = renderEditor(
+        editor,
+        {
+          destination_root: '115/Recordings',
+          remove_source_after_upload: true,
+        },
+        'clouddrive2',
+      );
+
+      const destination = await screen.findByRole('textbox', {
+        name: 'Destination Folder',
+      });
+      // The connection card's inputs live inside the step form.
+      fireEvent.change(await screen.findByLabelText('API Token'), {
+        target: { value: 'secret-token' },
+      });
+      makePresetDirty(editor);
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() =>
+        expect(destination).toHaveAttribute('aria-invalid', 'true'),
+      );
+      expect(onSave).not.toHaveBeenCalled();
+
+      fireEvent.change(destination, { target: { value: ' /115/Recordings ' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() =>
+        expect(onSave).toHaveBeenCalledWith({
+          destination_root: '/115/Recordings',
+          time_anchor: 'job_created',
+          max_retries: 3,
+          remove_source_after_upload: true,
         }),
       );
     });

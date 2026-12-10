@@ -9,6 +9,7 @@ const TOOL_NAMES: Record<string, string> = {
   rship: 'Rship',
   baidupcs: 'BaiduPCS-Go',
   aliyunpan: 'aliyunpan',
+  clouddrive2: 'CloudDrive2',
   danmaku_factory: 'DanmakuFactory',
 };
 

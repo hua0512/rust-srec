@@ -206,6 +206,26 @@ export const AliyunPanConfigSchema = z
   })
   .transform(stripUndefinedKeys);
 
+// --- CloudDrive2 Processor ---
+// Mirrors `CloudDrive2Config` in `rust-srec/crates/srec-processors/src/processors/clouddrive2.rs`.
+// The backend fails a job whose destination is empty or does not start with
+// `/` followed by a drive name, so the form asks for one before saving.
+export const CloudDrive2ConfigSchema = z.object({
+  destination_root: z
+    .string()
+    .trim()
+    .min(1, zodError(msg`Destination folder is required`))
+    .refine(
+      (value) => value === '' || value.startsWith('/'),
+      zodError(
+        msg`Start with / and the name of a drive in CloudDrive2, such as /115/Recordings`,
+      ),
+    ),
+  time_anchor: TimeAnchorSchema.default('job_created'),
+  max_retries: z.number().int().min(1).max(10).default(3),
+  remove_source_after_upload: z.boolean().default(false),
+});
+
 // --- Thumbnail Processor ---
 // Mirrors `ThumbnailConfig` in `src/pipeline/processors/thumbnail.rs`. A field
 // missing here is stripped on save, and the backend then falls back to its

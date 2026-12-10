@@ -63,6 +63,9 @@ function destinationLabel(i18n: I18n, dest: OutputDestination): string {
     if (dest.service === 'aliyunpan') {
       return i18n._(msg`Aliyun Drive: ${dest.target}`);
     }
+    if (dest.service === 'clouddrive2') {
+      return i18n._(msg`CloudDrive2: ${dest.target}`);
+    }
     return dest.target;
   }
   switch (dest.service) {
@@ -70,6 +73,8 @@ function destinationLabel(i18n: I18n, dest: OutputDestination): string {
       return i18n._(msg`Baidu Netdisk`);
     case 'aliyunpan':
       return i18n._(msg`Aliyun Drive`);
+    case 'clouddrive2':
+      return 'CloudDrive2';
     case 'rship':
       return i18n._(msg`Cloud (Rship)`);
     case 'rclone':

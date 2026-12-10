@@ -226,6 +226,7 @@ export type WizardStorageChoice =
   | 'rship'
   | 'baidupcs'
   | 'aliyunpan'
+  | 'clouddrive2'
   | 'folder';
 
 export interface WizardAnswers {
@@ -488,6 +489,22 @@ export function buildWizardPlan(answers: WizardAnswers): WizardPlanResult {
               },
             }
           : { type: 'preset', name: 'aliyunpan_upload' },
+      depends_on: sessionUpstream,
+    });
+  } else if (answers.storage === 'clouddrive2') {
+    session.push({
+      id: 'upload',
+      step:
+        dest || answers.deleteAfterUpload
+          ? {
+              type: 'inline',
+              processor: 'clouddrive2',
+              config: {
+                remove_source_after_upload: answers.deleteAfterUpload,
+                ...(dest ? { destination_root: dest } : {}),
+              },
+            }
+          : { type: 'preset', name: 'clouddrive2_upload' },
       depends_on: sessionUpstream,
     });
   } else if (answers.storage === 'folder') {

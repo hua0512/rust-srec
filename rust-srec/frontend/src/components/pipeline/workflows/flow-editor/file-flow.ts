@@ -275,7 +275,8 @@ function stepOutputTokens(
       });
     }
     case 'baidupcs':
-    case 'aliyunpan': {
+    case 'aliyunpan':
+    case 'clouddrive2': {
       const removes = asBool(config.remove_source_after_upload) === true;
       return flowResult(removes ? [] : received, {
         consumesAll: removes,

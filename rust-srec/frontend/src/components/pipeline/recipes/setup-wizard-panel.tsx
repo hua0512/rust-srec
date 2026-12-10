@@ -234,6 +234,11 @@ export function SetupWizardPanel({
       description: msg`Upload finished files via aliyunpan`,
     },
     {
+      value: 'clouddrive2',
+      title: msg`CloudDrive2`,
+      description: msg`Upload finished files to a drive mounted in CloudDrive2`,
+    },
+    {
       value: 'folder',
       title: msg`Another folder`,
       description: msg`Copy or move finished files to another directory`,
@@ -404,7 +409,9 @@ export function SetupWizardPanel({
                     : answers.storage === 'baidupcs' ||
                         answers.storage === 'aliyunpan'
                       ? '/recordings'
-                      : 'gdrive:/recordings'
+                      : answers.storage === 'clouddrive2'
+                        ? '/115/Recordings'
+                        : 'gdrive:/recordings'
                 }
                 className="h-8 text-xs font-mono"
               />
