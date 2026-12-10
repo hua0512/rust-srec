@@ -99,8 +99,13 @@ impl fmt::Debug for Connection {
 /// Persistence of the one saved [`Connection`].
 #[async_trait]
 pub trait ConnectionStore: Send + Sync {
-    /// The saved connection, or `None` when CloudDrive2 is not connected. An
-    /// error never quotes the saved token, so callers may log it.
+    /// The saved connection, or `None` when CloudDrive2 is not connected.
+    ///
+    /// A saved connection that cannot be read is a
+    /// [`CoreError::Configuration`]: reading it again gives the same result
+    /// until CloudDrive2 is connected again. Any other error is a storage
+    /// failure and may be transient. An error never quotes the saved token,
+    /// so callers may log it.
     async fn load(&self) -> CoreResult<Option<Connection>>;
 
     /// Saves `connection`, replacing any earlier one.

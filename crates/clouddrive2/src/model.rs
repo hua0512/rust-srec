@@ -278,13 +278,6 @@ pub struct HashProgress {
     pub block_hashes: Vec<String>,
 }
 
-/// A command for `RemoteUploadControl`. CloudDrive2 can also pause and
-/// resume an upload, which this client never asks for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UploadControl {
-    Cancel,
-}
-
 impl From<proto::CloudDriveSystemInfo> for SystemInfo {
     fn from(info: proto::CloudDriveSystemInfo) -> Self {
         Self {

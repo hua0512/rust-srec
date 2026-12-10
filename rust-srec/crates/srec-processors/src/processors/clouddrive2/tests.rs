@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use ::clouddrive2::fake::{Call, FakeServer, Gate, Rpc, UploadPlan};
-use ::clouddrive2::{Code, HashType, UploadControl, UploadOperator, UploadStatus, UploadTask};
+use ::clouddrive2::{Code, HashProgress, HashType, UploadOperator, UploadStatus, UploadTask};
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
@@ -242,6 +242,10 @@ async fn delete_source_removes_uploaded_files_and_keeps_skipped_ones() {
     let uploaded = f.file("a.flv", &content(1000));
     let existing = f.file("b.flv", &content(500));
     f.fake.add_file("/drive/rec/b.flv", 500);
+    // The fake lists a folder two entries per reply, sorted by path, so these
+    // two fill the first reply and b.flv arrives in a later one.
+    f.fake.add_file("/drive/rec/0-older.flv", 10);
+    f.fake.add_file("/drive/rec/1-older.flv", 20);
 
     let output = f
         .process(
@@ -271,6 +275,47 @@ async fn delete_source_removes_uploaded_files_and_keeps_skipped_ones() {
             client_can_calculate_hashes: true,
         }]
     );
+}
+
+/// A status CloudDrive2 sends late for an upload that has ended says nothing
+/// about the upload now running.
+#[tokio::test]
+async fn late_status_of_an_earlier_upload_does_not_settle_the_next_file() {
+    let f = Fixture::start().await;
+    let first = f.file("a.flv", &content(1000));
+    let second_data = content(2000);
+    let second = f.file("b.flv", &second_data);
+    f.fake.plan_upload(
+        "/drive/rec/b.flv",
+        UploadPlan::new()
+            .content(second_data)
+            .read(0, 100)
+            .earlier_status(DEST, UploadStatus::Finish)
+            .fail(UploadStatus::Error, "made-up drive failure"),
+    );
+
+    let output = f
+        .process(
+            &input(&[&first, &second], delete_source_config()),
+            &ProcessorContext::noop("late-status"),
+        )
+        .await
+        .expect("the job reports each file");
+
+    assert_eq!(output.succeeded_inputs, std::slice::from_ref(&first));
+    assert!(
+        matches!(
+            output.failed_inputs.as_slice(),
+            [(path, error)] if *path == second && error.contains("made-up drive failure")
+        ),
+        "{:?}",
+        output.failed_inputs
+    );
+    assert!(
+        Path::new(&second).exists(),
+        "the failed file's source is kept"
+    );
+    assert_eq!(f.fake.problems(), Vec::<String>::new());
 }
 
 #[tokio::test]
@@ -581,6 +626,64 @@ async fn hash_longer_than_the_idle_limit_does_not_reopen_the_channel() {
     assert_eq!(f.fake.calls_to(Rpc::RemoteUploadChannel).len(), 1);
 }
 
+/// CloudDrive2 repeats, on the channel that replaces a lost one, the
+/// requests still open. A hash request the processor has answered before is
+/// answered once more with the kept result, without hashing the file again.
+#[tokio::test]
+async fn hash_requested_again_on_a_new_channel_is_answered_once_with_the_kept_result() {
+    let f = Fixture::with_settings(UploadSettings {
+        // Hashing for longer than this sends progress messages, which would
+        // show the file being hashed again.
+        progress_interval: Duration::from_millis(1),
+        ..settings()
+    })
+    .await;
+    // Hashing reports progress per MiB read.
+    let data = content(2 * 1024 * 1024 + 1);
+    let path = f.file("a.flv", &data);
+    f.fake.plan_upload(
+        DEST,
+        UploadPlan::new()
+            .content(data.clone())
+            .hash(HashType::Md5, Some(64 * 1024))
+            .drop_channel()
+            // Asked while no channel is open, so only the new channel
+            // delivers it.
+            .hash(HashType::Md5, Some(64 * 1024))
+            .finish(),
+    );
+
+    let output = f
+        .process(
+            &input(&[&path], config()),
+            &ProcessorContext::noop("asked-again"),
+        )
+        .await
+        .expect("the upload succeeds");
+
+    assert_eq!(output.uploads[0].status, UploadItemStatus::Completed);
+    assert_eq!(f.fake.problems(), Vec::<String>::new());
+    assert_eq!(f.fake.calls_to(Rpc::RemoteUploadChannel).len(), 2);
+    let messages: Vec<HashProgress> = f
+        .fake
+        .calls_to(Rpc::RemoteHashProgress)
+        .into_iter()
+        .filter_map(|call| match call {
+            Call::RemoteHashProgress(progress) => Some(progress),
+            _ => None,
+        })
+        .collect();
+    let first_final = messages
+        .iter()
+        .position(|message| message.hash_value.is_some())
+        .expect("a final hash message");
+    assert_eq!(
+        messages[first_final + 1..],
+        [messages[first_final].clone()],
+        "only the kept final message follows the first one"
+    );
+}
+
 /// CloudDrive2 can take a read answer, end the upload, and still fail the
 /// answer's reply. The upload's state then decides, not the failed reply.
 #[tokio::test]
@@ -677,10 +780,7 @@ async fn dropping_the_job_cancels_its_upload_in_clouddrive2() {
     drop(job);
 
     let upload_id = f.fake.uploads()[0].upload_id.clone();
-    let cancel = Call::RemoteUploadControl {
-        upload_id,
-        control: Some(UploadControl::Cancel),
-    };
+    let cancel = Call::RemoteUploadControl { upload_id };
     assert!(
         f.fake
             .wait_until(WAIT, |fake| {
@@ -705,5 +805,28 @@ async fn rejected_api_token_fails_the_job_without_retry() {
 
     assert!(error.is_non_retryable_step_error(), "{error}");
     assert!(!error.to_string().contains(token), "{error}");
+    assert!(f.fake.calls_to(Rpc::StartRemoteUpload).is_empty());
+}
+
+#[tokio::test]
+async fn clouddrive2_without_remote_upload_fails_the_job_without_retry() {
+    let f = Fixture::start().await;
+    let path = f.file("a.flv", &content(1000));
+    f.fake.fail(
+        Rpc::RemoteUploadChannel,
+        Code::Unimplemented,
+        "unknown method",
+    );
+
+    let error = f
+        .process(
+            &input(&[&path], config()),
+            &ProcessorContext::noop("old-version"),
+        )
+        .await
+        .expect_err("this CloudDrive2 cannot take remote uploads");
+
+    assert!(error.is_non_retryable_step_error(), "{error}");
+    assert!(error.to_string().contains("update CloudDrive2"), "{error}");
     assert!(f.fake.calls_to(Rpc::StartRemoteUpload).is_empty());
 }

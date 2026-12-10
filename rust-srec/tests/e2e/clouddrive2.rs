@@ -122,16 +122,22 @@ async fn clouddrive2_connect_saves_a_working_connection_without_returning_its_to
     fake.set_token(api_token);
     let mut bodies = Vec::new();
 
-    // A saved connection that cannot be read fails the check without
-    // showing it, and connecting replaces it. The payload is a bare string,
-    // which JSON error messages quote.
+    // A saved connection that cannot be read fails the check with a request
+    // to connect again, without showing it, and connecting replaces it. The
+    // payload is a bare string, which JSON error messages quote.
     app.run_sql(&format!(
         "INSERT INTO tool_credentials (tool, account_key, payload, created_at, updated_at) \
          VALUES ('clouddrive2', '', '\"{api_token}\"', 0, 0)"
     ))
     .await;
     let unreadable = post_empty(&app, &token, STATUS).await;
-    unreadable.assert_error(StatusCode::INTERNAL_SERVER_ERROR, "INTERNAL_ERROR");
+    unreadable.assert_error(StatusCode::BAD_REQUEST, "BAD_REQUEST");
+    let message = unreadable.body["message"].as_str().unwrap_or_default();
+    assert!(
+        message.contains("connect CloudDrive2 again"),
+        "{}",
+        unreadable.text
+    );
     bodies.push(unreadable.text);
 
     let connected = connect(&app, &token, &fake.url(), api_token)

@@ -3,8 +3,8 @@
 //
 // It keeps only the RPCs the `clouddrive2` crate calls and the messages and
 // enums they need. Message blocks are copied verbatim (field names and
-// numbers unchanged), except `CloudDriveFile`, which keeps only the fields the
-// crate reads. The official file's custom `version` file option is dropped.
+// numbers unchanged), except `CloudDriveFile`, which keeps a trimmed set of
+// fields. The official file's custom `version` file option is dropped.
 // After editing this file, regenerate the Rust code with
 // `UPDATE_GENERATED_PROTOS=1 cargo nextest run --locked -p clouddrive2 --lib -E 'test(generated_protos)'`.
 syntax = "proto3";

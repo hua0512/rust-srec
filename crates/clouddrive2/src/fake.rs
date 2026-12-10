@@ -69,8 +69,7 @@ use crate::proto::remote_upload_channel_reply::Request as WireRequest;
 use crate::proto::remote_upload_control_request::Control as WireControl;
 use crate::{
     Client, Code, HashAlgorithm, HashProgress, HashRequest, HashType, RemoteEntry, ServerUrl,
-    SystemInfo, TokenInfo, TokenPermissions, UploadControl, UploadOperator, UploadStatus,
-    UploadTask,
+    SystemInfo, TokenInfo, TokenPermissions, UploadOperator, UploadStatus, UploadTask,
 };
 
 #[cfg(test)]
@@ -190,10 +189,10 @@ pub enum Call {
         is_last_chunk: bool,
     },
     RemoteHashProgress(HashProgress),
+    /// The fake takes only the cancel command; any other is a problem
+    /// ([`FakeServer::problems`]).
     RemoteUploadControl {
         upload_id: String,
-        /// `None` for a message without a command.
-        control: Option<UploadControl>,
     },
 }
 
@@ -275,6 +274,10 @@ enum Step {
         status: UploadStatus,
         message: String,
     },
+    EarlierStatus {
+        path: String,
+        status: UploadStatus,
+    },
     Finish {
         notify: bool,
     },
@@ -343,6 +346,17 @@ impl UploadPlan {
         self.steps.push(Step::Status {
             status,
             message: message.to_owned(),
+        });
+        self
+    }
+
+    /// Sends `status` for the latest earlier upload to `path`, as a message
+    /// for an upload that has ended can arrive late. Nothing else changes.
+    /// Without such an upload, the fake records a problem.
+    pub fn earlier_status(mut self, path: &str, status: UploadStatus) -> Self {
+        self.steps.push(Step::EarlierStatus {
+            path: normalize(path),
+            status,
         });
         self
     }
@@ -1503,12 +1517,17 @@ impl State {
         if !self.uploads.iter().any(|upload| upload.id == upload_id) {
             return Answer::Error(Code::NotFound, BLOCKED_UPLOAD_MESSAGE.to_owned());
         }
-        match request.control {
-            None => return Answer::Error(Code::InvalidArgument, "no control command".to_owned()),
-            Some(WireControl::Cancel(_)) => self.cancel(upload_id),
-            // The client sends no other command.
-            Some(_) => {}
-        }
+        // The client sends no other command.
+        let Some(WireControl::Cancel(_)) = request.control else {
+            self.problem(format!(
+                "{upload_id}: RemoteUploadControl without a cancel command"
+            ));
+            return Answer::Error(
+                Code::InvalidArgument,
+                "expected a cancel command".to_owned(),
+            );
+        };
+        self.cancel(upload_id);
         Answer::unary(&())
     }
 }
@@ -1784,10 +1803,6 @@ fn dispatch(
             shared.update(|state| {
                 state.calls.push(Call::RemoteUploadControl {
                     upload_id: request.upload_id.clone(),
-                    control: request.control.as_ref().and_then(|control| match control {
-                        WireControl::Cancel(_) => Some(UploadControl::Cancel),
-                        WireControl::Pause(_) | WireControl::Resume(_) => None,
-                    }),
                 });
                 refused(state, rpc, authorization)
                     .unwrap_or_else(|| state.remote_upload_control(request))
@@ -1901,6 +1916,20 @@ async fn run_plan(shared: Arc<Shared>, upload_id: String, steps: Vec<Step>) {
                     }
                     state.set_task_status(&upload_id, status, &message);
                     state.notify_status(&upload_id, status, &message);
+                }
+            }),
+            Step::EarlierStatus { path, status } => shared.update(|state| {
+                let earlier = state
+                    .uploads
+                    .iter()
+                    .rev()
+                    .find(|upload| upload.path == path && upload.id != upload_id)
+                    .map(|upload| upload.id.clone());
+                match earlier {
+                    Some(earlier) => state.notify_status(&earlier, status, ""),
+                    None => state.problem(format!(
+                        "{upload_id}: the plan sends a status for an earlier upload to {path}, and there is none"
+                    )),
                 }
             }),
             Step::Finish { notify } => shared.update(|state| {

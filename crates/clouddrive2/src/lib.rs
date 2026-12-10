@@ -32,7 +32,7 @@ pub use error::{Code, Error};
 pub use hash::{HashAlgorithm, HashOutput, hash_file, pikpak_segment_size};
 pub use model::{
     ChannelMessage, ChannelRequest, HashProgress, HashRequest, HashType, ReadAck, ReadData,
-    ReadRequest, RemoteEntry, StatusChange, SystemInfo, TokenInfo, TokenPermissions, UploadControl,
+    ReadRequest, RemoteEntry, StatusChange, SystemInfo, TokenInfo, TokenPermissions,
     UploadOperator, UploadStatus, UploadTask,
 };
 pub use server_url::ServerUrl;

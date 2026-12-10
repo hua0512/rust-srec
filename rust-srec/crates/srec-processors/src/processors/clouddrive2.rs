@@ -27,7 +27,7 @@ use std::time::{Duration, Instant};
 use ::clouddrive2::{Client, RemoteEntry, Timeouts, UploadChannel};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use tracing::{info, warn};
+use tracing::info;
 
 use super::netdisk_driver::{ChunkReport, ChunkRequest, NetdiskUploadBackend, run_netdisk_upload};
 use super::traits::{
@@ -455,19 +455,9 @@ impl NetdiskUploadBackend for CloudDrive2Job {
             .store
             .clone()
             .ok_or_else(|| CoreError::Configuration(NOT_CONNECTED.to_owned()))?;
-        // Another attempt would read the same saved connection, so a load
-        // failure ends the job rather than using up its attempts. The cause
-        // goes to the application log.
         let connection = store
             .load()
-            .await
-            .map_err(|error| {
-                warn!(%error, "Could not load the saved CloudDrive2 connection");
-                CoreError::Configuration(
-                    "The saved CloudDrive2 connection cannot be read; connect CloudDrive2 again"
-                        .to_owned(),
-                )
-            })?
+            .await?
             .ok_or_else(|| CoreError::Configuration(NOT_CONNECTED.to_owned()))?;
         if connection.device_id.is_empty() {
             return Err(CoreError::Configuration(

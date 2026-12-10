@@ -21,8 +21,7 @@ use std::time::Duration;
 
 use ::clouddrive2::{
     ChannelMessage, ChannelRequest, Client, HashAlgorithm, HashProgress, HashRequest, HashType,
-    ReadData, ReadRequest, UploadChannel, UploadControl, UploadOperator, UploadStatus, UploadTask,
-    hash_file,
+    ReadData, ReadRequest, UploadChannel, UploadOperator, UploadStatus, UploadTask, hash_file,
 };
 use bytes::Bytes;
 use futures::FutureExt;
@@ -712,7 +711,9 @@ impl<'a> Upload<'a> {
         }
         if self.session.channel.is_none() && self.reopen_at.is_some_and(|at| now >= at) {
             self.reopen_at = None;
-            if let Some(outcome) = self.reopen().await {
+            // As with the warnings about losses, only the reopen after the
+            // first one goes to the job log.
+            if let Some(outcome) = self.reopen(self.channel_losses <= 1).await {
                 return Some(outcome);
             }
         }
@@ -724,7 +725,7 @@ impl<'a> Upload<'a> {
                 self.name
             ));
             self.session.channel = None;
-            if let Some(outcome) = self.reopen().await {
+            if let Some(outcome) = self.reopen(true).await {
                 return Some(outcome);
             }
         }
@@ -799,7 +800,11 @@ impl<'a> Upload<'a> {
     /// Opens a new channel with the same device id; CloudDrive2 then repeats
     /// the requests still open. A status sent while no channel was open is
     /// lost, so the upload's state is checked again.
-    async fn reopen(&mut self) -> Option<FileOutcome> {
+    ///
+    /// `to_job_log` writes the reopened channel to the job log, which pairs
+    /// it with the warning that announced the reopen; otherwise it goes to
+    /// the debug log only.
+    async fn reopen(&mut self, to_job_log: bool) -> Option<FileOutcome> {
         match self
             .session
             .client
@@ -811,7 +816,7 @@ impl<'a> Upload<'a> {
                 let now = Instant::now();
                 self.channel_opened = now;
                 self.last_frame = now;
-                if self.channel_losses <= 1 {
+                if to_job_log {
                     self.ctx.info("Reopened the CloudDrive2 upload channel");
                 } else {
                     debug!("Reopened the CloudDrive2 upload channel");
@@ -1291,11 +1296,7 @@ impl CleanupTarget {
                 }
             }
             let mut problems = Vec::new();
-            if let Err(error) = self
-                .client
-                .control(&self.upload_id, UploadControl::Cancel)
-                .await
-            {
+            if let Err(error) = self.client.cancel_upload(&self.upload_id).await {
                 problems.push(error.to_string());
             }
             if self.use_task_list {
@@ -1330,13 +1331,10 @@ impl CleanupTarget {
 
     /// Only cancels the upload by its id, within the cleanup time limit.
     async fn cancel_upload(self) -> Result<(), String> {
-        tokio::time::timeout(
-            self.timeout,
-            self.client.control(&self.upload_id, UploadControl::Cancel),
-        )
-        .await
-        .map_err(|_| format!("no answer within {} s", self.timeout.as_secs()))?
-        .map_err(|error| error.to_string())
+        tokio::time::timeout(self.timeout, self.client.cancel_upload(&self.upload_id))
+            .await
+            .map_err(|_| format!("no answer within {} s", self.timeout.as_secs()))?
+            .map_err(|error| error.to_string())
     }
 }
 

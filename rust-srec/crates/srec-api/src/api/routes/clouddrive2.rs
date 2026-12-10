@@ -169,7 +169,8 @@ fn store() -> ApiResult<Arc<dyn ConnectionStore>> {
     tag = "tools",
     responses(
         (status = 200, description = "The saved connection, checked against CloudDrive2", body = CloudDrive2StatusResponse),
-        (status = 500, description = "The saved connection could not be read", body = crate::api::error::ApiErrorResponse)
+        (status = 400, description = "The saved connection is unreadable and must be connected again (BAD_REQUEST)", body = crate::api::error::ApiErrorResponse),
+        (status = 500, description = "The saved connection could not be loaded from storage", body = crate::api::error::ApiErrorResponse)
     ),
     security(("bearer_auth" = []))
 )]

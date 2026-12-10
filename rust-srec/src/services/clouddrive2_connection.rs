@@ -33,7 +33,7 @@ impl ConnectionStore for StoredConnection {
         serde_json::from_str(&row.payload).map(Some).map_err(|error| {
             // serde's messages can quote the stored value, which holds the
             // API token, so only the error's position goes into the message.
-            CoreError::Database(format!(
+            CoreError::Configuration(format!(
                 "The saved CloudDrive2 connection cannot be read ({:?} error at line {}, column {}); connect CloudDrive2 again",
                 error.classify(),
                 error.line(),

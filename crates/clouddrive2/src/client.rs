@@ -6,7 +6,7 @@ use reqwest::header::HeaderValue;
 use crate::grpc_web::{Auth, ResponseStream, Transport, deadline_exceeded};
 use crate::model::{
     ChannelMessage, HashProgress, ReadAck, ReadData, RemoteEntry, SystemInfo, TokenInfo,
-    UploadControl, UploadOperator, UploadTask,
+    UploadOperator, UploadTask,
 };
 use crate::{Error, ServerUrl, proto};
 
@@ -370,16 +370,14 @@ impl Client {
         Ok(())
     }
 
-    /// Sends a control command for an upload. The resulting status arrives on
-    /// the channel.
-    pub async fn control(&self, upload_id: &str, control: UploadControl) -> Result<(), Error> {
+    /// Cancels an upload with `RemoteUploadControl`; the `Cancelled` status
+    /// arrives on the channel. CloudDrive2 can also pause and resume an
+    /// upload, which this client never asks for.
+    pub async fn cancel_upload(&self, upload_id: &str) -> Result<(), Error> {
         use proto::remote_upload_control_request::Control;
-        let control = match control {
-            UploadControl::Cancel => Control::Cancel(proto::CancelRemoteUpload {}),
-        };
         let request = proto::RemoteUploadControlRequest {
             upload_id: upload_id.to_owned(),
-            control: Some(control),
+            control: Some(Control::Cancel(proto::CancelRemoteUpload {})),
         };
         self.transport
             .unary(

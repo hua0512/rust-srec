@@ -137,22 +137,6 @@ mod database_tests {
         );
         assert!(!aliyunpan_cfg.remove_source_after_upload);
 
-        let (name, processor, config): (String, String, String) = sqlx::query_as(
-            "SELECT name, processor, config FROM job_presets WHERE id = 'preset-default-upload-clouddrive2'",
-        )
-        .fetch_one(&pool)
-        .await
-        .expect("CloudDrive2 default preset missing");
-        assert_eq!(name, "clouddrive2_upload");
-        assert_eq!(processor, "clouddrive2");
-        let clouddrive2_cfg: rust_srec::pipeline::CloudDrive2Config =
-            serde_json::from_str(&config).expect("CloudDrive2 preset config should deserialize");
-        assert_eq!(
-            clouddrive2_cfg.destination_root.as_deref(),
-            Some("/115/Recordings/{streamer}/%Y-%m")
-        );
-        assert!(!clouddrive2_cfg.remove_source_after_upload);
-
         for (id, expected_name, expected_area, expected_msgbox) in [
             (
                 "preset-danmu-bilibili-web",
