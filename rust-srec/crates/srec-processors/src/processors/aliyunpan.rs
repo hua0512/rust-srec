@@ -14,7 +14,10 @@ use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 
-use super::netdisk_driver::{NetdiskUploadBackend, run_netdisk_upload};
+use super::netdisk_driver::{
+    ChunkReport, ChunkRequest, NetdiskCliBackend, NetdiskUploadBackend, plan_cli_chunks,
+    run_cli_chunk, run_netdisk_upload,
+};
 use super::traits::{
     Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType, TimeAnchor,
     UploadAccount,
@@ -467,10 +470,6 @@ impl NetdiskUploadBackend for AliyunPanJob<'_> {
     type AttemptLease = CliLease;
     type AttemptSession = AliyunActiveSession;
 
-    fn dialect(&self) -> NetdiskCliDialect {
-        NetdiskCliDialect::AliyunPan
-    }
-
     fn progress_kind(&self) -> ProgressKind {
         ProgressKind::AliyunPan
     }
@@ -497,10 +496,6 @@ impl NetdiskUploadBackend for AliyunPanJob<'_> {
 
     fn remove_source_after_upload(&self) -> bool {
         self.config.remove_source_after_upload
-    }
-
-    fn upload_args_budget(&self) -> usize {
-        self.processor.upload_args_budget
     }
 
     async fn begin_attempt(
@@ -539,6 +534,35 @@ impl NetdiskUploadBackend for AliyunPanJob<'_> {
         }
         self.config.policy == AliyunPanPolicy::AutoRename
             && is_direct_child_of_remote_dir(&normalized, remote_dir)
+    }
+
+    fn plan_chunks(&self, pending: &[String], ctx: &ProcessorContext) -> Vec<Vec<String>> {
+        plan_cli_chunks(self, pending, ctx)
+    }
+
+    async fn upload_chunk(
+        &mut self,
+        request: ChunkRequest<'_, AliyunActiveSession, CliLease>,
+    ) -> Result<ChunkReport> {
+        run_cli_chunk(self, request).await
+    }
+
+    fn extra_metadata(&self) -> Vec<(&'static str, serde_json::Value)> {
+        vec![
+            ("drive", self.config.drive.as_str().into()),
+            ("drive_id", self.resolved_drive_id.clone().into()),
+        ]
+    }
+}
+
+#[async_trait]
+impl NetdiskCliBackend for AliyunPanJob<'_> {
+    fn dialect(&self) -> NetdiskCliDialect {
+        NetdiskCliDialect::AliyunPan
+    }
+
+    fn upload_args_budget(&self) -> usize {
+        self.processor.upload_args_budget
     }
 
     async fn build_upload_command(
@@ -611,13 +635,6 @@ impl NetdiskUploadBackend for AliyunPanJob<'_> {
                 "Aliyun Drive authentication failed ({auth_error}); sign in again in the Aliyunpan configuration"
             )
         })
-    }
-
-    fn extra_metadata(&self) -> Vec<(&'static str, serde_json::Value)> {
-        vec![
-            ("drive", self.config.drive.as_str().into()),
-            ("drive_id", self.resolved_drive_id.clone().into()),
-        ]
     }
 }
 
