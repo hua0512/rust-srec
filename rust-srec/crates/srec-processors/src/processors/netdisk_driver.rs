@@ -1,5 +1,6 @@
-//! Shared batch-upload driver for netdisk upload processors
-//! (`BaiduPcsProcessor` and `AliyunPanProcessor`).
+//! Shared batch-upload driver for netdisk upload processors: the CLI-based
+//! `BaiduPcsProcessor` and `AliyunPanProcessor`, and `CloudDrive2Processor`,
+//! which talks to CloudDrive2 through the `clouddrive2` client crate.
 //!
 //! Every backend shares the same batch semantics: retry resume over
 //! already-removed sources, destination placeholder expansion, remote filename
@@ -12,7 +13,8 @@
 //! are split into chunks and how one chunk is uploaded, fatal mid-chunk
 //! errors, and extra metadata fields) live behind [`NetdiskUploadBackend`].
 //! Backends that shell out to a CLI implement the chunk hooks with
-//! [`cli::run_cli_chunk`].
+//! [`cli::run_cli_chunk`]; CloudDrive2 uploads each file as its own chunk
+//! over its client.
 
 mod cli;
 
@@ -88,7 +90,8 @@ pub(super) trait NetdiskUploadBackend: Send {
     type AttemptSession: Send;
 
     fn progress_kind(&self) -> ProgressKind;
-    /// Display name used in logs and errors (`"BaiduPCS-Go"` / `"Aliyunpan"`).
+    /// Display name used in logs and errors (`"BaiduPCS-Go"`, `"Aliyunpan"`
+    /// or `"CloudDrive2"`).
     fn label(&self) -> &'static str;
     fn policy_label(&self) -> &'static str;
     fn destination_root(&self) -> Option<&str>;
@@ -96,8 +99,9 @@ pub(super) trait NetdiskUploadBackend: Send {
     fn max_retries(&self) -> u32;
     fn remove_source_after_upload(&self) -> bool;
 
-    /// Acquire the provider's CLI lock/lease and probe the active session for
-    /// this attempt (including any pre-attempt re-login or drive resolution).
+    /// Prepare this attempt: acquire any lock or lease the provider needs
+    /// (the CLI backends' CLI lock) and probe the active session (including
+    /// any pre-attempt re-login, drive resolution, or connection check).
     async fn begin_attempt(
         &mut self,
         attempt: u32,

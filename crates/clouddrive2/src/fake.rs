@@ -5,7 +5,9 @@
 //! its documentation and observed behaviour go:
 //!
 //! - Every call is recorded ([`FakeServer::calls`]); any RPC can be made to
-//!   fail ([`FakeServer::fail`]). Calls other than `GetSystemInfo` and
+//!   fail ([`FakeServer::fail`]), to take effect and still answer with an
+//!   error ([`FakeServer::fail_replies`]), or to be handled late
+//!   ([`FakeServer::delay`]). Calls other than `GetSystemInfo` and
 //!   `GetApiTokenInfo` need `authorization: Bearer <token>` with the
 //!   server's token ([`FakeServer::TOKEN`] unless changed), else they fail
 //!   with `UNAUTHENTICATED`. The two public calls fail the same way when
@@ -14,9 +16,11 @@
 //! - A folder tree ([`FakeServer::add_folder`], [`FakeServer::add_file`])
 //!   answers `GetSubFiles` (in replies of two entries each) and
 //!   `CreateFolder`. A finished upload adds its file to it.
-//! - An upload task list answers `GetUploadFileList` (paged) and
+//! - An upload task list answers `GetUploadFileList` (paged, filtered by
+//!   operator and status; the text filter is ignored) and
 //!   `CancelUploadFiles`. Every upload is listed while it runs; uploads that
 //!   end in `Error` or `FatalError` stay listed, as CloudDrive2 keeps them.
+//!   A listing can come back empty ([`FakeServer::hide_tasks`]).
 //!   While any remote upload task is listed at a path, a new upload to that
 //!   path ends at once in `FatalError` "Upload session not found", which is
 //!   how CloudDrive2 treats a path held by an abandoned task.
@@ -564,13 +568,22 @@ impl FakeServer {
     /// Makes every call to `rpc` fail with `code` and `message` until
     /// [`clear_failure`](Self::clear_failure). The call is still recorded.
     pub fn fail(&self, rpc: Rpc, code: Code, message: &str) {
-        self.set_failure(rpc, code, message, None);
+        self.set_failure(rpc, code, message, None, false);
     }
 
     /// Makes the next `times` calls to `rpc` fail.
     pub fn fail_times(&self, rpc: Rpc, code: Code, message: &str, times: u32) {
         if times > 0 {
-            self.set_failure(rpc, code, message, Some(times));
+            self.set_failure(rpc, code, message, Some(times), false);
+        }
+    }
+
+    /// Makes the next `times` calls to `rpc` take effect and then answer
+    /// with `code` and `message`, as when a reply is lost after the server
+    /// acted on the call.
+    pub fn fail_replies(&self, rpc: Rpc, code: Code, message: &str, times: u32) {
+        if times > 0 {
+            self.set_failure(rpc, code, message, Some(times), true);
         }
     }
 
@@ -578,7 +591,14 @@ impl FakeServer {
         self.shared.update(|state| state.failures.remove(&rpc));
     }
 
-    fn set_failure(&self, rpc: Rpc, code: Code, message: &str, remaining: Option<u32>) {
+    fn set_failure(
+        &self,
+        rpc: Rpc,
+        code: Code,
+        message: &str,
+        remaining: Option<u32>,
+        after_handling: bool,
+    ) {
         self.shared.update(|state| {
             state.failures.insert(
                 rpc,
@@ -586,9 +606,22 @@ impl FakeServer {
                     code,
                     message: message.to_owned(),
                     remaining,
+                    after_handling,
                 },
             )
         });
+    }
+
+    /// Makes every call to `rpc` wait `delay` before the server records and
+    /// handles it, as a slow network or a busy server would.
+    pub fn delay(&self, rpc: Rpc, delay: Duration) {
+        self.shared.update(|state| state.delays.insert(rpc, delay));
+    }
+
+    /// Makes the next `times` task listings answer with no tasks, as a
+    /// server whose list briefly misses its entries would.
+    pub fn hide_tasks(&self, times: u32) {
+        self.shared.update(|state| state.hidden_listings = times);
     }
 
     /// Breaks the open channel's connection now.
@@ -720,6 +753,9 @@ struct State {
     plans: HashMap<String, VecDeque<UploadPlan>>,
     uploads: Vec<Upload>,
     failures: HashMap<Rpc, Failure>,
+    delays: HashMap<Rpc, Duration>,
+    /// Task listings still to answer with no tasks.
+    hidden_listings: u32,
     calls: Vec<Call>,
     problems: Vec<String>,
     channel: Option<Channel>,
@@ -751,6 +787,8 @@ struct Failure {
     code: Code,
     message: String,
     remaining: Option<u32>,
+    /// The call is handled first, and only its reply is replaced.
+    after_handling: bool,
 }
 
 struct Channel {
@@ -836,6 +874,8 @@ impl State {
             plans: HashMap::new(),
             uploads: Vec::new(),
             failures: HashMap::new(),
+            delays: HashMap::new(),
+            hidden_listings: 0,
             calls: Vec::new(),
             problems: Vec::new(),
             channel: None,
@@ -895,7 +935,15 @@ impl State {
         if !accepted {
             return Some((Code::Unauthenticated, "invalid or missing token".to_owned()));
         }
-        let failure = self.failures.get_mut(&rpc)?;
+        self.take_failure(rpc, false)
+    }
+
+    /// The configured failure of `rpc` of the given kind, counted as used.
+    fn take_failure(&mut self, rpc: Rpc, after_handling: bool) -> Option<(Code, String)> {
+        let failure = self
+            .failures
+            .get_mut(&rpc)
+            .filter(|failure| failure.after_handling == after_handling)?;
         let refusal = (failure.code, failure.message.clone());
         if let Some(remaining) = &mut failure.remaining {
             *remaining -= 1;
@@ -904,6 +952,16 @@ impl State {
             }
         }
         Some(refusal)
+    }
+
+    /// The error that replaces `answer`, set by [`FakeServer::fail_replies`].
+    /// Refusals are not replaced, so a call that did not take effect does
+    /// not use one up.
+    fn lost_reply(&mut self, rpc: Rpc, answer: &Answer) -> Option<(Code, String)> {
+        if matches!(answer, Answer::Error(..)) {
+            return None;
+        }
+        self.take_failure(rpc, true)
     }
 
     fn problem(&mut self, problem: String) {
@@ -1145,10 +1203,12 @@ impl State {
                 "itemsPerPage must be positive".to_owned(),
             );
         }
+        let hidden = self.hidden_listings > 0;
+        self.hidden_listings = self.hidden_listings.saturating_sub(1);
         let matching: Vec<&UploadTask> = self
             .tasks
             .iter()
-            .filter(|task| file_name(&task.dest_path).contains(request.filter.as_str()))
+            .filter(|_| !hidden)
             .filter(|task| {
                 request
                     .operator_type_filter
@@ -1594,8 +1654,17 @@ async fn handle(AxumState(shared): AxumState<Arc<Shared>>, request: Request) -> 
         Ok(payload) => payload,
         Err(message) => return error_response(Code::Internal, &message),
     };
+    let delay = shared.lock().delays.get(&rpc).copied();
+    if let Some(delay) = delay {
+        tokio::time::sleep(delay).await;
+    }
     match dispatch(&shared, rpc, authorization.as_deref(), payload) {
-        Ok(answer) => answer.into_response(),
+        // The replaced answer is dropped outside the lock: a channel body
+        // takes it when dropped.
+        Ok(answer) => match shared.update(|state| state.lost_reply(rpc, &answer)) {
+            Some((code, message)) => error_response(code, &message),
+            None => answer.into_response(),
+        },
         Err(message) => error_response(Code::InvalidArgument, &message),
     }
 }

@@ -31,9 +31,11 @@ const MAX_TASK_PAGES: u32 = 100;
 /// Time limits for calls. Production values are the [`Default`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Timeouts {
-    /// Every call without its own limit below, including a whole folder
-    /// listing. Default 30 s.
+    /// Every call without its own limit below. Default 30 s.
     pub unary: Duration,
+    /// A whole [`Client::list_folder`]. A forced refresh of a large folder
+    /// makes CloudDrive2 list it on a slow cloud drive first. Default 120 s.
+    pub list_folder: Duration,
     /// [`Client::send_read_data`], which carries file data. Default 120 s.
     pub read_data: Duration,
     /// [`Client::start_remote_upload`]. Default 60 s.
@@ -47,6 +49,7 @@ impl Default for Timeouts {
     fn default() -> Self {
         Self {
             unary: Duration::from_secs(30),
+            list_folder: Duration::from_secs(120),
             read_data: Duration::from_secs(120),
             start_upload: Duration::from_secs(60),
             channel_headers: Duration::from_secs(20),
@@ -60,6 +63,7 @@ impl Timeouts {
     pub fn uniform(timeout: Duration) -> Self {
         Self {
             unary: timeout,
+            list_folder: timeout,
             read_data: timeout,
             start_upload: timeout,
             channel_headers: timeout,
@@ -189,10 +193,11 @@ impl Client {
             force_refresh,
             check_expires: None,
         };
+        let timeout = self.timeouts.list_folder;
         let listing = async {
             let mut stream: ResponseStream<proto::SubFilesReply> = self
                 .transport
-                .server_stream(GET_SUB_FILES, &request, Auth::Token, self.timeouts.unary)
+                .server_stream(GET_SUB_FILES, &request, Auth::Token, timeout)
                 .await?;
             let mut entries = Vec::new();
             while let Some(reply) = stream.message().await? {
@@ -200,9 +205,9 @@ impl Client {
             }
             Ok(entries)
         };
-        tokio::time::timeout(self.timeouts.unary, listing)
+        tokio::time::timeout(timeout, listing)
             .await
-            .unwrap_or_else(|_| Err(deadline_exceeded(GET_SUB_FILES, self.timeouts.unary)))
+            .unwrap_or_else(|_| Err(deadline_exceeded(GET_SUB_FILES, timeout)))
     }
 
     /// Creates the folder `name` in `parent`. A refusal, including one for a
@@ -226,9 +231,11 @@ impl Client {
         }
     }
 
-    /// Every remote upload task whose file name matches `name_filter`
-    /// (empty for all), read page by page until the list ends.
-    pub async fn upload_tasks(&self, name_filter: &str) -> Result<Vec<UploadTask>, Error> {
+    /// Every remote upload task, read page by page until the list ends.
+    ///
+    /// The request's text `filter` stays empty: what CloudDrive2 matches it
+    /// against is undocumented, so callers pick their tasks by `dest_path`.
+    pub async fn upload_tasks(&self) -> Result<Vec<UploadTask>, Error> {
         let mut tasks = Vec::new();
         for page_number in 0..MAX_TASK_PAGES {
             let request = proto::GetUploadFileListRequest {
@@ -236,7 +243,7 @@ impl Client {
                 get_all: false,
                 items_per_page: TASK_PAGE_SIZE,
                 page_number,
-                filter: name_filter.to_owned(),
+                filter: String::new(),
                 status_filter: None,
                 operator_type_filter: Some(UploadOperator::RemoteUpload.wire()),
             };

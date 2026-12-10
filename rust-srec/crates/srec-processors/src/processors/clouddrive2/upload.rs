@@ -5,9 +5,11 @@
 //! An upload that ends without `Finish` or `Skipped` is cancelled in
 //! CloudDrive2 and its task removed, because a task left in CloudDrive2's
 //! list makes the next upload to that path fail. That cleanup is awaited on
-//! every failure path; when the future is dropped instead, [`CleanupGuard`]
-//! spawns it, and the next upload's orphan-task step covers the case where
-//! it never runs.
+//! every failure path. When the future is dropped instead, [`CleanupGuard`]
+//! only sends the cancel command for the upload id: by the time a spawned
+//! cleanup runs, the next attempt may have started an upload to the same
+//! path, which a task-list sweep by path would cancel too. The next upload's
+//! stale-task step removes whatever task the dropped job left.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
@@ -23,6 +25,7 @@ use ::clouddrive2::{
     hash_file,
 };
 use bytes::Bytes;
+use futures::FutureExt;
 use futures::future::BoxFuture;
 use futures::stream::{FuturesUnordered, StreamExt};
 use tokio::time::{Instant, MissedTickBehavior};
@@ -38,16 +41,21 @@ use srec_core::domain::processor::{JobPhase, progress_file_name};
 const READS_IN_FLIGHT: usize = 2;
 /// Repeats of a data or hash message after a transient failure.
 const CALL_REPEATS: u32 = 3;
-/// Forced listings of the destination folder per file while settling an
-/// upload CloudDrive2 no longer lists.
+/// Forced listings of the destination folder per file, to confirm a
+/// `Finish` read from the task list or to settle an upload CloudDrive2 no
+/// longer lists.
 const FOLDER_CHECKS: u32 = 3;
+/// After a lost channel is reported in the job log, further losses within
+/// this interval go to the debug log only: a server that ends every channel
+/// at once would otherwise fill the job log.
+const LOSS_LOG_INTERVAL: Duration = Duration::from_secs(60);
 
 /// How one file ended.
 #[derive(Debug)]
 pub(super) enum FileOutcome {
     /// Uploaded to this remote path.
     Completed(String),
-    /// Left alone; the remote already has it.
+    /// Left alone, and its source kept; the remote already has it.
     Skipped(String),
     /// Not uploaded; another attempt may succeed.
     Failed(String),
@@ -117,7 +125,7 @@ async fn start_and_run(
         };
     }
 
-    let stale_keys = match cancel_stale_tasks(session, ctx, name, dest).await {
+    let stale_keys = match cancel_stale_tasks(session, ctx, dest).await {
         Ok(keys) => keys,
         Err(failure) => return failure.into(),
     };
@@ -176,17 +184,20 @@ fn is_upload_to(task: &UploadTask, dest: &str) -> bool {
 
 /// Cancels every task for `dest` left by an earlier attempt or a crash: with
 /// one CloudDrive2 job at a time none of them is still wanted, and any of
-/// them would make the new upload fail. Returns their keys.
+/// them would make the new upload fail.
+///
+/// Returns the keys of the tasks for `dest` still listed afterwards, or
+/// `None` when the task list could not be read: then a later entry for
+/// `dest` cannot be told apart from an earlier one.
 async fn cancel_stale_tasks(
     session: &mut Session,
     ctx: &ProcessorContext,
-    name: &str,
     dest: &str,
-) -> Result<HashSet<String>, Failure> {
+) -> Result<Option<HashSet<String>>, Failure> {
     if session.task_list_denied {
-        return Ok(HashSet::new());
+        return Ok(None);
     }
-    let tasks = match session.client.upload_tasks(name).await {
+    let tasks = match session.client.upload_tasks().await {
         Ok(tasks) => tasks,
         Err(error) => {
             task_call_failed(session, ctx, &error, TaskCall::List)?;
@@ -195,29 +206,48 @@ async fn cancel_stale_tasks(
                     "Could not look for earlier CloudDrive2 uploads to {dest}: {error}"
                 ));
             }
-            return Ok(HashSet::new());
+            return Ok(None);
         }
     };
-    let keys: Vec<String> = tasks
+    let keys: HashSet<String> = tasks
         .into_iter()
         .filter(|task| is_upload_to(task, dest))
         .map(|task| task.key)
         .collect();
-    if !keys.is_empty() && !session.task_cancel_denied {
-        ctx.info(format!(
-            "Cancelling {} earlier CloudDrive2 upload task(s) for {dest}",
-            keys.len()
-        ));
-        if let Err(error) = session.client.cancel_upload_tasks(&keys).await {
-            task_call_failed(session, ctx, &error, TaskCall::Cancel)?;
-            if !error.is_permission_denied() {
-                ctx.warn(format!(
-                    "Could not cancel earlier CloudDrive2 uploads to {dest}: {error}"
-                ));
-            }
+    if keys.is_empty() || session.task_cancel_denied {
+        return Ok(Some(keys));
+    }
+    ctx.info(format!(
+        "Cancelling {} earlier CloudDrive2 upload task(s) for {dest}",
+        keys.len()
+    ));
+    let cancel: Vec<String> = keys.iter().cloned().collect();
+    if let Err(error) = session.client.cancel_upload_tasks(&cancel).await {
+        task_call_failed(session, ctx, &error, TaskCall::Cancel)?;
+        if !error.is_permission_denied() {
+            ctx.warn(format!(
+                "Could not cancel earlier CloudDrive2 uploads to {dest}: {error}"
+            ));
+        }
+        return Ok(Some(keys));
+    }
+    // A cancelled task leaves the list. CloudDrive2 may give the new upload
+    // the key of a task that is gone (keys may derive from the path), so only
+    // keys still listed mark a task as earlier. Without a second listing,
+    // every cancelled key stays marked.
+    match session.client.upload_tasks().await {
+        Ok(tasks) => Ok(Some(
+            tasks
+                .into_iter()
+                .map(|task| task.key)
+                .filter(|key| keys.contains(key))
+                .collect(),
+        )),
+        Err(error) => {
+            task_call_failed(session, ctx, &error, TaskCall::List)?;
+            Ok(Some(keys))
         }
     }
-    Ok(keys.into_iter().collect())
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -256,8 +286,9 @@ fn task_call_failed(
 }
 
 /// The time of the latest activity of an upload: a channel message for it,
-/// an accepted read answer, a delivered hash message, or a change of its
-/// task list entry. Shared with the read and hash work.
+/// an accepted read answer, a delivered hash message, local hashing
+/// progress, or a change of its task list entry. Shared with the read and
+/// hash work.
 #[derive(Clone)]
 struct Activity {
     origin: Instant,
@@ -295,6 +326,9 @@ struct Peer {
     activity: Activity,
     /// End of the highest byte range CloudDrive2 accepted.
     acked: Arc<AtomicU64>,
+    /// Signs that CloudDrive2 still runs the upload: channel messages for it
+    /// and accepted read answers, counted.
+    signs: Arc<AtomicU64>,
 }
 
 type HashKey = (HashType, Option<u32>);
@@ -325,8 +359,11 @@ struct Upload<'a> {
     peer: Peer,
     name: String,
     dest: String,
-    /// Keys of the tasks for this path that existed before the upload started.
-    stale_keys: HashSet<String>,
+    /// The folder `dest` is in.
+    folder: String,
+    /// Keys of the tasks for this path listed before the upload started;
+    /// `None` when that listing failed, so no entry can be adopted.
+    stale_keys: Option<HashSet<String>>,
     /// The upload's task in CloudDrive2's list, once found there.
     key: Option<String>,
     /// The task list showed the upload at least once.
@@ -341,6 +378,13 @@ struct Upload<'a> {
     answered_since_frame: bool,
     /// The silent channel was reopened once; reset by the next message.
     idle_reopened: bool,
+    /// When the current channel was opened.
+    channel_opened: Instant,
+    /// Channel losses not written to the job log since the last one that was.
+    unlogged_losses: u32,
+    next_loss_log: Instant,
+    /// The last channel loss went to the job log, so its reopen does too.
+    log_reopen: bool,
     /// Read requests queued or being answered, by `(offset, length)`.
     open_reads: HashSet<(u64, u64)>,
     queued_reads: VecDeque<ReadRequest>,
@@ -353,7 +397,9 @@ struct Upload<'a> {
     last_reconcile: Instant,
     recheck_at: Option<Instant>,
     folder_checks: u32,
-    folder_missed: bool,
+    /// The count of signs of life when the task list last lacked the
+    /// upload and the folder lacked its file; cleared when it is listed again.
+    missed: Option<u64>,
     next_report: Instant,
     reported: Option<(u64, bool)>,
     guard: CleanupGuard,
@@ -375,7 +421,7 @@ impl<'a> Upload<'a> {
         counts: UploadCounts,
         file: LocalFile<'_>,
         upload_id: String,
-        stale_keys: HashSet<String>,
+        stale_keys: Option<HashSet<String>>,
     ) -> Self {
         let LocalFile {
             path,
@@ -389,11 +435,14 @@ impl<'a> Upload<'a> {
             upload_id: upload_id.clone(),
             key: None,
             dest: dest.to_owned(),
-            name: name.to_owned(),
             use_task_list: !session.task_list_denied && !session.task_cancel_denied,
             timeout: settings.cleanup_timeout,
         }));
         let listing_at = (!session.task_list_denied).then(|| now + settings.listing_delay);
+        let folder = match dest.rsplit_once('/') {
+            Some((parent, _)) if !parent.is_empty() => parent.to_owned(),
+            _ => "/".to_owned(),
+        };
         let peer = Peer {
             client: session.client.clone(),
             upload_id,
@@ -402,6 +451,7 @@ impl<'a> Upload<'a> {
             settings: *settings,
             activity: Activity::new(),
             acked: Arc::default(),
+            signs: Arc::default(),
         };
         Self {
             session,
@@ -411,6 +461,7 @@ impl<'a> Upload<'a> {
             peer,
             name: name.to_owned(),
             dest: dest.to_owned(),
+            folder,
             stale_keys,
             key: None,
             seen: false,
@@ -420,6 +471,10 @@ impl<'a> Upload<'a> {
             last_frame: now,
             answered_since_frame: false,
             idle_reopened: false,
+            channel_opened: now,
+            unlogged_losses: 0,
+            next_loss_log: now,
+            log_reopen: true,
             open_reads: HashSet::new(),
             queued_reads: VecDeque::new(),
             reads: FuturesUnordered::new(),
@@ -431,7 +486,7 @@ impl<'a> Upload<'a> {
             last_reconcile: now,
             recheck_at: None,
             folder_checks: 0,
-            folder_missed: false,
+            missed: None,
             next_report: now,
             reported: None,
             guard,
@@ -468,7 +523,9 @@ impl<'a> Upload<'a> {
                     self.answered_since_frame = true;
                     None
                 }
-                Event::Read(Err(failure)) | Event::Hash(_, Err(failure)) => Some(failure.into()),
+                Event::Read(Err(failure)) | Event::Hash(_, Err(failure)) => {
+                    Some(self.on_work_failed(failure).await)
+                }
                 Event::Timer => self.on_timer().await,
                 Event::Cancelled => Some(FileOutcome::Cancelled),
             };
@@ -496,12 +553,16 @@ impl<'a> Upload<'a> {
     fn on_message(&mut self, message: ChannelMessage) -> Option<FileOutcome> {
         self.last_frame = Instant::now();
         self.idle_reopened = false;
+        // The channel carries traffic, so the next loss is not part of a
+        // series of channels the server ends at once.
+        self.backoff = self.settings.reopen_backoff;
         // Messages for other uploads are repeats for uploads that ended.
         if message.upload_id != self.peer.upload_id {
             return None;
         }
         self.answered_since_frame = false;
         self.peer.activity.touch();
+        self.peer.signs.fetch_add(1, Ordering::Relaxed);
         match message.request {
             ChannelRequest::Read(read) => {
                 // A new channel repeats every request still open; one already
@@ -515,14 +576,16 @@ impl<'a> Upload<'a> {
                 self.start_hash(request);
                 None
             }
-            ChannelRequest::Status(change) => self.on_status(change.status, &change.error_message),
+            ChannelRequest::Status(change) => {
+                self.note_status(change.status, &change.error_message);
+                self.status_outcome(change.status, &change.error_message)
+            }
             ChannelRequest::Unknown => None,
         }
     }
 
-    /// Records the upload's latest status, from the channel or the task list,
-    /// and returns the outcome a terminal one means.
-    fn on_status(&mut self, status: UploadStatus, message: &str) -> Option<FileOutcome> {
+    /// Records the upload's latest status, from the channel or the task list.
+    fn note_status(&mut self, status: UploadStatus, message: &str) {
         if self.status != Some(status) {
             self.ctx.info(format!(
                 "CloudDrive2 status of {}: {status:?}{}",
@@ -531,6 +594,11 @@ impl<'a> Upload<'a> {
             ));
             self.status = Some(status);
         }
+    }
+
+    /// The outcome a status sent for this upload means; `None` for one that
+    /// does not end it.
+    fn status_outcome(&self, status: UploadStatus, message: &str) -> Option<FileOutcome> {
         let detail = suffix(message);
         match status {
             UploadStatus::Finish => Some(FileOutcome::Completed(self.dest.clone())),
@@ -600,8 +668,14 @@ impl<'a> Upload<'a> {
     }
 
     fn idle_due(&self) -> Option<Instant> {
-        (self.session.channel.is_some() && !self.idle_reopened && self.expects_traffic())
-            .then(|| self.last_frame + self.settings.channel_idle)
+        // CloudDrive2 waits while a read or hash is answered, however long
+        // the file takes to read or hash, so it has nothing to send then.
+        let answering = !self.reads.is_empty() || !self.hash_work.is_empty();
+        (self.session.channel.is_some()
+            && !self.idle_reopened
+            && !answering
+            && self.expects_traffic())
+        .then(|| self.last_frame.max(self.peer.activity.last()) + self.settings.channel_idle)
     }
 
     fn stall_due(&self) -> Option<Instant> {
@@ -658,6 +732,7 @@ impl<'a> Upload<'a> {
                 self.name
             ));
             self.session.channel = None;
+            self.log_reopen = true;
             if let Some(outcome) = self.reopen().await {
                 return Some(outcome);
             }
@@ -670,7 +745,7 @@ impl<'a> Upload<'a> {
         }
         if self.recheck_at.is_some_and(|at| now >= at) {
             self.recheck_at = None;
-            if let Some(outcome) = self.check_folder().await {
+            if let Some(outcome) = self.reconcile().await {
                 return Some(outcome);
             }
         }
@@ -708,9 +783,26 @@ impl<'a> Upload<'a> {
 
     fn on_channel_lost(&mut self, reason: &str) -> Option<FileOutcome> {
         self.session.channel = None;
-        self.ctx.warn(format!(
-            "The CloudDrive2 upload channel closed ({reason}); reconnecting"
-        ));
+        let now = Instant::now();
+        // A channel that stayed open a while was working; one the server
+        // ends at once keeps the wait before the next reopen growing.
+        if now.duration_since(self.channel_opened) >= self.settings.channel_healthy_after {
+            self.backoff = self.settings.reopen_backoff;
+        }
+        self.log_reopen = now >= self.next_loss_log;
+        if self.log_reopen {
+            let repeats = match std::mem::take(&mut self.unlogged_losses) {
+                0 => String::new(),
+                losses => format!("; it also closed {losses} times since the last report"),
+            };
+            self.ctx.warn(format!(
+                "The CloudDrive2 upload channel closed ({reason}){repeats}; reconnecting"
+            ));
+            self.next_loss_log = now + LOSS_LOG_INTERVAL;
+        } else {
+            self.unlogged_losses += 1;
+            debug!(%reason, "The CloudDrive2 upload channel closed again");
+        }
         self.schedule_reopen();
         None
     }
@@ -732,9 +824,14 @@ impl<'a> Upload<'a> {
         {
             Ok(channel) => {
                 self.session.channel = Some(channel);
-                self.backoff = self.settings.reopen_backoff;
-                self.last_frame = Instant::now();
-                self.ctx.info("Reopened the CloudDrive2 upload channel");
+                let now = Instant::now();
+                self.channel_opened = now;
+                self.last_frame = now;
+                if self.log_reopen {
+                    self.ctx.info("Reopened the CloudDrive2 upload channel");
+                } else {
+                    debug!("Reopened the CloudDrive2 upload channel");
+                }
                 self.reconcile().await
             }
             Err(error) => match channel_failure(&error) {
@@ -748,13 +845,54 @@ impl<'a> Upload<'a> {
         }
     }
 
-    /// Whether `task` is this upload's entry in the task list.
+    /// Handles the channel messages that have already arrived, without
+    /// waiting for more, and returns the outcome a status among them means.
+    fn drain_channel(&mut self) -> Option<FileOutcome> {
+        while let Some(channel) = self.session.channel.as_mut() {
+            match channel.message().now_or_never()? {
+                Ok(Some(message)) => {
+                    if let Some(outcome) = self.on_message(message) {
+                        return Some(outcome);
+                    }
+                }
+                Ok(None) => self.session.channel = None,
+                Err(error) => {
+                    // The next file opens a new channel.
+                    debug!(%error, "The CloudDrive2 upload channel closed");
+                    self.session.channel = None;
+                }
+            }
+        }
+        None
+    }
+
+    /// Settles the upload after a read or hash answer failed for good.
+    /// CloudDrive2 may have ended the upload while the answer was on its
+    /// way, so a status that has already arrived on the channel, or that the
+    /// task list shows, decides first.
+    async fn on_work_failed(&mut self, failure: Failure) -> FileOutcome {
+        if let Some(outcome) = self.drain_channel() {
+            return outcome;
+        }
+        let listed = self.reconcile().await;
+        // A status may have arrived during the task list call.
+        if let Some(outcome) = self.drain_channel() {
+            return outcome;
+        }
+        listed.unwrap_or_else(|| failure.into())
+    }
+
+    /// Whether `task` is this upload's entry in the task list: the entry
+    /// with the known key, or, before the key is known, a new entry for this
+    /// path and size. Without a list of the earlier tasks, a new entry
+    /// cannot be told apart from one an earlier upload left.
     fn is_this_upload(&self, task: &UploadTask) -> bool {
         is_upload_to(task, &self.dest)
             && task.size == self.peer.size
-            && match &self.key {
-                Some(key) => task.key == *key,
-                None => !self.stale_keys.contains(&task.key),
+            && match (&self.key, &self.stale_keys) {
+                (Some(key), _) => task.key == *key,
+                (None, Some(stale_keys)) => !stale_keys.contains(&task.key),
+                (None, None) => false,
             }
     }
 
@@ -762,10 +900,11 @@ impl<'a> Upload<'a> {
     /// been lost. A failed query changes nothing.
     async fn reconcile(&mut self) -> Option<FileOutcome> {
         self.last_reconcile = Instant::now();
-        if self.session.task_list_denied {
+        // Without the earlier tasks' keys, no entry is known to be this one's.
+        if self.session.task_list_denied || self.stale_keys.is_none() {
             return None;
         }
-        let tasks = match self.session.client.upload_tasks(&self.name).await {
+        let tasks = match self.session.client.upload_tasks().await {
             Ok(tasks) => tasks,
             Err(error) => {
                 return task_call_failed(self.session, self.ctx, &error, TaskCall::List)
@@ -778,81 +917,115 @@ impl<'a> Upload<'a> {
             .filter(|task| self.is_this_upload(task))
             .collect();
         match entries.as_slice() {
-            [task] => {
-                if self.key.is_none() {
-                    self.key = Some(task.key.clone());
-                    self.guard.set_key(&task.key);
-                }
-                self.seen = true;
-                let listed = (task.status, task.transferred_bytes);
-                if self.listed.is_some_and(|previous| previous != listed) {
-                    self.peer.activity.touch();
-                }
-                self.listed = Some(listed);
-                let (status, message) = (task.status, task.error_message.clone());
-                self.on_status(status, &message)
-            }
-            // A second look at the folder is already due.
-            [] if self.seen && self.recheck_at.is_some() => None,
-            [] if self.seen => self.check_folder().await,
+            [task] => self.on_listed(task).await,
+            // A second look is already due, and it reads the list again.
+            [] if self.seen && self.recheck_at.is_none() => self.on_unlisted().await,
             // Not listed yet, or several entries that cannot be told apart.
             _ => None,
         }
     }
 
-    /// Settles an upload CloudDrive2 listed before and lists no more: done if
-    /// the destination folder now holds a file of its name and size that was
-    /// not there when the attempt started, else failed after a second look.
-    async fn check_folder(&mut self) -> Option<FileOutcome> {
-        let folder = self
-            .dest
-            .rsplit_once('/')
-            .map(|(parent, _)| if parent.is_empty() { "/" } else { parent })
-            .unwrap_or("/")
-            .to_owned();
+    /// Takes in the upload's task list entry.
+    async fn on_listed(&mut self, task: &UploadTask) -> Option<FileOutcome> {
+        if self.key.is_none() {
+            self.key = Some(task.key.clone());
+            self.guard.set_key(&task.key);
+        }
+        self.seen = true;
+        self.missed = None;
+        self.recheck_at = None;
+        let listed = (task.status, task.transferred_bytes);
+        if self.listed.is_some_and(|previous| previous != listed) {
+            self.peer.activity.touch();
+        }
+        self.listed = Some(listed);
+        self.note_status(task.status, &task.error_message);
+        if task.status != UploadStatus::Finish {
+            return self.status_outcome(task.status, &task.error_message);
+        }
+        // A list entry is weaker evidence than a status sent for this upload,
+        // so the file must also be on the drive.
+        match self.folder_holds_file().await {
+            Err(outcome) => Some(outcome),
+            Ok(Some(true)) => Some(FileOutcome::Completed(self.dest.clone())),
+            Ok(Some(false)) => {
+                self.ctx.warn(format!(
+                    "CloudDrive2 lists the upload of {} as finished, but {} does not show it with the local size yet; checking again later",
+                    self.name, self.folder
+                ));
+                None
+            }
+            Ok(None) => None,
+        }
+    }
+
+    /// Settles an upload CloudDrive2 listed before and lists no more. A file
+    /// of its name and size in the folder means the upload probably ended
+    /// with a status that was lost; that is not proof enough to delete the
+    /// source, so the file is skipped. Without the file, the upload fails
+    /// once a second look, after `recheck_delay`, finds it unlisted and the
+    /// file still missing, with no sign of life from the upload in between.
+    async fn on_unlisted(&mut self) -> Option<FileOutcome> {
+        let present = match self.folder_holds_file().await {
+            Err(outcome) => return Some(outcome),
+            Ok(present) => present?,
+        };
+        if present {
+            return Some(FileOutcome::Skipped(format!(
+                "CloudDrive2 stopped reporting the upload and {} is on the drive with the local size, so the local file was kept",
+                self.dest
+            )));
+        }
+        let signs = self.peer.signs.load(Ordering::Relaxed);
+        match self.missed.take() {
+            Some(then) if then == signs => Some(FileOutcome::Failed(format!(
+                "CloudDrive2 lost track of the upload and {} does not hold {} with the local size",
+                self.folder, self.name
+            ))),
+            // The upload showed life since the last look, so CloudDrive2
+            // still runs it; the next quiet spell looks again.
+            Some(_) => {
+                debug!(file = %self.name, "CloudDrive2 does not list a live upload");
+                None
+            }
+            None => {
+                self.missed = Some(signs);
+                self.ctx.warn(format!(
+                    "CloudDrive2 no longer lists the upload of {} and {} does not hold it yet; looking again in {} s",
+                    self.name,
+                    self.folder,
+                    self.settings.recheck_delay.as_secs()
+                ));
+                self.recheck_at = Some(Instant::now() + self.settings.recheck_delay);
+                None
+            }
+        }
+    }
+
+    /// Lists the destination folder with a forced refresh and returns
+    /// whether it holds a file of the upload's name and local size, or
+    /// `None` when the listing failed. After [`FOLDER_CHECKS`] listings the
+    /// upload fails instead.
+    async fn folder_holds_file(&mut self) -> Result<Option<bool>, FileOutcome> {
         if self.folder_checks >= FOLDER_CHECKS {
-            return Some(FileOutcome::Failed(format!(
-                "CloudDrive2 lost track of the upload and {folder} could not be checked for {}",
-                self.name
+            return Err(FileOutcome::Failed(format!(
+                "CloudDrive2 did not settle the upload of {}, and {FOLDER_CHECKS} listings of {} did not show it",
+                self.name, self.folder
             )));
         }
         self.folder_checks += 1;
-        let entries = match self.session.client.list_folder(&folder, true).await {
-            Ok(entries) => entries,
-            Err(error) => {
-                return match call_failure(&error, "list the destination folder") {
-                    Failure::Fatal(message) => Some(FileOutcome::Fatal(message)),
-                    Failure::Retryable(message) => {
-                        debug!(%message, "CloudDrive2 folder check failed");
-                        None
-                    }
-                };
-            }
-        };
-        let present = entries.iter().any(|entry| {
-            !entry.is_directory && entry.name == self.name && entry.size == self.peer.size
-        });
-        if present && !self.session.snapshot.contains_key(&self.name) {
-            self.ctx.info(format!(
-                "CloudDrive2 no longer lists the upload of {}, and {folder} now holds it with the local size; counting it as uploaded",
-                self.name
-            ));
-            return Some(FileOutcome::Completed(self.dest.clone()));
+        match self.session.client.list_folder(&self.folder, true).await {
+            Ok(entries) => Ok(Some(entries.iter().any(|entry| {
+                !entry.is_directory && entry.name == self.name && entry.size == self.peer.size
+            }))),
+            Err(error) => match call_failure(&error, "list the destination folder") {
+                Failure::Fatal(message) => Err(FileOutcome::Fatal(message)),
+                Failure::Retryable(message) => {
+                    debug!(%message, "CloudDrive2 folder check failed");
+                    Ok(None)
+                }
+            },
         }
-        if self.folder_missed {
-            return Some(FileOutcome::Failed(format!(
-                "CloudDrive2 lost track of the upload and {folder} does not hold {} with the local size",
-                self.name
-            )));
-        }
-        self.folder_missed = true;
-        self.ctx.warn(format!(
-            "CloudDrive2 no longer lists the upload of {} and {folder} does not hold it yet; looking again in {} s",
-            self.name,
-            self.settings.recheck_delay.as_secs()
-        ));
-        self.recheck_at = Some(Instant::now() + self.settings.recheck_delay);
-        None
     }
 
     /// Cancels the unfinished upload in CloudDrive2 and removes its task,
@@ -941,20 +1114,16 @@ where
     }
 }
 
-/// Answers one read request: the requested range clipped to the file, in one
-/// message, or in sequential pieces when it is longer than
-/// `read_split_above`. Returns the request's `(offset, length)`.
+/// Answers one read request: the requested range clipped to the file, in
+/// sequential messages of at most `read_piece` bytes. Returns the request's
+/// `(offset, length)`.
 async fn answer_read(peer: Peer, read: ReadRequest) -> Result<(u64, u64), Failure> {
     let end = read
         .offset
         .saturating_add(read.length)
         .min(peer.size)
         .max(read.offset);
-    let piece = if end - read.offset > peer.settings.read_split_above {
-        peer.settings.read_piece.max(1)
-    } else {
-        (end - read.offset).max(1)
-    };
+    let piece = peer.settings.read_piece.max(1);
     let mut offset = read.offset;
     loop {
         let piece_end = end.min(offset.saturating_add(piece));
@@ -983,6 +1152,7 @@ async fn answer_read(peer: Peer, read: ReadRequest) -> Result<(u64, u64), Failur
         }
         peer.acked.fetch_max(piece_end, Ordering::Relaxed);
         peer.activity.touch();
+        peer.signs.fetch_add(1, Ordering::Relaxed);
         offset = piece_end;
         if offset >= end {
             return Ok((read.offset, read.length));
@@ -1055,10 +1225,13 @@ async fn compute_and_send(
                 let bytes = hashed.load(Ordering::Relaxed);
                 if bytes != reported {
                     reported = bytes;
+                    // Hashing that moves on is activity whether or not
+                    // CloudDrive2 takes the progress message, so a long hash
+                    // never counts as a stalled upload.
+                    peer.activity.touch();
                     let progress = peer.hash_message(hash_type, bytes, None, Vec::new());
-                    match peer.client.send_hash_progress(progress).await {
-                        Ok(()) => peer.activity.touch(),
-                        Err(error) => debug!(%error, "CloudDrive2 did not take hash progress"),
+                    if let Err(error) = peer.client.send_hash_progress(progress).await {
+                        debug!(%error, "CloudDrive2 did not take hash progress");
                     }
                 }
             }
@@ -1118,7 +1291,6 @@ struct CleanupTarget {
     /// The upload's task key, once the task list showed it.
     key: Option<String>,
     dest: String,
-    name: String,
     use_task_list: bool,
     timeout: Duration,
 }
@@ -1145,7 +1317,7 @@ impl CleanupTarget {
             if self.use_task_list {
                 let keys = match self.key {
                     Some(key) => vec![key],
-                    None => match self.client.upload_tasks(&self.name).await {
+                    None => match self.client.upload_tasks().await {
                         Ok(tasks) => tasks
                             .into_iter()
                             .filter(|task| is_upload_to(task, &self.dest))
@@ -1170,6 +1342,17 @@ impl CleanupTarget {
         tokio::time::timeout(timeout, work)
             .await
             .unwrap_or_else(|_| Err(format!("no answer within {} s", timeout.as_secs())))
+    }
+
+    /// Only cancels the upload by its id, within the cleanup time limit.
+    async fn cancel_upload(self) -> Result<(), String> {
+        tokio::time::timeout(
+            self.timeout,
+            self.client.control(&self.upload_id, UploadControl::Cancel),
+        )
+        .await
+        .map_err(|_| format!("no answer within {} s", self.timeout.as_secs()))?
+        .map_err(|error| error.to_string())
     }
 }
 
@@ -1201,9 +1384,11 @@ impl Drop for CleanupGuard {
             );
             return;
         };
+        // The task list is left alone: a retry of the job may already be
+        // uploading to the same path when this runs.
         runtime.spawn(async move {
             let upload_id = target.upload_id.clone();
-            if let Err(problem) = target.run(Vec::new()).await {
+            if let Err(problem) = target.cancel_upload().await {
                 warn!(%upload_id, %problem, "Could not cancel an abandoned CloudDrive2 upload");
             }
         });

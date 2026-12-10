@@ -152,7 +152,7 @@ async fn upload_tasks_reads_every_page() {
         });
     }
 
-    let tasks = client.upload_tasks("rec-").await.expect("tasks");
+    let tasks = client.upload_tasks().await.expect("tasks");
     let keys: Vec<String> = tasks.into_iter().map(|task| task.key).collect();
     let expected: Vec<String> = (0..250).map(|index| format!("key-{index}")).collect();
     assert_eq!(keys, expected);
@@ -160,7 +160,13 @@ async fn upload_tasks_reads_every_page() {
         .calls_to(Rpc::GetUploadFileList)
         .into_iter()
         .map(|call| match call {
-            Call::GetUploadFileList { page_number, .. } => page_number,
+            // The text filter's meaning is undocumented, so it is never set.
+            Call::GetUploadFileList {
+                page_number,
+                filter,
+                operator: Some(UploadOperator::RemoteUpload),
+                ..
+            } if filter.is_empty() => page_number,
             other => panic!("unexpected call {other:?}"),
         })
         .collect();

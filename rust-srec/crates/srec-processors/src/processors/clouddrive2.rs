@@ -7,13 +7,16 @@
 //! (retries, carry-forward, fingerprint-verified source removal) come from
 //! [`super::netdisk_driver`]; every file is its own chunk.
 //!
-//! A file counts as uploaded only when CloudDrive2 reports `Finish` for its
-//! own upload, or when CloudDrive2 lost track of an upload it had listed and
-//! the destination folder now holds a file of that name and size that was not
-//! there when the attempt started. Anything less certain fails the file for
-//! a later attempt, so a source is never deleted on a guess. Existing remote
-//! files are never replaced: a same-name file of the same size is skipped,
-//! anything else at that name fails the file.
+//! A file counts as uploaded, and its source may be deleted, only when
+//! CloudDrive2 reports `Finish` for its own upload on the channel, or when
+//! CloudDrive2's task list shows `Finish` for the task known to be this
+//! upload and a forced listing of the destination folder shows the file with
+//! the local size. When CloudDrive2 stops listing an upload it had listed and
+//! the folder holds a file of that name and size, the file is skipped and its
+//! source kept. Anything less certain fails the file for a later attempt, so
+//! a source is never deleted on a guess. Existing remote files are never
+//! replaced: a same-name file of the same size is skipped, anything else at
+//! that name fails the file.
 
 mod upload;
 
@@ -94,13 +97,18 @@ pub(crate) struct UploadSettings {
     /// Fail a file after this long without activity, except while
     /// CloudDrive2 reports it queued or paused.
     pub stall_timeout: Duration,
-    /// Reopen the channel when no message has arrived for this long while
-    /// CloudDrive2 should be asking for data.
+    /// Reopen the channel when, for this long, no message has arrived and
+    /// the upload has shown no other activity while CloudDrive2 should be
+    /// asking for data. Not counted while a read or hash is being answered.
     pub channel_idle: Duration,
     /// First wait before reopening a lost channel; it doubles up to
     /// `reopen_backoff_max`.
     pub reopen_backoff: Duration,
     pub reopen_backoff_max: Duration,
+    /// A channel that delivered a message, or stayed open this long, resets
+    /// the reopen wait to `reopen_backoff` when it is lost. One that the
+    /// server ends at once keeps the wait growing.
+    pub channel_healthy_after: Duration,
     /// First wait before repeating a data or hash message after a transient
     /// failure; it doubles with each of the few repeats.
     pub retry_delay: Duration,
@@ -108,15 +116,14 @@ pub(crate) struct UploadSettings {
     pub cleanup_timeout: Duration,
     /// Interval of hash progress messages and job progress reports.
     pub progress_interval: Duration,
-    /// A read request longer than this is answered in `read_piece`-sized
-    /// messages instead of one.
-    pub read_split_above: u64,
+    /// Most bytes in one read answer. A longer read request is answered in
+    /// sequential messages of this size, as CloudDrive2's remote upload
+    /// guide recommends; a shorter one in a single message.
     pub read_piece: u64,
 }
 
 impl Default for UploadSettings {
     fn default() -> Self {
-        const MIB: u64 = 1024 * 1024;
         Self {
             timeouts: Timeouts::default(),
             listing_delay: Duration::from_secs(2),
@@ -126,11 +133,11 @@ impl Default for UploadSettings {
             channel_idle: Duration::from_secs(2 * 60),
             reopen_backoff: Duration::from_secs(1),
             reopen_backoff_max: Duration::from_secs(30),
+            channel_healthy_after: Duration::from_secs(5),
             retry_delay: Duration::from_secs(1),
             cleanup_timeout: Duration::from_secs(10),
             progress_interval: Duration::from_secs(1),
-            read_split_above: 32 * MIB,
-            read_piece: 4 * MIB,
+            read_piece: 1024 * 1024,
         }
     }
 }

@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use ::clouddrive2::fake::{Call, FakeServer, Gate, Rpc, UploadPlan};
-use ::clouddrive2::{HashType, UploadControl, UploadOperator, UploadStatus, UploadTask};
+use ::clouddrive2::{Code, HashType, UploadControl, UploadOperator, UploadStatus, UploadTask};
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
@@ -47,10 +47,10 @@ fn settings() -> UploadSettings {
         channel_idle: Duration::from_secs(60),
         reopen_backoff: Duration::from_millis(10),
         reopen_backoff_max: Duration::from_millis(100),
+        channel_healthy_after: Duration::from_millis(500),
         retry_delay: Duration::from_millis(10),
         cleanup_timeout: Duration::from_secs(5),
         progress_interval: Duration::from_millis(50),
-        read_split_above: 64 * 1024,
         read_piece: 16 * 1024,
     }
 }
@@ -63,10 +63,18 @@ struct Fixture {
 
 impl Fixture {
     async fn start() -> Self {
-        Self::with_token(FakeServer::TOKEN).await
+        Self::build(FakeServer::TOKEN, settings()).await
     }
 
     async fn with_token(token: &str) -> Self {
+        Self::build(token, settings()).await
+    }
+
+    async fn with_settings(settings: UploadSettings) -> Self {
+        Self::build(FakeServer::TOKEN, settings).await
+    }
+
+    async fn build(token: &str, settings: UploadSettings) -> Self {
         let fake = FakeServer::start().await.expect("start the fake server");
         fake.add_folder("/drive");
         let connection = Connection {
@@ -78,7 +86,7 @@ impl Fixture {
         Self {
             fake,
             dir: tempfile::tempdir().expect("temp dir"),
-            processor: CloudDrive2Processor::with_store(store, settings()),
+            processor: CloudDrive2Processor::with_store(store, settings),
         }
     }
 
@@ -112,6 +120,15 @@ fn config() -> serde_json::Value {
     serde_json::json!({ "destination_root": "/drive/rec", "max_retries": 1 })
 }
 
+/// [`config`] with the source deleted after a confirmed upload.
+fn delete_source_config() -> serde_json::Value {
+    serde_json::json!({
+        "destination_root": "/drive/rec",
+        "max_retries": 1,
+        "remove_source_after_upload": true,
+    })
+}
+
 fn content(len: usize) -> Vec<u8> {
     (0..len).map(|i| (i * 31 % 251) as u8).collect()
 }
@@ -138,9 +155,10 @@ async fn uploads_a_file_through_hash_and_read_requests() {
         UploadPlan::new()
             .content(data.clone())
             .hash(HashType::Md5, Some(64 * 1024))
-            // Longer than `read_split_above`: answered in `read_piece` messages.
-            .read(0, 130 * 1024)
-            .read_all_parallel(64 * 1024, 2)
+            // Longer than `read_piece`: answered in sequential pieces.
+            .read(0, 40 * 1024)
+            // No longer than `read_piece`: one message per request.
+            .read_all_parallel(12 * 1024, 2)
             .finish(),
     );
 
@@ -161,13 +179,25 @@ async fn uploads_a_file_through_hash_and_read_requests() {
         parent: "/drive".to_owned(),
         name: "rec".to_owned(),
     }));
-    let pieces = f
+    let answers: Vec<(u64, u64)> = f
         .fake
         .calls_to(Rpc::RemoteReadData)
         .into_iter()
-        .filter(|call| matches!(call, Call::RemoteReadData { offset, data_len, .. } if *offset < 130 * 1024 && *data_len == 16 * 1024))
-        .count();
-    assert!(pieces >= 8, "the long request is split: {pieces} pieces");
+        .filter_map(|call| match call {
+            Call::RemoteReadData {
+                offset, data_len, ..
+            } => Some((offset, data_len)),
+            _ => None,
+        })
+        .collect();
+    const KIB: u64 = 1024;
+    assert_eq!(
+        answers[..3],
+        [(0, 16 * KIB), (16 * KIB, 16 * KIB), (32 * KIB, 8 * KIB)],
+        "the long request is answered in pieces: {answers:?}"
+    );
+    // The 200 KiB file in 12 KiB requests.
+    assert_eq!(answers.len(), 3 + 17, "{answers:?}");
 }
 
 #[tokio::test]
@@ -343,8 +373,11 @@ async fn failed_upload_is_removed_from_clouddrive2_and_retried() {
     assert_eq!(f.fake.problems(), Vec::<String>::new());
 }
 
+/// After a `Finish` lost with the channel, the task is gone and the file is
+/// in the folder. That is not proof enough to delete the source, so the file
+/// is skipped and kept.
 #[tokio::test]
-async fn lost_finish_after_a_channel_drop_is_found_in_the_destination_folder() {
+async fn lost_finish_with_the_file_on_the_drive_skips_the_file_and_keeps_the_source() {
     let f = Fixture::start().await;
     let data = content(100 * 1024);
     let path = f.file("a.flv", &data);
@@ -358,7 +391,7 @@ async fn lost_finish_after_a_channel_drop_is_found_in_the_destination_folder() {
             .drop_channel()
             .finish_silently(),
     );
-    let input = input(&[&path], config());
+    let input = input(&[&path], delete_source_config());
     let ctx = ProcessorContext::noop("lost-status");
 
     let (result, ()) = tokio::join!(f.process(&input, &ctx), async {
@@ -366,10 +399,203 @@ async fn lost_finish_after_a_channel_drop_is_found_in_the_destination_folder() {
         gate.open();
     });
 
-    let output = result.expect("the upload counts as done");
-    assert_eq!(output.uploads[0].status, UploadItemStatus::Completed);
-    assert_eq!(output.uploads[0].remote_path.as_deref(), Some(DEST));
+    let output = result.expect("the job succeeds");
+    assert_eq!(output.uploads[0].status, UploadItemStatus::Skipped);
+    assert!(Path::new(&path).exists(), "the source is kept");
     assert!(f.fake.calls_to(Rpc::RemoteUploadChannel).len() >= 2);
+}
+
+/// When the task list cannot be read before the upload starts, a listed
+/// entry for the path cannot be told apart from one an earlier upload left,
+/// so none is taken for this upload, not even a finished one whose file is on
+/// the drive.
+#[tokio::test]
+async fn finished_entry_is_not_taken_for_the_upload_when_the_first_listing_failed() {
+    let f = Fixture::with_settings(UploadSettings {
+        stall_timeout: Duration::from_millis(600),
+        ..settings()
+    })
+    .await;
+    let data = content(1000);
+    let path = f.file("a.flv", &data);
+    f.fake.fail_times(
+        Rpc::GetUploadFileList,
+        Code::Unavailable,
+        "made-up outage",
+        1,
+    );
+    // CloudDrive2 drops this upload without a trace.
+    f.fake
+        .plan_upload(DEST, UploadPlan::new().content(data.clone()).vanish());
+    let input = input(&[&path], delete_source_config());
+    let ctx = ProcessorContext::noop("unknown-earlier");
+
+    let (result, ()) = tokio::join!(f.process(&input, &ctx), async {
+        assert!(
+            f.fake
+                .wait_until(WAIT, |fake| !fake.uploads().is_empty())
+                .await
+        );
+        // An earlier upload to the same path, which the failed listing hid,
+        // has finished.
+        f.fake.add_task(UploadTask {
+            key: "earlier-1".to_owned(),
+            dest_path: DEST.to_owned(),
+            size: 1000,
+            transferred_bytes: 1000,
+            status: UploadStatus::Finish,
+            error_message: String::new(),
+            operator: UploadOperator::RemoteUpload,
+        });
+        f.fake.add_file(DEST, 1000);
+    });
+
+    let error = result.expect_err("the upload is not confirmed");
+    assert!(!error.is_non_retryable_step_error(), "{error}");
+    assert!(Path::new(&path).exists(), "the source is kept");
+}
+
+/// A `Finish` read from the task list counts only once a listing of the
+/// destination folder shows the file.
+#[tokio::test]
+async fn listed_finish_without_the_file_on_the_drive_is_not_an_upload() {
+    let f = Fixture::start().await;
+    let data = content(100 * 1024);
+    let path = f.file("a.flv", &data);
+    f.fake.plan_upload(
+        DEST,
+        UploadPlan::new()
+            .content(data.clone())
+            .read_all(32 * 1024)
+            // The status goes out while no channel is open; the task stays
+            // listed as finished, and no file appears.
+            .drop_channel()
+            .status(UploadStatus::Finish, ""),
+    );
+
+    let error = f
+        .process(
+            &input(&[&path], delete_source_config()),
+            &ProcessorContext::noop("listed-finish"),
+        )
+        .await
+        .expect_err("the upload is not confirmed");
+
+    assert!(!error.is_non_retryable_step_error(), "{error}");
+    assert!(Path::new(&path).exists(), "the source is kept");
+}
+
+/// One task listing that misses a running upload does not fail it: the
+/// second look reads the task list again before the folder.
+#[tokio::test]
+async fn one_listing_without_the_upload_does_not_fail_it() {
+    let f = Fixture::start().await;
+    let data = content(1000);
+    let path = f.file("a.flv", &data);
+    let gate = Gate::new();
+    f.fake.plan_upload(
+        DEST,
+        UploadPlan::new()
+            .content(data.clone())
+            .read(0, 100)
+            .wait(&gate)
+            .finish(),
+    );
+    let input = input(&[&path], config());
+    let ctx = ProcessorContext::noop("unlisted-once");
+
+    let (result, ()) = tokio::join!(f.process(&input, &ctx), async {
+        let listings = |fake: &FakeServer| fake.calls_to(Rpc::GetUploadFileList).len();
+        assert!(
+            f.fake
+                .wait_until(WAIT, |fake| {
+                    listings(fake) >= 2 && !fake.calls_to(Rpc::RemoteReadData).is_empty()
+                })
+                .await
+        );
+        f.fake.hide_tasks(1);
+        // The next idle check gets the empty listing; the second look follows.
+        f.fake
+            .wait_until(WAIT, |fake| {
+                listings(fake) >= 4 || fake.uploads().first().is_some_and(|upload| upload.ended)
+            })
+            .await;
+        gate.open();
+    });
+
+    let output = result.expect("the upload succeeds");
+    assert_eq!(output.uploads[0].status, UploadItemStatus::Completed);
+}
+
+/// CloudDrive2 has nothing to send while rust-srec hashes, so a hash that
+/// takes longer than the idle limit does not make the channel look dead.
+#[tokio::test]
+async fn hash_longer_than_the_idle_limit_does_not_reopen_the_channel() {
+    let f = Fixture::with_settings(UploadSettings {
+        channel_idle: Duration::from_millis(100),
+        ..settings()
+    })
+    .await;
+    let data = content(200 * 1024);
+    let path = f.file("a.flv", &data);
+    f.fake.plan_upload(
+        DEST,
+        UploadPlan::new()
+            .content(data.clone())
+            .hash(HashType::Md5, Some(64 * 1024))
+            .finish(),
+    );
+    // The final hash reaches the server after several idle limits.
+    f.fake
+        .delay(Rpc::RemoteHashProgress, Duration::from_millis(500));
+
+    let output = f
+        .process(
+            &input(&[&path], config()),
+            &ProcessorContext::noop("slow-hash"),
+        )
+        .await
+        .expect("the upload succeeds");
+
+    assert_eq!(output.uploads[0].status, UploadItemStatus::Completed);
+    assert_eq!(f.fake.calls_to(Rpc::RemoteUploadChannel).len(), 1);
+}
+
+/// CloudDrive2 can take a read answer, end the upload, and still fail the
+/// answer's reply. The upload's state then decides, not the failed reply.
+#[tokio::test]
+async fn failed_reply_to_a_read_answer_does_not_fail_an_upload_that_ended() {
+    let f = Fixture::start().await;
+    let data = content(1000);
+    let path = f.file("a.flv", &data);
+    let gate = Gate::new();
+    f.fake.fail_replies(
+        Rpc::RemoteReadData,
+        Code::Internal,
+        "made-up proxy error",
+        1,
+    );
+    f.fake.plan_upload(
+        DEST,
+        UploadPlan::new()
+            .content(data.clone())
+            .wait(&gate)
+            .read(0, 1000)
+            // The `Finish` is lost on a silent channel.
+            .stall_channel()
+            .finish(),
+    );
+    let input = input(&[&path], delete_source_config());
+    let ctx = ProcessorContext::noop("lost-reply");
+
+    let (result, ()) = tokio::join!(f.process(&input, &ctx), async {
+        wait_until_listed(&f.fake).await;
+        gate.open();
+    });
+
+    let output = result.expect("the job succeeds");
+    assert_eq!(output.uploads[0].status, UploadItemStatus::Skipped);
+    assert!(Path::new(&path).exists(), "the source is kept");
 }
 
 /// The reconcile rule accepts a file only with the local size. (A same-name

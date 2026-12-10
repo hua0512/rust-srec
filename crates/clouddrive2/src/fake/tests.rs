@@ -195,7 +195,7 @@ async fn a_listed_task_blocks_its_path_until_cancelled() {
     );
 
     let keys: Vec<String> = client
-        .upload_tasks("a.bin")
+        .upload_tasks()
         .await
         .expect("tasks")
         .into_iter()
