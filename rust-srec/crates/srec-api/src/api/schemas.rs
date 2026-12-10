@@ -1152,9 +1152,11 @@ pub enum PollingReason {
     StreamlinkExtractor,
     /// No individual check has stored the streamer's uid yet.
     UidUnknown,
-    /// The follow and live-notice requests are sent but not answered yet.
+    /// The follow and live-notice requests are sent but not answered yet,
+    /// or BIGO did not answer them and they are sent again shortly.
     Subscribing,
-    /// BIGO refused the follow or the live notices.
+    /// BIGO refused the follow or the live notices; they are asked again
+    /// shortly.
     FollowRefused,
     /// BIGO confirmed the subscription but sent no push for the latest starts.
     NotificationsNotArriving,

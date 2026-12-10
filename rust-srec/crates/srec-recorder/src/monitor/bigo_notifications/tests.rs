@@ -30,7 +30,7 @@ fn subscribed(now: Instant) -> Rule {
         ("a".to_owned(), member(1)),
         ("b".to_owned(), member(2)),
     ]));
-    while let Some(uid) = rule.next_subscription() {
+    while let Some(uid) = rule.next_subscription(now) {
         rule.subscribed(uid, true, now);
     }
     rule.checked("a", now, false, DEFAULT_CHECK_INTERVAL);
@@ -53,7 +53,7 @@ fn offline_polls_are_answered_only_while_subscribed_after_a_real_check() {
     rule.checked("a", start, false, DEFAULT_CHECK_INTERVAL);
     assert!(!rule.answers_offline("a", start), "not subscribed");
 
-    assert_eq!(rule.next_subscription(), Some(1));
+    assert_eq!(rule.next_subscription(start), Some(1));
     let acked = start + Duration::from_secs(1);
     rule.subscribed(1, true, acked);
     // The check before the subscription may have missed a start.
@@ -73,7 +73,7 @@ fn offline_polls_are_answered_only_while_subscribed_after_a_real_check() {
     rule.connected(reconnected, ACCOUNT_UID);
     // Reconnecting with the same account keeps confirmed subscriptions without
     // resending FOLLOW/LIVE_NOTICE, but still requires a fresh check first.
-    assert_eq!(rule.next_subscription(), None);
+    assert_eq!(rule.next_subscription(reconnected), None);
     assert!(!rule.answers_offline("a", reconnected), "reconnected");
     assert!(
         !rule.checked("a", reconnected, true, DEFAULT_CHECK_INTERVAL),
@@ -95,7 +95,7 @@ fn a_streamer_that_was_excluded_is_answered_only_after_a_new_check() {
     rule.set_streamers(streamers(member(1)));
     // Re-enabling an excluded streamer drops its cached subscription so it
     // re-confirms with BIGO and needs a fresh check before answering offline.
-    assert_eq!(rule.next_subscription(), Some(1));
+    assert_eq!(rule.next_subscription(start), Some(1));
     rule.subscribed(1, true, start);
     assert!(!rule.answers_offline("a", start));
     assert!(rule.answers_offline("b", start), "b did not change");
@@ -114,9 +114,9 @@ fn reconnect_reuses_confirmed_subscriptions_only_for_the_same_account() {
         ("b".to_owned(), member(2)),
         ("c".to_owned(), member(3)),
     ]));
-    // Confirm 1, leave 2 in flight (Sent), and fail 3 (Refused).
+    // Confirm 1, leave 2 in flight (Sent), and fail 3 (refused).
     let mut sent = Vec::new();
-    while let Some(uid) = rule.next_subscription() {
+    while let Some(uid) = rule.next_subscription(start) {
         sent.push(uid);
     }
     sent.sort();
@@ -132,7 +132,7 @@ fn reconnect_reuses_confirmed_subscriptions_only_for_the_same_account() {
     rule.connected(t1, ACCOUNT_UID);
     assert_eq!(rule.methods(None).1, 1);
     let mut retried = Vec::new();
-    while let Some(uid) = rule.next_subscription() {
+    while let Some(uid) = rule.next_subscription(t1) {
         retried.push(uid);
     }
     retried.sort();
@@ -163,7 +163,7 @@ fn reconnect_reuses_confirmed_subscriptions_only_for_the_same_account() {
     rule.connected(t2, ACCOUNT_UID + 1);
     assert!(!rule.not_arriving());
     let mut resubscribed = Vec::new();
-    while let Some(uid) = rule.next_subscription() {
+    while let Some(uid) = rule.next_subscription(t2) {
         resubscribed.push(uid);
     }
     resubscribed.sort();
@@ -176,7 +176,7 @@ fn reconnect_reuses_confirmed_subscriptions_only_for_the_same_account() {
     rule.disconnected();
     rule.account_changed();
     rule.connected(t2 + Duration::from_secs(5), ACCOUNT_UID + 1);
-    assert!(rule.has_unsent());
+    assert!(rule.has_unsent(t2 + Duration::from_secs(5)));
 }
 
 #[test]
@@ -329,7 +329,7 @@ fn polls_are_real_after_starts_in_a_row_without_a_push_until_one_arrives() {
     rule.disconnected();
     rule.connected(t_reconnect, ACCOUNT_UID);
     let mut reconfirmed = Vec::new();
-    while let Some(uid) = rule.next_subscription() {
+    while let Some(uid) = rule.next_subscription(t_reconnect) {
         reconfirmed.push(uid);
         rule.subscribed(uid, true, t_reconnect);
     }
@@ -576,7 +576,7 @@ fn avatar_pairing_bigo_id_matching_and_metadata_updates() {
         ])
     };
     rule.set_streamers(members("esx.bigo.sg/a.jpg"));
-    while let Some(uid) = rule.next_subscription() {
+    while let Some(uid) = rule.next_subscription(start) {
         rule.subscribed(uid, true, start);
     }
     for id in ["a", "b", "c"] {
@@ -755,7 +755,7 @@ fn manual_restart_clears_missed_state_and_subscriptions_with_cooldown() {
         let mut rule = notifications.rule.lock();
         assert!(!rule.not_arriving());
         let mut resubs = Vec::new();
-        while let Some(uid) = rule.next_subscription() {
+        while let Some(uid) = rule.next_subscription(restart_at) {
             resubs.push(uid);
         }
         resubs.sort();

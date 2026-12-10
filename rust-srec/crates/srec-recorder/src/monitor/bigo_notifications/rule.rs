@@ -7,8 +7,9 @@ use platforms_parser::extractor::platforms::bigo::native::listener::LiveNotice;
 use tokio::time::Instant;
 
 use super::{
-    MonitoringMethod, NOT_ARRIVING_AFTER, PAIR_WINDOW, PENDING_LIMIT, PollingReason, RECHECKS,
-    SAFETY_CHECK, StreamerNotificationMethod, missed_push_window,
+    FIRST_SUBSCRIBE_RETRY, MAX_SUBSCRIBE_RETRY, MonitoringMethod, NOT_ARRIVING_AFTER, PAIR_WINDOW,
+    PENDING_LIMIT, PollingReason, RECHECKS, SAFETY_CHECK, StreamerNotificationMethod,
+    missed_push_window,
 };
 
 /// Maximum number of recent unnamed/named notice hints retained for avatar
@@ -53,11 +54,21 @@ impl Entry {
     }
 }
 
+/// A streamer's subscription on the current account. `failures` counts the
+/// attempts in a row that BIGO refused or did not answer, which sets the wait
+/// before the next one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Subscription {
-    Sent,
+    Sent {
+        failures: u32,
+    },
     Acknowledged(Instant),
-    Refused,
+    /// The latest attempt failed; it is sent again at `retry_at`.
+    Failed {
+        refused: bool,
+        failures: u32,
+        retry_at: Instant,
+    },
 }
 
 /// Real checks a push asked for.
@@ -509,8 +520,8 @@ impl Rule {
     }
 
     /// Marks the Linkd connection down. Confirmed subscriptions stay cached
-    /// for the same account; in-flight and refused entries are dropped so the
-    /// next connection retries them.
+    /// for the same account; in-flight and failed entries are dropped so the
+    /// next connection sends them at once.
     pub(super) fn disconnected(&mut self) {
         self.connected_at = None;
         self.unnamed_hints.clear();
@@ -520,41 +531,93 @@ impl Rule {
             .retain(|_, state| matches!(state, Subscription::Acknowledged(_)));
     }
 
-    /// A wanted uid not subscribed yet, marked as sent.
-    pub(super) fn next_subscription(&mut self) -> Option<u32> {
-        let uid = self
+    /// A wanted uid to send at `now`, marked as sent: one not subscribed
+    /// yet, or one whose failed attempt is due again.
+    pub(super) fn next_subscription(&mut self, now: Instant) -> Option<u32> {
+        let (uid, failures) = self
             .streamers
             .values()
             .filter_map(wanted_uid)
-            .find(|uid| !self.subscriptions.contains_key(uid))?;
-        self.subscriptions.insert(uid, Subscription::Sent);
+            .find_map(|uid| Some((uid, to_send(self.subscriptions.get(&uid), now)?)))?;
+        self.subscriptions
+            .insert(uid, Subscription::Sent { failures });
         Some(uid)
     }
 
-    pub(super) fn has_unsent(&self) -> bool {
+    pub(super) fn has_unsent(&self, now: Instant) -> bool {
         self.streamers
             .values()
             .filter_map(wanted_uid)
-            .any(|uid| !self.subscriptions.contains_key(&uid))
+            .any(|uid| to_send(self.subscriptions.get(&uid), now).is_some())
     }
 
-    pub(super) fn subscribed(&mut self, uid: u32, accepted: bool, now: Instant) {
+    /// The earliest time after `now` at which a failed subscription falls
+    /// due again.
+    pub(super) fn next_retry(&self, now: Instant) -> Option<Instant> {
+        self.subscriptions
+            .values()
+            .filter_map(|state| match *state {
+                Subscription::Failed { retry_at, .. } if retry_at > now => Some(retry_at),
+                _ => None,
+            })
+            .min()
+    }
+
+    /// Records BIGO's answer for `uid`. A refused subscription is sent again
+    /// later; returns the wait until then.
+    pub(super) fn subscribed(
+        &mut self,
+        uid: u32,
+        accepted: bool,
+        now: Instant,
+    ) -> Option<Duration> {
         if !self
             .streamers
             .values()
             .filter_map(wanted_uid)
             .any(|u| u == uid)
         {
-            return;
+            return None;
         }
+        if accepted {
+            self.subscriptions
+                .insert(uid, Subscription::Acknowledged(now));
+            None
+        } else {
+            Some(self.failed(uid, true, now))
+        }
+    }
+
+    /// Records that BIGO did not answer the subscription for `uid` in time,
+    /// unless an answer came meanwhile. It is sent again later; returns the
+    /// wait until then.
+    pub(super) fn unanswered(&mut self, uid: u32, now: Instant) -> Option<Duration> {
+        matches!(
+            self.subscriptions.get(&uid),
+            Some(Subscription::Sent { .. })
+        )
+        .then(|| self.failed(uid, false, now))
+    }
+
+    fn failed(&mut self, uid: u32, refused: bool, now: Instant) -> Duration {
+        let failures = match self.subscriptions.get(&uid) {
+            Some(Subscription::Sent { failures } | Subscription::Failed { failures, .. }) => {
+                failures.saturating_add(1)
+            }
+            Some(Subscription::Acknowledged(_)) | None => 1,
+        };
+        let wait = FIRST_SUBSCRIBE_RETRY
+            .saturating_mul(2u32.saturating_pow(failures - 1))
+            .min(MAX_SUBSCRIBE_RETRY);
         self.subscriptions.insert(
             uid,
-            if accepted {
-                Subscription::Acknowledged(now)
-            } else {
-                Subscription::Refused
+            Subscription::Failed {
+                refused,
+                failures,
+                retry_at: now + wait,
             },
         );
+        wait
     }
 
     /// Each streamer's method, and the subscribed and total counts. `listener`
@@ -588,10 +651,15 @@ impl Rule {
                                 self.not_arriving()
                                     .then_some(PollingReason::NotificationsNotArriving)
                             }
-                            None | Some(Subscription::Sent | Subscription::Acknowledged(_)) => {
-                                Some(PollingReason::Subscribing)
+                            None
+                            | Some(
+                                Subscription::Sent { .. }
+                                | Subscription::Acknowledged(_)
+                                | Subscription::Failed { refused: false, .. },
+                            ) => Some(PollingReason::Subscribing),
+                            Some(Subscription::Failed { refused: true, .. }) => {
+                                Some(PollingReason::FollowRefused)
                             }
-                            Some(Subscription::Refused) => Some(PollingReason::FollowRefused),
                         },
                     }),
                 };
@@ -630,6 +698,18 @@ fn matches_named(member: &Member, notice: &LiveNotice) -> bool {
 
 fn wanted_uid(entry: &Entry) -> Option<u32> {
     entry.member.uid.filter(|_| entry.member.excluded.is_none())
+}
+
+/// The failed attempts so far of a subscription to send at `now`: one never
+/// sent, or one whose failed attempt is due again.
+fn to_send(state: Option<&Subscription>, now: Instant) -> Option<u32> {
+    match state {
+        None => Some(0),
+        Some(&Subscription::Failed {
+            failures, retry_at, ..
+        }) if retry_at <= now => Some(failures),
+        Some(_) => None,
+    }
 }
 
 /// Effective subscription time on the current connection, if connected and

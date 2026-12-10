@@ -115,8 +115,17 @@ const PAIR_WINDOW: Duration = Duration::from_secs(5);
 const SUBSCRIBE_INTERVAL: Duration = Duration::from_millis(200);
 
 /// Bound on waiting for BIGO to answer an in-flight subscription before moving
-/// on to the next streamer.
+/// on to the next streamer. The unanswered one is sent again later, like a
+/// refused one.
 const SUBSCRIBE_TIMEOUT: Duration = Duration::from_secs(15);
+
+/// Wait before sending again a subscription that BIGO refused or did not
+/// answer, doubling with each failure in a row up to [`MAX_SUBSCRIBE_RETRY`].
+/// A refusal can be temporary, and a connection can stay up for hours, so
+/// waiting for the next connection would leave the streamer polled that long.
+/// A new connection sends every unconfirmed subscription at once.
+const FIRST_SUBSCRIBE_RETRY: Duration = Duration::from_secs(30);
+const MAX_SUBSCRIBE_RETRY: Duration = Duration::from_secs(5 * 60);
 
 /// Minimum gap between accepted manual restart requests so repeated clicks do
 /// not hammer BIGO's login endpoints.
@@ -212,9 +221,11 @@ pub enum PollingReason {
     StreamlinkExtractor,
     /// No individual check has stored the streamer's uid yet.
     UidUnknown,
-    /// The follow and live-notice requests are sent but not answered yet.
+    /// The follow and live-notice requests are sent but not answered yet,
+    /// or BIGO did not answer them and they are sent again shortly.
     Subscribing,
-    /// BIGO refused the follow or the live notices.
+    /// BIGO refused the follow or the live notices; they are asked again
+    /// shortly.
     FollowRefused,
     /// BIGO confirmed the subscription but sent no push for the latest
     /// starts that checks found; polls are real until a push arrives.
@@ -1150,7 +1161,15 @@ impl BigoNotifications {
         pace.set_missed_tick_behavior(MissedTickBehavior::Delay);
         let mut in_flight: Option<(u32, Instant)> = None;
         loop {
-            let unsent = in_flight.is_none() && self.rule.lock().has_unsent();
+            // Nothing is sent while a subscription is in flight, so a retry
+            // falling due then waits for it.
+            let (unsent, retry_at) = if in_flight.is_none() {
+                let now = Instant::now();
+                let rule = self.rule.lock();
+                (rule.has_unsent(now), rule.next_retry(now))
+            } else {
+                (false, None)
+            };
             let in_flight_deadline = in_flight.map(|(_, at)| at + SUBSCRIBE_TIMEOUT);
             tokio::select! {
                 biased;
@@ -1188,10 +1207,11 @@ impl BigoNotifications {
                         if in_flight.is_some_and(|(pending_uid, _)| pending_uid == uid) {
                             in_flight = None;
                         }
+                        let retry_in =
+                            self.rule.lock().subscribed(uid, result.is_ok(), Instant::now());
                         if let Err(refusal) = result {
-                            warn!(uid, %refusal, "BIGO refused a live-notice subscription");
+                            warn!(uid, %refusal, ?retry_in, "BIGO refused a live-notice subscription");
                         }
-                        self.rule.lock().subscribed(uid, result.is_ok(), Instant::now());
                         self.status_changed.notify_one();
                     }
                     Err(error) => return Ended::Failed(error.to_string()),
@@ -1201,15 +1221,18 @@ impl BigoNotifications {
                 }
                 () = sleep_until(in_flight_deadline.unwrap_or_else(Instant::now)), if in_flight_deadline.is_some() => {
                     if let Some((uid, _)) = in_flight.take() {
+                        let retry_in = self.rule.lock().unanswered(uid, Instant::now());
                         warn!(
                             uid,
                             timeout = ?SUBSCRIBE_TIMEOUT,
+                            ?retry_in,
                             "BIGO did not answer a live-notice subscription in time; moving on to the next streamer"
                         );
                     }
                 }
+                () = sleep_until(retry_at.unwrap_or_else(Instant::now)), if retry_at.is_some() => {}
                 _ = pace.tick(), if unsent => {
-                    let next = self.rule.lock().next_subscription();
+                    let next = self.rule.lock().next_subscription(Instant::now());
                     if let Some(uid) = next {
                         listener.subscribe(uid);
                         in_flight = Some((uid, Instant::now()));
