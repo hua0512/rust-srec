@@ -11,7 +11,7 @@ import {
   FormLabel,
 } from '@/components/ui/form';
 import { Switch } from '@/components/ui/switch';
-import { FlagFormField } from '@/components/ui/flag-form-field';
+import { BatchDetectionField } from '@/components/config/shared/batch-detection-field';
 import { EndStreamOnDanmuCloseField } from '@/components/config/shared/end-stream-on-danmu-close-field';
 import { ConfigSectionHeading } from '@/components/config/shared/config-field';
 import { configPath } from '@/components/config/shared/form-path';
@@ -128,18 +128,9 @@ export function TwitchConfigFields<TFieldValues extends FieldValues>({
         <ConfigSectionHeading icon={Radar} accent="indigo">
           <Trans>Status Checks</Trans>
         </ConfigSectionHeading>
-        <FlagFormField
-          fieldName={configPath<TFieldValues>(fieldName, 'batch_detection')}
+        <BatchDetectionField
+          name={configPath<TFieldValues>(fieldName, 'batch_detection')}
           inherited={inherited}
-          title={<Trans>Batch Detection</Trans>}
-          description={
-            <Trans>
-              Check up to 100 streamers in one request and skip the individual
-              check of those still offline. Uses fewer requests, but a stream
-              start can be noticed up to a quarter of the check interval later.
-            </Trans>
-          }
-          checked={(value) => !!value}
         />
       </section>
     </div>
