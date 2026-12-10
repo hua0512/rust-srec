@@ -2,6 +2,10 @@
 
 ## `unreleased`
 
+### New features
+
+- **CloudDrive2 uploads:** A new **Upload (CloudDrive2)** action and built-in preset upload recordings to any drive mounted in CloudDrive2 through CloudDrive2's own API, with nothing extra to install; connect once on the **CloudDrive2 Connection** card with CloudDrive2's address and an API token created there. Drives that support instant upload finish files they already hold without receiving the data again, and existing files at the destination are never replaced. See [CloudDrive2](https://docs.srec.rs/en/reference/processors#clouddrive2-clouddrive2).
+
 ### Improvements
 
 - **Appearance & Language**: Redesigned the theme switcher with an expanded gallery of full light-and-dark visual styles alongside the existing accent colours, applied consistently across the sidebar, header, cards, dialogs, player, workflow editor and desktop splash screen. You can switch themes and light or dark mode from the header **Switch Theme** menu, fine-tune corner radius and per-mode colours under **Color & Corner Overrides** or paste custom themes under **Advanced · Import Custom CSS** with upfront validation.

@@ -63,6 +63,7 @@ Cookie、令牌和登录信息仅保存在账号凭据配置中。刷新凭据�
 - 百度网盘登录会话保存在 BaiduPCS-Go 的配置目录中（`BAIDUPCS_GO_CONFIG_DIR`，Docker 中为 `/app/config/BaiduPCS-Go`），请像保护 Cookie 一样保护并备份该目录。勾选 **记住凭据以便自动重新登录** 后，登录凭据还会以明文保存在应用数据库（`tool_credentials` 表）中，保护级别应与平台 Cookie 相同；退出登录时该记录会被删除。手动登录与自动登录均通过标准输入传递凭据，绝不写入子进程参数或环境变量。登录过程使用私有临时配置目录，以阻止 CLI 写入命令历史，并只将登录成功的账号导入原配置，保留其他账号、设置和历史记录。临时目录仅限属主访问（Unix 权限 `0700`，Windows 使用受保护的属主专用 ACL），并在确认子进程清理完成后删除；若无法确认清理完成，系统会保留该私有目录并锁定账号操作，直到后端重启。拥有特权的主机访问以及所配置的可执行程序本身仍处于受信任范围内。
 - rship 的远程存储配置与凭据保存在 `config.toml`（`RSHIP_CONFIG`，Docker 中为 `/app/config/rship/config.toml`），OAuth 令牌与续传状态库保存在 `RSHIP_STATE_DIR`（Docker 中为 `/app/config/rship/state`）——请像保护凭据存储一样保护并备份这两个路径。
 - 阿里云盘 OAuth 令牌与上传状态保存在 `aliyunpan` 的配置目录中（`ALIYUNPAN_CONFIG_DIR`，Docker 中为 `/app/config/aliyunpan`）——请像保护凭据存储一样保护并备份该目录。浏览器 OAuth 交互登录会先在仅限属主访问的临时目录中完成，再将已认证的账号原子合并写入 `aliyunpan_config.json`，保留原有其他设置。
+- CloudDrive2 连接（服务器地址与 API 令牌）以明文保存在应用数据库（`tool_credentials` 表）中，与记住的百度网盘登录凭据相同。API 和 Web 界面从不返回该令牌，错误信息和日志中也不会出现。配置导出不包含该连接，点击 **断开连接** 会将其删除。能读取数据库的人都可以凭该令牌在 CloudDrive2 中执行它被授予的操作，因此只为令牌开启上传所需的权限。通过普通 HTTP 连接时令牌以明文传输，请让 CloudDrive2 与 rust-srec 位于同一主机或可信网络内。
 - 分享日志或截图前，请先脱敏隐藏令牌、私有 URL、用户名、Cookie 和文件系统路径。
 - 容器不要挂载不必要的宿主机目录或设备；仅在所选后处理流程确实需要时再挂载 GPU 设备。
 - 请将 `execute`、上传、移动或删除源文件等后处理步骤视为具备文件系统和网络访问权限的代码来审查。

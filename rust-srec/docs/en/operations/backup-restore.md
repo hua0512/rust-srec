@@ -6,7 +6,7 @@ Use two backup layers. A configuration export is portable and convenient, while 
 
 | Backup | Includes | Does not include |
 |---|---|---|
-| **Settings > Backup & Restore** export | Global settings, templates, streamers and filters, engines, platform settings, notification channels/subscriptions, action presets and workflows, users and password hashes, credential profiles and selection policies, saved proxies with their logins and each scope's proxy setting | Recording media, session/job history, logs, refresh-token sessions |
+| **Settings > Backup & Restore** export | Global settings, templates, streamers and filters, engines, platform settings, notification channels/subscriptions, action presets and workflows, users and password hashes, credential profiles and selection policies, saved proxies with their logins and each scope's proxy setting | Recording media, session/job history, logs, refresh-token sessions, the CloudDrive2 connection and remembered Baidu Netdisk logins |
 | Filesystem backup | Whatever you copy from `DATA_DIR`, `CONFIG_DIR`, `OUTPUT_DIR`, and optionally `LOG_DIR` | External upload destinations and notification services |
 
 <Callout type="warning" title="Sensitive Export">
