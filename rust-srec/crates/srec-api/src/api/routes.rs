@@ -5,6 +5,7 @@
 pub mod aliyunpan;
 pub mod auth;
 pub mod baidupcs;
+pub mod clouddrive2;
 pub mod config;
 pub mod credential_profiles;
 pub mod direct_downloads;
@@ -140,6 +141,7 @@ pub fn create_router(state: AppState) -> Router {
         .nest("/api/parse", parse::router())
         .nest("/api/tools/baidupcs", baidupcs::router())
         .nest("/api/tools/aliyunpan", aliyunpan::router())
+        .nest("/api/tools/clouddrive2", clouddrive2::router())
         .nest("/api/tools/ffmpeg", ffmpeg::router())
         .nest("/api/auth", auth::protected_router());
 

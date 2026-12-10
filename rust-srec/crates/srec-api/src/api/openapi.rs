@@ -33,6 +33,9 @@ use crate::api::routes::baidupcs::{
     BaiduPcsLoginRequest, BaiduPcsLoginResponse, BaiduPcsLogoutResponse, BaiduPcsStatusResponse,
     BaiduPcsToolRequest,
 };
+use crate::api::routes::clouddrive2::{
+    CloudDrive2ConnectRequest, CloudDrive2ConnectionStatus, CloudDrive2StatusResponse,
+};
 use crate::api::routes::direct_downloads::{
     BatchCreateDirectDownloadRequest, BatchCreateDirectDownloadResponse,
     BatchDirectDownloadItemResult, CreateDirectDownloadRequest, DeleteDirectDownloadResponse,
@@ -117,7 +120,7 @@ pub struct MessageResponse {
         (name = "credentials", description = "Account profile, selection and sign-in endpoints"),
         (name = "proxies", description = "Saved proxies that scope and account routes name"),
         (name = "direct_downloads", description = "One-shot direct FLV and HLS (M3U8) stream download endpoints"),
-        (name = "tools", description = "External tool integration endpoints (BaiduPCS-Go, Aliyunpan, FFmpeg)")
+        (name = "tools", description = "External tool integration endpoints (BaiduPCS-Go, Aliyunpan, CloudDrive2, FFmpeg)")
     ),
     paths(
         crate::api::routes::downloads::request_manual_split,
@@ -317,6 +320,10 @@ pub struct MessageResponse {
         crate::api::routes::aliyunpan::aliyunpan_login_cancel,
         crate::api::routes::aliyunpan::aliyunpan_switch_drive,
         crate::api::routes::aliyunpan::aliyunpan_logout,
+        // CloudDrive2 connection endpoints
+        crate::api::routes::clouddrive2::clouddrive2_status,
+        crate::api::routes::clouddrive2::clouddrive2_connect,
+        crate::api::routes::clouddrive2::clouddrive2_disconnect,
         // FFmpeg tool endpoints
         crate::api::routes::ffmpeg::ffmpeg_capabilities,
     ),
@@ -528,6 +535,10 @@ pub struct MessageResponse {
             AliyunPanSwitchDriveRequest,
             AliyunPanSwitchDriveResponse,
             AliyunPanLogoutResponse,
+            // CloudDrive2 connection schemas
+            CloudDrive2ConnectRequest,
+            CloudDrive2StatusResponse,
+            CloudDrive2ConnectionStatus,
             // FFmpeg tool schemas
             FfmpegCapabilitiesResponse,
             // Pipeline DAG schemas

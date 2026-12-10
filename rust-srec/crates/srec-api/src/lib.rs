@@ -18,6 +18,7 @@ pub(crate) use srec_notify as notification;
 pub(crate) use srec_pipeline as pipeline;
 pub(crate) use srec_processors::aliyunpan;
 pub(crate) use srec_processors::baidupcs;
+pub(crate) use srec_processors::clouddrive2;
 pub(crate) use srec_recorder::{
     config, credentials, danmu, direct_download, downloader, monitor, proxies, recorder, session,
     streamer,

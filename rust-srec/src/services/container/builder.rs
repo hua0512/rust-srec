@@ -413,6 +413,17 @@ impl ServiceContainer {
             ))
             .with_notification_service(Arc::downgrade(&notification_service)),
         ));
+        // The saved CloudDrive2 connection, installed process-wide so the
+        // /api/tools/clouddrive2 routes and CloudDrive2Processor share one
+        // store (crate::clouddrive2::connection_store).
+        crate::clouddrive2::set_connection_store(Arc::new(
+            crate::services::clouddrive2_connection::StoredConnection::new(Arc::new(
+                crate::database::repositories::SqlxToolCredentialRepository::new(
+                    pool.clone(),
+                    write_pool.clone(),
+                ),
+            )),
+        ));
         let web_push_enabled = web_push_service.is_some();
 
         // Build the output-root write gate AFTER both StreamerManager

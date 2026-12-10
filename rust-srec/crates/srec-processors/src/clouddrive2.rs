@@ -40,6 +40,59 @@ pub struct Connection {
     pub device_id: String,
 }
 
+impl Connection {
+    /// A connection to `server_url` that authenticates with `api_token`, with
+    /// a new device id.
+    ///
+    /// The URL must be `http` or `https` with a host and no user name,
+    /// password, query or fragment. It is kept in normalised form, so two
+    /// spellings of the same server compare equal. Surrounding whitespace is
+    /// trimmed from both values. An unusable value is a
+    /// [`CoreError::Validation`] that names the problem without quoting
+    /// either input.
+    pub fn new(server_url: &str, api_token: &str) -> CoreResult<Self> {
+        let server = ServerUrl::parse(server_url).map_err(|error| {
+            CoreError::Validation(match error {
+                ::clouddrive2::Error::InvalidServerUrl(reason) => {
+                    format!("The CloudDrive2 server URL is not valid: {reason}")
+                }
+                other => format!("The CloudDrive2 server URL is not valid: {other}"),
+            })
+        })?;
+        let api_token = api_token.trim();
+        if api_token.is_empty() {
+            return Err(CoreError::Validation(
+                "Enter a CloudDrive2 API token".to_owned(),
+            ));
+        }
+        // The token travels in an HTTP header, which cannot hold control
+        // characters.
+        if api_token.chars().any(char::is_control) {
+            return Err(CoreError::Validation(
+                "The CloudDrive2 API token contains control characters".to_owned(),
+            ));
+        }
+        Ok(Self {
+            server_url: server.as_str().to_owned(),
+            api_token: api_token.to_owned(),
+            device_id: uuid::Uuid::new_v4().to_string(),
+        })
+    }
+
+    /// This connection with `saved`'s device id when `saved` is a connection
+    /// to the same server. CloudDrive2 hands a device's unanswered upload
+    /// requests to the next channel with that id, so a new token for the same
+    /// server must not change it; another server has never seen the old id.
+    pub fn with_device_of(mut self, saved: Option<&Connection>) -> Self {
+        if let Some(saved) = saved
+            && saved.server_url == self.server_url
+        {
+            self.device_id.clone_from(&saved.device_id);
+        }
+        self
+    }
+}
+
 impl fmt::Debug for Connection {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Connection")
