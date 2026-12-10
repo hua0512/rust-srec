@@ -14,7 +14,7 @@ export function useNotificationDot() {
       if (typeof window === 'undefined') return false;
 
       // Server filters by priority=critical, so all returned events are critical
-      const events = await listEvents({
+      const { items: events } = await listEvents({
         data: { limit: 50, priority: '10' },
       });
       // 7 days cutoff - critical events shouldn't vanish too quickly

@@ -9,7 +9,7 @@ import { queryKeys } from '@/api/query-keys';
 import { listSessions, deleteSessions } from '@/server/functions/sessions';
 import { SessionList } from '@/components/sessions/session-list';
 import { endOfDay, startOfDay, subDays } from 'date-fns';
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Film,
   Filter,
@@ -42,6 +42,7 @@ import { AnimatePresence } from 'motion/react';
 import { DashboardHeader } from '@/components/shared/dashboard-header';
 import { SearchInput } from '@/components/shared/search-input';
 import { useUpdateSearch } from '@/hooks/use-update-search';
+import { useListPagination } from '@/hooks/use-list-pagination';
 import { useBatchSelection } from '@/hooks/use-batch-selection';
 import { toast } from 'sonner';
 import { Card } from '@/components/ui/card';
@@ -61,8 +62,6 @@ export const Route = createLazyFileRoute('/_authed/_dashboard/sessions/')({
 type SessionsSearch = ReturnType<typeof Route.useSearch>;
 type SessionStatus = NonNullable<SessionsSearch['status']>;
 type SessionTimeRange = NonNullable<SessionsSearch['timeRange']>;
-
-const DEFAULT_LIMIT = 20;
 
 function SessionsPage() {
   const search = Route.useSearch();
@@ -115,9 +114,15 @@ function SessionsPage() {
         ? false
         : undefined;
 
+  const updateSearch = useUpdateSearch<typeof search>();
+
   // Sent with the request rather than left to the server function's own
   // default, so the page count below is always computed from the size used.
-  const limit = search.limit || DEFAULT_LIMIT;
+  const {
+    page: currentPage,
+    pageSize: limit,
+    paginationProps,
+  } = useListPagination({ search, updateSearch, sizeParam: 'limit' });
 
   const query = useQuery({
     queryKey: queryKeys.sessions.list({
@@ -144,17 +149,6 @@ function SessionsPage() {
     placeholderData: keepPreviousData,
     staleTime: 30000,
   });
-
-  const updateSearch = useUpdateSearch<typeof search>();
-
-  const currentPage = search.page || 1;
-
-  // The URL counts pages from 1; the pager counts them from 0.
-  const handlePageIndexChange = useCallback(
-    (index: number) =>
-      updateSearch({ page: index > 0 ? index + 1 : undefined }),
-    [updateSearch],
-  );
 
   const statusFilters: {
     value: SessionStatus;
@@ -473,12 +467,7 @@ function SessionsPage() {
           />
         )}
 
-        <ListPagination
-          pageIndex={currentPage - 1}
-          totalCount={query.data?.total}
-          pageSize={limit}
-          onPageIndexChange={handlePageIndexChange}
-        />
+        <ListPagination {...paginationProps} totalCount={query.data?.total} />
       </div>
 
       <AnimatePresence>

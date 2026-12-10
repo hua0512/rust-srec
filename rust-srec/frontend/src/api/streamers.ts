@@ -2,8 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
 import { listStreamers } from '@/server/functions/streamers';
 import type { Priority } from '@/api/schemas/common';
-
-export const STREAMERS_DEFAULT_PAGE_SIZE = 24;
+import { getPreferredListPageSize } from '@/lib/pagination';
 
 export type StreamersSortOption =
   | 'name-asc'
@@ -33,7 +32,7 @@ export interface StreamersListSearch {
  */
 export function streamersListQueryOptions(search: StreamersListSearch) {
   const page = search.page ?? 1;
-  const pageSize = search.size ?? STREAMERS_DEFAULT_PAGE_SIZE;
+  const pageSize = search.size ?? getPreferredListPageSize();
   const searchText = search.q ?? '';
   const platformFilter = search.platform ?? 'all';
   const templateFilter = search.template ?? 'all';

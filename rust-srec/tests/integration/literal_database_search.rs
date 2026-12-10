@@ -375,15 +375,17 @@ async fn notification_search_literals_cover_joined_names_json_and_all_filter_com
             ids.push(model.id);
         }
         for &(search, expected) in CASES {
-            let rows = queries
+            let (rows, total) = queries
                 .list_event_logs(None, None, Some(search), None, 0, 100)
                 .await
                 .unwrap();
+            assert_eq!(total, expected.len() as u64);
             assert_ids(rows.iter().map(|row| row.id.clone()), &ids, expected);
-            let page = queries
+            let (page, page_total) = queries
                 .list_event_logs(None, None, Some(search), None, 1, 2)
                 .await
                 .unwrap();
+            assert_eq!(page_total, expected.len() as u64);
             assert_eq!(
                 page.into_iter().map(|row| row.id).collect::<Vec<_>>(),
                 rows.into_iter()
@@ -406,10 +408,11 @@ async fn notification_search_literals_cover_joined_names_json_and_all_filter_com
                         && (priority.is_none() || index % 2 == 0)
                 })
                 .collect();
-            let rows = queries
+            let (rows, total) = queries
                 .list_event_logs(event_type, owner, search, priority, 0, 100)
                 .await
                 .unwrap();
+            assert_eq!(total, expected.len() as u64);
             assert_ids(rows.into_iter().map(|row| row.id), &ids, &expected);
         }
         if column == "payload" {
@@ -418,10 +421,11 @@ async fn notification_search_literals_cover_joined_names_json_and_all_filter_com
                 (r"folder\\clip", vec![4]),
                 (r"folder\clip", vec![]),
             ] {
-                let rows = queries
+                let (rows, total) = queries
                     .list_event_logs(None, None, Some(search), None, 0, 100)
                     .await
                     .unwrap();
+                assert_eq!(total, expected.len() as u64);
                 assert_ids(rows.into_iter().map(|row| row.id), &ids, &expected);
             }
         }
@@ -431,10 +435,11 @@ async fn notification_search_literals_cover_joined_names_json_and_all_filter_com
             .await
             .unwrap();
         if column == "payload" {
-            let rows = queries
+            let (rows, total) = queries
                 .list_event_logs(None, None, Some("ratio%"), Some("8"), 0, 100)
                 .await
                 .unwrap();
+            assert_eq!(total, 1);
             assert_ids(rows.into_iter().map(|row| row.id), &ids, &[2]);
         }
         pool.close().await;

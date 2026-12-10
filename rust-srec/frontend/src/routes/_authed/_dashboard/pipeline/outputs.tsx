@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
-import { searchParamsValidator } from '@/lib/search-params';
+import { PAGE_SEARCH_PARAMS, searchParamsValidator } from '@/lib/search-params';
 
 // Search params schema for URL persistence — keeps search, the file-type filter,
 // and pagination in the URL so they survive leaving this page and reloads.
@@ -16,8 +16,7 @@ const validateSearch = searchParamsValidator({
     .string()
     .optional()
     .transform((value) => value?.toUpperCase()),
-  page: z.number().int().min(1).optional(),
-  size: z.number().int().positive().optional(),
+  ...PAGE_SEARCH_PARAMS,
 });
 
 export const Route = createFileRoute('/_authed/_dashboard/pipeline/outputs')({

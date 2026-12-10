@@ -11,10 +11,7 @@ import { batchUpdateStreamers } from '@/server/functions';
 import { platformConfigsQueryOptions } from '@/api/platform-configs';
 import type { BatchStreamerAction } from '@/api/schemas';
 import { templatesQueryOptions } from '@/api/templates';
-import {
-  STREAMERS_DEFAULT_PAGE_SIZE,
-  streamersListQueryOptions,
-} from '@/api/streamers';
+import { streamersListQueryOptions } from '@/api/streamers';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -39,6 +36,7 @@ import { SearchInput } from '@/components/shared/search-input';
 import { BigoNotificationsAlert } from '@/components/shared/bigo-notifications';
 import { getPlatformFromUrl } from '@/lib/platform';
 import { useUpdateSearch } from '@/hooks/use-update-search';
+import { useListPagination } from '@/hooks/use-list-pagination';
 import {
   useBatchActionMutation,
   useBatchSelection,
@@ -104,8 +102,10 @@ function StreamersPage() {
 
   // Filters/search/pagination live in the URL so they survive navigation into a
   // streamer detail/edit page and reloads. Selection state stays local.
-  const page = search.page ?? 1;
-  const pageSize = search.size ?? STREAMERS_DEFAULT_PAGE_SIZE;
+  const { page, pageSize, paginationProps } = useListPagination({
+    search,
+    updateSearch,
+  });
   const debouncedSearch = search.q ?? '';
   const platformFilter = search.platform ?? 'all';
   const templateFilter = search.template ?? 'all';
@@ -204,7 +204,7 @@ function StreamersPage() {
     error,
     refetch,
   } = useQuery({
-    ...streamersListQueryOptions(search),
+    ...streamersListQueryOptions({ ...search, size: pageSize }),
     placeholderData: keepPreviousData,
     // Live download state reaches the cards over the live connection, so this
     // only has to catch changes made elsewhere: the same relaxed interval the
@@ -244,13 +244,6 @@ function StreamersPage() {
       sortOption,
     ].join('|'),
   });
-
-  // The URL counts pages from 1; the pager counts them from 0.
-  const handlePageIndexChange = useCallback(
-    (index: number) =>
-      updateSearch({ page: index > 0 ? index + 1 : undefined }),
-    [updateSearch],
-  );
 
   const { handleDelete, handleToggle } = useStreamerMutations();
 
@@ -700,11 +693,8 @@ function StreamersPage() {
         </AnimatePresence>
 
         <ListPagination
-          pageIndex={page - 1}
+          {...paginationProps}
           totalCount={streamersData?.total}
-          pageSize={pageSize}
-          onPageIndexChange={handlePageIndexChange}
-          onPageSizeChange={(size) => updateSearch({ size, page: undefined })}
           aria-label={i18n._(msg`Streamer pagination`)}
         />
 

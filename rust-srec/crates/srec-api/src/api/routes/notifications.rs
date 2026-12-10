@@ -10,6 +10,7 @@ use srec_core::CoreError;
 use crate::api::auth_service::AuthPrincipal;
 use crate::api::error::ApiError;
 use crate::api::extract::{ApiJson, ApiPath, ApiQuery};
+use crate::api::models::PaginatedResponse;
 use crate::api::server::AppState;
 use crate::database::models::notification::{
     ChannelType, NotificationChannelDbModel, NotificationEventLogDbModel,
@@ -401,17 +402,17 @@ pub async fn unsubscribe_web_push(
         ("priority" = Option<String>, Query, description = "Filter by minimum priority level (low, normal, high, critical)")
     ),
     responses(
-        (status = 200, description = "List of events", body = Vec<crate::api::schemas::NotificationEventLogDbModel>)
+        (status = 200, description = "Paginated notification events", body = PaginatedResponse<crate::api::schemas::NotificationEventLogDbModel>)
     ),
     security(("bearer_auth" = []))
 )]
 pub async fn list_events(
     State(state): State<NotificationRouteState>,
     ApiQuery(q): ApiQuery<ListEventsQuery>,
-) -> Result<Json<Vec<NotificationEventLogDbModel>>, ApiError> {
-    let limit = q.limit.unwrap_or(200);
-    let offset = q.offset.unwrap_or(0);
-    let entries = state
+) -> Result<Json<PaginatedResponse<NotificationEventLogDbModel>>, ApiError> {
+    let limit = q.limit.unwrap_or(200).clamp(1, 1000);
+    let offset = q.offset.unwrap_or(0).max(0);
+    let (entries, total) = state
         .queries
         .list_event_logs(
             q.event_type.as_deref(),
@@ -423,7 +424,12 @@ pub async fn list_events(
         )
         .await?;
 
-    Ok(Json(entries))
+    Ok(Json(PaginatedResponse::new(
+        entries,
+        total,
+        limit as u32,
+        offset as u32,
+    )))
 }
 
 fn parse_priority(input: &str) -> Option<NotificationPriority> {

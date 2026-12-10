@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+/** Shared URL pagination fields (`?page=&size=`) for `searchParamsValidator`. */
+export const PAGE_SEARCH_PARAMS = {
+  page: z.number().int().min(1).optional(),
+  size: z.number().int().positive().optional(),
+};
+
 /**
  * Build a route's `validateSearch` from an all-optional schema shape, keeping
  * every field that parses and dropping the ones that do not.

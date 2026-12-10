@@ -33,6 +33,7 @@ import {
 import { getCategoryName } from '@/components/pipeline/presets/default-presets-i18n';
 import { SearchInput } from '@/components/shared/search-input';
 import { useUpdateSearch } from '@/hooks/use-update-search';
+import { useListPagination } from '@/hooks/use-list-pagination';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CardSkeleton } from '@/components/shared/card-skeleton';
 import { containerVariants, itemVariants } from '@/lib/animation';
@@ -68,13 +69,18 @@ function PresetsPage() {
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
 
+  const updateSearch = useUpdateSearch<typeof search>();
+
   // Category, committed search, and pagination live in the URL so they persist
   // across navigation into presets/$presetId and page reloads.
   const selectedCategory = search.category ?? null;
   const debouncedSearch = search.q ?? '';
-  const pageSize = search.size ?? 24;
-  // The URL counts pages from 1; the pager counts them from 0.
-  const currentPage = (search.page ?? 1) - 1;
+  const {
+    pageIndex: currentPage,
+    pageSize,
+    offset,
+    paginationProps,
+  } = useListPagination({ search, updateSearch });
 
   const [cloneDialogOpen, setCloneDialogOpen] = useState(false);
   const [presetToClone, setPresetToClone] = useState<z.infer<
@@ -82,8 +88,6 @@ function PresetsPage() {
   > | null>(null);
   const [cloneName, setCloneName] = useState('');
   const [inUse, setInUse] = useState<StepInUse>();
-
-  const updateSearch = useUpdateSearch<typeof search>();
 
   const handleCategoryChange = useCallback(
     (category: string | null) => {
@@ -106,7 +110,7 @@ function PresetsPage() {
           category: selectedCategory || undefined,
           search: debouncedSearch || undefined,
           limit: pageSize,
-          offset: currentPage * pageSize,
+          offset,
         },
       }),
     staleTime: 30000, // 30 seconds
@@ -124,12 +128,6 @@ function PresetsPage() {
     }
     return categoriesRef.current;
   }, [data?.categories]);
-
-  const handlePageIndexChange = useCallback(
-    (index: number) =>
-      updateSearch({ page: index > 0 ? index + 1 : undefined }),
-    [updateSearch],
-  );
 
   const deleteMutation = useMutation({
     mutationFn: deleteJobPreset,
@@ -352,13 +350,7 @@ function PresetsPage() {
           )}
         </AnimatePresence>
 
-        <ListPagination
-          pageIndex={currentPage}
-          totalCount={data?.total}
-          pageSize={pageSize}
-          onPageIndexChange={handlePageIndexChange}
-          onPageSizeChange={(size) => updateSearch({ size, page: undefined })}
-        />
+        <ListPagination {...paginationProps} totalCount={data?.total} />
 
         {/* Clone Dialog */}
         <Dialog open={cloneDialogOpen} onOpenChange={setCloneDialogOpen}>

@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
-import { searchParamsValidator } from '@/lib/search-params';
+import { PAGE_SEARCH_PARAMS, searchParamsValidator } from '@/lib/search-params';
 
 // Search params schema for URL persistence — keeps the event-type/priority
 // filters, the streamer search, and pagination in the URL so they survive
@@ -9,7 +9,7 @@ const validateSearch = searchParamsValidator({
   type: z.string().optional(),
   priority: z.string().optional(),
   q: z.string().optional(),
-  page: z.number().int().min(1).optional(),
+  ...PAGE_SEARCH_PARAMS,
 });
 
 export const Route = createFileRoute(

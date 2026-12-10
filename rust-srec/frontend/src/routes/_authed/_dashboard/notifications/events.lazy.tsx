@@ -6,7 +6,11 @@ import {
   useState,
 } from 'react';
 import { createLazyFileRoute, Link } from '@tanstack/react-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { Trans } from '@lingui/react/macro';
 import { useLingui } from '@lingui/react';
 import { msg } from '@lingui/core/macro';
@@ -29,6 +33,7 @@ import {
   type NotificationEvent,
 } from '@/components/notifications/events/event-card';
 import { FILTER_PILL_GROUP, FilterPill } from '@/components/shared/filter-pill';
+import { ListPagination } from '@/components/shared/list-pagination';
 import { PageEmptyState } from '@/components/shared/list-panel';
 import { QueryError } from '@/components/shared/query-error';
 
@@ -63,6 +68,7 @@ import {
 import { DashboardHeader } from '@/components/shared/dashboard-header';
 import { SearchInput } from '@/components/shared/search-input';
 import { useUpdateSearch } from '@/hooks/use-update-search';
+import { useListPagination } from '@/hooks/use-list-pagination';
 import { priorityLabel } from '@/lib/priority';
 import { eventTypeLabel } from '@/lib/notification-event-types';
 import { CARD_GRID } from '@/lib/grid';
@@ -82,13 +88,14 @@ function NotificationEventsPage() {
   const eventType = search.type ?? 'all';
   const priority = search.priority ?? 'all';
   const streamerId = search.q ?? '';
-  const page = search.page ?? 1;
+  const { pageSize, offset, paginationProps } = useListPagination({
+    search,
+    updateSearch,
+  });
   const [selectedPayload, setSelectedPayload] = useState<{
     title: string;
     payload: string;
   } | null>(null);
-
-  const limit = 50;
 
   const [lastSeenMs, setLastSeenMs] = useState(() => getLastSeenCriticalMs());
 
@@ -105,8 +112,8 @@ function NotificationEventsPage() {
 
   const query = useMemo(() => {
     return {
-      limit,
-      offset: (page - 1) * limit,
+      limit: pageSize,
+      offset,
       event_type: eventType === 'all' ? undefined : eventType,
       priority: priority === 'all' ? undefined : priority,
       search:
@@ -114,10 +121,10 @@ function NotificationEventsPage() {
           ? streamerId.trim()
           : undefined,
     };
-  }, [eventType, priority, streamerId, page]);
+  }, [eventType, priority, streamerId, pageSize, offset]);
 
   const {
-    data: rawEvents,
+    data: eventsData,
     isLoading,
     error,
     refetch,
@@ -125,8 +132,11 @@ function NotificationEventsPage() {
   } = useQuery({
     queryKey: queryKeys.notifications.events(query),
     queryFn: () => listEvents({ data: query }),
+    placeholderData: keepPreviousData,
     refetchInterval: 15000,
   });
+
+  const rawEvents = eventsData?.items;
 
   const events = useMemo(() => {
     if (!rawEvents) return [];
@@ -240,15 +250,6 @@ function NotificationEventsPage() {
     [updateSearch],
   );
 
-  const handleSetPage = useCallback(
-    (newPage: number) => {
-      startTransition(() => {
-        updateSearch({ page: newPage <= 1 ? undefined : newPage });
-      });
-    },
-    [updateSearch],
-  );
-
   const handleViewDetails = useCallback(
     (event: NotificationEvent) => {
       setSelectedPayload({
@@ -258,9 +259,6 @@ function NotificationEventsPage() {
     },
     [i18n],
   );
-
-  const hasMore = (events?.length ?? 0) >= limit;
-  const hasPrev = page > 1;
 
   return (
     <div className="space-y-6">
@@ -427,34 +425,7 @@ function NotificationEventsPage() {
           )}
         </AnimatePresence>
 
-        {(hasPrev || hasMore) && (
-          <div className="flex items-center justify-center gap-2 pt-6">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleSetPage(Math.max(1, page - 1))}
-              disabled={!hasPrev}
-              className="h-9 px-4 rounded-xl"
-            >
-              <Trans>Previous</Trans>
-            </Button>
-            <div className="flex items-center gap-1 px-4">
-              <span className="text-sm text-muted-foreground">
-                <Trans>Page</Trans>
-              </span>
-              <span className="text-sm font-medium">{page}</span>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => handleSetPage(page + 1)}
-              disabled={!hasMore}
-              className="h-9 px-4 rounded-xl"
-            >
-              <Trans>Next</Trans>
-            </Button>
-          </div>
-        )}
+        <ListPagination {...paginationProps} totalCount={eventsData?.total} />
       </div>
 
       <Dialog

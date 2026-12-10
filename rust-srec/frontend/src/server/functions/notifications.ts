@@ -8,6 +8,7 @@ import {
   withQuery,
   setPagination,
 } from '../backend-path';
+import { paginated } from '../../api/schemas';
 import {
   NotificationChannelSchema,
   CreateChannelRequestSchema,
@@ -17,6 +18,10 @@ import {
   WebPushSubscriptionSchema,
 } from '../../api/schemas/notifications';
 import { z } from 'zod';
+
+const PaginatedNotificationEventLogSchema = paginated(
+  NotificationEventLogSchema,
+);
 
 // `settings` is a JSON document. The API returns it serialized, which is what
 // the shared request schemas describe, but the channel editor submits the
@@ -136,7 +141,7 @@ export const listEvents = createServerFn({ method: 'GET' })
     if (data.priority) params.set('priority', data.priority);
 
     const json = await fetchBackend(withQuery('/notifications/events', params));
-    return z.array(NotificationEventLogSchema).parse(json);
+    return PaginatedNotificationEventLogSchema.parse(json);
   });
 
 // --- Web Push (VAPID) ---

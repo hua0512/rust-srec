@@ -2,6 +2,10 @@
 
 ## `unreleased`
 
+### Before you upgrade
+
+- **Notification events API:** `GET /api/notifications/events` (and the `notification_event_log` MCP tool) now returns the standard paginated object (`items`, `total`, `limit`, `offset`) instead of a bare JSON array, matching the other list endpoints. Update any scripts or integrations that read the response as an array directly.
+
 ### New features
 
 - **CloudDrive2 uploads:** A new **Upload (CloudDrive2)** action uploads recordings to any drive mounted in CloudDrive2, with nothing extra to install: connect once on the **CloudDrive2 Connection** card with the server address and an API token. Existing files at the destination are never replaced. See [CloudDrive2](https://docs.srec.rs/en/reference/processors#clouddrive2-clouddrive2).
@@ -17,6 +21,7 @@
 - **Douyin**: Added support for app-only radio and audio livestreams so their streams and danmaku can be recorded automatically instead of failing live detection. See [Douyin](https://docs.srec.rs/en/platforms/douyin).
 - **Douyin**: Extracted backup stream lines alongside primary streams, enriched missing codec, resolution, frame rate and HDR metadata when the quality list omits a tier, skipped disabled quality tiers, ordered quality tiers consistently from original quality down to audio-only (preferring FLV ahead of HLS, including behind working FLV lines on cold-node rooms where HLS frequently fails), and preserved multi-camera and primary views as failover when **Double Screen Data** is enabled.
 - **Desktop**: Added support for `rust-srec://` licence activation links so you can activate or replace a licence directly from the browser with an in-app confirmation prompt before any change is applied.
+- **List pagination**: Aligned **Sessions** and **Notification Events** with the other list pages, defaulting to 24 items per page with numbered pages and a **Per page** selector (12, 24, 48 or 96), and remembering your chosen page size across list pages and reloads.
 
 ### Fixes
 
