@@ -4,8 +4,8 @@
 )]
 
 use rustc_hash::FxHashMap;
+use serde::Deserialize;
 use serde::de::Deserializer;
-use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 
 #[derive(Deserialize, Debug)]
@@ -317,16 +317,153 @@ where
     Ok(Option::<T>::deserialize(deserializer)?.unwrap_or_default())
 }
 
+fn deserialize_cow_or_default<'de: 'a, 'a, D>(deserializer: D) -> Result<Cow<'a, str>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    struct CowVisitor;
+
+    impl<'de> serde::de::Visitor<'de> for CowVisitor {
+        type Value = Cow<'de, str>;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("a string or null")
+        }
+
+        fn visit_borrowed_str<E>(self, v: &'de str) -> Result<Self::Value, E> {
+            Ok(Cow::Borrowed(v))
+        }
+
+        fn visit_str<E>(self, v: &str) -> Result<Self::Value, E> {
+            Ok(Cow::Owned(v.to_owned()))
+        }
+
+        fn visit_string<E>(self, v: String) -> Result<Self::Value, E> {
+            Ok(Cow::Owned(v))
+        }
+
+        fn visit_unit<E>(self) -> Result<Self::Value, E> {
+            Ok(Cow::Borrowed(""))
+        }
+
+        fn visit_none<E>(self) -> Result<Self::Value, E> {
+            Ok(Cow::Borrowed(""))
+        }
+    }
+
+    deserializer.deserialize_any(CowVisitor)
+}
+
+fn deserialize_non_negative_u64<'de, D>(deserializer: D) -> Result<u64, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    struct NonNegativeU64Visitor;
+
+    impl serde::de::Visitor<'_> for NonNegativeU64Visitor {
+        type Value = u64;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("a number, numeric string, or null")
+        }
+
+        fn visit_u64<E>(self, v: u64) -> Result<Self::Value, E> {
+            Ok(v)
+        }
+
+        fn visit_i64<E>(self, v: i64) -> Result<Self::Value, E> {
+            Ok(u64::try_from(v).unwrap_or(0))
+        }
+
+        fn visit_f64<E>(self, v: f64) -> Result<Self::Value, E> {
+            Ok(if v.is_finite() && v > 0.0 {
+                v as u64
+            } else {
+                0
+            })
+        }
+
+        fn visit_str<E>(self, v: &str) -> Result<Self::Value, E> {
+            let trimmed = v.trim();
+            Ok(trimmed
+                .parse::<u64>()
+                .or_else(|_| {
+                    trimmed
+                        .parse::<i64>()
+                        .map(|n| u64::try_from(n).unwrap_or(0))
+                })
+                .unwrap_or(0))
+        }
+
+        fn visit_unit<E>(self) -> Result<Self::Value, E> {
+            Ok(0)
+        }
+
+        fn visit_none<E>(self) -> Result<Self::Value, E> {
+            Ok(0)
+        }
+    }
+
+    deserializer.deserialize_any(NonNegativeU64Visitor)
+}
+
+fn deserialize_non_negative_f64<'de, D>(deserializer: D) -> Result<f64, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    struct NonNegativeF64Visitor;
+
+    impl serde::de::Visitor<'_> for NonNegativeF64Visitor {
+        type Value = f64;
+
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("a number, numeric string, or null")
+        }
+
+        fn visit_u64<E>(self, v: u64) -> Result<Self::Value, E> {
+            Ok(v as f64)
+        }
+
+        fn visit_i64<E>(self, v: i64) -> Result<Self::Value, E> {
+            Ok(if v > 0 { v as f64 } else { 0.0 })
+        }
+
+        fn visit_f64<E>(self, v: f64) -> Result<Self::Value, E> {
+            Ok(if v.is_finite() && v > 0.0 { v } else { 0.0 })
+        }
+
+        fn visit_str<E>(self, v: &str) -> Result<Self::Value, E> {
+            Ok(v.trim()
+                .parse::<f64>()
+                .ok()
+                .filter(|n| n.is_finite() && *n > 0.0)
+                .unwrap_or(0.0))
+        }
+
+        fn visit_unit<E>(self) -> Result<Self::Value, E> {
+            Ok(0.0)
+        }
+
+        fn visit_none<E>(self) -> Result<Self::Value, E> {
+            Ok(0.0)
+        }
+    }
+
+    deserializer.deserialize_any(NonNegativeF64Visitor)
+}
+
 #[derive(Deserialize, Debug)]
 pub struct DouyinStreamUrl<'a> {
     #[serde(borrow, default, deserialize_with = "deserialize_null_default")]
     pub flv_pull_url: FxHashMap<Cow<'a, str>, Cow<'a, str>>,
-    #[serde(borrow, default, deserialize_with = "deserialize_null_default")]
+    #[serde(borrow, default, deserialize_with = "deserialize_cow_or_default")]
     pub default_resolution: Cow<'a, str>,
     #[serde(borrow, default, deserialize_with = "deserialize_null_default")]
     pub hls_pull_url_map: FxHashMap<Cow<'a, str>, Cow<'a, str>>,
-    #[serde(borrow, default, deserialize_with = "deserialize_null_default")]
+    #[serde(borrow, default, deserialize_with = "deserialize_cow_or_default")]
     pub hls_pull_url: Cow<'a, str>,
+    #[serde(borrow, default, deserialize_with = "deserialize_cow_or_default")]
+    pub rtmp_pull_url: Cow<'a, str>,
     #[serde(default, deserialize_with = "deserialize_null_default")]
     pub stream_orientation: i32,
     #[serde(borrow, default)]
@@ -339,53 +476,24 @@ pub struct DouyinStreamUrl<'a> {
 
 #[derive(Debug, Default)]
 pub(crate) struct DouyinPullDatas {
-    pub data: FxHashMap<String, DouyinSdkPullDataOwned>,
+    pub data: FxHashMap<String, DouyinSdkPullData<'static>>,
 }
 
-#[derive(Deserialize, Debug, Clone)]
-pub(crate) struct DouyinSdkPullDataOwned {
-    pub options: DouyinStreamOptionsOwned,
-    #[serde(deserialize_with = "deserialize_stream_data")]
-    pub stream_data: DouyinStreamDataParsed,
-}
-
-#[derive(Deserialize, Debug, Clone)]
-pub(crate) struct DouyinStreamOptionsOwned {
-    pub default_quality: DouyinQualityOwned,
-    pub qualities: Vec<DouyinQualityOwned>,
-}
-
-#[derive(Deserialize, Debug, Clone)]
-pub(crate) struct DouyinQualityOwned {
-    pub name: String,
-    pub sdk_key: String,
-    pub v_codec: String,
-    pub resolution: String,
-    pub level: i32,
-    pub v_bit_rate: i32,
-    pub additional_content: String,
-    pub fps: i32,
-    pub disable: i32,
-}
-
-// Custom deserializer for pull_datas
 fn deserialize_pull_datas<'de, D>(deserializer: D) -> Result<DouyinPullDatas, D::Error>
 where
     D: Deserializer<'de>,
 {
-    // Deserialize as a generic map first
     let Some(map) = Option::<FxHashMap<String, serde_json::Value>>::deserialize(deserializer)?
     else {
         return Ok(DouyinPullDatas::default());
     };
-    let mut data = FxHashMap::default();
+    let mut data = FxHashMap::with_capacity_and_hasher(map.len(), Default::default());
 
-    // Try to convert each value to DouyinSdkPullDataOwned
+    // Skip malformed perspective entries rather than failing the whole room payload.
     for (key, value) in map {
-        if let Ok(entry) = serde_json::from_value::<DouyinSdkPullDataOwned>(value) {
+        if let Ok(entry) = DouyinSdkPullData::deserialize(value) {
             data.insert(key, entry);
         }
-        // If conversion fails, we just skip this entry
     }
 
     Ok(DouyinPullDatas { data })
@@ -397,67 +505,80 @@ pub(crate) struct DouyinLiveCoreSdkData<'a> {
     pub pull_data: Option<DouyinSdkPullData<'a>>,
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Default, Debug, Clone)]
 pub(crate) struct DouyinSdkPullData<'a> {
-    #[serde(borrow)]
+    #[serde(borrow, default)]
     pub options: DouyinStreamOptions<'a>,
-    #[serde(deserialize_with = "deserialize_stream_data")]
+    #[serde(default, deserialize_with = "deserialize_json_string_or_default")]
     pub stream_data: DouyinStreamDataParsed,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Deserialize, Default, Debug, Clone)]
 pub(crate) struct DouyinStreamDataParsed {
+    #[serde(default)]
     pub common: Option<DouyinStreamDataCommon>,
+    #[serde(default, deserialize_with = "deserialize_quality_map")]
     pub data: FxHashMap<String, DouyinStreamDataQuality>,
 }
 
-#[derive(Deserialize, Debug, Clone)]
+#[derive(Deserialize, Default, Debug, Clone)]
 pub(crate) struct DouyinStreamDataCommon {
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub ts: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub session_id: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub stream: String,
-    pub version: i32,
-    pub rule_ids: String,
-    pub common_trace: String,
-    pub app_id: String,
-    pub major_anchor_level: String,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub mode: String,
-    pub lines: serde_json::Value,
-    pub p2p_params: serde_json::Value,
-    pub stream_data_content_encoding: String,
-    pub common_sdk_params: serde_json::Value,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub stream_name: String,
-    pub main_push_id: i32,
-    pub backup_push_id: i32,
 }
 
-#[derive(Deserialize, Debug, Clone)]
+#[derive(Deserialize, Default, Debug, Clone)]
 pub(crate) struct DouyinStreamDataQuality {
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub main: DouyinStreamDataMain,
+    #[serde(default)]
+    pub backup: Option<DouyinStreamDataMain>,
 }
 
-#[derive(Deserialize, Debug, Clone)]
+/// Parsed from a stream line's nested `sdk_params` JSON string.
+#[derive(Deserialize, Default, Debug, Clone, PartialEq)]
+pub(crate) struct DouyinSdkParams {
+    #[serde(
+        default,
+        rename = "VCodec",
+        deserialize_with = "deserialize_null_default"
+    )]
+    pub v_codec: String,
+    /// Video bitrate in bits per second.
+    #[serde(
+        default,
+        rename = "vbitrate",
+        deserialize_with = "deserialize_non_negative_u64"
+    )]
+    pub v_bitrate: u64,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
+    pub resolution: String,
+    #[serde(default, deserialize_with = "deserialize_non_negative_f64")]
+    pub fps: f64,
+    #[serde(
+        default,
+        rename = "drType",
+        deserialize_with = "deserialize_null_default"
+    )]
+    pub dr_type: String,
+}
+
+#[derive(Deserialize, Default, Debug, Clone)]
 pub(crate) struct DouyinStreamDataMain {
     #[serde(default, deserialize_with = "deserialize_null_default")]
     pub flv: String,
     #[serde(default, deserialize_with = "deserialize_null_default")]
     pub hls: String,
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub cmaf: String,
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub dash: String,
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub lls: String,
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub tsl: String,
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub tile: String,
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub http_ts: String,
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub ll_hls: String,
-    #[serde(default, deserialize_with = "deserialize_null_default")]
-    pub sdk_params: String,
+    #[serde(default, deserialize_with = "deserialize_json_string_or_default")]
+    pub sdk_params: DouyinSdkParams,
     #[serde(
         default,
         rename = "enableEncryption",
@@ -466,97 +587,97 @@ pub(crate) struct DouyinStreamDataMain {
     pub enable_encryption: bool,
 }
 
-// Custom deserializer for stream_data
-fn deserialize_stream_data<'de, D>(deserializer: D) -> Result<DouyinStreamDataParsed, D::Error>
+fn deserialize_json_string_or_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Default + serde::de::DeserializeOwned,
+{
+    let Some(raw) = Option::<Cow<'de, str>>::deserialize(deserializer)? else {
+        return Ok(T::default());
+    };
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed == "{}" {
+        return Ok(T::default());
+    }
+    Ok(serde_json::from_str(trimmed).unwrap_or_default())
+}
+
+fn deserialize_quality_map<'de, D>(
+    deserializer: D,
+) -> Result<FxHashMap<String, DouyinStreamDataQuality>, D::Error>
 where
     D: Deserializer<'de>,
 {
-    // Deserialize as an optional string first so JSON null is handled cleanly.
-    let Some(json_str) = Option::<String>::deserialize(deserializer)? else {
-        return Ok(DouyinStreamDataParsed {
-            common: None,
-            data: FxHashMap::default(),
-        });
-    };
+    struct QualityMapVisitor;
 
-    // If the string is empty or just "{}", return empty data
-    if json_str.trim().is_empty() || json_str.trim() == "{}" {
-        return Ok(DouyinStreamDataParsed {
-            common: None,
-            data: FxHashMap::default(),
-        });
-    }
+    impl<'de> serde::de::Visitor<'de> for QualityMapVisitor {
+        type Value = FxHashMap<String, DouyinStreamDataQuality>;
 
-    // Try to parse the JSON string
-    match serde_json::from_str::<serde_json::Value>(&json_str) {
-        Ok(value) => {
-            let mut result = DouyinStreamDataParsed {
-                common: None,
-                data: FxHashMap::default(),
-            };
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("a map of quality keys to stream entries, or null")
+        }
 
-            if let serde_json::Value::Object(obj) = value {
-                // Parse common section if it exists
-                if let Some(common_value) = obj.get("common")
-                    && let Ok(common) =
-                        serde_json::from_value::<DouyinStreamDataCommon>(common_value.clone())
-                {
-                    result.common = Some(common);
-                }
-
-                // Parse data section if it exists
-                if let Some(serde_json::Value::Object(data_obj)) = obj.get("data") {
-                    for (quality_key, quality_value) in data_obj {
-                        if let Ok(quality_data) =
-                            serde_json::from_value::<DouyinStreamDataQuality>(quality_value.clone())
-                        {
-                            result.data.insert(quality_key.clone(), quality_data);
-                        }
-                    }
+        fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
+        where
+            A: serde::de::MapAccess<'de>,
+        {
+            let mut out = FxHashMap::with_capacity_and_hasher(
+                map.size_hint().unwrap_or(0),
+                Default::default(),
+            );
+            while let Some((key, value)) =
+                map.next_entry::<String, Option<DouyinStreamDataQuality>>()?
+            {
+                if let Some(quality) = value {
+                    out.insert(key, quality);
                 }
             }
-
-            Ok(result)
+            Ok(out)
         }
-        Err(_) => {
-            // If parsing fails, return empty data structure
-            Ok(DouyinStreamDataParsed {
-                common: None,
-                data: FxHashMap::default(),
-            })
+
+        fn visit_unit<E>(self) -> Result<Self::Value, E> {
+            Ok(FxHashMap::default())
+        }
+
+        fn visit_none<E>(self) -> Result<Self::Value, E> {
+            Ok(FxHashMap::default())
         }
     }
+
+    deserializer.deserialize_any(QualityMapVisitor)
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(Deserialize, Default, Debug, Clone)]
 pub(crate) struct DouyinStreamOptions<'a> {
-    #[serde(borrow)]
+    #[serde(borrow, default)]
     pub default_quality: DouyinQuality<'a>,
-    #[serde(borrow)]
+    #[serde(borrow, default, deserialize_with = "deserialize_null_default")]
     pub qualities: Vec<DouyinQuality<'a>>,
 }
 
-#[derive(Deserialize, Debug)]
-
+#[derive(Deserialize, Default, Debug, Clone)]
 pub(crate) struct DouyinQuality<'a> {
-    #[serde(borrow)]
-    pub name: &'a str,
-    #[serde(borrow)]
-    pub sdk_key: &'a str,
-    #[serde(borrow)]
-    pub v_codec: &'a str,
-    #[serde(borrow)]
-    pub resolution: &'a str,
+    #[serde(borrow, default, deserialize_with = "deserialize_cow_or_default")]
+    pub name: Cow<'a, str>,
+    #[serde(borrow, default, deserialize_with = "deserialize_cow_or_default")]
+    pub sdk_key: Cow<'a, str>,
+    #[serde(borrow, default, deserialize_with = "deserialize_cow_or_default")]
+    pub v_codec: Cow<'a, str>,
+    #[serde(borrow, default, deserialize_with = "deserialize_cow_or_default")]
+    pub resolution: Cow<'a, str>,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub level: i32,
-    pub v_bit_rate: i32,
-    #[serde(borrow)]
-    pub additional_content: &'a str,
-    pub fps: i32,
+    #[serde(default, deserialize_with = "deserialize_non_negative_u64")]
+    pub v_bit_rate: u64,
+    #[serde(borrow, default, deserialize_with = "deserialize_cow_or_default")]
+    pub additional_content: Cow<'a, str>,
+    #[serde(default, deserialize_with = "deserialize_non_negative_f64")]
+    pub fps: f64,
+    #[serde(default, deserialize_with = "deserialize_null_default")]
     pub disable: i32,
 }
 
 #[derive(Deserialize, Debug)]
-
 pub(crate) struct DouyinStreamExtra {
     pub height: i32,
     pub width: i32,
@@ -577,104 +698,33 @@ pub(crate) struct DouyinStreamExtra {
     pub bytevc1_enable: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct DouyinStreamExtras {
-    pub resolution: String,
-    pub sdk_key: String,
-}
-
-// Additional structs for parsing the stream_data JSON if needed
-#[derive(Deserialize, Debug)]
-
-pub(crate) struct DouyinStreamData<'a> {
-    #[serde(borrow)]
-    pub common: DouyinStreamCommon<'a>,
-    #[serde(borrow)]
-    pub data: FxHashMap<&'a str, DouyinStreamQualityData<'a>>,
-}
-
-#[derive(Deserialize, Debug)]
-
-pub(crate) struct DouyinStreamCommon<'a> {
-    #[serde(borrow)]
-    pub ts: &'a str,
-    #[serde(borrow)]
-    pub session_id: &'a str,
-    #[serde(borrow)]
-    pub stream: &'a str,
-    pub version: i32,
-    #[serde(borrow)]
-    pub rule_ids: &'a str,
-    #[serde(borrow)]
-    pub common_trace: &'a str,
-    #[serde(borrow)]
-    pub app_id: &'a str,
-    #[serde(borrow)]
-    pub major_anchor_level: &'a str,
-    #[serde(borrow)]
-    pub mode: &'a str,
-    pub lines: serde_json::Value,
-    pub p2p_params: serde_json::Value,
-    #[serde(borrow)]
-    pub stream_data_content_encoding: &'a str,
-    pub common_sdk_params: serde_json::Value,
-    #[serde(borrow)]
-    pub stream_name: &'a str,
-    pub main_push_id: i32,
-    pub backup_push_id: i32,
-}
-
-#[derive(Deserialize, Debug)]
-
-pub(crate) struct DouyinStreamQualityData<'a> {
-    #[serde(borrow)]
-    pub main: DouyinStreamMain<'a>,
-}
-
-#[derive(Deserialize, Debug)]
-pub(crate) struct DouyinStreamMain<'a> {
-    #[serde(borrow)]
-    pub flv: &'a str,
-    #[serde(borrow)]
-    pub hls: &'a str,
-    #[serde(borrow)]
-    pub cmaf: &'a str,
-    #[serde(borrow)]
-    pub dash: &'a str,
-    #[serde(borrow)]
-    pub lls: &'a str,
-    #[serde(borrow)]
-    pub tsl: &'a str,
-    #[serde(borrow)]
-    pub tile: &'a str,
-    #[serde(borrow)]
-    pub http_ts: &'a str,
-    #[serde(borrow)]
-    pub ll_hls: &'a str,
-    #[serde(borrow)]
-    pub sdk_params: &'a str,
-    #[serde(rename = "enableEncryption")]
-    pub enable_encryption: bool,
-}
-
-/// Normalizes codec names to standard format.
-///
-/// Converts Douyin-specific codec identifiers to standard names:
-/// - "264" → "avc"
-/// - "265" → "hevc"
-pub(crate) fn normalize_codec(codec: &str) -> String {
-    match codec {
-        "264" => "avc".to_string(),
-        "265" => "hevc".to_string(),
-        _ => codec.to_string(),
+/// Normalizes Douyin codec identifiers (case-insensitively) to canonical names:
+/// - `"264"` / `"h264"` / `"avc"` / `"avc1"` → `"avc"`
+/// - `"265"` / `"h265"` / `"hevc"` / `"hvc1"` / `"bytevc1"` → `"hevc"`
+pub(crate) fn normalize_codec(codec: &str) -> Cow<'_, str> {
+    let trimmed = codec.trim();
+    if trimmed.is_empty() {
+        return Cow::Borrowed("");
     }
-}
-
-/// Normalizes bitrate from bps to kbps.
-pub(crate) fn normalize_bitrate(bitrate: u32) -> u32 {
-    match bitrate {
-        0 => 0,
-        _ => bitrate / 1000,
+    if trimmed.eq_ignore_ascii_case("264")
+        || trimmed.eq_ignore_ascii_case("h264")
+        || trimmed.eq_ignore_ascii_case("avc")
+        || trimmed.eq_ignore_ascii_case("avc1")
+    {
+        return Cow::Borrowed("avc");
+    }
+    if trimmed.eq_ignore_ascii_case("265")
+        || trimmed.eq_ignore_ascii_case("h265")
+        || trimmed.eq_ignore_ascii_case("hevc")
+        || trimmed.eq_ignore_ascii_case("hvc1")
+        || trimmed.eq_ignore_ascii_case("bytevc1")
+    {
+        return Cow::Borrowed("hevc");
+    }
+    if trimmed.bytes().all(|b| !b.is_ascii_uppercase()) {
+        Cow::Borrowed(trimmed)
+    } else {
+        Cow::Owned(trimmed.to_ascii_lowercase())
     }
 }
 
