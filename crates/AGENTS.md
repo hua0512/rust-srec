@@ -14,6 +14,7 @@ Lower layers never depend on higher ones. Changing a lower crate affects every c
 | Processing | `pipeline-common`, `flv-fix`, `hls-fix`, `danmaku` | Generic processor pipeline and writer task; FLV and HLS repair/split operators; multi-format danmaku (XML/JSON/ASS) conversion, filtering, MsgBox and statistics ASS layout |
 | Engine | `mesio` (`mesio-engine`) | HLS, MPEG-DASH and FLV downloader |
 | Extraction | `platforms` (`platforms-parser`) | Platform stream URL extraction and danmaku (live chat) |
+| Services | `clouddrive2` | CloudDrive2 remote upload client over gRPC-Web, with file hashing and a scripted fake server; depends on no other workspace crate |
 
 Consumers: `rust-srec` uses every processing/engine/extraction crate; `mesio-cli` uses the engine and processing crates; `strev-cli` uses only `platforms-parser`; `danmaku-cli` wraps `danmaku` with a `DanmakuFactory`-compatible CLI.
 
@@ -51,6 +52,14 @@ Design decisions (ask before reversing):
   - Douyu: the App endpoint gets origin quality only with the `token` built from the account's `acf_*` cookies (`app_token()` in `douyu/app.rs`). Signed-in Web needs the session cookies on `getEncryption` too, or signing returns 403. Signed-out Web URLs carry a signed `expire=300`, so don't rewrite URL parameters. `live_signed_in_playback` (ignored; set `DOUYU_COOKIES` and `DOUYU_LIVE_URL`) checks both paths against a real account.
 
 Adding a platform touches, besides its directory: `extractor/platforms.rs`, the registry in `extractor/factory.rs` (a batch status probe, if any, attaches to the platform's entry with `; batch: PROBE`), `extractor/platform_configs.rs` if it has settings, `danmaku/registry.rs` if it has chat, `crates/platforms/README.md`, `strev-cli/src/commands.rs` (`list_platforms`), a backend migration seeding its `platform_config` row (e.g. `rust-srec/migrations/20260715000000_add_soop_platform.sql`) and `rust-srec/crates/srec-recorder/src/proxies/probe.rs`, frontend `src/lib/utils.ts`, `src/components/pipeline/constants.tsx` and `src/api/schemas/platform-configs.ts`, the docs pages under `rust-srec/docs/{en,zh}/platforms/`, and the platform lists in the root `README.md`/`README.zh-CN.md`.
+
+## clouddrive2 (`crates/clouddrive2`)
+
+- Speaks CloudDrive2's gRPC API as gRPC-Web over the caller's HTTP/1.1 `reqwest::Client`, with `prost` messages; no `tonic`. It knows nothing about rust-srec and depends on no `srec-*` crate.
+- `proto/clouddrive.proto` is a trimmed copy of the official schema (source and version in its header). Copy message blocks verbatim from the official file, then regenerate the committed `src/proto/clouddrive.rs` with the command in the root guide.
+- `grpc_web.rs`: framing, trailers and status mapping. `client.rs`: typed calls, `Timeouts`, the upload channel. `hash.rs`: MD5 with block hashes, SHA-1 and PikPakSha1 (blocking). `model.rs`: the public value types. `server_url.rs`: server URL validation.
+- `fake.rs`: the scripted fake server, public behind the `fake-server` feature for other crates' tests and always compiled for the crate's own. Extend it rather than writing another fake.
+- Never log, format or return the API token; `Client`'s `Debug` redacts it.
 
 ## Processing crates
 

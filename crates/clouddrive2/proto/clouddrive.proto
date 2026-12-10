@@ -1,0 +1,387 @@
+// Trimmed copy of the official CloudDrive2 API schema, version 1.2.0:
+// https://www.clouddrive2.com/api/clouddrive.proto
+//
+// It keeps only the RPCs the `clouddrive2` crate calls and the messages and
+// enums they need. Message blocks are copied verbatim (field names and
+// numbers unchanged), except `CloudDriveFile`, which keeps only the fields the
+// crate reads. The official file's custom `version` file option is dropped.
+// After editing this file, regenerate the Rust code with
+// `UPDATE_GENERATED_PROTOS=1 cargo nextest run --locked -p clouddrive2 --lib -E 'test(generated_protos)'`.
+syntax = "proto3";
+
+package clouddrive;
+
+import "google/protobuf/empty.proto";
+
+service CloudDriveFileSrv {
+  // public methods, no authorization is required
+  // returns if clouddrive has logged in to cloudfs server and the user name
+  rpc GetSystemInfo(google.protobuf.Empty) returns (CloudDriveSystemInfo) {}
+  // get user created API token info by token string
+  rpc GetApiTokenInfo(StringValue) returns (TokenInfo) {}
+
+  // get all subfiles by path
+  rpc GetSubFiles(ListSubFileRequest) returns (stream SubFilesReply) {}
+  // create a folder under path
+  rpc CreateFolder(CreateFolderRequest) returns (CreateFolderResult) {}
+  // get upload tasks, paged by providing page number and items per page and
+  // file name filter
+  rpc GetUploadFileList(GetUploadFileListRequest)
+      returns (GetUploadFileListResult) {}
+  // cancel selected upload tasks
+  rpc CancelUploadFiles(MultpleUploadFileKeyRequest)
+      returns (google.protobuf.Empty) {}
+
+  // --- Remote Upload Protocol (grpc-web compatible) ---
+  // Start a remote upload session (unary, returns upload_id)
+  rpc StartRemoteUpload(StartRemoteUploadRequest)
+      returns (RemoteUploadStarted) {}
+  // Control command for remote upload (unary). Returns empty on success; errors
+  // via status code.
+  rpc RemoteUploadControl(RemoteUploadControlRequest)
+      returns (google.protobuf.Empty) {}
+  // Server-side streaming channel for server requests (read/hash)
+  rpc RemoteUploadChannel(RemoteUploadChannelRequest)
+      returns (stream RemoteUploadChannelReply) {}
+  // Client sends file data for remote read (unary)
+  rpc RemoteReadData(RemoteReadDataUpload) returns (RemoteReadDataReply) {}
+  // Client reports hash calculation progress (unary)
+  rpc RemoteHashProgress(RemoteHashProgressUpload)
+      returns (RemoteHashProgressReply) {}
+}
+
+message FileOperationResult {
+  bool success = 1;
+  string errorMessage = 2;
+  repeated string resultFilePaths = 3;
+}
+message ListSubFileRequest {
+  string path = 1;
+  bool forceRefresh = 2;
+  optional bool checkExpires = 3;
+}
+message SubFilesReply { repeated CloudDriveFile subFiles = 1; }
+message CreateFolderRequest {
+  string parentPath = 1;
+  string folderName = 2;
+}
+message CreateFolderResult {
+  CloudDriveFile folderCreated = 1;
+  FileOperationResult result = 2;
+}
+message CloudDriveFile {
+  string id = 1;
+  string name = 2;
+  string fullPathName = 3;
+  int64 size = 4;
+  enum FileType {
+    Directory = 0;
+    File = 1;
+    Other = 2;
+  }
+  FileType fileType = 5;
+
+  bool isDirectory = 30;
+
+  // True when the owning cloud is read-only (GuangYaPan, etc.): all write ops
+  // (create/rename/move/copy-into/delete/upload) are unsupported. Frontends hide
+  // write actions on such items and disallow them as copy/move destinations.
+  bool readOnly = 80;
+  enum HashType {
+    Unknown = 0;
+    Md5 = 1;
+    Sha1 = 2;
+    PikPakSha1 = 3;
+  }
+}
+// Device power type — describes power and storage characteristics.
+// Set by the host app via C interface, exposed via GetSystemInfo.
+enum DevicePowerType {
+  // Desktop/server: constant power, fast storage — no restrictions (default)
+  DESKTOP = 0;
+  // TV set / set-top box: constant power, slow flash storage
+  // → local caches disabled, web UI should hide cache-heavy features
+  SLOW_STORAGE = 1;
+  // Phone / tablet: battery-powered, fast storage
+  // → web UI should offer power-saving options when on battery
+  BATTERY = 2;
+}
+message CloudDriveSystemInfo {
+  bool IsLogin = 1;
+  string UserName = 2;
+  bool SystemReady = 3;
+  optional string SystemMessage = 4;
+  optional bool hasError = 5;
+  // device power and storage profile, see DevicePowerType
+  DevicePowerType devicePowerType = 6;
+  // true when dir cache persistence and disk buffer are force-disabled
+  // (by platform config or SLOW_STORAGE device type)
+  optional bool diskCacheDisabled = 7;
+  // this server understands Backup.syncMode and the two-way sync RPCs
+  bool supportsTwoWayBackup = 8;
+  // this server has the archive folder RPCs
+  bool supportsArchiveFolders = 9;
+  // the signed-in user name in full, for callers with a valid token allowed to
+  // read the account. UserName is masked ("abcd***.com"), only a hint for the
+  // login page: anything keyed by the account must use this one.
+  optional string fullUserName = 10;
+  // this server has the path filter rules (FileBackupRule 5, 6) and
+  // BackupTestFileRules
+  bool supportsPathFilterRules = 11;
+}
+message UploadFileInfo {
+  enum Status {
+    WaitforPreprocessing = 0;
+    Preprocessing = 1;
+    Cancelled = 2;
+    Transfer = 3;
+    Pause = 4;
+    Finish = 5;
+    Skipped = 6;
+    Inqueue = 7;
+    Ignored = 8;
+    Error = 9;
+    FatalError = 10;
+  }
+  enum OperatorType {
+    Mount = 0; // Mount means the file is being uploaded by mounted file system
+               // operations
+    Copy = 1; // Copy means the file is being uploaded by a copy task
+    BackupFile = 2; // BackupFile means the file is being
+                      // uploaded by a backup task
+    RemoteUpload = 3; // RemoteUpload means the file is being uploaded by a
+                      // remote upload task
+  }
+  string key = 1;
+  string destPath = 2;
+  uint64 size = 3;
+  uint64 transferedBytes = 4;
+  string status = 5;
+  string errorMessage = 6;
+  OperatorType operatorType = 7;
+  Status statusEnum = 8;
+}
+message GetUploadFileListRequest {
+  bool getAll = 1;
+  uint32 itemsPerPage = 2;
+  uint32 pageNumber = 3;
+  string filter = 4;
+  optional UploadFileInfo.Status statusFilter = 5;
+  optional UploadFileInfo.OperatorType operatorTypeFilter = 6;
+}
+message GetUploadFileListResult {
+  uint32 totalCount = 1;
+  repeated UploadFileInfo uploadFiles = 2;
+  double globalBytesPerSecond = 3;
+  uint64 totalBytes = 4;
+  uint64 finishedBytes = 5;
+  uint32 totalCountFiltered = 6;
+}
+message MultpleUploadFileKeyRequest { repeated string keys = 1; }
+message StringValue { string value = 1; }
+
+// --- Remote Upload Protocol Messages ---
+
+message RemoteUploadChannelRequest { string device_id = 1; }
+
+// Server-side streaming channel reply (server requests to client)
+message RemoteUploadChannelReply {
+  string upload_id = 1;
+  oneof request {
+    RemoteReadDataRequest read_data = 2;
+    RemoteHashDataRequest hash_data = 3;
+    RemoteUploadStatusChanged status_changed = 4;
+  }
+}
+
+// Control channel request from client to server
+message RemoteUploadControlRequest {
+  string upload_id = 1; // Unique upload session ID
+  oneof control {
+    CancelRemoteUpload cancel = 2;
+    PauseRemoteUpload pause = 3;
+    ResumeRemoteUpload resume = 4;
+  }
+}
+
+// Start upload command
+message StartRemoteUploadRequest {
+  string file_path = 1;
+  uint64 file_size = 2;
+  map<uint32, string> known_hashes = 3;
+  // If true, client has local access to the original file and can compute
+  // required hashes locally; server may rely on client-provided hashes and
+  // request hash work over the channel instead of reading entire file
+  bool client_can_calculate_hashes = 4;
+}
+
+// Cancel upload command
+message CancelRemoteUpload {}
+
+// Upload started reply
+message RemoteUploadStarted { string upload_id = 1; }
+
+// Read data request (client sends file data to server)
+message RemoteReadDataRequest {
+  uint64 offset = 1;
+  uint64 length = 2;
+  bool lazy_read = 3;
+}
+message RemoteReadDataUpload {
+  string upload_id = 1;
+  uint64 offset = 3;
+  uint64 length = 4;
+  bool lazy_read = 5;
+  bytes data = 6;
+  bool is_last_chunk = 7;
+}
+// Read data reply (server acks file data)
+message RemoteReadDataReply {
+  bool success = 1;
+  string error_message = 2;
+  uint64 bytes_received = 3;
+  bool is_last_chunk = 4;
+}
+
+// Hash data request (server asks client to compute hash locally and report via
+// RemoteHashProgress)
+message RemoteHashDataRequest {
+  uint32 hash_type = 2;
+  // Optional: when set and > 0 for MD5, client should return per-block MD5s
+  // using this block size
+  optional uint32 block_size = 3;
+}
+
+// Remote upload status changed
+message RemoteUploadStatusChanged {
+  UploadFileInfo.Status status = 1;
+  string error_message = 2;
+}
+// Control messages
+message PauseRemoteUpload {}
+message ResumeRemoteUpload {}
+// Removed legacy RemoteHashDataUpload/Reply; clients must use
+// RemoteHashProgress for progress and final result
+
+// Client-side hash calculation progress (e.g., when computing MD5/SHA1 locally)
+message RemoteHashProgressUpload {
+  string upload_id = 1;
+  // Bytes hashed so far and total bytes to hash (usually the file size)
+  uint64 bytes_hashed = 2;
+  uint64 total_bytes = 3;
+  // Currently computing hash type (matches CloudDriveFile.HashType)
+  CloudDriveFile.HashType hash_type = 4;
+  // When present, indicates the final computed hash value for the given
+  // hash_type
+  optional string hash_value = 5;
+  // Optional per-block hashes (lower-hex) for MD5 when requested via block_size
+  repeated string block_hashes = 6;
+}
+message RemoteHashProgressReply {}
+
+// --- End Remote Upload Protocol Messages ---
+message TokenPermissions {
+  // File Operations
+  bool allow_list = 1; // GetSubFiles, FindFileByPath
+  bool allow_search = 2; // GetSearchResults
+  bool allow_list_local =
+      3; // LocalGetSubFiles, GetAvailableDriveLetters, HasDriveLetters
+  bool allow_create_folder = 4; // CreateFolder, CreateEncryptedFolder
+  bool allow_create_file = 5; // CreateFile, WriteToFile, WriteToFileStream
+  bool allow_write = 6; // File uploads and copy operations
+  bool allow_read = 7; // File downloads
+  bool allow_rename = 8; // RenameFile, RenameFiles
+  bool allow_move = 9; // MoveFile
+  bool allow_copy = 10; // CopyFile
+  bool allow_delete = 11; // DeleteFile, DeleteFiles
+  bool allow_delete_permanently =
+      12; // DeleteFilePermanently, DeleteFilesPermanently
+
+  // Encryption Operations
+  bool allow_create_encrypt = 13; // CreateEncryptedFolder
+  bool allow_unlock_encrypted = 14; // UnlockEncryptedFile
+  bool allow_lock_encrypted = 15; // LockEncryptedFile
+
+  // Cloud Operations
+  bool allow_add_offline_download = 16; // AddOfflineFiles
+  bool allow_list_offline_downloads =
+      17; // ListOfflineFilesByPath, ListAllOfflineFiles, GetOfflineQuotaInfo
+  bool allow_modify_offline_downloads =
+      18; // RemoveOfflineFiles, ClearOfflineFiles, RestartOfflineTask
+  bool allow_shared_links = 19; // AddSharedLink
+
+  // System Information
+  bool allow_view_properties = 20; // GetFileDetailProperties
+  bool allow_get_space_info = 21; // GetSpaceInfo
+  bool allow_view_runtime_info = 22; // GetRuntimeInfo, GetRunningInfo
+  bool allow_push_message = 41; // Receive push messages (file system changes,
+                                // transfer task updates, etc.)
+
+  // Membership Management
+  bool allow_get_memberships = 23; // GetCloudMemberships
+  bool allow_modify_memberships =
+      24; // Future membership modification operations
+
+  // Mount Management
+  bool allow_get_mounts = 25; // GetMountPoints, CanAddMoreMountPoints
+  bool allow_modify_mounts =
+      26; // AddMountPoint, RemoveMountPoint, Mount, Unmount, UpdateMountPoint
+
+  // Transfer Management
+  bool allow_get_transfer_tasks =
+      27; // GetAllTasksCount, GetDownloadFileCount, GetDownloadFileList,
+          // GetUploadFileCount, GetUploadFileList, GetCopyTasks, GetMergeTasks
+  bool allow_modify_transfer_tasks =
+      28; // Cancel/Pause/Resume upload/download/copy operations
+
+  // Cloud API Management
+  bool allow_get_cloud_apis =
+      29; // GetAllCloudApis, GetCloudAPIConfig, CanAddMoreCloudApis
+  bool allow_modify_cloud_apis = 30; // Add/Remove cloud APIs, SetCloudAPIConfig
+
+  // System Settings
+  bool allow_get_system_settings =
+      31; // GetSystemSettings, GetEffectiveDirCacheTimeSecs, GetDirCacheDbSize, GetVacuumProgress
+  bool allow_modify_system_settings =
+      32; // SetSystemSettings, SetDirCacheTimeSecs, ForceExpireDirCache, VacuumDirCache
+
+  // Backup Management
+  bool allow_get_backups =
+      33; // BackupGetAll, BackupGetStatus, CanAddMoreBackups
+  bool allow_modify_backups =
+      34; // BackupAdd, BackupRemove, BackupUpdate, BackupSetEnabled, etc.
+
+  // DAV Management
+  bool allow_get_dav_config = 35; // GetDavUser, GetDavServerConfig
+  bool allow_modify_dav_config =
+      36; // AddDavUser, RemoveDavUser, ModifyDavUser, SetDavServerConfig
+
+  // Token Management (Admin only)
+  bool allow_token_management =
+      37; // CreateToken, ModifyToken, RemoveToken, ListTokens
+
+  // Account Management
+  bool allow_get_account_info =
+      38; // GetAccountStatus, GetBalanceLog, GetReferralCode
+  bool allow_modify_account =
+      39; // ChangePassword, ChangeEmail, TransferBalance
+
+  // Service Control
+  bool allow_service_control = 40; // RestartService, ShutdownService
+
+  // Archive Folders
+  bool allow_get_archive_folders = 42; // GetArchiveFolders, ProbeArchive
+  bool allow_modify_archive_folders =
+      43; // OpenArchiveFolder, UpdateArchiveFolder, Load/Unload/RemoveArchiveFolder
+}
+
+message TokenInfo {
+  string token = 1;
+  string rootDir = 2;
+  TokenPermissions permissions = 3;
+  // seconds from now until expiration. If absent or 0, the token never expires.
+  optional uint64 expires_in = 4;
+  string friendly_name = 5;
+  bool enableGrpcLog = 6; // if true, log gRPC access to api_token-YYYY-MM-DD.log (default: false for admin tokens, true for user tokens)
+  bool enableStreamFileLog = 7; // if true, log stream file access to api_token-YYYY-MM-DD.log (default: false for admin tokens, true for user tokens)
+}
