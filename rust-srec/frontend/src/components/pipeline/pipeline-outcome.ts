@@ -107,6 +107,7 @@ export function isDestructiveStep(
       return isMoveOperation(config);
     case 'baidupcs':
     case 'aliyunpan':
+    case 'clouddrive2':
       return asBool(config.remove_source_after_upload) === true;
     case 'remux':
     case 'merge':
@@ -138,7 +139,7 @@ export type LocalArtifact =
 export type OutputDestination =
   | {
       kind: 'cloud';
-      service: 'rclone' | 'rship' | 'baidupcs' | 'aliyunpan';
+      service: 'rclone' | 'rship' | 'baidupcs' | 'aliyunpan' | 'clouddrive2';
       target?: string;
     }
   | { kind: 'folder'; target?: string };
@@ -364,7 +365,8 @@ export function computePipelineOutcome({
     proc === 'rclone' ||
     proc === 'rship' ||
     proc === 'baidupcs' ||
-    proc === 'aliyunpan';
+    proc === 'aliyunpan' ||
+    proc === 'clouddrive2';
 
   for (const stage of activeStages) {
     const expanded = expandStageSteps(stages[stage], presets, workflows);
@@ -557,7 +559,8 @@ export function computePipelineOutcome({
           break;
         }
         case 'baidupcs':
-        case 'aliyunpan': {
+        case 'aliyunpan':
+        case 'clouddrive2': {
           addDest({
             kind: 'cloud',
             service: processor,

@@ -298,7 +298,8 @@ async fn upload_tools_validate_requests_report_missing_binary_and_block_read_onl
     assert_eq!(aliyun_status["version"], Value::Null);
     assert!(aliyun_status["detail"].is_string(), "{aliyun_status}");
 
-    // The tool routes run a local binary, so a read-only key may not call them.
+    // The tool routes run a local binary or reach CloudDrive2, so a
+    // read-only key may not call them.
     let read_only = app
         .create_api_key(&token, "Dashboard", "read_only")
         .await
@@ -308,6 +309,8 @@ async fn upload_tools_validate_requests_report_missing_binary_and_block_read_onl
         "/api/tools/baidupcs/login",
         "/api/tools/aliyunpan/status",
         "/api/tools/aliyunpan/login/start",
+        "/api/tools/clouddrive2/status",
+        "/api/tools/clouddrive2/connect",
     ] {
         let refused = app
             .post(

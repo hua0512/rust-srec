@@ -1,24 +1,28 @@
-//! Shared batch-upload driver for netdisk CLI processors (`BaiduPcsProcessor`
-//! and `AliyunPanProcessor`).
+//! Shared batch-upload driver for netdisk upload processors: the CLI-based
+//! `BaiduPcsProcessor` and `AliyunPanProcessor`, and `CloudDrive2Processor`,
+//! which talks to CloudDrive2 through the `clouddrive2` client crate.
 //!
-//! Both tools share identical batch semantics: retry resume over already-removed
-//! sources, destination placeholder expansion, remote filename collision checks,
-//! workflow-step retry deferral, per-attempt account verification, carry-forward
-//! and in-run revalidation bound to `(account, local_file_fingerprint)`,
-//! command-line argument chunking, marker-based outcome reconciliation,
+//! Every backend shares the same batch semantics: retry resume over
+//! already-removed sources, destination placeholder expansion, remote filename
+//! collision checks, workflow-step retry deferral, per-attempt account
+//! verification, carry-forward and in-run revalidation bound to
+//! `(account, local_file_fingerprint)`, per-file outcome recording,
 //! partial-failure reporting, and fingerprint-verified source cleanup.
 //!
-//! Provider-specific concerns (locking model, automatic re-login vs drive
-//! resolution, CLI flags, fatal mid-chunk auth detection, and extra metadata
-//! fields) live behind [`NetdiskUploadBackend`].
+//! Provider-specific concerns (locking model, session checks, how the files
+//! are split into chunks and how one chunk is uploaded, fatal mid-chunk
+//! errors, and extra metadata fields) live behind [`NetdiskUploadBackend`].
+//! Backends that shell out to a CLI implement the chunk hooks with
+//! [`cli::run_cli_chunk`]; CloudDrive2 uploads each file as its own chunk
+//! over its client.
+
+mod cli;
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::sync::Arc;
 use std::time::Instant;
 
 use async_trait::async_trait;
-use tokio::process::Command;
 use tracing::{error, info};
 
 use super::traits::{
@@ -26,18 +30,58 @@ use super::traits::{
     TimeAnchor, UploadAccount,
 };
 use super::upload_fs::{
-    build_skipped_inputs, build_upload_results, chunk_by_argument_budget, computed_remote_path,
-    determine_remote_destination, ensure_unique_remote_filenames, local_file_fingerprint,
-    normalize_remote_path, verify_and_remove_source,
+    build_skipped_inputs, build_upload_results, computed_remote_path, determine_remote_destination,
+    ensure_unique_remote_filenames, local_file_fingerprint, normalize_remote_path,
+    verify_and_remove_source,
 };
-use super::upload_runner::{NetdiskCliDialect, UploadCounts, UploadTracker};
-use super::utils::CommandOutput;
+use super::upload_runner::UploadCounts;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{JobLogEntry, ProgressKind};
+
+pub(super) use cli::{NetdiskCliBackend, plan_cli_chunks, run_cli_chunk};
 
 /// Upper bound on configured retry attempts, guarding against runaway configs
 /// re-spawning large uploads dozens of times.
 pub(super) const MAX_ATTEMPTS_CAP: u32 = 10;
+
+/// One chunk of pending files handed to [`NetdiskUploadBackend::upload_chunk`].
+pub(super) struct ChunkRequest<'a, S, L> {
+    pub session: &'a mut S,
+    pub lease: &'a L,
+    /// The files to upload, in job input order.
+    pub files: &'a [String],
+    /// Normalized remote directory every file goes directly into.
+    pub remote_dir: &'a str,
+    /// The job's progress before this chunk.
+    pub counts: UploadCounts,
+    /// Local size of every pending input, captured when the job started.
+    pub file_sizes: &'a HashMap<String, u64>,
+    pub ctx: &'a ProcessorContext,
+}
+
+/// Per-file outcomes of one chunk, keyed by input path. An input of the chunk
+/// in none of the maps is unresolved: it stays pending with
+/// `unresolved_reason` as its error. When a file appears in several maps,
+/// `permanent` wins over `failed`, which wins over `skipped`, then
+/// `completed`.
+#[derive(Debug, Default)]
+pub(super) struct ChunkReport {
+    /// Uploaded files, with the remote path the backend reported; `None`
+    /// records the computed path under the remote directory.
+    pub completed: HashMap<String, Option<String>>,
+    /// Files the remote already holds, with the reason they were left alone.
+    pub skipped: HashMap<String, String>,
+    /// Files this attempt did not upload; a later attempt may.
+    pub failed: HashMap<String, String>,
+    /// Files that no attempt with this configuration can upload.
+    pub permanent: HashMap<String, String>,
+    /// Output lines kept with the job result.
+    pub logs: Vec<JobLogEntry>,
+    /// A failure no later chunk or attempt can get past, such as revoked
+    /// credentials. Every file still pending fails permanently with it.
+    pub fatal_error: Option<String>,
+    pub unresolved_reason: String,
+}
 
 /// Provider-specific hooks for [`run_netdisk_upload`].
 #[async_trait]
@@ -45,19 +89,19 @@ pub(super) trait NetdiskUploadBackend: Send {
     type AttemptLease: Send + Sync;
     type AttemptSession: Send;
 
-    fn dialect(&self) -> NetdiskCliDialect;
     fn progress_kind(&self) -> ProgressKind;
-    /// Display name used in logs and errors (`"BaiduPCS-Go"` / `"Aliyunpan"`).
+    /// Display name used in logs and errors (`"BaiduPCS-Go"`, `"Aliyunpan"`
+    /// or `"CloudDrive2"`).
     fn label(&self) -> &'static str;
     fn policy_label(&self) -> &'static str;
     fn destination_root(&self) -> Option<&str>;
     fn time_anchor(&self) -> TimeAnchor;
     fn max_retries(&self) -> u32;
     fn remove_source_after_upload(&self) -> bool;
-    fn upload_args_budget(&self) -> usize;
 
-    /// Acquire the provider's CLI lock/lease and probe the active session for
-    /// this attempt (including any pre-attempt re-login or drive resolution).
+    /// Prepare this attempt: acquire any lock or lease the provider needs
+    /// (the CLI backends' CLI lock) and probe the active session (including
+    /// any pre-attempt re-login, drive resolution, or connection check).
     async fn begin_attempt(
         &mut self,
         attempt: u32,
@@ -68,23 +112,17 @@ pub(super) trait NetdiskUploadBackend: Send {
     /// Returning `None` fails closed (nothing is carried forward or retained).
     fn session_account(&self, session: &Self::AttemptSession) -> Option<UploadAccount>;
 
-    /// Assemble the `upload` CLI invocation for one argument-budget chunk.
-    async fn build_upload_command(
-        &self,
-        session: &Self::AttemptSession,
-        chunk: &[String],
-        remote_dir: &str,
-        ctx: &ProcessorContext,
-    ) -> Result<Command>;
+    /// Split this attempt's pending files, in job input order, into the
+    /// chunks [`upload_chunk`](Self::upload_chunk) receives one at a time.
+    /// The job's cancellation is checked between chunks.
+    fn plan_chunks(&self, pending: &[String], ctx: &ProcessorContext) -> Vec<Vec<String>>;
 
-    /// Execute `command` under `lease` with live progress fed into `tracker`.
-    async fn run_command(
-        &self,
-        command: Command,
-        ctx: &ProcessorContext,
-        tracker: Arc<UploadTracker>,
-        lease: &Self::AttemptLease,
-    ) -> Result<CommandOutput>;
+    /// Upload one chunk and report each file's outcome. An `Err` ends the
+    /// whole job run with that error.
+    async fn upload_chunk(
+        &mut self,
+        request: ChunkRequest<'_, Self::AttemptSession, Self::AttemptLease>,
+    ) -> Result<ChunkReport>;
 
     /// Whether a previously confirmed `prior_remote` path still satisfies this
     /// attempt's destination (`remote_dir` / `expected_remote`).
@@ -98,12 +136,6 @@ pub(super) trait NetdiskUploadBackend: Send {
         expected_remote: &str,
     ) -> bool {
         normalize_remote_path(prior_remote) == expected_remote
-    }
-
-    /// Inspect a lossless hard-auth error captured from a chunk's live stream
-    /// to abort remaining chunks and attempts as `NonRetryablePipeline`.
-    fn detect_fatal_chunk_error(&self, _fatal_auth_error: Option<&str>) -> Option<String> {
-        None
     }
 
     /// Additional provider-specific metadata key-value pairs merged into
@@ -641,7 +673,6 @@ pub(super) async fn run_netdisk_upload(
 ) -> Result<ProcessorOutput> {
     let mut state = NetdiskBatchState::init(input, ctx, &backend).await?;
     let label = backend.label();
-    let dialect = backend.dialect();
     let configured_attempts = backend.max_retries().clamp(1, MAX_ATTEMPTS_CAP);
     let attempts_max = if ctx.has_step_retry {
         if configured_attempts > 1 {
@@ -695,7 +726,7 @@ pub(super) async fn run_netdisk_upload(
         state.attempts_used = attempt + 1;
         ctx.progress.report(state.counts().snapshot());
 
-        let (lease, session) = match backend.begin_attempt(attempt, ctx).await {
+        let (lease, mut session) = match backend.begin_attempt(attempt, ctx).await {
             Ok(pair) => pair,
             Err(err @ srec_core::CoreError::NonRetryablePipeline(_))
                 if state.has_partial_progress() =>
@@ -734,14 +765,7 @@ pub(super) async fn run_netdisk_upload(
                 .await;
         }
 
-        let chunks = chunk_by_argument_budget(&state.pending, backend.upload_args_budget());
-        if chunks.len() > 1 {
-            ctx.info(format!(
-                "Uploading {} file(s) in {} {label} invocations to stay within the command-line length limit",
-                state.pending.len(),
-                chunks.len()
-            ));
-        }
+        let chunks = backend.plan_chunks(&state.pending, ctx);
 
         let mut still_pending = Vec::new();
         let mut chunks_iter = chunks.into_iter();
@@ -758,46 +782,27 @@ pub(super) async fn run_netdisk_upload(
                 }
             }
 
-            let cmd = backend
-                .build_upload_command(&session, &chunk, &state.remote_dir, ctx)
+            let report = backend
+                .upload_chunk(ChunkRequest {
+                    session: &mut session,
+                    lease: &lease,
+                    files: &chunk,
+                    remote_dir: &state.remote_dir,
+                    counts: state.counts(),
+                    file_sizes: &state.file_sizes,
+                    ctx,
+                })
                 .await?;
-            let tracker = Arc::new(UploadTracker::new(
-                dialect,
-                ctx.progress.clone(),
-                state.counts(),
-                &chunk,
-                &state.file_sizes,
-            ));
-            let command_output = match tracker
-                .report_while(backend.run_command(cmd, ctx, tracker.clone(), &lease))
-                .await
-            {
-                Ok(output) => output,
-                Err(error) => {
-                    let message = format!("Failed to execute {label}: {error}");
-                    for path in chunk {
-                        state.last_errors.insert(path.clone(), message.clone());
-                        still_pending.push(path);
-                    }
-                    continue;
-                }
-            };
-
-            let exit_ok = command_output.status.success();
-            let exit_code = command_output.status.code().unwrap_or(-1);
-            let fatal_chunk_error =
-                backend.detect_fatal_chunk_error(tracker.fatal_auth_error().as_deref());
-            let outcomes = tracker.take_outcomes();
-            state.logs.extend(command_output.logs);
+            state.logs.extend(report.logs);
 
             let mut unresolved = Vec::new();
             for path in chunk {
-                if let Some(error) = outcomes.permanent.get(&path) {
+                if let Some(error) = report.permanent.get(&path) {
                     state.permanent.insert(path, error.clone());
-                } else if let Some(error) = outcomes.failed.get(&path) {
+                } else if let Some(error) = report.failed.get(&path) {
                     state.last_errors.insert(path.clone(), error.clone());
                     still_pending.push(path);
-                } else if let Some(reason) = outcomes.skipped.get(&path) {
+                } else if let Some(reason) = report.skipped.get(&path) {
                     let expected_fp = chunk_fingerprints.get(&path).copied();
                     if let Some(requeue) = state
                         .verify_and_record(
@@ -811,7 +816,7 @@ pub(super) async fn run_netdisk_upload(
                     {
                         still_pending.push(requeue);
                     }
-                } else if let Some(remote) = outcomes.completed.get(&path) {
+                } else if let Some(remote) = report.completed.get(&path) {
                     let remote = remote
                         .as_deref()
                         .map(normalize_remote_path)
@@ -834,7 +839,7 @@ pub(super) async fn run_netdisk_upload(
                 }
             }
 
-            if let Some(fatal_msg) = fatal_chunk_error {
+            if let Some(fatal_msg) = report.fatal_error {
                 for path in unresolved
                     .into_iter()
                     .chain(still_pending.drain(..))
@@ -846,45 +851,11 @@ pub(super) async fn run_netdisk_upload(
                 break 'attempts;
             }
 
-            if !unresolved.is_empty() {
-                // Path-echo mismatch escape hatch: when the invocation ended
-                // cleanly with no failure markers and enough unmatched success
-                // markers to cover every unresolved input, attribute them.
-                let attributable = outcomes.finished
-                    && exit_ok
-                    && !outcomes.saw_failure_table
-                    && outcomes.orphan_failures == 0
-                    && outcomes.orphan_successes == unresolved.len();
-                if attributable {
-                    ctx.warn(format!(
-                        "{label} reported {} unmatched success marker(s); treating {} remaining input(s) as uploaded",
-                        outcomes.orphan_successes,
-                        unresolved.len()
-                    ));
-                    for path in unresolved {
-                        let remote = computed_remote_path(&state.remote_dir, &path);
-                        let expected_fp = chunk_fingerprints.get(&path).copied();
-                        if let Some(requeue) = state
-                            .verify_and_record(
-                                path,
-                                VerifiedOutcome::Completed(remote),
-                                expected_fp,
-                                account.as_ref(),
-                                ctx,
-                            )
-                            .await
-                        {
-                            still_pending.push(requeue);
-                        }
-                    }
-                } else {
-                    let message =
-                        format!("no per-file outcome reported by {label} (exit code {exit_code})");
-                    for path in unresolved {
-                        state.last_errors.insert(path.clone(), message.clone());
-                        still_pending.push(path);
-                    }
-                }
+            for path in unresolved {
+                state
+                    .last_errors
+                    .insert(path.clone(), report.unresolved_reason.clone());
+                still_pending.push(path);
             }
         }
 

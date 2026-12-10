@@ -956,6 +956,27 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
+name = "clouddrive2"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "bytes",
+ "futures",
+ "hex",
+ "md-5",
+ "percent-encoding",
+ "prost",
+ "prost-build",
+ "protox",
+ "reqwest",
+ "sha1 0.11.0",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "url",
+]
+
+[[package]]
 name = "cmake"
 version = "0.1.58"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5848,6 +5869,7 @@ dependencies = [
  "axum",
  "base64 0.23.1",
  "bytes",
+ "clouddrive2",
  "dashmap",
  "dotenvy",
  "futures",
@@ -7001,6 +7023,8 @@ name = "srec-processors"
 version = "0.9.0"
 dependencies = [
  "async-trait",
+ "bytes",
+ "clouddrive2",
  "danmaku",
  "dashmap",
  "flate2",

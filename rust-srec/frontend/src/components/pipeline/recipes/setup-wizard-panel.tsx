@@ -234,6 +234,11 @@ export function SetupWizardPanel({
       description: msg`Upload finished files via aliyunpan`,
     },
     {
+      value: 'clouddrive2',
+      title: msg`CloudDrive2`,
+      description: msg`Upload finished files to a drive mounted in CloudDrive2`,
+    },
+    {
       value: 'folder',
       title: msg`Another folder`,
       description: msg`Copy or move finished files to another directory`,
@@ -245,6 +250,9 @@ export function SetupWizardPanel({
     answers.chat === 'ass' ||
     answers.chat === 'burn_in';
   const hasRemoteOrFolder = answers.storage !== 'local';
+  // An empty destination is not yet a mistake, so the hint stays muted then.
+  const destinationError =
+    plan.destinationInvalid && answers.storageDestination.trim() !== '';
   const willTurnOnDanmu =
     !danmuUnsupported &&
     plan.requiresDanmu &&
@@ -385,12 +393,21 @@ export function SetupWizardPanel({
               <Label htmlFor="wizard-destination" className="text-xs">
                 {answers.storage === 'folder' ? (
                   <Trans>Destination folder (optional)</Trans>
+                ) : answers.storage === 'clouddrive2' ? (
+                  <Trans>Destination folder</Trans>
                 ) : (
                   <Trans>Remote destination root (optional)</Trans>
                 )}
               </Label>
               <Input
                 id="wizard-destination"
+                aria-required={answers.storage === 'clouddrive2' || undefined}
+                aria-invalid={destinationError || undefined}
+                aria-describedby={
+                  plan.destinationInvalid
+                    ? 'wizard-destination-hint'
+                    : undefined
+                }
                 value={answers.storageDestination}
                 onChange={(event) =>
                   setAnswers((prev) => ({
@@ -404,10 +421,28 @@ export function SetupWizardPanel({
                     : answers.storage === 'baidupcs' ||
                         answers.storage === 'aliyunpan'
                       ? '/recordings'
-                      : 'gdrive:/recordings'
+                      : answers.storage === 'clouddrive2'
+                        ? '/115/Recordings'
+                        : 'gdrive:/recordings'
                 }
                 className="h-8 text-xs font-mono"
               />
+              {plan.destinationInvalid && (
+                <p
+                  id="wizard-destination-hint"
+                  className={cn(
+                    'text-[11px]',
+                    destinationError
+                      ? 'text-destructive'
+                      : 'text-muted-foreground',
+                  )}
+                >
+                  <Trans>
+                    Start with / and the name of a drive in CloudDrive2, such as
+                    /115/Recordings
+                  </Trans>
+                </p>
+              )}
             </div>
           )}
         </section>
@@ -544,7 +579,9 @@ export function SetupWizardPanel({
         <div className="flex flex-col gap-2 pt-1">
           <Button
             type="button"
-            disabled={plan.isEmpty && !willTurnOnDanmu}
+            disabled={
+              (plan.isEmpty && !willTurnOnDanmu) || plan.destinationInvalid
+            }
             onClick={() =>
               onApply({
                 stages: plan.stages,
@@ -558,7 +595,7 @@ export function SetupWizardPanel({
           <Button
             type="button"
             variant="outline"
-            disabled={plan.isEmpty}
+            disabled={plan.isEmpty || plan.destinationInvalid}
             onClick={() => setSaveDialogOpen(true)}
             className="w-full gap-1.5"
           >

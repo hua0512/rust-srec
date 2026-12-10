@@ -100,6 +100,7 @@ Treat access tokens, refresh tokens, cookies, and platform credentials as secret
 | `/api/direct-downloads` | One-shot FLV and HLS (M3U8) probing, downloads, file serving, and live progress WebSocket | Bearer token; API keys need `full` access |
 | `/api/tools/baidupcs` | BaiduPCS-Go account status, login and logout | Bearer token |
 | `/api/tools/aliyunpan` | Aliyunpan account status, two-step OAuth login, drive switch and logout | Bearer token |
+| `/api/tools/clouddrive2` | CloudDrive2 connection: `POST` `status` checks the saved connection, `connect` checks and saves a server URL and API token, and `disconnect` removes it. Responses never include the token. | Bearer token |
 | `/api/mcp` | MCP server (Streamable HTTP) | Bearer token; see [API Keys & MCP](./api-keys-mcp.md) |
 | `/api/downloads`, `/api/logging`, `/api/media`, `/api/stream-proxy` | Realtime or media access | Route-specific; inspect Swagger |
 
@@ -213,6 +214,8 @@ API errors use one stable envelope:
 `POST /api/auth/login` returns `429` (`TOO_MANY_REQUESTS`) with a `Retry-After` header once its per-account or per-source-address failure budget is spent; see [Login throttling](../reference/environment.md#login-throttling) for budget defaults, window configuration, and proxy attribution. Usernames longer than 128 characters — counted as characters, not bytes, so non-Latin names are not penalised — are rejected with `400` before either budget is consulted; configuration imports apply the same limit.
 
 Deleting a template that streamers still use returns `409` `TEMPLATE_IN_USE` with `details.streamer_count`; `0` means only streamers that are still being removed use it. Deleting or renaming a job preset or workflow that a stored pipeline names returns `409` `PRESET_IN_USE` with `details.references`, one entry per user with its `kind` (`global`, `platform`, `template`, `streamer` or `workflow`), `id`, `name` and whether it is `removing`.
+
+`POST /api/tools/clouddrive2/connect` saves nothing when its check fails. It returns `502` `CLOUDDRIVE2_UNREACHABLE` when CloudDrive2 does not answer at the server URL and `422` `CLOUDDRIVE2_TOKEN_REJECTED` when CloudDrive2 does not accept the API token, with the check's reason in `details.reason` when there is one. An invalid server URL, or a token that is empty or contains anything other than visible ASCII characters, returns `422` `VALIDATION_ERROR`.
 
 Clients should branch on HTTP status and `code`, not parse the human-readable `message`.
 

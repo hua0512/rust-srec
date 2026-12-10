@@ -1008,6 +1008,7 @@ pub(super) fn spawn_progress_aggregator(
                                 | ProgressKind::Rship
                                 | ProgressKind::BaiduPcs
                                 | ProgressKind::AliyunPan
+                                | ProgressKind::CloudDrive2
                         );
                         let announced_long_job = !upload
                             && long_job_tracking

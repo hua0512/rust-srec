@@ -22,6 +22,7 @@ members = [
     "crates/mesio",
     "crates/aac",
     "crates/bytes-util",
+    "crates/clouddrive2",
     "crates/expgolomb",
     "crates/av1",
     "crates/mp4",

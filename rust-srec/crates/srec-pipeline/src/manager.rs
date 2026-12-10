@@ -24,9 +24,9 @@ use super::ports::{
 };
 use super::processors::{
     AliyunPanProcessor, AssBurnInProcessor, AudioExtractProcessor, BaiduPcsProcessor,
-    CompressionProcessor, CopyMoveProcessor, DanmakuFactoryProcessor, DeleteProcessor,
-    ExecuteCommandProcessor, MergeProcessor, MetadataProcessor, Processor, ProcessorType,
-    RcloneProcessor, RemuxProcessor, RshipProcessor, ThumbnailProcessor,
+    CloudDrive2Processor, CompressionProcessor, CopyMoveProcessor, DanmakuFactoryProcessor,
+    DeleteProcessor, ExecuteCommandProcessor, MergeProcessor, MetadataProcessor, Processor,
+    ProcessorType, RcloneProcessor, RemuxProcessor, RshipProcessor, ThumbnailProcessor,
 };
 use super::progress::JobProgressSnapshot;
 use super::throttle::{DownloadLimitAdjuster, ThrottleConfig, ThrottleController, ThrottleEvent};
@@ -383,6 +383,9 @@ impl PipelineManager {
             Arc::new(rship),
             Arc::new(baidupcs),
             Arc::new(aliyunpan),
+            // CloudDrive2 runs on the LAN or the same host and always connects
+            // directly, so it takes no proxy routes.
+            Arc::new(CloudDrive2Processor::new()),
             Arc::new(ExecuteCommandProcessor::new().with_timeout(execute_timeout_secs)),
             Arc::new(ThumbnailProcessor::new()),
             Arc::new(CopyMoveProcessor::new()),

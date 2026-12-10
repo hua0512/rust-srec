@@ -403,7 +403,7 @@ fn step_destination(
                 }
             }
         }
-        "rship" | "baidupcs" | "aliyunpan" => {
+        "rship" | "baidupcs" | "aliyunpan" | "clouddrive2" => {
             config_str(config, "destination_root").map(str::to_owned)
         }
         "copy_move" => config_str(config, "destination").map(str::to_owned),
@@ -423,7 +423,9 @@ fn step_removes_local(processor: &str, config: &serde_json::Value) -> bool {
         "copy_move" | "rclone" | "rship" => {
             config_str(config, "operation").is_some_and(|op| op.eq_ignore_ascii_case("move"))
         }
-        "baidupcs" | "aliyunpan" => config_bool(config, "remove_source_after_upload") == Some(true),
+        "baidupcs" | "aliyunpan" | "clouddrive2" => {
+            config_bool(config, "remove_source_after_upload") == Some(true)
+        }
         "remux" | "merge" | "metadata" => {
             config_bool(config, "remove_input_on_success") == Some(true)
         }
@@ -787,7 +789,9 @@ impl<'a> Simulator<'a> {
                     }
                 }
             }
-            "rclone" | "rship" | "baidupcs" | "aliyunpan" if !accepted.is_empty() => {
+            "rclone" | "rship" | "baidupcs" | "aliyunpan" | "clouddrive2"
+                if !accepted.is_empty() =>
+            {
                 acc.run_count += accepted.len();
                 let dest = step_destination(proc_name, &step.config, self.ctx)
                     .unwrap_or_else(|| proc_name.to_owned());

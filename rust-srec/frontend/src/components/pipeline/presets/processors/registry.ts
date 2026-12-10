@@ -7,6 +7,7 @@ import {
   RshipConfigSchema,
   BaiduPcsConfigSchema,
   AliyunPanConfigSchema,
+  CloudDrive2ConfigSchema,
   ThumbnailConfigSchema,
   AudioExtractConfigSchema,
   CompressionConfigSchema,
@@ -36,6 +37,11 @@ const BaiduPcsConfigForm = lazy(() =>
 const AliyunPanConfigForm = lazy(() =>
   import('./aliyunpan-config-form').then((m) => ({
     default: m.AliyunPanConfigForm,
+  })),
+);
+const CloudDrive2ConfigForm = lazy(() =>
+  import('./clouddrive2-config-form').then((m) => ({
+    default: m.CloudDrive2ConfigForm,
   })),
 );
 const DanmakuFactoryConfigForm = lazy(() =>
@@ -133,6 +139,11 @@ const PROCESSOR_REGISTRY: Record<ProcessorType, ProcessorDefinition> = {
     ...PROCESSOR_META.aliyunpan,
     schema: AliyunPanConfigSchema,
     component: AliyunPanConfigForm,
+  },
+  clouddrive2: {
+    ...PROCESSOR_META.clouddrive2,
+    schema: CloudDrive2ConfigSchema,
+    component: CloudDrive2ConfigForm,
   },
   execute: {
     ...PROCESSOR_META.execute,

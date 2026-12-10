@@ -86,6 +86,7 @@ curl http://localhost:12555/api/streamers \
 | `/api/direct-downloads` | FLV 与 HLS (M3U8) 一次性探测、直接下载、文件访问与实时进度 WebSocket | Bearer 令牌；API 密钥需 `full` 权限 |
 | `/api/tools/baidupcs` | BaiduPCS-Go 账号状态、登录与退出 | Bearer 令牌 |
 | `/api/tools/aliyunpan` | Aliyunpan 账号状态、两步 OAuth 登录、网盘切换与退出 | Bearer 令牌 |
+| `/api/tools/clouddrive2` | CloudDrive2 连接：`POST` `status` 检查已保存的连接，`connect` 检查并保存服务器地址与 API 令牌，`disconnect` 删除连接。响应从不包含令牌。 | Bearer 令牌 |
 | `/api/mcp` | MCP 服务（Streamable HTTP） | Bearer 令牌；见 [API 密钥与 MCP](./api-keys-mcp.md) |
 | `/api/downloads`、`/api/logging`、`/api/media`、`/api/stream-proxy` | 实时或媒体访问 | 因路由而异；查看 Swagger |
 
@@ -171,6 +172,8 @@ API 错误使用统一结构：
 `POST /api/auth/login` 在按账号或按来源地址的失败配额用尽后会返回 `429`（`TOO_MANY_REQUESTS`）及 `Retry-After` 响应头；默认配额、窗口配置及反向代理归属说明详见[登录限流](../reference/environment.md#登录限流)。超过 128 个字符的用户名会在检查配额前直接返回 `400`（按字符而非字节计算，非拉丁文名称不会因此吃亏）；导入配置时也会应用同一限制。
 
 删除仍被主播使用的模板会返回 `409`（`TEMPLATE_IN_USE`），`details.streamer_count` 为使用它的主播数；为 `0` 时表示只有正在移除的主播仍在使用它。删除或重命名仍被已保存处理管道按名称引用的任务预设或工作流会返回 `409`（`PRESET_IN_USE`），`details.references` 中每项对应一个引用方，包含其 `kind`（`global`、`platform`、`template`、`streamer` 或 `workflow`）、`id`、`name`，以及是否正在移除（`removing`）。
+
+`POST /api/tools/clouddrive2/connect` 检查未通过时不会保存任何内容：CloudDrive2 在该服务器地址没有响应时返回 `502`（`CLOUDDRIVE2_UNREACHABLE`），CloudDrive2 不接受该 API 令牌时返回 `422`（`CLOUDDRIVE2_TOKEN_REJECTED`），有具体原因时会附在 `details.reason` 中。服务器地址无效，或令牌为空、含有可见 ASCII 字符以外的字符时，返回 `422`（`VALIDATION_ERROR`）。
 
 客户端应根据 HTTP 状态码和错误 `code` 进行逻辑判断，不要解析面向用户的 `message` 文本。
 

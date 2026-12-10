@@ -65,6 +65,7 @@ const PROCESSOR_TO_INTENT: Record<ProcessorType, IntentGroupId> = {
   rship: 'upload',
   baidupcs: 'upload',
   aliyunpan: 'upload',
+  clouddrive2: 'upload',
   copy_move: 'organise',
   compression: 'organise',
   delete: 'cleanup',
@@ -99,6 +100,7 @@ const PROCESSOR_DEFAULT_CATEGORY: Record<ProcessorType, string> = {
   rship: 'upload',
   baidupcs: 'upload',
   aliyunpan: 'upload',
+  clouddrive2: 'upload',
   execute: 'custom',
   danmaku_factory: 'danmu',
   ass_burnin: 'subtitle',
@@ -239,6 +241,7 @@ export function getPresetIoFlow(
     case 'rship':
     case 'baidupcs':
     case 'aliyunpan':
+    case 'clouddrive2':
       return {
         input: files,
         output: i18n._(msg({ message: 'cloud', context: 'io chip' })),
@@ -368,9 +371,17 @@ export function summarizePresetConfig(
     }
 
     case 'baidupcs':
-    case 'aliyunpan': {
+    case 'aliyunpan':
+    case 'clouddrive2': {
       const dest = asString(config.destination_root);
-      parts.push(dest ? truncateText(dest, 36) : i18n._(msg`default folder`));
+      // CloudDrive2 has no default folder: a step without one fails.
+      parts.push(
+        dest
+          ? truncateText(dest, 36)
+          : type === 'clouddrive2'
+            ? i18n._(msg`no destination set`)
+            : i18n._(msg`default folder`),
+      );
       parts.push(
         asBool(config.remove_source_after_upload)
           ? i18n._(msg`deletes local`)

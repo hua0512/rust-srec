@@ -165,6 +165,11 @@ const aliyunPan = {
     [...aliyunPan.all, binaryPath, configDir] as const,
 };
 
+const cloudDrive2 = {
+  all: ['clouddrive2'] as const,
+  status: () => [...cloudDrive2.all, 'status'] as const,
+};
+
 const ffmpeg = {
   all: ['ffmpeg'] as const,
   capabilities: () => [...ffmpeg.all, 'capabilities'] as const,
@@ -186,6 +191,7 @@ export const queryKeys = {
   platformDetection: (url: string) => ['platform-detection', url] as const,
   baiduPcs,
   aliyunPan,
+  cloudDrive2,
   ffmpeg,
   streamers,
   sessions,

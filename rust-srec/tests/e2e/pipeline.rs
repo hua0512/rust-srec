@@ -490,6 +490,7 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
         "rship",
         "baidupcs",
         "aliyunpan",
+        "clouddrive2",
         "thumbnail",
         "execute",
         "audio_extract",
@@ -591,6 +592,10 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
             beside_reader("aliyunpan", json!({ "remove_source_after_upload": true })),
             races_thumbnail,
         ),
+        (
+            beside_reader("clouddrive2", json!({ "remove_source_after_upload": true })),
+            races_thumbnail,
+        ),
     ];
     for (steps, error) in refused {
         let report = validate(&app, &token, definition("racing", steps)).await;
@@ -639,6 +644,10 @@ async fn validate_runs_the_creation_checks_once_the_graph_is_sound() {
         beside_reader("rship", json!({ "operation": "sync" })),
         beside_reader("baidupcs", json!({ "remove_source_after_upload": false })),
         beside_reader("aliyunpan", json!({ "remove_source_after_upload": false })),
+        beside_reader(
+            "clouddrive2",
+            json!({ "remove_source_after_upload": false }),
+        ),
         beside_reader("remux", json!({ "remove_input_on_success": false })),
         beside_reader("merge", json!({ "remove_input_on_success": false })),
         beside_reader("remux", json!({})),
@@ -1204,6 +1213,7 @@ async fn the_processor_list_declares_what_each_processor_accepts_and_the_stages_
             "ass_burnin",
             "audio_extract",
             "baidupcs",
+            "clouddrive2",
             "compression",
             "copy_move",
             "danmaku_factory",

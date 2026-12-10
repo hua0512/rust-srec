@@ -49,6 +49,7 @@ const INTERNAL_CRATE_TARGETS: &[&str] = &[
     "srec_recorder",
     "srec_api",
     "platforms_parser",
+    "clouddrive2",
 ];
 
 /// Module prefixes that moved from root `rust_srec::*` into extracted workspace crates or other
@@ -113,6 +114,7 @@ const LEGACY_MODULE_ALIASES: &[(&str, &[&str])] = &[
         ],
     ),
     ("rust_srec::aliyunpan", &["srec_processors::aliyunpan"]),
+    ("rust_srec::clouddrive2", &["srec_processors::clouddrive2"]),
     ("rust_srec::i18n", &["srec_notify::i18n"]),
     (
         "rust_srec::pipeline",

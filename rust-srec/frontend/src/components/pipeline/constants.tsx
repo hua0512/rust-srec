@@ -53,6 +53,7 @@ export const PROCESSOR_META = {
   rship: { label: msg`Upload (Rship)`, icon: Ship },
   baidupcs: { label: msg`Upload (Baidu Netdisk)`, icon: CloudUpload },
   aliyunpan: { label: msg`Upload (Aliyun Drive)`, icon: CloudUpload },
+  clouddrive2: { label: msg`Upload (CloudDrive2)`, icon: CloudUpload },
   execute: { label: msg`Run command`, icon: Terminal },
   danmaku_factory: { label: msg`Chat to subtitles`, icon: Type },
   ass_burnin: { label: msg`Burn chat in`, icon: Flame },
@@ -167,6 +168,10 @@ export const STEP_COLORS: Record<string, StepColorVariants> = {
   aliyunpan: {
     gradient: 'from-blue-600/10 to-blue-600/5 text-blue-600 border-blue-600/20',
     badge: 'bg-blue-600/10 text-blue-600 border-blue-600/20',
+  },
+  clouddrive2: {
+    gradient: 'from-lime-600/10 to-lime-600/5 text-lime-600 border-lime-600/20',
+    badge: 'bg-lime-600/10 text-lime-600 border-lime-600/20',
   },
   execute: {
     gradient: 'from-gray-500/10 to-gray-500/5 text-gray-500 border-gray-500/20',

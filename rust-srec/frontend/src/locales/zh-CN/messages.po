@@ -229,7 +229,7 @@ msgstr "{0, plural, other {已选 # 项}}"
 #: src/components/config/shared/pipeline-stage-card.tsx:275
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:322
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:379
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:498
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:533
 #: src/components/pipeline/workflows/workflow-card.tsx:69
 msgid "{0, plural, one {# step} other {# steps}}"
 msgstr "{0, plural, other {# 步}}"
@@ -604,7 +604,7 @@ msgstr "{parallel} 并发"
 msgid "{parsedBatchCount} URL(s) ready"
 msgstr "已就绪 {parsedBatchCount} 个链接"
 
-#: src/components/pipeline/preset-summary.ts:424
+#: src/components/pipeline/preset-summary.ts:435
 msgid "{pct}% screen"
 msgstr "{pct}% 屏高"
 
@@ -738,7 +738,7 @@ msgstr "{usageCount, plural, other {# 个主播}}"
 msgid "{used} of {total} used ({percent}%)"
 msgstr "已用 {used} / {total}（{percent}%）"
 
-#: src/components/pipeline/preset-summary.ts:333
+#: src/components/pipeline/preset-summary.ts:336
 msgid "{width}px wide"
 msgstr "宽 {width}px"
 
@@ -813,7 +813,7 @@ msgstr "1 个视频或 1 个弹幕文件"
 msgid "1 year"
 msgstr "1 年"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:262
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:270
 msgid "1. Video format"
 msgstr "1. 视频格式"
 
@@ -842,7 +842,7 @@ msgstr "横屏"
 msgid "180 ≈ 70% default, 204 = 80%, 255 = opaque."
 msgstr "180 ≈ 默认 70%，204 = 80%，255 = 完全不透明。"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:288
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:296
 msgid "2. Chat (Danmu)"
 msgstr "2. 弹幕处理"
 
@@ -855,7 +855,7 @@ msgstr "2× 字效"
 msgid "24-hour timeline"
 msgstr "24 小时时间线"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:320
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:328
 msgid "3. Extras (optional)"
 msgstr "3. 附加项（可选）"
 
@@ -873,7 +873,7 @@ msgstr "30 天"
 msgid "36px outlined chat across full canvas, non-overlapping lanes, SuperChat & Guard cards kept."
 msgstr "全屏 36px 细描边防重叠弹幕，完整保留醒目留言、礼物与上舰卡片。"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:358
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:366
 msgid "4. Where to keep it"
 msgstr "4. 保存位置"
 
@@ -885,7 +885,7 @@ msgstr "404"
 msgid "4K (20000)"
 msgstr "4K (20000)"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:420
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:455
 msgid "5. Clean up local files"
 msgstr "5. 清理本地文件"
 
@@ -1324,11 +1324,11 @@ msgstr "添加项目"
 msgid "Add item..."
 msgstr "添加项目..."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:26
+#: src/components/pipeline/presets/default-presets-i18n.ts:27
 msgid "Add Metadata"
 msgstr "添加元数据"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:103
+#: src/components/pipeline/presets/default-presets-i18n.ts:105
 msgid "Add metadata tags (title, artist, date) to the video file."
 msgstr "为视频文件添加元数据标签（标题、艺术家、日期）。"
 
@@ -1507,7 +1507,7 @@ msgstr "告警"
 msgid "Alerts when disk space is running low."
 msgstr "磁盘空间不足时发出警报。"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:72
+#: src/components/pipeline/pipeline-outcome-bar.tsx:75
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:233
 msgid "Aliyun Drive"
 msgstr "阿里云盘"
@@ -1586,9 +1586,9 @@ msgstr "所有内置模块均已添加。输入模块路径可添加自定义目
 msgid "All devices · {0}"
 msgstr "全部设备 · {0}"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:467
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:490
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:493
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:468
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:491
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:494
 msgid "all files"
 msgstr "所有文件"
 
@@ -1693,11 +1693,11 @@ msgstr "始终使用 Streamlink"
 msgid "Always uses the configured Canvas Width and Height (1920×1080 by default) without probing the video."
 msgstr "始终使用配置的画布宽度与高度（默认 1920×1080），不探测视频。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:59
+#: src/components/pipeline/presets/default-presets-i18n.ts:60
 msgid "AMF H.264"
 msgstr "AMF H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:60
+#: src/components/pipeline/presets/default-presets-i18n.ts:61
 msgid "AMF HEVC"
 msgstr "AMF HEVC"
 
@@ -1737,7 +1737,7 @@ msgstr "匿名元数据 • UTF-8 格式"
 msgid "Another address…"
 msgstr "其他地址…"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:238
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:243
 msgid "Another folder"
 msgstr "另一个文件夹"
 
@@ -1745,7 +1745,7 @@ msgstr "另一个文件夹"
 msgid "Another proxy is already named “{conflictName}”."
 msgstr "已有名为“{conflictName}”的代理。"
 
-#: src/components/pipeline/preset-summary.ts:263
+#: src/components/pipeline/preset-summary.ts:266
 msgctxt "io chip"
 msgid "any"
 msgstr "任意文件"
@@ -1796,6 +1796,10 @@ msgstr "用于直播流提取的 API 协议。WUP 是 PC 客户端的标准协�
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:345
 msgid "API Request Retries"
 msgstr "API 请求重试次数"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:328
+msgid "API Token"
+msgstr "API 令牌"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:178
 msgid "App CDN examples: hw, tct, hs, ws. Legacy -h5 suffixes are accepted."
@@ -1870,11 +1874,11 @@ msgstr "应用配方"
 msgid "Apply template settings."
 msgstr "应用模板设置。"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:556
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:593
 msgid "Apply to this configuration"
 msgstr "应用到当前配置"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:534
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:569
 msgid "Applying this plan will also turn on <0>Record Danmu</0> here so chat files are recorded."
 msgstr "应用此方案还会同时在此处开启 <0>录制弹幕</0>，以便录制弹幕文件。"
 
@@ -1884,7 +1888,7 @@ msgid "archive"
 msgstr "归档"
 
 #: src/components/pipeline/constants.tsx:48
-#: src/components/pipeline/presets/default-presets-i18n.ts:68
+#: src/components/pipeline/presets/default-presets-i18n.ts:69
 msgid "Archive"
 msgstr "归档"
 
@@ -1893,7 +1897,7 @@ msgstr "归档"
 msgid "Archive ({0})"
 msgstr "压缩包（{0}）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:30
+#: src/components/pipeline/presets/default-presets-i18n.ts:31
 msgid "Archive Compression"
 msgstr "归档压缩"
 
@@ -1905,7 +1909,7 @@ msgstr "归档格式"
 msgid "Archive Settings"
 msgstr "归档设置"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:142
+#: src/components/pipeline/presets/default-presets-i18n.ts:144
 msgid "Archive to Cloud"
 msgstr "云端归档"
 
@@ -1948,7 +1952,7 @@ msgstr "参数 {number}"
 msgid "Arguments"
 msgstr "参数列表"
 
-#: src/components/pipeline/presets/processor-schemas.ts:306
+#: src/components/pipeline/presets/processor-schemas.ts:335
 msgid "Arguments require program mode"
 msgstr "只有程序模式才能设置参数"
 
@@ -1970,27 +1974,27 @@ msgstr "亚洲线路暂未开放"
 msgid "Ask for confirmation before quitting when recordings are currently in progress."
 msgstr "当前有正在进行的录制时，退出前弹出确认提示。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:45
+#: src/components/pipeline/presets/default-presets-i18n.ts:46
 msgid "ASS Burn-in (AMF H.264)"
 msgstr "ASS 字幕内嵌（AMF H.264）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:41
+#: src/components/pipeline/presets/default-presets-i18n.ts:42
 msgid "ASS Burn-in (NVENC H.264)"
 msgstr "ASS 字幕内嵌（NVENC H.264）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:42
+#: src/components/pipeline/presets/default-presets-i18n.ts:43
 msgid "ASS Burn-in (QSV H.264)"
 msgstr "ASS 字幕内嵌（QSV H.264）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:43
+#: src/components/pipeline/presets/default-presets-i18n.ts:44
 msgid "ASS Burn-in (VA-API H.264)"
 msgstr "ASS 字幕内嵌（VA-API H.264）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:44
+#: src/components/pipeline/presets/default-presets-i18n.ts:45
 msgid "ASS Burn-in (VideoToolbox H.264)"
 msgstr "ASS 字幕内嵌（VideoToolbox H.264）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:40
+#: src/components/pipeline/presets/default-presets-i18n.ts:41
 msgid "ASS Subtitle Burn-in"
 msgstr "ASS 字幕内嵌"
 
@@ -1999,7 +2003,7 @@ msgstr "ASS 字幕内嵌"
 msgid "Assign template"
 msgstr "分配模板"
 
-#: src/components/pipeline/preset-summary.ts:328
+#: src/components/pipeline/preset-summary.ts:331
 msgid "at {ts}s"
 msgstr "第 {ts} 秒"
 
@@ -2054,13 +2058,13 @@ msgctxt "file kind"
 msgid "audio"
 msgstr "音频"
 
-#: src/components/pipeline/preset-summary.ts:219
+#: src/components/pipeline/preset-summary.ts:221
 msgctxt "io chip"
 msgid "audio"
 msgstr "音频"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:45
-#: src/components/pipeline/presets/default-presets-i18n.ts:67
+#: src/components/pipeline/presets/default-presets-i18n.ts:68
 #: src/lib/media-file-type.ts:41
 msgid "Audio"
 msgstr "音频"
@@ -2159,7 +2163,7 @@ msgstr "自动 · {0}×{1}"
 msgid "Auto (Best)"
 msgstr "自动（最高画质）"
 
-#: src/components/pipeline/preset-summary.ts:408
+#: src/components/pipeline/preset-summary.ts:419
 msgid "auto aspect"
 msgstr "自动匹配宽高比"
 
@@ -2338,7 +2342,7 @@ msgstr "返回工作流列表"
 msgid "Back up now"
 msgstr "立即备份"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:192
+#: src/components/pipeline/presets/default-presets-i18n.ts:194
 msgid "Back Up to Cloud & Clean Up"
 msgstr "云端备份并清理本地"
 
@@ -2378,7 +2382,7 @@ msgstr "备份盘"
 msgid "Backward Jump Threshold (ms)"
 msgstr "回跳阈值（毫秒）"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:70
+#: src/components/pipeline/pipeline-outcome-bar.tsx:73
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:228
 msgid "Baidu Netdisk"
 msgstr "百度网盘"
@@ -2486,7 +2490,7 @@ msgstr "此配置模板的基本信息。"
 msgid "Basic Information"
 msgstr "基本信息"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:165
+#: src/components/pipeline/presets/default-presets-i18n.ts:167
 msgid "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview."
 msgstr "基础后处理：将 FLV 重封装为 MP4，并生成缩略图预览。"
 
@@ -2639,7 +2643,7 @@ msgctxt "theme-tagline"
 msgid "Bold ink · Hard shadow"
 msgstr "粗描边 · 硬阴影"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:114
+#: src/components/pipeline/presets/default-presets-i18n.ts:116
 msgid "Bold outlined danmaku matching Bilibili's web player (SimHei 38px, 80% opacity, 75% screen, no overlap, deduplicate repeats)."
 msgstr "贴近 B 站网页播放器的粗体黑边弹幕（黑体 38px、80% 不透明度、75% 屏显、不重叠并合并刷屏）。"
 
@@ -2793,15 +2797,15 @@ msgstr "此内置预设正影响 {usageSummary}。复制一份即可自定义副
 msgid "Bundle stage workflows into reusable recipes you can apply to any template or streamer in one click."
 msgstr "将各阶段的工作流打包为可复用的配方，一键应用到任意模板或主播。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:117
+#: src/components/pipeline/presets/default-presets-i18n.ts:119
 msgid "Burn .ass subtitles into videos (produces *_burnin.mp4 by default). Pairs per segment and is batch-safe."
 msgstr "将 .ass 字幕内嵌到视频中（默认生成 *_burnin.mp4）。按分段配对，支持批量处理。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:194
+#: src/components/pipeline/presets/default-presets-i18n.ts:196
 msgid "Burn Chat & Back Up to Cloud"
 msgstr "压制弹幕并云端备份"
 
-#: src/components/pipeline/constants.tsx:58
+#: src/components/pipeline/constants.tsx:59
 msgid "Burn chat in"
 msgstr "弹幕压制"
 
@@ -2809,12 +2813,12 @@ msgstr "弹幕压制"
 msgid "Burn chat into video"
 msgstr "将弹幕压制进视频"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:158
-#: src/components/pipeline/presets/default-presets-i18n.ts:190
+#: src/components/pipeline/presets/default-presets-i18n.ts:160
+#: src/components/pipeline/presets/default-presets-i18n.ts:192
 msgid "Burn Chat into Video"
 msgstr "弹幕压制进视频"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:204
+#: src/components/pipeline/presets/default-presets-i18n.ts:206
 msgid "Burn chat onto each part as it finishes, then upload to cloud storage and remove local copies when the stream ends."
 msgstr "每个分段完成后将弹幕压制到视频中，直播结束后上传至云存储并清理本地副本。"
 
@@ -3061,7 +3065,7 @@ msgctxt "file kind"
 msgid "chat"
 msgstr "弹幕"
 
-#: src/components/pipeline/preset-summary.ts:193
+#: src/components/pipeline/preset-summary.ts:195
 msgctxt "io chip"
 msgid "chat"
 msgstr "弹幕"
@@ -3075,7 +3079,7 @@ msgstr "弹幕"
 msgid "Chat (.xml)"
 msgstr "弹幕（.xml）"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:298
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:306
 msgid "Chat (Danmu)"
 msgstr "弹幕处理"
 
@@ -3088,7 +3092,7 @@ msgstr "关闭后仍会录制弹幕文件，只是不再计算和保存包含观
 msgid "Chat ID"
 msgstr "聊天 ID"
 
-#: src/components/pipeline/constants.tsx:57
+#: src/components/pipeline/constants.tsx:58
 msgid "Chat to subtitles"
 msgstr "弹幕转字幕"
 
@@ -3230,7 +3234,7 @@ msgstr "选择要添加为步骤的操作预设或工作流。"
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "选择这个步骤要使用的操作预设或工作流。"
 
-#: src/components/pipeline/presets/processor-schemas.ts:299
+#: src/components/pipeline/presets/processor-schemas.ts:328
 msgid "Choose either a command or a program"
 msgstr "请选择命令或程序其中之一"
 
@@ -3313,7 +3317,7 @@ msgctxt "step intent"
 msgid "Clean up"
 msgstr "清理"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:70
+#: src/components/pipeline/presets/default-presets-i18n.ts:71
 msgid "Cleanup"
 msgstr "清理"
 
@@ -3450,7 +3454,7 @@ msgstr "最接近目标带宽"
 msgid "Closest to bitrate"
 msgstr "最接近目标码率"
 
-#: src/components/pipeline/preset-summary.ts:244
+#: src/components/pipeline/preset-summary.ts:247
 msgctxt "io chip"
 msgid "cloud"
 msgstr "云端"
@@ -3459,11 +3463,11 @@ msgstr "云端"
 msgid "Cloud (rclone)"
 msgstr "云存储（rclone）"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:76
+#: src/components/pipeline/pipeline-outcome-bar.tsx:81
 msgid "Cloud (Rclone)"
 msgstr "云端（Rclone）"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:74
+#: src/components/pipeline/pipeline-outcome-bar.tsx:79
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:223
 msgid "Cloud (Rship)"
 msgstr "云端（Rship）"
@@ -3507,6 +3511,27 @@ msgstr "云端快照"
 #: src/components/config/backup/cloud-backup-panel.tsx:649
 msgid "Cloud storage"
 msgstr "云端占用"
+
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:238
+msgid "CloudDrive2"
+msgstr "CloudDrive2"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:431
+msgid "CloudDrive2 account"
+msgstr "CloudDrive2 账号"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:206
+msgid "CloudDrive2 Connection"
+msgstr "CloudDrive2 连接"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:487
+msgid "CloudDrive2 did not report this token's permissions."
+msgstr "CloudDrive2 没有返回此令牌的权限。"
+
+#. placeholder {0}: dest.target
+#: src/components/pipeline/pipeline-outcome-bar.tsx:67
+msgid "CloudDrive2: {0}"
+msgstr "CloudDrive2：{0}"
 
 #: src/components/player/playback-details.tsx:56
 #: src/components/player/stream-info-card.tsx:33
@@ -3602,7 +3627,7 @@ msgstr "按哈希值而非文件大小和修改时间比较已有文件（--chec
 msgid "Complete login"
 msgstr "完成登录"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:171
+#: src/components/pipeline/presets/default-presets-i18n.ts:173
 msgid "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 msgstr "完整流程：重封装、生成缩略图、添加元数据并上传。"
 
@@ -3647,11 +3672,11 @@ msgstr "组件状态"
 msgid "Composes with Bandwidth Limit — useful to keep one big file from saturating the whole link while still allowing many small ones to run in parallel."
 msgstr "与带宽限制叠加生效——可避免单个大文件占满整条链路，同时仍允许多个小文件并行传输。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:166
+#: src/components/pipeline/presets/default-presets-i18n.ts:168
 msgid "Compress video for storage, upload to cloud, then delete local file to save space."
 msgstr "压缩视频用于存档，上传到云端，然后删除本地文件以节省空间。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:65
+#: src/components/pipeline/presets/default-presets-i18n.ts:66
 msgid "Compression"
 msgstr "压缩"
 
@@ -3659,11 +3684,11 @@ msgstr "压缩"
 msgid "Compression Level"
 msgstr "压缩级别"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:183
+#: src/components/pipeline/presets/default-presets-i18n.ts:185
 msgid "Concatenate all recorded parts of a stream into one MP4 once the stream ends."
 msgstr "直播结束后将整场直播的所有分段拼接为一个 MP4 文件。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:84
+#: src/components/pipeline/presets/default-presets-i18n.ts:85
 msgid "Concatenate multiple same-codec recording parts into a single video without re-encoding."
 msgstr "将同一场直播中编码相同的多个录制分段无损拼接为一个视频文件，无需重新编码。"
 
@@ -3844,6 +3869,11 @@ msgstr "确认同步口令"
 msgid "Confirmed via backstop timer."
 msgstr "等待恢复超时后确认。"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:399
+msgctxt "clouddrive2"
+msgid "Connect"
+msgstr "连接"
+
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:593
 msgid "Connect an AI assistant (MCP)"
 msgstr "连接 AI 助手（MCP）"
@@ -3863,6 +3893,7 @@ msgstr "连接已有备份"
 #: src/components/config/desktop/backend-security-card.tsx:527
 #: src/components/connection-status-indicator.tsx:22
 #: src/components/logging/log-viewer.tsx:314
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:219
 msgid "Connected"
 msgstr "已连接"
 
@@ -3870,6 +3901,10 @@ msgstr "已连接"
 msgctxt "bigo notifications"
 msgid "Connected"
 msgstr "已连接"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:125
+msgid "Connected to CloudDrive2"
+msgstr "已连接到 CloudDrive2"
 
 #: src/components/player/playback-state.ts:16
 msgid "Connecting"
@@ -3964,31 +3999,31 @@ msgstr "转换"
 msgid "Convert chat into playable ASS subtitle files"
 msgstr "将弹幕转换为可播放的 ASS 字幕文件"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:113
+#: src/components/pipeline/presets/default-presets-i18n.ts:115
 msgid "Convert danmu XML (Bilibili-style) into .ass subtitles using DanmakuFactory. Pairs per segment and is batch-safe."
 msgstr "使用 DanmakuFactory 将弹幕 XML（Bilibili 格式）转换为 .ass 字幕。按分段配对，支持批量处理。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:182
+#: src/components/pipeline/presets/default-presets-i18n.ts:184
 msgid "Convert danmu XML to ASS subtitles and burn them into the paired video segment."
 msgstr "将弹幕 XML 转换为 ASS 字幕并压制到对应的视频分段中。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:202
+#: src/components/pipeline/presets/default-presets-i18n.ts:204
 msgid "Convert each part to MP4, then upload finished files to cloud storage and free local disk after the stream ends."
 msgstr "将每个分段转为 MP4，并在直播结束后将成品上传至云存储、释放本地磁盘空间。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:181
+#: src/components/pipeline/presets/default-presets-i18n.ts:183
 msgid "Convert each recorded file to MP4 without re-encoding and remove the original on success."
 msgstr "将每个录制文件无损转封装为 MP4，成功后删除原文件。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:180
+#: src/components/pipeline/presets/default-presets-i18n.ts:182
 msgid "Convert each recorded file to MP4 without re-encoding, keeping the original."
 msgstr "将每个录制文件无损转封装为 MP4，并保留原文件。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:199
+#: src/components/pipeline/presets/default-presets-i18n.ts:201
 msgid "Convert each recorded part to MP4 and generate a preview thumbnail."
 msgstr "将每个录制分段转为 MP4 并生成预览缩略图。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:198
+#: src/components/pipeline/presets/default-presets-i18n.ts:200
 msgid "Convert each recorded part to MP4 without re-encoding and keep the original file."
 msgstr "将每个录制分段无损转为 MP4，同时保留原始文件。"
 
@@ -4051,11 +4086,11 @@ msgctxt "cloud-backup"
 msgid "Copy"
 msgstr "复制"
 
-#: src/components/pipeline/preset-summary.ts:361
+#: src/components/pipeline/preset-summary.ts:364
 msgid "copy (keeps local)"
 msgstr "复制（保留本地）"
 
-#: src/components/pipeline/preset-summary.ts:387
+#: src/components/pipeline/preset-summary.ts:398
 msgid "copy (keeps original)"
 msgstr "复制（保留原文件）"
 
@@ -4121,7 +4156,7 @@ msgstr "复制 MCP 配置"
 msgid "Copy or move"
 msgstr "复制或移动"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:239
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:244
 msgid "Copy or move finished files to another directory"
 msgstr "将处理完成的文件复制或移动到其他目录"
 
@@ -4129,7 +4164,7 @@ msgstr "将处理完成的文件复制或移动到其他目录"
 msgid "Copy Path"
 msgstr "复制路径"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:96
+#: src/components/pipeline/presets/default-presets-i18n.ts:97
 msgid "Copy the file to another location. Keeps the original file."
 msgstr "将文件复制到其他位置，保留原始文件。"
 
@@ -4153,6 +4188,10 @@ msgstr "核心领域模型与工具"
 msgid "Corner Radius"
 msgstr "圆角风格"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:272
+msgid "Could not check the CloudDrive2 connection."
+msgstr "无法检查 CloudDrive2 连接。"
+
 #: src/components/config/engines/engines-panel.tsx:205
 msgid "Could not check whether this tool is installed."
 msgstr "无法检测该工具是否已安装。"
@@ -4160,6 +4199,10 @@ msgstr "无法检测该工具是否已安装。"
 #: src/components/proxies/proxy-test.tsx:36
 msgid "Could not connect through the proxy"
 msgstr "无法通过代理连接"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:375
+msgid "Could not connect to CloudDrive2."
+msgstr "无法连接到 CloudDrive2。"
 
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:81
 msgid "Could not connect to the server. Please check your connection."
@@ -4192,6 +4235,10 @@ msgstr "暂无法解除此配方的关联，因为其阶段工作流尚未加载
 #: src/components/config/shared/pipeline-lifecycle-canvas.tsx:608
 msgid "Could not detach this workflow because its definition has not loaded yet."
 msgstr "暂无法解除此工作流的关联，因为其定义尚未加载完成。"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:141
+msgid "Could not disconnect from CloudDrive2"
+msgstr "无法断开 CloudDrive2 连接"
 
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:269
 msgid "Could not load past streams"
@@ -4289,7 +4336,7 @@ msgstr "创建“{0}”的副本并使用新名称。"
 msgid "Create a filter to control when this streamer is recorded. You can filter by time, keywords, categories, and more."
 msgstr "创建过滤器以控制何时录制该主播。你可以按时间、关键字、分类等进行过滤。"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:342
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:350
 msgid "Create a standalone MP3 audio file alongside video"
 msgstr "在视频之外额外提取一份独立的 MP3 音频文件"
 
@@ -4297,9 +4344,13 @@ msgstr "在视频之外额外提取一份独立的 MP3 音频文件"
 msgid "Create a template to define reusable download configurations."
 msgstr "创建模板以定义可复用的录制配置。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:94
+#: src/components/pipeline/presets/default-presets-i18n.ts:95
 msgid "Create a ZIP archive of the file. Good for bundling with metadata."
 msgstr "为文件创建 ZIP 压缩包，适合与元数据一起打包。"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:356
+msgid "Create an API token in CloudDrive2's settings. It is saved on the server and never shown again."
+msgstr "请在 CloudDrive2 的设置中创建 API 令牌。令牌保存在服务器上，之后不会再显示。"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:162
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:430
@@ -4333,6 +4384,10 @@ msgstr "创建引擎"
 #: src/components/filters/FilterDialog.tsx:301
 msgid "Create filter"
 msgstr "创建过滤器"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:48
+msgid "Create folders"
+msgstr "创建文件夹"
 
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:113
 msgid "Create missing folders"
@@ -4528,7 +4583,7 @@ msgstr "当前密码"
 msgid "Current password is required"
 msgstr "必须填写当前密码"
 
-#: src/components/pipeline/preset-summary.ts:264
+#: src/components/pipeline/preset-summary.ts:267
 msgctxt "io chip"
 msgid "custom"
 msgstr "自定义"
@@ -4539,7 +4594,7 @@ msgstr "自定义"
 #: src/components/config/engines/forms/setting-fields.tsx:1222
 #: src/components/config/engines/forms/setting-fields.tsx:1244
 #: src/components/logging/module-log-levels-card.tsx:1343
-#: src/components/pipeline/presets/default-presets-i18n.ts:72
+#: src/components/pipeline/presets/default-presets-i18n.ts:73
 #: src/components/pipeline/workflows/step-library.tsx:248
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:313
 msgid "Custom"
@@ -4584,7 +4639,7 @@ msgstr "自定义 CSS"
 msgid "Custom drive ID"
 msgstr "自定义网盘 ID"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:27
+#: src/components/pipeline/presets/default-presets-i18n.ts:28
 msgid "Custom FFmpeg"
 msgstr "自定义 FFmpeg"
 
@@ -4721,24 +4776,24 @@ msgstr "已开启每日自动备份"
 msgid "Dampens speed on long sentences so viewers have time to read them."
 msgstr "平滑压制长句弹幕的飞行增速，避免字数较多的长弹幕过快飞出画面。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:74
+#: src/components/pipeline/presets/default-presets-i18n.ts:75
 #: src/lib/media-file-type.ts:51
 msgid "Danmaku"
 msgstr "弹幕"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:37
+#: src/components/pipeline/presets/default-presets-i18n.ts:38
 msgid "Danmaku (Bilibili Web Style)"
 msgstr "弹幕转 ASS（B 站网页粗体风）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:38
+#: src/components/pipeline/presets/default-presets-i18n.ts:39
 msgid "Danmaku (Half-Screen Subtitle Safe)"
 msgstr "弹幕转 ASS（半屏防遮挡）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:39
+#: src/components/pipeline/presets/default-presets-i18n.ts:40
 msgid "Danmaku (Live Stream Full Archive)"
 msgstr "弹幕转 ASS（直播全量归档）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:36
+#: src/components/pipeline/presets/default-presets-i18n.ts:37
 msgid "Danmaku to ASS Subtitles"
 msgstr "弹幕转 ASS 字幕"
 
@@ -4914,7 +4969,7 @@ msgstr "斗鱼默认画质"
 msgid "Default Engine"
 msgstr "默认引擎"
 
-#: src/components/pipeline/preset-summary.ts:373
+#: src/components/pipeline/preset-summary.ts:383
 msgid "default folder"
 msgstr "默认文件夹"
 
@@ -4953,7 +5008,7 @@ msgstr "未单独覆盖时，平台、模板和主播默认继承的全局设置
 msgid "Default topic ID"
 msgstr "默认话题 ID"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:177
+#: src/components/pipeline/presets/default-presets-i18n.ts:179
 msgid "Default workflow: Remux to MP4 (deletes original), generate native-resolution thumbnail, upload both to cloud and delete local files."
 msgstr "默认工作流：重封装为 MP4（删除原始文件），生成原始分辨率缩略图，上传两者至云端并删除本地文件。"
 
@@ -5089,12 +5144,13 @@ msgstr "删除过滤器"
 msgid "Delete Job"
 msgstr "删除处理任务"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:452
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:487
 msgid "Delete local copy after upload"
 msgstr "上传后删除本地副本"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:471
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:328
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:138
 msgid "Delete local files after upload"
 msgstr "上传后删除本地文件"
 
@@ -5102,7 +5158,7 @@ msgstr "上传后删除本地文件"
 msgid "Delete original file after successful remux"
 msgstr "成功重封装后删除原始文件"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:433
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:468
 msgid "Delete originals after converting"
 msgstr "转换成功后删除原文件"
 
@@ -5221,7 +5277,7 @@ msgstr "转换成功后删除 XML 文件"
 msgid "Delete-after-transform checks are incomplete."
 msgstr "转换后删除检查尚未完成。"
 
-#: src/components/pipeline/preset-summary.ts:259
+#: src/components/pipeline/preset-summary.ts:262
 msgctxt "io chip"
 msgid "deleted"
 msgstr "已删除"
@@ -5248,12 +5304,12 @@ msgstr "已删除；保留至使用它的录制结束"
 msgid "Deletes all existing configurations before importing. This action cannot be undone."
 msgstr "导入前删除所有现有配置。此操作无法撤销。"
 
-#: src/components/pipeline/preset-summary.ts:376
+#: src/components/pipeline/preset-summary.ts:387
 msgid "deletes local"
 msgstr "删除本地文件"
 
-#: src/components/pipeline/preset-summary.ts:308
-#: src/components/pipeline/preset-summary.ts:466
+#: src/components/pipeline/preset-summary.ts:311
+#: src/components/pipeline/preset-summary.ts:477
 msgid "deletes original"
 msgstr "删除原文件"
 
@@ -5261,15 +5317,15 @@ msgstr "删除原文件"
 msgid "Deletes original"
 msgstr "删除源文件"
 
-#: src/components/pipeline/preset-summary.ts:320
+#: src/components/pipeline/preset-summary.ts:323
 msgid "deletes parts"
 msgstr "删除分段"
 
-#: src/components/pipeline/preset-summary.ts:453
+#: src/components/pipeline/preset-summary.ts:464
 msgid "deletes source video"
 msgstr "删除源视频"
 
-#: src/components/pipeline/preset-summary.ts:436
+#: src/components/pipeline/preset-summary.ts:447
 msgid "deletes source XML"
 msgstr "删除源 XML"
 
@@ -5277,11 +5333,11 @@ msgstr "删除源 XML"
 msgid "Deletes source XML"
 msgstr "删除源 XML"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:95
+#: src/components/pipeline/presets/default-presets-i18n.ts:96
 msgid "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 msgstr "删除上一步骤产出的文件。在上传步骤之后使用是安全的。在转码/remux 之后，它删除的是转码结果而非原始文件——若要删除源文件，请改为在转码步骤上启用“成功后移除输入”。"
 
-#: src/components/pipeline/preset-summary.ts:473
+#: src/components/pipeline/preset-summary.ts:484
 msgid "deletes the previous step's output"
 msgstr "删除上一步骤产出的文件"
 
@@ -5362,6 +5418,7 @@ msgstr "桌面偏好设置仅在 Rust-Srec 桌面应用中可用。请在电脑�
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:359
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:229
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:63
 msgid "Destination"
 msgstr "上传目标"
 
@@ -5374,24 +5431,31 @@ msgid "Destination Directory"
 msgstr "目标文件夹"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:57
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:397
 msgid "Destination folder"
 msgstr "目标文件夹"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:378
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:235
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:69
 msgid "Destination Folder"
 msgstr "目标文件夹"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:387
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:395
 msgid "Destination folder (optional)"
 msgstr "目标文件夹（可选）"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:380
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:237
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:71
 msgid "Destination Folder help"
 msgstr "目标文件夹说明"
 
-#: src/components/pipeline/presets/processor-schemas.ts:248
+#: src/components/pipeline/presets/processor-schemas.ts:226
+msgid "Destination folder is required"
+msgstr "必须填写目标文件夹"
+
+#: src/components/pipeline/presets/processor-schemas.ts:277
 msgid "Destination is required"
 msgstr "必须填写目标文件夹"
 
@@ -5607,10 +5671,19 @@ msgstr "放弃更改"
 msgid "Discard unsaved changes?"
 msgstr "放弃未保存的更改？"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:241
+msgctxt "clouddrive2"
+msgid "Disconnect"
+msgstr "断开连接"
+
 #: src/components/connection-status-indicator.tsx:32
 #: src/components/logging/log-viewer.tsx:319
 msgid "Disconnected"
 msgstr "已断开"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:137
+msgid "Disconnected from CloudDrive2"
+msgstr "已断开与 CloudDrive2 的连接"
 
 #: src/components/sessions/recordings-tab.tsx:317
 #: src/components/sessions/recordings-tab.tsx:326
@@ -5878,7 +5951,7 @@ msgstr "丢帧数"
 msgid "Dry run · nothing will be changed"
 msgstr "模拟运行 · 不会改动任何内容"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:152
+#: src/components/pipeline/presets/default-presets-i18n.ts:154
 msgid "Dual Format"
 msgstr "双格式输出"
 
@@ -6429,6 +6502,10 @@ msgstr "输入要排除的关键词..."
 msgid "Enter keywords to include..."
 msgstr "输入要包含的关键词..."
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:363
+msgid "Enter the API token."
+msgstr "请输入 API 令牌。"
+
 #: src/components/credentials/profile-editor-dialog.tsx:277
 msgid "Enter the credentials of this one account. Never mix cookies from different accounts."
 msgstr "只填写这一个账号的凭据。切勿混用不同账号的 Cookie。"
@@ -6436,6 +6513,10 @@ msgstr "只填写这一个账号的凭据。切勿混用不同账号的 Cookie�
 #: src/components/credentials/profile-editor-dialog.tsx:272
 msgid "Enter the new credentials in full. Token and login fields left empty are cleared. Saved credentials are never shown."
 msgstr "请完整填写新的凭据。留空的令牌和登录字段会被清除。已保存的凭据不会显示。"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:322
+msgid "Enter the server URL."
+msgstr "请输入服务器地址。"
 
 #: src/routes/_public/login.lazy.tsx:134
 msgid "Enter your credentials to access your account"
@@ -6535,6 +6616,10 @@ msgstr "每 24 小时"
 msgid "Every check asks BIGO whether the streamer is live. A stream start is noticed up to one check interval late, so short streams can be missed."
 msgstr "每次检查都会向 BIGO 询问该主播是否在直播。开播最多会晚一个检查间隔才被发现，因此短时直播可能被漏掉。"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:264
+msgid "Every CloudDrive2 upload step uses this connection. It always connects directly, without a proxy."
+msgstr "所有 CloudDrive2 上传步骤共用这个连接，且始终直连，不经过代理。"
+
 #: src/components/config/shared/pipeline-tabs-section.tsx:539
 #: src/components/pipeline/stage-fit.ts:17
 msgid "Every part"
@@ -6590,7 +6675,7 @@ msgstr "在内置列表之外，额外从高频词图表中排除的词。每行
 msgid "Execute"
 msgstr "执行"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:28
+#: src/components/pipeline/presets/default-presets-i18n.ts:29
 msgid "Execute Command"
 msgstr "执行命令"
 
@@ -6731,19 +6816,19 @@ msgstr "提取 AAC"
 msgid "Extract audio"
 msgstr "提取音频"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:108
+#: src/components/pipeline/presets/default-presets-i18n.ts:110
 msgid "Extract audio to high-quality MP3 (320kbps) for podcast distribution."
 msgstr "提取高质量 MP3（320kbps）音频，用于播客分发。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:93
+#: src/components/pipeline/presets/default-presets-i18n.ts:94
 msgid "Extract audio track to AAC format (256kbps). High quality, widely compatible."
 msgstr "提取 AAC（256kbps）音频轨道，质量高且兼容性好。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:92
+#: src/components/pipeline/presets/default-presets-i18n.ts:93
 msgid "Extract audio track to MP3 format (192kbps). Good for podcasts and music."
 msgstr "提取 MP3（192kbps）音频轨道，适合播客与音乐。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:168
+#: src/components/pipeline/presets/default-presets-i18n.ts:170
 msgid "Extract high-quality audio for podcast distribution and upload."
 msgstr "提取高质量音频用于播客分发并上传。"
 
@@ -6751,7 +6836,7 @@ msgstr "提取高质量音频用于播客分发并上传。"
 msgid "Extract MP3"
 msgstr "提取 MP3"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:340
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:348
 msgid "Extract MP3 audio"
 msgstr "提取 MP3 音频"
 
@@ -7411,27 +7496,27 @@ msgstr "较快"
 msgid "Fast Compression"
 msgstr "快速压缩"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:169
+#: src/components/pipeline/presets/default-presets-i18n.ts:171
 msgid "Fast encoding for quick sharing on social media or messaging."
 msgstr "快速编码，便于在社交媒体或聊天中快速分享。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:128
+#: src/components/pipeline/presets/default-presets-i18n.ts:130
 msgid "Fast GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 28). Requires RTX 4000+ series."
 msgstr "使用 NVIDIA NVENC 的快速 GPU 加速 AV1 编码（CQ 28）。需要 RTX 4000+ 系列显卡。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:130
+#: src/components/pipeline/presets/default-presets-i18n.ts:132
 msgid "Fast GPU-accelerated H.264 encoding using Intel Quick Sync Video (ICQ 23)."
 msgstr "使用 Intel Quick Sync Video 的快速 GPU 加速 H.264 编码（ICQ 23）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:123
+#: src/components/pipeline/presets/default-presets-i18n.ts:125
 msgid "Fast GPU-accelerated H.264 encoding using NVIDIA NVENC (CQ 23). Great speed-to-quality ratio."
 msgstr "使用 NVIDIA NVENC 的快速 GPU 加速 H.264 编码（CQ 23）。速度与画质的良好平衡。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:125
+#: src/components/pipeline/presets/default-presets-i18n.ts:127
 msgid "Fast GPU-accelerated HEVC/H.265 encoding using NVIDIA NVENC (CQ 24). Smaller files than H.264."
 msgstr "使用 NVIDIA NVENC 的快速 GPU 加速 HEVC/H.265 编码（CQ 24）。文件比 H.264 更小。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:85
+#: src/components/pipeline/presets/default-presets-i18n.ts:86
 msgid "Fast H.264 compression (CRF 23). Good balance of speed, quality, and file size."
 msgstr "快速 H.264 压缩（CRF 23）。在速度、画质与体积之间取得良好平衡。"
 
@@ -7483,7 +7568,7 @@ msgstr "用于重封装 Streamlink 输出的 FFmpeg。请输入后端服务器�
 msgid "FFmpeg Video Filter"
 msgstr "FFmpeg 视频滤镜"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:469
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:470
 msgid "file"
 msgstr "文件"
 
@@ -7503,7 +7588,7 @@ msgstr "文件扩展名过滤"
 msgid "File kept and removed from the list"
 msgstr "文件已保留，并已从列表移除"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:71
+#: src/components/pipeline/presets/default-presets-i18n.ts:72
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:227
 msgid "File Operations"
 msgstr "文件操作"
@@ -7530,10 +7615,14 @@ msgstr "文件名模板"
 msgid "files"
 msgstr "文件"
 
-#: src/components/pipeline/preset-summary.ts:194
+#: src/components/pipeline/preset-summary.ts:196
 msgctxt "io chip"
 msgid "files"
 msgstr "文件"
+
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:150
+msgid "Files already in the destination folder are never replaced: a file with the same name and size is skipped, and one with the same name but a different size fails. Only one CloudDrive2 upload runs at a time; other CloudDrive2 jobs wait their turn."
+msgstr "目标文件夹中已有的文件永远不会被替换：同名且大小相同的文件会被跳过，同名但大小不同的文件会上传失败。同一时间只运行一个 CloudDrive2 上传任务，其他 CloudDrive2 任务会排队等待。"
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:538
 msgid "Files smaller than this stay single-threaded. Examples: <0>250M</0>, <1>1G</1>."
@@ -7730,7 +7819,7 @@ msgstr "FLV 解析器"
 msgid "FLV stream fixing pipeline"
 msgstr "FLV 流修复管道"
 
-#: src/components/pipeline/preset-summary.ts:249
+#: src/components/pipeline/preset-summary.ts:252
 msgctxt "io chip"
 msgid "folder"
 msgstr "文件夹"
@@ -7845,11 +7934,11 @@ msgstr "帧率"
 msgid "Framerate (FPS)"
 msgstr "帧率（FPS）"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:435
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:470
 msgid "Free disk space once the new file succeeds"
 msgstr "新文件生成成功后自动释放磁盘空间"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:457
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:492
 msgid "Free local disk after cloud upload finishes"
 msgstr "云端上传完成后自动释放本地磁盘"
 
@@ -7956,15 +8045,15 @@ msgstr "全天"
 msgid "Full HD Thumbnail"
 msgstr "全高清缩略图"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:174
+#: src/components/pipeline/presets/default-presets-i18n.ts:176
 msgid "Full multimedia processing: Remux video, extract audio and thumbnail in parallel, then upload all."
 msgstr "完整的多媒体处理：并行进行视频重封装、音频提取和缩略图生成，然后上传所有文件。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:147
+#: src/components/pipeline/presets/default-presets-i18n.ts:149
 msgid "Full Processing"
 msgstr "全流程处理"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:148
+#: src/components/pipeline/presets/default-presets-i18n.ts:150
 msgid "Full Processing (Single Pass)"
 msgstr "全流程处理（单次封装）"
 
@@ -7972,7 +8061,7 @@ msgstr "全流程处理（单次封装）"
 msgid "Full stream"
 msgstr "完整时长"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:116
+#: src/components/pipeline/presets/default-presets-i18n.ts:118
 msgid "Full-screen danmaku with SuperChat, gift, and membership cards rendered in the message box."
 msgstr "全屏弹幕并在左下角消息框渲染礼物、舰长与醒目留言（SC）卡片，适合直播全量归档。"
 
@@ -8005,31 +8094,31 @@ msgstr "常规"
 msgid "General Configuration"
 msgstr "常规配置"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:89
+#: src/components/pipeline/presets/default-presets-i18n.ts:90
 msgid "Generate a Full HD thumbnail (1280px width) for modern displays and video players."
 msgstr "生成全高清缩略图（宽 1280px），适用于现代显示器与播放器。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:88
+#: src/components/pipeline/presets/default-presets-i18n.ts:89
 msgid "Generate a high-resolution thumbnail (640px width) at 10 seconds."
 msgstr "在第 10 秒生成高清缩略图（宽 640px）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:90
+#: src/components/pipeline/presets/default-presets-i18n.ts:91
 msgid "Generate a maximum quality thumbnail (1920px width) preserving full 1080p detail."
 msgstr "生成最高质量缩略图（宽 1920px），保留完整 1080p 细节。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:109
+#: src/components/pipeline/presets/default-presets-i18n.ts:111
 msgid "Generate a thumbnail at 30 seconds with 480px width for previews."
 msgstr "在第 30 秒生成缩略图（宽 480px）用于预览。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:91
+#: src/components/pipeline/presets/default-presets-i18n.ts:92
 msgid "Generate a thumbnail at native stream resolution (no scaling). Best quality, largest file size."
 msgstr "以原始直播分辨率生成缩略图（不缩放）。质量最佳，但文件体积最大。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:87
+#: src/components/pipeline/presets/default-presets-i18n.ts:88
 msgid "Generate a thumbnail image from the video at 10 seconds (320px width)."
 msgstr "从视频第 10 秒生成缩略图（宽 320px）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:175
+#: src/components/pipeline/presets/default-presets-i18n.ts:177
 msgid "Generate multiple preview images at different timestamps for a gallery view."
 msgstr "在不同时间点生成多张预览图，用于图库展示。"
 
@@ -8150,11 +8239,11 @@ msgstr "GPU"
 msgid "GPU Health Probe Interval"
 msgstr "GPU 健康探测间隔"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:155
+#: src/components/pipeline/presets/default-presets-i18n.ts:157
 msgid "GPU HQ Archive"
 msgstr "GPU 高质量归档"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:154
+#: src/components/pipeline/presets/default-presets-i18n.ts:156
 msgid "GPU Standard"
 msgstr "GPU 标准"
 
@@ -8162,43 +8251,43 @@ msgstr "GPU 标准"
 msgid "GPU unavailable"
 msgstr "GPU 不可用"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:122
+#: src/components/pipeline/presets/default-presets-i18n.ts:124
 msgid "GPU-accelerated ASS subtitle burn-in using AMD AMF H.264 (QP 23)."
 msgstr "使用 AMD AMF H.264 进行 GPU 加速 ASS 字幕内嵌（QP 23）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:119
+#: src/components/pipeline/presets/default-presets-i18n.ts:121
 msgid "GPU-accelerated ASS subtitle burn-in using Intel Quick Sync Video H.264 (ICQ 23)."
 msgstr "使用 Intel Quick Sync Video H.264 进行 GPU 加速 ASS 字幕内嵌（ICQ 23）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:120
+#: src/components/pipeline/presets/default-presets-i18n.ts:122
 msgid "GPU-accelerated ASS subtitle burn-in using Linux VA-API H.264 (QP 23). Works on Intel and AMD GPUs."
 msgstr "使用 Linux VA-API H.264 进行 GPU 加速 ASS 字幕内嵌（QP 23），支持 Intel 与 AMD 显卡。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:118
+#: src/components/pipeline/presets/default-presets-i18n.ts:120
 msgid "GPU-accelerated ASS subtitle burn-in using NVIDIA NVENC H.264 (CQ 23)."
 msgstr "使用 NVIDIA NVENC H.264 进行 GPU 加速 ASS 字幕内嵌（CQ 23）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:136
+#: src/components/pipeline/presets/default-presets-i18n.ts:138
 msgid "GPU-accelerated H.264 encoding using AMD AMF (QP 23)."
 msgstr "使用 AMD AMF 的 GPU 加速 H.264 编码（QP 23）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:132
+#: src/components/pipeline/presets/default-presets-i18n.ts:134
 msgid "GPU-accelerated H.264 encoding using Linux VA-API (QP 23). Works on Intel and AMD GPUs."
 msgstr "使用 Linux VA-API 的 GPU 加速 H.264 编码（QP 23），支持 Intel 与 AMD 显卡。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:137
+#: src/components/pipeline/presets/default-presets-i18n.ts:139
 msgid "GPU-accelerated HEVC/H.265 encoding using AMD AMF (QP 24)."
 msgstr "使用 AMD AMF 的 GPU 加速 HEVC/H.265 编码（QP 24）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:133
+#: src/components/pipeline/presets/default-presets-i18n.ts:135
 msgid "GPU-accelerated HEVC/H.265 encoding using Linux VA-API (QP 24). Works on Intel and AMD GPUs."
 msgstr "使用 Linux VA-API 的 GPU 加速 HEVC/H.265 编码（QP 24），支持 Intel 与 AMD 显卡。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:179
+#: src/components/pipeline/presets/default-presets-i18n.ts:181
 msgid "GPU-accelerated high quality archive: NVENC HEVC encoding, thumbnail, and cloud upload."
 msgstr "GPU 加速高质量归档：NVENC HEVC 编码、缩略图生成和云端上传。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:178
+#: src/components/pipeline/presets/default-presets-i18n.ts:180
 msgid "GPU-accelerated post-processing: NVENC H.264 encoding and thumbnail generation."
 msgstr "GPU 加速后处理：NVENC H.264 编码和缩略图生成。"
 
@@ -8230,7 +8319,7 @@ msgstr "保护正在进行的录制不被系统休眠或误退出中断。"
 msgid "H.264"
 msgstr "H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:107
+#: src/components/pipeline/presets/default-presets-i18n.ts:109
 msgid "H.264 medium compression (CRF 23) optimized for long-term storage."
 msgstr "面向长期存储优化的 H.264 中等压缩（CRF 23）。"
 
@@ -8259,15 +8348,15 @@ msgstr "硬件设备"
 msgid "Hardware Encoders"
 msgstr "硬件编码器"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:121
+#: src/components/pipeline/presets/default-presets-i18n.ts:123
 msgid "Hardware-accelerated ASS subtitle burn-in using Apple VideoToolbox H.264 (quality 65). On Intel Macs, set a target video bitrate instead."
 msgstr "使用 Apple VideoToolbox H.264 进行硬件加速 ASS 字幕内嵌（画质 65）。在 Intel Mac 上请改为设置目标视频码率。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:134
+#: src/components/pipeline/presets/default-presets-i18n.ts:136
 msgid "Hardware-accelerated H.264 encoding using Apple VideoToolbox (quality 65). On Intel Macs, set a target video bitrate instead."
 msgstr "使用 Apple VideoToolbox 的硬件加速 H.264 编码（质量 65）。在 Intel Mac 上请改用目标视频码率。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:135
+#: src/components/pipeline/presets/default-presets-i18n.ts:137
 msgid "Hardware-accelerated HEVC/H.265 encoding using Apple VideoToolbox (quality 65). On Intel Macs, set a target video bitrate instead."
 msgstr "使用 Apple VideoToolbox 的硬件加速 HEVC/H.265 编码（质量 65）。在 Intel Mac 上请改用目标视频码率。"
 
@@ -8375,7 +8464,7 @@ msgctxt "priority"
 msgid "High"
 msgstr "高"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:143
+#: src/components/pipeline/presets/default-presets-i18n.ts:145
 msgid "High Quality Archive"
 msgstr "高质量归档"
 
@@ -8383,27 +8472,27 @@ msgstr "高质量归档"
 msgid "High Quality Compression"
 msgstr "高质量压缩"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:129
+#: src/components/pipeline/presets/default-presets-i18n.ts:131
 msgid "High quality GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 24). Best compression ratio, requires RTX 4000+."
 msgstr "使用 NVIDIA NVENC 的高质量 GPU 加速 AV1 编码（CQ 24）。最佳压缩比，需要 RTX 4000+ 系列显卡。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:124
+#: src/components/pipeline/presets/default-presets-i18n.ts:126
 msgid "High quality GPU-accelerated H.264 encoding using NVIDIA NVENC (CQ 20). Best NVENC quality."
 msgstr "使用 NVIDIA NVENC 的高质量 GPU 加速 H.264 编码（CQ 20）。最佳 NVENC 画质。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:131
+#: src/components/pipeline/presets/default-presets-i18n.ts:133
 msgid "High quality GPU-accelerated HEVC/H.265 encoding using Intel Quick Sync Video (ICQ 22)."
 msgstr "使用 Intel Quick Sync Video 的高质量 GPU 加速 HEVC/H.265 编码（ICQ 22）。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:126
+#: src/components/pipeline/presets/default-presets-i18n.ts:128
 msgid "High quality GPU-accelerated HEVC/H.265 encoding using NVIDIA NVENC (CQ 21). Best compression ratio with GPU."
 msgstr "使用 NVIDIA NVENC 的高质量 GPU 加速 HEVC/H.265 编码（CQ 21）。GPU 最佳压缩比。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:86
+#: src/components/pipeline/presets/default-presets-i18n.ts:87
 msgid "High quality H.265/HEVC compression (CRF 22). Smaller files but slower encoding."
 msgstr "高质量 H.265/HEVC 压缩（CRF 22）。文件更小，但编码更慢。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:31
+#: src/components/pipeline/presets/default-presets-i18n.ts:32
 msgid "High Quality MP3"
 msgstr "高质量 MP3"
 
@@ -8785,7 +8874,7 @@ msgctxt "license-deep-link"
 msgid "Incoming token"
 msgstr "待导入令牌"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:85
+#: src/components/pipeline/pipeline-outcome-bar.tsx:90
 msgid "Individual video parts"
 msgstr "各个原始视频分段"
 
@@ -9036,7 +9125,7 @@ msgstr "处理录制内容后，处理任务将显示在此处。"
 msgid "Join all parts into one MP4 when the stream ends"
 msgstr "直播结束后将所有分段合并为一个 MP4"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:201
+#: src/components/pipeline/presets/default-presets-i18n.ts:203
 msgid "Join all recorded parts into a single MP4 once the stream finishes."
 msgstr "直播结束后将全部录制分段合并为单个 MP4 文件。"
 
@@ -9056,7 +9145,7 @@ msgstr "所有输出的 JSON 数组"
 msgid "JSON of the session pairing (video and danmu per segment), or null"
 msgstr "会话配对的 JSON（按分段列出视频和弹幕），否则为 null"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:188
+#: src/components/pipeline/presets/default-presets-i18n.ts:190
 msgid "Just MP4"
 msgstr "仅转为 MP4"
 
@@ -9076,7 +9165,7 @@ msgstr "保留原始弹幕（.xml）"
 msgid "Keep current output folder"
 msgstr "保留当前输出文件夹"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:115
+#: src/components/pipeline/presets/default-presets-i18n.ts:117
 msgid "Keep danmaku in the top 50% of the screen and block bottom subtitles so lower-third captions stay clear."
 msgstr "将弹幕限制在画面上半屏（50%）并屏蔽底部固定弹幕，避免遮挡画面下方人像或字幕。"
 
@@ -9128,21 +9217,21 @@ msgstr "继续上传"
 msgid "Keeps decryption from stalling other downloads."
 msgstr "避免解密阻塞其他下载。"
 
-#: src/components/pipeline/preset-summary.ts:377
+#: src/components/pipeline/preset-summary.ts:388
 msgid "keeps local"
 msgstr "保留本地文件"
 
-#: src/components/pipeline/preset-summary.ts:309
-#: src/components/pipeline/preset-summary.ts:454
-#: src/components/pipeline/preset-summary.ts:467
+#: src/components/pipeline/preset-summary.ts:312
+#: src/components/pipeline/preset-summary.ts:465
+#: src/components/pipeline/preset-summary.ts:478
 msgid "keeps original"
 msgstr "保留原文件"
 
-#: src/components/pipeline/preset-summary.ts:321
+#: src/components/pipeline/preset-summary.ts:324
 msgid "keeps parts"
 msgstr "保留分段"
 
-#: src/components/pipeline/preset-summary.ts:437
+#: src/components/pipeline/preset-summary.ts:448
 msgid "keeps source XML"
 msgstr "保留源 XML"
 
@@ -9373,7 +9462,7 @@ msgstr "允许播放器代理位于私有或本地网络上的源。"
 msgid "Level"
 msgstr "级别"
 
-#: src/components/pipeline/preset-summary.ts:351
+#: src/components/pipeline/preset-summary.ts:354
 msgid "level {level}"
 msgstr "级别 {level}"
 
@@ -9466,6 +9555,10 @@ msgstr "已关联配方“{0}”"
 #: src/components/pipeline/workflows/workflow-structure-panel.tsx:176
 msgid "List"
 msgstr "列表"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:47
+msgid "List files"
+msgstr "列出文件"
 
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1133
 msgctxt "kpi-unit"
@@ -9625,11 +9718,11 @@ msgstr "正在加载工作流..."
 msgid "Loading…"
 msgstr "加载中…"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:149
+#: src/components/pipeline/presets/default-presets-i18n.ts:151
 msgid "Local Archive"
 msgstr "本地归档"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:91
+#: src/components/pipeline/pipeline-outcome-bar.tsx:96
 msgid "Local copies after upload"
 msgstr "上传后的本地副本"
 
@@ -9799,7 +9892,7 @@ msgstr "低"
 msgid "Low (80)"
 msgstr "流畅 (80)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:127
+#: src/components/pipeline/presets/default-presets-i18n.ts:129
 msgid "Low-latency GPU-accelerated H.264 encoding for real-time applications. Minimal encoding delay."
 msgstr "用于实时应用的低延迟 GPU 加速 H.264 编码。编码延迟极低。"
 
@@ -9861,6 +9954,10 @@ msgstr "管理存储路径和文件格式。"
 #: src/components/notifications/subscription-manager.tsx:323
 msgid "Manage Subscriptions"
 msgstr "管理订阅"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:50
+msgid "Manage transfer tasks"
+msgstr "管理传输任务"
 
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:179
 msgid "Manage where system notifications are sent"
@@ -9945,7 +10042,7 @@ msgstr "上限 {0} 条"
 msgid "max {0} each"
 msgstr "单份上限 {0}"
 
-#: src/components/pipeline/preset-summary.ts:431
+#: src/components/pipeline/preset-summary.ts:442
 msgid "max {density}"
 msgstr "同屏最多 {density} 条"
 
@@ -9963,11 +10060,13 @@ msgstr "每秒最大 API 请求数上限 (--tpslimit)。留空或设为 0 表示
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:437
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:294
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:116
 msgid "Max Attempts"
 msgstr "最大尝试次数"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:439
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:296
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:118
 msgid "Max Attempts help"
 msgstr "最大尝试次数说明"
 
@@ -9998,7 +10097,7 @@ msgstr "最大并发录制数"
 msgid "Max Duration"
 msgstr "最大时长"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:33
+#: src/components/pipeline/presets/default-presets-i18n.ts:34
 msgid "Max HEVC Compression"
 msgstr "最大 HEVC 压缩"
 
@@ -10065,7 +10164,7 @@ msgstr "最大尝试次数（1–10）"
 msgid "Maximum attempts for metadata and App playback requests."
 msgstr "元数据及 App 播放请求的最大尝试次数。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:170
+#: src/components/pipeline/presets/default-presets-i18n.ts:172
 msgid "Maximum compression to minimize storage usage, then delete original."
 msgstr "最大程度压缩以尽量降低存储占用，然后删除原始文件。"
 
@@ -10073,7 +10172,7 @@ msgstr "最大程度压缩以尽量降低存储占用，然后删除原始文件
 msgid "Maximum height"
 msgstr "最大高度"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:110
+#: src/components/pipeline/presets/default-presets-i18n.ts:112
 msgid "Maximum HEVC/H.265 compression (CRF 28) for minimal file size."
 msgstr "最大 HEVC/H.265 压缩（CRF 28），以获得最小文件体积。"
 
@@ -10081,7 +10180,7 @@ msgstr "最大 HEVC/H.265 压缩（CRF 28），以获得最小文件体积。"
 msgid "Maximum number of retry attempts."
 msgstr "最大重试尝试次数。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:167
+#: src/components/pipeline/presets/default-presets-i18n.ts:169
 msgid "Maximum quality compression with HEVC, then upload to cloud storage."
 msgstr "使用 HEVC 进行最高质量压缩，然后上传到云存储。"
 
@@ -10097,7 +10196,7 @@ msgstr "MCP 协议服务"
 msgid "Measured by player"
 msgstr "播放器实测"
 
-#: src/components/pipeline/preset-summary.ts:253
+#: src/components/pipeline/preset-summary.ts:256
 msgctxt "io chip"
 msgid "media"
 msgstr "媒体"
@@ -10138,12 +10237,12 @@ msgstr "合并"
 msgid "Merge Changes"
 msgstr "合并更改"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:191
+#: src/components/pipeline/presets/default-presets-i18n.ts:193
 msgid "Merge into One MP4"
 msgstr "合并为单个 MP4"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:7
-#: src/components/pipeline/presets/default-presets-i18n.ts:159
+#: src/components/pipeline/presets/default-presets-i18n.ts:161
 msgid "Merge Parts"
 msgstr "合并分段"
 
@@ -10176,7 +10275,7 @@ msgstr "消息样式"
 msgid "Messages"
 msgstr "消息数"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:73
+#: src/components/pipeline/presets/default-presets-i18n.ts:74
 msgid "Metadata"
 msgstr "元数据"
 
@@ -10358,11 +10457,11 @@ msgstr "最详细追踪"
 msgid "Move"
 msgstr "移动"
 
-#: src/components/pipeline/preset-summary.ts:359
+#: src/components/pipeline/preset-summary.ts:362
 msgid "move (deletes local)"
 msgstr "移动（删除本地）"
 
-#: src/components/pipeline/preset-summary.ts:386
+#: src/components/pipeline/preset-summary.ts:397
 msgid "move (removes original)"
 msgstr "移动（移除原文件）"
 
@@ -10386,11 +10485,11 @@ msgstr "移动文件"
 msgid "Move Files"
 msgstr "移动文件"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:451
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:486
 msgid "Move instead of copy"
 msgstr "移动而非复制"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:97
+#: src/components/pipeline/presets/default-presets-i18n.ts:98
 msgid "Move the file to another location. Removes the original file."
 msgstr "将文件移动到其他位置，并移除原始文件。"
 
@@ -10436,7 +10535,7 @@ msgstr "MP4（快速无损）"
 msgid "MP4 / fMP4 parser"
 msgstr "MP4 / fMP4 解析器"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:189
+#: src/components/pipeline/presets/default-presets-i18n.ts:191
 msgid "MP4 + Thumbnail"
 msgstr "MP4 + 缩略图"
 
@@ -10460,7 +10559,7 @@ msgstr "多线程流数帮助"
 msgid "Multi-thread upload only helps on large files; on small ones the splitting overhead outweighs the benefit."
 msgstr "多线程上传仅对大文件有效；对小文件而言，分块开销会超过其收益。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:150
+#: src/components/pipeline/presets/default-presets-i18n.ts:152
 msgid "Multimedia Archive"
 msgstr "多媒体归档"
 
@@ -10562,7 +10661,7 @@ msgstr "名称 Z-A"
 msgid "Native"
 msgstr "原生"
 
-#: src/components/pipeline/preset-summary.ts:330
+#: src/components/pipeline/preset-summary.ts:333
 msgid "native resolution"
 msgstr "原始分辨率"
 
@@ -10632,6 +10731,11 @@ msgstr "永不"
 msgctxt "an account never used or checked"
 msgid "Never"
 msgstr "从未"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:444
+msgctxt "token expiry"
+msgid "Never"
+msgstr "永不过期"
 
 #: src/components/config/backup/cloud-backup-panel.tsx:712
 msgctxt "cloud-backup"
@@ -10725,7 +10829,7 @@ msgid "No accounts yet"
 msgstr "还没有账号"
 
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:578
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:496
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:531
 msgid "No actions"
 msgstr "无操作"
 
@@ -10773,7 +10877,7 @@ msgstr "不处理弹幕"
 msgid "No cloud backups yet"
 msgstr "暂无云端备份"
 
-#: src/components/pipeline/preset-summary.ts:351
+#: src/components/pipeline/preset-summary.ts:354
 msgid "no compression"
 msgstr "不压缩"
 
@@ -10797,7 +10901,8 @@ msgstr "未添加自定义标签"
 msgid "No description."
 msgstr "暂无描述。"
 
-#: src/components/pipeline/preset-summary.ts:365
+#: src/components/pipeline/preset-summary.ts:368
+#: src/components/pipeline/preset-summary.ts:382
 msgid "no destination set"
 msgstr "未设置目标路径"
 
@@ -10877,7 +10982,7 @@ msgstr "未激活"
 msgid "No limit"
 msgstr "不限"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:152
+#: src/components/pipeline/pipeline-outcome-bar.tsx:157
 msgid "No local copies left"
 msgstr "本地不保留副本"
 
@@ -10941,7 +11046,7 @@ msgstr "未生成输出"
 msgid "No outputs found"
 msgstr "未找到媒体文件"
 
-#: src/components/pipeline/preset-summary.ts:429
+#: src/components/pipeline/preset-summary.ts:440
 msgid "no overlap"
 msgstr "防重叠"
 
@@ -11003,7 +11108,7 @@ msgstr "响应中未找到可播放的流"
 msgid "No playable streams found"
 msgstr "未找到可播放的流"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:123
+#: src/components/pipeline/pipeline-outcome-bar.tsx:128
 msgid "No post-processing configured yet — original recordings stay in your output folder untouched."
 msgstr "尚未配置后处理——原始录制文件会原样保留在输出文件夹中。"
 
@@ -11036,8 +11141,8 @@ msgstr "暂无代理"
 msgid "No proxy"
 msgstr "不使用代理"
 
-#: src/components/pipeline/preset-summary.ts:294
-#: src/components/pipeline/preset-summary.ts:317
+#: src/components/pipeline/preset-summary.ts:297
+#: src/components/pipeline/preset-summary.ts:320
 msgid "no re-encode"
 msgstr "不重新编码"
 
@@ -11105,7 +11210,7 @@ msgstr "未添加步骤"
 msgid "No steps defined"
 msgstr "未定义步骤"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:118
+#: src/components/pipeline/pipeline-outcome-bar.tsx:123
 msgid "No steps defined here — recordings follow the platform or global post-processing settings."
 msgstr "此处未定义步骤——录制文件将沿用平台或全局的后处理设置。"
 
@@ -11280,6 +11385,10 @@ msgstr "尚未检查"
 msgid "Not configured"
 msgstr "未配置"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:215
+msgid "Not connected"
+msgstr "未连接"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:304
 msgctxt "bigo notifications"
 msgid "Not connected"
@@ -11310,6 +11419,11 @@ msgstr "未安装"
 msgid "Not logged in"
 msgstr "未登录"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:78
+msgctxt "clouddrive2 status"
+msgid "Not ready"
+msgstr "尚未就绪"
+
 #: src/components/config/license/license-panel.tsx:740
 msgctxt "license-verification"
 msgid "Not refreshed yet"
@@ -11324,11 +11438,16 @@ msgstr "已无响应 {duration}"
 msgid "Not selected anywhere"
 msgstr "未被任何配置选用"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:79
+msgctxt "clouddrive2 status"
+msgid "Not signed in"
+msgstr "未登录"
+
 #: src/hooks/use-web-push-subscription.ts:161
 msgid "Not supported in this browser"
 msgstr "此浏览器不支持"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:292
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:300
 msgid "Not supported on this platform"
 msgstr "此平台不支持"
 
@@ -11360,7 +11479,7 @@ msgstr "原始分辨率下不使用"
 msgid "Not used while disabled"
 msgstr "已禁用，不会使用"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:485
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:486
 msgid "nothing"
 msgstr "无文件"
 
@@ -11466,31 +11585,31 @@ msgstr "保留通知事件日志的天数。设置为 0 可无限期保留事件
 msgid "Numeric Room IDs Only"
 msgstr "仅限数字房间 ID"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:51
+#: src/components/pipeline/presets/default-presets-i18n.ts:52
 msgid "NVENC AV1 Fast"
 msgstr "NVENC AV1 快速"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:52
+#: src/components/pipeline/presets/default-presets-i18n.ts:53
 msgid "NVENC AV1 High Quality"
 msgstr "NVENC AV1 高质量"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:46
+#: src/components/pipeline/presets/default-presets-i18n.ts:47
 msgid "NVENC H.264 Fast"
 msgstr "NVENC H.264 快速"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:47
+#: src/components/pipeline/presets/default-presets-i18n.ts:48
 msgid "NVENC H.264 High Quality"
 msgstr "NVENC H.264 高质量"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:50
+#: src/components/pipeline/presets/default-presets-i18n.ts:51
 msgid "NVENC H.264 Low Latency"
 msgstr "NVENC H.264 低延迟"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:48
+#: src/components/pipeline/presets/default-presets-i18n.ts:49
 msgid "NVENC HEVC Fast"
 msgstr "NVENC HEVC 快速"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:49
+#: src/components/pipeline/presets/default-presets-i18n.ts:50
 msgid "NVENC HEVC High Quality"
 msgstr "NVENC HEVC 高质量"
 
@@ -11801,12 +11920,12 @@ msgstr "原画 (10000)"
 msgid "Original / Blu-ray"
 msgstr "原画 / 蓝光"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:93
+#: src/components/pipeline/pipeline-outcome-bar.tsx:98
 msgid "Original local files after move"
 msgstr "移动后的本地原文件"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:27
-#: src/components/pipeline/pipeline-outcome-bar.tsx:83
+#: src/components/pipeline/pipeline-outcome-bar.tsx:88
 msgid "Original video"
 msgstr "原始视频"
 
@@ -11941,7 +12060,7 @@ msgstr "输出设置"
 msgid "Outputs"
 msgstr "输出"
 
-#: src/components/pipeline/preset-summary.ts:440
+#: src/components/pipeline/preset-summary.ts:451
 msgid "outputs subtitles only"
 msgstr "仅输出字幕"
 
@@ -12671,7 +12790,7 @@ msgctxt "theme-tagline"
 msgid "Plum · Blossom glow"
 msgstr "暮樱 · 梅粉流光"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:176
+#: src/components/pipeline/pipeline-outcome-bar.tsx:181
 msgid "Plus custom command output"
 msgstr "另含自定义命令的输出"
 
@@ -12680,7 +12799,7 @@ msgctxt "corner-radius"
 msgid "Plush"
 msgstr "大圆角"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:144
+#: src/components/pipeline/presets/default-presets-i18n.ts:146
 msgid "Podcast Extraction"
 msgstr "播客提取"
 
@@ -12870,7 +12989,7 @@ msgstr "录制期间阻止系统休眠"
 msgid "Preview failed"
 msgstr "预览失败"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:151
+#: src/components/pipeline/presets/default-presets-i18n.ts:153
 msgid "Preview Gallery"
 msgstr "预览图库"
 
@@ -12882,11 +13001,11 @@ msgstr "预览方向"
 msgid "Preview stream"
 msgstr "预览直播"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:329
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:337
 msgid "Preview thumbnail"
 msgstr "预览缩略图"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:32
+#: src/components/pipeline/presets/default-presets-i18n.ts:33
 msgid "Preview Thumbnail"
 msgstr "预览缩略图"
 
@@ -12908,7 +13027,7 @@ msgctxt "pagination"
 msgid "Previous"
 msgstr "上一页"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:95
+#: src/components/pipeline/pipeline-outcome-bar.tsx:100
 msgid "Previous step's outputs"
 msgstr "上一步骤产出的文件"
 
@@ -12977,11 +13096,11 @@ msgstr "探测"
 msgid "Problems"
 msgstr "问题"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:173
+#: src/components/pipeline/presets/default-presets-i18n.ts:175
 msgid "Process locally: Remux to MP4, generate thumbnail, move to archive folder."
 msgstr "本地处理：重封装为 MP4，生成缩略图，移动到归档文件夹。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:176
+#: src/components/pipeline/presets/default-presets-i18n.ts:178
 msgid "Process video and extract podcast audio in parallel, then upload both."
 msgstr "并行处理视频并提取播客音频，然后同时上传两者。"
 
@@ -13021,7 +13140,7 @@ msgstr "程序"
 msgid "Program and arguments"
 msgstr "程序和参数"
 
-#: src/components/pipeline/presets/processor-schemas.ts:283
+#: src/components/pipeline/presets/processor-schemas.ts:312
 msgid "Program is required"
 msgstr "必须填写程序"
 
@@ -13120,11 +13239,11 @@ msgstr "二维码已过期"
 msgid "QSV (Intel)"
 msgstr "QSV (Intel)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:53
+#: src/components/pipeline/presets/default-presets-i18n.ts:54
 msgid "QSV H.264 Fast"
 msgstr "QSV H.264 快速"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:54
+#: src/components/pipeline/presets/default-presets-i18n.ts:55
 msgid "QSV HEVC High Quality"
 msgstr "QSV HEVC 高质量"
 
@@ -13177,7 +13296,7 @@ msgstr "等待下载"
 msgid "Queued Refresh Threshold"
 msgstr "排队刷新阈值"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:145
+#: src/components/pipeline/presets/default-presets-i18n.ts:147
 msgid "Quick Share"
 msgstr "快速分享"
 
@@ -13245,7 +13364,7 @@ msgstr "重新检测"
 msgid "Re-detect host hardware encoders"
 msgstr "重新检测本机硬件编码器"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:203
+#: src/components/pipeline/presets/default-presets-i18n.ts:205
 msgid "Re-encode each part to compact H.265 MP4 and remove the original file to save disk space."
 msgstr "将每个分段重新编码为更小体积的 H.265 MP4，并删除原文件以节省磁盘空间。"
 
@@ -13348,6 +13467,10 @@ msgstr "当直播结束时接收通知。"
 #: src/components/notifications/subscription-manager.tsx:146
 msgid "Receive a notification when a streamer goes live."
 msgstr "当主播开播时接收通知。"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:51
+msgid "Receive push messages"
+msgstr "接收推送消息"
 
 #: src/components/pipeline/skip-reasons.ts:19
 msgid "Received no files from earlier steps."
@@ -13617,6 +13740,7 @@ msgstr "刷新重试次数"
 msgid "Refresh Retry Delay (ms)"
 msgstr "刷新重试延迟（毫秒）"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:249
 #: src/components/pipeline/presets/processors/netdisk-account-card.tsx:257
 msgid "Refresh status"
 msgstr "刷新状态"
@@ -13664,7 +13788,7 @@ msgstr "重新加载播放器"
 msgid "Remember for automatic re-login"
 msgstr "记住凭据以便自动重新登录"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:389
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:399
 msgid "Remote destination root (optional)"
 msgstr "远程目标根目录（可选）"
 
@@ -13713,7 +13837,7 @@ msgstr "移除自定义标签"
 msgid "Remove engine override"
 msgstr "移除引擎覆盖项"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:456
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:491
 msgid "Remove files from the recording folder"
 msgstr "从录制输出目录中移走文件"
 
@@ -13773,7 +13897,7 @@ msgstr "确定要从该主播移除此过滤器吗？此操作无法撤销。"
 msgid "Removed “{0}”"
 msgstr "已移除“{0}”"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:185
+#: src/components/pipeline/pipeline-outcome-bar.tsx:190
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:471
 msgid "Removed locally"
 msgstr "本地移除"
@@ -13781,6 +13905,10 @@ msgstr "本地移除"
 #: src/components/downloads/retry-download-dialog.tsx:332
 msgid "Removes all saved custom headers before retrying."
 msgstr "重试前将清除所有已保存的自定义请求头。"
+
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:140
+msgid "Removes each local file once CloudDrive2 confirms its upload. Skipped files stay on this disk. Keep this off unless CloudDrive2 is the final destination."
+msgstr "CloudDrive2 确认上传完成后删除对应的本地文件，被跳过的文件仍保留在本机。除非 CloudDrive2 是最终存放位置，否则请保持关闭。"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:473
 msgid "Removes each local file once its upload (or skip) is confirmed. The local copy is gone afterwards — keep this off unless Aliyun Drive is the final destination."
@@ -13821,12 +13949,12 @@ msgid "Removing the license will immediately disable licensed features on this s
 msgstr "移除许可证后，当前服务端上依赖许可证的功能会立即停用，直到重新激活其他许可证。"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:5
-#: src/components/pipeline/presets/default-presets-i18n.ts:64
+#: src/components/pipeline/presets/default-presets-i18n.ts:65
 msgid "Remux"
 msgstr "重封装"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:35
-#: src/components/pipeline/presets/default-presets-i18n.ts:157
+#: src/components/pipeline/presets/default-presets-i18n.ts:36
+#: src/components/pipeline/presets/default-presets-i18n.ts:159
 msgid "Remux and Clean"
 msgstr "重封装并清理"
 
@@ -13834,31 +13962,31 @@ msgstr "重封装并清理"
 msgid "Remux to MKV"
 msgstr "重封装为 MKV"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:83
+#: src/components/pipeline/presets/default-presets-i18n.ts:84
 msgid "Remux to MKV without re-encoding. Matroska supports more codecs and features."
 msgstr "无需重新编码，重封装为 MKV。Matroska 支持更多编码与特性。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:156
+#: src/components/pipeline/presets/default-presets-i18n.ts:158
 msgid "Remux to MP4"
 msgstr "转封装为 MP4"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:106
+#: src/components/pipeline/presets/default-presets-i18n.ts:108
 msgid "Remux to MP4 with faststart flag for web streaming optimization."
 msgstr "使用 faststart 标志重封装为 MP4，以优化网页播放。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:172
+#: src/components/pipeline/presets/default-presets-i18n.ts:174
 msgid "Remux to MP4 with recording title, streamer, and date, generate a thumbnail, and upload both without a separate metadata pass."
 msgstr "重封装为 MP4 时写入录制标题、主播和日期，生成缩略图并上传两者，无需单独写入元数据。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:112
+#: src/components/pipeline/presets/default-presets-i18n.ts:114
 msgid "Remux to MP4 without re-encoding and delete the original file on success. Saves disk space."
 msgstr "重封装为 MP4 且不重新编码，并在成功后删除原始文件。节省磁盘空间。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:82
+#: src/components/pipeline/presets/default-presets-i18n.ts:83
 msgid "Remux to MP4 without re-encoding. Fast and lossless - just changes the container format."
 msgstr "无需重新编码，重封装为 MP4。快速且无损——仅更改封装格式。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:29
+#: src/components/pipeline/presets/default-presets-i18n.ts:30
 msgid "Remux with Faststart"
 msgstr "重封装 (Faststart)"
 
@@ -14318,15 +14446,15 @@ msgstr "rship 默认值"
 msgid "rship Executable (Optional)"
 msgstr "rship 可执行文件（可选）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:104
+#: src/components/pipeline/presets/default-presets-i18n.ts:106
 msgid "Run a custom FFmpeg command. Edit the args to customize."
 msgstr "运行自定义 FFmpeg 命令。编辑参数以自定义。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:105
+#: src/components/pipeline/presets/default-presets-i18n.ts:107
 msgid "Run a custom shell command with placeholders (e.g. {input}, {inputs_json}, {streamer}, %Y%m%d)."
 msgstr "运行带有占位符的自定义 Shell 命令（例如 {input}, {inputs_json}, {streamer}, %Y%m%d）。"
 
-#: src/components/pipeline/constants.tsx:56
+#: src/components/pipeline/constants.tsx:57
 msgid "Run command"
 msgstr "运行命令"
 
@@ -14439,7 +14567,7 @@ msgstr "安全与重试策略"
 msgid "Same as server"
 msgstr "与服务端一致"
 
-#: src/components/pipeline/preset-summary.ts:316
+#: src/components/pipeline/preset-summary.ts:319
 msgid "same format"
 msgstr "原格式"
 
@@ -14483,7 +14611,7 @@ msgstr "保存"
 msgid "Save & Restart"
 msgstr "保存并重启"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:331
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:339
 msgid "Save a JPG thumbnail image for each part"
 msgstr "为每个分段保存一张 JPG 缩略图"
 
@@ -14504,7 +14632,7 @@ msgstr "另存为预设"
 msgid "Save as recipe"
 msgstr "另存为配方"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:566
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:603
 msgid "Save as reusable recipe"
 msgstr "另存为可复用配方"
 
@@ -14549,7 +14677,7 @@ msgstr "保存配方"
 msgid "Save settings to a JSON file"
 msgstr "将设置保存为 JSON 文件"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:193
+#: src/components/pipeline/presets/default-presets-i18n.ts:195
 msgid "Save Space (H.265)"
 msgstr "节省空间（H.265）"
 
@@ -14706,7 +14834,7 @@ msgid "Scanning replaces this account's saved login. Account selections are not 
 msgstr "扫码会替换该账号已保存的登录信息，不会更改账号选择。"
 
 #. placeholder {0}: truncateText(scanDir, 24)
-#: src/components/pipeline/preset-summary.ts:481
+#: src/components/pipeline/preset-summary.ts:492
 msgid "scans {0}"
 msgstr "扫描 {0}"
 
@@ -15160,6 +15288,8 @@ msgstr "服务端注册"
 #: src/components/config/desktop/backend-security-card.tsx:446
 #: src/components/notifications/channel-card.tsx:121
 #: src/components/notifications/forms/gotify-form.tsx:36
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:288
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:427
 msgid "Server URL"
 msgstr "服务器地址"
 
@@ -15664,15 +15794,15 @@ msgstr "即将推出"
 msgid "Sort by"
 msgstr "排序方式"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:87
+#: src/components/pipeline/pipeline-outcome-bar.tsx:92
 msgid "Source chat (.xml)"
 msgstr "原始弹幕（.xml）"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:89
+#: src/components/pipeline/pipeline-outcome-bar.tsx:94
 msgid "Source subtitles (.ass)"
 msgstr "原始字幕（.ass）"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:146
+#: src/components/pipeline/presets/default-presets-i18n.ts:148
 msgid "Space Saver"
 msgstr "空间节省"
 
@@ -15746,7 +15876,7 @@ msgstr "阶段 3 · 直播结束"
 msgid "Stage editor"
 msgstr "阶段编辑器"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:141
+#: src/components/pipeline/presets/default-presets-i18n.ts:143
 msgid "Standard"
 msgstr "标准"
 
@@ -15807,6 +15937,11 @@ msgstr "静默启动到系统托盘，不自动弹出主窗口。"
 msgid "Start Time"
 msgstr "开始时间"
 
+#: src/components/pipeline/presets/processor-schemas.ts:230
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:440
+msgid "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
+msgstr "请以 / 加 CloudDrive2 中的云盘名称开头，例如 /115/Recordings"
+
 #: src/components/sessions/overview-tab.tsx:283
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:565
 msgid "Started"
@@ -15834,6 +15969,10 @@ msgstr "BIGO 未通知的开播：{missed}"
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:368
 msgid "Starts BIGO did not notify: {missed}, the last {lastMissed}"
 msgstr "BIGO 未通知的开播：{missed}，最近一次在{lastMissed}"
+
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:87
+msgid "Starts with the name of a drive as CloudDrive2 lists it, such as /115/Recordings. That drive must already be added in CloudDrive2."
+msgstr "以 CloudDrive2 中显示的云盘名称开头，例如 /115/Recordings。该云盘必须已添加到 CloudDrive2。"
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:567
 msgid "Startup & Window"
@@ -15907,7 +16046,7 @@ msgstr "步骤标识符（唯一）"
 msgid "Step Library"
 msgstr "步骤库"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:473
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:508
 msgid "Steps are automatically placed in the right stages and ordered safely."
 msgstr "步骤会自动放进合适的阶段，并按安全顺序排列。"
 
@@ -15981,11 +16120,11 @@ msgstr "直播流"
 msgid "Stream and requests"
 msgstr "流与请求"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:153
+#: src/components/pipeline/presets/default-presets-i18n.ts:155
 msgid "Stream Archive"
 msgstr "直播归档"
 
-#: src/components/pipeline/preset-summary.ts:340
+#: src/components/pipeline/preset-summary.ts:343
 msgid "stream copy"
 msgstr "流复制"
 
@@ -16250,7 +16389,7 @@ msgctxt "file kind"
 msgid "subtitle"
 msgstr "字幕"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:75
+#: src/components/pipeline/presets/default-presets-i18n.ts:76
 msgid "Subtitle"
 msgstr "字幕"
 
@@ -16292,6 +16431,7 @@ msgstr "醒目留言"
 msgid "SuperChat, Gift & Guard Box"
 msgstr "醒目留言、礼物与上舰消息框"
 
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:73
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:82
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:206
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:243
@@ -16349,7 +16489,7 @@ msgstr "切换模式会清除之前的命令，或程序和参数。"
 msgid "Switching to local backend..."
 msgstr "正在切换到本地后端…"
 
-#: src/components/pipeline/preset-summary.ts:360
+#: src/components/pipeline/preset-summary.ts:363
 msgid "sync"
 msgstr "同步"
 
@@ -16428,7 +16568,7 @@ msgctxt "theme-tagline"
 msgid "T3 · Violet bloom"
 msgstr "紫罗兰 · 霓雾微光"
 
-#: src/components/pipeline/preset-summary.ts:254
+#: src/components/pipeline/preset-summary.ts:257
 msgctxt "io chip"
 msgid "tagged"
 msgstr "已加标签"
@@ -16588,6 +16728,10 @@ msgstr "当前录制使用的账号已无法使用。"
 msgid "The account the recording uses can no longer be used."
 msgstr "录制使用的账号已无法使用。"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:315
+msgid "The address CloudDrive2 is reached at, with its port (19798 by default)."
+msgstr "CloudDrive2 的访问地址，需包含端口（默认为 19798）。"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:281
 msgid "The BIGO account that receives live notifications. Recording never signs in to BIGO's app service with it, but uses its cookies if it is also chosen on the Network tab."
 msgstr "接收开播通知的 BIGO 账号。录制从不使用它登录 BIGO 的应用服务，但如果在“网络”选项卡中也选择了它，录制会使用它的 Cookie。"
@@ -16639,6 +16783,10 @@ msgstr "文件将在下一个安全分割点分割。"
 #: src/components/pipeline/skip-reasons.ts:18
 msgid "The file was already gone."
 msgstr "文件已经不存在了。"
+
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:79
+msgid "The folders below the drive are created during upload; the drive itself is never created."
+msgstr "云盘下的文件夹会在上传时自动创建，但不会创建云盘本身。"
 
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:477
 msgid "The full event payload as JSON."
@@ -16759,6 +16907,10 @@ msgstr "尚不知道该主播的 BIGO 账号，下次检查时会获取"
 #: src/components/player/playback-state.ts:29
 msgid "The streaming source could not be reached through the server. Retry or choose another source."
 msgstr "服务器无法连接直播源。请重试或切换直播源。"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:458
+msgid "The token may be missing permissions that uploads need. If uploads fail, allow these for the token in CloudDrive2:"
+msgstr "此令牌可能缺少上传所需的权限。如果上传失败，请在 CloudDrive2 中为该令牌开启以下权限："
 
 #: src/components/config/engines/engine-editor.tsx:277
 msgid "The underlying tool used for downloading."
@@ -17041,6 +17193,10 @@ msgstr "该主播当前正在直播，但不在你配置的录制时间表内。
 msgid "This streamer only uses disabled accounts."
 msgstr "该主播只使用已禁用的账号。"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:477
+msgid "This token is limited to the folder {rootDir}. Uploads through a token limited to a folder are untested; use a token without a root directory."
+msgstr "此令牌只能访问文件夹 {rootDir}。通过限定文件夹的令牌上传尚未经过测试，请改用未设置根目录的令牌。"
+
 #: src/components/config/engines/engines-panel.tsx:199
 msgid "This tool was not found on the server."
 msgstr "服务器上未找到该工具。"
@@ -17083,7 +17239,7 @@ msgstr "吞吐量"
 
 #: src/components/pipeline/constants.tsx:46
 #: src/components/pipeline/presets/default-presets-i18n.ts:10
-#: src/components/pipeline/presets/default-presets-i18n.ts:66
+#: src/components/pipeline/presets/default-presets-i18n.ts:67
 #: src/lib/media-file-type.ts:46
 msgid "Thumbnail"
 msgstr "缩略图"
@@ -17231,6 +17387,19 @@ msgstr "切换侧边栏"
 #: src/components/notifications/forms/webhook-form.tsx:217
 msgid "Token"
 msgstr "令牌"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:441
+msgid "Token expires"
+msgstr "令牌到期"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:436
+msgid "Token name"
+msgstr "令牌名称"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:74
+msgctxt "clouddrive2 status"
+msgid "Token not accepted"
+msgstr "令牌未被接受"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:628
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:633
@@ -17508,7 +17677,7 @@ msgstr "星期二"
 msgid "Turn on Record Danmu"
 msgstr "开启录制弹幕"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:200
+#: src/components/pipeline/presets/default-presets-i18n.ts:202
 msgid "Turn recorded chat into subtitles and burn them directly onto each part."
 msgstr "将录制的弹幕转为字幕并直接压制到每个分段中。"
 
@@ -17548,11 +17717,11 @@ msgstr "超清 (250)"
 msgid "Ultra HD"
 msgstr "超清"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:34
+#: src/components/pipeline/presets/default-presets-i18n.ts:35
 msgid "Ultrafast Compression"
 msgstr "极速压缩"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:111
+#: src/components/pipeline/presets/default-presets-i18n.ts:113
 msgid "Ultrafast H.264 encoding (CRF 26) for quick sharing."
 msgstr "超快 H.264 编码（CRF 26），用于快速分享。"
 
@@ -17678,6 +17847,11 @@ msgstr "未命名设备"
 msgid "Unnamed device · {count}"
 msgstr "未命名设备 · {count}"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:73
+msgctxt "clouddrive2 status"
+msgid "Unreachable"
+msgstr "无法访问"
+
 #: src/components/sessions/timeline-tab.tsx:390
 msgid "Unrecognised event kind."
 msgstr "未识别的事件类型。"
@@ -17771,7 +17945,7 @@ msgstr "正在更新…"
 msgid "upload"
 msgstr "上传"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:69
+#: src/components/pipeline/presets/default-presets-i18n.ts:70
 msgid "Upload"
 msgstr "上传"
 
@@ -17794,6 +17968,11 @@ msgstr "上传 (阿里云盘)"
 msgid "Upload (Baidu Netdisk)"
 msgstr "上传 (百度网盘)"
 
+#: src/components/pipeline/constants.tsx:56
+#: src/components/pipeline/presets/default-presets-i18n.ts:25
+msgid "Upload (CloudDrive2)"
+msgstr "上传 (CloudDrive2)"
+
 #: src/components/pipeline/constants.tsx:52
 msgid "Upload (rclone)"
 msgstr "上传 (rclone)"
@@ -17807,11 +17986,11 @@ msgstr "上传 (Rclone)"
 msgid "Upload (Rship)"
 msgstr "上传 (Rship)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:160
+#: src/components/pipeline/presets/default-presets-i18n.ts:162
 msgid "Upload and Clean Up"
 msgstr "上传并清理本地"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:25
+#: src/components/pipeline/presets/default-presets-i18n.ts:26
 msgid "Upload and Delete"
 msgstr "上传并删除"
 
@@ -17821,11 +18000,13 @@ msgstr "第 {attempt} 次上传尝试，共 {max} 次"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:441
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:298
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:120
 msgid "Upload attempts per job before failing. Retries only re-send files without a confirmed result. Ignored when the workflow step sets Attempts above 1."
 msgstr "单次任务失败前的上传尝试次数。重试仅重新发送未确认结果的文件。当工作流步骤将尝试次数设为大于 1 时，此项会被忽略。"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:417
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:274
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:110
 msgid "Upload Behavior"
 msgstr "上传行为"
 
@@ -17846,25 +18027,37 @@ msgstr "上传并发数（-p，1–20）。"
 msgid "Upload failed via {0}"
 msgstr "通过 {0} 上传失败"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:102
+#: src/components/pipeline/presets/default-presets-i18n.ts:104
 msgid "Upload file to cloud storage and delete local copy after successful upload."
 msgstr "将文件上传到云存储，上传成功后删除本地副本。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:98
+#: src/components/pipeline/presets/default-presets-i18n.ts:99
 msgid "Upload file to cloud storage using rclone. Configure remote in rclone config."
 msgstr "使用 rclone 将文件上传到云存储。在 rclone 配置中设置远端。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:101
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:46
+msgid "Upload files"
+msgstr "上传文件"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:103
+msgid "Upload files to a drive mounted in CloudDrive2. Connect CloudDrive2 and set the destination before use."
+msgstr "将文件上传到 CloudDrive2 挂载的云盘。使用前请先连接 CloudDrive2 并设置目标文件夹。"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:102
 msgid "Upload files to Aliyun Drive using aliyunpan. Sign in and configure the destination before use."
 msgstr "使用 aliyunpan 将文件上传到阿里云盘。使用前请先登录并配置目标路径。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:100
+#: src/components/pipeline/presets/default-presets-i18n.ts:101
 msgid "Upload files to Baidu Netdisk using BaiduPCS-Go. Configure the account and destination before use."
 msgstr "使用 BaiduPCS-Go 将文件上传到百度网盘。使用前请配置账号和目标目录。"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:99
+#: src/components/pipeline/presets/default-presets-i18n.ts:100
 msgid "Upload files to cloud storage using rship. Configure the remote and destination before use."
 msgstr "使用 rship 将文件上传到云存储。使用前请先配置远程与目标路径。"
+
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:239
+msgid "Upload finished files to a drive mounted in CloudDrive2"
+msgstr "将已完成的文件上传到 CloudDrive2 挂载的云盘"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:219
 msgid "Upload finished files to an rclone remote"
@@ -17882,7 +18075,7 @@ msgstr "通过 BaiduPCS-Go 上传至百度网盘"
 msgid "Upload finished files via Rship"
 msgstr "通过 Rship 上传至云存储"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:184
+#: src/components/pipeline/presets/default-presets-i18n.ts:186
 msgid "Upload finished stream files to cloud storage via rclone and remove local copies after upload."
 msgstr "通过 rclone 将直播成品上传至云存储，并在上传成功后删除本地副本。"
 
@@ -17987,6 +18180,7 @@ msgstr "使用移动端端点进行提取。"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:407
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:264
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:100
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:232
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:269
 msgid "Use stream start time to keep a midnight-crossing stream in one dated folder and group all segments of a session together."
@@ -18115,11 +18309,11 @@ msgstr "当前使用远程服务器"
 msgid "VA-API (Linux Intel / AMD)"
 msgstr "VA-API (Linux Intel / AMD)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:55
+#: src/components/pipeline/presets/default-presets-i18n.ts:56
 msgid "VA-API H.264"
 msgstr "VA-API H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:56
+#: src/components/pipeline/presets/default-presets-i18n.ts:57
 msgid "VA-API HEVC"
 msgstr "VA-API HEVC"
 
@@ -18204,7 +18398,7 @@ msgctxt "file kind"
 msgid "video"
 msgstr "视频"
 
-#: src/components/pipeline/preset-summary.ts:191
+#: src/components/pipeline/preset-summary.ts:193
 msgctxt "io chip"
 msgid "video"
 msgstr "视频"
@@ -18218,7 +18412,7 @@ msgstr "视频"
 msgid "Video ({0})"
 msgstr "视频（{0}）"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:488
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:489
 msgid "video / chat"
 msgstr "视频 / 弹幕"
 
@@ -18226,11 +18420,11 @@ msgstr "视频 / 弹幕"
 msgid "Video & Container"
 msgstr "视频与封装格式"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:489
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:490
 msgid "video + chat"
 msgstr "视频 + 弹幕"
 
-#: src/components/pipeline/preset-summary.ts:227
+#: src/components/pipeline/preset-summary.ts:229
 msgctxt "io chip"
 msgid "video + chat"
 msgstr "视频 + 弹幕"
@@ -18252,7 +18446,7 @@ msgstr "视频编码"
 msgid "Video codec change"
 msgstr "视频编码变化"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:266
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:274
 msgid "Video format"
 msgstr "视频格式"
 
@@ -18276,7 +18470,7 @@ msgstr "视频播放器"
 msgid "Video Quality"
 msgstr "视频质量"
 
-#: src/components/pipeline/preset-summary.ts:399
+#: src/components/pipeline/preset-summary.ts:410
 msgid "video resolution"
 msgstr "匹配视频分辨率"
 
@@ -18289,7 +18483,7 @@ msgstr "带弹幕的视频"
 msgid "Video with chat ({0})"
 msgstr "带弹幕的视频（{0}）"
 
-#: src/components/pipeline/preset-summary.ts:192
+#: src/components/pipeline/preset-summary.ts:194
 msgctxt "io chip"
 msgid "videos"
 msgstr "多段视频"
@@ -18298,11 +18492,11 @@ msgstr "多段视频"
 msgid "VideoToolbox (macOS)"
 msgstr "VideoToolbox (macOS)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:57
+#: src/components/pipeline/presets/default-presets-i18n.ts:58
 msgid "VideoToolbox H.264"
 msgstr "VideoToolbox H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:58
+#: src/components/pipeline/presets/default-presets-i18n.ts:59
 msgid "VideoToolbox HEVC"
 msgstr "VideoToolbox HEVC"
 
@@ -18348,6 +18542,10 @@ msgstr "查看处理中的任务"
 #: src/desktop/desktop-update-listener.tsx:46
 msgid "View release"
 msgstr "查看新版本"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:49
+msgid "View transfer tasks"
+msgstr "查看传输任务"
 
 #: src/components/downloads/download-card.tsx:278
 #: src/components/downloads/download-card.tsx:393
@@ -18535,7 +18733,7 @@ msgstr "输出过期时"
 msgid "When the stream ends"
 msgstr "直播结束时"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:362
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:370
 msgid "Where to keep it"
 msgstr "保存位置"
 
@@ -18671,7 +18869,7 @@ msgstr "你当前运行的是 v{0}。该新版本的发布日期晚于当前包�
 msgid "You are up to date"
 msgstr "已是最新版本"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:138
+#: src/components/pipeline/pipeline-outcome-bar.tsx:143
 msgid "You end up with"
 msgstr "最终得到"
 
@@ -18697,7 +18895,7 @@ msgstr "你的配置在上传前会先在此服务器完成加密。请务必保
 msgid "Your digital library is currently empty. Start recording to populate your sessions here."
 msgstr "你的数字库目前为空。开始录制以在此显示会话。"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:470
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:505
 msgid "Your plan"
 msgstr "你的方案"
 

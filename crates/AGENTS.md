@@ -14,6 +14,7 @@ Lower layers never depend on higher ones. Changing a lower crate affects every c
 | Processing | `pipeline-common`, `flv-fix`, `hls-fix`, `danmaku` | Generic processor pipeline and writer task; FLV and HLS repair/split operators; multi-format danmaku (XML/JSON/ASS) conversion, filtering, MsgBox and statistics ASS layout |
 | Engine | `mesio` (`mesio-engine`) | HLS, MPEG-DASH and FLV downloader |
 | Extraction | `platforms` (`platforms-parser`) | Platform stream URL extraction and danmaku (live chat) |
+| Services | `clouddrive2` | CloudDrive2 remote upload client over gRPC-Web, with file hashing and a scripted fake server; depends on no other workspace crate |
 
 Consumers: `rust-srec` uses every processing/engine/extraction crate; `mesio-cli` uses the engine and processing crates; `strev-cli` uses only `platforms-parser`; `danmaku-cli` wraps `danmaku` with a `DanmakuFactory`-compatible CLI.
 
@@ -52,6 +53,14 @@ Design decisions (ask before reversing):
 
 Adding a platform touches, besides its directory: `extractor/platforms.rs`, the registry in `extractor/factory.rs` (a batch status probe, if any, attaches to the platform's entry with `; batch: PROBE`), `extractor/platform_configs.rs` if it has settings, `danmaku/registry.rs` if it has chat, `crates/platforms/README.md`, `strev-cli/src/commands.rs` (`list_platforms`), a backend migration seeding its `platform_config` row (e.g. `rust-srec/migrations/20260715000000_add_soop_platform.sql`) and `rust-srec/crates/srec-recorder/src/proxies/probe.rs`, frontend `src/lib/utils.ts`, `src/components/pipeline/constants.tsx` and `src/api/schemas/platform-configs.ts`, the docs pages under `rust-srec/docs/{en,zh}/platforms/`, and the platform lists in the root `README.md`/`README.zh-CN.md`.
 
+## clouddrive2 (`crates/clouddrive2`)
+
+- Speaks CloudDrive2's gRPC API as gRPC-Web over the caller's HTTP/1.1 `reqwest::Client`, with `prost` messages; no `tonic`. It knows nothing about rust-srec and depends on no `srec-*` crate.
+- `proto/clouddrive.proto` is a trimmed copy of the official schema (source and version in its header). Copy message blocks verbatim from the official file, except `CloudDriveFile`, which keeps a trimmed set of fields; then regenerate the committed `src/proto/clouddrive.rs` with the command in the root guide.
+- `grpc_web.rs`: framing, trailers and status mapping. `client.rs`: typed calls, `Timeouts`, the upload channel. `hash.rs`: MD5 with block hashes, SHA-1 and PikPakSha1 (blocking). `model.rs`: the public value types. `server_url.rs`: server URL validation.
+- `fake.rs`: the scripted fake server, public behind the `fake-server` feature for other crates' tests and always compiled for the crate's own. Extend it rather than writing another fake.
+- Never log, format or return the API token; `Client`'s `Debug` redacts it.
+
 ## Processing crates
 
 - `pipeline-common`: `Processor<T>` and `Pipeline<T>` (`processor.rs`, `pipeline.rs`), threaded pipelines (`channel_pipeline.rs`), generic writer task with file rotation (`writer_task.rs`), manual split control, progress reporting, `StreamerContext` (cancellation and shared state).
@@ -60,7 +69,7 @@ Adding a platform touches, besides its directory: `extractor/platforms.rs`, the 
 
 ## Backend touchpoints
 
-Backend consumers live in `rust-srec/crates/srec-engines/src/` (per-engine adapters, `mesio/` for this engine) and, in `rust-srec/crates/srec-recorder/src/`, `danmu/` (danmaku service), `credentials/platforms/` (platform login/cookie refresh), `monitor/` (live checks via extractors) and `proxies/`.
+Backend consumers live in `rust-srec/crates/srec-engines/src/` (per-engine adapters, `mesio/` for this engine) and, in `rust-srec/crates/srec-recorder/src/`, `danmu/` (danmaku service), `credentials/platforms/` (platform login/cookie refresh), `monitor/` (live checks via extractors) and `proxies/`. `clouddrive2` is used in `rust-srec/crates/srec-processors/src/`: `clouddrive2.rs` (saved connection, probe) and `processors/clouddrive2/` (upload processor; its tests drive the fake server).
 
 ## Testing
 

@@ -19,6 +19,7 @@
 | `rship` | **上传** | 通过 [rship](https://hua0512.github.io/rship/) 进行支持崩溃续传的多云传输 | `destination_root`, `binary_path`, `config_path`, `state_dir`, `operation`, `time_anchor`, `max_retries`, `bwlimit`, `transfers`, `adaptive`, `part_concurrency`, `chunk_size`, `max_buffer_mem`, `tpslimit`, `drive_stop_on_upload_limit`, `checksum`, `strict_source`, `args`, `proxy_route` |
 | `baidupcs` | **上传** | 通过 BaiduPCS-Go 上传到百度网盘 | `destination_root`, `binary_path`, `config_dir`, `policy`, `norapid`, `max_retries`, `remove_source_after_upload`, `time_anchor`, `args`, `proxy_route` |
 | `aliyunpan` | **上传** | 通过 [aliyunpan](https://github.com/tickstep/aliyunpan) 上传到阿里云盘 | `drive`, `drive_id`, `destination_root`, `binary_path`, `config_dir`, `policy`, `norapid`, `parallel`, `block_size_kb`, `timeout_secs`, `max_retries`, `remove_source_after_upload`, `time_anchor`, `args`, `proxy_route` |
+| `clouddrive2` | **上传** | 通过 CloudDrive2 自身的 API 上传到它挂载的任意云盘 | `destination_root`, `time_anchor`, `max_retries`, `remove_source_after_upload` |
 | `copy_move` | **复制或移动** | 复制或移动本地文件 | `operation`, `destination`, `time_anchor`, `overwrite`, `exclude_patterns` |
 | `metadata` | **写入元数据** | 使用 FFmpeg 将元数据标签写入媒体文件 | `title`, `artist`, `date`, `album`, `comment`, `custom`, `remove_input_on_success` |
 | `delete` | **删除** | 删除它收到的文件，即其所依赖步骤的输出 | `max_retries`, `retry_delay_ms` |
@@ -41,7 +42,7 @@
 
 如果你的 FFmpeg 支持其他编码器（例如 `h264_v4l2m2m` 或 `libopenh264`），也可在 **视频编码** 中选择 **自定义 FFmpeg 编码器…** 手动填写。编辑 **转换** 或 **弹幕压制** 步骤时，Web 界面会自动探测本机 FFmpeg 并为实际可用的硬件加速方式与编码器标出 **可用** 徽标（点击 **硬件加速** 旁的刷新按钮可在更换驱动或设备后重新检测）。在 **弹幕压制** 中，字幕始终在 CPU 上渲染完成后再按需上传至硬件编码器，确保各类显卡都能正常压制 ASS 弹幕。Docker 显卡直通配置参见 [NVIDIA GPU](../getting-started/docker.md#nvidia-gpu) 与 [Intel 与 AMD 显卡](../getting-started/docker.md#intel-and-amd-gpus)。
 
-当工作流步骤未单独配置自动重试时，`rclone`、`rship`、`baidupcs` 和 `aliyunpan` 会在同一次任务运行中重试失败的上传；每次重试都会记入任务日志，任务进度和顶栏会显示当前是第几次尝试。当工作流步骤将 `retry.max_attempts` 设为大于 `1` 时，每次任务运行仅尝试一次，将重试交给工作流步骤的退避计划，以便在较长等待期间释放上传名额。`rclone` 和 `rship` 遇到限流或配额不足时也会立即停止本次运行内的剩余重试；遇到配置错误、凭据失效或过期、同步冲突或路径不存在等永久性错误时会直接失败而不再重试。
+当工作流步骤未单独配置自动重试时，`rclone`、`rship`、`baidupcs`、`aliyunpan` 和 `clouddrive2` 会在同一次任务运行中重试失败的上传；每次重试都会记入任务日志，任务进度和顶栏会显示当前是第几次尝试。当工作流步骤将 `retry.max_attempts` 设为大于 `1` 时，每次任务运行仅尝试一次，将重试交给工作流步骤的退避计划，以便在较长等待期间释放上传名额。`rclone` 和 `rship` 遇到限流或配额不足时也会立即停止本次运行内的剩余重试；遇到配置错误、凭据失效或过期、同步冲突或路径不存在等永久性错误时会直接失败而不再重试。
 
 ### 合并（`merge`） {#merge-merge}
 
@@ -82,6 +83,8 @@
 每个 `rclone`、`rship`、`baidupcs` 和 `aliyunpan` 步骤都可以在 **代理**（`proxy_route`）中选择连接方式：**继承**（默认）跟随全局 **默认代理**，也可以为该步骤选择 **直连**、**系统代理** 或某个[已保存的代理](../concepts/configuration.md#saved-proxies)。上传的目标是云存储而不是平台，因此平台、模板和主播的代理设置不适用于上传。这些工具从环境变量读取代理：**直连** 时启动它们不带任何代理变量，**系统代理** 时沿用服务器的变量，已保存的代理则以 `HTTP_PROXY` 和 `HTTPS_PROXY`（对 `rship` 同时设置 `RSHIP_PROXY`，含登录信息）传入。`http`、`https`、`socks5` 和 `socks5h` 代理均可使用。连接方式在任务开始时确定；所选的已保存代理被删除后，任务会失败而不会改为直连。仍被操作预设或后处理步骤使用的已保存代理不能删除，其密码在任务日志和工具输出中会被隐藏。BaiduPCS-Go 与 Aliyunpan 预设账号卡片上的登录、切换网盘和容量查询跟随默认代理，BaiduPCS-Go 上传过程中的自动重新登录使用该步骤的代理；退出登录等只修改本地状态的命令不使用代理。
 
 选择 **系统代理** 以外的方式时，工具自身的代理设置不能覆盖它。rclone 会忽略环境变量 `RCLONE_HTTP_PROXY`，`rship` 也会忽略宿主机环境变量 `RSHIP_PROXY`；**额外参数** 中含有 `--http-proxy`（rclone）或 `--proxy`（rship）的步骤会失败。对 rclone 和 `rship` 而言，步骤的代理仅适用于通过 HTTP 连接的远程存储（如大多数云存储）；SFTP、FTP 等非 HTTP 远程存储以及本地存储不经由该代理（对 rclone 而言，这类远程存储沿用其在 rclone 配置文件中各自的代理选项）。BaiduPCS-Go（`config set -proxy`）和 `aliyunpan`（`aliyunpan_config.json` 中的 `"proxy"` 字段）均会优先使用其自身配置中设置的代理，因此在清除该设置之前，步骤、登录或容量查询都会失败；账号卡片仍会显示已登录的账号以及无法读取容量的原因。
+
+`clouddrive2` 步骤没有 **代理** 设置：它始终直连 CloudDrive2，既不跟随 **默认代理**，也不读取代理环境变量。CloudDrive2 自身如何连接各个云盘，需在 CloudDrive2 中设置。
 
 ### 执行程序（`execute`） {#execute-execute}
 
@@ -169,3 +172,23 @@ ZIP 条目始终按 ZIP64 格式写入，因此单个超过 4 GiB 的录制文�
 - **目标网盘与路径**：可在预设中选择 **账号默认网盘**（`default`）、**备份盘**（`backup`）或 **资源库**（`resource`），也可以在 **高级** 标签页填写 **网盘 ID 覆盖**（`drive_id`），或在账号卡片上直接切换账号默认网盘。`destination_root` 支持 `{streamer}`、`{title}`、`{platform}` 及时间占位符，始终解析为阿里云盘绝对路径；不存在的文件夹会在上传时自动创建。
 - **重试与进度**：与 BaiduPCS-Go 类似，`aliyunpan` 的退出码不反映单文件成败，rust-srec 会解析其逐文件标记行和进度条。已确认上传的文件会绑定当前账号、目标网盘、规范化远端路径与本地文件指纹，在运行内重试、工作流重试及手动重试间沿用。默认的 **跳过** 策略（`-skip`）避免重试重复传输；也可选择 **覆盖**（`-ow`）或 **重名时自动重命名**。当工作流步骤配置了自动重试时，rust-srec 会传入 `-retry 0`（除非你的额外参数显式指定了 `-retry`），交由工作流调度重试。
 - **并发与限制**：`aliyunpan` 与 BaiduPCS-Go 各自独立串行执行（两者在 **最大上传数** 限制内可以同时运行，但同一时间只运行一个 `aliyunpan` 进程）。上传或登录期间请勿对同一 `ALIYUNPAN_CONFIG_DIR` 并发执行外部 `aliyunpan` 命令；上传进行中时，账号卡片会直接读取本地配置元数据并显示正忙状态，不会卡住界面。
+
+### CloudDrive2（`clouddrive2`） {#clouddrive2-clouddrive2}
+
+`clouddrive2` 处理器通过 CloudDrive2 自身的 API，把录像上传到 CloudDrive2 挂载的任意云盘，例如 115、123 或夸克网盘。rust-srec 这边无需安装额外程序，但 CloudDrive2 必须正在运行、已登录自己的账号，并且 rust-srec 服务器能访问到它。在工作流中添加 **上传 (CloudDrive2)** 步骤即可使用，也可以直接从同名的内置预设开始。该步骤目前只在模拟的 CloudDrive2 服务器上测试过；如果在你的 CloudDrive2 上遇到问题，欢迎[反馈给我们](../operations/support.md#获取帮助)。
+
+| 配置项 | 说明 | 默认值 |
+|--------|------|--------|
+| `destination_root` | **目标文件夹**：上传到的文件夹，以 CloudDrive2 中显示的云盘名称开头，例如 `/115/Recordings/{streamer}/%Y-%m`，支持与其他上传步骤相同的[占位符](./filenames.md#流水线目标路径占位符)。必填，未填写时步骤会失败。 | 无（内置预设为 `/115/Recordings/{streamer}/%Y-%m`） |
+| `time_anchor` | **日期占位符锚点**：时间占位符依据的时间，可选 `job_created` 或 `session_start`（直播开始时间；任务没有直播开始时间时改用任务创建时间）。 | `job_created` |
+| `max_retries` | **最大尝试次数**：每次任务运行中的上传尝试次数，取值 `1`–`10`。工作流步骤自身的重试次数设为大于 `1` 时，此项不生效。 | `3` |
+| `remove_source_after_upload` | **上传后删除本地文件**：CloudDrive2 确认上传完成后删除对应的本地文件；被跳过的文件会保留。 | `false` |
+
+- **连接 CloudDrive2**：先在 CloudDrive2 的设置中创建一个 API 令牌，再打开任意 CloudDrive2 预设或步骤，在 **CloudDrive2 连接** 卡片中填写 **服务器地址**（即访问 CloudDrive2 所用的地址，例如 `http://192.168.1.10:19798`；CloudDrive2 默认使用 19798 端口）和 **API 令牌**，然后点击 **连接**。只有 CloudDrive2 正常响应并接受该令牌时，连接才会保存；所有 CloudDrive2 步骤共用这一个连接。之后卡片会显示 **已连接**，或者指出问题所在，例如 CloudDrive2 自身未登录账号时显示 **未登录**。令牌[保存在服务器上](../operations/security.md#密钥与文件)，之后不会再显示；如需更换服务器或令牌，点击 **断开连接** 后重新连接即可。配置备份不包含该连接，在新安装上恢复备份后需要重新连接。
+- **API 令牌**：请使用没有根目录限制的令牌。限定在某个文件夹内的令牌尚未经过测试，卡片也会对此给出提醒。请为令牌开启上传文件、列出文件、创建文件夹、查看和管理传输任务以及接收推送消息这几项权限。其中某些权限看起来缺失时，卡片会列出它们，每次上传尝试也会在任务日志中提示；这只是参考提示。如果 CloudDrive2 拒绝了上传必不可少的操作，步骤会直接失败且不再重试，并说明需要开启什么权限。没有传输任务相关权限时上传仍会进行，但 rust-srec 既无法清理先前尝试遗留的传输任务，也无法在错过 CloudDrive2 的完成通知时查询传输列表核实结果。
+- **目标路径与已有文件**：目标路径的第一级文件夹就是云盘本身，它必须已添加到 CloudDrive2 且可写入。步骤不会创建云盘；云盘不存在或为只读时，步骤会直接失败且不再重试。云盘下的文件夹会按需自动创建。所有文件都直接上传到目标文件夹，因此文件名相同的两个输入会在上传前被拒绝。远端已有的文件永远不会被替换：同名且大小相同的文件视为已上传并跳过，本地文件保留；同名但大小不同的文件或同名文件夹会导致该文件上传失败，后续尝试也不会重试。如需上传，请先重命名或删除远端文件。
+- **秒传**：目标云盘支持秒传时，CloudDrive2 会先向 rust-srec 索取文件哈希；云盘中已有相同内容时，文件无需传输数据即可完成，任务日志中会注明秒传。大型录制文件计算哈希可能需要数分钟，期间任务显示 **准备中…**。
+- **何时算作上传完成**：以 CloudDrive2 报告上传完成为准，而不是 rust-srec 发出最后一个字节的时刻；只有到这时，**上传后删除本地文件** 才会删除本地文件。与 CloudDrive2 的连接中断时，rust-srec 会自动重连并继续上传。如果期间错过了完成通知，rust-srec 会查询 CloudDrive2 的传输列表和目标文件夹：传输列表显示已完成、且云盘上有大小一致的文件时，算作上传完成；如果 CloudDrive2 已不再列出该传输任务，而云盘上能找到这个文件，则记为已跳过并保留本地文件，即使开启了 **上传后删除本地文件** 也不会删除。凡是无法确定的情况，都会把该文件记为失败，留待下次尝试。
+- **重试与并发**：文件逐个上传。无论是运行内重试、工作流重试还是手动重试，都会跳过已在同一 CloudDrive2 服务器上确认上传的文件，只重新发送尚未确认的文件。在 CloudDrive2 中失败的传输会在下次尝试时重新上传；在 CloudDrive2 中被手动取消的传输，或 CloudDrive2 忽略的文件类型，会直接失败且不再重试；传输连续 30 分钟没有进展时也会失败，但 CloudDrive2 显示排队中或已暂停时除外。上传失败或任务被取消时，rust-srec 会一并取消 CloudDrive2 中对应的传输。同一时间只运行一个 CloudDrive2 上传任务：其余 CloudDrive2 任务会排队等待，在顶栏中显示为排队中的上传，超时从任务开始运行时才计算。CloudDrive2 上传计入 **最大上传数**，并与百度网盘、阿里云盘上传各自独立运行。
+- **限制**：该步骤始终直连，不经过代理（参见[上传代理](#upload-proxy)）。不支持使用自签名证书的 HTTPS；**服务器地址** 中的路径（例如反向代理添加的路径前缀）会被保留。保存的连接会让本安装在 CloudDrive2 中拥有独立的设备身份，因此两个共用同一份复制数据库的 rust-srec 实例（例如与原实例同时运行的恢复副本）不能同时向同一台 CloudDrive2 服务器上传，否则会不断把对方的连接挤下线。请在副本上点击 **断开连接** 再重新 **连接**，为它分配独立的设备身份。不支持远程上传的旧版 CloudDrive2 会使步骤失败，并提示你更新 CloudDrive2。
+- **不使用该步骤的替代方案**：CloudDrive2 也能通过 WebDAV 提供其挂载的云盘，rclone 步骤可以上传到那里。但在这种方式下，文件一旦写入 CloudDrive2 的缓存就算作上传完成，此时它还没有真正传到云盘，因此请保留本地文件：使用 rclone 的 `copy` 模式，且不要在其后添加 **删除** 步骤。

@@ -15,7 +15,10 @@ use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 use tracing::info;
 
-use super::netdisk_driver::{NetdiskUploadBackend, run_netdisk_upload};
+use super::netdisk_driver::{
+    ChunkReport, ChunkRequest, NetdiskCliBackend, NetdiskUploadBackend, plan_cli_chunks,
+    run_cli_chunk, run_netdisk_upload,
+};
 use super::traits::{
     Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType, TimeAnchor,
     UploadAccount,
@@ -347,10 +350,6 @@ impl NetdiskUploadBackend for BaiduPcsJob<'_> {
     type AttemptLease = ConfigLease;
     type AttemptSession = Option<u64>;
 
-    fn dialect(&self) -> NetdiskCliDialect {
-        NetdiskCliDialect::BaiduPcs
-    }
-
     fn progress_kind(&self) -> ProgressKind {
         ProgressKind::BaiduPcs
     }
@@ -377,10 +376,6 @@ impl NetdiskUploadBackend for BaiduPcsJob<'_> {
 
     fn remove_source_after_upload(&self) -> bool {
         self.config.remove_source_after_upload
-    }
-
-    fn upload_args_budget(&self) -> usize {
-        self.processor.upload_args_budget
     }
 
     async fn begin_attempt(
@@ -430,6 +425,28 @@ impl NetdiskUploadBackend for BaiduPcsJob<'_> {
 
     fn session_account(&self, active_uid: &Option<u64>) -> Option<UploadAccount> {
         active_uid.map(UploadAccount::Uid)
+    }
+
+    fn plan_chunks(&self, pending: &[String], ctx: &ProcessorContext) -> Vec<Vec<String>> {
+        plan_cli_chunks(self, pending, ctx)
+    }
+
+    async fn upload_chunk(
+        &mut self,
+        request: ChunkRequest<'_, Option<u64>, ConfigLease>,
+    ) -> Result<ChunkReport> {
+        run_cli_chunk(self, request).await
+    }
+}
+
+#[async_trait]
+impl NetdiskCliBackend for BaiduPcsJob<'_> {
+    fn dialect(&self) -> NetdiskCliDialect {
+        NetdiskCliDialect::BaiduPcs
+    }
+
+    fn upload_args_budget(&self) -> usize {
+        self.processor.upload_args_budget
     }
 
     async fn build_upload_command(

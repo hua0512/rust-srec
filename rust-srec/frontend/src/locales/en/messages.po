@@ -229,7 +229,7 @@ msgstr "{0, plural, one {# selected} other {# selected}}"
 #: src/components/config/shared/pipeline-stage-card.tsx:275
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:322
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:379
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:498
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:533
 #: src/components/pipeline/workflows/workflow-card.tsx:69
 msgid "{0, plural, one {# step} other {# steps}}"
 msgstr "{0, plural, one {# step} other {# steps}}"
@@ -604,7 +604,7 @@ msgstr "{parallel} workers"
 msgid "{parsedBatchCount} URL(s) ready"
 msgstr "{parsedBatchCount} URL(s) ready"
 
-#: src/components/pipeline/preset-summary.ts:424
+#: src/components/pipeline/preset-summary.ts:435
 msgid "{pct}% screen"
 msgstr "{pct}% screen"
 
@@ -738,7 +738,7 @@ msgstr "{usageCount, plural, one {# streamer} other {# streamers}}"
 msgid "{used} of {total} used ({percent}%)"
 msgstr "{used} of {total} used ({percent}%)"
 
-#: src/components/pipeline/preset-summary.ts:333
+#: src/components/pipeline/preset-summary.ts:336
 msgid "{width}px wide"
 msgstr "{width}px wide"
 
@@ -813,7 +813,7 @@ msgstr "1 video or 1 chat file"
 msgid "1 year"
 msgstr "1 year"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:262
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:270
 msgid "1. Video format"
 msgstr "1. Video format"
 
@@ -842,7 +842,7 @@ msgstr "16:9"
 msgid "180 ≈ 70% default, 204 = 80%, 255 = opaque."
 msgstr "180 ≈ 70% default, 204 = 80%, 255 = opaque."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:288
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:296
 msgid "2. Chat (Danmu)"
 msgstr "2. Chat (Danmu)"
 
@@ -855,7 +855,7 @@ msgstr "2× Text"
 msgid "24-hour timeline"
 msgstr "24-hour timeline"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:320
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:328
 msgid "3. Extras (optional)"
 msgstr "3. Extras (optional)"
 
@@ -873,7 +873,7 @@ msgstr "30 days"
 msgid "36px outlined chat across full canvas, non-overlapping lanes, SuperChat & Guard cards kept."
 msgstr "36px outlined chat across full canvas, non-overlapping lanes, SuperChat & Guard cards kept."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:358
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:366
 msgid "4. Where to keep it"
 msgstr "4. Where to keep it"
 
@@ -885,7 +885,7 @@ msgstr "404"
 msgid "4K (20000)"
 msgstr "4K (20000)"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:420
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:455
 msgid "5. Clean up local files"
 msgstr "5. Clean up local files"
 
@@ -1324,11 +1324,11 @@ msgstr "Add item"
 msgid "Add item..."
 msgstr "Add item..."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:26
+#: src/components/pipeline/presets/default-presets-i18n.ts:27
 msgid "Add Metadata"
 msgstr "Add Metadata"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:103
+#: src/components/pipeline/presets/default-presets-i18n.ts:105
 msgid "Add metadata tags (title, artist, date) to the video file."
 msgstr "Add metadata tags (title, artist, date) to the video file."
 
@@ -1507,7 +1507,7 @@ msgstr "Alert"
 msgid "Alerts when disk space is running low."
 msgstr "Alerts when disk space is running low."
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:72
+#: src/components/pipeline/pipeline-outcome-bar.tsx:75
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:233
 msgid "Aliyun Drive"
 msgstr "Aliyun Drive"
@@ -1586,9 +1586,9 @@ msgstr "All built-in modules are added. Type a crate or module path to add a cus
 msgid "All devices · {0}"
 msgstr "All devices · {0}"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:467
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:490
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:493
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:468
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:491
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:494
 msgid "all files"
 msgstr "all files"
 
@@ -1693,11 +1693,11 @@ msgstr "Always use Streamlink"
 msgid "Always uses the configured Canvas Width and Height (1920×1080 by default) without probing the video."
 msgstr "Always uses the configured Canvas Width and Height (1920×1080 by default) without probing the video."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:59
+#: src/components/pipeline/presets/default-presets-i18n.ts:60
 msgid "AMF H.264"
 msgstr "AMF H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:60
+#: src/components/pipeline/presets/default-presets-i18n.ts:61
 msgid "AMF HEVC"
 msgstr "AMF HEVC"
 
@@ -1737,7 +1737,7 @@ msgstr "Anonymized Metadata • UTF-8 Format"
 msgid "Another address…"
 msgstr "Another address…"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:238
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:243
 msgid "Another folder"
 msgstr "Another folder"
 
@@ -1745,7 +1745,7 @@ msgstr "Another folder"
 msgid "Another proxy is already named “{conflictName}”."
 msgstr "Another proxy is already named “{conflictName}”."
 
-#: src/components/pipeline/preset-summary.ts:263
+#: src/components/pipeline/preset-summary.ts:266
 msgctxt "io chip"
 msgid "any"
 msgstr "any"
@@ -1796,6 +1796,10 @@ msgstr "API protocol to use for live stream extraction. WUP is the standard prot
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:345
 msgid "API Request Retries"
 msgstr "API Request Retries"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:328
+msgid "API Token"
+msgstr "API Token"
 
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:178
 msgid "App CDN examples: hw, tct, hs, ws. Legacy -h5 suffixes are accepted."
@@ -1870,11 +1874,11 @@ msgstr "Apply recipe"
 msgid "Apply template settings."
 msgstr "Apply template settings."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:556
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:593
 msgid "Apply to this configuration"
 msgstr "Apply to this configuration"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:534
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:569
 msgid "Applying this plan will also turn on <0>Record Danmu</0> here so chat files are recorded."
 msgstr "Applying this plan will also turn on <0>Record Danmu</0> here so chat files are recorded."
 
@@ -1884,7 +1888,7 @@ msgid "archive"
 msgstr "archive"
 
 #: src/components/pipeline/constants.tsx:48
-#: src/components/pipeline/presets/default-presets-i18n.ts:68
+#: src/components/pipeline/presets/default-presets-i18n.ts:69
 msgid "Archive"
 msgstr "Archive"
 
@@ -1893,7 +1897,7 @@ msgstr "Archive"
 msgid "Archive ({0})"
 msgstr "Archive ({0})"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:30
+#: src/components/pipeline/presets/default-presets-i18n.ts:31
 msgid "Archive Compression"
 msgstr "Archive Compression"
 
@@ -1905,7 +1909,7 @@ msgstr "Archive Format"
 msgid "Archive Settings"
 msgstr "Archive Settings"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:142
+#: src/components/pipeline/presets/default-presets-i18n.ts:144
 msgid "Archive to Cloud"
 msgstr "Archive to Cloud"
 
@@ -1948,7 +1952,7 @@ msgstr "Argument {number}"
 msgid "Arguments"
 msgstr "Arguments"
 
-#: src/components/pipeline/presets/processor-schemas.ts:306
+#: src/components/pipeline/presets/processor-schemas.ts:335
 msgid "Arguments require program mode"
 msgstr "Arguments require program mode"
 
@@ -1970,27 +1974,27 @@ msgstr "Asia route is not available yet"
 msgid "Ask for confirmation before quitting when recordings are currently in progress."
 msgstr "Ask for confirmation before quitting when recordings are currently in progress."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:45
+#: src/components/pipeline/presets/default-presets-i18n.ts:46
 msgid "ASS Burn-in (AMF H.264)"
 msgstr "ASS Burn-in (AMF H.264)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:41
+#: src/components/pipeline/presets/default-presets-i18n.ts:42
 msgid "ASS Burn-in (NVENC H.264)"
 msgstr "ASS Burn-in (NVENC H.264)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:42
+#: src/components/pipeline/presets/default-presets-i18n.ts:43
 msgid "ASS Burn-in (QSV H.264)"
 msgstr "ASS Burn-in (QSV H.264)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:43
+#: src/components/pipeline/presets/default-presets-i18n.ts:44
 msgid "ASS Burn-in (VA-API H.264)"
 msgstr "ASS Burn-in (VA-API H.264)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:44
+#: src/components/pipeline/presets/default-presets-i18n.ts:45
 msgid "ASS Burn-in (VideoToolbox H.264)"
 msgstr "ASS Burn-in (VideoToolbox H.264)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:40
+#: src/components/pipeline/presets/default-presets-i18n.ts:41
 msgid "ASS Subtitle Burn-in"
 msgstr "ASS Subtitle Burn-in"
 
@@ -1999,7 +2003,7 @@ msgstr "ASS Subtitle Burn-in"
 msgid "Assign template"
 msgstr "Assign template"
 
-#: src/components/pipeline/preset-summary.ts:328
+#: src/components/pipeline/preset-summary.ts:331
 msgid "at {ts}s"
 msgstr "at {ts}s"
 
@@ -2054,13 +2058,13 @@ msgctxt "file kind"
 msgid "audio"
 msgstr "audio"
 
-#: src/components/pipeline/preset-summary.ts:219
+#: src/components/pipeline/preset-summary.ts:221
 msgctxt "io chip"
 msgid "audio"
 msgstr "audio"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:45
-#: src/components/pipeline/presets/default-presets-i18n.ts:67
+#: src/components/pipeline/presets/default-presets-i18n.ts:68
 #: src/lib/media-file-type.ts:41
 msgid "Audio"
 msgstr "Audio"
@@ -2159,7 +2163,7 @@ msgstr "Auto · {0}×{1}"
 msgid "Auto (Best)"
 msgstr "Auto (Best)"
 
-#: src/components/pipeline/preset-summary.ts:408
+#: src/components/pipeline/preset-summary.ts:419
 msgid "auto aspect"
 msgstr "auto aspect"
 
@@ -2338,7 +2342,7 @@ msgstr "Back to workflows"
 msgid "Back up now"
 msgstr "Back up now"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:192
+#: src/components/pipeline/presets/default-presets-i18n.ts:194
 msgid "Back Up to Cloud & Clean Up"
 msgstr "Back Up to Cloud & Clean Up"
 
@@ -2378,7 +2382,7 @@ msgstr "Backup drive"
 msgid "Backward Jump Threshold (ms)"
 msgstr "Backward Jump Threshold (ms)"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:70
+#: src/components/pipeline/pipeline-outcome-bar.tsx:73
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:228
 msgid "Baidu Netdisk"
 msgstr "Baidu Netdisk"
@@ -2486,7 +2490,7 @@ msgstr "Basic details for this configuration template."
 msgid "Basic Information"
 msgstr "Basic Information"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:165
+#: src/components/pipeline/presets/default-presets-i18n.ts:167
 msgid "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview."
 msgstr "Basic post-processing: Remux FLV to MP4 and generate a thumbnail preview."
 
@@ -2639,7 +2643,7 @@ msgctxt "theme-tagline"
 msgid "Bold ink · Hard shadow"
 msgstr "Bold ink · Hard shadow"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:114
+#: src/components/pipeline/presets/default-presets-i18n.ts:116
 msgid "Bold outlined danmaku matching Bilibili's web player (SimHei 38px, 80% opacity, 75% screen, no overlap, deduplicate repeats)."
 msgstr "Bold outlined danmaku matching Bilibili's web player (SimHei 38px, 80% opacity, 75% screen, no overlap, deduplicate repeats)."
 
@@ -2793,15 +2797,15 @@ msgstr "Built-in preset affecting {usageSummary}. Duplicate it to customise your
 msgid "Bundle stage workflows into reusable recipes you can apply to any template or streamer in one click."
 msgstr "Bundle stage workflows into reusable recipes you can apply to any template or streamer in one click."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:117
+#: src/components/pipeline/presets/default-presets-i18n.ts:119
 msgid "Burn .ass subtitles into videos (produces *_burnin.mp4 by default). Pairs per segment and is batch-safe."
 msgstr "Burn .ass subtitles into videos (produces *_burnin.mp4 by default). Pairs per segment and is batch-safe."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:194
+#: src/components/pipeline/presets/default-presets-i18n.ts:196
 msgid "Burn Chat & Back Up to Cloud"
 msgstr "Burn Chat & Back Up to Cloud"
 
-#: src/components/pipeline/constants.tsx:58
+#: src/components/pipeline/constants.tsx:59
 msgid "Burn chat in"
 msgstr "Burn chat in"
 
@@ -2809,12 +2813,12 @@ msgstr "Burn chat in"
 msgid "Burn chat into video"
 msgstr "Burn chat into video"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:158
-#: src/components/pipeline/presets/default-presets-i18n.ts:190
+#: src/components/pipeline/presets/default-presets-i18n.ts:160
+#: src/components/pipeline/presets/default-presets-i18n.ts:192
 msgid "Burn Chat into Video"
 msgstr "Burn Chat into Video"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:204
+#: src/components/pipeline/presets/default-presets-i18n.ts:206
 msgid "Burn chat onto each part as it finishes, then upload to cloud storage and remove local copies when the stream ends."
 msgstr "Burn chat onto each part as it finishes, then upload to cloud storage and remove local copies when the stream ends."
 
@@ -3061,7 +3065,7 @@ msgctxt "file kind"
 msgid "chat"
 msgstr "chat"
 
-#: src/components/pipeline/preset-summary.ts:193
+#: src/components/pipeline/preset-summary.ts:195
 msgctxt "io chip"
 msgid "chat"
 msgstr "chat"
@@ -3075,7 +3079,7 @@ msgstr "Chat"
 msgid "Chat (.xml)"
 msgstr "Chat (.xml)"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:298
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:306
 msgid "Chat (Danmu)"
 msgstr "Chat (Danmu)"
 
@@ -3088,7 +3092,7 @@ msgstr "Chat files are still recorded when this is off; only the per-session sum
 msgid "Chat ID"
 msgstr "Chat ID"
 
-#: src/components/pipeline/constants.tsx:57
+#: src/components/pipeline/constants.tsx:58
 msgid "Chat to subtitles"
 msgstr "Chat to subtitles"
 
@@ -3230,7 +3234,7 @@ msgstr "Choose an action preset or workflow to add as a step."
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "Choose an action preset or workflow to use for this step."
 
-#: src/components/pipeline/presets/processor-schemas.ts:299
+#: src/components/pipeline/presets/processor-schemas.ts:328
 msgid "Choose either a command or a program"
 msgstr "Choose either a command or a program"
 
@@ -3313,7 +3317,7 @@ msgctxt "step intent"
 msgid "Clean up"
 msgstr "Clean up"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:70
+#: src/components/pipeline/presets/default-presets-i18n.ts:71
 msgid "Cleanup"
 msgstr "Cleanup"
 
@@ -3450,7 +3454,7 @@ msgstr "Closest to a bandwidth"
 msgid "Closest to bitrate"
 msgstr "Closest to bitrate"
 
-#: src/components/pipeline/preset-summary.ts:244
+#: src/components/pipeline/preset-summary.ts:247
 msgctxt "io chip"
 msgid "cloud"
 msgstr "cloud"
@@ -3459,11 +3463,11 @@ msgstr "cloud"
 msgid "Cloud (rclone)"
 msgstr "Cloud (rclone)"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:76
+#: src/components/pipeline/pipeline-outcome-bar.tsx:81
 msgid "Cloud (Rclone)"
 msgstr "Cloud (Rclone)"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:74
+#: src/components/pipeline/pipeline-outcome-bar.tsx:79
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:223
 msgid "Cloud (Rship)"
 msgstr "Cloud (Rship)"
@@ -3507,6 +3511,27 @@ msgstr "Cloud Snapshots"
 #: src/components/config/backup/cloud-backup-panel.tsx:649
 msgid "Cloud storage"
 msgstr "Cloud storage"
+
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:238
+msgid "CloudDrive2"
+msgstr "CloudDrive2"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:431
+msgid "CloudDrive2 account"
+msgstr "CloudDrive2 account"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:206
+msgid "CloudDrive2 Connection"
+msgstr "CloudDrive2 Connection"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:487
+msgid "CloudDrive2 did not report this token's permissions."
+msgstr "CloudDrive2 did not report this token's permissions."
+
+#. placeholder {0}: dest.target
+#: src/components/pipeline/pipeline-outcome-bar.tsx:67
+msgid "CloudDrive2: {0}"
+msgstr "CloudDrive2: {0}"
 
 #: src/components/player/playback-details.tsx:56
 #: src/components/player/stream-info-card.tsx:33
@@ -3602,7 +3627,7 @@ msgstr "Compare existing files by hash instead of size and modification time (--
 msgid "Complete login"
 msgstr "Complete login"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:171
+#: src/components/pipeline/presets/default-presets-i18n.ts:173
 msgid "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 msgstr "Complete workflow: Remux, generate thumbnail, add metadata, and upload."
 
@@ -3647,11 +3672,11 @@ msgstr "Component Status"
 msgid "Composes with Bandwidth Limit — useful to keep one big file from saturating the whole link while still allowing many small ones to run in parallel."
 msgstr "Composes with Bandwidth Limit — useful to keep one big file from saturating the whole link while still allowing many small ones to run in parallel."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:166
+#: src/components/pipeline/presets/default-presets-i18n.ts:168
 msgid "Compress video for storage, upload to cloud, then delete local file to save space."
 msgstr "Compress video for storage, upload to cloud, then delete local file to save space."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:65
+#: src/components/pipeline/presets/default-presets-i18n.ts:66
 msgid "Compression"
 msgstr "Compression"
 
@@ -3659,11 +3684,11 @@ msgstr "Compression"
 msgid "Compression Level"
 msgstr "Compression Level"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:183
+#: src/components/pipeline/presets/default-presets-i18n.ts:185
 msgid "Concatenate all recorded parts of a stream into one MP4 once the stream ends."
 msgstr "Concatenate all recorded parts of a stream into one MP4 once the stream ends."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:84
+#: src/components/pipeline/presets/default-presets-i18n.ts:85
 msgid "Concatenate multiple same-codec recording parts into a single video without re-encoding."
 msgstr "Concatenate multiple same-codec recording parts into a single video without re-encoding."
 
@@ -3844,6 +3869,11 @@ msgstr "Confirm sync passphrase"
 msgid "Confirmed via backstop timer."
 msgstr "Confirmed via backstop timer."
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:399
+msgctxt "clouddrive2"
+msgid "Connect"
+msgstr "Connect"
+
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:593
 msgid "Connect an AI assistant (MCP)"
 msgstr "Connect an AI assistant (MCP)"
@@ -3863,6 +3893,7 @@ msgstr "Connect to existing backups"
 #: src/components/config/desktop/backend-security-card.tsx:527
 #: src/components/connection-status-indicator.tsx:22
 #: src/components/logging/log-viewer.tsx:314
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:219
 msgid "Connected"
 msgstr "Connected"
 
@@ -3870,6 +3901,10 @@ msgstr "Connected"
 msgctxt "bigo notifications"
 msgid "Connected"
 msgstr "Connected"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:125
+msgid "Connected to CloudDrive2"
+msgstr "Connected to CloudDrive2"
 
 #: src/components/player/playback-state.ts:16
 msgid "Connecting"
@@ -3964,31 +3999,31 @@ msgstr "Convert"
 msgid "Convert chat into playable ASS subtitle files"
 msgstr "Convert chat into playable ASS subtitle files"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:113
+#: src/components/pipeline/presets/default-presets-i18n.ts:115
 msgid "Convert danmu XML (Bilibili-style) into .ass subtitles using DanmakuFactory. Pairs per segment and is batch-safe."
 msgstr "Convert danmu XML (Bilibili-style) into .ass subtitles using DanmakuFactory. Pairs per segment and is batch-safe."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:182
+#: src/components/pipeline/presets/default-presets-i18n.ts:184
 msgid "Convert danmu XML to ASS subtitles and burn them into the paired video segment."
 msgstr "Convert danmu XML to ASS subtitles and burn them into the paired video segment."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:202
+#: src/components/pipeline/presets/default-presets-i18n.ts:204
 msgid "Convert each part to MP4, then upload finished files to cloud storage and free local disk after the stream ends."
 msgstr "Convert each part to MP4, then upload finished files to cloud storage and free local disk after the stream ends."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:181
+#: src/components/pipeline/presets/default-presets-i18n.ts:183
 msgid "Convert each recorded file to MP4 without re-encoding and remove the original on success."
 msgstr "Convert each recorded file to MP4 without re-encoding and remove the original on success."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:180
+#: src/components/pipeline/presets/default-presets-i18n.ts:182
 msgid "Convert each recorded file to MP4 without re-encoding, keeping the original."
 msgstr "Convert each recorded file to MP4 without re-encoding, keeping the original."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:199
+#: src/components/pipeline/presets/default-presets-i18n.ts:201
 msgid "Convert each recorded part to MP4 and generate a preview thumbnail."
 msgstr "Convert each recorded part to MP4 and generate a preview thumbnail."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:198
+#: src/components/pipeline/presets/default-presets-i18n.ts:200
 msgid "Convert each recorded part to MP4 without re-encoding and keep the original file."
 msgstr "Convert each recorded part to MP4 without re-encoding and keep the original file."
 
@@ -4051,11 +4086,11 @@ msgctxt "cloud-backup"
 msgid "Copy"
 msgstr "Copy"
 
-#: src/components/pipeline/preset-summary.ts:361
+#: src/components/pipeline/preset-summary.ts:364
 msgid "copy (keeps local)"
 msgstr "copy (keeps local)"
 
-#: src/components/pipeline/preset-summary.ts:387
+#: src/components/pipeline/preset-summary.ts:398
 msgid "copy (keeps original)"
 msgstr "copy (keeps original)"
 
@@ -4121,7 +4156,7 @@ msgstr "Copy MCP configuration"
 msgid "Copy or move"
 msgstr "Copy or move"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:239
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:244
 msgid "Copy or move finished files to another directory"
 msgstr "Copy or move finished files to another directory"
 
@@ -4129,7 +4164,7 @@ msgstr "Copy or move finished files to another directory"
 msgid "Copy Path"
 msgstr "Copy Path"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:96
+#: src/components/pipeline/presets/default-presets-i18n.ts:97
 msgid "Copy the file to another location. Keeps the original file."
 msgstr "Copy the file to another location. Keeps the original file."
 
@@ -4153,6 +4188,10 @@ msgstr "Core domain models & utilities"
 msgid "Corner Radius"
 msgstr "Corner Radius"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:272
+msgid "Could not check the CloudDrive2 connection."
+msgstr "Could not check the CloudDrive2 connection."
+
 #: src/components/config/engines/engines-panel.tsx:205
 msgid "Could not check whether this tool is installed."
 msgstr "Could not check whether this tool is installed."
@@ -4160,6 +4199,10 @@ msgstr "Could not check whether this tool is installed."
 #: src/components/proxies/proxy-test.tsx:36
 msgid "Could not connect through the proxy"
 msgstr "Could not connect through the proxy"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:375
+msgid "Could not connect to CloudDrive2."
+msgstr "Could not connect to CloudDrive2."
 
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:81
 msgid "Could not connect to the server. Please check your connection."
@@ -4192,6 +4235,10 @@ msgstr "Could not detach this recipe because its stage workflows have not loaded
 #: src/components/config/shared/pipeline-lifecycle-canvas.tsx:608
 msgid "Could not detach this workflow because its definition has not loaded yet."
 msgstr "Could not detach this workflow because its definition has not loaded yet."
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:141
+msgid "Could not disconnect from CloudDrive2"
+msgstr "Could not disconnect from CloudDrive2"
 
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:269
 msgid "Could not load past streams"
@@ -4289,7 +4336,7 @@ msgstr "Create a copy of \"{0}\" with a new name."
 msgid "Create a filter to control when this streamer is recorded. You can filter by time, keywords, categories, and more."
 msgstr "Create a filter to control when this streamer is recorded. You can filter by time, keywords, categories, and more."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:342
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:350
 msgid "Create a standalone MP3 audio file alongside video"
 msgstr "Create a standalone MP3 audio file alongside video"
 
@@ -4297,9 +4344,13 @@ msgstr "Create a standalone MP3 audio file alongside video"
 msgid "Create a template to define reusable download configurations."
 msgstr "Create a template to define reusable download configurations."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:94
+#: src/components/pipeline/presets/default-presets-i18n.ts:95
 msgid "Create a ZIP archive of the file. Good for bundling with metadata."
 msgstr "Create a ZIP archive of the file. Good for bundling with metadata."
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:356
+msgid "Create an API token in CloudDrive2's settings. It is saved on the server and never shown again."
+msgstr "Create an API token in CloudDrive2's settings. It is saved on the server and never shown again."
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:162
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:430
@@ -4333,6 +4384,10 @@ msgstr "Create Engine"
 #: src/components/filters/FilterDialog.tsx:301
 msgid "Create filter"
 msgstr "Create filter"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:48
+msgid "Create folders"
+msgstr "Create folders"
 
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:113
 msgid "Create missing folders"
@@ -4528,7 +4583,7 @@ msgstr "Current Password"
 msgid "Current password is required"
 msgstr "Current password is required"
 
-#: src/components/pipeline/preset-summary.ts:264
+#: src/components/pipeline/preset-summary.ts:267
 msgctxt "io chip"
 msgid "custom"
 msgstr "custom"
@@ -4539,7 +4594,7 @@ msgstr "custom"
 #: src/components/config/engines/forms/setting-fields.tsx:1222
 #: src/components/config/engines/forms/setting-fields.tsx:1244
 #: src/components/logging/module-log-levels-card.tsx:1343
-#: src/components/pipeline/presets/default-presets-i18n.ts:72
+#: src/components/pipeline/presets/default-presets-i18n.ts:73
 #: src/components/pipeline/workflows/step-library.tsx:248
 #: src/routes/_authed/_dashboard/sessions/index.lazy.tsx:313
 msgid "Custom"
@@ -4584,7 +4639,7 @@ msgstr "Custom CSS"
 msgid "Custom drive ID"
 msgstr "Custom drive ID"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:27
+#: src/components/pipeline/presets/default-presets-i18n.ts:28
 msgid "Custom FFmpeg"
 msgstr "Custom FFmpeg"
 
@@ -4721,24 +4776,24 @@ msgstr "Daily automatic backups enabled"
 msgid "Dampens speed on long sentences so viewers have time to read them."
 msgstr "Dampens speed on long sentences so viewers have time to read them."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:74
+#: src/components/pipeline/presets/default-presets-i18n.ts:75
 #: src/lib/media-file-type.ts:51
 msgid "Danmaku"
 msgstr "Danmaku"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:37
+#: src/components/pipeline/presets/default-presets-i18n.ts:38
 msgid "Danmaku (Bilibili Web Style)"
 msgstr "Danmaku (Bilibili Web Style)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:38
+#: src/components/pipeline/presets/default-presets-i18n.ts:39
 msgid "Danmaku (Half-Screen Subtitle Safe)"
 msgstr "Danmaku (Half-Screen Subtitle Safe)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:39
+#: src/components/pipeline/presets/default-presets-i18n.ts:40
 msgid "Danmaku (Live Stream Full Archive)"
 msgstr "Danmaku (Live Stream Full Archive)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:36
+#: src/components/pipeline/presets/default-presets-i18n.ts:37
 msgid "Danmaku to ASS Subtitles"
 msgstr "Danmaku to ASS Subtitles"
 
@@ -4914,7 +4969,7 @@ msgstr "Default Douyu quality"
 msgid "Default Engine"
 msgstr "Default Engine"
 
-#: src/components/pipeline/preset-summary.ts:373
+#: src/components/pipeline/preset-summary.ts:383
 msgid "default folder"
 msgstr "default folder"
 
@@ -4953,7 +5008,7 @@ msgstr "Default settings inherited by platforms, templates, and streamers unless
 msgid "Default topic ID"
 msgstr "Default topic ID"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:177
+#: src/components/pipeline/presets/default-presets-i18n.ts:179
 msgid "Default workflow: Remux to MP4 (deletes original), generate native-resolution thumbnail, upload both to cloud and delete local files."
 msgstr "Default workflow: Remux to MP4 (deletes original), generate native-resolution thumbnail, upload both to cloud and delete local files."
 
@@ -5089,12 +5144,13 @@ msgstr "Delete filter"
 msgid "Delete Job"
 msgstr "Delete Job"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:452
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:487
 msgid "Delete local copy after upload"
 msgstr "Delete local copy after upload"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:471
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:328
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:138
 msgid "Delete local files after upload"
 msgstr "Delete local files after upload"
 
@@ -5102,7 +5158,7 @@ msgstr "Delete local files after upload"
 msgid "Delete original file after successful remux"
 msgstr "Delete original file after successful remux"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:433
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:468
 msgid "Delete originals after converting"
 msgstr "Delete originals after converting"
 
@@ -5221,7 +5277,7 @@ msgstr "Delete XML files after successful conversion"
 msgid "Delete-after-transform checks are incomplete."
 msgstr "Delete-after-transform checks are incomplete."
 
-#: src/components/pipeline/preset-summary.ts:259
+#: src/components/pipeline/preset-summary.ts:262
 msgctxt "io chip"
 msgid "deleted"
 msgstr "deleted"
@@ -5248,12 +5304,12 @@ msgstr "Deleted; kept until the recordings using it finish"
 msgid "Deletes all existing configurations before importing. This action cannot be undone."
 msgstr "Deletes all existing configurations before importing. This action cannot be undone."
 
-#: src/components/pipeline/preset-summary.ts:376
+#: src/components/pipeline/preset-summary.ts:387
 msgid "deletes local"
 msgstr "deletes local"
 
-#: src/components/pipeline/preset-summary.ts:308
-#: src/components/pipeline/preset-summary.ts:466
+#: src/components/pipeline/preset-summary.ts:311
+#: src/components/pipeline/preset-summary.ts:477
 msgid "deletes original"
 msgstr "deletes original"
 
@@ -5261,15 +5317,15 @@ msgstr "deletes original"
 msgid "Deletes original"
 msgstr "Deletes original"
 
-#: src/components/pipeline/preset-summary.ts:320
+#: src/components/pipeline/preset-summary.ts:323
 msgid "deletes parts"
 msgstr "deletes parts"
 
-#: src/components/pipeline/preset-summary.ts:453
+#: src/components/pipeline/preset-summary.ts:464
 msgid "deletes source video"
 msgstr "deletes source video"
 
-#: src/components/pipeline/preset-summary.ts:436
+#: src/components/pipeline/preset-summary.ts:447
 msgid "deletes source XML"
 msgstr "deletes source XML"
 
@@ -5277,11 +5333,11 @@ msgstr "deletes source XML"
 msgid "Deletes source XML"
 msgstr "Deletes source XML"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:95
+#: src/components/pipeline/presets/default-presets-i18n.ts:96
 msgid "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 msgstr "Deletes the files produced by the previous step. Safe after an Upload step. After a transcode/remux it deletes the converted result, not the original — use \"Remove Input on Success\" on the transcode step to delete the source instead."
 
-#: src/components/pipeline/preset-summary.ts:473
+#: src/components/pipeline/preset-summary.ts:484
 msgid "deletes the previous step's output"
 msgstr "deletes the previous step's output"
 
@@ -5362,6 +5418,7 @@ msgstr "Desktop preferences are only available in the Rust-Srec desktop app. Ope
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:359
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:229
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:63
 msgid "Destination"
 msgstr "Destination"
 
@@ -5374,24 +5431,31 @@ msgid "Destination Directory"
 msgstr "Destination Directory"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:57
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:397
 msgid "Destination folder"
 msgstr "Destination folder"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:378
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:235
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:69
 msgid "Destination Folder"
 msgstr "Destination Folder"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:387
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:395
 msgid "Destination folder (optional)"
 msgstr "Destination folder (optional)"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:380
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:237
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:71
 msgid "Destination Folder help"
 msgstr "Destination Folder help"
 
-#: src/components/pipeline/presets/processor-schemas.ts:248
+#: src/components/pipeline/presets/processor-schemas.ts:226
+msgid "Destination folder is required"
+msgstr "Destination folder is required"
+
+#: src/components/pipeline/presets/processor-schemas.ts:277
 msgid "Destination is required"
 msgstr "Destination is required"
 
@@ -5607,10 +5671,19 @@ msgstr "Discard"
 msgid "Discard unsaved changes?"
 msgstr "Discard unsaved changes?"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:241
+msgctxt "clouddrive2"
+msgid "Disconnect"
+msgstr "Disconnect"
+
 #: src/components/connection-status-indicator.tsx:32
 #: src/components/logging/log-viewer.tsx:319
 msgid "Disconnected"
 msgstr "Disconnected"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:137
+msgid "Disconnected from CloudDrive2"
+msgstr "Disconnected from CloudDrive2"
 
 #: src/components/sessions/recordings-tab.tsx:317
 #: src/components/sessions/recordings-tab.tsx:326
@@ -5878,7 +5951,7 @@ msgstr "Dropped frames"
 msgid "Dry run · nothing will be changed"
 msgstr "Dry run · nothing will be changed"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:152
+#: src/components/pipeline/presets/default-presets-i18n.ts:154
 msgid "Dual Format"
 msgstr "Dual Format"
 
@@ -6429,6 +6502,10 @@ msgstr "Enter keywords to exclude..."
 msgid "Enter keywords to include..."
 msgstr "Enter keywords to include..."
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:363
+msgid "Enter the API token."
+msgstr "Enter the API token."
+
 #: src/components/credentials/profile-editor-dialog.tsx:277
 msgid "Enter the credentials of this one account. Never mix cookies from different accounts."
 msgstr "Enter the credentials of this one account. Never mix cookies from different accounts."
@@ -6436,6 +6513,10 @@ msgstr "Enter the credentials of this one account. Never mix cookies from differ
 #: src/components/credentials/profile-editor-dialog.tsx:272
 msgid "Enter the new credentials in full. Token and login fields left empty are cleared. Saved credentials are never shown."
 msgstr "Enter the new credentials in full. Token and login fields left empty are cleared. Saved credentials are never shown."
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:322
+msgid "Enter the server URL."
+msgstr "Enter the server URL."
 
 #: src/routes/_public/login.lazy.tsx:134
 msgid "Enter your credentials to access your account"
@@ -6535,6 +6616,10 @@ msgstr "Every 24 hours"
 msgid "Every check asks BIGO whether the streamer is live. A stream start is noticed up to one check interval late, so short streams can be missed."
 msgstr "Every check asks BIGO whether the streamer is live. A stream start is noticed up to one check interval late, so short streams can be missed."
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:264
+msgid "Every CloudDrive2 upload step uses this connection. It always connects directly, without a proxy."
+msgstr "Every CloudDrive2 upload step uses this connection. It always connects directly, without a proxy."
+
 #: src/components/config/shared/pipeline-tabs-section.tsx:539
 #: src/components/pipeline/stage-fit.ts:17
 msgid "Every part"
@@ -6590,7 +6675,7 @@ msgstr "Excluded from the frequent-words chart, on top of the built-in list. One
 msgid "Execute"
 msgstr "Execute"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:28
+#: src/components/pipeline/presets/default-presets-i18n.ts:29
 msgid "Execute Command"
 msgstr "Execute Command"
 
@@ -6731,19 +6816,19 @@ msgstr "Extract AAC"
 msgid "Extract audio"
 msgstr "Extract audio"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:108
+#: src/components/pipeline/presets/default-presets-i18n.ts:110
 msgid "Extract audio to high-quality MP3 (320kbps) for podcast distribution."
 msgstr "Extract audio to high-quality MP3 (320kbps) for podcast distribution."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:93
+#: src/components/pipeline/presets/default-presets-i18n.ts:94
 msgid "Extract audio track to AAC format (256kbps). High quality, widely compatible."
 msgstr "Extract audio track to AAC format (256kbps). High quality, widely compatible."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:92
+#: src/components/pipeline/presets/default-presets-i18n.ts:93
 msgid "Extract audio track to MP3 format (192kbps). Good for podcasts and music."
 msgstr "Extract audio track to MP3 format (192kbps). Good for podcasts and music."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:168
+#: src/components/pipeline/presets/default-presets-i18n.ts:170
 msgid "Extract high-quality audio for podcast distribution and upload."
 msgstr "Extract high-quality audio for podcast distribution and upload."
 
@@ -6751,7 +6836,7 @@ msgstr "Extract high-quality audio for podcast distribution and upload."
 msgid "Extract MP3"
 msgstr "Extract MP3"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:340
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:348
 msgid "Extract MP3 audio"
 msgstr "Extract MP3 audio"
 
@@ -7411,27 +7496,27 @@ msgstr "Fast"
 msgid "Fast Compression"
 msgstr "Fast Compression"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:169
+#: src/components/pipeline/presets/default-presets-i18n.ts:171
 msgid "Fast encoding for quick sharing on social media or messaging."
 msgstr "Fast encoding for quick sharing on social media or messaging."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:128
+#: src/components/pipeline/presets/default-presets-i18n.ts:130
 msgid "Fast GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 28). Requires RTX 4000+ series."
 msgstr "Fast GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 28). Requires RTX 4000+ series."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:130
+#: src/components/pipeline/presets/default-presets-i18n.ts:132
 msgid "Fast GPU-accelerated H.264 encoding using Intel Quick Sync Video (ICQ 23)."
 msgstr "Fast GPU-accelerated H.264 encoding using Intel Quick Sync Video (ICQ 23)."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:123
+#: src/components/pipeline/presets/default-presets-i18n.ts:125
 msgid "Fast GPU-accelerated H.264 encoding using NVIDIA NVENC (CQ 23). Great speed-to-quality ratio."
 msgstr "Fast GPU-accelerated H.264 encoding using NVIDIA NVENC (CQ 23). Great speed-to-quality ratio."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:125
+#: src/components/pipeline/presets/default-presets-i18n.ts:127
 msgid "Fast GPU-accelerated HEVC/H.265 encoding using NVIDIA NVENC (CQ 24). Smaller files than H.264."
 msgstr "Fast GPU-accelerated HEVC/H.265 encoding using NVIDIA NVENC (CQ 24). Smaller files than H.264."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:85
+#: src/components/pipeline/presets/default-presets-i18n.ts:86
 msgid "Fast H.264 compression (CRF 23). Good balance of speed, quality, and file size."
 msgstr "Fast H.264 compression (CRF 23). Good balance of speed, quality, and file size."
 
@@ -7483,7 +7568,7 @@ msgstr "FFmpeg used to remux Streamlink output. Enter a path on the backend serv
 msgid "FFmpeg Video Filter"
 msgstr "FFmpeg Video Filter"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:469
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:470
 msgid "file"
 msgstr "file"
 
@@ -7503,7 +7588,7 @@ msgstr "File Extension Filter"
 msgid "File kept and removed from the list"
 msgstr "File kept and removed from the list"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:71
+#: src/components/pipeline/presets/default-presets-i18n.ts:72
 #: src/components/pipeline/presets/processors/metadata-config-form.tsx:227
 msgid "File Operations"
 msgstr "File Operations"
@@ -7530,10 +7615,14 @@ msgstr "Filename Template"
 msgid "files"
 msgstr "files"
 
-#: src/components/pipeline/preset-summary.ts:194
+#: src/components/pipeline/preset-summary.ts:196
 msgctxt "io chip"
 msgid "files"
 msgstr "files"
+
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:150
+msgid "Files already in the destination folder are never replaced: a file with the same name and size is skipped, and one with the same name but a different size fails. Only one CloudDrive2 upload runs at a time; other CloudDrive2 jobs wait their turn."
+msgstr "Files already in the destination folder are never replaced: a file with the same name and size is skipped, and one with the same name but a different size fails. Only one CloudDrive2 upload runs at a time; other CloudDrive2 jobs wait their turn."
 
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:538
 msgid "Files smaller than this stay single-threaded. Examples: <0>250M</0>, <1>1G</1>."
@@ -7730,7 +7819,7 @@ msgstr "FLV parser"
 msgid "FLV stream fixing pipeline"
 msgstr "FLV stream fixing pipeline"
 
-#: src/components/pipeline/preset-summary.ts:249
+#: src/components/pipeline/preset-summary.ts:252
 msgctxt "io chip"
 msgid "folder"
 msgstr "folder"
@@ -7845,11 +7934,11 @@ msgstr "Frame rate"
 msgid "Framerate (FPS)"
 msgstr "Framerate (FPS)"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:435
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:470
 msgid "Free disk space once the new file succeeds"
 msgstr "Free disk space once the new file succeeds"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:457
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:492
 msgid "Free local disk after cloud upload finishes"
 msgstr "Free local disk after cloud upload finishes"
 
@@ -7956,15 +8045,15 @@ msgstr "Full Day"
 msgid "Full HD Thumbnail"
 msgstr "Full HD Thumbnail"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:174
+#: src/components/pipeline/presets/default-presets-i18n.ts:176
 msgid "Full multimedia processing: Remux video, extract audio and thumbnail in parallel, then upload all."
 msgstr "Full multimedia processing: Remux video, extract audio and thumbnail in parallel, then upload all."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:147
+#: src/components/pipeline/presets/default-presets-i18n.ts:149
 msgid "Full Processing"
 msgstr "Full Processing"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:148
+#: src/components/pipeline/presets/default-presets-i18n.ts:150
 msgid "Full Processing (Single Pass)"
 msgstr "Full Processing (Single Pass)"
 
@@ -7972,7 +8061,7 @@ msgstr "Full Processing (Single Pass)"
 msgid "Full stream"
 msgstr "Full stream"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:116
+#: src/components/pipeline/presets/default-presets-i18n.ts:118
 msgid "Full-screen danmaku with SuperChat, gift, and membership cards rendered in the message box."
 msgstr "Full-screen danmaku with SuperChat, gift, and membership cards rendered in the message box."
 
@@ -8005,31 +8094,31 @@ msgstr "General"
 msgid "General Configuration"
 msgstr "General Configuration"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:89
+#: src/components/pipeline/presets/default-presets-i18n.ts:90
 msgid "Generate a Full HD thumbnail (1280px width) for modern displays and video players."
 msgstr "Generate a Full HD thumbnail (1280px width) for modern displays and video players."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:88
+#: src/components/pipeline/presets/default-presets-i18n.ts:89
 msgid "Generate a high-resolution thumbnail (640px width) at 10 seconds."
 msgstr "Generate a high-resolution thumbnail (640px width) at 10 seconds."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:90
+#: src/components/pipeline/presets/default-presets-i18n.ts:91
 msgid "Generate a maximum quality thumbnail (1920px width) preserving full 1080p detail."
 msgstr "Generate a maximum quality thumbnail (1920px width) preserving full 1080p detail."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:109
+#: src/components/pipeline/presets/default-presets-i18n.ts:111
 msgid "Generate a thumbnail at 30 seconds with 480px width for previews."
 msgstr "Generate a thumbnail at 30 seconds with 480px width for previews."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:91
+#: src/components/pipeline/presets/default-presets-i18n.ts:92
 msgid "Generate a thumbnail at native stream resolution (no scaling). Best quality, largest file size."
 msgstr "Generate a thumbnail at native stream resolution (no scaling). Best quality, largest file size."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:87
+#: src/components/pipeline/presets/default-presets-i18n.ts:88
 msgid "Generate a thumbnail image from the video at 10 seconds (320px width)."
 msgstr "Generate a thumbnail image from the video at 10 seconds (320px width)."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:175
+#: src/components/pipeline/presets/default-presets-i18n.ts:177
 msgid "Generate multiple preview images at different timestamps for a gallery view."
 msgstr "Generate multiple preview images at different timestamps for a gallery view."
 
@@ -8150,11 +8239,11 @@ msgstr "GPU"
 msgid "GPU Health Probe Interval"
 msgstr "GPU Health Probe Interval"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:155
+#: src/components/pipeline/presets/default-presets-i18n.ts:157
 msgid "GPU HQ Archive"
 msgstr "GPU HQ Archive"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:154
+#: src/components/pipeline/presets/default-presets-i18n.ts:156
 msgid "GPU Standard"
 msgstr "GPU Standard"
 
@@ -8162,43 +8251,43 @@ msgstr "GPU Standard"
 msgid "GPU unavailable"
 msgstr "GPU unavailable"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:122
+#: src/components/pipeline/presets/default-presets-i18n.ts:124
 msgid "GPU-accelerated ASS subtitle burn-in using AMD AMF H.264 (QP 23)."
 msgstr "GPU-accelerated ASS subtitle burn-in using AMD AMF H.264 (QP 23)."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:119
+#: src/components/pipeline/presets/default-presets-i18n.ts:121
 msgid "GPU-accelerated ASS subtitle burn-in using Intel Quick Sync Video H.264 (ICQ 23)."
 msgstr "GPU-accelerated ASS subtitle burn-in using Intel Quick Sync Video H.264 (ICQ 23)."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:120
+#: src/components/pipeline/presets/default-presets-i18n.ts:122
 msgid "GPU-accelerated ASS subtitle burn-in using Linux VA-API H.264 (QP 23). Works on Intel and AMD GPUs."
 msgstr "GPU-accelerated ASS subtitle burn-in using Linux VA-API H.264 (QP 23). Works on Intel and AMD GPUs."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:118
+#: src/components/pipeline/presets/default-presets-i18n.ts:120
 msgid "GPU-accelerated ASS subtitle burn-in using NVIDIA NVENC H.264 (CQ 23)."
 msgstr "GPU-accelerated ASS subtitle burn-in using NVIDIA NVENC H.264 (CQ 23)."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:136
+#: src/components/pipeline/presets/default-presets-i18n.ts:138
 msgid "GPU-accelerated H.264 encoding using AMD AMF (QP 23)."
 msgstr "GPU-accelerated H.264 encoding using AMD AMF (QP 23)."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:132
+#: src/components/pipeline/presets/default-presets-i18n.ts:134
 msgid "GPU-accelerated H.264 encoding using Linux VA-API (QP 23). Works on Intel and AMD GPUs."
 msgstr "GPU-accelerated H.264 encoding using Linux VA-API (QP 23). Works on Intel and AMD GPUs."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:137
+#: src/components/pipeline/presets/default-presets-i18n.ts:139
 msgid "GPU-accelerated HEVC/H.265 encoding using AMD AMF (QP 24)."
 msgstr "GPU-accelerated HEVC/H.265 encoding using AMD AMF (QP 24)."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:133
+#: src/components/pipeline/presets/default-presets-i18n.ts:135
 msgid "GPU-accelerated HEVC/H.265 encoding using Linux VA-API (QP 24). Works on Intel and AMD GPUs."
 msgstr "GPU-accelerated HEVC/H.265 encoding using Linux VA-API (QP 24). Works on Intel and AMD GPUs."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:179
+#: src/components/pipeline/presets/default-presets-i18n.ts:181
 msgid "GPU-accelerated high quality archive: NVENC HEVC encoding, thumbnail, and cloud upload."
 msgstr "GPU-accelerated high quality archive: NVENC HEVC encoding, thumbnail, and cloud upload."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:178
+#: src/components/pipeline/presets/default-presets-i18n.ts:180
 msgid "GPU-accelerated post-processing: NVENC H.264 encoding and thumbnail generation."
 msgstr "GPU-accelerated post-processing: NVENC H.264 encoding and thumbnail generation."
 
@@ -8230,7 +8319,7 @@ msgstr "Guard active recordings against sleep and accidental exits."
 msgid "H.264"
 msgstr "H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:107
+#: src/components/pipeline/presets/default-presets-i18n.ts:109
 msgid "H.264 medium compression (CRF 23) optimized for long-term storage."
 msgstr "H.264 medium compression (CRF 23) optimized for long-term storage."
 
@@ -8259,15 +8348,15 @@ msgstr "Hardware Device"
 msgid "Hardware Encoders"
 msgstr "Hardware Encoders"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:121
+#: src/components/pipeline/presets/default-presets-i18n.ts:123
 msgid "Hardware-accelerated ASS subtitle burn-in using Apple VideoToolbox H.264 (quality 65). On Intel Macs, set a target video bitrate instead."
 msgstr "Hardware-accelerated ASS subtitle burn-in using Apple VideoToolbox H.264 (quality 65). On Intel Macs, set a target video bitrate instead."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:134
+#: src/components/pipeline/presets/default-presets-i18n.ts:136
 msgid "Hardware-accelerated H.264 encoding using Apple VideoToolbox (quality 65). On Intel Macs, set a target video bitrate instead."
 msgstr "Hardware-accelerated H.264 encoding using Apple VideoToolbox (quality 65). On Intel Macs, set a target video bitrate instead."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:135
+#: src/components/pipeline/presets/default-presets-i18n.ts:137
 msgid "Hardware-accelerated HEVC/H.265 encoding using Apple VideoToolbox (quality 65). On Intel Macs, set a target video bitrate instead."
 msgstr "Hardware-accelerated HEVC/H.265 encoding using Apple VideoToolbox (quality 65). On Intel Macs, set a target video bitrate instead."
 
@@ -8375,7 +8464,7 @@ msgctxt "priority"
 msgid "High"
 msgstr "High"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:143
+#: src/components/pipeline/presets/default-presets-i18n.ts:145
 msgid "High Quality Archive"
 msgstr "High Quality Archive"
 
@@ -8383,27 +8472,27 @@ msgstr "High Quality Archive"
 msgid "High Quality Compression"
 msgstr "High Quality Compression"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:129
+#: src/components/pipeline/presets/default-presets-i18n.ts:131
 msgid "High quality GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 24). Best compression ratio, requires RTX 4000+."
 msgstr "High quality GPU-accelerated AV1 encoding using NVIDIA NVENC (CQ 24). Best compression ratio, requires RTX 4000+."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:124
+#: src/components/pipeline/presets/default-presets-i18n.ts:126
 msgid "High quality GPU-accelerated H.264 encoding using NVIDIA NVENC (CQ 20). Best NVENC quality."
 msgstr "High quality GPU-accelerated H.264 encoding using NVIDIA NVENC (CQ 20). Best NVENC quality."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:131
+#: src/components/pipeline/presets/default-presets-i18n.ts:133
 msgid "High quality GPU-accelerated HEVC/H.265 encoding using Intel Quick Sync Video (ICQ 22)."
 msgstr "High quality GPU-accelerated HEVC/H.265 encoding using Intel Quick Sync Video (ICQ 22)."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:126
+#: src/components/pipeline/presets/default-presets-i18n.ts:128
 msgid "High quality GPU-accelerated HEVC/H.265 encoding using NVIDIA NVENC (CQ 21). Best compression ratio with GPU."
 msgstr "High quality GPU-accelerated HEVC/H.265 encoding using NVIDIA NVENC (CQ 21). Best compression ratio with GPU."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:86
+#: src/components/pipeline/presets/default-presets-i18n.ts:87
 msgid "High quality H.265/HEVC compression (CRF 22). Smaller files but slower encoding."
 msgstr "High quality H.265/HEVC compression (CRF 22). Smaller files but slower encoding."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:31
+#: src/components/pipeline/presets/default-presets-i18n.ts:32
 msgid "High Quality MP3"
 msgstr "High Quality MP3"
 
@@ -8785,7 +8874,7 @@ msgctxt "license-deep-link"
 msgid "Incoming token"
 msgstr "Incoming token"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:85
+#: src/components/pipeline/pipeline-outcome-bar.tsx:90
 msgid "Individual video parts"
 msgstr "Individual video parts"
 
@@ -9036,7 +9125,7 @@ msgstr "Jobs will appear here when recordings are processed."
 msgid "Join all parts into one MP4 when the stream ends"
 msgstr "Join all parts into one MP4 when the stream ends"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:201
+#: src/components/pipeline/presets/default-presets-i18n.ts:203
 msgid "Join all recorded parts into a single MP4 once the stream finishes."
 msgstr "Join all recorded parts into a single MP4 once the stream finishes."
 
@@ -9056,7 +9145,7 @@ msgstr "JSON array of all outputs"
 msgid "JSON of the session pairing (video and danmu per segment), or null"
 msgstr "JSON of the session pairing (video and danmu per segment), or null"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:188
+#: src/components/pipeline/presets/default-presets-i18n.ts:190
 msgid "Just MP4"
 msgstr "Just MP4"
 
@@ -9076,7 +9165,7 @@ msgstr "Keep chat (.xml)"
 msgid "Keep current output folder"
 msgstr "Keep current output folder"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:115
+#: src/components/pipeline/presets/default-presets-i18n.ts:117
 msgid "Keep danmaku in the top 50% of the screen and block bottom subtitles so lower-third captions stay clear."
 msgstr "Keep danmaku in the top 50% of the screen and block bottom subtitles so lower-third captions stay clear."
 
@@ -9128,21 +9217,21 @@ msgstr "Keep uploading"
 msgid "Keeps decryption from stalling other downloads."
 msgstr "Keeps decryption from stalling other downloads."
 
-#: src/components/pipeline/preset-summary.ts:377
+#: src/components/pipeline/preset-summary.ts:388
 msgid "keeps local"
 msgstr "keeps local"
 
-#: src/components/pipeline/preset-summary.ts:309
-#: src/components/pipeline/preset-summary.ts:454
-#: src/components/pipeline/preset-summary.ts:467
+#: src/components/pipeline/preset-summary.ts:312
+#: src/components/pipeline/preset-summary.ts:465
+#: src/components/pipeline/preset-summary.ts:478
 msgid "keeps original"
 msgstr "keeps original"
 
-#: src/components/pipeline/preset-summary.ts:321
+#: src/components/pipeline/preset-summary.ts:324
 msgid "keeps parts"
 msgstr "keeps parts"
 
-#: src/components/pipeline/preset-summary.ts:437
+#: src/components/pipeline/preset-summary.ts:448
 msgid "keeps source XML"
 msgstr "keeps source XML"
 
@@ -9373,7 +9462,7 @@ msgstr "Let the player proxy sources on private or local networks."
 msgid "Level"
 msgstr "Level"
 
-#: src/components/pipeline/preset-summary.ts:351
+#: src/components/pipeline/preset-summary.ts:354
 msgid "level {level}"
 msgstr "level {level}"
 
@@ -9466,6 +9555,10 @@ msgstr "Linked recipe “{0}”"
 #: src/components/pipeline/workflows/workflow-structure-panel.tsx:176
 msgid "List"
 msgstr "List"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:47
+msgid "List files"
+msgstr "List files"
 
 #: src/routes/_authed/_dashboard/dashboard.lazy.tsx:1133
 msgctxt "kpi-unit"
@@ -9625,11 +9718,11 @@ msgstr "Loading workflows..."
 msgid "Loading…"
 msgstr "Loading…"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:149
+#: src/components/pipeline/presets/default-presets-i18n.ts:151
 msgid "Local Archive"
 msgstr "Local Archive"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:91
+#: src/components/pipeline/pipeline-outcome-bar.tsx:96
 msgid "Local copies after upload"
 msgstr "Local copies after upload"
 
@@ -9799,7 +9892,7 @@ msgstr "Low"
 msgid "Low (80)"
 msgstr "Low (80)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:127
+#: src/components/pipeline/presets/default-presets-i18n.ts:129
 msgid "Low-latency GPU-accelerated H.264 encoding for real-time applications. Minimal encoding delay."
 msgstr "Low-latency GPU-accelerated H.264 encoding for real-time applications. Minimal encoding delay."
 
@@ -9861,6 +9954,10 @@ msgstr "Manage storage paths and file formats."
 #: src/components/notifications/subscription-manager.tsx:323
 msgid "Manage Subscriptions"
 msgstr "Manage Subscriptions"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:50
+msgid "Manage transfer tasks"
+msgstr "Manage transfer tasks"
 
 #: src/routes/_authed/_dashboard/notifications/index.lazy.tsx:179
 msgid "Manage where system notifications are sent"
@@ -9945,7 +10042,7 @@ msgstr "Max {0}"
 msgid "max {0} each"
 msgstr "max {0} each"
 
-#: src/components/pipeline/preset-summary.ts:431
+#: src/components/pipeline/preset-summary.ts:442
 msgid "max {density}"
 msgstr "max {density}"
 
@@ -9963,11 +10060,13 @@ msgstr "Max API requests per second (--tpslimit). Leave empty or set to 0 for un
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:437
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:294
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:116
 msgid "Max Attempts"
 msgstr "Max Attempts"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:439
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:296
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:118
 msgid "Max Attempts help"
 msgstr "Max Attempts help"
 
@@ -9998,7 +10097,7 @@ msgstr "Max Downloads"
 msgid "Max Duration"
 msgstr "Max Duration"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:33
+#: src/components/pipeline/presets/default-presets-i18n.ts:34
 msgid "Max HEVC Compression"
 msgstr "Max HEVC Compression"
 
@@ -10065,7 +10164,7 @@ msgstr "Maximum attempts (1–10)"
 msgid "Maximum attempts for metadata and App playback requests."
 msgstr "Maximum attempts for metadata and App playback requests."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:170
+#: src/components/pipeline/presets/default-presets-i18n.ts:172
 msgid "Maximum compression to minimize storage usage, then delete original."
 msgstr "Maximum compression to minimize storage usage, then delete original."
 
@@ -10073,7 +10172,7 @@ msgstr "Maximum compression to minimize storage usage, then delete original."
 msgid "Maximum height"
 msgstr "Maximum height"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:110
+#: src/components/pipeline/presets/default-presets-i18n.ts:112
 msgid "Maximum HEVC/H.265 compression (CRF 28) for minimal file size."
 msgstr "Maximum HEVC/H.265 compression (CRF 28) for minimal file size."
 
@@ -10081,7 +10180,7 @@ msgstr "Maximum HEVC/H.265 compression (CRF 28) for minimal file size."
 msgid "Maximum number of retry attempts."
 msgstr "Maximum number of retry attempts."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:167
+#: src/components/pipeline/presets/default-presets-i18n.ts:169
 msgid "Maximum quality compression with HEVC, then upload to cloud storage."
 msgstr "Maximum quality compression with HEVC, then upload to cloud storage."
 
@@ -10097,7 +10196,7 @@ msgstr "MCP protocol server"
 msgid "Measured by player"
 msgstr "Measured by player"
 
-#: src/components/pipeline/preset-summary.ts:253
+#: src/components/pipeline/preset-summary.ts:256
 msgctxt "io chip"
 msgid "media"
 msgstr "media"
@@ -10138,12 +10237,12 @@ msgstr "Merge"
 msgid "Merge Changes"
 msgstr "Merge Changes"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:191
+#: src/components/pipeline/presets/default-presets-i18n.ts:193
 msgid "Merge into One MP4"
 msgstr "Merge into One MP4"
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:7
-#: src/components/pipeline/presets/default-presets-i18n.ts:159
+#: src/components/pipeline/presets/default-presets-i18n.ts:161
 msgid "Merge Parts"
 msgstr "Merge Parts"
 
@@ -10176,7 +10275,7 @@ msgstr "Message style"
 msgid "Messages"
 msgstr "Messages"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:73
+#: src/components/pipeline/presets/default-presets-i18n.ts:74
 msgid "Metadata"
 msgstr "Metadata"
 
@@ -10358,11 +10457,11 @@ msgstr "Most verbose"
 msgid "Move"
 msgstr "Move"
 
-#: src/components/pipeline/preset-summary.ts:359
+#: src/components/pipeline/preset-summary.ts:362
 msgid "move (deletes local)"
 msgstr "move (deletes local)"
 
-#: src/components/pipeline/preset-summary.ts:386
+#: src/components/pipeline/preset-summary.ts:397
 msgid "move (removes original)"
 msgstr "move (removes original)"
 
@@ -10386,11 +10485,11 @@ msgstr "Move File"
 msgid "Move Files"
 msgstr "Move Files"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:451
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:486
 msgid "Move instead of copy"
 msgstr "Move instead of copy"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:97
+#: src/components/pipeline/presets/default-presets-i18n.ts:98
 msgid "Move the file to another location. Removes the original file."
 msgstr "Move the file to another location. Removes the original file."
 
@@ -10436,7 +10535,7 @@ msgstr "MP4 (fast)"
 msgid "MP4 / fMP4 parser"
 msgstr "MP4 / fMP4 parser"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:189
+#: src/components/pipeline/presets/default-presets-i18n.ts:191
 msgid "MP4 + Thumbnail"
 msgstr "MP4 + Thumbnail"
 
@@ -10460,7 +10559,7 @@ msgstr "Multi-Thread Streams help"
 msgid "Multi-thread upload only helps on large files; on small ones the splitting overhead outweighs the benefit."
 msgstr "Multi-thread upload only helps on large files; on small ones the splitting overhead outweighs the benefit."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:150
+#: src/components/pipeline/presets/default-presets-i18n.ts:152
 msgid "Multimedia Archive"
 msgstr "Multimedia Archive"
 
@@ -10562,7 +10661,7 @@ msgstr "Name Z-A"
 msgid "Native"
 msgstr "Native"
 
-#: src/components/pipeline/preset-summary.ts:330
+#: src/components/pipeline/preset-summary.ts:333
 msgid "native resolution"
 msgstr "native resolution"
 
@@ -10630,6 +10729,11 @@ msgstr "Never"
 #: src/components/credentials/account-usage.tsx:379
 #: src/components/credentials/account-usage.tsx:392
 msgctxt "an account never used or checked"
+msgid "Never"
+msgstr "Never"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:444
+msgctxt "token expiry"
 msgid "Never"
 msgstr "Never"
 
@@ -10725,7 +10829,7 @@ msgid "No accounts yet"
 msgstr "No accounts yet"
 
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:578
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:496
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:531
 msgid "No actions"
 msgstr "No actions"
 
@@ -10773,7 +10877,7 @@ msgstr "No chat processing"
 msgid "No cloud backups yet"
 msgstr "No cloud backups yet"
 
-#: src/components/pipeline/preset-summary.ts:351
+#: src/components/pipeline/preset-summary.ts:354
 msgid "no compression"
 msgstr "no compression"
 
@@ -10797,7 +10901,8 @@ msgstr "No custom tags added"
 msgid "No description."
 msgstr "No description."
 
-#: src/components/pipeline/preset-summary.ts:365
+#: src/components/pipeline/preset-summary.ts:368
+#: src/components/pipeline/preset-summary.ts:382
 msgid "no destination set"
 msgstr "no destination set"
 
@@ -10877,7 +10982,7 @@ msgstr "No license"
 msgid "No limit"
 msgstr "No limit"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:152
+#: src/components/pipeline/pipeline-outcome-bar.tsx:157
 msgid "No local copies left"
 msgstr "No local copies left"
 
@@ -10941,7 +11046,7 @@ msgstr "No output generated"
 msgid "No outputs found"
 msgstr "No outputs found"
 
-#: src/components/pipeline/preset-summary.ts:429
+#: src/components/pipeline/preset-summary.ts:440
 msgid "no overlap"
 msgstr "no overlap"
 
@@ -11003,7 +11108,7 @@ msgstr "No playable stream found in response"
 msgid "No playable streams found"
 msgstr "No playable streams found"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:123
+#: src/components/pipeline/pipeline-outcome-bar.tsx:128
 msgid "No post-processing configured yet — original recordings stay in your output folder untouched."
 msgstr "No post-processing configured yet — original recordings stay in your output folder untouched."
 
@@ -11036,8 +11141,8 @@ msgstr "No proxies yet"
 msgid "No proxy"
 msgstr "No proxy"
 
-#: src/components/pipeline/preset-summary.ts:294
-#: src/components/pipeline/preset-summary.ts:317
+#: src/components/pipeline/preset-summary.ts:297
+#: src/components/pipeline/preset-summary.ts:320
 msgid "no re-encode"
 msgstr "no re-encode"
 
@@ -11105,7 +11210,7 @@ msgstr "No Steps Added"
 msgid "No steps defined"
 msgstr "No steps defined"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:118
+#: src/components/pipeline/pipeline-outcome-bar.tsx:123
 msgid "No steps defined here — recordings follow the platform or global post-processing settings."
 msgstr "No steps defined here — recordings follow the platform or global post-processing settings."
 
@@ -11280,6 +11385,10 @@ msgstr "Not checked yet"
 msgid "Not configured"
 msgstr "Not configured"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:215
+msgid "Not connected"
+msgstr "Not connected"
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:304
 msgctxt "bigo notifications"
 msgid "Not connected"
@@ -11310,6 +11419,11 @@ msgstr "Not installed"
 msgid "Not logged in"
 msgstr "Not logged in"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:78
+msgctxt "clouddrive2 status"
+msgid "Not ready"
+msgstr "Not ready"
+
 #: src/components/config/license/license-panel.tsx:740
 msgctxt "license-verification"
 msgid "Not refreshed yet"
@@ -11324,11 +11438,16 @@ msgstr "Not responding for {duration}"
 msgid "Not selected anywhere"
 msgstr "Not selected anywhere"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:79
+msgctxt "clouddrive2 status"
+msgid "Not signed in"
+msgstr "Not signed in"
+
 #: src/hooks/use-web-push-subscription.ts:161
 msgid "Not supported in this browser"
 msgstr "Not supported in this browser"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:292
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:300
 msgid "Not supported on this platform"
 msgstr "Not supported on this platform"
 
@@ -11360,7 +11479,7 @@ msgstr "Not used at native resolution"
 msgid "Not used while disabled"
 msgstr "Not used while disabled"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:485
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:486
 msgid "nothing"
 msgstr "nothing"
 
@@ -11466,31 +11585,31 @@ msgstr "Number of days to keep the notification event log. Set to 0 to retain ev
 msgid "Numeric Room IDs Only"
 msgstr "Numeric Room IDs Only"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:51
+#: src/components/pipeline/presets/default-presets-i18n.ts:52
 msgid "NVENC AV1 Fast"
 msgstr "NVENC AV1 Fast"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:52
+#: src/components/pipeline/presets/default-presets-i18n.ts:53
 msgid "NVENC AV1 High Quality"
 msgstr "NVENC AV1 High Quality"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:46
+#: src/components/pipeline/presets/default-presets-i18n.ts:47
 msgid "NVENC H.264 Fast"
 msgstr "NVENC H.264 Fast"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:47
+#: src/components/pipeline/presets/default-presets-i18n.ts:48
 msgid "NVENC H.264 High Quality"
 msgstr "NVENC H.264 High Quality"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:50
+#: src/components/pipeline/presets/default-presets-i18n.ts:51
 msgid "NVENC H.264 Low Latency"
 msgstr "NVENC H.264 Low Latency"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:48
+#: src/components/pipeline/presets/default-presets-i18n.ts:49
 msgid "NVENC HEVC Fast"
 msgstr "NVENC HEVC Fast"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:49
+#: src/components/pipeline/presets/default-presets-i18n.ts:50
 msgid "NVENC HEVC High Quality"
 msgstr "NVENC HEVC High Quality"
 
@@ -11801,12 +11920,12 @@ msgstr "Original (10000)"
 msgid "Original / Blu-ray"
 msgstr "Original / Blu-ray"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:93
+#: src/components/pipeline/pipeline-outcome-bar.tsx:98
 msgid "Original local files after move"
 msgstr "Original local files after move"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:27
-#: src/components/pipeline/pipeline-outcome-bar.tsx:83
+#: src/components/pipeline/pipeline-outcome-bar.tsx:88
 msgid "Original video"
 msgstr "Original video"
 
@@ -11941,7 +12060,7 @@ msgstr "Output Settings"
 msgid "Outputs"
 msgstr "Outputs"
 
-#: src/components/pipeline/preset-summary.ts:440
+#: src/components/pipeline/preset-summary.ts:451
 msgid "outputs subtitles only"
 msgstr "outputs subtitles only"
 
@@ -12671,7 +12790,7 @@ msgctxt "theme-tagline"
 msgid "Plum · Blossom glow"
 msgstr "Plum · Blossom glow"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:176
+#: src/components/pipeline/pipeline-outcome-bar.tsx:181
 msgid "Plus custom command output"
 msgstr "Plus custom command output"
 
@@ -12680,7 +12799,7 @@ msgctxt "corner-radius"
 msgid "Plush"
 msgstr "Plush"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:144
+#: src/components/pipeline/presets/default-presets-i18n.ts:146
 msgid "Podcast Extraction"
 msgstr "Podcast Extraction"
 
@@ -12870,7 +12989,7 @@ msgstr "Prevent system sleep while recording"
 msgid "Preview failed"
 msgstr "Preview failed"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:151
+#: src/components/pipeline/presets/default-presets-i18n.ts:153
 msgid "Preview Gallery"
 msgstr "Preview Gallery"
 
@@ -12882,11 +13001,11 @@ msgstr "Preview orientation"
 msgid "Preview stream"
 msgstr "Preview stream"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:329
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:337
 msgid "Preview thumbnail"
 msgstr "Preview thumbnail"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:32
+#: src/components/pipeline/presets/default-presets-i18n.ts:33
 msgid "Preview Thumbnail"
 msgstr "Preview Thumbnail"
 
@@ -12908,7 +13027,7 @@ msgctxt "pagination"
 msgid "Previous"
 msgstr "Previous"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:95
+#: src/components/pipeline/pipeline-outcome-bar.tsx:100
 msgid "Previous step's outputs"
 msgstr "Previous step's outputs"
 
@@ -12977,11 +13096,11 @@ msgstr "Probe"
 msgid "Problems"
 msgstr "Problems"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:173
+#: src/components/pipeline/presets/default-presets-i18n.ts:175
 msgid "Process locally: Remux to MP4, generate thumbnail, move to archive folder."
 msgstr "Process locally: Remux to MP4, generate thumbnail, move to archive folder."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:176
+#: src/components/pipeline/presets/default-presets-i18n.ts:178
 msgid "Process video and extract podcast audio in parallel, then upload both."
 msgstr "Process video and extract podcast audio in parallel, then upload both."
 
@@ -13021,7 +13140,7 @@ msgstr "Program"
 msgid "Program and arguments"
 msgstr "Program and arguments"
 
-#: src/components/pipeline/presets/processor-schemas.ts:283
+#: src/components/pipeline/presets/processor-schemas.ts:312
 msgid "Program is required"
 msgstr "Program is required"
 
@@ -13120,11 +13239,11 @@ msgstr "QR code expired"
 msgid "QSV (Intel)"
 msgstr "QSV (Intel)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:53
+#: src/components/pipeline/presets/default-presets-i18n.ts:54
 msgid "QSV H.264 Fast"
 msgstr "QSV H.264 Fast"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:54
+#: src/components/pipeline/presets/default-presets-i18n.ts:55
 msgid "QSV HEVC High Quality"
 msgstr "QSV HEVC High Quality"
 
@@ -13177,7 +13296,7 @@ msgstr "Queued for download"
 msgid "Queued Refresh Threshold"
 msgstr "Queued Refresh Threshold"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:145
+#: src/components/pipeline/presets/default-presets-i18n.ts:147
 msgid "Quick Share"
 msgstr "Quick Share"
 
@@ -13245,7 +13364,7 @@ msgstr "Re-check"
 msgid "Re-detect host hardware encoders"
 msgstr "Re-detect host hardware encoders"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:203
+#: src/components/pipeline/presets/default-presets-i18n.ts:205
 msgid "Re-encode each part to compact H.265 MP4 and remove the original file to save disk space."
 msgstr "Re-encode each part to compact H.265 MP4 and remove the original file to save disk space."
 
@@ -13348,6 +13467,10 @@ msgstr "Receive a notification when a stream ends."
 #: src/components/notifications/subscription-manager.tsx:146
 msgid "Receive a notification when a streamer goes live."
 msgstr "Receive a notification when a streamer goes live."
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:51
+msgid "Receive push messages"
+msgstr "Receive push messages"
 
 #: src/components/pipeline/skip-reasons.ts:19
 msgid "Received no files from earlier steps."
@@ -13617,6 +13740,7 @@ msgstr "Refresh Retries"
 msgid "Refresh Retry Delay (ms)"
 msgstr "Refresh Retry Delay (ms)"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:249
 #: src/components/pipeline/presets/processors/netdisk-account-card.tsx:257
 msgid "Refresh status"
 msgstr "Refresh status"
@@ -13664,7 +13788,7 @@ msgstr "Reload Player"
 msgid "Remember for automatic re-login"
 msgstr "Remember for automatic re-login"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:389
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:399
 msgid "Remote destination root (optional)"
 msgstr "Remote destination root (optional)"
 
@@ -13713,7 +13837,7 @@ msgstr "Remove custom tag"
 msgid "Remove engine override"
 msgstr "Remove engine override"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:456
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:491
 msgid "Remove files from the recording folder"
 msgstr "Remove files from the recording folder"
 
@@ -13773,7 +13897,7 @@ msgstr "Remove this filter from the streamer? This cannot be undone."
 msgid "Removed “{0}”"
 msgstr "Removed “{0}”"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:185
+#: src/components/pipeline/pipeline-outcome-bar.tsx:190
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:471
 msgid "Removed locally"
 msgstr "Removed locally"
@@ -13781,6 +13905,10 @@ msgstr "Removed locally"
 #: src/components/downloads/retry-download-dialog.tsx:332
 msgid "Removes all saved custom headers before retrying."
 msgstr "Removes all saved custom headers before retrying."
+
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:140
+msgid "Removes each local file once CloudDrive2 confirms its upload. Skipped files stay on this disk. Keep this off unless CloudDrive2 is the final destination."
+msgstr "Removes each local file once CloudDrive2 confirms its upload. Skipped files stay on this disk. Keep this off unless CloudDrive2 is the final destination."
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:473
 msgid "Removes each local file once its upload (or skip) is confirmed. The local copy is gone afterwards — keep this off unless Aliyun Drive is the final destination."
@@ -13821,12 +13949,12 @@ msgid "Removing the license will immediately disable licensed features on this s
 msgstr "Removing the license will immediately disable licensed features on this server until another license is activated."
 
 #: src/components/pipeline/presets/default-presets-i18n.ts:5
-#: src/components/pipeline/presets/default-presets-i18n.ts:64
+#: src/components/pipeline/presets/default-presets-i18n.ts:65
 msgid "Remux"
 msgstr "Remux"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:35
-#: src/components/pipeline/presets/default-presets-i18n.ts:157
+#: src/components/pipeline/presets/default-presets-i18n.ts:36
+#: src/components/pipeline/presets/default-presets-i18n.ts:159
 msgid "Remux and Clean"
 msgstr "Remux and Clean"
 
@@ -13834,31 +13962,31 @@ msgstr "Remux and Clean"
 msgid "Remux to MKV"
 msgstr "Remux to MKV"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:83
+#: src/components/pipeline/presets/default-presets-i18n.ts:84
 msgid "Remux to MKV without re-encoding. Matroska supports more codecs and features."
 msgstr "Remux to MKV without re-encoding. Matroska supports more codecs and features."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:156
+#: src/components/pipeline/presets/default-presets-i18n.ts:158
 msgid "Remux to MP4"
 msgstr "Remux to MP4"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:106
+#: src/components/pipeline/presets/default-presets-i18n.ts:108
 msgid "Remux to MP4 with faststart flag for web streaming optimization."
 msgstr "Remux to MP4 with faststart flag for web streaming optimization."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:172
+#: src/components/pipeline/presets/default-presets-i18n.ts:174
 msgid "Remux to MP4 with recording title, streamer, and date, generate a thumbnail, and upload both without a separate metadata pass."
 msgstr "Remux to MP4 with recording title, streamer, and date, generate a thumbnail, and upload both without a separate metadata pass."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:112
+#: src/components/pipeline/presets/default-presets-i18n.ts:114
 msgid "Remux to MP4 without re-encoding and delete the original file on success. Saves disk space."
 msgstr "Remux to MP4 without re-encoding and delete the original file on success. Saves disk space."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:82
+#: src/components/pipeline/presets/default-presets-i18n.ts:83
 msgid "Remux to MP4 without re-encoding. Fast and lossless - just changes the container format."
 msgstr "Remux to MP4 without re-encoding. Fast and lossless - just changes the container format."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:29
+#: src/components/pipeline/presets/default-presets-i18n.ts:30
 msgid "Remux with Faststart"
 msgstr "Remux with Faststart"
 
@@ -14318,15 +14446,15 @@ msgstr "rship defaults"
 msgid "rship Executable (Optional)"
 msgstr "rship Executable (Optional)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:104
+#: src/components/pipeline/presets/default-presets-i18n.ts:106
 msgid "Run a custom FFmpeg command. Edit the args to customize."
 msgstr "Run a custom FFmpeg command. Edit the args to customize."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:105
+#: src/components/pipeline/presets/default-presets-i18n.ts:107
 msgid "Run a custom shell command with placeholders (e.g. {input}, {inputs_json}, {streamer}, %Y%m%d)."
 msgstr "Run a custom shell command with placeholders (e.g. {input}, {inputs_json}, {streamer}, %Y%m%d)."
 
-#: src/components/pipeline/constants.tsx:56
+#: src/components/pipeline/constants.tsx:57
 msgid "Run command"
 msgstr "Run command"
 
@@ -14439,7 +14567,7 @@ msgstr "Safety & Retry Policy"
 msgid "Same as server"
 msgstr "Same as server"
 
-#: src/components/pipeline/preset-summary.ts:316
+#: src/components/pipeline/preset-summary.ts:319
 msgid "same format"
 msgstr "same format"
 
@@ -14483,7 +14611,7 @@ msgstr "Save"
 msgid "Save & Restart"
 msgstr "Save & Restart"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:331
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:339
 msgid "Save a JPG thumbnail image for each part"
 msgstr "Save a JPG thumbnail image for each part"
 
@@ -14504,7 +14632,7 @@ msgstr "Save as preset"
 msgid "Save as recipe"
 msgstr "Save as recipe"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:566
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:603
 msgid "Save as reusable recipe"
 msgstr "Save as reusable recipe"
 
@@ -14549,7 +14677,7 @@ msgstr "Save recipe"
 msgid "Save settings to a JSON file"
 msgstr "Save settings to a JSON file"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:193
+#: src/components/pipeline/presets/default-presets-i18n.ts:195
 msgid "Save Space (H.265)"
 msgstr "Save Space (H.265)"
 
@@ -14706,7 +14834,7 @@ msgid "Scanning replaces this account's saved login. Account selections are not 
 msgstr "Scanning replaces this account's saved login. Account selections are not changed."
 
 #. placeholder {0}: truncateText(scanDir, 24)
-#: src/components/pipeline/preset-summary.ts:481
+#: src/components/pipeline/preset-summary.ts:492
 msgid "scans {0}"
 msgstr "scans {0}"
 
@@ -15160,6 +15288,8 @@ msgstr "Server registration"
 #: src/components/config/desktop/backend-security-card.tsx:446
 #: src/components/notifications/channel-card.tsx:121
 #: src/components/notifications/forms/gotify-form.tsx:36
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:288
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:427
 msgid "Server URL"
 msgstr "Server URL"
 
@@ -15664,15 +15794,15 @@ msgstr "Soon"
 msgid "Sort by"
 msgstr "Sort by"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:87
+#: src/components/pipeline/pipeline-outcome-bar.tsx:92
 msgid "Source chat (.xml)"
 msgstr "Source chat (.xml)"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:89
+#: src/components/pipeline/pipeline-outcome-bar.tsx:94
 msgid "Source subtitles (.ass)"
 msgstr "Source subtitles (.ass)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:146
+#: src/components/pipeline/presets/default-presets-i18n.ts:148
 msgid "Space Saver"
 msgstr "Space Saver"
 
@@ -15746,7 +15876,7 @@ msgstr "Stage 3 · Stream ended"
 msgid "Stage editor"
 msgstr "Stage editor"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:141
+#: src/components/pipeline/presets/default-presets-i18n.ts:143
 msgid "Standard"
 msgstr "Standard"
 
@@ -15807,6 +15937,11 @@ msgstr "Start quietly in the system tray without opening the main window."
 msgid "Start Time"
 msgstr "Start Time"
 
+#: src/components/pipeline/presets/processor-schemas.ts:230
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:440
+msgid "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
+msgstr "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
+
 #: src/components/sessions/overview-tab.tsx:283
 #: src/routes/_authed/_dashboard/pipeline/jobs/$jobId.lazy.tsx:565
 msgid "Started"
@@ -15834,6 +15969,10 @@ msgstr "Starts BIGO did not notify: {missed}"
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:368
 msgid "Starts BIGO did not notify: {missed}, the last {lastMissed}"
 msgstr "Starts BIGO did not notify: {missed}, the last {lastMissed}"
+
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:87
+msgid "Starts with the name of a drive as CloudDrive2 lists it, such as /115/Recordings. That drive must already be added in CloudDrive2."
+msgstr "Starts with the name of a drive as CloudDrive2 lists it, such as /115/Recordings. That drive must already be added in CloudDrive2."
 
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:567
 msgid "Startup & Window"
@@ -15907,7 +16046,7 @@ msgstr "Step Identifier (Unique)"
 msgid "Step Library"
 msgstr "Step Library"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:473
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:508
 msgid "Steps are automatically placed in the right stages and ordered safely."
 msgstr "Steps are automatically placed in the right stages and ordered safely."
 
@@ -15981,11 +16120,11 @@ msgstr "Stream"
 msgid "Stream and requests"
 msgstr "Stream and requests"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:153
+#: src/components/pipeline/presets/default-presets-i18n.ts:155
 msgid "Stream Archive"
 msgstr "Stream Archive"
 
-#: src/components/pipeline/preset-summary.ts:340
+#: src/components/pipeline/preset-summary.ts:343
 msgid "stream copy"
 msgstr "stream copy"
 
@@ -16250,7 +16389,7 @@ msgctxt "file kind"
 msgid "subtitle"
 msgstr "subtitle"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:75
+#: src/components/pipeline/presets/default-presets-i18n.ts:76
 msgid "Subtitle"
 msgstr "Subtitle"
 
@@ -16292,6 +16431,7 @@ msgstr "Super chats"
 msgid "SuperChat, Gift & Guard Box"
 msgstr "SuperChat, Gift & Guard Box"
 
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:73
 #: src/components/pipeline/presets/processors/copy-move-config-form.tsx:82
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:206
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:243
@@ -16349,7 +16489,7 @@ msgstr "Switching modes clears the previous command or program and arguments."
 msgid "Switching to local backend..."
 msgstr "Switching to local backend..."
 
-#: src/components/pipeline/preset-summary.ts:360
+#: src/components/pipeline/preset-summary.ts:363
 msgid "sync"
 msgstr "sync"
 
@@ -16428,7 +16568,7 @@ msgctxt "theme-tagline"
 msgid "T3 · Violet bloom"
 msgstr "T3 · Violet bloom"
 
-#: src/components/pipeline/preset-summary.ts:254
+#: src/components/pipeline/preset-summary.ts:257
 msgctxt "io chip"
 msgid "tagged"
 msgstr "tagged"
@@ -16588,6 +16728,10 @@ msgstr "The account the active recording uses can no longer be used."
 msgid "The account the recording uses can no longer be used."
 msgstr "The account the recording uses can no longer be used."
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:315
+msgid "The address CloudDrive2 is reached at, with its port (19798 by default)."
+msgstr "The address CloudDrive2 is reached at, with its port (19798 by default)."
+
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:281
 msgid "The BIGO account that receives live notifications. Recording never signs in to BIGO's app service with it, but uses its cookies if it is also chosen on the Network tab."
 msgstr "The BIGO account that receives live notifications. Recording never signs in to BIGO's app service with it, but uses its cookies if it is also chosen on the Network tab."
@@ -16639,6 +16783,10 @@ msgstr "The file is split at the next safe boundary."
 #: src/components/pipeline/skip-reasons.ts:18
 msgid "The file was already gone."
 msgstr "The file was already gone."
+
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:79
+msgid "The folders below the drive are created during upload; the drive itself is never created."
+msgstr "The folders below the drive are created during upload; the drive itself is never created."
 
 #: src/routes/_authed/_dashboard/notifications/events.lazy.tsx:477
 msgid "The full event payload as JSON."
@@ -16759,6 +16907,10 @@ msgstr "The streamer's BIGO account is not known yet; its next check finds it"
 #: src/components/player/playback-state.ts:29
 msgid "The streaming source could not be reached through the server. Retry or choose another source."
 msgstr "The streaming source could not be reached through the server. Retry or choose another source."
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:458
+msgid "The token may be missing permissions that uploads need. If uploads fail, allow these for the token in CloudDrive2:"
+msgstr "The token may be missing permissions that uploads need. If uploads fail, allow these for the token in CloudDrive2:"
 
 #: src/components/config/engines/engine-editor.tsx:277
 msgid "The underlying tool used for downloading."
@@ -17041,6 +17193,10 @@ msgstr "This streamer is currently live, but outside your configured recording s
 msgid "This streamer only uses disabled accounts."
 msgstr "This streamer only uses disabled accounts."
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:477
+msgid "This token is limited to the folder {rootDir}. Uploads through a token limited to a folder are untested; use a token without a root directory."
+msgstr "This token is limited to the folder {rootDir}. Uploads through a token limited to a folder are untested; use a token without a root directory."
+
 #: src/components/config/engines/engines-panel.tsx:199
 msgid "This tool was not found on the server."
 msgstr "This tool was not found on the server."
@@ -17083,7 +17239,7 @@ msgstr "Throughput"
 
 #: src/components/pipeline/constants.tsx:46
 #: src/components/pipeline/presets/default-presets-i18n.ts:10
-#: src/components/pipeline/presets/default-presets-i18n.ts:66
+#: src/components/pipeline/presets/default-presets-i18n.ts:67
 #: src/lib/media-file-type.ts:46
 msgid "Thumbnail"
 msgstr "Thumbnail"
@@ -17231,6 +17387,19 @@ msgstr "Toggle Sidebar"
 #: src/components/notifications/forms/webhook-form.tsx:217
 msgid "Token"
 msgstr "Token"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:441
+msgid "Token expires"
+msgstr "Token expires"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:436
+msgid "Token name"
+msgstr "Token name"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:74
+msgctxt "clouddrive2 status"
+msgid "Token not accepted"
+msgstr "Token not accepted"
 
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:628
 #: src/routes/_authed/_dashboard/config/api-keys.lazy.tsx:633
@@ -17508,7 +17677,7 @@ msgstr "Tuesday"
 msgid "Turn on Record Danmu"
 msgstr "Turn on Record Danmu"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:200
+#: src/components/pipeline/presets/default-presets-i18n.ts:202
 msgid "Turn recorded chat into subtitles and burn them directly onto each part."
 msgstr "Turn recorded chat into subtitles and burn them directly onto each part."
 
@@ -17548,11 +17717,11 @@ msgstr "Ultra (250)"
 msgid "Ultra HD"
 msgstr "Ultra HD"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:34
+#: src/components/pipeline/presets/default-presets-i18n.ts:35
 msgid "Ultrafast Compression"
 msgstr "Ultrafast Compression"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:111
+#: src/components/pipeline/presets/default-presets-i18n.ts:113
 msgid "Ultrafast H.264 encoding (CRF 26) for quick sharing."
 msgstr "Ultrafast H.264 encoding (CRF 26) for quick sharing."
 
@@ -17678,6 +17847,11 @@ msgstr "Unnamed device"
 msgid "Unnamed device · {count}"
 msgstr "Unnamed device · {count}"
 
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:73
+msgctxt "clouddrive2 status"
+msgid "Unreachable"
+msgstr "Unreachable"
+
 #: src/components/sessions/timeline-tab.tsx:390
 msgid "Unrecognised event kind."
 msgstr "Unrecognised event kind."
@@ -17771,7 +17945,7 @@ msgstr "Updating…"
 msgid "upload"
 msgstr "upload"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:69
+#: src/components/pipeline/presets/default-presets-i18n.ts:70
 msgid "Upload"
 msgstr "Upload"
 
@@ -17794,6 +17968,11 @@ msgstr "Upload (Aliyun Drive)"
 msgid "Upload (Baidu Netdisk)"
 msgstr "Upload (Baidu Netdisk)"
 
+#: src/components/pipeline/constants.tsx:56
+#: src/components/pipeline/presets/default-presets-i18n.ts:25
+msgid "Upload (CloudDrive2)"
+msgstr "Upload (CloudDrive2)"
+
 #: src/components/pipeline/constants.tsx:52
 msgid "Upload (rclone)"
 msgstr "Upload (rclone)"
@@ -17807,11 +17986,11 @@ msgstr "Upload (Rclone)"
 msgid "Upload (Rship)"
 msgstr "Upload (Rship)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:160
+#: src/components/pipeline/presets/default-presets-i18n.ts:162
 msgid "Upload and Clean Up"
 msgstr "Upload and Clean Up"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:25
+#: src/components/pipeline/presets/default-presets-i18n.ts:26
 msgid "Upload and Delete"
 msgstr "Upload and Delete"
 
@@ -17821,11 +18000,13 @@ msgstr "Upload attempt {attempt} of {max}"
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:441
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:298
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:120
 msgid "Upload attempts per job before failing. Retries only re-send files without a confirmed result. Ignored when the workflow step sets Attempts above 1."
 msgstr "Upload attempts per job before failing. Retries only re-send files without a confirmed result. Ignored when the workflow step sets Attempts above 1."
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:417
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:274
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:110
 msgid "Upload Behavior"
 msgstr "Upload Behavior"
 
@@ -17846,25 +18027,37 @@ msgstr "Upload concurrency (-p, 1–20)."
 msgid "Upload failed via {0}"
 msgstr "Upload failed via {0}"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:102
+#: src/components/pipeline/presets/default-presets-i18n.ts:104
 msgid "Upload file to cloud storage and delete local copy after successful upload."
 msgstr "Upload file to cloud storage and delete local copy after successful upload."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:98
+#: src/components/pipeline/presets/default-presets-i18n.ts:99
 msgid "Upload file to cloud storage using rclone. Configure remote in rclone config."
 msgstr "Upload file to cloud storage using rclone. Configure remote in rclone config."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:101
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:46
+msgid "Upload files"
+msgstr "Upload files"
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:103
+msgid "Upload files to a drive mounted in CloudDrive2. Connect CloudDrive2 and set the destination before use."
+msgstr "Upload files to a drive mounted in CloudDrive2. Connect CloudDrive2 and set the destination before use."
+
+#: src/components/pipeline/presets/default-presets-i18n.ts:102
 msgid "Upload files to Aliyun Drive using aliyunpan. Sign in and configure the destination before use."
 msgstr "Upload files to Aliyun Drive using aliyunpan. Sign in and configure the destination before use."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:100
+#: src/components/pipeline/presets/default-presets-i18n.ts:101
 msgid "Upload files to Baidu Netdisk using BaiduPCS-Go. Configure the account and destination before use."
 msgstr "Upload files to Baidu Netdisk using BaiduPCS-Go. Configure the account and destination before use."
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:99
+#: src/components/pipeline/presets/default-presets-i18n.ts:100
 msgid "Upload files to cloud storage using rship. Configure the remote and destination before use."
 msgstr "Upload files to cloud storage using rship. Configure the remote and destination before use."
+
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:239
+msgid "Upload finished files to a drive mounted in CloudDrive2"
+msgstr "Upload finished files to a drive mounted in CloudDrive2"
 
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:219
 msgid "Upload finished files to an rclone remote"
@@ -17882,7 +18075,7 @@ msgstr "Upload finished files via BaiduPCS-Go"
 msgid "Upload finished files via Rship"
 msgstr "Upload finished files via Rship"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:184
+#: src/components/pipeline/presets/default-presets-i18n.ts:186
 msgid "Upload finished stream files to cloud storage via rclone and remove local copies after upload."
 msgstr "Upload finished stream files to cloud storage via rclone and remove local copies after upload."
 
@@ -17987,6 +18180,7 @@ msgstr "Use mobile endpoint for extraction."
 
 #: src/components/pipeline/presets/processors/aliyunpan-config-form.tsx:407
 #: src/components/pipeline/presets/processors/baidupcs-config-form.tsx:264
+#: src/components/pipeline/presets/processors/clouddrive2-config-form.tsx:100
 #: src/components/pipeline/presets/processors/rclone-config-form.tsx:232
 #: src/components/pipeline/presets/processors/rship-config-form.tsx:269
 msgid "Use stream start time to keep a midnight-crossing stream in one dated folder and group all segments of a session together."
@@ -18115,11 +18309,11 @@ msgstr "Using remote server"
 msgid "VA-API (Linux Intel / AMD)"
 msgstr "VA-API (Linux Intel / AMD)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:55
+#: src/components/pipeline/presets/default-presets-i18n.ts:56
 msgid "VA-API H.264"
 msgstr "VA-API H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:56
+#: src/components/pipeline/presets/default-presets-i18n.ts:57
 msgid "VA-API HEVC"
 msgstr "VA-API HEVC"
 
@@ -18204,7 +18398,7 @@ msgctxt "file kind"
 msgid "video"
 msgstr "video"
 
-#: src/components/pipeline/preset-summary.ts:191
+#: src/components/pipeline/preset-summary.ts:193
 msgctxt "io chip"
 msgid "video"
 msgstr "video"
@@ -18218,7 +18412,7 @@ msgstr "Video"
 msgid "Video ({0})"
 msgstr "Video ({0})"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:488
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:489
 msgid "video / chat"
 msgstr "video / chat"
 
@@ -18226,11 +18420,11 @@ msgstr "video / chat"
 msgid "Video & Container"
 msgstr "Video & Container"
 
-#: src/components/pipeline/workflows/flow-editor/file-flow.ts:489
+#: src/components/pipeline/workflows/flow-editor/file-flow.ts:490
 msgid "video + chat"
 msgstr "video + chat"
 
-#: src/components/pipeline/preset-summary.ts:227
+#: src/components/pipeline/preset-summary.ts:229
 msgctxt "io chip"
 msgid "video + chat"
 msgstr "video + chat"
@@ -18252,7 +18446,7 @@ msgstr "Video Codec"
 msgid "Video codec change"
 msgstr "Video codec change"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:266
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:274
 msgid "Video format"
 msgstr "Video format"
 
@@ -18276,7 +18470,7 @@ msgstr "Video Player"
 msgid "Video Quality"
 msgstr "Video Quality"
 
-#: src/components/pipeline/preset-summary.ts:399
+#: src/components/pipeline/preset-summary.ts:410
 msgid "video resolution"
 msgstr "video resolution"
 
@@ -18289,7 +18483,7 @@ msgstr "Video with chat"
 msgid "Video with chat ({0})"
 msgstr "Video with chat ({0})"
 
-#: src/components/pipeline/preset-summary.ts:192
+#: src/components/pipeline/preset-summary.ts:194
 msgctxt "io chip"
 msgid "videos"
 msgstr "videos"
@@ -18298,11 +18492,11 @@ msgstr "videos"
 msgid "VideoToolbox (macOS)"
 msgstr "VideoToolbox (macOS)"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:57
+#: src/components/pipeline/presets/default-presets-i18n.ts:58
 msgid "VideoToolbox H.264"
 msgstr "VideoToolbox H.264"
 
-#: src/components/pipeline/presets/default-presets-i18n.ts:58
+#: src/components/pipeline/presets/default-presets-i18n.ts:59
 msgid "VideoToolbox HEVC"
 msgstr "VideoToolbox HEVC"
 
@@ -18348,6 +18542,10 @@ msgstr "View processing jobs"
 #: src/desktop/desktop-update-listener.tsx:46
 msgid "View release"
 msgstr "View release"
+
+#: src/components/pipeline/presets/processors/clouddrive2-connection-card.tsx:49
+msgid "View transfer tasks"
+msgstr "View transfer tasks"
 
 #: src/components/downloads/download-card.tsx:278
 #: src/components/downloads/download-card.tsx:393
@@ -18535,7 +18733,7 @@ msgstr "When outputs expire"
 msgid "When the stream ends"
 msgstr "When the stream ends"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:362
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:370
 msgid "Where to keep it"
 msgstr "Where to keep it"
 
@@ -18671,7 +18869,7 @@ msgstr "You are running v{0}. This release was published after your included upd
 msgid "You are up to date"
 msgstr "You are up to date"
 
-#: src/components/pipeline/pipeline-outcome-bar.tsx:138
+#: src/components/pipeline/pipeline-outcome-bar.tsx:143
 msgid "You end up with"
 msgstr "You end up with"
 
@@ -18697,7 +18895,7 @@ msgstr "Your configuration is encrypted on this server before upload. Save the o
 msgid "Your digital library is currently empty. Start recording to populate your sessions here."
 msgstr "Your digital library is currently empty. Start recording to populate your sessions here."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:470
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:505
 msgid "Your plan"
 msgstr "Your plan"
 

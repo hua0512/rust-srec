@@ -56,12 +56,12 @@ pub use ports::{
 pub use processors::{
     AliyunPanConfig, AliyunPanDrive, AliyunPanPolicy, AliyunPanProcessor, AssBurnInConfig,
     AssBurnInProcessor, AssMatchStrategy, BaiduPcsConfig, BaiduPcsPolicy, BaiduPcsProcessor,
-    ConfirmedUpload, CopyMoveConfig, CopyMoveOperation, CopyMoveProcessor, DanmakuFactoryConfig,
-    DanmakuFactoryProcessor, DanmakuResolutionMode, ExecuteCommandProcessor, LocalFileFingerprint,
-    MergeConfig, MergeProcessor, Processor, ProcessorContext, ProcessorInput, ProcessorOutput,
-    ProcessorType, RcloneProcessor, RemuxProcessor, RshipConfig, RshipOperation, RshipProcessor,
-    ThumbnailProcessor, UploadItemStatus, UploadResultItem, ZipArchiveEntry, ZipArchiveError,
-    write_streaming_zip,
+    CloudDrive2Config, CloudDrive2Processor, ConfirmedUpload, CopyMoveConfig, CopyMoveOperation,
+    CopyMoveProcessor, DanmakuFactoryConfig, DanmakuFactoryProcessor, DanmakuResolutionMode,
+    ExecuteCommandProcessor, LocalFileFingerprint, MergeConfig, MergeProcessor, Processor,
+    ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType, RcloneProcessor,
+    RemuxProcessor, RshipConfig, RshipOperation, RshipProcessor, ThumbnailProcessor,
+    UploadItemStatus, UploadResultItem, ZipArchiveEntry, ZipArchiveError, write_streaming_zip,
 };
 pub use progress::{JobPhase, JobProgressSnapshot, ProgressKind, ProgressReporter};
 pub use srec_sqlite::models::JobStatus;

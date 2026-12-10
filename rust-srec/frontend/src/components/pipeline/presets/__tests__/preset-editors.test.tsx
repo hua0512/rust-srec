@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { DagStepDefinition, JobPreset } from '@/api/schemas';
 import { StepConfigDialog } from '@/components/pipeline/workflows/step-config-dialog';
 import { PresetEditor } from '../preset-editor';
+import { connectCloudDrive2 } from '@/server/functions/clouddrive2';
 import { chooseOption, renderWithProviders } from '@/test/render';
 
 vi.mock('@tanstack/react-router', async () => ({
@@ -23,6 +24,15 @@ vi.mock('@/server/functions/ffmpeg', () => ({
   getFfmpegCapabilities: vi.fn(async () => {
     throw new Error('offline');
   }),
+}));
+vi.mock('@/server/functions/clouddrive2', () => ({
+  getCloudDrive2Status: vi.fn(async () => ({
+    configured: false,
+    server_url: null,
+    status: null,
+  })),
+  connectCloudDrive2: vi.fn(),
+  disconnectCloudDrive2: vi.fn(),
 }));
 
 type Editor = 'preset' | 'workflow';
@@ -300,6 +310,7 @@ describe('Preset editor', () => {
     ['rship', {}],
     ['baidupcs', {}],
     ['aliyunpan', {}],
+    ['clouddrive2', { destination_root: '/115/Recordings' }],
     ['thumbnail', {}],
     ['audio_extract', {}],
     ['compression', {}],
@@ -496,6 +507,60 @@ describe.each<Editor>(['preset', 'workflow'])(
           max_retries: 3,
           args: [],
           remove_source_after_upload: false,
+        }),
+      );
+    });
+  },
+);
+
+describe.each<Editor>(['preset', 'workflow'])(
+  'CloudDrive2 %s editor',
+  (editor) => {
+    it('connects on Enter in the card, requires a destination starting with a drive, and saves no connection fields', async () => {
+      vi.mocked(connectCloudDrive2).mockClear();
+      const { onSave } = renderEditor(
+        editor,
+        {
+          destination_root: '115/Recordings',
+          remove_source_after_upload: true,
+        },
+        'clouddrive2',
+      );
+
+      const destination = await screen.findByRole('textbox', {
+        name: 'Destination Folder',
+      });
+      // Enter in the connection card connects. Its default action, which
+      // would submit the step form around the card, is prevented.
+      fireEvent.change(
+        await screen.findByRole('textbox', { name: 'Server URL' }),
+        { target: { value: 'http://192.168.1.10:19798' } },
+      );
+      const token = screen.getByLabelText('API Token');
+      fireEvent.change(token, { target: { value: 'secret-token' } });
+      expect(fireEvent.keyDown(token, { key: 'Enter' })).toBe(false);
+      await waitFor(() => expect(connectCloudDrive2).toHaveBeenCalledTimes(1));
+      expect(onSave).not.toHaveBeenCalled();
+
+      // The connection card's inputs live inside the step form.
+      fireEvent.change(await screen.findByLabelText('API Token'), {
+        target: { value: 'secret-token' },
+      });
+      makePresetDirty(editor);
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() =>
+        expect(destination).toHaveAttribute('aria-invalid', 'true'),
+      );
+      expect(onSave).not.toHaveBeenCalled();
+
+      fireEvent.change(destination, { target: { value: ' /115/Recordings ' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+      await waitFor(() =>
+        expect(onSave).toHaveBeenCalledWith({
+          destination_root: '/115/Recordings',
+          time_anchor: 'job_created',
+          max_retries: 3,
+          remove_source_after_upload: true,
         }),
       );
     });
