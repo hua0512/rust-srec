@@ -296,31 +296,29 @@ export function LogViewer() {
 
   return (
     <SettingsCard
-      title={
-        <span className="inline-flex flex-wrap items-center gap-2">
-          <Trans>Real-Time Logs</Trans>
-          <Badge
-            variant="outline"
-            className={cn(
-              'text-[10px] font-medium',
-              isConnected
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
-                : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25',
-            )}
-          >
-            {isConnected ? (
-              <>
-                <Wifi className="w-3 h-3 mr-1" />
-                <Trans>Connected</Trans>
-              </>
-            ) : (
-              <>
-                <WifiOff className="w-3 h-3 mr-1" />
-                <Trans>Disconnected</Trans>
-              </>
-            )}
-          </Badge>
-        </span>
+      title={<Trans>Real-Time Logs</Trans>}
+      badge={
+        <Badge
+          variant="outline"
+          className={cn(
+            'text-[10px] font-medium',
+            isConnected
+              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/25'
+              : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25',
+          )}
+        >
+          {isConnected ? (
+            <>
+              <Wifi className="w-3 h-3 mr-1" />
+              <Trans>Connected</Trans>
+            </>
+          ) : (
+            <>
+              <WifiOff className="w-3 h-3 mr-1" />
+              <Trans>Disconnected</Trans>
+            </>
+          )}
+        </Badge>
       }
       description={t(
         i18n,

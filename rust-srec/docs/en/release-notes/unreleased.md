@@ -8,6 +8,7 @@
 
 ### Improvements
 
+- **Settings**: Unified the full-width layout, page headers and section cards across **Engines**, **Proxies**, **API Keys**, **Logging**, **Backup & Restore**, **License**, **Appearance & Language**, **Desktop**, and the platform, template and engine editors so every settings page shares a consistent look.
 - **Appearance & Language**: Redesigned the theme switcher with an expanded gallery of full light-and-dark visual styles alongside the existing accent colours, applied consistently across the sidebar, header, cards, dialogs, player, workflow editor and desktop splash screen. You can switch themes and light or dark mode from the header **Switch Theme** menu, fine-tune corner radius and per-mode colours under **Color & Corner Overrides** or paste custom themes under **Advanced · Import Custom CSS** with upfront validation.
 - **Chat to subtitles**: Automatically detects each segment video's orientation and aspect ratio natively for FLV, MP4/MOV and MPEG-TS (falling back to FFprobe for other containers) so mixed landscape and portrait streams no longer stretch or distort danmaku, and adapts the default paid message box to fit portrait canvases. You can switch **Canvas Resolution** between matching the aspect ratio on a 1080p baseline (the default when **Canvas Width** and **Canvas Height** are unset), matching the video's exact pixel resolution or using a fixed size, and preview both landscape and portrait framing in **Live Stage Preview**. See [Chat to subtitles](https://docs.srec.rs/en/reference/processors#danmaku-factory).
 

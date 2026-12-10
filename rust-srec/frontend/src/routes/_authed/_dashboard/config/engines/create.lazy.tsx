@@ -15,13 +15,11 @@ function CreateEnginePage() {
   const { i18n } = useLingui();
 
   return (
-    <div className="max-w-5xl p-4 sm:p-6 lg:p-8">
-      <EngineEditor
-        onSuccess={() => {
-          toast.success(i18n._(msg`Engine created successfully`));
-          void navigate({ to: '/config/engines' });
-        }}
-      />
-    </div>
+    <EngineEditor
+      onSuccess={() => {
+        toast.success(i18n._(msg`Engine created successfully`));
+        void navigate({ to: '/config/engines' });
+      }}
+    />
   );
 }

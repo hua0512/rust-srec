@@ -6,15 +6,17 @@ import { z } from 'zod';
 import { Trans } from '@lingui/react/macro';
 import { motion } from 'motion/react';
 import { Form } from '@/components/ui/form';
-import { Button } from '@/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
 
-import { BellRing, Boxes, Save, Loader2, ArrowLeft } from 'lucide-react';
+import { BellRing, Boxes } from 'lucide-react';
+import {
+  SettingsEditorActions,
+  SettingsIdBadge,
+} from '@/components/config/settings-card';
 import { Callout } from '@/components/shared/callout';
 import { PlatformConfigFormSchema, PlatformConfigSchema } from '@/api/schemas';
 import { platformOptionsFormValue } from './platform-options-value';
 import { PlatformSpecificTab } from './tabs/platform-specific-tab';
-import { cn } from '@/lib/utils';
 import {
   getPlatformColor,
   getPlatformIcon,
@@ -169,77 +171,34 @@ export function PlatformEditor({
   return (
     <Form {...form}>
       <UnsavedChangesGuard when={form.formState.isDirty && !isUpdating} />
-      <form
-        onSubmit={form.handleSubmit(handleSubmit)}
-        className="min-h-screen pb-20"
-      >
+      <form onSubmit={form.handleSubmit(handleSubmit)}>
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-          className="max-w-7xl mx-auto space-y-6 sm:space-y-8 px-4 sm:px-6 lg:px-8 py-4 sm:py-8"
+          transition={{ duration: 0.25 }}
         >
-          {/* Header Section */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-6">
-            <div className="flex min-w-0 items-center gap-4">
-              <div
-                className={cn(
-                  'p-2.5 sm:p-3 rounded-2xl ring-1 ring-inset ring-black/5 dark:ring-white/10 shadow-sm shrink-0',
-                  colorClass,
-                )}
-              >
-                <Icon className="w-6 h-6 sm:w-8 sm:h-8" />
-              </div>
-              <div className="min-w-0 space-y-1">
-                <h1 className="text-2xl sm:text-3xl font-bold tracking-tight truncate">
-                  {formatPlatformName(platform.name)}
-                </h1>
-                <p className="text-muted-foreground text-sm flex items-center gap-2">
-                  <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 px-2 py-0.5 rounded-full bg-accent/50 text-xs font-medium border border-border/50">
-                    <span className="opacity-60">ID:</span>{' '}
-                    <span className="min-w-0 font-mono truncate max-w-[120px] sm:max-w-none">
-                      {platform.id}
-                    </span>
-                  </span>
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-col-reverse sm:flex-row gap-3 sm:gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => goBack()}
-                className="gap-2 h-11 sm:h-10 order-2 sm:order-1"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <Trans>Back</Trans>
-              </Button>
-              <Button
-                type="submit"
-                disabled={isUpdating}
-                className={cn(
-                  'min-w-full sm:min-w-[140px] gap-2 shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-95 h-11 sm:h-10 order-1 sm:order-2',
-                  isUpdating && 'opacity-80',
-                )}
-              >
-                {isUpdating ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Save className="w-4 h-4" />
-                )}
-                {isUpdating ? (
-                  <Trans>Saving...</Trans>
-                ) : (
-                  <Trans>Save Changes</Trans>
-                )}
-              </Button>
-            </div>
-          </div>
-
-          {/* Tabs Section */}
           <SharedConfigEditor
             form={form}
             pipelineStage={pipelineStage}
+            heroHeader={{
+              title: formatPlatformName(platform.name),
+              description: (
+                <Trans>
+                  Platform defaults inherited by streamers on this platform
+                  unless overridden.
+                </Trans>
+              ),
+              icon: Icon,
+              iconColor: '',
+              iconBgColor: colorClass,
+              badge: <SettingsIdBadge id={platform.id} />,
+              action: (
+                <SettingsEditorActions
+                  onBack={() => goBack()}
+                  isSaving={isUpdating}
+                />
+              ),
+            }}
             paths={{
               streamSelection: 'stream_selection_config',
               credentialSelection: 'credential_selection',

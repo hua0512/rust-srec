@@ -12,7 +12,7 @@ export const Route = createLazyFileRoute('/_authed/_dashboard/config/engines/')(
 function EnginesConfigPage() {
   return (
     <motion.div
-      className="flex flex-col gap-6 pb-20"
+      className="flex flex-col gap-6"
       variants={containerVariants}
       initial="hidden"
       animate="visible"

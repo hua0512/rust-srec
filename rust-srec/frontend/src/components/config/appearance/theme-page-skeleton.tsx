@@ -10,8 +10,8 @@ const PREVIEW_CARD_COUNT = 8;
  */
 export function ThemePageSkeleton() {
   return (
-    <div className="max-w-5xl mx-auto space-y-6" aria-hidden="true">
-      <SettingsCardSkeleton sections={[]}>
+    <div className="space-y-6" aria-hidden="true">
+      <SettingsCardSkeleton tone="hero" sections={[]}>
         <div className="space-y-5">
           {/* Category tabs strip */}
           <div className="flex flex-wrap items-center gap-2">
@@ -21,7 +21,7 @@ export function ThemePageSkeleton() {
           </div>
 
           {/* Theme preview card grid */}
-          <div className="grid grid-cols-1 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 @sm:grid-cols-2 @2xl:grid-cols-3 @4xl:grid-cols-4 @6xl:grid-cols-5 gap-3">
             {Array.from({ length: PREVIEW_CARD_COUNT }, (_, index) => (
               <div
                 key={index}

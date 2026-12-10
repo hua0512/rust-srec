@@ -1,12 +1,12 @@
 import { createLazyFileRoute } from '@tanstack/react-router';
 import { queryKeys } from '@/api/query-keys';
 import { EngineEditor } from '@/components/config/engines/engine-editor';
+import { SettingsCardSkeleton } from '@/components/config/settings-card-skeleton';
 import { useQuery } from '@tanstack/react-query';
 import { getEngine } from '@/server/functions';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { toast } from 'sonner';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Trans } from '@lingui/react/macro';
 import { DetailLoadError } from '@/components/shared/detail-page';
 
@@ -31,10 +31,10 @@ function EditEnginePage() {
 
   if (isLoading) {
     return (
-      <div className="max-w-5xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
-        <Skeleton className="h-12 w-1/3 mb-8" />
-        <Skeleton className="h-[200px] w-full rounded-xl" />
-        <Skeleton className="h-[300px] w-full rounded-xl" />
+      <div className="space-y-6">
+        <SettingsCardSkeleton tone="hero" sections={[]} />
+        <SettingsCardSkeleton sections={[1]} />
+        <SettingsCardSkeleton sections={[3]} />
       </div>
     );
   }
@@ -54,13 +54,11 @@ function EditEnginePage() {
   }
 
   return (
-    <div className="max-w-8xl p-4 sm:p-6 lg:p-8 pb-32">
-      <EngineEditor
-        engine={engine}
-        onSuccess={() => {
-          toast.success(i18n._(msg`Engine updated successfully`));
-        }}
-      />
-    </div>
+    <EngineEditor
+      engine={engine}
+      onSuccess={() => {
+        toast.success(i18n._(msg`Engine updated successfully`));
+      }}
+    />
   );
 }

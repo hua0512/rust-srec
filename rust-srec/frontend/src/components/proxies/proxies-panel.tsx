@@ -16,7 +16,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { SettingsCard } from '@/components/config/settings-card';
+import {
+  SettingsCard,
+  SettingsCountBadge,
+} from '@/components/config/settings-card';
 import { ListPanelEmpty } from '@/components/shared/list-panel';
 import { QueryError } from '@/components/shared/query-error';
 import { itemVariants } from '@/lib/animation';
@@ -247,6 +250,12 @@ export function ProxiesPanel() {
             </Trans>
           }
           icon={Network}
+          tone="hero"
+          badge={
+            proxies.data && (
+              <SettingsCountBadge>{proxies.data.length}</SettingsCountBadge>
+            )
+          }
           action={(proxies.error || Boolean(proxies.data?.length)) && addButton}
         >
           {proxies.error && !proxies.data ? (

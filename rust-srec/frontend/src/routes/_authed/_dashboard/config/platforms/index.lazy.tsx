@@ -4,8 +4,10 @@ import { motion, AnimatePresence } from 'motion/react';
 import { platformConfigsQueryOptions } from '@/api/platform-configs';
 import { CardSkeleton } from '@/components/shared/card-skeleton';
 import { PlatformCard } from '@/components/config/platforms/platform-card';
-import { SettingsCard } from '@/components/config/settings-card';
-import { Badge } from '@/components/ui/badge';
+import {
+  SettingsCard,
+  SettingsCountBadge,
+} from '@/components/config/settings-card';
 import { SearchInput } from '@/components/shared/search-input';
 import { PageEmptyState } from '@/components/shared/list-panel';
 import { QueryError } from '@/components/shared/query-error';
@@ -67,9 +69,7 @@ function PlatformsConfigPage() {
         icon={Share2}
         tone="hero"
         badge={
-          <Badge variant="secondary" className="text-xs font-mono h-5 px-2">
-            {filteredPlatforms.length}
-          </Badge>
+          <SettingsCountBadge>{filteredPlatforms.length}</SettingsCountBadge>
         }
         action={
           <div className="w-full @lg:w-64 shrink-0">

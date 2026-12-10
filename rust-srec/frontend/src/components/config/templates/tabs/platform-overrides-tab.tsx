@@ -24,13 +24,7 @@ import type { Stage } from '@/api/schemas';
 import { formatPlatformName } from '@/lib/platform';
 import { platformOptionsFormValue } from '../../platforms/platform-options-value';
 import { PlatformOverrideCard } from './platform-override-card';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from '@/components/ui/card';
+import { SettingsCard } from '@/components/config/settings-card';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import type { TemplateFormValues } from '../template-editor';
@@ -107,92 +101,82 @@ export function PlatformOverridesTab({
   );
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400">
-              <LayoutGrid className="w-5 h-5" />
-            </div>
-            <div className="space-y-1">
-              <CardTitle className="text-lg">
-                <Trans>Platform Overrides</Trans>
-              </CardTitle>
-              <CardDescription>
-                <Trans>
-                  Override pipelines and platform options for specific
-                  platforms.
-                </Trans>
-              </CardDescription>
-            </div>
-          </div>
-
-          <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-2">
-                <Plus className="w-4 h-4" />
-                <Trans>Add Override</Trans>
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-[200px] p-0" align="end">
-              <Command>
-                <CommandInput placeholder={i18n._(msg`Search platform...`)} />
-                <CommandList>
-                  <CommandEmpty>
-                    <Trans>No platform found.</Trans>
-                  </CommandEmpty>
-                  <CommandGroup>
-                    {availablePlatforms.map((platform) => (
-                      <CommandItem
-                        key={platform.id}
-                        value={platform.name}
-                        keywords={[formatPlatformName(platform.name)]}
-                        onSelect={() => handleAddOverride(platform.name)}
-                      >
-                        {formatPlatformName(platform.name)}
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
+    <SettingsCard
+      title={<Trans>Platform Overrides</Trans>}
+      description={
+        <Trans>
+          Override pipelines and platform options for specific platforms.
+        </Trans>
+      }
+      icon={LayoutGrid}
+      iconColor="text-teal-600 dark:text-teal-400"
+      iconBgColor="bg-teal-500/10"
+      contentClassName="space-y-4"
+      action={
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger asChild>
+            <Button variant="outline" size="sm" className="gap-2">
+              <Plus className="w-4 h-4" />
+              <Trans>Add Override</Trans>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-[200px] p-0" align="end">
+            <Command>
+              <CommandInput placeholder={i18n._(msg`Search platform...`)} />
+              <CommandList>
+                <CommandEmpty>
+                  <Trans>No platform found.</Trans>
+                </CommandEmpty>
+                <CommandGroup>
+                  {availablePlatforms.map((platform) => (
+                    <CommandItem
+                      key={platform.id}
+                      value={platform.name}
+                      keywords={[formatPlatformName(platform.name)]}
+                      onSelect={() => handleAddOverride(platform.name)}
+                    >
+                      {formatPlatformName(platform.name)}
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+      }
+    >
+      {Object.keys(currentOverrides).length === 0 && (
+        <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg text-muted-foreground bg-muted/10">
+          <LayoutGrid className="w-10 h-10 mb-3 opacity-20" />
+          <p className="text-sm font-medium">
+            <Trans>No platform overrides configured</Trans>
+          </p>
+          <p className="text-xs mt-1 max-w-xs text-center">
+            <Trans>
+              Add an override to customize behavior for specific platforms.
+            </Trans>
+          </p>
         </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {Object.keys(currentOverrides).length === 0 && (
-          <div className="flex flex-col items-center justify-center p-8 border-2 border-dashed rounded-lg text-muted-foreground bg-muted/10">
-            <LayoutGrid className="w-10 h-10 mb-3 opacity-20" />
-            <p className="text-sm font-medium">
-              <Trans>No platform overrides configured</Trans>
-            </p>
-            <p className="text-xs mt-1 max-w-xs text-center">
-              <Trans>
-                Add an override to customize behavior for specific platforms.
-              </Trans>
-            </p>
-          </div>
-        )}
-        {Object.keys(currentOverrides).map((platformName) => {
-          const matched = platformFor(platformName);
-          const isLinked = platformName === initialPlatform;
-          return (
-            <PlatformOverrideCard
-              key={platformName}
-              platformName={platformName}
-              platform={
-                matched ? { id: matched.id, name: matched.name } : undefined
-              }
-              danmuUnsupported={matched?.danmu_supported === false}
-              defaultOpen={isLinked}
-              initialStage={isLinked ? initialPlatformStage : undefined}
-              templateId={templateId}
-              form={form}
-              onRemove={() => handleRemoveOverride(platformName)}
-            />
-          );
-        })}
-      </CardContent>
-    </Card>
+      )}
+      {Object.keys(currentOverrides).map((platformName) => {
+        const matched = platformFor(platformName);
+        const isLinked = platformName === initialPlatform;
+        return (
+          <PlatformOverrideCard
+            key={platformName}
+            platformName={platformName}
+            platform={
+              matched ? { id: matched.id, name: matched.name } : undefined
+            }
+            danmuUnsupported={matched?.danmu_supported === false}
+            defaultOpen={isLinked}
+            initialStage={isLinked ? initialPlatformStage : undefined}
+            templateId={templateId}
+            form={form}
+            onRemove={() => handleRemoveOverride(platformName)}
+          />
+        );
+      })}
+    </SettingsCard>
   );
 }

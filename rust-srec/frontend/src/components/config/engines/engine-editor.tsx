@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -16,8 +17,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Tag, Terminal, Radio, Database, ArrowLeft } from 'lucide-react';
+import { Cpu, Database, Radio, Tag, Terminal } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -26,12 +26,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from '@/components/ui/card';
+  SettingsCard,
+  SettingsEditorActions,
+} from '@/components/config/settings-card';
 import {
   EngineConfigSchema,
   type EngineType,
@@ -44,10 +41,10 @@ import { SaveFab } from '@/components/shared/save-fab';
 import { FfmpegForm } from './forms/ffmpeg-form';
 import { StreamlinkForm } from './forms/streamlink-form';
 import { MesioForm } from './forms/mesio-form';
-import { Link } from '@tanstack/react-router';
 import { Badge } from '@/components/ui/badge';
 import {
   CONFIG_DESCRIPTION,
+  CONFIG_INPUT,
   CONFIG_SELECT_CONTENT,
   CONFIG_SELECT_TRIGGER,
   ConfigFieldLabel,
@@ -72,6 +69,12 @@ const ENGINE_NAMES: Record<string, string> = {
   MESIO: 'Mesio',
 };
 
+const ENGINE_ICONS = {
+  FFMPEG: Terminal,
+  STREAMLINK: Radio,
+  MESIO: Database,
+} as const;
+
 function toEngineFormValues(
   engine?: z.infer<typeof EngineConfigSchema>,
 ): z.infer<typeof CreateEngineRequestSchema> {
@@ -93,38 +96,27 @@ function EngineSettingsTitle({ engineType }: { engineType: string }) {
   return <Trans>{engine} Settings</Trans>;
 }
 
-function EngineConfigCard() {
-  const engineType = useWatch({
-    name: 'engine_type',
-  });
+const EngineConfigCard = memo(function EngineConfigCard({
+  engineType,
+}: {
+  engineType: EngineType;
+}) {
+  const Icon = ENGINE_ICONS[engineType] ?? Cpu;
 
   return (
-    <Card>
-      <CardHeader className="border-b border-border/40 bg-muted/20 pb-4">
-        <div className="flex flex-row items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
-            {engineType === 'FFMPEG' && <Terminal className="w-5 h-5" />}
-            {engineType === 'STREAMLINK' && <Radio className="w-5 h-5" />}
-            {engineType === 'MESIO' && <Database className="w-5 h-5" />}
-          </div>
-          <div className="space-y-0.5">
-            <CardTitle className="text-lg">
-              <EngineSettingsTitle engineType={engineType} />
-            </CardTitle>
-            <CardDescription>
-              <Trans>Configure granular options for the selected engine.</Trans>
-            </CardDescription>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="pt-6">
-        {engineType === 'FFMPEG' && <FfmpegForm />}
-        {engineType === 'STREAMLINK' && <StreamlinkForm />}
-        {engineType === 'MESIO' && <MesioForm />}
-      </CardContent>
-    </Card>
+    <SettingsCard
+      title={<EngineSettingsTitle engineType={engineType} />}
+      description={
+        <Trans>Configure granular options for the selected engine.</Trans>
+      }
+      icon={Icon}
+    >
+      {engineType === 'FFMPEG' && <FfmpegForm />}
+      {engineType === 'STREAMLINK' && <StreamlinkForm />}
+      {engineType === 'MESIO' && <MesioForm />}
+    </SettingsCard>
   );
-}
+});
 
 function EngineForm({
   defaultValues,
@@ -138,6 +130,11 @@ function EngineForm({
   const form = useForm<z.infer<typeof CreateEngineRequestSchema>>({
     resolver: zodResolver(CreateEngineRequestSchema),
     defaultValues,
+  });
+
+  const engineType = useWatch({
+    control: form.control,
+    name: 'engine_type',
   });
 
   const createMutation = useMutation({
@@ -175,6 +172,8 @@ function EngineForm({
   };
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
+  const HeaderIcon = ENGINE_ICONS[engineType] ?? Cpu;
+  const engineTypeLabel = ENGINE_NAMES[engineType] ?? engineType;
 
   return (
     <Form {...form}>
@@ -182,37 +181,57 @@ function EngineForm({
       <form
         id="engine-form"
         onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-8"
+        className="space-y-6 pb-12 md:pb-0"
       >
+        <SettingsCard
+          title={
+            isEdit
+              ? defaultValues.name || i18n._(msg`Edit Engine`)
+              : i18n._(msg`Create Engine`)
+          }
+          description={
+            isEdit ? (
+              <Trans>Configure download engine parameters</Trans>
+            ) : (
+              <Trans>Set up a new download tool configuration</Trans>
+            )
+          }
+          icon={HeaderIcon}
+          tone="hero"
+          badge={
+            <Badge variant="secondary" className="font-mono text-[11px] h-5">
+              {engineTypeLabel}
+            </Badge>
+          }
+          action={
+            <SettingsEditorActions
+              backTo="/config/engines"
+              isSaving={isSubmitting}
+              submitLabel={
+                isEdit ? <Trans>Save Changes</Trans> : <Trans>Create</Trans>
+              }
+            />
+          }
+        />
+
         {/* Basic Info Card */}
-        <Card>
-          <CardHeader className="pb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20">
-                <Tag className="w-5 h-5" />
-              </div>
-              <div>
-                <CardTitle className="text-lg">
-                  <Trans>Basic Information</Trans>
-                </CardTitle>
-                <CardDescription>
-                  <Trans>Identity and type of the engine.</Trans>
-                </CardDescription>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="grid gap-8 md:grid-cols-2">
+        <SettingsCard
+          title={<Trans>Basic Information</Trans>}
+          description={<Trans>Identity and type of the engine.</Trans>}
+          icon={Tag}
+        >
+          <div className="grid gap-6 @md:grid-cols-2">
             <FormField
               control={form.control}
               name="name"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="space-y-2">
                   <ConfigFieldLabel>
                     <Trans>Engine Name</Trans>
                   </ConfigFieldLabel>
                   <FormControl>
                     <Input
-                      className="h-10 bg-background/50 border-input/50 focus:border-primary/50 transition-colors"
+                      className={CONFIG_INPUT}
                       placeholder={i18n._(msg`e.g. High Quality Streamlink`)}
                       {...field}
                     />
@@ -231,7 +250,7 @@ function EngineForm({
               control={form.control}
               name="engine_type"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="space-y-2">
                   <ConfigFieldLabel>
                     <Trans>Engine Type</Trans>
                   </ConfigFieldLabel>
@@ -280,84 +299,35 @@ function EngineForm({
                 </FormItem>
               )}
             />
-          </CardContent>
-        </Card>
+          </div>
+        </SettingsCard>
 
-        <EngineConfigCard />
+        <EngineConfigCard engineType={engineType} />
 
+        {/* Mobile only: on wider screens the header carries its own save button. */}
         <SaveFab
           isSaving={isSubmitting}
           formId="engine-form"
           label={
             isEdit ? <Trans>Save changes</Trans> : <Trans>Create engine</Trans>
           }
+          className="md:hidden"
         />
-        {/* Keeps the last field clear of the floating save button. */}
-        <div className="h-24" />
       </form>
     </Form>
   );
 }
 
 export function EngineEditor({ engine, onSuccess }: EngineEditorProps) {
-  const { i18n } = useLingui();
   const isEdit = !!engine;
-
   const defaultValues = toEngineFormValues(engine);
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      className="space-y-8"
+      transition={{ duration: 0.25 }}
     >
-      {/* Header Section with Breadcrumbs */}
-      <div className="flex flex-col space-y-4 md:flex-row md:items-center md:justify-between md:space-y-0">
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-4">
-            <Button
-              asChild
-              variant="outline"
-              size="icon"
-              className="h-10 w-10 rounded-full border-border/50 bg-background/50 backdrop-blur-sm hover:bg-background/80 hover:scale-105 transition-all"
-            >
-              <Link to="/config/engines">
-                <ArrowLeft className="h-5 w-5" />
-                <span className="sr-only">
-                  <Trans>Back to engines</Trans>
-                </span>
-              </Link>
-            </Button>
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-                {isEdit ? i18n._(msg`Edit Engine`) : i18n._(msg`Create Engine`)}
-              </h1>
-              <p className="text-muted-foreground text-sm font-medium">
-                {isEdit ? (
-                  <Trans>Configure download engine parameters</Trans>
-                ) : (
-                  <Trans>Set up a new download tool configuration</Trans>
-                )}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Badge
-            variant="outline"
-            className="h-8 px-3 py-0 text-sm font-medium bg-background/50 backdrop-blur-sm border-border/50"
-          >
-            {isEdit ? (
-              <Trans>Editing Mode</Trans>
-            ) : (
-              <Trans>Creation Mode</Trans>
-            )}
-          </Badge>
-        </div>
-      </div>
-
       <EngineForm
         key={engine?.id || 'new'}
         defaultValues={defaultValues}

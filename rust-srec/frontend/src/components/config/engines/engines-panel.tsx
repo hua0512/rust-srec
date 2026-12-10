@@ -32,7 +32,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { SettingsCard } from '@/components/config/settings-card';
+import {
+  SettingsCard,
+  SettingsCountBadge,
+} from '@/components/config/settings-card';
 import { DotSeparated, ListPanelEmpty } from '@/components/shared/list-panel';
 import { QueryError } from '@/components/shared/query-error';
 import { formatBytes } from '@/lib/format';
@@ -363,6 +366,10 @@ export function EnginesPanel() {
         </Trans>
       }
       icon={Cpu}
+      tone="hero"
+      badge={
+        engines && <SettingsCountBadge>{engines.length}</SettingsCountBadge>
+      }
       action={(error || Boolean(engines?.length)) && addButton}
     >
       {error && !engines ? (

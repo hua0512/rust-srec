@@ -22,8 +22,12 @@ import {
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { SettingsCard } from '@/components/config/settings-card';
+import {
+  SettingsCard,
+  SettingsCountBadge,
+} from '@/components/config/settings-card';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
+import { ListPanelEmpty } from '@/components/shared/list-panel';
 import { QueryError } from '@/components/shared/query-error';
 import {
   CONFIG_INPUT,
@@ -134,9 +138,16 @@ function ApiKeysPage() {
     },
   });
 
+  const createButton = (
+    <Button onClick={() => setCreateOpen(true)} className="gap-2 shrink-0">
+      <Plus className="h-4 w-4" />
+      <Trans>Create API key</Trans>
+    </Button>
+  );
+
   return (
     <motion.div
-      className="flex flex-col gap-6 pb-20"
+      className="flex flex-col gap-6"
       variants={containerVariants}
       initial="hidden"
       animate="visible"
@@ -153,41 +164,40 @@ function ApiKeysPage() {
             </Trans>
           }
           icon={KeyRound}
-          action={
-            <Button
-              onClick={() => setCreateOpen(true)}
-              className="gap-2 shrink-0"
-            >
-              <Plus className="h-4 w-4" />
-              <Trans>Create API key</Trans>
-            </Button>
-          }
+          tone="hero"
+          badge={keys && <SettingsCountBadge>{keys.length}</SettingsCountBadge>}
+          action={(error || Boolean(keys?.length)) && createButton}
         >
           {error && !keys ? (
             <QueryError
               title={<Trans>Failed to load API keys</Trans>}
               error={error}
               onRetry={() => void refetch()}
-              className="mt-2"
             />
           ) : isLoading ? (
-            <div className="space-y-3 pt-2">
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-10 w-full" />
+            <div className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border/50">
+              {[0, 1, 2].map((index) => (
+                <div key={index} className="flex items-center gap-4 px-4 py-3">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-5 w-24 rounded" />
+                  <Skeleton className="h-5 w-20 rounded-full" />
+                  <Skeleton className="ml-auto h-4 w-24" />
+                </div>
+              ))}
             </div>
           ) : !keys || keys.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-10 text-center">
-              <KeyRound className="h-8 w-8 text-muted-foreground/50" />
-              <p className="text-sm text-muted-foreground">
+            <ListPanelEmpty
+              icon={KeyRound}
+              title={<Trans>No API keys yet</Trans>}
+              help={
                 <Trans>
-                  No API keys yet. Create one to let scripts or AI assistants
-                  access this server.
+                  Create one to let scripts or AI assistants access this server.
                 </Trans>
-              </p>
-            </div>
+              }
+              action={createButton}
+            />
           ) : (
-            <div className="rounded-md border border-border/50 overflow-x-auto">
+            <div className="rounded-xl border border-border/50 overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -600,7 +610,7 @@ function McpQuickStart() {
       }
       icon={Bot}
     >
-      <div className="space-y-4 pt-2">
+      <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-[minmax(0,16rem)_1fr]">
           <div className="space-y-1.5">
             <ConfigFieldLabel plain>

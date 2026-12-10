@@ -13,9 +13,11 @@ import {
   PlatformEditor,
   EditPlatformFormValues,
 } from '@/components/config/platforms/platform-editor';
-import { Skeleton } from '@/components/ui/skeleton';
 import { DetailLoadError } from '@/components/shared/detail-page';
-import { SettingsCardSkeleton } from '@/components/config/settings-card-skeleton';
+import {
+  SettingsCardSkeleton,
+  SettingsTabbedHeaderSkeleton,
+} from '@/components/config/settings-card-skeleton';
 
 export const Route = createLazyFileRoute(
   '/_authed/_dashboard/config/platforms/$platformId',
@@ -70,11 +72,7 @@ function EditPlatformPage() {
   if (isLoading) {
     return (
       <div className="space-y-6">
-        <div className="flex gap-2">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Skeleton key={i} className="h-10 w-32 rounded-lg" />
-          ))}
-        </div>
+        <SettingsTabbedHeaderSkeleton tabCount={7} />
         {/* `defaultTab="specific"` opens on `PlatformSpecificTab`'s single card. */}
         <SettingsCardSkeleton sections={[2]} />
       </div>
