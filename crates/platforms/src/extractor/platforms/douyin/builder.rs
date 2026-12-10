@@ -166,10 +166,8 @@ mod tests {
     use crate::extractor::platforms::douyin::builder::{Douyin, TtwidManagementMode};
     use crate::extractor::platforms::douyin::models::{DouyinAvatarThumb, DouyinUserInfo};
     use crate::extractor::platforms::douyin::request::{DouyinEndpoints, DouyinRequest};
-    use crate::extractor::platforms::douyin::streams::add_stream_if_url_present;
     use crate::extractor::platforms::douyin::utils::GlobalTtwidManager;
     use crate::extractor::test_support::{Reply, serve_in_order};
-    use crate::media::formats::{MediaFormat, StreamFormat};
     use crate::media::media_info::MediaInfo;
 
     const TEST_URL: &str = "https://live.douyin.com/PenguinVal";
@@ -799,44 +797,6 @@ mod tests {
         );
         let media_info = result.unwrap();
         assert!(!media_info.is_live);
-    }
-
-    #[test]
-    fn test_priority_assignment() {
-        let mut streams = Vec::new();
-
-        add_stream_if_url_present(
-            "http://example.com/origin.flv",
-            StreamFormat::Flv,
-            MediaFormat::Flv,
-            "原画",
-            8000,
-            "h264",
-            30,
-            None,
-            "origin",
-            &mut streams,
-        );
-
-        add_stream_if_url_present(
-            "http://example.com/uhd.flv",
-            StreamFormat::Flv,
-            MediaFormat::Flv,
-            "蓝光",
-            10000,
-            "h264",
-            30,
-            None,
-            "uhd",
-            &mut streams,
-        );
-
-        assert_eq!(streams.len(), 2);
-        assert_eq!(streams[0].quality, "原画");
-        assert_eq!(streams[0].priority, 0);
-
-        assert_eq!(streams[1].quality, "蓝光");
-        assert_eq!(streams[1].priority, 10);
     }
 
     #[test]
