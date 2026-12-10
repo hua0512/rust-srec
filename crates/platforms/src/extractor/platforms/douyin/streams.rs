@@ -3,7 +3,7 @@
 
 use std::borrow::Cow;
 
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use tracing::debug;
 
 use crate::extractor::error::ExtractorError;
@@ -18,6 +18,14 @@ use super::models::{
 
 const UNKNOWN_QUALITY_PRIORITY: u32 = 90;
 const AUDIO_ONLY_PRIORITY: u32 = 100;
+/// Priority penalty for HLS streams served from `pull-cold-*` CDN hosts, which
+/// frequently return HTTP 404 under on-demand transcoding while FLV works.
+/// Fits inside the 10-point gap between quality tiers so both `main` (`+0`) and
+/// `backup` (`+1`) FLV lines outrank cold HLS (`+5`/`+6`) within the same tier.
+const COLD_HLS_PRIORITY_PENALTY: u32 = 5;
+const COLD_CDN_HOST_PREFIX: &[u8] = b"pull-cold-";
+/// Priority gap between distinct `double_screen` / primary perspectives.
+const PERSPECTIVE_PRIORITY_STEP: u32 = 1_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum StreamLine {
@@ -117,55 +125,96 @@ pub(super) fn extract_streams(
     config: &Douyin,
     stream_url: &DouyinStreamUrl,
 ) -> Result<Vec<StreamInfo>, ExtractorError> {
-    if config.double_screen
-        && let Some(pull_data) = stream_url
+    let mut perspectives: Vec<(Option<&str>, &DouyinSdkPullData<'_>)> = Vec::new();
+
+    if config.double_screen {
+        let mut pull_entries: Vec<(&str, &DouyinSdkPullData<'_>)> = stream_url
             .pull_datas
             .data
             .iter()
             .filter(|(_, pd)| !pd.stream_data.data.is_empty())
-            .min_by(|(a, _), (b, _)| a.cmp(b))
-            .map(|(_, pd)| pd)
-    {
-        debug!("Using double screen data");
-        return Ok(extract_from_pull_data(
-            config.force_origin_quality,
-            pull_data,
-            stream_url,
-        ));
+            .map(|(key, pd)| (key.as_str(), pd))
+            .collect();
+        pull_entries.sort_unstable_by_key(|(a, _)| *a);
+        for (camera, pd) in pull_entries {
+            perspectives.push((Some(camera), pd));
+        }
     }
 
     if let Some(sdk_pull_data) = stream_url
         .live_core_sdk_data
         .as_ref()
         .and_then(|sdk| sdk.pull_data.as_ref())
+        .filter(|pd| !pd.stream_data.data.is_empty())
     {
-        return Ok(extract_from_pull_data(
+        perspectives.push((None, sdk_pull_data));
+    }
+
+    if perspectives.len() == 1 {
+        let (camera, pull_data) = perspectives[0];
+        if camera.is_some() {
+            debug!("Using double screen data");
+        }
+        let mut streams = extract_sdk_streams(
             config.force_origin_quality,
-            sdk_pull_data,
-            stream_url,
-        ));
+            &pull_data.stream_data,
+            &pull_data.options.qualities,
+            camera,
+            0,
+        );
+        if !streams.is_empty() {
+            sort_streams(&mut streams);
+            return Ok(streams);
+        }
+    } else if perspectives.len() > 1 {
+        debug!(
+            perspectives = perspectives.len(),
+            "Extracting multi-perspective Douyin streams"
+        );
+        let mut combined = Vec::new();
+        let mut seen_urls: FxHashSet<String> = FxHashSet::default();
+        let mut emitted_perspectives = 0u32;
+
+        for (camera, pull_data) in perspectives {
+            let offset = emitted_perspectives.saturating_mul(PERSPECTIVE_PRIORITY_STEP);
+            let mut batch = extract_sdk_streams(
+                config.force_origin_quality,
+                &pull_data.stream_data,
+                &pull_data.options.qualities,
+                camera,
+                offset,
+            );
+            // Deduplicate only across perspectives so intra-perspective quality aliases
+            // match single-perspective behavior regardless of `FxHashMap` iteration order.
+            batch.retain(|stream| !seen_urls.contains(&stream.url));
+            if !batch.is_empty() {
+                seen_urls.extend(batch.iter().map(|stream| stream.url.clone()));
+                emitted_perspectives += 1;
+                combined.extend(batch);
+            }
+        }
+
+        if !combined.is_empty() {
+            sort_streams(&mut combined);
+            return Ok(combined);
+        }
     }
 
     Ok(extract_legacy_streams(stream_url))
 }
 
-fn extract_from_pull_data(
-    force_origin_quality: bool,
-    pull_data: &DouyinSdkPullData<'_>,
-    stream_url: &DouyinStreamUrl,
-) -> Vec<StreamInfo> {
-    if !pull_data.stream_data.data.is_empty() {
-        let streams = extract_sdk_streams(
-            force_origin_quality,
-            &pull_data.stream_data,
-            &pull_data.options.qualities,
-        );
-        if !streams.is_empty() {
-            return streams;
-        }
-    }
-
-    extract_legacy_streams(stream_url)
+fn is_cold_cdn_url(url: &str) -> bool {
+    let rest = if let Some((_, after)) = url.split_once("://") {
+        after
+    } else if let Some(after) = url.strip_prefix("//") {
+        after
+    } else {
+        url
+    };
+    let host = rest.split(['/', '?', '#', ':']).next().unwrap_or("");
+    host.as_bytes()
+        .get(..COLD_CDN_HOST_PREFIX.len())
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(COLD_CDN_HOST_PREFIX))
 }
 
 fn is_or4_stream_url(url: &str) -> bool {
@@ -214,8 +263,9 @@ fn build_extras(
     line: StreamLine,
     resolution: &str,
     dr_type: &str,
+    camera: Option<&str>,
 ) -> serde_json::Value {
-    let mut map = serde_json::Map::with_capacity(4);
+    let mut map = serde_json::Map::with_capacity(5);
     map.insert(
         "resolution".to_owned(),
         serde_json::Value::String(resolution.to_owned()),
@@ -234,6 +284,12 @@ fn build_extras(
             serde_json::Value::String(dr_type.to_owned()),
         );
     }
+    if let Some(cam) = camera.filter(|c| !c.is_empty()) {
+        map.insert(
+            "camera".to_owned(),
+            serde_json::Value::String(cam.to_owned()),
+        );
+    }
     serde_json::Value::Object(map)
 }
 
@@ -241,6 +297,7 @@ struct QualityContext<'a> {
     sdk_key: &'a str,
     details: Option<&'a DouyinQuality<'a>>,
     base_priority: u32,
+    camera: Option<&'a str>,
 }
 
 impl<'a> QualityContext<'a> {
@@ -311,18 +368,24 @@ impl<'a> QualityContext<'a> {
             fallback_sdk_params.map(|p| p.dr_type.as_str()),
         ]);
 
-        let priority = self.base_priority + line.priority_offset();
+        let priority = self.base_priority.saturating_add(line.priority_offset());
+        let hls_priority = priority.saturating_add(if is_cold_cdn_url(hls_url) {
+            COLD_HLS_PRIORITY_PENALTY
+        } else {
+            0
+        });
         let is_audio_only = self.sdk_key == "ao";
-        let extras = build_extras(self.sdk_key, line, resolution, dr_type);
+        let extras = build_extras(self.sdk_key, line, resolution, dr_type, self.camera);
 
         let build = |url: &str,
                      stream_format: StreamFormat,
                      media_format: MediaFormat,
+                     stream_priority: u32,
                      extras: serde_json::Value| {
             StreamInfo::builder(url, stream_format, media_format)
                 .quality(quality_name)
                 .bitrate(bitrate)
-                .priority(priority)
+                .priority(stream_priority)
                 .extras(extras)
                 .codec(codec.as_ref())
                 .fps(fps)
@@ -337,15 +400,34 @@ impl<'a> QualityContext<'a> {
                     flv_url,
                     StreamFormat::Flv,
                     MediaFormat::Flv,
+                    priority,
                     extras.clone(),
                 ));
-                streams.push(build(hls_url, StreamFormat::Hls, MediaFormat::Ts, extras));
+                streams.push(build(
+                    hls_url,
+                    StreamFormat::Hls,
+                    MediaFormat::Ts,
+                    hls_priority,
+                    extras,
+                ));
             }
             (true, false) => {
-                streams.push(build(flv_url, StreamFormat::Flv, MediaFormat::Flv, extras));
+                streams.push(build(
+                    flv_url,
+                    StreamFormat::Flv,
+                    MediaFormat::Flv,
+                    priority,
+                    extras,
+                ));
             }
             (false, true) => {
-                streams.push(build(hls_url, StreamFormat::Hls, MediaFormat::Ts, extras));
+                streams.push(build(
+                    hls_url,
+                    StreamFormat::Hls,
+                    MediaFormat::Ts,
+                    hls_priority,
+                    extras,
+                ));
             }
             (false, false) => {}
         }
@@ -358,6 +440,8 @@ fn extract_sdk_streams(
     force_origin_quality: bool,
     stream_data: &DouyinStreamDataParsed,
     qualities: &[DouyinQuality<'_>],
+    camera: Option<&str>,
+    perspective_priority_offset: u32,
 ) -> Vec<StreamInfo> {
     let mut streams = Vec::with_capacity(stream_data.data.len() * 4);
     let quality_map: FxHashMap<&str, &DouyinQuality<'_>> =
@@ -366,11 +450,15 @@ fn extract_sdk_streams(
         .then(|| stream_data.data.get("ao"))
         .flatten();
 
-    for (sdk_key, quality_data) in &stream_data.data {
+    let push_quality = |sdk_key: &str,
+                        quality_data: &super::models::DouyinStreamDataQuality,
+                        streams: &mut Vec<StreamInfo>| {
         let ctx = QualityContext {
             sdk_key,
-            details: quality_map.get(sdk_key.as_str()).copied(),
-            base_priority: sdk_key_base_priority(sdk_key),
+            details: quality_map.get(sdk_key).copied(),
+            base_priority: perspective_priority_offset
+                .saturating_add(sdk_key_base_priority(sdk_key)),
+            camera,
         };
 
         let is_origin = sdk_key == "origin";
@@ -386,7 +474,7 @@ fn extract_sdk_streams(
             None,
             main_flv_override.as_deref(),
             ("", ""),
-            &mut streams,
+            streams,
         );
 
         if let Some(backup) = &quality_data.backup {
@@ -404,12 +492,35 @@ fn extract_sdk_streams(
                 Some(&quality_data.main.sdk_params),
                 backup_flv_override.as_deref(),
                 main_urls,
-                &mut streams,
+                streams,
             );
+        }
+    };
+
+    let is_disabled = |sdk_key: &str| quality_map.get(sdk_key).is_some_and(|q| q.disable > 0);
+
+    for (sdk_key, quality_data) in &stream_data.data {
+        if sdk_key != "auto" && !is_disabled(sdk_key) {
+            push_quality(sdk_key, quality_data, &mut streams);
         }
     }
 
-    sort_streams(&mut streams);
+    // If every video quality was marked disabled (even when `ao` audio-only is present),
+    // retain disabled video qualities rather than degrading to audio-only or empty.
+    if !streams.iter().any(|s| !s.is_audio_only) {
+        for (sdk_key, quality_data) in &stream_data.data {
+            if sdk_key != "auto" && is_disabled(sdk_key) {
+                push_quality(sdk_key, quality_data, &mut streams);
+            }
+        }
+    }
+
+    if streams.is_empty()
+        && let Some(auto_data) = stream_data.data.get("auto")
+    {
+        push_quality("auto", auto_data, &mut streams);
+    }
+
     streams
 }
 
@@ -426,10 +537,16 @@ fn push_legacy_group(
     streams: &mut Vec<StreamInfo>,
 ) {
     let push = |streams: &mut Vec<StreamInfo>, quality: &str, url: &str| {
+        let priority = legacy_quality_priority(quality)
+            + if stream_format == StreamFormat::Hls && is_cold_cdn_url(url) {
+                COLD_HLS_PRIORITY_PENALTY
+            } else {
+                0
+            };
         streams.push(
             StreamInfo::builder(url, stream_format, media_format)
                 .quality(quality)
-                .priority(legacy_quality_priority(quality))
+                .priority(priority)
                 .is_headers_needed(true)
                 .build(),
         );
@@ -841,5 +958,168 @@ mod tests {
         );
         assert_eq!(non_http.len(), 1);
         assert_eq!(non_http[0].stream_format, StreamFormat::Hls);
+    }
+
+    #[test]
+    fn disabled_qualities_are_skipped_with_all_disabled_fallback_and_cold_hls_demoted() {
+        let qualities = json!([
+            {"name": "蓝光帧彩", "sdk_key": "xuhd", "disable": 1, "level": 7},
+            {"name": "蓝光", "sdk_key": "uhd", "disable": 0, "level": 4}
+        ]);
+        let stream_data = json!({
+            "data": {
+                "auto": {
+                    "main": {"flv": "https://pull-flv-f1.example.com/auto.flv"}
+                },
+                "xuhd": {
+                    "main": {"flv": "https://pull-flv-f1.example.com/xuhd.flv"}
+                },
+                "uhd": {
+                    "main": {
+                        "flv": "https://pull-cold-f1.example.com/uhd.flv",
+                        "hls": "https://pull-cold-f1.example.com/uhd.m3u8"
+                    },
+                    "backup": {
+                        "flv": "https://pull-flv-f11.example.com/uhd_bak.flv",
+                        "hls": "https://pull-cold-f11.example.com/uhd_bak.m3u8"
+                    }
+                }
+            }
+        });
+        let streams = parse_streams(sdk_stream_url(qualities, stream_data), false);
+        let summary: Vec<(&str, StreamFormat, u32)> = streams
+            .iter()
+            .map(|s| (s.url.as_str(), s.stream_format, s.priority))
+            .collect();
+        // Disabled `xuhd` and `auto` are omitted; `pull-cold-*` HLS is demoted behind both main
+        // and backup FLV, while `pull-cold-*` FLV stays unpenalized at priority 20.
+        assert_eq!(
+            summary,
+            vec![
+                (
+                    "https://pull-cold-f1.example.com/uhd.flv",
+                    StreamFormat::Flv,
+                    20
+                ),
+                (
+                    "https://pull-flv-f11.example.com/uhd_bak.flv",
+                    StreamFormat::Flv,
+                    21
+                ),
+                (
+                    "https://pull-cold-f1.example.com/uhd.m3u8",
+                    StreamFormat::Hls,
+                    25
+                ),
+                (
+                    "https://pull-cold-f11.example.com/uhd_bak.m3u8",
+                    StreamFormat::Hls,
+                    26
+                ),
+            ]
+        );
+
+        // When every video quality is marked disabled, disabled video is retained even when
+        // audio-only `ao` is present (never silently degrading to audio-only).
+        let all_disabled = parse_streams(
+            sdk_stream_url(
+                json!([{"name": "原画", "sdk_key": "origin", "disable": 1}]),
+                json!({
+                    "data": {
+                        "origin": {"main": {"flv": "https://example.com/only.flv"}},
+                        "ao": {"main": {"flv": "https://example.com/ao.flv?only_audio=1"}}
+                    }
+                }),
+            ),
+            false,
+        );
+        assert_eq!(all_disabled.len(), 2);
+        assert_eq!(all_disabled[0].url, "https://example.com/only.flv");
+        assert!(!all_disabled[0].is_audio_only);
+        assert!(all_disabled[1].is_audio_only);
+
+        // Legacy cold HLS (case-insensitive scheme and host) also receives the penalty while FLV does not.
+        let legacy_cold = parse_streams(
+            json!({
+                "flv_pull_url": {"ORIGION": "https://pull-cold-f1.example.com/orig.flv"},
+                "hls_pull_url_map": {"ORIGION": "HTTPS://PULL-COLD-f1.example.com/orig.m3u8"}
+            }),
+            false,
+        );
+        assert_eq!(legacy_cold[0].stream_format, StreamFormat::Flv);
+        assert_eq!(legacy_cold[0].priority, 0);
+        assert_eq!(legacy_cold[1].stream_format, StreamFormat::Hls);
+        assert_eq!(legacy_cold[1].priority, 5);
+    }
+
+    #[test]
+    fn double_screen_preserves_sorted_cameras_and_primary_failover_with_dedup() {
+        let make_pull = |flv: &str| {
+            json!({
+                "options": {"qualities": []},
+                "stream_data": json!({"data": {"origin": {"main": {"flv": flv}}}}).to_string()
+            })
+        };
+        let cam_a_with_alias = json!({
+            "options": {"qualities": []},
+            "stream_data": json!({
+                "data": {
+                    "origin": {"main": {"flv": "https://example.com/cam_a.flv"}},
+                    "uhd": {"main": {"flv": "https://example.com/cam_a.flv"}}
+                }
+            }).to_string()
+        });
+        let payload = json!({
+            "live_core_sdk_data": {"pull_data": make_pull("https://example.com/primary.flv")},
+            "pull_datas": {
+                "cam_b": make_pull("https://example.com/cam_b.flv"),
+                "cam_a": cam_a_with_alias,
+                "cam_dup": make_pull("https://example.com/cam_a.flv"),
+                "cam_empty": make_pull("")
+            }
+        });
+
+        let raw = payload.to_string();
+        let parsed: DouyinStreamUrl<'_> = serde_json::from_str(&raw).unwrap();
+
+        let double_cfg = Douyin::new(
+            "https://live.douyin.com/12345".to_string(),
+            default_client(),
+            None,
+            None,
+        )
+        .double_screen(true);
+        let streams = extract_streams(&double_cfg, &parsed).unwrap();
+        let summary: Vec<(&str, u32, Option<&str>)> = streams
+            .iter()
+            .map(|s| {
+                (
+                    s.url.as_str(),
+                    s.priority,
+                    s.extras
+                        .as_ref()
+                        .and_then(|e| e.get("camera"))
+                        .and_then(serde_json::Value::as_str),
+                )
+            })
+            .collect();
+        // Intra-perspective alias (`uhd` in `cam_a`) stays intact deterministically, while
+        // cross-perspective duplicate (`cam_dup`) is suppressed and primary is kept as failover.
+        assert_eq!(
+            summary,
+            vec![
+                ("https://example.com/cam_a.flv", 0, Some("cam_a")),
+                ("https://example.com/cam_a.flv", 20, Some("cam_a")),
+                ("https://example.com/cam_b.flv", 1_000, Some("cam_b")),
+                ("https://example.com/primary.flv", 2_000, None),
+            ]
+        );
+
+        // With `double_screen = false`, only the primary perspective is emitted.
+        let single_cfg = double_cfg.double_screen(false);
+        let single_streams = extract_streams(&single_cfg, &parsed).unwrap();
+        assert_eq!(single_streams.len(), 1);
+        assert_eq!(single_streams[0].url, "https://example.com/primary.flv");
+        assert_eq!(single_streams[0].priority, 0);
     }
 }
