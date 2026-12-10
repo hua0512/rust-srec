@@ -1011,11 +1011,12 @@ async fn the_event_log_lists_newest_first_and_filters_and_pages() {
 
     let by_alpha = format!("streamer_id={alpha}");
     let fatal_for_beta = format!("event_type=fatal_error&streamer_id={beta}");
-    let queries: [(&str, Vec<&str>, u64); 13] = [
+    let queries: [(&str, Vec<&str>, u64); 14] = [
         ("event_type=stream_online", vec![e1], 1),
         (&by_alpha, vec![e3, e1], 2),
         (&fatal_for_beta, vec![], 0),
         ("priority=high", vec![e3, e2], 2),
+        ("priority=high&limit=1", vec![e3], 2),
         ("priority=8", vec![e3, e2], 2),
         ("priority=critical", vec![e3], 1),
         // Payload text and the streamer's name, ASCII case-insensitive.

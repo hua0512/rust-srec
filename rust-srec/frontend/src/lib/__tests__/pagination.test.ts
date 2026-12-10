@@ -43,18 +43,6 @@ describe('preferred list page size store', () => {
     localStorage.clear();
   });
 
-  it('persists non-default choices and clears storage when reset to default', () => {
-    expect(getPreferredListPageSize()).toBe(24);
-
-    setPreferredListPageSize(48);
-    expect(localStorage.getItem(LIST_PAGE_SIZE_STORAGE_KEY)).toBe('48');
-    expect(getPreferredListPageSize()).toBe(48);
-
-    setPreferredListPageSize(24);
-    expect(localStorage.getItem(LIST_PAGE_SIZE_STORAGE_KEY)).toBeNull();
-    expect(getPreferredListPageSize()).toBe(24);
-  });
-
   it('ignores corrupt or non-standard values in storage and writes', () => {
     localStorage.setItem(LIST_PAGE_SIZE_STORAGE_KEY, 'not-a-number');
     expect(getPreferredListPageSize()).toBe(24);

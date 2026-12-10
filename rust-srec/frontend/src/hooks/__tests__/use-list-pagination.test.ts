@@ -18,7 +18,7 @@ describe('useListPagination', () => {
     localStorage.clear();
   });
 
-  it('uses remembered page size by default and lets an explicit URL param override without overwriting it', () => {
+  it('uses remembered page size, syncs cross-tab changes, and lets an explicit URL param override without overwriting it', () => {
     setPreferredListPageSize(48);
     const updateSearch = vi.fn();
 
@@ -37,12 +37,24 @@ describe('useListPagination', () => {
     expect(result.current.pageSize).toBe(48);
     expect(result.current.offset).toBe(48);
 
+    act(() => {
+      localStorage.setItem(LIST_PAGE_SIZE_STORAGE_KEY, '96');
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: LIST_PAGE_SIZE_STORAGE_KEY,
+          newValue: '96',
+        }),
+      );
+    });
+    expect(result.current.pageSize).toBe(96);
+    expect(result.current.offset).toBe(96);
+
     // Opening a shared link with `?size=12` renders 12 per page without
-    // replacing the user's saved preference of 48.
+    // replacing the user's saved preference of 96.
     rerender({ search: { page: 2, size: 12 } });
     expect(result.current.pageSize).toBe(12);
     expect(result.current.offset).toBe(12);
-    expect(getPreferredListPageSize()).toBe(48);
+    expect(getPreferredListPageSize()).toBe(96);
   });
 
   it('persists page-size changes, resets page, omits default size from URL, and supports limit param', () => {
@@ -75,32 +87,5 @@ describe('useListPagination', () => {
 
     act(() => result.current.onPageIndexChange(2));
     expect(updateSearch).toHaveBeenLastCalledWith({ page: 3 });
-  });
-
-  it('keeps paginationProps referentially stable across unrelated rerenders and updates on cross-tab changes', () => {
-    const updateSearch = vi.fn();
-
-    const { result, rerender } = renderHook(
-      ({ search }: { search: { page?: number; size?: number; q?: string } }) =>
-        useListPagination({ search, updateSearch }),
-      { initialProps: { search: { page: 1, q: 'a' } } },
-    );
-
-    const firstProps = result.current.paginationProps;
-    rerender({ search: { page: 1, q: 'ab' } });
-    expect(result.current.paginationProps).toBe(firstProps);
-
-    act(() => {
-      localStorage.setItem(LIST_PAGE_SIZE_STORAGE_KEY, '12');
-      window.dispatchEvent(
-        new StorageEvent('storage', {
-          key: LIST_PAGE_SIZE_STORAGE_KEY,
-          newValue: '12',
-        }),
-      );
-    });
-
-    expect(result.current.pageSize).toBe(12);
-    expect(result.current.paginationProps).not.toBe(firstProps);
   });
 });

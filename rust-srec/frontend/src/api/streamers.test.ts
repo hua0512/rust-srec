@@ -60,9 +60,12 @@ describe('streamersListQueryOptions', () => {
 
   it('uses the remembered preferred page size when the URL omits size', async () => {
     setPreferredListPageSize(96);
-    const { queryFn } = streamersListQueryOptions({});
+    const options = streamersListQueryOptions({});
+    expect(options.queryKey).toEqual(
+      streamersListQueryOptions({ size: 96 }).queryKey,
+    );
 
-    await (queryFn as () => Promise<unknown>)();
+    await (options.queryFn as () => Promise<unknown>)();
 
     expect(listStreamersMock).toHaveBeenCalledWith(
       expect.objectContaining({
