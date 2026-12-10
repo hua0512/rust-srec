@@ -65,6 +65,7 @@ type SessionTimeRange = NonNullable<SessionsSearch['timeRange']>;
 
 function SessionsPage() {
   const search = Route.useSearch();
+  const { user } = Route.useRouteContext();
   const queryClient = useQueryClient();
   const { i18n } = useLingui();
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -388,41 +389,26 @@ function SessionsPage() {
         ) : query.isPending ? (
           <div className={cn(COMPACT_CARD_GRID, 'gap-4')}>
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <Card key={i} className="h-full overflow-hidden animate-pulse">
-                {/* Header — matches CardHeader p-3.5 pb-0 */}
-                <div className="p-3.5 pb-0 flex flex-row gap-3 items-start">
-                  <Skeleton className="h-10 w-10 rounded-full shrink-0" />
-                  <div className="flex-1 min-w-0 pt-0.5 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <Skeleton className="h-3 w-16" />
-                      <Skeleton className="h-4 w-12 rounded-full" />
-                    </div>
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-2/3" />
+              <Card
+                key={i}
+                className="h-full gap-0 overflow-hidden py-0 animate-pulse"
+              >
+                <Skeleton className="aspect-video rounded-none" />
+                <div className="px-4 pt-3.5">
+                  <div className="h-10 space-y-2">
+                    <Skeleton className="h-4 w-4/5" />
+                    <Skeleton className="h-4 w-1/2" />
                   </div>
                 </div>
-                {/* Content — matches CardContent p-4 pt-1 pb-4 */}
-                <div className="p-4 pt-3 pb-4 flex-1 space-y-2.5">
-                  <div className="flex items-center gap-2">
-                    <Skeleton className="h-3 w-3 rounded-sm" />
-                    <Skeleton className="h-3 w-32" />
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-1.5">
-                      <Skeleton className="h-3 w-3 rounded-sm" />
-                      <Skeleton className="h-3 w-14" />
-                    </div>
-                    <div className="w-px h-2.5 bg-border/30" />
-                    <div className="flex items-center gap-1.5">
-                      <Skeleton className="h-3 w-3 rounded-sm" />
-                      <Skeleton className="h-3 w-16" />
+                <div className="flex items-center gap-2.5 px-4 pt-3 pb-3.5">
+                  <Skeleton className="size-8 shrink-0 rounded-full" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Skeleton className="h-3.5 w-24" />
+                    <div className="flex justify-between">
+                      <Skeleton className="h-3 w-24" />
+                      <Skeleton className="h-3 w-12" />
                     </div>
                   </div>
-                </div>
-                {/* Footer — matches CardFooter p-3 pt-0 */}
-                <div className="p-3 pt-0 flex justify-between items-center">
-                  <Skeleton className="h-9 w-28 rounded-xl" />
-                  <Skeleton className="h-9 w-9 rounded-xl" />
                 </div>
               </Card>
             ))}
@@ -430,6 +416,7 @@ function SessionsPage() {
         ) : query.data?.items && query.data.items.length > 0 ? (
           <SessionList
             sessions={query.data.items}
+            token={user?.token?.access_token}
             selectionMode={selectionMode}
             selectedIds={selectedIds}
             onSelectionChange={handleSelectionChange}

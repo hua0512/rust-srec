@@ -1,56 +1,122 @@
-import { memo, useState } from 'react';
+import { memo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useRouter } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKeys } from '@/api/query-keys';
 import { deleteSession } from '@/server/functions/sessions';
 import { toast } from 'sonner';
-import {
-  MoreHorizontal,
-  Clock,
-  HardDrive,
-  Calendar,
-  PlayCircle,
-  Eye,
-  Trash2,
-  ChevronRight,
-  Check,
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { DecoratedCard } from '@/components/shared/decorated-card';
+import { Check, Eye, MoreHorizontal, Trash2 } from 'lucide-react';
+import { CardHoverGlow, cardSurfaceVariants } from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { StreamerAvatar } from '@/components/shared/streamer-avatar';
-import { SessionSchema } from '@/api/schemas';
-import { z } from 'zod';
+import type { Session } from '@/api/schemas/session';
 import { useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
-import { formatBytes } from '@/lib/format';
+import { formatBytes, formatTimecode } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { motion } from 'motion/react';
+import { getMediaUrl, getProxiedUrl } from '@/lib/url';
 import { formatDate, formatLocalizedDuration } from '@/lib/datetime';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog';
 import { useMenuDialog } from '@/hooks/use-menu-dialog';
 
-type Session = z.infer<typeof SessionSchema>;
-
 interface SessionCardProps {
   session: Session;
+  /** Access token the backend expects on thumbnail requests. */
+  token?: string;
   selectionMode?: boolean;
   isSelected?: boolean;
   onSelectChange?: (id: string, selected: boolean) => void;
 }
 
+const START_TIME: Intl.DateTimeFormatOptions = {
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+};
+const START_TIME_WITH_YEAR: Intl.DateTimeFormatOptions = {
+  ...START_TIME,
+  year: 'numeric',
+};
+
+/** Labels laid over the cover: always white on a dark chip, whatever is behind. */
+const COVER_CHIP =
+  'absolute rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] leading-4 font-medium text-white';
+
+/**
+ * What a cover without a thumbnail shows when the streamer has no avatar, or
+ * the avatar fails to load: a soft gradient tinted by `--cover-hue`.
+ */
+const COVER_TINT =
+  'bg-[linear-gradient(135deg,oklch(0.95_0.035_var(--cover-hue)),oklch(0.87_0.085_calc(var(--cover-hue)+50)))] dark:bg-[linear-gradient(135deg,oklch(0.4_0.07_var(--cover-hue)),oklch(0.28_0.09_calc(var(--cover-hue)+50)))]';
+
+/** A stable hue for a name, so every session of a streamer has one colour. */
+function nameHue(name: string): number {
+  let hue = 0;
+  for (const char of name) {
+    hue = (hue * 31 + (char.codePointAt(0) ?? 0)) % 360;
+  }
+  return hue;
+}
+
+/** The session thumbnail as a 16:9 cover; `children` are the labels over it. */
+function SessionThumbnail({
+  url,
+  onError,
+  children,
+}: {
+  url: string;
+  onError: () => void;
+  children: ReactNode;
+}) {
+  // Keyed by the URL it describes, so a new thumbnail starts clean.
+  const [uncroppedUrl, setUncroppedUrl] = useState<string>();
+  const showWhole = uncroppedUrl === url;
+
+  return (
+    <div className="relative aspect-video shrink-0 overflow-hidden border-b border-border/50 bg-muted">
+      {showWhole && (
+        // The copy is scaled up so the blur's faded edge falls outside the
+        // cover.
+        <img
+          src={url}
+          alt=""
+          className="absolute inset-0 size-full scale-150 object-cover blur-2xl"
+        />
+      )}
+      <img
+        src={url}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onLoad={(event) => {
+          // A portrait stream cropped to 16:9 keeps a third of the frame and
+          // a square one little more than half, so anything that is not
+          // clearly landscape is shown whole over a blurred copy of itself.
+          const { naturalWidth, naturalHeight } = event.currentTarget;
+          if (naturalWidth < naturalHeight * 1.2) setUncroppedUrl(url);
+        }}
+        onError={onError}
+        className={cn(
+          'absolute inset-0 size-full duration-500 ease-out group-hover/card:scale-[1.04] motion-safe:transition-transform',
+          showWhole ? 'object-contain' : 'object-cover',
+        )}
+      />
+      {children}
+    </div>
+  );
+}
+
 export const SessionCard = memo(
   ({
     session,
+    token,
     selectionMode,
     isSelected,
     onSelectChange,
@@ -62,12 +128,8 @@ export const SessionCard = memo(
     const [confirmDelete, setConfirmDelete] = useState(false);
     const { menuButtonRef, openDialog, onCloseAutoFocus } = useMenuDialog();
 
-    const handleCardClick = (e: React.MouseEvent) => {
-      if (selectionMode && onSelectChange) {
-        e.preventDefault();
-        e.stopPropagation();
-        onSelectChange(session.id, !isSelected);
-      }
+    const toggleSelection = () => {
+      if (selectionMode) onSelectChange?.(session.id, !isSelected);
     };
 
     const handleDelete = async () => {
@@ -84,222 +146,214 @@ export const SessionCard = memo(
       }
     };
 
-    const duration = session.duration_secs
-      ? formatLocalizedDuration(session.duration_secs, i18n.locale)
-      : isLive
-        ? i18n._(msg`Ongoing`)
-        : '-';
+    const title = session.title || i18n._(msg`Untitled Stream`);
+    const startedAt = new Date(session.start_time);
+    const durationSecs =
+      session.duration_secs && session.duration_secs > 0
+        ? session.duration_secs
+        : null;
+
+    // Keyed by the URL it describes, so a new thumbnail starts clean.
+    const [failedThumbnail, setFailedThumbnail] = useState<string>();
+    const thumbnailUrl = getMediaUrl(session.thumbnail_url, token);
+    const hasThumbnail =
+      thumbnailUrl != null && failedThumbnail !== thumbnailUrl;
+    const avatarUrl = getProxiedUrl(session.streamer_avatar);
+
+    const chips = (
+      <>
+        {isLive && (
+          <span
+            className={cn(
+              COVER_CHIP,
+              'top-2 left-2 inline-flex items-center gap-1.5 bg-red-600 font-semibold tracking-wide',
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className="size-1.5 rounded-full bg-white"
+            />
+            <Trans>LIVE</Trans>
+          </span>
+        )}
+        {durationSecs != null && (
+          <span className={cn(COVER_CHIP, 'right-2 bottom-2 tabular-nums')}>
+            <span aria-hidden="true">{formatTimecode(durationSecs)}</span>
+            <span className="sr-only">
+              {formatLocalizedDuration(durationSecs, i18n.locale)}
+            </span>
+          </span>
+        )}
+      </>
+    );
 
     return (
       <>
-        <DecoratedCard
+        <article
+          data-slot="card"
           className={cn(
-            selectionMode &&
-              'cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            isSelected && 'ring-2 ring-primary border-primary/50',
+            cardSurfaceVariants({ hover: 'interactive' }),
+            'group/card relative flex h-full flex-col overflow-hidden',
+            // Outlines rather than rings: the card surface sets `box-shadow`
+            // itself, which a ring is drawn with. The title link covers the
+            // whole card, so its focus outline is drawn on the card.
+            'outline-offset-2 outline-ring has-[[data-card-link]:focus-visible]:outline-2',
+            selectionMode && 'select-none focus-visible:outline-2',
+            isSelected &&
+              'border-primary outline-2 -outline-offset-1 outline-primary focus-visible:outline-offset-2',
           )}
-          onClick={handleCardClick}
+          onClick={toggleSelection}
           role={selectionMode ? 'checkbox' : undefined}
-          aria-checked={selectionMode ? isSelected : undefined}
+          aria-checked={selectionMode ? Boolean(isSelected) : undefined}
           tabIndex={selectionMode ? 0 : undefined}
           onKeyDown={(event) => {
-            if (
-              selectionMode &&
-              onSelectChange &&
-              (event.key === 'Enter' || event.key === ' ')
-            ) {
+            if (selectionMode && (event.key === 'Enter' || event.key === ' ')) {
               event.preventDefault();
-              onSelectChange(session.id, !isSelected);
+              toggleSelection();
             }
           }}
         >
-          {/* Selection Checkbox Indicator */}
-          {selectionMode && (
-            <div className="absolute top-3.5 right-3.5 z-30">
-              <motion.div
-                initial={false}
-                animate={{
-                  scale: isSelected ? 1 : 0.85,
-                  opacity: isSelected ? 1 : 0.6,
-                }}
-                whileHover={{ scale: 1, opacity: 1 }}
-                className={cn(
-                  'h-6 w-6 rounded-full border-2 flex items-center justify-center transition-all duration-500 shadow-xl backdrop-blur-md',
-                  isSelected
-                    ? 'bg-primary border-primary text-primary-foreground shadow-primary/40 ring-4 ring-primary/20'
-                    : 'bg-black/40 border-white/20 text-transparent',
-                )}
-              >
-                <Check
-                  className={cn(
-                    'h-3.5 w-3.5 transition-transform duration-500',
-                    isSelected ? 'scale-100' : 'scale-0',
-                  )}
+          <CardHoverGlow />
+
+          {hasThumbnail ? (
+            <SessionThumbnail
+              url={thumbnailUrl}
+              onError={() => setFailedThumbnail(thumbnailUrl)}
+            >
+              {chips}
+            </SessionThumbnail>
+          ) : (
+            // Without a thumbnail, which is every session unless a pipeline
+            // step produces them, the cover is the avatar, blurred.
+            <div
+              style={
+                {
+                  '--cover-hue': nameHue(session.streamer_name),
+                } as CSSProperties
+              }
+              className={cn(
+                'relative aspect-video shrink-0 overflow-hidden border-b border-border/50',
+                COVER_TINT,
+              )}
+            >
+              {avatarUrl && (
+                // Scaled up so the blur's faded edge falls outside the cover.
+                // A picture that fails to load paints nothing and leaves the
+                // tint.
+                <img
+                  src={avatarUrl}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 size-full scale-150 object-cover blur-lg saturate-150 dark:brightness-75"
                 />
-              </motion.div>
+              )}
+              {chips}
             </div>
           )}
 
-          <CardHeader className="p-3.5 pb-0 flex-row gap-3 space-y-0 items-start relative z-10">
-            <div className="relative shrink-0 pt-0.5">
+          <div className="px-4 pt-3.5 pb-3.5">
+            {/* Two lines are reserved even for a short title, so every card
+                is the same height. */}
+            <h3 className="mb-3 line-clamp-2 min-h-10 text-sm leading-5 font-semibold wrap-break-word text-foreground transition-colors duration-300 group-hover/card:text-primary">
+              {selectionMode ? (
+                title
+              ) : (
+                <Link
+                  to="/sessions/$sessionId"
+                  params={{ sessionId: session.id }}
+                  data-card-link=""
+                  title={title}
+                  className="after:absolute after:inset-0 focus-visible:outline-hidden"
+                >
+                  {title}
+                </Link>
+              )}
+            </h3>
+            <div className="flex items-center gap-2.5">
               <StreamerAvatar
                 src={session.streamer_avatar}
                 name={session.streamer_name}
-                className="h-10 w-10 border-2 border-border/60 shadow-xl transition-colors duration-300 group-hover:border-primary/30 ring-4 ring-black/5 dark:ring-white/5"
-                fallbackClassName="text-[9px] font-black bg-gradient-to-br from-muted to-muted/50 tracking-tighter"
+                className="size-8 shrink-0 border border-border/60"
+                fallbackClassName="text-[10px] font-semibold"
               />
-            </div>
-
-            <div className="flex-1 min-w-0 pt-0.5">
-              <div className="flex items-center justify-between gap-2 mb-0.5">
-                <p className="text-xs font-black tracking-tight text-primary/80 uppercase truncate">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-medium text-foreground/90">
                   {session.streamer_name}
                 </p>
-                {isLive ? (
-                  <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-red-500/10 border border-red-500/20 shadow-[0_0_12px_rgba(239,68,68,0.15)] animate-pulse">
-                    <span className="relative flex h-1 w-1">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-1 w-1 bg-red-500"></span>
-                    </span>
-                    <span className="text-[7.5px] font-black tracking-widest text-red-500">
-                      <Trans>LIVE</Trans>
-                    </span>
-                  </div>
-                ) : (
-                  <div className="px-1.5 py-0.5 rounded-full bg-muted/10 border border-border/50">
-                    <span className="text-[7.5px] font-black tracking-widest text-muted-foreground/50">
-                      <Trans>ENDED</Trans>
-                    </span>
-                  </div>
-                )}
-              </div>
-              <h3
-                className="text-[14px] font-bold leading-tight tracking-tight text-foreground/90 line-clamp-2 wrap-break-word transition-colors duration-300 group-hover:text-foreground min-h-[1.25rem]"
-                title={session.title}
-              >
-                {session.title || <Trans>Untitled Stream</Trans>}
-              </h3>
-            </div>
-          </CardHeader>
-
-          <CardContent className="p-4 pt-1 pb-4 relative z-10 flex-1">
-            <div className="flex flex-col gap-2.5">
-              <div className="flex items-center gap-2 text-muted-foreground/40">
-                <Calendar className="h-3 w-3 text-blue-400/70" />
-                <span className="text-[10px] font-black uppercase tracking-widest leading-none">
-                  {formatDate(i18n.locale, new Date(session.start_time), {
-                    month: 'short',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
-                  })}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-4 text-[10px] font-black tabular-nums text-foreground/70">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <Clock className="h-3 w-3 text-purple-400/70 shrink-0" />
-                  <span className="truncate">{duration}</span>
-                </div>
-
-                <div className="w-[1px] h-2.5 bg-border/40 shrink-0" />
-
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <HardDrive className="h-3 w-3 text-amber-400/70 shrink-0" />
-                  <span className="truncate">
+                <p className="mt-0.5 flex items-baseline justify-between gap-3 text-[11px] text-muted-foreground tabular-nums">
+                  <time dateTime={session.start_time} className="truncate">
+                    {formatDate(
+                      i18n.locale,
+                      startedAt,
+                      startedAt.getFullYear() === new Date().getFullYear()
+                        ? START_TIME
+                        : START_TIME_WITH_YEAR,
+                    )}
+                  </time>
+                  <span className="shrink-0">
                     {formatBytes(session.total_size_bytes)}
                   </span>
-                </div>
+                </p>
               </div>
             </div>
-          </CardContent>
+          </div>
 
-          {/* A checkbox cannot hold other controls, so while the card is one
-              its links and menu leave the tab order and the pointer. */}
-          <CardFooter
-            inert={selectionMode}
-            className="p-3 pt-0 flex justify-between items-center relative z-10"
-          >
-            <Button
-              variant="ghost"
-              size="sm"
-              asChild
-              className="h-9 px-4 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground/70 hover:text-primary hover:bg-primary/5 border border-transparent hover:border-primary/20 transition-all duration-500 group/btn"
+          {selectionMode ? (
+            <span
+              aria-hidden="true"
+              className={cn(
+                'absolute top-2 right-2 flex size-6 items-center justify-center rounded-full border-2 transition-colors',
+                isSelected
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-white bg-black/40 text-transparent ring-1 ring-black/20',
+              )}
             >
-              <Link
-                to="/sessions/$sessionId"
-                params={{ sessionId: session.id }}
-                className="flex items-center"
-              >
-                <PlayCircle className="w-4 h-4 mr-2.5 transition-all duration-500 group-hover/btn:scale-110 group-hover/btn:rotate-[360deg] text-primary/60 group-hover/btn:text-primary" />
-                <Trans>Explore</Trans>
-                <ChevronRight className="w-3 h-3 ml-1 opacity-0 -translate-x-2 group-hover/btn:opacity-100 group-hover/btn:translate-x-0 transition-all duration-500" />
-              </Link>
-            </Button>
-
-            <div className="flex items-center gap-1">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    ref={menuButtonRef}
-                    variant="ghost"
-                    size="icon"
-                    className="h-9 w-9 text-muted-foreground/30 hover:text-foreground hover:bg-muted/50 rounded-xl transition-all duration-500"
-                    aria-label={i18n._(msg`Open menu`)}
-                  >
-                    <MoreHorizontal className="h-4.5 w-4.5" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  onCloseAutoFocus={onCloseAutoFocus}
-                  className="w-52 p-1.5 bg-popover/95 backdrop-blur-xl border-border/60 rounded-2xl shadow-lg animate-in fade-in zoom-in-95 duration-200"
+              <Check className="size-3.5" />
+            </span>
+          ) : (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                {/* Above the title link's overlay. Hidden until the card is
+                    hovered or focused, and always shown where nothing can
+                    hover. */}
+                <button
+                  ref={menuButtonRef}
+                  type="button"
+                  aria-label={i18n._(msg`Open menu`)}
+                  className="absolute top-2 right-2 z-10 flex size-8 items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-[opacity,background-color] group-focus-within/card:opacity-100 group-hover/card:opacity-100 hover:bg-black/80 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-hidden data-[state=open]:opacity-100 [@media(hover:none)]:opacity-100"
                 >
-                  <DropdownMenuLabel className="px-3 py-2 text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground/40">
-                    <Trans>Session Menu</Trans>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="mx-1 my-1" />
-
-                  <DropdownMenuItem asChild>
-                    <Link
-                      to="/sessions/$sessionId"
-                      params={{ sessionId: session.id }}
-                      className="flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all focus:bg-primary/10 focus:text-primary group/item"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="p-1.5 rounded-lg bg-primary/10 text-primary/60 group-hover/item:scale-110 transition-transform">
-                          <Eye className="h-3.5 w-3.5" />
-                        </div>
-                        <span className="font-bold text-xs">
-                          <Trans>View Details</Trans>
-                        </span>
-                      </div>
-                    </Link>
-                  </DropdownMenuItem>
-
-                  <DropdownMenuSeparator className="mx-1 my-1" />
-
-                  <DropdownMenuItem
-                    className="flex items-center justify-between px-3 py-2.5 rounded-xl text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer group/del"
-                    onSelect={openDialog(() => setConfirmDelete(true))}
+                  <MoreHorizontal className="size-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                className="w-44"
+                onCloseAutoFocus={onCloseAutoFocus}
+              >
+                <DropdownMenuItem asChild>
+                  <Link
+                    to="/sessions/$sessionId"
+                    params={{ sessionId: session.id }}
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="p-1.5 rounded-lg bg-destructive/10 text-destructive/60 group-hover/del:scale-110 transition-transform">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </div>
-                      <span className="font-bold text-xs">
-                        <Trans>Delete</Trans>
-                      </span>
-                    </div>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </CardFooter>
-        </DecoratedCard>
+                    <Eye className="mr-2 h-4 w-4" />
+                    <Trans>View Details</Trans>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive"
+                  onSelect={openDialog(() => setConfirmDelete(true))}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  <Trans>Delete</Trans>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </article>
         {/* Outside the card: React events bubble through the dialog's portal,
-          and the card treats a click as a selection toggle. */}
+            and the card treats a click as a selection toggle. */}
         <ConfirmDialog
           open={confirmDelete}
           onOpenChange={setConfirmDelete}

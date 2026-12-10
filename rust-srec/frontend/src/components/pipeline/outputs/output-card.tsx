@@ -105,7 +105,7 @@ export function OutputCard({
         // of metadata otherwise leave most of the card empty.
         'gap-3 py-4',
         selectionMode && 'cursor-pointer select-none',
-        isSelected && 'border-primary/50 ring-2 ring-primary',
+        isSelected && 'border-primary/50 outline-2 outline-primary',
       )}
     >
       {selectionMode && (

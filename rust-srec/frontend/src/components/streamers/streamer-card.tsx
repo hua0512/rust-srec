@@ -93,7 +93,7 @@ export const StreamerCard = memo(
           'p-5 gap-3.5 justify-between',
           selectionMode &&
             'cursor-pointer select-none [&_a]:pointer-events-none',
-          isSelected && 'border-primary/50 ring-2 ring-primary',
+          isSelected && 'border-primary/50 outline-2 outline-primary',
           !streamer.enabled &&
             'opacity-60 grayscale-[0.8] hover:grayscale-0 hover:opacity-100',
         )}
