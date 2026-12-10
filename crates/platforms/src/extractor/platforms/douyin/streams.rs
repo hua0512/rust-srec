@@ -52,8 +52,8 @@ fn sdk_key_base_priority(sdk_key: &str) -> u32 {
         "hdr" => 40,
         "hd" => 50,
         "sd" => 60,
-        "md" => 70,
-        "ld" => 80,
+        "ld" => 70,
+        "md" => 80,
         "ao" => AUDIO_ONLY_PRIORITY,
         _ => UNKNOWN_QUALITY_PRIORITY,
     }
@@ -69,8 +69,8 @@ fn fallback_quality_name(sdk_key: &str) -> &str {
         "hdr" => "音画增强",
         "hd" => "超清",
         "sd" => "高清",
-        "md" => "中清",
         "ld" => "标清",
+        "md" => "流畅",
         "ao" => "仅音频",
         other => other,
     }
@@ -87,7 +87,7 @@ fn legacy_quality_priority(quality: &str) -> u32 {
     } else if key.eq_ignore_ascii_case("SD2") {
         60
     } else if key.eq_ignore_ascii_case("SD1") {
-        80
+        70
     } else {
         UNKNOWN_QUALITY_PRIORITY
     }
@@ -647,7 +647,7 @@ mod tests {
         assert_eq!(ld.codec, "hevc");
         assert_eq!(ld.bitrate, 1_000_000);
         assert_eq!(ld.fps, 25.0);
-        assert_eq!(ld.priority, 80);
+        assert_eq!(ld.priority, 70);
     }
 
     #[test]
@@ -813,7 +813,7 @@ mod tests {
                 ("ORIGION", StreamFormat::Hls, 0),
                 ("FULL_HD1", StreamFormat::Flv, 20),
                 ("HD1", StreamFormat::Flv, 50),
-                ("SD1", StreamFormat::Flv, 80),
+                ("SD1", StreamFormat::Flv, 70),
             ]
         );
 
