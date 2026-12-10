@@ -316,6 +316,7 @@ pub enum ProgressKind {
     Rship,
     BaiduPcs,
     AliyunPan,
+    CloudDrive2,
     Compression,
     Copy,
     Danmaku,

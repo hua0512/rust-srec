@@ -49,6 +49,7 @@ const INTERNAL_CRATE_TARGETS: &[&str] = &[
     "srec_recorder",
     "srec_api",
     "platforms_parser",
+    "clouddrive2",
 ];
 
 /// Module prefixes that moved from root `rust_srec::*` into extracted workspace crates or other

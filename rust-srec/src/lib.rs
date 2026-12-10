@@ -20,6 +20,8 @@ pub use srec_processors::aliyunpan;
 #[doc(hidden)]
 pub use srec_processors::baidupcs;
 #[doc(hidden)]
+pub use srec_processors::clouddrive2;
+#[doc(hidden)]
 pub use srec_recorder::config;
 #[doc(hidden)]
 pub use srec_recorder::credentials;

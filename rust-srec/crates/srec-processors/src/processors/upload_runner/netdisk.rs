@@ -557,6 +557,12 @@ impl UploadCounts {
         counts
     }
 
+    /// These counts with `bytes` more of the file in progress sent.
+    pub(in crate::processors) fn with_in_flight(mut self, bytes: u64) -> Self {
+        self.bytes_done += bytes;
+        self
+    }
+
     fn end(&mut self, size: u64, in_netdisk: bool) {
         if in_netdisk {
             self.files_done += 1;

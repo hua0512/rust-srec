@@ -4,6 +4,7 @@ mod aliyunpan;
 mod ass_burnin;
 mod audio_extract;
 mod baidupcs;
+mod clouddrive2;
 mod compression;
 mod copy_move;
 mod danmaku_factory;
@@ -31,6 +32,7 @@ mod upload_fs;
 mod upload_runner;
 pub mod utils;
 
+pub use self::clouddrive2::{CloudDrive2Config, CloudDrive2Processor};
 pub use aliyunpan::{AliyunPanConfig, AliyunPanDrive, AliyunPanPolicy, AliyunPanProcessor};
 pub use ass_burnin::{AssBurnInConfig, AssBurnInProcessor, AssMatchStrategy};
 pub use audio_extract::AudioExtractProcessor;

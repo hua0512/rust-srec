@@ -58,6 +58,9 @@ pub(crate) fn upload_kind_for_job_type(job_type: &str) -> Option<&'static str> {
     if jt == "aliyunpan" || jt.starts_with("aliyunpan_") {
         return Some("aliyunpan");
     }
+    if jt == "clouddrive2" || jt.starts_with("clouddrive2_") {
+        return Some("clouddrive2");
+    }
     if jt == "rship" || jt.starts_with("rship_") {
         return Some("rship");
     }

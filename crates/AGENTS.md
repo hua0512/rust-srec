@@ -69,7 +69,7 @@ Adding a platform touches, besides its directory: `extractor/platforms.rs`, the 
 
 ## Backend touchpoints
 
-Backend consumers live in `rust-srec/crates/srec-engines/src/` (per-engine adapters, `mesio/` for this engine) and, in `rust-srec/crates/srec-recorder/src/`, `danmu/` (danmaku service), `credentials/platforms/` (platform login/cookie refresh), `monitor/` (live checks via extractors) and `proxies/`.
+Backend consumers live in `rust-srec/crates/srec-engines/src/` (per-engine adapters, `mesio/` for this engine) and, in `rust-srec/crates/srec-recorder/src/`, `danmu/` (danmaku service), `credentials/platforms/` (platform login/cookie refresh), `monitor/` (live checks via extractors) and `proxies/`. `clouddrive2` is used in `rust-srec/crates/srec-processors/src/`: `clouddrive2.rs` (saved connection, probe) and `processors/clouddrive2/` (upload processor; its tests drive the fake server).
 
 ## Testing
 

@@ -3,7 +3,7 @@ name = "srec-processors"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Pipeline post-processing operators and BaiduPCS-Go CLI runner for rust-srec"
+description = "Pipeline post-processing operators and net-disk uploaders (BaiduPCS-Go, Aliyunpan, CloudDrive2) for rust-srec"
 license.workspace = true
 repository.workspace = true
 
@@ -12,10 +12,13 @@ workspace = true
 
 [dependencies]
 async-trait = { workspace = true }
+bytes = { workspace = true }
+clouddrive2 = { path = "../../../crates/clouddrive2" }
 danmaku = { workspace = true, features = ["cli"] }
 dashmap = { workspace = true }
 flate2 = { workspace = true }
 flv = { path = "../../../crates/flv" }
+futures = { workspace = true }
 jiff = { workspace = true }
 media-types = { path = "../../../crates/media-types" }
 mp4 = { path = "../../../crates/mp4" }
@@ -46,5 +49,5 @@ windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Secur
 libc = "0.2.190"
 
 [dev-dependencies]
-futures = { workspace = true }
+clouddrive2 = { path = "../../../crates/clouddrive2", features = ["fake-server"] }
 tokio = { workspace = true, features = ["test-util"] }

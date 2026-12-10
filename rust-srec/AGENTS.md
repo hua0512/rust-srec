@@ -9,7 +9,7 @@ Production-ready recorder backend (REST API + MCP + actor-based recorder control
 - `crates/srec-core/` (Layer 0): Storage-free domain value objects, shared ports, proxy value types, engine configs, processor contracts, and utilities.
 - `crates/srec-sqlite/` (Layer 0): SQLite connection pools, `CommittedWriter`, retry/time helpers, base models/repositories, and schema migration runner (`migrations/` stays at `rust-srec/migrations/`).
 - `crates/srec-engines/` (Layer 1): Download engines (`ffmpeg`, `streamlink`, `mesio`).
-- `crates/srec-processors/` (Layer 1): Post-processing operators and BaiduPCS-Go runner (no SQLite dependency).
+- `crates/srec-processors/` (Layer 1): Post-processing operators and net-disk uploaders: the BaiduPCS-Go and Aliyunpan CLI runners and the CloudDrive2 processor over the `clouddrive2` crate (no SQLite dependency).
 - `crates/srec-notify/` (Layer 1): Event-driven notification channels, Web Push (VAPID), backend `locales/`, and durable outbox drainer.
 - `crates/srec-pipeline/` (Layer 2): Post-processing DAG scheduler, job queue, worker pools, throttling, and pipeline repositories.
 - `crates/srec-recorder/` (Layer 2): Recording control plane (FSM, per-streamer actors, prober, batch precheck, Bigo notifications), download orchestration, danmu service and runner, credentials, proxies, config service, and streamer state.
