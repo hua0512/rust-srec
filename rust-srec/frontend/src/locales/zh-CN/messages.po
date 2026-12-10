@@ -229,7 +229,7 @@ msgstr "{0, plural, other {已选 # 项}}"
 #: src/components/config/shared/pipeline-stage-card.tsx:275
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:322
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:379
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:505
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:533
 #: src/components/pipeline/workflows/workflow-card.tsx:69
 msgid "{0, plural, one {# step} other {# steps}}"
 msgstr "{0, plural, other {# 步}}"
@@ -705,7 +705,7 @@ msgstr "{succeeded, plural, other {已处理 # 个主播}}；{failed} 个失败"
 msgid "{tags} tags"
 msgstr "{tags} 个标签"
 
-#: src/components/pipeline/workflows/issue-text.ts:66
+#: src/components/pipeline/workflows/issue-text.ts:65
 msgid "{tool} was not found on the server, so this step will fail."
 msgstr "服务器上找不到 {tool}，这个步骤会失败。"
 
@@ -726,7 +726,7 @@ msgstr "{totalPipelines, plural, other {# 个处理管道}}"
 msgid "{transfers} transfers"
 msgstr "{transfers} 并发传输"
 
-#: src/components/pipeline/workflows/issue-text.ts:54
+#: src/components/pipeline/workflows/issue-text.ts:53
 msgid "{upstream} passes no files on, so it receives nothing to work on."
 msgstr "{upstream} 不会把文件传下去，所以它拿不到任何可处理的文件。"
 
@@ -813,7 +813,7 @@ msgstr "1 个视频或 1 个弹幕文件"
 msgid "1 year"
 msgstr "1 年"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:267
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:270
 msgid "1. Video format"
 msgstr "1. 视频格式"
 
@@ -842,7 +842,7 @@ msgstr "横屏"
 msgid "180 ≈ 70% default, 204 = 80%, 255 = opaque."
 msgstr "180 ≈ 默认 70%，204 = 80%，255 = 完全不透明。"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:293
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:296
 msgid "2. Chat (Danmu)"
 msgstr "2. 弹幕处理"
 
@@ -855,7 +855,7 @@ msgstr "2× 字效"
 msgid "24-hour timeline"
 msgstr "24 小时时间线"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:325
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:328
 msgid "3. Extras (optional)"
 msgstr "3. 附加项（可选）"
 
@@ -873,7 +873,7 @@ msgstr "30 天"
 msgid "36px outlined chat across full canvas, non-overlapping lanes, SuperChat & Guard cards kept."
 msgstr "全屏 36px 细描边防重叠弹幕，完整保留醒目留言、礼物与上舰卡片。"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:363
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:366
 msgid "4. Where to keep it"
 msgstr "4. 保存位置"
 
@@ -885,7 +885,7 @@ msgstr "404"
 msgid "4K (20000)"
 msgstr "4K (20000)"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:427
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:455
 msgid "5. Clean up local files"
 msgstr "5. 清理本地文件"
 
@@ -1870,11 +1870,11 @@ msgstr "应用配方"
 msgid "Apply template settings."
 msgstr "应用模板设置。"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:563
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:593
 msgid "Apply to this configuration"
 msgstr "应用到当前配置"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:541
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:569
 msgid "Applying this plan will also turn on <0>Record Danmu</0> here so chat files are recorded."
 msgstr "应用此方案还会同时在此处开启 <0>录制弹幕</0>，以便录制弹幕文件。"
 
@@ -1948,7 +1948,7 @@ msgstr "参数 {number}"
 msgid "Arguments"
 msgstr "参数列表"
 
-#: src/components/pipeline/presets/processor-schemas.ts:326
+#: src/components/pipeline/presets/processor-schemas.ts:335
 msgid "Arguments require program mode"
 msgstr "只有程序模式才能设置参数"
 
@@ -3081,7 +3081,7 @@ msgstr "弹幕"
 msgid "Chat (.xml)"
 msgstr "弹幕（.xml）"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:303
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:306
 msgid "Chat (Danmu)"
 msgstr "弹幕处理"
 
@@ -3257,7 +3257,7 @@ msgstr "选择要添加为步骤的操作预设或工作流。"
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "选择这个步骤要使用的操作预设或工作流。"
 
-#: src/components/pipeline/presets/processor-schemas.ts:319
+#: src/components/pipeline/presets/processor-schemas.ts:328
 msgid "Choose either a command or a program"
 msgstr "请选择命令或程序其中之一"
 
@@ -4359,7 +4359,7 @@ msgstr "创建“{0}”的副本并使用新名称。"
 msgid "Create a filter to control when this streamer is recorded. You can filter by time, keywords, categories, and more."
 msgstr "创建过滤器以控制何时录制该主播。你可以按时间、关键字、分类等进行过滤。"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:347
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:350
 msgid "Create a standalone MP3 audio file alongside video"
 msgstr "在视频之外额外提取一份独立的 MP3 音频文件"
 
@@ -5167,7 +5167,7 @@ msgstr "删除过滤器"
 msgid "Delete Job"
 msgstr "删除处理任务"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:459
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:487
 msgid "Delete local copy after upload"
 msgstr "上传后删除本地副本"
 
@@ -5181,7 +5181,7 @@ msgstr "上传后删除本地文件"
 msgid "Delete original file after successful remux"
 msgstr "成功重封装后删除原始文件"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:440
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:468
 msgid "Delete originals after converting"
 msgstr "转换成功后删除原文件"
 
@@ -5454,6 +5454,7 @@ msgid "Destination Directory"
 msgstr "目标文件夹"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:57
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:397
 msgid "Destination folder"
 msgstr "目标文件夹"
 
@@ -5463,7 +5464,7 @@ msgstr "目标文件夹"
 msgid "Destination Folder"
 msgstr "目标文件夹"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:392
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:395
 msgid "Destination folder (optional)"
 msgstr "目标文件夹（可选）"
 
@@ -5473,11 +5474,11 @@ msgstr "目标文件夹（可选）"
 msgid "Destination Folder help"
 msgstr "目标文件夹说明"
 
-#: src/components/pipeline/presets/processor-schemas.ts:217
+#: src/components/pipeline/presets/processor-schemas.ts:226
 msgid "Destination folder is required"
 msgstr "必须填写目标文件夹"
 
-#: src/components/pipeline/presets/processor-schemas.ts:268
+#: src/components/pipeline/presets/processor-schemas.ts:277
 msgid "Destination is required"
 msgstr "必须填写目标文件夹"
 
@@ -6188,7 +6189,7 @@ msgstr "每条密钥必须为 32 位十六进制格式的 KID:KEY、*:KEY 或 KE
 msgid "Earlier files are still being finalized, so the cut was not made. Recording continues."
 msgstr "之前的文件仍在收尾，本次未分段，录制仍在继续。"
 
-#: src/components/pipeline/workflows/issue-text.ts:57
+#: src/components/pipeline/workflows/issue-text.ts:56
 msgid "Earlier steps pass no files on, so it receives nothing to work on."
 msgstr "前面的步骤不会把文件传下去，所以它拿不到任何可处理的文件。"
 
@@ -6858,7 +6859,7 @@ msgstr "提取高质量音频用于播客分发并上传。"
 msgid "Extract MP3"
 msgstr "提取 MP3"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:345
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:348
 msgid "Extract MP3 audio"
 msgstr "提取 MP3 音频"
 
@@ -7956,11 +7957,11 @@ msgstr "帧率"
 msgid "Framerate (FPS)"
 msgstr "帧率（FPS）"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:442
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:470
 msgid "Free disk space once the new file succeeds"
 msgstr "新文件生成成功后自动释放磁盘空间"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:464
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:492
 msgid "Free local disk after cloud upload finishes"
 msgstr "云端上传完成后自动释放本地磁盘"
 
@@ -9049,11 +9050,11 @@ msgstr "IO 任务超时"
 msgid "Isolation level for tracking identifiers. Global is usually best."
 msgstr "追踪标识符的隔离级别。全局通常是最佳选择。"
 
-#: src/components/pipeline/workflows/issue-text.ts:72
+#: src/components/pipeline/workflows/issue-text.ts:71
 msgid "It deletes its input files once it succeeds while {upstream} still read them. Make those steps run first, or turn the option off."
 msgstr "它成功后会删除输入文件，而 {upstream} 仍在读取这些文件。请让那些步骤先运行，或关闭这个选项。"
 
-#: src/components/pipeline/workflows/issue-text.ts:50
+#: src/components/pipeline/workflows/issue-text.ts:49
 msgid "It does not receive the video."
 msgstr "它拿不到视频。"
 
@@ -9073,7 +9074,7 @@ msgstr "它已经是图片了。"
 msgid "It is already on the remote, unchanged."
 msgstr "远端已有相同的文件，未作改动。"
 
-#: src/components/pipeline/workflows/issue-text.ts:49
+#: src/components/pipeline/workflows/issue-text.ts:48
 msgid "It only receives {kinds} files, not the video."
 msgstr "它只会收到{kinds}文件，拿不到视频。"
 
@@ -10507,7 +10508,7 @@ msgstr "移动文件"
 msgid "Move Files"
 msgstr "移动文件"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:458
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:486
 msgid "Move instead of copy"
 msgstr "移动而非复制"
 
@@ -10829,11 +10830,11 @@ msgstr "下次重试"
 msgid "Night"
 msgstr "夜间"
 
-#: src/components/pipeline/workflows/issue-text.ts:42
+#: src/components/pipeline/workflows/issue-text.ts:41
 msgid "No {kinds} file reaches it after {upstream}, so it will have nothing to do."
 msgstr "经过 {upstream} 后没有{kinds}文件传到这里，这一步不会处理任何文件。"
 
-#: src/components/pipeline/workflows/issue-text.ts:45
+#: src/components/pipeline/workflows/issue-text.ts:44
 msgid "No {kinds} file reaches it, so it will have nothing to do."
 msgstr "没有{kinds}文件传到这里，这一步不会处理任何文件。"
 
@@ -10851,7 +10852,7 @@ msgid "No accounts yet"
 msgstr "还没有账号"
 
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:578
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:503
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:531
 msgid "No actions"
 msgstr "无操作"
 
@@ -11469,7 +11470,7 @@ msgstr "未登录"
 msgid "Not supported in this browser"
 msgstr "此浏览器不支持"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:297
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:300
 msgid "Not supported on this platform"
 msgstr "此平台不支持"
 
@@ -13019,7 +13020,7 @@ msgstr "预览方向"
 msgid "Preview stream"
 msgstr "预览直播"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:334
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:337
 msgid "Preview thumbnail"
 msgstr "预览缩略图"
 
@@ -13158,7 +13159,7 @@ msgstr "程序"
 msgid "Program and arguments"
 msgstr "程序和参数"
 
-#: src/components/pipeline/presets/processor-schemas.ts:303
+#: src/components/pipeline/presets/processor-schemas.ts:312
 msgid "Program is required"
 msgstr "必须填写程序"
 
@@ -13806,7 +13807,7 @@ msgstr "重新加载播放器"
 msgid "Remember for automatic re-login"
 msgstr "记住凭据以便自动重新登录"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:394
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:399
 msgid "Remote destination root (optional)"
 msgstr "远程目标根目录（可选）"
 
@@ -13855,7 +13856,7 @@ msgstr "移除自定义标签"
 msgid "Remove engine override"
 msgstr "移除引擎覆盖项"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:463
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:491
 msgid "Remove files from the recording folder"
 msgstr "从录制输出目录中移走文件"
 
@@ -14633,7 +14634,7 @@ msgstr "保存"
 msgid "Save & Restart"
 msgstr "保存并重启"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:336
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:339
 msgid "Save a JPG thumbnail image for each part"
 msgstr "为每个分段保存一张 JPG 缩略图"
 
@@ -14654,7 +14655,7 @@ msgstr "另存为预设"
 msgid "Save as recipe"
 msgstr "另存为配方"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:573
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:603
 msgid "Save as reusable recipe"
 msgstr "另存为可复用配方"
 
@@ -15738,7 +15739,7 @@ msgstr "跳过的文件"
 msgid "Skips {0} files"
 msgstr "跳过{0}文件"
 
-#: src/components/pipeline/workflows/issue-text.ts:61
+#: src/components/pipeline/workflows/issue-text.ts:60
 msgid "Skips {kinds} files at this stage."
 msgstr "在这个阶段会跳过{kinds}文件。"
 
@@ -15959,7 +15960,8 @@ msgstr "静默启动到系统托盘，不自动弹出主窗口。"
 msgid "Start Time"
 msgstr "开始时间"
 
-#: src/components/pipeline/presets/processor-schemas.ts:221
+#: src/components/pipeline/presets/processor-schemas.ts:230
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:440
 msgid "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
 msgstr "请以 / 加 CloudDrive2 中的云盘名称开头，例如 /115/Recordings"
 
@@ -16067,7 +16069,7 @@ msgstr "步骤标识符（唯一）"
 msgid "Step Library"
 msgstr "步骤库"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:480
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:508
 msgid "Steps are automatically placed in the right stages and ordered safely."
 msgstr "步骤会自动放进合适的阶段，并按安全顺序排列。"
 
@@ -17170,7 +17172,7 @@ msgstr "此直播源需要自定义请求头。请使用自动模式或服务器
 msgid "This source needs request headers, so Direct is unavailable."
 msgstr "此来源需要请求头，因此无法使用直连。"
 
-#: src/components/pipeline/workflows/issue-text.ts:35
+#: src/components/pipeline/workflows/issue-text.ts:34
 msgid "This stage cannot give it what it needs. It fits “{stage}” better."
 msgstr "这个阶段提供不了它需要的文件，更适合放在“{stage}”。"
 
@@ -18467,7 +18469,7 @@ msgstr "视频编码"
 msgid "Video codec change"
 msgstr "视频编码变化"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:271
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:274
 msgid "Video format"
 msgstr "视频格式"
 
@@ -18754,7 +18756,7 @@ msgstr "输出过期时"
 msgid "When the stream ends"
 msgstr "直播结束时"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:367
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:370
 msgid "Where to keep it"
 msgstr "保存位置"
 
@@ -18916,7 +18918,7 @@ msgstr "你的配置在上传前会先在此服务器完成加密。请务必保
 msgid "Your digital library is currently empty. Start recording to populate your sessions here."
 msgstr "你的数字库目前为空。开始录制以在此显示会话。"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:477
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:505
 msgid "Your plan"
 msgstr "你的方案"
 

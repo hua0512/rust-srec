@@ -56,7 +56,7 @@ Adding a platform touches, besides its directory: `extractor/platforms.rs`, the 
 ## clouddrive2 (`crates/clouddrive2`)
 
 - Speaks CloudDrive2's gRPC API as gRPC-Web over the caller's HTTP/1.1 `reqwest::Client`, with `prost` messages; no `tonic`. It knows nothing about rust-srec and depends on no `srec-*` crate.
-- `proto/clouddrive.proto` is a trimmed copy of the official schema (source and version in its header). Copy message blocks verbatim from the official file, then regenerate the committed `src/proto/clouddrive.rs` with the command in the root guide.
+- `proto/clouddrive.proto` is a trimmed copy of the official schema (source and version in its header). Copy message blocks verbatim from the official file, except `CloudDriveFile`, which keeps only the fields the crate uses; then regenerate the committed `src/proto/clouddrive.rs` with the command in the root guide.
 - `grpc_web.rs`: framing, trailers and status mapping. `client.rs`: typed calls, `Timeouts`, the upload channel. `hash.rs`: MD5 with block hashes, SHA-1 and PikPakSha1 (blocking). `model.rs`: the public value types. `server_url.rs`: server URL validation.
 - `fake.rs`: the scripted fake server, public behind the `fake-server` feature for other crates' tests and always compiled for the crate's own. Extend it rather than writing another fake.
 - Never log, format or return the API token; `Client`'s `Debug` redacts it.

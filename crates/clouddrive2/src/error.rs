@@ -167,11 +167,6 @@ impl Error {
         self.code() == Some(Code::Unimplemented)
     }
 
-    /// The server reports that the path, task or upload does not exist.
-    pub fn is_not_found(&self) -> bool {
-        self.code() == Some(Code::NotFound)
-    }
-
     /// The failure may go away when the call is repeated: the server was
     /// unreachable, timed out or dropped the connection, or aborted the call.
     pub fn is_transient(&self) -> bool {

@@ -229,7 +229,7 @@ msgstr "{0, plural, one {# selected} other {# selected}}"
 #: src/components/config/shared/pipeline-stage-card.tsx:275
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:322
 #: src/components/pipeline/jobs/pipeline-summary-card.tsx:379
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:505
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:533
 #: src/components/pipeline/workflows/workflow-card.tsx:69
 msgid "{0, plural, one {# step} other {# steps}}"
 msgstr "{0, plural, one {# step} other {# steps}}"
@@ -705,7 +705,7 @@ msgstr "{succeeded, plural, one {Processed # streamer} other {Processed # stream
 msgid "{tags} tags"
 msgstr "{tags} tags"
 
-#: src/components/pipeline/workflows/issue-text.ts:66
+#: src/components/pipeline/workflows/issue-text.ts:65
 msgid "{tool} was not found on the server, so this step will fail."
 msgstr "{tool} was not found on the server, so this step will fail."
 
@@ -726,7 +726,7 @@ msgstr "{totalPipelines, plural, one {# pipeline} other {# pipelines}}"
 msgid "{transfers} transfers"
 msgstr "{transfers} transfers"
 
-#: src/components/pipeline/workflows/issue-text.ts:54
+#: src/components/pipeline/workflows/issue-text.ts:53
 msgid "{upstream} passes no files on, so it receives nothing to work on."
 msgstr "{upstream} passes no files on, so it receives nothing to work on."
 
@@ -813,7 +813,7 @@ msgstr "1 video or 1 chat file"
 msgid "1 year"
 msgstr "1 year"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:267
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:270
 msgid "1. Video format"
 msgstr "1. Video format"
 
@@ -842,7 +842,7 @@ msgstr "16:9"
 msgid "180 ≈ 70% default, 204 = 80%, 255 = opaque."
 msgstr "180 ≈ 70% default, 204 = 80%, 255 = opaque."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:293
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:296
 msgid "2. Chat (Danmu)"
 msgstr "2. Chat (Danmu)"
 
@@ -855,7 +855,7 @@ msgstr "2× Text"
 msgid "24-hour timeline"
 msgstr "24-hour timeline"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:325
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:328
 msgid "3. Extras (optional)"
 msgstr "3. Extras (optional)"
 
@@ -873,7 +873,7 @@ msgstr "30 days"
 msgid "36px outlined chat across full canvas, non-overlapping lanes, SuperChat & Guard cards kept."
 msgstr "36px outlined chat across full canvas, non-overlapping lanes, SuperChat & Guard cards kept."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:363
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:366
 msgid "4. Where to keep it"
 msgstr "4. Where to keep it"
 
@@ -885,7 +885,7 @@ msgstr "404"
 msgid "4K (20000)"
 msgstr "4K (20000)"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:427
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:455
 msgid "5. Clean up local files"
 msgstr "5. Clean up local files"
 
@@ -1870,11 +1870,11 @@ msgstr "Apply recipe"
 msgid "Apply template settings."
 msgstr "Apply template settings."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:563
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:593
 msgid "Apply to this configuration"
 msgstr "Apply to this configuration"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:541
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:569
 msgid "Applying this plan will also turn on <0>Record Danmu</0> here so chat files are recorded."
 msgstr "Applying this plan will also turn on <0>Record Danmu</0> here so chat files are recorded."
 
@@ -1948,7 +1948,7 @@ msgstr "Argument {number}"
 msgid "Arguments"
 msgstr "Arguments"
 
-#: src/components/pipeline/presets/processor-schemas.ts:326
+#: src/components/pipeline/presets/processor-schemas.ts:335
 msgid "Arguments require program mode"
 msgstr "Arguments require program mode"
 
@@ -3081,7 +3081,7 @@ msgstr "Chat"
 msgid "Chat (.xml)"
 msgstr "Chat (.xml)"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:303
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:306
 msgid "Chat (Danmu)"
 msgstr "Chat (Danmu)"
 
@@ -3257,7 +3257,7 @@ msgstr "Choose an action preset or workflow to add as a step."
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "Choose an action preset or workflow to use for this step."
 
-#: src/components/pipeline/presets/processor-schemas.ts:319
+#: src/components/pipeline/presets/processor-schemas.ts:328
 msgid "Choose either a command or a program"
 msgstr "Choose either a command or a program"
 
@@ -4359,7 +4359,7 @@ msgstr "Create a copy of \"{0}\" with a new name."
 msgid "Create a filter to control when this streamer is recorded. You can filter by time, keywords, categories, and more."
 msgstr "Create a filter to control when this streamer is recorded. You can filter by time, keywords, categories, and more."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:347
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:350
 msgid "Create a standalone MP3 audio file alongside video"
 msgstr "Create a standalone MP3 audio file alongside video"
 
@@ -5167,7 +5167,7 @@ msgstr "Delete filter"
 msgid "Delete Job"
 msgstr "Delete Job"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:459
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:487
 msgid "Delete local copy after upload"
 msgstr "Delete local copy after upload"
 
@@ -5181,7 +5181,7 @@ msgstr "Delete local files after upload"
 msgid "Delete original file after successful remux"
 msgstr "Delete original file after successful remux"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:440
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:468
 msgid "Delete originals after converting"
 msgstr "Delete originals after converting"
 
@@ -5454,6 +5454,7 @@ msgid "Destination Directory"
 msgstr "Destination Directory"
 
 #: src/components/pipeline/pipeline-outcome-bar.tsx:57
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:397
 msgid "Destination folder"
 msgstr "Destination folder"
 
@@ -5463,7 +5464,7 @@ msgstr "Destination folder"
 msgid "Destination Folder"
 msgstr "Destination Folder"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:392
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:395
 msgid "Destination folder (optional)"
 msgstr "Destination folder (optional)"
 
@@ -5473,11 +5474,11 @@ msgstr "Destination folder (optional)"
 msgid "Destination Folder help"
 msgstr "Destination Folder help"
 
-#: src/components/pipeline/presets/processor-schemas.ts:217
+#: src/components/pipeline/presets/processor-schemas.ts:226
 msgid "Destination folder is required"
 msgstr "Destination folder is required"
 
-#: src/components/pipeline/presets/processor-schemas.ts:268
+#: src/components/pipeline/presets/processor-schemas.ts:277
 msgid "Destination is required"
 msgstr "Destination is required"
 
@@ -6188,7 +6189,7 @@ msgstr "Each key must be 32-character hex KID:KEY, *:KEY, or KEY"
 msgid "Earlier files are still being finalized, so the cut was not made. Recording continues."
 msgstr "Earlier files are still being finalized, so the cut was not made. Recording continues."
 
-#: src/components/pipeline/workflows/issue-text.ts:57
+#: src/components/pipeline/workflows/issue-text.ts:56
 msgid "Earlier steps pass no files on, so it receives nothing to work on."
 msgstr "Earlier steps pass no files on, so it receives nothing to work on."
 
@@ -6858,7 +6859,7 @@ msgstr "Extract high-quality audio for podcast distribution and upload."
 msgid "Extract MP3"
 msgstr "Extract MP3"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:345
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:348
 msgid "Extract MP3 audio"
 msgstr "Extract MP3 audio"
 
@@ -7956,11 +7957,11 @@ msgstr "Frame rate"
 msgid "Framerate (FPS)"
 msgstr "Framerate (FPS)"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:442
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:470
 msgid "Free disk space once the new file succeeds"
 msgstr "Free disk space once the new file succeeds"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:464
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:492
 msgid "Free local disk after cloud upload finishes"
 msgstr "Free local disk after cloud upload finishes"
 
@@ -9049,11 +9050,11 @@ msgstr "IO Job Timeout"
 msgid "Isolation level for tracking identifiers. Global is usually best."
 msgstr "Isolation level for tracking identifiers. Global is usually best."
 
-#: src/components/pipeline/workflows/issue-text.ts:72
+#: src/components/pipeline/workflows/issue-text.ts:71
 msgid "It deletes its input files once it succeeds while {upstream} still read them. Make those steps run first, or turn the option off."
 msgstr "It deletes its input files once it succeeds while {upstream} still read them. Make those steps run first, or turn the option off."
 
-#: src/components/pipeline/workflows/issue-text.ts:50
+#: src/components/pipeline/workflows/issue-text.ts:49
 msgid "It does not receive the video."
 msgstr "It does not receive the video."
 
@@ -9073,7 +9074,7 @@ msgstr "It is already an image."
 msgid "It is already on the remote, unchanged."
 msgstr "It is already on the remote, unchanged."
 
-#: src/components/pipeline/workflows/issue-text.ts:49
+#: src/components/pipeline/workflows/issue-text.ts:48
 msgid "It only receives {kinds} files, not the video."
 msgstr "It only receives {kinds} files, not the video."
 
@@ -10507,7 +10508,7 @@ msgstr "Move File"
 msgid "Move Files"
 msgstr "Move Files"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:458
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:486
 msgid "Move instead of copy"
 msgstr "Move instead of copy"
 
@@ -10829,11 +10830,11 @@ msgstr "Next retry"
 msgid "Night"
 msgstr "Night"
 
-#: src/components/pipeline/workflows/issue-text.ts:42
+#: src/components/pipeline/workflows/issue-text.ts:41
 msgid "No {kinds} file reaches it after {upstream}, so it will have nothing to do."
 msgstr "No {kinds} file reaches it after {upstream}, so it will have nothing to do."
 
-#: src/components/pipeline/workflows/issue-text.ts:45
+#: src/components/pipeline/workflows/issue-text.ts:44
 msgid "No {kinds} file reaches it, so it will have nothing to do."
 msgstr "No {kinds} file reaches it, so it will have nothing to do."
 
@@ -10851,7 +10852,7 @@ msgid "No accounts yet"
 msgstr "No accounts yet"
 
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:578
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:503
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:531
 msgid "No actions"
 msgstr "No actions"
 
@@ -11469,7 +11470,7 @@ msgstr "Not signed in"
 msgid "Not supported in this browser"
 msgstr "Not supported in this browser"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:297
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:300
 msgid "Not supported on this platform"
 msgstr "Not supported on this platform"
 
@@ -13019,7 +13020,7 @@ msgstr "Preview orientation"
 msgid "Preview stream"
 msgstr "Preview stream"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:334
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:337
 msgid "Preview thumbnail"
 msgstr "Preview thumbnail"
 
@@ -13158,7 +13159,7 @@ msgstr "Program"
 msgid "Program and arguments"
 msgstr "Program and arguments"
 
-#: src/components/pipeline/presets/processor-schemas.ts:303
+#: src/components/pipeline/presets/processor-schemas.ts:312
 msgid "Program is required"
 msgstr "Program is required"
 
@@ -13806,7 +13807,7 @@ msgstr "Reload Player"
 msgid "Remember for automatic re-login"
 msgstr "Remember for automatic re-login"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:394
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:399
 msgid "Remote destination root (optional)"
 msgstr "Remote destination root (optional)"
 
@@ -13855,7 +13856,7 @@ msgstr "Remove custom tag"
 msgid "Remove engine override"
 msgstr "Remove engine override"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:463
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:491
 msgid "Remove files from the recording folder"
 msgstr "Remove files from the recording folder"
 
@@ -14633,7 +14634,7 @@ msgstr "Save"
 msgid "Save & Restart"
 msgstr "Save & Restart"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:336
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:339
 msgid "Save a JPG thumbnail image for each part"
 msgstr "Save a JPG thumbnail image for each part"
 
@@ -14654,7 +14655,7 @@ msgstr "Save as preset"
 msgid "Save as recipe"
 msgstr "Save as recipe"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:573
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:603
 msgid "Save as reusable recipe"
 msgstr "Save as reusable recipe"
 
@@ -15738,7 +15739,7 @@ msgstr "Skipped files"
 msgid "Skips {0} files"
 msgstr "Skips {0} files"
 
-#: src/components/pipeline/workflows/issue-text.ts:61
+#: src/components/pipeline/workflows/issue-text.ts:60
 msgid "Skips {kinds} files at this stage."
 msgstr "Skips {kinds} files at this stage."
 
@@ -15959,7 +15960,8 @@ msgstr "Start quietly in the system tray without opening the main window."
 msgid "Start Time"
 msgstr "Start Time"
 
-#: src/components/pipeline/presets/processor-schemas.ts:221
+#: src/components/pipeline/presets/processor-schemas.ts:230
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:440
 msgid "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
 msgstr "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
 
@@ -16067,7 +16069,7 @@ msgstr "Step Identifier (Unique)"
 msgid "Step Library"
 msgstr "Step Library"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:480
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:508
 msgid "Steps are automatically placed in the right stages and ordered safely."
 msgstr "Steps are automatically placed in the right stages and ordered safely."
 
@@ -17170,7 +17172,7 @@ msgstr "This source needs custom request headers. Use Auto or Server proxy to ke
 msgid "This source needs request headers, so Direct is unavailable."
 msgstr "This source needs request headers, so Direct is unavailable."
 
-#: src/components/pipeline/workflows/issue-text.ts:35
+#: src/components/pipeline/workflows/issue-text.ts:34
 msgid "This stage cannot give it what it needs. It fits “{stage}” better."
 msgstr "This stage cannot give it what it needs. It fits “{stage}” better."
 
@@ -18467,7 +18469,7 @@ msgstr "Video Codec"
 msgid "Video codec change"
 msgstr "Video codec change"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:271
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:274
 msgid "Video format"
 msgstr "Video format"
 
@@ -18754,7 +18756,7 @@ msgstr "When outputs expire"
 msgid "When the stream ends"
 msgstr "When the stream ends"
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:367
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:370
 msgid "Where to keep it"
 msgstr "Where to keep it"
 
@@ -18916,7 +18918,7 @@ msgstr "Your configuration is encrypted on this server before upload. Save the o
 msgid "Your digital library is currently empty. Start recording to populate your sessions here."
 msgstr "Your digital library is currently empty. Start recording to populate your sessions here."
 
-#: src/components/pipeline/recipes/setup-wizard-panel.tsx:477
+#: src/components/pipeline/recipes/setup-wizard-panel.tsx:505
 msgid "Your plan"
 msgstr "Your plan"
 

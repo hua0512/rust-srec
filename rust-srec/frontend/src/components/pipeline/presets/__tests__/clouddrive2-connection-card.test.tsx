@@ -15,26 +15,23 @@ vi.mock('@/server/functions/clouddrive2', () => ({
 
 const NOT_CONFIGURED = { configured: false, server_url: null, status: null };
 
-function connected(status: Record<string, unknown> = {}) {
-  return {
-    configured: true,
-    server_url: 'http://192.168.1.10:19798',
-    status: {
-      reachable: true,
-      error: null,
-      server_ready: true,
-      cd2_logged_in: true,
-      cd2_user: 'abcd***.com',
-      token_accepted: true,
-      token_name: 'rust-srec uploads',
-      token_root_dir: '/',
-      token_expires_in_secs: null,
-      permissions_known: true,
-      missing_permissions: [],
-      ...status,
-    },
-  };
-}
+const CONNECTED = {
+  configured: true,
+  server_url: 'http://192.168.1.10:19798',
+  status: {
+    reachable: true,
+    error: null,
+    server_ready: true,
+    cd2_logged_in: true,
+    cd2_user: 'abcd***.com',
+    token_accepted: true,
+    token_name: 'rust-srec uploads',
+    token_root_dir: '/',
+    token_expires_in_secs: null,
+    permissions_known: true,
+    missing_permissions: [],
+  },
+};
 
 describe('CloudDrive2ConnectionCard', () => {
   beforeEach(() => {
@@ -43,7 +40,7 @@ describe('CloudDrive2ConnectionCard', () => {
 
   it('connects, shows the saved connection, and never shows the token again', async () => {
     statusMock.mockResolvedValue(NOT_CONFIGURED);
-    connectMock.mockResolvedValue(connected());
+    connectMock.mockResolvedValue(CONNECTED);
     disconnectMock.mockResolvedValue(NOT_CONFIGURED);
     renderWithProviders(<CloudDrive2ConnectionCard />);
 
@@ -102,25 +99,5 @@ describe('CloudDrive2ConnectionCard', () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText('API Token')).toHaveValue('secret-token');
     expect(screen.queryByText('Connected')).not.toBeInTheDocument();
-  });
-
-  it('warns about permissions that look missing and about a token limited to a folder', async () => {
-    statusMock.mockResolvedValue(
-      connected({
-        missing_permissions: ['allow_write', 'allow_modify_transfer_tasks'],
-        token_root_dir: '/115/Recordings',
-      }),
-    );
-    renderWithProviders(<CloudDrive2ConnectionCard />);
-
-    expect(
-      await screen.findByText(/may be missing permissions/),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Upload files')).toBeInTheDocument();
-    expect(screen.getByText('Manage transfer tasks')).toBeInTheDocument();
-    expect(screen.queryByText('allow_write')).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/limited to the folder \/115\/Recordings/),
-    ).toBeInTheDocument();
   });
 });

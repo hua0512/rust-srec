@@ -70,6 +70,8 @@ async fn clouddrive2_connect_refuses_what_it_cannot_use_and_saves_nothing() {
         ),
         ("http://127.0.0.1:19798/?a=1", FakeServer::TOKEN),
         (fake_url.as_str(), "  "),
+        // A zero-width space picked up when pasting the token.
+        (fake_url.as_str(), "token\u{200b}value"),
     ];
     for (server_url, api_token) in invalid {
         let refused = connect(&app, &token, server_url, api_token).await;
@@ -158,7 +160,6 @@ async fn clouddrive2_connect_saves_a_working_connection_without_returning_its_to
     bodies.push(connected.text);
     let saved = saved_connection(&app).await.expect("a saved connection");
     assert_eq!(saved["server_url"], fake.url());
-    let device_id = saved["device_id"].as_str().expect("a device id").to_owned();
 
     // The status checks CloudDrive2 again rather than repeating the last
     // answer.
@@ -188,8 +189,8 @@ async fn clouddrive2_connect_saves_a_working_connection_without_returning_its_to
     bodies.push(status.text);
 
     // A value CloudDrive2 does not describe as one of its API tokens is
-    // still accepted when an authenticated call succeeds. The same server
-    // in another spelling keeps the device id.
+    // still accepted when an authenticated call succeeds. The server URL is
+    // kept in normalised form.
     fake.set_token_info(None);
     let other_spelling = format!(" {}/ ", fake.url());
     let reconnected = connect(&app, &token, &other_spelling, api_token)
@@ -202,20 +203,6 @@ async fn clouddrive2_connect_saves_a_working_connection_without_returning_its_to
     assert_eq!(checked["missing_permissions"], json!([]), "{checked}");
     assert_eq!(reconnected.body["server_url"], fake.url());
     bodies.push(reconnected.text);
-    let saved = saved_connection(&app).await.expect("a saved connection");
-    assert_eq!(saved["device_id"], device_id.as_str());
-
-    // Another server has never seen this device id.
-    let other = FakeServer::start().await.expect("start another fake");
-    other.set_token(api_token);
-    let moved = connect(&app, &token, &other.url(), api_token)
-        .await
-        .expect_status(StatusCode::OK);
-    assert_eq!(moved.body["server_url"], other.url());
-    bodies.push(moved.text);
-    let saved = saved_connection(&app).await.expect("a saved connection");
-    assert_eq!(saved["server_url"], other.url());
-    assert_ne!(saved["device_id"], device_id.as_str());
 
     for _ in 0..2 {
         let disconnected = post_empty(&app, &token, DISCONNECT).await.ok();

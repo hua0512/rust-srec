@@ -242,15 +242,10 @@ async fn delete_source_removes_uploaded_files_and_keeps_skipped_ones() {
     let uploaded = f.file("a.flv", &content(1000));
     let existing = f.file("b.flv", &content(500));
     f.fake.add_file("/drive/rec/b.flv", 500);
-    let config = serde_json::json!({
-        "destination_root": "/drive/rec",
-        "max_retries": 1,
-        "remove_source_after_upload": true,
-    });
 
     let output = f
         .process(
-            &input(&[&uploaded, &existing], config),
+            &input(&[&uploaded, &existing], delete_source_config()),
             &ProcessorContext::noop("delete-source"),
         )
         .await
@@ -293,6 +288,31 @@ async fn same_name_file_of_another_size_fails_without_retry() {
     let message = error.to_string();
     assert!(
         message.contains("999") && message.contains("1000"),
+        "{message}"
+    );
+    assert!(f.fake.calls_to(Rpc::StartRemoteUpload).is_empty());
+}
+
+#[tokio::test]
+async fn read_only_drive_fails_without_retry_before_uploading() {
+    let f = Fixture::start().await;
+    f.fake.add_folder("/115");
+    f.fake.set_read_only("/115", true);
+    let path = f.file("a.flv", &content(1000));
+    let config = serde_json::json!({ "destination_root": "/115/rec", "max_retries": 1 });
+
+    let error = f
+        .process(
+            &input(&[&path], config),
+            &ProcessorContext::noop("read-only"),
+        )
+        .await
+        .expect_err("a read-only drive takes no uploads");
+
+    assert!(error.is_non_retryable_step_error(), "{error}");
+    let message = error.to_string();
+    assert!(
+        message.contains("115") && message.contains("read-only"),
         "{message}"
     );
     assert!(f.fake.calls_to(Rpc::StartRemoteUpload).is_empty());
@@ -616,12 +636,7 @@ async fn vanished_upload_is_not_settled_by_a_same_name_file_of_another_size() {
             .drop_channel()
             .vanish(),
     );
-    let config = serde_json::json!({
-        "destination_root": "/drive/rec",
-        "max_retries": 1,
-        "remove_source_after_upload": true,
-    });
-    let input = input(&[&path], config);
+    let input = input(&[&path], delete_source_config());
     let ctx = ProcessorContext::noop("vanished");
 
     let (result, ()) = tokio::join!(f.process(&input, &ctx), async {

@@ -283,4 +283,35 @@ describe('recipe-plan', () => {
       },
     });
   });
+
+  it('blocks a CloudDrive2 plan until the destination names a drive', () => {
+    const clouddrive2 = (storageDestination: string) =>
+      buildWizardPlan({
+        ...DEFAULT_WIZARD_ANSWERS,
+        storage: 'clouddrive2',
+        storageDestination,
+      });
+
+    for (const destination of ['', '/', ' / ', '115/Recordings']) {
+      expect(clouddrive2(destination).destinationInvalid, destination).toBe(
+        true,
+      );
+    }
+    const plan = clouddrive2(' /115/Recordings ');
+    expect(plan.destinationInvalid).toBe(false);
+    expect(plan.stages.session).toEqual([
+      {
+        id: 'upload',
+        step: {
+          type: 'inline',
+          processor: 'clouddrive2',
+          config: {
+            remove_source_after_upload: false,
+            destination_root: '/115/Recordings',
+          },
+        },
+        depends_on: [],
+      },
+    ]);
+  });
 });

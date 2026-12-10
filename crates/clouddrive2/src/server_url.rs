@@ -1,5 +1,4 @@
 use std::fmt;
-use std::str::FromStr;
 
 use url::Url;
 
@@ -53,14 +52,6 @@ impl ServerUrl {
     /// The gRPC-Web endpoint of `method` on the CloudDrive2 file service.
     pub(crate) fn method_url(&self, method: &str) -> String {
         format!("{}/clouddrive.CloudDriveFileSrv/{method}", self.0)
-    }
-}
-
-impl FromStr for ServerUrl {
-    type Err = Error;
-
-    fn from_str(input: &str) -> Result<Self, Self::Err> {
-        Self::parse(input)
     }
 }
 

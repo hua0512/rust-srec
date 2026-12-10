@@ -45,10 +45,6 @@ const CALL_REPEATS: u32 = 3;
 /// `Finish` read from the task list or to settle an upload CloudDrive2 no
 /// longer lists.
 const FOLDER_CHECKS: u32 = 3;
-/// After a lost channel is reported in the job log, further losses within
-/// this interval go to the debug log only: a server that ends every channel
-/// at once would otherwise fill the job log.
-const LOSS_LOG_INTERVAL: Duration = Duration::from_secs(60);
 
 /// How one file ended.
 #[derive(Debug)]
@@ -313,9 +309,11 @@ impl Activity {
     }
 }
 
-/// What the read and hash work of one upload needs; cloned into each piece
-/// of work. Holds nothing of the job's context, so work that outlives the
-/// job keeps no job log open.
+/// What the read and hash work of one upload needs, owned and cloned into
+/// each piece of work. The work runs as `'static` futures beside the event
+/// loop, which keeps changing the [`Upload`] while answers are in flight, so
+/// it cannot borrow from it; the counters it shares with the loop are behind
+/// `Arc`s.
 #[derive(Clone)]
 struct Peer {
     client: Client,
@@ -372,7 +370,6 @@ struct Upload<'a> {
     status: Option<UploadStatus>,
     /// Status and transferred bytes of the task list entry.
     listed: Option<(UploadStatus, u64)>,
-    read_answered: bool,
     last_frame: Instant,
     /// A read or hash answer went out since the last message for this upload.
     answered_since_frame: bool,
@@ -380,11 +377,10 @@ struct Upload<'a> {
     idle_reopened: bool,
     /// When the current channel was opened.
     channel_opened: Instant,
-    /// Channel losses not written to the job log since the last one that was.
-    unlogged_losses: u32,
-    next_loss_log: Instant,
-    /// The last channel loss went to the job log, so its reopen does too.
-    log_reopen: bool,
+    /// Channel losses during this upload. Only the first one and its reopen
+    /// go to the job log: a server that ends every channel at once would
+    /// otherwise fill it.
+    channel_losses: u32,
     /// Read requests queued or being answered, by `(offset, length)`.
     open_reads: HashSet<(u64, u64)>,
     queued_reads: VecDeque<ReadRequest>,
@@ -467,14 +463,11 @@ impl<'a> Upload<'a> {
             seen: false,
             status: None,
             listed: None,
-            read_answered: false,
             last_frame: now,
             answered_since_frame: false,
             idle_reopened: false,
             channel_opened: now,
-            unlogged_losses: 0,
-            next_loss_log: now,
-            log_reopen: true,
+            channel_losses: 0,
             open_reads: HashSet::new(),
             queued_reads: VecDeque::new(),
             reads: FuturesUnordered::new(),
@@ -514,7 +507,6 @@ impl<'a> Upload<'a> {
                 Event::Channel(Err(error)) => self.on_channel_lost(&error.to_string()),
                 Event::Read(Ok(range)) => {
                     self.open_reads.remove(&range);
-                    self.read_answered = true;
                     self.answered_since_frame = true;
                     None
                 }
@@ -539,7 +531,7 @@ impl<'a> Upload<'a> {
     }
 
     fn on_completed(&mut self) {
-        if !self.read_answered && self.peer.acked.load(Ordering::Relaxed) == 0 {
+        if self.peer.acked.load(Ordering::Relaxed) == 0 {
             self.ctx.info(format!(
                 "Instant upload: the drive already had the content of {}, so no data was sent",
                 self.name
@@ -732,7 +724,6 @@ impl<'a> Upload<'a> {
                 self.name
             ));
             self.session.channel = None;
-            self.log_reopen = true;
             if let Some(outcome) = self.reopen().await {
                 return Some(outcome);
             }
@@ -763,8 +754,7 @@ impl<'a> Upload<'a> {
 
     fn report_progress(&mut self) {
         let acked = self.peer.acked.load(Ordering::Relaxed);
-        let preparing = !self.read_answered
-            && acked == 0
+        let preparing = acked == 0
             && self
                 .hashes
                 .values()
@@ -789,19 +779,13 @@ impl<'a> Upload<'a> {
         if now.duration_since(self.channel_opened) >= self.settings.channel_healthy_after {
             self.backoff = self.settings.reopen_backoff;
         }
-        self.log_reopen = now >= self.next_loss_log;
-        if self.log_reopen {
-            let repeats = match std::mem::take(&mut self.unlogged_losses) {
-                0 => String::new(),
-                losses => format!("; it also closed {losses} times since the last report"),
-            };
+        self.channel_losses += 1;
+        if self.channel_losses == 1 {
             self.ctx.warn(format!(
-                "The CloudDrive2 upload channel closed ({reason}){repeats}; reconnecting"
+                "The CloudDrive2 upload channel closed ({reason}); reconnecting"
             ));
-            self.next_loss_log = now + LOSS_LOG_INTERVAL;
         } else {
-            self.unlogged_losses += 1;
-            debug!(%reason, "The CloudDrive2 upload channel closed again");
+            debug!(%reason, losses = self.channel_losses, "The CloudDrive2 upload channel closed again");
         }
         self.schedule_reopen();
         None
@@ -827,7 +811,7 @@ impl<'a> Upload<'a> {
                 let now = Instant::now();
                 self.channel_opened = now;
                 self.last_frame = now;
-                if self.log_reopen {
+                if self.channel_losses <= 1 {
                     self.ctx.info("Reopened the CloudDrive2 upload channel");
                 } else {
                     debug!("Reopened the CloudDrive2 upload channel");

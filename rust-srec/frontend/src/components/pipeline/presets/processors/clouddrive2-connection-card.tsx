@@ -331,7 +331,7 @@ export function CloudDrive2ConnectionCard() {
                 ref={tokenRef}
                 id={tokenId}
                 type="password"
-                autoComplete="off"
+                autoComplete="new-password"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}

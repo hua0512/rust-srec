@@ -36,7 +36,8 @@ pub struct Connection {
     pub api_token: String,
     /// This installation's identity on the remote upload channel. CloudDrive2
     /// keeps one channel per device id and hands unanswered requests to the
-    /// channel that replaces it, so the id must stay the same across restarts.
+    /// channel that replaces it, so the id is saved with the connection and
+    /// stays the same across restarts. Every connect creates a new one.
     pub device_id: String,
 }
 
@@ -47,7 +48,8 @@ impl Connection {
     /// The URL must be `http` or `https` with a host and no user name,
     /// password, query or fragment. It is kept in normalised form, so two
     /// spellings of the same server compare equal. Surrounding whitespace is
-    /// trimmed from both values. An unusable value is a
+    /// trimmed from both values, and the token must then be visible ASCII
+    /// without spaces. An unusable value is a
     /// [`CoreError::Validation`] that names the problem without quoting
     /// either input.
     pub fn new(server_url: &str, api_token: &str) -> CoreResult<Self> {
@@ -65,11 +67,15 @@ impl Connection {
                 "Enter a CloudDrive2 API token".to_owned(),
             ));
         }
-        // The token travels in an HTTP header, which cannot hold control
-        // characters.
-        if api_token.chars().any(char::is_control) {
+        // The token is sent as an HTTP bearer token, which is visible ASCII
+        // without spaces. Anything else, such as a zero-width character
+        // picked up when pasting, is a copying mistake; refusing it here
+        // reports it as one, where the HTTP client would fail later and the
+        // connection check would read as an unreachable server.
+        if !api_token.bytes().all(|byte| matches!(byte, 0x21..=0x7E)) {
             return Err(CoreError::Validation(
-                "The CloudDrive2 API token contains control characters".to_owned(),
+                "The CloudDrive2 API token may contain only visible ASCII characters, without spaces; copy it again from CloudDrive2's settings"
+                    .to_owned(),
             ));
         }
         Ok(Self {
@@ -77,19 +83,6 @@ impl Connection {
             api_token: api_token.to_owned(),
             device_id: uuid::Uuid::new_v4().to_string(),
         })
-    }
-
-    /// This connection with `saved`'s device id when `saved` is a connection
-    /// to the same server. CloudDrive2 hands a device's unanswered upload
-    /// requests to the next channel with that id, so a new token for the same
-    /// server must not change it; another server has never seen the old id.
-    pub fn with_device_of(mut self, saved: Option<&Connection>) -> Self {
-        if let Some(saved) = saved
-            && saved.server_url == self.server_url
-        {
-            self.device_id.clone_from(&saved.device_id);
-        }
-        self
     }
 }
 
@@ -106,7 +99,8 @@ impl fmt::Debug for Connection {
 /// Persistence of the one saved [`Connection`].
 #[async_trait]
 pub trait ConnectionStore: Send + Sync {
-    /// The saved connection, or `None` when CloudDrive2 is not connected.
+    /// The saved connection, or `None` when CloudDrive2 is not connected. An
+    /// error never quotes the saved token, so callers may log it.
     async fn load(&self) -> CoreResult<Option<Connection>>;
 
     /// Saves `connection`, replacing any earlier one.

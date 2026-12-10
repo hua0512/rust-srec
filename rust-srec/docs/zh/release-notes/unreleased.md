@@ -4,7 +4,7 @@
 
 ### 新增功能
 
-- **CloudDrive2 上传：** 新增 **上传 (CloudDrive2)** 操作与内置预设，直接通过 CloudDrive2 自身的 API 把录像上传到它挂载的任意云盘，无需另装工具；只需在 **CloudDrive2 连接** 卡片中填入 CloudDrive2 的地址和在其中创建的 API 令牌，连接一次即可。支持秒传的云盘遇到已有的文件时无需重新传输数据，目标位置已有的文件也绝不会被覆盖。参见 [CloudDrive2](https://docs.srec.rs/zh/reference/processors#clouddrive2-clouddrive2)。
+- **CloudDrive2 上传：** 新增 **上传 (CloudDrive2)** 操作，可把录像上传到 CloudDrive2 挂载的任意云盘，无需另装工具：在 **CloudDrive2 连接** 卡片中填入服务器地址和 API 令牌，连接一次即可。目标位置已有的文件不会被覆盖。参见 [CloudDrive2](https://docs.srec.rs/zh/reference/processors#clouddrive2-clouddrive2)。
 
 ### 改进
 

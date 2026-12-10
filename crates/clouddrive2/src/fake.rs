@@ -282,7 +282,6 @@ enum Step {
         status: UploadStatus,
         message: String,
     },
-    Skip,
     Vanish,
     DropChannel,
     StallChannel,
@@ -338,8 +337,8 @@ impl UploadPlan {
 
     /// Sends a status message and lists the task with that status, without
     /// touching the folder tree. A terminal status ends the upload here;
-    /// prefer [`finish`](Self::finish), [`fail`](Self::fail) and
-    /// [`skip`](Self::skip), which also update the task list and folders.
+    /// prefer [`finish`](Self::finish) and [`fail`](Self::fail), which also
+    /// update the task list and folders.
     pub fn status(mut self, status: UploadStatus, message: &str) -> Self {
         self.steps.push(Step::Status {
             status,
@@ -369,13 +368,6 @@ impl UploadPlan {
             status,
             message: message.to_owned(),
         });
-        self
-    }
-
-    /// The upload ends `Skipped`: the task leaves the list, the folder tree
-    /// does not change.
-    pub fn skip(mut self) -> Self {
-        self.steps.push(Step::Skip);
         self
     }
 
@@ -495,11 +487,6 @@ impl FakeServer {
         self.shared.update(|state| state.token = token.to_owned());
     }
 
-    /// Changes the `GetSystemInfo` answer.
-    pub fn set_system_info(&self, info: SystemInfo) {
-        self.shared.update(|state| state.system_info = info);
-    }
-
     /// Changes the `GetApiTokenInfo` answer for the accepted token. `None`
     /// makes the server treat the token as unknown (`NOT_FOUND`), as it does
     /// for a value that is not one of its API tokens.
@@ -527,11 +514,6 @@ impl FakeServer {
                 entry.read_only = read_only;
             }
         });
-    }
-
-    pub fn remove_entry(&self, path: &str) {
-        self.shared
-            .update(|state| state.entries.remove(&normalize(path)));
     }
 
     /// The entry at `path`, as a listing would report it.
@@ -565,8 +547,8 @@ impl FakeServer {
         });
     }
 
-    /// Makes every call to `rpc` fail with `code` and `message` until
-    /// [`clear_failure`](Self::clear_failure). The call is still recorded.
+    /// Makes every call to `rpc` fail with `code` and `message`. The call is
+    /// still recorded.
     pub fn fail(&self, rpc: Rpc, code: Code, message: &str) {
         self.set_failure(rpc, code, message, None, false);
     }
@@ -585,10 +567,6 @@ impl FakeServer {
         if times > 0 {
             self.set_failure(rpc, code, message, Some(times), true);
         }
-    }
-
-    pub fn clear_failure(&self, rpc: Rpc) {
-        self.shared.update(|state| state.failures.remove(&rpc));
     }
 
     fn set_failure(
@@ -633,12 +611,6 @@ impl FakeServer {
     /// until a new channel replaces it.
     pub fn stall_channel(&self) {
         self.shared.update(State::stall_channel);
-    }
-
-    /// Whether a channel is open. A client that goes away is noticed when
-    /// the server next writes to its channel or reads its closed connection.
-    pub fn channel_open(&self) -> bool {
-        self.shared.lock().channel.is_some()
     }
 
     /// Every call received, in order.
@@ -773,10 +745,28 @@ struct Entry {
 impl Entry {
     fn to_remote(&self, path: &str) -> RemoteEntry {
         RemoteEntry {
+            name: file_name(path).to_owned(),
+            size: self.file_size.unwrap_or(0),
+            is_directory: self.file_size.is_none(),
+            read_only: self.read_only,
+        }
+    }
+
+    /// The entry at `path` as CloudDrive2 sends it.
+    fn to_wire(&self, path: &str) -> proto::CloudDriveFile {
+        use proto::cloud_drive_file::FileType;
+        proto::CloudDriveFile {
             id: self.id.clone(),
             name: file_name(path).to_owned(),
-            full_path: path.to_owned(),
-            size: self.file_size.unwrap_or(0),
+            full_path_name: path.to_owned(),
+            size: self
+                .file_size
+                .map_or(0, |size| i64::try_from(size).unwrap_or(i64::MAX)),
+            file_type: if self.file_size.is_none() {
+                FileType::Directory as i32
+            } else {
+                FileType::File as i32
+            },
             is_directory: self.file_size.is_none(),
             read_only: self.read_only,
         }
@@ -854,7 +844,6 @@ impl State {
                 user_name: "fake***@example.com".to_owned(),
                 system_ready: true,
                 system_message: None,
-                has_error: false,
             },
             token_info: Some(TokenInfo {
                 friendly_name: "fake token".to_owned(),
@@ -1128,7 +1117,7 @@ impl State {
             .entries
             .iter()
             .filter(|(entry_path, _)| entry_path.as_str() != "/" && parent(entry_path) == path)
-            .map(|(entry_path, entry)| wire_file(&entry.to_remote(entry_path)))
+            .map(|(entry_path, entry)| entry.to_wire(entry_path))
             .collect();
         Answer::Stream(
             files
@@ -1179,10 +1168,7 @@ impl State {
             },
             None => {
                 self.add_entry(&path, None);
-                let created = self
-                    .entries
-                    .get(&path)
-                    .map(|entry| wire_file(&entry.to_remote(&path)));
+                let created = self.entries.get(&path).map(|entry| entry.to_wire(&path));
                 proto::CreateFolderResult {
                     folder_created: created,
                     result: Some(proto::FileOperationResult {
@@ -1514,21 +1500,13 @@ impl State {
 
     fn remote_upload_control(&mut self, request: proto::RemoteUploadControlRequest) -> Answer {
         let upload_id = request.upload_id.as_str();
-        let Some(upload) = self.uploads.iter().find(|upload| upload.id == upload_id) else {
+        if !self.uploads.iter().any(|upload| upload.id == upload_id) {
             return Answer::Error(Code::NotFound, BLOCKED_UPLOAD_MESSAGE.to_owned());
-        };
-        let ended = upload.ended;
+        }
         match request.control {
             None => return Answer::Error(Code::InvalidArgument, "no control command".to_owned()),
             Some(WireControl::Cancel(_)) => self.cancel(upload_id),
-            Some(WireControl::Pause(_)) if !ended => {
-                self.set_task_status(upload_id, UploadStatus::Pause, "");
-                self.notify_status(upload_id, UploadStatus::Pause, "");
-            }
-            Some(WireControl::Resume(_)) if !ended => {
-                self.set_task_status(upload_id, UploadStatus::Transfer, "");
-                self.notify_status(upload_id, UploadStatus::Transfer, "");
-            }
+            // The client sends no other command.
             Some(_) => {}
         }
         Answer::unary(&())
@@ -1806,10 +1784,9 @@ fn dispatch(
             shared.update(|state| {
                 state.calls.push(Call::RemoteUploadControl {
                     upload_id: request.upload_id.clone(),
-                    control: request.control.as_ref().map(|control| match control {
-                        WireControl::Cancel(_) => UploadControl::Cancel,
-                        WireControl::Pause(_) => UploadControl::Pause,
-                        WireControl::Resume(_) => UploadControl::Resume,
+                    control: request.control.as_ref().and_then(|control| match control {
+                        WireControl::Cancel(_) => Some(UploadControl::Cancel),
+                        WireControl::Pause(_) | WireControl::Resume(_) => None,
                     }),
                 });
                 refused(state, rpc, authorization)
@@ -1945,18 +1922,6 @@ async fn run_plan(shared: Arc<Shared>, upload_id: String, steps: Vec<Step>) {
                         status,
                         message,
                         keep_task: true,
-                        add_file: false,
-                        notify: true,
-                    },
-                );
-            }),
-            Step::Skip => shared.update(|state| {
-                state.end(
-                    &upload_id,
-                    Ending {
-                        status: UploadStatus::Skipped,
-                        message: String::new(),
-                        keep_task: false,
                         add_file: false,
                         notify: true,
                     },
@@ -2120,23 +2085,6 @@ fn join(parent: &str, name: &str) -> String {
     }
 }
 
-fn wire_file(entry: &RemoteEntry) -> proto::CloudDriveFile {
-    use proto::cloud_drive_file::FileType;
-    proto::CloudDriveFile {
-        id: entry.id.clone(),
-        name: entry.name.clone(),
-        full_path_name: entry.full_path.clone(),
-        size: i64::try_from(entry.size).unwrap_or(i64::MAX),
-        file_type: if entry.is_directory {
-            FileType::Directory as i32
-        } else {
-            FileType::File as i32
-        },
-        is_directory: entry.is_directory,
-        read_only: entry.read_only,
-    }
-}
-
 fn wire_task(task: &UploadTask) -> proto::UploadFileInfo {
     proto::UploadFileInfo {
         key: task.key.clone(),
@@ -2156,7 +2104,6 @@ fn wire_system_info(info: &SystemInfo) -> proto::CloudDriveSystemInfo {
         user_name: info.user_name.clone(),
         system_ready: info.system_ready,
         system_message: info.system_message.clone(),
-        has_error: Some(info.has_error),
         ..Default::default()
     }
 }

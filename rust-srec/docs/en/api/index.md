@@ -215,7 +215,7 @@ API errors use one stable envelope:
 
 Deleting a template that streamers still use returns `409` `TEMPLATE_IN_USE` with `details.streamer_count`; `0` means only streamers that are still being removed use it. Deleting or renaming a job preset or workflow that a stored pipeline names returns `409` `PRESET_IN_USE` with `details.references`, one entry per user with its `kind` (`global`, `platform`, `template`, `streamer` or `workflow`), `id`, `name` and whether it is `removing`.
 
-`POST /api/tools/clouddrive2/connect` saves nothing when its check fails. It returns `502` `CLOUDDRIVE2_UNREACHABLE` when CloudDrive2 does not answer at the server URL and `422` `CLOUDDRIVE2_TOKEN_REJECTED` when CloudDrive2 does not accept the API token, with the check's reason in `details.reason` when there is one. An invalid server URL or an empty token returns `422` `VALIDATION_ERROR`.
+`POST /api/tools/clouddrive2/connect` saves nothing when its check fails. It returns `502` `CLOUDDRIVE2_UNREACHABLE` when CloudDrive2 does not answer at the server URL and `422` `CLOUDDRIVE2_TOKEN_REJECTED` when CloudDrive2 does not accept the API token, with the check's reason in `details.reason` when there is one. An invalid server URL, or a token that is empty or contains anything other than visible ASCII characters, returns `422` `VALIDATION_ERROR`.
 
 Clients should branch on HTTP status and `code`, not parse the human-readable `message`.
 

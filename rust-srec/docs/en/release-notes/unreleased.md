@@ -4,7 +4,7 @@
 
 ### New features
 
-- **CloudDrive2 uploads:** A new **Upload (CloudDrive2)** action and built-in preset upload recordings to any drive mounted in CloudDrive2 through CloudDrive2's own API, with nothing extra to install; connect once on the **CloudDrive2 Connection** card with CloudDrive2's address and an API token created there. Drives that support instant upload finish files they already hold without receiving the data again, and existing files at the destination are never replaced. See [CloudDrive2](https://docs.srec.rs/en/reference/processors#clouddrive2-clouddrive2).
+- **CloudDrive2 uploads:** A new **Upload (CloudDrive2)** action uploads recordings to any drive mounted in CloudDrive2, with nothing extra to install: connect once on the **CloudDrive2 Connection** card with the server address and an API token. Existing files at the destination are never replaced. See [CloudDrive2](https://docs.srec.rs/en/reference/processors#clouddrive2-clouddrive2).
 
 ### Improvements
 

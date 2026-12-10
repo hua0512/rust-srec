@@ -370,14 +370,12 @@ impl Client {
         Ok(())
     }
 
-    /// Cancels, pauses or resumes an upload. The resulting status arrives on
+    /// Sends a control command for an upload. The resulting status arrives on
     /// the channel.
     pub async fn control(&self, upload_id: &str, control: UploadControl) -> Result<(), Error> {
         use proto::remote_upload_control_request::Control;
         let control = match control {
             UploadControl::Cancel => Control::Cancel(proto::CancelRemoteUpload {}),
-            UploadControl::Pause => Control::Pause(proto::PauseRemoteUpload {}),
-            UploadControl::Resume => Control::Resume(proto::ResumeRemoteUpload {}),
         };
         let request = proto::RemoteUploadControlRequest {
             upload_id: upload_id.to_owned(),

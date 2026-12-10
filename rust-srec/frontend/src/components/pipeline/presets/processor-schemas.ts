@@ -207,16 +207,25 @@ export const AliyunPanConfigSchema = z
   .transform(stripUndefinedKeys);
 
 // --- CloudDrive2 Processor ---
+
+/**
+ * Whether `value` can be a CloudDrive2 destination: `/` followed by the name
+ * of a drive mounted in CloudDrive2, such as `/115/Recordings`. The backend
+ * fails a job whose destination is empty or lacks the drive, so the step
+ * editor and the setup wizard ask for one before saving.
+ */
+export function isCloudDrive2Destination(value: string): boolean {
+  return /^\/[^/]/.test(value.trim());
+}
+
 // Mirrors `CloudDrive2Config` in `rust-srec/crates/srec-processors/src/processors/clouddrive2.rs`.
-// The backend fails a job whose destination is empty or does not start with
-// `/` followed by a drive name, so the form asks for one before saving.
 export const CloudDrive2ConfigSchema = z.object({
   destination_root: z
     .string()
     .trim()
     .min(1, zodError(msg`Destination folder is required`))
     .refine(
-      (value) => value === '' || value.startsWith('/'),
+      (value) => value === '' || isCloudDrive2Destination(value),
       zodError(
         msg`Start with / and the name of a drive in CloudDrive2, such as /115/Recordings`,
       ),

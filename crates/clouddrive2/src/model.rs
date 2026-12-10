@@ -14,7 +14,6 @@ pub struct SystemInfo {
     pub user_name: String,
     pub system_ready: bool,
     pub system_message: Option<String>,
-    pub has_error: bool,
 }
 
 /// What the server knows about the client's API token, from
@@ -46,10 +45,7 @@ pub struct TokenPermissions {
 /// A file or folder in a folder listing.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RemoteEntry {
-    pub id: String,
     pub name: String,
-    /// The absolute path in CloudDrive2, such as `/115/Recordings/a.flv`.
-    pub full_path: String,
     pub size: u64,
     pub is_directory: bool,
     /// The drive that holds the entry accepts no writes.
@@ -282,12 +278,11 @@ pub struct HashProgress {
     pub block_hashes: Vec<String>,
 }
 
-/// A command for `RemoteUploadControl`.
+/// A command for `RemoteUploadControl`. CloudDrive2 can also pause and
+/// resume an upload, which this client never asks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UploadControl {
     Cancel,
-    Pause,
-    Resume,
 }
 
 impl From<proto::CloudDriveSystemInfo> for SystemInfo {
@@ -297,7 +292,6 @@ impl From<proto::CloudDriveSystemInfo> for SystemInfo {
             user_name: info.user_name,
             system_ready: info.system_ready,
             system_message: info.system_message,
-            has_error: info.has_error.unwrap_or(false),
         }
     }
 }
@@ -323,9 +317,7 @@ impl From<proto::TokenInfo> for TokenInfo {
 impl From<proto::CloudDriveFile> for RemoteEntry {
     fn from(file: proto::CloudDriveFile) -> Self {
         Self {
-            id: file.id,
             name: file.name,
-            full_path: file.full_path_name,
             size: u64::try_from(file.size).unwrap_or(0),
             // `isDirectory` is what CloudDrive2's own clients read. `fileType`
             // cannot stand alone: its default, 0, means a directory.

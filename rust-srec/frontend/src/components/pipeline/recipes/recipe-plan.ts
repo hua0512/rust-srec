@@ -6,6 +6,7 @@ import {
   type PipelineRecipe,
   type Stage,
 } from '@/api/schemas';
+import { isCloudDrive2Destination } from '@/components/pipeline/presets/processor-schemas';
 import {
   appendStep,
   createStepId,
@@ -235,7 +236,10 @@ export interface WizardAnswers {
   thumbnail: boolean;
   audioMp3: boolean;
   storage: WizardStorageChoice;
-  /** Optional cloud remote root or destination folder path. */
+  /**
+   * Cloud remote root or destination folder path. Optional, except for
+   * CloudDrive2, which needs `/` and a drive name.
+   */
   storageDestination: string;
   /** Remove original source files after converting, burning, or merging. */
   deleteOriginals: boolean;
@@ -258,6 +262,11 @@ export interface WizardPlanResult {
   stages: StageStepsMap;
   requiresDanmu: boolean;
   isEmpty: boolean;
+  /**
+   * The storage choice needs a destination the answers lack; the plan must
+   * not be applied or saved until it is filled in.
+   */
+  destinationInvalid: boolean;
 }
 
 /**
@@ -492,19 +501,18 @@ export function buildWizardPlan(answers: WizardAnswers): WizardPlanResult {
       depends_on: sessionUpstream,
     });
   } else if (answers.storage === 'clouddrive2') {
+    // CloudDrive2 has no destination that works for everyone: the built-in
+    // preset's folder exists only on a drive named "115".
     session.push({
       id: 'upload',
-      step:
-        dest || answers.deleteAfterUpload
-          ? {
-              type: 'inline',
-              processor: 'clouddrive2',
-              config: {
-                remove_source_after_upload: answers.deleteAfterUpload,
-                ...(dest ? { destination_root: dest } : {}),
-              },
-            }
-          : { type: 'preset', name: 'clouddrive2_upload' },
+      step: {
+        type: 'inline',
+        processor: 'clouddrive2',
+        config: {
+          remove_source_after_upload: answers.deleteAfterUpload,
+          destination_root: dest,
+        },
+      },
       depends_on: sessionUpstream,
     });
   } else if (answers.storage === 'folder') {
@@ -535,5 +543,7 @@ export function buildWizardPlan(answers: WizardAnswers): WizardPlanResult {
     stages: { segment, paired, session },
     requiresDanmu,
     isEmpty,
+    destinationInvalid:
+      answers.storage === 'clouddrive2' && !isCloudDrive2Destination(dest),
   };
 }

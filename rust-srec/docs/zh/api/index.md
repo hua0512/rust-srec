@@ -173,7 +173,7 @@ API 错误使用统一结构：
 
 删除仍被主播使用的模板会返回 `409`（`TEMPLATE_IN_USE`），`details.streamer_count` 为使用它的主播数；为 `0` 时表示只有正在移除的主播仍在使用它。删除或重命名仍被已保存处理管道按名称引用的任务预设或工作流会返回 `409`（`PRESET_IN_USE`），`details.references` 中每项对应一个引用方，包含其 `kind`（`global`、`platform`、`template`、`streamer` 或 `workflow`）、`id`、`name`，以及是否正在移除（`removing`）。
 
-`POST /api/tools/clouddrive2/connect` 检查未通过时不会保存任何内容：CloudDrive2 在该服务器地址没有响应时返回 `502`（`CLOUDDRIVE2_UNREACHABLE`），CloudDrive2 不接受该 API 令牌时返回 `422`（`CLOUDDRIVE2_TOKEN_REJECTED`），有具体原因时会附在 `details.reason` 中。服务器地址无效或令牌为空时返回 `422`（`VALIDATION_ERROR`）。
+`POST /api/tools/clouddrive2/connect` 检查未通过时不会保存任何内容：CloudDrive2 在该服务器地址没有响应时返回 `502`（`CLOUDDRIVE2_UNREACHABLE`），CloudDrive2 不接受该 API 令牌时返回 `422`（`CLOUDDRIVE2_TOKEN_REJECTED`），有具体原因时会附在 `details.reason` 中。服务器地址无效，或令牌为空、含有可见 ASCII 字符以外的字符时，返回 `422`（`VALIDATION_ERROR`）。
 
 客户端应根据 HTTP 状态码和错误 `code` 进行逻辑判断，不要解析面向用户的 `message` 文本。
 

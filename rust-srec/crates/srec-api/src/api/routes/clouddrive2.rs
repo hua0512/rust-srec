@@ -191,7 +191,7 @@ pub async fn clouddrive2_status() -> ApiResult<Json<CloudDrive2StatusResponse>> 
     request_body = CloudDrive2ConnectRequest,
     responses(
         (status = 200, description = "Connection checked and saved", body = CloudDrive2StatusResponse),
-        (status = 422, description = "Invalid server URL or empty API token (VALIDATION_ERROR), or CloudDrive2 did not accept the API token (CLOUDDRIVE2_TOKEN_REJECTED); nothing was saved", body = crate::api::error::ApiErrorResponse),
+        (status = 422, description = "Invalid server URL, or an API token that is empty or holds anything but visible ASCII (VALIDATION_ERROR), or CloudDrive2 did not accept the API token (CLOUDDRIVE2_TOKEN_REJECTED); nothing was saved", body = crate::api::error::ApiErrorResponse),
         (status = 502, description = "CloudDrive2 did not answer at the server URL (CLOUDDRIVE2_UNREACHABLE); nothing was saved", body = crate::api::error::ApiErrorResponse)
     ),
     security(("bearer_auth" = []))
@@ -202,21 +202,12 @@ pub async fn clouddrive2_connect(
 ) -> ApiResult<Json<CloudDrive2StatusResponse>> {
     let connection = Connection::new(&request.server_url, &request.api_token)?;
     let store = store()?;
-    let saved = match store.load().await {
-        Ok(saved) => saved,
-        // Connecting replaces the saved connection, so one that cannot be
-        // read costs only its device id.
-        Err(error) => {
-            tracing::warn!(error = %error, "Replacing a saved CloudDrive2 connection that cannot be read");
-            None
-        }
-    };
-    let connection = connection.with_device_of(saved.as_ref());
-
     let status = clouddrive2::probe(&connection, PROBE_TIMEOUT).await;
     if let Some(refusal) = ConnectRefusal::of(&status) {
         return Err(refusal.into());
     }
+    // The saved connection is never read here, so saving replaces one that
+    // cannot be read as well.
     store.save(&connection).await?;
     tracing::info!(server_url = %connection.server_url, "Saved the CloudDrive2 connection");
     Ok(Json(CloudDrive2StatusResponse::configured(

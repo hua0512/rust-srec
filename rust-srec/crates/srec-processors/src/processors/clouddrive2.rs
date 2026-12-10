@@ -27,7 +27,7 @@ use std::time::{Duration, Instant};
 use ::clouddrive2::{Client, RemoteEntry, Timeouts, UploadChannel};
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
-use tracing::info;
+use tracing::{info, warn};
 
 use super::netdisk_driver::{ChunkReport, ChunkRequest, NetdiskUploadBackend, run_netdisk_upload};
 use super::traits::{
@@ -268,8 +268,6 @@ pub(super) struct Session {
     device_id: String,
     /// `None` while lost, until it is reopened.
     channel: Option<UploadChannel>,
-    /// The folder the API token is confined to; empty when unknown.
-    token_root: String,
     /// The destination folder's entries by name when the attempt started.
     snapshot: HashMap<String, RemoteEntry>,
     /// CloudDrive2 refused to show the task list; uploads go on without the
@@ -457,9 +455,19 @@ impl NetdiskUploadBackend for CloudDrive2Job {
             .store
             .clone()
             .ok_or_else(|| CoreError::Configuration(NOT_CONNECTED.to_owned()))?;
+        // Another attempt would read the same saved connection, so a load
+        // failure ends the job rather than using up its attempts. The cause
+        // goes to the application log.
         let connection = store
             .load()
-            .await?
+            .await
+            .map_err(|error| {
+                warn!(%error, "Could not load the saved CloudDrive2 connection");
+                CoreError::Configuration(
+                    "The saved CloudDrive2 connection cannot be read; connect CloudDrive2 again"
+                        .to_owned(),
+                )
+            })?
             .ok_or_else(|| CoreError::Configuration(NOT_CONNECTED.to_owned()))?;
         if connection.device_id.is_empty() {
             return Err(CoreError::Configuration(
@@ -514,7 +522,6 @@ impl NetdiskUploadBackend for CloudDrive2Job {
                 server,
                 device_id: connection.device_id,
                 channel: Some(channel),
-                token_root: status.token_root_dir.unwrap_or_default(),
                 snapshot,
                 task_list_denied: false,
                 task_cancel_denied: false,
@@ -523,12 +530,11 @@ impl NetdiskUploadBackend for CloudDrive2Job {
     }
 
     fn session_account(&self, session: &Session) -> Option<UploadAccount> {
-        // The same path on another server, or under another token root, is
-        // another place.
-        Some(UploadAccount::Key(format!(
-            "{}|{}",
-            session.server, session.token_root
-        )))
+        // The same path on another server is another place. The token's root
+        // folder is left out of the key: it is unknown whenever CloudDrive2
+        // does not describe the token, so it could differ between attempts
+        // and drop files already confirmed.
+        Some(UploadAccount::Key(session.server.clone()))
     }
 
     fn plan_chunks(&self, pending: &[String], _ctx: &ProcessorContext) -> Vec<Vec<String>> {
