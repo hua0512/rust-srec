@@ -8,7 +8,7 @@ Track version updates, behavior changes, compatibility notes, and upgrade guidan
 
 ## Latest release
 
-- [`v0.9.0`](./v0.9.0.md) <Badge type="tip" text="Latest" /> — native Mesio CENC and Bilibili DRM decryption, direct FLV and M3U8 downloads, multi-GPU hardware transcoding, built-in chat-to-subtitles and visual style editor, redesigned post-processing timeline, recipes and part merging, rship and Aliyun Drive uploads, upload and notification proxies, richer Telegram notifications, batch detection and Bigo live notifications/original-quality recording, lighter MCP tool loading, desktop settings and remote server mode, plus redesigned dashboard, settings and reliability fixes
+- [`v0.9.0`](./v0.9.0.md) <Badge type="tip" text="Latest" /> — native Mesio CENC DRM decryption, direct FLV and M3U8 downloads, multi-GPU hardware transcoding, built-in chat-to-subtitles and visual style editor, redesigned post-processing timeline, recipes and part merging, rship and Aliyun Drive uploads, upload and notification proxies, richer Telegram notifications, batch detection and Bigo live notifications/original-quality recording, lighter MCP tool loading, desktop settings and remote server mode, plus redesigned dashboard, settings and reliability fixes
 
 ## Archive
 

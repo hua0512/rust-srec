@@ -61,12 +61,6 @@ Turn on **Batch Detection** on the platform's **Specific** tab to check up to 10
 
 Turn on **Split On Title Change** (`split_on_title_change`) on the platform's **Specific** tab (or in a template or streamer override) alongside **Record Danmu** to start a new recording file whenever the room title changes; see [Splitting recordings on title change](./index.md#split-on-title-change).
 
-## DRM-Protected Streams {#drm-protected-streams}
-
-Charging-exclusive and other DRM-protected Bilibili live rooms require a signed-in account that has access to the broadcast. When that account is configured for the streamer, rust-srec negotiates decryption keys automatically and records the stream natively with Mesio, even if the streamer's default engine is FFmpeg or Streamlink.
-
-If no account is configured or the account does not have access to the room, Bilibili withholds playable streams and the streamer card displays **DRM protected** while monitoring continues automatically.
-
 ## Notes
 
 <Callout type="warning">
