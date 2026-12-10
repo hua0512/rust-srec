@@ -6,11 +6,16 @@ use std::sync::{Arc, Mutex};
 /// The request lines and headers a local server received, one entry per request.
 pub(crate) type ReceivedRequests = Arc<Mutex<Vec<String>>>;
 
+enum ReplyBody {
+    Text(Cow<'static, str>),
+    Bytes(Vec<u8>),
+}
+
 /// One response of a local test server.
 pub(crate) struct Reply {
     status: &'static str,
     headers: Vec<(&'static str, &'static str)>,
-    body: Cow<'static, str>,
+    body: ReplyBody,
 }
 
 impl Reply {
@@ -19,7 +24,7 @@ impl Reply {
         Self {
             status,
             headers: vec![("content-type", "application/json")],
-            body: body.into(),
+            body: ReplyBody::Text(body.into()),
         }
     }
 
@@ -32,7 +37,20 @@ impl Reply {
         Self {
             status,
             headers: vec![("content-type", content_type)],
-            body: body.into(),
+            body: ReplyBody::Text(body.into()),
+        }
+    }
+
+    /// A binary body sent verbatim (e.g. serialized Protobuf).
+    pub(crate) fn bytes(
+        status: &'static str,
+        content_type: &'static str,
+        body: impl Into<Vec<u8>>,
+    ) -> Self {
+        Self {
+            status,
+            headers: vec![("content-type", content_type)],
+            body: ReplyBody::Bytes(body.into()),
         }
     }
 
@@ -99,13 +117,17 @@ pub(crate) async fn serve_in_order<R: Into<Reply>>(
                 .iter()
                 .map(|(name, value)| format!("{name}: {}\r\n", value.replace("{port}", &port)))
                 .collect();
-            let body = reply.body.replace("{port}", &port);
-            let response = format!(
-                "HTTP/1.1 {}\r\n{headers}content-length: {}\r\nconnection: close\r\n\r\n{body}",
+            let body: Cow<'_, [u8]> = match &reply.body {
+                ReplyBody::Text(text) => Cow::Owned(text.replace("{port}", &port).into_bytes()),
+                ReplyBody::Bytes(bytes) => Cow::Borrowed(bytes.as_slice()),
+            };
+            let head = format!(
+                "HTTP/1.1 {}\r\n{headers}content-length: {}\r\nconnection: close\r\n\r\n",
                 reply.status,
                 body.len(),
             );
-            let _ = socket.write_all(response.as_bytes()).await;
+            let _ = socket.write_all(head.as_bytes()).await;
+            let _ = socket.write_all(&body).await;
             let _ = socket.shutdown().await;
         }
     });

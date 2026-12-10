@@ -49,6 +49,14 @@ pub(crate) fn extract_rid(url: &str) -> Result<String, ExtractorError> {
     ))
 }
 
+pub(crate) fn browser_version() -> &'static str {
+    let ua = DEFAULT_UA.trim_start_matches("Mozilla/");
+    ua.split("Chrome/")
+        .nth(1)
+        .and_then(|s| s.split(' ').next())
+        .unwrap_or("0.0.0.0")
+}
+
 pub(crate) fn get_common_params() -> HashMap<&'static str, &'static str> {
     let mut params = HashMap::new();
     params.insert("app_name", "douyin_web");
@@ -57,13 +65,7 @@ pub(crate) fn get_common_params() -> HashMap<&'static str, &'static str> {
     params.insert("browser_language", "zh-CN");
     params.insert("browser_platform", "Win32");
     params.insert("browser_name", "Mozilla");
-    let ua = DEFAULT_UA.trim_start_matches("Mozilla/");
-    let browser_version = ua
-        .split("Chrome/")
-        .nth(1)
-        .and_then(|s| s.split(' ').next())
-        .unwrap_or("0.0.0.0");
-    params.insert("browser_version", browser_version);
+    params.insert("browser_version", browser_version());
     params.insert("aid", "6383");
     params.insert("live_id", "1");
     params.insert("enter_from", "web_live");
@@ -82,9 +84,6 @@ pub(crate) fn generate_odin_ttid() -> String {
         })
         .collect()
 }
-
-/// Default ttwid value to use as fallback when unable to obtain one from Douyin's servers.
-pub(crate) const DEFAULT_TTWID: &str = "1%7Cu7ogdHsSmHtxbt4hjDCNvcLfVJz78CTM0TTWU8Hio8w%7C1751545220%7C18aac967e501e9d6c13384335ced3523c46a0b1cc4535c7213bc2506a7f462c8";
 
 /// Sends a POST request to the UNION_REGISTER_URL and parses the `ttwid` from the `set-cookie` header.
 ///

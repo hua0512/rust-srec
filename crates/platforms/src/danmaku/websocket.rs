@@ -1,10 +1,12 @@
 use async_trait::async_trait;
 use futures::{SinkExt, StreamExt};
 use rand::RngExt;
+use rustc_hash::FxHashSet;
 use rustls::{ClientConfig, crypto::aws_lc_rs};
 use rustls_platform_verifier::BuilderVerifierExt;
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::future::Future;
+use std::hash::Hash;
 use std::io::Read;
 use std::sync::Arc;
 use std::sync::OnceLock;
@@ -38,6 +40,48 @@ const MAX_WS_FRAME_BYTES: usize = 2 * 1024 * 1024;
 
 /// Maximum decompressed size (4 MiB) accepted for a single compressed danmaku frame.
 pub(crate) const MAX_DECOMPRESSED_FRAME_BYTES: usize = 4 * 1024 * 1024;
+
+/// Bounded FIFO set of recently seen message IDs for dropping server re-deliveries.
+///
+/// Allocates lazily so shared protocol factories carry zero buffer overhead.
+#[derive(Clone, Debug)]
+pub(crate) struct BoundedIdSet<T> {
+    order: VecDeque<T>,
+    members: FxHashSet<T>,
+    capacity: usize,
+}
+
+impl<T: Copy + Eq + Hash> BoundedIdSet<T> {
+    pub(crate) fn new(capacity: usize) -> Self {
+        Self {
+            order: VecDeque::new(),
+            members: FxHashSet::default(),
+            capacity,
+        }
+    }
+
+    /// Records `id` and returns `true` when it was not already present.
+    pub(crate) fn insert(&mut self, id: T) -> bool {
+        if self.capacity == 0 {
+            return true;
+        }
+        if !self.members.insert(id) {
+            return false;
+        }
+        self.order.push_back(id);
+        while self.order.len() > self.capacity {
+            if let Some(old) = self.order.pop_front() {
+                self.members.remove(&old);
+            }
+        }
+        true
+    }
+
+    pub(crate) fn clear(&mut self) {
+        self.order.clear();
+        self.members.clear();
+    }
+}
 
 /// Reads up to `limit` bytes from `reader`, returning a protocol error if the
 /// decompressed stream exceeds `limit`.
