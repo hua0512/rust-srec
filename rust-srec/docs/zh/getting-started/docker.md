@@ -41,7 +41,7 @@ $env:SREC_LANG = "zh"; irm https://docs.srec.rs/install.ps1 | iex
 如果需要使用经过验证的固定版本，请显式指定版本标签。Linux/macOS 示例：
 
 ```bash
-curl -fsSL https://docs.srec.rs/install.sh | SREC_LANG=zh RUST_SREC_DIR=/opt/rust-srec VERSION=v0.10.0 bash
+curl -fsSL https://docs.srec.rs/install.sh | SREC_LANG=zh RUST_SREC_DIR=/opt/rust-srec VERSION=v0.9.1 bash
 ```
 
 <Callout type="warning" title="与 systemd 服务的路径冲突">

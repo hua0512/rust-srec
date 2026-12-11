@@ -8,7 +8,7 @@ Track version updates, behavior changes, compatibility notes, and upgrade guidan
 
 ## Latest release
 
-- [`v0.10.0`](./v0.10.0.md) <Badge type="tip" text="Latest" /> — CloudDrive2 uploads, Douyin radio and audio livestreams, light-and-dark theme gallery, redesigned session cards and consistent list pagination, orientation-aware chat subtitles, plus Bigo, Douyin, Redbook and FLV recording fixes
+- [`v0.9.1`](./v0.9.1.md) <Badge type="tip" text="Latest" /> — CloudDrive2 uploads, Douyin radio and audio livestreams, light-and-dark theme gallery, redesigned session cards and consistent list pagination, orientation-aware chat subtitles, plus Bigo, Douyin, Redbook and FLV recording fixes
 
 ## Archive
 

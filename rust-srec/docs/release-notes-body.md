@@ -1,4 +1,4 @@
-## rust-srec v0.10.0
+## rust-srec v0.9.1
 
 This release adds CloudDrive2 uploads, Douyin radio and audio livestreams, a gallery of light-and-dark visual themes, redesigned session cards and consistent list pagination, plus Bigo, Douyin, Redbook and FLV recording reliability fixes and orientation-aware chat subtitles.
 
@@ -14,4 +14,4 @@ This release adds CloudDrive2 uploads, Douyin radio and audio livestreams, a gal
 - **Notification events API.** `GET /api/notifications/events` (and the `notification_event_log` MCP tool) now returns the standard paginated object (`items`, `total`, `limit`, `offset`) instead of a bare array.
 - **Douyin bitrate filters.** Douyin bitrates are now reported in correct bps; if you entered kbps values in **Min Bitrate (bps)** or **Max Bitrate (bps)** as a workaround, change them to bps.
 
-Full release notes: https://docs.srec.rs/en/release-notes/v0.10.0 · 中文版：https://docs.srec.rs/zh/release-notes/v0.10.0
+Full release notes: https://docs.srec.rs/en/release-notes/v0.9.1 · 中文版：https://docs.srec.rs/zh/release-notes/v0.9.1
