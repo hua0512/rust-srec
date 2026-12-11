@@ -2080,7 +2080,7 @@ dependencies = [
 
 [[package]]
 name = "flv"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "aac",
  "amf0",
@@ -2101,7 +2101,7 @@ dependencies = [
 
 [[package]]
 name = "flv-fix"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "amf0",
  "byteorder",
@@ -2678,7 +2678,7 @@ dependencies = [
 
 [[package]]
 name = "h264"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "byteorder",
  "bytes",
@@ -2689,7 +2689,7 @@ dependencies = [
 
 [[package]]
 name = "h265"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "bitflags 2.13.2",
  "byteorder",
@@ -2786,7 +2786,7 @@ dependencies = [
 
 [[package]]
 name = "hls"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bytes",
  "jiff 1.1.0",
@@ -3909,7 +3909,7 @@ dependencies = [
 
 [[package]]
 name = "media-types"
-version = "0.1.1"
+version = "0.1.2"
 
 [[package]]
 name = "memchr"
@@ -3928,7 +3928,7 @@ dependencies = [
 
 [[package]]
 name = "mesio"
-version = "0.9.0"
+version = "0.9.1"
 dependencies = [
  "byteorder",
  "bytes",
@@ -4090,7 +4090,7 @@ dependencies = [
 
 [[package]]
 name = "mp4"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "aes",
  "av1",
@@ -5034,7 +5034,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "platforms-parser"
-version = "0.5.0"
+version = "0.5.1"
 dependencies = [
  "aac",
  "aes",
@@ -5289,7 +5289,7 @@ dependencies = [
 
 [[package]]
 name = "process-utils"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "libc",
  "thiserror 2.0.21",
@@ -7137,7 +7137,7 @@ checksum = "ff7589a1859b09232522bb9edf076ca7fcf14ded96685d3fa629db73023ffbb7"
 
 [[package]]
 name = "strev"
-version = "0.7.0"
+version = "0.7.1"
 dependencies = [
  "anyhow",
  "clap",
@@ -8365,7 +8365,7 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
 name = "ts"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "bytes",
  "criterion",
