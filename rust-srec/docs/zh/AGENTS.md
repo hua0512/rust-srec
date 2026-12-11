@@ -4,7 +4,7 @@ Applies to `rust-srec/docs/zh/` and Chinese strings in `routes.json`, `src/i18n/
 
 ## Voice and Prose
 
-Aim for the natural, direct, human register of `src/i18n/zh.ts` and `zh/release-notes/v0.5.0.md`—clear and approachable, neither stiff translationese nor overly casual slang.
+Aim for the natural, direct, human register of `src/i18n/zh.ts` and `zh/release-notes/v0.6.0.md`—clear and approachable, neither stiff translationese nor overly casual slang.
 
 - **Think and write in Chinese**: Grasp the meaning first, then write natural Chinese directly instead of translating English clause by clause. Break up nested `……的……的……` chains, turn English passive voice into natural Chinese active or topic-comment phrasing, and pull trailing conditions (`unless`, `even if`, `when`) to the front of the sentence.
 - **Pronoun**: Always address the reader as `你`, never `您`.
