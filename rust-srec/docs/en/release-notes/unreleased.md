@@ -23,6 +23,7 @@
 - **Douyin**: Extracted backup stream lines alongside primary streams, enriched missing codec, resolution, frame rate and HDR metadata when the quality list omits a tier, skipped disabled quality tiers, ordered quality tiers consistently from original quality down to audio-only (preferring FLV ahead of HLS, including behind working FLV lines on cold-node rooms where HLS frequently fails), and preserved multi-camera and primary views as failover when **Double Screen Data** is enabled.
 - **Desktop**: Added support for `rust-srec://` licence activation links so you can activate or replace a licence directly from the browser with an in-app confirmation prompt before any change is applied.
 - **List pagination**: Aligned **Sessions** and **Notification Events** with the other list pages, defaulting to 24 items per page with numbered pages and a **Per page** selector (12, 24, 48 or 96), and remembering your chosen page size across list pages and reloads.
+- **Upload (Rship)**: The Docker image now includes [rship v0.1.2](https://github.com/hua0512/rship/releases/tag/v0.1.2), which no longer cuts off a single upload request after 6 hours and uses less memory on large transfers. Steps can also pass its new transport timeout flags, such as `--data-total-timeout`, in **Extra Arguments**.
 
 ### Fixes
 
