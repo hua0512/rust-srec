@@ -15,7 +15,7 @@ Upgrade the backend and frontend together. Database migrations run at startup an
 Edit `.env` so `VERSION` is the reviewed target, for example:
 
 ```dotenv
-VERSION=v0.9.0
+VERSION=v0.10.0
 ```
 
 Then run:

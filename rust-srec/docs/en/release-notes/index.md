@@ -8,9 +8,11 @@ Track version updates, behavior changes, compatibility notes, and upgrade guidan
 
 ## Latest release
 
-- [`v0.9.0`](./v0.9.0.md) <Badge type="tip" text="Latest" /> — native Mesio CENC DRM decryption, direct FLV and M3U8 downloads, multi-GPU hardware transcoding, built-in chat-to-subtitles and visual style editor, redesigned post-processing timeline, recipes and part merging, rship and Aliyun Drive uploads, upload and notification proxies, richer Telegram notifications, batch detection and Bigo live notifications/original-quality recording, lighter MCP tool loading, desktop settings and remote server mode, plus redesigned dashboard, settings and reliability fixes
+- [`v0.10.0`](./v0.10.0.md) <Badge type="tip" text="Latest" /> — CloudDrive2 uploads, Douyin radio and audio livestreams, light-and-dark theme gallery, redesigned session cards and consistent list pagination, orientation-aware chat subtitles, plus Bigo, Douyin, Redbook and FLV recording fixes
 
 ## Archive
+
+- [`v0.9.0`](./v0.9.0.md) — native Mesio CENC DRM decryption, direct FLV and M3U8 downloads, multi-GPU hardware transcoding, built-in chat-to-subtitles and visual style editor, redesigned post-processing timeline, recipes and part merging, rship and Aliyun Drive uploads, upload and notification proxies, richer Telegram notifications, batch detection and Bigo live notifications/original-quality recording, lighter MCP tool loading, desktop settings and remote server mode, plus redesigned dashboard, settings and reliability fixes
 
 - [`v0.8.0`](./v0.8.0.md) — recorded and live chat over the video, Twitch H.265 and AV1, a low disk space notification and checks without an account, plus fixes for Bigo login requests, Mesio FLV recordings, cross-site requests, backups and the web interface
 
