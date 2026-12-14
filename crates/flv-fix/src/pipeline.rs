@@ -22,6 +22,11 @@
 //!   inserting an onMetaData tag into segments that have none
 //! - **ScriptFilter**: Removes or modifies problematic script tags
 
+use std::sync::Arc;
+
+use flv::data::FlvData;
+use pipeline_common::{ChannelSpec, Pipeline, PipelineConfig, PipelineProvider, StreamerContext};
+
 use crate::operators::{
     ContinuityMode, DefragmentOperator, DuplicateTagFilterConfig, DuplicateTagFilterOperator,
     GopSortOperator, HeaderCheckOperator, LimitConfig, LimitOperator,
@@ -29,10 +34,17 @@ use crate::operators::{
     ScriptKeyframesFillerOperator, SequenceHeaderChangeMode, SplitOperator,
     TimeConsistencyOperator, TimingRepairConfig, TimingRepairOperator,
 };
-use flv::data::FlvData;
-use pipeline_common::PipelineConfig;
-use pipeline_common::{Pipeline, PipelineProvider, StreamerContext};
-use std::sync::Arc;
+
+/// Default per-channel byte budget for FLV pipelines.
+///
+/// Sized above the 16,777,230-byte maximum encoded FLV tag (24-bit DataSize
+/// plus 11-byte header and 4-byte PreviousTagSize) so a single max-size frame
+/// never monopolises the channel while still bounding queued memory under
+/// backpressure.
+pub const DEFAULT_CHANNEL_BUDGET_BYTES: usize = 32 * 1024 * 1024;
+
+const MAX_ENCODED_FLV_TAG_BYTES: usize = 0x00FF_FFFF + 11 + 4;
+const _: () = assert!(DEFAULT_CHANNEL_BUDGET_BYTES >= MAX_ENCODED_FLV_TAG_BYTES);
 
 /// Configuration options for the FLV processing pipeline
 #[derive(Debug, Clone)]
@@ -177,6 +189,13 @@ pub struct FlvPipeline {
     context: Arc<StreamerContext>,
     config: FlvPipelineConfig,
     common_config: PipelineConfig,
+}
+
+impl FlvPipeline {
+    pub fn channel_spec(item_capacity: usize) -> ChannelSpec<FlvData> {
+        ChannelSpec::bytes(DEFAULT_CHANNEL_BUDGET_BYTES, FlvData::size)
+            .with_item_capacity(item_capacity)
+    }
 }
 
 impl PipelineProvider for FlvPipeline {
