@@ -22,6 +22,11 @@
 //!   inserting an onMetaData tag into segments that have none
 //! - **ScriptFilter**: Removes or modifies problematic script tags
 
+use std::sync::Arc;
+
+use flv::data::FlvData;
+use pipeline_common::{ChannelSpec, Pipeline, PipelineConfig, PipelineProvider, StreamerContext};
+
 use crate::operators::{
     ContinuityMode, DefragmentOperator, DuplicateTagFilterConfig, DuplicateTagFilterOperator,
     GopSortOperator, HeaderCheckOperator, LimitConfig, LimitOperator,
@@ -29,10 +34,17 @@ use crate::operators::{
     ScriptKeyframesFillerOperator, SequenceHeaderChangeMode, SplitOperator,
     TimeConsistencyOperator, TimingRepairConfig, TimingRepairOperator,
 };
-use flv::data::FlvData;
-use pipeline_common::PipelineConfig;
-use pipeline_common::{Pipeline, PipelineProvider, StreamerContext};
-use std::sync::Arc;
+
+/// Default per-channel byte budget for FLV pipelines.
+///
+/// Sized above the 16,777,230-byte maximum encoded FLV tag (24-bit DataSize
+/// plus 11-byte header and 4-byte PreviousTagSize) so a single max-size frame
+/// never monopolises the channel while still bounding queued memory under
+/// backpressure.
+pub const DEFAULT_CHANNEL_BUDGET_BYTES: usize = 32 * 1024 * 1024;
+
+const MAX_ENCODED_FLV_TAG_BYTES: usize = 0x00FF_FFFF + 11 + 4;
+const _: () = assert!(DEFAULT_CHANNEL_BUDGET_BYTES >= MAX_ENCODED_FLV_TAG_BYTES);
 
 /// Configuration options for the FLV processing pipeline
 #[derive(Debug, Clone)]
@@ -179,6 +191,13 @@ pub struct FlvPipeline {
     common_config: PipelineConfig,
 }
 
+impl FlvPipeline {
+    pub fn channel_spec(item_capacity: usize) -> ChannelSpec<FlvData> {
+        ChannelSpec::bytes(DEFAULT_CHANNEL_BUDGET_BYTES, FlvData::size)
+            .with_item_capacity(item_capacity)
+    }
+}
+
 impl PipelineProvider for FlvPipeline {
     type Item = FlvData;
     type Config = FlvPipelineConfig;
@@ -197,6 +216,12 @@ impl PipelineProvider for FlvPipeline {
 
     /// Create and configure the pipeline with all necessary operators
     fn build_pipeline(&self) -> Pipeline<FlvData> {
+        self.build_with_gop_sort(GopSortOperator::new(self.context.clone()))
+    }
+}
+
+impl FlvPipeline {
+    fn build_with_gop_sort(&self, gop_sort_operator: GopSortOperator) -> Pipeline<FlvData> {
         let context = Arc::clone(&self.context);
         let config = self.config.clone();
 
@@ -222,7 +247,6 @@ impl PipelineProvider for FlvPipeline {
         let limit_operator = LimitOperator::with_config(context.clone(), limit_config);
 
         // Create remaining operators
-        let gop_sort_operator = GopSortOperator::new(context.clone());
         let timing_repair_operator =
             TimingRepairOperator::new(context.clone(), config.timing_repair_config());
         let split_operator = SplitOperator::with_config(
@@ -524,6 +548,210 @@ mod test {
             run_pipeline(&common, FlvPipelineConfig::default(), input),
             expected
         );
+    }
+
+    #[test]
+    fn partial_gop_flush_keeps_leading_audio_with_the_next_duration_segment() {
+        let init = [
+            FlvData::Header(FlvHeader::new(true, true)),
+            tag(0, FlvTagType::Video, AVC_CONFIG_16X16),
+            tag(0, FlvTagType::Audio, AAC_LC_CONFIG),
+        ];
+        let key = |ts| tag(ts, FlvTagType::Video, AVC_IDR_16X16);
+        let inter = |ts| tag(ts, FlvTagType::Video, AVC_P_16X16);
+        // The audio at and after 200 ms belongs with the next keyframe,
+        // even when a byte flush precedes the remaining inter frames.
+        let mut input = init.to_vec();
+        input.extend([key(0), aac_silence(20), aac_silence(100), aac_silence(200)]);
+        let cap = input[init.len()..].iter().map(FlvData::size).sum::<usize>();
+        input.extend([
+            aac_silence(220),
+            inter(40),
+            inter(80),
+            inter(120),
+            inter(160),
+            key(200),
+            inter(240),
+        ]);
+
+        let mut expected = init.to_vec();
+        expected.extend([
+            key(0),
+            aac_silence(20),
+            inter(40),
+            inter(80),
+            aac_silence(100),
+            inter(120),
+            inter(160),
+            FlvData::Split(SplitReason::DurationLimit),
+        ]);
+        expected.extend(init);
+        expected.extend([key(0), aac_silence(0), aac_silence(20), inter(40)]);
+
+        // Either the final early audio packet or the first inter frame can trigger the flush.
+        for budget in [cap, cap + aac_silence(220).size()] {
+            let context = StreamerContext::arc_new(CancellationToken::new());
+            let common = PipelineConfig::builder()
+                .max_duration(Duration::from_millis(100))
+                .build();
+            let pipeline =
+                FlvPipeline::with_config(context.clone(), &common, FlvPipelineConfig::default())
+                    .build_with_gop_sort(GopSortOperator::with_max_gop_bytes(context, budget));
+            let mut output = Vec::new();
+            pipeline
+                .run(
+                    input.iter().cloned().map(Ok::<_, PipelineError>),
+                    &mut |item| {
+                        output.push(item.unwrap());
+                    },
+                )
+                .unwrap();
+            output.retain(|item| !matches!(item, FlvData::Tag(tag) if tag.is_script_tag()));
+            assert_eq!(output, expected, "budget {budget}");
+        }
+    }
+
+    #[test]
+    fn multitrack_keyframe_keeps_early_audio_on_the_new_timeline() {
+        // Enhanced RTMP OneTrack, AVC, track 0. CodedFramesX omits the zero CTS.
+        let video = |ts, raw: &[u8]| {
+            let frame = if raw[0] == 0x17 { 0x96 } else { 0xa6 };
+            let packet = if raw[1] == 0 { 0 } else { 3 };
+            let mut data = vec![frame, packet];
+            data.extend_from_slice(b"avc1\0");
+            data.extend_from_slice(&raw[5..]);
+            FlvData::Tag(FlvTag::new(
+                ts,
+                0,
+                FlvTagType::Video,
+                false,
+                Bytes::from(data),
+            ))
+        };
+        let init = [
+            FlvData::Header(FlvHeader::new(true, true)),
+            video(0, AVC_CONFIG_16X16),
+            tag(0, FlvTagType::Audio, AAC_LC_CONFIG),
+        ];
+        let mut input = init.to_vec();
+        input.extend([
+            video(0, AVC_IDR_16X16),
+            aac_silence(20),
+            video(40, AVC_P_16X16),
+            aac_silence(200),
+            aac_silence(220),
+            video(160, AVC_P_16X16),
+            video(200, AVC_IDR_16X16),
+            aac_silence(243),
+        ]);
+        let common = PipelineConfig::builder()
+            .max_duration(Duration::from_millis(150))
+            .build();
+        let out = run_pipeline(&common, FlvPipelineConfig::default(), input);
+        let mut expected = init.to_vec();
+        expected.extend([
+            video(0, AVC_IDR_16X16),
+            aac_silence(20),
+            video(40, AVC_P_16X16),
+            video(160, AVC_P_16X16),
+            FlvData::Split(SplitReason::DurationLimit),
+        ]);
+        expected.extend(init);
+        expected.extend([
+            video(0, AVC_IDR_16X16),
+            aac_silence(0),
+            aac_silence(20),
+            aac_silence(43),
+        ]);
+        assert_eq!(out, expected);
+    }
+
+    #[test]
+    fn mid_gop_config_changes_apply_before_media_and_rotate_at_the_next_keyframe() {
+        let header = FlvData::Header(FlvHeader::new(true, true));
+        let video = |ts, payload| tag(ts, FlvTagType::Video, payload);
+        let audio = |ts, payload| tag(ts, FlvTagType::Audio, payload);
+        let new_audio = b"\xaf\0\x11\x90"; // AAC-LC, 48 kHz stereo
+        let config = video(0, AVC_CONFIG_16X16);
+        let mut updated = AVC_CONFIG_16X16.to_vec();
+        // Raise level_idc from 1.0 to 1.1 in both the record and its SPS.
+        updated[8] = 11;
+        updated[16] = 11;
+        let new_video = |ts| {
+            FlvData::Tag(FlvTag::new(
+                ts,
+                0,
+                FlvTagType::Video,
+                false,
+                Bytes::copy_from_slice(&updated),
+            ))
+        };
+        for (change_audio, change_video) in [(true, false), (false, true), (true, true)] {
+            let mut input = vec![
+                header.clone(),
+                config.clone(),
+                audio(0, AAC_LC_CONFIG),
+                video(0, AVC_IDR_16X16),
+                aac_silence(20),
+            ];
+            if change_audio {
+                input.push(audio(40, new_audio));
+            }
+            input.push(aac_silence(40));
+            if change_video {
+                input.push(new_video(60));
+            }
+            input.extend([video(80, AVC_P_16X16), aac_silence(100)]);
+            let previous = input.clone();
+            input.extend([
+                video(120, AVC_IDR_16X16),
+                aac_silence(140),
+                video(160, AVC_P_16X16),
+            ]);
+            let out = run_pipeline(
+                &PipelineConfig::default(),
+                FlvPipelineConfig::default(),
+                input,
+            );
+            assert_eq!(&out[..previous.len()], &previous);
+            let mut rest = &out[previous.len()..];
+            if change_video {
+                assert!(matches!(
+                    rest[0],
+                    FlvData::Split(SplitReason::VideoCodecChange { .. })
+                ));
+                rest = &rest[1..];
+            }
+            if change_audio {
+                assert!(matches!(
+                    rest[0],
+                    FlvData::Split(SplitReason::AudioCodecChange { .. })
+                ));
+                rest = &rest[1..];
+            }
+            assert_eq!(
+                rest,
+                &[
+                    header.clone(),
+                    if change_video {
+                        new_video(0)
+                    } else {
+                        config.clone()
+                    },
+                    audio(
+                        0,
+                        if change_audio {
+                            new_audio
+                        } else {
+                            AAC_LC_CONFIG
+                        }
+                    ),
+                    video(0, AVC_IDR_16X16),
+                    aac_silence(20),
+                    video(40, AVC_P_16X16)
+                ]
+            );
+        }
     }
 
     #[test]

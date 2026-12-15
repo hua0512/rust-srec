@@ -12,10 +12,12 @@ use std::pin::Pin;
 use std::sync::Arc;
 use tracing::{Level, Span, span, warn};
 
+#[allow(clippy::too_many_arguments)]
 pub async fn process_stream<P, W>(
     pipeline_common_config: &PipelineConfig,
     pipeline_config: P::Config,
     stream: Pin<Box<dyn Stream<Item = Result<P::Item, PipelineError>> + Send>>,
+    channel_spec: ChannelSpec<P::Item>,
     writer_message: &str,
     writer_initializer: impl FnOnce(&Span) -> W,
     cut: Option<&CutSession>,
@@ -34,7 +36,7 @@ where
         pipeline_common_config,
         pipeline_config,
         stream,
-        ChannelSpec::items(pipeline_common_config.channel_size),
+        channel_spec,
         writer_span,
         writer_initializer,
         cut,

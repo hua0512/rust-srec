@@ -912,4 +912,44 @@ mod tests {
             .unwrap_err();
         assert_eq!(send_err.0.unwrap(), "cccc");
     }
+
+    #[tokio::test]
+    async fn dropping_output_receiver_unblocks_pipeline_waiting_on_output_byte_budget() {
+        let context = StreamerContext::arc_new(CancellationToken::new());
+        let counter = Arc::new(AtomicUsize::new(0));
+        let pipeline =
+            Pipeline::new(context).add_processor(TestProcessor::new(Arc::clone(&counter)));
+        let SpawnedPipeline {
+            input_tx,
+            output_rx,
+            task,
+        } = spawn_pipeline(
+            pipeline,
+            ChannelSpec::bytes(4, String::len)
+                .with_item_capacity(2)
+                .with_max_batch_items(1),
+        );
+
+        // Item 1 fills the 4-byte output budget and queues in the 2-slot output channel.
+        // Item 2 is processed by the pipeline thread, which then blocks in
+        // `runtime.block_on(limiter.acquire(4))` waiting for output permits.
+        input_tx.send(Ok("aaaa".to_string())).await.unwrap();
+        input_tx.send(Ok("bbbb".to_string())).await.unwrap();
+        timeout(Duration::from_secs(1), async {
+            while counter.load(Ordering::SeqCst) < 2 {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+
+        drop(output_rx);
+        drop(input_tx);
+
+        let result = timeout(Duration::from_secs(1), task)
+            .await
+            .expect("dropping output_rx must release output permits and unblock the pipeline")
+            .unwrap();
+        assert!(matches!(result, Err(PipelineError::ChannelClosed(_))));
+    }
 }

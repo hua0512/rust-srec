@@ -17,8 +17,8 @@ use flv_fix::{LimitOperator, ReinjectPolicy};
 use futures::{Stream, StreamExt};
 use mesio_engine::DownloadSession;
 use pipeline_common::{
-    CancellationToken, ChannelSpec, Pipeline, PipelineConfig, PipelineError, PipelineProvider,
-    ProtocolWriter, StreamerContext, WriterStats, passthrough_channel,
+    CancellationToken, Pipeline, PipelineConfig, PipelineError, PipelineProvider, ProtocolWriter,
+    StreamerContext, WriterStats, passthrough_channel,
 };
 use std::path::Path;
 use std::pin::Pin;
@@ -35,7 +35,9 @@ async fn process_raw_stream(
     pipeline_common_config: &PipelineConfig,
     token: CancellationToken,
 ) -> Result<WriterStats, AppError> {
-    let (tx, rx) = passthrough_channel(ChannelSpec::items(pipeline_common_config.channel_size));
+    let (tx, rx) = passthrough_channel(FlvPipeline::channel_spec(
+        pipeline_common_config.channel_size,
+    ));
     let mut writer = FlvWriter::new(FlvWriterConfig {
         output_dir: output_dir.to_path_buf(),
         base_name: base_name.to_string(),
@@ -104,7 +106,7 @@ async fn pipe_flv(
 ) -> Result<PipeStreamStats, AppError> {
     let start_time = Instant::now();
     let strategy = PipeFlvStrategy::new().with_stream(pipe_stream);
-    let channel_spec = ChannelSpec::items(config.pipeline_config.channel_size);
+    let channel_spec = FlvPipeline::channel_spec(config.pipeline_config.channel_size);
     let stats = if config.enable_processing {
         info!(
             output_mode = %config.output_format,
@@ -197,6 +199,7 @@ pub async fn process_file(
             &config.pipeline_config,
             config.flv_pipeline_config.clone(),
             Box::pin(decoder_stream),
+            FlvPipeline::channel_spec(config.pipeline_config.channel_size),
             "Writing FLV output",
             |_writer_span| {
                 FlvWriter::new(FlvWriterConfig {
@@ -310,11 +313,13 @@ pub async fn process_flv_stream(
                 base_name: base_name.clone(),
             })
         };
+        let channel_spec = FlvPipeline::channel_spec(config.pipeline_config.channel_size);
         let result = if config.enable_processing {
             process_stream::<FlvPipeline, FlvWriter>(
                 &config.pipeline_config,
                 config.flv_pipeline_config.clone(),
                 Box::pin(stream),
+                channel_spec,
                 "Writing FLV output",
                 new_writer,
                 Some(&cut),
@@ -328,7 +333,7 @@ pub async fn process_flv_stream(
                 &config.pipeline_config,
                 (),
                 Box::pin(stream),
-                ChannelSpec::items(config.pipeline_config.channel_size),
+                channel_spec,
                 writer_span,
                 new_writer,
                 Some(&cut),
@@ -398,7 +403,7 @@ mod tests {
             &pipeline_config(),
             (),
             item_stream(items),
-            ChannelSpec::items(16),
+            FlvPipeline::channel_spec(16),
             Span::none(),
             writer(dir),
             cut,
@@ -433,6 +438,7 @@ mod tests {
             &pipeline_config(),
             flv_config,
             item_stream(flv_recording(0, GOPS, FRAMES)),
+            FlvPipeline::channel_spec(16),
             "Writing FLV output",
             writer(dir.path()),
             Some(&cut),
@@ -472,6 +478,7 @@ mod tests {
             &pipeline_config(),
             FlvPipelineConfig::default(),
             item_stream(flv_recording(0, 2, FRAMES)),
+            FlvPipeline::channel_spec(16),
             "Writing FLV output",
             writer(dir.path()),
             Some(&cut),
@@ -509,7 +516,7 @@ mod tests {
                 &pipeline_config(),
                 (),
                 Box::pin(receiver),
-                ChannelSpec::items(16),
+                FlvPipeline::channel_spec(16),
                 Span::none(),
                 writer(&output),
                 Some(&cut),
