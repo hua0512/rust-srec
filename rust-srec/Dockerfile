@@ -165,7 +165,7 @@ RUN set -eux; \
     rm -f "$bin"
 
 FROM tools-base AS fetch-rship
-ARG RSHIP_VERSION=0.1.2
+ARG RSHIP_VERSION=0.1.3
 RUN set -eux; \
     curl -fsSL -o /tmp/rship-install.sh https://hua0512.github.io/rship/install.sh; \
     sh /tmp/rship-install.sh --version "v${RSHIP_VERSION}"; \

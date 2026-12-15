@@ -11,3 +11,7 @@
 - Fixed gaps in high-bitrate HLS and DASH recordings when individual segments were too large to download or decrypt. The default limit is now 128 MiB per segment. Large DASH video segments now wait for matching audio to arrive.
 - Fixed missed file splits when HLS recordings receive video dimensions late and duplicate splits after a codec switch. H.264 and H.265 transport streams also take less CPU time to analyse.
 - Fixed seeking near the end of long FLV recordings when the reserved index space fills up.
+
+## Workflows and file processing
+
+- The Docker image now includes [rship v0.1.3](https://github.com/hua0512/rship/releases/tag/v0.1.3). When moving a recording, rship checks again that the source file has not changed before deleting it.
