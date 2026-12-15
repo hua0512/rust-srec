@@ -99,11 +99,6 @@ pub struct SegmentSplitOperator {
     last_init_segment: Option<M4sInitSegmentData>,
     last_ts_analysis: Option<Arc<TsAnalysis>>,
     last_resolution: Option<Resolution>,
-    /// Best-effort budget for TS resolution probing until we establish a baseline.
-    ///
-    /// Some streams only carry SPS intermittently; once we have a baseline
-    /// resolution, we only probe when we can compare against it.
-    resolution_probe_remaining: u8,
     /// Whether the currently open output file has received at least one media item.
     has_media_in_file: bool,
     /// Decode-time span of the most recent fMP4 media segment.
@@ -132,7 +127,6 @@ impl SegmentSplitOperator {
             last_init_segment: None,
             last_ts_analysis: None,
             last_resolution: None,
-            resolution_probe_remaining: 50,
             has_media_in_file: false,
             last_fmp4_timing: None,
             last_ts_end_secs: None,
@@ -446,10 +440,11 @@ impl SegmentSplitOperator {
         input: &TsSegmentData,
         across_boundary: bool,
     ) -> (Option<SplitReason>, Option<(f64, f64)>) {
-        let include_resolution = across_boundary
-            || self.last_resolution.is_some()
-            || self.resolution_probe_remaining > 0;
-        let analysis = match input.analysis(StreamProfileOptions { include_resolution }) {
+        // The first SPS may arrive arbitrarily late. Ask for the full analysis
+        // up front so the limiter can reuse it without parsing the TS again.
+        let analysis = match input.analysis(StreamProfileOptions {
+            include_resolution: true,
+        }) {
             Ok(analysis) => analysis,
             Err(error) => {
                 warn!(stream = %self.context.name, %error, "Failed to analyze TS segment");
@@ -495,15 +490,6 @@ impl SegmentSplitOperator {
         let allow_resolution =
             self.last_resolution.is_none() || analysis.has_random_access || across_boundary;
         let resolution = analysis.resolution.filter(|_| allow_resolution);
-        if self.last_resolution.is_none()
-            && resolution.is_none()
-            && current_stream_info
-                .programs
-                .iter()
-                .any(|p| !p.video_streams.is_empty())
-        {
-            self.resolution_probe_remaining = self.resolution_probe_remaining.saturating_sub(1);
-        }
 
         let mut split_reason = self.last_ts_analysis.as_ref().and_then(|previous| {
             Self::structure_change(
@@ -519,10 +505,6 @@ impl SegmentSplitOperator {
 
         // Update the baseline even if a codec/program change already selected a
         // split. Otherwise the following unchanged segment would split again.
-        // Across a held boundary, if this segment carries no SPS resolution,
-        // drop the stale pre-boundary resolution and refill the probe budget so
-        // the next complete segment establishes the new baseline without
-        // cutting the recording a second time.
         if let Some(current_resolution) = resolution {
             if split_reason.is_none()
                 && let Some(previous) = self.last_resolution
@@ -540,9 +522,18 @@ impl SegmentSplitOperator {
                 });
             }
             self.last_resolution = Some(current_resolution);
-        } else if across_boundary {
+        } else if across_boundary
+            || matches!(
+                split_reason,
+                Some(
+                    SplitReason::VideoCodecChange { .. }
+                        | SplitReason::StreamStructureChange { .. }
+                )
+            )
+        {
+            // The first SPS after a video or program switch establishes the
+            // new baseline. Comparing it with the old one would split twice.
             self.last_resolution = None;
-            self.resolution_probe_remaining = 50;
         }
         // The analysis owns metadata only, not the segment bytes. Sharing it
         // avoids cloning every program, stream, language and splice event.
@@ -647,7 +638,6 @@ impl SegmentSplitOperator {
     fn reset_ts_baselines(&mut self) {
         self.last_ts_analysis = None;
         self.last_resolution = None;
-        self.resolution_probe_remaining = 50;
     }
 
     /// Flush any held upstream boundary unchanged. When `preserve_init` is true
@@ -926,6 +916,15 @@ mod tests {
         )
     }
 
+    fn hevc(width: u32) -> HlsData {
+        let bytes: &[u8] = match width {
+            640 => include_bytes!("../../../hls/tests/fixtures/hevc-640x352.ts"),
+            1280 => include_bytes!("../../../hls/tests/fixtures/hevc-1280x720.ts"),
+            _ => panic!("unknown fixture"),
+        };
+        ts(bytes.to_vec())
+    }
+
     fn video(width: u32, random_access: bool) -> HlsData {
         let bytes: &[u8] = match width {
             640 => include_bytes!("../../../hls/tests/fixtures/avc-640x352.ts"),
@@ -1068,6 +1067,51 @@ mod tests {
                 .collect::<Vec<_>>(),
             expected_media
         );
+    }
+
+    #[test]
+    fn late_sps_establishes_a_baseline_and_splits_once_on_change() {
+        for (codec, first, next) in [
+            (0x24, hevc(640), hevc(1280)),
+            (0x1b, video(640, true), video(1280, true)),
+        ] {
+            // Exceed the former 50-segment budget. There is no discontinuity
+            // to reset it before the first two SPS-bearing segments.
+            let mut input: Vec<_> = (0..64).map(|_| ts(tables(codec, 0x0f, 1))).collect();
+            let prefix_len = input.len();
+            input.extend([first, next.clone(), next]);
+            let out = process(input);
+            assert_eq!(out.len(), prefix_len + 4, "stream type {codec:#x}");
+            assert!(matches!(
+                out[prefix_len + 1],
+                HlsData::EndMarker(Some(SplitReason::ResolutionChange {
+                    from: (640, 352),
+                    to: (1280, 720)
+                }))
+            ));
+        }
+    }
+
+    #[test]
+    fn codec_switch_without_sps_does_not_split_again_when_resolution_arrives() {
+        let out = process(vec![
+            video(640, true),
+            ts(tables(0x24, 0x0f, 1)),
+            hevc(1280),
+            hevc(640),
+        ]);
+        assert_eq!(out.len(), 6);
+        assert!(matches!(
+            out[1],
+            HlsData::EndMarker(Some(SplitReason::VideoCodecChange { .. }))
+        ));
+        assert!(matches!(
+            out[4],
+            HlsData::EndMarker(Some(SplitReason::ResolutionChange {
+                from: (1280, 720),
+                to: (640, 352)
+            }))
+        ));
     }
 
     #[test]
@@ -1309,8 +1353,7 @@ mod tests {
         ));
 
         // 2. First post-boundary segment has PSI/PMT but no SPS; clearing
-        // last_resolution and refilling the probe budget lets a non-RAI
-        // 1280x720 segment establish the new baseline instead of keeping the
+        // last_resolution lets a non-RAI 1280x720 segment establish the new baseline instead of keeping the
         // stale 640x352 baseline.
         let psi_no_sps = process(vec![
             video(640, true),

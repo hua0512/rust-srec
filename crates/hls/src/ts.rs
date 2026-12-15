@@ -1,6 +1,6 @@
 use bytes::Bytes;
 use std::cell::RefCell;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 #[cfg(test)]
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -98,15 +98,22 @@ impl TsAnalysis {
     }
 }
 
+// Packet and PMT parsers decode 13-bit PIDs. Keep hot per-packet state
+// dense and the infrequently accessed PTS values sparse.
+const PID_COUNT: usize = 1 << 13;
+const STREAM: u8 = 1 << 0;
+const PCR: u8 = 1 << 1;
+const SEEN_PAYLOAD: u8 = 1 << 2;
+const START_AFTER_TABLES: u8 = 1 << 3;
+const FIRST_RANDOM_ACCESS: u8 = 1 << 4;
+
 struct TsAnalysisBuilder {
     has_pat: bool,
-    first_payloads: HashMap<u16, (bool, bool)>,
+    pid_flags: [u8; PID_COUNT],
     transport_stream_id: u16,
     program_count: usize,
     programs: Vec<ProgramInfo>,
     scte35_events: Vec<SpliceInfoSection>,
-    pcr_pids: HashSet<u16>,
-    stream_pids: HashSet<u16>,
     first_pts_by_pid: HashMap<u16, u64>,
     first_pcr: Option<f64>,
     last_pcr: Option<f64>,
@@ -119,19 +126,43 @@ impl TsAnalysisBuilder {
     fn new(include_resolution: bool) -> Self {
         Self {
             has_pat: false,
-            first_payloads: HashMap::new(),
+            pid_flags: [0; PID_COUNT],
             transport_stream_id: 0,
             program_count: 0,
             programs: Vec::new(),
             scte35_events: Vec::new(),
-            pcr_pids: HashSet::new(),
-            stream_pids: HashSet::new(),
             first_pts_by_pid: HashMap::new(),
             first_pcr: None,
             last_pcr: None,
             has_psi: false,
             has_random_access: false,
             resolution_detector: include_resolution.then(StreamingVideoProbe::new),
+        }
+    }
+
+    fn update_program(&mut self, program: ProgramInfo) {
+        // PMT versions replace one program. Preserve the first payload
+        // observations even for PIDs that arrived before their declaration.
+        if let Some(previous) = self
+            .programs
+            .iter_mut()
+            .find(|p| p.program_number == program.program_number)
+        {
+            self.pid_flags[usize::from(previous.pcr_pid)] &= !PCR;
+            for stream in previous.streams() {
+                self.pid_flags[usize::from(stream.pid)] &= !STREAM;
+            }
+            *previous = program;
+        } else {
+            self.programs.push(program);
+        }
+
+        // Another program may still reference a PID the old PMT removed.
+        for program in &self.programs {
+            self.pid_flags[usize::from(program.pcr_pid)] |= PCR;
+            for stream in program.streams() {
+                self.pid_flags[usize::from(stream.pid)] |= STREAM;
+            }
         }
     }
 
@@ -156,19 +187,16 @@ impl TsAnalysisBuilder {
             && !self.programs.is_empty()
             && self.programs.iter().all(|program| {
                 (!program.video_streams.is_empty() || !program.audio_streams.is_empty())
-                    && program
-                        .video_streams
-                        .iter()
-                        .all(|stream| self.first_payloads.get(&stream.pid) == Some(&(true, true)))
+                    && program.video_streams.iter().all(|stream| {
+                        let required = START_AFTER_TABLES | FIRST_RANDOM_ACCESS;
+                        self.pid_flags[usize::from(stream.pid)] & required == required
+                    })
                     && program.audio_streams.iter().all(|stream| {
-                        self.first_payloads
-                            .get(&stream.pid)
-                            .is_some_and(|(start, _)| *start)
+                        self.pid_flags[usize::from(stream.pid)] & START_AFTER_TABLES != 0
                     })
                     && program.other_streams.iter().all(|stream| {
-                        self.first_payloads
-                            .get(&stream.pid)
-                            .is_none_or(|(start, _)| *start)
+                        let flags = self.pid_flags[usize::from(stream.pid)];
+                        flags & SEEN_PAYLOAD == 0 || flags & START_AFTER_TABLES != 0
                     })
             });
         TsAnalysis {
@@ -342,49 +370,23 @@ impl TsSegmentData {
                         detector.add_video_stream(stream.pid, stream.stream_type);
                     }
                 }
-                // A PMT version updates the definition of one program (H.222.0
-                // 2.4.4.10); it does not declare another program in this segment.
-                if let Some(previous) = builder
-                    .programs
-                    .iter_mut()
-                    .find(|program| program.program_number == program_info.program_number)
-                {
-                    *previous = program_info;
-                } else {
-                    builder.programs.push(program_info);
-                }
-                let TsAnalysisBuilder {
-                    programs,
-                    pcr_pids,
-                    stream_pids,
-                    ..
-                } = &mut *builder;
-                pcr_pids.clear();
-                pcr_pids.extend(programs.iter().map(|p| p.pcr_pid));
-                stream_pids.clear();
-                stream_pids.extend(programs.iter().flat_map(|program| {
-                    program
-                        .video_streams
-                        .iter()
-                        .chain(&program.audio_streams)
-                        .chain(&program.other_streams)
-                        .map(|stream| stream.pid)
-                }));
+                builder.update_program(program_info);
                 Ok(())
             },
             Some(|packet: &TsPacketRef| {
                 let builder = &mut *builder.borrow_mut();
-                if packet.payload_slice().is_some() {
-                    let has_pat = builder.has_pat;
-                    let stream_pids = &builder.stream_pids;
-                    builder.first_payloads.entry(packet.pid).or_insert_with(|| {
-                        (
-                            has_pat
-                                && stream_pids.contains(&packet.pid)
-                                && packet.payload_unit_start_indicator,
-                            packet.has_random_access_indicator(),
-                        )
-                    });
+                let flags = &mut builder.pid_flags[usize::from(packet.pid)];
+                if *flags & SEEN_PAYLOAD == 0 && packet.payload_slice().is_some() {
+                    *flags |= SEEN_PAYLOAD;
+                    if builder.has_pat
+                        && *flags & STREAM != 0
+                        && packet.payload_unit_start_indicator
+                    {
+                        *flags |= START_AFTER_TABLES;
+                    }
+                    if packet.has_random_access_indicator() {
+                        *flags |= FIRST_RANDOM_ACCESS;
+                    }
                 }
                 builder.has_random_access =
                     builder.has_random_access || packet.has_random_access_indicator();
@@ -392,7 +394,7 @@ impl TsSegmentData {
                     detector.push_packet(packet);
                 }
 
-                if builder.pcr_pids.contains(&packet.pid)
+                if *flags & PCR != 0
                     && let Some(adaptation_field) = packet.parse_adaptation_field()
                     && let Some(pcr) = adaptation_field.pcr()
                 {
@@ -404,7 +406,7 @@ impl TsSegmentData {
                 }
 
                 if packet.payload_unit_start_indicator
-                    && builder.stream_pids.contains(&packet.pid)
+                    && *flags & STREAM != 0
                     && !builder.first_pts_by_pid.contains_key(&packet.pid)
                     && let Some(payload) = packet.payload_slice()
                     && let Ok(pes) = PesHeader::parse(payload)
@@ -572,6 +574,15 @@ pub struct ProgramInfo {
     pub scte35_pids: Vec<u16>,
 }
 
+impl ProgramInfo {
+    fn streams(&self) -> impl Iterator<Item = &StreamEntry> {
+        self.video_streams
+            .iter()
+            .chain(&self.audio_streams)
+            .chain(&self.other_streams)
+    }
+}
+
 /// Lightweight stream entry with optional descriptor-derived metadata
 #[derive(Debug, Clone)]
 pub struct StreamEntry {
@@ -613,17 +624,36 @@ mod tests {
             ],
             1,
         );
-        let segment = TsSegmentData::new(
-            make_media_segment(),
-            [pat, old_pmt, new_pmt].concat().into(),
-        )
-        .with_crc_validation(true)
-        .with_strict_continuity(true);
-        let analysis = segment
-            .analysis(StreamProfileOptions {
-                include_resolution: false,
-            })
-            .unwrap();
+        // Only the new PID may supply the clock and the first video RAI.
+        let timed_video = |pid_low, ticks: u32, random_access: bool| {
+            let mut packet = vec![0xff; 188];
+            let flags = if random_access { 0x50 } else { 0x10 };
+            packet[..6].copy_from_slice(&[0x47, 0x41, pid_low, 0x30, 7, flags]);
+            packet[6..10].copy_from_slice(&(ticks >> 1).to_be_bytes());
+            packet[10..12].copy_from_slice(&[0x7e, 0]);
+            packet[12..21].copy_from_slice(&[0, 0, 1, 0xe0, 0, 0, 0x80, 0, 0]);
+            packet
+        };
+        let analyze = |new_rai: bool| {
+            let packets = [
+                pat.clone(),
+                old_pmt.clone(),
+                new_pmt.clone(),
+                timed_video(0, 0, !new_rai),
+                timed_video(2, 90_000, new_rai),
+            ];
+            TsSegmentData::new(make_media_segment(), packets.concat().into())
+                .with_crc_validation(true)
+                .with_strict_continuity(true)
+                .analysis(StreamProfileOptions {
+                    include_resolution: false,
+                })
+                .unwrap()
+        };
+        assert!(!analyze(false).independent_start);
+        let analysis = analyze(true);
+        assert_eq!(analysis.stream_info.first_pcr, Some(1.0));
+        assert!(analysis.independent_start);
         assert_eq!(analysis.stream_info.program_count, 1);
         assert_eq!(analysis.stream_info.programs.len(), 1);
         let program = &analysis.stream_info.programs[0];

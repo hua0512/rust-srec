@@ -11,10 +11,11 @@ use std::cell::RefCell;
 use std::fs::File;
 use std::io::{self, Read};
 use std::path::Path;
+use std::sync::LazyLock;
 
 use bytes::BytesMut;
 use media_types::{Resolution, SampleAspectRatio, VideoGeometry};
-use memchr::{memchr, memchr_iter};
+use memchr::{memchr_iter, memmem};
 
 use crate::{ContinuityMode, PesHeader, PmtRef, StreamType, TsPacketRef, TsParser};
 
@@ -189,9 +190,17 @@ impl StreamingVideoProbe {
 
     /// Register a video elementary stream PID discovered from a PMT.
     pub fn add_video_stream(&mut self, pid: u16, stream_type: StreamType) {
-        if !matches!(stream_type, StreamType::H264 | StreamType::H265)
-            || self.probes.iter().any(|probe| probe.pid == pid)
-        {
+        if !matches!(stream_type, StreamType::H264 | StreamType::H265) {
+            return;
+        }
+
+        // A PMT update can reuse a PID for a different codec. Discard its
+        // partial PES only on a codec change, preserving repeated declarations.
+        if let Some(probe) = self.probes.iter_mut().find(|probe| probe.pid == pid) {
+            if probe.stream_type != stream_type {
+                probe.stream_type = stream_type;
+                probe.reset_pes();
+            }
             return;
         }
 
@@ -254,8 +263,6 @@ impl VideoPidProbe {
             let previous = self.finish();
             self.in_pes = true;
             self.expected_pes_len = Self::expected_pes_len(payload);
-            self.current_pes.clear();
-            self.pes_scan_offset = 0;
             self.append_payload(payload);
             if previous.is_some() {
                 return previous;
@@ -324,165 +331,71 @@ impl VideoPidProbe {
         let geometry = (self.in_pes && self.current_pes.len() >= 9)
             .then(|| SpsScanner::try_parse_pes(&self.current_pes, self.stream_type))
             .flatten();
+        self.reset_pes();
+        geometry
+    }
+
+    fn reset_pes(&mut self) {
         self.current_pes.clear();
         self.expected_pes_len = None;
         self.pes_scan_offset = 0;
         self.in_pes = false;
-        geometry
     }
 }
+
+// Both three- and four-byte Annex B prefixes end in 00 00 01. Reuse
+// the searcher across packets, including those containing no NAL headers.
+static START_CODE: LazyLock<memmem::Finder<'static>> =
+    LazyLock::new(|| memmem::Finder::new(&[0, 0, 1]));
 
 struct SpsScanner;
 
 impl SpsScanner {
+    /// Each slice starts at a NAL header and extends to the end of the input.
+    /// Only SPS candidates need a search for the end of the unit.
+    #[inline]
+    fn nal_starts(mut data: &[u8]) -> impl Iterator<Item = &[u8]> {
+        let finder = &*START_CODE;
+        std::iter::from_fn(move || {
+            let pos = finder.find(data)?;
+            data = &data[pos + 3..];
+            (!data.is_empty()).then_some(data)
+        })
+    }
+
     #[inline]
     fn scan_payload(payload: &[u8], stream_type: StreamType) -> Option<VideoGeometry> {
-        match stream_type {
-            StreamType::H264 => Self::find_and_parse_h264_sps(payload),
-            StreamType::H265 => Self::find_and_parse_h265_sps(payload),
+        Self::nal_starts(payload).find_map(|nal| match stream_type {
+            StreamType::H264 if nal[0] & 0x1f == 7 => {
+                let sps = h264::Sps::parse_with_emulation_prevention(io::Cursor::new(
+                    Self::nal_unit(nal),
+                ))
+                .ok()?;
+                let w = u32::try_from(sps.width()).ok()?;
+                let h = u32::try_from(sps.height()).ok()?;
+                let sar = sps.sar().and_then(|(n, d)| SampleAspectRatio::new(n, d));
+                (w > 0 && h > 0).then(|| VideoGeometry::new(w, h).with_sar(sar))
+            }
+            StreamType::H265 if (nal[0] & 0x7e) >> 1 == 33 => {
+                let sps = h265::SpsNALUnit::parse(io::Cursor::new(Self::nal_unit(nal))).ok()?;
+                let w = u32::try_from(sps.rbsp.cropped_width()).ok()?;
+                let h = u32::try_from(sps.rbsp.cropped_height()).ok()?;
+                let sar = sps
+                    .rbsp
+                    .sar()
+                    .and_then(|(n, d)| SampleAspectRatio::new(n, d));
+                (w > 0 && h > 0).then(|| VideoGeometry::new(w, h).with_sar(sar))
+            }
             _ => None,
-        }
+        })
     }
 
-    fn find_and_parse_h264_sps(data: &[u8]) -> Option<VideoGeometry> {
-        let mut pos = 0;
-
-        while pos + 4 < data.len() {
-            let zero_pos = match memchr(0x00, &data[pos..]) {
-                Some(p) => pos + p,
-                None => break,
-            };
-
-            let (nal_start, start_code_len) =
-                if zero_pos + 3 < data.len() && data[zero_pos + 1] == 0x00 {
-                    if data[zero_pos + 2] == 0x01 {
-                        (zero_pos + 3, 3)
-                    } else if zero_pos + 4 < data.len()
-                        && data[zero_pos + 2] == 0x00
-                        && data[zero_pos + 3] == 0x01
-                    {
-                        (zero_pos + 4, 4)
-                    } else {
-                        pos = zero_pos + 1;
-                        continue;
-                    }
-                } else {
-                    pos = zero_pos + 1;
-                    continue;
-                };
-
-            if nal_start >= data.len() {
-                break;
-            }
-
-            let nal_type = data[nal_start] & 0x1F;
-            // H.264 SPS NAL type is 7.
-            if nal_type == 7 {
-                let nal_end = Self::find_nal_end_fast(&data[nal_start..])
-                    .map(|end| nal_start + end)
-                    .unwrap_or(data.len());
-
-                let sps_data = &data[nal_start..nal_end];
-                if let Ok(sps) =
-                    h264::Sps::parse_with_emulation_prevention(std::io::Cursor::new(sps_data))
-                    && let (Ok(w), Ok(h)) =
-                        (u32::try_from(sps.width()), u32::try_from(sps.height()))
-                    && w > 0
-                    && h > 0
-                {
-                    let sar = sps.sar().and_then(|(n, d)| SampleAspectRatio::new(n, d));
-                    return Some(VideoGeometry::new(w, h).with_sar(sar));
-                }
-            }
-
-            pos = zero_pos + start_code_len;
-        }
-
-        None
-    }
-
-    fn find_and_parse_h265_sps(data: &[u8]) -> Option<VideoGeometry> {
-        let mut pos = 0;
-
-        while pos + 5 < data.len() {
-            let zero_pos = match memchr(0x00, &data[pos..]) {
-                Some(p) => pos + p,
-                None => break,
-            };
-
-            let (nal_start, start_code_len) =
-                if zero_pos + 3 < data.len() && data[zero_pos + 1] == 0x00 {
-                    if data[zero_pos + 2] == 0x01 {
-                        (zero_pos + 3, 3)
-                    } else if zero_pos + 4 < data.len()
-                        && data[zero_pos + 2] == 0x00
-                        && data[zero_pos + 3] == 0x01
-                    {
-                        (zero_pos + 4, 4)
-                    } else {
-                        pos = zero_pos + 1;
-                        continue;
-                    }
-                } else {
-                    pos = zero_pos + 1;
-                    continue;
-                };
-
-            if nal_start >= data.len() {
-                break;
-            }
-
-            let nal_type = (data[nal_start] & 0x7E) >> 1;
-            // H.265 SPS NAL type is 33.
-            if nal_type == 33 {
-                let nal_end = Self::find_nal_end_fast(&data[nal_start..])
-                    .map(|end| nal_start + end)
-                    .unwrap_or(data.len());
-
-                let sps_data = &data[nal_start..nal_end];
-                if let Ok(sps) = h265::SpsNALUnit::parse(std::io::Cursor::new(sps_data))
-                    && let (Ok(w), Ok(h)) = (
-                        u32::try_from(sps.rbsp.cropped_width()),
-                        u32::try_from(sps.rbsp.cropped_height()),
-                    )
-                    && w > 0
-                    && h > 0
-                {
-                    let sar = sps
-                        .rbsp
-                        .sar()
-                        .and_then(|(n, d)| SampleAspectRatio::new(n, d));
-                    return Some(VideoGeometry::new(w, h).with_sar(sar));
-                }
-            }
-
-            pos = zero_pos + start_code_len;
-        }
-
-        None
-    }
-
-    #[inline]
-    fn find_nal_end_fast(data: &[u8]) -> Option<usize> {
-        let mut pos = 1;
-
-        while pos + 2 < data.len() {
-            let zero_pos = pos + memchr(0x00, &data[pos..])?;
-
-            if zero_pos + 2 < data.len()
-                && data[zero_pos + 1] == 0x00
-                && (data[zero_pos + 2] == 0x01
-                    || (zero_pos + 3 < data.len()
-                        && data[zero_pos + 2] == 0x00
-                        && data[zero_pos + 3] == 0x01))
-            {
-                return Some(zero_pos);
-            }
-
-            pos = zero_pos + 1;
-        }
-
-        None
+    fn nal_unit(nal: &[u8]) -> &[u8] {
+        let Some(pos) = START_CODE.find(nal) else {
+            return nal;
+        };
+        // Exclude the extra zero of a four-byte prefix.
+        nal[..pos].strip_suffix(&[0]).unwrap_or(&nal[..pos])
     }
 
     #[inline]
@@ -504,62 +417,25 @@ impl SpsScanner {
     /// Check whether an Annex B elementary-stream slice contains any VCL slice
     /// NAL unit (`1..=5` for H.264, `0..=31` for H.265).
     fn contains_vcl_nalu(data: &[u8], stream_type: StreamType) -> bool {
-        let mut pos = 0;
-
-        while pos + 3 < data.len() {
-            let Some(rel) = memchr(0x00, &data[pos..]) else {
-                break;
-            };
-            let zero_pos = pos + rel;
-
-            let (nal_start, start_code_len) =
-                if zero_pos + 3 < data.len() && data[zero_pos + 1] == 0x00 {
-                    if data[zero_pos + 2] == 0x01 {
-                        (zero_pos + 3, 3)
-                    } else if zero_pos + 4 < data.len()
-                        && data[zero_pos + 2] == 0x00
-                        && data[zero_pos + 3] == 0x01
-                    {
-                        (zero_pos + 4, 4)
-                    } else {
-                        pos = zero_pos + 1;
-                        continue;
+        Self::nal_starts(data).any(|nal| {
+            let header = nal[0];
+            header & 0x80 == 0
+                && match stream_type {
+                    StreamType::H264 => (1..=5).contains(&(header & 0x1f)),
+                    StreamType::H265 => {
+                        (header & 0x7e) >> 1 <= 31 && nal.get(1).is_some_and(|byte| byte & 7 != 0)
                     }
-                } else {
-                    pos = zero_pos + 1;
-                    continue;
-                };
-
-            match stream_type {
-                StreamType::H264 => {
-                    let nal_header = data[nal_start];
-                    if nal_header & 0x80 == 0 && (1..=5).contains(&(nal_header & 0x1F)) {
-                        return true;
-                    }
+                    _ => false,
                 }
-                StreamType::H265 => {
-                    if nal_start + 1 < data.len() {
-                        let nal_header = data[nal_start];
-                        let nuh_tid_plus1 = data[nal_start + 1] & 0x07;
-                        let nal_type = (nal_header & 0x7E) >> 1;
-                        if nal_header & 0x80 == 0 && nuh_tid_plus1 != 0 && nal_type <= 31 {
-                            return true;
-                        }
-                    }
-                }
-                _ => return false,
-            }
-
-            pos = zero_pos + start_code_len;
-        }
-
-        false
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const HEVC_SPS: &[u8] = b"\x42\x01\x01\x01\x40\x00\x00\x03\x00\x90\x00\x00\x03\x00\x00\x03\x00\x78\xa0\x03\xc0\x80\x11\x07\xcb\x96\xb4\xa4\x25\x92\xe3\x01\x6a\x02\x02\x02\x08\x00\x00\x03\x00\x08\x00\x00\x03\x00\xf3\x00\x2e\xf2\x88\x00\x02\x62\x5a\x00\x00\x13\x12\xd0\x20";
 
     fn ts_packet(pid: u16, pusi: bool, counter: u8, payload: &[u8]) -> Vec<u8> {
         assert!(payload.len() <= 184);
@@ -632,10 +508,9 @@ mod tests {
 
     #[test]
     fn probes_ts_and_m2ts_streams_from_reader() {
-        let hevc_sps = b"\x42\x01\x01\x01\x40\x00\x00\x03\x00\x90\x00\x00\x03\x00\x00\x03\x00\x78\xa0\x03\xc0\x80\x11\x07\xcb\x96\xb4\xa4\x25\x92\xe3\x01\x6a\x02\x02\x02\x08\x00\x00\x03\x00\x08\x00\x00\x03\x00\xf3\x00\x2e\xf2\x88\x00\x02\x62\x5a\x00\x00\x13\x12\xd0\x20";
         let mut pes = vec![0x00, 0x00, 0x01, 0xE0, 0x00, 0x00, 0x80, 0x00, 0x00];
         pes.extend_from_slice(&[0x00, 0x00, 0x00, 0x01]);
-        pes.extend_from_slice(hevc_sps);
+        pes.extend_from_slice(HEVC_SPS);
 
         let p0 = pat_packet(0x1000);
         let p1 = pmt_packet(0x1000, 0x0100, 0x24); // HEVC
@@ -671,12 +546,39 @@ mod tests {
     }
 
     #[test]
+    fn hevc_probe_handles_a_reused_pid_and_split_start_code() {
+        let mut pes = vec![0, 0, 1, 0xe0, 0, 0, 0x80, 0, 0, 0, 0, 1];
+        pes.extend_from_slice(HEVC_SPS);
+        // Split the prefix, two-byte HEVC header or SPS body between packets.
+        for split in [10, 11, 12, 13, 30] {
+            let mut probe = StreamingVideoProbe::new();
+            probe.add_video_stream(256, StreamType::H264);
+            let partial = ts_packet(
+                256,
+                true,
+                15,
+                &[0, 0, 1, 0xe0, 0, 0, 0x80, 0, 0, 0, 0, 1, 0x67, 0x42],
+            );
+            probe.push_packet(&TsPacketRef::parse(partial.into()).unwrap());
+            probe.add_video_stream(256, StreamType::H265);
+            for (counter, data) in [&pes[..split], &pes[split..]].into_iter().enumerate() {
+                let packet = ts_packet(256, counter == 0, counter as u8, data);
+                probe.push_packet(&TsPacketRef::parse(packet.into()).unwrap());
+            }
+            assert_eq!(
+                probe.finish_resolution(),
+                Some(Resolution::new(1920, 1080)),
+                "split at {split}"
+            );
+        }
+    }
+
+    #[test]
     fn finds_sps_after_sei_payload_with_isolated_zero_bytes() {
         let avc = [
             0x67, 0x42, 0xc0, 0x1e, 0xda, 0x02, 0x80, 0xb6, 0xc0, 0x44, 0x00, 0x00, 0x03, 0x00,
             0x04, 0x00, 0x00, 0x03, 0x00, 0xc8, 0x3c, 0x58, 0xba, 0x80,
         ];
-        let hevc = b"\x42\x01\x01\x01\x40\x00\x00\x03\x00\x90\x00\x00\x03\x00\x00\x03\x00\x78\xa0\x03\xc0\x80\x11\x07\xcb\x96\xb4\xa4\x25\x92\xe3\x01\x6a\x02\x02\x02\x08\x00\x00\x03\x00\x08\x00\x00\x03\x00\xf3\x00\x2e\xf2\x88\x00\x02\x62\x5a\x00\x00\x13\x12\xd0\x20";
         for (codec, sps, sei_header, resolution) in [
             (
                 StreamType::H264,
@@ -686,7 +588,7 @@ mod tests {
             ),
             (
                 StreamType::H265,
-                hevc.as_slice(),
+                HEVC_SPS,
                 &[0x4e, 1][..],
                 Resolution::new(1920, 1080),
             ),
