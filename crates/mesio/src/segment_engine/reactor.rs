@@ -175,8 +175,13 @@ pub async fn run_reactor<P: SegmentPlanner>(
                     bytes: if bounded { window_bytes } else { 0 },
                 }
             });
-            let (jobs, admission_inputs) =
-                store.next_ready_jobs_within(slots, Instant::now(), &budget, window);
+            let (jobs, admission_inputs) = store.next_ready_jobs_within(
+                slots,
+                inflight.len(),
+                Instant::now(),
+                &budget,
+                window,
+            );
             for input in admission_inputs {
                 pending.push(input);
             }

@@ -248,12 +248,11 @@ impl Default for SegmentOutputConfig {
 /// Memory bounds and segment identity shared by HLS and DASH.
 #[derive(Debug, Clone)]
 pub struct SegmentEngineConfig {
-    /// Response-body bytes that may be downloading at once (0 = unlimited).
-    /// A segment reserves its expected size before it starts; the
-    /// reservation is corrected from `Content-Length` and the body received.
+    /// Shared download budget (0 = unlimited). A larger segment reserves
+    /// the entire budget until handed off, subject to `max_segment_size_bytes`.
     pub max_inflight_download_bytes: u64,
-    /// Decrypted output bytes that may be held while segments are decrypted
-    /// (0 = unlimited).
+    /// Shared decryption budget (0 = unlimited). A larger encrypted
+    /// segment is decrypted alone after smaller reservations drain.
     pub max_processing_bytes: u64,
     /// Downloaded segment bytes that may wait to be handed to the output
     /// stream. Must be positive.
@@ -265,8 +264,9 @@ pub struct SegmentEngineConfig {
     /// Segment size assumed before any segment has completed; afterwards a
     /// running average of completed sizes is used.
     pub initial_segment_size_estimate: u64,
-    /// Largest segment body accepted (0 = no limit). A larger segment is
-    /// given up without a retry.
+    /// Hard limit per segment body, including encryption padding (128 MiB
+    /// by default). Zero disables this limit even for a single segment
+    /// larger than the shared budgets. Larger bodies fail without retry.
     pub max_segment_size_bytes: u64,
     /// Number of tracked segments above which the oldest ones that left the
     /// playlist before being downloaded are skipped. Segments still listed
@@ -288,7 +288,7 @@ impl Default for SegmentEngineConfig {
             max_pending_payload_bytes: 32 * 1024 * 1024,
             max_pending_items: 1024,
             initial_segment_size_estimate: 2 * 1024 * 1024,
-            max_segment_size_bytes: 0,
+            max_segment_size_bytes: 128 * 1024 * 1024,
             max_state_entries: 2048,
             max_retained_init_records: 8,
             identity_policy: IdentityPolicyConfig::default(),

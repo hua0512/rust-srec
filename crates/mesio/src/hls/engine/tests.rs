@@ -69,6 +69,7 @@ struct OriginState {
     /// then.
     refresh_hanging: Option<(String, tokio::sync::watch::Sender<bool>)>,
     files: HashMap<String, FileEntry>,
+    chunked: bool,
     hits: HashMap<String, u64>,
     /// Path -> absolute path answered with a 302 before any other routing.
     redirects: HashMap<String, String>,
@@ -271,6 +272,13 @@ async fn handler(State(origin): State<Origin>, uri: Uri) -> Response {
                 return fail(entry.fail_status, entry.retry_after);
             }
             let body = entry.body.clone();
+            if state.chunked {
+                let chunks = body
+                    .chunks(8)
+                    .map(|part| Ok::<_, std::io::Error>(Bytes::copy_from_slice(part)))
+                    .collect::<Vec<_>>();
+                return Response::new(Body::from_stream(futures::stream::iter(chunks)));
+            }
             respond(StatusCode::OK, body)
         }
         None => respond(StatusCode::NOT_FOUND, Vec::new()),
@@ -796,7 +804,7 @@ fn encrypted_origin(key_status: u16, key_failures: u32) -> Origin {
     origin
 }
 
-fn decrypted_payloads(events: &[Result<HlsStreamEvent, DownloadError>]) -> Vec<Bytes> {
+fn media_payloads(events: &[Result<HlsStreamEvent, DownloadError>]) -> Vec<Bytes> {
     events
         .iter()
         .filter_map(|e| match e {
@@ -811,9 +819,15 @@ async fn encrypted_stream_decrypts_with_single_key_fetch() {
     let origin = encrypted_origin(0, 0);
 
     let base = origin.clone().serve().await;
-    let events = run_engine(&base, fast_config()).await;
+    let mut config = fast_config();
+    // Two 16-byte ciphertexts can download together. Each needs exclusive
+    // use of the smaller processing budget, including its AES padding.
+    config.engine.max_inflight_download_bytes = 32;
+    config.engine.initial_segment_size_estimate = 16;
+    config.engine.max_processing_bytes = 12;
+    let events = run_engine(&base, config).await;
 
-    let payloads = decrypted_payloads(&events);
+    let payloads = media_payloads(&events);
     assert_eq!(payloads.len(), 3);
     for (i, payload) in payloads.iter().enumerate() {
         assert_eq!(
@@ -898,7 +912,7 @@ async fn transient_key_failures_are_retried_within_one_fetch() {
     let base = origin.clone().serve().await;
     let events = run_engine(&base, config).await;
 
-    assert_eq!(decrypted_payloads(&events).len(), 3);
+    assert_eq!(media_payloads(&events).len(), 3);
     assert_eq!(
         origin.hits("key.bin"),
         3,
@@ -917,7 +931,7 @@ async fn key_client_errors_are_not_retried() {
     let base = origin.clone().serve().await;
     let events = run_engine(&base, config).await;
 
-    assert!(decrypted_payloads(&events).is_empty());
+    assert!(media_payloads(&events).is_empty());
     // Failed loads are not cached, so each of the three segments may fetch
     // once; retrying the 404 would add three more fetches per load.
     assert!(
@@ -961,6 +975,50 @@ async fn byterange_segments_emit_requested_slices_when_origin_ignores_range() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn chunked_segment_grows_exclusively_but_stops_at_the_hard_limit() {
+    let origin = Origin::new();
+    origin.push_playlist(playlist(0, &["first.ts", "too-big.ts", "tail.ts"], true));
+    origin.add_file("first.ts", vec![1; 32]);
+    origin.add_file("too-big.ts", vec![2; 33]);
+    origin.add_file("tail.ts", vec![3; 16]);
+    origin.0.lock().unwrap().chunked = true;
+    let base = origin.clone().serve().await;
+    let mut config = fast_config();
+    config.engine.initial_segment_size_estimate = 4;
+    config.engine.max_inflight_download_bytes = 16;
+    config.engine.max_segment_size_bytes = 32;
+    config.fetcher.max_segment_retries = 0;
+    let events = run_engine(&base, config).await;
+    assert_eq!(
+        media_payloads(&events),
+        [Bytes::from(vec![1; 32]), Bytes::from(vec![3; 16])]
+    );
+    assert!(ends_with_stream_ended(&events));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn large_live_fragments_do_not_skip_the_earliest_contended_download() {
+    let origin = Origin::new();
+    let files = ["a.ts", "b.ts", "c.ts", "d.ts"];
+    origin.push_playlist(playlist(0, &files, false));
+    origin.push_playlist(playlist(0, &files, true));
+    for (i, path) in files.iter().enumerate() {
+        origin.add_file(path, vec![i as u8; 32]);
+    }
+    let base = origin.clone().serve().await;
+    let mut config = fast_config();
+    config.engine.initial_segment_size_estimate = 4;
+    config.engine.max_inflight_download_bytes = 16;
+    config.output.buffer_limits.max_bytes = 24;
+    let events = run_engine(&base, config).await;
+    assert_eq!(
+        media_payloads(&events),
+        (0..4).map(|i| Bytes::from(vec![i; 32])).collect::<Vec<_>>()
+    );
+    assert!(ends_with_stream_ended(&events));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn ignored_range_is_budgeted_by_the_range_not_the_whole_file() {
     let origin = Origin::new();
     // A 1 MiB single-file stream whose origin ignores Range; each segment is
@@ -980,8 +1038,9 @@ async fn ignored_range_is_budgeted_by_the_range_not_the_whole_file() {
     origin.add_file("file.ts", file.clone());
 
     let mut config = fast_config();
-    // Far smaller than the file, ample for any one range.
-    config.engine.max_inflight_download_bytes = 64 * 1024;
+    // A range fits the hard limit exactly but needs the whole download budget.
+    config.engine.max_segment_size_bytes = 1000;
+    config.engine.max_inflight_download_bytes = 512;
     config.engine.initial_segment_size_estimate = 1000;
 
     let base = origin.clone().serve().await;

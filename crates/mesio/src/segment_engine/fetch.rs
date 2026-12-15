@@ -100,11 +100,10 @@ impl Failure {
     }
 }
 
-pub async fn fetch_and_process(job: ReadyJob, ctx: Arc<FetchContext>) -> SegmentOutcome {
-    let descriptor = job.descriptor;
+pub async fn fetch_and_process(mut job: ReadyJob, ctx: Arc<FetchContext>) -> SegmentOutcome {
+    let descriptor = &job.descriptor;
     let key = descriptor.key.clone();
     let msn = descriptor.msn;
-    let mut reservation = job.reservation;
 
     // Unsupported crypto is terminal before any byte moves.
     let decryptor = match &descriptor.encryption {
@@ -138,15 +137,16 @@ pub async fn fetch_and_process(job: ReadyJob, ctx: Arc<FetchContext>) -> Segment
     }
 
     // --- Download (attempt-level retry, deliberately tight) ---
-    let raw = match download_body(&ctx, &descriptor, &mut reservation).await {
+    let raw = match download_body(&ctx, &mut job).await {
         Ok(bytes) => bytes,
         Err(failure) => {
             if !matches!(
                 failure.class,
-                FailureClass::RateLimited {
-                    held_back: true,
-                    ..
-                }
+                FailureClass::OverBudget
+                    | FailureClass::RateLimited {
+                        held_back: true,
+                        ..
+                    }
             ) && let Some(metrics) = &ctx.metrics
             {
                 metrics.record_download_error();
@@ -154,6 +154,9 @@ pub async fn fetch_and_process(job: ReadyJob, ctx: Arc<FetchContext>) -> Segment
             return failure.into_outcome(key, msn);
         }
     };
+
+    let descriptor = job.descriptor;
+    let mut reservation = job.reservation;
 
     // --- Decrypt (off-thread) when the descriptor carries encryption ---
     // `output_reservation` keeps the resident output bytes charged to a budget
@@ -261,11 +264,7 @@ fn is_mpeg_ts(data: &[u8]) -> bool {
 /// re-discovery refreshes reach the store, not a running future. Anything
 /// longer-lived returns a `FailureClass` and lets the lifecycle retry (which
 /// frees the slot and re-engages the refreshed-URL path) handle it.
-async fn download_body(
-    ctx: &FetchContext,
-    descriptor: &SegmentDescriptor,
-    reservation: &mut ByteReservation,
-) -> Result<Bytes, Failure> {
+async fn download_body(ctx: &FetchContext, job: &mut ReadyJob) -> Result<Bytes, Failure> {
     const MAX_ATTEMPT_RETRIES: u32 = 2;
     let attempt_retries = ctx
         .config
@@ -288,7 +287,7 @@ async fn download_body(
                 _ = tokio::time::sleep(retry_delay) => {}
             }
         }
-        match download_once(ctx, descriptor, reservation).await {
+        match download_once(ctx, job).await {
             Ok(bytes) => return Ok(bytes),
             Err((failure, retryable)) => {
                 if !retryable {
@@ -310,11 +309,9 @@ async fn download_body(
 
 /// One download attempt. The bool in the error is attempt-level retryability
 /// (network hiccups and 5xx); everything else goes straight back to the store.
-async fn download_once(
-    ctx: &FetchContext,
-    descriptor: &SegmentDescriptor,
-    reservation: &mut ByteReservation,
-) -> Result<Bytes, (Failure, bool)> {
+async fn download_once(ctx: &FetchContext, job: &mut ReadyJob) -> Result<Bytes, (Failure, bool)> {
+    let descriptor = &job.descriptor;
+    let reservation = &mut job.reservation;
     let url: &Url = &descriptor.parsed_url;
     let byte_range = descriptor.key.byte_range;
     let resource = descriptor.resource_id();
@@ -401,10 +398,36 @@ async fn download_once(
 
     let max_segment_size = ctx.config.fetch.max_segment_size_bytes;
 
-    // A size that can never fit the whole budget is terminal — retrying it
-    // through the lifecycle budget would just burn reschedules.
-    let budget_capacity = ctx.budget.download.capacity();
-    let can_never_fit = |size: u64| -> bool { budget_capacity > 0 && size > budget_capacity };
+    // Check actual bytes before capping the charge. Once the segment
+    // owns the full budget it may keep growing up to the hard limit.
+    // Never wait for more permits while holding a partial reservation.
+    let mut reserve_body = |size: u64| {
+        if max_segment_size > 0 && size > max_segment_size {
+            return Err((
+                Failure::new(
+                    FailureClass::Oversize,
+                    format!(
+                        "segment body of {size} bytes exceeds the configured maximum of {max_segment_size}"
+                    ),
+                ),
+                false,
+            ));
+        }
+        let charge = ctx.budget.download.segment_charge(size);
+        let extra = charge.saturating_sub(reservation.held_bytes());
+        // A later large response must not win a race against earlier
+        // downloads that just relinquished their permits to retry.
+        if (job.has_predecessors && size > charge) || reservation.grow(extra).is_err() {
+            return Err((
+                Failure::new(
+                    FailureClass::OverBudget,
+                    "download byte budget exhausted while growing the segment",
+                ),
+                false,
+            ));
+        }
+        Ok(())
+    };
 
     // A server that ignored Range sends the whole resource, but only the
     // requested window is kept (see `RangeWindow`), so size checks apply to it.
@@ -420,29 +443,7 @@ async fn download_once(
     // First reconcile point: response headers. Content-Length was unknowable
     // at admission; grow (or shrink later) toward it now.
     if let Some(content_length) = expected_len {
-        if (max_segment_size > 0 && content_length > max_segment_size)
-            || can_never_fit(content_length)
-        {
-            return Err((
-                Failure::new(
-                    FailureClass::Oversize,
-                    format!(
-                        "Content-Length {content_length} exceeds the per-segment maximum or the download byte budget"
-                    ),
-                ),
-                false,
-            ));
-        }
-        let held = reservation.held_bytes();
-        if content_length > held && reservation.grow(content_length - held).is_err() {
-            return Err((
-                Failure::new(
-                    FailureClass::OverBudget,
-                    "download byte budget cannot fit Content-Length",
-                ),
-                false,
-            ));
-        }
+        reserve_body(content_length)?;
     }
 
     // Stream the body, enforcing the reservation at chunk granularity: a
@@ -496,32 +497,7 @@ async fn download_once(
             progress_since_last = 0;
             last_progress_emit = Instant::now();
         }
-        if (max_segment_size > 0 && new_len > max_segment_size) || can_never_fit(new_len) {
-            return Err((
-                Failure::new(
-                    FailureClass::Oversize,
-                    format!(
-                        "body exceeds the per-segment maximum or the download byte budget at {new_len} bytes"
-                    ),
-                ),
-                false,
-            ));
-        }
-        if new_len > reservation.held_bytes() {
-            let needed = new_len - reservation.held_bytes();
-            if reservation.grow(needed).is_err() {
-                // Abort rather than wait: blocking here while holding budget
-                // would deadlock against other growers. The lifecycle retry
-                // re-attempts when the budget is freer.
-                return Err((
-                    Failure::new(
-                        FailureClass::OverBudget,
-                        "download byte budget exhausted mid-body",
-                    ),
-                    false,
-                ));
-            }
-        }
+        reserve_body(new_len)?;
         buffer.extend_from_slice(&chunk);
         if window.as_ref().is_some_and(RangeWindow::is_complete) {
             // The rest of the ignored-Range resource is not needed.
@@ -959,6 +935,7 @@ mod tests {
 
     fn job(ctx: &FetchContext, uri: &str) -> ReadyJob {
         ReadyJob {
+            has_predecessors: false,
             descriptor: descriptor(uri, SegmentKind::Media, None),
             reservation: ctx.budget.download.try_reserve(1024).expect("budget"),
         }

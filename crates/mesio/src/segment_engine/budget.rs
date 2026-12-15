@@ -19,11 +19,6 @@ use tokio::sync::Notify;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BudgetExceeded;
 
-/// The request can never fit: it exceeds the semaphore's total capacity.
-/// Maps to a terminal (oversize) segment failure, never a retry.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Oversize;
-
 #[derive(Debug)]
 struct SemState {
     available: u64,
@@ -90,6 +85,16 @@ impl ByteSemaphore {
         self.inner.capacity
     }
 
+    /// A segment larger than a finite budget must hold every permit.
+    /// The fetcher checks the actual body against the separate hard limit.
+    pub fn segment_charge(&self, bytes: u64) -> u64 {
+        if self.unlimited() {
+            bytes
+        } else {
+            bytes.min(self.capacity())
+        }
+    }
+
     fn unlimited(&self) -> bool {
         self.inner.capacity == 0
     }
@@ -104,7 +109,7 @@ impl ByteSemaphore {
 
     /// Non-blocking reservation. Refuses (returns `None`) when the bytes do
     /// not currently fit *or* when waiters are queued — barging past the queue
-    /// would starve the FIFO waiters in `reserve`.
+    /// would starve the FIFO waiters in `reserve_segment`.
     pub fn try_reserve(&self, bytes: u64) -> Option<ByteReservation> {
         if self.unlimited() {
             return Some(ByteReservation::unlimited(self.inner.clone()));
@@ -121,23 +126,19 @@ impl ByteSemaphore {
         }
     }
 
-    /// FIFO async reservation. Returns `Err(Oversize)` when the request can
-    /// never fit (exceeds total capacity) so callers terminalize instead of
-    /// parking forever. Cancel-safe: dropping the future removes its queue
-    /// entry and wakes the next waiter.
-    pub async fn reserve(&self, bytes: u64) -> Result<ByteReservation, Oversize> {
+    /// FIFO processing reservation. Dropping the future removes its
+    /// queue entry and wakes the next waiter.
+    pub async fn reserve_segment(&self, bytes: u64) -> ByteReservation {
         if self.unlimited() {
-            return Ok(ByteReservation::unlimited(self.inner.clone()));
+            return ByteReservation::unlimited(self.inner.clone());
         }
-        if bytes > self.inner.capacity {
-            return Err(Oversize);
-        }
+        let bytes = self.segment_charge(bytes);
 
         let (id, notify) = {
             let state = &mut *self.inner.state.lock();
             if state.queue.is_empty() && state.available >= bytes {
                 state.available -= bytes;
-                return Ok(ByteReservation::held(self.inner.clone(), bytes));
+                return ByteReservation::held(self.inner.clone(), bytes);
             }
             let id = state.next_waiter_id;
             state.next_waiter_id += 1;
@@ -169,7 +170,7 @@ impl ByteSemaphore {
                 dequeue_guard.armed = false;
                 // More capacity may remain for the next waiter.
                 SemInner::wake_head(state);
-                return Ok(ByteReservation::held(self.inner.clone(), bytes));
+                return ByteReservation::held(self.inner.clone(), bytes);
             }
             // Spurious or stale wake-up: re-arm by re-checking on next notify.
             SemInner::wake_head(state);
@@ -341,105 +342,78 @@ mod tests {
         assert!(sem.try_reserve(101).is_none());
     }
 
-    #[tokio::test]
-    async fn reserve_returns_oversize_for_impossible_request() {
-        let sem = ByteSemaphore::new(100);
-        assert_eq!(sem.reserve(101).await.unwrap_err(), Oversize);
+    // Poll exactly once so the waiter is queued before the next operation.
+    async fn assert_pending(future: impl Future<Output = ByteReservation>) {
+        tokio::select! {
+            biased;
+            _ = future => panic!("reservation was granted prematurely"),
+            () = std::future::ready(()) => {}
+        }
     }
 
     #[tokio::test]
-    async fn reserve_waits_until_capacity_freed() {
+    async fn large_segment_waits_for_exclusive_processing() {
         let sem = ByteSemaphore::new(100);
-        let r = sem.try_reserve(100).expect("fits");
-
-        let sem2 = sem.clone();
-        let waiter = tokio::spawn(async move { sem2.reserve(50).await });
-
-        tokio::time::sleep(Duration::from_millis(20)).await;
-        assert!(!waiter.is_finished(), "must wait while budget is full");
-
-        drop(r);
+        let held = sem.try_reserve(1).expect("fits");
+        let mut waiter = Box::pin(sem.reserve_segment(101));
+        assert_pending(&mut waiter).await;
+        drop(held);
         let granted = tokio::time::timeout(Duration::from_secs(1), waiter)
             .await
-            .expect("granted after release")
-            .expect("join")
-            .expect("not oversize");
-        assert_eq!(granted.held_bytes(), 50);
+            .expect("granted after release");
+        assert_eq!(granted.held_bytes(), 100);
+        assert!(sem.try_reserve(1).is_none());
     }
 
     #[tokio::test]
     async fn waiters_are_granted_fifo() {
         let sem = ByteSemaphore::new(100);
-        let hold = sem.try_reserve(100).expect("fits");
+        let first = sem.try_reserve(80).unwrap();
+        let last = sem.try_reserve(20).unwrap();
+        let mut large = Box::pin(sem.reserve_segment(90));
+        let mut small = Box::pin(sem.reserve_segment(10));
+        assert_pending(&mut large).await;
+        assert_pending(&mut small).await;
 
-        // First waiter wants a large chunk, second a small one. FIFO means the
-        // small one must NOT jump the queue when only 80 bytes free up.
-        let sem_a = sem.clone();
-        let a = tokio::spawn(async move { sem_a.reserve(90).await });
-        tokio::time::sleep(Duration::from_millis(10)).await;
-        let sem_b = sem.clone();
-        let b = tokio::spawn(async move { sem_b.reserve(10).await });
-        tokio::time::sleep(Duration::from_millis(10)).await;
-
-        drop(hold);
-        let ra = tokio::time::timeout(Duration::from_secs(1), a)
-            .await
-            .expect("a granted first")
-            .unwrap()
-            .unwrap();
-        assert_eq!(ra.held_bytes(), 90);
-        let rb = tokio::time::timeout(Duration::from_secs(1), b)
-            .await
-            .expect("b granted next")
-            .unwrap()
-            .unwrap();
-        assert_eq!(rb.held_bytes(), 10);
+        // Only the second request fits, but it cannot bypass the first.
+        drop(first);
+        assert_pending(&mut large).await;
+        assert_pending(&mut small).await;
+        drop(last);
+        let (a, b) =
+            tokio::time::timeout(Duration::from_secs(1), async { tokio::join!(large, small) })
+                .await
+                .expect("both reservations fit");
+        assert_eq!((a.held_bytes(), b.held_bytes()), (90, 10));
     }
 
     #[tokio::test]
     async fn try_reserve_does_not_barge_past_waiters() {
         let sem = ByteSemaphore::new(100);
         let hold = sem.try_reserve(60).expect("fits");
-
-        let sem_w = sem.clone();
-        let waiter = tokio::spawn(async move { sem_w.reserve(80).await });
-        tokio::time::sleep(Duration::from_millis(10)).await;
-
-        // 40 bytes are free, but a waiter is queued: refuse.
+        let mut waiter = Box::pin(sem.reserve_segment(80));
+        assert_pending(&mut waiter).await;
         assert!(sem.try_reserve(40).is_none());
-
         drop(hold);
         let r = tokio::time::timeout(Duration::from_secs(1), waiter)
             .await
-            .expect("waiter granted")
-            .unwrap()
-            .unwrap();
+            .expect("waiter granted");
         assert_eq!(r.held_bytes(), 80);
     }
 
     #[tokio::test]
     async fn cancelled_waiter_releases_queue_position() {
         let sem = ByteSemaphore::new(100);
-        let hold = sem.try_reserve(100).expect("fits");
-
-        let sem_a = sem.clone();
-        let a = tokio::spawn(async move { sem_a.reserve(90).await });
-        tokio::time::sleep(Duration::from_millis(10)).await;
-        let sem_b = sem.clone();
-        let b = tokio::spawn(async move { sem_b.reserve(10).await });
-        tokio::time::sleep(Duration::from_millis(10)).await;
-
-        // Cancel the head waiter; the second must then be grantable.
-        a.abort();
-        let _ = a.await;
-
-        drop(hold);
-        let rb = tokio::time::timeout(Duration::from_secs(1), b)
+        let _hold = sem.try_reserve(60).unwrap();
+        let mut large = Box::pin(sem.reserve_segment(120));
+        let mut small = Box::pin(sem.reserve_segment(10));
+        assert_pending(&mut large).await;
+        assert_pending(&mut small).await;
+        drop(large);
+        let granted = tokio::time::timeout(Duration::from_secs(1), small)
             .await
-            .expect("b granted after head cancelled")
-            .unwrap()
-            .unwrap();
-        assert_eq!(rb.held_bytes(), 10);
+            .expect("cancelling the head wakes the next waiter");
+        assert_eq!(granted.held_bytes(), 10);
     }
 
     #[test]

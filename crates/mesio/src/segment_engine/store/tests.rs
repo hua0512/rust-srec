@@ -137,6 +137,7 @@ fn media_at_or_beyond_the_limit_waits_while_inits_are_admitted() {
     let admitted = |s: &mut SegmentStateStore, limit| {
         let (jobs, inputs) = s.next_ready_jobs_within(
             10,
+            0,
             Instant::now(),
             &b,
             Some(MediaWindow {
@@ -178,6 +179,7 @@ fn far_future_vod_inits_wait_without_blocking_current_media_admission() {
 
     let (jobs, inputs) = s.next_ready_jobs_within(
         10,
+        0,
         Instant::now(),
         &b,
         Some(MediaWindow {
@@ -206,6 +208,7 @@ fn far_future_vod_inits_wait_without_blocking_current_media_admission() {
     // Once the cursor advances close enough, init25 is admitted.
     let (jobs, _) = s.next_ready_jobs_within(
         10,
+        0,
         Instant::now(),
         &b,
         Some(MediaWindow {
@@ -236,7 +239,7 @@ fn fmp4_media_completed_without_init_map_terminalizes_immediately() {
         segments: 4,
         bytes: 3 * 1024 * 1024,
     };
-    let (mut jobs, _) = s.next_ready_jobs_within(4, now, &b, Some(window));
+    let (mut jobs, _) = s.next_ready_jobs_within(4, 0, now, &b, Some(window));
     assert_eq!(jobs.len(), 1, "3 MiB byte window fits one 2 MiB estimate");
     let first = jobs.pop().unwrap();
     let effects = s.apply_outcome(
@@ -261,7 +264,7 @@ fn fmp4_media_completed_without_init_map_terminalizes_immediately() {
     ));
 
     // Its window bytes were released on terminalization so segment 1 can admit.
-    let (jobs, _) = s.next_ready_jobs_within(4, now, &b, Some(window));
+    let (jobs, _) = s.next_ready_jobs_within(4, 0, now, &b, Some(window));
     assert_eq!(jobs.len(), 1);
     assert_eq!(jobs[0].descriptor.msn, 1);
 }
@@ -743,7 +746,7 @@ fn media_beyond_the_byte_window_waits_but_the_cursor_segment_is_always_admitted(
             segments: 0,
             bytes: 5 * MIB,
         };
-        let (jobs, _) = s.next_ready_jobs_within(10, Instant::now(), &b, Some(window));
+        let (jobs, _) = s.next_ready_jobs_within(10, 0, Instant::now(), &b, Some(window));
         jobs.into_iter()
             .map(|job| job.descriptor.msn)
             .collect::<Vec<_>>()
@@ -782,7 +785,7 @@ fn activating_a_byte_window_accounts_for_media_admitted_before_the_bound() {
         segments: 0,
         bytes: 0,
     };
-    let (mut jobs, inputs) = s.next_ready_jobs_within(2, now, &b, Some(unbounded));
+    let (mut jobs, inputs) = s.next_ready_jobs_within(2, 0, now, &b, Some(unbounded));
     assert!(inputs.is_empty());
     let second = jobs.pop().expect("second unbounded admission");
     let first = jobs.pop().expect("first unbounded admission");
@@ -803,7 +806,7 @@ fn activating_a_byte_window_accounts_for_media_admitted_before_the_bound() {
         ..unbounded
     };
     assert!(
-        s.next_ready_jobs_within(4, now, &b, Some(bounded))
+        s.next_ready_jobs_within(4, 0, now, &b, Some(bounded))
             .0
             .is_empty()
     );
@@ -821,7 +824,7 @@ fn activating_a_byte_window_accounts_for_media_admitted_before_the_bound() {
         cursor: 2,
         ..bounded
     };
-    let (jobs, inputs) = s.next_ready_jobs_within(4, now, &b, Some(advanced));
+    let (jobs, inputs) = s.next_ready_jobs_within(4, 0, now, &b, Some(advanced));
     assert!(inputs.is_empty());
     assert_eq!(
         jobs.iter()
@@ -847,7 +850,7 @@ fn a_failed_attempt_gives_back_its_bytes_in_the_window() {
         segments: 0,
         bytes: 3 * MIB,
     };
-    let (jobs, _) = s.next_ready_jobs_within(10, Instant::now(), &b, Some(window));
+    let (jobs, _) = s.next_ready_jobs_within(10, 0, Instant::now(), &b, Some(window));
     assert_eq!(jobs.len(), 1, "one 2 MiB estimate fits in 3 MiB");
     let job = jobs.into_iter().next().unwrap();
     s.apply_outcome(
@@ -865,7 +868,7 @@ fn a_failed_attempt_gives_back_its_bytes_in_the_window() {
         cursor: 1,
         ..window
     };
-    let (jobs, _) = s.next_ready_jobs_within(10, Instant::now(), &b, Some(window));
+    let (jobs, _) = s.next_ready_jobs_within(10, 0, Instant::now(), &b, Some(window));
     assert_eq!(
         jobs.iter()
             .map(|job| job.descriptor.msn)
@@ -940,7 +943,7 @@ fn estimate_over_capacity_clamps_instead_of_terminalizing() {
 }
 
 #[test]
-fn known_byterange_over_capacity_terminalizes_as_oversize() {
+fn known_byterange_above_budget_reserves_exclusively() {
     let mut s = store();
     let b = ByteBudget::new(1024, 0);
     let mut d = descriptor("https://e.com/all.ts", 1, SegmentKind::Media);
@@ -950,17 +953,17 @@ fn known_byterange_over_capacity_terminalizes_as_oversize() {
     });
     s.ingest(vec![d], Instant::now());
     let (jobs, inputs) = s.next_ready_jobs(1, Instant::now(), &b);
-    assert!(jobs.is_empty());
-    assert!(matches!(
-        inputs.as_slice(),
-        [AssemblerInput::TerminalFailed { msn: 1, .. }]
-    ));
-    assert!(!s.has_unfinished_work());
+    assert!(inputs.is_empty());
+    assert_eq!(jobs.len(), 1);
+    assert!(b.download.try_reserve(1).is_none());
+    drop(jobs);
+    assert_eq!(b.download.available(), 1024);
 }
 
 #[test]
 fn admission_terminalizations_are_capped_per_pass() {
     let mut s = store();
+    s.config.max_segment_size = 4095;
     let b = ByteBudget::new(1024, 0);
     // 8 segments, every one provably oversize.
     let descriptors: Vec<_> = (0..8u64)

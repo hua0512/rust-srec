@@ -53,12 +53,9 @@ pub enum FailureClass {
     Decode,
     UnsupportedCrypto,
     InvalidFormat,
-    /// Download aborted because the byte budget could not grow to fit the
-    /// body. Retryable: the lifecycle retry re-attempts when the budget is
-    /// freer, guaranteeing forward progress without a mutual-wait deadlock.
+    /// Contested growth. Requeue immediately for exclusive admission.
     OverBudget,
-    /// The segment can never fit (exceeds the budget capacity or the
-    /// configured per-segment maximum). Terminal.
+    /// The segment exceeds the configured per-segment maximum. Terminal.
     Oversize,
 }
 
@@ -186,6 +183,9 @@ pub struct OutcomeEffects {
 pub struct ReadyJob {
     pub descriptor: Arc<SegmentDescriptor>,
     pub reservation: ByteReservation,
+    /// Earlier requests can still be waiting for the reactor to collect a
+    /// failed growth attempt, even after releasing their permits.
+    pub has_predecessors: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -255,6 +255,9 @@ struct SegmentRecord {
     descriptor: Arc<SegmentDescriptor>,
     state: SegmentState,
     reschedules: u32,
+    /// Growth collided with another download. Retry with all permits so
+    /// concurrent underestimates cannot repeatedly force each other to abort.
+    exclusive_download: bool,
     /// When the current run of ordinary attempts started. The retry deadline
     /// is measured from here, so the backoff between those attempts counts
     /// against it. Cleared by an outcome that does not spend the retry
@@ -473,6 +476,7 @@ impl SegmentStateStore {
                         descriptor: Arc::new(descriptor),
                         state: SegmentState::Discovered,
                         reschedules: 0,
+                        exclusive_download: false,
                         first_attempt_at: None,
                         throttled_since: None,
                         awaiting_refresh: false,
@@ -556,7 +560,7 @@ impl SegmentStateStore {
         now: Instant,
         budget: &ByteBudget,
     ) -> (Vec<ReadyJob>, Vec<AssemblerInput>) {
-        self.next_ready_jobs_within(slots, now, budget, None)
+        self.next_ready_jobs_within(slots, 0, now, budget, None)
     }
 
     /// Batched admission: returns up to `slots` jobs in priority order, each
@@ -570,6 +574,7 @@ impl SegmentStateStore {
     pub fn next_ready_jobs_within(
         &mut self,
         slots: usize,
+        inflight: usize,
         now: Instant,
         budget: &ByteBudget,
         window: Option<MediaWindow>,
@@ -676,11 +681,10 @@ impl SegmentStateStore {
             // checks in fetch decide from real sizes.
             let known_size = record.descriptor.key.byte_range.map(|range| range.length);
             let capacity = budget.download.capacity();
-            let over_capacity = known_size.is_some_and(|size| capacity > 0 && size > capacity);
             let over_segment_max = known_size.is_some_and(|size| {
                 self.config.max_segment_size > 0 && size > self.config.max_segment_size
             });
-            if over_capacity || over_segment_max {
+            if over_segment_max {
                 // Terminalizations are admission work too: cap them per pass
                 // so one call cannot convert an entire ready index into
                 // `pending` items and blow the reactor's item bound. The
@@ -690,12 +694,7 @@ impl SegmentStateStore {
                 }
                 self.remove_ready_entry(&entry);
                 let reason: Arc<str> = Arc::from(format!(
-                    "segment estimate {estimate} exceeds {}",
-                    if over_capacity {
-                        "download byte budget capacity"
-                    } else {
-                        "configured per-segment maximum"
-                    }
+                    "segment length {estimate} exceeds configured per-segment maximum"
                 ));
                 let record = self.records.get_mut(&key).expect("validated above");
                 record.ready_entry = None;
@@ -710,15 +709,12 @@ impl SegmentStateStore {
                 continue;
             }
 
-            // Reserving here — before the spawn — closes the race where many
-            // tasks pass an advisory budget read before any has charged. An
-            // estimate above capacity clamps rather than terminalizing (the
-            // real size is unknown); the reservation then grows at chunk
-            // granularity if the body is genuinely larger.
-            let reserve_size = if capacity > 0 {
-                estimate.min(capacity)
+            // A large range can run alone. On a contested growth retry
+            // reserve the whole budget before issuing another request.
+            let reserve_size = if record.exclusive_download {
+                capacity
             } else {
-                estimate
+                budget.download.segment_charge(estimate)
             };
             // The segment at the cursor is exempt: it is the one that frees
             // the buffer, so holding it back could only deadlock the stream.
@@ -731,6 +727,13 @@ impl SegmentStateStore {
                 && record.descriptor.msn > window.cursor
                 && held_bytes.saturating_add(reserve_size) > window.bytes
             {
+                break;
+            }
+            // Collect earlier outcomes before starting an exclusive request.
+            // A retry for an earlier MSN must get its place in the ready index
+            // before a later segment can fill the live reorder buffer.
+            let has_predecessors = inflight > 0 || !jobs.is_empty();
+            if has_predecessors && capacity > 0 && reserve_size == capacity {
                 break;
             }
             let Some(reservation) = budget.download.try_reserve(reserve_size) else {
@@ -761,6 +764,7 @@ impl SegmentStateStore {
                 "segment admitted"
             );
             jobs.push(ReadyJob {
+                has_predecessors,
                 descriptor: Arc::clone(&record.descriptor),
                 reservation,
             });
@@ -926,15 +930,12 @@ impl SegmentStateStore {
                         keeps_hold = true;
                         Some(REFRESH_WAIT)
                     }
-                    // Budget contention says nothing about the segment: it
-                    // only means other downloads hold the budget right now,
-                    // so it does not spend the retry budget. It still ends:
-                    // a size that can never fit is terminal at the fetch,
-                    // contention clears as siblings finish, and a live
-                    // backlog is bounded.
+                    // Contention is local. Retry exclusively without spending
+                    // the segment's network retry budget.
                     FailureClass::OverBudget => {
+                        record.exclusive_download = true;
                         record.first_attempt_at = None;
-                        Some(backoff(record.reschedules))
+                        Some(Duration::ZERO)
                     }
                     _ => {
                         let retryable = match class {

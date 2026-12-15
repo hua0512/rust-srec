@@ -602,12 +602,12 @@ pub(crate) async fn run_muxer(
             follower_rx = None;
         }
 
-        let leader_open = state.leader.status == Status::Active;
-        let follower_open = follower_rx.is_some()
-            && state
-                .follower
-                .as_ref()
-                .is_some_and(|f| f.queued_bytes < state.config.max_buffered_bytes);
+        // When video fills the queue, pause video and let audio catch up.
+        // An empty leader queue must still read the next slice even when
+        // audio ran ahead and reached its own bound.
+        let leader_open = state.leader.status == Status::Active
+            && (state.leader.queue.is_empty() || state.under_buffer_limit());
+        let follower_open = follower_rx.is_some() && state.follower_has_room();
         let deadline = state.wait_deadline;
         let stall_deadline =
             media_timeout.map(|timeout| state.media_deadline(timeout, Instant::now()));
@@ -1146,6 +1146,12 @@ impl MuxState {
         buffered < self.config.max_buffered_bytes
     }
 
+    fn follower_has_room(&self) -> bool {
+        self.follower
+            .as_ref()
+            .is_some_and(|track| track.queued_bytes < self.config.max_buffered_bytes)
+    }
+
     fn follower_active(&self) -> bool {
         self.follower
             .as_ref()
@@ -1177,7 +1183,15 @@ impl MuxState {
         let timescale = head.init.timescale;
         let deadline = self.follower_deadline(head.arrived, head.follower_paused_at, now);
         let in_time = now < deadline;
-        let may_wait = in_time && self.under_buffer_limit();
+        // A single large video segment can exhaust the combined budget
+        // before the audio init arrives. Keep accepting matching audio up
+        // to its own bound, unless a rate-limit hold would prolong the stall.
+        let throttled = self
+            .follower_clock
+            .active_until()
+            .is_some_and(|until| until > now.into_std());
+        let may_wait =
+            in_time && (self.under_buffer_limit() || (!throttled && self.follower_has_room()));
         let period_change = self
             .output
             .as_ref()
