@@ -283,7 +283,7 @@ Responsibilities:
   state (see Re-discovery must refresh fetch metadata). Never retry a stale URL.
 - Track retry eligibility and terminal failures, owning the lifecycle retry budget.
 - Produce ready jobs in priority order via
-  `next_ready_jobs_within(slots, now, &budget, window)`, reserving the estimated download bytes
+  `next_ready_jobs_within(slots, inflight.len(), now, &budget, window)`, reserving the estimated download bytes
   against the budget as part of admission (see Byte budget ownership). The returned
   job owns the RAII reservation, so admission and byte-charging are one step.
 - Report `has_unfinished_work()` — true while any segment is `Discovered`, `Queued`,
@@ -739,7 +739,7 @@ pub enum FailureClass {
     InvalidFormat,
     /// The byte budget could not grow to fit the body. Retryable.
     OverBudget,
-    /// The segment can never fit the budget or per-segment maximum. Terminal.
+    /// The segment exceeds the configured per-segment maximum. Terminal.
     Oversize,
 }
 ```
@@ -1054,7 +1054,7 @@ loop {
     {
         let slots = max_concurrency - inflight.len();
         let (jobs, inputs) =
-            store.next_ready_jobs_within(slots, Instant::now(), &budget, media_window);
+            store.next_ready_jobs_within(slots, inflight.len(), Instant::now(), &budget, media_window);
         for input in inputs { pending.push(input); }   // admission-time oversize
         for job in jobs { inflight.spawn(fetch_and_process(job, fetch_ctx.clone())); }
     }
@@ -1102,7 +1102,7 @@ Why this shape:
   as the final item, forwards it, and only then breaks `Terminal::AuthoritativeEnd`.
   Cancellation, by contrast, breaks immediately.
 
-`store.next_ready_jobs_within(slots, now, &budget, window)` returns up to `slots`
+`store.next_ready_jobs_within(slots, inflight.len(), now, &budget, window)` returns up to `slots`
 schedulable segments in priority order, reserves each one's estimated download
 bytes against `budget`, and marks it in-flight — all in one call, so dedup,
 scheduling, and byte admission share one decision point with no lock, no
@@ -1197,7 +1197,7 @@ Classification, expressed over `FailureClass`:
 - Conditionally retryable: `Http(401 | 403)` — see auth-failure rule below.
 - Retried without spending the budget: `RateLimited`, until `max_throttled` has
   passed (see Bounded rate-limit holds).
-- Retryable: `OverBudget` (the budget is freer on the next attempt).
+- `OverBudget` requeues immediately for exclusive admission without spending a network retry.
 - Terminal: `UnsupportedCrypto`, `InvalidFormat`, `Oversize`, and malformed URLs
   (which never produce a job).
 
@@ -1230,6 +1230,9 @@ Backpressure is based on bytes in the pipeline, not only segment count.
 
 Budgets:
 
+- `max_segment_size_bytes` limits each segment body (128 MiB by default,
+  zero disables the limit). For a byte range this applies to the requested
+  bytes, including when the origin returns the entire file.
 - `max_inflight_download_bytes` — raw response bodies, from download start until
   consumed (wrapped on the clear path, or fed to decrypt on the encrypted path).
 - `max_processing_bytes` — decrypted/transformed **output** resident in the
@@ -1299,11 +1302,11 @@ reactor's admission step (`next_ready_jobs_within`) cannot reserve for new downl
 decrypt backlog throttles the front of the pipeline instead of piling up uncounted
 bytes.
 
-Processing has the same oversize-terminal rule as download: an encrypted input
-larger than `max_processing_bytes` can never acquire the gate, so it terminalizes
-as oversize instead of parking forever. The gate's wait is FIFO (queued acquire),
-so one large reservation cannot be starved indefinitely by a stream of smaller
-ones.
+A segment larger than the shared budget takes all permits for that stage.
+It can use up to the configured per-segment maximum. DASH applies this rule
+independently to each track. The processing gate admits waiters in FIFO order.
+An encrypted segment can hold both the input and the decrypted output in memory
+at once, so these budgets do not bound total resident memory.
 
 ### Byte budget ownership
 
@@ -1339,27 +1342,22 @@ impl ByteReservation {
 }
 ```
 
-- **Download bytes are reserved at admission, not inside the task.** `next_ready_jobs_within`
-  calls `download.try_reserve(estimate)` (the resolved `ByteRangeKey.length` when
-  present, else the running size estimate — see Backpressure and Memory) and
-  returns the job owning the `ByteReservation`;
-  if the reservation fails, it stops and nothing more spawns. Reserving *before*
-  the spawn — rather than reading an atomic in the gate and charging later inside the
-  task — closes the race where many tasks pass an advisory read before any of them
-  has charged. The task receives the reservation, streams the body, and reconciles it
-  to the actual size; it releases when decrypt consumes the body (or on wrap, clear
-  path).
+- **Download bytes are reserved at admission.** `next_ready_jobs_within`
+  charges the known byte range length or the running size estimate up to the
+  full download budget. Exclusive retries reserve the entire budget. Admission
+  stops when the charge cannot be reserved. Each task receives the reservation
+  before it starts and holds it until decrypt consumes the input or the clear
+  payload is wrapped.
 - **A body larger than its reservation is enforced at chunk granularity.** Chunked or
   under-reported responses can exceed the estimate. Before appending a chunk that
   would push the running size past the current reservation, the task calls
-  `reservation.grow(delta)`. If capacity is available it proceeds. If not, it does
-  **not** block indefinitely (many tasks all waiting to grow would deadlock): it
-  aborts the download and returns a retryable `FailureClass`, so the lifecycle retry
-  re-attempts later when the budget is freer — guaranteeing forward progress. A
-  segment whose size would exceed a configured per-segment maximum (or
-  `max_inflight_download_bytes` entirely, which it can never fit) aborts as an
-  oversize terminal. Either way a misbehaving server cannot blow the budget one chunk
-  at a time.
+  `reservation.grow(delta)` up to the full budget. The hard limit is checked
+  against the real length before charging, including for chunked responses.
+  On contention, the task releases its reservation and requeues for exclusive
+  admission. A later request that discovers it needs more than the full budget
+  also requeues, even if earlier requests just released their permits.
+  The reactor collects outstanding outcomes first so earlier retries regain
+  their position before a large response can fill the live reorder buffer.
 - **Oversize-at-admission requires a *known* size.** Only a `ByteRangeKey.length`
   proves a segment can never fit; a fallback estimate is a guess, so an estimate
   above capacity clamps the reservation to capacity instead of terminalizing —
@@ -1367,9 +1365,9 @@ impl ByteReservation {
   Admission-time terminalizations are also capped per top-up pass (the rest of
   the ready index waits for later passes), so they cannot flood `pending` past
   its item bound in one call.
-- **Processing permits follow the same reserve-then-reconcile shape.** Reserve an
-  upper bound (encrypted input length) before decrypt, reconcile to the actual output
-  size after, release on wrap.
+- **Processing permits follow the same reserve-then-reconcile shape.** Reserve a
+  charge for the encrypted input length up to the full budget before decrypt,
+  shrink it if the actual output is smaller, and release on wrap.
 - `pending` bytes remain reactor-local because only the reactor owns the `pending`
   buffer.
 
@@ -1557,7 +1555,7 @@ The engine guarantees the following; the integration harness and unit tests chec
 - A watcher failure — `TerminalCause::Failed`, or a watch sender dropped before any terminal value — terminates with an error, never a clean `StreamEnded`.
 - A closed watch never hot-loops the reactor after `ending` begins.
 - `pending` cannot grow unbounded under a slow downstream: it is bounded by `max_pending_payload_bytes` and `max_pending_items`, and adjacent `Skipped` ranges coalesce.
-- Download bytes are reserved at admission (before spawning), so the concurrent in-flight download bytes never exceed `max_inflight_download_bytes` regardless of how many tasks pass the gate together.
+- Download bytes are reserved at admission (before spawning), so a segment above `max_inflight_download_bytes` must hold all permits for its track.
 - A response body that exceeds its reservation is enforced at chunk granularity: the task acquires more capacity before each over-budget chunk and aborts the segment if the budget cannot be extended; it never overruns silently.
 - Store pruning never causes a re-download: an entry whose `SegmentKey` is still inside the current playlist window is never evicted — including init records under the `max_retained_init_records` cap.
 - A BYTERANGE stream whose explicit-offset anchor stays in-window while a new offset-less tail segment appears resolves the new segment's offset from its true predecessor end, not a stale anchor, on every refresh.

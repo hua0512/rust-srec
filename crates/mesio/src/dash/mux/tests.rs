@@ -1157,8 +1157,11 @@ async fn single_track_is_normalized_through_the_merger() {
 }
 
 #[tokio::test]
-async fn video_ending_first_waits_for_the_audio_tail() {
-    let h = start(MediaTrack::Video, true, lag(WAIT));
+async fn large_video_waits_for_matching_audio_and_retains_the_tail() {
+    // All video is ready first. The first segment alone fills the buffer.
+    let mut config = lag(WAIT);
+    config.max_buffered_bytes = VIDEO_1.len();
+    let mut h = start(MediaTrack::Video, true, config);
     let (v, a) = (MediaTrack::Video, MediaTrack::Audio);
     h.video(init(v, None, 0, VIDEO_INIT)).await;
     h.video(media(v, None, 0, 1, Bytes::from_static(VIDEO_1)))
@@ -1171,7 +1174,7 @@ async fn video_ending_first_waits_for_the_audio_tail() {
         .await;
     h.audio(media(a, None, 0, 2, Bytes::from_static(AUDIO_2)))
         .await;
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert_eq!(next_kind(&mut h.out).await, "init");
     h.audio(media(a, None, 0, 3, Bytes::from_static(AUDIO_3)))
         .await;
     h.audio(Ok(AssembledItem::StreamEnded)).await;
@@ -1179,17 +1182,20 @@ async fn video_ending_first_waits_for_the_audio_tail() {
     let (items, outcome, _) = h.finish().await;
     assert_eq!(outcome, MuxOutcome::Ended);
     let segments = media_data(&items);
-    let tail = segments.last().unwrap();
-    assert!(
-        fragments(tail).iter().all(|(_, track)| *track == 2),
-        "audio tail item"
-    );
-    let audio = segments
+    let tracks: Vec<Vec<_>> = segments
         .iter()
-        .flat_map(|data| fragments(data))
-        .filter(|(_, track)| *track == 2)
-        .count();
-    assert_eq!(audio, 3);
+        .map(|data| {
+            let mut ids: Vec<_> = fragments(data)
+                .into_iter()
+                .map(|(_, track)| track)
+                .collect();
+            ids.sort_unstable();
+            ids
+        })
+        .collect();
+    // The second audio fragment starts just before the first video
+    // slice ends, so both audio fragments belong to that slice.
+    assert_eq!(tracks, [vec![1, 2, 2], vec![1], vec![2]]);
 }
 
 /// One init and one media segment carrying both fixture tracks, as a

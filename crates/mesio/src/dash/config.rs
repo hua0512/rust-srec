@@ -253,9 +253,9 @@ pub struct DashMuxConfig {
     /// audio has arrived; audio arriving later for it is dropped. Also bounds
     /// the wait for the audio tail once the video has ended.
     pub max_audio_lag: Duration,
-    /// Bytes buffered in the muxer across both tracks. Past this, a video
-    /// segment waiting for audio is written without waiting further, and
-    /// audio that runs ahead of video stops being read.
+    /// Combined queue threshold for pausing video reads. Audio can still
+    /// catch up until its own queue reaches this threshold. Each track
+    /// accepts whole segments, so one segment can cross the threshold.
     pub max_buffered_bytes: usize,
 }
 

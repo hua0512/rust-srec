@@ -88,18 +88,7 @@ async fn decrypt_segment(
     // task parked here still holds its download reservation, so a decrypt
     // backlog throttles admission instead of piling up uncounted bytes.
     let encrypted_len = encrypted.len() as u64;
-    let mut processing = match ctx.budget.processing.reserve(encrypted_len).await {
-        Ok(reservation) => reservation,
-        Err(_) => {
-            return Err(Failure::new(
-                FailureClass::Oversize,
-                format!(
-                    "encrypted input of {encrypted_len} bytes can never fit max_processing_bytes"
-                ),
-            ));
-        }
-    };
-
+    let mut processing = ctx.budget.processing.reserve_segment(encrypted_len).await;
     let started = std::time::Instant::now();
     let decrypted = decryptor
         .crypto

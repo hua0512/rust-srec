@@ -800,7 +800,10 @@ async fn static_presentation_merges_separate_tracks_and_ends() {
     add_timeline_files(&origin);
     let base = origin.clone().serve().await;
 
-    let session = start(&format!("{base}/manifest.mpd"), config(None))
+    // Both tracks have fragments larger than their share of the budget.
+    let mut settings = config(None);
+    settings.engine.max_inflight_download_bytes = 1024;
+    let session = start(&format!("{base}/manifest.mpd"), settings)
         .await
         .expect("session starts");
     let (items, error, events, terminal) = drain(session).await;
