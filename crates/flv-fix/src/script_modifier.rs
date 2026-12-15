@@ -156,7 +156,7 @@ pub fn inject_stats_into_script_data(
                     .as_ref()
                     .map_or(0, |video| video.keyframes.len()),
                 path = %file_path.display(),
-                "Truncated FLV keyframe index to preserve metadata layout"
+                "Reduced FLV keyframe index to fit the reserved metadata space"
             );
         }
 

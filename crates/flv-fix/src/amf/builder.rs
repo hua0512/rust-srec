@@ -56,6 +56,7 @@ pub enum FixedSizeMetadataError {
 pub struct FixedSizeMetadata {
     pub bytes: Vec<u8>,
     pub keyframes_written: usize,
+    /// The fixed payload could only hold a subset of the keyframe pairs.
     pub truncated: bool,
 }
 
@@ -226,8 +227,23 @@ impl OnMetaDataBuilder {
             filepositions,
         }) = &mut self.data.keyframes
         {
-            times.truncate(limit);
-            filepositions.truncate(limit);
+            let available = times.len().min(filepositions.len());
+            let keep = limit.min(available);
+            // A single slot keeps the first keyframe. With more room, round
+            // evenly spaced indices across the complete pairs, including both
+            // ends. Each source is at or after its destination, so compact in
+            // place without overwriting a later sample.
+            if keep >= 2 && keep < available {
+                let intervals = (keep - 1) as u128;
+                let span = (available - 1) as u128;
+                for dst in 1..keep {
+                    let src = ((dst as u128 * span + intervals / 2) / intervals) as usize;
+                    times[dst] = times[src];
+                    filepositions[dst] = filepositions[src];
+                }
+            }
+            times.truncate(keep);
+            filepositions.truncate(keep);
         }
         self
     }
@@ -967,13 +983,21 @@ mod tests {
             .unwrap();
         let target = placeholder.len();
         let model = decode_metadata(placeholder);
-        // Includes an empty index, a partial/full reservation, truncation, and
-        // unequal arrays. Expected positions are absolute and must not shift.
-        for (time_count, position_count, kept) in
-            [(0, 0, 0), (1, 3, 1), (3, 3, 3), (5, 5, 3), (5, 2, 2)]
-        {
+        // A full reservation must still cover the last complete pair, even
+        // when an input array has unmatched entries or offsets exceed 4 GiB.
+        for (time_count, position_count, indices) in [
+            (0, 0, &[][..]),
+            (1, 3, &[0]),
+            (3, 3, &[0, 1, 2]),
+            (5, 5, &[0, 2, 4]),
+            (5, 2, &[0, 1]),
+            (7, 6, &[0, 3, 5]),
+        ] {
+            let kept = indices.len();
             let times: Vec<_> = (0..time_count).map(|i| i as f64 * 1.9).collect();
-            let positions: Vec<_> = (0..position_count).map(|i| 1000 + i * 500).collect();
+            let positions: Vec<_> = (0..position_count)
+                .map(|i| u64::from(u32::MAX) - 1000 + i * 500)
+                .collect();
             let fixed = OnMetaDataBuilder::from_script_data(model.clone())
                 .with_final_keyframes(times.clone(), positions.clone())
                 .build_fixed_size(target)
@@ -992,8 +1016,14 @@ mod tests {
             else {
                 panic!("missing keyframe index");
             };
-            assert_eq!(actual_times, times[..kept]);
-            assert_eq!(filepositions, positions[..kept]);
+            assert_eq!(
+                actual_times,
+                indices.iter().map(|&i| times[i]).collect::<Vec<_>>()
+            );
+            assert_eq!(
+                filepositions,
+                indices.iter().map(|&i| positions[i]).collect::<Vec<_>>()
+            );
             assert_eq!(parsed.spacer_size, Some(6 - kept * 2));
             assert_eq!(parsed.duration, Some(12.5));
             assert_eq!(parsed.metadatacreator.as_deref(), Some("camera-\u{b5}"));
@@ -1037,6 +1067,49 @@ mod tests {
         assert!(
             matches!(builder.build_fixed_size(size - 1), Err(FixedSizeMetadataError::TooLarge { target, minimum }) if target == size - 1 && minimum == size)
         );
+    }
+
+    #[test]
+    fn index_without_spacer_keeps_endpoints_when_the_payload_allows() {
+        let model = AmfScriptData {
+            metadatadate: Some(time::OffsetDateTime::UNIX_EPOCH),
+            ..Default::default()
+        };
+        let builder = OnMetaDataBuilder::from_script_data(model);
+        let (empty, _) = builder
+            .clone()
+            .with_final_keyframes(vec![], vec![])
+            .build_bytes(0, false)
+            .unwrap();
+        for (times, positions) in [
+            (vec![], vec![]),
+            (vec![0.0], vec![100]),
+            (vec![0.0, 9.5], vec![100, 800]),
+            (vec![0.0, 2.0, 3.5, 9.5], vec![100, 350, 400, 800]),
+        ] {
+            // Each pair occupies two AMF0 numbers including their markers.
+            let target = empty.len() + 18 * times.len();
+            let fixed = builder
+                .clone()
+                .with_final_keyframes(
+                    vec![0.0, 1.0, 2.0, 3.5, 8.0, 9.5],
+                    vec![100, 200, 350, 400, 700, 800],
+                )
+                .build_fixed_size(target)
+                .unwrap();
+            assert_eq!(fixed.bytes.len(), target);
+            assert_eq!(fixed.keyframes_written, times.len());
+            assert!(fixed.truncated);
+            let Some(KeyframeData::Final {
+                times: actual,
+                filepositions,
+            }) = decode_metadata(fixed.bytes).keyframes
+            else {
+                panic!("missing keyframe index");
+            };
+            assert_eq!(actual, times);
+            assert_eq!(filepositions, positions);
+        }
     }
 
     #[test]
