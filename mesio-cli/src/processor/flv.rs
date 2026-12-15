@@ -162,7 +162,10 @@ pub async fn process_file(
     let start_time = std::time::Instant::now();
 
     let file = File::open(input_path).await?;
-    let file_reader = BufReader::new(file);
+    // Decoded tags share the decoder buffer, so subsequent reads can be much
+    // smaller than its initial capacity. Batch local file reads to reduce
+    // dispatches to Tokio's blocking pool.
+    let file_reader = BufReader::with_capacity(1024 * 1024, file);
     let file_size = file_reader.get_ref().metadata().await?.len();
 
     // Create span for file processing
@@ -176,7 +179,7 @@ pub async fn process_file(
         );
     });
 
-    let decoder_stream = FlvDecoderStream::with_capacity(file_reader, 4 * 1024 * 1024) // 4MB buffer for better I/O throughput
+    let decoder_stream = FlvDecoderStream::with_capacity(file_reader, 4 * 1024 * 1024)
         .map(|r| r.map_err(|e| PipelineError::Upstream(Box::new(e))));
 
     let stats = if let Some(pipe_stream) = pipe_stream {
