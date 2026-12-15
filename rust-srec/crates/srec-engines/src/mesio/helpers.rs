@@ -716,6 +716,51 @@ mod tests {
         );
         drop(tx);
         assert!(rx.recv().await.is_none());
+
+        // Also verify cancellation while item slots are free and only the byte budget is full.
+        let parent_token = CancellationToken::new();
+        let child_token = parent_token.child_token();
+        let cancel = parent_token.clone();
+        let (tx, mut rx) =
+            passthrough_channel::<Vec<u8>>(ChannelSpec::bytes(4, Vec::len).with_item_capacity(4));
+        tx.send(Ok(vec![1; 4]))
+            .await
+            .expect("initial item should consume byte budget");
+
+        tokio::spawn(async move {
+            tokio::task::yield_now().await;
+            cancel.cancel();
+        });
+
+        let result = tokio::time::timeout(
+            std::time::Duration::from_secs(1),
+            consume_stream(
+                futures::stream::iter([Ok::<Vec<u8>, std::io::Error>(vec![2; 4])]),
+                &tx,
+                StreamConsumeContext {
+                    managed_credentials: false,
+                    parent_token: &parent_token,
+                    child_token: &child_token,
+                    streamer_id: "streamer-1",
+                    protocol: "FLV",
+                },
+                |_| DownloadFailureKind::Network,
+                |_| {},
+            ),
+        )
+        .await
+        .expect("cancellation should unblock a byte-budgeted sink");
+
+        assert_eq!(result, StreamOutcome::Cancelled);
+        assert_eq!(
+            rx.recv()
+                .await
+                .expect("initial item should remain")
+                .unwrap(),
+            vec![1; 4]
+        );
+        drop(tx);
+        assert!(rx.recv().await.is_none());
     }
 
     #[tokio::test]

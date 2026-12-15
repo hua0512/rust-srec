@@ -37,7 +37,7 @@ use pipeline_common::SplitReason;
 use pipeline_common::{PipelineError, Processor, StreamerContext};
 use std::sync::Arc;
 use std::time::Instant;
-use tracing::{debug, info};
+use tracing::{debug, info, warn};
 
 use crate::operators::segment_reinject::SegmentInitCache;
 
@@ -47,10 +47,8 @@ pub type SplitCallback = Box<dyn Fn(SplitReason, u64, u32) + Send + Sync>;
 /// Bytes of the FLV PreviousTagSize field that follows every tag on disk.
 const PREVIOUS_TAG_SIZE_FIELD: u32 = 4;
 
-/// Multiplier applied to a configured limit before `LimitOperator::limits_hard_exceeded`
-/// forces a split on a non-keyframe. Gives a keyframe this much slack past the limit to
-/// appear before output is bounded for streams whose keyframes never classify.
-const HARD_SPLIT_MARGIN: u64 = 2;
+/// Warn once per segment when an automatic cut has waited this far past its target.
+const SPLIT_WARNING_MULTIPLIER: u64 = 2;
 
 /// Configuration options for the limit operator
 pub struct LimitConfig {
@@ -60,7 +58,7 @@ pub struct LimitConfig {
     /// Maximum duration in milliseconds before splitting (None = no limit)
     pub max_duration_ms: Option<u32>,
 
-    /// Whether to split at keyframes only (may exceed limits slightly)
+    /// Wait for a video keyframe even if the configured targets are exceeded.
     pub split_at_keyframes_only: bool,
 
     /// Optional callback when a split occurs, receives:
@@ -91,6 +89,9 @@ struct StreamState {
     split_count: u32,
     first_content_tag_seen: bool,
     media_tags: u64,
+    video_started: bool,
+    warned_about_delay: bool,
+    pending_limit: Option<SplitReason>,
 }
 
 impl StreamState {
@@ -103,12 +104,18 @@ impl StreamState {
             split_count: 0,
             first_content_tag_seen: false,
             media_tags: 0,
+            video_started: false,
+            warned_about_delay: false,
+            pending_limit: None,
         }
     }
 
     fn reset_counters(&mut self, boundary_timestamp_ms: u32) {
         self.accumulated_size = 0;
         self.media_tags = 0;
+        self.video_started = false;
+        self.warned_about_delay = false;
+        self.pending_limit = None;
         self.start_timestamp = boundary_timestamp_ms;
         self.max_timestamp = boundary_timestamp_ms;
         self.split_count += 1;
@@ -183,55 +190,25 @@ impl LimitOperator {
         self
     }
 
-    fn determine_split_reason(&self) -> SplitReason {
-        let duration_exceeded = self
+    fn reached_limit(&self) -> Option<SplitReason> {
+        if self.config.max_duration_ms.is_some_and(|target| {
+            self.state.first_content_tag_seen && self.state.current_duration() >= target
+        }) {
+            Some(SplitReason::DurationLimit)
+        } else if self
             .config
-            .max_duration_ms
-            .map(|max| self.state.current_duration() >= max)
-            .unwrap_or(false);
-
-        if duration_exceeded {
-            SplitReason::DurationLimit
+            .max_size_bytes
+            .is_some_and(|target| self.state.accumulated_size >= target)
+        {
+            Some(SplitReason::SizeLimit)
         } else {
-            SplitReason::SizeLimit
+            None
         }
     }
 
-    fn check_limits(&self) -> bool {
-        // Check size limit if configured
+    fn split_warning_due(&self) -> bool {
         if let Some(max_size) = self.config.max_size_bytes
-            && self.state.accumulated_size >= max_size
-        {
-            debug!(
-                "{} Size limit exceeded: {} bytes (max: {} bytes)",
-                self.context.name, self.state.accumulated_size, max_size
-            );
-            return true;
-        }
-
-        // Check duration limit if configured - only if we've seen at least one content tag
-        if let Some(max_duration) = self.config.max_duration_ms
-            && self.state.first_content_tag_seen
-        {
-            let current_duration = self.state.current_duration();
-            if current_duration >= max_duration {
-                debug!(
-                    "{} Duration limit exceeded: {} ms (max: {} ms)",
-                    self.context.name, current_duration, max_duration
-                );
-                return true;
-            }
-        }
-
-        false
-    }
-
-    /// True when the current segment has grown far enough past a configured limit that a
-    /// split must be forced even on a non-keyframe tag. Mirrors the intent of
-    /// GopSortOperator::MAX_GOP_TAGS: bound output when the preferred boundary never arrives.
-    fn limits_hard_exceeded(&self) -> bool {
-        if let Some(max_size) = self.config.max_size_bytes
-            && self.state.accumulated_size >= max_size.saturating_mul(HARD_SPLIT_MARGIN)
+            && self.state.accumulated_size >= max_size.saturating_mul(SPLIT_WARNING_MULTIPLIER)
         {
             return true;
         }
@@ -239,7 +216,7 @@ impl LimitOperator {
         if let Some(max_duration) = self.config.max_duration_ms
             && self.state.first_content_tag_seen
             && self.state.current_duration() as u64
-                >= (max_duration as u64).saturating_mul(HARD_SPLIT_MARGIN)
+                >= (max_duration as u64).saturating_mul(SPLIT_WARNING_MULTIPLIER)
         {
             return true;
         }
@@ -343,7 +320,6 @@ impl Processor<FlvData> for LimitOperator {
                         .cache
                         .store_audio_sequence_tag(tag.clone(), rebased);
                 } else {
-                    // This is actual content (not sequence header or metadata)
                     // Update timestamp tracking only for content tags
                     if tag.timestamp_ms > self.state.max_timestamp {
                         self.state.max_timestamp = tag.timestamp_ms;
@@ -361,43 +337,45 @@ impl Processor<FlvData> for LimitOperator {
                     }
                 }
 
-                // Check if any limit is exceeded
-                let should_split = self.check_limits();
+                // Keep the first cause when another target is reached while waiting.
+                if self.state.pending_limit.is_none() {
+                    self.state.pending_limit = self.reached_limit();
+                }
 
-                // Decide whether this tag is an acceptable split boundary.
-                // `split_at_keyframes_only` restricts video splits to keyframes so the new
-                // segment opens on a decodable frame; when disabled we split on any tag.
-                // The `limits_hard_exceeded` fallback forces a split on a non-keyframe once
-                // the segment has grown well past the limit, bounding output for video whose
-                // keyframes never classify via FlvTag::is_key_frame_nalu (filtered/encrypted
-                // payloads, unrecognized codec IDs). It also fires for streams whose GOP
-                // span exceeds the margin, so such a segment opens mid-GOP and its video
-                // is undecodable until the next keyframe.
+                // A new file has no reference frames from the previous GOP.
+                // Keep writing the current file while waiting for a keyframe.
                 let has_video = self
                     .state
                     .cache
                     .header
                     .as_ref()
                     .is_some_and(|h| h.has_video);
-                let can_split_on_tag = if has_video && self.config.split_at_keyframes_only {
-                    tag.is_key_frame_nalu() || self.limits_hard_exceeded()
-                } else {
-                    // Audio-only streams, or keyframe-only splitting disabled: any tag works.
-                    true
-                };
+                // Audio may precede the very first video keyframe. Cutting
+                // there would leave a video file with only an audio prelude.
+                let boundary = self.state.media_tags > 0
+                    && (!has_video || self.state.video_started)
+                    && self.state.cache.can_start_segment(&tag);
+                let can_split_on_tag = !self.config.split_at_keyframes_only || boundary;
 
-                // A manual cut requires cached initialization and an actual media
-                // boundary. Never use the automatic limit's non-keyframe fallback.
-                let manual_boundary = self.state.media_tags > 0
+                if self.state.pending_limit.is_some()
+                    && !can_split_on_tag
+                    && !self.state.warned_about_delay
+                    && self.split_warning_due()
+                {
+                    self.state.warned_about_delay = true;
+                    warn!(
+                        stream = %self.context.name,
+                        accumulated_size = self.state.accumulated_size,
+                        duration_ms = self.state.current_duration(),
+                        "FLV segment exceeded twice its target while waiting for a playable boundary"
+                    );
+                }
+
+                let manual_boundary = boundary
                     && self.state.cache.header.as_ref().is_some_and(|header| {
-                        !header.has_audio || self.state.cache.audio_sequence_tag.is_some()
-                    })
-                    && is_media
-                    && if has_video {
-                        self.state.cache.video_sequence_tag.is_some() && tag.is_key_frame_nalu()
-                    } else {
-                        tag.is_audio_tag() && self.state.cache.audio_sequence_tag.is_some()
-                    };
+                        (!header.has_audio || self.state.cache.audio_sequence_tag.is_some())
+                            && (!header.has_video || self.state.cache.video_sequence_tag.is_some())
+                    });
                 let requested_split = match context.manual_split.as_ref() {
                     Some(control) if manual_boundary && control.has_pending_split() => {
                         control.claim_split()
@@ -411,11 +389,8 @@ impl Processor<FlvData> for LimitOperator {
                     _ => None,
                 };
 
-                if requested_split.is_some() || (should_split && can_split_on_tag) {
-                    // Direct splitting - no retrospective logic
-                    let split_reason =
-                        requested_split.unwrap_or_else(|| self.determine_split_reason());
-
+                let automatic = self.state.pending_limit.take_if(|_| can_split_on_tag);
+                if let Some(split_reason) = requested_split.or(automatic) {
                     // Report the split with current stats
                     if let Some(callback) = &self.config.on_split {
                         let duration = self.state.current_duration();
@@ -424,16 +399,10 @@ impl Processor<FlvData> for LimitOperator {
 
                     // Perform the split
                     self.split_stream(split_reason, tag.timestamp_ms, output)?;
-
-                    self.state.media_tags += u64::from(is_media);
-
-                    // Emit current tag after the split
-                    output(FlvData::Tag(tag))?;
-                } else {
-                    self.state.media_tags += u64::from(is_media);
-                    // No split needed, just forward the tag
-                    output(FlvData::Tag(tag))?;
                 }
+                self.state.video_started |= is_media && tag.is_video_tag();
+                self.state.media_tags += u64::from(is_media);
+                output(FlvData::Tag(tag))?;
             }
             FlvData::EndOfSequence(_) | FlvData::Split(_) => {
                 if let FlvData::Split(reason) = &input
@@ -443,6 +412,7 @@ impl Processor<FlvData> for LimitOperator {
                     control.absorb_into_split(reason);
                 }
                 self.state.media_tags = 0;
+                self.state.video_started = false;
                 // Forward other data types
                 output(input)?;
             }
@@ -576,7 +546,7 @@ mod tests {
     }
 
     #[test]
-    fn manual_cut_never_uses_the_hard_limit_fallback_or_creates_an_empty_first_file() {
+    fn manual_cut_waits_for_video_even_when_the_size_target_is_exceeded() {
         let control = Arc::new(pipeline_common::ManualSplitControl::default());
         control.enable();
         let context = Arc::new(
@@ -594,7 +564,10 @@ mod tests {
         for item in [
             test_utils::create_test_header(),
             test_utils::create_video_sequence_header(0, 1),
-            test_utils::create_video_tag(0, false),
+            test_utils::create_audio_sequence_header(0, 1),
+            test_utils::create_audio_tag(0),
+            test_utils::create_video_tag(20, true),
+            test_utils::create_video_tag(60, false),
         ] {
             operator
                 .process(&context, item, &mut |item| {
@@ -603,10 +576,7 @@ mod tests {
                 })
                 .unwrap();
         }
-        assert!(
-            !out.iter()
-                .any(|item| matches!(item, FlvData::Split(SplitReason::Manual { .. })))
-        );
+        assert!(!out.iter().any(FlvData::is_split));
         assert_eq!(
             control.snapshot().status,
             pipeline_common::ManualSplitStatus::Pending
@@ -1370,113 +1340,66 @@ mod tests {
     }
 
     #[test]
-    fn size_limit_forces_split_when_keyframes_never_classify() {
-        let context = StreamerContext::arc_new(CancellationToken::new());
-        let split_sizes = Arc::new(Mutex::new(Vec::new()));
-
-        let config = LimitConfig {
-            max_size_bytes: Some(10 * 1024),
-            max_duration_ms: None,
-            split_at_keyframes_only: true,
-            on_split: Some(Box::new({
-                let split_sizes = Arc::clone(&split_sizes);
-                move |_, size, _| {
-                    split_sizes.lock().unwrap().push(size);
-                }
-            })),
-        };
-
-        let mut operator = LimitOperator::with_config(context.clone(), config);
-        let mut output_items = Vec::new();
-        let mut output_fn = |item: FlvData| -> Result<(), PipelineError> {
-            output_items.push(item);
-            Ok(())
-        };
-
-        operator
-            .process(&context, test_utils::create_test_header(), &mut output_fn)
-            .unwrap();
-
-        // ~30 KiB of tags, none of which classifies as a keyframe. The split must
-        // fire once accumulated_size passes HARD_SPLIT_MARGIN * max_size_bytes.
-        for i in 0..30u32 {
-            operator
-                .process(
-                    &context,
-                    create_unclassified_keyframe_tag(i * 33, 1024),
-                    &mut output_fn,
-                )
-                .unwrap();
+    fn automatic_cuts_stream_past_twice_the_target_until_a_configured_keyframe() {
+        for (size, duration, reason) in [
+            (Some(512), None, SplitReason::SizeLimit),
+            (None, Some(500), SplitReason::DurationLimit),
+        ] {
+            let context = StreamerContext::arc_new(CancellationToken::new());
+            let mut operator = LimitOperator::with_config(
+                context.clone(),
+                LimitConfig {
+                    max_size_bytes: size,
+                    max_duration_ms: duration,
+                    ..LimitConfig::default()
+                },
+            );
+            let mut input = vec![test_utils::create_test_header()];
+            input.extend(
+                (0..=1500)
+                    .step_by(100)
+                    .map(|t| create_unclassified_keyframe_tag(t, 128)),
+            );
+            input.extend([
+                test_utils::create_video_tag(1600, true), // missing AVC config
+                test_utils::create_video_sequence_header(0, 1),
+                test_utils::create_audio_sequence_header(0, 1),
+                // An AV1 keyframe cannot reopen with cached AVC configuration.
+                FlvData::Tag(FlvTag::new(
+                    1650,
+                    0,
+                    FlvTagType::Video,
+                    false,
+                    Bytes::from_static(test_utils::fixtures::AV1_KEYFRAME),
+                )),
+                test_utils::create_video_tag(1700, false),
+                test_utils::create_audio_tag(1720),
+            ]);
+            let mut out = Vec::new();
+            for item in input
+                .iter()
+                .cloned()
+                .chain([test_utils::create_video_tag(1800, true)])
+            {
+                operator
+                    .process(&context, item, &mut |item| {
+                        out.push(item);
+                        Ok(())
+                    })
+                    .unwrap();
+            }
+            assert_eq!(out[..input.len()], input);
+            assert_eq!(
+                &out[input.len()..],
+                &[
+                    FlvData::Split(reason),
+                    test_utils::create_test_header(),
+                    test_utils::create_video_sequence_header(0, 1),
+                    test_utils::create_audio_sequence_header(0, 1),
+                    test_utils::create_video_tag(1800, true),
+                ]
+            );
         }
-
-        operator.finish(&context, &mut output_fn).unwrap();
-
-        let sizes = split_sizes.lock().unwrap().clone();
-        assert_eq!(
-            sizes.len(),
-            1,
-            "hard margin should force exactly one split without classified keyframes"
-        );
-        assert!(
-            sizes[0] >= 2 * 10 * 1024,
-            "split should only fire past the hard margin, got {} bytes",
-            sizes[0]
-        );
-    }
-
-    #[test]
-    fn duration_limit_forces_split_when_keyframes_never_classify() {
-        let context = StreamerContext::arc_new(CancellationToken::new());
-        let split_durations = Arc::new(Mutex::new(Vec::new()));
-
-        let config = LimitConfig {
-            max_size_bytes: None,
-            max_duration_ms: Some(500),
-            split_at_keyframes_only: true,
-            on_split: Some(Box::new({
-                let split_durations = Arc::clone(&split_durations);
-                move |_, _, duration| {
-                    split_durations.lock().unwrap().push(duration);
-                }
-            })),
-        };
-
-        let mut operator = LimitOperator::with_config(context.clone(), config);
-        let mut output_items = Vec::new();
-        let mut output_fn = |item: FlvData| -> Result<(), PipelineError> {
-            output_items.push(item);
-            Ok(())
-        };
-
-        operator
-            .process(&context, test_utils::create_test_header(), &mut output_fn)
-            .unwrap();
-
-        // Timestamps run to 1500ms with no classified keyframe; the split must fire
-        // once current_duration passes HARD_SPLIT_MARGIN * max_duration_ms.
-        for ts in (0..=1500u32).step_by(100) {
-            operator
-                .process(
-                    &context,
-                    create_unclassified_keyframe_tag(ts, 64),
-                    &mut output_fn,
-                )
-                .unwrap();
-        }
-
-        operator.finish(&context, &mut output_fn).unwrap();
-
-        let durations = split_durations.lock().unwrap().clone();
-        assert_eq!(
-            durations.len(),
-            1,
-            "hard margin should force exactly one split without classified keyframes"
-        );
-        assert!(
-            durations[0] >= 2 * 500,
-            "split should only fire past the hard margin, got {}ms",
-            durations[0]
-        );
     }
 
     #[test]
