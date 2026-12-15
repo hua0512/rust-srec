@@ -503,6 +503,150 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "requires ffmpeg with libx264"]
+    fn every_long_gop_segment_decodes_independently() {
+        use std::{process::Command, time::Duration};
+
+        use pipeline_common::{
+            CancellationToken, PipelineConfig, PipelineProvider, StreamerContext,
+        };
+
+        use crate::{FlvPipeline, FlvPipelineConfig};
+
+        let temp = tempfile::tempdir().unwrap();
+        let original = temp.path().join("input.flv");
+        let encode = Command::new("ffmpeg")
+            .args([
+                "-v",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc2=size=128x96:rate=25",
+            ])
+            .args(["-f", "lavfi", "-i", "sine=sample_rate=44100", "-t", "6"])
+            .args([
+                "-c:v",
+                "libx264",
+                "-bf",
+                "0",
+                "-g",
+                "125",
+                "-sc_threshold",
+                "0",
+            ])
+            .args(["-c:a", "aac"])
+            .arg(&original)
+            .output()
+            .unwrap();
+        assert!(
+            encode.status.success(),
+            "{}",
+            String::from_utf8_lossy(&encode.stderr)
+        );
+        let decode = |path: &Path, media: &str, format: &str| {
+            let decoded = Command::new("ffmpeg")
+                .args(["-v", "error", "-xerror", "-i"])
+                .arg(path)
+                .args(["-map", media, "-vsync", "0", "-f", format, "-"])
+                .output()
+                .unwrap();
+            assert!(
+                decoded.status.success() && !decoded.stdout.is_empty(),
+                "{}: {}",
+                path.display(),
+                String::from_utf8_lossy(&decoded.stderr)
+            );
+            decoded.stdout
+        };
+        let expected = decode(&original, "0:v:0", "rawvideo");
+        let audio_bytes = decode(&original, "0:a:0", "s16le").len();
+        let mut reader = std::io::BufReader::new(std::fs::File::open(&original).unwrap());
+        let mut input = vec![FlvData::Header(
+            FlvParser::parse_header(&mut reader).unwrap(),
+        )];
+        FlvParser::parse_tags(
+            &mut reader,
+            |tag, _, _| input.push(FlvData::Tag(tag.clone())),
+            9,
+        )
+        .unwrap();
+
+        // A shorter AAC-LC configuration for the same mono 44.1 kHz
+        // stream triggers a configuration change in the middle of the GOP.
+        let mut changed = input.clone();
+        let at = changed
+            .iter()
+            .position(|item| {
+                matches!(item,
+            FlvData::Tag(t) if t.timestamp_ms >= 2000)
+            })
+            .unwrap();
+        changed.insert(
+            at,
+            FlvData::Tag(FlvTag::new(
+                2000,
+                0,
+                FlvTagType::Audio,
+                false,
+                Bytes::from_static(b"\xaf\0\x12\x08"),
+            )),
+        );
+
+        // Both limits are exceeded twice before the second IDR.
+        for (common, items) in [
+            (
+                PipelineConfig::builder()
+                    .max_duration(Duration::from_secs(1))
+                    .build(),
+                &input,
+            ),
+            (
+                PipelineConfig::builder().max_file_size(16384).build(),
+                &input,
+            ),
+            (PipelineConfig::default(), &changed),
+        ] {
+            let context = StreamerContext::arc_new(CancellationToken::new());
+            let pipeline = FlvPipeline::with_config(context, &common, FlvPipelineConfig::default())
+                .build_pipeline();
+            let mut out = Vec::new();
+            pipeline
+                .run(
+                    items.iter().cloned().map(Ok::<_, PipelineError>),
+                    &mut |item| out.push(item.unwrap()),
+                )
+                .unwrap();
+            let dir = tempfile::tempdir().unwrap();
+            let (mut writer, _) = recording_writer(dir.path());
+            run_writer(&mut writer, out);
+            let mut paths: Vec<_> = std::fs::read_dir(dir.path())
+                .unwrap()
+                .map(|f| f.unwrap().path())
+                .collect();
+            paths.sort();
+            assert_eq!(paths.len(), 2);
+            let frames: Vec<_> = paths
+                .iter()
+                .flat_map(|path| decode(path, "0:v:0", "rawvideo"))
+                .collect();
+            // An AAC decoder opened midstream has fresh overlap state. Check
+            // the sample count, since the initial PCM values can differ.
+            assert_eq!(
+                paths
+                    .iter()
+                    .map(|path| decode(path, "0:a:0", "s16le").len())
+                    .sum::<usize>(),
+                audio_bytes
+            );
+            assert!(
+                frames == expected,
+                "independent decoding changed or lost video frames"
+            );
+        }
+    }
+
+    #[test]
     fn writer_patches_reserved_metadata_before_run_returns() {
         let tempdir = tempfile::tempdir().unwrap();
         let (mut writer, opened_path) = recording_writer(tempdir.path());

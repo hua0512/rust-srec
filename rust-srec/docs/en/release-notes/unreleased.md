@@ -4,4 +4,6 @@
 
 ## Recording and recovery
 
+- Prevented FLV recordings from accumulating unbounded memory when disk writes stall or when a malformed stream sends long runs of video with no frames a player can seek to.
+- Fixed FLV recordings that opened with sound but no picture after a file split or a stream configuration change. Files can exceed the target size or duration while the recorder waits for a frame that can start a new file.
 - Fixed gaps in high-bitrate HLS and DASH recordings when individual segments were too large to download or decrypt. The default limit is now 128 MiB per segment. Large DASH video segments now wait for matching audio to arrive.

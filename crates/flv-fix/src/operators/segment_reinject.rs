@@ -5,7 +5,7 @@
 use bytes::Bytes;
 use flv::data::FlvData;
 use flv::header::FlvHeader;
-use flv::tag::FlvTag;
+use flv::tag::{CodecKind, FlvTag};
 use pipeline_common::PipelineError;
 use tracing::debug;
 
@@ -34,6 +34,38 @@ impl SegmentInitCache {
 
     pub(crate) fn clear(&mut self) {
         *self = Self::default();
+    }
+
+    /// Only start a video segment at a coded keyframe with the decoder
+    /// configuration it needs. Legacy codecs such as H.263 are self-contained.
+    /// Multitrack keyframes can be seekable even when TagClass::media is false.
+    pub(crate) fn can_start_segment(&self, tag: &FlvTag) -> bool {
+        let Some(header) = &self.header else {
+            return false;
+        };
+        let class = tag.classification();
+        if !header.has_video {
+            return tag.is_audio_tag()
+                && !tag.is_filtered()
+                && !class.sequence_header
+                && !class.end_of_sequence;
+        }
+        if !tag.is_key_frame_nalu() {
+            return false;
+        }
+        if !class.enhanced {
+            if !matches!(class.codec, Some(CodecKind::Avc | CodecKind::Hevc)) {
+                return true;
+            }
+            if !class.media {
+                return false;
+            }
+        }
+        class.codec.is_some()
+            && self
+                .video_sequence_tag
+                .as_ref()
+                .is_some_and(|config| config.classification().codec == class.codec)
     }
 
     fn detach_payload(mut tag: FlvTag) -> FlvTag {

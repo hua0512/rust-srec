@@ -11,8 +11,8 @@ use mesio::{
     ProtocolSelection,
 };
 use pipeline_common::{
-    ChannelSpec, PipelineProvider, ProgressConfig, ProtocolWriter, StreamerContext,
-    passthrough_channel, spawn_pipeline,
+    PipelineProvider, ProgressConfig, ProtocolWriter, StreamerContext, passthrough_channel,
+    spawn_pipeline,
 };
 use std::sync::Arc;
 use tokio_util::sync::CancellationToken;
@@ -125,7 +125,7 @@ impl FlvDownloader {
         info!(streamer_id = %streamer_id, processing, "Starting FLV download");
 
         let pipeline_config = config.build_pipeline_config();
-        let channel_spec = ChannelSpec::items(pipeline_config.channel_size);
+        let channel_spec = FlvPipeline::channel_spec(pipeline_config.channel_size);
         let (tx, writer_rx, processing_task) = if processing {
             let mut flv_pipeline_config = FlvPipelineConfig::default();
             if let Some(ref opts) = self.engine_config.flv_fix {
