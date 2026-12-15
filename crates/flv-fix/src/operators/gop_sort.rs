@@ -63,8 +63,7 @@ impl GopSortOperator {
     /// Hard cap on `gop_tags` regardless of codec. Normally a GOP is flushed at
     /// the next keyframe (`FlvTag::is_key_frame_nalu`); if the stream's video
     /// never matches that predicate (unknown codec, malformed tags), the buffer
-    /// would otherwise grow for the lifetime of the stream. Flushing a partial
-    /// GOP is safe: `push_tags` preserves per-stream arrival order.
+    /// would otherwise grow for the lifetime of the stream.
     const MAX_GOP_TAGS: usize = 8192;
 
     /// Hard cap on buffered wire bytes in `gop_tags` regardless of tag count.
@@ -75,7 +74,7 @@ impl GopSortOperator {
     /// (up to ~107 Mbps at a 10 s keyframe interval) without mid-GOP splits.
     const MAX_GOP_BYTES: usize = 128 * 1024 * 1024;
 
-    /// Maximum audio-ahead-of-video skew carried across a keyframe boundary.
+    /// Maximum audio-ahead-of-video skew carried across a flush.
     ///
     /// Dual-connection sources (such as Bigo native) can deliver small audio
     /// packets well ahead of a congested video stream; carrying a trailing
@@ -114,6 +113,10 @@ impl GopSortOperator {
     #[inline]
     fn tag_wire_size(tag: &FlvTag) -> usize {
         tag.size().saturating_add(4)
+    }
+
+    fn exceeds_byte_limit(&self, tag: &FlvTag) -> bool {
+        self.buffered_bytes.saturating_add(Self::tag_wire_size(tag)) > self.max_gop_bytes
     }
 
     #[inline]
@@ -280,28 +283,16 @@ impl GopSortOperator {
         self.push_tags(output)
     }
 
-    /// Moves a contiguous suffix of buffered media audio tags whose timestamps
-    /// are at or ahead of `keyframe_ts` within `MAX_AUDIO_LEAD_MS` into
-    /// `self.carried_audio`, preserving arrival order without reallocating
-    /// `gop_tags`.
-    ///
-    /// Only audio tags after the last audio barrier — any non-media audio tag
-    /// (such as `AudioSequenceHeader` or `SequenceEnd`) or any audio tag
-    /// outside `0..=MAX_AUDIO_LEAD_MS` — are carried. This guarantees per-stream
-    /// audio FIFO order is never inverted when skew exceeds `MAX_AUDIO_LEAD_MS`
-    /// and older-config audio never crosses a newer sequence header.
-    ///
-    /// Skips carrying when `keyframe_ts` does not advance past the last media
-    /// video tag in the segment, which indicates a source clock reset rather
-    /// than audio running ahead of video.
-    fn take_leading_audio(&mut self, keyframe_ts: u32) {
-        self.carried_audio.clear();
+    /// Keep the newest consecutive audio packets that fit. Stop at a
+    /// configuration or clock boundary so older audio cannot overtake it.
+    fn take_leading_audio(&mut self, boundary_ts: u32, mut remaining: usize) {
         if !self.has_buffered_audio {
             return;
         }
         if let Some(prev_video_ts) = self.last_video_ts
-            && keyframe_ts.wrapping_sub(prev_video_ts) as i32 <= 0
+            && boundary_ts.wrapping_sub(prev_video_ts) as i32 <= 0
         {
+            // A source clock reset must not carry audio from the old timeline.
             return;
         }
 
@@ -309,10 +300,22 @@ impl GopSortOperator {
             .gop_tags
             .iter()
             .rposition(|tag| {
-                tag.is_audio_tag()
-                    && (!tag.classification().media
-                        || !(0..=Self::MAX_AUDIO_LEAD_MS)
-                            .contains(&(tag.timestamp_ms.wrapping_sub(keyframe_ts) as i32)))
+                if !tag.is_audio_tag() {
+                    return false;
+                }
+                if !tag.classification().media
+                    || !(0..=Self::MAX_AUDIO_LEAD_MS)
+                        .contains(&(tag.timestamp_ms.wrapping_sub(boundary_ts) as i32))
+                {
+                    return true;
+                }
+                let Some(left) = remaining.checked_sub(Self::tag_wire_size(tag)) else {
+                    // Even the audio alone would fill the buffer. Release the
+                    // oldest packets needed to admit the incoming tag.
+                    return true;
+                };
+                remaining = left;
+                false
             })
             .map_or(0, |pos| pos + 1);
 
@@ -322,6 +325,35 @@ impl GopSortOperator {
                     .extract_if(carry_start.., |tag| tag.is_audio_tag()),
             );
         }
+    }
+
+    /// Keep future audio out of the duration limiter until video catches up.
+    /// On a non-video arrival only the last video timestamp is confirmed.
+    fn flush_before(
+        &mut self,
+        tag: &FlvTag,
+        output: &mut dyn FnMut(FlvData) -> Result<(), PipelineError>,
+    ) -> Result<(), PipelineError> {
+        if self.has_video {
+            if tag.is_video_tag() && tag.classification().media {
+                self.take_leading_audio(tag.timestamp_ms, self.max_gop_bytes);
+            } else if let Some(ts) = self.last_video_ts {
+                self.take_leading_audio(
+                    ts.wrapping_add(1),
+                    self.max_gop_bytes.saturating_sub(Self::tag_wire_size(tag)),
+                );
+            }
+        }
+        if let Err(err) = self.push_tags(output) {
+            self.carried_audio.clear();
+            self.buffered_bytes = 0;
+            return Err(err);
+        }
+        if !self.carried_audio.is_empty() {
+            self.has_buffered_audio = true;
+            self.gop_tags.append(&mut self.carried_audio);
+        }
+        Ok(())
     }
 }
 
@@ -355,52 +387,18 @@ impl Processor<FlvData> for GopSortOperator {
                 output(input)?;
             }
             FlvData::Tag(tag) => {
-                // if we have video, we wait for a keyframe
-                if self.has_video && tag.is_key_frame_nalu() {
-                    let keyframe_ts = tag.timestamp_ms;
-                    let keyframe_is_media = tag.classification().media;
-                    if self.gop_tags.len() >= Self::MAX_GOP_TAGS {
-                        warn!(
-                            "{} Buffered GOP reached {} tags at keyframe; flushing without carrying leading audio",
-                            self.context.name,
-                            self.gop_tags.len()
-                        );
-                    } else {
-                        self.take_leading_audio(keyframe_ts);
-                    }
-                    if let Err(err) = self.push_tags(output) {
-                        self.carried_audio.clear();
-                        self.buffered_bytes = 0;
-                        return Err(err);
-                    }
-                    self.push_gop_tag(tag);
-                    if keyframe_is_media {
-                        self.last_video_ts = Some(keyframe_ts);
-                    }
-                    if !self.carried_audio.is_empty() {
-                        self.has_buffered_audio = true;
-                        // `carried_audio` bytes are already accounted for in `buffered_bytes`.
-                        self.gop_tags.append(&mut self.carried_audio);
-                    }
-                    #[cfg(debug_assertions)]
-                    debug_assert_eq!(self.buffered_bytes, self.actual_buffered_bytes());
-                    return Ok(());
-                } else if !self.has_video && self.gop_tags.len() >= Self::TAGS_BUFFER_SIZE {
-                    // if we don't have video, we flush the buffer when it's full
-                    self.push_tags(output)?;
-                } else if self.gop_tags.len() >= Self::MAX_GOP_TAGS {
+                if self.gop_tags.len() >= Self::MAX_GOP_TAGS {
                     warn!(
-                        "{} No keyframe seen in {} tags; flushing partial GOP to bound memory",
-                        self.context.name,
-                        self.gop_tags.len()
+                        stream = %self.context.name,
+                        buffered_tags = self.gop_tags.len(),
+                        "GOP tag limit reached; flushing without carrying audio"
                     );
                     self.push_tags(output)?;
-                } else if !self.gop_tags.is_empty()
-                    && self
-                        .buffered_bytes
-                        .saturating_add(Self::tag_wire_size(&tag))
-                        > self.max_gop_bytes
-                {
+                } else if self.has_video && tag.is_key_frame_nalu() {
+                    self.flush_before(&tag, output)?;
+                } else if !self.has_video && self.gop_tags.len() >= Self::TAGS_BUFFER_SIZE {
+                    self.push_tags(output)?;
+                } else if !self.gop_tags.is_empty() && self.exceeds_byte_limit(&tag) {
                     warn!(
                         stream = %self.context.name,
                         buffered_bytes = self.buffered_bytes,
@@ -408,7 +406,7 @@ impl Processor<FlvData> for GopSortOperator {
                         max_gop_bytes = self.max_gop_bytes,
                         "Buffered GOP reached byte limit before next keyframe; flushing partial GOP to bound memory"
                     );
-                    self.push_tags(output)?;
+                    self.flush_before(&tag, output)?;
                 }
                 if tag.classification().media {
                     if tag.is_video_tag() {
@@ -417,9 +415,21 @@ impl Processor<FlvData> for GopSortOperator {
                         self.has_buffered_audio = true;
                     }
                 }
-                self.push_gop_tag(tag);
+                if self.exceeds_byte_limit(&tag) {
+                    // A large video frame precedes every carried packet (video
+                    // wins ties). Emit it directly so audio can stay buffered.
+                    if let Err(err) = output(FlvData::Tag(tag)) {
+                        self.gop_tags.clear();
+                        self.buffered_bytes = 0;
+                        self.has_buffered_audio = false;
+                        return Err(err);
+                    }
+                } else {
+                    self.push_gop_tag(tag);
+                }
             }
         }
+        debug_assert!(self.buffered_bytes <= self.max_gop_bytes);
         #[cfg(debug_assertions)]
         debug_assert_eq!(self.buffered_bytes, self.actual_buffered_bytes());
         Ok(())
@@ -1066,74 +1076,117 @@ mod tests {
         let context = StreamerContext::arc_new(CancellationToken::new());
         let frame_a = create_video_tag_with_size(15_000, false, 200);
         let frame_b = create_video_tag_with_size(15_040, false, 200);
-        let frame_c = create_video_tag_with_size(15_080, false, 200);
-        let single_size = frame_a.size();
-        // Cap holds two frames, not three.
-        let mut operator = GopSortOperator::with_max_gop_bytes(context.clone(), single_size * 2);
+        let audio = create_audio_tag(15_080);
+        let cap = frame_a.size() + frame_b.size();
+        let mut operator = GopSortOperator::with_max_gop_bytes(context.clone(), cap);
         let mut output = Vec::new();
-        let push = |out: &mut Vec<FlvData>, item| {
-            out.push(item);
-            Ok(())
+        let mut push = |item| {
+            operator
+                .process(&context, item, &mut |item| {
+                    output.push(item);
+                    Ok(())
+                })
+                .unwrap();
+            (output.len(), operator.buffered_bytes())
         };
 
-        operator
-            .process(&context, create_test_header(), &mut |item| {
-                push(&mut output, item)
-            })
-            .unwrap();
-        operator
-            .process(&context, frame_a.clone(), &mut |item| {
-                push(&mut output, item)
-            })
-            .unwrap();
-        operator
-            .process(&context, frame_b.clone(), &mut |item| {
-                push(&mut output, item)
-            })
-            .unwrap();
-        assert_eq!(output.len(), 1, "two frames should stay buffered under cap");
-        assert_eq!(operator.buffered_bytes(), single_size * 2);
+        push(create_test_header());
+        push(frame_a.clone());
+        assert_eq!(push(frame_b.clone()), (1, cap));
+        // Audio triggers the flush without replacing the video clock.
+        assert_eq!(push(audio.clone()), (3, audio.size()));
 
-        // Third frame exceeds the byte cap: flush the first two before buffering it.
-        operator
-            .process(&context, frame_c.clone(), &mut |item| {
-                push(&mut output, item)
-            })
-            .unwrap();
-        assert_eq!(
-            output,
-            vec![create_test_header(), frame_a.clone(), frame_b.clone()]
-        );
-        assert_eq!(operator.buffered_bytes(), single_size);
-
-        // A subsequent source clock reset at ts=0 must still recognize the prior
-        // video clock (15_080) and must not carry pre-reset audio across the reset.
-        let pre_reset_audio = create_audio_tag(15_100);
+        // The last video timestamp (15_040) distinguishes the clock reset
+        // from audio arriving ahead of a keyframe on the same timeline.
         let reset_keyframe = create_video_tag(0, true);
+        push(reset_keyframe.clone());
         operator
-            .process(&context, pre_reset_audio.clone(), &mut |item| {
-                push(&mut output, item)
+            .finish(&context, &mut |item| {
+                output.push(item);
+                Ok(())
             })
             .unwrap();
-        operator
-            .process(&context, reset_keyframe.clone(), &mut |item| {
-                push(&mut output, item)
-            })
-            .unwrap();
-        operator
-            .finish(&context, &mut |item| push(&mut output, item))
-            .unwrap();
-
         assert_eq!(operator.buffered_bytes(), 0);
         assert_eq!(
             output,
-            vec![
+            [
                 create_test_header(),
                 frame_a,
                 frame_b,
-                frame_c,
-                pre_reset_audio,
-                reset_keyframe,
+                audio,
+                reset_keyframe
+            ]
+        );
+    }
+
+    #[test]
+    fn audio_pressure_releases_only_the_oldest_packets_in_order() {
+        let context = StreamerContext::arc_new(CancellationToken::new());
+        let cap = 3 * create_audio_tag(0).size();
+        let mut operator = GopSortOperator::with_max_gop_bytes(context.clone(), cap);
+        let input = [
+            create_test_header(),
+            create_video_tag(0, true),
+            create_audio_tag(100),
+            create_audio_tag(200),
+            create_audio_tag(300),
+            create_audio_tag(400),
+            create_video_tag(200, true),
+        ];
+        let mut output = Vec::new();
+        let mut emit = |item| {
+            output.push(item);
+            Ok(())
+        };
+        for item in input {
+            operator.process(&context, item, &mut emit).unwrap();
+            assert!(operator.buffered_bytes() <= cap);
+        }
+        operator.finish(&context, &mut emit).unwrap();
+        assert_eq!(
+            output,
+            [
+                create_test_header(),
+                create_video_tag(0, true),
+                create_audio_tag(100),
+                create_video_tag(200, true),
+                create_audio_tag(200),
+                create_audio_tag(300),
+                create_audio_tag(400),
+            ]
+        );
+    }
+
+    #[test]
+    fn large_keyframe_does_not_displace_leading_audio_into_the_previous_gop() {
+        let context = StreamerContext::arc_new(CancellationToken::new());
+        let key = create_video_tag_with_size(2000, true, 80);
+        let cap = key.size();
+        let mut operator = GopSortOperator::with_max_gop_bytes(context.clone(), cap);
+        let mut output = Vec::new();
+        let mut emit = |item| {
+            output.push(item);
+            Ok(())
+        };
+        for item in [
+            create_test_header(),
+            create_video_tag(0, true),
+            create_audio_tag(2050),
+            key.clone(),
+            create_video_tag(2040, false),
+        ] {
+            operator.process(&context, item, &mut emit).unwrap();
+            assert!(operator.buffered_bytes() <= cap);
+        }
+        operator.finish(&context, &mut emit).unwrap();
+        assert_eq!(
+            output,
+            [
+                create_test_header(),
+                create_video_tag(0, true),
+                key,
+                create_video_tag(2040, false),
+                create_audio_tag(2050)
             ]
         );
     }

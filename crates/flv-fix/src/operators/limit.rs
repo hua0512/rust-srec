@@ -37,7 +37,7 @@ use pipeline_common::SplitReason;
 use pipeline_common::{PipelineError, Processor, StreamerContext};
 use std::sync::Arc;
 use std::time::Instant;
-use tracing::{debug, info};
+use tracing::{debug, info, warn};
 
 use crate::operators::segment_reinject::SegmentInitCache;
 
@@ -413,6 +413,7 @@ impl Processor<FlvData> for LimitOperator {
 
                 if requested_split.is_some() || (should_split && can_split_on_tag) {
                     // Direct splitting - no retrospective logic
+                    let is_manual_split = requested_split.is_some();
                     let split_reason =
                         requested_split.unwrap_or_else(|| self.determine_split_reason());
 
@@ -420,6 +421,21 @@ impl Processor<FlvData> for LimitOperator {
                     if let Some(callback) = &self.config.on_split {
                         let duration = self.state.current_duration();
                         (callback)(split_reason.clone(), self.state.accumulated_size, duration);
+                    }
+
+                    if !is_manual_split
+                        && has_video
+                        && self.config.split_at_keyframes_only
+                        && !tag.is_key_frame_nalu()
+                    {
+                        warn!(
+                            stream = %self.context.name,
+                            accumulated_size = self.state.accumulated_size,
+                            duration_ms = self.state.current_duration(),
+                            tag_type = ?tag.tag_type(),
+                            timestamp_ms = tag.timestamp_ms,
+                            "Forcing FLV split on a non-keyframe tag after exceeding hard limit; new segment may not decode until its next keyframe"
+                        );
                     }
 
                     // Perform the split

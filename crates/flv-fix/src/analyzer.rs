@@ -699,7 +699,7 @@ impl FlvAnalyzer {
             }
 
             self.has_video_sequence_header = true;
-        } else if tag.is_key_frame() {
+        } else if tag.is_key_frame_nalu() {
             let position = self.stats.file_size;
 
             // Respect the minimum interval between keyframes
@@ -1084,5 +1084,48 @@ mod tests {
             "corrupt negative CTS should not inflate duration, got {}s",
             stats.duration
         );
+    }
+
+    #[test]
+    fn avc_end_of_sequence_is_not_indexed_as_a_keyframe() {
+        let mut analyzer = FlvAnalyzer::default();
+        analyzer
+            .analyze_header(&FlvHeader::new(false, true))
+            .unwrap();
+        // AVC sequence header (0x17 0x00)
+        analyzer
+            .analyze_tag(&FlvTag::new(
+                0,
+                0,
+                FlvTagType::Video,
+                false,
+                Bytes::from_static(&[0x17, 0x00, 0x00, 0x00, 0x00]),
+            ))
+            .unwrap();
+        // AVC keyframe NALU (0x17 0x01) at t = 0 ms
+        analyzer
+            .analyze_tag(&FlvTag::new(
+                0,
+                0,
+                FlvTagType::Video,
+                false,
+                Bytes::from_static(&[0x17, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x65]),
+            ))
+            .unwrap();
+        // AVC EndOfSequence (0x17 0x02) well past MIN_INTERVAL_BETWEEN_KEYFRAMES_MS
+        analyzer
+            .analyze_tag(&FlvTag::new(
+                2_000,
+                0,
+                FlvTagType::Video,
+                false,
+                Bytes::from_static(&[0x17, 0x02, 0x00, 0x00, 0x00]),
+            ))
+            .unwrap();
+
+        let stats = analyzer.build_stats().unwrap();
+        let keyframes = &stats.video_stats.as_ref().unwrap().keyframes;
+        assert_eq!(keyframes.len(), 1);
+        assert_eq!(keyframes[0].timestamp_s, 0.0);
     }
 }

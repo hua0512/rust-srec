@@ -216,6 +216,12 @@ impl PipelineProvider for FlvPipeline {
 
     /// Create and configure the pipeline with all necessary operators
     fn build_pipeline(&self) -> Pipeline<FlvData> {
+        self.build_with_gop_sort(GopSortOperator::new(self.context.clone()))
+    }
+}
+
+impl FlvPipeline {
+    fn build_with_gop_sort(&self, gop_sort_operator: GopSortOperator) -> Pipeline<FlvData> {
         let context = Arc::clone(&self.context);
         let config = self.config.clone();
 
@@ -241,7 +247,6 @@ impl PipelineProvider for FlvPipeline {
         let limit_operator = LimitOperator::with_config(context.clone(), limit_config);
 
         // Create remaining operators
-        let gop_sort_operator = GopSortOperator::new(context.clone());
         let timing_repair_operator =
             TimingRepairOperator::new(context.clone(), config.timing_repair_config());
         let split_operator = SplitOperator::with_config(
@@ -543,6 +548,67 @@ mod test {
             run_pipeline(&common, FlvPipelineConfig::default(), input),
             expected
         );
+    }
+
+    #[test]
+    fn partial_gop_flush_keeps_leading_audio_with_the_next_duration_segment() {
+        let init = [
+            FlvData::Header(FlvHeader::new(true, true)),
+            tag(0, FlvTagType::Video, AVC_CONFIG_16X16),
+            tag(0, FlvTagType::Audio, AAC_LC_CONFIG),
+        ];
+        let key = |ts| tag(ts, FlvTagType::Video, AVC_IDR_16X16);
+        let inter = |ts| tag(ts, FlvTagType::Video, AVC_P_16X16);
+        // Audio at 200 ms would trigger the hard limit if it reached the
+        // limiter before the remaining inter frames and the next keyframe.
+        let mut input = init.to_vec();
+        input.extend([key(0), aac_silence(20), aac_silence(100), aac_silence(200)]);
+        let cap = input[init.len()..].iter().map(FlvData::size).sum::<usize>();
+        input.extend([
+            aac_silence(220),
+            inter(40),
+            inter(80),
+            inter(120),
+            inter(160),
+            key(200),
+            inter(240),
+        ]);
+
+        let mut expected = init.to_vec();
+        expected.extend([
+            key(0),
+            aac_silence(20),
+            inter(40),
+            inter(80),
+            aac_silence(100),
+            inter(120),
+            inter(160),
+            FlvData::Split(SplitReason::DurationLimit),
+        ]);
+        expected.extend(init);
+        expected.extend([key(0), aac_silence(0), aac_silence(20), inter(40)]);
+
+        // Either the final early audio packet or the first inter frame can trigger the flush.
+        for budget in [cap, cap + aac_silence(220).size()] {
+            let context = StreamerContext::arc_new(CancellationToken::new());
+            let common = PipelineConfig::builder()
+                .max_duration(Duration::from_millis(100))
+                .build();
+            let pipeline =
+                FlvPipeline::with_config(context.clone(), &common, FlvPipelineConfig::default())
+                    .build_with_gop_sort(GopSortOperator::with_max_gop_bytes(context, budget));
+            let mut output = Vec::new();
+            pipeline
+                .run(
+                    input.iter().cloned().map(Ok::<_, PipelineError>),
+                    &mut |item| {
+                        output.push(item.unwrap());
+                    },
+                )
+                .unwrap();
+            output.retain(|item| !matches!(item, FlvData::Tag(tag) if tag.is_script_tag()));
+            assert_eq!(output, expected, "budget {budget}");
+        }
     }
 
     #[test]
