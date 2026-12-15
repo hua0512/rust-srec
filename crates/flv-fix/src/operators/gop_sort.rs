@@ -161,12 +161,14 @@ impl GopSortOperator {
         trace!("{} GOP tags: {}", self.context.name, self.gop_tags.len());
 
         let result = (|| {
-            // Special handling for small buffers with sequence headers
+            // Only initial headers can move ahead of media. A configuration
+            // update within a GOP must stay behind packets using the old one.
             if self.gop_tags.len() < Self::TAGS_BUFFER_SIZE {
                 let avc_header_pos = self
                     .gop_tags
                     .iter()
-                    .position(|tag| tag.is_video_sequence_header());
+                    .position(FlvTag::is_video_tag)
+                    .filter(|&pos| self.gop_tags[pos].is_video_sequence_header());
                 let aac_header_pos = self
                     .gop_tags
                     .iter()
@@ -335,7 +337,9 @@ impl GopSortOperator {
         output: &mut dyn FnMut(FlvData) -> Result<(), PipelineError>,
     ) -> Result<(), PipelineError> {
         if self.has_video {
-            if tag.is_video_tag() && tag.classification().media {
+            // Multitrack keyframes are boundaries even though payload
+            // comparisons exclude multitrack packets from the media class.
+            if tag.is_key_frame_nalu() || (tag.is_video_tag() && tag.classification().media) {
                 self.take_leading_audio(tag.timestamp_ms, self.max_gop_bytes);
             } else if let Some(ts) = self.last_video_ts {
                 self.take_leading_audio(
@@ -408,7 +412,7 @@ impl Processor<FlvData> for GopSortOperator {
                     );
                     self.flush_before(&tag, output)?;
                 }
-                if tag.classification().media {
+                if tag.is_key_frame_nalu() || tag.classification().media {
                     if tag.is_video_tag() {
                         self.last_video_ts = Some(tag.timestamp_ms);
                     } else if tag.is_audio_tag() {

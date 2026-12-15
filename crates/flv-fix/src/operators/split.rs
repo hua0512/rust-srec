@@ -20,7 +20,7 @@
 //! - Tracks FLV headers, metadata tags, and sequence headers
 //! - Computes signatures of sequence headers to detect config changes
 //! - When changes are detected, marks the stream for splitting
-//! - At the next regular media tag, re-injects headers and sequence information
+//! - Keeps configuration updates in track order until a keyframe can open the next file
 //! - Before a segment's first media tag, keeps only the latest sequence header
 //!   of each track instead of splitting
 //!
@@ -380,9 +380,7 @@ impl SplitOperator {
         output: &mut dyn FnMut(FlvData) -> Result<(), PipelineError>,
     ) -> Result<(), PipelineError> {
         // Emit Split markers before the header re-injection.
-        if self.state.buffered_video_sequence_tag
-            && let Some(from) = self.state.prev_video_codec_info.take()
-        {
+        if let Some(from) = self.state.prev_video_codec_info.take() {
             let new_sig = self.state.video_key.map_or(0, SequenceKey::signature);
             let to = self
                 .state
@@ -400,9 +398,7 @@ impl SplitOperator {
                 });
             output(FlvData::Split(SplitReason::VideoCodecChange { from, to }))?;
         }
-        if self.state.buffered_audio_sequence_tag
-            && let Some(from) = self.state.prev_audio_codec_info.take()
-        {
+        if let Some(from) = self.state.prev_audio_codec_info.take() {
             let new_sig = self.state.audio_key.map_or(0, SequenceKey::signature);
             let to = self
                 .state
@@ -556,9 +552,8 @@ impl Processor<FlvData> for SplitOperator {
                 output(input)
             }
             FlvData::Tag(tag) => {
-                // If we're waiting to split, buffer metadata/sequence headers and only emit once we
-                // see the first regular media tag. This prevents duplicate sequence headers around
-                // split points and ensures the injected header precedes new codec config.
+                // Keep at most one pending configuration per track. Media can
+                // continue in the open file without buffering another GOP.
                 if self.state.changed {
                     if tag.is_script_tag() {
                         debug!(
@@ -576,7 +571,8 @@ impl Processor<FlvData> for SplitOperator {
                         );
                         // If this is a new video config (different from what we had), save the old one.
                         let new_sig = self.sequence_change_key(&tag);
-                        if let Some(old_sig) = self.state.video_key
+                        if self.state.prev_video_codec_info.is_none()
+                            && let Some(old_sig) = self.state.video_key
                             && old_sig != new_sig
                             && let Some(old_tag) = self.state.cache.video_sequence_tag.as_ref()
                         {
@@ -595,7 +591,8 @@ impl Processor<FlvData> for SplitOperator {
                         );
                         // If this is a new audio config (different from what we had), save the old one.
                         let new_sig = self.sequence_change_key(&tag);
-                        if let Some(old_sig) = self.state.audio_key
+                        if self.state.prev_audio_codec_info.is_none()
+                            && let Some(old_sig) = self.state.audio_key
                             && old_sig != new_sig
                             && let Some(old_tag) = self.state.cache.audio_sequence_tag.as_ref()
                         {
@@ -608,9 +605,25 @@ impl Processor<FlvData> for SplitOperator {
                         return Ok(());
                     }
 
-                    // First regular tag after a pending change: split now, then emit the tag.
-                    self.split_stream(output)?;
-                    self.state.has_emitted_media_tag = true;
+                    // Apply each track's configuration before its next packet. A
+                    // decoder in the current file still has the previous reference
+                    // frames. A fresh decoder must wait for a random access point.
+                    if self.state.cache.can_start_segment(&tag) {
+                        self.split_stream(output)?;
+                        self.state.has_emitted_media_tag = true;
+                    } else if tag.is_audio_tag()
+                        && self.state.buffered_audio_sequence_tag
+                        && let Some(config) = &self.state.cache.audio_sequence_tag
+                    {
+                        output(FlvData::Tag(config.clone()))?;
+                        self.state.buffered_audio_sequence_tag = false;
+                    } else if tag.is_video_tag()
+                        && self.state.buffered_video_sequence_tag
+                        && let Some(config) = &self.state.cache.video_sequence_tag
+                    {
+                        output(FlvData::Tag(config.clone()))?;
+                        self.state.buffered_video_sequence_tag = false;
+                    }
                     return output(FlvData::Tag(tag));
                 }
 
@@ -665,8 +678,7 @@ impl Processor<FlvData> for SplitOperator {
                         .store_video_sequence_tag(tag.clone(), false);
                     self.state.video_key = Some(sig);
 
-                    // If we just detected a change, buffer the new header and wait for the next
-                    // regular tag to inject a fresh header+sequence set.
+                    // Hold the configuration until its first packet or the split.
                     if self.state.changed {
                         return Ok(());
                     }
@@ -722,10 +734,6 @@ impl Processor<FlvData> for SplitOperator {
                     return self.hold_or_emit_sequence_tag(tag, output);
                 }
 
-                // Regular media tag: if a change was detected earlier, split before emitting.
-                if self.state.changed {
-                    self.split_stream(output)?;
-                }
                 self.flush_initial_sequence_tags(output)?;
                 self.state.has_emitted_media_tag = true;
                 output(FlvData::Tag(tag))
@@ -797,7 +805,10 @@ mod tests {
         second: FlvData,
         media: FlvData,
     ) {
-        let header = create_test_header();
+        let header = FlvData::Header(flv::FlvHeader::new(
+            kind == flv::FlvTagType::Audio,
+            kind == flv::FlvTagType::Video,
+        ));
         let output = run_split(
             SequenceHeaderChangeMode::SemanticSignature,
             true,
@@ -850,7 +861,7 @@ mod tests {
             SequenceHeaderChangeMode::SemanticSignature,
         ] {
             let input = vec![
-                create_test_header(),
+                FlvData::Header(flv::FlvHeader::new(true, false)),
                 ac3.clone(),
                 first_media.clone(),
                 eac3.clone(),
@@ -869,7 +880,7 @@ mod tests {
             else {
                 panic!("missing codec change: {output:?}");
             };
-            assert_eq!(header, &create_test_header());
+            assert_eq!(header, &FlvData::Header(flv::FlvHeader::new(true, false)));
             assert_eq!(reinjected, header);
             assert_eq!(config0, &ac3);
             assert_eq!(config1, &eac3);
@@ -959,7 +970,7 @@ mod tests {
             let media = if kind == Audio {
                 create_audio_tag(100)
             } else {
-                create_video_tag(100, true)
+                packet(Video, 100, crate::test_utils::fixtures::AV1_KEYFRAME)
             };
             assert_configuration_split(kind, initial, changed, media);
         }
@@ -1121,6 +1132,10 @@ mod tests {
             .unwrap();
         operator
             .process(&context, create_audio_tag(300), &mut output_fn)
+            .unwrap();
+
+        operator
+            .process(&context, create_video_tag(320, true), &mut output_fn)
             .unwrap();
 
         // Fourth segment (both codecs change)
@@ -1568,7 +1583,11 @@ mod tests {
         };
 
         operator
-            .process(&context, create_test_header(), &mut output_fn)
+            .process(
+                &context,
+                FlvData::Header(flv::FlvHeader::new(true, false)),
+                &mut output_fn,
+            )
             .unwrap();
         operator
             .process(&context, create_audio_sequence_header(0, 1), &mut output_fn)
