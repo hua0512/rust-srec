@@ -4,6 +4,7 @@
 
 ## Recording and recovery
 
+- Reduced CPU time spent reading local FLV files during repairs with the Mesio CLI.
 - Reduced the memory used by HLS and DASH recordings when disk writes fall behind. Large segments are still written in full.
 - Prevented FLV recordings from accumulating unbounded memory when disk writes stall or when a malformed stream sends long runs of video with no frames a player can seek to.
 - Fixed FLV recordings that opened with sound but no picture after a file split or a stream configuration change. Files can exceed the target size or duration while the recorder waits for a frame that can start a new file.
