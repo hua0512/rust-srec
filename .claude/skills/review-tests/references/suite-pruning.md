@@ -1,36 +1,28 @@
 # Suite pruning
 
-Use this procedure to cut a crate's or package's test suite while keeping its coverage. The goal is faster compile and test runs; test count is only a proxy, so measure time before and after. Deleting tests without checking what still pins their behavior has lost real coverage before: one sampled audit found about a fifth of a pass's deletions had no remaining test. With this procedure, a later pass over seven crates (959 → 766 unit tests) had at most one lost behaviour per crate, and the audits caught every one before its PR.
+Use this procedure for a dedicated reduction of a test suite. Preserve each behavior and keep batches small enough to review. A lower test count alone does not establish a speedup.
 
-Work one crate or package per PR.
+## 1. Set the scope and baseline
 
-## 1. Measure
+Use the agreed packages and target outcome. If the task is review only, deliver the inventory and stop there. For an authorized reduction, proceed within scope unless the user requested approval of the inventory. Flag proposed coverage trade-offs or out-of-scope deletions and continue independent work.
 
-- **Test time**: `cargo nextest run --locked -p <package> -j 4 --status-level pass` prints each test's duration (`-j 4` matches CI's runners). Compare warm runs: the first run after a rebuild also pays for one-off setup, such as building the migration template. Sum the durations per binary and list the slowest tests. For the backend, include the `rust-srec` E2E binary: it dominates test time, so a change that adds E2E tests can make CI slower while the count drops.
-- **Compile time**: change a source file in the lowest crate the package depends on, then run `cargo nextest run --locked -p <package> --no-run --timings`, and read the per-unit durations in the HTML report under `target/cargo-timings/`. Each crate's unit tests build as a separate `lib (test)` unit, so the unit tests' cost shows up there.
-- Record the CI test step's duration on the base commit (Linux, macOS and Windows).
+Measure before and after when performance is a goal. Compare like-for-like runs on the same hardware, features and concurrency.
 
-## 2. Inventory
+- **Runtime**: use warm runs of `cargo nextest run --locked -p <package> --status-level pass`. Separate elapsed time from summed test durations. Include the backend E2E binary when moving work there.
+- **Compilation**: use `cargo nextest run --locked -p <package> --no-run --timings` and compare the affected test units in `target/cargo-timings/`. Use an isolated checkout for controlled rebuilds. Preserve shared caches and user files.
+- **CI**: compare relevant platforms when results are available. Add pending measurements later and qualify any performance claims.
 
-Have a fresh read-only agent apply this skill's bar to every test in scope and write an inventory: one row per test with its verdict (DELETE, MERGE, EXTEND, REPLACE, KEEP), the `covered_by` test with its asserting lines or the reason, and the evidence. Split a large crate between auditors by module so each reads its whole area. Give them the list of tests with their durations, and point them at the E2E and integration suites.
+## 2. Inventory and apply
 
-The user reviews the inventory before anything is deleted. Close calls (partial coverage, a new E2E harness variant, moving a test to another crate) are theirs.
+Apply the [review criteria](../SKILL.md#assess-the-behavior) to each test in scope. Keep a compact record of each proposed removal or merge with its location, verdict, reason and covering assertions, or why it has no project contract.
 
-## 3. Apply
+- Verify each coverage claim against retained assertions. For a merge, compare the result with every original assertion on the base revision. Restore or keep any behavior missing from the replacement.
+- For a regression, prefer demonstrating failure on the old behavior. For high-risk replacements or uncertain coverage, use a targeted negative case or an isolated mutation. Record what failed and why. Never commit a mutation. After restoring, give restored sources a fresh modification time and rebuild affected targets so Cargo cannot reuse a mutated binary.
+- For an assertion that nothing happened, first prove the setup worked and the observation window elapsed. Recheck windows when shortening timers or changing limits.
+- Remove newly unused test helpers. Run the affected package checks and focused tests. Run the full backend E2E binary if its shared support changed. Keep unrelated optimizations out of scope.
 
-- Re-check each `covered_by` claim before deleting; keep the test when a claim turns out wrong.
-- For a MERGE, diff the merged test's assertions against every test it replaces; a dropped assertion is lost coverage.
-- Write a deletion log as `file | test | reason | covered_by`, one row per removed or merged test.
-- Every new E2E scenario and every assertion added to an existing E2E test must fail against a temporary mutation of the production code that breaks the behavior it pins. Record each mutation and its result, and never commit one.
-- Restore a mutated file with a fresh modification time (`touch` it after restoring, or write the original content back instead of copying a saved file with `cp -p`, `shutil.copy2` or a move). Cargo decides what to rebuild by modification time, so a restore that keeps the old time leaves the mutant compiled in, and later gates and mutations silently test it. If in doubt, `touch` the sources and rebuild before trusting a result.
-- An assertion that something did not happen ("no further check", "nothing received") needs a positive check first that the thing exists and the window really elapsed; otherwise it passes when the setup is broken. When a test-only setting shortens timers or lifts a limit, re-check every window that was measured in events of that timer.
-- Apply the "slow for its signal" fixes in separate commits.
-- Remove dead helpers in the same pass, then run the package's formatting, Clippy and tests, and the full E2E binary when its support code changed.
+## 3. Recheck and report
 
-## 4. Audit the deletions
+Recheck all removals in a batch of 20 or fewer. For larger batches, sample at least 20 for a second pass, prioritizing security, concurrency, persistence and recovery. Compare the original with the retained assertions and check new E2E scenarios against the [backend reliability rules](../../../../rust-srec/AGENTS.md#testing). Use the [reviewer's independence guidance](../SKILL.md#how-to-run). Repair any loss of coverage before delivery.
 
-Before the PR, an independent agent (not the implementer) samples at least 20 rows of the deletion log, weighted towards security, concurrency, persistence and recovery. For each it reads the removed test from the base branch, lists every behavior it asserted, and checks the covering test asserts each one, with a mutation where unsure. It also reviews the added test code for the E2E reliability rules in `rust-srec/AGENTS.md`, including the macOS and Windows traps. Restore any lost coverage before opening the PR.
-
-## 5. Report
-
-The PR body gives the test count, the package's test-seconds and unit-test compile time, and the CI test step's duration before and after, plus the deletion log or a link to it.
+Report what changed, the evidence for retained coverage, review method, checks and limitations. Include the removal record and relevant measurements in the requested deliverable or PR. Follow the [usual delivery rules](../../../../AGENTS.md#completion-commits-and-cleanup).

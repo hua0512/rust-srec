@@ -24,8 +24,8 @@ For full preparation:
 
 ## Validate and finish preparation
 
-- Check versioned pages, index/sidebar links, and version pointers for consistency. Verify en/zh content parity and the evidence behind release claims.
+- For full preparation, check versioned pages, index/sidebar links and version pointers for consistency. Verify en/zh content parity and the evidence behind release claims.
 - Run `cargo metadata --locked --format-version 1` to verify lockfile consistency without compilation. Confirm the backend and desktop workspace versions match the requested version.
-- For release-document changes, run `pnpm -C rust-srec/docs run docs:build`, `pnpm -C rust-srec/docs run verify`, and `pnpm -C rust-srec/docs run docs:check -- --require-dist` to check configuration, locale/bullet parity, prose guardrails, and built HTML links/anchors. Restore dependencies with the pinned toolchain if feasible; otherwise report this check as outstanding and its impact. A version-only request does not need a docs build.
+- For release-page preparation, run the [full docs checks](../../../../rust-srec/docs/AGENTS.md#commands-and-validation) from `rust-srec/docs/`. Reuse checks on unchanged inputs. Restore dependencies with the pinned toolchain if feasible. Otherwise report the outstanding check and its impact. A version-only request needs no docs build.
 - A pure version/docs change does not require a backend compilation or full workspace test run locally. Expand validation for actual dependency/build changes or explicit release requirements using the root task-based guidance and release CI.
-- Review the final diff. Preparation is complete when the requested files are consistent and relevant validation is accounted for; distinguish completed preparation from missing evidence needed before publication. Commit or create a PR if already requested. Otherwise provide the result and intended tag without waiting for permission to complete ordinary preparation.
+- Review the final diff. Fix failures in scope and rerun affected checks. Report completed work, any outstanding evidence and its impact on publication. Commit or open a PR if requested. Otherwise deliver the result and intended tag. Publication follows [its own authorization and checks](publish.md).

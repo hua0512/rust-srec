@@ -4,7 +4,7 @@ These notes apply to the library crates under `crates/`. Repository-wide rules s
 
 ## Dependency layers
 
-Lower layers never depend on higher ones. Changing a lower crate affects every consumer above it, so widen validation accordingly.
+Lower layers never depend on higher ones. For a change to a shared contract, use the dependency map and Cargo manifests to identify which consumers need validation.
 
 | Layer | Crates | Purpose |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Consumers: `rust-srec` uses every processing/engine/extraction crate; `mesio-cli
 
 ## mesio-engine (`crates/mesio`)
 
-Design doc: `docs/HLS_ENGINE_ARCHITECTURE.md` (segment engine; read before changing scheduling, store or assembly). `README.md` shows the public API and the session contract (guaranteed `items` vs. best-effort `events`).
+For changes to scheduling, storage or assembly, consult the relevant sections of [the segment engine design](mesio/docs/HLS_ENGINE_ARCHITECTURE.md). See [the public API](mesio/README.md) for the session contract (guaranteed `items` vs. best-effort `events`).
 
 - Public API: `MesioDownloader` is the only way to start a download. `lib.rs` re-exports the shared types at the crate root, protocol settings live in `dash`, `drm`, `flv` and `hls`, and every other module is crate-private. Give each public item one path, and keep test-only helpers behind `#[cfg(test)]`.
 - `session.rs`: `MesioDownloader` and per-download `DownloadSession<T>`: guaranteed `items` stream, best-effort `events` stream, cancellation `handle`.
@@ -33,7 +33,7 @@ Design doc: `docs/HLS_ENGINE_ARCHITECTURE.md` (segment engine; read before chang
 - `rate_limit.rs`, `redact.rs`: rate limiting, URL/secret redaction for logs (proxy routing uses `proxy-target`).
 - Tests: `src/hls/engine/tests.rs` (HLS engine and HLS/FLV sessions against a scripted mock origin), `tests/dash_engine.rs` (DASH through `MesioDownloader`), `tests/drm_engine.rs` (DASH and HLS fMP4 CENC decryption through `MesioDownloader`), `src/dash/manifest/fixture_tests.rs` (MPD fixtures); fixtures live in `tests/fixtures/`.
 
-Design decisions (ask before reversing):
+Keep these design decisions unless the agreed scope changes them. Clarify a proposed reversal only when the decision is still open.
 - No ffmpeg dependency for muxing or decryption and no third-party MP4/MPD crate: extend `crates/mp4`, citing the spec clause, fuzzed, never panicking.
 - DRM (CENC) uses native ISO/IEC 23001-7 decryption in `crates/mp4` (`cenc`, `cbc1`, `cens`, `cbcs` for MPEG-DASH and HLS fMP4) with caller-supplied keys or a `KeyProvider`; without a configured provider, protected streams fail with `DownloadError::Unsupported`. Built-in CDM license acquisition and MPEG-TS `SAMPLE-AES` remain out of scope.
 - Known limits kept on purpose: HLS progress counts bytes from failed attempts (real network traffic); `DownloadError::StreamNetwork` keeps a string reason because rust-srec constructs it; the opt-in `vod_segment_timeout` only arms once a later segment has arrived; one slow VOD segment can hold the 80% byte window (skipping instead used to drop segments still in flight); a DASH encoder restart that reuses segment numbers ends through the 60 s stall watchdog; a video-only DASH Period waits up to `max_audio_lag` and reports `TrackStalled` (see `dash/mux.rs`).
@@ -56,7 +56,7 @@ Adding a platform touches, besides its directory: `extractor/platforms.rs`, the 
 ## clouddrive2 (`crates/clouddrive2`)
 
 - Speaks CloudDrive2's gRPC API as gRPC-Web over the caller's HTTP/1.1 `reqwest::Client`, with `prost` messages; no `tonic`. It knows nothing about rust-srec and depends on no `srec-*` crate.
-- `proto/clouddrive.proto` is a trimmed copy of the official schema (source and version in its header). Copy message blocks verbatim from the official file, except `CloudDriveFile`, which keeps a trimmed set of fields; then regenerate the committed `src/proto/clouddrive.rs` with the command in the root guide.
+- `proto/clouddrive.proto` is a trimmed copy of the official schema (source and version in its header). Copy message blocks verbatim from the official file, except `CloudDriveFile`, which keeps a trimmed set of fields. Then [regenerate](../CONTRIBUTING.md#common-commands-repo-root) the tracked `src/proto/clouddrive.rs`.
 - `grpc_web.rs`: framing, trailers and status mapping. `client.rs`: typed calls, `Timeouts`, the upload channel. `hash.rs`: MD5 with block hashes, SHA-1 and PikPakSha1 (blocking). `model.rs`: the public value types. `server_url.rs`: server URL validation.
 - `fake.rs`: the scripted fake server, public behind the `fake-server` feature for other crates' tests and always compiled for the crate's own. Extend it rather than writing another fake.
 - Never log, format or return the API token; `Client`'s `Debug` redacts it.
@@ -76,4 +76,4 @@ Backend consumers live in `rust-srec/crates/srec-engines/src/` (per-engine adapt
 Apply the root testing bar to library crates:
 
 - **Do test**: binary/wire protocol parsing edge cases and malformed inputs, signing/redaction/auth helpers, stream-repair operator invariants and ordering, segment-engine state transitions, concurrency/cancellation/backpressure, and fault injection.
-- **Do not test**: `Default`, `Clone`, `Debug`, `Display`, trivial getters/builders, struct-literal or simple `serde` round trips, standard-library/third-party crate behavior, or thin unit tests that duplicate scenarios already covered by the mesio harnesses (`crates/mesio/tests/`, `crates/mesio/src/hls/engine/tests.rs`) or `rust-srec/tests/`.
+- Skip tests that only repeat derives, trivial getters/builders, struct literals, simple round trips or third-party behavior. Preserve project contracts such as secret redaction in custom `Debug` output and compatibility with older wire formats. Check for equivalent assertions in the relevant harness before adding duplicate coverage.

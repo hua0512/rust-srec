@@ -8,7 +8,7 @@ Aim for the natural, direct, human register of `src/i18n/zh.ts` and `zh/release-
 
 - **Think and write in Chinese**: Grasp the meaning first, then write natural Chinese directly instead of translating English clause by clause. Break up nested `……的……的……` chains, turn English passive voice into natural Chinese active or topic-comment phrasing, and pull trailing conditions (`unless`, `even if`, `when`) to the front of the sentence.
 - **Pronoun**: Always address the reader as `你`, never `您`.
-- **Verify real UI labels**: Check every page, tab, button, setting, and notification event against `rust-srec/frontend/src/locales/zh-CN/messages.po` (and `rust-srec/src-tauri/` for untranslated desktop tray labels). Bold UI names and notification events consistently, and never leave translated UI strings in English (use **录制会话**, **处理任务**, **输出文件夹**, **直播密码**, **弹幕关闭时结束录制**, **成功后移除输入**, **Web 推送**, **低 / 普通 / 高 / 紧急**).
+- **UI labels**: Follow the [shared label checks](../AGENTS.md#prose-craft-and-localization). Use the translated names from the `zh-CN` catalog where available (for example **录制会话**, **处理任务**, **输出文件夹**, **直播密码**, **弹幕关闭时结束录制**, **成功后移除输入**, **Web 推送**, **低 / 普通 / 高 / 紧急**).
 - **Spacing, punctuation, and layout**:
   - Put a single space on each side of inline `**粗体**` adjacent to Chinese characters (`在 **设置 → 全局** 中`), and no extra space next to Chinese punctuation (`，。：；、（`).
   - Use full-width Chinese punctuation (`，。：；（）“”`) in prose (including `<LegacySection>` notices). Avoid half-width `.` or `:` ending Chinese sentences and avoid corner quotes (`「」`).
@@ -54,4 +54,4 @@ Aim for the natural, direct, human register of `src/i18n/zh.ts` and `zh/release-
 
 ## Release Notes
 
-For `zh/release-notes/`, also follow [the release-notes style guide](../../../.claude/skills/release-rust-srec/references/style.md) (use `详见[...]` for same-page section links and `参见[...]` for docs links, and keep strict section and bullet parity with `en/release-notes/`).
+For `zh/release-notes/`, follow the [Chinese release-note conventions](../../../.claude/skills/release-rust-srec/references/style.md#locale-specific-release-note-rules).

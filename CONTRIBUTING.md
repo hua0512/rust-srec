@@ -29,10 +29,10 @@ See [Development Environment](https://docs.srec.rs/en/development/setup) for the
 
 Choose the scope using [Validation by task](AGENTS.md#validation-by-task). The workspace examples below cover broader integration work; replace `--workspace --exclude rust-srec-desktop` with `-p <package>` for a local package change. Prose-only changes do not require Rust builds or tests.
 
-Format:
+Check formatting (use `cargo fmt -p <package> -- --check` for one package):
 
 ```bash
-cargo fmt --all
+cargo fmt --all -- --check
 ```
 
 Build:
@@ -63,7 +63,15 @@ The backend's end-to-end suite starts the real server in-process and drives it o
 
 Nextest does not run doctests. When examples or the APIs they exercise change, run `cargo test --locked -p <package> --doc`. Exact CI features and platform prerequisites are maintained in [.github/workflows/pr.yml](.github/workflows/pr.yml); Linux CI enables selected TLS fallback features. Follow the Windows feature restriction in [AGENTS.md](AGENTS.md#toolchain-and-command-reference).
 
-Rust code generated from the `.proto` schemas is committed, so builds need no `protoc`. After editing a schema under `rust-srec/proto/`, `crates/platforms/proto/` or `crates/clouddrive2/proto/`, regenerate its code with `UPDATE_GENERATED_PROTOS=1 cargo nextest run --locked -p <package> --lib -E 'test(generated_protos)'` (`srec-api`, `platforms-parser` or `clouddrive2`). Without the variable, the same test fails when the committed code is stale.
+Generated Protobuf code is tracked. Builds do not require `protoc`. After editing a schema, choose the package and outputs by source directory.
+
+| Schema directory | Rust package | Additional output |
+| --- | --- | --- |
+| `rust-srec/proto/` | `srec-api` | TypeScript under `rust-srec/frontend/src/api/proto/gen/` |
+| `crates/platforms/proto/` | `platforms-parser` | — |
+| `crates/clouddrive2/proto/` | `clouddrive2` | — |
+
+Run `UPDATE_GENERATED_PROTOS=1 cargo nextest run --locked -p <package> --lib -E 'test(generated_protos)'` in a POSIX shell, or set the variable for this invocation in your shell. Run the same test with the variable unset to check for stale Rust output. For application schemas, also run `pnpm -C rust-srec/frontend proto:gen` or reuse the generation step in `build:desktop`. Review the generated diff and include the affected outputs in the change.
 
 ## Frontend (optional)
 
@@ -87,7 +95,7 @@ pnpm -C rust-srec/frontend build:desktop
 cargo build --locked -p rust-srec-desktop
 ```
 
-CI runs the Tauri CLI's `tauri build --debug --no-bundle` on Windows, which builds the desktop frontend through `beforeBuildCommand`.
+In [PR CI](.github/workflows/pr.yml), Windows checks formatting and runs Clippy, tests and a Cargo build for the desktop crate. The Linux frontend job runs `build:desktop` when its own path filter matches. For startup or packaging changes, follow the [desktop guide](rust-srec/src-tauri/AGENTS.md#commands) and exercise the app. A Tauri build runs `beforeBuildCommand` to build the frontend.
 
 ## Reporting bugs
 

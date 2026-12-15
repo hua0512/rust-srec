@@ -6,7 +6,7 @@ Applies to `rust-srec/docs/en/` and English strings in `routes.json`, `src/i18n/
 
 - **Plain, direct, active**: Favor concrete verbs and short sentences over formal, bureaucratic, or implementation-heavy wording.
 - **Second person**: Address the reader directly as `you`.
-- **UI labels**: Verify exact names against `rust-srec/frontend/src/locales/en/messages.po` (and `rust-srec/src-tauri/` for desktop tray labels). Use **bold** consistently for pages, tabs, buttons, settings, and notification events (`**Sessions**`, `**Pipeline Jobs**`, `**Output Folder**`, `**Stream Password**`, `**Remove Input on Success**`), and use `→` for navigation paths (`**Settings → Global → Output Folder**`).
+- **UI labels**: Follow the [shared label checks](../AGENTS.md#prose-craft-and-localization). Use the English names (for example **Sessions**, **Pipeline Jobs**, **Output Folder**, **Stream Password**, **Remove Input on Success**) and `→` for navigation paths (**Settings → Global → Output Folder**).
 - **Consistency**: Keep terminology aligned across pages (`session`, `part` / `segment`, `action`, `action preset`, `workflow`, `account profile`, `saved proxy`). Avoid switching between internal code names and UI labels without explanation.
 
 ## Good vs. Avoid
@@ -19,4 +19,4 @@ Applies to `rust-srec/docs/en/` and English strings in `routes.json`, `src/i18n/
 
 ## Release Notes
 
-For `en/release-notes/`, also follow [the release-notes style guide](../../../.claude/skills/release-rust-srec/references/style.md): British spelling (`colour`, `cancelled`, `recognising`), no contractions (`cannot`, `does not`), no Oxford comma in simple series (`platform, template and streamer`), and direct fix openings (`Fixed ...`, `Prevented ...`).
+For `en/release-notes/`, follow the [English release-note conventions](../../../.claude/skills/release-rust-srec/references/style.md#locale-specific-release-note-rules).

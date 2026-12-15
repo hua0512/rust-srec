@@ -24,7 +24,7 @@ Match depth and vocabulary to the section's reader:
 - **Reference and API** (`reference/`, `api/`): Be exact, scannable, and unambiguous. State defaults, precedence, limits, and error codes directly without repeating tutorials.
 - **Operations** (`operations/`): Write like a runbook—concrete topologies, failure modes, checklists, and recovery steps.
 - **Development** (`development/`): Preserve exact crate, type, table, and contract names, while keeping explanations readable instead of packing unrelated invariants into one dense paragraph.
-- **Release notes** (`release-notes/`): Follow [the release-notes style guide](../../.claude/skills/release-rust-srec/references/style.md).
+- **Release notes** (`release-notes/`): Use the [writing guide](../../.claude/skills/release-rust-srec/references/style.md) for the affected entries. Reserve the full audit for release preparation or a requested audit.
 
 ### Prose Craft and Localization
 
@@ -33,7 +33,7 @@ Match depth and vocabulary to the section's reader:
 - **Keep paragraphs scannable**: Split dense walls of text (beyond ~4–5 sentences or mixing distinct rules) into short paragraphs or bullet lists.
 - **Prefer active, concrete verbs**: Say what the app or user does instead of using abstract nominalizations or stacked passive clauses.
 - **Translate meaning, not syntax**: Keep facts, interfaces, links, and navigation structure aligned across locales, but write each locale natively rather than mirroring another language's grammar. A pure wording polish in one locale does not require mechanical edits to others.
-- **Verify real UI labels**: Always check the locale's `messages.po` (and `rust-srec/src-tauri/` for untranslated desktop tray labels) before naming pages, tabs, settings, buttons, or notification events. Format UI elements consistently in **bold** and use inline code only for technical literals (env vars, JSON keys, CLI flags, URL patterns, file paths).
+- **UI labels**: Check new or changed references against the relevant locale's `messages.po` or the [desktop tray translations](../src-tauri/locales/). Reuse verified labels until the source changes. Bold UI elements consistently. Use inline code for technical literals such as env vars, JSON keys, CLI flags, URL patterns and file paths.
 
 ## Site Structure and Navigation
 
@@ -51,7 +51,7 @@ Standalone static site (Vite 8, React 19, MDX 3, and pre-rendered SSG) configure
 
 Navigation and link rules:
 
-- **Sidebars and locales**: Register new navigable pages in `routes.json` (`navSections`, plus `dirSlugs` for new top-level `index.md` directories) and run `pnpm run gen-meta` to refresh `src/generated/docs-meta.ts`. When adding a new locale, create `<lang>/AGENTS.md` alongside `<lang>/`, add the locale entry to `locales.json`, add `src/i18n/<lang>.ts` implementing `SiteDictionary` (`src/i18n/types.ts`) and register its loader in `DICT_LOADERS` (`src/i18n/context.tsx`). Both `scripts/generate-meta.mjs` and `src/lib/docs.ts` exclude `AGENTS.md` automatically.
+- **Sidebars and locales**: Register new navigable pages in `routes.json` (`navSections`, plus `dirSlugs` for new top-level `index.md` directories) and refresh `src/generated/docs-meta.ts` via the docs build or `pnpm run gen-meta`. When adding a new locale, create `<lang>/AGENTS.md` alongside `<lang>/`, add the locale entry to `locales.json`, add `src/i18n/<lang>.ts` implementing `SiteDictionary` (`src/i18n/types.ts`) and register its loader in `DICT_LOADERS` (`src/i18n/context.tsx`). Both `scripts/generate-meta.mjs` and `src/lib/docs.ts` exclude `AGENTS.md` automatically.
 - **Anchors and moved sections**: Preserve explicit `{#...}` anchors and `<LegacySection id="..." ...>` blocks whenever editing or renaming headings. If renaming a heading without an explicit `{#...}` that other pages or release notes link to, add `{#old-slug}`. A `<LegacySection>` block stays hidden unless targeted by hash and must link to the exact replacement section.
 - **Links and static templates**: Write doc links without locale prefixes (for example `/concepts/engines` or `./installation#desktop-app`); `scripts/remark-srec-docs.mjs` normalizes them at build time and `MdxAnchor` (`src/components/mdx/MdxPrimitives.tsx`) keeps the active locale via `localize()`. Root-relative links to static files under `public/` (such as `/env.example` or `/docker-compose.dri.yml`) remain unchanged.
 
@@ -65,7 +65,10 @@ Use Node from the repo-root `.nvmrc` and pnpm from `rust-srec/docs/package.json`
 - `pnpm run docs:dev`: Local dev server with hot reload (regenerates metadata first).
 - `pnpm run docs:build`: Production client + SSR build and static pre-render to `dist/` (git-ignored).
 - `pnpm run verify`: Verify `dist/` bundle budgets, static assets, sitemap, raw markdown exports, SEO tags, and internal HTML links/anchors.
-- `pnpm run docs:check`: Verify locale page parity, release-note section/bullet parity, `zh/` prose guardrails, UI component i18n, and built HTML `#anchor` links (run after `docs:build` to include built-HTML checks; pass `--require-dist` in CI).
+- `pnpm run docs:check`: Check locale page parity, release-note heading and bullet counts, Chinese prose guardrails and UI i18n. If `dist/` exists, this also checks built HTML anchors. Use `--require-dist` after a fresh build for the full check.
 - `pnpm run docs:preview`: Preview the built `dist/` site locally.
 
-Mermaid diagrams are pre-rendered to SVG at build time via `beautiful-mermaid`. For prose-only edits, check affected facts, UI labels, and links; run `pnpm run docs:build`, `pnpm run verify`, and `pnpm run docs:check -- --require-dist` for navigation/config changes, complex Markdown, multi-page rewrites, or release-page preparation, and preview affected pages when layout needs inspection. Docs changes do not require backend or frontend builds.
+Choose checks by impact. Docs work alone requires no backend or application frontend build.
+
+- **Prose and routine release-note entries**: check changed facts, labels, links and corresponding entries across locales. Use `pnpm run docs:check` when source parity or prose checks help. An existing `dist/` may be stale.
+- **Navigation, site configuration, anchor moves, complex Markdown/MDX, multi-page rewrites or release-page preparation**: run `pnpm run docs:build`, `pnpm run verify` and `pnpm run docs:check -- --require-dist`. The build regenerates metadata and pre-renders Mermaid diagrams to SVG. Preview affected pages when layout or rendering needs inspection.

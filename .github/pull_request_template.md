@@ -21,4 +21,4 @@ List checks actually run, their results, and useful reproduction steps. Mark che
 
 ## Related issues
 
-Link issues (e.g. `Fixes #123`).
+Link related issues when available (e.g. `Fixes #123`).

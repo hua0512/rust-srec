@@ -9,6 +9,7 @@ git tag rust-srec-vX.Y.Z
 git push origin rust-srec-vX.Y.Z
 ```
 
-Pushing the tag starts `.github/workflows/release-rust-srec.yml`, including its checks, builds, and artifact publication. Those post-push jobs are not a prerequisite for creating the tag. After pushing, inspect the workflow status and report whether it is running, succeeded, or failed.
+Pushing the tag starts [the release workflow](../../../../.github/workflows/release-rust-srec.yml). Push only the intended release ref. If an operation fails or its outcome is uncertain, inspect the local and remote tag state before retrying. Never overwrite a release tag.
 
-Push only the intended release ref. If an operation fails or its outcome is uncertain, inspect the local/remote tag state before retrying; do not overwrite an existing release tag. Report the pushed tag and available release/CI status. Do not equate a successful tag push with completed release artifacts while the workflow is still running.
+- **Tag push requested**: verify the remote tag points to the intended revision, inspect the matching workflow and report its current status. Distinguish a running workflow from a finished publication.
+- **Completed publication requested**: follow the matching run to its conclusion, then verify the release and expected artifacts for that revision. Investigate failures and continue recovery within scope. If blocked, report the exact missing result and impact. A tag push alone leaves publication unverified.

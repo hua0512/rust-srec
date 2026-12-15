@@ -37,14 +37,14 @@ Applies to `rust-srec/frontend/`. Use the root rules for shared workflow and com
 ## ANTI-PATTERNS
 
 - **Manual Route Trees**: Never edit `routeTree.gen.ts` manually.
-- **Direct Proto Edits**: Never edit `src/api/proto/gen/*_pb.ts` directly. Use `pnpm proto:gen` after changing the source protos.
+- **Generated Protobuf files**: Use the generator to update `src/api/proto/gen/*_pb.ts` from the source schemas and Buf configuration. Never hand-edit these files. See the [schema-to-package map](../../CONTRIBUTING.md#common-commands-repo-root) for Rust consumers.
 - **Standard Lint**: Avoid ESLint; stick to **oxlint** for speed and consistency.
 
 ## PITFALLS
 
 Each of these has broken the app before and passes lint, types and unit tests.
 
-- **Translations**: the runtime loads the compiled `src/locales/<locale>/messages.ts`, not the `.po`. After changing a `<Trans>`/`msg` string, run `pnpm extract`, fill the `zh-CN` msgstr (an empty one falls back to English), then `pnpm compile`, and commit `.po` and `.ts` for both locales. Generic words collide by msgid: give them a `context` (`<Trans context="pagination">Next</Trans>`). Hardcoded English often hides in `components/ui/*`.
+- **Translations**: the runtime loads the compiled `src/locales/<locale>/messages.ts`, not the `.po`. After changing a `<Trans>`/`msg` string, run `pnpm extract`, fill the `zh-CN` msgstr (an empty one falls back to English), then `pnpm compile`, and include the affected `.po` and `.ts` outputs for both locales in the change. Review the diff for unrelated removals. Generic words collide by msgid: give them a `context` (`<Trans context="pagination">Next</Trans>`). Hardcoded English often hides in `components/ui/*`.
 - **Literal braces in `<Trans>`**: a string literal such as `{'{platform}'}` is inlined into the ICU message and renders as empty in every locale. Put the text in a module-level const and reference the identifier.
 - **List-page state**: filters, search and pagination live in the URL. Use a non-lazy route file with `validateSearch`, `useUpdateSearch` (`@/hooks/use-update-search`) for writes, and `SearchInput` (`@/components/shared/search-input`), which debounces and is IME-safe for pinyin. Keep ephemeral UI (selection, dialogs) in `useState`.
 - **Search-param validation**: use `searchParamsValidator` (`src/lib/search-params.ts`) with every field `.optional()`. `schema.parse` in `validateSearch` turns one bad value (`?page=abc`, a removed enum value in an old bookmark) into a full-page error with a Zod dump.
@@ -80,7 +80,7 @@ Run from `rust-srec/frontend/`. Use Node from the root `.nvmrc` and pnpm from th
 - `pnpm build:desktop`: Production desktop build into `dist-desktop/` (runs `proto:gen` first).
 - `pnpm proto:gen`: Regenerate Protobuf TypeScript modules using Buf.
 - `pnpm lint`: Run oxlint.
-- `pnpm fmt`: Apply oxfmt; review the diff for unrelated formatting changes.
+- `pnpm fmt`: Apply oxfmt. Limit writes to the intended files and review the diff.
 - `pnpm fmt:check`: Check formatting without rewriting files.
 - `pnpm test`: Run vitest.
 - `pnpm typecheck`: Check TypeScript types.
@@ -90,4 +90,4 @@ Run from `rust-srec/frontend/`. Use Node from the root `.nvmrc` and pnpm from th
 
 For frontend behavior changes, run formatting checks, lint, and relevant tests (`pnpm test <test-file>` for a focused test). Run `pnpm typecheck` when types or interfaces change, `pnpm build` for routing, SSR, or bundling changes, and `pnpm build:desktop` for affected desktop integration. Shared frontend infrastructure or dependency changes warrant the wider test/build scope for the deployments they affect.
 
-For prose-only edits, follow the root validation table. Regenerate protobuf outputs only when their sources or generation configuration change. CI's full frontend checks are maintained in `.github/workflows/pr.yml` at the repository root; the command list above is not a mandatory sequence for every edit.
+For prose-only edits, follow the root validation table. For changes to `../proto/` or Buf generation settings, run `pnpm proto:gen` and review the generated files. A `pnpm build:desktop` on the same inputs already runs this step. See [PR CI](../../.github/workflows/pr.yml) for the full check matrix.

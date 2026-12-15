@@ -2,7 +2,7 @@
 
 Use this guide when adding, editing, or auditing entries in `rust-srec/docs/<lang>/release-notes/unreleased.md` and versioned `vX.Y.Z.md` pages.
 
-For shared prose craft, punctuation, and terminology in each language, follow the corresponding locale guide (`rust-srec/docs/en/AGENTS.md`, `rust-srec/docs/zh/AGENTS.md`, or future `rust-srec/docs/<lang>/AGENTS.md`). This document covers conventions specific to release notes.
+Use the [shared UI label guidance](../../../../rust-srec/docs/AGENTS.md#prose-craft-and-localization) and the affected locale's writing guide for terminology and punctuation. For a routine entry, apply these conventions to that entry and any related bullets. See the [audit scope](#audit-checklist) for full release preparation.
 
 ## Core principles
 
@@ -10,11 +10,11 @@ For shared prose craft, punctuation, and terminology in each language, follow th
 - **Describe observable behavior, not internals.** Never cite Rust/TypeScript types, struct fields, file paths, traits, commit/PR history, or internal architecture. Avoid engineering and UI-implementation jargon (such as *keyframe*, *container*, *scheduler*, *Web Worker*, *structured lists*, *direct row actions*, `全宽卡片`, `代理行`, `引用详情`, `降频重试`).
 - **Keep each bullet scannable.** Aim for 1–2 crisp sentences (up to 3 only for **Before you upgrade** / **升级前须知** items that require user action). State what changed, why it matters, and key caveats, then link to the docs site (`https://docs.srec.rs/<lang>/...`) for detailed procedures and full option lists instead of pasting documentation into a release note.
 - **Skip UI inventories and routine chrome.** Summarize a redesigned page or new feature by what users can now do, not by cataloging every button, tab, sidebar group, card count, hover tooltip, badge, preset name, spacing tweak, or standard save/discard bar. Users will see routine layout details as soon as they open the page.
-- **Treat unreleased work as one release.** A fix for a regression whose cause is in no release (`git tag --contains <sha>` is empty) gets no entry. When a follow-up PR extends, refines, or renames a feature or page already staged in `unreleased.md`, update the existing staged bullet (and any renamed UI labels in earlier staged bullets) instead of appending a second bullet or contrasting against unreleased behavior. Do not duplicate upgrade or deprecation details across sections—state required actions once under **Before you upgrade** / **升级前须知** and cross-reference that section from feature notes.
+- **Treat unreleased work as one release.** Before omitting a regression, [verify the release baseline](../SKILL.md#release-baseline). Skip a fix only when its cause is confirmed unreleased. Fold follow-ups into the original staged bullet and update any earlier mentions of renamed UI labels. State required actions once under **Before you upgrade** / **升级前须知** and link back to that section.
 
 ## Formatting and alignment
 
-- **Verify real UI labels.** Check `rust-srec/frontend/src/locales/<locale>/messages.po` (and `rust-srec/src-tauri/` for desktop tray items) before naming settings, tabs, buttons, or notification events. Bold UI names consistently; reserve inline code for technical literals (`HTTP_PROXY`, `--retries`, URL patterns, short IDs like `#6c333b6b`).
+- **Verify real UI labels.** Bold UI names consistently and reserve inline code for technical literals (`HTTP_PROXY`, `--retries`, URL patterns, short IDs like `#6c333b6b`).
 - **Keep all locales strictly aligned.** Every locale's `unreleased.md` and `vX.Y.Z.md` must cover the same items under the same sections in the same order, with matching links.
 
 ## Locale-specific release-note rules
@@ -39,11 +39,13 @@ For shared prose craft, punctuation, and terminology in each language, follow th
 
 ## Audit checklist
 
-Before finalizing `unreleased.md` or promoting notes to `vX.Y.Z.md`:
+For routine edits to `unreleased.md`, check the affected entries and related labels, bilingual alignment and links. Apply the [docs validation rules](../../../../rust-srec/docs/AGENTS.md#commands-and-validation) to the changed material.
+
+For a requested full audit or promotion to `vX.Y.Z.md`, review the complete set of entries against these criteria. During release preparation, run the [preparation checks](prepare.md#validate-and-finish-preparation) once on the final content.
 
 1. Every bullet explains the user-visible outcome first and requires no source-code context to understand.
 2. Bullets stay concise (1–2 sentences; up to 3 for upgrade notices) without UI-spec inventories, pasted feature manuals, or repeated upgrade caveats.
 3. Unreleased follow-up PRs are consolidated into their original bullets, unreleased regressions are omitted, and earlier staged entries match any later UI label renames.
-4. Every UI setting, button, tab, and event name matches the locale's `messages.po` and uses **bold** consistently.
+4. UI names match the corresponding locale catalog or desktop translations and use **bold** consistently.
 5. Locale style guides (`docs/<lang>/AGENTS.md`) are satisfied with no leftover banned terms, unspaced `**粗体**` in `zh`, or contractions / US spelling / `Fixed an issue where` in `en`.
-6. All locales share identical section structure, bullet counts, bullet order, and valid `https://docs.srec.rs/<lang>/...` links (run `pnpm run docs:build`, `pnpm run verify`, and `pnpm run docs:check -- --require-dist` from `rust-srec/docs/`).
+6. Locales share section structure, bullet counts, order and valid localized links to `https://docs.srec.rs/<lang>/...`.
