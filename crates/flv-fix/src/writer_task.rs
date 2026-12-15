@@ -339,7 +339,7 @@ impl FormatStrategy<FlvData> for FlvFormatStrategy {
                             tracing::warn!(
                                 path = %path.display(),
                                 keyframes_written = metadata.keyframes_written,
-                                "Truncated FLV keyframe index to preserve metadata layout"
+                                "Reduced FLV keyframe index to fit the reserved metadata space"
                             );
                         }
                         writer
