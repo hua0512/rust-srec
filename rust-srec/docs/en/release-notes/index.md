@@ -8,9 +8,11 @@ Track version updates, behavior changes, compatibility notes, and upgrade guidan
 
 ## Latest release
 
-- [`v0.9.1`](./v0.9.1.md) <Badge type="tip" text="Latest" /> — CloudDrive2 uploads, Douyin radio and audio livestreams, light-and-dark theme gallery, redesigned session cards and consistent list pagination, orientation-aware chat subtitles, plus Bigo, Douyin, Redbook and FLV recording fixes
+- [`v0.9.2`](./v0.9.2.md) <Badge type="tip" text="Latest" /> — fixes for missing footage in high-bitrate HLS and DASH recordings, FLV files without a picture after a split, missed HLS splits and FLV seeking, lower recording memory when disk writes fall behind and rship v0.1.3 in the Docker image
 
 ## Archive
+
+- [`v0.9.1`](./v0.9.1.md) — CloudDrive2 uploads, Douyin radio and audio livestreams, light-and-dark theme gallery, redesigned session cards and consistent list pagination, orientation-aware chat subtitles, plus Bigo, Douyin, Redbook and FLV recording fixes
 
 - [`v0.9.0`](./v0.9.0.md) — native Mesio CENC DRM decryption, direct FLV and M3U8 downloads, multi-GPU hardware transcoding, built-in chat-to-subtitles and visual style editor, redesigned post-processing timeline, recipes and part merging, rship and Aliyun Drive uploads, upload and notification proxies, richer Telegram notifications, batch detection and Bigo live notifications/original-quality recording, lighter MCP tool loading, desktop settings and remote server mode, plus redesigned dashboard, settings and reliability fixes
 

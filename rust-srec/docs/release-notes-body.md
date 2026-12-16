@@ -1,17 +1,14 @@
-## rust-srec v0.9.1
+## rust-srec v0.9.2
 
-This release adds CloudDrive2 uploads, Douyin radio and audio livestreams, a gallery of light-and-dark visual themes, redesigned session cards and consistent list pagination, plus Bigo, Douyin, Redbook and FLV recording reliability fixes and orientation-aware chat subtitles.
+This release fixes missing footage in high-bitrate HLS and DASH recordings, FLV files that started without a picture after a split, missed HLS splits and seeking near the end of long FLV recordings. Recordings also use less memory when disk writes fall behind, and the Docker image now includes rship v0.1.3.
 
 ### Highlights
-- **CloudDrive2 uploads** — new **Upload (CloudDrive2)** action uploads recordings to any drive mounted in CloudDrive2 after connecting once with the server address and an API token.
-- **Douyin** — app-only radio and audio livestreams are now recorded, backup stream lines and consistent quality ordering are used, and bitrates, **Force Origin Quality** and danmaku connections are fixed.
-- **Bigo Live** — original-stream checks reuse the notification account connection, recordings stay stable across PK sessions and timestamp jumps, live notifications recover faster and a **Restart listener** button reconnects them on demand.
-- **Chat to subtitles** — each segment's orientation and aspect ratio is detected automatically so landscape and portrait streams no longer stretch danmaku, with new **Canvas Resolution** modes.
-- **Web interface** — theme gallery with full light-and-dark styles, redesigned session cards, numbered pagination with a remembered page size and a consistent settings layout.
-- **Platforms & recording** — Redbook share links and room-state detection, FLV timestamp repair fixes, rship v0.1.2 in the Docker image and `rust-srec://` licence activation links on desktop.
+- **HLS and DASH recordings** — segments up to 128 MiB are no longer dropped, large DASH video segments wait for matching audio, late video dimensions no longer cause missed splits and codec switches no longer cause duplicate splits.
+- **FLV recordings** — new files after a split or stream configuration change start with a picture, and seeking works near the end of long recordings.
+- **Memory** — FLV, HLS and DASH recordings no longer build up memory when disk writes fall behind or a malformed stream lacks seekable frames.
+- **Docker** — the image now includes rship v0.1.3, which checks that a moved file has not changed before deleting the source.
 
-### Review before upgrading
-- **Notification events API.** `GET /api/notifications/events` (and the `notification_event_log` MCP tool) now returns the standard paginated object (`items`, `total`, `limit`, `offset`) instead of a bare array.
-- **Douyin bitrate filters.** Douyin bitrates are now reported in correct bps; if you entered kbps values in **Min Bitrate (bps)** or **Max Bitrate (bps)** as a workaround, change them to bps.
+### Upgrade notes
+No configuration or database migration is required from v0.9.1. FLV files can now run past the target size or duration while the recorder waits for a frame that can start a new file.
 
-Full release notes: https://docs.srec.rs/en/release-notes/v0.9.1 · 中文版：https://docs.srec.rs/zh/release-notes/v0.9.1
+Full release notes: https://docs.srec.rs/en/release-notes/v0.9.2 · 中文版：https://docs.srec.rs/zh/release-notes/v0.9.2
