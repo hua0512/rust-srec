@@ -12,10 +12,16 @@
 //
 // Optional docs scaffolding (`--docs`) also:
 // - creates versioned release note pages under rust-srec/docs/en|zh/release-notes/
-// - updates release-notes index/archive pages
+// - makes the new version the Latest entry in the release-notes indexes and
+//   moves the previous one to the archive
 // - adds the new version to rust-srec/docs/routes.json release-notes section
 // - updates rust-srec/docs/release-notes.md guide links
-// - updates rust-srec/docs/release-notes-body.md GitHub release template
+// - replaces rust-srec/docs/release-notes-body.md with a placeholder for the
+//   new version (kept as is when it already describes that version)
+// - updates the pinned `VERSION=vX.Y.Z` install examples
+//
+// Edits are textual so the surrounding formatting stays unchanged, and running
+// the script again for the same version leaves curated content alone.
 //
 // Pass `--from-latest` to seed the localized release-note pages from the latest
 // existing version files before converting them into placeholders.
@@ -251,102 +257,147 @@ function defaultChineseReleaseNoteTemplate(version) {
 `;
 }
 
-function scaffoldRootReleaseNotesTemplate(templateText, version) {
-  const shortBody = `## rust-srec v${version}
+// Point every release page reference at `version`, keeping its locale prefix
+// (`/en/`, `/zh/` or none) and any `.md` suffix.
+function retargetReleaseLinks(text, version) {
+  return text.replace(/(release-notes\/v)\d+\.\d+\.\d+/g, `$1${version}`);
+}
+
+// The GitHub release body is published verbatim, so a body left over from the
+// previous release is replaced with an obvious placeholder rather than
+// retargeted. A body that already describes `version` is curated content and
+// only has its links retargeted.
+function scaffoldReleaseBody(bodyText, version) {
+  if (bodyText.startsWith(`## rust-srec v${version}\n`)) {
+    return retargetReleaseLinks(bodyText, version);
+  }
+
+  return `## rust-srec v${version}
 
 Release summary placeholder. Replace this section with the final GitHub Release body.
 
 ### Highlights
 - Add the most user-visible change here
-- Add the biggest behavior or compatibility change here
 - Add one more important improvement here
 
-### Review before upgrading
-- Add the most important upgrade warning here
-- Add any compatibility or migration note here
+### Upgrade notes
+Add compatibility or migration guidance here, or state that none is required.
 
-### Maintenance
-- Add dependency, CI, or tooling updates here`;
-
-  return templateText
-    .replace(/### rust-srec `v\d+\.\d+\.\d+`/, `### rust-srec \`v${version}\``)
-    .replace(/```md\n[\s\S]*?\n```/, `\`\`\`md\n${shortBody}\n\`\`\``)
-    .replace(/\/en\/release-notes\/v\d+\.\d+\.\d+/g, `/release-notes/v${version}`)
-    .replace(/\/zh\/release-notes\/v\d+\.\d+\.\d+/g, `/zh/release-notes/v${version}`)
-    .replace(/\.\/en\/release-notes\/v\d+\.\d+\.\d+\.md/g, `./en/release-notes/v${version}.md`)
-    .replace(/\.\/zh\/release-notes\/v\d+\.\d+\.\d+\.md/g, `./zh/release-notes/v${version}.md`);
+Full release notes: https://docs.srec.rs/en/release-notes/v${version} · 中文版：https://docs.srec.rs/zh/release-notes/v${version}
+`;
 }
 
 function updateReleaseNotesGuide(templateText, version) {
-  return templateText
-    .replace(/\`v\d+\.\d+\.\d+\`/g, `\`v${version}\``)
-    .replace(/\/en\/release-notes\/v\d+\.\d+\.\d+/g, `/release-notes/v${version}`)
-    .replace(/\/zh\/release-notes\/v\d+\.\d+\.\d+/g, `/zh/release-notes/v${version}`)
-    .replace(/\.\/en\/release-notes\/v\d+\.\d+\.\d+\.md/g, `./en/release-notes/v${version}.md`)
-    .replace(/\.\/zh\/release-notes\/v\d+\.\d+\.\d+\.md/g, `./zh/release-notes/v${version}.md`);
+  return retargetReleaseLinks(
+    templateText.replace(/`v\d+\.\d+\.\d+`/g, `\`v${version}\``),
+    version,
+  );
 }
 
-function upsertLatestReleaseIndex(indexText, latestLine, archiveHeading) {
-  const latestSectionRe = /(^##\s+Latest release\s*$|^##\s+最新版本\s*$)([\s\S]*?)(^##\s+Archive\s*$|^##\s+历史版本\s*$)/m;
-  const match = indexText.match(latestSectionRe);
+const LATEST_BADGE_RE = / <Badge type="tip" text="[^"]*" \/>/;
+
+// Make `version` the Latest entry and move the previous Latest entry, without
+// its badge, to the top of the archive. The badge keeps its localized text.
+// When `version` is already Latest, its curated summary is left alone.
+function upsertLatestReleaseIndex(indexText, version, draftSummary) {
+  const sectionRe =
+    /^(##[ \t]+(?:Latest release|最新版本)[ \t]*)\n([\s\S]*?)^(##[ \t]+(?:Archive|历史版本)[ \t]*)\n/m;
+  const match = indexText.match(sectionRe);
   if (!match) {
     die('Release notes index is missing Latest/Archive sections');
   }
 
-  const latestHeading = match[1];
-  const latestBody = match[2];
-  const archiveHeader = match[3];
-  const currentLatestLine = latestBody
+  const [, latestHeading, latestBody, archiveHeading] = match;
+  const entry = `- [\`v${version}\`](./v${version}.md)`;
+  const currentLatest = latestBody
     .split(/\r?\n/)
     .map((line) => line.trim())
     .find((line) => line.startsWith('- [`v'));
+  if (currentLatest?.startsWith(entry)) {
+    return indexText;
+  }
 
-  let updated = indexText.replace(
-    latestSectionRe,
-    `${latestHeading}\n\n${latestLine}\n\n${archiveHeader}`
+  const badge = currentLatest?.match(LATEST_BADGE_RE)?.[0] ?? '';
+  const archived = currentLatest ? `\n${currentLatest.replace(LATEST_BADGE_RE, '')}\n` : '';
+  return indexText.replace(
+    sectionRe,
+    () => `${latestHeading}\n\n${entry}${badge} — ${draftSummary}\n\n${archiveHeading}\n${archived}`,
   );
+}
 
-  if (currentLatestLine && currentLatestLine !== latestLine && !updated.includes(currentLatestLine)) {
-    updated = updated.replace(
-      new RegExp(`(^${archiveHeading}\\s*$)([\\s\\S]*)`, 'm'),
-      (_whole, heading, rest) => `${heading}\n\n${currentLatestLine}\n${rest.startsWith('\n') ? rest : `\n${rest}`}`
-    );
+// Insert a `vX.Y.Z` entry into `rust-srec/docs/routes.json` under the
+// `release-notes` section just before the current newest `vX.Y.Z` entry so
+// the sidebar stays in descending order. routes.json keeps each sidebar entry
+// on one line; the newest entry's line is copied so the rest of the file keeps
+// its formatting. The operation is idempotent once the version link is present.
+function ensureVersionInRoutes(routesJsonText, version) {
+  const findReleaseItems = (text) =>
+    JSON.parse(text).navSections?.find((s) => s.id === 'release-notes')?.items;
+
+  const items = findReleaseItems(routesJsonText);
+  if (!Array.isArray(items)) {
+    die('Could not find release-notes section in rust-srec/docs/routes.json');
+  }
+
+  const versionLink = `/release-notes/v${version}`;
+  if (items.some((item) => item.link === versionLink)) {
+    return routesJsonText;
+  }
+
+  const newest = items.find((item) => /^\/release-notes\/v\d+\.\d+\.\d+$/.test(item.link ?? ''));
+  if (!newest) {
+    die('rust-srec/docs/routes.json has no versioned release-notes entry to insert before');
+  }
+
+  const lines = routesJsonText.split('\n');
+  const lineIdx = lines.findIndex((line) => line.includes(`"link": "${newest.link}"`));
+  if (lineIdx === -1) {
+    die(`Could not find the line for ${newest.link} in rust-srec/docs/routes.json`);
+  }
+
+  const newestLabel = newest.link.slice('/release-notes/'.length);
+  const newLine = lines[lineIdx]
+    .replaceAll(newest.link, versionLink)
+    .replaceAll(`"${newestLabel}"`, `"v${version}"`)
+    .replace(/,?\s*$/, ',');
+  lines.splice(lineIdx, 0, newLine);
+  const updated = lines.join('\n');
+
+  const updatedItems = findReleaseItems(updated);
+  const inserted = updatedItems?.find((item) => item.link === versionLink);
+  if (
+    updatedItems?.length !== items.length + 1 ||
+    inserted?.labels?.en !== `v${version}` ||
+    inserted?.labels?.zh !== `v${version}`
+  ) {
+    die(`Could not insert ${versionLink} into rust-srec/docs/routes.json; its ${newest.link} entry must be on one line`);
   }
 
   return updated;
 }
 
-// Insert a `vX.Y.Z` entry into `rust-srec/docs/routes.json` under the
-// `release-notes` section just before the current newest `vX.Y.Z` entry so
-// the sidebar stays in descending order. The operation is idempotent once the
-// version link is already present.
-function ensureVersionInRoutes(routesJsonText, version) {
-  const routes = JSON.parse(routesJsonText);
-  const releaseSection = routes.navSections?.find((s) => s.id === 'release-notes');
-  if (!releaseSection || !Array.isArray(releaseSection.items)) {
-    die('Could not find release-notes section in rust-srec/docs/routes.json');
-  }
+const PINNED_VERSION_FILES = [
+  'rust-srec/docs/en/getting-started/docker.md',
+  'rust-srec/docs/zh/getting-started/docker.md',
+  'rust-srec/docs/en/operations/upgrading.md',
+  'rust-srec/docs/zh/operations/upgrading.md',
+  'rust-srec/docs/public/install.sh',
+];
 
-  const versionLink = `/release-notes/v${version}`;
-  const versionLabel = `v${version}`;
-  if (releaseSection.items.some((item) => item.link === versionLink)) {
-    return routesJsonText;
+// Install and upgrade examples pin the current release with `VERSION=vX.Y.Z`.
+function updatePinnedInstallVersions(repoRoot, version, dryRun) {
+  for (const relPath of PINNED_VERSION_FILES) {
+    const filePath = path.join(repoRoot, relPath);
+    const text = readText(filePath);
+    const updated = text.replace(/VERSION=v\d+\.\d+\.\d+/g, `VERSION=v${version}`);
+    if (updated === text && !text.includes(`VERSION=v${version}`)) {
+      process.stderr.write(`warning: no VERSION=vX.Y.Z example found in ${relPath}\n`);
+      continue;
+    }
+    if (updated !== text) {
+      writeMaybe(filePath, updated, dryRun);
+    }
   }
-
-  const entry = {
-    link: versionLink,
-    labels: { en: versionLabel, zh: versionLabel },
-  };
-  const newestIdx = releaseSection.items.findIndex((item) =>
-    /^\/release-notes\/v\d+\.\d+\.\d+$/.test(item.link ?? ''),
-  );
-  if (newestIdx !== -1) {
-    releaseSection.items.splice(newestIdx, 0, entry);
-  } else {
-    releaseSection.items.push(entry);
-  }
-
-  return `${JSON.stringify(routes, null, 2)}\n`;
 }
 
 function updateDocsForVersion(repoRoot, version, dryRun, fromLatest) {
@@ -387,15 +438,15 @@ function updateDocsForVersion(repoRoot, version, dryRun, fromLatest) {
 
   const enIndex = upsertLatestReleaseIndex(
     readText(enIndexPath),
-    `- [\`v${version}\`](./v${version}.md) — draft release notes for the next rust-srec release`,
-    '## Archive'
+    version,
+    'draft release notes for the next rust-srec release',
   );
   writeMaybe(enIndexPath, enIndex, dryRun);
 
   const zhIndex = upsertLatestReleaseIndex(
     readText(zhIndexPath),
-    `- [\`v${version}\`](./v${version}.md) — 新版本发布说明草稿，待补充最终摘要`,
-    '## 历史版本'
+    version,
+    '新版本发布说明草稿，待补充最终摘要',
   );
   writeMaybe(zhIndexPath, zhIndex, dryRun);
 
@@ -408,8 +459,10 @@ function updateDocsForVersion(repoRoot, version, dryRun, fromLatest) {
   writeMaybe(releaseNotesGuidePath, releaseNotesGuide, dryRun);
 
   let releaseNotesBody = readText(releaseNotesBodyPath);
-  releaseNotesBody = scaffoldRootReleaseNotesTemplate(releaseNotesBody, version);
+  releaseNotesBody = scaffoldReleaseBody(releaseNotesBody, version);
   writeMaybe(releaseNotesBodyPath, releaseNotesBody, dryRun);
+
+  updatePinnedInstallVersions(repoRoot, version, dryRun);
 }
 
 function main() {
