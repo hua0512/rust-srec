@@ -86,27 +86,23 @@ describe('danmu statistics form value', () => {
     });
   });
 
-  it('keeps max_highlights = 0 instead of collapsing to inherited null', async () => {
-    const { form, maxHighlights } = renderCard(null);
+  it.each([
+    { key: 'maxHighlights', field: 'max_highlights' },
+    { key: 'topPhrases', field: 'top_phrases' },
+  ] as const)(
+    'keeps $field = 0 instead of collapsing to inherited null',
+    async ({ key, field }) => {
+      const rendered = renderCard(null);
+      const input = rendered[key];
 
-    fireEvent.change(maxHighlights, { target: { value: '0' } });
+      fireEvent.change(input, { target: { value: '0' } });
 
-    expect(maxHighlights.value).toBe('0');
-    expect((await submitted(form()))!.danmu_statistics).toEqual({
-      max_highlights: 0,
-    });
-  });
-
-  it('keeps top_phrases = 0 instead of collapsing to inherited null', async () => {
-    const { form, topPhrases } = renderCard(null);
-
-    fireEvent.change(topPhrases, { target: { value: '0' } });
-
-    expect(topPhrases.value).toBe('0');
-    expect((await submitted(form()))!.danmu_statistics).toEqual({
-      top_phrases: 0,
-    });
-  });
+      expect(input.value).toBe('0');
+      expect((await submitted(rendered.form()))!.danmu_statistics).toEqual({
+        [field]: 0,
+      });
+    },
+  );
 
   // The inputs register a key per field; one missing from the starting value reads as a change.
   it('reads as unchanged after a value is typed and cleared again', () => {
