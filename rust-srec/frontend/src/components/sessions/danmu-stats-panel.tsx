@@ -7,7 +7,7 @@ import {
   useState,
 } from 'react';
 import { useLingui } from '@lingui/react';
-import { Trans } from '@lingui/react/macro';
+import { Plural, Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { motion } from 'motion/react';
 import {
@@ -15,8 +15,11 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Flame,
   Gift,
+  Hash,
   MessageCircleMore,
+  Play,
   RotateCcw,
   Users,
   UsersRound,
@@ -28,6 +31,7 @@ import {
   BarChart,
   Brush,
   CartesianGrid,
+  ReferenceDot,
   ReferenceLine,
   XAxis,
   YAxis,
@@ -37,7 +41,12 @@ import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion';
 import { containerVariants, itemVariants } from '@/lib/animation';
 import { StatTile } from '@/components/shared/stat-tile';
 
-import type { SessionDanmuStatistics } from '@/api/schemas';
+import type {
+  DanmuHighlight,
+  DanmuHighlightKind,
+  DanmuPhraseCount,
+  SessionDanmuStatistics,
+} from '@/api/schemas';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -47,9 +56,15 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart';
 import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { STAT_GRID } from '@/lib/grid';
 import { formatDate } from '@/lib/datetime';
+import { formatTimecode } from '@/lib/format';
 
 // ---------------------------------------------------------------------------
 // Module-level constants – never recreated
@@ -61,6 +76,8 @@ const MAX_CHART_POINTS = 150;
 // make a chart thousands of pixels tall.
 const TOP_TALKERS_COLLAPSED = 6;
 const EXPANDED_TALKERS_MAX_HEIGHT = 320;
+const TOP_PHRASES_COLLAPSED = 12;
+const HIGHLIGHTS_MAX_HEIGHT = 360;
 // Fallback bucket width for statistics stored before the backend reported it.
 const ASSUMED_BUCKET_SECS = 10;
 // Cap on synthesised zero buckets, so a long silence cannot generate an
@@ -76,6 +93,74 @@ const CURSOR_STYLE = {
   strokeWidth: 1,
   strokeDasharray: '4 4',
 };
+
+interface TimelineChartPoint {
+  ts: number;
+  label: string;
+  count: number;
+  highlight?: DanmuHighlight;
+}
+
+interface ChartHighlightMarker {
+  highlight: DanmuHighlight;
+  point: TimelineChartPoint;
+}
+
+type HighlightSort = 'timeline' | 'intensity';
+
+function highlightDotColor(kind: DanmuHighlightKind): string {
+  return kind === 'chat' ? 'var(--chart-3)' : 'var(--chart-4)';
+}
+
+function compareHighlightStrength(
+  a: DanmuHighlight,
+  b: DanmuHighlight,
+): number {
+  return (
+    b.peak_rate_per_min - a.peak_rate_per_min ||
+    b.gift_count - a.gift_count ||
+    b.message_count - a.message_count ||
+    a.peak_ts - b.peak_ts
+  );
+}
+
+/**
+ * Find the chart point representing a highlight peak. Prefers the highest-rate
+ * point inside `[start_ts, end_ts]` so the dot sits on the visible crest, then
+ * falls back to the closest timestamp when downsampling skips inside the span.
+ */
+function findHighlightChartPoint(
+  points: readonly TimelineChartPoint[],
+  highlight: DanmuHighlight,
+): TimelineChartPoint | null {
+  if (points.length === 0) return null;
+
+  let bestInSpan: TimelineChartPoint | null = null;
+  let bestInSpanDist = Infinity;
+  let nearest: TimelineChartPoint = points[0];
+  let nearestDist = Math.abs(points[0].ts - highlight.peak_ts);
+
+  for (const point of points) {
+    const dist = Math.abs(point.ts - highlight.peak_ts);
+    if (dist < nearestDist) {
+      nearest = point;
+      nearestDist = dist;
+    }
+
+    if (point.ts >= highlight.start_ts && point.ts <= highlight.end_ts) {
+      if (
+        bestInSpan === null ||
+        point.count > bestInSpan.count ||
+        (point.count === bestInSpan.count && dist < bestInSpanDist)
+      ) {
+        bestInSpan = point;
+        bestInSpanDist = dist;
+      }
+    }
+  }
+
+  return bestInSpan ?? nearest;
+}
 
 // Ranked counts come from a bounded heavy-hitter structure: an entry that was
 // evicted and readmitted carries an overestimate bound in `error`, so its count
@@ -95,12 +180,208 @@ function rankTooltip(locale: string) {
   );
 }
 
-function timelineTooltip(locale: string) {
+interface TimelineTooltipContentProps {
+  active?: boolean;
+  payload?: Array<{
+    value?: string | number;
+    payload?: TimelineChartPoint;
+  }>;
+  locale: string;
+  sessionStartMs: number | null;
+  canSeekToTimestamp?: (timestampMs: number) => boolean;
+}
+
+function TimelineTooltipContent({
+  active,
+  payload,
+  locale,
+  sessionStartMs,
+  canSeekToTimestamp,
+}: TimelineTooltipContentProps) {
+  const { i18n } = useLingui();
+
+  if (!active || !payload || payload.length === 0) {
+    return null;
+  }
+
+  const point = payload[0]?.payload;
+  if (!point) return null;
+
+  const timeText = formatDate(locale, new Date(point.ts), {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+  const relativeText =
+    sessionStartMs !== null
+      ? `+${formatTimecode(Math.max(0, (point.ts - sessionStartMs) / 1000), {
+          alwaysShowHours: true,
+        })}`
+      : null;
+  const highlight = point.highlight;
+  const seekable =
+    highlight !== undefined && Boolean(canSeekToTimestamp?.(highlight.peak_ts));
+  const multiplier =
+    highlight &&
+    highlight.baseline_rate_per_min > 0 &&
+    highlight.peak_rate_per_min > 0
+      ? (highlight.peak_rate_per_min / highlight.baseline_rate_per_min).toFixed(
+          1,
+        )
+      : null;
+  const peakRateFormatted = highlight
+    ? highlight.peak_rate_per_min.toLocaleString(locale)
+    : '';
+
   return (
-    <ChartTooltipContent
-      indicator="line"
-      formatter={(value) => Number(value).toLocaleString(locale)}
-    />
+    <div className="grid min-w-[10rem] max-w-[min(22rem,calc(100vw-2rem))] items-start gap-1.5 rounded-lg border border-border/50 bg-background/95 px-2.5 py-2 text-xs shadow-xl backdrop-blur-sm">
+      <div className="flex items-center justify-between gap-3">
+        <span className="font-mono font-medium tabular-nums text-foreground">
+          {timeText}
+        </span>
+        {relativeText && (
+          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+            {relativeText}
+          </span>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-1.5">
+          <div
+            className="h-0.5 w-3"
+            style={{ backgroundColor: 'var(--color-count)' }}
+          />
+          <span className="text-muted-foreground">
+            <Trans>Danmu/min</Trans>
+          </span>
+        </div>
+        <span className="font-mono font-medium tabular-nums text-foreground">
+          {point.count.toLocaleString(locale)}
+        </span>
+      </div>
+
+      {highlight && (
+        <div className="mt-0.5 space-y-1.5 border-t border-border/50 pt-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: highlightDotColor(highlight.kind) }}
+            />
+            {highlight.peak_rate_per_min > 0 && (
+              <span className="font-mono font-medium tabular-nums text-foreground">
+                {i18n._(msg`${peakRateFormatted}/min`)}
+              </span>
+            )}
+            {multiplier && (
+              <span className="rounded bg-amber-500/15 px-1 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-300">
+                {multiplier}×
+              </span>
+            )}
+            {(highlight.kind === 'gift' || highlight.kind === 'mixed') &&
+              highlight.gift_count > 0 && (
+                <span className="inline-flex items-center gap-0.5 rounded bg-pink-500/15 px-1 py-0.5 text-[10px] font-medium text-pink-700 dark:text-pink-300">
+                  <Gift className="h-2.5 w-2.5 shrink-0" />
+                  <Plural
+                    value={highlight.gift_count}
+                    one="# gift"
+                    other="# gifts"
+                  />
+                </span>
+              )}
+          </div>
+
+          {highlight.top_phrases.length > 0 ? (
+            <div className="flex flex-wrap gap-1">
+              {highlight.top_phrases.slice(0, 3).map((phrase) => (
+                <span
+                  key={phrase.text}
+                  className="inline-flex max-w-full min-w-0 items-center gap-1 rounded border border-border/60 bg-muted/50 px-1.5 py-0.5 text-[11px]"
+                >
+                  <span className="truncate text-foreground">
+                    {phrase.text}
+                  </span>
+                  <span className="shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground">
+                    ×{phrase.count.toLocaleString(locale)}
+                  </span>
+                </span>
+              ))}
+            </div>
+          ) : highlight.sample_messages.length > 0 ? (
+            <div className="space-y-0.5 min-w-0">
+              {highlight.sample_messages.slice(0, 2).map((sample, index) => (
+                <p
+                  key={index}
+                  className="truncate text-[11px] text-muted-foreground"
+                >
+                  “{sample}”
+                </p>
+              ))}
+            </div>
+          ) : null}
+
+          {seekable && (
+            <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
+              <Play className="h-2.5 w-2.5 shrink-0 fill-current" />
+              <Trans>Click marker to jump to moment</Trans>
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HighlightDotShape({
+  cx,
+  cy,
+  fill,
+  r = 5,
+  seekable,
+  onSelect,
+}: {
+  cx?: number;
+  cy?: number;
+  fill?: string;
+  r?: number;
+  seekable: boolean;
+  onSelect?: () => void;
+}) {
+  if (typeof cx !== 'number' || typeof cy !== 'number') {
+    return <g />;
+  }
+
+  return (
+    <g
+      className={cn(
+        'group/peak-dot',
+        seekable ? 'cursor-pointer' : 'cursor-default',
+      )}
+      onClick={
+        seekable && onSelect
+          ? (event) => {
+              event.stopPropagation();
+              onSelect();
+            }
+          : undefined
+      }
+    >
+      <circle
+        cx={cx}
+        cy={cy}
+        r={r + 4}
+        fill={fill}
+        className="opacity-20 transition-opacity duration-150 group-hover/peak-dot:opacity-45"
+      />
+      <circle
+        cx={cx}
+        cy={cy}
+        r={r}
+        fill={fill}
+        stroke="var(--background)"
+        strokeWidth={2}
+      />
+    </g>
   );
 }
 
@@ -192,18 +473,24 @@ function PanelShell({ children }: { children: ReactNode }) {
 
 interface DanmuStatsPanelProps {
   stats: SessionDanmuStatistics | undefined;
+  sessionStartTime?: string | null;
   isLoading: boolean;
   isError: boolean;
   isUnavailable: boolean;
   onRetry: () => void;
+  onSeekToTimestamp?: (timestampMs: number) => void;
+  canSeekToTimestamp?: (timestampMs: number) => boolean;
 }
 
 export function DanmuStatsPanel({
   stats,
+  sessionStartTime,
   isLoading,
   isError,
   isUnavailable,
   onRetry,
+  onSeekToTimestamp,
+  canSeekToTimestamp,
 }: DanmuStatsPanelProps) {
   if (isLoading) {
     return (
@@ -252,20 +539,33 @@ export function DanmuStatsPanel({
   }
 
   // Only mount the heavy inner component when we actually have data
-  return <DanmuStatsPanelInner stats={stats} />;
+  return (
+    <DanmuStatsPanelInner
+      stats={stats}
+      sessionStartTime={sessionStartTime}
+      onSeekToTimestamp={onSeekToTimestamp}
+      canSeekToTimestamp={canSeekToTimestamp}
+    />
+  );
 }
 
 // ---------------------------------------------------------------------------
 // Inner – only mounted when `stats` is defined; all hooks live here
 // ---------------------------------------------------------------------------
 
-function DanmuStatsPanelInner({ stats }: { stats: SessionDanmuStatistics }) {
+function DanmuStatsPanelInner({
+  stats,
+  sessionStartTime,
+  onSeekToTimestamp,
+  canSeekToTimestamp,
+}: {
+  stats: SessionDanmuStatistics;
+  sessionStartTime?: string | null;
+  onSeekToTimestamp?: (timestampMs: number) => void;
+  canSeekToTimestamp?: (timestampMs: number) => boolean;
+}) {
   const { i18n } = useLingui();
   const locale = i18n.locale;
-  const timelineTooltipContent = useMemo(
-    () => timelineTooltip(locale),
-    [locale],
-  );
   const prefersReducedMotion = usePrefersReducedMotion();
   const shouldAnimate = !prefersReducedMotion;
 
@@ -274,6 +574,36 @@ function DanmuStatsPanelInner({ stats }: { stats: SessionDanmuStatistics }) {
     hasBrushed.current = true;
   }, []);
 
+  const sessionStartMs = useMemo(() => {
+    const fromSession = sessionStartTime ? Date.parse(sessionStartTime) : NaN;
+    if (Number.isFinite(fromSession)) return fromSession;
+    const fromStats = stats.start_time ? Date.parse(stats.start_time) : NaN;
+    return Number.isFinite(fromStats) ? fromStats : null;
+  }, [sessionStartTime, stats.start_time]);
+
+  const formatTimeTick = useCallback(
+    (value: number | string) => {
+      const ts = Number(value);
+      if (!Number.isFinite(ts)) return String(value);
+      return formatDate(locale, new Date(ts), {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    },
+    [locale],
+  );
+
+  const timelineTooltipContent = useMemo(
+    () => (
+      <TimelineTooltipContent
+        locale={locale}
+        sessionStartMs={sessionStartMs}
+        canSeekToTimestamp={canSeekToTimestamp}
+      />
+    ),
+    [locale, sessionStartMs, canSeekToTimestamp],
+  );
+
   // -- derived data --------------------------------------------------------
 
   // Buckets are not minutes: the backend's width is configurable and is halved
@@ -281,17 +611,66 @@ function DanmuStatsPanelInner({ stats }: { stats: SessionDanmuStatistics }) {
   const bucketSecs = stats.rate_bucket_secs || ASSUMED_BUCKET_SECS;
   const perMinuteFactor = 60 / bucketSecs;
 
-  const chartData = useMemo(() => {
+  const { chartData, highlightMarkers } = useMemo(() => {
     const sorted = [...stats.danmu_rate_timeseries].sort((a, b) => a.ts - b.ts);
     const filled = fillGaps(sorted, bucketSecs);
-    return downsampleTimeseries(filled, MAX_CHART_POINTS).map((point) => ({
-      label: formatDate(i18n.locale, new Date(point.ts), {
+    const basePoints: TimelineChartPoint[] = downsampleTimeseries(
+      filled,
+      MAX_CHART_POINTS,
+    ).map((point) => ({
+      ts: point.ts,
+      label: formatDate(locale, new Date(point.ts), {
         hour: '2-digit',
         minute: '2-digit',
       }),
       count: Math.round(point.count * perMinuteFactor),
     }));
-  }, [i18n, stats, bucketSecs, perMinuteFactor]);
+
+    const markersByTs = new Map<number, ChartHighlightMarker>();
+    for (const highlight of stats.highlights) {
+      const nearestPoint = findHighlightChartPoint(basePoints, highlight);
+      if (!nearestPoint) continue;
+      const existing = markersByTs.get(nearestPoint.ts);
+      if (
+        !existing ||
+        compareHighlightStrength(highlight, existing.highlight) < 0
+      ) {
+        markersByTs.set(nearestPoint.ts, { highlight, point: nearestPoint });
+      }
+    }
+
+    const annotatedPoints =
+      stats.highlights.length === 0
+        ? basePoints
+        : basePoints.map((point) => {
+            const matched = markersByTs.get(point.ts);
+            if (matched) {
+              return { ...point, highlight: matched.highlight };
+            }
+            let spanHighlight: DanmuHighlight | undefined;
+            for (const highlight of stats.highlights) {
+              if (
+                point.ts >= highlight.start_ts &&
+                point.ts <= highlight.end_ts
+              ) {
+                if (
+                  !spanHighlight ||
+                  compareHighlightStrength(highlight, spanHighlight) < 0
+                ) {
+                  spanHighlight = highlight;
+                }
+              }
+            }
+            return spanHighlight
+              ? { ...point, highlight: spanHighlight }
+              : point;
+          });
+
+    return {
+      chartData: annotatedPoints,
+      highlightMarkers: Array.from(markersByTs.values()),
+    };
+  }, [locale, stats, bucketSecs, perMinuteFactor]);
 
   const { peakPerMinute, averagePerMinute } = useMemo(() => {
     if (stats.danmu_rate_timeseries.length === 0) {
@@ -346,7 +725,6 @@ function DanmuStatsPanelInner({ stats }: { stats: SessionDanmuStatistics }) {
         : stats.top_talkers.slice(0, TOP_TALKERS_COLLAPSED),
     [stats, showAllTalkers],
   );
-  const topWords = useMemo(() => stats.word_frequency.slice(0, 10), [stats]);
 
   const talkersChartData = useMemo(
     () =>
@@ -389,17 +767,6 @@ function DanmuStatsPanelInner({ stats }: { stats: SessionDanmuStatistics }) {
         message_count: {
           label: i18n._(msg`Messages`),
           color: 'var(--chart-2)',
-        },
-      }) satisfies ChartConfig,
-    [i18n],
-  );
-
-  const wordsChartConfig = useMemo(
-    () =>
-      ({
-        count: {
-          label: i18n._(msg`Count`),
-          color: 'var(--chart-3)',
         },
       }) satisfies ChartConfig,
     [i18n],
@@ -508,7 +875,8 @@ function DanmuStatsPanelInner({ stats }: { stats: SessionDanmuStatistics }) {
                 </defs>
                 <CartesianGrid vertical={false} strokeDasharray="3 3" />
                 <XAxis
-                  dataKey="label"
+                  dataKey="ts"
+                  tickFormatter={formatTimeTick}
                   tickLine={false}
                   axisLine={false}
                   minTickGap={28}
@@ -518,7 +886,7 @@ function DanmuStatsPanelInner({ stats }: { stats: SessionDanmuStatistics }) {
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
-                  width={38}
+                  width={48}
                 />
                 <ChartTooltip
                   cursor={CURSOR_STYLE}
@@ -544,9 +912,41 @@ function DanmuStatsPanelInner({ stats }: { stats: SessionDanmuStatistics }) {
                   animationDuration={700}
                   animationEasing="ease-out"
                 />
+                {highlightMarkers.map(({ highlight, point }) => {
+                  const seekable = Boolean(
+                    onSeekToTimestamp &&
+                    canSeekToTimestamp?.(highlight.peak_ts),
+                  );
+                  const dotColor = highlightDotColor(highlight.kind);
+                  return (
+                    <ReferenceDot
+                      key={point.ts}
+                      x={point.ts}
+                      y={point.count}
+                      r={5}
+                      fill={dotColor}
+                      ifOverflow="discard"
+                      shape={(dotProps) => (
+                        <HighlightDotShape
+                          cx={dotProps.cx}
+                          cy={dotProps.cy}
+                          fill={dotColor}
+                          r={5}
+                          seekable={seekable}
+                          onSelect={
+                            seekable
+                              ? () => onSeekToTimestamp?.(highlight.peak_ts)
+                              : undefined
+                          }
+                        />
+                      )}
+                    />
+                  );
+                })}
                 {chartData.length > 20 && (
                   <Brush
-                    dataKey="label"
+                    dataKey="ts"
+                    tickFormatter={formatTimeTick}
                     height={24}
                     stroke="var(--color-count)"
                     travellerWidth={8}
@@ -558,7 +958,12 @@ function DanmuStatsPanelInner({ stats }: { stats: SessionDanmuStatistics }) {
             </ChartContainer>
           </motion.div>
 
-          {/* ── Rank charts ─────────────────────────────────────── */}
+          {/* ── Top Catchphrases pill strip ─────────────────────── */}
+          {stats.top_phrases.length > 0 && (
+            <TopPhrasesStrip phrases={stats.top_phrases} />
+          )}
+
+          {/* ── Talkers & Highlights ────────────────────────────── */}
           <motion.div
             variants={containerVariants}
             className="grid grid-cols-1 gap-4 @2xl:grid-cols-2"
@@ -599,20 +1004,11 @@ function DanmuStatsPanelInner({ stats }: { stats: SessionDanmuStatistics }) {
                 )
               }
             />
-            <RankBarChart
-              icon={
-                <MessageCircleMore className="h-3.5 w-3.5 text-emerald-500" />
-              }
-              title={i18n._(msg`Top Words`)}
-              emptyLabel={i18n._(msg`No word data`)}
-              config={wordsChartConfig}
-              data={topWords}
-              dataKey="count"
-              categoryKey="word"
-              yAxisWidth={72}
-              barSize={18}
-              rowHeight={32}
-              shouldAnimate={shouldAnimate}
+            <HighlightsCard
+              highlights={stats.highlights}
+              sessionStartMs={sessionStartMs}
+              onSeekToTimestamp={onSeekToTimestamp}
+              canSeekToTimestamp={canSeekToTimestamp}
             />
           </motion.div>
 
@@ -655,6 +1051,328 @@ function DanmuStatsPanelInner({ stats }: { stats: SessionDanmuStatistics }) {
     </motion.div>
   );
 }
+
+// ---------------------------------------------------------------------------
+// TopPhrasesStrip – memo'd so it doesn't re-render during brush drags
+// ---------------------------------------------------------------------------
+
+const TopPhrasesStrip = memo(function TopPhrasesStrip({
+  phrases,
+}: {
+  phrases: readonly DanmuPhraseCount[];
+}) {
+  const { i18n } = useLingui();
+  const locale = i18n.locale;
+  const [expanded, setExpanded] = useState(false);
+
+  const visiblePhrases = expanded
+    ? phrases
+    : phrases.slice(0, TOP_PHRASES_COLLAPSED);
+  const canExpand = phrases.length > TOP_PHRASES_COLLAPSED;
+
+  return (
+    <motion.div variants={itemVariants} className="space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
+          <Hash className="h-3.5 w-3.5 text-emerald-500" />
+          <Trans>Top Catchphrases</Trans>
+        </p>
+        {canExpand && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-6 px-2 text-xs text-muted-foreground"
+            onClick={() => setExpanded((prev) => !prev)}
+          >
+            {expanded ? (
+              <>
+                <ChevronUp className="mr-1 h-3.5 w-3.5" />
+                <Trans>Show less</Trans>
+              </>
+            ) : (
+              <>
+                <ChevronDown className="mr-1 h-3.5 w-3.5" />
+                <Trans context="phrases">Show all {phrases.length}</Trans>
+              </>
+            )}
+          </Button>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {visiblePhrases.map((phrase) => {
+          const formattedCount = phrase.count.toLocaleString(locale);
+          const countLabel =
+            phrase.error > 0 ? `≈${formattedCount}` : formattedCount;
+          return (
+            <span
+              key={phrase.text}
+              className="inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-full border border-border/60 bg-muted/40 px-2.5 py-1 text-xs"
+              title={phrase.text}
+            >
+              <span className="truncate font-medium text-foreground">
+                {phrase.text}
+              </span>
+              <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
+                {countLabel}
+              </span>
+            </span>
+          );
+        })}
+      </div>
+    </motion.div>
+  );
+});
+
+// ---------------------------------------------------------------------------
+// HighlightsCard – memo'd so it doesn't re-render during brush drags
+// ---------------------------------------------------------------------------
+
+interface HighlightsCardProps {
+  highlights: readonly DanmuHighlight[];
+  sessionStartMs: number | null;
+  onSeekToTimestamp?: (timestampMs: number) => void;
+  canSeekToTimestamp?: (timestampMs: number) => boolean;
+}
+
+const HighlightsCard = memo(function HighlightsCard({
+  highlights,
+  sessionStartMs,
+  onSeekToTimestamp,
+  canSeekToTimestamp,
+}: HighlightsCardProps) {
+  const { i18n } = useLingui();
+  const locale = i18n.locale;
+  const [sortBy, setSortBy] = useState<HighlightSort>('timeline');
+
+  const sortedHighlights = useMemo(() => {
+    const items = [...highlights];
+    if (sortBy === 'intensity') {
+      items.sort(compareHighlightStrength);
+    } else {
+      items.sort((a, b) => a.peak_ts - b.peak_ts || a.start_ts - b.start_ts);
+    }
+    return items;
+  }, [highlights, sortBy]);
+
+  return (
+    <motion.div
+      variants={itemVariants}
+      className="min-w-0 rounded-xl border border-border/50 bg-background/30 p-4 hover:border-border transition-colors"
+    >
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5 min-w-0">
+          <Flame className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+          <span className="truncate">
+            <Trans>Highlights</Trans>
+          </span>
+        </p>
+        {highlights.length > 1 && (
+          <div
+            role="group"
+            aria-label={i18n._(msg`Sort highlights`)}
+            className="inline-flex shrink-0 items-center rounded-lg border border-border/60 bg-muted/40 p-0.5 text-[11px]"
+          >
+            <button
+              type="button"
+              aria-pressed={sortBy === 'timeline'}
+              onClick={() => setSortBy('timeline')}
+              className={cn(
+                'rounded-md px-2 py-0.5 font-medium transition-colors cursor-pointer',
+                sortBy === 'timeline'
+                  ? 'bg-background text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <Trans context="highlight-sort">Timeline</Trans>
+            </button>
+            <button
+              type="button"
+              aria-pressed={sortBy === 'intensity'}
+              onClick={() => setSortBy('intensity')}
+              className={cn(
+                'rounded-md px-2 py-0.5 font-medium transition-colors cursor-pointer',
+                sortBy === 'intensity'
+                  ? 'bg-background text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <Trans context="highlight-sort">Intensity</Trans>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {sortedHighlights.length === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          <Trans>No highlights detected</Trans>
+        </p>
+      ) : (
+        <div
+          className="space-y-2 overflow-y-auto pr-1"
+          style={{ maxHeight: HIGHLIGHTS_MAX_HEIGHT }}
+        >
+          {sortedHighlights.map((highlight) => {
+            const seekable = Boolean(
+              onSeekToTimestamp && canSeekToTimestamp?.(highlight.peak_ts),
+            );
+            const relativeTimecode =
+              sessionStartMs !== null
+                ? `+${formatTimecode(
+                    Math.max(0, (highlight.peak_ts - sessionStartMs) / 1000),
+                    { alwaysShowHours: true },
+                  )}`
+                : null;
+            const wallClock = formatDate(locale, new Date(highlight.peak_ts), {
+              hour: '2-digit',
+              minute: '2-digit',
+            });
+            const peakRateFormatted =
+              highlight.peak_rate_per_min.toLocaleString(locale);
+            const multiplier =
+              highlight.baseline_rate_per_min > 0 &&
+              highlight.peak_rate_per_min > 0
+                ? (
+                    highlight.peak_rate_per_min /
+                    highlight.baseline_rate_per_min
+                  ).toFixed(1)
+                : null;
+            const showGiftBadge =
+              (highlight.kind === 'gift' || highlight.kind === 'mixed') &&
+              highlight.gift_count > 0;
+            const timeLabel = relativeTimecode ?? wallClock;
+
+            const body = (
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{
+                      backgroundColor: highlightDotColor(highlight.kind),
+                    }}
+                  />
+                  {relativeTimecode && (
+                    <span className="font-mono font-semibold tabular-nums text-foreground">
+                      {relativeTimecode}
+                    </span>
+                  )}
+                  <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                    {wallClock}
+                  </span>
+                  {highlight.peak_rate_per_min > 0 && (
+                    <span className="font-mono text-[11px] font-medium tabular-nums text-foreground/85">
+                      {i18n._(msg`${peakRateFormatted}/min`)}
+                    </span>
+                  )}
+                  {multiplier && (
+                    <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-amber-700 dark:text-amber-300">
+                      {multiplier}×
+                    </span>
+                  )}
+                  {showGiftBadge && (
+                    <span className="inline-flex items-center gap-1 rounded bg-pink-500/15 px-1.5 py-0.5 text-[10px] font-medium text-pink-700 dark:text-pink-300">
+                      <Gift className="h-2.5 w-2.5 shrink-0" />
+                      <Plural
+                        value={highlight.gift_count}
+                        one="# gift"
+                        other="# gifts"
+                      />
+                    </span>
+                  )}
+                </div>
+
+                {highlight.top_phrases.length > 0 ? (
+                  <div className="flex flex-wrap gap-1 min-w-0">
+                    {highlight.top_phrases.slice(0, 3).map((phrase) => (
+                      <span
+                        key={phrase.text}
+                        className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md border border-border/50 bg-muted/40 px-1.5 py-0.5 text-[11px]"
+                        title={phrase.text}
+                      >
+                        <span className="truncate text-foreground/90">
+                          {phrase.text}
+                        </span>
+                        <span className="shrink-0 font-mono text-[10px] tabular-nums text-muted-foreground">
+                          ×{phrase.count.toLocaleString(locale)}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                ) : highlight.sample_messages.length > 0 ? (
+                  <div className="space-y-0.5 min-w-0">
+                    {highlight.sample_messages
+                      .slice(0, 2)
+                      .map((sample, index) => (
+                        <p
+                          key={index}
+                          className="truncate text-xs text-muted-foreground"
+                          title={sample}
+                        >
+                          “{sample}”
+                        </p>
+                      ))}
+                  </div>
+                ) : null}
+              </div>
+            );
+
+            const rowKey = `${highlight.start_ts}-${highlight.peak_ts}`;
+
+            if (seekable) {
+              return (
+                <button
+                  key={rowKey}
+                  type="button"
+                  aria-label={i18n._(msg`Play from ${timeLabel}`)}
+                  onClick={() => onSeekToTimestamp?.(highlight.peak_ts)}
+                  className="group/highlight flex w-full items-center gap-3 rounded-lg border border-border/50 bg-background/50 p-2.5 text-left transition-colors hover:border-border hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                >
+                  {body}
+                  <span
+                    aria-hidden="true"
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary transition-colors group-hover/highlight:bg-primary group-hover/highlight:text-primary-foreground"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current translate-x-[0.5px]" />
+                  </span>
+                </button>
+              );
+            }
+
+            return (
+              <div
+                key={rowKey}
+                className="flex items-center gap-3 rounded-lg border border-border/40 bg-background/30 p-2.5"
+              >
+                {body}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex shrink-0" tabIndex={0}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        disabled
+                        aria-label={i18n._(
+                          msg`No local recording covers this moment`,
+                        )}
+                        className="h-7 w-7 rounded-full text-muted-foreground/50 pointer-events-none"
+                      >
+                        <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="left">
+                    <Trans>No local recording covers this moment</Trans>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </motion.div>
+  );
+});
 
 // ---------------------------------------------------------------------------
 // RankBarChart – memo'd so it doesn't re-render during brush drags

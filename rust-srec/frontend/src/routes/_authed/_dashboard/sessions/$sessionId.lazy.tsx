@@ -42,6 +42,7 @@ import {
   revealItemInDir,
 } from '@/utils/tauri';
 import { findDanmuOutput, resolvePlayerMediaType } from '@/lib/media';
+import { resolvePlaybackTarget } from '@/lib/session-playback';
 import { errorMessage, isNotFoundError } from '@/lib/api-error';
 import type { MediaOutput } from '@/api/schemas/system';
 import type { SessionSegment } from '@/api/schemas/session';
@@ -337,6 +338,34 @@ function SessionDetailPage() {
     [i18n],
   );
 
+  const canSeekToTimestamp = useCallback(
+    (timestampMs: number) =>
+      session
+        ? resolvePlaybackTarget(timestampMs, session, outputs, segments) !==
+          null
+        : false,
+    [session, outputs, segments],
+  );
+
+  const handleSeekToTimestamp = useCallback(
+    (timestampMs: number) => {
+      if (!session) return;
+      const target = resolvePlaybackTarget(
+        timestampMs,
+        session,
+        outputs,
+        segments,
+      );
+      if (target) {
+        setPlayingTarget({
+          output: target.output,
+          initialSeekSecs: target.seekSecs,
+        });
+      }
+    },
+    [session, outputs, segments],
+  );
+
   if (isSessionLoading) {
     return (
       // Mirrors the overview tab, whose columns follow its own width.
@@ -434,6 +463,8 @@ function SessionDetailPage() {
               session={session}
               outputs={outputs}
               onPlay={handlePlay}
+              onSeekToTimestamp={handleSeekToTimestamp}
+              canSeekToTimestamp={canSeekToTimestamp}
               token={user?.token?.access_token}
               danmuStats={danmuStatsQuery.data}
               isDanmuStatsLoading={danmuStatsQuery.isLoading}
