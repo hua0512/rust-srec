@@ -31,7 +31,10 @@ import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
 import { Trans } from '@lingui/react/macro';
 import { cn } from '@/lib/utils';
-import { usePlayerPlayback } from './use-player-playback';
+import {
+  usePlayerPlayback,
+  type PlayerSeekRequest,
+} from './use-player-playback';
 import { PlayerDanmu } from './player-danmu';
 import {
   playbackPresetMessages,
@@ -73,6 +76,8 @@ export interface PlayerCardProps {
   mediaFileSizeBytes?: number;
   /** Offset in seconds to seek to once when playback metadata loads (non-live only). */
   initialSeekSecs?: number;
+  /** Imperative in-place seek request for switching timestamps without remounting (non-live only). */
+  seekRequest?: PlayerSeekRequest | null;
   /** Danmu XML drawn over the video, timed from its start. */
   danmuUrl?: string;
   /** A live source's chat, drawn over the video as it arrives. */
@@ -123,6 +128,7 @@ export function PlayerCard({
   mediaDurationSecs,
   mediaFileSizeBytes,
   initialSeekSecs,
+  seekRequest,
   danmuUrl,
   liveDanmuHandle,
 }: PlayerCardProps) {
@@ -180,6 +186,7 @@ export function PlayerCard({
     mediaDurationSecs,
     mediaFileSizeBytes,
     initialSeekSecs,
+    seekRequest,
   });
 
   const renew = (refresh: () => Promise<void>) => {

@@ -71,6 +71,13 @@ interface UseResolvedSourceOptions {
   reloadKey: number;
 }
 
+export interface PlayerSeekRequest {
+  /** Target playback offset in seconds (non-live only). */
+  timeSecs: number;
+  /** Monotonic request identifier so re-selecting the same timestamp re-seeks. */
+  id: number;
+}
+
 export interface UsePlayerPlaybackOptions {
   playbackPreset?: PlaybackPreset;
   detailsEnabled?: boolean;
@@ -90,6 +97,7 @@ export interface UsePlayerPlaybackOptions {
   mediaDurationSecs?: number | null;
   mediaFileSizeBytes?: number;
   initialSeekSecs?: number;
+  seekRequest?: PlayerSeekRequest | null;
 }
 
 export interface BuildPlaybackUrlOptions
@@ -98,7 +106,7 @@ export interface BuildPlaybackUrlOptions
   connectionMode?: ConnectionMode;
 }
 
-function clampInitialSeek(
+function clampSeekTarget(
   targetSecs: number,
   videoDuration: number,
   fallbackDurationSecs?: number | null,
@@ -113,6 +121,35 @@ function clampInitialSeek(
         : null;
   if (durationSecs === null) return Math.max(0, targetSecs);
   return Math.min(Math.max(0, targetSecs), Math.max(0, durationSecs - 1));
+}
+
+function applySeekToPlayer(
+  art: ArtplayerInstance,
+  rawTarget: number,
+  mediaDurationSecs?: number | null,
+  allowZero = false,
+): boolean {
+  if (!Number.isFinite(rawTarget)) return false;
+  if (allowZero ? rawTarget < 0 : rawTarget <= 0) return false;
+  const clampedTarget = clampSeekTarget(
+    rawTarget,
+    art.video.duration,
+    mediaDurationSecs,
+  );
+  if (!allowZero && clampedTarget <= 0) return false;
+
+  if (Number.isFinite(art.video.duration) && art.video.duration > 0) {
+    art.seek = clampedTarget;
+    return true;
+  }
+  // Artplayer clamps `art.seek` to `[0, art.duration]`, where `art.duration` is
+  // `0` when `video.duration` is `NaN` or `Infinity` (such as FLV/MPEG-TS
+  // before MSE exposes a finite duration). Set `video.currentTime` directly
+  // and emit `'seek'` so both `MpegtsPlaybackController` and `DanmuOverlay`
+  // receive the target.
+  art.video.currentTime = clampedTarget;
+  art.emit('seek', clampedTarget, clampedTarget);
+  return true;
 }
 
 function getArtplayerType(mediaType: PlayerMediaType): ArtplayerMediaType {
@@ -288,6 +325,7 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
     mediaDurationSecs,
     mediaFileSizeBytes,
     initialSeekSecs,
+    seekRequest,
     sourceUrl,
     connectionMode = 'auto',
     detailsEnabled = false,
@@ -306,6 +344,8 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
   const onVolumeChangeRef = useRef(onVolumeChange);
   const onMuteChangeRef = useRef(onMuteChange);
   const initialSeekSecsRef = useRef(initialSeekSecs);
+  const seekRequestRef = useRef(seekRequest);
+  const appliedSeekRequestIdRef = useRef<number | null>(null);
   const [error, setError] = useState<PlaybackError | null>(null);
   const [status, setStatus] = useState<PlaybackStatus>('connecting');
   const [reloadKey, setReloadKey] = useState(0);
@@ -316,6 +356,7 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
   onVolumeChangeRef.current = onVolumeChange;
   onMuteChangeRef.current = onMuteChange;
   initialSeekSecsRef.current = initialSeekSecs;
+  seekRequestRef.current = seekRequest;
 
   const {
     source,
@@ -381,6 +422,14 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
       playerRef.current.fullscreenWeb = true;
     }
   }, [defaultWebFullscreen]);
+
+  useEffect(() => {
+    if (!player || !seekRequest || isLive) return;
+    if (appliedSeekRequestIdRef.current === seekRequest.id) return;
+    if (player.video.readyState < 1) return;
+    appliedSeekRequestIdRef.current = seekRequest.id;
+    applySeekToPlayer(player, seekRequest.timeSecs, mediaDurationSecs, true);
+  }, [player, seekRequest, isLive, mediaDurationSecs]);
 
   useEffect(() => {
     if (!detailsEnabled) {
@@ -562,37 +611,25 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
         let initialSeekApplied = false;
         const applyInitialSeek = () => {
           if (disposed || initialSeekApplied || isLive) return;
-          const rawTarget = initialSeekSecsRef.current;
+          const pendingSeek = seekRequestRef.current;
           if (
-            rawTarget == null ||
-            !Number.isFinite(rawTarget) ||
-            rawTarget <= 0
+            pendingSeek &&
+            appliedSeekRequestIdRef.current !== pendingSeek.id
           ) {
+            appliedSeekRequestIdRef.current = pendingSeek.id;
             initialSeekApplied = true;
+            applySeekToPlayer(
+              createdArt,
+              pendingSeek.timeSecs,
+              mediaDurationSecs,
+              true,
+            );
             return;
           }
-          const clampedTarget = clampInitialSeek(
-            rawTarget,
-            createdArt.video.duration,
-            mediaDurationSecs,
-          );
           initialSeekApplied = true;
-          if (clampedTarget <= 0) return;
-
-          if (
-            Number.isFinite(createdArt.video.duration) &&
-            createdArt.video.duration > 0
-          ) {
-            createdArt.seek = clampedTarget;
-            return;
-          }
-          // Artplayer clamps `art.seek` to `[0, art.duration]`, where
-          // `art.duration` is `0` when `video.duration` is `NaN` or `Infinity`
-          // (such as FLV/MPEG-TS before MSE exposes a finite duration). Set
-          // `video.currentTime` directly and emit `'seek'` so both
-          // `MpegtsPlaybackController` and `DanmuOverlay` receive the target.
-          createdArt.video.currentTime = clampedTarget;
-          createdArt.emit('seek', clampedTarget, clampedTarget);
+          const rawTarget = initialSeekSecsRef.current;
+          if (rawTarget == null) return;
+          applySeekToPlayer(createdArt, rawTarget, mediaDurationSecs, false);
         };
 
         createdArt.on('seek', (currentTime) => {

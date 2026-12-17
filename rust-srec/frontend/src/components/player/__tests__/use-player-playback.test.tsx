@@ -800,3 +800,179 @@ describe('initialSeekSecs', () => {
     view.unmount();
   });
 });
+
+describe('seekRequest', () => {
+  beforeEach(() => {
+    artplayerMock.instances.length = 0;
+    mpegtsMock.players.length = 0;
+    mpegtsMock.createPlayer.mockClear();
+  });
+
+  it('seeks in place without rebuilding, supports rewinding to 0, re-seeks on new id, and deduplicates same id', async () => {
+    const view = render(<PlaybackHarness {...defaultOptions} />);
+    await waitFor(() => expect(artplayerMock.instances).toHaveLength(1));
+    const player = artplayerMock.instances[0]!;
+    player.video.duration = 600;
+    player.video.readyState = 4;
+    act(() => player.emit('video:loadedmetadata'));
+
+    view.rerender(
+      <PlaybackHarness
+        {...defaultOptions}
+        seekRequest={{ timeSecs: 120, id: 1 }}
+      />,
+    );
+    expect(player.seekCalls).toEqual([120]);
+    expect(player.video.currentTime).toBe(120);
+    expect(artplayerMock.instances).toHaveLength(1);
+    expect(player.destroy).not.toHaveBeenCalled();
+
+    // Rerendering with the same request id does not re-seek.
+    player.video.currentTime = 145;
+    view.rerender(
+      <PlaybackHarness
+        {...defaultOptions}
+        volume={0.8}
+        seekRequest={{ timeSecs: 120, id: 1 }}
+      />,
+    );
+    expect(player.seekCalls).toEqual([120]);
+    expect(player.video.currentTime).toBe(145);
+
+    // Re-selecting the same timestamp with a new id re-seeks.
+    view.rerender(
+      <PlaybackHarness
+        {...defaultOptions}
+        volume={0.8}
+        seekRequest={{ timeSecs: 120, id: 2 }}
+      />,
+    );
+    expect(player.seekCalls).toEqual([120, 120]);
+    expect(player.video.currentTime).toBe(120);
+
+    // Seeking to 0 rewinds to the start of the recording.
+    view.rerender(
+      <PlaybackHarness
+        {...defaultOptions}
+        volume={0.8}
+        seekRequest={{ timeSecs: 0, id: 3 }}
+      />,
+    );
+    expect(player.seekCalls).toEqual([120, 120, 0]);
+    expect(player.video.currentTime).toBe(0);
+    expect(artplayerMock.instances).toHaveLength(1);
+    expect(player.destroy).not.toHaveBeenCalled();
+    view.unmount();
+  });
+
+  it('clamps non-finite FLV duration via mediaDurationSecs and emits seek directly', async () => {
+    const flvOptions: UsePlayerPlaybackOptions = {
+      ...defaultOptions,
+      url: 'https://media.example/recording.flv',
+      title: 'recording.flv',
+      mediaType: 'flv',
+      mediaDurationSecs: 180,
+    };
+    const view = render(<PlaybackHarness {...flvOptions} />);
+    await waitFor(() => expect(artplayerMock.instances).toHaveLength(1));
+    const player = artplayerMock.instances[0]!;
+    player.video.duration = Number.POSITIVE_INFINITY;
+    player.video.readyState = 4;
+    const seekEvents: number[] = [];
+    player.on('seek', (currentTime) => {
+      seekEvents.push(currentTime as number);
+    });
+    act(() => player.emit('video:loadedmetadata'));
+
+    view.rerender(
+      <PlaybackHarness
+        {...flvOptions}
+        seekRequest={{ timeSecs: 250, id: 1 }}
+      />,
+    );
+    expect(player.seekCalls).toEqual([]);
+    expect(player.video.currentTime).toBe(179);
+    expect(seekEvents).toEqual([179]);
+    expect(view.container.firstElementChild).toHaveAttribute(
+      'data-status',
+      'buffering',
+    );
+    expect(artplayerMock.instances).toHaveLength(1);
+
+    view.rerender(
+      <PlaybackHarness {...flvOptions} seekRequest={{ timeSecs: 0, id: 2 }} />,
+    );
+    expect(player.video.currentTime).toBe(0);
+    expect(seekEvents).toEqual([179, 0]);
+    expect(artplayerMock.instances).toHaveLength(1);
+    view.unmount();
+  });
+
+  it('defers a seekRequest arriving before loadedmetadata and overrides initialSeekSecs once metadata loads', async () => {
+    const view = render(
+      <PlaybackHarness
+        {...defaultOptions}
+        initialSeekSecs={60}
+        seekRequest={null}
+      />,
+    );
+    await waitFor(() => expect(artplayerMock.instances).toHaveLength(1));
+    const player = artplayerMock.instances[0]!;
+    player.video.duration = 600;
+    player.video.readyState = 0;
+
+    view.rerender(
+      <PlaybackHarness
+        {...defaultOptions}
+        initialSeekSecs={60}
+        seekRequest={{ timeSecs: 210, id: 1 }}
+      />,
+    );
+    expect(player.seekCalls).toEqual([]);
+
+    player.video.readyState = 1;
+    act(() => player.emit('video:loadedmetadata'));
+    expect(player.seekCalls).toEqual([210]);
+    expect(player.video.currentTime).toBe(210);
+
+    // Rerendering after metadata load with the already-applied id does not double-seek.
+    view.rerender(
+      <PlaybackHarness
+        {...defaultOptions}
+        initialSeekSecs={60}
+        seekRequest={{ timeSecs: 210, id: 1 }}
+      />,
+    );
+    expect(player.seekCalls).toEqual([210]);
+    view.unmount();
+  });
+
+  it('ignores seekRequest on live streams', async () => {
+    const view = render(
+      <PlaybackHarness
+        {...defaultOptions}
+        isLive
+        seekRequest={{ timeSecs: 90, id: 1 }}
+      />,
+    );
+    await waitFor(() => expect(artplayerMock.instances).toHaveLength(1));
+    const player = artplayerMock.instances[0]!;
+    player.video.readyState = 4;
+
+    act(() => {
+      player.emit('video:loadedmetadata');
+      player.emit('ready');
+    });
+    expect(player.seekCalls).toEqual([]);
+
+    view.rerender(
+      <PlaybackHarness
+        {...defaultOptions}
+        isLive
+        seekRequest={{ timeSecs: 150, id: 2 }}
+      />,
+    );
+    expect(player.seekCalls).toEqual([]);
+    view.unmount();
+  });
+});
