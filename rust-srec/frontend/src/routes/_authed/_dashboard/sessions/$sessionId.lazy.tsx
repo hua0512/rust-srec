@@ -513,8 +513,8 @@ function SessionDetailPage() {
         <DialogContent
           className={
             playingOutput?.format === 'DANMU_XML'
-              ? 'w-[95vw] sm:w-full max-w-5xl p-0 overflow-hidden bg-transparent border-0 shadow-none focus:outline-none'
-              : 'w-[95vw] sm:w-full max-w-4xl p-0 overflow-hidden bg-black/95 border-border/20'
+              ? 'w-[95vw] sm:max-w-5xl p-0 overflow-hidden bg-transparent border-0 shadow-none focus:outline-none'
+              : 'w-[95vw] sm:max-w-5xl xl:max-w-6xl max-h-[92dvh] p-0 overflow-hidden bg-black/95 border-border/20'
           }
         >
           <DialogHeader className="sr-only">

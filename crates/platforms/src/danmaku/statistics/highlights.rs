@@ -8,7 +8,7 @@ use rustc_hash::{FxHashSet, FxHasher};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::PhraseHeavyHitters;
-use super::phrase::NormalizedPhrase;
+use super::phrase::{NormalizedPhrase, normalize_phrase};
 
 /// Granularity of slot histograms: two consecutive 15s slots form a 30s rolling window.
 pub(super) const SUB_WINDOW_SECS: i64 = 15;
@@ -17,7 +17,7 @@ const MAX_SLOTS: usize = 5760;
 const MAX_HOT_CHAT_SLOTS: usize = 80;
 const MAX_HOT_GIFT_SLOTS: usize = 16;
 const MAX_SPAN_SECS: i64 = 180;
-const MIN_PEAK_SEPARATION_SECS: i64 = 60;
+const MIN_PEAK_SEPARATION_SECS: i64 = 120;
 const MIN_PEAK_MSGS_30S: u64 = 5;
 const MIN_PEAK_SENDERS_30S: u64 = 4;
 const MIN_GIFT_SPIKE_30S: u64 = 5;
@@ -780,7 +780,7 @@ impl HighlightTracker {
         }
 
         let span_msgs_f = span.message_count.max(1) as f64;
-        let mut scored: Vec<(f64, u64, &str)> = span_phrases
+        let mut scored: Vec<(f64, u64, &str, &str)> = span_phrases
             .into_iter()
             .filter_map(|(key, (display, span_count))| {
                 if span_count < 2 {
@@ -791,7 +791,7 @@ impl HighlightTracker {
                 let g_share = global_count as f64 / total_chat_f;
                 let lift = (w_share / g_share).clamp(0.5, 20.0);
                 let score = (span_count as f64) * lift.ln_1p();
-                Some((score, span_count, display))
+                Some((score, span_count, display, key))
             })
             .collect();
 
@@ -802,9 +802,10 @@ impl HighlightTracker {
         });
         scored.truncate(3);
 
+        let top_phrase_keys: Vec<&str> = scored.iter().map(|(_, _, _, key)| *key).collect();
         let top_phrases: Vec<HighlightPhrase> = scored
             .into_iter()
-            .map(|(_, count, text)| HighlightPhrase {
+            .map(|(_, count, text, _)| HighlightPhrase {
                 text: text.to_string(),
                 count,
             })
@@ -813,7 +814,15 @@ impl HighlightTracker {
         let sample_messages = if top_phrases.len() < 2 {
             candidate_samples
                 .into_iter()
-                .filter(|sample| !top_phrases.iter().any(|p| p.text == *sample))
+                .filter(|sample| {
+                    if top_phrases.iter().any(|p| p.text == *sample) {
+                        return false;
+                    }
+                    match normalize_phrase(sample) {
+                        Some(norm) => !top_phrase_keys.contains(&norm.key.as_ref()),
+                        None => true,
+                    }
+                })
                 .take(2)
                 .map(ToOwned::to_owned)
                 .collect()

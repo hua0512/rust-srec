@@ -1693,6 +1693,42 @@ mod tests {
         assert_eq!(h.sample_messages.len(), 2, "{h:?}");
         assert_ne!(h.sample_messages[0], h.sample_messages[1]);
         assert!(h.peak_ts >= burst && h.peak_ts < burst + jiff::SignedDuration::from_secs(30));
+
+        // When one repeated phrase qualifies (`top_phrases.len() == 1`), raw
+        // samples whose normalized form matches that phrase must be skipped.
+        let mut dedup_agg = StatisticsAggregator::new();
+        for minute in 0..40 {
+            let ts = base + jiff::SignedDuration::from_mins(minute);
+            dedup_agg.record_message(&chat_at(&format!("q-{}", minute % 5), "Quiet", "嗯嗯", ts));
+            if minute == 20 {
+                for i in 0..5 {
+                    dedup_agg.record_message(&chat_at(
+                        &format!("fan-{i}"),
+                        "Fan",
+                        "年年15级灯牌快乐！！！",
+                        ts + jiff::SignedDuration::from_secs(i),
+                    ));
+                }
+                dedup_agg.record_message(&chat_at(
+                    "other",
+                    "Other",
+                    "这首歌好绝",
+                    ts + jiff::SignedDuration::from_secs(6),
+                ));
+            }
+        }
+        let dedup_stats = dedup_agg.finalize(base + jiff::SignedDuration::from_mins(40));
+        assert_eq!(dedup_stats.highlights.len(), 1);
+        let dh = &dedup_stats.highlights[0];
+        assert_eq!(dh.top_phrases.len(), 1);
+        assert_eq!(dh.top_phrases[0].text, "年年15级灯牌快乐");
+        assert!(
+            dh.sample_messages
+                .iter()
+                .all(|s| !s.contains("年年15级灯牌快乐")),
+            "normalized duplicate leaked into sample_messages: {:?}",
+            dh.sample_messages
+        );
     }
 
     /// Dense room ranks burst-specific phrases above ubiquitous background phrases via Lift,
@@ -1796,12 +1832,12 @@ mod tests {
     }
 
     /// Adjacent hot slots merge into one span (capped at 180s), and distinct peaks
-    /// closer than 60s collapse to the stronger peak.
+    /// closer than 120s collapse to the stronger peak.
     #[test]
     fn adjacent_hot_windows_merge_and_close_peaks_enforce_separation() {
         let mut agg = StatisticsAggregator::new();
         let base = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
-        let strong_ts = base + jiff::SignedDuration::from_secs(63 * 15);
+        let strong_ts = base + jiff::SignedDuration::from_secs(66 * 15);
 
         for slot in 0..120i64 {
             let ts = base + jiff::SignedDuration::from_secs(slot * 15);
@@ -1816,7 +1852,7 @@ mod tests {
                 for u in 0..10 {
                     agg.record_message(&chat_at(&format!("w-{u}"), "V", "不错", ts));
                 }
-            } else if slot == 63 {
+            } else if slot == 66 {
                 for u in 0..20 {
                     agg.record_message(&chat_at(&format!("s-{u}"), "V", "绝杀", ts));
                 }
@@ -1832,7 +1868,7 @@ mod tests {
 
         let kept = &stats.highlights[1];
         assert_eq!(kept.peak_ts, strong_ts);
-        assert!(kept.peak_ts.duration_since(merged.peak_ts).as_secs() >= 60);
+        assert!(kept.peak_ts.duration_since(merged.peak_ts).as_secs() >= 120);
     }
 
     /// Pure gift waves classify as `Gift`, while simultaneous chat and gift surges
