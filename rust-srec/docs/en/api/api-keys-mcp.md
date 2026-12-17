@@ -118,7 +118,7 @@ Tools mirror the REST API and run in-process against the same services, so valid
 | `notifications` | `notification_*` | `notification_list_channels`, `notification_test_channel` | Manage notification channels, subscriptions, and delivery events |
 | `system` | `system_*`, `parse_url` | `system_health`, `parse_url` | Diagnostics and live-URL extraction |
 
-For danmu analysis, prefer `session_danmu_statistics` (aggregated totals, rate time series, top talkers, word frequency) over reading raw XML; use `session_list_danmu_files` + `session_read_danmu` when the assistant needs actual chat text.
+For danmu analysis, prefer `session_danmu_statistics` (aggregated totals, rate time series, top talkers, top catchphrases, and highlights) over reading raw XML; use `session_list_danmu_files` + `session_read_danmu` when the assistant needs actual chat text.
 
 `session_read_danmu` returns complete UTF-8 characters within the requested byte limit (default 65,536; maximum 262,144). Continue with the returned `next_offset`; XML nodes may span pages. Use a limit of at least four bytes so any character can fit. Zero limits, offsets inside a character, insufficient space for the next character, and invalid or incomplete UTF-8 in the requested window return errors. Historical corrupt files are not repaired; a file still being written may require a later retry.
 
