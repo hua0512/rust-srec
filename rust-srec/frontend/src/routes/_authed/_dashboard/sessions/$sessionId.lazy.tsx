@@ -151,7 +151,15 @@ async function listAllSessionSegments(
 function SessionDetailPage() {
   const { sessionId } = Route.useParams();
   const { user } = Route.useRouteContext();
-  const [playingOutput, setPlayingOutput] = useState<MediaOutput | null>(null);
+  const [playingTarget, setPlayingTarget] = useState<{
+    output: MediaOutput;
+    initialSeekSecs?: number;
+  } | null>(null);
+  const playingOutput = playingTarget?.output ?? null;
+  const handlePlay = useCallback(
+    (output: MediaOutput) => setPlayingTarget({ output }),
+    [],
+  );
 
   const {
     data: session,
@@ -425,7 +433,7 @@ function SessionDetailPage() {
             <OverviewTab
               session={session}
               outputs={outputs}
-              onPlay={setPlayingOutput}
+              onPlay={handlePlay}
               token={user?.token?.access_token}
               danmuStats={danmuStatsQuery.data}
               isDanmuStatsLoading={danmuStatsQuery.isLoading}
@@ -454,7 +462,7 @@ function SessionDetailPage() {
               segments={segments}
               isSegmentsLoading={isSegmentsLoading}
               onDownload={handleDownload}
-              onPlay={setPlayingOutput}
+              onPlay={handlePlay}
               onOpenExternal={
                 isLocalDesktopBackend() ? handleOpenExternal : undefined
               }
@@ -468,8 +476,8 @@ function SessionDetailPage() {
       </div>
 
       <Dialog
-        open={!!playingOutput}
-        onOpenChange={(open) => !open && setPlayingOutput(null)}
+        open={!!playingTarget}
+        onOpenChange={(open) => !open && setPlayingTarget(null)}
       >
         <DialogContent
           className={
@@ -516,6 +524,7 @@ function SessionDetailPage() {
                   }
                 >
                   <PlayerCard
+                    key={`${playingOutput.id}:${playingTarget?.initialSeekSecs ?? 0}`}
                     url={
                       getMediaUrl(
                         `/api/media/${playingOutput.id}/content`,
@@ -533,6 +542,7 @@ function SessionDetailPage() {
                     isLive={false}
                     mediaDurationSecs={playingOutput.duration_secs}
                     mediaFileSizeBytes={playingOutput.file_size_bytes}
+                    initialSeekSecs={playingTarget?.initialSeekSecs}
                     danmuUrl={playingDanmuUrl}
                     className="w-full h-full border-0 rounded-none bg-black"
                     contentClassName="min-h-0"

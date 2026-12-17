@@ -40,6 +40,7 @@ const artplayerMock = vi.hoisted(() => {
       paused: true,
       readyState: 0,
       currentTime: 12,
+      duration: 600,
       videoWidth: 1920,
       videoHeight: 1080,
       buffered: { length: 1, start: () => 10, end: () => 16 },
@@ -50,6 +51,7 @@ const artplayerMock = vi.hoisted(() => {
       })),
       error: null as { code: number } | null,
     };
+    readonly seekCalls: number[] = [];
     readonly destroy = vi.fn();
     volume: number;
     muted: boolean;
@@ -64,6 +66,21 @@ const artplayerMock = vi.hoisted(() => {
         | Record<string, (video: unknown, url: unknown) => void>
         | undefined;
       customTypes?.[options.type as string]?.(this.video, options.url);
+    }
+
+    get seek(): number {
+      return this.video.currentTime;
+    }
+
+    set seek(time: number) {
+      this.seekCalls.push(time);
+      const duration =
+        Number.isFinite(this.video.duration) && this.video.duration > 0
+          ? this.video.duration
+          : 0;
+      const clamped = Math.max(0, Math.min(time, duration));
+      this.video.currentTime = clamped;
+      this.emit('seek', clamped, time);
     }
 
     on(event: string, handler: EventHandler) {
@@ -99,6 +116,43 @@ const hlsMock = vi.hoisted(() => {
   return { MockHls, instances, support };
 });
 vi.mock('hls.js', () => ({ default: hlsMock.MockHls }));
+
+const mpegtsMock = vi.hoisted(() => {
+  const players: Array<{
+    on: ReturnType<typeof vi.fn>;
+    attachMediaElement: ReturnType<typeof vi.fn>;
+    load: ReturnType<typeof vi.fn>;
+    unload: ReturnType<typeof vi.fn>;
+    detachMediaElement: ReturnType<typeof vi.fn>;
+    destroy: ReturnType<typeof vi.fn>;
+    play: ReturnType<typeof vi.fn>;
+    currentTime: number;
+  }> = [];
+  const createPlayer = vi.fn(() => {
+    const instance = {
+      on: vi.fn(),
+      attachMediaElement: vi.fn(),
+      load: vi.fn(),
+      unload: vi.fn(),
+      detachMediaElement: vi.fn(),
+      destroy: vi.fn(),
+      play: vi.fn(),
+      currentTime: 0,
+    };
+    players.push(instance);
+    return instance;
+  });
+  return {
+    module: {
+      isSupported: () => true,
+      createPlayer,
+      Events: { ERROR: 'error' },
+    },
+    players,
+    createPlayer,
+  };
+});
+vi.mock('mpegts.js', () => ({ default: mpegtsMock.module }));
 
 const resolveUrlMock = vi.hoisted(() => vi.fn());
 const toastErrorMock = vi.hoisted(() => vi.fn());
@@ -612,3 +666,137 @@ it.each([false, true])(
     ).toBe(sourceUrl);
   },
 );
+
+describe('initialSeekSecs', () => {
+  beforeEach(() => {
+    artplayerMock.instances.length = 0;
+    mpegtsMock.players.length = 0;
+    mpegtsMock.createPlayer.mockClear();
+  });
+
+  it('seeks once on video:loadedmetadata without re-seeking on ready or rerenders', async () => {
+    const view = render(
+      <PlaybackHarness {...defaultOptions} initialSeekSecs={125} />,
+    );
+    await waitFor(() => expect(artplayerMock.instances).toHaveLength(1));
+    const player = artplayerMock.instances[0]!;
+    player.video.duration = 600;
+
+    expect(player.seekCalls).toEqual([]);
+
+    act(() => player.emit('video:loadedmetadata'));
+    expect(player.seekCalls).toEqual([125]);
+    expect(player.video.currentTime).toBe(125);
+
+    player.video.readyState = 4;
+    act(() => {
+      player.emit('ready');
+      player.emit('video:loadedmetadata');
+    });
+    expect(player.seekCalls).toEqual([125]);
+
+    view.rerender(
+      <PlaybackHarness
+        {...defaultOptions}
+        volume={0.9}
+        initialSeekSecs={240}
+      />,
+    );
+    expect(artplayerMock.instances).toHaveLength(1);
+    expect(player.seekCalls).toEqual([125]);
+  });
+
+  it('waits until metadata is available when ready fires with readyState 0, and seeks on ready when readyState >= 1', async () => {
+    const firstView = render(
+      <PlaybackHarness {...defaultOptions} initialSeekSecs={90} />,
+    );
+    await waitFor(() => expect(artplayerMock.instances).toHaveLength(1));
+    const firstPlayer = artplayerMock.instances[0]!;
+    firstPlayer.video.readyState = 0;
+
+    act(() => firstPlayer.emit('ready'));
+    expect(firstPlayer.seekCalls).toEqual([]);
+
+    firstPlayer.video.readyState = 1;
+    act(() => firstPlayer.emit('video:loadedmetadata'));
+    expect(firstPlayer.seekCalls).toEqual([90]);
+    firstView.unmount();
+
+    const secondView = render(
+      <PlaybackHarness {...defaultOptions} initialSeekSecs={45} />,
+    );
+    await waitFor(() => expect(artplayerMock.instances).toHaveLength(2));
+    const secondPlayer = artplayerMock.instances[1]!;
+    secondPlayer.video.readyState = 2;
+
+    act(() => secondPlayer.emit('ready'));
+    expect(secondPlayer.seekCalls).toEqual([45]);
+    secondView.unmount();
+  });
+
+  it('clamps below video.duration - 1 and falls back to mediaDurationSecs on non-finite FLV duration without clamping to 0', async () => {
+    const mp4View = render(
+      <PlaybackHarness {...defaultOptions} initialSeekSecs={250} />,
+    );
+    await waitFor(() => expect(artplayerMock.instances).toHaveLength(1));
+    const mp4Player = artplayerMock.instances[0]!;
+    mp4Player.video.duration = 100;
+
+    act(() => mp4Player.emit('video:loadedmetadata'));
+    expect(mp4Player.seekCalls).toEqual([99]);
+    expect(mp4Player.video.currentTime).toBe(99);
+    mp4View.unmount();
+
+    const flvView = render(
+      <PlaybackHarness
+        {...defaultOptions}
+        url="https://media.example/recording.flv"
+        title="recording.flv"
+        mediaType="flv"
+        mediaDurationSecs={180}
+        initialSeekSecs={250}
+      />,
+    );
+    await waitFor(() => expect(artplayerMock.instances).toHaveLength(2));
+    const flvPlayer = artplayerMock.instances[1]!;
+    flvPlayer.video.duration = Number.POSITIVE_INFINITY;
+    const seekEvents: number[] = [];
+    flvPlayer.on('seek', (currentTime) => {
+      seekEvents.push(currentTime as number);
+    });
+
+    act(() => flvPlayer.emit('video:loadedmetadata'));
+    expect(flvPlayer.video.currentTime).toBe(179);
+    expect(seekEvents).toEqual([179]);
+    expect(flvView.container.firstElementChild).toHaveAttribute(
+      'data-status',
+      'buffering',
+    );
+    flvView.unmount();
+  });
+
+  it.each([
+    { label: 'live stream', isLive: true, initialSeekSecs: 120 },
+    { label: 'zero offset', isLive: false, initialSeekSecs: 0 },
+    { label: 'negative offset', isLive: false, initialSeekSecs: -15 },
+    { label: 'NaN offset', isLive: false, initialSeekSecs: Number.NaN },
+  ])('does not seek for $label', async ({ isLive, initialSeekSecs }) => {
+    const view = render(
+      <PlaybackHarness
+        {...defaultOptions}
+        isLive={isLive}
+        initialSeekSecs={initialSeekSecs}
+      />,
+    );
+    await waitFor(() => expect(artplayerMock.instances).toHaveLength(1));
+    const player = artplayerMock.instances[0]!;
+    player.video.readyState = 4;
+
+    act(() => {
+      player.emit('video:loadedmetadata');
+      player.emit('ready');
+    });
+    expect(player.seekCalls).toEqual([]);
+    view.unmount();
+  });
+});

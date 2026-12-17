@@ -71,6 +71,8 @@ export interface PlayerCardProps {
   isLive?: boolean;
   mediaDurationSecs?: number | null;
   mediaFileSizeBytes?: number;
+  /** Offset in seconds to seek to once when playback metadata loads (non-live only). */
+  initialSeekSecs?: number;
   /** Danmu XML drawn over the video, timed from its start. */
   danmuUrl?: string;
   /** A live source's chat, drawn over the video as it arrives. */
@@ -120,6 +122,7 @@ export function PlayerCard({
   isLive = false,
   mediaDurationSecs,
   mediaFileSizeBytes,
+  initialSeekSecs,
   danmuUrl,
   liveDanmuHandle,
 }: PlayerCardProps) {
@@ -176,6 +179,7 @@ export function PlayerCard({
     isLive,
     mediaDurationSecs,
     mediaFileSizeBytes,
+    initialSeekSecs,
   });
 
   const renew = (refresh: () => Promise<void>) => {

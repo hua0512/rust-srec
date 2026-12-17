@@ -89,12 +89,30 @@ export interface UsePlayerPlaybackOptions {
   isLive: boolean;
   mediaDurationSecs?: number | null;
   mediaFileSizeBytes?: number;
+  initialSeekSecs?: number;
 }
 
 export interface BuildPlaybackUrlOptions
   extends PlaybackSource, StreamProxyTarget {
   sourceUrl?: string;
   connectionMode?: ConnectionMode;
+}
+
+function clampInitialSeek(
+  targetSecs: number,
+  videoDuration: number,
+  fallbackDurationSecs?: number | null,
+): number {
+  const durationSecs =
+    Number.isFinite(videoDuration) && videoDuration > 0
+      ? videoDuration
+      : fallbackDurationSecs != null &&
+          Number.isFinite(fallbackDurationSecs) &&
+          fallbackDurationSecs > 0
+        ? fallbackDurationSecs
+        : null;
+  if (durationSecs === null) return Math.max(0, targetSecs);
+  return Math.min(Math.max(0, targetSecs), Math.max(0, durationSecs - 1));
 }
 
 function getArtplayerType(mediaType: PlayerMediaType): ArtplayerMediaType {
@@ -269,6 +287,7 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
     isLive,
     mediaDurationSecs,
     mediaFileSizeBytes,
+    initialSeekSecs,
     sourceUrl,
     connectionMode = 'auto',
     detailsEnabled = false,
@@ -286,6 +305,7 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
   const defaultWebFullscreenRef = useRef(defaultWebFullscreen);
   const onVolumeChangeRef = useRef(onVolumeChange);
   const onMuteChangeRef = useRef(onMuteChange);
+  const initialSeekSecsRef = useRef(initialSeekSecs);
   const [error, setError] = useState<PlaybackError | null>(null);
   const [status, setStatus] = useState<PlaybackStatus>('connecting');
   const [reloadKey, setReloadKey] = useState(0);
@@ -295,6 +315,7 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
   defaultWebFullscreenRef.current = defaultWebFullscreen;
   onVolumeChangeRef.current = onVolumeChange;
   onMuteChangeRef.current = onMuteChange;
+  initialSeekSecsRef.current = initialSeekSecs;
 
   const {
     source,
@@ -538,12 +559,56 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
         statisticsReader.current = () =>
           readPlaybackStatistics(createdArt.video, isLive, hls?.latency);
 
+        let initialSeekApplied = false;
+        const applyInitialSeek = () => {
+          if (disposed || initialSeekApplied || isLive) return;
+          const rawTarget = initialSeekSecsRef.current;
+          if (
+            rawTarget == null ||
+            !Number.isFinite(rawTarget) ||
+            rawTarget <= 0
+          ) {
+            initialSeekApplied = true;
+            return;
+          }
+          const clampedTarget = clampInitialSeek(
+            rawTarget,
+            createdArt.video.duration,
+            mediaDurationSecs,
+          );
+          initialSeekApplied = true;
+          if (clampedTarget <= 0) return;
+
+          if (
+            Number.isFinite(createdArt.video.duration) &&
+            createdArt.video.duration > 0
+          ) {
+            createdArt.seek = clampedTarget;
+            return;
+          }
+          // Artplayer clamps `art.seek` to `[0, art.duration]`, where
+          // `art.duration` is `0` when `video.duration` is `NaN` or `Infinity`
+          // (such as FLV/MPEG-TS before MSE exposes a finite duration). Set
+          // `video.currentTime` directly and emit `'seek'` so both
+          // `MpegtsPlaybackController` and `DanmuOverlay` receive the target.
+          createdArt.video.currentTime = clampedTarget;
+          createdArt.emit('seek', clampedTarget, clampedTarget);
+        };
+
+        createdArt.on('seek', (currentTime) => {
+          if (!mpegtsController?.seek(currentTime)) return;
+          setError(null);
+        });
+        createdArt.on('video:loadedmetadata', applyInitialSeek);
         createdArt.on('ready', () => {
           if (disposed) return;
           if (defaultWebFullscreenRef.current) {
             createdArt.fullscreenWeb = true;
           }
           setStatus(createdArt.video.paused ? 'ready' : 'playing');
+          if (createdArt.video.readyState >= 1) {
+            applyInitialSeek();
+          }
         });
         createdArt.on('error', (playerError: Error) => {
           if (disposed) return;
@@ -565,10 +630,6 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
         createdArt.on('video:volumechange', () => {
           onVolumeChangeRef.current?.(createdArt.volume);
           onMuteChangeRef.current?.(createdArt.muted);
-        });
-        createdArt.on('seek', (currentTime) => {
-          if (!mpegtsController?.seek(currentTime)) return;
-          setError(null);
         });
 
         const updateStatus = (nextStatus: PlaybackStatus) => {
@@ -592,6 +653,9 @@ export function usePlayerPlayback(options: UsePlayerPlaybackOptions) {
         createdArt.on('video:canplay', notifyMpegtsProgress);
         createdArt.on('video:playing', notifyMpegtsProgress);
         createdArt.on('video:timeupdate', notifyMpegtsProgress);
+        if (createdArt.video.readyState >= 1) {
+          applyInitialSeek();
+        }
       } catch (initializationError) {
         destroySession();
         if (disposed) return;
