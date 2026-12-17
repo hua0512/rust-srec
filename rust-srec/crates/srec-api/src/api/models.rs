@@ -1217,7 +1217,10 @@ pub struct SessionDanmuStatisticsResponse {
     /// Most-sent gifts by name.
     #[schema(inline)]
     pub top_gifts: Vec<DanmuGiftTally>,
-    pub word_frequency: Vec<DanmuWordFrequency>,
+    /// Most frequent normalized short catchphrases, highest count first.
+    pub top_phrases: Vec<DanmuPhraseCount>,
+    /// Detected chat and gift activity peaks, ordered chronologically.
+    pub highlights: Vec<DanmuHighlight>,
 }
 
 /// Gift tally entry (gift name -> total items sent).
@@ -1247,13 +1250,48 @@ pub struct DanmuTopTalker {
     pub error: i64,
 }
 
-/// Word frequency entry.
-#[derive(Debug, Clone, Serialize, serde::Deserialize, utoipa::ToSchema)]
-pub struct DanmuWordFrequency {
-    pub word: String,
+/// Normalized catchphrase frequency entry.
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct DanmuPhraseCount {
+    pub text: String,
     pub count: i64,
     /// Overestimate bound; the true count is at least `count - error`.
     pub error: i64,
+}
+
+/// Classification of a detected danmu activity peak.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum DanmuHighlightKind {
+    Chat,
+    Gift,
+    Mixed,
+}
+
+/// Catchphrase associated with a highlight span.
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct DanmuHighlightPhrase {
+    pub text: String,
+    pub count: i64,
+}
+
+/// Detected chat or gift activity peak within a session.
+#[derive(Debug, Clone, Serialize, Deserialize, utoipa::ToSchema)]
+pub struct DanmuHighlight {
+    /// Span start, Unix epoch milliseconds (UTC).
+    pub start_ts: i64,
+    /// Span end, Unix epoch milliseconds (UTC).
+    pub end_ts: i64,
+    /// Peak slot timestamp, Unix epoch milliseconds (UTC).
+    pub peak_ts: i64,
+    pub kind: DanmuHighlightKind,
+    pub peak_rate_per_min: i64,
+    pub baseline_rate_per_min: i64,
+    pub message_count: i64,
+    pub unique_senders: i64,
+    pub gift_count: i64,
+    pub top_phrases: Vec<DanmuHighlightPhrase>,
+    pub sample_messages: Vec<String>,
 }
 
 /// Title change entry representing a stream title update.

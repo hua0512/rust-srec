@@ -209,15 +209,15 @@ pub trait SessionRepository: Send + Sync {
 const DANMU_STATISTICS_INSERT: &str = "INSERT INTO danmu_statistics (\
      id, session_id, total_danmus, unique_talkers, chat_count, gift_count, \
      duration_secs, start_time, end_time, rate_bucket_secs, \
-     danmu_rate_timeseries, top_talkers, top_gifters, top_gifts, word_frequency\
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+     danmu_rate_timeseries, top_talkers, top_gifters, top_gifts, top_phrases, highlights\
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
 /// `id` is only used when the row does not exist yet; `session_id` is UNIQUE.
 const DANMU_STATISTICS_UPSERT: &str = "INSERT INTO danmu_statistics (\
      id, session_id, total_danmus, unique_talkers, chat_count, gift_count, \
      duration_secs, start_time, end_time, rate_bucket_secs, \
-     danmu_rate_timeseries, top_talkers, top_gifters, top_gifts, word_frequency\
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) \
+     danmu_rate_timeseries, top_talkers, top_gifters, top_gifts, top_phrases, highlights\
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) \
      ON CONFLICT(session_id) DO UPDATE SET \
      total_danmus = excluded.total_danmus, \
      unique_talkers = excluded.unique_talkers, \
@@ -231,7 +231,8 @@ const DANMU_STATISTICS_UPSERT: &str = "INSERT INTO danmu_statistics (\
      top_talkers = excluded.top_talkers, \
      top_gifters = excluded.top_gifters, \
      top_gifts = excluded.top_gifts, \
-     word_frequency = excluded.word_frequency";
+     top_phrases = excluded.top_phrases, \
+     highlights = excluded.highlights";
 
 /// SQLx implementation of SessionRepository.
 pub struct SqlxSessionRepository {
@@ -644,7 +645,8 @@ impl SessionRepository for SqlxSessionRepository {
                 .bind(&stats.top_talkers)
                 .bind(&stats.top_gifters)
                 .bind(&stats.top_gifts)
-                .bind(&stats.word_frequency)
+                .bind(&stats.top_phrases)
+                .bind(&stats.highlights)
                 .execute(&self.write_pool)
                 .await?;
             Ok(())
@@ -669,7 +671,8 @@ impl SessionRepository for SqlxSessionRepository {
                 .bind(&stats.top_talkers)
                 .bind(&stats.top_gifters)
                 .bind(&stats.top_gifts)
-                .bind(&stats.word_frequency)
+                .bind(&stats.top_phrases)
+                .bind(&stats.highlights)
                 .execute(&self.write_pool)
                 .await?;
             Ok(())
@@ -1212,5 +1215,149 @@ mod tests {
             .await
             .unwrap();
         assert!(active_sessions.is_empty());
+    }
+
+    #[tokio::test]
+    async fn replace_danmu_words_migration_upgrades_legacy_rows_and_strips_old_config_keys() {
+        const VERSION: i64 = 20261218000000;
+        let full = sqlx::migrate!("../../migrations");
+        let previous = sqlx::migrate::Migrator::with_migrations(
+            full.iter()
+                .filter(|m| m.version < VERSION)
+                .cloned()
+                .collect::<Vec<_>>(),
+        );
+
+        let pool = init_pool_with_size("sqlite::memory:", 1).await.unwrap();
+        previous.run(&pool).await.unwrap();
+
+        let legacy_json = r#"{"enabled":true,"top_talkers":50,"top_words":30,"word_capacity":1024,"extra_stop_words":["lol"]}"#;
+        sqlx::query("UPDATE global_config SET danmu_statistics = ?")
+            .bind(legacy_json)
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::query("UPDATE platform_config SET danmu_statistics = ? WHERE id = 'platform-twitch'")
+            .bind(legacy_json)
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::query(
+            "INSERT INTO template_config (id, name, created_at, updated_at, danmu_statistics) \
+             VALUES ('tpl-1', 'T1', 1, 1, ?), ('tpl-bad', 'Bad', 1, 1, '{malformed')",
+        )
+        .bind(legacy_json)
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO streamers (id, name, url, platform_config_id, state, priority, streamer_specific_config) \
+             VALUES ('s-1', 'S1', 'https://example.com/1', 'platform-twitch', 'DISABLED', 'NORMAL', ?), \
+                    ('s-bad', 'S2', 'https://example.com/2', 'platform-twitch', 'DISABLED', 'NORMAL', '{malformed')",
+        )
+        .bind(format!(r#"{{"record_danmu":true,"danmu_statistics":{legacy_json}}}"#))
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO live_sessions (id, streamer_id, streamer_name, start_time) \
+             VALUES ('sess-legacy', 's-1', 'S1', 1700000000000)",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO danmu_statistics (id, session_id, total_danmus, word_frequency) \
+             VALUES ('stat-legacy', 'sess-legacy', 99, '[{\"word\":\"old\",\"count\":9}]')",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+
+        full.run(&pool).await.unwrap();
+
+        let fk_errors: Vec<(String, i64, String, i64)> = sqlx::query_as("PRAGMA foreign_key_check")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+        assert!(
+            fk_errors.is_empty(),
+            "foreign_key_check failed: {fk_errors:?}"
+        );
+
+        let expected_config: serde_json::Value = serde_json::json!({
+            "enabled": true,
+            "top_talkers": 50,
+        });
+        let global_cfg: String = sqlx::query_scalar("SELECT danmu_statistics FROM global_config")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&global_cfg).unwrap(),
+            expected_config
+        );
+        let platform_cfg: String = sqlx::query_scalar(
+            "SELECT danmu_statistics FROM platform_config WHERE id = 'platform-twitch'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&platform_cfg).unwrap(),
+            expected_config
+        );
+        let tpl_cfg: String =
+            sqlx::query_scalar("SELECT danmu_statistics FROM template_config WHERE id = 'tpl-1'")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&tpl_cfg).unwrap(),
+            expected_config
+        );
+        let tpl_bad: String =
+            sqlx::query_scalar("SELECT danmu_statistics FROM template_config WHERE id = 'tpl-bad'")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(tpl_bad, "{malformed");
+        let streamer_cfg: String =
+            sqlx::query_scalar("SELECT streamer_specific_config FROM streamers WHERE id = 's-1'")
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(&streamer_cfg).unwrap(),
+            serde_json::json!({
+                "record_danmu": true,
+                "danmu_statistics": expected_config,
+            })
+        );
+
+        let repo = SqlxSessionRepository::new(pool.clone(), pool);
+        let legacy = repo
+            .get_danmu_statistics("sess-legacy")
+            .await
+            .unwrap()
+            .expect("legacy statistics row must survive migration");
+        assert_eq!(legacy.total_danmus, 99);
+        assert_eq!(legacy.top_phrases, None);
+        assert_eq!(legacy.highlights, None);
+
+        let mut updated = DanmuStatisticsDbModel::new("sess-legacy");
+        updated.total_danmus = 150;
+        updated.top_phrases = Some(r#"[{"text":"666","count":12}]"#.to_string());
+        updated.highlights = Some(r#"[{"start_ts":1,"end_ts":2,"peak_ts":1,"kind":"chat","peak_rate_per_min":60,"baseline_rate_per_min":10,"message_count":30,"unique_senders":20,"gift_count":0,"top_phrases":[],"sample_messages":[]}]"#.to_string());
+        repo.upsert_danmu_statistics(&updated).await.unwrap();
+
+        let reloaded = repo
+            .get_danmu_statistics("sess-legacy")
+            .await
+            .unwrap()
+            .expect("upserted statistics row");
+        assert_eq!(reloaded.total_danmus, 150);
+        assert_eq!(reloaded.top_phrases, updated.top_phrases);
+        assert_eq!(reloaded.highlights, updated.highlights);
     }
 }

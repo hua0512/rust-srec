@@ -3,20 +3,22 @@
 //! Provides statistics aggregation for danmu messages during a session.
 
 mod config;
-mod tokenizer;
+mod highlights;
+mod phrase;
 
 use std::cmp::Ordering;
 use std::collections::{HashMap, VecDeque};
 use std::hash::{Hash, Hasher};
 
 use jiff::Timestamp;
-use rustc_hash::FxHashSet;
 use serde::{Deserialize, Serialize};
 
 pub use config::StatisticsConfig;
+pub use highlights::{DanmuHighlight, HighlightKind, HighlightPhrase, PhraseCount};
 
 use super::message::{DanmuMessage, DanmuType};
-use tokenizer::{STOP_WORDS, for_each_token, normalize_word};
+use highlights::{HighlightTracker, PhraseWindowDedup};
+use phrase::normalize_phrase;
 
 /// Statistics for a danmu collection session.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -36,8 +38,10 @@ pub struct DanmuStatistics {
     pub top_gifters: Vec<TopTalker>,
     /// Most-sent gifts by name (total items across the session)
     pub top_gifts: Vec<GiftCount>,
-    /// Most frequent words, highest count first
-    pub word_frequency: Vec<WordFrequency>,
+    /// Most frequent normalized short catchphrases, highest count first
+    pub top_phrases: Vec<PhraseCount>,
+    /// Detected chat and gift activity peaks, ordered chronologically
+    pub highlights: Vec<DanmuHighlight>,
     /// Danmu rate timeseries (timestamp -> count)
     pub rate_timeseries: Vec<RateDataPoint>,
     /// Session start time
@@ -63,17 +67,6 @@ pub struct TopTalker {
     pub message_count: u64,
     /// Space-Saving overestimate bound: the true count is at least
     /// `message_count - error`. Zero means the count is exact.
-    #[serde(default)]
-    pub error: u64,
-}
-
-/// A word frequency entry.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct WordFrequency {
-    pub word: String,
-    pub count: u64,
-    /// Space-Saving overestimate bound: the true count is at least
-    /// `count - error`. Zero means the count is exact.
     #[serde(default)]
     pub error: u64,
 }
@@ -405,26 +398,29 @@ impl TalkerHeavyHitters {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct WordCounter {
+struct PhraseCounter {
+    /// Preserved display form when it differs from the map key (omitted when identical).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    display: Option<String>,
     count: u64,
     error: u64,
 }
 
-/// Bounded word tally (Space-Saving eviction).
+/// Bounded normalized catchphrase tally (Space-Saving eviction).
 ///
-/// `WordCounter::error` is the overestimate an evicted-and-readmitted word may
+/// `PhraseCounter::error` is the overestimate an evicted-and-readmitted phrase may
 /// carry, bounded by `total_increments / capacity`; `count - error` is a lower
 /// bound on the true frequency. Snapshots report both so consumers can tell an
 /// exact count from an approximate one.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct WordHeavyHitters {
+pub(super) struct PhraseHeavyHitters {
     capacity: usize,
-    counters: HashMap<String, WordCounter>,
+    counters: HashMap<String, PhraseCounter>,
     #[serde(default)]
     admission: AdmissionFloor,
 }
 
-impl WordHeavyHitters {
+impl PhraseHeavyHitters {
     fn new(capacity: usize) -> Self {
         Self {
             capacity: capacity.max(1),
@@ -433,17 +429,19 @@ impl WordHeavyHitters {
         }
     }
 
-    fn increment(&mut self, word: &str) {
-        if let Some(counter) = self.counters.get_mut(word) {
+    fn increment(&mut self, key: &str, display: &str) {
+        if let Some(counter) = self.counters.get_mut(key) {
             counter.count = counter.count.saturating_add(1);
             return;
         }
 
         if self.counters.len() < self.capacity {
             let floor = self.admission.floor;
+            let stored_display = (display != key).then(|| display.to_string());
             self.counters.insert(
-                word.to_string(),
-                WordCounter {
+                key.to_string(),
+                PhraseCounter {
+                    display: stored_display,
                     count: floor.saturating_add(1),
                     error: floor,
                 },
@@ -453,13 +451,19 @@ impl WordHeavyHitters {
 
         self.evict_batch();
         let floor = self.admission.floor;
+        let stored_display = (display != key).then(|| display.to_string());
         self.counters.insert(
-            word.to_string(),
-            WordCounter {
+            key.to_string(),
+            PhraseCounter {
+                display: stored_display,
                 count: floor.saturating_add(1),
                 error: floor,
             },
         );
+    }
+
+    pub(super) fn count_of(&self, key: &str) -> u64 {
+        self.counters.get(key).map_or(0, |counter| counter.count)
     }
 
     /// Free a batch of slots and raise the admission floor accordingly.
@@ -472,10 +476,14 @@ impl WordHeavyHitters {
         self.admission.floor = self.admission.floor.max(floor);
     }
 
-    fn compare_entries(a: (&str, &WordCounter), b: (&str, &WordCounter)) -> Ordering {
+    fn display_text<'a>(key: &'a str, counter: &'a PhraseCounter) -> &'a str {
+        counter.display.as_deref().unwrap_or(key)
+    }
+
+    fn compare_entries(a: (&str, &PhraseCounter), b: (&str, &PhraseCounter)) -> Ordering {
         b.1.count
             .cmp(&a.1.count)
-            .then_with(|| a.0.cmp(b.0))
+            .then_with(|| Self::display_text(a.0, a.1).cmp(Self::display_text(b.0, b.1)))
             .then_with(|| a.1.error.cmp(&b.1.error))
     }
 
@@ -487,41 +495,50 @@ impl WordHeavyHitters {
             return;
         }
         let mut entries: Vec<_> = std::mem::take(&mut self.counters).into_iter().collect();
-        entries.sort_by(|a, b| Self::compare_entries((&a.0, &a.1), (&b.0, &b.1)));
+        entries.sort_by(|(ak, a), (bk, b)| Self::compare_entries((ak, a), (bk, b)));
         entries.truncate(self.capacity);
         self.counters = entries.into_iter().collect();
     }
 
-    fn top_n(&self, n: usize) -> Vec<WordFrequency> {
+    fn top_n(&self, n: usize) -> Vec<PhraseCount> {
         if n == 0 || self.counters.is_empty() {
             return Vec::new();
         }
 
-        let mut entries: Vec<_> = self.counters.iter().collect();
-        entries.sort_by(|a, b| Self::compare_entries((a.0, a.1), (b.0, b.1)));
+        let mut entries: Vec<(&str, &PhraseCounter)> = self
+            .counters
+            .iter()
+            .filter(|(_, counter)| counter.count >= 2)
+            .map(|(key, counter)| (key.as_str(), counter))
+            .collect();
+        entries.sort_by(|&a, &b| Self::compare_entries(a, b));
         entries.truncate(n);
         entries
             .into_iter()
-            .map(|(word, counter)| WordFrequency {
-                word: word.clone(),
+            .map(|(key, counter)| PhraseCount {
+                text: Self::display_text(key, counter).to_string(),
                 count: counter.count,
                 error: counter.error,
             })
             .collect()
     }
 
-    fn into_top_n(self, n: usize) -> Vec<WordFrequency> {
+    fn into_top_n(self, n: usize) -> Vec<PhraseCount> {
         if n == 0 || self.counters.is_empty() {
             return Vec::new();
         }
 
-        let mut entries: Vec<_> = self.counters.into_iter().collect();
-        entries.sort_by(|a, b| Self::compare_entries((&a.0, &a.1), (&b.0, &b.1)));
+        let mut entries: Vec<(String, PhraseCounter)> = self
+            .counters
+            .into_iter()
+            .filter(|(_, counter)| counter.count >= 2)
+            .collect();
+        entries.sort_by(|(ak, a), (bk, b)| Self::compare_entries((ak, a), (bk, b)));
         entries.truncate(n);
         entries
             .into_iter()
-            .map(|(word, counter)| WordFrequency {
-                word,
+            .map(|(key, counter)| PhraseCount {
+                text: counter.display.unwrap_or(key),
                 count: counter.count,
                 error: counter.error,
             })
@@ -547,7 +564,8 @@ pub struct AggregatorState {
     gifter_hh: TalkerHeavyHitters,
     gift_tally: BoundedTally,
     unique_hll: HyperLogLog,
-    word_hh: WordHeavyHitters,
+    phrase_hh: PhraseHeavyHitters,
+    highlights: HighlightTracker,
     rate_data: VecDeque<RateDataPoint>,
     current_bucket: Option<(Timestamp, u64)>,
     bucket_duration_secs: u64,
@@ -557,7 +575,7 @@ pub struct AggregatorState {
 impl AggregatorState {
     /// Current layout version. Bump on any change to the fields above or to the
     /// meaning of the structures they hold.
-    pub const VERSION: u32 = 1;
+    pub const VERSION: u32 = 2;
 
     /// Messages counted when this checkpoint was taken, for logging a resume.
     pub fn total_count(&self) -> u64 {
@@ -582,8 +600,13 @@ pub struct StatisticsAggregator {
     gift_tally: BoundedTally,
     /// Distinct-sender estimator.
     unique_hll: HyperLogLog,
-    /// Heavy hitters for words (Space-Saving).
-    word_hh: WordHeavyHitters,
+    /// Heavy hitters for normalized short catchphrases (Space-Saving).
+    phrase_hh: PhraseHeavyHitters,
+    /// Streaming 15s-slot activity tracker for highlight detection.
+    highlights: HighlightTracker,
+    /// Per-window user/phrase deduplicator used only when highlights are disabled
+    /// (`max_highlights == 0`) while `top_phrases > 0`.
+    phrase_dedup: PhraseWindowDedup,
     /// Rate data points.
     rate_data: VecDeque<RateDataPoint>,
     /// Current rate bucket
@@ -594,12 +617,8 @@ pub struct StatisticsAggregator {
     start_time: Option<Timestamp>,
     /// Maximum number of rate points kept in memory.
     max_rate_points: usize,
-    /// Reporting sizes, capacities and stop-word additions.
+    /// Reporting sizes and capacities.
     config: StatisticsConfig,
-    /// Extra stop words normalized to lowercase for O(1) lookup.
-    extra_stop_words: FxHashSet<String>,
-    /// Stop words to filter out
-    stop_words: &'static FxHashSet<&'static str>,
 }
 
 impl StatisticsAggregator {
@@ -612,12 +631,12 @@ impl StatisticsAggregator {
     /// the bucket width. Capacities keep their defaults.
     pub fn with_config(
         max_top_talkers: usize,
-        max_words: usize,
+        max_top_phrases: usize,
         bucket_duration_secs: u64,
     ) -> Self {
         Self::with_settings(StatisticsConfig {
             top_talkers: max_top_talkers,
-            top_words: max_words,
+            top_phrases: max_top_phrases,
             rate_bucket_secs: bucket_duration_secs,
             ..StatisticsConfig::default()
         })
@@ -626,7 +645,6 @@ impl StatisticsAggregator {
     /// Create a new statistics aggregator from a full configuration.
     pub fn with_settings(config: StatisticsConfig) -> Self {
         let max_rate_points = Self::max_rate_points_for(config.rate_bucket_secs);
-        let extra_stop_words = Self::build_extra_stop_words(&config.extra_stop_words);
         Self {
             total_count: 0,
             chat_count: 0,
@@ -635,25 +653,16 @@ impl StatisticsAggregator {
             gifter_hh: TalkerHeavyHitters::new(config.talker_capacity),
             gift_tally: BoundedTally::new(config.gift_capacity),
             unique_hll: HyperLogLog::new(),
-            word_hh: WordHeavyHitters::new(config.word_capacity),
+            phrase_hh: PhraseHeavyHitters::new(config.phrase_capacity),
+            highlights: HighlightTracker::new(),
+            phrase_dedup: PhraseWindowDedup::default(),
             rate_data: VecDeque::new(),
             current_bucket: None,
             bucket_duration_secs: config.rate_bucket_secs.max(1),
             start_time: None,
             max_rate_points,
             config,
-            extra_stop_words,
-            stop_words: &STOP_WORDS,
         }
-    }
-
-    fn build_extra_stop_words(words: &[String]) -> FxHashSet<String> {
-        words
-            .iter()
-            .map(|w| w.trim())
-            .filter(|w| !w.is_empty())
-            .map(|w| w.to_lowercase())
-            .collect()
     }
 
     /// Point budget for the rate timeseries: enough to cover six hours at the
@@ -673,7 +682,8 @@ impl StatisticsAggregator {
             gifter_hh: self.gifter_hh.clone(),
             gift_tally: self.gift_tally.clone(),
             unique_hll: self.unique_hll.clone(),
-            word_hh: self.word_hh.clone(),
+            phrase_hh: self.phrase_hh.clone(),
+            highlights: self.highlights.clone(),
             rate_data: self.rate_data.clone(),
             current_bucket: self.current_bucket,
             bucket_duration_secs: self.bucket_duration_secs,
@@ -696,22 +706,26 @@ impl StatisticsAggregator {
 
         let mut talker_hh = state.talker_hh;
         let mut gifter_hh = state.gifter_hh;
-        let mut word_hh = state.word_hh;
+        let mut phrase_hh = state.phrase_hh;
         let mut gift_tally = state.gift_tally;
         talker_hh.shrink_to_capacity(config.talker_capacity);
         gifter_hh.shrink_to_capacity(config.talker_capacity);
-        if config.top_words == 0 {
+        if config.top_phrases == 0 {
             // Start from an empty tally, not just empty counters: a kept
-            // admission floor would inflate the first counts if word counting
+            // admission floor would inflate the first counts if phrase counting
             // is turned back on later in the session.
-            word_hh = WordHeavyHitters::new(config.word_capacity);
+            phrase_hh = PhraseHeavyHitters::new(config.phrase_capacity);
         } else {
-            word_hh.shrink_to_capacity(config.word_capacity);
+            phrase_hh.shrink_to_capacity(config.phrase_capacity);
         }
         gift_tally.shrink_to_capacity(config.gift_capacity);
+        let highlights = if config.max_highlights == 0 {
+            HighlightTracker::new()
+        } else {
+            state.highlights
+        };
 
         let bucket_duration_secs = state.bucket_duration_secs.max(1);
-        let extra_stop_words = Self::build_extra_stop_words(&config.extra_stop_words);
         Some(Self {
             total_count: state.total_count,
             chat_count: state.chat_count,
@@ -720,15 +734,15 @@ impl StatisticsAggregator {
             gifter_hh,
             gift_tally,
             unique_hll: state.unique_hll,
-            word_hh,
+            phrase_hh,
+            highlights,
+            phrase_dedup: PhraseWindowDedup::default(),
             rate_data: state.rate_data,
             current_bucket: state.current_bucket,
             bucket_duration_secs,
             start_time: state.start_time,
             max_rate_points: Self::max_rate_points_for(bucket_duration_secs),
             config,
-            extra_stop_words,
-            stop_words: &STOP_WORDS,
         })
     }
 
@@ -738,17 +752,12 @@ impl StatisticsAggregator {
         self.total_count
     }
 
-    /// Whether `word` should be excluded from word frequency.
-    fn is_stop_word(&self, word: &str) -> bool {
-        self.stop_words.contains(word)
-            || (!self.extra_stop_words.is_empty() && self.extra_stop_words.contains(word))
-    }
-
     /// Record a message.
     ///
     /// Gift and super-chat messages (`DanmuType::Gift`/`SuperChat`) update the
     /// gifter/gift tallies from the `gift_name`/`gift_count` metadata keys set
-    /// by the platform providers; everything else feeds the word statistics.
+    /// by the platform providers and record gift burst activity; chat messages
+    /// feed normalized catchphrases and highlight tracking.
     pub fn record_message(&mut self, message: &DanmuMessage) {
         let timestamp = message.timestamp;
 
@@ -790,33 +799,35 @@ impl StatisticsAggregator {
             {
                 self.gift_tally.add(name, items);
             }
-        } else if self.config.top_words > 0 && !message.content.is_empty() {
-            // Update word counts (only for chat messages when word frequency is enabled)
-            self.process_words(&message.content);
+            if self.config.max_highlights > 0 {
+                self.highlights.record_gift(timestamp);
+            }
+        } else if self.config.top_phrases > 0 || self.config.max_highlights > 0 {
+            let phrase = normalize_phrase(&message.content);
+            let is_new_for_user = if self.config.max_highlights > 0 {
+                self.highlights.record_chat(
+                    timestamp,
+                    &message.user_id,
+                    &message.content,
+                    phrase.as_ref(),
+                )
+            } else if let Some(phrase) = &phrase {
+                self.phrase_dedup
+                    .check_and_insert(timestamp, &message.user_id, &phrase.key)
+            } else {
+                false
+            };
+
+            if self.config.top_phrases > 0
+                && is_new_for_user
+                && let Some(phrase) = phrase
+            {
+                self.phrase_hh.increment(&phrase.key, &phrase.display);
+            }
         }
 
         // Update rate data
         self.update_rate_bucket(timestamp);
-    }
-
-    fn process_words(&mut self, content: &str) {
-        if self.config.top_words == 0 {
-            return;
-        }
-        for_each_token(content, |token| self.record_word(token));
-    }
-
-    /// Count one candidate word, after case folding and stop-word filtering.
-    fn record_word(&mut self, word: &str) {
-        let Some(word_lower) = normalize_word(word) else {
-            return;
-        };
-
-        if self.is_stop_word(&word_lower) {
-            return;
-        }
-
-        self.word_hh.increment(&word_lower);
     }
 
     /// Update the rate bucket while preserving strictly monotonic bucket timestamps
@@ -934,9 +945,14 @@ impl StatisticsAggregator {
             .map(|start| end_time.duration_since(start).as_secs().max(0) as u64)
             .unwrap_or(0);
 
+        let highlights = self.highlights.extract_highlights(
+            &self.phrase_hh,
+            self.chat_count,
+            self.config.max_highlights,
+        );
         let top_talkers = self.talker_hh.into_top_n(self.config.top_talkers);
         let top_gifters = self.gifter_hh.into_top_n(self.config.top_talkers);
-        let word_frequency = self.word_hh.into_top_n(self.config.top_words);
+        let top_phrases = self.phrase_hh.into_top_n(self.config.top_phrases);
         DanmuStatistics {
             total_count: self.total_count,
             chat_count: self.chat_count,
@@ -945,7 +961,8 @@ impl StatisticsAggregator {
             top_talkers,
             top_gifters,
             top_gifts: self.gift_tally.top_n(self.config.top_gifts),
-            word_frequency,
+            top_phrases,
+            highlights,
             rate_timeseries: self.rate_data.into_iter().collect(),
             start_time: self.start_time,
             end_time: Some(end_time),
@@ -960,9 +977,14 @@ impl StatisticsAggregator {
     /// `duration_secs` is the elapsed time so far so consumers can compute a
     /// per-minute rate from a live snapshot the same way they do from a final one.
     pub fn current_stats(&self) -> DanmuStatistics {
+        let highlights = self.highlights.extract_highlights(
+            &self.phrase_hh,
+            self.chat_count,
+            self.config.max_highlights,
+        );
         let top_talkers = self.talker_hh.top_n(self.config.top_talkers);
         let top_gifters = self.gifter_hh.top_n(self.config.top_talkers);
-        let word_frequency = self.word_hh.top_n(self.config.top_words);
+        let top_phrases = self.phrase_hh.top_n(self.config.top_phrases);
 
         let mut rate_data: Vec<_> = self.rate_data.iter().cloned().collect();
         if let Some((start, count)) = &self.current_bucket {
@@ -985,7 +1007,8 @@ impl StatisticsAggregator {
             top_talkers,
             top_gifters,
             top_gifts: self.gift_tally.top_n(self.config.top_gifts),
-            word_frequency,
+            top_phrases,
+            highlights,
             rate_timeseries: rate_data,
             start_time: self.start_time,
             end_time: None,
@@ -1089,52 +1112,97 @@ mod tests {
         assert_eq!(stats.rate_timeseries[1].count, 1); // Second bucket
     }
 
-    /// Full-width CJK punctuation must separate words the same way ASCII
-    /// punctuation does, and emoji/symbols must not glue tokens together.
     #[test]
-    fn test_word_frequency_splits_on_cjk_punctuation() {
+    fn top_phrases_normalizes_deduplicates_per_user_window_and_filters_singletons() {
         let mut agg = StatisticsAggregator::with_config(10, 10, 10);
-        let now = Timestamp::now();
+        let base = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
 
-        agg.record_message(&chat_at("u1", "User", "加油,主播!加油", now));
-        agg.record_message(&chat_at("u2", "User", "主播。牛逼🤣牛逼", now));
+        // One chatter spamming the same phrase 20 times inside one 15s slot
+        // counts as a single vote, which the `count >= 2` filter then drops.
+        for s in 0..10 {
+            agg.record_message(&chat_at(
+                "spammer",
+                "Spammer",
+                "666666",
+                base + jiff::SignedDuration::from_secs(s),
+            ));
+            agg.record_message(&chat_at(
+                "spammer",
+                "Spammer",
+                "６６６！",
+                base + jiff::SignedDuration::from_secs(s),
+            ));
+        }
+        assert!(
+            agg.current_stats().top_phrases.is_empty(),
+            "single-user repeat in one 15s slot must not reach count >= 2"
+        );
+
+        // Distinct users sending normalized variants count toward the same phrase,
+        // and the same user in a later 15s slot counts again.
+        agg.record_message(&chat_at("u1", "U1", "[鼓掌][鼓掌]", base));
+        agg.record_message(&chat_at("u2", "U2", "[鼓掌]", base));
+        agg.record_message(&chat_at(
+            "u1",
+            "U1",
+            "[鼓掌][鼓掌][鼓掌]",
+            base + jiff::SignedDuration::from_secs(16),
+        ));
+        agg.record_message(&chat_at("u3", "U3", "？？？？", base));
+        agg.record_message(&chat_at("u4", "U4", "?", base));
+        agg.record_message(&chat_at("u5", "U5", "once only", base));
+        agg.record_message(&chat_at("u6", "U6", "!command", base));
+        agg.record_message(&chat_at("u7", "U7", "@streamer hello", base));
 
         let stats = agg.current_stats();
-        let count_of = |w: &str| {
+        let count_of = |text: &str| {
             stats
-                .word_frequency
+                .top_phrases
                 .iter()
-                .find(|entry| entry.word == w)
+                .find(|entry| entry.text == text)
                 .map(|entry| entry.count)
         };
 
-        assert_eq!(count_of("加油"), Some(2));
-        assert_eq!(count_of("主播"), Some(2));
-        assert_eq!(count_of("牛逼"), Some(2));
-        // No token should contain the full-width separators.
-        assert!(
-            stats
-                .word_frequency
-                .iter()
-                .all(|entry| !entry.word.contains([',', '!', '。'])),
-            "full-width punctuation must not appear inside tokens: {:?}",
-            stats.word_frequency
-        );
+        assert_eq!(count_of("[鼓掌]"), Some(3));
+        assert_eq!(count_of("?"), Some(2));
+        assert_eq!(count_of("666"), None);
+        assert_eq!(count_of("once only"), None);
+        assert_eq!(count_of("!command"), None);
     }
 
     #[test]
-    fn test_zero_top_words_skips_word_segmentation_and_jieba() {
-        let mut agg = StatisticsAggregator::with_config(10, 0, 10);
-        let now = Timestamp::now();
+    fn zero_phrase_and_highlight_config_skips_disabled_trackers() {
+        let now = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
 
-        agg.record_message(&chat_at("u1", "User", "主播今天好厉害啊 hello world", now));
+        // Both disabled: skip normalization, phrase counting, and highlight tracking.
+        let mut both_off = StatisticsAggregator::with_settings(StatisticsConfig {
+            top_phrases: 0,
+            max_highlights: 0,
+            ..StatisticsConfig::default()
+        });
+        both_off.record_message(&chat_at("u1", "U1", "666", now));
+        both_off.record_message(&chat_at("u2", "U2", "666", now));
+        assert!(both_off.phrase_hh.counters.is_empty());
+        let stats = both_off.current_stats();
+        assert!(stats.top_phrases.is_empty());
+        assert!(stats.highlights.is_empty());
+        assert_eq!(stats.total_count, 2);
 
-        assert!(
-            agg.word_hh.counters.is_empty(),
-            "word counters must not be populated when top_words is 0"
-        );
-        assert!(agg.current_stats().word_frequency.is_empty());
-        assert_eq!(agg.current_stats().total_count, 1);
+        // Highlights disabled, phrases enabled: phrases still normalize and dedup per user slot.
+        let mut phrases_only = StatisticsAggregator::with_settings(StatisticsConfig {
+            top_phrases: 10,
+            max_highlights: 0,
+            ..StatisticsConfig::default()
+        });
+        for _ in 0..5 {
+            phrases_only.record_message(&chat_at("u1", "U1", "老婆老婆", now));
+        }
+        phrases_only.record_message(&chat_at("u2", "U2", "老婆", now));
+        let stats = phrases_only.current_stats();
+        assert!(stats.highlights.is_empty());
+        assert_eq!(stats.top_phrases.len(), 1);
+        assert_eq!(stats.top_phrases[0].text, "老婆");
+        assert_eq!(stats.top_phrases[0].count, 2);
     }
 
     /// When the number of rate buckets exceeds `max_rate_points`, resolution is
@@ -1222,55 +1290,50 @@ mod tests {
         let flower = stats.top_gifts.iter().find(|g| g.name == "Flower");
         assert_eq!(flower.map(|g| g.count), Some(3));
 
-        // Gift messages must not pollute word frequency.
+        // Gift messages must not pollute top_phrases.
         assert!(
-            stats.word_frequency.iter().all(|w| w.word != "rocket"),
-            "gift content must not be tokenized into words"
+            stats.top_phrases.is_empty(),
+            "gift content must not populate catchphrases: {:?}",
+            stats.top_phrases
         );
     }
 
-    /// Word counts must stay close to the truth in a long, high-cardinality
-    /// session. A Count-Min Sketch used to back the word tally, and `score`
-    /// returned `max(counter, sketch_estimate)`; the sketch's collision floor is
-    /// `total_increments / width`, so every reported count was lifted to it —
-    /// a word sent three times reported ~1500 and ranked second, with the rest of
-    /// the top list filled by count-1 noise at the same fabricated value.
+    /// Phrase counts must stay close to the truth in a long, high-cardinality
+    /// session under Space-Saving batch eviction.
     #[test]
-    fn word_counts_are_not_inflated_by_collisions() {
-        // A deliberately small capacity so eviction runs constantly; the error
-        // bound's meaning does not depend on the scale.
+    fn phrase_counts_are_not_inflated_by_collisions() {
         let mut agg = StatisticsAggregator::with_settings(StatisticsConfig {
-            top_words: 50,
-            word_capacity: 64,
+            top_phrases: 50,
+            phrase_capacity: 64,
             ..StatisticsConfig::default()
         });
-        let now = Timestamp::now();
+        let now = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
 
-        let noise = 20_000usize;
+        let noise = 10_000usize;
         for i in 0..noise {
-            agg.record_message(&chat_at("u1", "User", &format!("noise{i} hotword"), now));
+            let user = format!("u{i}");
+            agg.record_message(&chat_at(&user, "User", &format!("noise{i}"), now));
+            agg.record_message(&chat_at(&user, "User", "hotphrase", now));
         }
-        for _ in 0..3 {
-            agg.record_message(&chat_at("u1", "User", "rarelyseen", now));
+        for i in 0..3 {
+            agg.record_message(&chat_at(&format!("rare-{i}"), "User", "rarelyseen", now));
         }
 
         let stats = agg.current_stats();
-        let hotword = stats
-            .word_frequency
+        let hot = stats
+            .top_phrases
             .iter()
-            .find(|entry| entry.word == "hotword")
-            .expect("the hot word must be tracked");
+            .find(|entry| entry.text == "hotphrase")
+            .expect("the hot phrase must be tracked");
         assert_eq!(
-            hotword.count, noise as u64,
-            "an always-resident word must be counted exactly"
+            hot.count, noise as u64,
+            "an always-resident phrase must be counted exactly"
         );
 
-        // `rarelyseen` may or may not survive eviction, but if it is reported the
-        // count must be near the truth rather than a collision floor.
         if let Some(rare) = stats
-            .word_frequency
+            .top_phrases
             .iter()
-            .find(|entry| entry.word == "rarelyseen")
+            .find(|entry| entry.text == "rarelyseen")
         {
             assert!(
                 rare.count - rare.error <= 3,
@@ -1283,75 +1346,75 @@ mod tests {
 
     /// Batch eviction frees several slots per scan, so an admitted key inherits
     /// the highest count in the evicted batch rather than the single lowest
-    /// count. That is a looser bound, so this pins down what must still hold:
-    /// the reported count is never below the truth, and `count - error` is never
-    /// above it.
+    /// count: reported count is never below the truth, and `count - error` is
+    /// never above it.
     #[test]
     fn batch_eviction_keeps_counts_bounded() {
         let mut agg = StatisticsAggregator::with_settings(StatisticsConfig {
-            top_words: 50,
-            word_capacity: 64,
+            top_phrases: 50,
+            phrase_capacity: 64,
             ..StatisticsConfig::default()
         });
-        let now = Timestamp::now();
+        let now = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
 
-        // "hot" appears in every message so it is never the batch minimum; each
-        // "noise" word appears exactly once.
-        let messages = 20_000usize;
+        let messages = 10_000usize;
         for i in 0..messages {
-            agg.record_message(&chat_at("u1", "User", &format!("noise{i} hot"), now));
+            let user = format!("u{i}");
+            agg.record_message(&chat_at(&user, "User", &format!("noise{i}"), now));
+            agg.record_message(&chat_at(&user, "User", "hot", now));
         }
 
         let stats = agg.current_stats();
         let hot = stats
-            .word_frequency
+            .top_phrases
             .iter()
-            .find(|entry| entry.word == "hot")
-            .expect("an always-resident word must be tracked");
+            .find(|entry| entry.text == "hot")
+            .expect("an always-resident phrase must be tracked");
         assert_eq!(
             (hot.count, hot.error),
             (messages as u64, 0),
-            "a word that never faces eviction stays exact"
+            "a phrase that never faces eviction stays exact"
         );
 
-        for entry in &stats.word_frequency {
-            if entry.word == "hot" {
+        for entry in &stats.top_phrases {
+            if entry.text == "hot" {
                 continue;
             }
             let true_count = 1;
             assert!(
                 entry.count >= true_count,
                 "{} reported {} below its true count",
-                entry.word,
+                entry.text,
                 entry.count
             );
             assert!(
                 entry.count - entry.error <= true_count,
                 "{} claims a lower bound of {} above its true count {true_count}",
-                entry.word,
+                entry.text,
                 entry.count - entry.error
             );
         }
     }
 
     #[test]
-    fn every_slot_freed_by_word_batch_eviction_uses_the_admission_floor() {
-        let mut hitters = WordHeavyHitters::new(64);
+    fn every_slot_freed_by_phrase_batch_eviction_uses_the_admission_floor() {
+        let mut hitters = PhraseHeavyHitters::new(64);
         for i in 0..64 {
-            hitters.increment(&format!("word-{i}"));
+            let key = format!("phrase-{i}");
+            hitters.increment(&key, &key);
         }
 
-        hitters.increment("trigger");
+        hitters.increment("trigger", "trigger");
         let evicted = (0..64)
-            .map(|i| format!("word-{i}"))
-            .find(|word| !hitters.counters.contains_key(word))
+            .map(|i| format!("phrase-{i}"))
+            .find(|phrase| !hitters.counters.contains_key(phrase))
             .expect("batch eviction must free more than the trigger's slot");
 
-        hitters.increment(&evicted);
+        hitters.increment(&evicted, &evicted);
         let counter = hitters
             .counters
             .get(&evicted)
-            .expect("the evicted word is readmitted");
+            .expect("the evicted phrase is readmitted");
         assert!(
             counter.error > 0,
             "readmission must retain the eviction floor"
@@ -1456,27 +1519,36 @@ mod tests {
         );
     }
 
-    /// A checkpoint must let counting continue, not restart. The published
-    /// statistics cannot do this: a HyperLogLog estimate does not yield back its
-    /// registers, and a truncated top-N does not yield back its counters.
+    /// A checkpoint must let counting continue, not restart, preserving
+    /// catchphrase counters and highlight history across the round trip.
     #[test]
     fn checkpoint_round_trip_continues_counting() {
         let config = StatisticsConfig::default();
         let mut first = StatisticsAggregator::with_settings(config.clone());
         let base = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
 
-        for i in 0..40 {
-            let user = format!("user-{}", i % 4);
-            first.record_message(&chat_at(
-                &user,
-                "User",
-                "hello world",
-                base + jiff::SignedDuration::from_secs(i),
-            ));
+        // 20 minutes of quiet baseline with one clear burst at minute 10 (chronological).
+        for minute in 0..20 {
+            let ts = base + jiff::SignedDuration::from_mins(minute);
+            first.record_message(&chat_at("steady", "Steady", "hello", ts));
+            if minute == 10 {
+                for i in 0..10 {
+                    first.record_message(&chat_at(
+                        &format!("burst-{i}"),
+                        "User",
+                        "卧槽",
+                        ts + jiff::SignedDuration::from_secs(i),
+                    ));
+                }
+            }
         }
         let before = first.current_stats();
+        assert!(!before.highlights.is_empty());
 
-        let resumed = StatisticsAggregator::from_state(first.export_state(), config)
+        let json = serde_json::to_vec(&first.export_state()).expect("serialize checkpoint");
+        let decoded: AggregatorState =
+            serde_json::from_slice(&json).expect("deserialize checkpoint");
+        let mut resumed = StatisticsAggregator::from_state(decoded, config)
             .expect("a checkpoint at the current version must load");
         let after = resumed.current_stats();
 
@@ -1484,42 +1556,39 @@ mod tests {
         assert_eq!(after.unique_talkers, before.unique_talkers);
         assert_eq!(after.start_time, before.start_time);
         assert_eq!(after.bucket_duration_secs, before.bucket_duration_secs);
-        assert_eq!(
-            after.top_talkers.len(),
-            before.top_talkers.len(),
-            "talker counters must survive the round trip"
-        );
-        assert_eq!(
-            after.word_frequency.first().map(|entry| entry.count),
-            before.word_frequency.first().map(|entry| entry.count)
-        );
+        assert_eq!(after.top_talkers.len(), before.top_talkers.len());
+        assert_eq!(after.top_phrases, before.top_phrases);
+        assert_eq!(after.highlights, before.highlights);
 
         // Continuing must add to the restored totals rather than start over.
-        let mut resumed = resumed;
         resumed.record_message(&chat_at(
             "user-9",
             "User",
             "extra",
-            base + jiff::SignedDuration::from_secs(41),
+            base + jiff::SignedDuration::from_mins(21),
         ));
         assert_eq!(resumed.current_stats().total_count, before.total_count + 1);
     }
 
-    /// A checkpoint from an unrecognized layout is refused, so bumping
-    /// `AggregatorState::VERSION` degrades to a fresh aggregator rather than
-    /// loading fields that no longer mean what they did.
+    /// Checkpoints from v1 or an unknown future layout version are refused so
+    /// collection degrades to starting fresh.
     #[test]
     fn checkpoint_from_another_version_is_refused() {
         let mut agg = StatisticsAggregator::new();
         agg.record_message(&chat_at("u1", "User", "hi", Timestamp::now()));
 
-        let mut state = agg.export_state();
-        state.version = AggregatorState::VERSION + 1;
+        for bad_version in [1, AggregatorState::VERSION + 1] {
+            let mut state = agg.export_state();
+            state.version = bad_version;
+            assert!(
+                StatisticsAggregator::from_state(state, StatisticsConfig::default()).is_none(),
+                "layout version {bad_version} must not be loaded"
+            );
+        }
 
-        assert!(
-            StatisticsAggregator::from_state(state, StatisticsConfig::default()).is_none(),
-            "a future layout version must not be loaded"
-        );
+        // Legacy v1 JSON (carrying `word_hh` and no `phrase_hh`/`highlights`) fails decode cleanly.
+        let legacy_v1 = r#"{"version":1,"total_count":10,"chat_count":10,"gift_count":0}"#;
+        assert!(serde_json::from_str::<AggregatorState>(legacy_v1).is_err());
     }
 
     /// A checkpoint taken with a larger capacity must load under a smaller one,
@@ -1580,18 +1649,256 @@ mod tests {
         );
     }
 
+    /// Quiet room (~1-2 msgs/min baseline) detects a small conversational burst
+    /// and emits up to 2 deduplicated `sample_messages` when fewer than 2 phrases repeat.
+    #[test]
+    fn quiet_room_highlight_falls_back_to_sample_messages() {
+        let mut agg = StatisticsAggregator::new();
+        let base = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
+        let burst = base + jiff::SignedDuration::from_mins(30);
+        let reactions = [
+            "这也太帅了吧",
+            "刚切进来就看到这幕",
+            "笑死我了真的",
+            "主播反应太快了",
+            "刚刚那个操作绝了",
+            "哈哈哈真离谱",
+        ];
+
+        for minute in 0..60 {
+            let ts = base + jiff::SignedDuration::from_mins(minute);
+            agg.record_message(&chat_at(
+                &format!("quiet-{}", minute % 5),
+                "Quiet",
+                "嗯嗯",
+                ts,
+            ));
+            if minute == 30 {
+                for (i, text) in reactions.iter().enumerate() {
+                    agg.record_message(&chat_at(
+                        &format!("react-{i}"),
+                        "Viewer",
+                        text,
+                        ts + jiff::SignedDuration::from_secs(i as i64 * 3),
+                    ));
+                }
+            }
+        }
+
+        let stats = agg.finalize(base + jiff::SignedDuration::from_mins(60));
+        assert_eq!(stats.highlights.len(), 1, "{:?}", stats.highlights);
+        let h = &stats.highlights[0];
+        assert_eq!(h.kind, HighlightKind::Chat);
+        assert!(h.top_phrases.len() < 2);
+        assert_eq!(h.sample_messages.len(), 2, "{h:?}");
+        assert_ne!(h.sample_messages[0], h.sample_messages[1]);
+        assert!(h.peak_ts >= burst && h.peak_ts < burst + jiff::SignedDuration::from_secs(30));
+    }
+
+    /// Dense room ranks burst-specific phrases above ubiquitous background phrases via Lift,
+    /// and rejects high-volume spam from fewer than `MIN_PEAK_SENDERS_30S` users.
+    #[test]
+    fn dense_room_ranks_by_lift_and_rejects_single_spammer() {
+        let mut agg = StatisticsAggregator::new();
+        let base = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
+        let peak_ts = base + jiff::SignedDuration::from_secs(40 * 15);
+        let isolated_spam = base + jiff::SignedDuration::from_secs(85 * 15);
+
+        for slot in 0..90i64 {
+            let slot_ts = base + jiff::SignedDuration::from_secs(slot * 15);
+            if (84..=86).contains(&slot) {
+                // Only 2 distinct users spamming 40 messages in slot 85 with silent
+                // neighbor slots: 30s window has < 4 unique senders so it must be rejected.
+                if slot == 85 {
+                    for i in 0..40 {
+                        agg.record_message(&chat_at(
+                            if i % 2 == 0 { "spam-a" } else { "spam-b" },
+                            "Spam",
+                            "刷屏",
+                            slot_ts + jiff::SignedDuration::from_secs(i % 14),
+                        ));
+                    }
+                }
+                continue;
+            }
+
+            if slot == 40 {
+                // Genuine burst from 30 distinct users:
+                // 12 say ubiquitous "666", 10 say burst-specific "神仙操作", 8 say "卧槽".
+                for i in 0..12 {
+                    agg.record_message(&chat_at(
+                        &format!("p6-{i}"),
+                        "V",
+                        "666",
+                        slot_ts + jiff::SignedDuration::from_secs(i % 14),
+                    ));
+                }
+                for i in 0..10 {
+                    agg.record_message(&chat_at(
+                        &format!("ps-{i}"),
+                        "V",
+                        "神仙操作",
+                        slot_ts + jiff::SignedDuration::from_secs(i % 14),
+                    ));
+                }
+                for i in 0..8 {
+                    agg.record_message(&chat_at(
+                        &format!("pw-{i}"),
+                        "V",
+                        "卧槽",
+                        slot_ts + jiff::SignedDuration::from_secs(i % 14),
+                    ));
+                }
+                continue;
+            }
+
+            // Steady background: 6 messages per 15s slot, mostly "666".
+            for u in 0..6 {
+                agg.record_message(&chat_at(
+                    &format!("bg-{u}"),
+                    "Bg",
+                    "666",
+                    slot_ts + jiff::SignedDuration::from_secs(u),
+                ));
+            }
+        }
+
+        let stats = agg.finalize(base + jiff::SignedDuration::from_secs(90 * 15));
+
+        // Isolated 2-user spam at slot 85 must NOT become a highlight.
+        assert!(
+            stats
+                .highlights
+                .iter()
+                .all(|h| h.peak_ts < isolated_spam - jiff::SignedDuration::from_secs(15)),
+            "2-sender spam must be rejected: {:?}",
+            stats.highlights
+        );
+
+        let peak = stats
+            .highlights
+            .iter()
+            .find(|h| h.start_ts <= peak_ts && h.end_ts > peak_ts)
+            .expect("genuine burst at slot 40 must be detected");
+        assert_eq!(peak.kind, HighlightKind::Chat);
+        assert!(
+            peak.sample_messages.is_empty(),
+            "when >= 2 phrases qualify, sample_messages must be empty"
+        );
+        // Lift must promote burst-specific "神仙操作" (10, only in burst) above
+        // ubiquitous background "666" (12 in burst, ~540 globally).
+        assert_eq!(
+            peak.top_phrases.first().map(|p| p.text.as_str()),
+            Some("神仙操作"),
+            "Lift must rank burst-specific phrase first: {:?}",
+            peak.top_phrases
+        );
+    }
+
+    /// Adjacent hot slots merge into one span (capped at 180s), and distinct peaks
+    /// closer than 60s collapse to the stronger peak.
+    #[test]
+    fn adjacent_hot_windows_merge_and_close_peaks_enforce_separation() {
+        let mut agg = StatisticsAggregator::new();
+        let base = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
+        let strong_ts = base + jiff::SignedDuration::from_secs(63 * 15);
+
+        for slot in 0..120i64 {
+            let ts = base + jiff::SignedDuration::from_secs(slot * 15);
+            if slot % 2 == 0 {
+                agg.record_message(&chat_at("bg", "Bg", "hi", ts));
+            }
+            if (20..=23).contains(&slot) {
+                for u in 0..8 {
+                    agg.record_message(&chat_at(&format!("m-{slot}-{u}"), "V", "燃起来了", ts));
+                }
+            } else if slot == 60 {
+                for u in 0..10 {
+                    agg.record_message(&chat_at(&format!("w-{u}"), "V", "不错", ts));
+                }
+            } else if slot == 63 {
+                for u in 0..20 {
+                    agg.record_message(&chat_at(&format!("s-{u}"), "V", "绝杀", ts));
+                }
+            }
+        }
+
+        let stats = agg.finalize(base + jiff::SignedDuration::from_secs(120 * 15));
+        assert_eq!(stats.highlights.len(), 2, "{:?}", stats.highlights);
+
+        let merged = &stats.highlights[0];
+        assert!(merged.end_ts.duration_since(merged.start_ts).as_secs() >= 45);
+        assert!(merged.end_ts.duration_since(merged.start_ts).as_secs() <= 180);
+
+        let kept = &stats.highlights[1];
+        assert_eq!(kept.peak_ts, strong_ts);
+        assert!(kept.peak_ts.duration_since(merged.peak_ts).as_secs() >= 60);
+    }
+
+    /// Pure gift waves classify as `Gift`, while simultaneous chat and gift surges
+    /// classify as `Mixed`.
+    #[test]
+    fn gift_and_mixed_highlights_are_classified_properly() {
+        let mut agg = StatisticsAggregator::new();
+        let base = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
+
+        for minute in 0..20i64 {
+            let ts = base + jiff::SignedDuration::from_mins(minute);
+            agg.record_message(&chat_at("bg", "Bg", "hello", ts));
+            if minute == 5 {
+                // Pure gift wave (6 gift messages, no chat spike).
+                for i in 0..6 {
+                    agg.record_message(&gift_at(
+                        &format!("g-{i}"),
+                        "Gifter",
+                        "Rocket",
+                        1,
+                        ts + jiff::SignedDuration::from_secs(i),
+                    ));
+                }
+            } else if minute == 15 {
+                // Simultaneous chat + gift explosion -> Mixed.
+                for i in 0..10 {
+                    agg.record_message(&chat_at(
+                        &format!("mc-{i}"),
+                        "Viewer",
+                        "老板大气",
+                        ts + jiff::SignedDuration::from_secs(i),
+                    ));
+                }
+                for i in 0..6 {
+                    agg.record_message(&gift_at(
+                        &format!("mg-{i}"),
+                        "Gifter",
+                        "Rocket",
+                        1,
+                        ts + jiff::SignedDuration::from_secs(i),
+                    ));
+                }
+            }
+        }
+
+        let stats = agg.finalize(base + jiff::SignedDuration::from_mins(20));
+        assert_eq!(stats.highlights.len(), 2, "{:?}", stats.highlights);
+        assert_eq!(stats.highlights[0].kind, HighlightKind::Gift);
+        assert_eq!(stats.highlights[0].gift_count, 6);
+        assert_eq!(stats.highlights[1].kind, HighlightKind::Mixed);
+        assert_eq!(stats.highlights[1].gift_count, 6);
+        assert!(stats.highlights[1].message_count >= 10);
+    }
+
     #[test]
     fn test_heavy_hitter_high_cardinality_bounds() {
         // Small capacities keep the eviction path hot, which is what this test
         // bounds; the defaults would rarely evict at this message count.
         let mut agg = StatisticsAggregator::with_settings(StatisticsConfig {
             top_talkers: 10,
-            top_words: 50,
+            top_phrases: 50,
             talker_capacity: 80,
-            word_capacity: 200,
+            phrase_capacity: 200,
             ..StatisticsConfig::default()
         });
-        let now = Timestamp::now();
+        let now = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
         let total_messages = 50_000usize;
 
         let start = Instant::now();
@@ -1599,21 +1906,25 @@ mod tests {
             // Very high-cardinality users.
             let user_id = format!("user-{}", i % 20_000);
             let username = format!("User{}", i % 20_000);
-            // Very high-cardinality words mixed with hot keywords.
-            let content = format!("word{} hot hot", i % 30_000);
+            // High-cardinality catchphrases mixed with hot reactions.
+            let content = if i.is_multiple_of(5) {
+                "666666".to_string()
+            } else {
+                format!("phrase{}", i % 30_000)
+            };
             agg.record_message(&chat_at(&user_id, &username, &content, now));
         }
         let elapsed = start.elapsed();
 
         // Internal heavy-hitter structures must stay bounded.
         assert!(agg.talker_hh.counters.len() <= agg.talker_hh.capacity);
-        assert!(agg.word_hh.counters.len() <= agg.word_hh.capacity);
+        assert!(agg.phrase_hh.counters.len() <= agg.phrase_hh.capacity);
         assert_eq!(agg.total_count as usize, total_messages);
 
         // Public outputs are also bounded by config.
         let stats = agg.current_stats();
         assert!(stats.top_talkers.len() <= 10);
-        assert!(stats.word_frequency.len() <= 50);
+        assert!(stats.top_phrases.len() <= 50);
 
         // Non-failing signal for local profiling/regression checks.
         eprintln!(
@@ -1623,35 +1934,97 @@ mod tests {
         );
     }
 
+    /// A 100k-message 6-hour synthetic stream must keep its compressed
+    /// checkpoint within 64 KiB and preserve bounded highlight state.
     #[test]
-    fn mixed_case_extra_stop_words_filter_case_insensitively_and_out_of_order_rates_stay_monotonic()
-    {
+    fn synthetic_six_hour_100k_stream_checkpoint_stays_within_budget() {
+        use std::io::Write;
+
+        let mut agg = StatisticsAggregator::new();
+        let base = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
+        let total_slots = 6 * 3600 / 15; // 1440 slots across 6 hours
+        let phrases = [
+            "666666",
+            "哈哈哈",
+            "卧槽",
+            "[流泪][流泪]",
+            "老婆老婆",
+            "？？？？",
+            "主播牛逼",
+            "笑死",
+            "来了来了",
+            "冲冲冲",
+        ];
+
+        let mut total_messages = 0usize;
+        let start = Instant::now();
+        for slot in 0..total_slots {
+            // 12 periodic bursts (every 120 slots = 30 min) with ~300 msgs vs ~67 baseline.
+            let is_burst = slot % 120 == 60;
+            let count = if is_burst { 300 } else { 68 };
+            let slot_ts = base + jiff::SignedDuration::from_secs(slot as i64 * 15);
+            for j in 0..count {
+                let i = total_messages;
+                let ts = slot_ts + jiff::SignedDuration::from_secs((j % 15) as i64);
+                let user_id = format!("u{}", i % 1500);
+                let content = if is_burst && j % 3 == 0 {
+                    format!("高能{}", slot / 120)
+                } else if i.is_multiple_of(4) {
+                    phrases[i % phrases.len()].to_string()
+                } else {
+                    format!("弹幕{}", i % 400)
+                };
+                agg.record_message(&chat_at(&user_id, "User", &content, ts));
+                total_messages += 1;
+            }
+        }
+        let elapsed = start.elapsed();
+        assert!(total_messages >= 100_000, "got {total_messages}");
+
+        let state = agg.export_state();
+        let json = serde_json::to_vec(&state).expect("serialize state");
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        gz.write_all(&json).expect("gzip write");
+        let compressed = gz.finish().expect("gzip finish");
+
+        eprintln!(
+            "six_hour_100k: messages={} elapsed_ms={} json_bytes={} gzip_bytes={}",
+            total_messages,
+            elapsed.as_millis(),
+            json.len(),
+            compressed.len()
+        );
+
+        assert!(
+            compressed.len() <= 64 * 1024,
+            "compressed checkpoint {} bytes exceeded 64 KiB budget",
+            compressed.len()
+        );
+
+        let stats = agg.finalize(base + jiff::SignedDuration::from_secs(6 * 3600));
+        assert!(!stats.top_phrases.is_empty());
+        assert_eq!(stats.highlights.len(), 12, "{:?}", stats.highlights);
+    }
+
+    #[test]
+    fn out_of_order_rates_stay_monotonic() {
         let mut agg = StatisticsAggregator::with_settings(StatisticsConfig {
             rate_bucket_secs: 10,
-            extra_stop_words: vec!["PogChamp".to_string(), "  Kappa  ".to_string()],
             ..StatisticsConfig::default()
         });
 
         let t = |secs: i64| Timestamp::from_second(1_700_000_000 + secs).unwrap();
-        agg.record_message(&chat_at("u1", "U1", "PogChamp keepme", t(32)));
-        agg.record_message(&chat_at("u2", "U2", "pogchamp KAPPA keepme", t(11)));
+        agg.record_message(&chat_at("u1", "U1", "keepme", t(32)));
+        agg.record_message(&chat_at("u2", "U2", "keepme", t(11)));
         agg.record_message(&chat_at("u3", "U3", "keepme", t(24)));
-        agg.record_message(&chat_at("u1", "U1", "kappa", t(18)));
+        agg.record_message(&chat_at("u1", "U1", "other", t(18)));
         agg.record_message(&chat_at("u2", "U2", "keepme", t(39)));
 
         let stats = agg.current_stats();
         assert_eq!(stats.start_time, Some(t(11)));
         assert_eq!(stats.total_count, 5);
-        assert!(
-            stats
-                .word_frequency
-                .iter()
-                .all(|wf| wf.word != "pogchamp" && wf.word != "kappa"),
-            "stop words leaked: {:?}",
-            stats.word_frequency
-        );
-        assert_eq!(stats.word_frequency[0].word, "keepme");
-        assert_eq!(stats.word_frequency[0].count, 4);
+        assert_eq!(stats.top_phrases[0].text, "keepme");
+        assert_eq!(stats.top_phrases[0].count, 4);
 
         let buckets: Vec<(i64, u64)> = stats
             .rate_timeseries

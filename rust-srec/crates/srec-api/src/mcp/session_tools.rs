@@ -316,7 +316,7 @@ impl SrecMcpServer {
 
     #[tool(
         name = "session_danmu_statistics",
-        description = "Get aggregated danmu (chat) statistics for a session: total count, rate time series, top talkers, and word frequency. Prefer this over reading raw XML for analysis.",
+        description = "Get aggregated danmu (chat) statistics for a session: total count, rate time series, top talkers, top catchphrases, and peak highlights. Prefer this over reading raw XML for analysis.",
         annotations(read_only_hint = true, open_world_hint = false)
     )]
     pub async fn session_danmu_statistics(

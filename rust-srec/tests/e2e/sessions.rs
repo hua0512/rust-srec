@@ -283,6 +283,21 @@ async fn session_list_and_detail_describe_each_recording_even_after_its_streamer
         .await
         .assert_error(StatusCode::NOT_FOUND, "NOT_FOUND");
 
+    // Legacy statistics rows whose `top_phrases` and `highlights` columns are
+    // NULL return empty arrays without recomputing from XML.
+    let legacy_stats = app
+        .get_ok("/api/sessions/titled/danmu-statistics", &token)
+        .await;
+    assert_fields(
+        &legacy_stats,
+        json!({
+            "session_id": "titled",
+            "total_danmus": 42,
+            "top_phrases": [],
+            "highlights": [],
+        }),
+    );
+
     // Deleting the streamer keeps its history under the recorded name, and
     // that name stays searchable.
     app.delete(&format!("/api/streamers/{alice}"), &token)
@@ -473,13 +488,18 @@ async fn segments_are_listed_newest_first_and_danmu_statistics_404_until_recorde
 
     app.run_sql(&format!(
             "INSERT INTO danmu_statistics (id, session_id, total_danmus, danmu_rate_timeseries, \
-                 top_talkers, word_frequency, unique_talkers, top_gifters, top_gifts, chat_count, \
-                 gift_count, duration_secs, start_time, end_time, rate_bucket_secs) VALUES \
-             ('stats', 'segmented', 9, '[{{\"ts\":{t},\"count\":3}}]', \
+                 top_talkers, top_phrases, highlights, unique_talkers, top_gifters, top_gifts, \
+                 chat_count, gift_count, duration_secs, start_time, end_time, rate_bucket_secs) \
+             VALUES ('stats', 'segmented', 9, '[{{\"ts\":{t},\"count\":3}}]', \
                  '[{{\"user_id\":\"u1\",\"username\":\"Ann\",\"message_count\":5}}]', \
-                 '[{{\"word\":\"b\",\"count\":2}},{{\"word\":\"a\",\"count\":2,\"error\":1}},{{\"word\":\"c\",\"count\":5}}]', \
-                 2, NULL, '[{{\"name\":\"Rocket\",\"count\":1}}]', 8, 1, 120, {t}, {}, 60);",
-            t + 120_000
+                 '[{{\"text\":\"b\",\"count\":2}},{{\"text\":\"a\",\"count\":2,\"error\":1}},{{\"text\":\"c\",\"count\":5}}]', \
+                 '[{{\"start_ts\":{h2_start},\"end_ts\":{h2_end},\"peak_ts\":{h2_start},\"kind\":\"gift\",\"peak_rate_per_min\":0,\"baseline_rate_per_min\":6,\"message_count\":0,\"unique_senders\":0,\"gift_count\":6,\"top_phrases\":[],\"sample_messages\":[]}},{{\"start_ts\":{t},\"end_ts\":{h1_end},\"peak_ts\":{h1_peak},\"kind\":\"chat\",\"peak_rate_per_min\":72,\"baseline_rate_per_min\":6,\"message_count\":18,\"unique_senders\":10,\"gift_count\":0,\"top_phrases\":[{{\"text\":\"666\",\"count\":9}}],\"sample_messages\":[\"nice\"]}}]', \
+                 2, NULL, '[{{\"name\":\"Rocket\",\"count\":1}}]', 8, 1, 120, {t}, {end}, 60);",
+            h1_peak = t + 15_000,
+            h1_end = t + 30_000,
+            h2_start = t + 90_000,
+            h2_end = t + 105_000,
+            end = t + 120_000,
     ))
     .await;
     let stats = app
@@ -494,13 +514,49 @@ async fn segments_are_listed_newest_first_and_danmu_statistics_404_until_recorde
             "top_talkers": [{ "user_id": "u1", "username": "Ann", "message_count": 5, "error": 0 }],
             "top_gifters": [],
             "top_gifts": [{ "name": "Rocket", "count": 1 }],
-            // By count, then by word.
-            "word_frequency": [
-                { "word": "c", "count": 5, "error": 0 },
-                { "word": "a", "count": 2, "error": 1 },
-                { "word": "b", "count": 2, "error": 0 },
+            // By count descending, then by text ascending.
+            "top_phrases": [
+                { "text": "c", "count": 5, "error": 0 },
+                { "text": "a", "count": 2, "error": 1 },
+                { "text": "b", "count": 2, "error": 0 },
+            ],
+            // Sorted chronologically by start_ts.
+            "highlights": [
+                {
+                    "start_ts": t,
+                    "end_ts": t + 30_000,
+                    "peak_ts": t + 15_000,
+                    "kind": "chat",
+                    "peak_rate_per_min": 72,
+                    "baseline_rate_per_min": 6,
+                    "message_count": 18,
+                    "unique_senders": 10,
+                    "gift_count": 0,
+                    "top_phrases": [{ "text": "666", "count": 9 }],
+                    "sample_messages": ["nice"],
+                },
+                {
+                    "start_ts": t + 90_000,
+                    "end_ts": t + 105_000,
+                    "peak_ts": t + 90_000,
+                    "kind": "gift",
+                    "peak_rate_per_min": 0,
+                    "baseline_rate_per_min": 6,
+                    "message_count": 0,
+                    "unique_senders": 0,
+                    "gift_count": 6,
+                    "top_phrases": [],
+                    "sample_messages": [],
+                },
             ],
         }),
+    );
+    assert!(
+        !stats
+            .as_object()
+            .expect("stats object")
+            .contains_key("word_frequency"),
+        "word_frequency must not appear on the REST response: {stats}"
     );
     assert_eq!(millis(&stats["start_time"]), t);
     let detail = app.get_ok("/api/sessions/segmented", &token).await;

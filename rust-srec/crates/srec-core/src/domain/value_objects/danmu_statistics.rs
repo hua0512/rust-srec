@@ -24,24 +24,23 @@ pub struct DanmuStatisticsConfig {
     pub enabled: bool,
     /// Talkers and gifters reported per session.
     pub top_talkers: usize,
-    /// Frequent words reported per session. Set to `0` to disable word
-    /// frequency tracking and CJK word segmentation while keeping the rest of
-    /// the session's statistics.
-    pub top_words: usize,
+    /// Normalized catchphrases reported per session. Set to `0` to disable
+    /// catchphrase tracking while keeping the rest of the session's statistics.
+    pub top_phrases: usize,
     /// Gift names reported per session.
     pub top_gifts: usize,
     /// Distinct senders tracked before approximation begins.
     pub talker_capacity: usize,
-    /// Distinct words tracked before approximation begins.
-    pub word_capacity: usize,
+    /// Distinct catchphrases tracked before approximation begins.
+    pub phrase_capacity: usize,
     /// Distinct gift names tracked before approximation begins.
     pub gift_capacity: usize,
     /// Width of one activity-timeline bucket, in seconds. The aggregator doubles
     /// this for sessions long enough to exceed its point budget.
     pub rate_bucket_secs: u64,
-    /// Additional words excluded from frequency counts, matched lowercased,
-    /// alongside the built-in list.
-    pub extra_stop_words: Vec<String>,
+    /// Maximum peak highlights reported per session. Set to `0` to disable
+    /// highlight detection.
+    pub max_highlights: usize,
 }
 
 impl Default for DanmuStatisticsConfig {
@@ -49,13 +48,13 @@ impl Default for DanmuStatisticsConfig {
         Self {
             enabled: true,
             top_talkers: 100,
-            top_words: 50,
+            top_phrases: 30,
             top_gifts: 20,
             talker_capacity: 2048,
-            word_capacity: 2048,
+            phrase_capacity: 2048,
             gift_capacity: 256,
             rate_bucket_secs: 10,
-            extra_stop_words: Vec::new(),
+            max_highlights: 12,
         }
     }
 }
@@ -64,10 +63,9 @@ impl DanmuStatisticsConfig {
     /// Upper bound on tracking capacity.
     ///
     /// A memory bound, not a throughput one: the aggregator evicts in batches, so
-    /// measured throughput is flat across capacities (~460k messages per second at
-    /// both 256 and 8192 in a high-churn room). What capacity does cost is
-    /// residency — two counter maps per session, each holding this many usernames
-    /// and words, plus the same again in a resume checkpoint.
+    /// measured throughput is flat across capacities. What capacity does cost is
+    /// residency — counter maps per session, each holding this many usernames
+    /// and phrases, plus the same again in a resume checkpoint.
     const MAX_CAPACITY: usize = 8192;
     const MIN_CAPACITY: usize = 64;
     /// Upper bound on reported list sizes. Beyond this the payload dominates the
@@ -75,9 +73,8 @@ impl DanmuStatisticsConfig {
     const MAX_REPORTED: usize = 500;
     /// A bucket wider than an hour makes the activity timeline meaningless.
     const MAX_BUCKET_SECS: u64 = 3600;
-    /// Enough for a curated block list without letting one streamer's config
-    /// dominate the per-message word filter.
-    const MAX_STOP_WORDS: usize = 500;
+    /// Upper bound on reported peak highlights per session.
+    const MAX_HIGHLIGHTS: usize = 50;
 
     /// Clamp user-supplied values into workable ranges.
     ///
@@ -86,30 +83,24 @@ impl DanmuStatisticsConfig {
     /// instead of failing a recording.
     pub fn sanitized(mut self) -> Self {
         self.top_talkers = self.top_talkers.clamp(1, Self::MAX_REPORTED);
-        // `0` disables word frequency tracking (and avoids loading the CJK
-        // segmenter dictionary), while non-zero values stay capped at MAX_REPORTED.
-        self.top_words = self.top_words.min(Self::MAX_REPORTED);
+        // `0` disables catchphrase tracking, while non-zero values stay capped at MAX_REPORTED.
+        self.top_phrases = self.top_phrases.min(Self::MAX_REPORTED);
         self.top_gifts = self.top_gifts.clamp(1, Self::MAX_REPORTED);
         self.talker_capacity = self
             .talker_capacity
             .clamp(Self::MIN_CAPACITY, Self::MAX_CAPACITY);
-        self.word_capacity = self
-            .word_capacity
+        self.phrase_capacity = self
+            .phrase_capacity
             .clamp(Self::MIN_CAPACITY, Self::MAX_CAPACITY);
         self.gift_capacity = self.gift_capacity.clamp(16, Self::MAX_CAPACITY);
         self.rate_bucket_secs = self.rate_bucket_secs.clamp(1, Self::MAX_BUCKET_SECS);
+        self.max_highlights = self.max_highlights.min(Self::MAX_HIGHLIGHTS);
 
         // Reported lists cannot exceed what is tracked, or the tail would be
         // padded with nothing.
         self.top_talkers = self.top_talkers.min(self.talker_capacity);
-        self.top_words = self.top_words.min(self.word_capacity);
+        self.top_phrases = self.top_phrases.min(self.phrase_capacity);
         self.top_gifts = self.top_gifts.min(self.gift_capacity);
-
-        self.extra_stop_words.truncate(Self::MAX_STOP_WORDS);
-        for word in &mut self.extra_stop_words {
-            *word = word.trim().to_lowercase();
-        }
-        self.extra_stop_words.retain(|word| !word.is_empty());
 
         self
     }
@@ -123,40 +114,42 @@ mod tests {
     fn sanitized_clamps_out_of_range_values() {
         let config = DanmuStatisticsConfig {
             top_talkers: 100_000,
-            top_words: 0,
+            top_phrases: 0,
             top_gifts: 0,
             talker_capacity: 1,
+            phrase_capacity: 1,
             rate_bucket_secs: 0,
+            max_highlights: 0,
             ..Default::default()
         }
         .sanitized();
 
         assert_eq!(config.top_talkers, DanmuStatisticsConfig::MIN_CAPACITY);
-        assert_eq!(
-            config.top_words, 0,
-            "zero disables word frequency tracking and CJK segmentation"
-        );
+        assert_eq!(config.top_phrases, 0, "zero disables catchphrase tracking");
         assert_eq!(config.top_gifts, 1);
         assert_eq!(
             config.talker_capacity,
             DanmuStatisticsConfig::MIN_CAPACITY,
             "capacity has a floor so tracking stays useful"
         );
+        assert_eq!(config.phrase_capacity, DanmuStatisticsConfig::MIN_CAPACITY);
         assert_eq!(config.rate_bucket_secs, 1);
+        assert_eq!(config.max_highlights, 0);
 
-        let capped_words = DanmuStatisticsConfig {
-            top_words: 100_000,
+        let capped = DanmuStatisticsConfig {
+            top_phrases: 100_000,
+            max_highlights: 1_000,
             ..Default::default()
         }
         .sanitized();
-        assert_eq!(capped_words.top_words, DanmuStatisticsConfig::MAX_REPORTED);
+        assert_eq!(capped.top_phrases, DanmuStatisticsConfig::MAX_REPORTED);
+        assert_eq!(capped.max_highlights, DanmuStatisticsConfig::MAX_HIGHLIGHTS);
 
-        let config = DanmuStatisticsConfig {
-            extra_stop_words: vec!["  LOL ".to_string(), String::new(), "Nice".to_string()],
-            ..Default::default()
-        }
-        .sanitized();
-
-        assert_eq!(config.extra_stop_words, vec!["lol", "nice"]);
+        // Legacy JSON containing removed word-frequency keys must still deserialize cleanly.
+        let legacy: DanmuStatisticsConfig = serde_json::from_str(
+            r#"{"enabled":true,"top_words":50,"word_capacity":1024,"extra_stop_words":["lol"]}"#,
+        )
+        .expect("legacy JSON config must deserialize");
+        assert_eq!(legacy, DanmuStatisticsConfig::default());
     }
 }

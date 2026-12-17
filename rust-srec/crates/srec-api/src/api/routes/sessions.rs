@@ -19,14 +19,16 @@ use axum::{
 use crate::api::error::{ApiError, ApiResult};
 use crate::api::extract::{ApiJson, ApiPath, ApiQuery};
 use crate::api::models::{
-    DanmuGiftTally, DanmuRatePoint, DanmuTopTalker, DanmuWordFrequency, PageResponse,
-    PaginatedResponse, PaginationParams, SessionDanmuStatisticsResponse, SessionEventResponse,
-    SessionFilterParams, SessionResponse, SessionSegmentResponse, TitleChange,
+    DanmuGiftTally, DanmuHighlight, DanmuHighlightKind, DanmuHighlightPhrase, DanmuPhraseCount,
+    DanmuRatePoint, DanmuTopTalker, PageResponse, PaginatedResponse, PaginationParams,
+    SessionDanmuStatisticsResponse, SessionEventResponse, SessionFilterParams, SessionResponse,
+    SessionSegmentResponse, TitleChange,
 };
 use crate::api::queries::{ApiQueries, SessionFilters};
 use crate::api::server::AppState;
 use crate::database::models::{
-    DanmuRateEntry, GiftTallyEntry, Pagination, TitleEntry, TopTalkerEntry, WordFrequencyEntry,
+    DanmuHighlightEntry, DanmuRateEntry, GiftTallyEntry, HighlightKindEntry, Pagination,
+    PhraseCountEntry, TitleEntry, TopTalkerEntry,
 };
 use crate::session::SessionEvent;
 
@@ -558,22 +560,63 @@ pub async fn get_session_danmu_statistics(
         })
         .collect();
 
-    // Parsed as the stored entry type rather than the response type: rows written
-    // before `error` existed omit the field, and only the stored type defaults it.
-    let mut word_frequency: Vec<DanmuWordFrequency> = stats
-        .word_frequency
+    let mut top_phrases: Vec<DanmuPhraseCount> = stats
+        .top_phrases
         .as_deref()
-        .map(serde_json::from_str::<Vec<WordFrequencyEntry>>)
+        .map(serde_json::from_str::<Vec<PhraseCountEntry>>)
         .transpose()?
         .unwrap_or_default()
         .into_iter()
-        .map(|entry| DanmuWordFrequency {
-            word: entry.word,
+        .map(|entry| DanmuPhraseCount {
+            text: entry.text,
             count: entry.count,
             error: entry.error,
         })
         .collect();
-    word_frequency.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.word.cmp(&b.word)));
+    top_phrases.sort_by(|a, b| {
+        b.count
+            .cmp(&a.count)
+            .then_with(|| a.text.cmp(&b.text))
+            .then_with(|| a.error.cmp(&b.error))
+    });
+
+    let mut highlights: Vec<DanmuHighlight> = stats
+        .highlights
+        .as_deref()
+        .map(serde_json::from_str::<Vec<DanmuHighlightEntry>>)
+        .transpose()?
+        .unwrap_or_default()
+        .into_iter()
+        .map(|entry| DanmuHighlight {
+            start_ts: entry.start_ts,
+            end_ts: entry.end_ts,
+            peak_ts: entry.peak_ts,
+            kind: match entry.kind {
+                HighlightKindEntry::Chat => DanmuHighlightKind::Chat,
+                HighlightKindEntry::Gift => DanmuHighlightKind::Gift,
+                HighlightKindEntry::Mixed => DanmuHighlightKind::Mixed,
+            },
+            peak_rate_per_min: entry.peak_rate_per_min,
+            baseline_rate_per_min: entry.baseline_rate_per_min,
+            message_count: entry.message_count,
+            unique_senders: entry.unique_senders,
+            gift_count: entry.gift_count,
+            top_phrases: entry
+                .top_phrases
+                .into_iter()
+                .map(|phrase| DanmuHighlightPhrase {
+                    text: phrase.text,
+                    count: phrase.count,
+                })
+                .collect(),
+            sample_messages: entry.sample_messages,
+        })
+        .collect();
+    highlights.sort_by(|a, b| {
+        a.start_ts
+            .cmp(&b.start_ts)
+            .then_with(|| a.peak_ts.cmp(&b.peak_ts))
+    });
 
     let to_u64 = |value: i64| u64::try_from(value).unwrap_or(0);
     let response = SessionDanmuStatisticsResponse {
@@ -590,7 +633,8 @@ pub async fn get_session_danmu_statistics(
         top_talkers,
         top_gifters,
         top_gifts,
-        word_frequency,
+        top_phrases,
+        highlights,
     };
 
     Ok(Json(response))
