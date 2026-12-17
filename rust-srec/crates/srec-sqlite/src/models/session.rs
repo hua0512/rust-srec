@@ -295,8 +295,10 @@ pub struct DanmuStatisticsDbModel {
     pub top_gifters: Option<String>,
     /// JSON array of gift-name tallies
     pub top_gifts: Option<String>,
-    /// JSON array of word-frequency entries
-    pub word_frequency: Option<String>,
+    /// JSON array of normalized short catchphrases
+    pub top_phrases: Option<String>,
+    /// JSON array of detected activity peak highlights
+    pub highlights: Option<String>,
 }
 
 impl DanmuStatisticsDbModel {
@@ -316,7 +318,8 @@ impl DanmuStatisticsDbModel {
             top_talkers: Some("[]".to_string()),
             top_gifters: Some("[]".to_string()),
             top_gifts: Some("[]".to_string()),
-            word_frequency: Some("[]".to_string()),
+            top_phrases: Some("[]".to_string()),
+            highlights: Some("[]".to_string()),
         }
     }
 }
@@ -344,15 +347,52 @@ pub struct GiftTallyEntry {
     pub count: i64,
 }
 
-/// Word frequency entry for danmu statistics.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct WordFrequencyEntry {
-    pub word: String,
+/// Normalized catchphrase entry for danmu statistics.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhraseCountEntry {
+    pub text: String,
     pub count: i64,
     /// Overestimate bound; the true count is at least `count - error`.
-    /// Omitted when exact (`0`) and absent on rows written before the field existed.
+    /// Omitted when exact (`0`) and defaulted on read.
     #[serde(default, skip_serializing_if = "is_zero_i64")]
     pub error: i64,
+}
+
+/// Highlight classification stored in `danmu_statistics.highlights`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HighlightKindEntry {
+    Chat,
+    Gift,
+    Mixed,
+}
+
+/// Top catchphrase inside a highlight span.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HighlightPhraseEntry {
+    pub text: String,
+    pub count: i64,
+}
+
+/// Detected danmu activity highlight stored in `danmu_statistics.highlights`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DanmuHighlightEntry {
+    /// Span start, Unix epoch milliseconds (UTC).
+    pub start_ts: i64,
+    /// Span end, Unix epoch milliseconds (UTC).
+    pub end_ts: i64,
+    /// Peak slot timestamp, Unix epoch milliseconds (UTC).
+    pub peak_ts: i64,
+    pub kind: HighlightKindEntry,
+    pub peak_rate_per_min: i64,
+    pub baseline_rate_per_min: i64,
+    pub message_count: i64,
+    pub unique_senders: i64,
+    pub gift_count: i64,
+    #[serde(default)]
+    pub top_phrases: Vec<HighlightPhraseEntry>,
+    #[serde(default)]
+    pub sample_messages: Vec<String>,
 }
 
 /// Danmu rate entry for timeseries.

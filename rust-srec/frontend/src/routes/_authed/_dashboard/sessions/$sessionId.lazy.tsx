@@ -1,5 +1,6 @@
 import React, {
   useCallback,
+  useMemo,
   useState,
   useEffect,
   useRef,
@@ -31,8 +32,12 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
+import { Flame } from 'lucide-react';
 import { toast } from 'sonner';
+import { formatDate } from '@/lib/datetime';
+import { formatTimecode } from '@/lib/format';
 import { getMediaDownloadUrl, getMediaUrl, isSameOriginUrl } from '@/lib/url';
+import { cn } from '@/lib/utils';
 import { isLocalDesktopBackend } from '@/desktop/desktop-auth';
 import { openDesktopExternalUrl } from '@/desktop/desktop-settings';
 import { isDesktopBuild } from '@/utils/desktop';
@@ -42,6 +47,7 @@ import {
   revealItemInDir,
 } from '@/utils/tauri';
 import { findDanmuOutput, resolvePlayerMediaType } from '@/lib/media';
+import { resolvePlaybackTarget } from '@/lib/session-playback';
 import { errorMessage, isNotFoundError } from '@/lib/api-error';
 import type { MediaOutput } from '@/api/schemas/system';
 import type { SessionSegment } from '@/api/schemas/session';
@@ -51,6 +57,7 @@ import { RecordingsTab } from '@/components/sessions/recordings-tab';
 import { JobsTab } from '@/components/sessions/jobs-tab';
 import { SessionPipelineNotes } from '@/components/sessions/session-pipeline-notes';
 import { DanmuViewer } from '@/components/danmu/danmu-viewer';
+import type { PlayerSeekRequest } from '@/components/player/use-player-playback';
 
 import { TimelineTab } from '@/components/sessions/timeline-tab';
 import {
@@ -151,7 +158,18 @@ async function listAllSessionSegments(
 function SessionDetailPage() {
   const { sessionId } = Route.useParams();
   const { user } = Route.useRouteContext();
-  const [playingOutput, setPlayingOutput] = useState<MediaOutput | null>(null);
+  const [playingTarget, setPlayingTarget] = useState<{
+    output: MediaOutput;
+    initialSeekSecs?: number;
+    seekRequest?: PlayerSeekRequest | null;
+    activeHighlightPeakTs?: number;
+  } | null>(null);
+  const seekRequestIdRef = useRef(0);
+  const playingOutput = playingTarget?.output ?? null;
+  const handlePlay = useCallback(
+    (output: MediaOutput) => setPlayingTarget({ output }),
+    [],
+  );
 
   const {
     data: session,
@@ -329,6 +347,74 @@ function SessionDetailPage() {
     [i18n],
   );
 
+  const sessionStartMs = useMemo(() => {
+    const fromSession = session?.start_time
+      ? Date.parse(session.start_time)
+      : NaN;
+    if (Number.isFinite(fromSession)) return fromSession;
+    const fromStats = danmuStatsQuery.data?.start_time
+      ? Date.parse(danmuStatsQuery.data.start_time)
+      : NaN;
+    return Number.isFinite(fromStats) ? fromStats : null;
+  }, [session?.start_time, danmuStatsQuery.data?.start_time]);
+
+  const seekableHighlights = useMemo(() => {
+    const highlights = danmuStatsQuery.data?.highlights;
+    if (!session || !highlights || highlights.length === 0) return [];
+    return [...highlights]
+      .sort((a, b) => a.peak_ts - b.peak_ts || a.start_ts - b.start_ts)
+      .filter(
+        (highlight) =>
+          resolvePlaybackTarget(
+            highlight.peak_ts,
+            session,
+            outputs,
+            segments,
+          ) !== null,
+      );
+  }, [danmuStatsQuery.data?.highlights, session, outputs, segments]);
+
+  const canSeekToTimestamp = useCallback(
+    (timestampMs: number) =>
+      session
+        ? resolvePlaybackTarget(timestampMs, session, outputs, segments) !==
+          null
+        : false,
+    [session, outputs, segments],
+  );
+
+  const handleSeekToTimestamp = useCallback(
+    (timestampMs: number) => {
+      if (!session) return;
+      const target = resolvePlaybackTarget(
+        timestampMs,
+        session,
+        outputs,
+        segments,
+      );
+      if (!target) return;
+      const nextSeekId = seekRequestIdRef.current + 1;
+      seekRequestIdRef.current = nextSeekId;
+      setPlayingTarget((current) => {
+        if (current && current.output.id === target.output.id) {
+          return {
+            output: current.output,
+            initialSeekSecs: current.initialSeekSecs,
+            seekRequest: { timeSecs: target.seekSecs, id: nextSeekId },
+            activeHighlightPeakTs: timestampMs,
+          };
+        }
+        return {
+          output: target.output,
+          initialSeekSecs: target.seekSecs,
+          seekRequest: null,
+          activeHighlightPeakTs: timestampMs,
+        };
+      });
+    },
+    [session, outputs, segments],
+  );
+
   if (isSessionLoading) {
     return (
       // Mirrors the overview tab, whose columns follow its own width.
@@ -360,6 +446,11 @@ function SessionDetailPage() {
       />
     );
   }
+
+  const isDanmuXml = playingOutput?.format === 'DANMU_XML';
+  const showHighlightStrip = Boolean(
+    playingOutput && !isDanmuXml && seekableHighlights.length > 0,
+  );
 
   return (
     <div className="relative min-h-screen bg-background overflow-hidden selection:bg-primary/20">
@@ -425,7 +516,9 @@ function SessionDetailPage() {
             <OverviewTab
               session={session}
               outputs={outputs}
-              onPlay={setPlayingOutput}
+              onPlay={handlePlay}
+              onSeekToTimestamp={handleSeekToTimestamp}
+              canSeekToTimestamp={canSeekToTimestamp}
               token={user?.token?.access_token}
               danmuStats={danmuStatsQuery.data}
               isDanmuStatsLoading={danmuStatsQuery.isLoading}
@@ -454,7 +547,7 @@ function SessionDetailPage() {
               segments={segments}
               isSegmentsLoading={isSegmentsLoading}
               onDownload={handleDownload}
-              onPlay={setPlayingOutput}
+              onPlay={handlePlay}
               onOpenExternal={
                 isLocalDesktopBackend() ? handleOpenExternal : undefined
               }
@@ -468,14 +561,17 @@ function SessionDetailPage() {
       </div>
 
       <Dialog
-        open={!!playingOutput}
-        onOpenChange={(open) => !open && setPlayingOutput(null)}
+        open={!!playingTarget}
+        onOpenChange={(open) => !open && setPlayingTarget(null)}
       >
         <DialogContent
+          showCloseButton={isDanmuXml}
           className={
-            playingOutput?.format === 'DANMU_XML'
-              ? 'w-[95vw] sm:w-full max-w-5xl p-0 overflow-hidden bg-transparent border-0 shadow-none focus:outline-none'
-              : 'w-[95vw] sm:w-full max-w-4xl p-0 overflow-hidden bg-black/95 border-border/20'
+            isDanmuXml
+              ? 'w-[95vw] sm:max-w-5xl p-0 overflow-hidden bg-transparent border-0 shadow-none focus:outline-none'
+              : showHighlightStrip
+                ? 'w-[95vw] max-w-[95vw] sm:max-w-[min(94vw,72rem,calc((92dvh-6.75rem)*16/9))] max-h-[92dvh] p-0 gap-0 overflow-x-hidden overflow-y-auto bg-card border-border/50'
+                : 'w-[95vw] max-w-[95vw] sm:max-w-[min(94vw,72rem,calc((92dvh-3.75rem)*16/9))] max-h-[92dvh] p-0 gap-0 overflow-x-hidden overflow-y-auto bg-card border-border/50'
           }
         >
           <DialogHeader className="sr-only">
@@ -488,13 +584,13 @@ function SessionDetailPage() {
           </DialogHeader>
           <div
             className={
-              playingOutput?.format === 'DANMU_XML'
+              isDanmuXml
                 ? 'w-full flex items-center justify-center'
-                : 'aspect-video w-full flex items-center justify-center'
+                : 'flex min-w-0 w-full flex-col'
             }
           >
             {playingOutput &&
-              (playingOutput.format === 'DANMU_XML' ? (
+              (isDanmuXml ? (
                 <DanmuViewer
                   url={
                     getMediaUrl(
@@ -508,37 +604,128 @@ function SessionDetailPage() {
                   }
                 />
               ) : (
-                <Suspense
-                  fallback={
-                    <div className="w-full h-full flex items-center justify-center bg-muted/10">
-                      <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                <>
+                  <Suspense
+                    fallback={
+                      <div className="aspect-video w-full flex items-center justify-center bg-black">
+                        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+                      </div>
+                    }
+                  >
+                    <PlayerCard
+                      key={playingOutput.id}
+                      url={
+                        getMediaUrl(
+                          `/api/media/${playingOutput.id}/content`,
+                          user?.token?.access_token,
+                        ) || ''
+                      }
+                      title={
+                        playingOutput.file_path.split(/[/\\]/).pop() ??
+                        playingOutput.file_path
+                      }
+                      mediaType={resolvePlayerMediaType(
+                        undefined,
+                        playingOutput.file_path,
+                      )}
+                      isLive={false}
+                      mediaDurationSecs={playingOutput.duration_secs}
+                      mediaFileSizeBytes={playingOutput.file_size_bytes}
+                      initialSeekSecs={playingTarget?.initialSeekSecs}
+                      seekRequest={playingTarget?.seekRequest}
+                      danmuUrl={playingDanmuUrl}
+                      onRemove={() => setPlayingTarget(null)}
+                      className="w-full h-auto border-0 rounded-none bg-card shadow-none"
+                      contentClassName="min-h-0 flex-none aspect-video w-full"
+                    />
+                  </Suspense>
+                  {showHighlightStrip && (
+                    <div className="flex items-center gap-2 border-t border-border/50 bg-card px-3 py-2">
+                      <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                        <Flame className="h-3.5 w-3.5 text-amber-500" />
+                        <Trans>Highlights</Trans>
+                      </span>
+                      <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto scrollbar-hide">
+                        {seekableHighlights.map((highlight) => {
+                          const timeLabel =
+                            sessionStartMs !== null
+                              ? `+${formatTimecode(
+                                  Math.max(
+                                    0,
+                                    (highlight.peak_ts - sessionStartMs) / 1000,
+                                  ),
+                                  { alwaysShowHours: true },
+                                )}`
+                              : formatDate(
+                                  i18n.locale,
+                                  new Date(highlight.peak_ts),
+                                  {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  },
+                                );
+                          const preview =
+                            highlight.top_phrases.length > 0
+                              ? highlight.top_phrases
+                                  .slice(0, 2)
+                                  .map((phrase) => phrase.text)
+                                  .join(' · ')
+                              : highlight.sample_messages[0];
+                          const isActive =
+                            playingTarget?.activeHighlightPeakTs ===
+                            highlight.peak_ts;
+                          return (
+                            <button
+                              key={`${highlight.start_ts}-${highlight.peak_ts}`}
+                              type="button"
+                              onClick={() =>
+                                handleSeekToTimestamp(highlight.peak_ts)
+                              }
+                              aria-current={isActive ? 'true' : undefined}
+                              aria-label={i18n._(msg`Play from ${timeLabel}`)}
+                              title={
+                                preview
+                                  ? `${timeLabel} · ${preview}`
+                                  : timeLabel
+                              }
+                              className={cn(
+                                'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                isActive
+                                  ? 'border-primary/60 bg-primary/15 text-foreground'
+                                  : 'border-border/60 bg-muted/40 text-foreground/85 hover:border-border hover:bg-muted',
+                              )}
+                            >
+                              <span
+                                className="h-1.5 w-1.5 shrink-0 rounded-full"
+                                style={{
+                                  backgroundColor:
+                                    highlight.kind === 'chat'
+                                      ? 'var(--chart-3)'
+                                      : 'var(--chart-4)',
+                                }}
+                              />
+                              <span className="font-mono font-medium tabular-nums">
+                                {timeLabel}
+                              </span>
+                              {preview && (
+                                <span
+                                  className={cn(
+                                    'max-w-[10rem] truncate',
+                                    isActive
+                                      ? 'text-foreground/90'
+                                      : 'text-muted-foreground',
+                                  )}
+                                >
+                                  {preview}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  }
-                >
-                  <PlayerCard
-                    url={
-                      getMediaUrl(
-                        `/api/media/${playingOutput.id}/content`,
-                        user?.token?.access_token,
-                      ) || ''
-                    }
-                    title={
-                      playingOutput.file_path.split(/[/\\]/).pop() ??
-                      playingOutput.file_path
-                    }
-                    mediaType={resolvePlayerMediaType(
-                      undefined,
-                      playingOutput.file_path,
-                    )}
-                    isLive={false}
-                    mediaDurationSecs={playingOutput.duration_secs}
-                    mediaFileSizeBytes={playingOutput.file_size_bytes}
-                    danmuUrl={playingDanmuUrl}
-                    className="w-full h-full border-0 rounded-none bg-black"
-                    contentClassName="min-h-0"
-                    defaultWebFullscreen
-                  />
-                </Suspense>
+                  )}
+                </>
               ))}
           </div>
         </DialogContent>

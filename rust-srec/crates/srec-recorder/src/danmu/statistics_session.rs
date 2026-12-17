@@ -1,12 +1,15 @@
 use std::sync::Arc;
 
 use platforms_parser::danmaku::{
-    DanmuMessage, DanmuStatistics, StatisticsAggregator, StatisticsConfig,
+    DanmuMessage, DanmuStatistics, HighlightKind, StatisticsAggregator, StatisticsConfig,
 };
 use tracing::warn;
 
 use srec_core::domain::DanmuStatisticsConfig;
-use srec_sqlite::models::{DanmuRateEntry, GiftTallyEntry, TopTalkerEntry, WordFrequencyEntry};
+use srec_sqlite::models::{
+    DanmuHighlightEntry, DanmuRateEntry, GiftTallyEntry, HighlightKindEntry, HighlightPhraseEntry,
+    PhraseCountEntry, TopTalkerEntry,
+};
 use srec_sqlite::repositories::SessionRepository;
 
 use super::checkpoint;
@@ -15,13 +18,13 @@ use super::lifecycle::CollectionExitReason;
 fn to_aggregator_config(config: &DanmuStatisticsConfig) -> StatisticsConfig {
     StatisticsConfig {
         top_talkers: config.top_talkers,
-        top_words: config.top_words,
+        top_phrases: config.top_phrases,
         top_gifts: config.top_gifts,
         talker_capacity: config.talker_capacity,
-        word_capacity: config.word_capacity,
+        phrase_capacity: config.phrase_capacity,
         gift_capacity: config.gift_capacity,
         rate_bucket_secs: config.rate_bucket_secs,
-        extra_stop_words: config.extra_stop_words.clone(),
+        max_highlights: config.max_highlights,
     }
 }
 
@@ -169,13 +172,41 @@ async fn persist_statistics(
             count: saturating_u64_to_i64(entry.count),
         })
         .collect::<Vec<_>>();
-    let word_frequency = statistics
-        .word_frequency
+    let top_phrases = statistics
+        .top_phrases
         .iter()
-        .map(|entry| WordFrequencyEntry {
-            word: entry.word.clone(),
+        .map(|entry| PhraseCountEntry {
+            text: entry.text.clone(),
             count: saturating_u64_to_i64(entry.count),
             error: saturating_u64_to_i64(entry.error),
+        })
+        .collect::<Vec<_>>();
+    let highlights = statistics
+        .highlights
+        .iter()
+        .map(|entry| DanmuHighlightEntry {
+            start_ts: entry.start_ts.as_millisecond(),
+            end_ts: entry.end_ts.as_millisecond(),
+            peak_ts: entry.peak_ts.as_millisecond(),
+            kind: match entry.kind {
+                HighlightKind::Chat => HighlightKindEntry::Chat,
+                HighlightKind::Gift => HighlightKindEntry::Gift,
+                HighlightKind::Mixed => HighlightKindEntry::Mixed,
+            },
+            peak_rate_per_min: saturating_u64_to_i64(entry.peak_rate_per_min),
+            baseline_rate_per_min: saturating_u64_to_i64(entry.baseline_rate_per_min),
+            message_count: saturating_u64_to_i64(entry.message_count),
+            unique_senders: saturating_u64_to_i64(entry.unique_senders),
+            gift_count: saturating_u64_to_i64(entry.gift_count),
+            top_phrases: entry
+                .top_phrases
+                .iter()
+                .map(|phrase| HighlightPhraseEntry {
+                    text: phrase.text.clone(),
+                    count: saturating_u64_to_i64(phrase.count),
+                })
+                .collect(),
+            sample_messages: entry.sample_messages.clone(),
         })
         .collect::<Vec<_>>();
 
@@ -192,7 +223,8 @@ async fn persist_statistics(
     model.top_talkers = to_json_field(session_id, "top_talkers", &top_talkers);
     model.top_gifters = to_json_field(session_id, "top_gifters", &top_gifters);
     model.top_gifts = to_json_field(session_id, "top_gifts", &top_gifts);
-    model.word_frequency = to_json_field(session_id, "word_frequency", &word_frequency);
+    model.top_phrases = to_json_field(session_id, "top_phrases", &top_phrases);
+    model.highlights = to_json_field(session_id, "highlights", &highlights);
 
     if let Err(error) = repo.upsert_danmu_statistics(&model).await {
         warn!(session_id, %error, "Failed to persist danmu statistics");

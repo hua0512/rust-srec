@@ -15,8 +15,8 @@ pub use provider::{ConnectionConfig, DanmuConnection, DanmuProvider, DanmuStream
 pub use proxy::DanmuProxy;
 pub use registry::ProviderRegistry;
 pub use statistics::{
-    AggregatorState, DanmuStatistics, RateDataPoint, StatisticsAggregator, StatisticsConfig,
-    TopTalker, WordFrequency,
+    AggregatorState, DanmuHighlight, DanmuStatistics, HighlightKind, HighlightPhrase, PhraseCount,
+    RateDataPoint, StatisticsAggregator, StatisticsConfig, TopTalker,
 };
 pub use websocket::{DanmuProtocol, WebSocketDanmuProvider};
 pub use writer::{XmlDanmuWriter, escape_xml, message_type_to_int};

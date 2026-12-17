@@ -38,14 +38,19 @@ function renderCard(stored: DanmuStatistics | null) {
     .getByText('Top chatters to keep')
     .closest('[data-slot="form-item"]')!
     .querySelector('input')!;
-  const topWords = screen
-    .getByText('Frequent words to keep')
+  const maxHighlights = screen
+    .getByText('Highlights to keep')
+    .closest('[data-slot="form-item"]')!
+    .querySelector('input')!;
+  const topPhrases = screen
+    .getByText('Catchphrases to keep')
     .closest('[data-slot="form-item"]')!
     .querySelector('input')!;
   return {
     form: () => form,
     topChatters,
-    topWords,
+    maxHighlights,
+    topPhrases,
     isDirty: () => screen.getByTestId('dirty').textContent === 'true',
   };
 }
@@ -81,16 +86,23 @@ describe('danmu statistics form value', () => {
     });
   });
 
-  it('keeps top_words = 0 instead of collapsing to inherited null', async () => {
-    const { form, topWords } = renderCard(null);
+  it.each([
+    { key: 'maxHighlights', field: 'max_highlights' },
+    { key: 'topPhrases', field: 'top_phrases' },
+  ] as const)(
+    'keeps $field = 0 instead of collapsing to inherited null',
+    async ({ key, field }) => {
+      const rendered = renderCard(null);
+      const input = rendered[key];
 
-    fireEvent.change(topWords, { target: { value: '0' } });
+      fireEvent.change(input, { target: { value: '0' } });
 
-    expect(topWords.value).toBe('0');
-    expect((await submitted(form()))!.danmu_statistics).toEqual({
-      top_words: 0,
-    });
-  });
+      expect(input.value).toBe('0');
+      expect((await submitted(rendered.form()))!.danmu_statistics).toEqual({
+        [field]: 0,
+      });
+    },
+  );
 
   // The inputs register a key per field; one missing from the starting value reads as a change.
   it('reads as unchanged after a value is typed and cleared again', () => {

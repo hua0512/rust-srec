@@ -119,11 +119,36 @@ export const DanmuTopTalkerSchema = z.object({
   error: z.number().optional().default(0),
 });
 
-export const DanmuWordFrequencySchema = z.object({
-  word: z.string(),
+export const DanmuPhraseCountSchema = z.object({
+  text: z.string(),
   count: z.number(),
   error: z.number().optional().default(0),
 });
+export type DanmuPhraseCount = z.infer<typeof DanmuPhraseCountSchema>;
+
+export const DanmuHighlightKindSchema = z.enum(['chat', 'gift', 'mixed']);
+export type DanmuHighlightKind = z.infer<typeof DanmuHighlightKindSchema>;
+
+export const DanmuHighlightPhraseSchema = z.object({
+  text: z.string(),
+  count: z.number(),
+});
+export type DanmuHighlightPhrase = z.infer<typeof DanmuHighlightPhraseSchema>;
+
+export const DanmuHighlightSchema = z.object({
+  start_ts: z.number(),
+  end_ts: z.number(),
+  peak_ts: z.number(),
+  kind: DanmuHighlightKindSchema,
+  peak_rate_per_min: z.number(),
+  baseline_rate_per_min: z.number(),
+  message_count: z.number(),
+  unique_senders: z.number(),
+  gift_count: z.number(),
+  top_phrases: z.array(DanmuHighlightPhraseSchema).default([]),
+  sample_messages: z.array(z.string()).default([]),
+});
+export type DanmuHighlight = z.infer<typeof DanmuHighlightSchema>;
 
 export const DanmuGiftTallySchema = z.object({
   name: z.string(),
@@ -147,7 +172,8 @@ export const SessionDanmuStatisticsSchema = z.object({
   top_talkers: z.array(DanmuTopTalkerSchema),
   top_gifters: z.array(DanmuTopTalkerSchema).optional().default([]),
   top_gifts: z.array(DanmuGiftTallySchema).optional().default([]),
-  word_frequency: z.array(DanmuWordFrequencySchema),
+  top_phrases: z.array(DanmuPhraseCountSchema).optional().default([]),
+  highlights: z.array(DanmuHighlightSchema).optional().default([]),
 });
 
 export const SessionSegmentSchema = z.object({

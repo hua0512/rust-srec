@@ -2,4 +2,14 @@
 
 ## `unreleased`
 
-No staged changes yet for the next release.
+## Before you upgrade
+
+- **Removed danmu word-frequency settings:** Word frequency counting, CJK word segmentation, ignored words and the `top_words`, `word_capacity` and `extra_stop_words` settings have been removed in favour of normalised catchphrases and peak highlights. Upgrading automatically cleans up the removed settings from saved global, platform, template and streamer configurations. Existing sessions retain their totals, activity timeline, top chatters and gift rankings, while new recordings populate **Top Catchphrases** and **Highlights**. See [New features](#new-features) and [Danmu Statistics](https://docs.srec.rs/en/reference/settings#danmu-statistics).
+
+## New features
+
+- **Danmu highlights, catchphrases and click-to-seek playback:** Session **Danmu Statistics** replaces word frequency with **Top Catchphrases** and automatically detected **Highlights** marked on the activity timeline (including gift surges). Clicking any highlight, timeline marker or chapter chip inside the video player jumps straight to that moment in the recording with a short lead-in. Configure limits with **Highlights to keep** and **Catchphrases to keep** under **Danmu Statistics**. See [Danmu Statistics](https://docs.srec.rs/en/reference/settings#danmu-statistics).
+
+## Web interface
+
+- Fixed the recording player dialog on **Sessions** opening too narrow, hiding its close button and clipping player controls in shorter browser windows. The dialog now opens at full player width with a visible close button and fits the video frame inside shorter windows.

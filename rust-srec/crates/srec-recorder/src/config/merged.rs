@@ -778,7 +778,7 @@ mod tests {
                 "offline_check_count": 7,
                 "record_danmu": false,
                 "extractor": "streamlink",
-                "danmu_statistics": { "top_words": 25 },
+                "danmu_statistics": { "top_phrases": 25 },
             }),
         );
         assert_eq!(
@@ -794,7 +794,7 @@ mod tests {
         assert_eq!(
             streamer_wins.danmu_statistics,
             DanmuStatisticsConfig {
-                top_words: 25,
+                top_phrases: 25,
                 ..Default::default()
             }
         );

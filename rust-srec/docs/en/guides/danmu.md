@@ -36,9 +36,9 @@ Live chat is not saved for later: messages sent while the video is paused or buf
 
 ## Configure the summary
 
-Use **Danmu Statistics** to choose ranking lengths, activity intervals, tracking capacity, and extra stop words. These settings follow the same configuration hierarchy as recording settings. [The field reference](../reference/settings.md#danmu-statistics) lists defaults and limits.
+Use **Danmu Statistics** to choose ranking lengths, highlight count, activity intervals, and tracking capacity. These settings follow the same configuration hierarchy as recording settings. [The field reference](../reference/settings.md#danmu-statistics) lists defaults and limits.
 
-Disabling the summary still records chat files, but stops computing and saving the summary containing viewer names. Estimated counts are marked with `≈`. Gifts appear only for platforms that report them.
+Clicking a highlight marker on the activity timeline or a card under **Highlights** on the session page jumps the player directly to that moment with a short lead-in. Disabling the summary still records chat files, but stops computing and saving the summary containing viewer names. Estimated counts are marked with `≈`. Gifts appear only for platforms that report them.
 
 ## Understand live and interrupted sessions
 

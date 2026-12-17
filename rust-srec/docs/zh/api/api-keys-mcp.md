@@ -118,7 +118,7 @@ http://localhost:12555/api/mcp?mode=lazy&groups=streamers,config
 | `notifications` | `notification_*` | `notification_list_channels`、`notification_test_channel` | 管理通知渠道、订阅与投递日志 |
 | `system` | `system_*`、`parse_url` | `system_health`、`parse_url` | 诊断与直播链接解析 |
 
-分析弹幕时优先使用 `session_danmu_statistics`（总数、速率时间序列、发言排行、词频统计）；只有当助手需要实际聊天文本时，才使用 `session_list_danmu_files` + `session_read_danmu`。
+分析弹幕时优先使用 `session_danmu_statistics`（总数、速率时间序列、发言排行、高频短语与高能时刻）；只有当助手需要实际聊天文本时，才使用 `session_list_danmu_files` + `session_read_danmu`。
 
 `session_read_danmu` 会在请求的字节上限内返回完整的 UTF-8 字符（默认 65,536 字节，最大 262,144 字节）。请使用返回的 `next_offset` 继续分页读取；单个 XML 节点可能跨页拆分。建议将读取上限设为至少 4 字节，以确保任意单个字符都能容纳。以下情况会返回错误：读取上限为 0、起始偏移落在多字节字符中间、剩余上限不足以容纳下一个字符，或请求区间内存在无效或不完整的 UTF-8 字节序列。历史损坏文件不会自动修复；仍在写入中的文件可能需要稍后重试。
 

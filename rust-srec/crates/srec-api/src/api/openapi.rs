@@ -11,13 +11,13 @@ mod coverage;
 use crate::api::backup::{ConfigExport, ImportMode, ImportRequest, ImportResult, ImportStats};
 use crate::api::models::{
     ComponentHealth, CreateFilterRequest, CreateStreamerRequest, CreateTemplateRequest,
-    DanmuRatePoint, DanmuTopTalker, DanmuWordFrequency, ExtractMetadataRequest,
-    ExtractMetadataResponse, FilterResponse, GlobalConfigResponse, HealthResponse, JobResponse,
-    LicenseStatus, PaginatedResponse, ParseMetadataResponse, ParseUrlRequest, ParseUrlResponse,
-    PipelineStatsResponse, PlatformConfigResponse, ResolveUrlRequest, ResolveUrlResponse,
-    SessionDanmuStatisticsResponse, SessionResponse, StreamerResponse, TemplateResponse,
-    UpdateFilterRequest, UpdateGlobalConfigRequest, UpdatePriorityRequest, UpdateStreamerRequest,
-    UpdateTemplateRequest,
+    DanmuHighlight, DanmuHighlightKind, DanmuHighlightPhrase, DanmuPhraseCount, DanmuRatePoint,
+    DanmuTopTalker, ExtractMetadataRequest, ExtractMetadataResponse, FilterResponse,
+    GlobalConfigResponse, HealthResponse, JobResponse, LicenseStatus, PaginatedResponse,
+    ParseMetadataResponse, ParseUrlRequest, ParseUrlResponse, PipelineStatsResponse,
+    PlatformConfigResponse, ResolveUrlRequest, ResolveUrlResponse, SessionDanmuStatisticsResponse,
+    SessionResponse, StreamerResponse, TemplateResponse, UpdateFilterRequest,
+    UpdateGlobalConfigRequest, UpdatePriorityRequest, UpdateStreamerRequest, UpdateTemplateRequest,
 };
 use crate::api::routes::aliyunpan::{
     AliyunPanDriveInfo, AliyunPanLoginCancelResponse, AliyunPanLoginCompleteResponse,
@@ -375,7 +375,10 @@ pub struct MessageResponse {
             SessionDanmuStatisticsResponse,
             DanmuRatePoint,
             DanmuTopTalker,
-            DanmuWordFrequency,
+            DanmuPhraseCount,
+            DanmuHighlight,
+            DanmuHighlightKind,
+            DanmuHighlightPhrase,
             PaginatedResponse<SessionResponse>,
             crate::api::routes::sessions::BatchDeleteRequest,
             crate::api::routes::sessions::BatchDeleteResponse,

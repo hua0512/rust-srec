@@ -128,13 +128,13 @@ export const StreamSelectionConfigObjectSchema = z.object({
 export const DanmuStatisticsObjectSchema = z.object({
   enabled: z.boolean().optional(),
   top_talkers: z.number().optional(),
-  top_words: z.number().optional(),
+  top_phrases: z.number().optional(),
   top_gifts: z.number().optional(),
   talker_capacity: z.number().optional(),
-  word_capacity: z.number().optional(),
+  phrase_capacity: z.number().optional(),
   gift_capacity: z.number().optional(),
   rate_bucket_secs: z.number().optional(),
-  extra_stop_words: z.array(z.string()).optional(),
+  max_highlights: z.number().optional(),
 });
 
 /**

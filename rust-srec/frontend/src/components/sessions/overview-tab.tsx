@@ -72,6 +72,8 @@ interface OverviewTabProps {
   session: z.infer<typeof SessionSchema>;
   outputs: MediaOutput[];
   onPlay: (output: MediaOutput) => void;
+  onSeekToTimestamp?: (timestampMs: number) => void;
+  canSeekToTimestamp?: (timestampMs: number) => boolean;
   token?: string;
   danmuStats: SessionDanmuStatistics | undefined;
   isDanmuStatsLoading: boolean;
@@ -84,6 +86,8 @@ export function OverviewTab({
   session,
   outputs,
   onPlay,
+  onSeekToTimestamp,
+  canSeekToTimestamp,
   token,
   danmuStats,
   isDanmuStatsLoading,
@@ -322,10 +326,13 @@ export function OverviewTab({
       >
         <DanmuStatsPanel
           stats={danmuStats}
+          sessionStartTime={session.start_time}
           isLoading={isDanmuStatsLoading}
           isError={isDanmuStatsError}
           isUnavailable={isDanmuStatsUnavailable}
           onRetry={onRetryDanmuStats}
+          onSeekToTimestamp={onSeekToTimestamp}
+          canSeekToTimestamp={canSeekToTimestamp}
         />
       </Suspense>
     </motion.div>

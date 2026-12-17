@@ -19,22 +19,23 @@ Access via **Settings** → **Global**. The setting names below are the field na
 ### Danmu Statistics {#danmu-statistics}
 
 Every recording with `record_danmu` on gets a per-session chat summary: totals, an
-activity timeline, the most active chatters, the most frequent words and — where the
-platform reports them — gift rankings. `danmu_statistics` tunes that summary, and can
-be set globally or overridden per platform, per template and per streamer. Any field
-you leave out keeps its default, so `{"top_talkers": 200}` is a complete override.
+activity timeline, peak activity highlights, the most active chatters, normalized
+catchphrases, and gift rankings where the platform reports them. `danmu_statistics`
+tunes that summary and can be set globally or overridden per platform, per template,
+and per streamer. Any field you leave out keeps its default, so `{"top_talkers": 200}`
+is a complete override.
 
 | Field | Description | Default |
 |-------|-------------|---------|
 | `enabled` | Compute the summary at all. Turning it off still records the chat files; it only stops the summary, which stores viewer names, from being computed and saved. | `true` |
+| `max_highlights` | Peak chat and gift highlights listed per session (0–50). Set to `0` to disable highlight detection while keeping the rest of the summary. | `12` |
 | `top_talkers` | Chatters and gift senders listed per session (1–500) | `100` |
-| `top_words` | Frequent words listed per session (0–500). Set to `0` to disable word frequency tracking and CJK segmentation while keeping the rest of the summary. | `50` |
+| `top_phrases` | Normalized catchphrases listed per session (0–500). Set to `0` to disable catchphrase frequency tracking while keeping the rest of the summary. | `30` |
 | `top_gifts` | Gift names listed per session (1–500) | `20` |
 | `rate_bucket_secs` | Activity-timeline granularity in seconds (1–3600). Very long streams are automatically coarsened, so the session page reads the width back rather than assuming it. | `10` |
 | `talker_capacity` | Distinct chatters tracked (64–8192). While a stream has fewer than this, counts are exact; above it they become close estimates and the session page marks them with `≈`. | `2048` |
-| `word_capacity` | Distinct words tracked (64–8192), same trade-off | `2048` |
+| `phrase_capacity` | Distinct catchphrases tracked (64–8192), same trade-off | `2048` |
 | `gift_capacity` | Distinct gift names tracked (16–8192) | `256` |
-| `extra_stop_words` | Words to exclude from the frequent-words chart, on top of the built-in list (at most 500) | none |
 
 Out-of-range values are clamped rather than rejected, and a reported list is never
 longer than what is tracked.

@@ -14,35 +14,37 @@ use serde::{Deserialize, Serialize};
 pub struct StatisticsConfig {
     /// Talkers and gifters returned by snapshots.
     pub top_talkers: usize,
-    /// Words returned by snapshots.
-    pub top_words: usize,
+    /// Normalized catchphrases returned by snapshots. Set to `0` to disable
+    /// catchphrase frequency tracking.
+    pub top_phrases: usize,
     /// Gift names returned by snapshots.
     pub top_gifts: usize,
     /// Distinct senders tracked before Space-Saving eviction begins.
     pub talker_capacity: usize,
-    /// Distinct words tracked before Space-Saving eviction begins.
-    pub word_capacity: usize,
+    /// Distinct phrases tracked before Space-Saving eviction begins.
+    pub phrase_capacity: usize,
     /// Distinct gift names tracked before eviction begins.
     pub gift_capacity: usize,
     /// Initial width of one rate-timeseries bucket.
     pub rate_bucket_secs: u64,
-    /// Words to ignore on top of the built-in list, matched lowercased.
-    pub extra_stop_words: Vec<String>,
+    /// Maximum peak highlights returned by snapshots. Set to `0` to disable
+    /// highlight detection.
+    pub max_highlights: usize,
 }
 
 impl Default for StatisticsConfig {
     fn default() -> Self {
         Self {
             top_talkers: 100,
-            top_words: 50,
+            top_phrases: 30,
             top_gifts: 20,
             // Generous enough that ordinary rooms never evict, so their counts
             // are exact rather than Space-Saving approximations.
             talker_capacity: 2048,
-            word_capacity: 2048,
+            phrase_capacity: 2048,
             gift_capacity: 256,
             rate_bucket_secs: 10,
-            extra_stop_words: Vec::new(),
+            max_highlights: 12,
         }
     }
 }
