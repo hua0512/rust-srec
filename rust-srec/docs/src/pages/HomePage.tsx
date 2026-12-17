@@ -649,6 +649,16 @@ export function HomePage() {
                 </li>
                 <li>
                   <Link
+                    to={localize('/premium')}
+                    onMouseEnter={() => void preloadRoute(localize('/premium'))}
+                    onFocus={() => void preloadRoute(localize('/premium'))}
+                    className="text-[var(--muted)] no-underline transition-colors hover:text-[var(--fg)]"
+                  >
+                    {t.footer.premium}
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     to={localize('/donate')}
                     onMouseEnter={() => void preloadRoute(localize('/donate'))}
                     onFocus={() => void preloadRoute(localize('/donate'))}

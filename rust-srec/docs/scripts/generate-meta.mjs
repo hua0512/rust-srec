@@ -370,9 +370,11 @@ function main() {
           ? locale === 'zh'
             ? '赞助支持'
             : 'Support'
-          : locale === 'zh'
-            ? '文档'
-            : 'Documentation');
+          : canonicalSlug === 'premium'
+            ? 'Premium'
+            : locale === 'zh'
+              ? '文档'
+              : 'Documentation');
 
       const entry = {
         slug: canonicalSlug,

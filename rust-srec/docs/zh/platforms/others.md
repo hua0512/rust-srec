@@ -43,9 +43,9 @@
 
 </Callout>
 
-### 批量检测（`batch_detection`）<Badge type="tip" text="Premium · 即将开放" />
+### 批量检测（`batch_detection`）<Badge type="tip" text="Premium" />
 
-小红书批量检测将在 Premium 版本开放后提供，用于在单次请求中同时检测多位主播，并在主播重新开播时持续追踪新的直播会话。当前尚未开放，详情请关注[版本方案](/#tiers)。
+小红书批量检测现已在面向捐赠者的 [Premium](/premium) 版本中提供，可在单次请求中同时检测多位主播，并在主播重新开播时持续追踪新的直播会话。
 
 ## Twitcasting
 
@@ -88,9 +88,9 @@
 
 从已登录 `weibo.com` 的浏览器粘贴的 Cookie 同样会接受检查，但不会自动续期。如果 `weibo.com` 判定这些 Cookie 未登录，该账号会被标记为无效，并发送 **凭据无效** 通知；在你点击 **重新登录** 前，录制会在不使用该账号的情况下继续进行。如果 `weibo.com` 返回的页面中不含当前账号信息，**校验** 会提示无法检查该账号。
 
-### 批量检测（`batch_detection`）<Badge type="tip" text="Premium · 即将开放" />
+### 批量检测（`batch_detection`）<Badge type="tip" text="Premium" />
 
-微博批量检测将在 Premium 版本开放后提供，用于降低多主播场景下的检测开销。当前尚未开放，详情请关注[版本方案](/#tiers)。
+微博批量检测现已在面向捐赠者的 [Premium](/premium) 版本中提供，用于降低多主播场景下的检测开销。
 
 <LegacySection id="熊猫直播">
 

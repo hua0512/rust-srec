@@ -31,6 +31,12 @@
       "labels": { "en": "Release Notes", "zh": "更新日志" }
     },
     {
+      "id": "premium",
+      "link": "/premium",
+      "activePattern": "^/premium/?$",
+      "labels": { "en": "Premium", "zh": "Premium" }
+    },
+    {
       "id": "donate",
       "link": "/donate",
       "activePattern": "^/donate/?$",
@@ -147,7 +153,7 @@
       ]
     }
   ],
-  "extraSlugs": ["donate"],
+  "extraSlugs": ["donate", "premium"],
   "dirSlugs": [
     "getting-started",
     "guides",

@@ -15,9 +15,9 @@ https://www.huya.com/{房间号}
 - ✅ 多画质选项
 - ✅ 自动 CDN 选择
 
-## 批量检测<Badge type="tip" text="Premium · 即将开放" />
+## 批量检测<Badge type="tip" text="Premium" />
 
-虎牙批量检测将在 Premium 版本开放后提供，用于提升多主播场景下的开播监测效率。当前尚未开放，详情请关注[版本方案](/#tiers)。
+虎牙批量检测现已在面向捐赠者的 [Premium](/premium) 版本中提供，用于提升多主播场景下的开播监测效率。
 
 <Callout type="info">
 

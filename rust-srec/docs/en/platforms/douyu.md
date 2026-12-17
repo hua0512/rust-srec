@@ -18,9 +18,9 @@ https://www.douyu.com/{room_id}
 - ✅ Android App extraction with AVC / HEVC preference
 - ✅ QR code login with automatic renewal
 
-## Batch Detection<Badge type="tip" text="Premium · Coming Soon" />
+## Batch Detection<Badge type="tip" text="Premium" />
 
-Douyu batch detection is planned for the upcoming Premium edition to improve multi-channel monitoring efficiency. Not yet open — see [editions](/#tiers) for updates.
+Douyu batch detection is available in the [Premium](/premium) edition for project supporters, improving multi-channel monitoring efficiency.
 
 <Callout type="info">
 

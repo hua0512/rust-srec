@@ -112,6 +112,7 @@ export interface SiteDictionary {
     releases: string;
     issues: string;
     privacy: string;
+    premium: string;
     donate: string;
     llms: string;
   };
@@ -200,7 +201,8 @@ export interface SiteDictionary {
       premiumDesc: string;
       premiumSublabel: string;
       premiumFeatures: string[];
-      premiumTeaser: string;
+      premiumAccessTitle: string;
+      premiumAccessDesc: string;
       guaranteeTitle: string;
       premiumGuarantee: string;
       premiumCta: string;

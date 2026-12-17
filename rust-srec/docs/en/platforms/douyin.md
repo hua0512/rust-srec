@@ -26,9 +26,9 @@ Douyin usually records without an account: when no `ttwid` cookie is supplied, o
 
 To use a logged-in session or your own `ttwid`, add its cookies as an [account profile](../concepts/configuration.md#account-profiles-and-selection) in **Settings** → **Platforms** → **Douyin**, on the **Network** tab, and select it.
 
-## Batch Detection<Badge type="tip" text="Premium · Coming Soon" />
+## Batch Detection<Badge type="tip" text="Premium" />
 
-Douyin batch detection is planned for the upcoming Premium edition to improve multi-channel monitoring efficiency. Not yet open — see [editions](/#tiers) for updates.
+Douyin batch detection is available in the [Premium](/premium) edition for project supporters, improving multi-channel monitoring efficiency.
 
 <Callout type="warning">
 

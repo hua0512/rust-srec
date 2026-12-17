@@ -15,9 +15,9 @@ https://www.huya.com/{room_id}
 - ✅ Multiple quality options
 - ✅ Automatic CDN selection
 
-## Batch Detection<Badge type="tip" text="Premium · Coming Soon" />
+## Batch Detection<Badge type="tip" text="Premium" />
 
-Huya batch detection is planned for the upcoming Premium edition to improve multi-channel monitoring efficiency. Not yet open — see [editions](/#tiers) for updates.
+Huya batch detection is available in the [Premium](/premium) edition for project supporters, improving multi-channel monitoring efficiency.
 
 <Callout type="info">
 

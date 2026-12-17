@@ -69,6 +69,8 @@ A template's platform override or a streamer's **Platform options** tab can set 
 
 Checks answered by a batch request appear in the streamer's check history as shorter, lighter bars than other offline checks, and their tooltip says so.
 
+Batch detection for additional platforms is available in the [Premium](/premium) edition for project supporters; see each platform page for details.
+
 ### Ending recordings on danmu close {#end-stream-on-danmu-stream-closed}
 
 When **End stream on danmu stream closed** (`end_stream_on_danmu_stream_closed`) is enabled alongside danmu collection, rust-srec treats a platform's explicit stream-closed signal on the danmu channel as the end of the broadcast so recording wraps up promptly instead of waiting for stalled media timeouts. Supported on **Bilibili**, **Douyin**, **Douyu**, **Huya**, **Twitch**, **TikTok**, and **Twitcasting**.

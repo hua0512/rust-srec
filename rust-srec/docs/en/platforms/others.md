@@ -43,9 +43,9 @@ Live rooms work without an account. If you select an [account profile](../concep
 
 </Callout>
 
-### Batch Detection (`batch_detection`)<Badge type="tip" text="Premium · Coming Soon" />
+### Batch Detection (`batch_detection`)<Badge type="tip" text="Premium" />
 
-Redbook batch detection is planned for the upcoming Premium edition to check multiple hosts in one request and follow new broadcasts across sessions. Not yet open — see [editions](/#tiers) for updates.
+Redbook batch detection is available in the [Premium](/premium) edition for project supporters, letting you check multiple hosts in one request and follow new broadcasts across sessions.
 
 ## Twitcasting
 
@@ -85,6 +85,6 @@ An account signed in by QR code renews itself: when Weibo signs it out, rust-sre
 
 Cookies pasted from a browser signed in to weibo.com are checked too, but they are not renewed. If weibo.com treats them as signed out, the account is marked invalid and you get the **Credential invalid** notification; recording goes on without it until you use **Log in again**. If weibo.com shows a page without the account, **Validate** reports that the account cannot be checked.
 
-### Batch Detection (`batch_detection`)<Badge type="tip" text="Premium · Coming Soon" />
+### Batch Detection (`batch_detection`)<Badge type="tip" text="Premium" />
 
-Weibo batch detection is planned for the upcoming Premium edition to reduce polling overhead across multiple channels. Not yet open — see [editions](/#tiers) for updates.
+Weibo batch detection is available in the [Premium](/premium) edition for project supporters, reducing polling overhead across multiple channels.

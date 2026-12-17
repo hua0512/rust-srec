@@ -1,14 +1,13 @@
 import { Link } from 'react-router';
 import {
   ArrowRight,
-  ArrowUpRight,
   Check,
-  Lock,
+  Cloud,
+  Heart,
   ShieldCheck,
   Sparkles,
   Zap,
 } from 'lucide-react';
-import { GitHubIcon } from '../Icons';
 import { useI18n } from '../../i18n/context';
 import { preloadRoute } from '../../lib/preload';
 
@@ -16,6 +15,7 @@ export function TierComparison() {
   const { t, localize } = useI18n();
   const tiers = t.labs.tiers;
   const communityHref = localize('/getting-started/');
+  const premiumHref = localize('/premium');
 
   return (
     <div className="not-prose mx-auto grid max-w-[1040px] grid-cols-1 gap-6 md:grid-cols-2">
@@ -72,7 +72,7 @@ export function TierComparison() {
         </div>
       </article>
 
-      {/* Upcoming Premium */}
+      {/* Premium */}
       <article className="flex flex-col justify-between rounded-2xl rs-tier-premium p-7 sm:p-8">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -106,23 +106,27 @@ export function TierComparison() {
                   className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-cool-soft)] text-[var(--accent-cool)]"
                   aria-hidden="true"
                 >
-                  {idx < 2 ? <Zap className="h-3 w-3" /> : <Sparkles className="h-3 w-3" />}
+                  {idx === 0 ? (
+                    <Zap className="h-3 w-3" />
+                  ) : idx === 1 ? (
+                    <Cloud className="h-3 w-3" />
+                  ) : (
+                    <Sparkles className="h-3 w-3" />
+                  )}
                 </span>
-                <span className="text-[14px] leading-[1.55] text-[var(--muted)]">{feat}</span>
+                <span className="text-[14px] leading-[1.55] text-[var(--fg)]">{feat}</span>
               </li>
             ))}
           </ul>
 
-          <div className="mt-6 rounded-xl border border-dashed border-[var(--accent-cool-line)] bg-[var(--surface)]/75 p-4">
-            <div className="flex items-center gap-2 text-[13px] font-medium text-[var(--fg)]">
-              <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--accent-cool)]" aria-hidden="true" />
-              <span>{tiers.premiumTeaser}</span>
+          <div className="mt-6 rounded-xl border border-[var(--accent-cool-line)] bg-[var(--surface)]/80 p-4">
+            <div className="flex items-center gap-2 text-[13px] font-semibold text-[var(--fg)]">
+              <Heart className="h-3.5 w-3.5 shrink-0 text-[var(--accent-cool)]" aria-hidden="true" />
+              <span>{tiers.premiumAccessTitle}</span>
             </div>
-            <div className="mt-3 space-y-2" aria-hidden="true">
-              <div className="h-2 w-[84%] rounded-full bg-[var(--accent-cool)]/16" />
-              <div className="h-2 w-[62%] rounded-full bg-[var(--accent-cool)]/16" />
-              <div className="h-2 w-[74%] rounded-full bg-[var(--accent-cool)]/16" />
-            </div>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--muted)]">
+              {tiers.premiumAccessDesc}
+            </p>
           </div>
         </div>
 
@@ -140,19 +144,19 @@ export function TierComparison() {
             </div>
           </div>
 
-          <a
-            href="https://github.com/hua0512/rust-srec/releases"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-5 py-3 text-[14px] font-semibold text-[var(--fg)] no-underline transition-all duration-150 hover:border-[var(--accent-cool-line)] hover:text-[var(--accent-cool)] active:scale-[0.98]"
+          <Link
+            to={premiumHref}
+            onMouseEnter={() => void preloadRoute(premiumHref)}
+            onFocus={() => void preloadRoute(premiumHref)}
+            className="group inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--accent-cool-line)] bg-[var(--surface)] px-5 py-3 text-[14px] font-semibold text-[var(--fg)] no-underline transition-all duration-150 hover:border-[var(--accent-cool)] hover:text-[var(--accent-cool)] active:scale-[0.98]"
           >
-            <GitHubIcon className="h-4 w-4 text-[var(--muted)] transition-colors group-hover:text-[var(--accent-cool)]" />
+            <Sparkles className="h-4 w-4 text-[var(--accent-cool)]" aria-hidden="true" />
             <span>{tiers.premiumCta}</span>
-            <ArrowUpRight
-              className="h-4 w-4 text-[var(--subtle)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--accent-cool)]"
+            <ArrowRight
+              className="h-4 w-4 text-[var(--subtle)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent-cool)]"
               aria-hidden="true"
             />
-          </a>
+          </Link>
         </div>
       </article>
     </div>
