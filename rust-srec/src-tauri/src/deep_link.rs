@@ -17,7 +17,9 @@ pub(crate) const EVENT_LICENSE_DEEP_LINK_RECEIVED: &str = "rust-srec://license-d
 
 pub(crate) const DEEP_LINK_SCHEME: &str = "rust-srec";
 const LICENSE_HOST: &str = "license";
-const MAX_LICENSE_TOKEN_LEN: usize = 4096;
+// Align with the frontend's 16 KiB license file cap (`MAX_LICENSE_FILE_BYTES`)
+// so larger signed license tokens activate over `rust-srec://license`.
+const MAX_LICENSE_TOKEN_LEN: usize = 16 * 1024;
 
 /// Parse a `rust-srec://license?token=...` deep link and return the raw token.
 ///
@@ -146,6 +148,18 @@ mod tests {
         assert_eq!(
             parse_license_deep_link("RUST-SREC://LICENSE/?source=portal&token=abc%2Edef%2Eghi"),
             Some("abc.def.ghi".to_string())
+        );
+        // Tokens larger than 4 KiB (up to the 16 KiB cap) are accepted.
+        let large_token = format!(
+            "tok.{}.{}.{}",
+            "p".repeat(300),
+            "e".repeat(86),
+            "q".repeat(4412)
+        );
+        assert!(large_token.len() > 4096);
+        assert_eq!(
+            parse_license_deep_link(&format!("rust-srec://license?token={large_token}")),
+            Some(large_token)
         );
     }
 
