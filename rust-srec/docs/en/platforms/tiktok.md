@@ -18,6 +18,10 @@ The `@username` is the channel ID, so a streamer stays monitored after going off
 - ✅ Stream-end detection from the chat socket
 - ❌ Login-only / subscriber-only rooms
 
+## Batch Detection<Badge type="tip" text="Premium" />
+
+TikTok batch detection is available in the [Premium](/premium) edition for project supporters, improving multi-channel monitoring efficiency.
+
 ## Configuration
 
 Platform options are under **Settings** → **Platforms** → **TikTok**. **Nothing is required** for public rooms.

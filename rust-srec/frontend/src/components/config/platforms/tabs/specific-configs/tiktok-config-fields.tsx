@@ -16,7 +16,8 @@ import { Trans } from '@lingui/react/macro';
 import { FlagFormField } from '@/components/ui/flag-form-field';
 import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react';
-import { Zap } from 'lucide-react';
+import { Zap, Radar } from 'lucide-react';
+import { BatchDetectionField } from '@/components/config/shared/batch-detection-field';
 import {
   ConfigFieldLabel,
   ConfigSectionHeading,
@@ -107,6 +108,17 @@ export function TikTokConfigFields<TFieldValues extends FieldValues>({
             checked={(value) => !!value}
           />
         </div>
+      </section>
+
+      <section className="space-y-6">
+        <ConfigSectionHeading icon={Radar} accent="indigo">
+          <Trans>Status Checks</Trans>
+        </ConfigSectionHeading>
+        <BatchDetectionField
+          name={configPath<TFieldValues>(fieldName, 'batch_detection')}
+          inherited={inherited}
+          capability="tiktok_batch_detection"
+        />
       </section>
     </div>
   );

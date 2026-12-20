@@ -106,6 +106,7 @@ export const TikTokConfigSchema = z
   .object({
     api_mode: z.enum(TikTokApiModeValues).nullable().optional(),
     force_origin_quality: z.boolean().nullable().optional(),
+    batch_detection: z.boolean().nullable().optional(),
     end_stream_on_danmu_stream_closed: z.boolean().nullable().optional(),
   })
   .strict();

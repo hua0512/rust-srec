@@ -1,5 +1,6 @@
 mod builder;
 pub mod danmu;
+mod metadata;
 mod models;
 pub(crate) mod utils;
 

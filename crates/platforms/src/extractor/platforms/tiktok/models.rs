@@ -53,8 +53,8 @@ pub struct RoomUserInfo {
 /// Represents a TikTok user profile.
 #[derive(Debug, Deserialize)]
 pub struct User {
-    /// The user's unique ID.
-    #[serde(default)]
+    /// The user's numeric ID; may be serialized as a string or number.
+    #[serde(default, deserialize_with = "de_string_or_number")]
     pub id: String,
     /// The user's display name.
     #[serde(default)]
@@ -83,9 +83,9 @@ pub struct User {
     /// Indicates if the user is verified.
     #[serde(default)]
     pub verified: bool,
-    /// Live status of the user: 2 = live, 4 = offline.
+    /// Live status of the user: `2` = live, `4` = offline.
     #[serde(default)]
-    pub status: i32,
+    pub status: Option<i32>,
     /// The webcast room ID (also the danmu room ID); may be numeric or string.
     #[serde(default, rename = "roomId", deserialize_with = "de_string_or_number")]
     pub room_id: String,
@@ -106,9 +106,9 @@ pub struct StreamDetails {
     /// The Unix timestamp (seconds) of when the stream started.
     #[serde(default, rename = "startTime", deserialize_with = "de_i64_or_string")]
     pub start_time: i64,
-    /// The status of the stream.
+    /// Live status of the room: `2` = live, `4` = ended.
     #[serde(default)]
-    pub status: i32,
+    pub status: Option<i32>,
     /// Data for the primary (H.264/AVC) stream.
     #[serde(rename = "streamData")]
     pub stream_data: Option<StreamData>,
@@ -145,7 +145,7 @@ pub struct PullDataOptions {
 }
 
 /// Describes a single stream quality.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 pub struct QualityInfo {
     /// The name of the quality (e.g., "Original", "720p").
     #[serde(default)]
@@ -156,6 +156,21 @@ pub struct QualityInfo {
     /// Higher is better; 0 when the platform omits it.
     #[serde(default)]
     pub level: i32,
+    /// Non-zero marks a disabled rendition that should not be offered.
+    #[serde(default)]
+    pub disable: i32,
+    /// Optional codec fallback when `sdk_params` omits `VCodec`.
+    #[serde(default)]
+    pub v_codec: String,
+    /// Optional resolution fallback when `sdk_params` omits `resolution`.
+    #[serde(default)]
+    pub resolution: String,
+    /// Optional nominal bitrate fallback in bits per second.
+    #[serde(default)]
+    pub v_bit_rate: u64,
+    /// Optional frame-rate fallback.
+    #[serde(default)]
+    pub fps: f64,
 }
 
 /// Parsed from the `stream_data` JSON string, this holds the actual stream URLs.
@@ -166,16 +181,19 @@ pub struct StreamDataInfo {
     pub data: HashMap<String, StreamQualityInfo>,
 }
 
-/// Contains the main stream URL information for a given quality.
-#[derive(Debug, Deserialize)]
+/// Contains the main and optional backup stream URLs for a given quality.
+#[derive(Debug, Default, Deserialize)]
 pub struct StreamQualityInfo {
     /// The primary stream information.
-    #[serde(rename = "main")]
+    #[serde(default, rename = "main")]
     pub main_stream: StreamUrlInfo,
+    /// Optional backup CDN line for the same quality.
+    #[serde(default, rename = "backup")]
+    pub backup_stream: Option<StreamUrlInfo>,
 }
 
 /// Contains the URLs for different streaming protocols (FLV, HLS, DASH).
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 pub struct StreamUrlInfo {
     /// The FLV stream URL.
     #[serde(default)]
@@ -209,12 +227,21 @@ pub struct SdkParams {
     /// Resolution as `WxH`; empty for audio-only streams.
     #[serde(default)]
     pub resolution: String,
+    /// Frame rate reported by the stream encoder.
+    #[serde(default)]
+    pub fps: f64,
+    /// Dynamic range type (e.g. "SDR", "HDR").
+    #[serde(default, rename = "drType")]
+    pub dr_type: String,
     /// GOP length in seconds.
     #[serde(default)]
     pub gop: u32,
+    /// True when the rendition carries audio only (`1`, `"1"`, or `true`).
+    #[serde(default, deserialize_with = "de_only_audio")]
+    pub only_audio: bool,
 }
 
-fn de_string_or_number<'de, D>(deserializer: D) -> Result<String, D::Error>
+pub(super) fn de_string_or_number<'de, D>(deserializer: D) -> Result<String, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -232,7 +259,7 @@ where
     })
 }
 
-fn de_i64_or_string<'de, D>(deserializer: D) -> Result<i64, D::Error>
+pub(super) fn de_i64_or_string<'de, D>(deserializer: D) -> Result<i64, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -247,5 +274,28 @@ where
         Some(NumberOrString::Number(n)) => n,
         Some(NumberOrString::String(s)) => s.trim().parse().unwrap_or(0),
         None => 0,
+    })
+}
+
+fn de_only_audio<'de, D>(deserializer: D) -> Result<bool, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum OnlyAudio {
+        Bool(bool),
+        Int(i64),
+        String(String),
+    }
+
+    Ok(match Option::<OnlyAudio>::deserialize(deserializer)? {
+        Some(OnlyAudio::Bool(b)) => b,
+        Some(OnlyAudio::Int(n)) => n != 0,
+        Some(OnlyAudio::String(s)) => {
+            let trimmed = s.trim();
+            trimmed == "1" || trimmed.eq_ignore_ascii_case("true")
+        }
+        None => false,
     })
 }
