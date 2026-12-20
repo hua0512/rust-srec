@@ -573,6 +573,7 @@ async fn graceful_shutdown_flushes_and_persists_the_final_segment_before_pool_cl
                 credential_binding: None,
                 credential_snapshot: None,
                 next_check_hint: None,
+                alternate_cdn: Default::default(),
             }),
             credential_binding: None,
             from_hysteresis_resume: true,

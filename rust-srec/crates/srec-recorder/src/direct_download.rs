@@ -1298,7 +1298,7 @@ impl DirectDownloadService {
                     SegmentEvent::OutputIoError { detail, .. } => {
                         failure_message = Some(detail);
                     }
-                    SegmentEvent::SegmentStarted { .. } => {}
+                    SegmentEvent::SegmentStarted { .. } | SegmentEvent::SourceSelected { .. } => {}
                 }
             }
 

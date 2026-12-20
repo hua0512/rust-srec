@@ -11,8 +11,8 @@ use super::hysteresis;
 use super::schedule;
 use super::segment::SessionSegmentGuard;
 use super::state::{
-    AttemptPhase, BlockedKind, DanmuSessionState, FsmEffect, MonitorPhase, OpenSession,
-    PendingDbKind, RecoveredMedia, SessionSlot, StepContext, StopDbEnd, StreamerFsm,
+    AttemptPhase, BlockedKind, CdnFailoverState, DanmuSessionState, FsmEffect, MonitorPhase,
+    OpenSession, PendingDbKind, RecoveredMedia, SessionSlot, StepContext, StopDbEnd, StreamerFsm,
 };
 use crate::recorder::ports::{
     ActorStopReason, DbCommitFailure, DbCommitOutcome, PipelineNotification,
@@ -130,6 +130,7 @@ impl StreamerFsm {
                                 streams: media.streams,
                                 media_headers: media.media_headers,
                                 media_extras: media.media_extras,
+                                alternate_cdn: media.alternate_cdn,
                                 extracted_at: media.extracted_at,
                             });
                             open.attempt = AttemptPhase::Idle;
@@ -276,6 +277,7 @@ impl StreamerFsm {
                         existing.title = probe_payload.title.trim().to_owned();
                         existing.credential_binding = credential_binding;
                         existing.quiet_period = None;
+                        existing.cdn_failover.alternate_cdn = probe_payload.alternate_cdn;
                         existing
                     }
                     other => {
@@ -296,6 +298,7 @@ impl StreamerFsm {
                             segment_guard: SessionSegmentGuard::new(session_id),
                             open_video_segment: None,
                             credentials_changed_retried: false,
+                            cdn_failover: CdnFailoverState::new(probe_payload.alternate_cdn),
                         })
                     }
                 };
@@ -382,6 +385,7 @@ impl StreamerFsm {
                 if let Some(mut open) = prior_open {
                     open.title = probe_payload.title.clone();
                     open.quiet_period = None;
+                    open.cdn_failover.alternate_cdn = probe_payload.alternate_cdn;
                     if let Some(binding) = probe_payload.credential_binding.clone() {
                         open.credential_binding = Some(binding);
                     }
@@ -491,6 +495,10 @@ impl StreamerFsm {
                     let was_live = self.offline_confirmation.was_live;
                     self.initial_reconcile_pending = false;
                     self.offline_confirmation.reset();
+                    effects.push(FsmEffect::ClearCdnHealth {
+                        streamer_id: self.streamer_id.clone(),
+                        cdn_key: None,
+                    });
                     // Only a recurring poll moves to the offline cadence; an
                     // explicit check, such as the one a live result queues
                     // while this end commits, keeps its deadline.

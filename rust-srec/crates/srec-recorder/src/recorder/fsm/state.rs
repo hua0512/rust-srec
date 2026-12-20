@@ -9,7 +9,7 @@ use jiff::Timestamp;
 use crate::credentials::{CredentialBinding, CredentialSnapshot};
 use crate::danmu::DanmuControlEvent;
 use crate::downloader::engine::{DownloadProgress, DownloadProtocol, EngineType};
-use crate::downloader::{DownloadStopCause, DownloadTerminalEvent};
+use crate::downloader::{AlternateCdnAvailability, DownloadStopCause, DownloadTerminalEvent};
 use crate::monitor::StreamInfo;
 use crate::session::{EngineKind, TerminalCause};
 use srec_core::domain::StreamerState;
@@ -284,6 +284,120 @@ pub struct OpenVideoSegment {
     pub started_at: Timestamp,
 }
 
+/// Per-session CDN failover state governing bounded zero-media re-probes and
+/// per-CDN penalty attribution/clearance.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CdnFailoverState {
+    /// Consecutive zero-media CDN failovers attempted without entering
+    /// `QuietPeriod` / `ErrorTracker` backoff. Reset to `0` once media is
+    /// delivered or a new session starts.
+    pub startup_burst: u8,
+    /// Whether the latest probe exposed alternate same-quality CDNs beyond the
+    /// primary stream (and whether any remain untried outside the attempt's
+    /// bundled multi-source pool).
+    pub alternate_cdn: AlternateCdnAvailability,
+    /// Canonical lowercase CDN key of the current attempt's active stream.
+    /// Updated when an attempt starts, when a post-slot freshness probe picks
+    /// fresh streams, or when an engine fails over to a backup source.
+    pub active_cdn: Option<String>,
+    /// Whether `active_cdn` has already cleared its CDN cooldown penalty after
+    /// proving media delivery on the current source.
+    pub active_cdn_cleared: bool,
+}
+
+impl CdnFailoverState {
+    /// Initialize failover state for a newly opened session.
+    #[must_use]
+    pub fn new(alternate_cdn: AlternateCdnAvailability) -> Self {
+        Self {
+            startup_burst: 0,
+            alternate_cdn,
+            active_cdn: None,
+            active_cdn_cleared: false,
+        }
+    }
+
+    /// Record the starting source metadata when launching a download attempt.
+    pub fn on_attempt_starting(
+        &mut self,
+        active_cdn: Option<String>,
+        alternate_cdn: Option<AlternateCdnAvailability>,
+    ) {
+        if let Some(alternate) = alternate_cdn {
+            self.alternate_cdn = alternate;
+        }
+        self.active_cdn = normalize_cdn_key(active_cdn);
+        self.active_cdn_cleared = false;
+    }
+
+    /// Update the active source or alternate CDN availability observed for the
+    /// current attempt (after a post-slot freshness probe or an in-engine
+    /// source failover).
+    pub fn on_source_observed(
+        &mut self,
+        active_cdn: Option<String>,
+        alternate_cdn: Option<AlternateCdnAvailability>,
+    ) {
+        if let Some(alternate) = alternate_cdn {
+            self.alternate_cdn = alternate;
+        }
+        let normalized = normalize_cdn_key(active_cdn);
+        if normalized.is_some() {
+            if self.active_cdn != normalized {
+                self.active_cdn = normalized;
+                self.active_cdn_cleared = false;
+            }
+        } else if alternate_cdn.is_some() {
+            self.active_cdn = None;
+            self.active_cdn_cleared = false;
+        }
+    }
+
+    /// Reset the zero-media burst counter after media delivery is observed on a
+    /// failing attempt without clearing the failing CDN's penalty.
+    pub fn reset_startup_burst(&mut self) {
+        self.startup_burst = 0;
+    }
+
+    /// Record healthy media delivery on the active source, resetting the
+    /// startup failover burst and returning the active CDN key the first time
+    /// this source proves healthy so its cooldown penalty can be cleared once.
+    pub fn on_media_delivered(&mut self) -> Option<String> {
+        self.startup_burst = 0;
+        if self.active_cdn_cleared {
+            return None;
+        }
+        let cdn = self.active_cdn.clone()?;
+        self.active_cdn_cleared = true;
+        Some(cdn)
+    }
+
+    /// Whether a zero-media startup failure on `engine_type` may trigger an
+    /// immediate bounded re-probe rather than entering `QuietPeriod`.
+    #[must_use]
+    pub fn can_fast_failover(&self, engine_type: EngineType, max_burst: u8) -> bool {
+        if self.startup_burst >= max_burst {
+            return false;
+        }
+        match self.alternate_cdn {
+            AlternateCdnAvailability::UntriedAvailable => true,
+            AlternateCdnAvailability::BundledOnly => engine_type != EngineType::Mesio,
+            AlternateCdnAvailability::None => false,
+        }
+    }
+
+    /// Consume one bounded zero-media failover slot.
+    pub fn consume_fast_failover(&mut self) {
+        self.startup_burst = self.startup_burst.saturating_add(1);
+    }
+}
+
+fn normalize_cdn_key(cdn_key: Option<String>) -> Option<String> {
+    cdn_key
+        .map(|key| key.trim().to_ascii_lowercase())
+        .filter(|key| !key.is_empty())
+}
+
 /// Active recording session tracked inside [`SessionSlot::Open`].
 #[derive(Debug)]
 pub struct OpenSession {
@@ -314,6 +428,9 @@ pub struct OpenSession {
     /// Whether the session has already used its one automatic retry after a
     /// `CredentialsChanged` startup exit.
     pub credentials_changed_retried: bool,
+    /// Per-session CDN failover burst, alternate availability, and active CDN
+    /// penalty clearance state.
+    pub cdn_failover: CdnFailoverState,
 }
 
 /// Media extracted by a successful credential diagnostic for reuse by the next
@@ -327,6 +444,7 @@ pub struct RecoveredMedia {
     pub streams: Vec<StreamInfo>,
     pub media_headers: Option<HashMap<String, String>>,
     pub media_extras: Option<HashMap<String, String>>,
+    pub alternate_cdn: AlternateCdnAvailability,
     pub extracted_at: Instant,
 }
 
@@ -475,6 +593,7 @@ pub struct StagedRecoveredMedia {
     pub streams: Vec<StreamInfo>,
     pub media_headers: Option<HashMap<String, String>>,
     pub media_extras: Option<HashMap<String, String>>,
+    pub alternate_cdn: AlternateCdnAvailability,
     pub extracted_at: Instant,
 }
 
@@ -536,6 +655,14 @@ pub enum FsmInput {
         attempt_id: u64,
         session_id: String,
         binding: CredentialBinding,
+    },
+    /// The attempt observed a fresh or switched active CDN source (from a
+    /// post-slot freshness probe or an in-engine multi-source failover).
+    AttemptSourceObserved {
+        attempt_id: u64,
+        session_id: String,
+        cdn_key: Option<String>,
+        alternate_cdn: Option<AlternateCdnAvailability>,
     },
     /// Download engine started capturing bytes.
     AttemptStarted {
@@ -692,6 +819,17 @@ pub enum FsmEffect {
     NotifyPipeline(PipelineNotification),
     /// Publish an updated read-only runtime view snapshot.
     PublishRuntimeView(StreamerRuntimeView),
+    /// Record an ephemeral per-streamer CDN failure penalty before the next probe.
+    RecordCdnFailure {
+        streamer_id: String,
+        cdn_key: String,
+    },
+    /// Clear ephemeral per-streamer CDN penalties (`Some(cdn)` clears only that
+    /// CDN on sustained media; `None` clears the streamer on offline end).
+    ClearCdnHealth {
+        streamer_id: String,
+        cdn_key: Option<String>,
+    },
     /// Notify the actor loop / supervisor that this actor has terminated.
     ActorStopped { reason: ActorStopReason },
 }

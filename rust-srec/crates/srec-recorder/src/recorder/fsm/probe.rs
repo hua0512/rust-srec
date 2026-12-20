@@ -229,6 +229,9 @@ impl StreamerFsm {
             }
 
             self.apply_open_session_title_change(ctx, None, &payload.title, effects);
+            if let SessionSlot::Open(open) = &mut self.session {
+                open.cdn_failover.alternate_cdn = payload.alternate_cdn;
+            }
 
             self.offline_confirmation.mark_live();
             self.monitor = MonitorPhase::LiveWatchdog {

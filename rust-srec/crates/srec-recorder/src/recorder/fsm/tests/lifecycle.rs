@@ -2,7 +2,11 @@ use std::time::Duration;
 
 use crate::danmu::DanmuControlEvent;
 use crate::downloader::engine::{DownloadProtocol, EngineType};
-use crate::downloader::{DownloadStopCause, EngineEndSignal};
+use crate::downloader::{
+    AlternateCdnAvailability, DownloadFailureKind, DownloadStopCause, DownloadTerminalEvent,
+    EngineEndSignal,
+};
+use crate::recorder::fsm::attempt::{CDN_FAILOVER_RETRY_DELAY, MAX_STARTUP_CDN_FAILOVERS};
 use crate::recorder::fsm::hysteresis::QUIET_PERIOD_COMMIT_RETRY_DELAY;
 use crate::recorder::fsm::schedule::STALL_WINDOW;
 use crate::recorder::fsm::state::{
@@ -863,5 +867,447 @@ fn attempt_started_after_a_teardown_is_stopped() {
     )));
     if let SessionSlot::Open(open) = &fsm.session {
         assert!(!matches!(open.attempt, AttemptPhase::Running { .. }));
+    }
+}
+
+#[test]
+fn zero_media_cdn_failover_switches_immediately_caps_burst_and_clears_on_media_or_offline() {
+    let mut clock = TestClock::new();
+    let make_cdn_payload = |cdn: &str, availability: AlternateCdnAvailability| {
+        let mut payload = live_payload("Multi-CDN Live");
+        payload.streams[0].extras = Some(serde_json::json!({ "cdn": cdn }));
+        payload.alternate_cdn = availability;
+        payload
+    };
+    let make_fail = |download_id: &str,
+                     engine_type: EngineType,
+                     kind: DownloadFailureKind,
+                     cdn: &str,
+                     delivered_media: bool| DownloadTerminalEvent::Failed {
+        download_id: download_id.into(),
+        streamer_id: "streamer-1".into(),
+        streamer_name: "Streamer".into(),
+        session_id: "sess-cdn".into(),
+        engine_type,
+        protocol: DownloadProtocol::Flv,
+        kind,
+        error: "edge failure".into(),
+        recoverable: true,
+        failed_cdn: Some(cdn.into()),
+        delivered_media,
+    };
+
+    // 1. Zero-media CDN failure triggers immediate re-probe without QuietPeriod/ErrorTracker,
+    //    switches to CDN #2, and clears CDN #2 + burst counter once a segment is kept.
+    let mut fsm = StreamerFsm::new(
+        base_snapshot(StreamerState::NotLive, base_config()),
+        clock.now,
+        clock.wall,
+    );
+    let p0 = find_probe(&fsm.step(clock.ctx(), FsmInput::TimerFired))
+        .unwrap()
+        .probe_id;
+    let (op0, _) = find_db_commit(&fsm.step(
+        clock.ctx(),
+        FsmInput::ProbeCompleted {
+            probe_id: p0,
+            result: Ok(ProbeStatus::Live(make_cdn_payload(
+                "hw",
+                AlternateCdnAvailability::UntriedAvailable,
+            ))),
+        },
+    ))
+    .unwrap();
+    let attempt1 = find_start_attempt(&fsm.step(
+        clock.ctx(),
+        FsmInput::DbCommitted {
+            op_id: op0,
+            result: Ok(DbCommitOutcome::SessionStarted {
+                session_id: "sess-cdn".into(),
+                started_at: clock.wall,
+                disposition: SessionStartDisposition::Created,
+                credential_binding: None,
+            }),
+        },
+    ))
+    .unwrap()
+    .attempt_id;
+    fsm.step(
+        clock.ctx(),
+        FsmInput::AttemptStarted {
+            attempt_id: attempt1,
+            session_id: "sess-cdn".into(),
+            download_id: "dl-1".into(),
+            engine_type: EngineType::Mesio,
+            protocol: DownloadProtocol::Flv,
+        },
+    );
+
+    let effects = fsm.step(
+        clock.ctx(),
+        FsmInput::DownloadEnded {
+            attempt_id: attempt1,
+            event: make_fail(
+                "dl-1",
+                EngineType::Mesio,
+                DownloadFailureKind::HttpClientError { status: 403 },
+                "hw",
+                false,
+            ),
+        },
+    );
+    assert!(effects.iter().any(|e| matches!(
+        e,
+        FsmEffect::RecordCdnFailure { cdn_key, .. } if cdn_key == "hw"
+    )));
+    assert!(
+        find_db_commit(&effects).is_none(),
+        "bounded zero-media failover must not enter QuietPeriod or ErrorTracker"
+    );
+    assert_eq!(fsm.errors.consecutive_error_count, 0);
+    assert_eq!(
+        fsm.next_deadline(clock.now, clock.wall),
+        Some(clock.now + CDN_FAILOVER_RETRY_DELAY)
+    );
+
+    clock.advance(CDN_FAILOVER_RETRY_DELAY);
+    let p1 = find_probe(&fsm.step(clock.ctx(), FsmInput::TimerFired))
+        .unwrap()
+        .probe_id;
+    let effects = fsm.step(
+        clock.ctx(),
+        FsmInput::ProbeCompleted {
+            probe_id: p1,
+            result: Ok(ProbeStatus::Live(make_cdn_payload(
+                "ws",
+                AlternateCdnAvailability::UntriedAvailable,
+            ))),
+        },
+    );
+    let attempt2 = find_start_attempt(&effects).unwrap().attempt_id;
+    fsm.step(
+        clock.ctx(),
+        FsmInput::AttemptStarted {
+            attempt_id: attempt2,
+            session_id: "sess-cdn".into(),
+            download_id: "dl-2".into(),
+            engine_type: EngineType::Mesio,
+            protocol: DownloadProtocol::Flv,
+        },
+    );
+    // In-attempt failover to another CDN switches active_cdn so kept segments
+    // clear the actually-serving CDN rather than the failed primary.
+    fsm.step(
+        clock.ctx(),
+        FsmInput::AttemptSourceObserved {
+            attempt_id: attempt2,
+            session_id: "sess-cdn".into(),
+            cdn_key: Some("al-backup".into()),
+            alternate_cdn: None,
+        },
+    );
+    let effects = fsm.step(
+        clock.ctx(),
+        FsmInput::SegmentCompleted {
+            attempt_id: attempt2,
+            session_id: "sess-cdn".into(),
+            download_id: "dl-2".into(),
+            segment_index: 0,
+            segment_path: "/rec/seg0.flv".into(),
+            started_at: Some(clock.wall),
+            completed_at: clock.wall,
+            duration_secs: 30.0,
+            size_bytes: 10_000_000,
+            effective_size_bytes: 10_000_000,
+            split_reason_code: None,
+            split_reason_details_json: None,
+            split_by_format_change: false,
+        },
+    );
+    assert!(effects.iter().any(|e| matches!(
+        e,
+        FsmEffect::ClearCdnHealth { cdn_key: Some(cdn), .. } if cdn == "al-backup"
+    )));
+    // Mid-stream switch (e.g. HLS/DASH mirror failover) resets clearance so the
+    // new serving CDN clears its penalty on its next kept segment.
+    fsm.step(
+        clock.ctx(),
+        FsmInput::AttemptSourceObserved {
+            attempt_id: attempt2,
+            session_id: "sess-cdn".into(),
+            cdn_key: Some("tx-mirror".into()),
+            alternate_cdn: None,
+        },
+    );
+    let effects = fsm.step(
+        clock.ctx(),
+        FsmInput::SegmentCompleted {
+            attempt_id: attempt2,
+            session_id: "sess-cdn".into(),
+            download_id: "dl-2".into(),
+            segment_index: 1,
+            segment_path: "/rec/seg1.flv".into(),
+            started_at: Some(clock.wall),
+            completed_at: clock.wall,
+            duration_secs: 30.0,
+            size_bytes: 10_000_000,
+            effective_size_bytes: 10_000_000,
+            split_reason_code: None,
+            split_reason_details_json: None,
+            split_by_format_change: false,
+        },
+    );
+    assert!(effects.iter().any(|e| matches!(
+        e,
+        FsmEffect::ClearCdnHealth { cdn_key: Some(cdn), .. } if cdn == "tx-mirror"
+    )));
+    if let SessionSlot::Open(open) = &fsm.session {
+        assert_eq!(open.cdn_failover.startup_burst, 0);
+    }
+
+    // 2. Exhausting MAX_STARTUP_CDN_FAILOVERS falls through to QuietPeriod + ErrorTracker.
+    let mut attempt_id = attempt2;
+    for burst in 0..=MAX_STARTUP_CDN_FAILOVERS {
+        let cdn = format!("cdn-{burst}");
+        let effects = fsm.step(
+            clock.ctx(),
+            FsmInput::DownloadEnded {
+                attempt_id,
+                event: make_fail(
+                    &format!("dl-burst-{burst}"),
+                    EngineType::Mesio,
+                    DownloadFailureKind::HttpServerError { status: 502 },
+                    &cdn,
+                    false,
+                ),
+            },
+        );
+        assert!(effects.iter().any(|e| matches!(
+            e,
+            FsmEffect::RecordCdnFailure { cdn_key, .. } if cdn_key == &cdn
+        )));
+        if burst < MAX_STARTUP_CDN_FAILOVERS {
+            assert!(find_db_commit(&effects).is_none());
+            clock.advance(CDN_FAILOVER_RETRY_DELAY);
+            let probe = find_probe(&fsm.step(clock.ctx(), FsmInput::TimerFired))
+                .unwrap()
+                .probe_id;
+            let live_effects = fsm.step(
+                clock.ctx(),
+                FsmInput::ProbeCompleted {
+                    probe_id: probe,
+                    result: Ok(ProbeStatus::Live(make_cdn_payload(
+                        &format!("cdn-{}", burst + 1),
+                        AlternateCdnAvailability::UntriedAvailable,
+                    ))),
+                },
+            );
+            attempt_id = find_start_attempt(&live_effects).unwrap().attempt_id;
+            fsm.step(
+                clock.ctx(),
+                FsmInput::AttemptStarted {
+                    attempt_id,
+                    session_id: "sess-cdn".into(),
+                    download_id: format!("dl-burst-{}", burst + 1),
+                    engine_type: EngineType::Mesio,
+                    protocol: DownloadProtocol::Flv,
+                },
+            );
+        } else {
+            let (_, op) = find_db_commit(&effects).expect("burst exhaustion enters QuietPeriod");
+            assert!(matches!(op, DbCommitOp::RecordHysteresisEntered { .. }));
+            assert_eq!(fsm.errors.consecutive_error_count, 1);
+        }
+    }
+
+    // 3. Offline detection during immediate re-probe confirms offline and clears streamer CDN health.
+    let mut cfg = base_config();
+    cfg.offline_check_count = 1;
+    let (mut fsm_off, att_off) = open_running_session(&clock, cfg, "sess-off", None);
+    // Simulate a post-slot freshness probe reporting untried alternates after starting with None.
+    fsm_off.step(
+        clock.ctx(),
+        FsmInput::AttemptSourceObserved {
+            attempt_id: att_off,
+            session_id: "sess-off".into(),
+            cdn_key: Some("hw".into()),
+            alternate_cdn: Some(AlternateCdnAvailability::UntriedAvailable),
+        },
+    );
+    let effects = fsm_off.step(
+        clock.ctx(),
+        FsmInput::DownloadEnded {
+            attempt_id: att_off,
+            event: DownloadTerminalEvent::Failed {
+                download_id: "dl-off".into(),
+                streamer_id: "streamer-1".into(),
+                streamer_name: "Streamer".into(),
+                session_id: "sess-off".into(),
+                engine_type: EngineType::Mesio,
+                protocol: DownloadProtocol::Flv,
+                kind: DownloadFailureKind::HttpClientError { status: 404 },
+                error: "404".into(),
+                recoverable: false,
+                failed_cdn: Some("hw".into()),
+                delivered_media: false,
+            },
+        },
+    );
+    assert!(find_db_commit(&effects).is_none());
+    clock.advance(CDN_FAILOVER_RETRY_DELAY);
+    let probe_off = find_probe(&fsm_off.step(clock.ctx(), FsmInput::TimerFired))
+        .unwrap()
+        .probe_id;
+    let off_effects = fsm_off.step(
+        clock.ctx(),
+        FsmInput::ProbeCompleted {
+            probe_id: probe_off,
+            result: Ok(ProbeStatus::Offline {
+                batch_live_hint_armed: false,
+            }),
+        },
+    );
+    let (end_op, end_cmd) = find_db_commit(&off_effects).unwrap();
+    assert!(matches!(end_cmd, DbCommitOp::EndSession { .. }));
+    let end_effects = fsm_off.step(
+        clock.ctx(),
+        FsmInput::DbCommitted {
+            op_id: end_op,
+            result: Ok(session_ended_outcome(Some("sess-off"), clock.wall, true)),
+        },
+    );
+    assert!(
+        end_effects
+            .iter()
+            .any(|e| matches!(e, FsmEffect::ClearCdnHealth { cdn_key: None, .. }))
+    );
+}
+
+#[test]
+fn non_cdn_errors_managed_403_and_mesio_bundled_only_do_not_misuse_cdn_failover() {
+    let clock = TestClock::new();
+
+    // Non-CDN errors never record CDN penalties or skip QuietPeriod.
+    for kind in [
+        DownloadFailureKind::RateLimited,
+        DownloadFailureKind::HttpClientError { status: 401 },
+        DownloadFailureKind::Io,
+        DownloadFailureKind::UnsupportedStream,
+    ] {
+        let (mut fsm, att) = open_running_session(&clock, base_config(), "sess-nc", None);
+        if let SessionSlot::Open(open) = &mut fsm.session {
+            open.cdn_failover.alternate_cdn = AlternateCdnAvailability::UntriedAvailable;
+        }
+        let effects = fsm.step(
+            clock.ctx(),
+            FsmInput::DownloadEnded {
+                attempt_id: att,
+                event: DownloadTerminalEvent::Failed {
+                    download_id: "dl-nc".into(),
+                    streamer_id: "streamer-1".into(),
+                    streamer_name: "Streamer".into(),
+                    session_id: "sess-nc".into(),
+                    engine_type: EngineType::Mesio,
+                    protocol: DownloadProtocol::Flv,
+                    kind,
+                    error: "non-cdn".into(),
+                    recoverable: false,
+                    failed_cdn: Some("hw".into()),
+                    delivered_media: false,
+                },
+            },
+        );
+        assert!(
+            !effects
+                .iter()
+                .any(|e| matches!(e, FsmEffect::RecordCdnFailure { .. })),
+            "{kind:?} must never penalize a CDN"
+        );
+        assert!(
+            find_db_commit(&effects).is_some(),
+            "{kind:?} must follow normal error/refusal path"
+        );
+    }
+
+    // Managed credentials + Mesio 403 still enters DiagnosingCredentials first.
+    let mut managed_cfg = base_config();
+    managed_cfg.managed_credentials = true;
+    let (mut fsm_cred, att_cred) = open_running_session(
+        &clock,
+        managed_cfg,
+        "sess-cred",
+        Some(sample_binding("prof-1", 1)),
+    );
+    if let SessionSlot::Open(open) = &mut fsm_cred.session {
+        open.cdn_failover.alternate_cdn = AlternateCdnAvailability::UntriedAvailable;
+    }
+    let effects = fsm_cred.step(
+        clock.ctx(),
+        FsmInput::DownloadEnded {
+            attempt_id: att_cred,
+            event: DownloadTerminalEvent::Failed {
+                download_id: "dl-cred".into(),
+                streamer_id: "streamer-1".into(),
+                streamer_name: "Streamer".into(),
+                session_id: "sess-cred".into(),
+                engine_type: EngineType::Mesio,
+                protocol: DownloadProtocol::Flv,
+                kind: DownloadFailureKind::HttpClientError { status: 403 },
+                error: "403".into(),
+                recoverable: false,
+                failed_cdn: Some("hw".into()),
+                delivered_media: false,
+            },
+        },
+    );
+    assert!(
+        !effects
+            .iter()
+            .any(|e| matches!(e, FsmEffect::RecordCdnFailure { .. }))
+    );
+    if let SessionSlot::Open(open) = &fsm_cred.session {
+        assert!(matches!(
+            open.attempt,
+            AttemptPhase::DiagnosingCredentials { .. }
+        ));
+    }
+
+    // BundledOnly skips immediate re-probe on Mesio (already tried all bundled
+    // sources at startup) while still enabling fast re-probe for FFmpeg.
+    for (engine_type, expect_fast_failover) in
+        [(EngineType::Mesio, false), (EngineType::Ffmpeg, true)]
+    {
+        let (mut fsm_l1, att_l1) = open_running_session(&clock, base_config(), "sess-l1", None);
+        if let SessionSlot::Open(open) = &mut fsm_l1.session {
+            open.cdn_failover.alternate_cdn = AlternateCdnAvailability::BundledOnly;
+        }
+        let effects = fsm_l1.step(
+            clock.ctx(),
+            FsmInput::DownloadEnded {
+                attempt_id: att_l1,
+                event: DownloadTerminalEvent::Failed {
+                    download_id: "dl-l1".into(),
+                    streamer_id: "streamer-1".into(),
+                    streamer_name: "Streamer".into(),
+                    session_id: "sess-l1".into(),
+                    engine_type,
+                    protocol: DownloadProtocol::Flv,
+                    kind: DownloadFailureKind::Network,
+                    error: "connect reset".into(),
+                    recoverable: true,
+                    failed_cdn: Some("main.cdn".into()),
+                    delivered_media: false,
+                },
+            },
+        );
+        assert!(effects.iter().any(|e| matches!(
+            e,
+            FsmEffect::RecordCdnFailure { cdn_key, .. } if cdn_key == "main.cdn"
+        )));
+        assert_eq!(
+            find_db_commit(&effects).is_none(),
+            expect_fast_failover,
+            "engine={engine_type:?}"
+        );
     }
 }

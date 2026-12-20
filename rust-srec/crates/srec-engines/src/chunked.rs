@@ -407,7 +407,9 @@ async fn ingest(
                     .map(|group| group.path.to_string_lossy().into_owned());
                 send(handle, SegmentEvent::Progress(progress)).await?;
             }
-            event @ SegmentEvent::OutputIoError { .. } => send(handle, event).await?,
+            event @ (SegmentEvent::OutputIoError { .. } | SegmentEvent::SourceSelected { .. }) => {
+                send(handle, event).await?
+            }
             event @ (SegmentEvent::DownloadCompleted { .. }
             | SegmentEvent::DownloadFailed { .. }) => {
                 terminal = Some(event);

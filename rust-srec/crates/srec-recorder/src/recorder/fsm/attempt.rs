@@ -3,8 +3,10 @@
 
 use std::time::Duration;
 
+use crate::downloader::engine::EngineType;
 use crate::downloader::{
-    DownloadFailureKind, DownloadRejectedKind, DownloadStopCause, DownloadTerminalEvent,
+    AlternateCdnAvailability, DownloadFailureKind, DownloadRejectedKind, DownloadStopCause,
+    DownloadTerminalEvent, canonical_cdn_key,
 };
 use crate::monitor::InfraBlockReason;
 use crate::session::{EngineKind, TerminalCause};
@@ -12,13 +14,46 @@ use crate::session::{EngineKind, TerminalCause};
 use super::credentials::take_valid_recovered_media;
 use super::schedule;
 use super::state::{
-    AttemptPhase, BlockedKind, DanmuSessionState, FilteredKind, FsmEffect, MonitorPhase,
-    PendingDbKind, SessionSlot, StepContext, StopDownload, StreamerFsm,
+    AttemptPhase, BlockedKind, DanmuSessionState, FilteredKind, FsmEffect, InFlightProbe,
+    MonitorPhase, PendingDbKind, SessionSlot, StepContext, StopDownload, StreamerFsm,
 };
 use super::stop::stop_cause_for_kind;
 use crate::recorder::ports::{
     AttemptStartFailure, AttemptStartSpec, DanmuStopKind, DbCommitOp, LiveProbePayload,
+    ProbePurpose,
 };
+
+/// Maximum consecutive zero-media CDN failovers allowed before falling through
+/// to `QuietPeriod` and `ErrorTracker` backoff.
+pub const MAX_STARTUP_CDN_FAILOVERS: u8 = 2;
+
+/// Short delay before re-probing after a zero-media CDN failure.
+pub const CDN_FAILOVER_RETRY_DELAY: Duration = Duration::from_millis(500);
+
+/// Whether `kind` represents a CDN/transport/edge failure eligible to penalize
+/// the failed CDN and trigger bounded zero-media failover.
+///
+/// Auth (`401`), managed-credential, rate-limit, unsupported-stream, config,
+/// local I/O, pipeline-processing, and cancellation errors are excluded.
+pub fn is_cdn_failover_eligible(kind: DownloadFailureKind) -> bool {
+    match kind {
+        DownloadFailureKind::Network
+        | DownloadFailureKind::HttpServerError { .. }
+        | DownloadFailureKind::SourceUnavailable
+        | DownloadFailureKind::ProcessExit { .. } => true,
+        DownloadFailureKind::HttpClientError { status } => status != 401,
+        DownloadFailureKind::CredentialRecovery
+        | DownloadFailureKind::CredentialUnavailable
+        | DownloadFailureKind::RateLimited
+        | DownloadFailureKind::Io
+        | DownloadFailureKind::OutputRootUnavailable { .. }
+        | DownloadFailureKind::Configuration
+        | DownloadFailureKind::UnsupportedStream
+        | DownloadFailureKind::Processing
+        | DownloadFailureKind::Cancelled
+        | DownloadFailureKind::Other => false,
+    }
+}
 
 /// Input bundle for [`StreamerFsm::on_attempt_started`].
 pub(super) struct AttemptStartedInput {
@@ -147,6 +182,7 @@ impl StreamerFsm {
                             credential_binding: Some(media.binding.clone()),
                             credential_snapshot: Some(media.snapshot),
                             next_check_hint: None,
+                            alternate_cdn: media.alternate_cdn,
                         };
                         (
                             Some(recovered_payload),
@@ -156,6 +192,15 @@ impl StreamerFsm {
                     } else {
                         (payload, open.credential_binding.clone(), None)
                     };
+
+                if let Some(ref effective) = effective_payload {
+                    open.cdn_failover.on_attempt_starting(
+                        effective.streams.first().and_then(canonical_cdn_key),
+                        Some(effective.alternate_cdn),
+                    );
+                } else {
+                    open.cdn_failover.on_attempt_starting(None, None);
+                }
 
                 open.attempt = AttemptPhase::Starting {
                     attempt_id,
@@ -182,6 +227,22 @@ impl StreamerFsm {
         };
 
         effects.push(FsmEffect::StartAttempt(Box::new(spec)));
+    }
+
+    /// Handle `AttemptSourceObserved`: update active CDN and/or alternate CDN
+    /// availability after a post-slot freshness probe or an in-engine failover.
+    pub(super) fn on_attempt_source_observed(
+        &mut self,
+        attempt_id: u64,
+        session_id: &str,
+        cdn_key: Option<String>,
+        alternate_cdn: Option<AlternateCdnAvailability>,
+    ) {
+        if self.matches_current_attempt(session_id, attempt_id)
+            && let SessionSlot::Open(open) = &mut self.session
+        {
+            open.cdn_failover.on_source_observed(cdn_key, alternate_cdn);
+        }
     }
 
     /// Handle `AttemptQueued`.
@@ -507,10 +568,21 @@ impl StreamerFsm {
                 self.apply_cancelled_download(ctx, &session_id, cause, effects);
             }
             DownloadTerminalEvent::Completed {
+                total_bytes,
                 engine_signal,
                 stop_cause,
                 ..
             } => {
+                if total_bytes > 0
+                    && let SessionSlot::Open(open) = &mut self.session
+                    && open.session_id == session_id
+                    && let Some(cdn_key) = open.cdn_failover.on_media_delivered()
+                {
+                    effects.push(FsmEffect::ClearCdnHealth {
+                        streamer_id: self.streamer_id.clone(),
+                        cdn_key: Some(cdn_key),
+                    });
+                }
                 if let Some(cause) = stop_cause {
                     self.apply_completed_with_stop_cause(ctx, &session_id, cause, effects);
                     return;
@@ -539,8 +611,17 @@ impl StreamerFsm {
                 protocol,
                 kind,
                 error,
+                failed_cdn,
+                delivered_media,
                 ..
             } => {
+                if delivered_media
+                    && let SessionSlot::Open(open) = &mut self.session
+                    && open.session_id == session_id
+                {
+                    open.cdn_failover.reset_startup_burst();
+                }
+
                 if kind == DownloadFailureKind::CredentialUnavailable {
                     if let SessionSlot::Open(open) = &mut self.session
                         && open.session_id == session_id
@@ -554,7 +635,9 @@ impl StreamerFsm {
                     return;
                 }
 
-                // Check credential diagnostic eligibility before error tracking or quiet period.
+                // Check credential diagnostic eligibility before CDN failover,
+                // error tracking, or quiet period so managed-account failures
+                // are never masked by switching CDNs.
                 if self.try_begin_credential_diagnostic(
                     ctx,
                     &session_id,
@@ -563,6 +646,31 @@ impl StreamerFsm {
                     kind,
                     &error,
                 ) {
+                    return;
+                }
+
+                let cdn_eligible = is_cdn_failover_eligible(kind);
+                let normalized_cdn = failed_cdn
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|cdn| !cdn.is_empty());
+                if cdn_eligible && let Some(cdn_key) = normalized_cdn {
+                    effects.push(FsmEffect::RecordCdnFailure {
+                        streamer_id: self.streamer_id.clone(),
+                        cdn_key: cdn_key.to_owned(),
+                    });
+                }
+
+                if cdn_eligible
+                    && !delivered_media
+                    && normalized_cdn.is_some()
+                    && self.try_begin_zero_media_cdn_failover(
+                        ctx,
+                        &session_id,
+                        engine_type,
+                        effects,
+                    )
+                {
                     return;
                 }
 
@@ -670,6 +778,54 @@ impl StreamerFsm {
         effects: &mut Vec<FsmEffect>,
     ) {
         self.apply_cancelled_download(ctx, session_id, cause, effects);
+    }
+
+    fn try_begin_zero_media_cdn_failover(
+        &mut self,
+        ctx: StepContext,
+        session_id: &str,
+        engine_type: EngineType,
+        effects: &mut Vec<FsmEffect>,
+    ) -> bool {
+        if self.errors.is_disabled(ctx.wall_now)
+            || matches!(
+                self.in_flight_probe,
+                Some(InFlightProbe {
+                    purpose: ProbePurpose::Recovery,
+                    ..
+                })
+            )
+        {
+            return false;
+        }
+        let SessionSlot::Open(open) = &mut self.session else {
+            return false;
+        };
+        if open.session_id != session_id
+            || open.quiet_period.is_some()
+            || !open
+                .cdn_failover
+                .can_fast_failover(engine_type, MAX_STARTUP_CDN_FAILOVERS)
+        {
+            return false;
+        }
+
+        open.cdn_failover.consume_fast_failover();
+        if let Some(probe) = self.in_flight_probe.take() {
+            effects.push(FsmEffect::CancelProbe {
+                probe_id: probe.probe_id,
+            });
+        }
+        self.monitor = MonitorPhase::Idle {
+            next_check: Some(
+                ctx.now
+                    .checked_add(CDN_FAILOVER_RETRY_DELAY)
+                    .unwrap_or(ctx.now),
+            ),
+            recurring_interval_ms: None,
+            batch_routine_deadline: None,
+        };
+        true
     }
 
     pub(super) fn finish_failed_download(

@@ -1521,4 +1521,110 @@ async fn throttled_progress_burst_flushes_trailing_sample_without_waiting_for_ne
     wait_for_download_terminal(&mut events).await;
 }
 
+#[tokio::test]
+async fn failed_terminal_reports_cdn_key_and_delivered_media_accurately() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let manager = DownloadManager::new();
+    let mut events = manager.subscribe();
+
+    // 1. Startup failure before any media bytes: delivered_media == false, explicit cdn_key preserved.
+    let zero_media_engine = ScriptedSegmentEngine::new(vec![SegmentEvent::DownloadFailed {
+        kind: DownloadFailureKind::HttpClientError { status: 403 },
+        message: "403 forbidden".to_owned(),
+    }]);
+    let zero_cfg =
+        test_download_config(temp.path().to_path_buf(), "sess-zero-media").with_cdn_key("WS-H5");
+    start_scripted_download_with_engine(&manager, zero_cfg, zero_media_engine)
+        .await
+        .expect("start zero-media test");
+    match wait_for_download_terminal(&mut events).await {
+        DownloadTerminalEvent::Failed {
+            failed_cdn,
+            delivered_media,
+            ..
+        } => {
+            assert_eq!(failed_cdn.as_deref(), Some("ws-h5"));
+            assert!(!delivered_media);
+        }
+        other => panic!("expected Failed, got {other:?}"),
+    }
+
+    // 2. Mid-stream failure after progress bytes: delivered_media == true, falls back to URL host.
+    let mid_stream_engine = ScriptedSegmentEngine::new(vec![
+        SegmentEvent::Progress(crate::downloader::engine::DownloadProgress {
+            bytes_downloaded: 64_000,
+            duration_secs: 2.0,
+            speed_bytes_per_sec: 32_000,
+            segments_completed: 0,
+            current_segment: None,
+            media_duration_secs: 2.0,
+            playback_ratio: 1.0,
+        }),
+        SegmentEvent::DownloadFailed {
+            kind: DownloadFailureKind::Network,
+            message: "connection reset".to_owned(),
+        },
+    ]);
+    let mid_cfg = test_download_config(temp.path().to_path_buf(), "sess-mid-stream");
+    start_scripted_download_with_engine(&manager, mid_cfg, mid_stream_engine)
+        .await
+        .expect("start mid-stream test");
+    match wait_for_download_terminal(&mut events).await {
+        DownloadTerminalEvent::Failed {
+            failed_cdn,
+            delivered_media,
+            ..
+        } => {
+            assert_eq!(failed_cdn.as_deref(), Some("example.com"));
+            assert!(delivered_media);
+        }
+        other => panic!("expected Failed, got {other:?}"),
+    }
+
+    // 3. In-attempt failover emits SourceSelected and attributes subsequent failures to the switched CDN.
+    let failover_engine = ScriptedSegmentEngine::new(vec![
+        SegmentEvent::SourceSelected {
+            cdn_key: "AL-CDN".to_owned(),
+        },
+        SegmentEvent::DownloadFailed {
+            kind: DownloadFailureKind::HttpServerError { status: 502 },
+            message: "backup edge 502".to_owned(),
+        },
+    ]);
+    let failover_cfg =
+        test_download_config(temp.path().to_path_buf(), "sess-failover").with_cdn_key("ws-h5");
+    start_scripted_download_with_engine(&manager, failover_cfg, failover_engine)
+        .await
+        .expect("start failover test");
+    let mut saw_source_selected = None;
+    let terminal = loop {
+        match tokio::time::timeout(Duration::from_secs(5), events.recv())
+            .await
+            .expect("timed out waiting for download event")
+            .expect("event channel closed")
+        {
+            DownloadManagerEvent::Progress(DownloadProgressEvent::SourceSelected {
+                cdn_key,
+                ..
+            }) => {
+                saw_source_selected = Some(cdn_key);
+            }
+            DownloadManagerEvent::Terminal(terminal) => break terminal,
+            _ => {}
+        }
+    };
+    assert_eq!(saw_source_selected.as_deref(), Some("al-cdn"));
+    match terminal {
+        DownloadTerminalEvent::Failed {
+            failed_cdn,
+            delivered_media,
+            ..
+        } => {
+            assert_eq!(failed_cdn.as_deref(), Some("al-cdn"));
+            assert!(!delivered_media);
+        }
+        other => panic!("expected Failed, got {other:?}"),
+    }
+}
+
 mod feedback;

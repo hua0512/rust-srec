@@ -196,12 +196,14 @@ fn dummy_live_payload(title: &str) -> Box<LiveProbePayload> {
             is_audio_only: false,
             format_opt_in: false,
             fallback_urls: Vec::new(),
+            needs_resolution: false,
         }],
         media_headers: None,
         media_extras: None,
         credential_binding: None,
         credential_snapshot: None,
         next_check_hint: None,
+        alternate_cdn: Default::default(),
     })
 }
 

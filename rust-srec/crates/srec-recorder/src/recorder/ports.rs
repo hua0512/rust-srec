@@ -15,7 +15,7 @@ use jiff::Timestamp;
 
 use crate::config::MergedConfig;
 use crate::credentials::{CredentialBinding, CredentialSnapshot, UnavailableReason};
-use crate::downloader::IoErrorKindSer;
+use crate::downloader::{AlternateCdnAvailability, IoErrorKindSer};
 use crate::monitor::{FilterReason, InfraBlockReason, StreamInfo};
 use crate::session::{TerminalCause, TerminalCauseDto};
 use crate::streamer::StreamerMetadata;
@@ -253,6 +253,7 @@ pub struct LiveProbePayload {
     pub credential_binding: Option<CredentialBinding>,
     pub credential_snapshot: Option<Arc<CredentialSnapshot>>,
     pub next_check_hint: Option<Timestamp>,
+    pub alternate_cdn: AlternateCdnAvailability,
 }
 
 impl std::fmt::Debug for LiveProbePayload {
@@ -264,6 +265,7 @@ impl std::fmt::Debug for LiveProbePayload {
             .field("credential_binding", &self.credential_binding)
             .field("has_snapshot", &self.credential_snapshot.is_some())
             .field("next_check_hint", &self.next_check_hint)
+            .field("alternate_cdn", &self.alternate_cdn)
             .field("network_material", &"[redacted]")
             .finish()
     }

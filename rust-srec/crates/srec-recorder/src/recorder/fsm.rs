@@ -25,10 +25,10 @@ pub use self::error::ErrorTracker;
 pub use self::hysteresis::{OfflineConfirmation, SlidingFailureWindow};
 pub use self::segment::SessionSegmentGuard;
 pub use self::state::{
-    AttemptPhase, BlockedKind, DanmuSessionState, FilteredKind, FsmEffect, FsmInput, InFlightProbe,
-    MonitorPhase, OpenSession, PendingDbKind, PendingDbOp, QuietPeriod, RecoveredMedia,
-    SessionSlot, StepContext, StopDanmu, StopDbEnd, StopDownload, StopKind, StoppingState,
-    StreamerFsm,
+    AttemptPhase, BlockedKind, CdnFailoverState, DanmuSessionState, FilteredKind, FsmEffect,
+    FsmInput, InFlightProbe, MonitorPhase, OpenSession, PendingDbKind, PendingDbOp, QuietPeriod,
+    RecoveredMedia, SessionSlot, StepContext, StopDanmu, StopDbEnd, StopDownload, StopKind,
+    StoppingState, StreamerFsm,
 };
 
 use self::attempt::AttemptStartedInput;
@@ -170,6 +170,12 @@ impl StreamerFsm {
                     open.credential_binding = Some(binding);
                 }
             }
+            FsmInput::AttemptSourceObserved {
+                attempt_id,
+                session_id,
+                cdn_key,
+                alternate_cdn,
+            } => self.on_attempt_source_observed(attempt_id, &session_id, cdn_key, alternate_cdn),
             FsmInput::AttemptDequeued {
                 attempt_id,
                 session_id,

@@ -14,7 +14,7 @@ use tracing::{debug, error, info, warn};
 
 use super::traits::{
     DownloadConfig, DownloadEngine, DownloadFailureKind, DownloadHandle, EngineStartError,
-    EngineType,
+    EngineType, SegmentEvent,
 };
 use super::utils::{
     EngineVersion, FfmpegEvents, FfmpegSource, PROCESS_CLEANUP_TIMEOUT, RecordingExit,
@@ -631,8 +631,20 @@ impl StreamlinkEngine {
         chunked: bool,
     ) -> std::result::Result<(), EngineStartError> {
         let mut config = handle.config_snapshot();
-        config.url =
+        let resolved =
             super::utils::resolve_single_source_url(&config, &handle.cancellation_token).await?;
+        if resolved.url != config.url
+            && let Some(cdn_key) = resolved.cdn_key
+        {
+            super::utils::observe_segment_event_send(
+                handle
+                    .event_tx
+                    .send(SegmentEvent::SourceSelected { cdn_key })
+                    .await,
+                &config.streamer_id,
+            );
+        }
+        config.url = resolved.url;
         let stop_budget = Arc::new(StopBudget {
             handle: handle.clone(),
             configured: Duration::from_secs(self.config.graceful_stop_timeout_secs as u64),

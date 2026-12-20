@@ -151,6 +151,7 @@ impl Huya {
             bitrate_info_list,
             default_bitrate,
             presenter_uid,
+            self.force_origin_quality,
         )?;
 
         let mut extras = FxHashMap::default();
@@ -177,6 +178,7 @@ impl Huya {
         bitrate_info_list: &[BitrateInfo],
         default_bitrate: u64,
         presenter_uid: i64,
+        needs_resolution: bool,
     ) -> Result<Vec<StreamInfo>, ExtractorError> {
         let mut streams = Vec::new();
 
@@ -221,6 +223,7 @@ impl Huya {
                     default_bitrate,
                     priority,
                     false,
+                    needs_resolution,
                     &extras,
                 ));
             } else {
@@ -240,6 +243,7 @@ impl Huya {
                         },
                         priority,
                         add_ratio,
+                        needs_resolution,
                         &extras,
                     ));
                 }
@@ -318,7 +322,20 @@ mod tests {
                         "liveStatus": "ON",
                         "profileInfo": { "uid": uid, "nick": "Host", "avatar180": "" },
                         "liveData": { "introduction": "Playing", "screenshot": "", "bitRate": 4000 },
-                        "stream": { "baseSteamInfoList": [], "bitRateInfo": [] }
+                        "stream": {
+                            "baseSteamInfoList": [{
+                                "sCdnType": "AL",
+                                "iWebPriorityRate": 100,
+                                "sStreamName": "stream1-imgplus",
+                                "sFlvUrl": "https://al.flv.huya.com/src",
+                                "sFlvUrlSuffix": "flv",
+                                "sFlvAntiCode": "wsSecret=a&wsTime=1",
+                                "sHlsUrl": "https://al.hls.huya.com/src",
+                                "sHlsUrlSuffix": "m3u8",
+                                "sHlsAntiCode": "wsSecret=a&wsTime=1"
+                            }],
+                            "bitRateInfo": []
+                        }
                     }
                 }),
                 true,
@@ -388,6 +405,23 @@ mod tests {
             let body = payload.to_string();
             let info = extractor.parse_mp_media_info(&body).unwrap();
             assert_eq!(info.is_live, expected_live, "{case}");
+            if expected_live {
+                assert!(info.streams.iter().all(crate::media::StreamInfo::is_ready));
+                let origin_extractor = Huya::new(
+                    url.to_string(),
+                    default_client(),
+                    None,
+                    Some(serde_json::json!({ "api_mode": "MP", "force_origin_quality": true })),
+                );
+                let origin_info = origin_extractor.parse_mp_media_info(&body).unwrap();
+                assert!(
+                    origin_info
+                        .streams
+                        .iter()
+                        .all(|s| s.needs_resolution && !s.is_ready()),
+                    "MP + force_origin_quality must require get_url re-signing"
+                );
+            }
             match expected_uid {
                 Some(uid) => {
                     let meta = info.platform_metadata.as_ref().expect("platform_metadata");

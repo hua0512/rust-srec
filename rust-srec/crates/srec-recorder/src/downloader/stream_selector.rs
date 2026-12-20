@@ -3,10 +3,209 @@
 //! This module provides filtering and sorting logic to select the optimal
 //! stream based on user preferences (quality, format, CDN, bitrate, etc.).
 
+use super::cdn_health::CdnPenalties;
 use platforms_parser::media::{StreamFormat, StreamInfo, formats::MediaFormat};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
+use std::collections::{HashMap, HashSet};
 use tracing::debug;
+
+/// Maximum total URLs (primary + backup sources) assembled into a single
+/// recording attempt's multi-source pool.
+pub const MAX_ATTEMPT_SOURCES: usize = 4;
+
+/// Availability of alternate same-quality CDNs beyond the primary stream.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum AlternateCdnAvailability {
+    /// Only one CDN (or no identifiable alternate CDN) at the selected quality.
+    #[default]
+    None,
+    /// Alternate same-quality CDNs exist, and all of them were bundled into
+    /// the current attempt's multi-source pool (`streams` / `fallback_urls`).
+    /// Single-URL engines (FFmpeg, Streamlink) can still fail over via a fresh
+    /// re-probe; Mesio already tries every bundled source at startup.
+    BundledOnly,
+    /// At least one same-quality alternate CDN was not bundled into the
+    /// current attempt's pool (lazy `get_url()`, `needs_resolution`,
+    /// incompatible headers, or beyond [`MAX_ATTEMPT_SOURCES`]). Eligible for
+    /// bounded immediate re-probe on zero-media startup failure on every engine.
+    UntriedAvailable,
+}
+
+/// Extract the canonical lowercase CDN key for `stream` (`extras["cdn"]` if
+/// present and non-empty, otherwise the URL's lowercase host). Never includes
+/// paths, query parameters, or tokens.
+#[must_use]
+pub fn canonical_cdn_key(stream: &StreamInfo) -> Option<String> {
+    if let Some(cdn) = stream
+        .extras
+        .as_ref()
+        .and_then(|e| e.get("cdn"))
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        return Some(cdn.to_ascii_lowercase());
+    }
+    canonical_cdn_key_from_url(&stream.url)
+}
+
+/// Extract a canonical lowercase host key from a stream URL.
+#[must_use]
+pub fn canonical_cdn_key_from_url(url: &str) -> Option<String> {
+    srec_core::utils::url::extract_host(url)
+        .map(|h| h.trim().to_ascii_lowercase())
+        .filter(|h| !h.is_empty())
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct QualityTierKey {
+    is_audio_only: bool,
+    label: QualityTierLabel,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+enum QualityTierLabel {
+    Named(String),
+    Unnamed { bitrate: u64 },
+}
+
+impl QualityTierKey {
+    fn from_stream(stream: &StreamInfo) -> Self {
+        let trimmed = stream.quality.trim();
+        let label = if trimmed.is_empty() {
+            QualityTierLabel::Unnamed {
+                bitrate: stream.bitrate,
+            }
+        } else {
+            QualityTierLabel::Named(trimmed.to_lowercase())
+        };
+        Self {
+            is_audio_only: stream.is_audio_only,
+            label,
+        }
+    }
+}
+
+/// Strict compatibility key defining which sibling [`StreamInfo`] variants may
+/// safely share one engine session's multi-source pool.
+#[derive(Debug, Clone, PartialEq)]
+pub struct VariantGroupKey {
+    pub stream_format: StreamFormat,
+    pub media_format: MediaFormat,
+    pub is_audio_only: bool,
+    pub codec: String,
+    pub quality: String,
+    pub extra_headers: Vec<(String, String)>,
+    pub host_header: Option<String>,
+    pub bili_drm: Option<serde_json::Value>,
+}
+
+impl VariantGroupKey {
+    #[must_use]
+    pub fn from_stream(stream: &StreamInfo) -> Self {
+        let mut extra_headers = Vec::new();
+        let mut host_header = None;
+        let mut bili_drm = None;
+
+        if let Some(extras) = stream.extras.as_ref() {
+            if let Some(headers) = extras.get("headers").and_then(|v| v.as_object()) {
+                for (k, v) in headers {
+                    if let Some(val) = v.as_str() {
+                        extra_headers.push((k.to_ascii_lowercase(), val.to_owned()));
+                    }
+                }
+                extra_headers.sort();
+            }
+            host_header = extras
+                .get("host_header")
+                .and_then(|v| v.as_str())
+                .map(str::to_owned);
+            bili_drm = extras.get("bili_drm").cloned();
+        }
+
+        Self {
+            stream_format: stream.stream_format,
+            media_format: stream.media_format,
+            is_audio_only: stream.is_audio_only,
+            codec: stream.codec.trim().to_ascii_lowercase(),
+            quality: stream.quality.trim().to_lowercase(),
+            extra_headers,
+            host_header,
+            bili_drm,
+        }
+    }
+}
+
+fn is_http_url(url: &str) -> bool {
+    let trimmed = url.trim();
+    trimmed.len() > 8
+        && (trimmed[..7].eq_ignore_ascii_case("http://")
+            || trimmed[..8].eq_ignore_ascii_case("https://"))
+}
+
+/// Classify whether admissible `candidates` contain alternate same-quality CDNs
+/// beyond the primary stream in `selected_streams`, and whether any of them
+/// were not already covered by `selected_streams` and their `fallback_urls`.
+#[must_use]
+pub fn classify_alternate_cdns(
+    selected_streams: &[StreamInfo],
+    candidates: &[&StreamInfo],
+) -> AlternateCdnAvailability {
+    let Some(primary) = selected_streams.first() else {
+        return AlternateCdnAvailability::None;
+    };
+    let primary_quality = QualityTierKey::from_stream(primary);
+    let primary_cdn = canonical_cdn_key(primary);
+
+    let mut bundled_cdns = HashSet::new();
+    let mut bundled_hosts = Vec::new();
+    for stream in selected_streams {
+        if let Some(cdn) = canonical_cdn_key(stream) {
+            bundled_cdns.insert(cdn);
+        }
+        if let Some(host) = canonical_cdn_key_from_url(&stream.url) {
+            bundled_cdns.insert(host.clone());
+            bundled_hosts.push(host);
+        }
+        for url in &stream.fallback_urls {
+            if let Some(host) = canonical_cdn_key_from_url(url) {
+                bundled_cdns.insert(host.clone());
+                bundled_hosts.push(host);
+            }
+        }
+    }
+
+    let mut saw_alternate = false;
+    for candidate in candidates {
+        if QualityTierKey::from_stream(candidate) != primary_quality {
+            continue;
+        }
+        let Some(cdn) = canonical_cdn_key(candidate) else {
+            continue;
+        };
+        if primary_cdn.as_deref() == Some(cdn.as_str()) {
+            continue;
+        }
+        saw_alternate = true;
+        let covered = bundled_cdns.contains(&cdn)
+            || bundled_hosts.iter().any(|host| {
+                host == &cdn
+                    || host
+                        .strip_prefix(cdn.as_str())
+                        .is_some_and(|rest| rest.starts_with('.'))
+            });
+        if !covered {
+            return AlternateCdnAvailability::UntriedAvailable;
+        }
+    }
+
+    if saw_alternate {
+        AlternateCdnAvailability::BundledOnly
+    } else {
+        AlternateCdnAvailability::None
+    }
+}
 
 /// Configuration for stream selection preferences.
 ///
@@ -194,6 +393,133 @@ impl StreamSelector {
         sorted
     }
 
+    /// Sort candidates by preference while grouping same-quality variants
+    /// contiguously and applying ephemeral per-streamer CDN cooldown penalties
+    /// **strictly within each quality tier**.
+    ///
+    /// Quality tier dominance is derived from the baseline (unpenalized) sort
+    /// order so:
+    /// - when no CDN is penalized, index `0` is identical to `sort_candidates`,
+    ///   and subsequent entries exhaust every CDN at the top quality tier
+    ///   before falling back to lower qualities (e.g., if `get_url()` fails);
+    /// - when CDNs are cooling down, healthy CDNs overtake penalized CDNs only
+    ///   within the same quality tier — never downgrading quality even when
+    ///   `preferred_qualities` is empty;
+    /// - penalties never exclude candidates, keeping a sole CDN selectable.
+    #[must_use]
+    pub fn sort_candidates_with_penalties<'a>(
+        &self,
+        streams: &'a [StreamInfo],
+        penalized_cdns: &CdnPenalties,
+    ) -> Vec<&'a StreamInfo> {
+        let baseline = self.sort_candidates(streams);
+        if baseline.len() <= 1 {
+            return baseline;
+        }
+
+        let mut quality_tiers: HashMap<QualityTierKey, usize> = HashMap::new();
+        for stream in &baseline {
+            let next_tier = quality_tiers.len();
+            quality_tiers
+                .entry(QualityTierKey::from_stream(stream))
+                .or_insert(next_tier);
+        }
+
+        let mut indexed: Vec<(usize, &StreamInfo)> = baseline.into_iter().enumerate().collect();
+        indexed.sort_by_key(|&(baseline_rank, stream)| {
+            let quality_tier = quality_tiers
+                .get(&QualityTierKey::from_stream(stream))
+                .copied()
+                .unwrap_or(usize::MAX);
+            let penalty = penalized_cdns.penalty_for_stream(stream);
+            (quality_tier, penalty, baseline_rank)
+        });
+        indexed.into_iter().map(|(_, s)| s).collect()
+    }
+
+    /// Assemble the single-attempt multi-source stream list `[primary, ...siblings]`
+    /// from the resolved `primary` stream and the remaining sorted candidates.
+    ///
+    /// Only already-ready (`StreamInfo::is_ready`), HTTP(S), non-blacklisted
+    /// siblings matching `primary`'s [`VariantGroupKey`] are appended, capped
+    /// at [`MAX_ATTEMPT_SOURCES`] total distinct URLs.
+    #[must_use]
+    pub fn assemble_attempt_streams(
+        &self,
+        mut primary: StreamInfo,
+        remaining_candidates: &[&StreamInfo],
+    ) -> Vec<StreamInfo> {
+        let mut seen_urls = HashSet::new();
+        if !primary.url.is_empty() {
+            seen_urls.insert(primary.url.clone());
+        }
+
+        let mut filtered_primary_fallbacks = Vec::new();
+        for url in std::mem::take(&mut primary.fallback_urls) {
+            if seen_urls.len() >= MAX_ATTEMPT_SOURCES {
+                break;
+            }
+            if is_http_url(&url) && !self.is_url_blacklisted(&url) && seen_urls.insert(url.clone())
+            {
+                filtered_primary_fallbacks.push(url);
+            }
+        }
+        primary.fallback_urls = filtered_primary_fallbacks;
+
+        let primary_key = VariantGroupKey::from_stream(&primary);
+        let primary_is_http = is_http_url(&primary.url);
+        let mut result = vec![primary];
+
+        if !primary_is_http || seen_urls.len() >= MAX_ATTEMPT_SOURCES {
+            return result;
+        }
+
+        for candidate in remaining_candidates {
+            if seen_urls.len() >= MAX_ATTEMPT_SOURCES {
+                break;
+            }
+            if !candidate.is_ready() || !is_http_url(&candidate.url) {
+                continue;
+            }
+            if VariantGroupKey::from_stream(candidate) != primary_key {
+                continue;
+            }
+            if self.is_url_blacklisted(&candidate.url) || !seen_urls.insert(candidate.url.clone()) {
+                continue;
+            }
+
+            let mut sibling = (*candidate).clone();
+            let mut sibling_fallbacks = Vec::new();
+            for url in std::mem::take(&mut sibling.fallback_urls) {
+                if seen_urls.len() >= MAX_ATTEMPT_SOURCES {
+                    break;
+                }
+                if is_http_url(&url)
+                    && !self.is_url_blacklisted(&url)
+                    && seen_urls.insert(url.clone())
+                {
+                    sibling_fallbacks.push(url);
+                }
+            }
+            sibling.fallback_urls = sibling_fallbacks;
+            result.push(sibling);
+        }
+
+        result
+    }
+
+    /// Check whether a raw URL matches any configured `blacklisted_cdns` entry.
+    #[must_use]
+    pub fn is_url_blacklisted(&self, url: &str) -> bool {
+        if self.normalized_blacklisted_cdns.is_empty() {
+            return false;
+        }
+        let lower = url.to_lowercase();
+        self.normalized_blacklisted_cdns
+            .iter()
+            .any(|blacklisted| lower.contains(blacklisted.as_str()))
+    }
+
     /// Whether `stream` may be chosen at all. A stream marked
     /// [`StreamInfo::format_opt_in`] is admitted only when its format is the
     /// first preferred format; ranking it below other formats would not be
@@ -370,6 +696,7 @@ mod tests {
             is_audio_only: false,
             format_opt_in: false,
             fallback_urls: Vec::new(),
+            needs_resolution: false,
         }
     }
 
@@ -798,5 +1125,234 @@ mod tests {
             "goodcdn",
         )];
         assert!(selector.select_best(&streams).is_some());
+    }
+
+    #[test]
+    fn cdn_penalties_switch_within_quality_tier_without_ever_downgrading_quality() {
+        let with_cdn = |url: &str, quality: &str, bitrate: u64, priority: u32, cdn: &str| {
+            StreamInfo::builder(url, StreamFormat::Flv, MediaFormat::Flv)
+                .quality(quality)
+                .bitrate(bitrate)
+                .priority(priority)
+                .extras(serde_json::json!({ "cdn": cdn }))
+                .build()
+        };
+
+        // 1. Empty preferred_qualities (Huya/Douyu shape where primary CDN has lower priority):
+        //    even without penalties, top quality CDNs stay contiguous before lower qualities;
+        //    penalizing AL switches to TX at 原画 and never downgrades to AL/TX 蓝光4M.
+        let selector = StreamSelector::new();
+        let huya_like = [
+            with_cdn("https://al.cdn/orig.flv", "原画", 10_000, 0, "AL"),
+            with_cdn("https://al.cdn/hd.flv", "蓝光4M", 4_000, 0, "AL"),
+            with_cdn("https://tx.cdn/orig.flv", "原画", 10_000, 20, "TX"),
+            with_cdn("https://tx.cdn/hd.flv", "蓝光4M", 4_000, 20, "TX"),
+        ];
+        let unpenalized =
+            selector.sort_candidates_with_penalties(&huya_like, &CdnPenalties::default());
+        assert_eq!(
+            unpenalized
+                .iter()
+                .map(|s| (s.quality.as_str(), s.url.as_str()))
+                .collect::<Vec<_>>(),
+            vec![
+                ("原画", "https://al.cdn/orig.flv"),
+                ("原画", "https://tx.cdn/orig.flv"),
+                ("蓝光4M", "https://al.cdn/hd.flv"),
+                ("蓝光4M", "https://tx.cdn/hd.flv"),
+            ]
+        );
+        let penalties = CdnPenalties::from_iter([("al", 1)]);
+        let sorted = selector.sort_candidates_with_penalties(&huya_like, &penalties);
+        let order: Vec<(&str, &str)> = sorted
+            .iter()
+            .map(|s| (s.quality.as_str(), s.url.as_str()))
+            .collect();
+        assert_eq!(
+            order,
+            vec![
+                ("原画", "https://tx.cdn/orig.flv"),
+                ("原画", "https://al.cdn/orig.flv"),
+                ("蓝光4M", "https://tx.cdn/hd.flv"),
+                ("蓝光4M", "https://al.cdn/hd.flv"),
+            ]
+        );
+
+        // 2. Top quality exists ONLY on the penalized CDN: never downgrade to healthy lower quality.
+        let single_top_cdn = [
+            with_cdn(
+                "https://gotcha01.cdn/orig.flv",
+                "原画",
+                10_000,
+                0,
+                "gotcha01",
+            ),
+            with_cdn(
+                "https://gotcha204.cdn/hd.flv",
+                "蓝光",
+                4_000,
+                0,
+                "gotcha204",
+            ),
+        ];
+        let penalties = CdnPenalties::from_iter([("gotcha01", 3)]);
+        let sorted = selector.sort_candidates_with_penalties(&single_top_cdn, &penalties);
+        assert_eq!(sorted[0].quality, "原画");
+        assert_eq!(sorted[0].url, "https://gotcha01.cdn/orig.flv");
+
+        // 3. Configured preferred_qualities + preferred_cdns: switches CDN within preferred quality,
+        //    and keeps sole CDN selectable when all CDNs are penalized.
+        let configured = StreamSelector::with_config(StreamSelectionConfig {
+            preferred_qualities: vec!["1080p".into(), "720p".into()],
+            preferred_cdns: vec!["hw".into(), "ws".into()],
+            ..Default::default()
+        });
+        let douyu_like = [
+            with_cdn("", "1080p", 8_000, 0, "hw"),
+            with_cdn("", "1080p", 8_000, 10, "ws"),
+            with_cdn("", "720p", 4_000, 10, "ws"),
+        ];
+        let sorted = configured
+            .sort_candidates_with_penalties(&douyu_like, &CdnPenalties::from_iter([("hw", 1)]));
+        assert_eq!(canonical_cdn_key(sorted[0]).as_deref(), Some("ws"));
+        assert_eq!(sorted[0].quality, "1080p");
+
+        let sole = [with_cdn(
+            "https://only.cdn/live.flv",
+            "1080p",
+            8_000,
+            0,
+            "only",
+        )];
+        let sorted = configured
+            .sort_candidates_with_penalties(&sole, &CdnPenalties::from_iter([("only", 5)]));
+        assert_eq!(sorted.len(), 1);
+    }
+
+    #[test]
+    fn assemble_attempt_streams_filters_readiness_compatibility_blacklists_and_cap() {
+        let selector = StreamSelector::with_config(StreamSelectionConfig {
+            blacklisted_cdns: vec!["blocked.cdn".into()],
+            ..Default::default()
+        });
+        let primary = StreamInfo::builder(
+            "https://c1.cdn/live.flv",
+            StreamFormat::Flv,
+            MediaFormat::Flv,
+        )
+        .quality("原画")
+        .codec("avc")
+        .fallback_urls(vec![
+            "https://blocked.cdn/live.flv".into(),
+            "https://c1-bak.cdn/live.flv".into(),
+        ])
+        .extras(serde_json::json!({ "cdn": "c1" }))
+        .build();
+
+        let ready_sibling = StreamInfo::builder(
+            "https://c2.cdn/live.flv",
+            StreamFormat::Flv,
+            MediaFormat::Flv,
+        )
+        .quality("原画")
+        .codec("AVC")
+        .extras(serde_json::json!({ "cdn": "c2" }))
+        .build();
+        let needs_res_sibling = StreamInfo::builder(
+            "https://huya-wup.cdn/live.flv",
+            StreamFormat::Flv,
+            MediaFormat::Flv,
+        )
+        .quality("原画")
+        .codec("avc")
+        .needs_resolution(true)
+        .extras(serde_json::json!({ "cdn": "c3" }))
+        .build();
+        let lazy_empty = StreamInfo::builder("", StreamFormat::Flv, MediaFormat::Flv)
+            .quality("原画")
+            .codec("avc")
+            .extras(serde_json::json!({ "cdn": "c4" }))
+            .build();
+        let mismatched_codec = StreamInfo::builder(
+            "https://hevc.cdn/live.flv",
+            StreamFormat::Flv,
+            MediaFormat::Flv,
+        )
+        .quality("原画")
+        .codec("hevc")
+        .build();
+        let mismatched_header = StreamInfo::builder(
+            "https://hdr.cdn/live.flv",
+            StreamFormat::Flv,
+            MediaFormat::Flv,
+        )
+        .quality("原画")
+        .codec("avc")
+        .extras(serde_json::json!({ "host_header": "alt.host" }))
+        .build();
+        let ready_c5 = StreamInfo::builder(
+            "https://c5.cdn/live.flv",
+            StreamFormat::Flv,
+            MediaFormat::Flv,
+        )
+        .quality("原画")
+        .codec("avc")
+        .extras(serde_json::json!({ "cdn": "c5" }))
+        .build();
+        let over_cap = StreamInfo::builder(
+            "https://c6.cdn/live.flv",
+            StreamFormat::Flv,
+            MediaFormat::Flv,
+        )
+        .quality("原画")
+        .codec("avc")
+        .extras(serde_json::json!({ "cdn": "c6" }))
+        .build();
+
+        let remaining = [
+            &ready_sibling,
+            &needs_res_sibling,
+            &lazy_empty,
+            &mismatched_codec,
+            &mismatched_header,
+            &ready_c5,
+            &over_cap,
+        ];
+        let assembled = selector.assemble_attempt_streams(primary.clone(), &remaining);
+        let urls: Vec<&str> = assembled
+            .iter()
+            .flat_map(|s| {
+                std::iter::once(s.url.as_str()).chain(s.fallback_urls.iter().map(String::as_str))
+            })
+            .collect();
+        // primary + c1-bak + c2 + c5 = 4 total (blocked.cdn, needs_resolution, empty,
+        // mismatched codec/header, and over-cap c6 excluded).
+        assert_eq!(
+            urls,
+            vec![
+                "https://c1.cdn/live.flv",
+                "https://c1-bak.cdn/live.flv",
+                "https://c2.cdn/live.flv",
+                "https://c5.cdn/live.flv",
+            ]
+        );
+
+        let mut all_candidates = vec![&primary];
+        all_candidates.extend_from_slice(&remaining);
+        assert_eq!(
+            classify_alternate_cdns(&assembled, &all_candidates),
+            AlternateCdnAvailability::UntriedAvailable
+        );
+        // When only primary + ready_sibling exist and both are bundled:
+        let two_only = selector.assemble_attempt_streams(primary.clone(), &[&ready_sibling]);
+        assert_eq!(
+            classify_alternate_cdns(&two_only, &[&primary, &ready_sibling]),
+            AlternateCdnAvailability::BundledOnly
+        );
+        // Single CDN:
+        assert_eq!(
+            classify_alternate_cdns(std::slice::from_ref(&primary), &[&primary]),
+            AlternateCdnAvailability::None
+        );
     }
 }

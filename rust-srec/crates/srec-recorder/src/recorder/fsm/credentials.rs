@@ -211,6 +211,7 @@ impl StreamerFsm {
                             streams: payload.streams,
                             media_headers: payload.media_headers,
                             media_extras: payload.media_extras,
+                            alternate_cdn: payload.alternate_cdn,
                             extracted_at: ctx.now,
                         }))
                     }

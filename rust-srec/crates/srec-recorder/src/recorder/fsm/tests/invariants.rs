@@ -15,7 +15,8 @@ use jiff::SignedDuration;
 use super::{TestClock, base_config, base_snapshot, live_payload};
 use crate::downloader::engine::{DownloadProtocol, EngineType};
 use crate::downloader::{
-    DownloadFailureKind, DownloadStopCause, DownloadTerminalEvent, EngineEndSignal,
+    AlternateCdnAvailability, DownloadFailureKind, DownloadStopCause, DownloadTerminalEvent,
+    EngineEndSignal,
 };
 use crate::monitor::FilterReason;
 use crate::recorder::fsm::schedule::jittered_delay;
@@ -493,7 +494,15 @@ impl Harness {
             return;
         };
         let result = match self.rng.below(100) {
-            0..=39 => Ok(ProbeStatus::Live(live_payload("Live"))),
+            0..=39 => {
+                let mut payload = live_payload("Live");
+                payload.alternate_cdn = self.rng.pick(&[
+                    AlternateCdnAvailability::None,
+                    AlternateCdnAvailability::BundledOnly,
+                    AlternateCdnAvailability::UntriedAvailable,
+                ]);
+                Ok(ProbeStatus::Live(payload))
+            }
             40..=69 => Ok(ProbeStatus::Offline {
                 batch_live_hint_armed: self.rng.pct(20),
             }),
@@ -712,6 +721,15 @@ impl Harness {
                     segment_completed(attempt_id, &session_id, &download_id, index, &self.clock);
                 self.step(input);
             }
+            (_, 50..=59) => {
+                let cdn = self.rng.pick(&["hw", "ws", "tx"]).to_owned();
+                self.step(FsmInput::AttemptSourceObserved {
+                    attempt_id,
+                    session_id,
+                    cdn_key: Some(cdn),
+                    alternate_cdn: None,
+                });
+            }
             _ => self.step(FsmInput::DownloadHeartbeat {
                 session_id,
                 download_id,
@@ -735,7 +753,21 @@ impl Harness {
             return;
         }
         match roll {
-            0..=9 => self.step(FsmInput::AttemptQueued {
+            0..=4 => {
+                let cdn = self.rng.pick(&["hw", "ws", "tx"]).to_owned();
+                let alt = self.rng.pick(&[
+                    AlternateCdnAvailability::None,
+                    AlternateCdnAvailability::BundledOnly,
+                    AlternateCdnAvailability::UntriedAvailable,
+                ]);
+                self.step(FsmInput::AttemptSourceObserved {
+                    attempt_id,
+                    session_id,
+                    cdn_key: Some(cdn),
+                    alternate_cdn: Some(alt),
+                });
+            }
+            5..=9 => self.step(FsmInput::AttemptQueued {
                 attempt_id,
                 session_id,
             }),
@@ -823,6 +855,8 @@ impl Harness {
                 ]),
                 error: "boom".into(),
                 recoverable: true,
+                failed_cdn: self.rng.pct(50).then(|| "cdn-a".to_owned()),
+                delivered_media: total_segments > 0,
             },
         }
     }

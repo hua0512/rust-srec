@@ -10,6 +10,7 @@
 
 mod bigo_native;
 pub(crate) mod bilibili_drm;
+mod cdn_health;
 pub use srec_engines as engine;
 
 mod manager;
@@ -20,7 +21,7 @@ mod stream_selector;
 
 pub use engine::{
     DownloadConfig, DownloadEngine, DownloadFailureKind, DownloadHandle, DownloadInfo,
-    DownloadProtocol, IoErrorKindSer, SegmentEvent, SegmentInfo,
+    DownloadProtocol, DownloadSource, IoErrorKindSer, SegmentEvent, SegmentInfo,
 };
 
 pub use output_root_gate::{
@@ -28,6 +29,7 @@ pub use output_root_gate::{
     RootHealth, RootHealthState,
 };
 
+pub use cdn_health::{CdnHealthRegistry, CdnPenalties};
 pub use manager::{
     DownloadCoordinationReceiver, PreflightFailure, RecorderDownloadFeedback,
     RecorderFeedbackPermit, download_coordination_channel,
@@ -41,4 +43,7 @@ pub use queue::{
     AcquireError, AcquireRequest, ActiveSlot, DownloadQueue, PendingEntry, Priority, SlotGuard,
 };
 pub use resilience::{CircuitBreaker, EngineKey};
-pub use stream_selector::{StreamSelectionConfig, StreamSelector};
+pub use stream_selector::{
+    AlternateCdnAvailability, MAX_ATTEMPT_SOURCES, StreamSelectionConfig, StreamSelector,
+    VariantGroupKey, canonical_cdn_key, canonical_cdn_key_from_url, classify_alternate_cdns,
+};
