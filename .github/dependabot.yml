@@ -17,8 +17,6 @@ updates:
           - "patch"
     # Held dependencies documented in AGENTS.md.
     ignore:
-      - dependency-name: "cc"
-        versions: ["> 1.8.0"]
       - dependency-name: "parking_lot"
         versions: [">= 0.13.0"]
       - dependency-name: "notify-rust"
