@@ -10,7 +10,7 @@ https://www.douyu.com/{room_id}
 
 ## Features
 
-- ✅ FLV streams
+- ✅ FLV streams (including mixed PK streams)
 - ✅ Danmaku collection
 - ✅ Multiple quality options (via `rate` selection)
 - ✅ CDN selection support
@@ -43,7 +43,7 @@ Douyu limits what signed-out viewers get, and the two extraction methods are lim
 | Method | Without an account | With a signed-in account |
 | --- | --- | --- |
 | **App** (default) | In rooms with several qualities, usually limited to 超清, but recordings run without interruption | Original quality |
-| **Web** | Can get a higher quality than App, though not always the original, but Douyu cuts the stream about every five minutes, so recordings split into many short files with brief gaps | Original quality, without the five-minute cuts |
+| **Web** | Can get a higher quality than App, though not always the original; on Wangsu streams with a 5-minute `expire` limit, rust-srec appends `&expire=0` to keep the connection open and falls back to the original URL if the CDN refuses it | Original quality, without the five-minute cuts |
 
 To record in the best quality, add a signed-in account. Without one, keep the App method unless a higher quality matters more to you than uninterrupted recordings.
 
@@ -71,7 +71,7 @@ Set these options in the Douyu platform settings, or override them for a templat
 | `api_mode` | `app` (default), `web` | App uses the Android playback API. Web preserves the legacy extractor and is deprecated. |
 | `rate` | Non-negative integer, default `0` | Requested quality: `0` original, `3` ultra HD, `2` HD, `1` SD. Availability depends on the room. |
 | `cdn` | App default `hw`; Web default `ws-h5` | App examples: `hw`, `tct`, `hs`, `ws`. Existing `-h5` suffixes are removed for App requests. |
-| `codec` | `avc` (default), `hevc` | Prefer H.264/AVC or H.265/HEVC. HEVC falls back to AVC if unavailable. |
+| `codec` | `avc` (default), `hevc` | Prefer H.264/AVC or H.265/HEVC. HEVC falls back to AVC if unavailable. Mixed PK streams (`is_mixed`) are preferred over single-feed streams when present. |
 | `device_name` | Random model by default | Android model, e.g. `OnePlus 12`. Unset generates a model such as `ABC-DE12`. |
 | `os_version` | `"14"` (default) | Android version used with the model to generate the App user agent. |
 | `device_id_mode` | `local` (default), `server`, `default` | Without a valid `acf_did` cookie, generate one locally, register with Douyu, or use the fixed compatibility DID. |

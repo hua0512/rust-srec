@@ -1707,6 +1707,59 @@ async fn mesio_downloader_flv_source_selection_emits_event() {
     }
 
     assert_eq!(selected, Some((format!("{base}/stream.flv"), 7, 1)));
+
+    // Startup failure on priority-0 source (403) fails over to priority-1 source.
+    origin.add_file_failing("forbidden.flv", Vec::new(), 403, 5);
+    let failover_request = DownloadRequest::from_url(&format!("{base}/forbidden.flv"))
+        .expect("valid URL")
+        .with_protocol(ProtocolSelection::Flv)
+        .add_source(ContentSource::new(format!("{base}/forbidden.flv"), 0))
+        .add_source(ContentSource::new(format!("{base}/stream.flv"), 1));
+    let session = downloader
+        .start_flv(failover_request)
+        .await
+        .expect("FLV session fails over after 403");
+    let mut events = session.events;
+    let mut failover_selected = None;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(1);
+    while let Ok(Some(event)) = tokio::time::timeout_at(deadline, events.next()).await {
+        if let DownloadEvent::SourceSelected {
+            url,
+            priority,
+            attempt,
+        } = event
+        {
+            failover_selected = Some((url.to_string(), priority, attempt));
+            break;
+        }
+    }
+    assert_eq!(
+        failover_selected,
+        Some((format!("{base}/stream.flv"), 1, 2))
+    );
+    assert_eq!(origin.hits("forbidden.flv"), 1);
+
+    // Exhausting all sources surfaces the final source's error.
+    let exhausted = DownloadRequest::from_url(&format!("{base}/forbidden.flv"))
+        .expect("valid URL")
+        .with_protocol(ProtocolSelection::Flv)
+        .add_source(ContentSource::new(format!("{base}/forbidden.flv"), 0))
+        .add_source(ContentSource::new(format!("{base}/missing.flv"), 1));
+    let err = downloader
+        .start_flv(exhausted)
+        .await
+        .err()
+        .expect("all sources should fail");
+    assert!(
+        matches!(
+            err,
+            DownloadError::HttpStatus {
+                status: reqwest::StatusCode::NOT_FOUND,
+                ..
+            }
+        ),
+        "expected final source 404 error, got {err:?}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

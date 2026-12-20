@@ -9,6 +9,11 @@
 ## New features
 
 - **Danmu highlights, catchphrases and click-to-seek playback:** Session **Danmu Statistics** replaces word frequency with **Top Catchphrases** and automatically detected **Highlights** marked on the activity timeline (including gift surges). Clicking any highlight, timeline marker or chapter chip inside the video player jumps straight to that moment in the recording with a short lead-in. Configure limits with **Highlights to keep** and **Catchphrases to keep** under **Danmu Statistics**. See [Danmu Statistics](https://docs.srec.rs/en/reference/settings#danmu-statistics).
+- **Douyu mixed streams and longer Wangsu sessions:** Douyu recordings now prefer the mixed PK stream during joint broadcasts and automatically keep Wangsu connections open past the 5-minute guest timeout, falling back to the original stream URL if the CDN refuses the override. See [Douyu](https://docs.srec.rs/en/platforms/douyu).
+
+## Recording and recovery
+
+- Fixed Douyu web-mode and audio-only recordings failing with a timestamp error on servers whose system clock is out of sync with Douyu. Web playback requests now adjust their signing clock from Douyu's server time automatically.
 
 ## Web interface
 

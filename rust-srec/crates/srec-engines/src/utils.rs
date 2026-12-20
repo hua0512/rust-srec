@@ -14,6 +14,7 @@ mod files;
 mod output_record_reader;
 mod redact;
 mod settlement;
+mod url_fallback;
 mod version_probe;
 
 #[cfg(test)]
@@ -30,6 +31,7 @@ pub use files::ensure_output_dir;
 pub use output_record_reader::OutputRecordReader;
 pub use redact::{redact_download_process_args, sanitize_engine_message};
 pub(crate) use settlement::settle_engine_tasks;
+pub(crate) use url_fallback::resolve_single_source_url;
 pub(crate) use version_probe::{EngineVersion, probe_version};
 
 pub(super) fn observe_segment_event_send(

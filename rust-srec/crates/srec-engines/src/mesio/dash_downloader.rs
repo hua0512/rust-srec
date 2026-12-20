@@ -67,6 +67,7 @@ impl DashDownloader {
             })?
             .with_protocol(ProtocolSelection::Dash(Default::default()))
             .with_cancel(token.clone());
+        let request = super::helpers::attach_fallback_sources(request, &config);
 
         let session = downloader.start_dash(request).await.map_err(|e| {
             // Refused at the start, the presentation itself is unrecordable

@@ -1716,7 +1716,7 @@ msgstr "AMF HEVC"
 msgid "An encryption key already exists for this account"
 msgstr "该账号已存在云端加密密钥"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:303
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:316
 msgid "An explicit Device ID overrides the acf_did cookie and selected source. Server registration requires an additional request and is reused by this extractor."
 msgstr "指定的设备 ID 优先于 acf_did Cookie 和所选来源。服务端注册需要额外请求，同一提取器会复用注册结果。"
 
@@ -1736,7 +1736,7 @@ msgstr "发生意外错误"
 msgid "Android App"
 msgstr "Android App"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:238
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:251
 msgid "Android Version"
 msgstr "Android 版本"
 
@@ -1804,7 +1804,7 @@ msgstr "API 密钥"
 msgid "API protocol to use for live stream extraction. WUP is the standard protocol for the PC app. Note that WUP and MP only work with numeric room IDs."
 msgstr "用于直播流提取的 API 协议。WUP 是 PC 客户端的标准协议。请注意，WUP 和 MP 仅适用于数字房间 ID。"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:345
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:358
 msgid "API Request Retries"
 msgstr "API 请求重试次数"
 
@@ -1816,11 +1816,11 @@ msgstr "API 令牌"
 msgid "App CDN examples: hw, tct, hs, ws. Legacy -h5 suffixes are accepted."
 msgstr "App CDN 示例：hw、tct、hs、ws。兼容旧的 -h5 后缀。"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:221
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:234
 msgid "App Device"
 msgstr "App 设备"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:224
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:237
 msgid "App requests share one device identity across retries. The user agent follows the model and Android version."
 msgstr "App 重试请求使用同一设备身份，User-Agent 根据机型和 Android 版本生成。"
 
@@ -2150,7 +2150,7 @@ msgstr "请使用下方链接在浏览器中完成授权，然后返回此处确
 
 #: src/components/config/engines/forms/mesio-sections.tsx:254
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:70
-#: src/components/player/player-card.tsx:294
+#: src/components/player/player-card.tsx:301
 msgid "Auto"
 msgstr "自动"
 
@@ -2330,7 +2330,7 @@ msgid "Back to presets"
 msgstr "返回预设列表"
 
 #: src/components/sessions/session-header.tsx:44
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:396
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:445
 msgid "Back to Sessions"
 msgstr "返回录制会话"
 
@@ -2440,7 +2440,7 @@ msgstr "未在 <0>{0}</0> 找到 BaiduPCS-Go 可执行文件。请先安装，�
 msgid "BaiduPCS-Go Executable (Optional)"
 msgstr "BaiduPCS-Go 可执行文件（可选）"
 
-#: src/components/player/player-card.tsx:336
+#: src/components/player/player-card.tsx:343
 msgid "Balanced"
 msgstr "均衡"
 
@@ -2767,7 +2767,7 @@ msgstr "前方缓冲时长"
 msgid "Buffering"
 msgstr "缓冲中"
 
-#: src/components/player/player-card.tsx:322
+#: src/components/player/player-card.tsx:329
 msgid "Buffering presets are unavailable for this playback path."
 msgstr "当前播放方式不支持缓冲预设。"
 
@@ -3015,7 +3015,7 @@ msgstr "修改密码"
 msgid "Change Password Required"
 msgstr "需要修改密码"
 
-#: src/components/player/player-card.tsx:612
+#: src/components/player/player-card.tsx:619
 msgid "Change source"
 msgstr "切换直播源"
 
@@ -3040,7 +3040,7 @@ msgstr "账号的修改会立即保存。"
 msgid "Changing Password..."
 msgstr "正在修改密码..."
 
-#: src/components/player/player-card.tsx:319
+#: src/components/player/player-card.tsx:326
 msgid "Changing this restarts the player."
 msgstr "更改后会重新启动播放器。"
 
@@ -3458,7 +3458,7 @@ msgstr "关闭"
 msgid "Close button hides to tray"
 msgstr "关闭窗口时隐藏到托盘"
 
-#: src/components/player/player-card.tsx:548
+#: src/components/player/player-card.tsx:555
 msgid "Close playback details"
 msgstr "关闭播放详情"
 
@@ -3941,7 +3941,7 @@ msgid "Connecting..."
 msgstr "连接中..."
 
 #: src/components/notifications/events/payload-preview.tsx:53
-#: src/components/player/player-card.tsx:273
+#: src/components/player/player-card.tsx:280
 msgid "Connection"
 msgstr "连接方式"
 
@@ -4279,7 +4279,7 @@ msgstr "无法加载预设 <0>{presetName}</0>。请确认服务器可访问后�
 msgid "Could not open in external player"
 msgstr "无法在外部播放器中打开"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:335
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:344
 msgid "Could not open the file: {message}"
 msgstr "无法打开该文件：{message}"
 
@@ -4295,7 +4295,7 @@ msgstr "无法请求无损分段。请刷新录制状态后重试。"
 msgid "Could not show the file in folder"
 msgstr "无法在文件夹中显示该文件"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:279
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:288
 msgid "Could not show the file: {message}"
 msgstr "无法显示该文件：{message}"
 
@@ -5569,7 +5569,7 @@ msgstr "根据链接自动识别，并自动应用该平台的设置。"
 msgid "Developer Palettes"
 msgstr "极客配色"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:270
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:283
 msgid "Device ID source"
 msgstr "设备 ID 来源"
 
@@ -5592,12 +5592,12 @@ msgstr "设备标签最多 128 个字符，且不能包含控制字符。"
 msgid "Device label updated"
 msgstr "设备标签已更新"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:233
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:246
 msgid "Device Model"
 msgstr "设备机型"
 
 #: src/components/notifications/events/payload-preview.tsx:58
-#: src/components/player/player-card.tsx:297
+#: src/components/player/player-card.tsx:304
 #: src/components/proxies/proxy-route-label.tsx:33
 msgid "Direct"
 msgstr "直连"
@@ -5861,7 +5861,7 @@ msgid "Download engines (FFmpeg, Streamlink, Mesio)"
 msgstr "录制引擎（FFmpeg、Streamlink、Mesio）"
 
 #. placeholder {0}: error.message
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:324
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:333
 msgid "Download failed: {0}"
 msgstr "下载失败：{0}"
 
@@ -5883,13 +5883,13 @@ msgstr "录制重试策略"
 
 #: src/components/downloads/quick-download-bar.tsx:277
 #: src/routes/_authed/_dashboard/player/index.lazy.tsx:336
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:304
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:322
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:313
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:331
 msgid "Download started"
 msgstr "下载已开始"
 
-#: src/components/player/player-card.tsx:427
-#: src/components/player/player-card.tsx:428
+#: src/components/player/player-card.tsx:434
+#: src/components/player/player-card.tsx:435
 msgid "Download stream"
 msgstr "下载此流"
 
@@ -6585,7 +6585,7 @@ msgstr "加载平台失败"
 msgid "Error loading preset"
 msgstr "加载预设失败"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:393
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:442
 msgid "Error Loading Session"
 msgstr "加载录制会话失败"
 
@@ -7222,7 +7222,7 @@ msgid "Failed to open path picker"
 msgstr "无法打开路径选择器"
 
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:304
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:296
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:305
 msgid "Failed to open the download link"
 msgstr "无法打开下载链接"
 
@@ -7673,7 +7673,7 @@ msgstr "已复制过滤指令"
 msgid "Filter events below this priority"
 msgstr "过滤低于此优先级的事件"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:325
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:338
 msgid "Filter Interactive Games"
 msgstr "过滤互动玩法"
 
@@ -7804,7 +7804,7 @@ msgstr "固定弹幕停留时长（秒）"
 msgid "Fixed executable name or path on the server. Placeholders are expanded only in arguments. On Windows servers, use shell command mode for .bat or .cmd files."
 msgstr "服务器上的固定可执行文件名称或路径。仅在参数中展开占位符。在 Windows 服务器上，.bat 或 .cmd 文件请使用 shell 命令模式。"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:294
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:307
 msgid "Fixed fallback"
 msgstr "固定兼容值"
 
@@ -7876,6 +7876,10 @@ msgstr "用于 {list}"
 #: src/components/config/engines/forms/mesio-sections.tsx:530
 msgid "For encrypted streams only."
 msgstr "仅用于加密流。"
+
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:217
+msgid "Force Huoshan CDN"
+msgstr "强制火山 CDN"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:516
 msgid "Force IPv4"
@@ -8536,6 +8540,7 @@ msgid "Highest up to a height"
 msgstr "不超过指定高度的最高质量"
 
 #: src/components/sessions/danmu-stats-panel.tsx:1167
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:646
 msgid "Highlights"
 msgstr "高能时刻"
 
@@ -8592,7 +8597,7 @@ msgstr "场次页面如何汇总弹幕活跃度。"
 msgid "How checks, recordings, danmu and playback here connect. An account with its own proxy setting keeps it."
 msgstr "此处的检查、录制、弹幕和播放的连接方式。设置了自己代理的账号仍使用其自身设置。"
 
-#: src/components/player/player-card.tsx:557
+#: src/components/player/player-card.tsx:564
 msgid "How far playback trails the available stream, not the total broadcast delay."
 msgstr "播放进度落后于可用直播流的时长，而不是直播的总延迟。"
 
@@ -9012,7 +9017,7 @@ msgid "Invalid"
 msgstr "无效"
 
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:297
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:286
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:295
 msgid "Invalid download URL"
 msgstr "下载链接无效"
 
@@ -9127,7 +9132,7 @@ msgstr "任务超时"
 
 #: src/components/layout/site-header.tsx:77
 #: src/lib/menu-list.ts:98
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:447
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:501
 msgid "Jobs"
 msgstr "处理任务"
 
@@ -9365,7 +9370,7 @@ msgstr "上次：{lastBackupExact}"
 msgid "Last: {refreshedAt}"
 msgstr "上次：{refreshedAt}"
 
-#: src/components/player/player-card.tsx:314
+#: src/components/player/player-card.tsx:321
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:237
 msgid "Latency"
 msgstr "延迟"
@@ -9595,7 +9600,7 @@ msgstr "直播中"
 msgid "Live"
 msgstr "直播"
 
-#: src/components/player/player-card.tsx:375
+#: src/components/player/player-card.tsx:382
 #: src/components/sessions/session-card.tsx:176
 #: src/components/sessions/session-header.tsx:15
 msgid "LIVE"
@@ -9750,8 +9755,8 @@ msgstr "本地文件备份"
 msgid "Local Folders"
 msgstr "本地文件夹"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:285
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:288
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:298
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:301
 msgid "Local generation"
 msgstr "本地生成"
 
@@ -9892,7 +9897,7 @@ msgctxt "theme-tagline"
 msgid "Lotus & Great Wave"
 msgstr "浮世绘 · 神奈川浪"
 
-#: src/components/player/player-card.tsx:335
+#: src/components/player/player-card.tsx:342
 #: src/components/streamers/config/streamer-recording-fields.tsx:113
 #: src/components/streamers/streamer-batch-action-bar.tsx:176
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:492
@@ -10176,7 +10181,7 @@ msgstr "最大上传数"
 msgid "Maximum attempts (1–10)"
 msgstr "最大尝试次数（1–10）"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:360
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:373
 msgid "Maximum attempts for metadata and App playback requests."
 msgstr "元数据及 App 播放请求的最大尝试次数。"
 
@@ -10225,7 +10230,7 @@ msgstr "媒体文件"
 msgid "Media outputs will appear here when pipeline jobs complete."
 msgstr "处理任务完成后，媒体文件将显示在此处。"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:522
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:579
 msgid "Media Player"
 msgstr "媒体播放器"
 
@@ -10715,7 +10720,7 @@ msgstr "网盘文件夹路径。支持占位符：{PLACEHOLDER_TOKENS}，以及 
 msgid "Network"
 msgstr "网络"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:315
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:328
 msgid "Network & Content"
 msgstr "网络与内容"
 
@@ -12130,7 +12135,7 @@ msgstr "覆盖平台与全局默认；留空阶段按主播所在平台回退。
 msgid "Overrides this template on one platform; empty stages fall back to the template."
 msgstr "仅覆盖该模板在此平台的流程；留空则回退至模板默认。"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:416
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:470
 msgid "Overview"
 msgstr "概览"
 
@@ -12709,10 +12714,11 @@ msgid "Play"
 msgstr "播放"
 
 #: src/components/sessions/danmu-stats-panel.tsx:1326
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:685
 msgid "Play from {timeLabel}"
 msgstr "从 {timeLabel} 开始播放"
 
-#: src/components/player/player-card.tsx:494
+#: src/components/player/player-card.tsx:501
 msgid "Playback"
 msgstr "播放"
 
@@ -12720,9 +12726,9 @@ msgstr "播放"
 msgid "Playback could not start. Retry, refresh the stream URL, or choose another source."
 msgstr "无法开始播放。请重试、刷新直播地址或切换直播源。"
 
-#: src/components/player/player-card.tsx:457
-#: src/components/player/player-card.tsx:458
-#: src/components/player/player-card.tsx:541
+#: src/components/player/player-card.tsx:464
+#: src/components/player/player-card.tsx:465
+#: src/components/player/player-card.tsx:548
 msgid "Playback details"
 msgstr "播放详情"
 
@@ -12730,7 +12736,7 @@ msgstr "播放详情"
 msgid "Playback error"
 msgstr "播放错误"
 
-#: src/components/player/player-card.tsx:575
+#: src/components/player/player-card.tsx:582
 msgid "Playback Error"
 msgstr "播放错误"
 
@@ -12743,8 +12749,8 @@ msgstr "跳转时播放停滞。请重试以重新加载视频。"
 msgid "Player"
 msgstr "播放器"
 
-#: src/components/player/player-card.tsx:469
-#: src/components/player/player-card.tsx:470
+#: src/components/player/player-card.tsx:476
+#: src/components/player/player-card.tsx:477
 msgid "Player settings"
 msgstr "播放器设置"
 
@@ -12938,7 +12944,7 @@ msgstr "首选视频编码"
 msgid "Premium"
 msgstr "Premium"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:321
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:330
 msgid "Preparing download..."
 msgstr "正在准备下载……"
 
@@ -13332,7 +13338,7 @@ msgstr "精简"
 msgid "RAM utilization"
 msgstr "内存使用率"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:234
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:247
 msgid "Random model"
 msgstr "随机机型"
 
@@ -13672,7 +13678,7 @@ msgstr "录制将使用临时分块"
 msgid "Recording will start when schedule allows"
 msgstr "录制将在计划允许时开始"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:435
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:489
 msgid "Recordings"
 msgstr "录制内容"
 
@@ -13760,8 +13766,8 @@ msgstr "刷新重试延迟（毫秒）"
 msgid "Refresh status"
 msgstr "刷新状态"
 
-#: src/components/player/player-card.tsx:356
-#: src/components/player/player-card.tsx:591
+#: src/components/player/player-card.tsx:363
+#: src/components/player/player-card.tsx:598
 msgid "Refresh stream URL"
 msgstr "刷新直播地址"
 
@@ -13794,8 +13800,8 @@ msgstr "已拒绝"
 msgid "Rejected during use; a refresh is queued"
 msgstr "使用时被拒绝，已排队刷新"
 
-#: src/components/player/player-card.tsx:443
-#: src/components/player/player-card.tsx:444
+#: src/components/player/player-card.tsx:450
+#: src/components/player/player-card.tsx:451
 msgid "Reload Player"
 msgstr "重新加载播放器"
 
@@ -13886,8 +13892,8 @@ msgstr "移除登录信息"
 msgid "Remove platform override"
 msgstr "移除平台覆盖项"
 
-#: src/components/player/player-card.tsx:516
-#: src/components/player/player-card.tsx:517
+#: src/components/player/player-card.tsx:523
+#: src/components/player/player-card.tsx:524
 msgid "Remove player"
 msgstr "移除播放器"
 
@@ -14328,7 +14334,7 @@ msgstr "复古 · 暖调律动"
 #: src/components/downloads/download-card.tsx:537
 #: src/components/downloads/retry-download-dialog.tsx:390
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:88
-#: src/components/player/player-card.tsx:583
+#: src/components/player/player-card.tsx:590
 #: src/components/sessions/danmu-stats-panel.tsx:534
 #: src/components/shared/query-error.tsx:39
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:552
@@ -15289,15 +15295,15 @@ msgstr "服务器本地使用后端服务器的时区。也可输入 Europe/Berl
 msgid "Server not configured"
 msgstr "服务器未配置"
 
-#: src/components/player/player-card.tsx:303
+#: src/components/player/player-card.tsx:310
 msgid "Server proxy"
 msgstr "服务器代理"
 
-#: src/components/player/player-card.tsx:280
+#: src/components/player/player-card.tsx:287
 msgid "Server proxy relays playback through this app's server with the source's upstream proxy settings."
 msgstr "服务器代理会通过本应用的服务器转发播放，并使用该来源配置的上游代理设置。"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:291
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:304
 msgid "Server registration"
 msgstr "服务端注册"
 
@@ -15354,7 +15360,7 @@ msgstr "录制会话 ID"
 msgid "Session ID is required"
 msgstr "会话 ID 是必需的"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:395
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:444
 msgid "Session not found"
 msgstr "未找到录制会话"
 
@@ -15764,7 +15770,7 @@ msgstr "小于此大小的文件会被删除，因分辨率或编码变化而结
 msgid "Smaller H.265"
 msgstr "更小体积 H.265"
 
-#: src/components/player/player-card.tsx:337
+#: src/components/player/player-card.tsx:344
 msgid "Smooth"
 msgstr "流畅"
 
@@ -16028,7 +16034,7 @@ msgstr "状态"
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:134
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:151
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:156
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:373
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:386
 #: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:188
 #: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:22
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:129
@@ -16135,7 +16141,7 @@ msgctxt "theme-tagline"
 msgid "Storm · Neon indigo"
 msgstr "夜岚 · 霓虹靛蓝"
 
-#: src/components/player/player-card.tsx:490
+#: src/components/player/player-card.tsx:497
 msgid "Stream"
 msgstr "直播流"
 
@@ -16200,7 +16206,7 @@ msgstr "直播密码"
 msgid "Stream Player"
 msgstr "流播放器"
 
-#: src/components/player/player-card.tsx:262
+#: src/components/player/player-card.tsx:269
 msgid "Stream source"
 msgstr "直播源"
 
@@ -17168,7 +17174,7 @@ msgstr "此服务器提供内置的 MCP 端点（streamable HTTP）。使用 API
 msgid "This source needs custom request headers. Use Auto or Server proxy to keep those headers."
 msgstr "此直播源需要自定义请求头。请使用自动模式或服务器代理以保留这些请求头。"
 
-#: src/components/player/player-card.tsx:276
+#: src/components/player/player-card.tsx:283
 msgid "This source needs request headers, so Direct is unavailable."
 msgstr "此来源需要请求头，因此无法使用直连。"
 
@@ -17302,7 +17308,7 @@ msgstr "按时间段调度"
 
 #: src/components/config/shared/pipeline-tabs-section.tsx:488
 #: src/components/sessions/danmu-stats-panel.tsx:858
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:422
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:476
 msgid "Timeline"
 msgstr "时间线"
 
@@ -17576,7 +17582,7 @@ msgstr "托盘、启动与窗口行为"
 msgid "Treat interactive game streams (互动玩法) as offline."
 msgstr "将互动玩法直播视为离线。"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:327
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:340
 msgid "Treat interactive games as offline platforms during extraction checks."
 msgstr "在提取检查期间，将互动玩法视为离线平台。"
 
@@ -17689,7 +17695,7 @@ msgstr "重试"
 msgid "Try Again"
 msgstr "重试"
 
-#: src/components/player/player-card.tsx:600
+#: src/components/player/player-card.tsx:607
 msgid "Try server proxy"
 msgstr "尝试服务器代理"
 
@@ -18417,7 +18423,7 @@ msgctxt "danmu speed"
 msgid "Very slow"
 msgstr "极慢"
 
-#: src/components/player/player-card.tsx:412
+#: src/components/player/player-card.tsx:419
 msgid "via server proxy"
 msgstr "通过服务器代理"
 
@@ -18490,7 +18496,7 @@ msgstr "仅视频"
 msgid "Video or chat file"
 msgstr "单个视频或弹幕文件"
 
-#: src/components/player/player-card.tsx:370
+#: src/components/player/player-card.tsx:377
 msgid "Video Player"
 msgstr "视频播放器"
 
@@ -18754,6 +18760,10 @@ msgstr "当一项录制在并发队列中等待时间超过该阈值时，rust-s
 #: src/components/config/global/output-retention-fields.tsx:74
 msgid "When outputs expire"
 msgstr "输出过期时"
+
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:219
+msgid "When Preferred CDN is hs or hs-h5, rewrite the stream URL to Douyu's Huoshan FLV proxy and fall back if unavailable."
+msgstr "当首选 CDN 设为 hs 或 hs-h5 时，将流地址改写为斗鱼火山 FLV 代理直链，不可用时自动回退原地址。"
 
 #: src/components/config/shared/pipeline-tabs-section.tsx:197
 #: src/components/config/shared/pipeline-tabs-section.tsx:700

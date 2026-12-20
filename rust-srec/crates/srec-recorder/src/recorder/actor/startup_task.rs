@@ -1109,6 +1109,9 @@ async fn run_startup_task(
     for (key, value) in headers {
         config = config.with_header(key, value);
     }
+    if !best_stream.fallback_urls.is_empty() {
+        config = config.with_fallback_urls(best_stream.fallback_urls.clone());
+    }
 
     if let Some(ref drm_info) = bili_drm_info {
         let drm_cookies = cookies.clone().or_else(|| {

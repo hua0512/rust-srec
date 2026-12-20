@@ -18,9 +18,26 @@ use tracing::{debug, error, info, warn};
 
 use super::progress::ProgressReporter;
 use crate::traits::{
-    DownloadFailureKind, DownloadHandle, EngineStartError, SegmentEvent, SegmentInfo,
+    DownloadConfig, DownloadFailureKind, DownloadHandle, EngineStartError, SegmentEvent,
+    SegmentInfo,
 };
 use crate::utils::{observe_segment_event_send, sanitize_engine_message};
+
+/// Attaches `config.url` (priority 0) and `config.fallback_urls` (priority 1..)
+/// as mesio [`mesio::ContentSource`] candidates when fallback URLs are present.
+pub(super) fn attach_fallback_sources(
+    mut request: mesio::DownloadRequest,
+    config: &DownloadConfig,
+) -> mesio::DownloadRequest {
+    if !config.fallback_urls.is_empty() {
+        request = request.add_source(mesio::ContentSource::new(config.url.clone(), 0));
+        for (idx, fallback) in config.fallback_urls.iter().enumerate() {
+            let priority = u8::try_from(idx + 1).unwrap_or(u8::MAX);
+            request = request.add_source(mesio::ContentSource::new(fallback.clone(), priority));
+        }
+    }
+    request
+}
 
 /// Failure returned by mesio protocol downloaders.
 ///

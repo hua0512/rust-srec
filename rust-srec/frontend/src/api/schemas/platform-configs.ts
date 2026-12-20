@@ -77,6 +77,7 @@ export const DouyuConfigSchema = z
       .nullable()
       .optional(),
     cdn: z.string().nullable().optional(),
+    force_hs: z.boolean().nullable().optional(),
     disable_interactive_game: z.boolean().nullable().optional(),
     only_audio: z.boolean().nullable().optional(),
     rate: z.number().int().nonnegative().nullable().optional(),

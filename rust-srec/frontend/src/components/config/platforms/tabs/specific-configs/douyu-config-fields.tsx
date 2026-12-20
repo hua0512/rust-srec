@@ -210,6 +210,19 @@ export function DouyuConfigFields<TFieldValues extends FieldValues>({
               )}
             />
           </div>
+
+          <FlagFormField
+            fieldName={configPath<TFieldValues>(fieldName, 'force_hs')}
+            inherited={inherited}
+            title={<Trans>Force Huoshan CDN</Trans>}
+            description={
+              <Trans>
+                When Preferred CDN is hs or hs-h5, rewrite the stream URL to
+                Douyu&apos;s Huoshan FLV proxy and fall back if unavailable.
+              </Trans>
+            }
+            checked={(value) => !!value}
+          />
         </div>
       </section>
 

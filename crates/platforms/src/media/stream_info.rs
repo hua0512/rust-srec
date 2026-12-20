@@ -78,6 +78,11 @@ pub struct StreamInfo {
     /// ranking by quality, CDN or priority.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub format_opt_in: bool,
+    /// Ordered backup URLs for the same stream variant to try if `url` fails to
+    /// start (for example, an unmodified CDN URL when `url` carries an
+    /// experimental query override).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fallback_urls: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -94,6 +99,7 @@ pub struct StreamInfoBuilder {
     is_headers_needed: bool,
     is_audio_only: bool,
     format_opt_in: bool,
+    fallback_urls: Vec<String>,
 }
 
 impl StreamInfo {
@@ -263,6 +269,7 @@ impl StreamInfoBuilder {
             is_headers_needed: false,
             is_audio_only: false,
             format_opt_in: false,
+            fallback_urls: Vec::new(),
         }
     }
 
@@ -322,6 +329,18 @@ impl StreamInfoBuilder {
         self
     }
 
+    /// See [`StreamInfo::fallback_urls`].
+    pub fn fallback_urls(mut self, fallback_urls: Vec<String>) -> Self {
+        self.fallback_urls = fallback_urls;
+        self
+    }
+
+    /// Appends a backup URL to [`StreamInfo::fallback_urls`].
+    pub fn add_fallback_url(mut self, url: impl Into<String>) -> Self {
+        self.fallback_urls.push(url.into());
+        self
+    }
+
     pub fn build(self) -> StreamInfo {
         StreamInfo {
             url: self.url,
@@ -336,6 +355,7 @@ impl StreamInfoBuilder {
             is_headers_needed: self.is_headers_needed,
             is_audio_only: self.is_audio_only,
             format_opt_in: self.format_opt_in,
+            fallback_urls: self.fallback_urls,
         }
     }
 }

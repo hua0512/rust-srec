@@ -281,8 +281,10 @@ impl FfmpegEngine {
         handle: Arc<DownloadHandle>,
         chunked: bool,
     ) -> std::result::Result<(), EngineStartError> {
-        let config = handle.config_snapshot();
+        let mut config = handle.config_snapshot();
         require_http_proxy(&config.proxy)?;
+        config.url =
+            super::utils::resolve_single_source_url(&config, &handle.cancellation_token).await?;
         // `DownloadManager::prepare_output_dir` runs before engine startup,
         // enforcing the output-root write gate and classifying directory errors.
         let mut args = self.build_args(&config);

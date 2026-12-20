@@ -1716,7 +1716,7 @@ msgstr "AMF HEVC"
 msgid "An encryption key already exists for this account"
 msgstr "An encryption key already exists for this account"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:303
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:316
 msgid "An explicit Device ID overrides the acf_did cookie and selected source. Server registration requires an additional request and is reused by this extractor."
 msgstr "An explicit Device ID overrides the acf_did cookie and selected source. Server registration requires an additional request and is reused by this extractor."
 
@@ -1736,7 +1736,7 @@ msgstr "An unexpected error occurred"
 msgid "Android App"
 msgstr "Android App"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:238
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:251
 msgid "Android Version"
 msgstr "Android Version"
 
@@ -1804,7 +1804,7 @@ msgstr "API Keys"
 msgid "API protocol to use for live stream extraction. WUP is the standard protocol for the PC app. Note that WUP and MP only work with numeric room IDs."
 msgstr "API protocol to use for live stream extraction. WUP is the standard protocol for the PC app. Note that WUP and MP only work with numeric room IDs."
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:345
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:358
 msgid "API Request Retries"
 msgstr "API Request Retries"
 
@@ -1816,11 +1816,11 @@ msgstr "API Token"
 msgid "App CDN examples: hw, tct, hs, ws. Legacy -h5 suffixes are accepted."
 msgstr "App CDN examples: hw, tct, hs, ws. Legacy -h5 suffixes are accepted."
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:221
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:234
 msgid "App Device"
 msgstr "App Device"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:224
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:237
 msgid "App requests share one device identity across retries. The user agent follows the model and Android version."
 msgstr "App requests share one device identity across retries. The user agent follows the model and Android version."
 
@@ -2150,7 +2150,7 @@ msgstr "Authorize in your browser using the link below, then return here and con
 
 #: src/components/config/engines/forms/mesio-sections.tsx:254
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:70
-#: src/components/player/player-card.tsx:294
+#: src/components/player/player-card.tsx:301
 msgid "Auto"
 msgstr "Auto"
 
@@ -2330,7 +2330,7 @@ msgid "Back to presets"
 msgstr "Back to presets"
 
 #: src/components/sessions/session-header.tsx:44
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:396
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:445
 msgid "Back to Sessions"
 msgstr "Back to Sessions"
 
@@ -2440,7 +2440,7 @@ msgstr "BaiduPCS-Go binary not available at <0>{0}</0>. Install it or set the bi
 msgid "BaiduPCS-Go Executable (Optional)"
 msgstr "BaiduPCS-Go Executable (Optional)"
 
-#: src/components/player/player-card.tsx:336
+#: src/components/player/player-card.tsx:343
 msgid "Balanced"
 msgstr "Balanced"
 
@@ -2767,7 +2767,7 @@ msgstr "Buffered ahead"
 msgid "Buffering"
 msgstr "Buffering"
 
-#: src/components/player/player-card.tsx:322
+#: src/components/player/player-card.tsx:329
 msgid "Buffering presets are unavailable for this playback path."
 msgstr "Buffering presets are unavailable for this playback path."
 
@@ -3015,7 +3015,7 @@ msgstr "Change Password"
 msgid "Change Password Required"
 msgstr "Change Password Required"
 
-#: src/components/player/player-card.tsx:612
+#: src/components/player/player-card.tsx:619
 msgid "Change source"
 msgstr "Change source"
 
@@ -3040,7 +3040,7 @@ msgstr "Changes to accounts are saved right away."
 msgid "Changing Password..."
 msgstr "Changing Password..."
 
-#: src/components/player/player-card.tsx:319
+#: src/components/player/player-card.tsx:326
 msgid "Changing this restarts the player."
 msgstr "Changing this restarts the player."
 
@@ -3458,7 +3458,7 @@ msgstr "Close"
 msgid "Close button hides to tray"
 msgstr "Close button hides to tray"
 
-#: src/components/player/player-card.tsx:548
+#: src/components/player/player-card.tsx:555
 msgid "Close playback details"
 msgstr "Close playback details"
 
@@ -3941,7 +3941,7 @@ msgid "Connecting..."
 msgstr "Connecting..."
 
 #: src/components/notifications/events/payload-preview.tsx:53
-#: src/components/player/player-card.tsx:273
+#: src/components/player/player-card.tsx:280
 msgid "Connection"
 msgstr "Connection"
 
@@ -4279,7 +4279,7 @@ msgstr "Could not load the preset <0>{presetName}</0>. Check that the server is 
 msgid "Could not open in external player"
 msgstr "Could not open in external player"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:335
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:344
 msgid "Could not open the file: {message}"
 msgstr "Could not open the file: {message}"
 
@@ -4295,7 +4295,7 @@ msgstr "Could not request lossless cutting. Refresh the recording status and try
 msgid "Could not show the file in folder"
 msgstr "Could not show the file in folder"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:279
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:288
 msgid "Could not show the file: {message}"
 msgstr "Could not show the file: {message}"
 
@@ -5569,7 +5569,7 @@ msgstr "Determined from the URL. Platform settings apply automatically."
 msgid "Developer Palettes"
 msgstr "Developer Palettes"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:270
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:283
 msgid "Device ID source"
 msgstr "Device ID source"
 
@@ -5592,12 +5592,12 @@ msgstr "Device label must be at most 128 characters with no control characters."
 msgid "Device label updated"
 msgstr "Device label updated"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:233
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:246
 msgid "Device Model"
 msgstr "Device Model"
 
 #: src/components/notifications/events/payload-preview.tsx:58
-#: src/components/player/player-card.tsx:297
+#: src/components/player/player-card.tsx:304
 #: src/components/proxies/proxy-route-label.tsx:33
 msgid "Direct"
 msgstr "Direct"
@@ -5861,7 +5861,7 @@ msgid "Download engines (FFmpeg, Streamlink, Mesio)"
 msgstr "Download engines (FFmpeg, Streamlink, Mesio)"
 
 #. placeholder {0}: error.message
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:324
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:333
 msgid "Download failed: {0}"
 msgstr "Download failed: {0}"
 
@@ -5883,13 +5883,13 @@ msgstr "Download Retry Policy"
 
 #: src/components/downloads/quick-download-bar.tsx:277
 #: src/routes/_authed/_dashboard/player/index.lazy.tsx:336
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:304
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:322
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:313
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:331
 msgid "Download started"
 msgstr "Download started"
 
-#: src/components/player/player-card.tsx:427
-#: src/components/player/player-card.tsx:428
+#: src/components/player/player-card.tsx:434
+#: src/components/player/player-card.tsx:435
 msgid "Download stream"
 msgstr "Download stream"
 
@@ -6585,7 +6585,7 @@ msgstr "Error loading platform"
 msgid "Error loading preset"
 msgstr "Error loading preset"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:393
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:442
 msgid "Error Loading Session"
 msgstr "Error Loading Session"
 
@@ -7222,7 +7222,7 @@ msgid "Failed to open path picker"
 msgstr "Failed to open path picker"
 
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:304
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:296
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:305
 msgid "Failed to open the download link"
 msgstr "Failed to open the download link"
 
@@ -7673,7 +7673,7 @@ msgstr "Filter directive copied"
 msgid "Filter events below this priority"
 msgstr "Filter events below this priority"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:325
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:338
 msgid "Filter Interactive Games"
 msgstr "Filter Interactive Games"
 
@@ -7804,7 +7804,7 @@ msgstr "Fixed Duration (s)"
 msgid "Fixed executable name or path on the server. Placeholders are expanded only in arguments. On Windows servers, use shell command mode for .bat or .cmd files."
 msgstr "Fixed executable name or path on the server. Placeholders are expanded only in arguments. On Windows servers, use shell command mode for .bat or .cmd files."
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:294
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:307
 msgid "Fixed fallback"
 msgstr "Fixed fallback"
 
@@ -7876,6 +7876,10 @@ msgstr "For {list}"
 #: src/components/config/engines/forms/mesio-sections.tsx:530
 msgid "For encrypted streams only."
 msgstr "For encrypted streams only."
+
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:217
+msgid "Force Huoshan CDN"
+msgstr "Force Huoshan CDN"
 
 #: src/components/config/engines/forms/mesio-sections.tsx:516
 msgid "Force IPv4"
@@ -8536,6 +8540,7 @@ msgid "Highest up to a height"
 msgstr "Highest up to a height"
 
 #: src/components/sessions/danmu-stats-panel.tsx:1167
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:646
 msgid "Highlights"
 msgstr "Highlights"
 
@@ -8592,7 +8597,7 @@ msgstr "How chat activity is summarised on the session page."
 msgid "How checks, recordings, danmu and playback here connect. An account with its own proxy setting keeps it."
 msgstr "How checks, recordings, danmu and playback here connect. An account with its own proxy setting keeps it."
 
-#: src/components/player/player-card.tsx:557
+#: src/components/player/player-card.tsx:564
 msgid "How far playback trails the available stream, not the total broadcast delay."
 msgstr "How far playback trails the available stream, not the total broadcast delay."
 
@@ -9012,7 +9017,7 @@ msgid "Invalid"
 msgstr "Invalid"
 
 #: src/routes/_authed/_dashboard/downloads/index.lazy.tsx:297
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:286
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:295
 msgid "Invalid download URL"
 msgstr "Invalid download URL"
 
@@ -9127,7 +9132,7 @@ msgstr "Job Timeouts"
 
 #: src/components/layout/site-header.tsx:77
 #: src/lib/menu-list.ts:98
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:447
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:501
 msgid "Jobs"
 msgstr "Jobs"
 
@@ -9365,7 +9370,7 @@ msgstr "Last: {lastBackupExact}"
 msgid "Last: {refreshedAt}"
 msgstr "Last: {refreshedAt}"
 
-#: src/components/player/player-card.tsx:314
+#: src/components/player/player-card.tsx:321
 #: src/routes/_authed/_dashboard/system/health.lazy.tsx:237
 msgid "Latency"
 msgstr "Latency"
@@ -9595,7 +9600,7 @@ msgstr "live"
 msgid "Live"
 msgstr "Live"
 
-#: src/components/player/player-card.tsx:375
+#: src/components/player/player-card.tsx:382
 #: src/components/sessions/session-card.tsx:176
 #: src/components/sessions/session-header.tsx:15
 msgid "LIVE"
@@ -9750,8 +9755,8 @@ msgstr "Local File Backup"
 msgid "Local Folders"
 msgstr "Local Folders"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:285
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:288
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:298
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:301
 msgid "Local generation"
 msgstr "Local generation"
 
@@ -9892,7 +9897,7 @@ msgctxt "theme-tagline"
 msgid "Lotus & Great Wave"
 msgstr "Lotus & Great Wave"
 
-#: src/components/player/player-card.tsx:335
+#: src/components/player/player-card.tsx:342
 #: src/components/streamers/config/streamer-recording-fields.tsx:113
 #: src/components/streamers/streamer-batch-action-bar.tsx:176
 #: src/routes/_authed/_dashboard/streamers/index.lazy.tsx:492
@@ -10176,7 +10181,7 @@ msgstr "Max Uploads"
 msgid "Maximum attempts (1–10)"
 msgstr "Maximum attempts (1–10)"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:360
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:373
 msgid "Maximum attempts for metadata and App playback requests."
 msgstr "Maximum attempts for metadata and App playback requests."
 
@@ -10225,7 +10230,7 @@ msgstr "Media Outputs"
 msgid "Media outputs will appear here when pipeline jobs complete."
 msgstr "Media outputs will appear here when pipeline jobs complete."
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:522
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:579
 msgid "Media Player"
 msgstr "Media Player"
 
@@ -10715,7 +10720,7 @@ msgstr "Netdisk folder path. Supports placeholders: {PLACEHOLDER_TOKENS} and tim
 msgid "Network"
 msgstr "Network"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:315
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:328
 msgid "Network & Content"
 msgstr "Network & Content"
 
@@ -12130,7 +12135,7 @@ msgstr "Overrides platform and Global; empty stages inherit per streamer's platf
 msgid "Overrides this template on one platform; empty stages fall back to the template."
 msgstr "Overrides this template on one platform; empty stages fall back to the template."
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:416
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:470
 msgid "Overview"
 msgstr "Overview"
 
@@ -12709,10 +12714,11 @@ msgid "Play"
 msgstr "Play"
 
 #: src/components/sessions/danmu-stats-panel.tsx:1326
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:685
 msgid "Play from {timeLabel}"
 msgstr "Play from {timeLabel}"
 
-#: src/components/player/player-card.tsx:494
+#: src/components/player/player-card.tsx:501
 msgid "Playback"
 msgstr "Playback"
 
@@ -12720,9 +12726,9 @@ msgstr "Playback"
 msgid "Playback could not start. Retry, refresh the stream URL, or choose another source."
 msgstr "Playback could not start. Retry, refresh the stream URL, or choose another source."
 
-#: src/components/player/player-card.tsx:457
-#: src/components/player/player-card.tsx:458
-#: src/components/player/player-card.tsx:541
+#: src/components/player/player-card.tsx:464
+#: src/components/player/player-card.tsx:465
+#: src/components/player/player-card.tsx:548
 msgid "Playback details"
 msgstr "Playback details"
 
@@ -12730,7 +12736,7 @@ msgstr "Playback details"
 msgid "Playback error"
 msgstr "Playback error"
 
-#: src/components/player/player-card.tsx:575
+#: src/components/player/player-card.tsx:582
 msgid "Playback Error"
 msgstr "Playback Error"
 
@@ -12743,8 +12749,8 @@ msgstr "Playback stalled while seeking. Retry to reload the video."
 msgid "Player"
 msgstr "Player"
 
-#: src/components/player/player-card.tsx:469
-#: src/components/player/player-card.tsx:470
+#: src/components/player/player-card.tsx:476
+#: src/components/player/player-card.tsx:477
 msgid "Player settings"
 msgstr "Player settings"
 
@@ -12938,7 +12944,7 @@ msgstr "Preferred Video Codec"
 msgid "Premium"
 msgstr "Premium"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:321
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:330
 msgid "Preparing download..."
 msgstr "Preparing download..."
 
@@ -13332,7 +13338,7 @@ msgstr "Quiet"
 msgid "RAM utilization"
 msgstr "RAM utilization"
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:234
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:247
 msgid "Random model"
 msgstr "Random model"
 
@@ -13672,7 +13678,7 @@ msgstr "Recording uses temporary chunks"
 msgid "Recording will start when schedule allows"
 msgstr "Recording will start when schedule allows"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:435
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:489
 msgid "Recordings"
 msgstr "Recordings"
 
@@ -13760,8 +13766,8 @@ msgstr "Refresh Retry Delay (ms)"
 msgid "Refresh status"
 msgstr "Refresh status"
 
-#: src/components/player/player-card.tsx:356
-#: src/components/player/player-card.tsx:591
+#: src/components/player/player-card.tsx:363
+#: src/components/player/player-card.tsx:598
 msgid "Refresh stream URL"
 msgstr "Refresh stream URL"
 
@@ -13794,8 +13800,8 @@ msgstr "Rejected"
 msgid "Rejected during use; a refresh is queued"
 msgstr "Rejected during use; a refresh is queued"
 
-#: src/components/player/player-card.tsx:443
-#: src/components/player/player-card.tsx:444
+#: src/components/player/player-card.tsx:450
+#: src/components/player/player-card.tsx:451
 msgid "Reload Player"
 msgstr "Reload Player"
 
@@ -13886,8 +13892,8 @@ msgstr "Remove login"
 msgid "Remove platform override"
 msgstr "Remove platform override"
 
-#: src/components/player/player-card.tsx:516
-#: src/components/player/player-card.tsx:517
+#: src/components/player/player-card.tsx:523
+#: src/components/player/player-card.tsx:524
 msgid "Remove player"
 msgstr "Remove player"
 
@@ -14328,7 +14334,7 @@ msgstr "Retro · Warm groove"
 #: src/components/downloads/download-card.tsx:537
 #: src/components/downloads/retry-download-dialog.tsx:390
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:88
-#: src/components/player/player-card.tsx:583
+#: src/components/player/player-card.tsx:590
 #: src/components/sessions/danmu-stats-panel.tsx:534
 #: src/components/shared/query-error.tsx:39
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:552
@@ -15289,15 +15295,15 @@ msgstr "Server local uses the backend server's timezone. You can also enter an I
 msgid "Server not configured"
 msgstr "Server not configured"
 
-#: src/components/player/player-card.tsx:303
+#: src/components/player/player-card.tsx:310
 msgid "Server proxy"
 msgstr "Server proxy"
 
-#: src/components/player/player-card.tsx:280
+#: src/components/player/player-card.tsx:287
 msgid "Server proxy relays playback through this app's server with the source's upstream proxy settings."
 msgstr "Server proxy relays playback through this app's server with the source's upstream proxy settings."
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:291
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:304
 msgid "Server registration"
 msgstr "Server registration"
 
@@ -15354,7 +15360,7 @@ msgstr "Session ID"
 msgid "Session ID is required"
 msgstr "Session ID is required"
 
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:395
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:444
 msgid "Session not found"
 msgstr "Session not found"
 
@@ -15764,7 +15770,7 @@ msgstr "Smaller files are deleted unless they end because the resolution or code
 msgid "Smaller H.265"
 msgstr "Smaller H.265"
 
-#: src/components/player/player-card.tsx:337
+#: src/components/player/player-card.tsx:344
 msgid "Smooth"
 msgstr "Smooth"
 
@@ -16028,7 +16034,7 @@ msgstr "Status"
 #: src/components/config/platforms/tabs/specific-configs/bigo-config-fields.tsx:134
 #: src/components/config/platforms/tabs/specific-configs/bilibili-config-fields.tsx:151
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:156
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:373
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:386
 #: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:188
 #: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:22
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:129
@@ -16135,7 +16141,7 @@ msgctxt "theme-tagline"
 msgid "Storm · Neon indigo"
 msgstr "Storm · Neon indigo"
 
-#: src/components/player/player-card.tsx:490
+#: src/components/player/player-card.tsx:497
 msgid "Stream"
 msgstr "Stream"
 
@@ -16200,7 +16206,7 @@ msgstr "Stream Password"
 msgid "Stream Player"
 msgstr "Stream Player"
 
-#: src/components/player/player-card.tsx:262
+#: src/components/player/player-card.tsx:269
 msgid "Stream source"
 msgstr "Stream source"
 
@@ -17168,7 +17174,7 @@ msgstr "This server exposes a built-in MCP endpoint (streamable HTTP). Add it to
 msgid "This source needs custom request headers. Use Auto or Server proxy to keep those headers."
 msgstr "This source needs custom request headers. Use Auto or Server proxy to keep those headers."
 
-#: src/components/player/player-card.tsx:276
+#: src/components/player/player-card.tsx:283
 msgid "This source needs request headers, so Direct is unavailable."
 msgstr "This source needs request headers, so Direct is unavailable."
 
@@ -17302,7 +17308,7 @@ msgstr "time-of-day timetable"
 
 #: src/components/config/shared/pipeline-tabs-section.tsx:488
 #: src/components/sessions/danmu-stats-panel.tsx:858
-#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:422
+#: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:476
 msgid "Timeline"
 msgstr "Timeline"
 
@@ -17576,7 +17582,7 @@ msgstr "Tray, startup & window behavior"
 msgid "Treat interactive game streams (互动玩法) as offline."
 msgstr "Treat interactive game streams (互动玩法) as offline."
 
-#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:327
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:340
 msgid "Treat interactive games as offline platforms during extraction checks."
 msgstr "Treat interactive games as offline platforms during extraction checks."
 
@@ -17689,7 +17695,7 @@ msgstr "Try again"
 msgid "Try Again"
 msgstr "Try Again"
 
-#: src/components/player/player-card.tsx:600
+#: src/components/player/player-card.tsx:607
 msgid "Try server proxy"
 msgstr "Try server proxy"
 
@@ -18417,7 +18423,7 @@ msgctxt "danmu speed"
 msgid "Very slow"
 msgstr "Very slow"
 
-#: src/components/player/player-card.tsx:412
+#: src/components/player/player-card.tsx:419
 msgid "via server proxy"
 msgstr "via server proxy"
 
@@ -18490,7 +18496,7 @@ msgstr "Video only"
 msgid "Video or chat file"
 msgstr "Video or chat file"
 
-#: src/components/player/player-card.tsx:370
+#: src/components/player/player-card.tsx:377
 msgid "Video Player"
 msgstr "Video Player"
 
@@ -18754,6 +18760,10 @@ msgstr "When a recording has been waiting in the concurrency queue longer than t
 #: src/components/config/global/output-retention-fields.tsx:74
 msgid "When outputs expire"
 msgstr "When outputs expire"
+
+#: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:219
+msgid "When Preferred CDN is hs or hs-h5, rewrite the stream URL to Douyu's Huoshan FLV proxy and fall back if unavailable."
+msgstr "When Preferred CDN is hs or hs-h5, rewrite the stream URL to Douyu's Huoshan FLV proxy and fall back if unavailable."
 
 #: src/components/config/shared/pipeline-tabs-section.tsx:197
 #: src/components/config/shared/pipeline-tabs-section.tsx:700
