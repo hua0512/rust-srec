@@ -26,7 +26,7 @@ use crate::downloader::bilibili_drm::BiliDrmKeyProvider;
 use crate::downloader::engine::EngineType;
 use crate::downloader::{
     AcquireRequest, DownloadConfig, DownloadManager, DownloadProtocol, DownloadRejectedKind,
-    PreflightFailure, PreflightRequest, Priority as QueuePriority,
+    DownloadSource, PreflightFailure, PreflightRequest, Priority as QueuePriority,
 };
 use crate::recorder::actor::ActorMessage;
 use crate::recorder::fsm::FsmInput;
@@ -696,6 +696,7 @@ async fn run_startup_task(
 
     // 3. Freshness check. Recovered media skip it only while they are still
     // fresh: a wait for a slot can outlast their lifetime.
+    let mut fresh_alternate_cdn = None;
     let using_recovered_media = recovered_media_extracted_at
         .is_some_and(|extracted_at| extracted_at.elapsed() < RECOVERED_MEDIA_TTL);
     let needs_fresh_probe = !using_recovered_media
@@ -751,6 +752,7 @@ async fn run_startup_task(
                 media_extras = live.media_extras;
                 credential_binding = live.credential_binding;
                 credential_snapshot = live.credential_snapshot;
+                fresh_alternate_cdn = Some(live.alternate_cdn);
             }
             Ok((Ok(_), _)) => {
                 debug!(%streamer_id, "Streamer no longer live after queue wait");
@@ -1109,8 +1111,31 @@ async fn run_startup_task(
     for (key, value) in headers {
         config = config.with_header(key, value);
     }
-    if !best_stream.fallback_urls.is_empty() {
-        config = config.with_fallback_urls(best_stream.fallback_urls.clone());
+    let primary_cdn_key = crate::downloader::canonical_cdn_key(best_stream);
+    let mut fallback_sources = Vec::new();
+    let mut seen_urls = std::collections::HashSet::new();
+    seen_urls.insert(best_stream.url.clone());
+    for (source_stream, url) in best_stream
+        .fallback_urls
+        .iter()
+        .map(|url| (best_stream, url))
+        .chain(streams.iter().skip(1).flat_map(|sibling| {
+            std::iter::once((sibling, &sibling.url))
+                .chain(sibling.fallback_urls.iter().map(move |url| (sibling, url)))
+        }))
+    {
+        if !url.is_empty() && seen_urls.insert(url.clone()) {
+            fallback_sources.push(DownloadSource {
+                url: url.clone(),
+                cdn_key: fallback_cdn_key(source_stream, url),
+            });
+        }
+    }
+    if !fallback_sources.is_empty() {
+        config = config.with_fallback_sources(fallback_sources);
+    }
+    if let Some(ref cdn_key) = primary_cdn_key {
+        config = config.with_cdn_key(cdn_key.clone());
     }
 
     if let Some(ref drm_info) = bili_drm_info {
@@ -1160,6 +1185,15 @@ async fn run_startup_task(
         initial_segment_index,
         "Starting download with extracted media"
     );
+
+    if fresh_alternate_cdn.is_some() {
+        let _ = actor_tx.send(ActorMessage::Input(FsmInput::AttemptSourceObserved {
+            attempt_id,
+            session_id: session_id.clone(),
+            cdn_key: primary_cdn_key.clone(),
+            alternate_cdn: fresh_alternate_cdn,
+        }));
+    }
 
     let danmu_statistics = merged_config.danmu_statistics.clone();
     let leases_for_cb = deps.leases.clone();
@@ -1326,5 +1360,29 @@ async fn run_startup_task(
                 }));
             }
         }
+    }
+}
+
+fn normalized_hostname(url: &str) -> Option<String> {
+    url::Url::parse(url)
+        .ok()
+        .and_then(|parsed| parsed.host_str().map(str::to_ascii_lowercase))
+        .filter(|host| !host.is_empty())
+}
+
+/// Derive the canonical CDN key for a fallback URL belonging to `stream`.
+///
+/// Primary sibling URLs and same-host rewrites (such as an alternate query
+/// form on the same edge host) keep `stream`'s canonical CDN name; mirrors on
+/// distinct hosts use their own host identifier.
+fn fallback_cdn_key(stream: &platforms_parser::media::StreamInfo, url: &str) -> Option<String> {
+    if url == stream.url
+        || normalized_hostname(&stream.url)
+            .zip(normalized_hostname(url))
+            .is_some_and(|(a, b)| a == b)
+    {
+        crate::downloader::canonical_cdn_key(stream)
+    } else {
+        crate::downloader::canonical_cdn_key_from_url(url)
     }
 }

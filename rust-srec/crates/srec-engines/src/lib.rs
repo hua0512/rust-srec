@@ -32,7 +32,7 @@ pub use mesio::{MesioEngine, NativeFlvOpener, NativeFlvStream, NativeStreamError
 pub use streamlink::StreamlinkEngine;
 pub use traits::{
     DownloadConfig, DownloadEngine, DownloadFailureKind, DownloadHandle, DownloadInfo,
-    DownloadProgress, DownloadProtocol, DownloadStatus, DrmKeyError, DrmKeyProvider, DrmKeyRequest,
-    DrmManifestKey, EngineEndSignal, EngineStartError, EngineType, IoErrorKindSer, SegmentEvent,
-    SegmentInfo,
+    DownloadProgress, DownloadProtocol, DownloadSource, DownloadStatus, DrmKeyError,
+    DrmKeyProvider, DrmKeyRequest, DrmManifestKey, EngineEndSignal, EngineStartError, EngineType,
+    IoErrorKindSer, SegmentEvent, SegmentInfo,
 };

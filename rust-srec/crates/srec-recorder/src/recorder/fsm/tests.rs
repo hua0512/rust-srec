@@ -136,6 +136,7 @@ fn live_payload(title: &str) -> Box<LiveProbePayload> {
         credential_binding: None,
         credential_snapshot: None,
         next_check_hint: None,
+        alternate_cdn: Default::default(),
     })
 }
 
@@ -172,6 +173,8 @@ fn failed_event(
         kind,
         error: error.into(),
         recoverable: true,
+        failed_cdn: None,
+        delivered_media: false,
     }
 }
 

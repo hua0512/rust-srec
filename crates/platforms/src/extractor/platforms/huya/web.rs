@@ -97,6 +97,7 @@ impl Huya {
             bitrate_info_list,
             default_bitrate,
             presenter_uid,
+            true,
         )?;
 
         let mut extras = FxHashMap::default();
@@ -185,7 +186,17 @@ mod tests {
                     "bitRate": 4000,
                     "introduction": introduction,
                 },
-                "gameStreamInfoList": [],
+                "gameStreamInfoList": [{
+                    "sCdnType": "AL",
+                    "iWebPriorityRate": 100,
+                    "sStreamName": "stream1",
+                    "sFlvUrl": "https://al.flv.huya.com/src",
+                    "sFlvUrlSuffix": "flv",
+                    "sFlvAntiCode": "wsSecret=a&wsTime=1",
+                    "sHlsUrl": "https://al.hls.huya.com/src",
+                    "sHlsUrlSuffix": "m3u8",
+                    "sHlsAntiCode": "wsSecret=a&wsTime=1"
+                }],
             }],
             "vMultiStreamInfo": [],
         });
@@ -208,6 +219,14 @@ mod tests {
             let html = web_page(uid, state, intro);
             let info = extractor.parse_web_media_info(&html).await.unwrap();
             assert_eq!(info.is_live, expected_live, "{case}");
+            if expected_live {
+                assert!(
+                    info.streams
+                        .iter()
+                        .all(|s| s.needs_resolution && !s.is_ready()),
+                    "Web streams must require get_url re-signing"
+                );
+            }
             let meta = info.platform_metadata.as_ref().expect("platform_metadata");
             assert_eq!(metadata_presenter_uid(url, meta), Some(uid), "{case}");
         }

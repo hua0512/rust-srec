@@ -12,7 +12,10 @@ use serde::{Deserialize, Serialize};
 use tracing::{debug, trace, warn};
 
 use crate::Result;
-use crate::downloader::{StreamSelectionConfig, StreamSelector};
+use crate::downloader::{
+    AlternateCdnAvailability, CdnPenalties, StreamSelectionConfig, StreamSelector,
+    canonical_cdn_key, classify_alternate_cdns,
+};
 use crate::proxies::ProxyTarget;
 use crate::streamer::StreamerMetadata;
 use srec_core::domain::filter::{Filter, FilterType};
@@ -28,6 +31,10 @@ pub struct DetectionResult {
     pub status: LiveStatus,
     pub platform_metadata: Option<platforms_parser::media::PlatformMetadata>,
     pub unrecordable: Option<UnrecordableInfo>,
+    /// Canonical CDN keys whose `get_url()` resolution failed before a later
+    /// candidate succeeded on this check. Recorded into per-streamer CDN health
+    /// so subsequent probes avoid broken resolution endpoints during cooldown.
+    pub failed_resolution_cdns: Vec<String>,
 }
 
 impl DetectionResult {
@@ -43,6 +50,7 @@ impl From<LiveStatus> for DetectionResult {
             status,
             platform_metadata: None,
             unrecordable: None,
+            failed_resolution_cdns: Vec::new(),
         }
     }
 }
@@ -104,7 +112,8 @@ pub enum LiveStatus {
 
         /// Total number of stream candidates the platform extractor returned
         /// for this poll, before selection narrowed the list to one. The
-        /// `streams` field above carries only the chosen stream; this
+        /// `streams` field above carries the resolved primary stream followed
+        /// by any compatible, already-ready backup sibling streams; this
         /// carries every candidate descriptor the extractor returned, used
         /// by the check-history strip's tooltip to show all available
         /// qualities/formats with the selected one marked.
@@ -115,6 +124,11 @@ pub enum LiveStatus {
         /// strips the URL before persistence — operator-facing diagnostic
         /// surfaces never see signed query params or CDN tokens.
         candidates: Vec<StreamInfo>,
+
+        /// Whether admissible candidates contain alternate same-quality CDNs
+        /// beyond the primary stream (and whether any remain outside the
+        /// bundled multi-source pool).
+        alternate_cdn: AlternateCdnAvailability,
     },
     /// Streamer is offline.
     Offline,
@@ -260,6 +274,8 @@ pub struct CheckContext<'a> {
     pub proxy: &'a ProxyTarget,
     /// Which extractor resolves the stream URL.
     pub extractor: ExtractorSelection,
+    /// Ephemeral per-streamer CDN cooldown penalties.
+    pub penalized_cdns: Option<&'a CdnPenalties>,
 }
 
 /// Stands in for extraction in tests; receives the cookies and the proxy the
@@ -340,6 +356,7 @@ impl StreamDetector {
     fn merge_selection_config_into_extras(
         platform_extras: Option<serde_json::Value>,
         selection_config: Option<&StreamSelectionConfig>,
+        penalized_cdns: Option<&CdnPenalties>,
     ) -> Option<serde_json::Value> {
         let Some(config) = selection_config else {
             return platform_extras;
@@ -352,14 +369,24 @@ impl StreamDetector {
             None => serde_json::Map::new(),
         };
 
-        // Inject preferred CDN if configured and not already set
-        // This is used by platforms like Douyu that need CDN during extraction
+        // Inject the first non-penalized preferred CDN if configured and not
+        // already set (falling back to the first entry if all are cooling down).
+        // Platforms like Douyu use this hint during extraction.
         if !config.preferred_cdns.is_empty() && !extras.contains_key("cdn") {
+            let chosen_cdn = penalized_cdns
+                .filter(|penalties| !penalties.is_empty())
+                .and_then(|penalties| {
+                    config
+                        .preferred_cdns
+                        .iter()
+                        .find(|cdn| !penalties.matches_preference(cdn))
+                })
+                .unwrap_or(&config.preferred_cdns[0]);
             extras.insert(
                 "cdn".to_string(),
-                serde_json::Value::String(config.preferred_cdns[0].clone()),
+                serde_json::Value::String(chosen_cdn.clone()),
             );
-            trace!(cdn = %config.preferred_cdns[0], "injecting cdn into platform extras");
+            trace!(cdn = %chosen_cdn, "injecting cdn into platform extras");
         }
 
         // Inject preferred quality if configured and not already set
@@ -400,6 +427,7 @@ impl StreamDetector {
             platform_metadata,
             proxy,
             extractor: selection,
+            penalized_cdns,
         } = context;
 
         trace!(
@@ -411,8 +439,11 @@ impl StreamDetector {
 
         // Merge CDN preference from selection_config into platform_extras
         // This allows platforms like Douyu to use the preferred CDN during extraction
-        let merged_extras =
-            Self::merge_selection_config_into_extras(platform_extras, selection_config);
+        let merged_extras = Self::merge_selection_config_into_extras(
+            platform_extras,
+            selection_config,
+            penalized_cdns,
+        );
 
         let mut extractor_factory = ExtractorFactory::new(self.client_for_proxy(proxy)?)
             .with_proxy(proxy.clone())
@@ -446,14 +477,20 @@ impl StreamDetector {
             }
         };
 
-        self.check_status_with_extractor(streamer, selection_config, extractor.as_ref())
-            .await
+        self.check_status_with_extractor(
+            streamer,
+            selection_config,
+            penalized_cdns,
+            extractor.as_ref(),
+        )
+        .await
     }
 
     async fn check_status_with_extractor(
         &self,
         streamer: &StreamerMetadata,
         selection_config: Option<&StreamSelectionConfig>,
+        penalized_cdns: Option<&CdnPenalties>,
         extractor: &dyn PlatformExtractor,
     ) -> Result<DetectionResult> {
         // Extract media information
@@ -498,10 +535,11 @@ impl StreamDetector {
 
         let platform_metadata = media_info.platform_metadata.take();
         let unrecordable = media_info.unrecordable.take().map(convert_unrecordable);
-        let status = self
+        let (status, failed_resolution_cdns) = self
             .status_from_media(
                 streamer,
                 selection_config,
+                penalized_cdns,
                 extractor,
                 media_info,
                 unrecordable.as_ref(),
@@ -514,6 +552,7 @@ impl StreamDetector {
             status,
             platform_metadata,
             unrecordable,
+            failed_resolution_cdns,
         })
     }
 
@@ -521,10 +560,11 @@ impl StreamDetector {
         &self,
         streamer: &StreamerMetadata,
         selection_config: Option<&StreamSelectionConfig>,
+        penalized_cdns: Option<&CdnPenalties>,
         extractor: &dyn PlatformExtractor,
         mut media_info: platforms_parser::media::MediaInfo,
         unrecordable: Option<&UnrecordableInfo>,
-    ) -> Result<LiveStatus> {
+    ) -> Result<(LiveStatus, Vec<String>)> {
         trace!(
             streamer_name = %streamer.name,
             streamer_url = %streamer.url,
@@ -601,7 +641,11 @@ impl StreamDetector {
 
             // The selector drops only hard exclusions, so an empty list means no
             // stream may be recorded; other preferences fall back inside it.
-            let candidates = selector.sort_candidates(&media_info.streams);
+            let empty_penalties = CdnPenalties::default();
+            let candidates = selector.sort_candidates_with_penalties(
+                &media_info.streams,
+                penalized_cdns.unwrap_or(&empty_penalties),
+            );
             if let Some(stream) = candidates.first() {
                 debug!(quality = %stream.quality, "selected stream candidate");
             } else if media_info.streams.iter().any(|s| selector.admits(s)) {
@@ -610,7 +654,7 @@ impl StreamDetector {
                     streams = media_info.streams.len(),
                     "Streamer is live but every stream is on a blacklisted CDN. Treating as OFFLINE."
                 );
-                return Ok(LiveStatus::Offline);
+                return Ok((LiveStatus::Offline, Vec::new()));
             } else if !media_info.streams.is_empty() {
                 let mut formats: Vec<&str> = media_info
                     .streams
@@ -624,7 +668,7 @@ impl StreamDetector {
                     formats = %formats.join(", "),
                     "Streamer is live but only offers formats that are never selected automatically; put the format first in Preferred Formats (e.g. `dash` first) to record it. Treating as OFFLINE."
                 );
-                return Ok(LiveStatus::Offline);
+                return Ok((LiveStatus::Offline, Vec::new()));
             } else if let Some(info) = unrecordable {
                 debug!(
                     streamer = %streamer.name,
@@ -632,25 +676,31 @@ impl StreamDetector {
                     until = ?info.until,
                     "Streamer is live but currently unrecordable. Treating as OFFLINE."
                 );
-                return Ok(LiveStatus::Offline);
+                return Ok((LiveStatus::Offline, Vec::new()));
             } else {
                 // No streams available at all - treat as offline
                 warn!(
                     "Streamer {} is reported as live but has no streams available. Treating as OFFLINE.",
                     streamer.name
                 );
-                return Ok(LiveStatus::Offline);
+                return Ok((LiveStatus::Offline, Vec::new()));
             }
 
-            // Resolve final URL for the selected stream
-            // Some platforms (Huya, Douyu, Bilibili) require get_url() to get the real stream URL
-            // We iterate through candidates until we successfully resolve one
-            let selected_stream = match resolve_candidates(extractor, &candidates).await {
-                Ok(stream) => stream,
-                Err(error) => return terminal_status(&error).map_or_else(|| Err(error.into()), Ok),
+            // Resolve final URL for the selected stream.
+            // Some platforms (Huya, Douyu, Bilibili) require get_url() to get the real stream URL.
+            // We iterate through candidates until we successfully resolve one, then attach any
+            // compatible, already-ready sibling streams for single-attempt multi-source failover.
+            let resolved = match resolve_candidates(extractor, &candidates).await {
+                Ok(resolved) => resolved,
+                Err(error) => {
+                    return terminal_status(&error)
+                        .map_or_else(|| Err(error.into()), |status| Ok((status, Vec::new())));
+                }
             };
 
-            let streams = vec![selected_stream];
+            let streams = selector
+                .assemble_attempt_streams(resolved.stream, &candidates[resolved.winner_idx + 1..]);
+            let alternate_cdn = classify_alternate_cdns(&streams, &candidates);
 
             // Take ownership of the full candidate list before `media_info`
             // is consumed by the constructor below. The check-history strip
@@ -667,33 +717,38 @@ impl StreamDetector {
                 viewers = ?viewer_count,
                 streams = streams.len(),
                 candidates = candidates.len(),
+                alternate_cdn = ?alternate_cdn,
                 media_headers = media_headers.as_ref().map(|h| h.len()).unwrap_or(0),
                 extras = media_extras.as_ref().map(|e| e.len()).unwrap_or(0),
                 "status=LIVE"
             );
 
-            Ok(LiveStatus::Live {
-                credential_binding: None,
-                credential_snapshot: None,
-                title: media_info.title,
-                category,
-                avatar: media_info.artist_url.clone(),
-                cover_url: media_info.cover_url.clone(),
-                started_at: None, // TODO: platforms crate doesn't provide start time
-                viewer_count,
-                streams,
-                media_headers: media_headers.map(Box::new),
-                media_extras: media_extras.map(Box::new),
-                next_check_hint: None,
-                candidates,
-            })
+            Ok((
+                LiveStatus::Live {
+                    credential_binding: None,
+                    credential_snapshot: None,
+                    title: media_info.title,
+                    category,
+                    avatar: media_info.artist_url.clone(),
+                    cover_url: media_info.cover_url.clone(),
+                    started_at: None, // TODO: platforms crate doesn't provide start time
+                    viewer_count,
+                    streams,
+                    media_headers: media_headers.map(Box::new),
+                    media_extras: media_extras.map(Box::new),
+                    next_check_hint: None,
+                    candidates,
+                    alternate_cdn,
+                },
+                resolved.failed_cdns,
+            ))
         } else {
             trace!(
                 streamer_name = %streamer.name,
                 streamer_url = %streamer.url,
                 "status=OFFLINE"
             );
-            Ok(LiveStatus::Offline)
+            Ok((LiveStatus::Offline, Vec::new()))
         }
     }
 
@@ -776,6 +831,7 @@ impl StreamDetector {
                 media_headers,
                 media_extras,
                 candidates,
+                alternate_cdn,
                 ..
             } = status
             {
@@ -793,6 +849,7 @@ impl StreamDetector {
                     media_extras,
                     next_check_hint,
                     candidates,
+                    alternate_cdn,
                 });
             }
         }
@@ -820,15 +877,32 @@ fn terminal_status(error: &ExtractorError) -> Option<LiveStatus> {
     }
 }
 
+#[derive(Debug)]
+struct ResolvedCandidate {
+    winner_idx: usize,
+    stream: StreamInfo,
+    failed_cdns: Vec<String>,
+}
+
 async fn resolve_candidates(
     extractor: &dyn PlatformExtractor,
     candidates: &[&StreamInfo],
-) -> std::result::Result<StreamInfo, ExtractorError> {
+) -> std::result::Result<ResolvedCandidate, ExtractorError> {
     let mut last_error = None;
-    for candidate in candidates {
+    let mut failed_cdns = Vec::new();
+    for (idx, candidate) in candidates.iter().enumerate() {
         let mut stream = (*candidate).clone();
         match extractor.get_url(&mut stream).await {
-            Ok(()) => return Ok(stream),
+            Ok(()) => {
+                if let Some(winner_cdn) = canonical_cdn_key(&stream) {
+                    failed_cdns.retain(|cdn| cdn != &winner_cdn);
+                }
+                return Ok(ResolvedCandidate {
+                    winner_idx: idx,
+                    stream,
+                    failed_cdns,
+                });
+            }
             Err(error) => {
                 // Authentication and shared throttling must reach the operation
                 // owner before another candidate can hide the provider evidence.
@@ -838,6 +912,11 @@ async fn resolve_candidates(
                 ) || terminal_status(&error).is_some()
                 {
                     return Err(error);
+                }
+                if let Some(cdn) = canonical_cdn_key(candidate)
+                    && !failed_cdns.contains(&cdn)
+                {
+                    failed_cdns.push(cdn);
                 }
                 debug!(
                     quality = %candidate.quality,
@@ -930,7 +1009,7 @@ mod tests {
                 FakeExtractor::new(Err(authentication), vec![])
             };
             let error = detector
-                .check_status_with_extractor(&streamer, None, &extractor)
+                .check_status_with_extractor(&streamer, None, None, &extractor)
                 .await
                 .unwrap_err();
             assert!(
@@ -949,7 +1028,7 @@ mod tests {
             vec![Err(ExtractorError::Other("signed-url-secret".into()))],
         );
         let error = detector
-            .check_status_with_extractor(&streamer, None, &extractor)
+            .check_status_with_extractor(&streamer, None, None, &extractor)
             .await
             .unwrap_err();
         assert!(matches!(error, crate::Error::Extractor(_)));
@@ -1046,7 +1125,7 @@ mod tests {
             vec![Ok(())],
         );
         let status = StreamDetector::new()
-            .check_status_with_extractor(&streamer, None, &extractor)
+            .check_status_with_extractor(&streamer, None, None, &extractor)
             .await
             .unwrap();
         assert!(matches!(status.status, LiveStatus::Offline), "{status:?}");
@@ -1086,7 +1165,7 @@ mod tests {
                 vec![Ok(())],
             );
             let result = StreamDetector::new()
-                .check_status_with_extractor(&streamer, None, &extractor)
+                .check_status_with_extractor(&streamer, None, None, &extractor)
                 .await
                 .unwrap()
                 .filtered(&filters)
@@ -1098,6 +1177,129 @@ mod tests {
                 assert!(matches!(result.status, LiveStatus::Offline));
             }
         }
+    }
+
+    #[tokio::test]
+    async fn detector_aggregates_ready_siblings_and_honors_cdn_penalties() {
+        let streamer = StreamerMetadata::from_db_model(&srec_sqlite::models::StreamerDbModel::new(
+            "fixture",
+            "https://example.com/channel",
+            "fixture-platform",
+        ));
+        let make = |url: &str, cdn: &str, priority: u32, needs_res: bool| {
+            StreamInfo::builder(url, StreamFormat::Flv, MediaFormat::Flv)
+                .quality("原画")
+                .bitrate(8_000_000)
+                .priority(priority)
+                .codec("avc")
+                .needs_resolution(needs_res)
+                .extras(serde_json::json!({ "cdn": cdn }))
+                .build()
+        };
+        let raw_streams = vec![
+            make("https://c1.cdn/live.flv", "c1", 0, false),
+            make("https://c2.cdn/live.flv", "c2", 1, false),
+            make("https://c3.cdn/live.flv", "c3", 2, true),
+        ];
+        let extractor = FakeExtractor::new(
+            Ok(
+                platforms_parser::media::MediaInfo::builder(&streamer.url, "fixture", "fixture")
+                    .is_live(true)
+                    .streams(raw_streams)
+                    .build(),
+            ),
+            vec![Ok(())],
+        );
+        let penalties = CdnPenalties::from_iter([("c1", 1)]);
+        let result = StreamDetector::new()
+            .check_status_with_extractor(&streamer, None, Some(&penalties), &extractor)
+            .await
+            .unwrap();
+        let LiveStatus::Live {
+            streams,
+            candidates,
+            alternate_cdn,
+            ..
+        } = result.status
+        else {
+            panic!("expected Live status");
+        };
+        // c2 jumps ahead of penalized c1; ready c1 is kept as bundled fallback;
+        // c3 (needs_resolution) is excluded from the pool and marks UntriedAvailable.
+        assert_eq!(candidates.len(), 3);
+        assert_eq!(streams.len(), 2);
+        assert_eq!(streams[0].url, "https://c2.cdn/live.flv");
+        assert_eq!(streams[1].url, "https://c1.cdn/live.flv");
+        assert_eq!(alternate_cdn, AlternateCdnAvailability::UntriedAvailable);
+        assert!(result.failed_resolution_cdns.is_empty());
+
+        // When candidate 0's get_url() fails on a Huya-shaped room with no prior
+        // penalties, resolution falls back to the same-quality alternate CDN
+        // (TX 原画) rather than downgrading (AL 蓝光4M) and records "al".
+        let huya_streams = vec![
+            StreamInfo::builder(
+                "https://al.cdn/orig.flv",
+                StreamFormat::Flv,
+                MediaFormat::Flv,
+            )
+            .quality("原画")
+            .bitrate(10_000)
+            .priority(0)
+            .extras(serde_json::json!({ "cdn": "AL" }))
+            .build(),
+            StreamInfo::builder("https://al.cdn/hd.flv", StreamFormat::Flv, MediaFormat::Flv)
+                .quality("蓝光4M")
+                .bitrate(4_000)
+                .priority(0)
+                .extras(serde_json::json!({ "cdn": "AL" }))
+                .build(),
+            StreamInfo::builder(
+                "https://tx.cdn/orig.flv",
+                StreamFormat::Flv,
+                MediaFormat::Flv,
+            )
+            .quality("原画")
+            .bitrate(10_000)
+            .priority(20)
+            .extras(serde_json::json!({ "cdn": "TX" }))
+            .build(),
+        ];
+        let huya_extractor = FakeExtractor::new(
+            Ok(
+                platforms_parser::media::MediaInfo::builder(&streamer.url, "fixture", "fixture")
+                    .is_live(true)
+                    .streams(huya_streams)
+                    .build(),
+            ),
+            vec![
+                Err(ExtractorError::ValidationError("AL token failed".into())),
+                Ok(()),
+            ],
+        );
+        let huya_result = StreamDetector::new()
+            .check_status_with_extractor(&streamer, None, None, &huya_extractor)
+            .await
+            .unwrap();
+        let LiveStatus::Live { streams, .. } = huya_result.status else {
+            panic!("expected Live status");
+        };
+        assert_eq!(streams[0].quality, "原画");
+        assert_eq!(streams[0].url, "https://tx.cdn/orig.flv");
+        assert_eq!(huya_result.failed_resolution_cdns, vec!["al"]);
+
+        // Preferred CDN hint injection skips a penalized prefix match ("ws" -> "ws-h5").
+        let sel_cfg = StreamSelectionConfig {
+            preferred_cdns: vec!["ws".into(), "hw".into()],
+            ..Default::default()
+        };
+        let ws_penalized = CdnPenalties::from_iter([("ws-h5", 1)]);
+        let merged = StreamDetector::merge_selection_config_into_extras(
+            None,
+            Some(&sel_cfg),
+            Some(&ws_penalized),
+        )
+        .unwrap();
+        assert_eq!(merged["cdn"], "hw");
     }
 
     fn create_test_stream() -> StreamInfo {
@@ -1115,6 +1317,7 @@ mod tests {
             is_audio_only: false,
             format_opt_in: false,
             fallback_urls: Vec::new(),
+            needs_resolution: false,
         }
     }
 }

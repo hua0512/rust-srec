@@ -128,6 +128,21 @@ pub(super) fn dispatch_effects(
             FsmEffect::PublishRuntimeView(view) => {
                 publish_runtime_view(&deps.runtime_views, view);
             }
+            FsmEffect::RecordCdnFailure {
+                streamer_id,
+                cdn_key,
+            } => {
+                deps.prober
+                    .cdn_health()
+                    .record_failure(&streamer_id, &cdn_key);
+            }
+            FsmEffect::ClearCdnHealth {
+                streamer_id,
+                cdn_key,
+            } => match cdn_key {
+                Some(key) => deps.prober.cdn_health().clear_cdn(&streamer_id, &key),
+                None => deps.prober.cdn_health().clear_streamer(&streamer_id),
+            },
             FsmEffect::ActorStopped { reason } => {
                 signals.stopped = Some(reason);
             }

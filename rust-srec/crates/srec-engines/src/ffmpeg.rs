@@ -13,7 +13,7 @@ use tracing::{debug, error, info, warn};
 
 use super::traits::{
     DownloadConfig, DownloadEngine, DownloadFailureKind, DownloadHandle, EngineStartError,
-    EngineType,
+    EngineType, SegmentEvent,
 };
 use super::utils::{
     EngineVersion, FfmpegEvents, FfmpegSource, PROCESS_CLEANUP_TIMEOUT, RecordingExit,
@@ -283,8 +283,20 @@ impl FfmpegEngine {
     ) -> std::result::Result<(), EngineStartError> {
         let mut config = handle.config_snapshot();
         require_http_proxy(&config.proxy)?;
-        config.url =
+        let resolved =
             super::utils::resolve_single_source_url(&config, &handle.cancellation_token).await?;
+        if resolved.url != config.url
+            && let Some(cdn_key) = resolved.cdn_key
+        {
+            super::utils::observe_segment_event_send(
+                handle
+                    .event_tx
+                    .send(SegmentEvent::SourceSelected { cdn_key })
+                    .await,
+                &config.streamer_id,
+            );
+        }
+        config.url = resolved.url;
         // `DownloadManager::prepare_output_dir` runs before engine startup,
         // enforcing the output-root write gate and classifying directory errors.
         let mut args = self.build_args(&config);

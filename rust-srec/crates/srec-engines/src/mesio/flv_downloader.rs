@@ -91,13 +91,31 @@ impl FlvDownloader {
             .with_cancel(token.clone());
         let request = super::helpers::attach_fallback_sources(request, &config);
 
-        let session = downloader.start_flv(request).await.map_err(|e| {
+        let mut session = downloader.start_flv(request).await.map_err(|e| {
             let kind = super::classify_download_error(&e);
             MesioFailure::pre_start(EngineStartError::new(
                 kind,
                 format!("Failed to start FLV download: {}", e),
             ))
         })?;
+        // When multi-source startup failover switched to a backup source,
+        // `wrap_flv_source_session` synchronously queued `SourceSelected` as
+        // the first item on `session.events`; surface its CDN key before
+        // dropping the segmented-only event stream.
+        use futures::{FutureExt, StreamExt};
+        if let Some(Some(mesio::DownloadEvent::SourceSelected { url, attempt, .. })) =
+            session.events.next().now_or_never()
+            && (attempt > 1 || url.as_ref() != config.url)
+            && let Some(cdn_key) = config.cdn_key_for_url(&url)
+        {
+            crate::utils::observe_segment_event_send(
+                self.handle
+                    .event_tx
+                    .send(crate::traits::SegmentEvent::SourceSelected { cdn_key })
+                    .await,
+                &config.streamer_id,
+            );
+        }
         // ProgressTracker tracks segmented resources only; FlvWriter already
         // reports continuous byte and duration progress.
         drop(session.events);
@@ -160,11 +178,7 @@ impl FlvDownloader {
         let reporter = ProgressReporter::start(
             self.handle.event_tx.clone(),
             None,
-            ProgressReporterConfig {
-                protocol: "FLV",
-                streamer_id: streamer_id.clone(),
-                managed_credentials: config.managed_credentials,
-            },
+            ProgressReporterConfig::from_download_config("FLV", &config),
         );
 
         helpers::wire_writer_callbacks(
@@ -363,6 +377,7 @@ mod tests {
                     SegmentEvent::SegmentStarted { .. } => "SegmentStarted",
                     SegmentEvent::SegmentCompleted(_) => "SegmentCompleted",
                     SegmentEvent::Progress(_) => "Progress",
+                    SegmentEvent::SourceSelected { .. } => "SourceSelected",
                     SegmentEvent::DownloadCompleted { .. } => "DownloadCompleted",
                     SegmentEvent::DownloadFailed { .. } => "DownloadFailed",
                     SegmentEvent::OutputIoError { .. } => "OutputIoError",
@@ -423,11 +438,15 @@ mod tests {
             "streamer",
             "session",
         )
-        .with_fallback_urls(vec![original])
+        .with_cdn_key("ws-override")
+        .with_fallback_sources(vec![crate::traits::DownloadSource::new(
+            original,
+            Some("ws-fallback".to_owned()),
+        )])
         .with_filename_template("fallback-test")
         .with_processing_enabled(false);
 
-        let (event_tx, _event_rx) = tokio::sync::mpsc::channel::<SegmentEvent>(32);
+        let (event_tx, mut event_rx) = tokio::sync::mpsc::channel::<SegmentEvent>(32);
         let handle = DownloadHandle::new("download", EngineType::Mesio, config, event_tx);
         let downloader = FlvDownloader::new(Arc::new(handle), MesioEngineConfig::default());
 
@@ -438,6 +457,14 @@ mod tests {
             result.is_ok(),
             "expected 403 fallback to succeed: {result:?}"
         );
+
+        let mut observed_cdn = None;
+        while let Ok(ev) = event_rx.try_recv() {
+            if let SegmentEvent::SourceSelected { cdn_key } = ev {
+                observed_cdn = Some(cdn_key);
+            }
+        }
+        assert_eq!(observed_cdn.as_deref(), Some("ws-fallback"));
 
         let paths = server.await.expect("server join");
         assert_eq!(

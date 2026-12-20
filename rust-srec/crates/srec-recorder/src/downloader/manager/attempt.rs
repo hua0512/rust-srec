@@ -328,6 +328,7 @@ struct AttemptIdentity {
     session_id: String,
     engine_type: EngineType,
     protocol: DownloadProtocol,
+    initial_cdn_key: Option<String>,
 }
 
 impl AttemptIdentity {
@@ -336,6 +337,8 @@ impl AttemptIdentity {
         kind: DownloadFailureKind,
         error: String,
         recoverable: bool,
+        failed_cdn: Option<String>,
+        delivered_media: bool,
     ) -> DownloadTerminalEvent {
         DownloadTerminalEvent::Failed {
             download_id: self.download_id.clone(),
@@ -347,6 +350,8 @@ impl AttemptIdentity {
             kind,
             error,
             recoverable,
+            failed_cdn,
+            delivered_media,
         }
     }
 
@@ -463,6 +468,11 @@ struct SegmentTranslator {
     engine_to_session: HashMap<u32, u32>,
     engine_segment_paths: HashMap<u32, String>,
     output_failure_recorded: bool,
+    delivered_media: bool,
+    /// Canonical lowercase CDN key of the source currently serving this attempt.
+    /// Seeded from the primary URL and updated synchronously whenever the engine
+    /// emits [`SegmentEvent::SourceSelected`].
+    active_cdn: Option<String>,
 }
 
 impl SegmentTranslator {
@@ -500,6 +510,8 @@ impl SegmentTranslator {
                     DownloadFailureKind::Other,
                     "download engine event channel closed without a terminal event".to_string(),
                     true,
+                    self.active_cdn.clone(),
+                    self.delivered_media,
                 );
             };
 
@@ -510,6 +522,10 @@ impl SegmentTranslator {
                 }
                 SegmentEvent::Progress(progress) => {
                     self.on_progress(progress);
+                    None
+                }
+                SegmentEvent::SourceSelected { cdn_key } => {
+                    self.on_source_selected(cdn_key);
                     None
                 }
                 SegmentEvent::DownloadCompleted {
@@ -645,6 +661,9 @@ impl SegmentTranslator {
             completed_at,
             ..
         } = info;
+        if size_bytes > 0 {
+            self.delivered_media = true;
+        }
         let segment_path = self
             .engine_segment_paths
             .remove(&index)
@@ -726,6 +745,9 @@ impl SegmentTranslator {
     }
 
     fn on_progress(&mut self, progress: DownloadProgress) {
+        if progress.bytes_downloaded > 0 || progress.segments_completed > 0 {
+            self.delivered_media = true;
+        }
         if let Some(mut download) = self.active_downloads.get_mut(&self.id.download_id) {
             download.progress = progress.clone();
             if !self.phase.lock().is_stop_requested() {
@@ -781,6 +803,23 @@ impl SegmentTranslator {
         }
     }
 
+    fn on_source_selected(&mut self, cdn_key: String) {
+        let normalized = cdn_key.trim().to_ascii_lowercase();
+        if normalized.is_empty() || self.active_cdn.as_deref() == Some(normalized.as_str()) {
+            return;
+        }
+        self.active_cdn = Some(normalized.clone());
+        self.events.publish(DownloadManagerEvent::Progress(
+            DownloadProgressEvent::SourceSelected {
+                download_id: self.id.download_id.clone(),
+                streamer_id: self.id.streamer_id.clone(),
+                streamer_name: self.id.streamer_name.clone(),
+                session_id: self.id.session_id.clone(),
+                cdn_key: normalized,
+            },
+        ));
+    }
+
     fn on_download_failed(
         &mut self,
         kind: DownloadFailureKind,
@@ -799,7 +838,13 @@ impl SegmentTranslator {
         self.publish_last_progress();
 
         let recoverable = kind.is_recoverable();
-        self.id.failed(kind, message, recoverable)
+        self.id.failed(
+            kind,
+            message,
+            recoverable,
+            self.active_cdn.clone(),
+            self.delivered_media,
+        )
     }
 
     async fn on_segment_started(
@@ -840,6 +885,8 @@ impl SegmentTranslator {
                 DownloadFailureKind::Other,
                 format!("required segment start could not be applied: {delivery_error}"),
                 true,
+                self.active_cdn.clone(),
+                self.delivered_media,
             ));
         }
 
@@ -961,7 +1008,13 @@ impl AttemptTask {
                 lifecycle_errors.push(message.clone());
                 choose_attempt_terminal(
                     &phase,
-                    id.failed(DownloadFailureKind::Other, message, true),
+                    id.failed(
+                        DownloadFailureKind::Other,
+                        message,
+                        true,
+                        id.initial_cdn_key.clone(),
+                        false,
+                    ),
                     &id,
                 )
             }
@@ -1045,6 +1098,8 @@ impl DownloadManager {
             slot: Some(active_slot),
         };
 
+        let cdn_host = srec_core::utils::url::extract_host(&config.url).unwrap_or_default();
+        let initial_cdn_key = config.cdn_key_for_url(&config.url);
         let id = Arc::new(AttemptIdentity {
             download_id: download_id.clone(),
             streamer_id: config.streamer_id.clone(),
@@ -1052,8 +1107,8 @@ impl DownloadManager {
             session_id: config.session_id.clone(),
             engine_type,
             protocol: config.protocol,
+            initial_cdn_key: initial_cdn_key.clone(),
         });
-        let cdn_host = srec_core::utils::url::extract_host(&config.url).unwrap_or_default();
         let managed_credentials = config.managed_credentials;
         let lifecycle_errors = Arc::new(Mutex::new(FailureSamples::default()));
 
@@ -1079,6 +1134,8 @@ impl DownloadManager {
             engine_to_session: HashMap::new(),
             engine_segment_paths: HashMap::new(),
             output_failure_recorded: false,
+            delivered_media: false,
+            active_cdn: initial_cdn_key,
         };
         let translator_future = translator.run(segment_rx, handle.manual_split.updates());
 

@@ -259,6 +259,7 @@ pub struct RecorderProber {
     execution_service: Arc<CredentialExecutionService>,
     credential_blocks: Arc<CredentialBlocks>,
     unrecordable_rooms: Arc<UnrecordableRooms>,
+    cdn_health: Arc<crate::downloader::CdnHealthRegistry>,
     batch_precheck: BatchPrecheck,
     bigo_notifications: Arc<BigoNotifications>,
     check_history_writer: Option<CheckHistoryWriter>,
@@ -279,6 +280,7 @@ impl RecorderProber {
             execution_service: deps.execution_service,
             credential_blocks: Arc::new(CredentialBlocks::new()),
             unrecordable_rooms: Arc::new(UnrecordableRooms::new()),
+            cdn_health: Arc::new(crate::downloader::CdnHealthRegistry::new()),
             batch_precheck: BatchPrecheck::default(),
             bigo_notifications: deps.bigo_notifications,
             check_history_writer: deps.check_history_writer,
@@ -297,11 +299,17 @@ impl RecorderProber {
         &self.unrecordable_rooms
     }
 
-    /// Clear runtime per-streamer diagnostics (`credential_blocks` and
-    /// `unrecordable_rooms`) when a streamer stops being monitored.
+    /// Access the shared per-streamer [`crate::downloader::CdnHealthRegistry`].
+    pub fn cdn_health(&self) -> &Arc<crate::downloader::CdnHealthRegistry> {
+        &self.cdn_health
+    }
+
+    /// Clear runtime per-streamer diagnostics (`credential_blocks`,
+    /// `unrecordable_rooms`, and `cdn_health`) when a streamer stops being monitored.
     pub fn clear_streamer_diagnostics(&self, streamer_id: &str) {
         self.credential_blocks.clear(streamer_id);
         self.unrecordable_rooms.clear(streamer_id);
+        self.cdn_health.clear_streamer(streamer_id);
     }
 
     /// Access the underlying stateless [`PlatformExtractorRunner`].
@@ -531,6 +539,9 @@ impl RecorderProber {
                         }
                         None => self.check_anonymous(check).await?,
                     };
+                    for cdn_key in &observation.failed_resolution_cdns {
+                        self.cdn_health.record_failure(&streamer.id, cdn_key);
+                    }
                     self.bigo_notifications.checked(
                         &streamer.id,
                         started,
@@ -734,6 +745,7 @@ impl RecorderProber {
         } = check;
         let runner = &self.extractor_runner;
         let platform_metadata = self.fresh_platform_metadata(streamer);
+        let penalized_cdns = self.cdn_health.active_penalties(&streamer.id);
         let result = self
             .execution_service
             .execute(
@@ -750,6 +762,7 @@ impl RecorderProber {
                     );
                     let platform_metadata = platform_metadata.clone();
                     let proxy = snapshot.route.target.clone();
+                    let penalized_cdns = &penalized_cdns;
                     async move {
                         let status = runner
                             .detect_with_filters(
@@ -762,6 +775,8 @@ impl RecorderProber {
                                     platform_metadata: platform_metadata.as_ref(),
                                     proxy: &proxy,
                                     extractor: config.extractor,
+                                    penalized_cdns: (!penalized_cdns.is_empty())
+                                        .then_some(penalized_cdns),
                                 },
                             )
                             .await?;
@@ -846,6 +861,7 @@ impl RecorderProber {
             .await
             .map_err(|error| Error::Monitor(error.to_string()))?;
         let platform_metadata = self.fresh_platform_metadata(streamer);
+        let penalized_cdns = self.cdn_health.active_penalties(&streamer.id);
         let mut status = self
             .extractor_runner
             .detect_with_filters(
@@ -858,6 +874,7 @@ impl RecorderProber {
                     platform_metadata: platform_metadata.as_ref(),
                     proxy: &config.proxy_route.target,
                     extractor: config.extractor,
+                    penalized_cdns: (!penalized_cdns.is_empty()).then_some(&penalized_cdns),
                 },
             )
             .await
@@ -899,6 +916,7 @@ fn live_status_to_probe_status(status: LiveStatus, batch_live_hint_armed: bool) 
             media_headers,
             media_extras,
             next_check_hint,
+            alternate_cdn,
             ..
         } => ProbeStatus::Live(Box::new(LiveProbePayload {
             title,
@@ -911,6 +929,7 @@ fn live_status_to_probe_status(status: LiveStatus, batch_live_hint_armed: bool) 
             credential_binding: credential_binding.map(|binding| *binding),
             credential_snapshot,
             next_check_hint,
+            alternate_cdn,
         })),
         LiveStatus::Offline => ProbeStatus::Offline {
             batch_live_hint_armed,

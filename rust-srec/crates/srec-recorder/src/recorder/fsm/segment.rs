@@ -335,6 +335,15 @@ impl StreamerFsm {
 
         if is_current {
             self.network_failures.note_successful_segment();
+            if let SessionSlot::Open(open) = &mut self.session
+                && open.session_id == input.session_id
+                && let Some(cdn_key) = open.cdn_failover.on_media_delivered()
+            {
+                effects.push(FsmEffect::ClearCdnHealth {
+                    streamer_id: self.streamer_id.clone(),
+                    cdn_key: Some(cdn_key),
+                });
+            }
         }
 
         let held_danmu = self
@@ -415,14 +424,24 @@ impl StreamerFsm {
         {
             *last_activity_at = ctx.now;
         }
-        if progress.is_some_and(should_record_recovery_from_progress)
-            && self.errors.has_transient_error_state()
-            && !matches!(
-                self.monitor,
-                MonitorPhase::Stopping(_) | MonitorPhase::Terminated
-            )
-        {
-            self.schedule_clear_errors_live(ctx, effects);
+        if progress.is_some_and(should_record_recovery_from_progress) {
+            if let SessionSlot::Open(open) = &mut self.session
+                && open.session_id == session_id
+                && let Some(cdn_key) = open.cdn_failover.on_media_delivered()
+            {
+                effects.push(FsmEffect::ClearCdnHealth {
+                    streamer_id: self.streamer_id.clone(),
+                    cdn_key: Some(cdn_key),
+                });
+            }
+            if self.errors.has_transient_error_state()
+                && !matches!(
+                    self.monitor,
+                    MonitorPhase::Stopping(_) | MonitorPhase::Terminated
+                )
+            {
+                self.schedule_clear_errors_live(ctx, effects);
+            }
         }
     }
 

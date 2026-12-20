@@ -137,6 +137,16 @@ pub enum DownloadProgressEvent {
         cdn_host: String,
         download_url: String,
     },
+    /// Active CDN source switched within an ongoing download attempt (e.g.
+    /// startup failover to a bundled backup or mid-stream HLS/DASH mirror
+    /// switch).
+    SourceSelected {
+        download_id: String,
+        streamer_id: String,
+        streamer_name: String,
+        session_id: String,
+        cdn_key: String,
+    },
     /// Progress update for a download.
     Progress {
         download_id: String,
@@ -229,6 +239,12 @@ pub enum DownloadTerminalEvent {
         kind: DownloadFailureKind,
         error: String,
         recoverable: bool,
+        /// Canonical lowercase CDN key (`extras["cdn"]` or URL host) of the
+        /// failed attempt, if known. Never contains paths or query tokens.
+        failed_cdn: Option<String>,
+        /// Whether the attempt delivered any media bytes or completed a
+        /// non-empty segment before failing.
+        delivered_media: bool,
     },
     /// Download cancelled after the engine flushed its in-flight segment and
     /// all preceding segment events were translated. Cancellation preserves
@@ -303,6 +319,7 @@ impl DownloadProgressEvent {
             | Self::DownloadQueued { streamer_id, .. }
             | Self::DownloadDequeued { streamer_id, .. }
             | Self::DownloadStarted { streamer_id, .. }
+            | Self::SourceSelected { streamer_id, .. }
             | Self::Progress { streamer_id, .. }
             | Self::SegmentStarted { streamer_id, .. }
             | Self::SegmentCompleted { streamer_id, .. } => streamer_id,
@@ -315,6 +332,7 @@ impl DownloadProgressEvent {
             | Self::DownloadQueued { streamer_name, .. }
             | Self::DownloadDequeued { streamer_name, .. }
             | Self::DownloadStarted { streamer_name, .. }
+            | Self::SourceSelected { streamer_name, .. }
             | Self::Progress { streamer_name, .. }
             | Self::SegmentStarted { streamer_name, .. }
             | Self::SegmentCompleted { streamer_name, .. } => streamer_name,
@@ -327,6 +345,7 @@ impl DownloadProgressEvent {
             | Self::DownloadQueued { session_id, .. }
             | Self::DownloadDequeued { session_id, .. }
             | Self::DownloadStarted { session_id, .. }
+            | Self::SourceSelected { session_id, .. }
             | Self::Progress { session_id, .. }
             | Self::SegmentStarted { session_id, .. }
             | Self::SegmentCompleted { session_id, .. } => session_id,

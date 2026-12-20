@@ -339,6 +339,7 @@ impl Huya {
                     default_bitrate_u64,
                     priority,
                     false,
+                    true,
                     &extras,
                 ));
             } else {
@@ -358,6 +359,7 @@ impl Huya {
                         },
                         priority,
                         add_ratio,
+                        true,
                         &extras,
                     ));
                 }
@@ -443,6 +445,12 @@ mod tests {
             Some("1239521807500")
         );
         assert!(!info.streams.is_empty());
+        assert!(
+            info.streams
+                .iter()
+                .all(|s| s.needs_resolution && !s.is_ready()),
+            "WUP streams must require get_url re-signing"
+        );
         assert_eq!(
             info.streams[0]
                 .extras

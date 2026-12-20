@@ -1812,6 +1812,25 @@ impl ActorRegistry {
                                 });
                             }
                         }
+                        Ok(DownloadManagerEvent::Progress(DownloadProgressEvent::SourceSelected {
+                            download_id,
+                            streamer_id,
+                            session_id,
+                            cdn_key,
+                            ..
+                        })) => {
+                            if let Some(attempt_id) =
+                                self.deps.leases.attempt_for_download(&download_id)
+                                && let Some(entry) = self.actors.get(&streamer_id)
+                            {
+                                let _ = entry.handle.send_input(FsmInput::AttemptSourceObserved {
+                                    attempt_id,
+                                    session_id,
+                                    cdn_key: Some(cdn_key),
+                                    alternate_cdn: None,
+                                });
+                            }
+                        }
                         Ok(DownloadManagerEvent::Progress(DownloadProgressEvent::Progress {
                             download_id,
                             streamer_id,

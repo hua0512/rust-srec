@@ -83,6 +83,15 @@ pub struct StreamInfo {
     /// experimental query override).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fallback_urls: Vec<String>,
+    /// Whether `PlatformExtractor::get_url` must resolve or re-sign this stream
+    /// before download engines may use [`Self::url`].
+    ///
+    /// Some platforms emit a non-empty placeholder or un-signed URL during
+    /// `extract()` (for example, Huya WUP/Web before `getCdnTokenInfo`).
+    /// Multi-source consumers must check [`Self::is_ready`] rather than
+    /// `!url.is_empty()` before treating a candidate as directly downloadable.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub needs_resolution: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -100,6 +109,7 @@ pub struct StreamInfoBuilder {
     is_audio_only: bool,
     format_opt_in: bool,
     fallback_urls: Vec<String>,
+    needs_resolution: bool,
 }
 
 impl StreamInfo {
@@ -109,6 +119,13 @@ impl StreamInfo {
         media_format: MediaFormat,
     ) -> StreamInfoBuilder {
         StreamInfoBuilder::new(url, stream_format, media_format)
+    }
+
+    /// Returns `true` when [`Self::url`] is non-empty and ready for download
+    /// engines without an additional `PlatformExtractor::get_url` call.
+    #[must_use]
+    pub fn is_ready(&self) -> bool {
+        !self.url.is_empty() && !self.needs_resolution
     }
 
     /// Serialize the StreamInfo to a JSON string
@@ -270,6 +287,7 @@ impl StreamInfoBuilder {
             is_audio_only: false,
             format_opt_in: false,
             fallback_urls: Vec::new(),
+            needs_resolution: false,
         }
     }
 
@@ -341,6 +359,12 @@ impl StreamInfoBuilder {
         self
     }
 
+    /// See [`StreamInfo::needs_resolution`].
+    pub fn needs_resolution(mut self, needs_resolution: bool) -> Self {
+        self.needs_resolution = needs_resolution;
+        self
+    }
+
     pub fn build(self) -> StreamInfo {
         StreamInfo {
             url: self.url,
@@ -356,6 +380,7 @@ impl StreamInfoBuilder {
             is_audio_only: self.is_audio_only,
             format_opt_in: self.format_opt_in,
             fallback_urls: self.fallback_urls,
+            needs_resolution: self.needs_resolution,
         }
     }
 }

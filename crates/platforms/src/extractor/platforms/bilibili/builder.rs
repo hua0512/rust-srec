@@ -944,33 +944,38 @@ impl PlatformExtractor for Bilibili {
             None
         };
 
-        let resolved_url = if let Some(cdn) = cdn.as_deref() {
-            let url_info = codec
-                .url_info
-                .iter()
-                .find(|&u| Self::extract_cdn_from_host(&u.host) == cdn)
-                .ok_or_else(|| {
-                    ExtractorError::ValidationError(format!("Requested CDN '{cdn}' not found."))
-                })?;
+        let mut valid_mirrors: Vec<(&str, String)> = Vec::with_capacity(codec.url_info.len());
+        for url_info in &codec.url_info {
             let url = Self::concat_url(&url_info.host, &codec.base_url, &url_info.extra);
             if reqwest::Url::parse(&url).is_ok() {
-                url
-            } else {
-                return Err(ExtractorError::ValidationError(format!(
-                    "Requested CDN '{cdn}' not found."
-                )));
+                valid_mirrors.push((Self::extract_cdn_from_host(&url_info.host), url));
             }
-        } else {
-            // If no CDN is specified, just pick the first valid URL.
-            codec
-                .url_info
+        }
+
+        let resolved_url = if let Some(cdn) = cdn.as_deref() {
+            valid_mirrors
                 .iter()
-                .map(|u| Self::concat_url(&u.host, &codec.base_url, &u.extra))
-                .find(|url| reqwest::Url::parse(url).is_ok())
+                .find(|(mirror_cdn, _)| *mirror_cdn == cdn)
+                .map(|(_, url)| url.clone())
+                .ok_or_else(|| {
+                    ExtractorError::ValidationError(format!("Requested CDN '{cdn}' not found."))
+                })?
+        } else {
+            // If no CDN is specified, pick the first valid URL.
+            valid_mirrors
+                .first()
+                .map(|(_, url)| url.clone())
                 .ok_or_else(|| {
                     ExtractorError::ValidationError("No valid stream URL found".to_string())
                 })?
         };
+
+        let mut fallback_urls = Vec::new();
+        for (_, mirror_url) in valid_mirrors {
+            if mirror_url != resolved_url && !fallback_urls.contains(&mirror_url) {
+                fallback_urls.push(mirror_url);
+            }
+        }
 
         if let Some(drm_val) = refreshed_drm
             && let Some(extras) = stream_info.extras.as_mut()
@@ -978,6 +983,8 @@ impl PlatformExtractor for Bilibili {
             extras[BILI_DRM_EXTRAS_KEY] = drm_val;
         }
         stream_info.url = resolved_url;
+        stream_info.fallback_urls = fallback_urls;
+        stream_info.needs_resolution = false;
         Ok(())
     }
 }
@@ -1555,6 +1562,16 @@ mod tests {
                                     "drm_uri": "bili://00112233445566778899aabbccddeeff"
                                 }])
                             };
+                            let url_info = if is_qn_400 {
+                                serde_json::json!([
+                                    {"host": "https://cdn-drm.example.com", "extra": "", "stream_ttl": 300},
+                                    {"host": "https://cdn-drm-bak.example.com", "extra": "?mirror=2", "stream_ttl": 300}
+                                ])
+                            } else {
+                                serde_json::json!([
+                                    {"host": "https://cdn-drm.example.com", "extra": "", "stream_ttl": 300}
+                                ])
+                            };
                             streams.push(serde_json::json!({
                                 "protocol_name": "http_hls",
                                 "format": [{
@@ -1564,7 +1581,7 @@ mod tests {
                                         "current_qn": qn,
                                         "accept_qn": [10000, 400],
                                         "base_url": base_url,
-                                        "url_info": [{"host": "https://cdn-drm.example.com", "extra": "", "stream_ttl": 300}],
+                                        "url_info": url_info,
                                         "dolby_type": 0,
                                         "attr_name": "",
                                         "hdr_type": 0,
@@ -1655,6 +1672,11 @@ mod tests {
             .expect("unresolved 400 DRM variant");
         authed.get_url(&mut qn400).await.unwrap();
         assert_eq!(qn400.url, "https://cdn-drm.example.com/drm-400.m3u8");
+        assert_eq!(
+            qn400.fallback_urls,
+            vec!["https://cdn-drm-bak.example.com/drm-400.m3u8?mirror=2"]
+        );
+        assert!(qn400.is_ready());
         assert_eq!(
             BiliDrmStreamInfo::from_stream_extras(qn400.extras.as_ref())
                 .unwrap()

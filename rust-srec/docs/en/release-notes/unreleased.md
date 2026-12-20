@@ -10,6 +10,7 @@
 
 - **Danmu highlights, catchphrases and click-to-seek playback:** Session **Danmu Statistics** replaces word frequency with **Top Catchphrases** and automatically detected **Highlights** marked on the activity timeline (including gift surges). Clicking any highlight, timeline marker or chapter chip inside the video player jumps straight to that moment in the recording with a short lead-in. Configure limits with **Highlights to keep** and **Catchphrases to keep** under **Danmu Statistics**. See [Danmu Statistics](https://docs.srec.rs/en/reference/settings#danmu-statistics).
 - **Douyu mixed streams and longer Wangsu sessions:** Douyu recordings now prefer the mixed PK stream during joint broadcasts and automatically keep Wangsu connections open past the 5-minute guest timeout, falling back to the original stream URL if the CDN refuses the override. See [Douyu](https://docs.srec.rs/en/platforms/douyu).
+- **Automatic multi-CDN failover without quality downgrade:** Recordings on multi-CDN platforms (such as Bilibili, Douyin, Huya, Douyu and Redbook) now fail over automatically across backup CDNs at the same quality when a source fails to start or disconnects. Degraded CDNs enter a temporary per-streamer cooldown so retries switch straight to healthy mirrors without lowering stream quality or affecting other streamers.
 
 ## Recording and recovery
 

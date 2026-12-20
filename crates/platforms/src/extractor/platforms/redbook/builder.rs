@@ -202,11 +202,9 @@ impl RedBook {
             DEFAULT_CODEC_H266 => Some("H266"),
             _ => None,
         };
-        let display_quality = match (codec_tag, is_bak) {
-            (Some(tag), true) => format!("{} ({tag}) (backup)", desc.quality),
-            (Some(tag), false) => format!("{} ({tag})", desc.quality),
-            (None, true) => format!("{} (backup)", desc.quality),
-            (None, false) => desc.quality.to_owned(),
+        let display_quality = match codec_tag {
+            Some(tag) => format!("{} ({tag})", desc.quality),
+            None => desc.quality.to_owned(),
         };
 
         let tier = match (desc.codec == DEFAULT_CODEC_H266, is_bak) {
@@ -220,6 +218,7 @@ impl RedBook {
             "quality_type": desc.quality_type,
             "width": desc.width,
             "height": desc.height,
+            "line": if is_bak { "backup" } else { "main" },
         });
 
         let mut builder = StreamInfo::builder(url.to_owned(), format, media_format)
@@ -1135,6 +1134,27 @@ mod tests {
             );
             assert_eq!(media.streams[0].codec, "hevc");
             assert_eq!(media.streams[0].bitrate, 6_000_000);
+            assert_eq!(media.streams[0].quality, "1080P 高帧率 (H265)");
+            assert_eq!(
+                media.streams[0].quality, media.streams[2].quality,
+                "main and backup streams must share the same quality label"
+            );
+            assert_eq!(
+                media.streams[0]
+                    .extras
+                    .as_ref()
+                    .and_then(|e| e.get("line"))
+                    .and_then(|v| v.as_str()),
+                Some("main")
+            );
+            assert_eq!(
+                media.streams[2]
+                    .extras
+                    .as_ref()
+                    .and_then(|e| e.get("line"))
+                    .and_then(|v| v.as_str()),
+                Some("backup")
+            );
             assert_eq!(media.streams[1].codec, "avc");
             assert_eq!(media.streams[3].codec, "vvc");
             assert_eq!(media.streams[0].priority, 0);

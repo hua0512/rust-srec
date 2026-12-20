@@ -19,7 +19,7 @@ use tokio::sync::{Notify, mpsc};
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, warn};
 
-use crate::traits::{DownloadProgress, SegmentEvent};
+use crate::traits::{DownloadConfig, DownloadProgress, SegmentEvent};
 use crate::utils::sanitize_engine_message;
 
 /// Default sliding-window duration for byte speed and playback ratio.
@@ -572,11 +572,50 @@ impl ProgressTracker<ResourceId> {
 }
 
 /// Diagnostic context for logging mesio session events (such as DASH track
-/// stalls/drops) alongside progress collection.
+/// stalls/drops) and forwarding active-source failovers alongside progress collection.
 pub(super) struct ProgressReporterConfig {
     pub protocol: &'static str,
     pub streamer_id: String,
     pub managed_credentials: bool,
+    pub initial_cdn_key: Option<String>,
+    pub source_cdn_keys: HashMap<String, String>,
+}
+
+impl ProgressReporterConfig {
+    pub(super) fn from_download_config(protocol: &'static str, config: &DownloadConfig) -> Self {
+        let initial_cdn_key = config.cdn_key_for_url(&config.url);
+        let mut source_cdn_keys = HashMap::new();
+        if !config.fallback_sources.is_empty() {
+            if let Some(ref key) = initial_cdn_key {
+                source_cdn_keys.insert(config.url.clone(), key.clone());
+            }
+            for source in &config.fallback_sources {
+                if let Some(key) = source
+                    .cdn_key
+                    .clone()
+                    .or_else(|| config.cdn_key_for_url(&source.url))
+                {
+                    source_cdn_keys.insert(source.url.clone(), key);
+                }
+            }
+        }
+        Self {
+            protocol,
+            streamer_id: config.streamer_id.clone(),
+            managed_credentials: config.managed_credentials,
+            initial_cdn_key,
+            source_cdn_keys,
+        }
+    }
+
+    fn cdn_key_for_url(&self, url: &str) -> Option<String> {
+        if let Some(key) = self.source_cdn_keys.get(url) {
+            return Some(key.clone());
+        }
+        srec_core::utils::url::extract_host(url)
+            .map(|h| h.trim().to_ascii_lowercase())
+            .filter(|h| !h.is_empty())
+    }
 }
 
 /// Async coordinator that drains optional `mesio::DownloadEventStream`, receives
@@ -688,6 +727,7 @@ async fn run_reporter(
     let mut last_emit = Instant::now()
         .checked_sub(PROGRESS_TICK_INTERVAL)
         .unwrap_or_else(Instant::now);
+    let mut active_cdn_key = config.initial_cdn_key.clone();
 
     loop {
         if stop.is_cancelled() {
@@ -699,6 +739,13 @@ async fn run_reporter(
                 match event {
                     Some(event) => {
                         log_session_event(&event, &config);
+                        if let DownloadEvent::SourceSelected { ref url, .. } = event
+                            && let Some(cdn_key) = config.cdn_key_for_url(url)
+                            && active_cdn_key.as_deref() != Some(cdn_key.as_str())
+                        {
+                            active_cdn_key = Some(cdn_key.clone());
+                            let _ = event_tx.send(SegmentEvent::SourceSelected { cdn_key }).await;
+                        }
                         tracker.lock().record_download_event(&event, Instant::now());
                     }
                     None => {

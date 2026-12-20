@@ -238,7 +238,6 @@ impl SegmentedRecorder {
     ) -> std::result::Result<DownloadStats, MesioFailure> {
         let label = protocol.label();
         let config = self.handle.config_snapshot();
-        let streamer_id = config.streamer_id;
 
         // Drain session events from the start so the bounded mesio channel
         // never drops early telemetry or DASH track warnings while peeking the
@@ -246,12 +245,9 @@ impl SegmentedRecorder {
         let reporter = ProgressReporter::start(
             self.handle.event_tx.clone(),
             session_events,
-            ProgressReporterConfig {
-                protocol: label,
-                streamer_id: streamer_id.clone(),
-                managed_credentials: config.managed_credentials,
-            },
+            ProgressReporterConfig::from_download_config(label, &config),
         );
+        let streamer_id = config.streamer_id;
 
         let settle_budget = || self.handle.graceful_stop_budget(TASK_SETTLEMENT_TIMEOUT);
 
@@ -604,6 +600,7 @@ async fn settle_session(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
     use std::sync::atomic::{AtomicBool, Ordering};
 
     use bytes::Bytes;
@@ -679,6 +676,8 @@ mod tests {
                 protocol: SegmentedProtocol::Hls.label(),
                 streamer_id: "streamer".into(),
                 managed_credentials: false,
+                initial_cdn_key: None,
+                source_cdn_keys: HashMap::new(),
             },
         );
         let result = recorder
@@ -714,6 +713,7 @@ mod tests {
                     SegmentEvent::SegmentStarted { .. } => "SegmentStarted",
                     SegmentEvent::SegmentCompleted(_) => "SegmentCompleted",
                     SegmentEvent::Progress(_) => "Progress",
+                    SegmentEvent::SourceSelected { .. } => "SourceSelected",
                     SegmentEvent::DownloadCompleted { .. } => "DownloadCompleted",
                     SegmentEvent::DownloadFailed { .. } => "DownloadFailed",
                     SegmentEvent::OutputIoError { .. } => "OutputIoError",
@@ -781,6 +781,8 @@ mod tests {
                 protocol: protocol.label(),
                 streamer_id: "streamer".into(),
                 managed_credentials: false,
+                initial_cdn_key: None,
+                source_cdn_keys: HashMap::new(),
             },
         );
         let result = timeout(

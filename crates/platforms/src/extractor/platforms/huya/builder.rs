@@ -103,6 +103,7 @@ impl Huya {
     }
 
     /// Helper method to create stream info for both FLV and HLS formats
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn create_stream_info(
         flv_url: &str,
         hls_url: &str,
@@ -110,6 +111,7 @@ impl Huya {
         bitrate: u64,
         priority: u32,
         add_ratio: bool,
+        needs_resolution: bool,
         extras: &serde_json::Value,
     ) -> Vec<StreamInfo> {
         vec![
@@ -128,6 +130,7 @@ impl Huya {
             .priority(priority)
             .codec("avc")
             .is_headers_needed(true)
+            .needs_resolution(needs_resolution)
             .extras(extras.clone())
             .build(),
             // HLS stream
@@ -145,6 +148,7 @@ impl Huya {
             .priority(priority)
             .codec("avc")
             .is_headers_needed(true)
+            .needs_resolution(needs_resolution)
             .extras(extras.clone())
             .build(),
         ]
@@ -249,18 +253,24 @@ impl PlatformExtractor for Huya {
     }
 
     async fn get_url(&self, stream_info: &mut StreamInfo) -> Result<(), ExtractorError> {
-        // MP api-mode URLs are CDN-usable as parsed. Every other path — WUP, Web,
-        // and MP with force_origin_quality — must re-sign through
-        // `get_anticode_url`/getCdnTokenInfo (the `flv_url`/`ua` extras it reads
-        // are empty outside WUP mode, which the token call accepts): the web
-        // page's anti-code is rejected by Huya's CDN as-is.
-        if self.api_mode == HuyaApiMode::Mp && !self.force_origin_quality {
+        // MP api-mode URLs are CDN-usable as parsed unless a web-page fallback
+        // or `force_origin_quality` marked the stream for re-signing. Every
+        // other path — WUP, Web, and MP with force_origin_quality — must
+        // re-sign through `get_anticode_url`/getCdnTokenInfo (the
+        // `flv_url`/`ua` extras it reads are empty outside WUP mode, which the
+        // token call accepts): the web page's anti-code is rejected by Huya's
+        // CDN as-is.
+        if self.api_mode == HuyaApiMode::Mp
+            && !self.force_origin_quality
+            && !stream_info.needs_resolution
+        {
             return Ok(());
         }
 
         // Without extras there is nothing to feed getCdnTokenInfo; keep the
         // parsed URL instead of failing the candidate.
         let Some(extras) = stream_info.extras.as_ref() else {
+            stream_info.needs_resolution = false;
             return Ok(());
         };
 
@@ -276,6 +286,7 @@ impl PlatformExtractor for Huya {
             .to_owned();
         self.get_anticode_url(stream_info, presenter_uid, &stream_name, &flv_url, &ua)
             .await?;
+        stream_info.needs_resolution = false;
 
         Ok(())
     }
@@ -299,11 +310,14 @@ mod tests {
         let signed_url = "https://al.flv.huya.com/src/stream.flv?wsSecret=abc&wsTime=123";
         let mut stream_info =
             StreamInfo::builder(signed_url.to_string(), StreamFormat::Flv, MediaFormat::Flv)
+                .needs_resolution(true)
                 .build();
 
+        assert!(!stream_info.is_ready());
         extractor.get_url(&mut stream_info).await.unwrap();
 
         assert_eq!(stream_info.url, signed_url);
+        assert!(stream_info.is_ready());
     }
 
     #[tokio::test]

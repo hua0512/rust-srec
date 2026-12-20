@@ -674,6 +674,7 @@ impl MesioDownloader {
                 Err(err) => {
                     warn!(
                         url = %crate::redact::redact_url_for_log(&selected.original_url),
+                        label = selected.label.as_deref().unwrap_or(""),
                         priority = selected.priority,
                         attempt,
                         error = %err,
@@ -747,6 +748,7 @@ struct SelectedSource {
     url: Url,
     original_url: String,
     priority: u8,
+    label: Option<String>,
 }
 
 /// How one attempt against a source ended.
@@ -1135,6 +1137,7 @@ fn select_source_attempt(
         url,
         original_url: source.url,
         priority: source.priority,
+        label: source.label,
     }))
 }
 
@@ -1315,6 +1318,7 @@ mod tests {
             url: Url::parse("https://e.com/stream.flv").unwrap(),
             original_url: "https://e.com/stream.flv".to_string(),
             priority: 0,
+            label: None,
         };
 
         let wrapped = wrap_flv_source_session(inner, source, 1).unwrap();

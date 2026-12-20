@@ -1085,6 +1085,8 @@ mod tests {
                 kind: crate::downloader::DownloadFailureKind::Network,
                 error: "Connection timeout".to_string(),
                 recoverable: true,
+                failed_cdn: None,
+                delivered_media: false,
             }),
             EventType::DownloadFailed,
         ) else {

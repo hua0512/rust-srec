@@ -181,6 +181,46 @@ pub trait DrmKeyProvider: Send + Sync + std::fmt::Debug {
     ) -> futures::future::BoxFuture<'a, std::result::Result<Option<[u8; 16]>, DrmKeyError>>;
 }
 
+/// A candidate stream source URL paired with its canonical lowercase CDN
+/// identifier (from `StreamInfo.extras["cdn"]` or URL host, never paths or
+/// query tokens).
+#[derive(Clone, PartialEq, Eq)]
+pub struct DownloadSource {
+    pub url: String,
+    pub cdn_key: Option<String>,
+}
+
+impl DownloadSource {
+    /// Construct a source with an explicit optional CDN identifier.
+    pub fn new(url: impl Into<String>, cdn_key: Option<String>) -> Self {
+        let cdn_key = cdn_key
+            .map(|k| k.trim().to_ascii_lowercase())
+            .filter(|k| !k.is_empty());
+        Self {
+            url: url.into(),
+            cdn_key,
+        }
+    }
+
+    /// Construct a source whose CDN key falls back to the URL's lowercase host.
+    pub fn from_url(url: impl Into<String>) -> Self {
+        let url = url.into();
+        let cdn_key = srec_core::utils::url::extract_host(&url)
+            .map(|h| h.trim().to_ascii_lowercase())
+            .filter(|h| !h.is_empty());
+        Self { url, cdn_key }
+    }
+}
+
+impl std::fmt::Debug for DownloadSource {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DownloadSource")
+            .field("url", &srec_core::utils::url::redact_url_for_log(&self.url))
+            .field("cdn_key", &self.cdn_key)
+            .finish()
+    }
+}
+
 /// Configuration for a download.
 #[derive(Clone)]
 pub struct DownloadConfig {
@@ -188,8 +228,13 @@ pub struct DownloadConfig {
     pub credential_binding: Option<CredentialBinding>,
     /// Stream URL to download.
     pub url: String,
-    /// Ordered backup URLs to try if `url` fails to start.
-    pub fallback_urls: Vec<String>,
+    /// Ordered backup sources to try if `url` fails to start (or mid-stream on
+    /// segmented protocols). Each source preserves its canonical CDN key for
+    /// exact failure attribution.
+    pub fallback_sources: Vec<DownloadSource>,
+    /// Canonical CDN identifier (normalized `extras["cdn"]` or URL host) for
+    /// `url`. Never contains URL paths or query tokens.
+    pub cdn_key: Option<String>,
     /// Output directory.
     pub output_dir: PathBuf,
     /// Output filename template.
@@ -250,7 +295,8 @@ impl DownloadConfig {
             managed_credentials: false,
             credential_binding: None,
             url: url.into(),
-            fallback_urls: Vec::new(),
+            fallback_sources: Vec::new(),
+            cdn_key: None,
             output_dir: output_dir.into(),
             filename_template: "{streamer}-%Y%m%d-%H%M%S-{title}".to_string(),
             title_template: None,
@@ -272,10 +318,60 @@ impl DownloadConfig {
         }
     }
 
-    /// Set ordered backup URLs to try if the primary URL fails to start.
-    pub fn with_fallback_urls(mut self, urls: Vec<String>) -> Self {
-        self.fallback_urls = urls;
+    /// Set ordered backup sources to try if the primary URL fails to start.
+    pub fn with_fallback_sources(mut self, sources: Vec<DownloadSource>) -> Self {
+        self.fallback_sources = sources
+            .into_iter()
+            .map(|mut source| {
+                source.cdn_key = source
+                    .cdn_key
+                    .map(|k| k.trim().to_ascii_lowercase())
+                    .filter(|k| !k.is_empty());
+                source
+            })
+            .collect();
         self
+    }
+
+    /// Set ordered backup URLs to try if the primary URL fails to start,
+    /// deriving each source's CDN key from its URL host.
+    pub fn with_fallback_urls(mut self, urls: Vec<String>) -> Self {
+        self.fallback_sources = urls.into_iter().map(DownloadSource::from_url).collect();
+        self
+    }
+
+    /// Set the canonical CDN identifier for failure attribution on `url`.
+    pub fn with_cdn_key(mut self, cdn_key: impl Into<String>) -> Self {
+        let key = cdn_key.into().trim().to_ascii_lowercase();
+        self.cdn_key = (!key.is_empty()).then_some(key);
+        self
+    }
+
+    /// Resolve the canonical lowercase CDN key corresponding to `url` (matching
+    /// primary `url` or `fallback_sources`, falling back to the URL's lowercase
+    /// host). Never returns URL paths or query tokens.
+    pub fn cdn_key_for_url(&self, url: &str) -> Option<String> {
+        if url == self.url {
+            if let Some(key) = self
+                .cdn_key
+                .as_deref()
+                .map(str::trim)
+                .filter(|k| !k.is_empty())
+            {
+                return Some(key.to_ascii_lowercase());
+            }
+        } else if let Some(source) = self.fallback_sources.iter().find(|s| s.url == url)
+            && let Some(key) = source
+                .cdn_key
+                .as_deref()
+                .map(str::trim)
+                .filter(|k| !k.is_empty())
+        {
+            return Some(key.to_ascii_lowercase());
+        }
+        srec_core::utils::url::extract_host(url)
+            .map(|h| h.trim().to_ascii_lowercase())
+            .filter(|h| !h.is_empty())
     }
 
     /// Set the filename template.
@@ -962,6 +1058,10 @@ pub enum SegmentEvent {
     SegmentCompleted(SegmentInfo),
     /// Download progress update.
     Progress(DownloadProgress),
+    /// The engine selected (or failed over to) an active CDN source within
+    /// this download attempt. `cdn_key` is a normalized CDN label or host and
+    /// never contains URL paths or query tokens.
+    SourceSelected { cdn_key: String },
     /// Download completed.
     ///
     /// `engine_signal` tells the recorder FSM what *kind*
