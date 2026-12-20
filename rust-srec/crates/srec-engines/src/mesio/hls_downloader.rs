@@ -59,9 +59,9 @@ impl HlsDownloader {
 
         let downloader = self.create_downloader()?;
 
-        let url = self.handle.config_snapshot().url;
+        let config = self.handle.config_snapshot();
 
-        let request = DownloadRequest::from_url(&url)
+        let request = DownloadRequest::from_url(&config.url)
             .map_err(|e| {
                 let kind = classify_download_error(&e);
                 MesioFailure::pre_start(EngineStartError::new(
@@ -71,6 +71,7 @@ impl HlsDownloader {
             })?
             .with_protocol(ProtocolSelection::Hls(Default::default()))
             .with_cancel(token.clone());
+        let request = super::helpers::attach_fallback_sources(request, &config);
 
         let session = downloader.start_hls(request).await.map_err(|e| {
             let kind = classify_download_error(&e);

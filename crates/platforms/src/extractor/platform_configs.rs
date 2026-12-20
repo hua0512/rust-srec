@@ -132,6 +132,9 @@ pub struct DouyuConfig {
     /// CDN type selection (default: "hw" for app, "ws-h5" for web).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cdn: Option<String>,
+    /// Rewrite `hs` / `hs-h5` streams to the Huoshan FLV proxy (`openflv-huos.douyucdn2.cn`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub force_hs: Option<bool>,
     /// Treat interactive games as offline (default: false)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub disable_interactive_game: Option<bool>,

@@ -188,6 +188,8 @@ pub struct DownloadConfig {
     pub credential_binding: Option<CredentialBinding>,
     /// Stream URL to download.
     pub url: String,
+    /// Ordered backup URLs to try if `url` fails to start.
+    pub fallback_urls: Vec<String>,
     /// Output directory.
     pub output_dir: PathBuf,
     /// Output filename template.
@@ -248,6 +250,7 @@ impl DownloadConfig {
             managed_credentials: false,
             credential_binding: None,
             url: url.into(),
+            fallback_urls: Vec::new(),
             output_dir: output_dir.into(),
             filename_template: "{streamer}-%Y%m%d-%H%M%S-{title}".to_string(),
             title_template: None,
@@ -267,6 +270,12 @@ impl DownloadConfig {
             engines_override: None,
             drm_key_provider: None,
         }
+    }
+
+    /// Set ordered backup URLs to try if the primary URL fails to start.
+    pub fn with_fallback_urls(mut self, urls: Vec<String>) -> Self {
+        self.fallback_urls = urls;
+        self
     }
 
     /// Set the filename template.

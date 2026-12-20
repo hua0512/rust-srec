@@ -10,7 +10,7 @@ https://www.douyu.com/{房间号}
 
 ## 功能
 
-- ✅ FLV 流
+- ✅ FLV 流（含 PK / 连麦混流）
 - ✅ 弹幕采集
 - ✅ 多画质选项（通过 `rate` 进行选择）
 - ✅ 支持 CDN 选择
@@ -43,7 +43,7 @@ https://www.douyu.com/{房间号}
 | 方式 | 未登录 | 使用已登录账号 |
 | --- | --- | --- |
 | **App**（默认） | 有多档画质的直播间通常限制为超清，但录制过程不会中断 | 原画 |
-| **Web** | 画质可能高于 App，但不一定是原画；且斗鱼约每五分钟断开一次直播流，录像会被拆成许多短文件，断开处会有短暂缺失 | 原画，不会每五分钟断开 |
+| **Web** | 画质可能高于 App，但不一定是原画；当网宿线路带有 5 分钟 `expire` 时限时，rust-srec 会在保留原参数的前提下追加 `&expire=0` 以避免定时断开，若 CDN 拒绝则自动回退原地址 | 原画，不会每五分钟断开 |
 
 要以最佳画质录制，请添加已登录账号。如果不使用账号，除非你更看重画质且不介意录制中断，否则建议保持使用 App 方式。
 
@@ -71,7 +71,7 @@ https://www.douyu.com/{房间号}
 | `api_mode` | `app`（默认）、`web` | App 使用 Android 播放接口；Web 保留旧提取实现，已弃用。 |
 | `rate` | 非负整数，默认 `0` | 请求画质：`0` 原画、`3` 超清、`2` 高清、`1` 标清。可用档位取决于房间。 |
 | `cdn` | App 默认 `hw`；Web 默认 `ws-h5` | App 示例：`hw`、`tct`、`hs`、`ws`。App 请求会自动移除已有的 `-h5` 后缀。 |
-| `codec` | `avc`（默认）、`hevc` | 优先选择 H.264/AVC 或 H.265/HEVC。HEVC 不可用时回退到 AVC。 |
+| `codec` | `avc`（默认）、`hevc` | 优先选择 H.264/AVC 或 H.265/HEVC。HEVC 不可用时回退到 AVC。存在 PK / 连麦混流（`is_mixed`）时优先使用混流地址。 |
 | `device_name` | 默认随机机型 | Android 机型，如 `OnePlus 12`。未设置时生成 `ABC-DE12` 格式的机型。 |
 | `os_version` | 默认 `"14"` | 与机型一起用于生成 App User-Agent 的 Android 版本。 |
 | `device_id_mode` | `local`（默认）、`server`、`default` | 没有有效的 `acf_did` Cookie 时，分别选择本地生成、向斗鱼注册或使用固定兼容 DID。 |

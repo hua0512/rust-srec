@@ -1,9 +1,6 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use reqwest::{
-    RequestBuilder,
-    header::{self, HeaderValue},
-};
+use reqwest::{RequestBuilder, header};
 use serde::Deserialize;
 use serde_json::json;
 use tracing::debug;
@@ -14,9 +11,13 @@ use crate::{
 };
 
 use super::{
-    app_device::DeviceIdentity,
     app_sign::{self, Params},
     builder::Douyu,
+    models::{deserialize_bool_or_int, deserialize_optional_string, deserialize_string_or_any},
+    stream_url::{
+        StreamUrlSource, apply_ws_expire_override, maybe_build_huos_url, select_stream_url,
+        validate_stream_url,
+    },
 };
 
 #[derive(Debug, Deserialize)]
@@ -35,7 +36,7 @@ struct AppPlayData {
     rtmp_url: String,
     #[serde(default)]
     rtmp_live: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_optional_string")]
     player_1: Option<String>,
     #[serde(default)]
     rate: Option<u64>,
@@ -43,6 +44,12 @@ struct AppPlayData {
     cdns: Vec<AppCdn>,
     #[serde(default, rename = "rateSetting", alias = "multirates")]
     rates: Vec<AppRate>,
+    #[serde(default, deserialize_with = "deserialize_bool_or_int")]
+    is_mixed: bool,
+    #[serde(default, deserialize_with = "deserialize_string_or_any")]
+    mixed_url: String,
+    #[serde(default, deserialize_with = "deserialize_string_or_any")]
+    mixed_live: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -114,7 +121,11 @@ impl Douyu {
         .collect();
         params.insert("rate".into(), rate.to_string());
         let auth = app_sign::sign(rid, &identity.did, timestamp, &mut params);
-        let cookie = self.app_cookie(identity)?;
+        let cookie = if self.signed_in() {
+            self.douyucdn_cookie(&identity.did)?
+        } else {
+            identity.cookie.clone()
+        };
         Ok(self
             .extractor
             .client
@@ -153,30 +164,6 @@ impl Douyu {
             .collect::<Option<Vec<_>>>()
             .map(|fields| fields.join("_"))
             .unwrap_or_default()
-    }
-
-    /// The app play request's Cookie: the device cookie, plus a signed-in
-    /// account's session `acf_uid` and `acf_auth`, with the account's `dy_did`
-    /// when it is the signing device. The app host is not on douyu.com, so the
-    /// account's other cookies stay away from it.
-    fn app_cookie(&self, identity: &DeviceIdentity) -> Result<HeaderValue, ExtractorError> {
-        if !self.signed_in() {
-            return Ok(identity.cookie.clone());
-        }
-        let cookies = &self.extractor.cookies;
-        let mut cookie = format!("acf_did={}", identity.did);
-        if cookies.get("dy_did") == Some(&identity.did) {
-            cookie.push_str(&format!("; dy_did={}", identity.did));
-        }
-        for name in ["acf_uid", "acf_auth"] {
-            if let Some(value) = cookies.get(name).filter(|value| !value.is_empty()) {
-                cookie.push_str(&format!("; {name}={value}"));
-            }
-        }
-        let mut value = HeaderValue::from_str(&cookie)
-            .map_err(|_| ExtractorError::ValidationError("Invalid Douyu account cookie".into()))?;
-        value.set_sensitive(true);
-        Ok(value)
     }
 
     async fn get_app_play_info(
@@ -270,7 +257,7 @@ impl Douyu {
                 .get_app_play_info(room.room_id, &self.cdn, self.rate as u64)
                 .await
             {
-                Ok(data) => self.app_streams(room.room_id, &data)?,
+                Ok(data) => self.app_streams(room.room_id, &data).await?,
                 Err(ExtractorError::NoStreamsFound) => {
                     is_live = false;
                     vec![]
@@ -291,7 +278,11 @@ impl Douyu {
         ))
     }
 
-    fn app_streams(&self, rid: u64, data: &AppPlayData) -> Result<Vec<StreamInfo>, ExtractorError> {
+    async fn app_streams(
+        &self,
+        rid: u64,
+        data: &AppPlayData,
+    ) -> Result<Vec<StreamInfo>, ExtractorError> {
         let preferred_cdn = app_cdn(&self.cdn);
         let mut cdns: Vec<&str> = data
             .cdns
@@ -328,7 +319,8 @@ impl Douyu {
         // the normal extraction path needs only one signed playback request.
         // Other candidates remain deferred and are fetched only if selected.
         if let Some(preferred) = streams.iter_mut().find(|stream| stream.priority == 0) {
-            self.apply_app_play_info(preferred, data)?;
+            self.apply_app_play_info(preferred, data, preferred_cdn)
+                .await?;
         }
         Ok(streams)
     }
@@ -344,47 +336,59 @@ impl Douyu {
             .ok_or_else(|| ExtractorError::ValidationError("Missing Douyu rate".into()))?;
         let cdn = extras
             .and_then(|e| e["cdn"].as_str())
-            .ok_or_else(|| ExtractorError::ValidationError("Missing Douyu CDN".into()))?;
-        let data = self.get_app_play_info(rid, cdn, rate).await?;
-        self.apply_app_play_info(stream, &data)
+            .ok_or_else(|| ExtractorError::ValidationError("Missing Douyu CDN".into()))?
+            .to_owned();
+        let data = self.get_app_play_info(rid, &cdn, rate).await?;
+        self.apply_app_play_info(stream, &data, &cdn).await
     }
 
-    fn apply_app_play_info(
+    async fn apply_app_play_info(
         &self,
         stream: &mut StreamInfo,
         data: &AppPlayData,
+        requested_cdn: &str,
     ) -> Result<(), ExtractorError> {
-        let hevc_url = data
-            .player_1
-            .as_deref()
-            .filter(|url| !url.trim().is_empty());
-        let is_hevc = self.codec == DouyuCodec::Hevc && hevc_url.is_some();
-        let stream_url = if is_hevc {
-            hevc_url.unwrap_or_default().to_owned()
+        let selected = select_stream_url(
+            StreamUrlSource {
+                is_mixed: data.is_mixed,
+                mixed_url: &data.mixed_url,
+                mixed_live: &data.mixed_live,
+                player_1: data.player_1.as_deref(),
+                rtmp_url: &data.rtmp_url,
+                rtmp_live: &data.rtmp_live,
+            },
+            self.codec == DouyuCodec::Hevc,
+            false,
+        )?;
+        validate_stream_url(&selected.url)?;
+
+        let (resolved_url, huos_rewritten) = if self.should_build_huos_url(requested_cdn) {
+            let device = self
+                .app_device
+                .as_ref()
+                .map_err(|error| ExtractorError::ValidationError(error.clone()))?;
+            let identity = device.identity(&self.extractor.client).await?;
+            let cookie_header = self
+                .douyucdn_cookie(&identity.did)
+                .unwrap_or_else(|_| identity.cookie.clone());
+            maybe_build_huos_url(&self.extractor.client, selected.url, &cookie_header).await
         } else {
-            if data.rtmp_url.is_empty() || data.rtmp_live.is_empty() {
-                return Err(ExtractorError::ValidationError(
-                    "Douyu app response has no playable URL".into(),
-                ));
-            }
-            format!(
-                "{}/{}",
-                data.rtmp_url.trim_end_matches('/'),
-                data.rtmp_live.trim_start_matches('/')
-            )
+            (selected.url, false)
         };
-        let url = url::Url::parse(&stream_url)
-            .map_err(|_| ExtractorError::ValidationError("Invalid Douyu app stream URL".into()))?;
-        if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
-            return Err(ExtractorError::ValidationError(
-                "Unsupported Douyu app stream URL".into(),
-            ));
+
+        let (final_url, fallback_url) = apply_ws_expire_override(resolved_url);
+        let url = validate_stream_url(&final_url)?;
+
+        stream.url = final_url;
+        stream.fallback_urls = fallback_url.into_iter().collect();
+        stream.codec = if selected.is_hevc {
+            "hevc,aac"
+        } else {
+            "avc,aac"
         }
-        // Preserve signed query parameters, including the server's expiry.
-        stream.url = stream_url;
-        stream.codec = if is_hevc { "hevc,aac" } else { "avc,aac" }.into();
+        .into();
         stream.is_audio_only = false;
-        if url.path().ends_with(".m3u8") {
+        if url.path().to_ascii_lowercase().ends_with(".m3u8") {
             stream.stream_format = StreamFormat::Hls;
             stream.media_format = MediaFormat::Ts;
         } else {
@@ -403,13 +407,15 @@ impl Douyu {
             .as_mut()
             .and_then(|extras| extras.as_object_mut())
         {
-            if !data.rtmp_cdn.is_empty() {
+            if huos_rewritten {
+                extras.insert("cdn".into(), json!("hs"));
+            } else if !data.rtmp_cdn.is_empty() {
                 extras.insert("cdn".into(), json!(data.rtmp_cdn));
             }
             if let Some(rate) = data.rate {
                 extras.insert("rate".into(), json!(rate.to_string()));
             }
-            extras.insert("is_h265".into(), json!(is_hevc));
+            extras.insert("is_h265".into(), json!(selected.is_hevc));
         }
         Ok(())
     }
@@ -563,11 +569,11 @@ mod tests {
         assert_eq!(token(&built).as_deref(), Some(""));
     }
 
-    #[test]
-    fn selects_hevc_and_falls_back_with_correct_metadata() {
+    #[tokio::test]
+    async fn selects_hevc_mixed_ws_expire_and_falls_back_with_correct_metadata() {
         let douyu = extractor(json!({"codec":"hevc", "cdn":"hw-h5", "rate":0}));
         let data = data(json!({"player_1":"https://example.com/hevc.flv?token=x&expire=0"}));
-        let mut stream = douyu.app_streams(100, &data).unwrap().remove(0);
+        let mut stream = douyu.app_streams(100, &data).await.unwrap().remove(0);
         assert_eq!(stream.priority, 0);
         assert!(!stream.url.is_empty());
         assert_eq!(stream.codec, "hevc,aac");
@@ -576,27 +582,59 @@ mod tests {
         assert_eq!(stream.extras.as_ref().unwrap()["cdn"], "ws");
         assert_eq!(stream.extras.as_ref().unwrap()["rate"], "3");
 
-        let data = AppPlayData {
-            player_1: Some(String::new()),
+        // Mixed/PK stream wins over HEVC player_1 and reports AVC codec.
+        let mixed = AppPlayData {
+            is_mixed: true,
+            mixed_url: "https://ws1a.douyucdn.cn/live/".into(),
+            mixed_live: "/pk.flv?wsAuth=a&expire=300&fcdn=ws".into(),
             ..data
         };
-        douyu.apply_app_play_info(&mut stream, &data).unwrap();
+        douyu
+            .apply_app_play_info(&mut stream, &mixed, "hw")
+            .await
+            .unwrap();
+        assert_eq!(stream.codec, "avc,aac");
+        assert_eq!(
+            stream.url,
+            "https://ws1a.douyucdn.cn/live/pk.flv?wsAuth=a&expire=300&fcdn=ws&expire=0"
+        );
+        assert_eq!(
+            stream.fallback_urls,
+            vec!["https://ws1a.douyucdn.cn/live/pk.flv?wsAuth=a&expire=300&fcdn=ws"]
+        );
+        assert_eq!(stream.extras.as_ref().unwrap()["is_h265"], false);
+
+        let fallback = AppPlayData {
+            is_mixed: false,
+            player_1: Some(String::new()),
+            ..mixed
+        };
+        douyu
+            .apply_app_play_info(&mut stream, &fallback, "hw")
+            .await
+            .unwrap();
         assert_eq!(stream.codec, "avc,aac");
         assert_eq!(
             stream.url,
             "https://example.com/live/avc.flv?token=abc&expire=0"
         );
+        assert!(stream.fallback_urls.is_empty());
         assert_eq!(stream.extras.as_ref().unwrap()["is_h265"], false);
     }
 
-    #[test]
-    fn avc_preference_ignores_hevc_and_rejects_empty_urls() {
+    #[tokio::test]
+    async fn avc_preference_ignores_hevc_and_rejects_empty_urls() {
         let douyu = extractor(json!({}));
         let mut data = data(json!({"player_1":"https://example.com/hevc.flv"}));
-        let mut stream = douyu.app_streams(100, &data).unwrap().remove(0);
+        let mut stream = douyu.app_streams(100, &data).await.unwrap().remove(0);
         assert_eq!(stream.codec, "avc,aac");
         data.rtmp_live.clear();
-        assert!(douyu.apply_app_play_info(&mut stream, &data).is_err());
+        assert!(
+            douyu
+                .apply_app_play_info(&mut stream, &data, "hw")
+                .await
+                .is_err()
+        );
     }
 
     #[test]

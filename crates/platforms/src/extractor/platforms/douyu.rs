@@ -7,6 +7,7 @@ mod danmu_models;
 mod metadata;
 mod models;
 pub mod passport;
+mod stream_url;
 mod stt;
 
 pub use builder::Douyu;

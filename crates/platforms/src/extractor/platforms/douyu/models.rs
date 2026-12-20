@@ -78,7 +78,7 @@ pub struct DouyuBetardRoom {
 
 /// Custom deserializer that handles both string and non-string values
 /// Returns empty string for non-string values
-fn deserialize_string_or_any<'de, D>(deserializer: D) -> Result<String, D::Error>
+pub(super) fn deserialize_string_or_any<'de, D>(deserializer: D) -> Result<String, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -173,7 +173,7 @@ where
 
 /// Custom deserializer that handles both boolean and integer (0/1) values
 /// Returns false for 0, true for any non-zero integer
-fn deserialize_bool_or_int<'de, D>(deserializer: D) -> Result<bool, D::Error>
+pub(super) fn deserialize_bool_or_int<'de, D>(deserializer: D) -> Result<bool, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
@@ -309,13 +309,25 @@ where
     deserializer.deserialize_any(DataOrEmptyStringVisitor)
 }
 
+/// Tolerant deserializer for optional string URL fields such as `player_1`,
+/// which Douyu may omit, set to `null`, or set to `false`.
+pub(super) fn deserialize_optional_string<'de, D>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    Ok(value.and_then(|v| v.as_str().map(str::to_owned)))
+}
+
 #[derive(Debug, Deserialize)]
 pub struct DouyuH5PlayData {
     pub room_id: u64,
     pub rtmp_cdn: String,
     pub rtmp_url: String,
     pub rtmp_live: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_optional_string")]
     pub player_1: Option<String>,
     #[serde(rename = "cdnsWithName")]
     pub cdns: Vec<CdnsWithName>,
@@ -323,6 +335,12 @@ pub struct DouyuH5PlayData {
     /// The rate served, which may be lower than the one requested.
     #[serde(default)]
     pub rate: Option<u64>,
+    #[serde(default, deserialize_with = "deserialize_bool_or_int")]
+    pub is_mixed: bool,
+    #[serde(default, deserialize_with = "deserialize_string_or_any")]
+    pub mixed_url: String,
+    #[serde(default, deserialize_with = "deserialize_string_or_any")]
+    pub mixed_live: String,
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -445,58 +463,103 @@ pub struct DouyuEncryptionData {
     pub cpp: Option<serde_json::Value>,
 }
 
-/// Cached encryption key with expiration
+fn unix_secs_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+
+fn clamped_clock_offset(server_time: u64, local_time: u64) -> i64 {
+    (i128::from(server_time) - i128::from(local_time))
+        .clamp(i128::from(i64::MIN), i128::from(i64::MAX)) as i64
+}
+
+/// Cached encryption key with expiration and server clock offset.
 #[derive(Debug, Clone)]
 pub struct CachedEncryptionKey {
     pub data: DouyuEncryptionData,
+    /// Local unix timestamp (seconds) after which this key should be refreshed.
     pub expire_at: u64,
     pub user_agent: String,
+    /// Estimated `server_time - local_time` offset (seconds) from HTTP `Date` headers.
+    pub clock_offset_secs: i64,
 }
 
 impl CachedEncryptionKey {
     /// Creates a new cached key with custom TTL (seconds).
     pub fn new_with_ttl(data: DouyuEncryptionData, user_agent: String, ttl_secs: u64) -> Self {
-        let expire_at = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs()
-            .saturating_add(ttl_secs);
+        let expire_at = unix_secs_now().saturating_add(ttl_secs);
 
         Self {
             data,
             expire_at,
             user_agent,
+            clock_offset_secs: 0,
         }
     }
 
-    /// Creates a new cached key with 24-hour expiration.
+    /// Creates a new cached key using local system time as the clock reference.
     pub fn new(data: DouyuEncryptionData, user_agent: String) -> Self {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
+        Self::new_with_server_time(data, user_agent, None)
+    }
 
-        // Prefer server-provided expire_at when present/valid; otherwise fallback to 24h TTL.
-        let expire_at = if data.expire_at > now {
-            data.expire_at
+    /// Creates a new cached key calibrated against an optional HTTP `Date` server timestamp.
+    pub fn new_with_server_time(
+        data: DouyuEncryptionData,
+        user_agent: String,
+        server_time: Option<u64>,
+    ) -> Self {
+        Self::new_with_server_time_at(data, user_agent, server_time, unix_secs_now())
+    }
+
+    pub(crate) fn new_with_server_time_at(
+        data: DouyuEncryptionData,
+        user_agent: String,
+        server_time: Option<u64>,
+        local_now: u64,
+    ) -> Self {
+        let (reference_now, clock_offset_secs) = match server_time {
+            Some(server_now) => (server_now, clamped_clock_offset(server_now, local_now)),
+            None => (local_now, 0),
+        };
+
+        // Server `expire_at` is in Douyu's clock domain; compute TTL against the
+        // server timestamp so skewed host clocks do not distort cache lifetime.
+        let ttl = if data.expire_at > reference_now {
+            data.expire_at - reference_now
         } else {
-            now.saturating_add(86400)
+            86400
         };
 
         Self {
             data,
-            expire_at,
+            expire_at: local_now.saturating_add(ttl),
             user_agent,
+            clock_offset_secs,
         }
     }
 
-    /// Checks if the key is still valid
+    /// Estimates the current Douyu server unix timestamp (seconds) using the cached clock offset.
+    pub fn server_timestamp(&self) -> u64 {
+        unix_secs_now().saturating_add_signed(self.clock_offset_secs)
+    }
+
+    /// Updates the cached clock offset from a fresh HTTP `Date` server timestamp.
+    pub fn update_clock_offset(&mut self, server_time: u64) {
+        self.update_clock_offset_at(server_time, unix_secs_now());
+    }
+
+    pub(crate) fn update_clock_offset_at(&mut self, server_time: u64, local_now: u64) {
+        self.clock_offset_secs = clamped_clock_offset(server_time, local_now);
+        if self.data.expire_at > server_time {
+            self.expire_at = local_now.saturating_add(self.data.expire_at - server_time);
+        }
+    }
+
+    /// Checks if the key is still valid.
     pub fn is_valid(&self) -> bool {
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_secs();
-        now < self.expire_at
+        unix_secs_now() < self.expire_at
     }
 }
 

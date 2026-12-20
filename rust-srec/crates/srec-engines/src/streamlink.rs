@@ -630,7 +630,9 @@ impl StreamlinkEngine {
         handle: Arc<DownloadHandle>,
         chunked: bool,
     ) -> std::result::Result<(), EngineStartError> {
-        let config = handle.config_snapshot();
+        let mut config = handle.config_snapshot();
+        config.url =
+            super::utils::resolve_single_source_url(&config, &handle.cancellation_token).await?;
         let stop_budget = Arc::new(StopBudget {
             handle: handle.clone(),
             configured: Duration::from_secs(self.config.graceful_stop_timeout_secs as u64),

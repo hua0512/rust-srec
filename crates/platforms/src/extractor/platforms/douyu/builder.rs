@@ -11,7 +11,14 @@ use tracing::debug;
 
 use std::collections::HashMap;
 
-use super::{app_device::AppDevice, passport::SESSION_COOKIE};
+use super::{
+    app_device::AppDevice,
+    passport::SESSION_COOKIE,
+    stream_url::{
+        SelectedStreamUrl, StreamUrlSource, apply_ws_expire_override, is_hs_cdn,
+        maybe_build_huos_url, select_stream_url, validate_stream_url,
+    },
+};
 
 use crate::{
     extractor::{
@@ -66,6 +73,14 @@ fn is_douyu_auth_failed(status: StatusCode, body: &str) -> bool {
     normalized.contains("鉴权失败")
 }
 
+fn parse_server_date(date: Option<&reqwest::header::HeaderValue>) -> Option<u64> {
+    let date = date?.to_str().ok()?;
+    let ts = jiff::fmt::rfc2822::DateTimeParser::new()
+        .parse_timestamp(date)
+        .ok()?;
+    u64::try_from(ts.as_second()).ok()
+}
+
 pub struct Douyu {
     pub extractor: Extractor,
     pub api_mode: DouyuApiMode,
@@ -73,6 +88,8 @@ pub struct Douyu {
     configuration_error: Option<String>,
     pub(super) app_device: Result<AppDevice, String>,
     pub cdn: String,
+    /// Rewrite `hs` / `hs-h5` streams to the Huoshan FLV proxy (`openflv-huos.douyucdn2.cn`)
+    pub force_hs: bool,
     /// When true, rooms running interactive games will be treated as not live
     pub disable_interactive_game: bool,
     /// Quality rate selection (0 = original quality, higher = lower quality)
@@ -84,6 +101,7 @@ pub struct Douyu {
 }
 
 impl Douyu {
+    const WEB_ORIGIN: &str = "https://www.douyu.com";
     const BASE_URL: &str = "https://www.douyu.com/";
     /// Default number of retries for API requests
     const DEFAULT_RETRIES: u32 = 3;
@@ -115,6 +133,8 @@ impl Douyu {
         let only_audio = extras_get_bool(extras.as_ref(), "only_audio")
             .or_else(|| extras_get_bool(extras.as_ref(), "onlyAudio"))
             .unwrap_or(false);
+
+        let force_hs = extras_get_bool(extras.as_ref(), "force_hs").unwrap_or(false);
 
         let cdn = extras_get_str(extras.as_ref(), "cdn")
             .filter(|cdn| !cdn.trim().is_empty())
@@ -153,6 +173,7 @@ impl Douyu {
             configuration_error,
             app_device,
             cdn,
+            force_hs,
             disable_interactive_game,
             rate,
             only_audio,
@@ -243,8 +264,9 @@ impl Douyu {
         Some(value)
     }
 
-    fn h5_play_request(
+    fn h5_play_request_at(
         &self,
+        origin: &str,
         rid: u64,
         user_agent: &str,
         form_data: &HashMap<&str, String>,
@@ -252,7 +274,7 @@ impl Douyu {
         let request = self
             .extractor
             .client
-            .post(format!("https://www.douyu.com/lapi/live/getH5PlayV1/{rid}"))
+            .post(format!("{origin}/lapi/live/getH5PlayV1/{rid}"))
             .header(reqwest::header::USER_AGENT, user_agent)
             .header(reqwest::header::REFERER, Self::BASE_URL)
             .form(form_data);
@@ -262,11 +284,18 @@ impl Douyu {
     /// The signing key request. A signed-in play request authenticates only
     /// with a key fetched by the same session; an anonymous key gets 403
     /// "鉴权失败".
-    fn encryption_key_request(&self, did: &str, user_agent: &str) -> reqwest::RequestBuilder {
+    fn encryption_key_request_at(
+        &self,
+        origin: &str,
+        did: &str,
+        user_agent: &str,
+    ) -> reqwest::RequestBuilder {
         let request = self
             .extractor
             .client
-            .get("https://www.douyu.com/wgapi/livenc/liveweb/websec/getEncryption")
+            .get(format!(
+                "{origin}/wgapi/livenc/liveweb/websec/getEncryption"
+            ))
             .query(&[("did", did)])
             .header(reqwest::header::USER_AGENT, user_agent)
             .header(reqwest::header::REFERER, Self::BASE_URL);
@@ -277,6 +306,38 @@ impl Douyu {
         // The Android endpoint has no verified audio-only contract. Preserve
         // existing audio-only recordings through the web endpoint's `fa` option.
         self.api_mode == DouyuApiMode::App && !self.only_audio
+    }
+
+    pub(super) fn should_build_huos_url(&self, requested_cdn: &str) -> bool {
+        self.force_hs && is_hs_cdn(requested_cdn)
+    }
+
+    /// Minimal Cookie header for `*.douyucdn.cn` endpoints (`appGetPlayer` and
+    /// `p2p/get_txsecret`): the signing `acf_did`, plus `acf_uid` and `acf_auth`
+    /// (and `dy_did` when matching `did`) for a signed-in account. Unrelated
+    /// `www.douyu.com` cookies and `LTP0` stay off `douyucdn.cn`.
+    pub(super) fn douyucdn_cookie(
+        &self,
+        did: &str,
+    ) -> Result<reqwest::header::HeaderValue, ExtractorError> {
+        let mut cookie = format!("acf_did={did}");
+        if self.signed_in() {
+            let cookies = &self.extractor.cookies;
+            if cookies.get("dy_did").map(String::as_str) == Some(did) {
+                cookie.push_str(&format!("; dy_did={did}"));
+            }
+            for name in ["acf_uid", "acf_auth"] {
+                if let Some(value) = cookies.get(name).filter(|value| !value.is_empty()) {
+                    cookie.push_str(&format!("; {name}={value}"));
+                }
+            }
+        }
+        let mut value = reqwest::header::HeaderValue::from_str(&cookie)
+            .map_err(|_| ExtractorError::ValidationError("Invalid Douyu account cookie".into()))?;
+        if self.signed_in() {
+            value.set_sensitive(true);
+        }
+        Ok(value)
     }
 
     pub(crate) fn extract_rid(&self, response: &str) -> Result<u64, ExtractorError> {
@@ -596,16 +657,24 @@ impl Douyu {
         agents[rng.random_range(0..agents.len())].to_string()
     }
 
-    /// Fetches encryption key from Douyu API for fallback authentication
-    /// This allows signing requests without a JS engine
-    async fn fetch_encryption_key(&self, did: &str) -> Result<CachedEncryptionKey, ExtractorError> {
+    /// Fetches encryption key from Douyu API for fallback authentication.
+    /// Calibrates the key's clock offset from the HTTP `Date` response header.
+    async fn fetch_encryption_key_at(
+        &self,
+        origin: &str,
+        did: &str,
+    ) -> Result<CachedEncryptionKey, ExtractorError> {
         let user_agent = Self::random_desktop_user_agent();
 
-        let response = self.encryption_key_request(did, &user_agent).send().await?;
+        let response = self
+            .encryption_key_request_at(origin, did, &user_agent)
+            .send()
+            .await?;
 
         let status = response.status();
+        let server_time = parse_server_date(response.headers().get(reqwest::header::DATE));
         let body = response.text().await.map_err(ExtractorError::from)?;
-        debug!(%status, response_bytes = body.len(), "Received Douyu encryption key response");
+        debug!(%status, response_bytes = body.len(), ?server_time, "Received Douyu encryption key response");
 
         let enc_response: DouyuEncryptionResponse = serde_json::from_str(&body).map_err(|e| {
             ExtractorError::ValidationError(format!(
@@ -628,12 +697,20 @@ impl Douyu {
 
         debug!(is_special = data.is_special, "Fetched Douyu encryption key");
 
-        Ok(CachedEncryptionKey::new(data, user_agent))
+        Ok(CachedEncryptionKey::new_with_server_time(
+            data,
+            user_agent,
+            server_time,
+        ))
     }
 
-    /// Gets a valid encryption key, fetching a new one if needed
-    /// Uses a global cache to avoid repeated API calls
-    async fn get_encryption_key(&self, did: &str) -> Result<CachedEncryptionKey, ExtractorError> {
+    /// Gets a valid encryption key, fetching a new one if needed.
+    /// Uses a global cache to avoid repeated API calls.
+    async fn get_encryption_key_at(
+        &self,
+        origin: &str,
+        did: &str,
+    ) -> Result<CachedEncryptionKey, ExtractorError> {
         let id = self.encryption_key_id(did);
         {
             let cache = ENCRYPTION_KEY_CACHE.read();
@@ -652,7 +729,7 @@ impl Douyu {
             }
         }
 
-        let new_key = self.fetch_encryption_key(did).await?;
+        let new_key = self.fetch_encryption_key_at(origin, did).await?;
 
         {
             let mut cache = ENCRYPTION_KEY_CACHE.write();
@@ -667,6 +744,13 @@ impl Douyu {
         ENCRYPTION_KEY_CACHE
             .write()
             .remove(&self.encryption_key_id(did));
+    }
+
+    fn update_encryption_key_clock_offset(&self, did: &str, server_time: u64) {
+        let id = self.encryption_key_id(did);
+        if let Some(cached) = ENCRYPTION_KEY_CACHE.write().get_mut(&id) {
+            cached.update_clock_offset(server_time);
+        }
     }
 
     /// The device and the session cookie, empty when anonymous, so neither
@@ -684,7 +768,7 @@ impl Douyu {
     /// # Arguments
     /// * `rid` - Room ID
     /// * `did` - Device ID (defaults to DOUYU_DEFAULT_DID)
-    /// * `ts` - Timestamp (defaults to current time)
+    /// * `ts` - Timestamp (defaults to server time estimated from HTTP `Date` headers)
     pub async fn fallback_sign(
         &self,
         rid: u64,
@@ -693,25 +777,25 @@ impl Douyu {
     ) -> Result<FallbackSignResult, ExtractorError> {
         let did = did.unwrap_or(DOUYU_DEFAULT_DID);
 
-        Ok(self.fallback_sign_with_key(rid, did, ts).await?.0)
+        Ok(self
+            .fallback_sign_with_key_at(Self::WEB_ORIGIN, rid, did, ts)
+            .await?
+            .0)
     }
 
-    async fn fallback_sign_with_key(
+    async fn fallback_sign_with_key_at(
         &self,
+        origin: &str,
         rid: u64,
         did: &str,
         ts: Option<u64>,
     ) -> Result<(FallbackSignResult, CachedEncryptionKey), ExtractorError> {
         use md5::{Digest, Md5};
 
-        let ts = ts.unwrap_or_else(|| {
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_secs())
-                .unwrap_or(0)
-        });
-
-        let key_data = self.get_encryption_key(did).await?;
+        // Fetch the key before defaulting `ts` so a cold cache calibrates from
+        // `getEncryption`'s `Date` header before signing the first play request.
+        let key_data = self.get_encryption_key_at(origin, did).await?;
+        let ts = ts.unwrap_or_else(|| key_data.server_timestamp());
         let enc = &key_data.data;
         if enc.enc_time > 1024 {
             return Err(ExtractorError::ValidationError(format!(
@@ -766,18 +850,28 @@ impl Douyu {
         did: Option<&str>,
     ) -> Result<DouyuH5PlayData, ExtractorError> {
         let did = did.unwrap_or(DOUYU_DEFAULT_DID);
+        self.get_play_info_fallback_at(Self::WEB_ORIGIN, rid, cdn, rate, did)
+            .await
+    }
 
-        // Refresh the encryption key once on authentication failure.
-        for attempt in 0..2 {
-            if attempt == 1 {
-                debug!(
-                    rid,
-                    "Refreshing Douyu encryption key after authentication failure"
-                );
-                self.invalidate_encryption_key(did);
-            }
+    async fn get_play_info_fallback_at(
+        &self,
+        origin: &str,
+        rid: u64,
+        cdn: &str,
+        rate: i64,
+        did: &str,
+    ) -> Result<DouyuH5PlayData, ExtractorError> {
+        // Allow at most one clock-skew calibration retry and one encryption-key
+        // refresh retry so sequential `-9` and auth failures both recover cleanly.
+        let mut synced_clock = false;
+        let mut refreshed_key = false;
+        let mut retry_ts: Option<u64> = None;
 
-            let (sign_result, key_data) = self.fallback_sign_with_key(rid, did, None).await?;
+        for attempt in 0..3 {
+            let (sign_result, key_data) = self
+                .fallback_sign_with_key_at(origin, rid, did, retry_ts.take())
+                .await?;
 
             let mut form_data: HashMap<&str, String> = HashMap::new();
             form_data.insert("enc_data", sign_result.enc_data);
@@ -798,16 +892,23 @@ impl Douyu {
             debug!(rid, attempt, "Requesting Douyu getH5PlayV1");
 
             let api_response = self
-                .h5_play_request(rid, &key_data.user_agent, &form_data)
+                .h5_play_request_at(origin, rid, &key_data.user_agent, &form_data)
                 .send()
                 .await?;
 
             let status = api_response.status();
+            let server_date = parse_server_date(api_response.headers().get(reqwest::header::DATE));
             let body = api_response.text().await?;
-            debug!(%status, response_bytes = body.len(), "Received Douyu getH5PlayV1 response");
+            debug!(%status, response_bytes = body.len(), ?server_date, "Received Douyu getH5PlayV1 response");
 
             if is_douyu_auth_failed(status, &body) {
-                if attempt == 0 {
+                if !refreshed_key {
+                    refreshed_key = true;
+                    debug!(
+                        rid,
+                        "Refreshing Douyu encryption key after authentication failure"
+                    );
+                    self.invalidate_encryption_key(did);
                     continue;
                 }
                 return Err(ExtractorError::ValidationError(format!(
@@ -827,7 +928,13 @@ impl Douyu {
 
             if resp.error != 0 {
                 // Some failures are auth-related but returned as JSON.
-                if is_douyu_auth_failed(status, &resp.msg) && attempt == 0 {
+                if is_douyu_auth_failed(status, &resp.msg) && !refreshed_key {
+                    refreshed_key = true;
+                    debug!(
+                        rid,
+                        "Refreshing Douyu encryption key after JSON authentication failure"
+                    );
+                    self.invalidate_encryption_key(did);
                     continue;
                 }
                 // Handle specific Douyu error codes
@@ -843,9 +950,29 @@ impl Douyu {
                         return Err(ExtractorError::NoStreamsFound);
                     }
                     -9 => {
-                        // Timestamp mismatch — retryable since each attempt generates a fresh timestamp
-                        if attempt == 0 {
-                            debug!("Timestamp mismatch (error -9), retrying with fresh timestamp");
+                        // Timestamp mismatch: calibrate from HTTP `Date` when available so
+                        // the retry and subsequent calls use server time; fall back to
+                        // refreshing the encryption key when `Date` is absent.
+                        if !synced_clock {
+                            synced_clock = true;
+                            if let Some(server_ts) = server_date {
+                                debug!(
+                                    rid,
+                                    server_ts,
+                                    "Timestamp mismatch (error -9), retrying with server Date"
+                                );
+                                self.update_encryption_key_clock_offset(did, server_ts);
+                                retry_ts = Some(server_ts);
+                            } else {
+                                debug!(
+                                    rid,
+                                    "Timestamp mismatch (error -9) without HTTP Date, retrying"
+                                );
+                                if !refreshed_key {
+                                    refreshed_key = true;
+                                    self.invalidate_encryption_key(did);
+                                }
+                            }
                             continue;
                         }
                         return Err(ExtractorError::ValidationError(format!(
@@ -896,16 +1023,23 @@ impl Douyu {
         }
     }
 
-    fn stream_url(play_info: &DouyuH5PlayData, is_h265: bool, only_audio: bool) -> String {
-        if is_h265
-            && !only_audio
-            && let Some(player_url) = play_info.player_1.as_deref()
-            && !player_url.is_empty()
-        {
-            return player_url.to_string();
-        }
-
-        format!("{}/{}", play_info.rtmp_url, play_info.rtmp_live)
+    fn stream_url(
+        play_info: &DouyuH5PlayData,
+        is_h265: bool,
+        only_audio: bool,
+    ) -> Result<SelectedStreamUrl, ExtractorError> {
+        select_stream_url(
+            StreamUrlSource {
+                is_mixed: play_info.is_mixed,
+                mixed_url: &play_info.mixed_url,
+                mixed_live: &play_info.mixed_live,
+                player_1: play_info.player_1.as_deref(),
+                rtmp_url: &play_info.rtmp_url,
+                rtmp_live: &play_info.rtmp_live,
+            },
+            is_h265,
+            only_audio,
+        )
     }
 
     /// Labels a resolved stream with the rate Douyu served rather than the
@@ -1183,30 +1317,57 @@ impl Douyu {
             .await?;
 
         // Prepare the list of CDNs to process
-        let cdns_to_process = data.cdns.clone();
+        let mut cdns_to_process = data.cdns.clone();
 
-        let preferred_cdn = actual_cdn.as_str();
+        let force_requested_hs = self.should_build_huos_url(&self.cdn);
+        if force_requested_hs && !cdns_to_process.iter().any(|c| is_hs_cdn(&c.cdn)) {
+            cdns_to_process.insert(
+                0,
+                crate::extractor::platforms::douyu::models::CdnsWithName {
+                    name: "Huoshan".to_owned(),
+                    cdn: self.cdn.clone(),
+                    is_h265: self.codec == DouyuCodec::Hevc,
+                    re_weight: None,
+                },
+            );
+        }
+
+        let preferred_cdn = if force_requested_hs {
+            self.cdn.as_str()
+        } else {
+            actual_cdn.as_str()
+        };
         let preferred_rate = self.rate as u64;
+        let sample_live = if data.is_mixed && !self.only_audio && !data.mixed_live.trim().is_empty()
+        {
+            data.mixed_live.as_str()
+        } else {
+            data.rtmp_live.as_str()
+        };
 
         for cdn in cdns_to_process {
             for rate in &data.multirates {
                 let stream_url = "".to_string();
 
-                let format = if data.rtmp_live.contains("flv") {
-                    StreamFormat::Flv
-                } else {
+                let is_hls = sample_live.to_ascii_lowercase().contains(".m3u8");
+                let format = if is_hls {
                     StreamFormat::Hls
-                };
-                let media_format = if data.rtmp_live.contains("flv") {
-                    MediaFormat::Flv
                 } else {
+                    StreamFormat::Flv
+                };
+                let media_format = if is_hls {
                     MediaFormat::Ts
+                } else {
+                    MediaFormat::Flv
                 };
 
-                let is_h265 = cdn.is_h265 && self.codec == DouyuCodec::Hevc;
+                let is_h265 = (cdn.is_h265 || (self.force_hs && is_hs_cdn(&cdn.cdn)))
+                    && self.codec == DouyuCodec::Hevc;
                 let codec = Self::stream_codec(is_h265, self.only_audio);
 
-                let mut priority = if cdn.cdn == preferred_cdn && rate.rate == preferred_rate {
+                let is_preferred_cdn =
+                    cdn.cdn == preferred_cdn || (force_requested_hs && is_hs_cdn(&cdn.cdn));
+                let mut priority = if is_preferred_cdn && rate.rate == preferred_rate {
                     0
                 } else {
                     10
@@ -1359,10 +1520,48 @@ impl PlatformExtractor for Douyu {
             .get_play_info_fallback_with_scdn_avoidance(rid, cdn, rate, self.web_did())
             .await?;
 
-        stream_info.url = Self::stream_url(&resp, is_h265, only_audio);
-        let has_hevc = is_h265 && resp.player_1.as_deref().is_some_and(|url| !url.is_empty());
-        stream_info.codec = Self::stream_codec(has_hevc, only_audio).to_string();
+        let selected = Self::stream_url(&resp, is_h265, only_audio)?;
+        validate_stream_url(&selected.url)?;
+
+        let (resolved_url, huos_rewritten) = if self.should_build_huos_url(cdn) {
+            let did = self
+                .web_did()
+                .or_else(|| {
+                    self.extractor
+                        .cookies
+                        .get("acf_did")
+                        .map(String::as_str)
+                        .filter(|did| super::app_device::is_valid_did(did))
+                })
+                .unwrap_or(DOUYU_DEFAULT_DID);
+            let cookie_header = self.douyucdn_cookie(did).or_else(|_| {
+                reqwest::header::HeaderValue::from_str(&format!("acf_did={did}"))
+                    .map_err(|_| ExtractorError::ValidationError("Invalid Douyu device ID".into()))
+            });
+            match cookie_header {
+                Ok(cookie_header) => {
+                    maybe_build_huos_url(&self.extractor.client, selected.url, &cookie_header).await
+                }
+                Err(_) => (selected.url, false),
+            }
+        } else {
+            (selected.url, false)
+        };
+
+        let (final_url, fallback_url) = apply_ws_expire_override(resolved_url);
+        let parsed = validate_stream_url(&final_url)?;
+
+        stream_info.url = final_url;
+        stream_info.fallback_urls = fallback_url.into_iter().collect();
+        stream_info.codec = Self::stream_codec(selected.is_hevc, only_audio).to_string();
         stream_info.is_audio_only = only_audio;
+        if parsed.path().to_ascii_lowercase().ends_with(".m3u8") {
+            stream_info.stream_format = StreamFormat::Hls;
+            stream_info.media_format = MediaFormat::Ts;
+        } else {
+            stream_info.stream_format = StreamFormat::Flv;
+            stream_info.media_format = MediaFormat::Flv;
+        }
         Self::apply_served_rate(
             stream_info,
             resp.rate,
@@ -1370,6 +1569,18 @@ impl PlatformExtractor for Douyu {
                 .iter()
                 .map(|rate| (rate.name.as_str(), rate.rate, rate.bit)),
         );
+        if let Some(extras) = stream_info
+            .extras
+            .as_mut()
+            .and_then(|extras| extras.as_object_mut())
+        {
+            if huos_rewritten {
+                extras.insert("cdn".into(), serde_json::json!("hs"));
+            } else if !resp.rtmp_cdn.is_empty() {
+                extras.insert("cdn".into(), serde_json::json!(resp.rtmp_cdn));
+            }
+            extras.insert("is_h265".into(), serde_json::json!(selected.is_hevc));
+        }
         Ok(())
     }
 }
@@ -1459,7 +1670,7 @@ mod tests {
     }
 
     #[test]
-    fn test_stream_url_uses_player_1_only_for_h265_video() {
+    fn test_stream_url_prefers_mixed_and_uses_player_1_only_for_h265_video() {
         let play_info: DouyuH5PlayData = serde_json::from_value(json!({
             "room_id": 1,
             "rtmp_cdn": "ws-h5",
@@ -1471,18 +1682,50 @@ mod tests {
         }))
         .unwrap();
 
+        let hevc = Douyu::stream_url(&play_info, true, false).unwrap();
+        assert_eq!(hevc.url, "https://example.com/hevc.flv");
+        assert!(hevc.is_hevc);
+
+        let avc = Douyu::stream_url(&play_info, false, false).unwrap();
+        assert_eq!(avc.url, "https://example.com/live/stream.flv");
+        assert!(!avc.is_hevc);
+
+        let audio = Douyu::stream_url(&play_info, true, true).unwrap();
+        assert_eq!(audio.url, "https://example.com/live/stream.flv");
+        assert!(!audio.is_hevc);
+
+        let mixed_info: DouyuH5PlayData = serde_json::from_value(json!({
+            "room_id": 1,
+            "rtmp_cdn": "ws-h5",
+            "rtmp_url": "https://example.com/live",
+            "rtmp_live": "stream.flv",
+            "player_1": "https://example.com/hevc.flv",
+            "is_mixed": true,
+            "mixed_url": "https://mixed.example/live/",
+            "mixed_live": "/pk.flv",
+            "cdnsWithName": [],
+            "multirates": []
+        }))
+        .unwrap();
+        let mixed = Douyu::stream_url(&mixed_info, true, false).unwrap();
+        assert_eq!(mixed.url, "https://mixed.example/live/pk.flv");
+        assert!(mixed.is_mixed);
+        assert!(!mixed.is_hevc);
+        // Audio-only skips mixed video.
         assert_eq!(
-            Douyu::stream_url(&play_info, true, false),
-            "https://example.com/hevc.flv"
-        );
-        assert_eq!(
-            Douyu::stream_url(&play_info, false, false),
+            Douyu::stream_url(&mixed_info, true, true).unwrap().url,
             "https://example.com/live/stream.flv"
         );
-        assert_eq!(
-            Douyu::stream_url(&play_info, true, true),
-            "https://example.com/live/stream.flv"
-        );
+
+        // Blank/slash-only mixed components fall through to HEVC `player_1`.
+        let empty_mixed = DouyuH5PlayData {
+            mixed_live: " / ".to_owned(),
+            ..mixed_info
+        };
+        let fallback_hevc = Douyu::stream_url(&empty_mixed, true, false).unwrap();
+        assert_eq!(fallback_hevc.url, "https://example.com/hevc.flv");
+        assert!(fallback_hevc.is_hevc);
+        assert!(!fallback_hevc.is_mixed);
     }
 
     #[test]
@@ -1531,21 +1774,23 @@ mod tests {
     }
 
     #[test]
-    fn test_stream_url_falls_back_when_player_1_is_missing() {
-        let play_info: DouyuH5PlayData = serde_json::from_value(json!({
-            "room_id": 1,
-            "rtmp_cdn": "ws-h5",
-            "rtmp_url": "https://example.com/live",
-            "rtmp_live": "stream.flv",
-            "cdnsWithName": [],
-            "multirates": []
-        }))
-        .unwrap();
+    fn test_stream_url_falls_back_when_player_1_is_missing_or_false() {
+        for player_1 in [json!(null), json!(false)] {
+            let play_info: DouyuH5PlayData = serde_json::from_value(json!({
+                "room_id": 1,
+                "rtmp_cdn": "ws-h5",
+                "rtmp_url": "https://example.com/live",
+                "rtmp_live": "stream.flv",
+                "player_1": player_1,
+                "cdnsWithName": [],
+                "multirates": []
+            }))
+            .unwrap();
 
-        assert_eq!(
-            Douyu::stream_url(&play_info, true, false),
-            "https://example.com/live/stream.flv"
-        );
+            let selected = Douyu::stream_url(&play_info, true, false).unwrap();
+            assert_eq!(selected.url, "https://example.com/live/stream.flv");
+            assert!(!selected.is_hevc);
+        }
     }
 
     #[test]
@@ -1564,7 +1809,7 @@ mod tests {
         let signed_in = douyu(&format!("dy_did={did}; acf_uid=42; acf_auth=session"));
         assert_eq!(signed_in.web_did(), Some(did));
         let request = signed_in
-            .h5_play_request(100, "agent", &form)
+            .h5_play_request_at(Douyu::WEB_ORIGIN, 100, "agent", &form)
             .build()
             .unwrap();
         let cookie = request.headers()[reqwest::header::COOKIE].clone();
@@ -1575,7 +1820,7 @@ mod tests {
         );
         // The signing key must come from the same session.
         let key_request = signed_in
-            .encryption_key_request(did, "agent")
+            .encryption_key_request_at(Douyu::WEB_ORIGIN, did, "agent")
             .build()
             .unwrap();
         assert_eq!(key_request.headers()[reqwest::header::COOKIE], cookie);
@@ -1599,12 +1844,12 @@ mod tests {
         ] {
             assert_eq!(anonymous.web_did(), None);
             let request = anonymous
-                .h5_play_request(100, "agent", &form)
+                .h5_play_request_at(Douyu::WEB_ORIGIN, 100, "agent", &form)
                 .build()
                 .unwrap();
             assert!(request.headers().get(reqwest::header::COOKIE).is_none());
             let key_request = anonymous
-                .encryption_key_request(super::DOUYU_DEFAULT_DID, "agent")
+                .encryption_key_request_at(Douyu::WEB_ORIGIN, super::DOUYU_DEFAULT_DID, "agent")
                 .build()
                 .unwrap();
             assert!(key_request.headers().get(reqwest::header::COOKIE).is_none());
@@ -1675,5 +1920,258 @@ mod tests {
         assert!(!Douyu::is_betard_html_unavailable(
             &crate::extractor::error::ExtractorError::ValidationError("network reset".to_owned())
         ));
+    }
+
+    async fn serve_web_capture(
+        responses: Vec<(&'static str, &'static str, &'static str)>,
+    ) -> (String, tokio::task::JoinHandle<Vec<(String, String)>>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let handle = tokio::spawn(async move {
+            let mut captured = Vec::with_capacity(responses.len());
+            for (status, extra_headers, body) in responses {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut raw = Vec::new();
+                let header_end = loop {
+                    let mut buf = [0u8; 4096];
+                    let n = socket.read(&mut buf).await.unwrap();
+                    assert!(n > 0);
+                    raw.extend_from_slice(&buf[..n]);
+                    if let Some(pos) = raw.windows(4).position(|window| window == b"\r\n\r\n") {
+                        break pos + 4;
+                    }
+                };
+                let head = String::from_utf8_lossy(&raw[..header_end]).into_owned();
+                let content_length = head
+                    .lines()
+                    .find_map(|line| {
+                        let (name, value) = line.split_once(':')?;
+                        name.eq_ignore_ascii_case("content-length")
+                            .then(|| value.trim().parse::<usize>().ok())?
+                    })
+                    .unwrap_or(0);
+                while raw.len() < header_end + content_length {
+                    let mut buf = [0u8; 4096];
+                    let n = socket.read(&mut buf).await.unwrap();
+                    if n == 0 {
+                        break;
+                    }
+                    raw.extend_from_slice(&buf[..n]);
+                }
+                let req_body =
+                    String::from_utf8_lossy(&raw[header_end..header_end + content_length])
+                        .into_owned();
+                captured.push((head, req_body));
+
+                let reply = format!(
+                    "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n{extra_headers}Connection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                socket.write_all(reply.as_bytes()).await.unwrap();
+            }
+            captured
+        });
+        (format!("http://{addr}"), handle)
+    }
+
+    fn parse_form_body(body: &str) -> std::collections::HashMap<String, String> {
+        url::form_urlencoded::parse(body.as_bytes())
+            .into_owned()
+            .collect()
+    }
+
+    fn expected_fallback_auth(
+        rand_str: &str,
+        key: &str,
+        enc_time: u32,
+        rid: u64,
+        ts: u64,
+    ) -> String {
+        use md5::{Digest, Md5};
+
+        let mut secret = rand_str.to_owned();
+        for _ in 0..enc_time {
+            let mut hasher = Md5::new();
+            hasher.update(format!("{secret}{key}").as_bytes());
+            secret = crate::digest_to_hex(&hasher.finalize());
+        }
+        let mut hasher = Md5::new();
+        hasher.update(format!("{secret}{key}{rid}{ts}").as_bytes());
+        crate::digest_to_hex(&hasher.finalize())
+    }
+
+    fn local_web_douyu() -> Douyu {
+        let client = crate::extractor::default::create_client_builder(None)
+            .no_proxy()
+            .build()
+            .unwrap();
+        Douyu::new(
+            "https://www.douyu.com/100".to_owned(),
+            client,
+            None,
+            Some(json!({"api_mode": "web"})),
+        )
+    }
+
+    #[test]
+    fn cached_encryption_key_uses_server_time_for_ttl_and_clock_offset() {
+        let make_data = |expire_at| super::super::models::DouyuEncryptionData {
+            rand_str: "rand".to_owned(),
+            enc_time: 1,
+            expire_at,
+            key: "secret".to_owned(),
+            is_special: false,
+            enc_data: "enc".to_owned(),
+            cpp: None,
+        };
+
+        // Host clock 10 hours behind server; server TTL is 1 hour.
+        let slow_host = super::CachedEncryptionKey::new_with_server_time_at(
+            make_data(1_700_039_600),
+            "ua".to_owned(),
+            Some(1_700_036_000),
+            1_700_000_000,
+        );
+        assert_eq!(slow_host.clock_offset_secs, 36_000);
+        assert_eq!(slow_host.expire_at, 1_700_003_600);
+
+        // Host clock 10 hours ahead of server; server TTL is 1 hour.
+        let fast_host = super::CachedEncryptionKey::new_with_server_time_at(
+            make_data(1_700_003_600),
+            "ua".to_owned(),
+            Some(1_700_000_000),
+            1_700_036_000,
+        );
+        assert_eq!(fast_host.clock_offset_secs, -36_000);
+        assert_eq!(fast_host.expire_at, 1_700_039_600);
+
+        // Updating clock offset later aligns both offset and server-derived TTL.
+        let mut uncalibrated = super::CachedEncryptionKey::new_with_server_time_at(
+            make_data(1_700_003_600),
+            "ua".to_owned(),
+            None,
+            1_700_036_000,
+        );
+        assert_eq!(uncalibrated.clock_offset_secs, 0);
+        uncalibrated.update_clock_offset_at(1_700_000_000, 1_700_036_000);
+        assert_eq!(uncalibrated.clock_offset_secs, -36_000);
+        assert_eq!(uncalibrated.expire_at, 1_700_039_600);
+    }
+
+    #[tokio::test]
+    async fn web_playback_calibrates_and_recovers_clock_from_http_date_headers() {
+        // Tue, 14 Nov 2023 22:13:20 GMT == 1_700_000_000.
+        // Mon, 28 Sep 2026 07:41:10 GMT == 1_790_581_270.
+        // Key `expire_at` is 1 hour after the 2023 server clock; calibration must still keep
+        // the cached entry valid across subsequent calls.
+        let enc_body = r#"{
+            "error": 0,
+            "data": {
+                "rand_str": "rand_enc",
+                "enc_time": 2,
+                "expire_at": 1700003600,
+                "key": "key_enc",
+                "is_special": 0,
+                "enc_data": "enc_payload"
+            }
+        }"#;
+        let skew_body = r#"{"error":-9,"msg":"room_bus_checksevertime","data":""}"#;
+        let play_body = r#"{
+            "error": 0,
+            "msg": "ok",
+            "data": {
+                "room_id": 100,
+                "rtmp_url": "https://ws1a.douyucdn.cn/live",
+                "rtmp_live": "100.flv?expire=300",
+                "rtmp_cdn": "ws-h5",
+                "cdnsWithName": [],
+                "multirates": []
+            }
+        }"#;
+        let (origin, captured) = serve_web_capture(vec![
+            // Call 1: cold cache calibrates from `getEncryption`'s `Date` header.
+            (
+                "200 OK",
+                "Date: Tue, 14 Nov 2023 22:13:20 GMT\r\n",
+                enc_body,
+            ),
+            ("200 OK", "", play_body),
+            // Call 2: warm cache hits `-9` with a new `Date` header, recalibrates in-place
+            // without re-fetching `getEncryption`, and retries with the server timestamp.
+            (
+                "200 OK",
+                "Date: Mon, 28 Sep 2026 07:41:10 GMT\r\n",
+                skew_body,
+            ),
+            ("200 OK", "", play_body),
+            // Call 3: reuses the persisted offset, hits `-9` without a `Date` header,
+            // invalidates and re-fetches `getEncryption` with a fresh `Date`, and recovers.
+            ("200 OK", "", skew_body),
+            (
+                "200 OK",
+                "Date: Tue, 14 Nov 2023 22:13:20 GMT\r\n",
+                enc_body,
+            ),
+            ("200 OK", "", play_body),
+        ])
+        .await;
+
+        let douyu = local_web_douyu();
+        let did = "test_clock_sync_web_date_0000001";
+        douyu.invalidate_encryption_key(did);
+
+        for call in 0..3 {
+            let play = tokio::time::timeout(
+                std::time::Duration::from_secs(5),
+                douyu.get_play_info_fallback_at(&origin, 100, "ws-h5", 0, did),
+            )
+            .await
+            .expect("local web playback timed out")
+            .unwrap();
+            assert_eq!(play.room_id, 100, "call {call}");
+        }
+        douyu.invalidate_encryption_key(did);
+
+        let requests = captured.await.unwrap();
+        assert_eq!(requests.len(), 7);
+        assert!(
+            requests[0]
+                .0
+                .starts_with("GET /wgapi/livenc/liveweb/websec/getEncryption?")
+        );
+        assert!(
+            requests[5]
+                .0
+                .starts_with("GET /wgapi/livenc/liveweb/websec/getEncryption?")
+        );
+
+        let assert_play_tt = |idx: usize, expected_range: std::ops::RangeInclusive<u64>| {
+            assert!(
+                requests[idx]
+                    .0
+                    .starts_with("POST /lapi/live/getH5PlayV1/100 "),
+                "request {idx}: {}",
+                requests[idx].0
+            );
+            let form = parse_form_body(&requests[idx].1);
+            let tt: u64 = form["tt"].parse().unwrap();
+            assert!(
+                expected_range.contains(&tt),
+                "request {idx}: expected tt in {expected_range:?}, got {tt}"
+            );
+            assert_eq!(
+                form["auth"],
+                expected_fallback_auth("rand_enc", "key_enc", 2, 100, tt),
+                "request {idx}"
+            );
+        };
+
+        assert_play_tt(1, 1_700_000_000..=1_700_000_005);
+        assert_play_tt(2, 1_700_000_000..=1_700_000_005);
+        assert_play_tt(3, 1_790_581_270..=1_790_581_270);
+        assert_play_tt(4, 1_790_581_270..=1_790_581_275);
+        assert_play_tt(6, 1_700_000_000..=1_700_000_005);
     }
 }

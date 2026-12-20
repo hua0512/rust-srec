@@ -78,9 +78,8 @@ impl FlvDownloader {
 
         let downloader = self.create_downloader();
 
-        let url = self.handle.config_snapshot().url;
-
-        let request = DownloadRequest::from_url(&url)
+        let config = self.handle.config_snapshot();
+        let request = DownloadRequest::from_url(&config.url)
             .map_err(|e| {
                 let kind = super::classify_download_error(&e);
                 MesioFailure::pre_start(EngineStartError::new(
@@ -90,6 +89,7 @@ impl FlvDownloader {
             })?
             .with_protocol(ProtocolSelection::Flv)
             .with_cancel(token.clone());
+        let request = super::helpers::attach_fallback_sources(request, &config);
 
         let session = downloader.start_flv(request).await.map_err(|e| {
             let kind = super::classify_download_error(&e);
@@ -368,6 +368,84 @@ mod tests {
                     SegmentEvent::OutputIoError { .. } => "OutputIoError",
                 })
                 .collect::<Vec<_>>()
+        );
+    }
+
+    #[tokio::test]
+    async fn run_falls_back_to_original_url_when_primary_returns_403() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        let server = tokio::spawn(async move {
+            let mut paths = Vec::new();
+            for _ in 0..2 {
+                let (mut socket, _) = listener.accept().await.expect("accept");
+                let mut buf = vec![0u8; 4096];
+                let n = socket.read(&mut buf).await.expect("read");
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let target = req
+                    .lines()
+                    .next()
+                    .and_then(|line| line.split_whitespace().nth(1))
+                    .unwrap_or("")
+                    .to_owned();
+                paths.push(target.clone());
+                if target.ends_with("&expire=0") {
+                    let reply = "HTTP/1.1 403 Forbidden\r\nContent-Length: 9\r\nConnection: close\r\n\r\nForbidden";
+                    socket.write_all(reply.as_bytes()).await.expect("write 403");
+                } else {
+                    // Valid minimal FLV header + PreviousTagSize0.
+                    let body: &[u8] = &[b'F', b'L', b'V', 1, 5, 0, 0, 0, 9, 0, 0, 0, 0];
+                    let header = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: video/x-flv\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    );
+                    socket
+                        .write_all(header.as_bytes())
+                        .await
+                        .expect("write 200");
+                    socket.write_all(body).await.expect("write flv");
+                }
+            }
+            paths
+        });
+
+        let temp = tempfile::tempdir().expect("tempdir");
+        let original = format!("http://{addr}/live/test.flv?wsAuth=a&expire=300&fcdn=ws");
+        let overridden = format!("{original}&expire=0");
+        let config = DownloadConfig::new(
+            overridden,
+            temp.path().to_path_buf(),
+            "streamer",
+            "streamer",
+            "session",
+        )
+        .with_fallback_urls(vec![original])
+        .with_filename_template("fallback-test")
+        .with_processing_enabled(false);
+
+        let (event_tx, _event_rx) = tokio::sync::mpsc::channel::<SegmentEvent>(32);
+        let handle = DownloadHandle::new("download", EngineType::Mesio, config, event_tx);
+        let downloader = FlvDownloader::new(Arc::new(handle), MesioEngineConfig::default());
+
+        let result = timeout(Duration::from_secs(5), downloader.run())
+            .await
+            .expect("download timed out");
+        assert!(
+            result.is_ok(),
+            "expected 403 fallback to succeed: {result:?}"
+        );
+
+        let paths = server.await.expect("server join");
+        assert_eq!(
+            paths,
+            vec![
+                "/live/test.flv?wsAuth=a&expire=300&fcdn=ws&expire=0",
+                "/live/test.flv?wsAuth=a&expire=300&fcdn=ws",
+            ]
         );
     }
 }

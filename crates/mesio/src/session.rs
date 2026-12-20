@@ -531,7 +531,7 @@ impl MesioDownloader {
             return Ok(Protocol::Hls);
         }
 
-        if path.ends_with(".flv") {
+        if path.ends_with(".flv") || path.ends_with(".xs") {
             return Ok(Protocol::Flv);
         }
 
@@ -616,6 +616,9 @@ impl MesioDownloader {
         })
     }
 
+    /// Starts an FLV session, trying `request.sources` in priority order when
+    /// supplied so startup failures (such as HTTP 403 on an initial URL) fail
+    /// over to the next candidate source.
     pub async fn start_flv(
         &self,
         mut request: DownloadRequest,
@@ -624,24 +627,11 @@ impl MesioDownloader {
             request.protocol = ProtocolSelection::Flv;
         }
         self.config.flv.validate()?;
-        let selected_source = Self::select_initial_source(&mut request)?;
-        if let Some(source) = &selected_source {
-            request.url = source.url.clone();
-        }
         let clients = self.flv_clients()?;
         let downloader = FlvDownloader::with_clients(self.config.flv.clone(), clients)?;
-        let session = downloader.start(request).await?;
-        if let Some(source) = selected_source {
-            return wrap_flv_source_session(session, source);
-        }
-        Ok(session)
-    }
 
-    fn select_initial_source(
-        request: &mut DownloadRequest,
-    ) -> Result<Option<SelectedSource>, DownloadError> {
         if request.sources.is_empty() {
-            return Ok(None);
+            return downloader.start(request).await;
         }
 
         let mut manager = SourceManager::new();
@@ -649,13 +639,51 @@ impl MesioDownloader {
             manager.add_source(source);
         }
 
-        select_source_attempt(&mut manager, &HashSet::new()).and_then(|source| {
-            source
-                .ok_or_else(|| {
-                    DownloadError::source_exhausted("no healthy download sources are available")
-                })
-                .map(Some)
-        })
+        let mut attempted = HashSet::new();
+        let mut last_error: Option<DownloadError> = None;
+        let mut attempt = 0_u32;
+
+        loop {
+            if request
+                .cancel
+                .as_ref()
+                .is_some_and(CancellationToken::is_cancelled)
+            {
+                return Err(DownloadError::Cancelled);
+            }
+
+            let selected = match select_source_attempt(&mut manager, &attempted)? {
+                Some(source) => source,
+                None => {
+                    return Err(last_error.unwrap_or_else(|| {
+                        DownloadError::source_exhausted("no healthy download sources are available")
+                    }));
+                }
+            };
+            attempted.insert(selected.original_url.clone());
+            attempt = attempt.saturating_add(1);
+
+            let mut attempt_request = request.clone();
+            attempt_request.url = selected.url.clone();
+            attempt_request.sources.clear();
+
+            let started_at = Instant::now();
+            match downloader.start(attempt_request).await {
+                Ok(session) => return wrap_flv_source_session(session, selected, attempt),
+                Err(DownloadError::Cancelled) => return Err(DownloadError::Cancelled),
+                Err(err) => {
+                    warn!(
+                        url = %crate::redact::redact_url_for_log(&selected.original_url),
+                        priority = selected.priority,
+                        attempt,
+                        error = %err,
+                        "FLV source failed to start; trying next source if available"
+                    );
+                    manager.record_failure(&selected.original_url, &err, started_at.elapsed());
+                    last_error = Some(err);
+                }
+            }
+        }
     }
 
     /// A session that tries `request.sources` in turn, starting a fresh
@@ -1061,6 +1089,7 @@ async fn deliver<T>(tx: &mpsc::Sender<T>, item: T, token: &CancellationToken) ->
 fn wrap_flv_source_session(
     session: DownloadSession<flv::data::FlvData>,
     source: SelectedSource,
+    attempt: u32,
 ) -> Result<DownloadSession<flv::data::FlvData>, DownloadError> {
     // Drops in the inner session and in this re-emitting sink both count
     // toward the handle's total.
@@ -1070,7 +1099,7 @@ fn wrap_flv_source_session(
     events.emit(DownloadEvent::SourceSelected {
         url: Arc::from(source.original_url.as_str()),
         priority: source.priority,
-        attempt: 1,
+        attempt,
     });
     let forward_events = events.clone();
     tokio::spawn(forward_event_stream(session.events, forward_events));
@@ -1288,7 +1317,7 @@ mod tests {
             priority: 0,
         };
 
-        let wrapped = wrap_flv_source_session(inner, source).unwrap();
+        let wrapped = wrap_flv_source_session(inner, source, 1).unwrap();
 
         assert_eq!(wrapped.handle.dropped_events(), 1);
     }
@@ -1349,6 +1378,10 @@ mod tests {
             Protocol::Hls
         );
         assert_eq!(detect("https://e.com/live/stream.flv"), Protocol::Flv);
+        assert_eq!(
+            detect("http://openflv-huos.douyucdn2.cn/live/12345.xs?fcdn=hs"),
+            Protocol::Flv
+        );
         assert!(MesioDownloader::detect_protocol("https://e.com/live/stream.mp4").is_err());
     }
 

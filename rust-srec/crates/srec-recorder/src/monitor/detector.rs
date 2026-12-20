@@ -1114,6 +1114,7 @@ mod tests {
             is_headers_needed: false,
             is_audio_only: false,
             format_opt_in: false,
+            fallback_urls: Vec::new(),
         }
     }
 }
