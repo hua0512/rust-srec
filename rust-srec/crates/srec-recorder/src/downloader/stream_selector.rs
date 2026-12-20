@@ -61,28 +61,16 @@ pub fn canonical_cdn_key_from_url(url: &str) -> Option<String> {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct QualityTierKey {
     is_audio_only: bool,
-    label: QualityTierLabel,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-enum QualityTierLabel {
-    Named(String),
-    Unnamed { bitrate: u64 },
+    quality: String,
+    bitrate: u64,
 }
 
 impl QualityTierKey {
     fn from_stream(stream: &StreamInfo) -> Self {
-        let trimmed = stream.quality.trim();
-        let label = if trimmed.is_empty() {
-            QualityTierLabel::Unnamed {
-                bitrate: stream.bitrate,
-            }
-        } else {
-            QualityTierLabel::Named(trimmed.to_lowercase())
-        };
         Self {
             is_audio_only: stream.is_audio_only,
-            label,
+            quality: stream.quality.trim().to_lowercase(),
+            bitrate: stream.bitrate,
         }
     }
 }
@@ -96,6 +84,7 @@ pub struct VariantGroupKey {
     pub is_audio_only: bool,
     pub codec: String,
     pub quality: String,
+    pub bitrate: u64,
     pub extra_headers: Vec<(String, String)>,
     pub host_header: Option<String>,
     pub bili_drm: Option<serde_json::Value>,
@@ -130,6 +119,7 @@ impl VariantGroupKey {
             is_audio_only: stream.is_audio_only,
             codec: stream.codec.trim().to_ascii_lowercase(),
             quality: stream.quality.trim().to_lowercase(),
+            bitrate: stream.bitrate,
             extra_headers,
             host_header,
             bili_drm,
@@ -1178,7 +1168,8 @@ mod tests {
             ]
         );
 
-        // 2. Top quality exists ONLY on the penalized CDN: never downgrade to healthy lower quality.
+        // 2. Top quality exists ONLY on the penalized CDN: never downgrade to healthy lower quality
+        //    (whether distinguished by quality name or lower bitrate under the same label).
         let single_top_cdn = [
             with_cdn(
                 "https://gotcha01.cdn/orig.flv",
@@ -1186,6 +1177,13 @@ mod tests {
                 10_000,
                 0,
                 "gotcha01",
+            ),
+            with_cdn(
+                "https://gotcha02.cdn/orig-low.flv",
+                "原画",
+                2_000,
+                0,
+                "gotcha02",
             ),
             with_cdn(
                 "https://gotcha204.cdn/hd.flv",
@@ -1199,6 +1197,12 @@ mod tests {
         let sorted = selector.sort_candidates_with_penalties(&single_top_cdn, &penalties);
         assert_eq!(sorted[0].quality, "原画");
         assert_eq!(sorted[0].url, "https://gotcha01.cdn/orig.flv");
+        let assembled = selector.assemble_attempt_streams(sorted[0].clone(), &sorted[1..]);
+        assert_eq!(assembled.len(), 1);
+        assert_eq!(
+            classify_alternate_cdns(&assembled, &sorted),
+            AlternateCdnAvailability::None
+        );
 
         // 3. Configured preferred_qualities + preferred_cdns: switches CDN within preferred quality,
         //    and keeps sole CDN selectable when all CDNs are penalized.
