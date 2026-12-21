@@ -10,6 +10,7 @@ use std::time::Duration;
 use ::flv::FlvData;
 use bytes::Bytes;
 use futures::Stream;
+use futures::future::BoxFuture;
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use tokio::time::{Instant, Sleep, sleep, sleep_until, timeout};
@@ -34,7 +35,12 @@ const VIDEO_TIMEOUT: Duration = Duration::from_secs(20);
 /// room without audio is recorded without it.
 const AUDIO_WAIT: Duration = Duration::from_secs(2);
 const MAX_RECONNECTS: u32 = 3;
+/// The wait before each reconnect but the first, which goes out at once:
+/// usually the room is still live, and every second here is lost video.
 const RECONNECT_DELAY: Duration = Duration::from_secs(2);
+/// The least time between two reconnects of the audio alone. The first goes
+/// out at once.
+const AUDIO_RECONNECT_INTERVAL: Duration = Duration::from_secs(10);
 /// A connection that has delivered media this long restores the reconnects,
 /// so that a room whose connections start and then die runs out of them.
 const HEALTHY_AFTER: Duration = Duration::from_secs(30);
@@ -160,9 +166,14 @@ pub(crate) async fn probe_guest(room_id: u64, route: &Route) -> Result<RoomProbe
 /// Each media connection must deliver a keyframe within 12 s, and then
 /// video at least every 20 s; audio is written whenever it comes. When the
 /// media drops, stalls or is refused, the stream reconnects up to 3 times,
-/// 2 s apart, each time with a fresh ticket and room lookup, and continues
-/// as the same FLV stream, its video at the next keyframe; 30 s of media
-/// restore the reconnects. Packets that cannot be read are skipped.
+/// at once and then 2 s apart, each time with a fresh ticket and room
+/// lookup, and continues as the same FLV stream, its video at the next
+/// keyframe; 30 s of media restore the reconnects. Packets that cannot be
+/// read are skipped.
+///
+/// When only the audio drops or stalls while video is being written, the
+/// audio alone reconnects, at once and then every 10 s for as long as the
+/// video runs, so the video has no gap.
 ///
 /// It ends without an error when the room ends, and when a stream that once
 /// had 30 s of media runs out of reconnects on a timeout: after a broadcast
@@ -204,7 +215,9 @@ struct Recorder {
 /// One pair of media connections.
 struct Session {
     video: MediaConnection,
-    audio: MediaConnection,
+    audio: Audio,
+    /// The earliest start of the next reconnect of the audio alone.
+    audio_reconnect_at: Instant,
     depacketizer: VideoDepacketizer,
     startup: Startup,
     /// The muxer's video frame count when this session last wrote one.
@@ -218,6 +231,28 @@ struct Session {
     /// When this session will have delivered media long enough to restore
     /// the reconnects.
     healthy_at: Option<Instant>,
+}
+
+/// A session's audio connection.
+enum Audio {
+    Connected(MediaConnection),
+    /// Being replaced while the video runs on.
+    Reconnecting(BoxFuture<'static, Result<MediaConnection, NativeError>>),
+}
+
+impl Audio {
+    /// The next audio packet, once connected. After an error the audio must
+    /// be replaced.
+    ///
+    /// Cancel-safe.
+    async fn next_packet(&mut self) -> Result<Bytes, NativeError> {
+        loop {
+            match self {
+                Self::Connected(connection) => return connection.next_packet().await,
+                Self::Reconnecting(connect) => *self = Self::Connected(connect.await?),
+            }
+        }
+    }
 }
 
 /// What a session waits for.
@@ -274,6 +309,7 @@ impl Recorder {
             };
             self.session = None;
             match self.after_error(error) {
+                AfterError::Reconnect if self.reconnects == 1 => {}
                 AfterError::Reconnect => sleep(RECONNECT_DELAY).await,
                 AfterError::End => {
                     if self.started {
@@ -348,7 +384,14 @@ impl Recorder {
         }
         let received = tokio::select! {
             packet = session.video.next_packet() => Some(Received::Video(packet?)),
-            packet = session.audio.next_packet() => Some(Received::Audio(packet?)),
+            packet = session.audio.next_packet() => match packet {
+                Ok(packet) => Some(Received::Audio(packet)),
+                Err(error) if matches!(session.startup, Startup::Done) => {
+                    self.reconnect_audio(error);
+                    return Ok(());
+                }
+                Err(error) => return Err(error),
+            },
             () = &mut session.deadline => None,
         };
         // Read once for the whole step: on some machines a clock read is a
@@ -464,6 +507,38 @@ impl Recorder {
             self.muxer.video_frames(),
         ))
     }
+
+    /// Replaces the session's audio connection after `error`. The video runs
+    /// on: BIGO's servers keep a viewer's video going when another audio
+    /// connection opens, whether the lookup gives the same viewer id or a
+    /// new one.
+    fn reconnect_audio(&mut self, error: NativeError) {
+        let Some(session) = &mut self.session else {
+            return;
+        };
+        warn!(
+            room_id = self.room_id,
+            %error,
+            "native audio interrupted; reconnecting the audio alone"
+        );
+        let at = session.audio_reconnect_at.max(Instant::now());
+        session.audio_reconnect_at = at + AUDIO_RECONNECT_INTERVAL;
+        let attempt = self.connects;
+        self.connects += 1;
+        let (room_id, owner_uid, route) = (self.room_id, self.owner_uid, self.route.clone());
+        session.audio = Audio::Reconnecting(Box::pin(async move {
+            sleep_until(at).await;
+            let channel = route.join_channel(room_id).await?;
+            let server = pick(&channel.audio_servers, attempt)
+                .ok_or(NativeError::Unsupported("a room without TCP audio servers"))?;
+            timeout(
+                MEDIA_CONNECT_TIMEOUT,
+                MediaConnection::connect(Track::Audio, server, &channel, owner_uid, &route),
+            )
+            .await
+            .map_err(|_| NativeError::Timeout("the audio server"))?
+        }));
+    }
 }
 
 impl Session {
@@ -475,10 +550,12 @@ impl Session {
         owner_uid: u32,
         video_frames: u64,
     ) -> Self {
-        let video_deadline = Instant::now() + KEYFRAME_TIMEOUT;
+        let now = Instant::now();
+        let video_deadline = now + KEYFRAME_TIMEOUT;
         Self {
             video,
-            audio,
+            audio: Audio::Connected(audio),
+            audio_reconnect_at: now,
             depacketizer: VideoDepacketizer::new(owner_uid),
             startup: Startup::Keyframe,
             video_frames,
@@ -519,16 +596,22 @@ fn is_transient(error: &NativeError) -> bool {
 mod tests {
     use std::fs::File;
     use std::io::BufWriter;
+    use std::sync::Arc;
 
     use ::flv::FlvWriter;
+    use async_trait::async_trait;
     use futures::StreamExt;
     use serde_json::Value;
     use tokio::io::AsyncWriteExt;
+    use tokio::net::TcpListener;
 
     use super::*;
+    use crate::danmaku::DanmuProxy;
     use crate::extractor::default::{DEFAULT_UA, create_client_builder};
+    use crate::extractor::platforms::bigo::native::RoomLookup;
     use crate::extractor::platforms::bigo::native::depacketize::tests::{
-        H264_KEY_FIRST, H264_KEY_LAST, OWNER, frame_start, numbered, packet, second_and_last,
+        AUDIO_HEADERS, H264_KEY_FIRST, H264_KEY_LAST, OWNER, audio_packet, frame_start, numbered,
+        packet, second_and_last,
     };
     use crate::extractor::platforms::bigo::native::flv::tests::{AVC_PPS, AVC_SPS, annex_b};
 
@@ -629,6 +712,176 @@ mod tests {
         assert_eq!(started_at, Some(3));
         assert!(matches!(error, NativeError::Timeout("video")), "{error}");
         assert_eq!(start.elapsed().as_secs(), 30);
+    }
+
+    /// Room lookups that find one audio server on this machine, or fail
+    /// without one. They note when they were made.
+    struct Lookups {
+        audio_port: Option<u16>,
+        made: Mutex<Vec<Instant>>,
+    }
+
+    #[async_trait]
+    impl RoomLookup for Lookups {
+        async fn join_channel(
+            &self,
+            room_id: u64,
+            _proxy: Option<&DanmuProxy>,
+        ) -> Option<Result<Channel, NativeError>> {
+            self.made.lock().push(Instant::now());
+            Some(match self.audio_port {
+                Some(port) => Ok(Channel {
+                    source: 1,
+                    sid: room_id as u32,
+                    media_ticket: Bytes::from_static(b"ticket"),
+                    timestamp: 1,
+                    audio_servers: vec![MediaServer {
+                        ip: Ipv4Addr::LOCALHOST,
+                        tcp_ports: vec![port],
+                    }],
+                    video_servers: Vec::new(),
+                    flags: None,
+                    hls_url: None,
+                }),
+                None => Err(NativeError::Protocol("no answer".to_owned())),
+            })
+        }
+    }
+
+    fn lookups(audio_port: Option<u16>) -> (Arc<Lookups>, Route) {
+        let lookups = Arc::new(Lookups {
+            audio_port,
+            made: Mutex::default(),
+        });
+        let route = Route::new(reqwest::Client::new(), None).with_lookup(lookups.clone());
+        (lookups, route)
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_first_reconnect_goes_out_at_once_and_the_others_2_s_apart() {
+        // A broadcaster of its own, because the failure is remembered.
+        const FAILING: u32 = 4_000_000_103;
+        let (lookups, route) = lookups(None);
+        let start = Instant::now();
+        let mut stream = std::pin::pin!(open(1, FAILING, route));
+        assert!(matches!(stream.next().await, Some(Err(_))));
+        assert!(stream.next().await.is_none());
+        let made: Vec<_> = lookups
+            .made
+            .lock()
+            .iter()
+            .map(|at| (*at - start).as_secs())
+            .collect();
+        assert_eq!(made, [0, 0, 2, 4]);
+    }
+
+    /// The source time of the audio in [`AUDIO_HEADERS`]' first packet.
+    const AUDIO_PTS: u32 = 2_350_351_725;
+
+    /// The broadcaster's audio, `since` ms after [`AUDIO_PTS`].
+    fn audio_at(since: u32) -> Vec<u8> {
+        let mut packet = audio_packet(AUDIO_HEADERS[0]).to_vec();
+        packet[8..12].copy_from_slice(&(AUDIO_PTS + since).to_le_bytes());
+        packet
+    }
+
+    /// A recorder on in-memory connections, and their server ends.
+    fn recorder_with_servers(
+        route: Route,
+    ) -> (Recorder, tokio::io::DuplexStream, tokio::io::DuplexStream) {
+        let (video, video_server) = tokio::io::duplex(64 * 1024);
+        let (audio, audio_server) = tokio::io::duplex(64 * 1024);
+        let mut recorder = Recorder::new(1, OWNER, route);
+        recorder.session = Some(Session::new(
+            MediaConnection::logged_in(Box::new(video), Track::Video),
+            MediaConnection::logged_in(Box::new(audio), Track::Audio),
+            OWNER,
+            0,
+        ));
+        (recorder, video_server, audio_server)
+    }
+
+    /// The audio comes back over a connection of its own, while the video
+    /// goes on over the one it had.
+    #[tokio::test]
+    async fn lost_audio_reconnects_without_the_video() {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+        let (lookups, route) = lookups(Some(listener.local_addr().unwrap().port()));
+        let (mut recorder, mut video, mut audio) = recorder_with_servers(route);
+        video.write_all(&h264_keyframe(1, AUDIO_PTS)).await.unwrap();
+        audio.write_all(&audio_at(0)).await.unwrap();
+        while !recorder.started {
+            recorder.step().await.unwrap();
+        }
+        recorder.output.clear();
+
+        drop(audio);
+        let server = async {
+            let (mut audio, _) = listener.accept().await.unwrap();
+            audio.write_all(&audio_at(900)).await.unwrap();
+            video
+                .write_all(&h264_keyframe(2, AUDIO_PTS + 1_000))
+                .await
+                .unwrap();
+            // Keeps the connection open.
+            std::future::pending::<()>().await;
+        };
+        let received = async {
+            let (mut video_at, mut audio_at) = (None, None);
+            while video_at.is_none() || audio_at.is_none() {
+                recorder.step().await.unwrap();
+                for data in recorder.output.drain(..) {
+                    if let FlvData::Tag(tag) = data {
+                        let at = if tag.is_audio_tag() {
+                            &mut audio_at
+                        } else {
+                            &mut video_at
+                        };
+                        at.get_or_insert(tag.timestamp_ms);
+                    }
+                }
+            }
+            (video_at, audio_at)
+        };
+        let received = tokio::select! {
+            () = server => unreachable!(),
+            received = timeout(Duration::from_secs(10), received) => received.unwrap(),
+        };
+        assert_eq!(received, (Some(1_000), Some(900)));
+        assert_eq!(lookups.made.lock().len(), 1);
+    }
+
+    /// Audio that cannot reconnect is tried every 10 s, and never takes the
+    /// video down with it.
+    #[tokio::test(start_paused = true)]
+    async fn audio_that_cannot_reconnect_leaves_the_video_running() {
+        let (lookups, route) = lookups(None);
+        let (mut recorder, mut video, mut audio) = recorder_with_servers(route);
+        let start = Instant::now();
+        tokio::spawn(async move {
+            audio.write_all(&audio_at(0)).await.unwrap();
+            for second in 0.. {
+                let keyframe = h264_keyframe(second + 1, AUDIO_PTS + second * 1_000);
+                if video.write_all(&keyframe).await.is_err() {
+                    break;
+                }
+                if second == 5 {
+                    audio.shutdown().await.unwrap();
+                }
+                sleep(Duration::from_secs(1)).await;
+            }
+        });
+        while start.elapsed() < Duration::from_secs(29) {
+            recorder.step().await.unwrap();
+        }
+        assert!(recorder.muxer.video_frames() >= 28);
+        let made: Vec<_> = lookups
+            .made
+            .lock()
+            .iter()
+            .map(|at| (*at - start).as_secs())
+            .collect();
+        assert_eq!(made, [5, 15, 25]);
     }
 
     /// Records 20 s of `room_id` to `path`, returning the keyframes, the
