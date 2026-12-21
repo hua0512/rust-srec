@@ -808,7 +808,15 @@ impl SegmentTranslator {
         if normalized.is_empty() || self.active_cdn.as_deref() == Some(normalized.as_str()) {
             return;
         }
-        self.active_cdn = Some(normalized.clone());
+        let previous_cdn = self.active_cdn.replace(normalized.clone());
+        info!(
+            download_id = %self.id.download_id,
+            streamer_id = %self.id.streamer_id,
+            session_id = %self.id.session_id,
+            from_cdn = previous_cdn.as_deref(),
+            to_cdn = %normalized,
+            "Switched active download CDN source"
+        );
         self.events.publish(DownloadManagerEvent::Progress(
             DownloadProgressEvent::SourceSelected {
                 download_id: self.id.download_id.clone(),

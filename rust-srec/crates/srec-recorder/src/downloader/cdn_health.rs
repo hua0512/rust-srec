@@ -126,15 +126,22 @@ impl CdnHealthRegistry {
     }
 
     /// Record a CDN failure for `streamer_id` using the current monotonic clock.
-    pub fn record_failure(&self, streamer_id: &str, cdn_key: &str) {
-        self.record_failure_at(streamer_id, cdn_key, Instant::now());
+    ///
+    /// Returns `Some((failures, cooldown))` when `cdn_key` is non-empty.
+    pub fn record_failure(&self, streamer_id: &str, cdn_key: &str) -> Option<(u32, Duration)> {
+        self.record_failure_at(streamer_id, cdn_key, Instant::now())
     }
 
     /// Record a CDN failure for `streamer_id` at an explicit `now` timestamp.
-    pub fn record_failure_at(&self, streamer_id: &str, cdn_key: &str, now: Instant) {
-        let Some(key) = normalize_cdn_key(cdn_key) else {
-            return;
-        };
+    ///
+    /// Returns `Some((failures, cooldown))` when `cdn_key` is non-empty.
+    pub fn record_failure_at(
+        &self,
+        streamer_id: &str,
+        cdn_key: &str,
+        now: Instant,
+    ) -> Option<(u32, Duration)> {
+        let key = normalize_cdn_key(cdn_key)?;
 
         let mut per_streamer = self.entries.entry(streamer_id.to_owned()).or_default();
         per_streamer.retain(|_, penalty| now < penalty.penalized_until);
@@ -152,6 +159,7 @@ impl CdnHealthRegistry {
                 penalized_until,
             },
         );
+        Some((next_failures, cooldown))
     }
 
     /// Return all currently active CDN penalties for `streamer_id` using the
@@ -181,14 +189,28 @@ impl CdnHealthRegistry {
     /// Clear any active penalty for a single `cdn_key` on `streamer_id` (e.g.
     /// once that CDN has delivered sustained media), leaving penalties on other
     /// CDNs for the same streamer intact.
-    pub fn clear_cdn(&self, streamer_id: &str, cdn_key: &str) {
+    ///
+    /// Returns `true` if an active (unexpired) cooldown entry was removed.
+    pub fn clear_cdn(&self, streamer_id: &str, cdn_key: &str) -> bool {
+        self.clear_cdn_at(streamer_id, cdn_key, Instant::now())
+    }
+
+    /// Clear any active penalty for a single `cdn_key` on `streamer_id` at an
+    /// explicit `now` timestamp, returning `true` only if an active (unexpired)
+    /// cooldown entry was removed.
+    pub fn clear_cdn_at(&self, streamer_id: &str, cdn_key: &str, now: Instant) -> bool {
         let Some(key) = normalize_cdn_key(cdn_key) else {
-            return;
+            return false;
         };
+        let mut cleared_active = false;
         self.entries.remove_if_mut(streamer_id, |_, per_streamer| {
-            per_streamer.remove(&key);
+            if let Some(removed) = per_streamer.remove(&key) {
+                cleared_active = now < removed.penalized_until;
+            }
+            per_streamer.retain(|_, penalty| now < penalty.penalized_until);
             per_streamer.is_empty()
         });
+        cleared_active
     }
 
     /// Clear all CDN penalties for `streamer_id` (e.g. after confirmed offline
@@ -221,11 +243,14 @@ mod tests {
         let t0 = Instant::now();
 
         // Blank keys are ignored.
-        registry.record_failure_at("s1", "  ", t0);
+        assert_eq!(registry.record_failure_at("s1", "  ", t0), None);
         assert!(registry.active_penalties_at("s1", t0).is_empty());
 
         // Single-streamer isolation, case normalization, and preference substring match.
-        registry.record_failure_at("s1", "WS-H5", t0);
+        assert_eq!(
+            registry.record_failure_at("s1", "WS-H5", t0),
+            Some((1, Duration::from_secs(120)))
+        );
         let snap = registry.active_penalties_at("s1", t0);
         assert_eq!(snap.get("ws-h5"), Some(1));
         assert!(snap.matches_preference("ws"));
@@ -246,7 +271,10 @@ mod tests {
 
         // Consecutive failures within window escalate 120s -> 300s -> 600s cap.
         let t1 = t0 + Duration::from_secs(10);
-        registry.record_failure_at("s1", "ws-h5", t1);
+        assert_eq!(
+            registry.record_failure_at("s1", "ws-h5", t1),
+            Some((2, Duration::from_secs(300)))
+        );
         assert_eq!(registry.active_penalties_at("s1", t1).get("ws-h5"), Some(2));
         assert!(
             registry
@@ -260,8 +288,14 @@ mod tests {
         );
 
         let t2 = t1 + Duration::from_secs(10);
-        registry.record_failure_at("s1", "ws-h5", t2);
-        registry.record_failure_at("s1", "ws-h5", t2);
+        assert_eq!(
+            registry.record_failure_at("s1", "ws-h5", t2),
+            Some((3, Duration::from_secs(600)))
+        );
+        assert_eq!(
+            registry.record_failure_at("s1", "ws-h5", t2),
+            Some((4, Duration::from_secs(600)))
+        );
         assert_eq!(registry.active_penalties_at("s1", t2).get("ws-h5"), Some(4));
         assert!(
             registry
@@ -274,14 +308,22 @@ mod tests {
                 .is_empty()
         );
 
-        // Clearing one CDN preserves other penalized CDNs on the same streamer.
-        registry.record_failure_at("s1", "hw-h5", t2);
-        registry.clear_cdn("s1", "HW-H5");
+        // Clearing one active CDN returns true, preserves other penalized CDNs,
+        // and returns false for missing, blank, or already-expired entries.
+        assert_eq!(
+            registry.record_failure_at("s1", "hw-h5", t2),
+            Some((1, Duration::from_secs(120)))
+        );
+        assert!(registry.clear_cdn_at("s1", "HW-H5", t2));
+        assert!(!registry.clear_cdn_at("s1", "HW-H5", t2));
+        assert!(!registry.clear_cdn_at("s1", "  ", t2));
         let active = registry.active_penalties_at("s1", t2);
         assert!(!active.contains("hw-h5"));
         assert_eq!(active.get("ws-h5"), Some(4));
+        assert!(!registry.clear_cdn_at("s1", "ws-h5", t2 + Duration::from_secs(600)));
 
         // Clearing the streamer drops everything for that streamer.
+        registry.record_failure_at("s1", "ws-h5", t2);
         registry.clear_streamer("s1");
         assert!(registry.active_penalties_at("s1", t2).is_empty());
     }

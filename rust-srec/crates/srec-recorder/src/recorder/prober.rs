@@ -540,7 +540,18 @@ impl RecorderProber {
                         None => self.check_anonymous(check).await?,
                     };
                     for cdn_key in &observation.failed_resolution_cdns {
-                        self.cdn_health.record_failure(&streamer.id, cdn_key);
+                        if let Some((failures, cooldown)) =
+                            self.cdn_health.record_failure(&streamer.id, cdn_key)
+                        {
+                            warn!(
+                                streamer_id = %streamer.id,
+                                %cdn_key,
+                                failures,
+                                cooldown_secs = cooldown.as_secs(),
+                                source = "resolution",
+                                "CDN placed on cooldown"
+                            );
+                        }
                     }
                     self.bigo_notifications.checked(
                         &streamer.id,

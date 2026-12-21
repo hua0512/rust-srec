@@ -85,10 +85,14 @@ pub(crate) async fn resolve_single_source_url(
     let candidates: Vec<(&str, Option<String>)> =
         std::iter::once((config.url.as_str(), primary.cdn_key.clone()))
             .chain(config.fallback_sources.iter().map(|s| {
-                (
-                    s.url.as_str(),
-                    s.cdn_key.clone().or_else(|| config.cdn_key_for_url(&s.url)),
-                )
+                let cdn_key = s
+                    .cdn_key
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|k| !k.is_empty())
+                    .map(str::to_ascii_lowercase)
+                    .or_else(|| config.cdn_key_for_url(&s.url));
+                (s.url.as_str(), cdn_key)
             }))
             .collect();
     let final_fallback = candidates
@@ -167,12 +171,14 @@ pub(crate) async fn resolve_single_source_url(
             }
             Ok(resp) => {
                 warn!(
+                    cdn_key = cdn_key.as_deref(),
                     status = %resp.status(),
                     "Candidate stream URL rejected pre-start HEAD probe; trying fallback URL"
                 );
             }
             Err(error) => {
                 warn!(
+                    cdn_key = cdn_key.as_deref(),
                     error = %error.without_url(),
                     "Failed to probe candidate stream URL; trying fallback URL"
                 );

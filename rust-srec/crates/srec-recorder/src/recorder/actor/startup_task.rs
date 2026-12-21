@@ -518,6 +518,7 @@ async fn run_startup_task(
         mut media_headers,
         mut media_extras,
         mut credential_snapshot,
+        initial_alternate_cdn,
         has_initial_payload,
     ) = match payload {
         Some(payload) => {
@@ -529,10 +530,11 @@ async fn run_startup_task(
                 payload.media_headers,
                 payload.media_extras,
                 payload.credential_snapshot,
+                Some(payload.alternate_cdn),
                 true,
             )
         }
-        None => (Vec::new(), None, None, None, false),
+        None => (Vec::new(), None, None, None, None, false),
     };
 
     let managed = credential_binding.is_some() || merged_config.credential_policy.is_some();
@@ -1176,6 +1178,16 @@ async fn run_startup_task(
         }
     }
 
+    let fallback_count = config.fallback_sources.len();
+    let fallback_cdns: Vec<&str> = config
+        .fallback_sources
+        .iter()
+        .filter_map(|source| source.cdn_key.as_deref())
+        .collect();
+    let effective_alternate_cdn = fresh_alternate_cdn
+        .or(initial_alternate_cdn)
+        .unwrap_or_default();
+
     info!(
         %streamer_id,
         %session_id,
@@ -1183,6 +1195,10 @@ async fn run_startup_task(
         media_format,
         queue_wait_ms = waited_ms,
         initial_segment_index,
+        primary_cdn = primary_cdn_key.as_deref(),
+        fallback_count,
+        fallback_cdns = ?fallback_cdns,
+        alternate_cdn = ?effective_alternate_cdn,
         "Starting download with extracted media"
     );
 

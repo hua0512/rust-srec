@@ -3,6 +3,8 @@
 
 use std::time::Duration;
 
+use tracing::info;
+
 use crate::downloader::engine::EngineType;
 use crate::downloader::{
     AlternateCdnAvailability, DownloadFailureKind, DownloadRejectedKind, DownloadStopCause,
@@ -663,11 +665,12 @@ impl StreamerFsm {
 
                 if cdn_eligible
                     && !delivered_media
-                    && normalized_cdn.is_some()
+                    && let Some(cdn_key) = normalized_cdn
                     && self.try_begin_zero_media_cdn_failover(
                         ctx,
                         &session_id,
                         engine_type,
+                        cdn_key,
                         effects,
                     )
                 {
@@ -785,6 +788,7 @@ impl StreamerFsm {
         ctx: StepContext,
         session_id: &str,
         engine_type: EngineType,
+        failed_cdn: &str,
         effects: &mut Vec<FsmEffect>,
     ) -> bool {
         if self.errors.is_disabled(ctx.wall_now)
@@ -811,6 +815,7 @@ impl StreamerFsm {
         }
 
         open.cdn_failover.consume_fast_failover();
+        let failover_attempt = open.cdn_failover.startup_burst;
         if let Some(probe) = self.in_flight_probe.take() {
             effects.push(FsmEffect::CancelProbe {
                 probe_id: probe.probe_id,
@@ -825,6 +830,14 @@ impl StreamerFsm {
             recurring_interval_ms: None,
             batch_routine_deadline: None,
         };
+        info!(
+            streamer_id = %self.streamer_id,
+            %session_id,
+            %failed_cdn,
+            failover_attempt,
+            retry_delay_ms = u64::try_from(CDN_FAILOVER_RETRY_DELAY.as_millis()).unwrap_or(u64::MAX),
+            "Scheduling fast re-probe for zero-media CDN failover"
+        );
         true
     }
 
