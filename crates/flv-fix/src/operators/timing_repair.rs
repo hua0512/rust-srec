@@ -567,6 +567,10 @@ impl Processor<FlvData> for TimingRepairOperator {
 
                 // Decoder initialization is not a media sample. Repeated sequence
                 // headers use their track's current offset without changing the media clock.
+                // When a track's first sequence header arrives after the other track has
+                // already advanced (and possibly shifted via discontinuity repair), clamp
+                // the unshifted timestamp to `last_timestamp_ms` so it never lands ahead of
+                // the media frames it initializes.
                 if tag.is_audio_sequence_header() || tag.is_video_sequence_header() {
                     if tag.is_audio_sequence_header() {
                         if let Some(rate_hz) =
@@ -584,8 +588,19 @@ impl Processor<FlvData> for TimingRepairOperator {
                             self.state.audio_rate_from_config = false;
                         }
                     }
-                    tag.timestamp_ms =
+                    let mut corrected =
                         TimingState::apply_delta(tag.timestamp_ms, self.state.delta_for(&tag));
+                    let track_last = if tag.is_audio_tag() {
+                        self.state.last_audio_timestamp_ms
+                    } else {
+                        self.state.last_video_timestamp_ms
+                    };
+                    if track_last.is_none()
+                        && let Some(last_ts) = self.state.last_timestamp_ms
+                    {
+                        corrected = corrected.min(last_ts);
+                    }
+                    tag.timestamp_ms = corrected;
                     return output(FlvData::Tag(tag));
                 }
 
@@ -1310,5 +1325,92 @@ mod tests {
             operator.process(&context, item, &mut |_| Ok(())).unwrap();
         }
         assert_eq!(operator.state.audio_sample_interval, 23);
+    }
+
+    #[test]
+    fn late_first_sequence_header_is_clamped_to_repaired_clock_while_zero_is_preserved() {
+        let context = StreamerContext::arc_new(CancellationToken::new());
+        let mut operator =
+            TimingRepairOperator::new(Arc::clone(&context), TimingRepairConfig::default());
+        let mut out = Vec::new();
+        let mut emit = |item| {
+            out.push(item);
+            Ok(())
+        };
+
+        // Video runs to 62,422 ms, then jumps to 87,014 ms (repaired delta ~ -24,558 ms)
+        // and reaches raw 120,975 ms (repaired ~ 96,417 ms) before audio first arrives.
+        let late_audio_seq = FlvData::Tag(FlvTag::new(
+            120_975,
+            0,
+            FlvTagType::Audio,
+            false,
+            bytes::Bytes::from_static(&[0xaf, 0x00, 0x13, 0x88]),
+        ));
+        let first_audio = FlvData::Tag(FlvTag::new(
+            130_238,
+            0,
+            FlvTagType::Audio,
+            false,
+            bytes::Bytes::from_static(&[0xaf, 0x01, 0x01, 0x02]),
+        ));
+        for item in [
+            create_test_header(),
+            create_video_tag(0, true),
+            create_video_tag(62_422, false),
+            create_video_tag(87_014, false),
+            create_video_tag(120_975, false),
+            late_audio_seq,
+            first_audio,
+        ] {
+            operator.process(&context, item, &mut emit).unwrap();
+        }
+        operator.finish(&context, &mut emit).unwrap();
+
+        let audio_tags: Vec<&FlvTag> = out
+            .iter()
+            .filter_map(|item| match item {
+                FlvData::Tag(tag) if tag.is_audio_tag() => Some(tag),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(audio_tags.len(), 2);
+        assert!(audio_tags[0].is_audio_sequence_header());
+        assert!(
+            audio_tags[0].timestamp_ms <= audio_tags[1].timestamp_ms,
+            "late audio sequence header ({}ms) must not land after first audio frame ({}ms)",
+            audio_tags[0].timestamp_ms,
+            audio_tags[1].timestamp_ms
+        );
+
+        // A zero-timestamp audio sequence header after early video stays at 0 ms.
+        let mut out_zero = Vec::new();
+        let mut emit_zero = |item| {
+            out_zero.push(item);
+            Ok(())
+        };
+        let zero_audio_seq = FlvData::Tag(FlvTag::new(
+            0,
+            0,
+            FlvTagType::Audio,
+            false,
+            bytes::Bytes::from_static(&[0xaf, 0x00, 0x13, 0x88]),
+        ));
+        for item in [
+            create_test_header(),
+            create_video_tag(0, true),
+            create_video_tag(400, false),
+            zero_audio_seq,
+        ] {
+            operator.process(&context, item, &mut emit_zero).unwrap();
+        }
+        let seq = out_zero
+            .iter()
+            .find_map(|item| match item {
+                FlvData::Tag(tag) if tag.is_audio_sequence_header() => Some(tag),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(seq.timestamp_ms, 0);
     }
 }

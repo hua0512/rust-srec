@@ -59,6 +59,8 @@ pub struct FlvFormatStrategy {
     /// The most recent split reason received, if any.
     last_split_reason: Option<SplitReason>,
     metadata_patch: Option<MetadataPatch>,
+    /// Byte 4 (`TypeFlags`) written in the current segment's FLV header.
+    written_header_flags: Option<u8>,
 }
 
 struct MetadataPatch {
@@ -85,7 +87,12 @@ impl FlvFormatStrategy {
             last_status_bytes: 0,
             last_split_reason: None,
             metadata_patch: None,
+            written_header_flags: None,
         }
+    }
+
+    fn header_flags(has_audio: bool, has_video: bool) -> u8 {
+        (u8::from(has_audio) << 2) | u8::from(has_video)
     }
 
     fn calculate_duration(&self) -> f64 {
@@ -249,6 +256,8 @@ impl FormatStrategy<FlvData> for FlvFormatStrategy {
                         .analyze_header(&header)
                         .map_err(FlvStrategyError::Analysis)?;
                     writer.write_header(&header)?;
+                    self.written_header_flags =
+                        Some(Self::header_flags(header.has_audio, header.has_video));
                     bytes_written += 13;
                 }
 
@@ -303,6 +312,7 @@ impl FormatStrategy<FlvData> for FlvFormatStrategy {
         self.last_status_bytes = 0;
         self.last_split_reason = None;
         self.metadata_patch = None;
+        self.written_header_flags = None;
 
         info!(path = %path.display(), "Opening segment");
 
@@ -327,10 +337,17 @@ impl FormatStrategy<FlvData> for FlvFormatStrategy {
 
         let duration_secs = self.calculate_duration();
         let tag_count = self.current_tag_count;
+        let written_header_flags = self.written_header_flags.take();
         let mut analyzer = std::mem::take(&mut self.analyzer);
 
         if let Ok(stats) = analyzer.build_stats() {
             info!("Path : {}: {}", path.display(), stats);
+            let observed_flags = Self::header_flags(stats.has_audio, stats.has_video);
+            if written_header_flags.is_some_and(|written| written != observed_flags) {
+                writer.writer.seek(std::io::SeekFrom::Start(4))?;
+                writer.writer.write_all(&[observed_flags])?;
+                writer.writer.flush()?;
+            }
             if let Some(patch) = self.metadata_patch.take() {
                 let payload_offset = patch.payload_offset;
                 match Self::build_final_metadata(patch, stats) {
@@ -1038,5 +1055,49 @@ mod tests {
             metadata_property(props, "videocodecid"),
             &Amf0Value::Number(VideoFourCC::Av01.as_u32() as f64)
         );
+    }
+
+    #[test]
+    fn reconciles_flv_header_flags_on_close_from_observed_tags() {
+        let dir = tempfile::tempdir().unwrap();
+
+        // Video-only segment whose initial header advertised both audio and video
+        // must have header byte 4 reconciled to video-only (0x01) on close.
+        let (mut writer, opened_path) = recording_writer(dir.path());
+        run_writer(
+            &mut writer,
+            [
+                FlvData::Header(FlvHeader::new(true, true)),
+                crate::test_utils::create_video_sequence_header(0, 1),
+                crate::test_utils::create_video_tag(0, true),
+                crate::test_utils::create_video_tag(40, false),
+            ],
+        );
+        let video_only_header = {
+            let file = std::fs::File::open(recorded_path(&opened_path)).unwrap();
+            FlvParser::parse_header(&mut std::io::BufReader::new(file)).unwrap()
+        };
+        assert!(!video_only_header.has_audio);
+        assert!(video_only_header.has_video);
+
+        // Segment with both audio and video tags keeps both flags set.
+        let dir_av = tempfile::tempdir().unwrap();
+        let (mut writer_av, opened_av) = recording_writer(dir_av.path());
+        run_writer(
+            &mut writer_av,
+            [
+                FlvData::Header(FlvHeader::new(false, true)),
+                crate::test_utils::create_video_sequence_header(0, 1),
+                crate::test_utils::create_audio_sequence_header(0, 1),
+                crate::test_utils::create_video_tag(0, true),
+                crate::test_utils::create_audio_tag(0),
+            ],
+        );
+        let av_header = {
+            let file = std::fs::File::open(recorded_path(&opened_av)).unwrap();
+            FlvParser::parse_header(&mut std::io::BufReader::new(file)).unwrap()
+        };
+        assert!(av_header.has_audio);
+        assert!(av_header.has_video);
     }
 }

@@ -613,6 +613,64 @@ impl FlvTag {
     pub fn is_audio_sequence_header(&self) -> bool {
         self.tag_type == FlvTagType::Audio && self.class.sequence_header
     }
+
+    /// Returns whether this tag carries coded audio or video media frames
+    /// (excluding script data, sequence headers, end-of-sequence markers,
+    /// filtered/encrypted tags, and non-media control/config packets such as
+    /// `VideoInfoFrame`, enhanced video metadata, and `MultichannelConfig`).
+    ///
+    /// Unlike [`TagClass::media`], which intentionally excludes Enhanced RTMP
+    /// multitrack wrappers from payload deduplication, this returns `true` for
+    /// multitrack tags carrying coded audio or video frames.
+    pub fn is_coded_media(&self) -> bool {
+        if self.class.media {
+            return true;
+        }
+        if self.is_filtered
+            || !self.class.enhanced
+            || self.class.sequence_header
+            || self.class.end_of_sequence
+        {
+            return false;
+        }
+        let data = self.data.as_ref();
+        match self.tag_type {
+            FlvTagType::Video => {
+                let Some(&first_byte) = data.first() else {
+                    return false;
+                };
+                let frame_type = (first_byte >> 4) & 0x07;
+                if !matches!(frame_type, 1..=4) {
+                    return false;
+                }
+                let Some(header) = parse_enhanced_video_header(data) else {
+                    return false;
+                };
+                if !header.multitrack || self.class.codec.is_none() {
+                    return false;
+                }
+                let packet_type = EnhancedPacketType::from(header.packet_type);
+                let is_coded = packet_type == EnhancedPacketType::CODED_FRAMES
+                    || (packet_type == EnhancedPacketType::CODED_FRAMES_X
+                        && matches!(self.class.codec, Some(CodecKind::Avc | CodecKind::Hevc)));
+                is_coded && data.len() > header.payload_offset
+            }
+            FlvTagType::Audio => {
+                let Some(header) = parse_ex_packet_header(
+                    data,
+                    AudioPacketType::Multitrack as u8,
+                    AudioPacketType::ModEx as u8,
+                ) else {
+                    return false;
+                };
+                header.multitrack
+                    && self.class.codec.is_some()
+                    && header.packet_type == AudioPacketType::CodecFrames as u8
+                    && data.len() > header.payload_offset
+            }
+            _ => false,
+        }
+    }
 }
 
 impl FlvTag {
@@ -1432,6 +1490,99 @@ mod tests {
                 tag.sequence_header().and_then(|hdr| hdr.aac_sample_rate()),
                 None
             );
+        }
+    }
+
+    #[test]
+    fn is_coded_media_distinguishes_coded_frames_including_multitrack_from_control_tags() {
+        let coded = [
+            ("legacy AAC raw", audio_tag(&[0xaf, 0x01, 0xde, 0x02])),
+            ("legacy MP3", audio_tag(&[0x2f, 0xff, 0xfb])),
+            ("legacy PCM", audio_tag(&[0x3f, 0x00, 0x01])),
+            (
+                "legacy AVC NALU",
+                video_tag(&[0x17, 0x01, 0x00, 0x00, 0x00, 0x65]),
+            ),
+            ("legacy H.263", video_tag(&[0x12, 0x00, 0x84])),
+            (
+                "enhanced HEVC CodedFrames",
+                video_tag(&[0x91, b'h', b'v', b'c', b'1', 0x00, 0x00, 0x00, 0x26]),
+            ),
+            (
+                "enhanced multitrack video keyframe",
+                video_tag(&[0x96, 0x03, b'a', b'v', b'c', b'1', 0x00, 0x65]),
+            ),
+            (
+                "enhanced multitrack video interframe",
+                video_tag(&[0xa6, 0x03, b'a', b'v', b'c', b'1', 0x00, 0x41]),
+            ),
+            (
+                "enhanced multitrack audio CodecFrames",
+                audio_tag(&[0x95, 0x01, b'm', b'p', b'4', b'a', 0x00, 0xde]),
+            ),
+        ];
+        for (label, tag) in coded {
+            assert!(tag.is_coded_media(), "{label} should be coded media");
+        }
+
+        let non_media = [
+            (
+                "legacy AAC seq header",
+                audio_tag(&[0xaf, 0x00, 0x13, 0x88]),
+            ),
+            (
+                "legacy AVC seq header",
+                video_tag(&[0x17, 0x00, 0x00, 0x00, 0x00, 0x01]),
+            ),
+            (
+                "empty legacy AVC keyframe",
+                video_tag(&[0x17, 0x01, 0, 0, 0]),
+            ),
+            (
+                "unknown enhanced video FourCC",
+                video_tag(&[0x91, b'?', b'?', b'?', b'?', 0x01]),
+            ),
+            (
+                "AV1 CodedFramesX (invalid for AV1)",
+                video_tag(&[0x93, b'a', b'v', b'0', b'1', 0x12, 0x00]),
+            ),
+            ("legacy AVC EOS", video_tag(&[0x17, 0x02, 0x00, 0x00, 0x00])),
+            ("VideoInfoFrame", video_tag(&[0x57, 0x01])),
+            (
+                "enhanced video Metadata",
+                video_tag(&[0x94, b'h', b'v', b'c', b'1', 0x00]),
+            ),
+            (
+                "enhanced audio MultichannelConfig",
+                audio_tag(&[0x94, b'O', b'p', b'u', b's', 0x00]),
+            ),
+            (
+                "enhanced multitrack SequenceStart",
+                audio_tag(&[0x95, 0x00, b'm', b'p', b'4', b'a', 0x00, 0x13, 0x88]),
+            ),
+            (
+                "filtered audio",
+                FlvTag::new(
+                    0,
+                    0,
+                    FlvTagType::Audio,
+                    true,
+                    Bytes::from_static(&[0xaf, 0x01, 0xde]),
+                ),
+            ),
+            (
+                "script tag",
+                FlvTag::new(
+                    0,
+                    0,
+                    FlvTagType::ScriptData,
+                    false,
+                    Bytes::from_static(&[0x02, 0x00, 0x00]),
+                ),
+            ),
+        ];
+        for (label, tag) in non_media {
+            assert!(!tag.is_coded_media(), "{label} should not be coded media");
         }
     }
 }

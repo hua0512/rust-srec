@@ -7,7 +7,7 @@
 //! ## Pipeline Architecture
 //!
 //! Input → Defragment → HeaderCheck → Split → GopSort → TimeConsistency →
-//!        TimingRepair → Limit → TimeConsistency2 → ScriptKeyframesFiller → ScriptFilter → Output
+//!        TimingRepair → Limit → LateTrackSplit → TimeConsistency2 → ScriptKeyframesFiller → ScriptFilter → Output
 //!
 //! Each operator addresses specific issues that can occur in FLV streams:
 //!
@@ -29,7 +29,7 @@ use pipeline_common::{ChannelSpec, Pipeline, PipelineConfig, PipelineProvider, S
 
 use crate::operators::{
     ContinuityMode, DefragmentOperator, DuplicateTagFilterConfig, DuplicateTagFilterOperator,
-    GopSortOperator, HeaderCheckOperator, LimitConfig, LimitOperator,
+    GopSortOperator, HeaderCheckOperator, LateTrackSplitOperator, LimitConfig, LimitOperator,
     MIN_INTERVAL_BETWEEN_KEYFRAMES_MS, RepairStrategy, ScriptFillerConfig, ScriptFilterOperator,
     ScriptKeyframesFillerOperator, SequenceHeaderChangeMode, SplitOperator,
     TimeConsistencyOperator, TimingRepairConfig, TimingRepairOperator,
@@ -268,9 +268,12 @@ impl FlvPipeline {
         let time_consistency_operator_2 =
             TimeConsistencyOperator::new(context.clone(), config.continuity_mode);
 
-        // Determine if we're in pipe mode - skip script-related operators
-        // In pipe mode, AMF0 metadata modification is unnecessary overhead
+        // Determine if we're in pipe mode - skip script-related operators and
+        // late-track splitting (PipeFlvStrategy closes the pipe on a second header).
         let is_pipe_mode = config.pipe_mode;
+
+        let late_track_split_operator =
+            (!is_pipe_mode).then(|| LateTrackSplitOperator::new(context.clone()));
 
         // Create the KeyframeIndexInjector operator if enabled and not in pipe mode
         let keyframe_index_operator = if !is_pipe_mode && config.keyframe_index_config.is_some() {
@@ -306,8 +309,13 @@ impl FlvPipeline {
         sync_pipeline = sync_pipeline
             .add_processor(time_consistency_operator)
             .add_processor(timing_repair_operator)
-            .add_processor(limit_operator)
-            .add_processor(time_consistency_operator_2);
+            .add_processor(limit_operator);
+
+        if let Some(late_track_op) = late_track_split_operator {
+            sync_pipeline = sync_pipeline.add_processor(late_track_op);
+        }
+
+        sync_pipeline = sync_pipeline.add_processor(time_consistency_operator_2);
 
         // Add keyframe filler
         if let Some(keyframe_op) = keyframe_index_operator {
@@ -978,5 +986,116 @@ mod test {
                 }
             }
         }
+    }
+
+    #[test]
+    fn late_audio_after_limit_rotation_during_silence_splits_and_rebases_while_pipe_mode_skips() {
+        // Segment 0 runs 10 s with A/V and hits a 10 s duration limit into
+        // Segment 1 while audio is muted. Segment 1 runs 5 s video-only (< 10 s
+        // limit, > 4.5 s late-track threshold) before audio returns ->
+        // LateTrackSplitOperator must split Segment 2 cleanly at the next
+        // keyframe (t = 16 s) with both sequence headers and timeline rebased to 0 ms.
+        let mut input = vec![
+            FlvData::Header(FlvHeader::new(true, true)),
+            tag(0, FlvTagType::Video, AVC_CONFIG_16X16),
+            tag(0, FlvTagType::Audio, AAC_LC_CONFIG),
+        ];
+        // Segment 0: 0..10_000ms with A/V (keyframe every 1000ms).
+        for step in 0..100 {
+            let ts = step * 100;
+            let video = if step % 10 == 0 {
+                AVC_IDR_16X16
+            } else {
+                AVC_P_16X16
+            };
+            input.push(tag(ts, FlvTagType::Video, video));
+            input.push(aac_silence(ts));
+        }
+        // Segment 1 (opened by LimitOperator at ts=10_000ms): 10_000..15_000ms video-only.
+        for step in 100..150 {
+            let ts = step * 100;
+            let video = if step % 10 == 0 {
+                AVC_IDR_16X16
+            } else {
+                AVC_P_16X16
+            };
+            input.push(tag(ts, FlvTagType::Video, video));
+        }
+        // Audio resumes at 15_000ms (5 s into Segment 1), followed by keyframe at 16_000ms.
+        input.push(aac_silence(15_000));
+        for step in 150..=165 {
+            let ts = step * 100;
+            let video = if step % 10 == 0 {
+                AVC_IDR_16X16
+            } else {
+                AVC_P_16X16
+            };
+            input.push(tag(ts, FlvTagType::Video, video));
+            if step >= 160 {
+                input.push(aac_silence(ts));
+            }
+        }
+
+        let common = PipelineConfig {
+            max_duration: Some(Duration::from_secs(10)),
+            ..PipelineConfig::default()
+        };
+        let out = run_pipeline_with_scripts(&common, FlvPipelineConfig::default(), input.clone());
+
+        let split_reasons: Vec<&SplitReason> = out
+            .iter()
+            .filter_map(|item| match item {
+                FlvData::Split(reason) => Some(reason),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            split_reasons
+                .iter()
+                .any(|r| matches!(r, SplitReason::StreamStructureChange { .. })),
+            "expected StreamStructureChange split for late audio after limit rotation, got: {split_reasons:?}"
+        );
+
+        // Find the segment opened by StreamStructureChange and verify it opens
+        // with onMetaData, both sequence headers, and rebased keyframe + audio at 0ms.
+        let split_idx = out
+            .iter()
+            .position(|item| {
+                matches!(
+                    item,
+                    FlvData::Split(SplitReason::StreamStructureChange { .. })
+                )
+            })
+            .unwrap();
+        assert!(matches!(out[split_idx + 1], FlvData::Header(ref h) if h.has_audio && h.has_video));
+        let seg_tags: Vec<&FlvTag> = out[split_idx + 2..]
+            .iter()
+            .take_while(|item| !matches!(item, FlvData::Header(_) | FlvData::Split(_)))
+            .filter_map(|item| match item {
+                FlvData::Tag(tag) => Some(tag),
+                _ => None,
+            })
+            .collect();
+        assert!(seg_tags[0].is_script_tag());
+        assert_eq!(seg_tags[0].timestamp_ms, 0);
+        assert!(seg_tags[1].is_video_sequence_header());
+        assert_eq!(seg_tags[1].timestamp_ms, 0);
+        assert!(seg_tags[2].is_audio_sequence_header());
+        assert_eq!(seg_tags[2].timestamp_ms, 0);
+        assert!(seg_tags[3].is_key_frame_nalu());
+        assert_eq!(seg_tags[3].timestamp_ms, 0);
+        assert!(seg_tags[4].is_audio_tag() && seg_tags[4].is_coded_media());
+        assert_eq!(seg_tags[4].timestamp_ms, 0);
+
+        // Pipe mode must NOT emit a StreamStructureChange split.
+        let pipe_out = run_pipeline(
+            &PipelineConfig::default(),
+            FlvPipelineConfig::builder().pipe_mode(true).build(),
+            input,
+        );
+        assert!(!pipe_out.iter().any(|item| matches!(
+            item,
+            FlvData::Split(SplitReason::StreamStructureChange { .. })
+        )));
     }
 }

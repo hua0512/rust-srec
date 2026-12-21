@@ -391,6 +391,9 @@ impl Processor<FlvData> for GopSortOperator {
                 output(input)?;
             }
             FlvData::Tag(tag) => {
+                if !self.has_video && tag.is_key_frame_nalu() {
+                    self.has_video = true;
+                }
                 if self.gop_tags.len() >= Self::MAX_GOP_TAGS {
                     warn!(
                         stream = %self.context.name,

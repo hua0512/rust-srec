@@ -14,6 +14,7 @@
 
 ## Recording and recovery
 
+- Fixed FLV recordings playing without sound when a stream starts video-only and audio arrives several seconds later. Recordings now start a new segment once the delayed track begins so players and post-processing jobs detect both audio and video reliably.
 - Fixed Douyu web-mode and audio-only recordings failing with a timestamp error on servers whose system clock is out of sync with Douyu. Web playback requests now adjust their signing clock from Douyu's server time automatically.
 
 ## Web interface
