@@ -1,44 +1,15 @@
 # Frontend Agent Guide
 
-Applies to `rust-srec/frontend/`. Use the root rules for shared workflow and completion; backend-specific service rules in the parent directory do not govern frontend work.
+Applies to `rust-srec/frontend/`. The backend service rules in the parent directory do not govern frontend work.
 
-## OVERVIEW
-
-- Vite-powered React app using **TanStack Start** (SSR/Streaming) and **TanStack Router**.
-- Hybrid deployment: SSR (web) and CSR (Tauri desktop).
-- Styling: Tailwind CSS v4 + shadcn/ui.
-- Linting/Formatting: **oxlint** and **oxfmt** (fast Rust-based tooling).
-
-## STRUCTURE
-
-- `src/routes/`: File-based routing (TanStack Router).
-- `src/server/functions/`: Server-side logic (TanStack Start server functions).
-- `src/api/proto/gen/`: Generated Protobuf TypeScript files for real-time progress/logs.
-- `src/components/ui/`: shadcn/ui base components.
-- `src/store/`: Global state management (Zustand).
-- `src/hooks/`: Reusable React hooks.
-
-## WHERE TO LOOK
-
-- `src/routeTree.gen.ts`: AUTO-GENERATED route definitions.
-- `src/api/proto/gen/*_pb.ts`: AUTO-GENERATED Protobuf modules from `../proto`; `buf.gen.yaml` defines the output.
-- `src/locales/{en,zh-CN}/messages.po`: Lingui catalogs; the runtime loads the compiled `messages.ts` beside each.
-- `src/router.tsx` / `src/router.desktop.tsx`: Router configuration for web vs desktop.
-- `src/main.desktop.tsx`: Entry point for Tauri desktop build.
+One TanStack Start codebase ships twice: SSR for the web (`src/router.tsx`) and CSR for the Tauri desktop app (`src/router.desktop.tsx`, `src/main.desktop.tsx`). Changes must work in both.
 
 ## CONVENTIONS
 
-- **File-based Routing**: Place new routes in `src/routes/`.
-- **Server Functions**: Use `src/server/functions/` for API calls/backend logic.
-- **Type Safety**: Prefer Zod schemas for validation and TanStack Query for data fetching.
-- **Components**: Follow shadcn/ui patterns; use `cn()` utility for Tailwind class merging.
-- **Performance**: Use SSR and streaming for the web deployment where useful; preserve the CSR path for the desktop deployment.
-
-## ANTI-PATTERNS
-
-- **Manual Route Trees**: Never edit `routeTree.gen.ts` manually.
-- **Generated Protobuf files**: Use the generator to update `src/api/proto/gen/*_pb.ts` from the source schemas and Buf configuration. Never hand-edit these files. See the [schema-to-package map](../../CONTRIBUTING.md#common-commands-repo-root) for Rust consumers.
-- **Standard Lint**: Avoid ESLint; stick to **oxlint** for speed and consistency.
+- API calls go through server functions in `src/server/functions/`.
+- Follow the shadcn/ui patterns in `src/components/ui/`, with `cn()` for class merging.
+- Lint and format with **oxlint** and **oxfmt**, not ESLint.
+- Never hand-edit generated files: `src/routeTree.gen.ts`, `src/api/proto/gen/*_pb.ts` (from `../proto` through `buf.gen.yaml`) and the compiled `src/locales/*/messages.ts`.
 
 ## PITFALLS
 
@@ -63,31 +34,16 @@ Each of these has broken the app before and passes lint, types and unit tests.
 Write Vitest tests only when a realistic bug would slip past TypeScript, oxlint, and backend E2E tests.
 
 - **Do test**: form dirty-state tracking, `null`-reset vs inherit/override merging, and payload stripping; auth/session cookie security, concurrency, and legacy format compatibility; token-refresh coordination and WebSocket reconnect lifecycles; non-trivial client state machines, DAG/layout math, URL/path encoding, and keyboard/accessibility invariants that break silently.
-- **Do not test**:
-  - Zod schema defaults, accepted/rejected literals already enforced by types, or thin `parse` pass-throughs without custom transforms or refinement edge cases.
-  - Static copy, translated strings, empty-state text, CSS classes, badge colors, or icon/label lookup tables.
-  - Pure prop forwarding, thin shadcn/Radix wrappers, or thin browser/library wrappers (`sessionStorage`, clipboard, `Intl`, date formatting).
-  - Tests that mainly assert a mocked server function or callback was called with the arguments the test just supplied, or that duplicate backend API/E2E coverage.
-- Keep test helpers local to the tests that need them; when removing tests, remove dead mocks, fixtures, and unused imports in the same edit.
+- **Do not test**: schema defaults or literals that types enforce, static copy, CSS classes or label tables, prop forwarding and thin wrappers, or that a mock was called with the arguments the test supplied.
 
 ## COMMANDS
 
-Run from `rust-srec/frontend/`. Use Node from the root `.nvmrc` and pnpm from this directory's `package.json`.
+Run from `rust-srec/frontend/`; the scripts are in `package.json`.
 
-- `pnpm dev`: Start dev server on http://localhost:15275.
-- `pnpm build`: Production web build.
-- `pnpm dev:desktop`: Desktop (CSR) dev server on http://127.0.0.1:15275, used by `cargo tauri dev`.
-- `pnpm build:desktop`: Production desktop build into `dist-desktop/` (runs `proto:gen` first).
-- `pnpm proto:gen`: Regenerate Protobuf TypeScript modules using Buf.
-- `pnpm lint`: Run oxlint.
-- `pnpm fmt`: Apply oxfmt. Limit writes to the intended files and review the diff.
-- `pnpm fmt:check`: Check formatting without rewriting files.
-- `pnpm test`: Run vitest.
-- `pnpm typecheck`: Check TypeScript types.
-- `pnpm extract` / `pnpm compile`: After changing UI strings, extract the Lingui catalogs, translate `zh-CN`, then compile `messages.ts`.
+- `pnpm dev` serves the web app on http://localhost:15275, and `pnpm dev:desktop` the desktop build on http://127.0.0.1:15275.
+- `pnpm build:desktop` runs `proto:gen` first.
+- `pnpm fmt` rewrites files. Limit it to the intended files.
 
 ## VALIDATION
 
-For frontend behavior changes, run formatting checks, lint, and relevant tests (`pnpm test <test-file>` for a focused test). Run `pnpm typecheck` when types or interfaces change, `pnpm build` for routing, SSR, or bundling changes, and `pnpm build:desktop` for affected desktop integration. Shared frontend infrastructure or dependency changes warrant the wider test/build scope for the deployments they affect.
-
-For prose-only edits, follow the root validation table. For changes to `../proto/` or Buf generation settings, run `pnpm proto:gen` and review the generated files. A `pnpm build:desktop` on the same inputs already runs this step. See [PR CI](../../.github/workflows/pr.yml) for the full check matrix.
+For behavior changes, run `pnpm fmt:check`, `pnpm lint` and relevant tests (`pnpm test <test-file>`). Add `pnpm typecheck` when types or interfaces change, `pnpm build` for routing, SSR or bundling changes, and `pnpm build:desktop` for desktop integration. For changes to `../proto/` or Buf settings, run `pnpm proto:gen` and review the generated files.
