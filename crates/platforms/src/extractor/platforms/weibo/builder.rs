@@ -413,10 +413,12 @@ fn redirected(response: &Response, api: &str) -> bool {
 
 /// The account failure a `mymblog` response shows, if any. An expired login
 /// is answered with `X-Login-failed` and a redirect through `login.php` to
-/// `passport.weibo.com/sso/signin`; cookies without a login at all are
-/// redirected to the visitor page. Only these count: a 403, an HTML page or a
-/// gateway check is a block, and taking it for a failed login would mark a
-/// working account invalid.
+/// `passport.weibo.com/sso/signin`. When the cookies still carry a `.weibo.com`
+/// `ALF`, the same expired login is instead redirected, without that header,
+/// to Sina's sign-in gateway `login.sina.com.cn/sso/login.php` to renew
+/// itself. Cookies without a login at all are redirected to the visitor page.
+/// Only these count: a 403, an HTML page or a gateway check is a block, and
+/// taking it for a failed login would mark a working account invalid.
 ///
 /// The extractor's shared client follows redirects, so there only the final
 /// URL shows where the request went. The account check uses a client that
@@ -441,7 +443,7 @@ pub(super) fn login_failure(response: &Response, api: &str) -> Option<&'static s
         return None;
     };
     let path = target.path();
-    if path == "/login.php" || path.starts_with("/sso/signin") {
+    if path == "/login.php" || path == "/sso/login.php" || path.starts_with("/sso/signin") {
         Some(LOGIN_EXPIRED)
     } else if path.starts_with("/visitor/visitor") {
         Some(LOGIN_REQUIRED)

@@ -15,6 +15,7 @@
 ## Recording and recovery
 
 - Fixed Douyu web-mode and audio-only recordings failing with a timestamp error on servers whose system clock is out of sync with Douyu. Web playback requests now adjust their signing clock from Douyu's server time automatically.
+- Fixed Weibo QR-login accounts never renewing after Weibo signed them out: account checks failed with an unexpected response instead of detecting the sign-out, so the account stayed marked as valid. Signed-out accounts now renew automatically, and an account that can no longer renew is marked invalid with a request for a new QR login instead of being retried.
 
 ## Web interface
 
