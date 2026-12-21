@@ -340,11 +340,18 @@ fn page_uid(page: &str) -> Option<String> {
         })
 }
 
-/// Whether `url` is Weibo's sign-in page, where a chain that cannot sign the
-/// account in ends.
-fn sign_in_page(url: &Url) -> bool {
+/// Whether a chain that set no session ended where Weibo sends a login it
+/// cannot renew: the sign-in page, the visitor page (`weibo.com` sends a
+/// chain there when it holds no `.weibo.com` `ALF`), or the page Sina's
+/// sign-in gateway answers with when it turns down the `ALF`/`ALC` it was
+/// sent. That page, unlike a renewal, is no redirect: it deletes those
+/// cookies and sends the browser back to `login.php` with `retcode=6102`.
+fn signed_out_ending(url: &Url, page: &str) -> bool {
     let path = url.path();
-    path == "/login.php" || path.starts_with("/sso/signin")
+    path == "/login.php"
+        || path.starts_with("/sso/signin")
+        || path.starts_with("/visitor/visitor")
+        || (path == "/sso/login.php" && page.contains("retcode=6102"))
 }
 
 /// Walks the redirects from `start` to `weibo.com` as a browser would: each
@@ -354,8 +361,8 @@ fn sign_in_page(url: &Url) -> bool {
 ///
 /// The hops are not fixed, so the walk is judged by where it ends: signed
 /// in on a `weibo.com` page naming the account with a `.weibo.com` `SUB` in
-/// the jar, or on the sign-in page without one. `jar` must hold no
-/// `.weibo.com` `SUB` from before the walk.
+/// the jar, or signed out without one (see [`signed_out_ending`]). `jar`
+/// must hold no `.weibo.com` `SUB` from before the walk.
 async fn sign_in(
     client: &Client,
     start: Url,
@@ -396,7 +403,7 @@ async fn sign_in(
         }
         let page = checked(response)?.text().await.map_err(network)?;
         let signed_in = jar.contains(SESSION_DOMAIN, SESSION_COOKIE, now());
-        if !signed_in && sign_in_page(&url) {
+        if !signed_in && signed_out_ending(&url, &page) {
             return Err(PassportError::LoginRequired);
         }
         if url.host_str() != Some(MAIN_HOST) {
@@ -811,6 +818,9 @@ mod tests {
             redirect("http://weibo.com:{port}/login.php?url=x").header("x-login-failed", "true"),
             redirect("http://weibo.com:{port}/u/1000000003").header("x-login-failed", "true"),
             redirect("http://passport.weibo.com:{port}/visitor/visitor?entry=miniblog&a=enter"),
+            // An expired login whose cookies carry an `ALF` goes to Sina's
+            // sign-in gateway, without `X-Login-failed`.
+            redirect("http://login.sina.com.cn:{port}/sso/login.php?url=x"),
             Reply::raw("403 Forbidden", "text/html", "<h2>403 Forbidden</h2>"),
             Reply::json("200 OK", r#"{"code":100004,"msg":"SinaSec check failure"}"#),
             Reply::json("429 Too Many Requests", "{}").header("retry-after", "120"),
@@ -830,7 +840,7 @@ mod tests {
             header_of(&sent, "referer"),
             Some(format!("{}/u/1000000003", hosts.main))
         );
-        for _ in 0..3 {
+        for _ in 0..4 {
             assert_eq!(check(Some(token)).await.unwrap(), AccountState::SignedOut);
         }
         assert!(matches!(
@@ -850,13 +860,13 @@ mod tests {
         ));
 
         assert_eq!(check(None).await.unwrap(), AccountState::Valid);
-        assert!(request(&received, 7).starts_with("GET / "));
-        assert!(request(&received, 8).contains("uid=1000000002"));
+        assert!(request(&received, 8).starts_with("GET / "));
+        assert!(request(&received, 9).contains("uid=1000000002"));
         // Pasted cookies weibo.com sends to its visitor page are signed out;
         // a page that shows no account leaves them unknown.
         assert_eq!(check(None).await.unwrap(), AccountState::SignedOut);
         assert_eq!(check(None).await.unwrap(), AccountState::Unknown);
-        assert_eq!(received.lock().unwrap().len(), 11);
+        assert_eq!(received.lock().unwrap().len(), 12);
     }
 
     /// A signed-out account of uid 1000000002: its `SUB`s are still stored,
@@ -989,6 +999,15 @@ mod tests {
             redirect("http://login.sina.com.cn:{port}/sso/login.php?url=x"),
             redirect("http://passport.weibo.com:{port}/sso/signin?entry=miniblog"),
             page("<html>sign in</html>"),
+            // Without a `.weibo.com` `ALF`, weibo.com sends the walk to its
+            // visitor page.
+            redirect("http://passport.weibo.com:{port}/visitor/visitor?entry=miniblog&a=enter"),
+            page("<html>Sina Visitor System</html>"),
+            // Sina's gateway turns lapsed `ALF`/`ALC` down with a page.
+            redirect("http://login.sina.com.cn:{port}/sso/login.php?url=x"),
+            page(
+                r#"<script>location.replace("https://weibo.com/login.php?url=x&display=0&retcode=6102");</script>"#,
+            ),
             // A refusal is not a throttle and not a lost login.
             redirect("http://login.sina.com.cn:{port}/sso/login.php?url=x"),
             Reply::raw("403 Forbidden", "text/html", ""),
@@ -1002,7 +1021,9 @@ mod tests {
         .await;
         let token = signed_out_token();
         let renew = || bounded(renew_session_at(&client, &hosts, &token));
-        assert!(matches!(renew().await, Err(PassportError::LoginRequired)));
+        for _ in 0..3 {
+            assert!(matches!(renew().await, Err(PassportError::LoginRequired)));
+        }
         assert!(matches!(renew().await, Err(PassportError::Refused)));
         assert!(matches!(
             renew().await,
@@ -1012,7 +1033,7 @@ mod tests {
             })) if delay == Duration::from_secs(120)
         ));
         assert!(matches!(renew().await, Err(PassportError::AccountMismatch)));
-        assert_eq!(received.lock().unwrap().len(), 8);
+        assert_eq!(received.lock().unwrap().len(), 12);
 
         // Cookies pasted without a QR login, or a token whose 30-day
         // cookies expired, cannot renew.
