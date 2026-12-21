@@ -668,7 +668,7 @@ mod tests {
             let decoded = Command::new("ffmpeg")
                 .args(["-v", "error", "-xerror", "-i"])
                 .arg(path)
-                .args(["-map", media, "-vsync", "0", "-f", format, "-"])
+                .args(["-map", media, "-fps_mode", "passthrough", "-f", format, "-"])
                 .output()
                 .unwrap();
             assert!(
