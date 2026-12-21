@@ -134,8 +134,9 @@ impl Route {
 pub enum NativeError {
     #[error("ticket request failed: {0}")]
     Http(#[from] reqwest::Error),
-    /// BIGO's website refused the ticket request, with 403 or 429 (too many
-    /// requests).
+    /// BIGO's website refused the ticket request, with 403, 412 or 429. It
+    /// answers 412 for a while after about 30 requests within half a minute
+    /// from one address.
     #[error("BIGO refused the ticket request ({0})")]
     TicketRefused(reqwest::StatusCode),
     #[error("the BIGO account is signed out")]

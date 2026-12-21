@@ -102,7 +102,7 @@ async fn request(
     let status = response.status();
     if matches!(
         status,
-        StatusCode::FORBIDDEN | StatusCode::TOO_MANY_REQUESTS
+        StatusCode::FORBIDDEN | StatusCode::PRECONDITION_FAILED | StatusCode::TOO_MANY_REQUESTS
     ) {
         return Err(NativeError::TicketRefused(status));
     }
@@ -175,6 +175,7 @@ mod tests {
         let route = Route::new(reqwest::Client::new(), None);
         for (status, refused) in [
             ("429 Too Many Requests", true),
+            ("412 Precondition Failed", true),
             ("403 Forbidden", true),
             ("500 Internal Server Error", false),
         ] {
