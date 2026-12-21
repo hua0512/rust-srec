@@ -10,7 +10,7 @@ use std::sync::Arc;
 use dashmap::DashMap;
 use tokio::sync::{mpsc, oneshot};
 use tokio::task::JoinSet;
-use tracing::{debug, warn};
+use tracing::{debug, info, warn};
 
 use crate::danmu::{CollectionStopReason, DanmuService};
 use crate::downloader::{DownloadManager, DownloadStopCause};
@@ -132,15 +132,34 @@ pub(super) fn dispatch_effects(
                 streamer_id,
                 cdn_key,
             } => {
-                deps.prober
+                if let Some((failures, cooldown)) = deps
+                    .prober
                     .cdn_health()
-                    .record_failure(&streamer_id, &cdn_key);
+                    .record_failure(&streamer_id, &cdn_key)
+                {
+                    warn!(
+                        %streamer_id,
+                        %cdn_key,
+                        failures,
+                        cooldown_secs = cooldown.as_secs(),
+                        source = "download",
+                        "CDN placed on cooldown"
+                    );
+                }
             }
             FsmEffect::ClearCdnHealth {
                 streamer_id,
                 cdn_key,
             } => match cdn_key {
-                Some(key) => deps.prober.cdn_health().clear_cdn(&streamer_id, &key),
+                Some(key) => {
+                    if deps.prober.cdn_health().clear_cdn(&streamer_id, &key) {
+                        info!(
+                            %streamer_id,
+                            cdn_key = %key,
+                            "Cleared CDN cooldown after healthy media delivery"
+                        );
+                    }
+                }
                 None => deps.prober.cdn_health().clear_streamer(&streamer_id),
             },
             FsmEffect::ActorStopped { reason } => {

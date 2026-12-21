@@ -58,11 +58,35 @@ pub fn canonical_cdn_key_from_url(url: &str) -> Option<String> {
         .filter(|h| !h.is_empty())
 }
 
+fn normalized_camera(stream: &StreamInfo) -> Option<String> {
+    stream
+        .extras
+        .as_ref()
+        .and_then(|e| e.get("camera"))
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_ascii_lowercase)
+}
+
+fn normalized_dr_type(stream: &StreamInfo) -> Option<String> {
+    stream
+        .extras
+        .as_ref()
+        .and_then(|e| e.get("dr_type"))
+        .and_then(|v| v.as_str())
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("sdr"))
+        .map(str::to_ascii_lowercase)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct QualityTierKey {
     is_audio_only: bool,
     quality: String,
     bitrate: u64,
+    camera: Option<String>,
+    dr_type: Option<String>,
 }
 
 impl QualityTierKey {
@@ -71,6 +95,8 @@ impl QualityTierKey {
             is_audio_only: stream.is_audio_only,
             quality: stream.quality.trim().to_lowercase(),
             bitrate: stream.bitrate,
+            camera: normalized_camera(stream),
+            dr_type: normalized_dr_type(stream),
         }
     }
 }
@@ -85,6 +111,8 @@ pub struct VariantGroupKey {
     pub codec: String,
     pub quality: String,
     pub bitrate: u64,
+    pub camera: Option<String>,
+    pub dr_type: Option<String>,
     pub extra_headers: Vec<(String, String)>,
     pub host_header: Option<String>,
     pub bili_drm: Option<serde_json::Value>,
@@ -120,6 +148,8 @@ impl VariantGroupKey {
             codec: stream.codec.trim().to_ascii_lowercase(),
             quality: stream.quality.trim().to_lowercase(),
             bitrate: stream.bitrate,
+            camera: normalized_camera(stream),
+            dr_type: normalized_dr_type(stream),
             extra_headers,
             host_header,
             bili_drm,
@@ -1357,6 +1387,165 @@ mod tests {
         assert_eq!(
             classify_alternate_cdns(std::slice::from_ref(&primary), &[&primary]),
             AlternateCdnAvailability::None
+        );
+    }
+
+    #[test]
+    fn double_screen_perspectives_stay_isolated_while_same_camera_backup_pools() {
+        let selector = StreamSelector::new();
+        let douyin_stream = |url: &str, priority: u32, extras: serde_json::Value| {
+            StreamInfo::builder(url, StreamFormat::Flv, MediaFormat::Flv)
+                .quality("原画")
+                .codec("hevc")
+                .bitrate(0)
+                .priority(priority)
+                .extras(extras)
+                .build()
+        };
+
+        let cam0_main = douyin_stream(
+            "https://pull-flv-l1.douyincdn.com/cam0_main.flv",
+            0,
+            serde_json::json!({ "camera": "Cam0", "line": "main" }),
+        );
+        let cam0_backup = douyin_stream(
+            "https://pull-flv-l6.douyincdn.com/cam0_bak.flv",
+            1,
+            serde_json::json!({ "camera": " cam0 ", "line": "backup" }),
+        );
+        let cam1_main = douyin_stream(
+            "https://pull-flv-l2.douyincdn.com/cam1_main.flv",
+            1_000,
+            serde_json::json!({ "camera": "cam1", "line": "main" }),
+        );
+        let default_cam_main = douyin_stream(
+            "https://pull-flv-l3.douyincdn.com/default_main.flv",
+            2_000,
+            serde_json::json!({ "camera": "  ", "line": "main" }),
+        );
+
+        let penalties = CdnPenalties::from_iter([("pull-flv-l1.douyincdn.com", 2)]);
+
+        // Distinct perspectives (including camera present vs blank/omitted) never merge into
+        // one multi-source pool, never count as alternate CDNs, and never jump ahead when
+        // the primary perspective's CDN is cooling down.
+        let two_perspectives = [
+            cam0_main.clone(),
+            cam1_main.clone(),
+            default_cam_main.clone(),
+        ];
+        let sorted = selector.sort_candidates_with_penalties(&two_perspectives, &penalties);
+        assert_eq!(sorted[0].url, cam0_main.url);
+        let assembled = selector.assemble_attempt_streams(sorted[0].clone(), &sorted[1..]);
+        assert_eq!(assembled.len(), 1);
+        assert_eq!(assembled[0].url, cam0_main.url);
+        assert_eq!(
+            classify_alternate_cdns(&assembled, &sorted),
+            AlternateCdnAvailability::None
+        );
+
+        // Main + backup sharing the same camera still bundle together and fail over within
+        // that perspective while keeping other perspectives isolated.
+        let with_backup = [cam0_main.clone(), cam0_backup.clone(), cam1_main.clone()];
+        let unpenalized =
+            selector.sort_candidates_with_penalties(&with_backup, &CdnPenalties::default());
+        let bundled = selector.assemble_attempt_streams(unpenalized[0].clone(), &unpenalized[1..]);
+        assert_eq!(
+            bundled.iter().map(|s| s.url.as_str()).collect::<Vec<_>>(),
+            vec![cam0_main.url.as_str(), cam0_backup.url.as_str()]
+        );
+        assert_eq!(
+            classify_alternate_cdns(&bundled, &unpenalized),
+            AlternateCdnAvailability::BundledOnly
+        );
+
+        let penalized = selector.sort_candidates_with_penalties(&with_backup, &penalties);
+        assert_eq!(
+            penalized.iter().map(|s| s.url.as_str()).collect::<Vec<_>>(),
+            vec![
+                cam0_backup.url.as_str(),
+                cam0_main.url.as_str(),
+                cam1_main.url.as_str(),
+            ]
+        );
+    }
+
+    #[test]
+    fn dynamic_range_variants_isolate_hdr_and_treat_sdr_as_omitted() {
+        let selector = StreamSelector::new();
+        let make = |url: &str, priority: u32, extras: serde_json::Value| {
+            StreamInfo::builder(url, StreamFormat::Flv, MediaFormat::Flv)
+                .quality("原画")
+                .codec("hevc")
+                .bitrate(8_000_000)
+                .priority(priority)
+                .extras(extras)
+                .build()
+        };
+
+        let sdr_omitted = make(
+            "https://c1.cdn/live.flv",
+            0,
+            serde_json::json!({ "cdn": "c1" }),
+        );
+        let sdr_explicit = make(
+            "https://c2.cdn/live.flv",
+            1,
+            serde_json::json!({ "cdn": "c2", "dr_type": " SDR " }),
+        );
+        let hdr = make(
+            "https://c3.cdn/live.flv",
+            2,
+            serde_json::json!({ "cdn": "c3", "dr_type": " HDR " }),
+        );
+
+        assert_eq!(
+            VariantGroupKey::from_stream(&sdr_omitted),
+            VariantGroupKey::from_stream(&sdr_explicit)
+        );
+        assert_eq!(VariantGroupKey::from_stream(&sdr_explicit).dr_type, None);
+        assert_eq!(
+            VariantGroupKey::from_stream(&hdr).dr_type.as_deref(),
+            Some("hdr")
+        );
+        assert_ne!(
+            VariantGroupKey::from_stream(&sdr_omitted),
+            VariantGroupKey::from_stream(&hdr)
+        );
+
+        let penalties = CdnPenalties::from_iter([("c1", 1)]);
+
+        // Without an SDR backup, HDR must not overtake penalized SDR, bundle with it,
+        // or be reported as an alternate CDN.
+        let sdr_and_hdr = [sdr_omitted.clone(), hdr.clone()];
+        let sorted = selector.sort_candidates_with_penalties(&sdr_and_hdr, &penalties);
+        assert_eq!(sorted[0].url, sdr_omitted.url);
+        let assembled = selector.assemble_attempt_streams(sorted[0].clone(), &sorted[1..]);
+        assert_eq!(assembled.len(), 1);
+        assert_eq!(
+            classify_alternate_cdns(&assembled, &sorted),
+            AlternateCdnAvailability::None
+        );
+
+        // Explicit "SDR" shares the same tier and variant group as omitted dr_type.
+        let all = [sdr_omitted.clone(), sdr_explicit.clone(), hdr.clone()];
+        let sorted = selector.sort_candidates_with_penalties(&all, &penalties);
+        assert_eq!(
+            sorted.iter().map(|s| s.url.as_str()).collect::<Vec<_>>(),
+            vec![
+                sdr_explicit.url.as_str(),
+                sdr_omitted.url.as_str(),
+                hdr.url.as_str(),
+            ]
+        );
+        let assembled = selector.assemble_attempt_streams(sorted[0].clone(), &sorted[1..]);
+        assert_eq!(
+            assembled.iter().map(|s| s.url.as_str()).collect::<Vec<_>>(),
+            vec![sdr_explicit.url.as_str(), sdr_omitted.url.as_str()]
+        );
+        assert_eq!(
+            classify_alternate_cdns(&assembled, &sorted),
+            AlternateCdnAvailability::BundledOnly
         );
     }
 }

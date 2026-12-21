@@ -913,14 +913,16 @@ async fn resolve_candidates(
                 {
                     return Err(error);
                 }
-                if let Some(cdn) = canonical_cdn_key(candidate)
-                    && !failed_cdns.contains(&cdn)
+                let cdn = canonical_cdn_key(candidate);
+                if let Some(ref cdn_key) = cdn
+                    && !failed_cdns.contains(cdn_key)
                 {
-                    failed_cdns.push(cdn);
+                    failed_cdns.push(cdn_key.clone());
                 }
-                debug!(
+                warn!(
                     quality = %candidate.quality,
                     stream_format = ?candidate.stream_format,
+                    cdn = cdn.as_deref(),
                     category = error.category(),
                     "stream URL candidate failed"
                 );
