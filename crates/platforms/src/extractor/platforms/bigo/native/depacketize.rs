@@ -844,6 +844,11 @@ pub(super) mod tests {
     ];
     pub(crate) const H264_KEY_FIRST: &str = "b54bd0c162daeb890200229d040302013a01e803ff000d0c0b0a86a05a9d096801000058020000000000006701000000000000570200000000000030000000008104030201000000000d0c0b0a00000000000000008a008b0084ac00";
     pub(crate) const H264_KEY_LAST: &str = "e548d0c190daeb890200223d040302015101e803ff1786a033808104030201000000000d0c0b0a00000000000000000000000004ac";
+    /// Captured audio packet headers of both layouts seen, with made-up ids.
+    pub(crate) const AUDIO_HEADERS: [&str; 2] = [
+        "c24740b90ad602006d85178c040302010d0c0b0a01062a6402008040",
+        "124840b88af002001b541c8c040302010d0c0b0a0106aa7e0200",
+    ];
     /// Where the frame number and the fragment index sit in these headers.
     const FRAME_AT: usize = 6;
     const INDEX_AT: usize = 21;
@@ -1161,19 +1166,22 @@ pub(super) mod tests {
         assert_eq!(output(&[&[middle], &inter_frame(17, 1280)]), [1280]);
     }
 
+    /// An ADTS frame of a captured 22.05 kHz header and a silent payload.
+    fn adts_frame() -> Vec<u8> {
+        [&b"\xff\xf1\x5c\x40\x45\xa0\xd0"[..], &[0; 550]].concat()
+    }
+
+    /// An audio packet: `header`, then two frames, each a flags byte, the
+    /// length with its marker bits, and the ADTS frame.
+    pub(crate) fn audio_packet(header: &str) -> Bytes {
+        let sample = [&[0x40][..], &(0xfc00 | 557u16).to_le_bytes(), &adts_frame()].concat();
+        Bytes::from([hex(header), sample.clone(), sample].concat())
+    }
+
     #[test]
     fn audio_packets_give_adts_frames_with_their_times() {
-        // Captured headers of both layouts seen, with made-up ids, each
-        // followed by two frames: a flags byte, the length with its marker
-        // bits, and the ADTS frame. The frames have a captured 22.05 kHz
-        // header and silent payloads.
-        let adts = [&b"\xff\xf1\x5c\x40\x45\xa0\xd0"[..], &[0; 550]].concat();
-        let sample = [&[0x40][..], &(0xfc00 | 557u16).to_le_bytes(), &adts].concat();
-        let packets = [
-            "c24740b90ad602006d85178c040302010d0c0b0a01062a6402008040",
-            "124840b88af002001b541c8c040302010d0c0b0a0106aa7e0200",
-        ]
-        .map(|header| Bytes::from([hex(header), sample.clone(), sample.clone()].concat()));
+        let adts = adts_frame();
+        let packets = AUDIO_HEADERS.map(audio_packet);
 
         let times = |packet: &Bytes, owner| {
             audio_frames(packet, owner)
@@ -1204,7 +1212,7 @@ pub(super) mod tests {
         // Header-only 7-byte ADTS frame (22.05 kHz, frame_length == 7).
         let header_only_adts = b"\xff\xf1\x5c\x40\x00\xe0\xfc";
         for dtx_payload in [&b""[..], &b"\x00"[..], &header_only_adts[..]] {
-            let mixed = Bytes::from([header.clone(), slot(dtx_payload), sample.clone()].concat());
+            let mixed = Bytes::from([header.clone(), slot(dtx_payload), slot(&adts)].concat());
             let decoded = audio_frames(&mixed, OWNER).unwrap();
             assert_eq!(decoded.len(), 1);
             assert_eq!(decoded[0].pts, 2_350_351_771);

@@ -18,6 +18,7 @@
 - Fixed Weibo QR-login accounts never renewing after Weibo signed them out: account checks failed with an unexpected response instead of detecting the sign-out, so the account stayed marked as valid. Signed-out accounts now renew automatically, and an account that can no longer renew is marked invalid with a request for a new QR login instead of being retried.
 - Fixed FLV recordings playing without sound in FFmpeg-based players, and losing their audio when remuxed or merged, when a stream's AAC audio starts well after its video. Recordings made with the mesio engine now also correct FLV headers that list the wrong audio and video tracks, so players and post-processing find tracks the source did not announce.
 - Fixed **Merge** losing the audio or producing damaged video or audio, while reporting success, when the parts of a recording do not fit together, for example when only later parts have audio or the codec changed during the stream. Such parts are now kept separately, even when source files are set to be deleted, and the job log names the reason. See [Merge](https://docs.srec.rs/en/reference/processors#merge-merge).
+- Fixed Bigo recordings losing several seconds of video whenever only the sound stopped arriving. The sound now reconnects on its own while the video keeps recording, and when the whole stream drops, the first reconnect starts at once instead of after 2 seconds. See [Bigo](https://docs.srec.rs/en/platforms/bigo#recording).
 
 ## Web interface
 
