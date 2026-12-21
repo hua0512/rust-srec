@@ -21,8 +21,6 @@ updates:
         versions: [">= 0.13.0"]
       - dependency-name: "notify-rust"
         versions: [">= 4.19.0"]
-      - dependency-name: "wry"
-        versions: [">= 0.57.2"]
 
   # Enable version updates for GitHub Actions
   - package-ecosystem: "github-actions"
