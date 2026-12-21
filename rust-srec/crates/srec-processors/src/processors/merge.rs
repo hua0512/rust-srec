@@ -3,7 +3,8 @@
 //! Designed for the session-complete stage (`Stream ended`): concatenates
 //! multiple video parts from one recording session into a single file using
 //! FFmpeg's `concat` demuxer (`-c copy`, no re-encoding). When fewer than two
-//! videos arrive, the inputs pass through unchanged without invoking FFmpeg.
+//! videos arrive, or their tracks do not fit together, the inputs pass through
+//! unchanged.
 
 use std::collections::{HashMap, HashSet};
 use std::io::Write;
@@ -13,9 +14,10 @@ use std::time::Instant;
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use tokio::process::Command;
-use tracing::{debug, info};
+use tracing::{debug, info, warn};
 
 mod flv_timing;
+mod tracks;
 
 use super::outputs::{OutputBatch, output_size};
 use super::paths::{
@@ -24,6 +26,7 @@ use super::paths::{
 };
 use super::traits::{Processor, ProcessorContext, ProcessorInput, ProcessorOutput, ProcessorType};
 use super::utils::{ensure_inputs_exist, get_extension, is_video, parse_config_or_default};
+use crate::tool_support::CaptureError;
 use srec_core::CoreResult as Result;
 use srec_core::domain::processor::{
     FileKind, JobLogEntry, Needs, PipelineInputManifest, ProcessorContract, Produces, SkipReason,
@@ -93,20 +96,59 @@ impl Default for MergeConfig {
 /// demuxer without re-encoding.
 pub struct MergeProcessor {
     ffmpeg_path: String,
+    ffprobe_path: String,
 }
 
 impl MergeProcessor {
-    /// Create a new merge processor using `FFMPEG_PATH` or `ffmpeg` on `PATH`.
+    /// Create a new merge processor using `FFMPEG_PATH` and `FFPROBE_PATH`, or
+    /// `ffmpeg` and `ffprobe` on `PATH`.
     pub fn new() -> Self {
         Self {
             ffmpeg_path: srec_core::utils::tools::resolve(None, "FFMPEG_PATH", "ffmpeg"),
+            ffprobe_path: srec_core::utils::tools::resolve(None, "FFPROBE_PATH", "ffprobe"),
         }
     }
 
-    /// Create a merge processor running a specific FFmpeg binary.
-    pub fn with_ffmpeg_path(path: impl Into<String>) -> Self {
+    /// Create a merge processor running specific FFmpeg and ffprobe binaries.
+    pub fn with_tool_paths(ffmpeg: impl Into<String>, ffprobe: impl Into<String>) -> Self {
         Self {
-            ffmpeg_path: path.into(),
+            ffmpeg_path: ffmpeg.into(),
+            ffprobe_path: ffprobe.into(),
+        }
+    }
+
+    /// A completed merge that wrote nothing and hands `videos` on unchanged,
+    /// with the other inputs if the config says so.
+    fn skipped(
+        input: &ProcessorInput,
+        config: &MergeConfig,
+        videos: Vec<String>,
+        reason: SkipReason,
+        reason_key: &str,
+        start: Instant,
+        logs: Vec<JobLogEntry>,
+    ) -> ProcessorOutput {
+        ProcessorOutput {
+            outputs: if config.passthrough_non_video {
+                input.inputs.clone()
+            } else {
+                videos.clone()
+            },
+            duration_secs: start.elapsed().as_secs_f64(),
+            metadata: Some(
+                serde_json::json!({
+                    "status": "skipped",
+                    "reason": reason_key,
+                    "video_inputs": videos.len(),
+                })
+                .to_string(),
+            ),
+            skipped_inputs: videos
+                .into_iter()
+                .map(|video| SkippedInput::new(video, reason, true))
+                .collect(),
+            logs,
+            ..Default::default()
         }
     }
 
@@ -455,37 +497,79 @@ impl Processor for MergeProcessor {
         }
 
         if raw_videos.len() == 1 {
-            let duration = start.elapsed().as_secs_f64();
-            let only_video = raw_videos[0].clone();
             let msg = format!(
-                "Only one video part present ({only_video}); skipping merge and passing through"
+                "Only one video part present ({}); skipping merge and passing through",
+                raw_videos[0]
             );
             info!("{msg}");
             logs.push(JobLogEntry::info(msg));
-            let outputs = if config.passthrough_non_video {
-                input.inputs.clone()
-            } else {
-                vec![only_video.clone()]
-            };
-            return Ok(ProcessorOutput {
-                outputs,
-                duration_secs: duration,
-                metadata: Some(
-                    serde_json::json!({
-                        "status": "skipped",
-                        "reason": "single_input",
-                        "video_inputs": 1,
-                    })
-                    .to_string(),
-                ),
-                skipped_inputs: vec![SkippedInput::new(only_video, SkipReason::SingleInput, true)],
+            return Ok(Self::skipped(
+                input,
+                &config,
+                raw_videos,
+                SkipReason::SingleInput,
+                "single_input",
+                start,
                 logs,
-                ..Default::default()
-            });
+            ));
         }
 
         let ordered_videos = Self::order_videos(raw_videos, input.manifest.as_deref());
         ensure_inputs_exist(&ordered_videos).await?;
+
+        let mut absolute_videos = Vec::with_capacity(ordered_videos.len());
+        let mut total_input_size: u64 = 0;
+        for video in &ordered_videos {
+            let abs = make_absolute(video).await;
+            if let Ok(meta) = tokio::fs::metadata(&abs).await {
+                total_input_size = total_input_size.saturating_add(meta.len());
+            }
+            absolute_videos.push(abs);
+        }
+
+        let tracks_checked = match tracks::find_mismatch(
+            &self.ffmpeg_path,
+            &self.ffprobe_path,
+            &absolute_videos,
+            &ctx.cancellation_token,
+        )
+        .await
+        {
+            Ok(None) => true,
+            Ok(Some((index, reason))) => {
+                let msg = format!(
+                    "Not merging: {} cannot be joined to {} without re-encoding, because {reason}. All {} parts are kept.",
+                    ordered_videos[index],
+                    ordered_videos[0],
+                    ordered_videos.len()
+                );
+                warn!("{msg}");
+                logs.push(JobLogEntry::warn(msg));
+                return Ok(Self::skipped(
+                    input,
+                    &config,
+                    ordered_videos,
+                    SkipReason::TracksDiffer,
+                    "tracks_differ",
+                    start,
+                    logs,
+                ));
+            }
+            Err(CaptureError::Cancelled) => {
+                return Err(srec_core::CoreError::PipelineError(
+                    "Merge cancelled while checking the video parts".to_string(),
+                ));
+            }
+            Err(error) => {
+                let msg = format!(
+                    "Could not check whether the video parts fit together ({}); merging them and keeping the source files",
+                    error.into_core_error("ffprobe")
+                );
+                warn!("{msg}");
+                logs.push(JobLogEntry::warn(msg));
+                false
+            }
+        };
 
         let (output_path_str, ext) =
             Self::determine_output_path(&ordered_videos, &config, input).await?;
@@ -506,16 +590,6 @@ impl Processor for MergeProcessor {
             return Err(srec_core::CoreError::PipelineError(format!(
                 "Merge output file already exists and overwrite is disabled: {output_path_str}"
             )));
-        }
-
-        let mut absolute_videos = Vec::with_capacity(ordered_videos.len());
-        let mut total_input_size: u64 = 0;
-        for video in &ordered_videos {
-            let abs = make_absolute(video).await;
-            if let Ok(meta) = tokio::fs::metadata(&abs).await {
-                total_input_size = total_input_size.saturating_add(meta.len());
-            }
-            absolute_videos.push(abs);
         }
 
         let list_body = Self::build_concat_manifest(&absolute_videos).await?;
@@ -591,7 +665,9 @@ impl Processor for MergeProcessor {
         batch.commit().await?;
 
         let mut removed_inputs = 0usize;
-        if config.remove_input_on_success {
+        // A merge that lost a track still succeeds, so only a checked one may
+        // replace the parts.
+        if config.remove_input_on_success && tracks_checked {
             let summary =
                 super::utils::remove_sources(&absolute_videos, "merged source video", ctx).await;
             removed_inputs = summary.removed.len();
@@ -832,7 +908,7 @@ mod tests {
         // `overwrite: false` rejects an existing target before launching FFmpeg.
         let existing = dir.path().join("part0_merged.flv");
         std::fs::write(&existing, b"keep-me").unwrap();
-        let processor = MergeProcessor::with_ffmpeg_path("no-such-ffmpeg-binary");
+        let processor = MergeProcessor::with_tool_paths("no-such-ffmpeg", "no-such-ffprobe");
         let err = processor
             .process(
                 &ProcessorInput {
@@ -858,7 +934,7 @@ mod tests {
         let video_s = video.to_string_lossy().into_owned();
         let chat_s = chat.to_string_lossy().into_owned();
 
-        let processor = MergeProcessor::with_ffmpeg_path("no-such-ffmpeg-binary");
+        let processor = MergeProcessor::with_tool_paths("no-such-ffmpeg", "no-such-ffprobe");
         let ctx = ProcessorContext::noop("merge-skip");
 
         let single = processor
@@ -929,6 +1005,44 @@ mod tests {
         );
     }
 
+    const VIDEO: &str = r#"{"index":0,"codec_type":"video","codec_name":"h264"}"#;
+    const AUDIO: &str =
+        r#"{"index":1,"codec_type":"audio","codec_name":"aac","sample_rate":"44100"}"#;
+
+    /// Writes the file `fake_ffprobe_script` answers with for `video`.
+    fn write_tracks(video: &Path, tracks: &[&str]) {
+        std::fs::write(
+            format!("{}.json", video.display()),
+            format!(
+                r#"{{"streams":[{}],"format":{{"format_name":"flv"}}}}"#,
+                tracks.join(",")
+            ),
+        )
+        .unwrap();
+    }
+
+    /// Prints `<input>.json`, and fails if there is none.
+    fn fake_ffprobe_script(dir: &Path) -> String {
+        #[cfg(windows)]
+        let (name, script) = (
+            "ffprobe.cmd",
+            "@echo off\r\n:args\r\nset \"input=%~1\"\r\nshift\r\nif not \"%~1\"==\"\" goto args\r\nif not exist \"%input%.json\" exit /b 1\r\ntype \"%input%.json\"\r\n",
+        );
+        #[cfg(not(windows))]
+        let (name, script) = (
+            "ffprobe.sh",
+            "#!/bin/sh\nfor input in \"$@\"; do :; done\nexec cat \"$input.json\"\n",
+        );
+        let path = dir.join(name);
+        std::fs::write(&path, script).unwrap();
+        #[cfg(not(windows))]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        path.to_string_lossy().into_owned()
+    }
+
     #[derive(Clone, Copy)]
     enum FakeMode {
         Success,
@@ -994,6 +1108,9 @@ mod tests {
         let captured_list = dir.path().join("captured-list.txt");
         std::fs::write(&part0, b"aaa").unwrap();
         std::fs::write(&part1, b"bbbb").unwrap();
+        write_tracks(&part0, &[VIDEO, AUDIO]);
+        write_tracks(&part1, &[VIDEO, AUDIO]);
+        let ffprobe = fake_ffprobe_script(dir.path());
         std::fs::write(&chat, b"<i/>").unwrap();
 
         let p0 = part0.to_string_lossy().into_owned();
@@ -1024,7 +1141,7 @@ mod tests {
             Some(&captured_list),
             FakeMode::Success,
         );
-        let processor = MergeProcessor::with_ffmpeg_path(ffmpeg);
+        let processor = MergeProcessor::with_tool_paths(ffmpeg, &ffprobe);
         let output = tokio::time::timeout(
             std::time::Duration::from_secs(10),
             processor.process(
@@ -1063,6 +1180,55 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn parts_that_do_not_fit_or_cannot_be_checked_are_never_deleted() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = ["part0.mp4", "part1.mp4", "part0.xml"].map(|name| dir.path().join(name));
+        for path in &paths {
+            std::fs::write(path, b"source").unwrap();
+        }
+        let inputs = paths
+            .each_ref()
+            .map(|path| path.to_string_lossy().into_owned());
+        let ffprobe = fake_ffprobe_script(dir.path());
+        let ffmpeg = fake_ffmpeg_script(dir.path(), "ffmpeg", None, FakeMode::Success);
+        let processor = MergeProcessor::with_tool_paths(ffmpeg, ffprobe);
+        let input = ProcessorInput {
+            inputs: inputs.to_vec(),
+            config: Some(r#"{"remove_input_on_success": true}"#.to_string()),
+            ..Default::default()
+        };
+        let merged = dir.path().join("part0_merged.mp4");
+
+        write_tracks(&paths[0], &[VIDEO]);
+        write_tracks(&paths[1], &[VIDEO, AUDIO]);
+        let output = processor
+            .process(&input, &ProcessorContext::noop("merge-differ"))
+            .await
+            .unwrap();
+        assert_eq!(output.outputs, inputs);
+        assert_eq!(
+            output.skipped_inputs,
+            [&inputs[0], &inputs[1]].map(|video| SkippedInput::new(
+                video,
+                SkipReason::TracksDiffer,
+                true
+            ))
+        );
+        assert!(!merged.exists());
+        assert!(paths.iter().all(|path| path.exists()));
+
+        // Without a readable answer from ffprobe the merge runs unchecked.
+        std::fs::remove_file(format!("{}.json", paths[1].display())).unwrap();
+        let output = processor
+            .process(&input, &ProcessorContext::noop("merge-unchecked"))
+            .await
+            .unwrap();
+        assert_eq!(output.succeeded_inputs, inputs[..2]);
+        assert!(merged.exists());
+        assert!(paths.iter().all(|path| path.exists()));
+    }
+
+    #[tokio::test]
     async fn failure_or_empty_output_preserves_sources_and_passthrough_false_keeps_non_video_on_disk()
      {
         let dir = tempfile::tempdir().unwrap();
@@ -1074,6 +1240,9 @@ mod tests {
         std::fs::write(&part1, b"v1").unwrap();
         std::fs::write(&chat, b"<i/>").unwrap();
         std::fs::write(&dest, b"existing-good").unwrap();
+        write_tracks(&part0, &[VIDEO]);
+        write_tracks(&part1, &[VIDEO]);
+        let ffprobe = fake_ffprobe_script(dir.path());
 
         let p0 = part0.to_string_lossy().into_owned();
         let p1 = part1.to_string_lossy().into_owned();
@@ -1084,7 +1253,7 @@ mod tests {
             ("ffmpeg-empty", FakeMode::EmptyOutput),
         ] {
             let ffmpeg = fake_ffmpeg_script(dir.path(), name, None, mode);
-            let processor = MergeProcessor::with_ffmpeg_path(ffmpeg);
+            let processor = MergeProcessor::with_tool_paths(ffmpeg, &ffprobe);
             let res = tokio::time::timeout(
                 std::time::Duration::from_secs(10),
                 processor.process(
@@ -1128,7 +1297,7 @@ mod tests {
         // Successful merge with `passthrough_non_video: false` omits `.xml` from
         // downstream outputs without deleting it from disk.
         let ffmpeg = fake_ffmpeg_script(dir.path(), "ffmpeg-ok2", None, FakeMode::Success);
-        let processor = MergeProcessor::with_ffmpeg_path(ffmpeg);
+        let processor = MergeProcessor::with_tool_paths(ffmpeg, &ffprobe);
         let output = tokio::time::timeout(
             std::time::Duration::from_secs(10),
             processor.process(

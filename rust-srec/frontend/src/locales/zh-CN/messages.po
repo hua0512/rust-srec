@@ -16950,6 +16950,10 @@ msgstr "用于录制的底层工具。"
 msgid "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 msgstr "{name} 的上传将立即停止。已完成的文件会保留在目标位置，之后可以重试该任务。"
 
+#: src/components/pipeline/skip-reasons.ts:21
+msgid "The video parts have different tracks or settings, so they were kept instead of being merged."
+msgstr "各视频分段的轨道或编码参数不一致，因此保留了独立分段，没有合并。"
+
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:65
 msgctxt "corner-radius"
 msgid "Theme"
@@ -17004,7 +17008,7 @@ msgstr "该账号因被平台暂时拒绝，正处于冷却中。系统会自动
 msgid "This account needs a new login. Log in again or replace its cookies."
 msgstr "该账号需要重新登录。请重新登录，或替换其 Cookie。"
 
-#: src/components/pipeline/skip-reasons.ts:35
+#: src/components/pipeline/skip-reasons.ts:36
 msgid "This action does not support {format} files."
 msgstr "这个操作不支持 {format} 文件。"
 
@@ -17012,7 +17016,7 @@ msgstr "这个操作不支持 {format} 文件。"
 msgid "This action does not support this file format."
 msgstr "这个操作不支持这种文件格式。"
 
-#: src/components/pipeline/skip-reasons.ts:31
+#: src/components/pipeline/skip-reasons.ts:32
 msgid "This action does not work on {kind} files."
 msgstr "这个操作不处理{kind}文件。"
 
