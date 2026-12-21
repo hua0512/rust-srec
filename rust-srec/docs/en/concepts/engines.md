@@ -44,7 +44,7 @@ When enabled, FLV items pass through one ordered repair chain before the writer.
 | File size or duration limit | Rotate on a video keyframe, or on the next tag for audio-only output |
 | FLV statistics and seek index | Update metadata before the file is closed |
 
-Metadata updates do not rewrite the completed media data. If the available metadata space fills, the optional seek index is shortened instead. Filtered or encrypted script payloads are left unchanged.
+Metadata updates do not rewrite the completed media data. If AAC audio starts after the video, a copy of the audio header is also placed in the metadata space so that players and FFmpeg find the track. If the available metadata space fills, the optional seek index is shortened instead. Filtered or encrypted script payloads are left unchanged.
 
 ### Loop Protection {#loop-protection}
 
