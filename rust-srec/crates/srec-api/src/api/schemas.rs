@@ -551,6 +551,7 @@ pub enum SkipReason {
     FileNotFound,
     NoInputs,
     SingleInput,
+    TracksDiffer,
 }
 
 /// An input a job skipped, and whether it still went to the next steps.

@@ -16950,6 +16950,10 @@ msgstr "The underlying tool used for downloading."
 msgid "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 msgstr "The upload for {name} stops now. Files that already finished stay at the destination, and you can retry the job later."
 
+#: src/components/pipeline/skip-reasons.ts:21
+msgid "The video parts have different tracks or settings, so they were kept instead of being merged."
+msgstr "The video parts have different tracks or settings, so they were kept instead of being merged."
+
 #: src/routes/_authed/_dashboard/config/theme.lazy.tsx:65
 msgctxt "corner-radius"
 msgid "Theme"
@@ -17004,7 +17008,7 @@ msgstr "This account is temporarily cooling down after the platform turned it aw
 msgid "This account needs a new login. Log in again or replace its cookies."
 msgstr "This account needs a new login. Log in again or replace its cookies."
 
-#: src/components/pipeline/skip-reasons.ts:35
+#: src/components/pipeline/skip-reasons.ts:36
 msgid "This action does not support {format} files."
 msgstr "This action does not support {format} files."
 
@@ -17012,7 +17016,7 @@ msgstr "This action does not support {format} files."
 msgid "This action does not support this file format."
 msgstr "This action does not support this file format."
 
-#: src/components/pipeline/skip-reasons.ts:31
+#: src/components/pipeline/skip-reasons.ts:32
 msgid "This action does not work on {kind} files."
 msgstr "This action does not work on {kind} files."
 

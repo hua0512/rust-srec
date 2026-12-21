@@ -58,7 +58,15 @@ The `merge` processor (aliases: `concat`, `join`) concatenates multiple video pa
 | `passthrough_non_video` | Forward non-video companion files (such as `.xml` chat, `.ass` subtitles or `.jpg` thumbnails) alongside the merged video to downstream steps. | `true` |
 | `extra_args` | Additional FFmpeg arguments appended before the output path. | `[]` |
 
-Videos are ordered by their recording segment order from the session manifest (matching remuxed copies by file stem when needed), with any additional videos following in input order. Because `-c copy` performs lossless stream copy, all input parts must share compatible video and audio codecs and parameters; recordings whose resolution or codec changed mid-stream cannot be stream-copied together and must be re-encoded first (or kept as separate parts).
+Videos are ordered by their recording segment order from the session manifest (matching remuxed copies by file stem when needed), with any additional videos following in input order. 
+Because `-c copy` does not re-encode, `merge` first checks with `ffprobe` that every part fits the first one. It does not merge when:
+
+- a part has audio or video that the first part lacks, or its tracks are in a different order;
+- the video or audio codec, the audio sample rate or the AAC profile changes;
+- the HEVC settings change (for example with the resolution) and the part does not repeat them inside the video;
+- only some of the parts are MPEG-TS files.
+
+The job then completes as **Done — nothing to do** (`tracks_differ`), its log names the part and the reason, every part is kept even when `remove_input_on_success` is enabled, and the inputs pass through to downstream steps. Re-encode the parts to the same format first if you need a single file. A part without audio after a first part with audio can still be merged. If the parts cannot be checked, for example because `ffprobe` is missing, they are merged and the source files are kept.
 
 When a session has only one video part, `merge` does not launch FFmpeg: the job completes as **Done — nothing to do** (`single_input`), keeps the original file untouched (never deleting it even when `remove_input_on_success` is enabled), and passes the inputs through to downstream steps.
 

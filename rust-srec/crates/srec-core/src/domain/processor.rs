@@ -993,6 +993,8 @@ pub enum SkipReason {
     NoInputs,
     /// Only one video part was recorded, so there was nothing to merge.
     SingleInput,
+    /// The video parts cannot be joined without re-encoding.
+    TracksDiffer,
 }
 
 /// An input a job skipped, and whether it still went to the next steps.
