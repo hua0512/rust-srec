@@ -1,13 +1,17 @@
 use crate::{
     amf::{
-        builder::{FixedSizeMetadataError, OnMetaDataBuilder},
+        builder::{FixedSizeMetadata, FixedSizeMetadataError, OnMetaDataBuilder},
         model::AmfScriptData,
     },
     analyzer::{AnalyzerError, FlvAnalyzer, FlvStats},
     constants::METADATA_CREATOR,
+    utils::FLV_PREVIOUS_TAG_SIZE,
 };
 use bytes::Bytes;
-use flv::{FlvData, FlvHeader, FlvWriter, script::ScriptData};
+use flv::{
+    FlvData, FlvHeader, FlvTag, FlvTagType, FlvWriter, framing::TAG_HEADER_SIZE,
+    script::ScriptData, tag::CodecKind,
+};
 use pipeline_common::SplitReason;
 use pipeline_common::{
     FormatStrategy, PostWriteAction, WriterConfig, WriterState, expand_filename_template,
@@ -26,6 +30,9 @@ use tracing::info;
 use tracing_indicatif::span_ext::IndicatifSpanExt;
 
 const METADATA_PATCH_RESERVATION_BYTES: usize = 256;
+
+/// Encoded size of one reserved keyframe index slot, an AMF0 number.
+const KEYFRAME_SLOT_BYTES: usize = 9;
 
 /// Error type for FLV strategy
 #[derive(Debug, thiserror::Error)]
@@ -59,13 +66,40 @@ pub struct FlvFormatStrategy {
     /// The most recent split reason received, if any.
     last_split_reason: Option<SplitReason>,
     metadata_patch: Option<MetadataPatch>,
+    /// Byte 4 (`TypeFlags`) written in the current segment's FLV header.
+    written_header_flags: Option<u8>,
 }
 
+/// The `onMetaData` tag to rewrite in place when the file closes.
 struct MetadataPatch {
-    payload_offset: u64,
+    tag_start: u64,
+    timestamp_ms: u32,
     payload_size: usize,
     model: AmfScriptData,
     include_keyframes: bool,
+    /// The video sequence header, if it directly follows the metadata tag.
+    video_header: Option<FlvTag>,
+    /// The AAC sequence header, if audio only started after the first keyframe.
+    ///
+    /// FLV has no track table, so demuxers take the tracks from the first tags
+    /// of the file: FFmpeg stops looking after 5 MB by default and leaves out a
+    /// track that starts later. An AAC sequence header is enough for it to keep
+    /// the track, so closing the file puts a copy at the start.
+    late_audio_header: Option<FlvTag>,
+}
+
+impl MetadataPatch {
+    fn end(&self) -> u64 {
+        self.tag_start + (TAG_HEADER_SIZE + self.payload_size + FLV_PREVIOUS_TAG_SIZE) as u64
+    }
+}
+
+/// Copies the payload, so a tag kept until the file closes does not hold on to
+/// the decoder buffer it was sliced from.
+fn detached(tag: &FlvTag) -> FlvTag {
+    let mut tag = tag.clone();
+    tag.set_data(Bytes::copy_from_slice(tag.data()));
+    tag
 }
 
 impl Default for FlvFormatStrategy {
@@ -85,7 +119,12 @@ impl FlvFormatStrategy {
             last_status_bytes: 0,
             last_split_reason: None,
             metadata_patch: None,
+            written_header_flags: None,
         }
+    }
+
+    fn header_flags(has_audio: bool, has_video: bool) -> u8 {
+        (u8::from(has_audio) << 2) | u8::from(has_video)
     }
 
     fn calculate_duration(&self) -> f64 {
@@ -134,9 +173,9 @@ impl FlvFormatStrategy {
 
     fn prepare_metadata_patch(
         &mut self,
-        tag: &flv::FlvTag,
+        tag: &FlvTag,
         tag_start: u64,
-    ) -> Result<Option<flv::FlvTag>, FlvStrategyError> {
+    ) -> Result<Option<FlvTag>, FlvStrategyError> {
         if self.metadata_patch.is_some() || !tag.is_script_tag() || tag.is_filtered() {
             return Ok(None);
         }
@@ -164,7 +203,7 @@ impl FlvFormatStrategy {
                 .map_err(FixedSizeMetadataError::from)?;
             let reserved =
                 builder.build_fixed_size(canonical.len() + METADATA_PATCH_RESERVATION_BYTES)?;
-            Some(flv::FlvTag::new(
+            Some(FlvTag::new(
                 tag.timestamp_ms,
                 tag.stream_id,
                 tag.tag_type(),
@@ -179,21 +218,53 @@ impl FlvFormatStrategy {
             .map_or_else(|| tag.data().len(), |prepared| prepared.data().len());
 
         self.metadata_patch = Some(MetadataPatch {
-            payload_offset: tag_start + flv::framing::TAG_HEADER_SIZE as u64,
+            tag_start,
+            timestamp_ms: tag.timestamp_ms,
             payload_size,
             model,
             include_keyframes,
+            video_header: None,
+            late_audio_header: None,
         });
         Ok(prepared_tag)
     }
 
+    /// Keeps the sequence headers that closing the file may need. Call before
+    /// `tag` is analyzed.
+    fn note_sequence_header(&mut self, tag: &FlvTag, tag_start: u64) {
+        let Some(patch) = &mut self.metadata_patch else {
+            return;
+        };
+        let stats = &self.analyzer.stats;
+        if tag.is_video_sequence_header() && tag_start == patch.end() {
+            patch.video_header = Some(detached(tag));
+        } else if tag.is_audio_sequence_header()
+            && tag.classification().codec == Some(CodecKind::Aac)
+            && !stats.has_audio
+            && stats
+                .video_stats
+                .as_ref()
+                .is_some_and(|video| video.first_keyframe_timestamp.is_some())
+        {
+            patch.late_audio_header = Some(detached(tag));
+        }
+    }
+
+    /// Builds the final metadata payload, `released` bytes smaller than the
+    /// reserved one.
     fn build_final_metadata(
-        patch: MetadataPatch,
+        patch: &MetadataPatch,
         stats: &FlvStats,
-    ) -> Result<crate::amf::builder::FixedSizeMetadata, FixedSizeMetadataError> {
-        let include_keyframes = patch.include_keyframes;
-        let mut builder = OnMetaDataBuilder::from_script_data(patch.model).with_stats(stats);
-        if include_keyframes && let Some(video_stats) = &stats.video_stats {
+        released: usize,
+    ) -> Result<FixedSizeMetadata, FixedSizeMetadataError> {
+        let mut model = patch.model.clone();
+        if let Some(slots) = &mut model.spacer_size {
+            *slots = slots.saturating_sub(released.div_ceil(KEYFRAME_SLOT_BYTES));
+        }
+        let mut builder = OnMetaDataBuilder::from_script_data(model).with_stats(stats);
+        if patch.include_keyframes
+            && let Some(video_stats) = &stats.video_stats
+        {
             let (times, filepositions) = video_stats
                 .keyframes
                 .iter()
@@ -201,7 +272,71 @@ impl FlvFormatStrategy {
                 .unzip();
             builder = builder.with_final_keyframes(times, filepositions);
         }
-        builder.build_fixed_size(patch.payload_size)
+        builder.build_fixed_size(patch.payload_size.saturating_sub(released))
+    }
+
+    /// Rewrites the metadata tag with the final stats, and gives part of its
+    /// reserved space to a copy of a late audio header. The rewritten tags take
+    /// up exactly the bytes they replace, so no media moves.
+    fn rewrite_metadata(
+        writer: &mut FlvWriter<BufWriter<std::fs::File>>,
+        path: &Path,
+        patch: MetadataPatch,
+        stats: &FlvStats,
+    ) -> Result<(), FlvStrategyError> {
+        // The video header stays first: demuxers number tracks in the order
+        // they appear, and joining files by stream index needs the same order
+        // in each one.
+        let mut headers = match (&patch.video_header, &patch.late_audio_header) {
+            (Some(video), Some(audio)) => {
+                let mut audio = audio.clone();
+                audio.timestamp_ms = video.timestamp_ms;
+                vec![video.clone(), audio]
+            }
+            _ => Vec::new(),
+        };
+        let audio_size = headers
+            .last()
+            .map_or(0, |audio| audio.size() + FLV_PREVIOUS_TAG_SIZE);
+        let mut metadata = Self::build_final_metadata(&patch, stats, audio_size);
+        if audio_size > 0 && matches!(metadata, Err(FixedSizeMetadataError::TooLarge { .. })) {
+            headers.clear();
+            metadata = Self::build_final_metadata(&patch, stats, 0);
+        }
+
+        let metadata = match metadata {
+            Ok(metadata) => metadata,
+            Err(FixedSizeMetadataError::TooLarge { target, minimum }) => {
+                tracing::warn!(
+                    path = %path.display(),
+                    target,
+                    minimum,
+                    "Metadata reservation is too small; leaving the script tag unchanged"
+                );
+                return Ok(());
+            }
+            Err(error) => return Err(error.into()),
+        };
+        if metadata.truncated {
+            tracing::warn!(
+                path = %path.display(),
+                keyframes_written = metadata.keyframes_written,
+                "Reduced FLV keyframe index to fit the reserved metadata space"
+            );
+        }
+        if !headers.is_empty() {
+            info!(path = %path.display(), "Audio started late; adding its header to the start of the file");
+        }
+
+        writer
+            .writer
+            .seek(std::io::SeekFrom::Start(patch.tag_start))?;
+        writer.write_tag(FlvTagType::ScriptData, &metadata.bytes, patch.timestamp_ms)?;
+        for header in &headers {
+            writer.write_tag_f(header)?;
+        }
+        writer.flush()?;
+        Ok(())
     }
 }
 
@@ -249,6 +384,8 @@ impl FormatStrategy<FlvData> for FlvFormatStrategy {
                         .analyze_header(&header)
                         .map_err(FlvStrategyError::Analysis)?;
                     writer.write_header(&header)?;
+                    self.written_header_flags =
+                        Some(Self::header_flags(header.has_audio, header.has_video));
                     bytes_written += 13;
                 }
 
@@ -257,6 +394,7 @@ impl FormatStrategy<FlvData> for FlvFormatStrategy {
                 let tag_start = self.analyzer.stats.file_size;
                 let prepared_tag = self.prepare_metadata_patch(tag, tag_start)?;
                 let tag = prepared_tag.as_ref().unwrap_or(tag);
+                self.note_sequence_header(tag, tag_start);
 
                 self.analyzer
                     .analyze_tag(tag)
@@ -303,6 +441,7 @@ impl FormatStrategy<FlvData> for FlvFormatStrategy {
         self.last_status_bytes = 0;
         self.last_split_reason = None;
         self.metadata_patch = None;
+        self.written_header_flags = None;
 
         info!(path = %path.display(), "Opening segment");
 
@@ -327,37 +466,19 @@ impl FormatStrategy<FlvData> for FlvFormatStrategy {
 
         let duration_secs = self.calculate_duration();
         let tag_count = self.current_tag_count;
+        let written_header_flags = self.written_header_flags.take();
         let mut analyzer = std::mem::take(&mut self.analyzer);
 
         if let Ok(stats) = analyzer.build_stats() {
             info!("Path : {}: {}", path.display(), stats);
+            let observed_flags = Self::header_flags(stats.has_audio, stats.has_video);
+            if written_header_flags.is_some_and(|written| written != observed_flags) {
+                writer.writer.seek(std::io::SeekFrom::Start(4))?;
+                writer.writer.write_all(&[observed_flags])?;
+                writer.writer.flush()?;
+            }
             if let Some(patch) = self.metadata_patch.take() {
-                let payload_offset = patch.payload_offset;
-                match Self::build_final_metadata(patch, stats) {
-                    Ok(metadata) => {
-                        if metadata.truncated {
-                            tracing::warn!(
-                                path = %path.display(),
-                                keyframes_written = metadata.keyframes_written,
-                                "Reduced FLV keyframe index to fit the reserved metadata space"
-                            );
-                        }
-                        writer
-                            .writer
-                            .seek(std::io::SeekFrom::Start(payload_offset))?;
-                        writer.writer.write_all(&metadata.bytes)?;
-                        writer.writer.flush()?;
-                    }
-                    Err(FixedSizeMetadataError::TooLarge { target, minimum }) => {
-                        tracing::warn!(
-                            path = %path.display(),
-                            target,
-                            minimum,
-                            "Metadata reservation is too small; leaving the script tag unchanged"
-                        );
-                    }
-                    Err(error) => return Err(error.into()),
-                }
+                Self::rewrite_metadata(writer, path, patch, stats)?;
             }
 
             info!(
@@ -429,7 +550,6 @@ mod tests {
     use amf0::Amf0Value;
     use bytes::Bytes;
     use flv::{
-        FlvTag, FlvTagType,
         audio::AudioFourCC,
         parser::FlvParser,
         script::ScriptData,
@@ -1038,5 +1158,146 @@ mod tests {
             metadata_property(props, "videocodecid"),
             &Amf0Value::Number(VideoFourCC::Av01.as_u32() as f64)
         );
+    }
+
+    #[test]
+    fn late_aac_header_is_copied_to_the_start_without_moving_media() {
+        use crate::test_utils::{
+            create_audio_sequence_header, create_audio_tag, create_script_tag,
+            create_video_sequence_header, create_video_tag,
+        };
+
+        let (reserved_index, _) = OnMetaDataBuilder::new()
+            .with_placeholder_keyframes(20)
+            .build_bytes(0, false)
+            .unwrap();
+        let reserved_index = FlvData::Tag(FlvTag::new(
+            0,
+            0,
+            FlvTagType::ScriptData,
+            false,
+            Bytes::from(reserved_index),
+        ));
+        let late_audio = [
+            create_video_sequence_header(0, 1),
+            create_video_tag(0, true),
+            create_video_tag(8_000, true),
+            create_audio_sequence_header(8_000, 1),
+            create_audio_tag(8_010),
+        ];
+        let early_audio = [
+            create_video_sequence_header(0, 1),
+            create_audio_sequence_header(0, 1),
+            create_video_tag(0, true),
+            create_audio_tag(10),
+        ];
+        for (metadata, media, copied) in [
+            (reserved_index.clone(), &late_audio[..], true),
+            (create_script_tag(0, false), &late_audio[..], true),
+            (reserved_index, &early_audio[..], false),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let (mut writer, opened_path) = recording_writer(dir.path());
+            run_writer(
+                &mut writer,
+                [FlvData::Header(FlvHeader::new(false, true)), metadata]
+                    .into_iter()
+                    .chain(media.iter().cloned()),
+            );
+
+            let path = recorded_path(&opened_path);
+            let mut reader = std::io::BufReader::new(std::fs::File::open(&path).unwrap());
+            let header = FlvParser::parse_header(&mut reader).unwrap();
+            assert!(header.has_audio && header.has_video);
+            let mut tags = Vec::new();
+            FlvParser::parse_tags(
+                &mut reader,
+                |tag, _, position| tags.push((position, tag.clone())),
+                9,
+            )
+            .unwrap();
+
+            let mut expected = media.to_vec();
+            if copied {
+                expected.insert(1, create_audio_sequence_header(0, 1));
+            }
+            let written: Vec<_> = tags[1..]
+                .iter()
+                .map(|(_, tag)| FlvData::Tag(tag.clone()))
+                .collect();
+            assert_eq!(written, expected);
+            assert_eq!(
+                std::fs::metadata(&path).unwrap().len(),
+                13 + tags
+                    .iter()
+                    .map(|(_, tag)| tag.size() as u64 + 4)
+                    .sum::<u64>()
+            );
+
+            let properties = read_metadata_properties(&opened_path);
+            let Some((_, keyframes)) = properties.iter().find(|(key, _)| key == "keyframes") else {
+                continue;
+            };
+            let indexed: Vec<_> = keyframes
+                .as_object_properties()
+                .unwrap()
+                .iter()
+                .find(|(key, _)| key == "filepositions")
+                .and_then(|(_, positions)| positions.as_array())
+                .unwrap()
+                .iter()
+                .map(|position| position.as_number().unwrap() as u64)
+                .collect();
+            let keyframes: Vec<_> = tags
+                .iter()
+                .filter(|(_, tag)| tag.is_key_frame_nalu())
+                .map(|(position, _)| *position)
+                .collect();
+            assert_eq!(indexed, keyframes);
+        }
+    }
+
+    #[test]
+    fn reconciles_flv_header_flags_on_close_from_observed_tags() {
+        let dir = tempfile::tempdir().unwrap();
+
+        // Video-only segment whose initial header advertised both audio and video
+        // must have header byte 4 reconciled to video-only (0x01) on close.
+        let (mut writer, opened_path) = recording_writer(dir.path());
+        run_writer(
+            &mut writer,
+            [
+                FlvData::Header(FlvHeader::new(true, true)),
+                crate::test_utils::create_video_sequence_header(0, 1),
+                crate::test_utils::create_video_tag(0, true),
+                crate::test_utils::create_video_tag(40, false),
+            ],
+        );
+        let video_only_header = {
+            let file = std::fs::File::open(recorded_path(&opened_path)).unwrap();
+            FlvParser::parse_header(&mut std::io::BufReader::new(file)).unwrap()
+        };
+        assert!(!video_only_header.has_audio);
+        assert!(video_only_header.has_video);
+
+        // Segment with both audio and video tags keeps both flags set.
+        let dir_av = tempfile::tempdir().unwrap();
+        let (mut writer_av, opened_av) = recording_writer(dir_av.path());
+        run_writer(
+            &mut writer_av,
+            [
+                FlvData::Header(FlvHeader::new(false, true)),
+                crate::test_utils::create_video_sequence_header(0, 1),
+                crate::test_utils::create_audio_sequence_header(0, 1),
+                crate::test_utils::create_video_tag(0, true),
+                crate::test_utils::create_audio_tag(0),
+            ],
+        );
+        let av_header = {
+            let file = std::fs::File::open(recorded_path(&opened_av)).unwrap();
+            FlvParser::parse_header(&mut std::io::BufReader::new(file)).unwrap()
+        };
+        assert!(av_header.has_audio);
+        assert!(av_header.has_video);
     }
 }
