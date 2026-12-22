@@ -1963,7 +1963,7 @@ msgstr "参数 {number}"
 msgid "Arguments"
 msgstr "参数列表"
 
-#: src/components/pipeline/presets/processor-schemas.ts:335
+#: src/components/pipeline/presets/processor-schemas.ts:330
 msgid "Arguments require program mode"
 msgstr "只有程序模式才能设置参数"
 
@@ -2700,7 +2700,7 @@ msgstr "分支流程"
 msgid "Brand & Surface Colors"
 msgstr "品牌与界面色彩"
 
-#: src/components/ui/breadcrumb.tsx:15
+#: src/components/ui/breadcrumb.tsx:13
 msgid "Breadcrumb"
 msgstr "面包屑导航"
 
@@ -3247,7 +3247,7 @@ msgstr "选择要添加为步骤的操作预设或工作流。"
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "选择这个步骤要使用的操作预设或工作流。"
 
-#: src/components/pipeline/presets/processor-schemas.ts:328
+#: src/components/pipeline/presets/processor-schemas.ts:323
 msgid "Choose either a command or a program"
 msgstr "请选择命令或程序其中之一"
 
@@ -3449,8 +3449,8 @@ msgstr "正在克隆..."
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:351
 #: src/components/pipeline/step-in-use-dialog.tsx:213
 #: src/components/proxies/delete-proxy-dialog.tsx:82
-#: src/components/ui/dialog.tsx:77
-#: src/components/ui/sheet.tsx:77
+#: src/components/ui/dialog.tsx:71
+#: src/components/ui/sheet.tsx:71
 msgid "Close"
 msgstr "关闭"
 
@@ -3615,10 +3615,6 @@ msgstr "命令"
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1382
 msgid "Command Arguments"
 msgstr "命令参数"
-
-#: src/components/ui/command.tsx:51
-msgid "Command Palette"
-msgstr "命令面板"
 
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1386
 msgid "Command template args. Use {INPUT_TOKEN} and {OUTPUT_TOKEN} placeholders."
@@ -5474,11 +5470,11 @@ msgstr "目标文件夹（可选）"
 msgid "Destination Folder help"
 msgstr "目标文件夹说明"
 
-#: src/components/pipeline/presets/processor-schemas.ts:226
+#: src/components/pipeline/presets/processor-schemas.ts:221
 msgid "Destination folder is required"
 msgstr "必须填写目标文件夹"
 
-#: src/components/pipeline/presets/processor-schemas.ts:277
+#: src/components/pipeline/presets/processor-schemas.ts:272
 msgid "Destination is required"
 msgstr "必须填写目标文件夹"
 
@@ -10440,11 +10436,6 @@ msgstr "本月"
 msgid "Month (01-12)"
 msgstr "月 (01-12)"
 
-#: src/components/ui/breadcrumb.tsx:108
-msgctxt "breadcrumb"
-msgid "More"
-msgstr "更多"
-
 #. placeholder {0}: profile.label
 #. placeholder {0}: proxy.name
 #: src/components/credentials/account-row.tsx:253
@@ -13161,7 +13152,7 @@ msgstr "程序"
 msgid "Program and arguments"
 msgstr "程序和参数"
 
-#: src/components/pipeline/presets/processor-schemas.ts:312
+#: src/components/pipeline/presets/processor-schemas.ts:307
 msgid "Program is required"
 msgstr "必须填写程序"
 
@@ -14934,10 +14925,6 @@ msgstr "搜索引擎..."
 msgid "Search events..."
 msgstr "搜索事件..."
 
-#: src/components/ui/command.tsx:53
-msgid "Search for a command to run..."
-msgstr "搜索要运行的命令..."
-
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:369
 msgid "Search jobs..."
 msgstr "搜索处理任务..."
@@ -15565,7 +15552,7 @@ msgstr "查看主播"
 msgid "Shows notifications while the application tab is open by polling recent events."
 msgstr "在应用标签页打开时，通过轮询最近事件来显示通知。"
 
-#: src/components/ui/sidebar.tsx:359
+#: src/components/ui/sidebar.tsx:349
 msgid "Sidebar"
 msgstr "侧边栏"
 
@@ -15966,7 +15953,7 @@ msgstr "静默启动到系统托盘，不自动弹出主窗口。"
 msgid "Start Time"
 msgstr "开始时间"
 
-#: src/components/pipeline/presets/processor-schemas.ts:230
+#: src/components/pipeline/presets/processor-schemas.ts:225
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:440
 msgid "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
 msgstr "请以 / 加 CloudDrive2 中的云盘名称开头，例如 /115/Recordings"
@@ -17421,9 +17408,7 @@ msgstr "今天"
 msgid "Toggle navigation menu"
 msgstr "切换导航菜单"
 
-#: src/components/ui/sidebar.tsx:412
-#: src/components/ui/sidebar.tsx:426
-#: src/components/ui/sidebar.tsx:429
+#: src/components/ui/sidebar.tsx:402
 msgid "Toggle Sidebar"
 msgstr "切换侧边栏"
 

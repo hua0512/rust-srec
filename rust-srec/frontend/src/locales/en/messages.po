@@ -1963,7 +1963,7 @@ msgstr "Argument {number}"
 msgid "Arguments"
 msgstr "Arguments"
 
-#: src/components/pipeline/presets/processor-schemas.ts:335
+#: src/components/pipeline/presets/processor-schemas.ts:330
 msgid "Arguments require program mode"
 msgstr "Arguments require program mode"
 
@@ -2700,7 +2700,7 @@ msgstr "Branching flow"
 msgid "Brand & Surface Colors"
 msgstr "Brand & Surface Colors"
 
-#: src/components/ui/breadcrumb.tsx:15
+#: src/components/ui/breadcrumb.tsx:13
 msgid "Breadcrumb"
 msgstr "Breadcrumb"
 
@@ -3247,7 +3247,7 @@ msgstr "Choose an action preset or workflow to add as a step."
 msgid "Choose an action preset or workflow to use for this step."
 msgstr "Choose an action preset or workflow to use for this step."
 
-#: src/components/pipeline/presets/processor-schemas.ts:328
+#: src/components/pipeline/presets/processor-schemas.ts:323
 msgid "Choose either a command or a program"
 msgstr "Choose either a command or a program"
 
@@ -3449,8 +3449,8 @@ msgstr "Cloning..."
 #: src/components/pipeline/preview/pipeline-preview-dialog.tsx:351
 #: src/components/pipeline/step-in-use-dialog.tsx:213
 #: src/components/proxies/delete-proxy-dialog.tsx:82
-#: src/components/ui/dialog.tsx:77
-#: src/components/ui/sheet.tsx:77
+#: src/components/ui/dialog.tsx:71
+#: src/components/ui/sheet.tsx:71
 msgid "Close"
 msgstr "Close"
 
@@ -3615,10 +3615,6 @@ msgstr "Command"
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1382
 msgid "Command Arguments"
 msgstr "Command Arguments"
-
-#: src/components/ui/command.tsx:51
-msgid "Command Palette"
-msgstr "Command Palette"
 
 #: src/components/pipeline/presets/processors/danmaku-factory-config-form.tsx:1386
 msgid "Command template args. Use {INPUT_TOKEN} and {OUTPUT_TOKEN} placeholders."
@@ -5474,11 +5470,11 @@ msgstr "Destination folder (optional)"
 msgid "Destination Folder help"
 msgstr "Destination Folder help"
 
-#: src/components/pipeline/presets/processor-schemas.ts:226
+#: src/components/pipeline/presets/processor-schemas.ts:221
 msgid "Destination folder is required"
 msgstr "Destination folder is required"
 
-#: src/components/pipeline/presets/processor-schemas.ts:277
+#: src/components/pipeline/presets/processor-schemas.ts:272
 msgid "Destination is required"
 msgstr "Destination is required"
 
@@ -10440,11 +10436,6 @@ msgstr "Month"
 msgid "Month (01-12)"
 msgstr "Month (01-12)"
 
-#: src/components/ui/breadcrumb.tsx:108
-msgctxt "breadcrumb"
-msgid "More"
-msgstr "More"
-
 #. placeholder {0}: profile.label
 #. placeholder {0}: proxy.name
 #: src/components/credentials/account-row.tsx:253
@@ -13161,7 +13152,7 @@ msgstr "Program"
 msgid "Program and arguments"
 msgstr "Program and arguments"
 
-#: src/components/pipeline/presets/processor-schemas.ts:312
+#: src/components/pipeline/presets/processor-schemas.ts:307
 msgid "Program is required"
 msgstr "Program is required"
 
@@ -14934,10 +14925,6 @@ msgstr "Search engines..."
 msgid "Search events..."
 msgstr "Search events..."
 
-#: src/components/ui/command.tsx:53
-msgid "Search for a command to run..."
-msgstr "Search for a command to run..."
-
 #: src/routes/_authed/_dashboard/pipeline/jobs/index.lazy.tsx:369
 msgid "Search jobs..."
 msgstr "Search jobs..."
@@ -15565,7 +15552,7 @@ msgstr "Show streamers"
 msgid "Shows notifications while the application tab is open by polling recent events."
 msgstr "Shows notifications while the application tab is open by polling recent events."
 
-#: src/components/ui/sidebar.tsx:359
+#: src/components/ui/sidebar.tsx:349
 msgid "Sidebar"
 msgstr "Sidebar"
 
@@ -15966,7 +15953,7 @@ msgstr "Start quietly in the system tray without opening the main window."
 msgid "Start Time"
 msgstr "Start Time"
 
-#: src/components/pipeline/presets/processor-schemas.ts:230
+#: src/components/pipeline/presets/processor-schemas.ts:225
 #: src/components/pipeline/recipes/setup-wizard-panel.tsx:440
 msgid "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
 msgstr "Start with / and the name of a drive in CloudDrive2, such as /115/Recordings"
@@ -17421,9 +17408,7 @@ msgstr "Today"
 msgid "Toggle navigation menu"
 msgstr "Toggle navigation menu"
 
-#: src/components/ui/sidebar.tsx:412
-#: src/components/ui/sidebar.tsx:426
-#: src/components/ui/sidebar.tsx:429
+#: src/components/ui/sidebar.tsx:402
 msgid "Toggle Sidebar"
 msgstr "Toggle Sidebar"
 

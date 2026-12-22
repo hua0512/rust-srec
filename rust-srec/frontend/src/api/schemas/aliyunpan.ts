@@ -14,8 +14,6 @@ export const AliyunPanDriveInfoSchema = z.object({
   drive_tag: z.string(),
 });
 
-export type AliyunPanDriveInfo = z.infer<typeof AliyunPanDriveInfoSchema>;
-
 export const AliyunPanStatusResponseSchema = z.object({
   resolved_binary_path: z.string(),
   binary_ok: z.boolean(),
@@ -32,10 +30,6 @@ export const AliyunPanStatusResponseSchema = z.object({
   quota_error: z.string().nullable().optional(),
   detail: z.string().nullable().optional(),
 });
-
-export type AliyunPanStatusResponse = z.infer<
-  typeof AliyunPanStatusResponseSchema
->;
 
 export const AliyunPanLoginStartResponseSchema = z.object({
   session_id: z.string(),

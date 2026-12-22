@@ -133,8 +133,6 @@ export const DanmuHighlightPhraseSchema = z.object({
   text: z.string(),
   count: z.number(),
 });
-export type DanmuHighlightPhrase = z.infer<typeof DanmuHighlightPhraseSchema>;
-
 export const DanmuHighlightSchema = z.object({
   start_ts: z.number(),
   end_ts: z.number(),

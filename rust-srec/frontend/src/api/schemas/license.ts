@@ -38,4 +38,3 @@ export const UpdateLicenseRequestSchema = z
     (data) => data.token !== undefined || data.network_route !== undefined,
     { message: 'Provide a license token or network route' },
   );
-export type UpdateLicenseRequest = z.infer<typeof UpdateLicenseRequestSchema>;

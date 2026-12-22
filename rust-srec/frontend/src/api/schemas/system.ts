@@ -276,8 +276,6 @@ export const MediaOutputSummarySchema = z.object({
     )
     .default([]),
 });
-export type MediaOutputSummary = z.infer<typeof MediaOutputSummarySchema>;
-
 // NOTE: This ExtractMetadataResponse is for URL extraction, NOT media file metadata
 export const ExtractMetadataResponseSchema = z.object({
   platform: z.string().nullable().optional(),
@@ -359,8 +357,6 @@ export const ParseMetadataResponseSchema = z.object({
   cover_url: z.string().nullable().optional(),
   error: z.string().nullable().optional(),
 });
-export type ParseMetadataResponse = z.infer<typeof ParseMetadataResponseSchema>;
-
 // --- Resolve URL Schemas ---
 export const ResolveUrlRequestSchema = z
   .object({

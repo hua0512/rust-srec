@@ -27,10 +27,6 @@ export const DesktopNotificationMinPrioritySchema = z
     }
   });
 
-export type DesktopNotificationMinPriority = z.infer<
-  typeof DesktopNotificationMinPrioritySchema
->;
-
 export const DesktopNotificationConfigSchema = z.object({
   enabled: z.boolean(),
   minPriority: DesktopNotificationMinPrioritySchema,

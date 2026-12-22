@@ -273,20 +273,6 @@ export function matchLogFilterPreset(
   return null;
 }
 
-/** Parse filter directive string into simple `module=level` entries. */
-export function parseFilterDirective(filter: string): ModuleFilter[] {
-  return parseLogFilterState(filter).modules;
-}
-
-/** Serialize module filters back to directive string */
-export function serializeFilterDirective(filters: ModuleFilter[]): string {
-  return serializeLogFilterState({
-    defaultLevel: null,
-    modules: filters,
-    extraDirectives: [],
-  });
-}
-
 // --- Log Files Schemas ---
 
 /** Log file info from API */
