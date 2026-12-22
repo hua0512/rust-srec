@@ -11,7 +11,7 @@ use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
 use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
-use crate::danmaku::{DanmuItem, DanmuMessage, Result};
+use crate::danmaku::{Coin, DanmuItem, DanmuMessage, GiftValue, Result};
 
 use super::URL_REGEX;
 use crate::extractor::utils::capture_group_1;
@@ -137,6 +137,7 @@ impl TwitchDanmuProtocol {
             .map(|bits| {
                 let id = format!("{}-bits", msg.id);
                 DanmuMessage::gift(id, &msg.user_id, &msg.username, "Bits", bits)
+                    .with_gift_value(GiftValue::new(1, Coin::TwitchBit))
             });
 
         Some((msg, bits))
@@ -312,6 +313,7 @@ mod tests {
         let metadata = gift.metadata.as_ref().unwrap();
         assert_eq!(metadata["gift_name"], "Bits");
         assert_eq!(metadata["gift_count"], 100);
+        assert_eq!(gift.gift_value, Some(GiftValue::new(1, Coin::TwitchBit)));
     }
 
     #[test]

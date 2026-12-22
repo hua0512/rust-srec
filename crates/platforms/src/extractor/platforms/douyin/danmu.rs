@@ -22,7 +22,7 @@ use crate::danmaku::websocket::{
     read_bounded, ws_headers_origin_ua,
 };
 use crate::danmaku::{
-    DanmakuError, DanmuControlEvent, DanmuHistory, DanmuItem, DanmuMessage, Result,
+    Coin, DanmakuError, DanmuControlEvent, DanmuHistory, DanmuItem, DanmuMessage, GiftValue, Result,
 };
 use crate::extractor::default::{DEFAULT_UA, default_client};
 use crate::extractor::platforms::douyin::apis::{LIVE_DOUYIN_URL, WEBCAST_IM_FETCH_URL};
@@ -53,10 +53,6 @@ const PAYLOAD_TYPE_CLOSE: &str = "close";
 
 /// `ControlMessage.action` value that ends the broadcast.
 const CONTROL_ACTION_STREAM_ENDED: i64 = 3;
-
-/// Gift prices are recorded in thousandths of a yuan, the unit Bilibili gifts
-/// use and danmaku converters expect. Douyin sells 10 diamonds (抖币) per yuan.
-const GIFT_PRICE_PER_DIAMOND: u64 = 100;
 
 /// Heartbeat packet (`PushFrame { payload_type: "hb" }`).
 const HEARTBEAT: &[u8] = b":\x02hb";
@@ -534,11 +530,7 @@ impl DouyinDanmuProtocol {
             DanmuMessage::gift(msg_id, user_id, username, gift_name, count)
                 .with_timestamp(create_time.unwrap_or_else(jiff::Timestamp::now))
                 .with_metadata("gift_id", serde_json::json!(gift_id))
-                .with_metadata("diamond_count", serde_json::json!(diamonds))
-                .with_metadata(
-                    "price",
-                    serde_json::json!(diamonds * GIFT_PRICE_PER_DIAMOND),
-                ),
+                .with_gift_value(GiftValue::new(diamonds, Coin::DouyinDiamond)),
         )))
     }
 
@@ -863,7 +855,7 @@ mod tests {
                 (
                     message.id,
                     metadata["gift_count"].as_u64().unwrap(),
-                    metadata["price"].as_u64().unwrap(),
+                    message.gift_value.unwrap().milli_yuan(),
                     message.timestamp.as_second(),
                 )
             })

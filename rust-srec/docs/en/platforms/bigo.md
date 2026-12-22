@@ -104,6 +104,7 @@ Without a password, locked rooms fail with a private-content error.
 When danmaku is enabled for the streamer:
 
 - **Recorded**: public chat and gifts (guest WebSocket; no account needed). During a PK, gifts to the other host are left out. A mystery box is recorded as the box, not as what it contained.
+- **Prices**: Gifts are saved with their price in diamonds and an estimate in yuan. See [Gift prices](../guides/danmu.md#gift-prices).
 - **Not supported**: sending chat, enter notices, hearts, follow/share notices.
 
 <Callout type="info">

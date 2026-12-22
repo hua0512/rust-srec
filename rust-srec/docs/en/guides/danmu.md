@@ -48,4 +48,31 @@ If the chat connection is lost, the video keeps recording and rust-srec keeps re
 
 A connection that stops responding without closing is noticed within 1 to 3 minutes, depending on the platform. This does not work on SOOP, where such a connection is only replaced once the network reports it as closed.
 
+## What a chat file contains {#chat-file}
+
+Chat files use Bilibili's danmu XML format, so players and converters made for Bilibili can open them. Super chats, gifts and Bilibili guard purchases (上舰) are saved as `<sc>`, `<gift>` and `<guard>`, the elements other Bilibili live recorders use.
+
 New XML files filter invalid characters; existing files are not repaired automatically.
+
+### Gift prices {#gift-prices}
+
+Each `<gift>` and `<guard>` has the price of one gift. Multiply it by `giftcount` (`count` on `<guard>`) for the total.
+
+| Attribute | Meaning |
+|-----------|---------|
+| `price` | Price in thousandths of a yuan (CNY), the unit Bilibili tools expect. `0` when the gift is free or its price is unknown |
+| `coins`, `coin` | Exact price in the platform's own currency, for example `coins="500" coin="bigo_diamond"`. Left out when the price is unknown |
+
+With `price`, **Minimum Gift Price (CNY)** in **Chat to subtitles** works for gifts from every platform in this table. Any minimum above 0 also hides gifts with a `price` of `0`. The same minimum applies to super chats and guard purchases; the `price` of an `<sc>` is in yuan.
+
+| `coin` | `price` of one coin | Based on |
+|--------|---------------------|----------|
+| `bilibili_gold` (金瓜子) | `1` | Bilibili's rate, 1000 per yuan |
+| `bilibili_silver` (银瓜子) | `0` | Free, earned by watching |
+| `douyin_diamond` (抖币) | `100` | Douyin's rate, 10 per yuan |
+| `tiktok_coin` | `75` | Estimate, about US$0.01 each |
+| `bigo_diamond` | `140` | Estimate, about US$0.02 each |
+| `twitch_bit` | `100` | Estimate, US$1.40 for 100 |
+| `soop_balloon` (별풍선) | `550` | Estimate, ₩110 each |
+
+The estimates do not follow exchange rates or discounts, so the same gift has the same `price` in every recording. Use `coins` when you need the exact amount. Douyu gifts, and SOOP gifts other than balloons, are saved without a price.

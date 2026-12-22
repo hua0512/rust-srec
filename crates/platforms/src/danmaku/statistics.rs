@@ -760,9 +760,9 @@ impl StatisticsAggregator {
             self.chat_count += 1;
         }
 
-        self.talker_hh
-            .increment(&message.user_id, &message.username);
-        self.unique_hll.insert(&message.user_id);
+        let sender = sender_key(message);
+        self.talker_hh.increment(sender, &message.username);
+        self.unique_hll.insert(sender);
 
         if is_gift {
             // `gift_count` metadata = items in this batch; SuperChat and
@@ -775,7 +775,7 @@ impl StatisticsAggregator {
                 .unwrap_or(1)
                 .max(1);
             self.gifter_hh
-                .increment_by(&message.user_id, &message.username, items);
+                .increment_by(sender, &message.username, items);
             if let Some(name) = message
                 .metadata
                 .as_ref()
@@ -790,15 +790,11 @@ impl StatisticsAggregator {
         } else if self.config.top_phrases > 0 || self.config.max_highlights > 0 {
             let phrase = normalize_phrase(&message.content);
             let is_new_for_user = if self.config.max_highlights > 0 {
-                self.highlights.record_chat(
-                    timestamp,
-                    &message.user_id,
-                    &message.content,
-                    phrase.as_ref(),
-                )
+                self.highlights
+                    .record_chat(timestamp, sender, &message.content, phrase.as_ref())
             } else if let Some(phrase) = &phrase {
                 self.phrase_dedup
-                    .check_and_insert(timestamp, &message.user_id, &phrase.key)
+                    .check_and_insert(timestamp, sender, &phrase.key)
             } else {
                 false
             };
@@ -1006,6 +1002,15 @@ impl StatisticsAggregator {
 impl Default for StatisticsAggregator {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+/// What tells the senders of a recording apart. Bilibili hides the id of gift
+/// senders from viewers without an account and only sends a masked name.
+fn sender_key(message: &DanmuMessage) -> &str {
+    match message.user_id.as_str() {
+        "" | "0" => &message.username,
+        user_id => user_id,
     }
 }
 
@@ -1294,6 +1299,22 @@ mod tests {
             "gift content must not populate catchphrases: {:?}",
             stats.top_phrases
         );
+    }
+
+    #[test]
+    fn senders_with_a_hidden_id_are_told_apart_by_name() {
+        let mut agg = StatisticsAggregator::new();
+        let now = Timestamp::now();
+        agg.record_message(&gift_at("0", "A***", "Rocket", 2, now));
+        agg.record_message(&gift_at("0", "B***", "Rocket", 1, now));
+
+        let stats = agg.current_stats();
+        let gifters: Vec<_> = stats
+            .top_gifters
+            .iter()
+            .map(|gifter| (gifter.username.as_str(), gifter.message_count))
+            .collect();
+        assert_eq!(gifters, [("A***", 2), ("B***", 1)]);
     }
 
     /// Phrase counts must stay close to the truth in a long, high-cardinality

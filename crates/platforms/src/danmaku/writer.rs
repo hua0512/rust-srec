@@ -1,28 +1,26 @@
-//! XML writer for danmu messages.
+//! Writes danmu messages in Bilibili's danmu XML format.
 //!
-//! Provides functionality to write danmu messages to XML files in a mostly
-//! Bilibili-compatible format.
-//!
-//! This writer uses the standard `<d>` nodes for regular danmu messages, and
-//! additionally emits custom `<gift>` / `<sc>` nodes for gift and super chat
-//! events (for richer downstream processing).
-//!
-//! ## Danmu Format
-//!
-//! Each danmu element has the following structure:
+//! Chat uses the `<d>` element of Bilibili's own files:
 //! ```xml
-//! <d p="{time},{type},{size},{color},{timestamp},{pool},{uid_crc32},{row_id}" user="{username}">{Text}</d>
+//! <d p="{time},{mode},{size},{color},{timestamp},{pool},{user_hash},{row_id}" user="{username}">{text}</d>
 //! ```
 //!
-//! Where:
-//! - `time`: Time offset in the video (seconds with 3 decimal places)
-//! - `type`: Danmu display type (1=scroll, 4=bottom, 5=top, etc.)
-//! - `size`: Font size (default: 25)
-//! - `color`: Decimal RGB color (default: 16777215 = white)
-//! - `timestamp`: Unix timestamp in milliseconds when danmu was sent
-//! - `pool`: Danmu pool (0=normal, 1=subtitle, 2=special)
-//! - `uid_crc32`: CRC32 hash of the sender's user ID
-//! - `row_id`: Row ID for ordering (uses message count)
+//! - `time`: seconds from the start of the segment, with 3 decimal places
+//! - `mode`: 1 = scrolling, 4 = bottom, 5 = top
+//! - `size`: font size, 25 for live chat
+//! - `color`: decimal RGB
+//! - `timestamp`: Unix time the message was sent, in milliseconds
+//! - `pool`: 0 = normal
+//! - `user_hash`: CRC32 of the sender's user id in hexadecimal, without leading
+//!   zeros
+//! - `row_id`: position of the message in the file
+//!
+//! `<gift>`, `<sc>` (super chat) and `<guard>` (上舰, a channel membership) are
+//! the elements live recorders add for paid messages. Their attributes keep the
+//! names and units other tools read: `price` is in thousandths of a yuan on
+//! `<gift>` and `<guard>`, and in yuan on `<sc>`. `coins` and `coin` give the
+//! exact cost of one gift in the platform's own currency, and are left out when
+//! it is unknown.
 
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
@@ -38,7 +36,7 @@ use tokio::io::{AsyncWriteExt, BufWriter};
 const FILE_BUFFER_CAPACITY: usize = 64 * 1024;
 
 use crate::danmaku::error::Result;
-use crate::danmaku::message::{DanmuMessage, DanmuType};
+use crate::danmaku::message::{ChatPosition, DanmuMessage, DanmuType};
 
 /// Default font size for danmu display.
 const DEFAULT_FONT_SIZE: u32 = 25;
@@ -48,6 +46,10 @@ const DEFAULT_COLOR: u32 = 16777215;
 
 /// Default danmu pool (normal pool).
 const DEFAULT_POOL: u8 = 0;
+
+/// Elements that start every Bilibili danmu file. Live recordings have no video
+/// id, so their values are placeholders.
+const STANDARD_ELEMENTS: &str = "  <chatserver>chat.bilibili.com</chatserver>\n  <chatid>0</chatid>\n  <mission>0</mission>\n  <maxlimit>1000</maxlimit>\n  <state>0</state>\n  <real_name>0</real_name>\n  <source>0</source>\n";
 
 /// XML writer for danmu messages.
 ///
@@ -109,66 +111,43 @@ impl XmlDanmuWriter {
             }
             self.header_comments.clear();
             file.write_all(b"<i>\n").await?;
+            file.write_all(STANDARD_ELEMENTS.as_bytes()).await?;
         }
         Ok(())
     }
 
-    /// Write a danmu message to the XML file.
-    ///
-    /// The format follows Bilibili's danmu XML format:
-    /// `<d p="{time},{type},{size},{color},{timestamp},{pool},{uid_crc32},{row_id}" user="{username}">{content}</d>`
-    ///
-    /// - `time`: Seconds offset from segment start (3 decimal places)
-    /// - `type`: Danmu type (1=scroll right-to-left, 4=bottom, 5=top)
-    /// - `size`: Font size (default 25)
-    /// - `color`: Decimal RGB color (default white = 16777215)
-    /// - `timestamp`: Unix timestamp in milliseconds of the message
-    /// - `pool`: Danmu pool (0=normal)
-    /// - `uid_crc32`: CRC32 of user ID
-    /// - `row_id`: Message sequence number
-    /// - `user`: Username of the sender
+    /// Write a danmu message to the XML file, in the format described in the
+    /// module documentation.
     pub async fn write_message(&mut self, message: &DanmuMessage) -> Result<()> {
         if let Some(file) = &mut self.file {
-            // Calculate offset from segment start in seconds (3 decimal places)
             let offset_ms = message
                 .timestamp
                 .duration_since(self.segment_start_time)
                 .as_millis()
                 .max(0);
             let offset_secs = offset_ms as f64 / 1000.0;
-
-            // Calculate CRC32 of user ID
-            let uid_crc32 = crc32_hash(&message.user_id);
-
-            // Unix timestamp in milliseconds
             let unix_timestamp_ms = message.timestamp.as_millisecond();
-
-            // Row ID is the message count + 1
             let row_id = self.message_count + 1;
 
             let xml = match message.message_type {
-                DanmuType::Gift => gift_to_xml(message, offset_secs, unix_timestamp_ms),
+                DanmuType::Gift => match metadata_u64(message, "guard_level") {
+                    Some(level) => guard_to_xml(message, level, offset_secs, unix_timestamp_ms),
+                    None => gift_to_xml(message, offset_secs, unix_timestamp_ms),
+                },
                 DanmuType::SuperChat => super_chat_to_xml(message, offset_secs, unix_timestamp_ms),
-                _ => {
-                    // Get danmu type for Bilibili format
-                    let danmu_type = message_type_to_bilibili_type(&message.message_type);
-                    let color = message.rgb_color().unwrap_or(DEFAULT_COLOR);
-
-                    // Format: <d p="{time},{type},{size},{color},{timestamp},{pool},{uid_crc32},{row_id}" user="{username}">{content}</d>
-                    format!(
-                        "  <d p=\"{:.3},{},{},{},{},{},{},{}\" user=\"{}\">{}</d>\n",
-                        offset_secs,
-                        danmu_type,
-                        DEFAULT_FONT_SIZE,
-                        color,
-                        unix_timestamp_ms,
-                        DEFAULT_POOL,
-                        uid_crc32,
-                        row_id,
-                        escape_xml(&message.username),
-                        escape_xml(&message.content),
-                    )
-                }
+                _ => format!(
+                    "  <d p=\"{:.3},{},{},{},{},{},{},{}\" user=\"{}\">{}</d>\n",
+                    offset_secs,
+                    bilibili_mode(message),
+                    DEFAULT_FONT_SIZE,
+                    message.rgb_color().unwrap_or(DEFAULT_COLOR),
+                    unix_timestamp_ms,
+                    DEFAULT_POOL,
+                    escape_xml(&user_hash(message)),
+                    row_id,
+                    escape_xml(&message.username),
+                    escape_xml(&message.content),
+                ),
             };
             file.write_all(xml.as_bytes()).await?;
             self.message_count += 1;
@@ -218,77 +197,92 @@ impl Drop for XmlDanmuWriter {
     }
 }
 
-/// Convert a message type to Bilibili danmu type.
-///
-/// Bilibili danmu types:
-/// - 1: Scroll (right to left)
-/// - 4: Bottom fixed
-/// - 5: Top fixed
-/// - 6: Reverse scroll (left to right)
-/// - 7: Special
-/// - 8: Advanced
-fn message_type_to_bilibili_type(msg_type: &DanmuType) -> u8 {
-    match msg_type {
-        DanmuType::Chat => 1,         // Regular chat = scroll
-        DanmuType::Gift => 1,         // Gift = scroll
-        DanmuType::SuperChat => 5,    // SuperChat = top fixed (prominent)
-        DanmuType::System => 4,       // System = bottom fixed
-        DanmuType::UserJoin => 1,     // User join = scroll
-        DanmuType::Follow => 1,       // Follow = scroll
-        DanmuType::Subscription => 5, // Subscription = top fixed
-        DanmuType::Other => 1,        // Other = scroll
+/// Bilibili display mode of a message written as `<d>`.
+fn bilibili_mode(message: &DanmuMessage) -> u8 {
+    match message.message_type {
+        DanmuType::System => 4,
+        DanmuType::Subscription => 5,
+        _ => match message.position {
+            ChatPosition::Scroll => 1,
+            ChatPosition::Bottom => 4,
+            ChatPosition::Top => 5,
+        },
     }
 }
 
-fn gift_to_xml(message: &DanmuMessage, ts: f64, timestamp_ms: i64) -> String {
-    let mut gift_name = "";
-    let mut gift_count: u64 = 0;
-    let mut price: u64 = 0;
-
-    if let Some(metadata) = message.metadata.as_ref() {
-        gift_name = metadata
-            .get("gift_name")
-            .and_then(|v| v.as_str())
-            .unwrap_or("");
-        gift_count = metadata
-            .get("gift_count")
-            .and_then(|v| v.as_u64())
-            .unwrap_or(0);
-        price = metadata.get("price").and_then(|v| v.as_u64()).unwrap_or(0);
+/// The sender's hash, which providers set as `user_hash` when the platform
+/// hides the user id.
+fn user_hash(message: &DanmuMessage) -> Cow<'_, str> {
+    match metadata(message, "user_hash").and_then(|hash| hash.as_str()) {
+        Some(hash) => Cow::Borrowed(hash),
+        None => Cow::Owned(format!("{:x}", crc32_hash(&message.user_id))),
     }
+}
 
+fn metadata<'a>(message: &'a DanmuMessage, key: &str) -> Option<&'a serde_json::Value> {
+    message.metadata.as_ref()?.get(key)
+}
+
+fn metadata_u64(message: &DanmuMessage, key: &str) -> Option<u64> {
+    metadata(message, key)?.as_u64()
+}
+
+fn gift_name(message: &DanmuMessage) -> &str {
+    metadata(message, "gift_name")
+        .and_then(|name| name.as_str())
+        .unwrap_or("")
+}
+
+/// The price of one gift in thousandths of a yuan, 0 when it is unknown, and the
+/// `coins` and `coin` attributes.
+fn gift_cost(message: &DanmuMessage) -> (u64, String) {
+    message.gift_value.map_or_else(Default::default, |value| {
+        (
+            value.milli_yuan(),
+            format!(" coins=\"{}\" coin=\"{}\"", value.coins, value.coin.name()),
+        )
+    })
+}
+
+fn gift_to_xml(message: &DanmuMessage, ts: f64, timestamp_ms: i64) -> String {
+    let (price, coins) = gift_cost(message);
     format!(
-        "  <gift ts=\"{:.3}\" giftname=\"{}\" giftcount=\"{}\" price=\"{}\" user=\"{}\" uid=\"{}\" timestamp=\"{}\"></gift>\n",
+        "  <gift ts=\"{:.3}\" giftname=\"{}\" giftcount=\"{}\" price=\"{}\" user=\"{}\" uid=\"{}\" timestamp=\"{}\"{}></gift>\n",
         ts,
-        escape_xml(gift_name),
-        gift_count,
+        escape_xml(gift_name(message)),
+        metadata_u64(message, "gift_count").unwrap_or(0),
         price,
         escape_xml(&message.username),
         escape_xml(&message.user_id),
         timestamp_ms,
+        coins,
+    )
+}
+
+fn guard_to_xml(message: &DanmuMessage, level: u64, ts: f64, timestamp_ms: i64) -> String {
+    let (price, coins) = gift_cost(message);
+    format!(
+        "  <guard ts=\"{:.3}\" user=\"{}\" uid=\"{}\" level=\"{}\" count=\"{}\" giftname=\"{}\" price=\"{}\" timestamp=\"{}\"{}></guard>\n",
+        ts,
+        escape_xml(&message.username),
+        escape_xml(&message.user_id),
+        level,
+        metadata_u64(message, "gift_count").unwrap_or(1),
+        escape_xml(gift_name(message)),
+        price,
+        timestamp_ms,
+        coins,
     )
 }
 
 fn super_chat_to_xml(message: &DanmuMessage, ts: f64, timestamp_ms: i64) -> String {
-    let mut price: u64 = 0;
-    let mut keep_time: u64 = 0;
-
-    if let Some(metadata) = message.metadata.as_ref() {
-        price = metadata.get("price").and_then(|v| v.as_u64()).unwrap_or(0);
-        keep_time = metadata
-            .get("keep_time")
-            .or_else(|| metadata.get("time"))
-            .and_then(|v| v.as_u64())
-            .unwrap_or(0);
-    }
-
     format!(
         "  <sc ts=\"{:.3}\" user=\"{}\" uid=\"{}\" price=\"{}\" time=\"{}\" timestamp=\"{}\">{}</sc>\n",
         ts,
         escape_xml(&message.username),
         escape_xml(&message.user_id),
-        price,
-        keep_time,
+        metadata_u64(message, "price").unwrap_or(0),
+        metadata_u64(message, "keep_time").unwrap_or(0),
         timestamp_ms,
         escape_xml(message.content.trim()),
     )
@@ -383,6 +377,7 @@ const fn generate_crc32_table() -> [u32; 256] {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::danmaku::{Coin, GiftValue};
 
     #[test]
     fn test_escape_xml() {
@@ -440,7 +435,7 @@ mod tests {
         let nodes: Vec<_> = document
             .root_element()
             .children()
-            .filter(|node| node.is_element())
+            .filter(|node| ["d", "gift", "sc"].contains(&node.tag_name().name()))
             .collect();
         assert_eq!(nodes.len(), 3);
         for node in &nodes {
@@ -461,41 +456,56 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn test_xml_writer_writes_gift_and_super_chat_content() {
-        let tmp =
+    async fn writes_the_elements_of_a_bilibili_recording() {
+        let path =
             std::env::temp_dir().join(format!("rust-srec-xml-writer-{}.xml", uuid::Uuid::new_v4()));
-        let start = jiff::Timestamp::from_second(1_700_000_000).ok().unwrap();
-        let mut writer = XmlDanmuWriter::create(&tmp, start, Vec::new())
+        let start = Timestamp::from_second(1_700_000_000).unwrap();
+        let mut writer = XmlDanmuWriter::create(&path, start, vec!["rust-srec".to_owned()])
             .await
-            .expect("writer");
+            .unwrap();
+        let messages = [
+            // The CRC32 of this user id starts with a zero.
+            DanmuMessage::chat("1", "123456", "Ann", "hi")
+                .with_color("#FF0000")
+                .with_position(ChatPosition::Bottom),
+            DanmuMessage::chat("2", "f44d46a4", "B***", "hello")
+                .with_metadata("user_hash", "f44d46a4".into()),
+            DanmuMessage::gift("3", "7", "Cat", "Kiss me", 2)
+                .with_gift_value(GiftValue::new(500, Coin::BigoDiamond)),
+            DanmuMessage::gift("4", "7", "Cat", "Unknown", 1),
+            DanmuMessage::gift("5", "8", "Dan", "舰长", 1)
+                .with_metadata("guard_level", 3.into())
+                .with_gift_value(GiftValue::new(138_000, Coin::BilibiliGold)),
+            DanmuMessage::super_chat("6", "9", "Eve", "Hello", 30).with_super_chat_keep_time(60),
+        ];
+        for message in messages {
+            let message = message.with_timestamp(start + jiff::SignedDuration::from_millis(1500));
+            writer.write_message(&message).await.unwrap();
+        }
+        writer.finalize().await.unwrap();
+        let xml = tokio::fs::read_to_string(&path).await.unwrap();
+        tokio::fs::remove_file(&path).await.unwrap();
 
-        let gift = DanmuMessage::gift("g1", "u1", "GiftUser", "Rocket", 5)
-            .with_timestamp(start + jiff::SignedDuration::from_millis(1500))
-            .with_color("#FF0000");
-        writer.write_message(&gift).await.expect("gift write");
-
-        let super_chat = DanmuMessage::super_chat("s1", "u2", "SCUser", "Hello", 30)
-            .with_timestamp(start + jiff::SignedDuration::from_millis(2500));
-        writer.write_message(&super_chat).await.expect("sc write");
-
-        writer.finalize().await.expect("finalize");
-
-        let xml = tokio::fs::read_to_string(&tmp).await.expect("read xml");
-        let _ = tokio::fs::remove_file(&tmp).await;
-
-        assert!(xml.contains("<gift "));
-        assert!(xml.contains("giftname=\"Rocket\""));
-        assert!(xml.contains("giftcount=\"5\""));
-        assert!(xml.contains("user=\"GiftUser\""));
-        assert!(xml.contains("uid=\"u1\""));
-        assert!(xml.contains("ts=\"1.500\""));
-        assert!(xml.contains("timestamp=\""));
-
-        assert!(xml.contains("<sc "));
-        assert!(xml.contains("user=\"SCUser\""));
-        assert!(xml.contains("uid=\"u2\""));
-        assert!(xml.contains("price=\"30\""));
-        assert!(xml.contains("ts=\"2.500\""));
-        assert!(xml.contains(">Hello</sc>"));
+        assert_eq!(
+            xml,
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<!-- rust-srec -->
+<i>
+  <chatserver>chat.bilibili.com</chatserver>
+  <chatid>0</chatid>
+  <mission>0</mission>
+  <maxlimit>1000</maxlimit>
+  <state>0</state>
+  <real_name>0</real_name>
+  <source>0</source>
+  <d p="1.500,4,25,16711680,1700000001500,0,972d361,1" user="Ann">hi</d>
+  <d p="1.500,1,25,16777215,1700000001500,0,f44d46a4,2" user="B***">hello</d>
+  <gift ts="1.500" giftname="Kiss me" giftcount="2" price="70000" user="Cat" uid="7" timestamp="1700000001500" coins="500" coin="bigo_diamond"></gift>
+  <gift ts="1.500" giftname="Unknown" giftcount="1" price="0" user="Cat" uid="7" timestamp="1700000001500"></gift>
+  <guard ts="1.500" user="Dan" uid="8" level="3" count="1" giftname="舰长" price="138000" timestamp="1700000001500" coins="138000" coin="bilibili_gold"></guard>
+  <sc ts="1.500" user="Eve" uid="9" price="30" time="60" timestamp="1700000001500">Hello</sc>
+</i>
+"#
+        );
     }
 }

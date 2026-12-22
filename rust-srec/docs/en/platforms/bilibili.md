@@ -11,7 +11,7 @@ https://live.bilibili.com/{room_id}
 ## Features
 
 - ✅ FLV and HLS streams
-- ✅ Danmaku collection
+- ✅ Danmaku collection (chat, super chats, gifts and guard purchases)
 - ✅ Multiple quality options
 - ✅ QR code login support
 

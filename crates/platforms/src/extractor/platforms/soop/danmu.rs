@@ -14,7 +14,9 @@ use tracing::debug;
 
 use crate::danmaku::websocket::ws_headers_origin_ua;
 use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
-use crate::danmaku::{DanmakuError, DanmuControlEvent, DanmuItem, DanmuMessage, Result};
+use crate::danmaku::{
+    Coin, DanmakuError, DanmuControlEvent, DanmuItem, DanmuMessage, GiftValue, Result,
+};
 use crate::extractor::default::DEFAULT_UA;
 use crate::extractor::platforms::soop::URL_REGEX;
 use crate::extractor::utils::capture_group_1_owned;
@@ -230,12 +232,16 @@ impl SoopDanmuProtocol {
             "soop-gift-{svc}-{}",
             jiff::Timestamp::now().as_millisecond()
         );
-        Some(
-            DanmuMessage::gift(&id, uid, nickname, gift_name, count)
-                .with_timestamp(jiff::Timestamp::now())
-                .with_metadata("platform", serde_json::json!("soop"))
-                .with_metadata("soop_svc", serde_json::json!(svc)),
-        )
+        let gift = DanmuMessage::gift(&id, uid, nickname, gift_name, count)
+            .with_timestamp(jiff::Timestamp::now())
+            .with_metadata("platform", serde_json::json!("soop"))
+            .with_metadata("soop_svc", serde_json::json!(svc));
+        Some(match svc {
+            SVC_SENDBALLOON | SVC_SENDBALLOONSUB => {
+                gift.with_gift_value(GiftValue::new(1, Coin::SoopBalloon))
+            }
+            _ => gift,
+        })
     }
 
     fn is_join_failure(fields: &[String]) -> bool {
