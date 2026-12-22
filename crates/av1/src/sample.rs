@@ -81,11 +81,6 @@ pub fn validate_isobmff_sample_with_options(
     validate_isobmff_sample_bytes_with_options(data.as_ref(), options)
 }
 
-/// Validates an AV1 ISOBMFF sample payload from a byte slice without allocations.
-pub fn validate_isobmff_sample_bytes(data: &[u8]) -> Result<()> {
-    validate_isobmff_sample_bytes_with_options(data, IsobmffSampleParseOptions::default())
-}
-
 /// Validates an AV1 ISOBMFF sample payload from a byte slice without allocations,
 /// with configurable conformance checks.
 pub fn validate_isobmff_sample_bytes_with_options(

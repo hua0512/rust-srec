@@ -333,12 +333,6 @@ sequenceDiagram
 | `PipelineNotification` | `StreamerActor` / `ActorRegistry` | `PipelineManager`（经 `RecorderPipelinePort`） | 驱动分段、配对分段与会话完成 DAG |
 | `PipelineEvent` | `PipelineManager` | `NotificationService` | 作业生命周期与可观测性 |
 
-<Callout type="tip" title="关于限流/节流">
-
-`PipelineManager` 内置可选的节流系统（`ThrottleController`）。若注入 `DownloadLimitAdjuster`，可根据队列压力动态调节下载并发。
-
-</Callout>
-
 ### 输出目录写入保护（`OutputRootGate`） {#输出根写入门}
 
 下载管理器内置了 **输出目录写入保护**（`OutputRootGate`，位于 `downloader::output_root_gate`），工作在文件系统边界上，与运行在网络/进程边界上的引擎熔断器（circuit breaker）形成互补。其设计目标是：当文件系统出现单点故障（如磁盘写满、绑定挂载失效、权限丢失）时，防止故障级联引发数十次按主播维度的重试，从而淹没日志和数据库 outbox。

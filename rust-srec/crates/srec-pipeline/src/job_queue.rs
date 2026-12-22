@@ -163,7 +163,7 @@ pub(super) enum LogPersistence {
 }
 
 /// Configuration for the job queue.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct JobQueueConfig {
     /// Warning threshold for queue depth.
     pub warning_threshold: usize,

@@ -20,15 +20,12 @@
 //!   recordings that skip repair
 //! - [`FlvWriter`]: the protocol writer for FLV output, with file rotation and
 //!   `onMetaData` patching (duration, keyframe index) when a file closes
-//! - [`inject_stats_into_script_data`]: post-hoc patcher for the script tag of
-//!   a finished file, using [`FlvAnalyzer`] statistics
 
 mod amf;
 mod analyzer;
 mod constants;
 mod operators;
 mod pipeline;
-mod script_modifier;
 mod utils;
 mod writer;
 mod writer_task;
@@ -42,6 +39,5 @@ pub use operators::{
     RepairStrategy, ScriptFillerConfig, SequenceHeaderChangeMode,
 };
 pub use pipeline::{FlvPipeline, FlvPipelineConfig, FlvPipelineConfigBuilder};
-pub use script_modifier::{ScriptModifierError, inject_stats_into_script_data};
 pub use writer::FlvWriter;
 pub use writer_task::{FlvStrategyError, FlvWriterConfig};

@@ -251,12 +251,3 @@ impl From<u8> for NALUnitType {
         }
     }
 }
-
-impl NALUnitType {
-    /// Returns `true` if the NAL unit type class of this NAL unit type is VCL (Video Coding Layer).
-    ///
-    /// See ISO/IEC 23008-2 - Table 7-1, NAL unit type class column.
-    pub fn is_vcl(&self) -> bool {
-        (*self as u8) <= 31
-    }
-}

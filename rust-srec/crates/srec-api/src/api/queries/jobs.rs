@@ -57,28 +57,9 @@ impl JobFilters {
         self
     }
 
-    /// Filter by streamer ID.
-    pub fn with_streamer_id(mut self, streamer_id: impl Into<String>) -> Self {
-        self.streamer_id = Some(streamer_id.into());
-        self
-    }
-
     /// Filter by session ID.
     pub fn with_session_id(mut self, session_id: impl Into<String>) -> Self {
         self.session_id = Some(session_id.into());
-        self
-    }
-
-    /// Filter by pipeline ID.
-    pub fn with_pipeline_id(mut self, pipeline_id: impl Into<String>) -> Self {
-        self.pipeline_id = Some(pipeline_id.into());
-        self
-    }
-
-    /// Filter by date range.
-    pub fn with_date_range(mut self, from: Option<Timestamp>, to: Option<Timestamp>) -> Self {
-        self.from_date = from;
-        self.to_date = to;
         self
     }
 

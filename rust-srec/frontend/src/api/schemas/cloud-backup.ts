@@ -92,10 +92,6 @@ export const UpdateCloudBackupSettingsRequestSchema = z
       data.install_label !== undefined,
     { message: 'Provide auto_backup_enabled or install_label' },
   );
-export type UpdateCloudBackupSettingsRequest = z.infer<
-  typeof UpdateCloudBackupSettingsRequestSchema
->;
-
 export const SetupCloudBackupRequestSchema = z.discriminatedUnion('mode', [
   z.object({
     mode: z.literal('create'),
@@ -135,10 +131,6 @@ export type SetupCloudBackupResponse = z.infer<
 export const RotateCloudBackupPassphraseRequestSchema = z.object({
   new_passphrase: NewPassphraseSchema,
 });
-export type RotateCloudBackupPassphraseRequest = z.infer<
-  typeof RotateCloudBackupPassphraseRequestSchema
->;
-
 export const RotateCloudBackupPassphraseResponseSchema = z.object({
   updated: z.boolean(),
 });
@@ -159,8 +151,6 @@ export const CloudBackupQuotaSchema = z.object({
   max_total_bytes: z.number(),
   max_backup_bytes: z.number(),
 });
-export type CloudBackupQuota = z.infer<typeof CloudBackupQuotaSchema>;
-
 export const CloudBackupListResponseSchema = z.object({
   backups: z.array(CloudBackupItemSchema),
   quota: CloudBackupQuotaSchema,
@@ -174,10 +164,6 @@ export type CloudBackupListResponse = z.infer<
 export const CreateCloudBackupRequestSchema = z.object({
   install_label: InstallLabelSchema.optional(),
 });
-export type CreateCloudBackupRequest = z.infer<
-  typeof CreateCloudBackupRequestSchema
->;
-
 export const UploadedCloudBackupSchema = z.object({
   id: z.string(),
   size_bytes: z.number(),
@@ -186,17 +172,11 @@ export const UploadedCloudBackupSchema = z.object({
   created_at: z.number(),
   pruned_count: z.number().default(0),
 });
-export type UploadedCloudBackup = z.infer<typeof UploadedCloudBackupSchema>;
-
 export const RestoreCloudBackupBodySchema = z.object({
   mode: z.enum(['merge', 'replace']),
   include_users: z.boolean(),
   preserve_output_folder: z.boolean(),
 });
-export type RestoreCloudBackupBody = z.infer<
-  typeof RestoreCloudBackupBodySchema
->;
-
 export const ImportStatsSchema = z.object({
   templates_created: z.number().default(0),
   templates_updated: z.number().default(0),
@@ -224,8 +204,6 @@ export const ImportStatsSchema = z.object({
   users_updated: z.number().optional(),
   users_deleted: z.number().optional(),
 });
-export type ImportStats = z.infer<typeof ImportStatsSchema>;
-
 export const ImportResultSchema = z.object({
   success: z.boolean(),
   message: z.string(),
@@ -237,6 +215,3 @@ export const DeleteCloudBackupResponseSchema = z.object({
   deleted: z.boolean(),
   id: z.string(),
 });
-export type DeleteCloudBackupResponse = z.infer<
-  typeof DeleteCloudBackupResponseSchema
->;

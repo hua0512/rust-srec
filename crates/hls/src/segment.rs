@@ -4,7 +4,7 @@ use media_types::split_reason::SplitReason;
 use crate::mp4::{M4sData, M4sInitSegmentData, M4sSegmentData};
 use crate::playlist::MediaSegment;
 use crate::profile::{SegmentType, StreamProfile, StreamProfileOptions};
-use crate::ts::{TsSegmentData, TsStreamInfo};
+use crate::ts::TsSegmentData;
 use mp4::isobmff;
 
 /// Main HLS data type representing various segment types
@@ -66,17 +66,6 @@ impl HlsData {
         }
     }
 
-    /// Get the segment data as mutable reference if available
-    #[inline]
-    pub fn data_mut(&mut self) -> Option<&mut Bytes> {
-        match self {
-            HlsData::TsData(ts) => Some(ts.data_mut()),
-            HlsData::M4sData(M4sData::InitSegment(init)) => Some(&mut init.data),
-            HlsData::M4sData(M4sData::Segment(seg)) => Some(&mut seg.data),
-            HlsData::EndMarker(_) => None,
-        }
-    }
-
     /// Get the media segment information if available
     #[inline]
     pub fn media_segment(&self) -> Option<&MediaSegment> {
@@ -91,12 +80,6 @@ impl HlsData {
     #[inline]
     pub fn is_ts(&self) -> bool {
         matches!(self, HlsData::TsData(_))
-    }
-
-    /// Check if this is an MP4 segment (either init or media)
-    #[inline]
-    pub fn is_mp4(&self) -> bool {
-        matches!(self, HlsData::M4sData(_))
     }
 
     /// Check if this is an MP4 initialization segment
@@ -159,57 +142,10 @@ impl HlsData {
         }
     }
 
-    /// Check if this segment indicates the start of a new segment
-    /// For TS: typically a keyframe with PAT/PMT tables following
-    /// For MP4: an init segment or a media segment starting with moof box
-    #[inline]
-    pub fn is_segment_start(&self) -> bool {
-        match self {
-            HlsData::TsData(_) => self.has_keyframe(),
-            HlsData::M4sData(M4sData::InitSegment(_)) => true,
-            HlsData::M4sData(M4sData::Segment(seg)) => {
-                let bytes = seg.data.as_ref();
-                if bytes.len() >= 8 {
-                    return &bytes[4..8] == b"moof";
-                }
-                false
-            }
-            HlsData::EndMarker(_) => false,
-        }
-    }
-
     /// Check if this is an initialization segment
     #[inline]
     pub fn is_init_segment(&self) -> bool {
         matches!(self, HlsData::M4sData(M4sData::InitSegment(_)))
-    }
-
-    /// Check if this segment contains a PAT or PMT table (TS only)
-    #[inline]
-    pub fn is_pmt_or_pat(&self) -> bool {
-        if let HlsData::TsData(ts) = self {
-            ts.has_psi_tables()
-        } else {
-            false
-        }
-    }
-
-    /// Check if TS segment has PSI tables (only for TS data)
-    pub fn ts_has_psi_tables(&self) -> bool {
-        self.is_pmt_or_pat()
-    }
-
-    /// Parse TS PSI tables (only for TS data)
-    pub fn parse_ts_psi_tables(&self) -> Option<Result<TsStreamInfo, ts::TsError>> {
-        match self {
-            HlsData::TsData(ts) => Some(ts.parse_psi_tables()),
-            _ => None,
-        }
-    }
-
-    /// Get a compact stream profile for this segment
-    pub fn get_stream_profile(&self) -> Option<StreamProfile> {
-        self.get_stream_profile_with_options(StreamProfileOptions::default())
     }
 
     /// Get a compact stream profile for this segment with options.

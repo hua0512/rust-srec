@@ -139,23 +139,6 @@ impl SessionTxOps {
         .await
     }
 
-    /// End the active session for a streamer (if any).
-    ///
-    /// Returns the session ID if one was ended.
-    pub async fn end_active_session(
-        tx: &mut SqliteConnection,
-        streamer_id: &str,
-        end_time: Timestamp,
-    ) -> Result<Option<String>> {
-        let session_id = Self::get_active_session_id(tx, streamer_id).await?;
-
-        if let Some(ref id) = session_id {
-            Self::end_session(tx, id, end_time).await?;
-        }
-
-        Ok(session_id)
-    }
-
     /// End every `live_sessions` row for `streamer_id` whose `end_time IS NULL`,
     /// optionally skipping one id (the "keep" row). Returns the session_ids
     /// of rows that were ended, in `start_time ASC` order. Tx-scoped — the

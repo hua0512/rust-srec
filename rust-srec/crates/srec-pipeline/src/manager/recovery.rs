@@ -96,7 +96,7 @@ impl PipelineManager {
     ///
     /// No pool claims such a job (see `supported_job_types`), so it would sit PENDING across
     /// every restart while holding its DAG out of a terminal state and counting towards
-    /// `JobQueue::depth`, which drives the queue-depth warnings and download throttling.
+    /// `JobQueue::depth`, which drives the queue-depth warnings.
     /// `validate_step_processors` rejects new definitions that would produce one; this clears
     /// jobs already persisted, whose step's DAG is failed through `DagScheduler::on_job_failed`
     /// so its dependents are cancelled instead of waiting.

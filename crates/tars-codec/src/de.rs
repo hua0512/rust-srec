@@ -33,12 +33,6 @@ impl TarsDeserializer {
         }
     }
 
-    /// Reset the deserializer with new data for object pool reuse
-    pub fn reset(&mut self, buffer: Bytes) {
-        self.buffer = buffer;
-        self.depth = 0;
-    }
-
     #[inline]
     fn ensure_remaining(&self, count: usize) -> Result<(), TarsError> {
         if self.buffer.remaining() < count {
@@ -179,11 +173,6 @@ impl TarsDeserializer {
         } else {
             Ok((tag, type_id))
         }
-    }
-
-    pub fn read_bool(&mut self) -> Result<bool, TarsError> {
-        self.ensure_remaining(1)?;
-        Ok(self.buffer.get_u8() != 0)
     }
 
     #[inline]
@@ -452,28 +441,6 @@ impl TarsValue {
             TarsValue::Byte(v) => Ok(v != 0),
             _ => Err(TarsError::TypeMismatch {
                 expected: "Bool",
-                actual: "Other",
-            }),
-        }
-    }
-
-    pub fn try_into_f32(self) -> Result<f32, TarsError> {
-        if let TarsValue::Float(v) = self {
-            Ok(v)
-        } else {
-            Err(TarsError::TypeMismatch {
-                expected: "Float",
-                actual: "Other",
-            })
-        }
-    }
-
-    pub fn try_into_f64(self) -> Result<f64, TarsError> {
-        match self {
-            TarsValue::Double(v) => Ok(v),
-            TarsValue::Float(v) => Ok(v as f64),
-            _ => Err(TarsError::TypeMismatch {
-                expected: "Double",
                 actual: "Other",
             }),
         }

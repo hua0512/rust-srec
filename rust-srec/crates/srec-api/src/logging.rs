@@ -391,12 +391,6 @@ impl LoggingConfig {
         self.shared_log_tx.subscribe()
     }
 
-    /// Broadcast a log event to all subscribers.
-    pub fn broadcast(&self, event: LogEvent) {
-        // Ignore errors - just means no subscribers currently
-        publish_shared(&self.log_tx, &self.shared_log_tx, event);
-    }
-
     /// Get the log directory path.
     pub fn log_dir(&self) -> &Path {
         &self.log_dir

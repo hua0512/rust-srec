@@ -1,11 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import {
-  ResponsiveContainer,
-  Tooltip as RechartsTooltip,
-  type TooltipProps as RechartsTooltipProps,
-} from 'recharts';
+import { ResponsiveContainer, Tooltip as RechartsTooltip } from 'recharts';
 
 import { cn } from '@/lib/utils';
 
@@ -178,10 +174,4 @@ function ChartTooltipContent({
   );
 }
 
-export {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  useChart,
-  type RechartsTooltipProps,
-};
+export { ChartContainer, ChartTooltip, ChartTooltipContent, useChart };

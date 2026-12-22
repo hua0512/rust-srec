@@ -5,8 +5,6 @@ export const DirectStreamFormatSchema = z.enum(['auto', 'flv', 'hls']);
 export type DirectStreamFormat = z.infer<typeof DirectStreamFormatSchema>;
 
 export const ResolvedStreamFormatSchema = z.enum(['flv', 'hls']);
-export type ResolvedStreamFormat = z.infer<typeof ResolvedStreamFormatSchema>;
-
 export const DirectDownloadStatusSchema = z.enum([
   'PENDING',
   'DOWNLOADING',
@@ -64,10 +62,6 @@ export const DirectDownloadListResponseSchema = z.object({
   limit: z.number().int().positive(),
   offset: z.number().int().nonnegative(),
 });
-export type DirectDownloadListResponse = z.infer<
-  typeof DirectDownloadListResponseSchema
->;
-
 export const DirectDownloadStatsSchema = z.object({
   total: z.number().int().nonnegative(),
   pending: z.number().int().nonnegative(),
@@ -77,8 +71,6 @@ export const DirectDownloadStatsSchema = z.object({
   cancelled: z.number().int().nonnegative(),
   active_speed_bytes_per_sec: z.number().nonnegative(),
 });
-export type DirectDownloadStats = z.infer<typeof DirectDownloadStatsSchema>;
-
 export const DirectHlsVariantSchema = z.object({
   url: z.string(),
   bandwidth: z.number(),
@@ -86,8 +78,6 @@ export const DirectHlsVariantSchema = z.object({
   codecs: z.string().nullable().optional(),
   frame_rate: z.number().nullable().optional(),
 });
-export type DirectHlsVariant = z.infer<typeof DirectHlsVariantSchema>;
-
 export const ProbeDirectDownloadRequestSchema = z
   .object({
     url: z.string().trim().min(1),
@@ -155,10 +145,6 @@ export const BatchCreateDirectDownloadResponseSchema = z.object({
   failed: z.number().int().nonnegative(),
   results: z.array(BatchCreateDirectDownloadItemResultSchema),
 });
-export type BatchCreateDirectDownloadResponse = z.infer<
-  typeof BatchCreateDirectDownloadResponseSchema
->;
-
 export const RetryDirectDownloadRequestSchema = z
   .object({
     url: z.string().trim().min(1).optional(),
@@ -177,10 +163,6 @@ export const DeleteDirectDownloadResponseSchema = z.object({
   files_deleted: z.number().int().nonnegative(),
   message: z.string(),
 });
-export type DeleteDirectDownloadResponse = z.infer<
-  typeof DeleteDirectDownloadResponseSchema
->;
-
 export const DirectDownloadWsMessageSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('snapshot'),
@@ -209,6 +191,3 @@ export const DirectDownloadWsMessageSchema = z.discriminatedUnion('type', [
     id: z.string(),
   }),
 ]);
-export type DirectDownloadWsMessage = z.infer<
-  typeof DirectDownloadWsMessageSchema
->;

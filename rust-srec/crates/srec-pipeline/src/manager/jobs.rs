@@ -426,27 +426,6 @@ impl PipelineManager {
         }
     }
 
-    /// List available job presets.
-    pub async fn list_presets(&self) -> Result<Vec<srec_sqlite::models::JobPreset>> {
-        if let Some(repo) = &self.preset_repo {
-            Ok(repo.list_presets().await?)
-        } else {
-            Ok(vec![])
-        }
-    }
-
-    /// List job presets filtered by category.
-    pub async fn list_presets_by_category(
-        &self,
-        category: Option<&str>,
-    ) -> Result<Vec<srec_sqlite::models::JobPreset>> {
-        if let Some(repo) = &self.preset_repo {
-            Ok(repo.list_presets_by_category(category).await?)
-        } else {
-            Ok(vec![])
-        }
-    }
-
     /// List all unique preset categories.
     pub async fn list_preset_categories(&self) -> Result<Vec<String>> {
         if let Some(repo) = &self.preset_repo {

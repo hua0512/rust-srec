@@ -8,7 +8,6 @@ use bytes::{Buf, BytesMut};
 use futures::{Stream, StreamExt};
 use std::{
     io::Cursor,
-    path::Path,
     pin::Pin,
     task::{Context, Poll},
 };
@@ -426,21 +425,6 @@ impl<R: AsyncRead + Unpin> Stream for FlvDecoderStream<R> {
 
     fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
         self.framed.poll_next_unpin(cx)
-    }
-}
-
-pub struct FlvParser;
-
-impl FlvParser {
-    /// Create a stream using Tokio's Decoder interface
-    pub async fn create_decoder_stream(
-        path: &Path,
-    ) -> Result<impl Stream<Item = Result<FlvData, FlvError>>, std::io::Error> {
-        let file = tokio::fs::File::open(path).await?;
-        // Consider using BufReader for potentially better performance with File I/O
-        let reader = tokio::io::BufReader::new(file);
-
-        Ok(FlvDecoderStream::new(reader))
     }
 }
 

@@ -1,6 +1,5 @@
 import { queryOptions, type QueryClient } from '@tanstack/react-query';
 import {
-  getDirectDownload,
   getDirectDownloadStats,
   listDirectDownloads,
   type ListDirectDownloadsParams,
@@ -22,13 +21,6 @@ export function directDownloadsListQueryOptions(
   return queryOptions({
     queryKey: directDownloadQueryKeys.list(params),
     queryFn: () => listDirectDownloads({ data: params }),
-  });
-}
-
-export function directDownloadDetailQueryOptions(id: string) {
-  return queryOptions({
-    queryKey: directDownloadQueryKeys.detail(id),
-    queryFn: () => getDirectDownload({ data: id }),
   });
 }
 

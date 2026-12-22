@@ -3,7 +3,6 @@ use std::sync::Arc;
 
 use serde_json::Value;
 use tracing::{info, warn};
-use uuid::Uuid;
 
 use srec_sqlite::models::{
     ChannelType, DiscordChannelSettings, EmailChannelSettings, GotifyChannelSettings,
@@ -103,29 +102,6 @@ impl NotificationService {
         );
     }
 
-    /// Add a channel dynamically.
-    pub fn add_channel(&self, config: ChannelConfig) {
-        let channel = channel_from_config(&config);
-
-        if channel.is_enabled() {
-            let key = format!("dynamic:{}", Uuid::new_v4());
-            let display_name = config
-                .display_name()
-                .unwrap_or(config.channel_type())
-                .to_string();
-            let runtime = Arc::new(RuntimeChannel {
-                key,
-                db_channel_id: None,
-                display_name,
-                channel_type: channel.channel_type().to_string(),
-                channel,
-                breaker: self.new_breaker(),
-            });
-            self.registry.write().insert(runtime);
-            info!("Added notification channel: {}", config.channel_type());
-        }
-    }
-
     /// Register `channel` under `key` as a channel that receives every event.
     #[cfg(test)]
     pub(crate) fn insert_test_channel(&self, key: &str, channel: Arc<dyn NotificationChannel>) {
@@ -194,7 +170,7 @@ impl NotificationService {
                 subscriptions_by_event,
                 ..ChannelRegistry::default()
             };
-            // Read dynamic/config channels only at publication, so additions during IO survive.
+            // Channels from the static configuration are not in the database.
             for channel in current
                 .channels
                 .iter()
@@ -471,7 +447,7 @@ impl NotificationService {
         })))
     }
 
-    /// List currently loaded channel instances (config + dynamic + DB).
+    /// List currently loaded channel instances (config + DB).
     pub fn list_channel_instances(&self) -> Vec<NotificationChannelInstance> {
         self.registry
             .read()
@@ -484,8 +460,6 @@ impl NotificationService {
                 channel_type: c.channel_type.clone(),
                 source: if c.db_channel_id.is_some() {
                     NotificationChannelSource::Database
-                } else if c.key.starts_with("dynamic:") {
-                    NotificationChannelSource::Dynamic
                 } else {
                     NotificationChannelSource::Config
                 },

@@ -22,19 +22,6 @@ impl StreamerTxOps {
     pub async fn monitor_may_write(tx: &mut SqliteConnection, streamer_id: &str) -> Result<bool> {
         Ok(sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM streamers WHERE id = ? AND deleted_at IS NULL AND state != 'DISABLED')").bind(streamer_id).fetch_one(tx).await?)
     }
-    /// Update streamer state within a transaction.
-    pub async fn update_state(
-        tx: &mut SqliteConnection,
-        streamer_id: &str,
-        state: &str,
-    ) -> Result<u64> {
-        Ok(u64::from(
-            Self::update_state_row(tx, streamer_id, state)
-                .await?
-                .is_some(),
-        ))
-    }
-
     pub async fn update_state_row(
         tx: &mut SqliteConnection,
         streamer_id: &str,
@@ -49,28 +36,6 @@ impl StreamerTxOps {
         .await?;
 
         Ok(result)
-    }
-
-    /// Read the streamer's current `state` column.
-    ///
-    /// Returns `None` when the row is missing or holds an unknown state
-    /// string. Session-start guards call this inside the same
-    /// `BEGIN IMMEDIATE` transaction that would write `state = 'LIVE'`, so
-    /// the answer is serialized against concurrent state writes (notably
-    /// the user-disable commit in `StreamerManager::partial_update_streamer`)
-    /// — unlike the in-memory metadata cache, which lags those commits.
-    pub async fn get_state(
-        tx: &mut SqliteConnection,
-        streamer_id: &str,
-    ) -> Result<Option<srec_core::domain::StreamerState>> {
-        let state: Option<String> = sqlx::query_scalar("SELECT state FROM streamers WHERE id = ?")
-            .bind(streamer_id)
-            .fetch_optional(tx)
-            .await?;
-
-        Ok(state
-            .as_deref()
-            .and_then(srec_core::domain::StreamerState::parse))
     }
 
     /// Update the `last_error` column within a transaction.
@@ -91,19 +56,6 @@ impl StreamerTxOps {
         .fetch_optional(tx)
         .await?;
         Ok(result)
-    }
-
-    /// Set streamer to LIVE state and record `last_live_time`.
-    pub async fn set_live(
-        tx: &mut SqliteConnection,
-        streamer_id: &str,
-        last_live_time: Timestamp,
-    ) -> Result<u64> {
-        Ok(u64::from(
-            Self::set_live_row(tx, streamer_id, last_live_time)
-                .await?
-                .is_some(),
-        ))
     }
 
     pub async fn set_live_row(
@@ -127,13 +79,6 @@ impl StreamerTxOps {
         Ok(result)
     }
 
-    /// Set streamer to NOT_LIVE state.
-    pub async fn set_offline(tx: &mut SqliteConnection, streamer_id: &str) -> Result<u64> {
-        Ok(u64::from(
-            Self::set_offline_row(tx, streamer_id).await?.is_some(),
-        ))
-    }
-
     pub async fn set_offline_row(
         tx: &mut SqliteConnection,
         streamer_id: &str,
@@ -146,19 +91,6 @@ impl StreamerTxOps {
         .await?;
 
         Ok(result)
-    }
-
-    /// Update streamer avatar within a transaction.
-    pub async fn update_avatar(
-        tx: &mut SqliteConnection,
-        streamer_id: &str,
-        avatar_url: &str,
-    ) -> Result<u64> {
-        Ok(u64::from(
-            Self::update_avatar_row(tx, streamer_id, avatar_url)
-                .await?
-                .is_some(),
-        ))
     }
 
     pub async fn update_avatar_row(
@@ -212,15 +144,6 @@ impl StreamerTxOps {
         .await?;
 
         Ok(result)
-    }
-
-    /// Clear error state (reset consecutive_error_count, disabled_until, last_error).
-    pub async fn clear_error_state(tx: &mut SqliteConnection, streamer_id: &str) -> Result<u64> {
-        Ok(u64::from(
-            Self::clear_error_state_row(tx, streamer_id)
-                .await?
-                .is_some(),
-        ))
     }
 
     pub async fn clear_error_state_row(

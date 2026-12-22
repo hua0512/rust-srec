@@ -270,16 +270,6 @@ impl TikTok {
         }
     }
 
-    pub fn api_mode(mut self, mode: TikTokApiMode) -> Self {
-        self.api_mode = mode;
-        self
-    }
-
-    pub fn force_origin_quality(mut self, force: bool) -> Self {
-        self.force_origin_quality = force;
-        self
-    }
-
     /// Returns the `@handle` portion of a live URL.
     pub fn extract_room_id(&self, url: &str) -> Result<String, ExtractorError> {
         Ok(capture_group_1_or_invalid_url(&URL_REGEX, url)?.to_owned())

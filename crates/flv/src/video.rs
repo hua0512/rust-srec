@@ -559,15 +559,6 @@ impl EnhancedPacket {
             _ => None,
         }
     }
-
-    /// Resolution from this packet's decoder configuration record, when it
-    /// carries one.
-    pub fn get_video_resolution(&self) -> Option<Resolution> {
-        self.video_geometry().map(|geom| Resolution {
-            width: geom.coded.width as f32,
-            height: geom.coded.height as f32,
-        })
-    }
 }
 
 /// FLV Tag Video Header

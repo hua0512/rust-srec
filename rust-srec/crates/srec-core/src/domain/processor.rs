@@ -1,10 +1,8 @@
-//! Shared processor and backpressure contracts.
+//! Shared processor contracts.
 //!
 //! Collects the storage-free types and traits exchanged between pipeline
-//! orchestration, processors, downloaders, and external upload tools:
+//! orchestration, processors, and external upload tools:
 //!
-//! - [`DownloadLimitAdjuster`] — backpressure port implemented by the download
-//!   manager without coupling orchestration to the downloader module.
 //! - [`LogLevel`], [`JobLogEntry`] — structured execution log entries.
 //! - [`ManifestScope`], [`ManifestSegment`], [`PipelineInputManifest`] —
 //!   per-segment video/danmu pairing manifest.
@@ -34,18 +32,6 @@ use tracing::warn;
 
 pub use crate::domain::filename::expand_placeholders_at;
 use crate::domain::proxy::ProxyTarget;
-
-// ============================================================================
-// Backpressure port
-// ============================================================================
-
-/// Applies a temporary reduction while preserving the configured download limit.
-pub trait DownloadLimitAdjuster: Send + Sync {
-    /// Apply a factor, or release the reduction with `None`. Return the
-    /// configured and effective normal-slot limits from the same serialized
-    /// update.
-    fn set_throttle_factor(&self, factor: Option<f32>) -> (usize, usize);
-}
 
 // ============================================================================
 // Execution logs

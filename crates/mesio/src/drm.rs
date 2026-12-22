@@ -166,12 +166,6 @@ impl StaticKeyProvider {
         Ok(())
     }
 
-    /// Builder helper for [`Self::add_key_spec`].
-    pub fn with_key_spec(mut self, spec: &str) -> Result<Self, DownloadError> {
-        self.add_key_spec(spec)?;
-        Ok(self)
-    }
-
     /// Build a provider from an iterator of `KID:KEY` / `KEY` specifications.
     pub fn from_key_specs<I, S>(specs: I) -> Result<Self, DownloadError>
     where
@@ -183,15 +177,6 @@ impl StaticKeyProvider {
             provider.add_key_spec(spec.as_ref())?;
         }
         Ok(provider)
-    }
-
-    /// Merge all entries from `other` into `self` (entries in `other` overwrite
-    /// matching KIDs and the default key if set).
-    pub fn extend_from(&mut self, other: Self) {
-        self.keys.extend(other.keys);
-        if let Some(default_key) = other.default_key {
-            self.default_key = Some(default_key);
-        }
     }
 
     /// Load key specifications from a UTF-8 text file (one `KID:KEY` or `KEY`
@@ -270,24 +255,6 @@ impl DrmConfig {
         } else {
             Self::with_provider(Arc::new(provider))
         }
-    }
-
-    /// Convenience constructor from `KID:KEY` / `KEY` string specs.
-    pub fn from_key_specs<I, S>(specs: I) -> Result<Self, DownloadError>
-    where
-        I: IntoIterator<Item = S>,
-        S: AsRef<str>,
-    {
-        Ok(Self::with_static_keys(StaticKeyProvider::from_key_specs(
-            specs,
-        )?))
-    }
-
-    /// Convenience constructor loading keys from a UTF-8 key file.
-    pub fn from_key_file(path: impl AsRef<Path>) -> Result<Self, DownloadError> {
-        Ok(Self::with_static_keys(StaticKeyProvider::from_key_file(
-            path,
-        )?))
     }
 
     /// Whether a [`KeyProvider`] is configured.

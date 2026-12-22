@@ -371,26 +371,6 @@ where
         Ok(())
     }
 
-    /// Clears the `last_error` field for the streamer with the given `id`.
-    ///
-    /// Only `last_error` is cleared; `consecutive_error_count` and `disabled_until`
-    /// are left unchanged.
-    pub async fn clear_last_error(&self, id: &str) -> Result<()> {
-        debug!("Clearing last_error for streamer {}", id);
-
-        self.repo.clear_streamer_last_error(id).await?;
-        if self.committed.is_some() {
-            return Ok(());
-        }
-
-        if let Some(mut entry) = self.metadata.get_mut(id) {
-            let entry = Arc::make_mut(entry.value_mut());
-            entry.last_error = None;
-        }
-
-        Ok(())
-    }
-
     /// Update streamer state.
     ///
     /// Persists to database first, then updates in-memory cache.
@@ -544,25 +524,6 @@ where
         }
     }
 
-    /// Update a streamer's avatar.
-    pub async fn update_avatar(&self, id: &str, avatar_url: Option<String>) -> Result<()> {
-        debug!("Updating avatar for streamer {}", id);
-
-        // Persist to database
-        self.repo.update_avatar(id, avatar_url.as_deref()).await?;
-        if self.committed.is_some() {
-            return Ok(());
-        }
-
-        // Update in-memory cache
-        if let Some(mut entry) = self.metadata.get_mut(id) {
-            let entry = Arc::make_mut(entry.value_mut());
-            entry.avatar_url = avatar_url;
-        }
-
-        Ok(())
-    }
-
     /// Partially update a streamer.
     ///
     /// Only updates the fields that are provided (Some values).
@@ -668,23 +629,13 @@ where
     }
 
     /// Refresh the cached `offline_check_*` values on a streamer's metadata
-    /// from a freshly resolved [`crate::config::MergedConfig`].
-    /// No-op if the streamer is not currently registered.
+    /// from a freshly resolved [`crate::config::MergedConfig`], so
+    /// `StreamerFsm`'s quiet-period backstop sees per-streamer overrides
+    /// without an extra DB hit.
     ///
-    /// Called from `ActorRegistry`'s config resolution and `ConfigEventHandler`
-    /// so per-streamer overrides stay current in cached metadata and
-    /// `StreamerFsm`'s quiet-period backstop without an extra DB hit.
-    pub fn apply_resolved_config(&self, streamer_id: &str, merged: &crate::config::MergedConfig) {
-        let _publication = self.cache.publication.write();
-        if let Some(mut entry) = self.metadata.get_mut(streamer_id) {
-            let entry = Arc::make_mut(entry.value_mut());
-            entry.apply_resolved_config(merged);
-        }
-    }
-
-    /// Revision-fenced variant of [`Self::apply_resolved_config`]: ignores a
-    /// stale async resolution whose pre-allocated `revision` is older than the
-    /// last applied revision for `streamer_id`.
+    /// No-op if the streamer is not registered, or if `revision` (allocated
+    /// before the async resolution started) is older than the last one applied
+    /// for `streamer_id`.
     pub fn apply_resolved_config_versioned(
         &self,
         streamer_id: &str,
@@ -829,14 +780,6 @@ where
             .iter()
             .filter(|entry| entry.template_config_id.as_deref() == Some(template_id))
             .count()
-    }
-
-    /// Check if a streamer is currently disabled.
-    pub fn is_disabled(&self, id: &str) -> bool {
-        self.metadata
-            .get(id)
-            .map(|entry| entry.is_disabled())
-            .unwrap_or(false)
     }
 
     /// Get a reference to the underlying metadata store.

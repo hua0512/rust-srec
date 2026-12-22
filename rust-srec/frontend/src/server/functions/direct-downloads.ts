@@ -46,13 +46,6 @@ export const listDirectDownloads = createServerFn({ method: 'GET' })
     return DirectDownloadListResponseSchema.parse(json);
   });
 
-export const getDirectDownload = createServerFn({ method: 'GET' })
-  .validator(validateWith(PathIdSchema))
-  .handler(async ({ data: id }) => {
-    const json = await fetchBackend(backendPath`/direct-downloads/${id}`);
-    return DirectDownloadSchema.parse(json);
-  });
-
 export const getDirectDownloadStats = createServerFn({ method: 'GET' }).handler(
   async () => {
     const json = await fetchBackend('/direct-downloads/stats');

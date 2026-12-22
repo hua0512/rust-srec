@@ -125,7 +125,6 @@ pub trait StreamerRepository: Send + Sync {
     async fn update_streamer_state(&self, id: &str, state: &str) -> Result<()>;
     async fn update_streamer_priority(&self, id: &str, priority: &str) -> Result<()>;
     async fn set_disabled_until(&self, id: &str, until: Option<i64>) -> Result<()>;
-    async fn update_avatar(&self, id: &str, avatar_url: Option<&str>) -> Result<()>;
 
     /// Stamp `streamers.deleted_at` so every runtime owner stands down.
     ///
@@ -142,7 +141,6 @@ pub trait StreamerRepository: Send + Sync {
 
     // Methods for StreamerManager
     async fn clear_streamer_error_state(&self, id: &str) -> Result<()>;
-    async fn clear_streamer_last_error(&self, id: &str) -> Result<()>;
 }
 
 /// Stamp `streamers.deleted_at` for `id`, leaving an already-marked row alone.
@@ -442,25 +440,6 @@ impl StreamerRepository for SqlxStreamerRepository {
         Ok(())
     }
 
-    async fn update_avatar(&self, id: &str, avatar_url: Option<&str>) -> Result<()> {
-        if let Some(store) = self.mutation_owner()? {
-            return committed::write(
-                store.clone(),
-                id.to_owned(),
-                committed::Mutation::Avatar(avatar_url.map(str::to_owned)),
-            )
-            .await
-            .map(|_| ());
-        }
-
-        sqlx::query("UPDATE streamers SET avatar = ? WHERE id = ?")
-            .bind(avatar_url)
-            .bind(id)
-            .execute(&self.write_pool)
-            .await?;
-        Ok(())
-    }
-
     async fn mark_streamer_deleted(&self, id: &str) -> Result<bool> {
         if let Some(store) = self.mutation_owner()? {
             return committed::write(
@@ -523,24 +502,6 @@ impl StreamerRepository for SqlxStreamerRepository {
         .bind(id)
         .execute(&self.write_pool)
         .await?;
-        Ok(())
-    }
-
-    async fn clear_streamer_last_error(&self, id: &str) -> Result<()> {
-        if let Some(store) = self.mutation_owner()? {
-            return committed::write(
-                store.clone(),
-                id.to_owned(),
-                committed::Mutation::ClearLastError,
-            )
-            .await
-            .map(|_| ());
-        }
-
-        sqlx::query("UPDATE streamers SET last_error = NULL WHERE id = ?")
-            .bind(id)
-            .execute(&self.write_pool)
-            .await?;
         Ok(())
     }
 }

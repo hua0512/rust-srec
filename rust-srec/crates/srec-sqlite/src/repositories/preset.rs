@@ -319,9 +319,6 @@ pub trait JobPresetRepository: Send + Sync {
     /// List all presets.
     async fn list_presets(&self) -> Result<Vec<JobPreset>>;
 
-    /// List presets filtered by category.
-    async fn list_presets_by_category(&self, category: Option<&str>) -> Result<Vec<JobPreset>>;
-
     /// List all unique categories.
     async fn list_categories(&self) -> Result<Vec<String>>;
 
@@ -411,29 +408,6 @@ impl JobPresetRepository for SqliteJobPresetRepository {
         )
         .fetch_all(&*self.pool)
         .await?;
-
-        Ok(presets)
-    }
-
-    async fn list_presets_by_category(&self, category: Option<&str>) -> Result<Vec<JobPreset>> {
-        let presets = if let Some(cat) = category {
-            sqlx::query_as::<_, JobPreset>(
-                r#"
-                SELECT * FROM job_presets WHERE category = $1 ORDER BY name
-                "#,
-            )
-            .bind(cat)
-            .fetch_all(&*self.pool)
-            .await?
-        } else {
-            sqlx::query_as::<_, JobPreset>(
-                r#"
-                SELECT * FROM job_presets ORDER BY name
-                "#,
-            )
-            .fetch_all(&*self.pool)
-            .await?
-        };
 
         Ok(presets)
     }

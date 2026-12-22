@@ -570,11 +570,6 @@ impl GetCdnTokenExReq {
         self
     }
 
-    pub fn with_app_id(mut self, app_id: i32) -> Self {
-        self.app_id = app_id;
-        self
-    }
-
     pub fn with_flv_url(mut self, flv_url: String) -> Self {
         self.flv_url = flv_url;
         self
@@ -582,11 +577,6 @@ impl GetCdnTokenExReq {
 
     pub fn with_stream_name(mut self, stream_name: String) -> Self {
         self.stream_name = stream_name;
-        self
-    }
-
-    pub fn with_loop_time(mut self, loop_time: i32) -> Self {
-        self.loop_time = loop_time;
         self
     }
 }
@@ -653,23 +643,8 @@ impl HuyaUserId {
         }
     }
 
-    pub fn with_cookie(mut self, s_cookie: String) -> Self {
-        self.s_cookie = s_cookie;
-        self
-    }
-
     pub fn with_device_info(mut self, s_device_info: String) -> Self {
         self.s_device_info = s_device_info;
-        self
-    }
-
-    pub fn with_qimei(mut self, s_qimei: String) -> Self {
-        self.s_qimei = s_qimei;
-        self
-    }
-
-    pub fn with_token_type(mut self, i_token_type: i32) -> Self {
-        self.i_token_type = i_token_type;
         self
     }
 }
@@ -757,34 +732,8 @@ impl GetLivingInfoReq {
         }
     }
 
-    pub fn with_sid(mut self, l_top_sid: i64, l_sub_sid: i64) -> Self {
-        self.l_top_sid = l_top_sid;
-        self.l_sub_sid = l_sub_sid;
-        self
-    }
-
-    pub fn with_source(mut self, s_trace_source: String) -> Self {
-        self.s_trace_source = s_trace_source;
-        self
-    }
-
-    pub fn with_password(mut self, s_password: String) -> Self {
-        self.s_password = s_password;
-        self
-    }
-
     pub fn with_room_id(mut self, i_room_id: i64) -> Self {
         self.i_room_id = i_room_id;
-        self
-    }
-
-    pub fn with_free_flow(mut self, i_free_flow_flag: i32) -> Self {
-        self.i_free_flow_flag = i_free_flow_flag;
-        self
-    }
-
-    pub fn with_ip_stack(mut self, i_ip_stack: i32) -> Self {
-        self.i_ip_stack = i_ip_stack;
         self
     }
 }
@@ -844,99 +793,22 @@ impl TryFrom<TarsValue> for GetLivingInfoReq {
     }
 }
 
-// #[derive(Default, Debug, Clone, PartialEq)]
-// pub struct GetLivingStreamInfoReq {
-//     pub id: HuyaUserId,
-//     pub top_sid: i64,
-//     pub sub_sid: i64,
-//     pub presenter_uid: i64,
-//     pub trace_source: String,
-// }
-
-// impl GetLivingStreamInfoReq {
-//     pub fn new(
-//         id: HuyaUserId,
-//         top_sid: i64,
-//         sub_sid: i64,
-//         presenter_uid: i64,
-//         trace_source: String,
-//     ) -> Self {
-//         Self {
-//             id,
-//             top_sid,
-//             sub_sid,
-//             presenter_uid,
-//             trace_source,
-//         }
-//     }
-
-//     pub fn with_source(mut self, trace_source: String) -> Self {
-//         self.trace_source = trace_source;
-//         self
-//     }
-
-//     pub fn with_sid(mut self, top_sid: i64, sub_sid: i64) -> Self {
-//         self.top_sid = top_sid;
-//         self.sub_sid = sub_sid;
-//         self
-//     }
-
-//     pub fn with_presenter_uid(mut self, presenter_uid: i64) -> Self {
-//         self.presenter_uid = presenter_uid;
-//         self
-//     }
-// }
-
-// impl From<GetLivingStreamInfoReq> for TarsValue {
-//     fn from(req: GetLivingStreamInfoReq) -> Self {
-//         let mut struct_map = FxHashMap::default();
-//         struct_map.insert(0, req.id.into());
-//         struct_map.insert(1, TarsValue::Long(req.top_sid));
-//         struct_map.insert(2, TarsValue::Long(req.sub_sid));
-//         struct_map.insert(3, TarsValue::Long(req.presenter_uid));
-//         struct_map.insert(4, TarsValue::String(req.trace_source));
-//         TarsValue::Struct(struct_map)
-//     }
-// }
-
-// impl TryFrom<TarsValue> for GetLivingStreamInfoReq {
-//     type Error = TarsError;
-
-//     fn try_from(value: TarsValue) -> Result<Self, Self::Error> {
-//         let mut map = value.try_into_struct()?;
-//         let mut take = |tag: u8| map.remove(&tag);
-
-//         Ok(GetLivingStreamInfoReq {
-//             id: take(0)
-//                 .and_then(|v| HuyaUserId::try_from(v).ok())
-//                 .unwrap_or_default(),
-//             top_sid: take(1)
-//                 .and_then(|v| v.try_into_i64().ok())
-//                 .unwrap_or_default(),
-//             sub_sid: take(2)
-//                 .and_then(|v| v.try_into_i64().ok())
-//                 .unwrap_or_default(),
-//             presenter_uid: take(3)
-//                 .and_then(|v| v.try_into_i64().ok())
-//                 .unwrap_or_default(),
-//             trace_source: take(4)
-//                 .and_then(|v| v.try_into_string().ok())
-//                 .unwrap_or_default(),
-//         })
-//     }
-// }
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn test_huya_user_id_compatibility() {
-        let user_id = HuyaUserId::new(123, "guid".into(), "token".into(), "ua".into())
-            .with_cookie("cookie".into())
-            .with_token_type(1)
-            .with_device_info("device".into())
-            .with_qimei("qimei".into());
+        let user_id = HuyaUserId {
+            l_uid: 123,
+            s_guid: "guid".into(),
+            s_token: "token".into(),
+            s_huya_ua: "ua".into(),
+            s_cookie: "cookie".into(),
+            i_token_type: 1,
+            s_device_info: "device".into(),
+            s_qimei: "qimei".into(),
+        };
 
         let tars_val = TarsValue::from(user_id.clone());
         let decoded = HuyaUserId::try_from(tars_val).unwrap();
@@ -945,13 +817,17 @@ mod tests {
 
     #[test]
     fn test_get_living_info_req_compatibility() {
-        let req = GetLivingInfoReq::new(HuyaUserId::default(), 300)
-            .with_sid(100, 200)
-            .with_source("source".into())
-            .with_password("pass".into())
-            .with_room_id(400)
-            .with_free_flow(1)
-            .with_ip_stack(2);
+        let req = GetLivingInfoReq {
+            t_id: HuyaUserId::default(),
+            l_top_sid: 100,
+            l_sub_sid: 200,
+            l_presenter_uid: 300,
+            s_trace_source: "source".into(),
+            s_password: "pass".into(),
+            i_room_id: 400,
+            i_free_flow_flag: 1,
+            i_ip_stack: 2,
+        };
 
         let tars_val = TarsValue::from(req.clone());
         let decoded = GetLivingInfoReq::try_from(tars_val).unwrap();

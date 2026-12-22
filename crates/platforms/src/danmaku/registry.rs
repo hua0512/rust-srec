@@ -81,9 +81,4 @@ impl ProviderRegistry {
         }
         REGISTERED.read().iter().find(|p| matches(p)).cloned()
     }
-
-    /// List all registered platforms.
-    pub fn platforms(&self) -> Vec<&str> {
-        self.providers.iter().map(|p| p.platform()).collect()
-    }
 }

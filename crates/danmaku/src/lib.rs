@@ -28,7 +28,6 @@
 
 #![forbid(unsafe_code)]
 
-#[cfg(feature = "cli")]
 pub mod cli;
 pub mod config;
 pub mod error;

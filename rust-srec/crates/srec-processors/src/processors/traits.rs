@@ -148,12 +148,6 @@ impl ProcessorInput {
         )
     }
 
-    /// Set the configuration.
-    pub fn with_config(mut self, config: impl Into<String>) -> Self {
-        self.config = Some(config.into());
-        self
-    }
-
     /// Set the streamer name.
     pub fn with_streamer_name(mut self, name: impl Into<String>) -> Self {
         self.streamer_name = Some(name.into());
@@ -163,12 +157,6 @@ impl ProcessorInput {
     /// Set the session title.
     pub fn with_session_title(mut self, title: impl Into<String>) -> Self {
         self.session_title = Some(title.into());
-        self
-    }
-
-    /// Set the platform.
-    pub fn with_platform(mut self, platform: impl Into<String>) -> Self {
-        self.platform = Some(platform.into());
         self
     }
 
@@ -236,10 +224,6 @@ impl JobLogSink {
         if self.tx.try_send(entry).is_err() {
             self.dropped.fetch_add(1, Ordering::Relaxed);
         }
-    }
-
-    pub fn dropped_count(&self) -> usize {
-        self.dropped.load(Ordering::Relaxed)
     }
 }
 

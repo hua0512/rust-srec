@@ -189,21 +189,6 @@ impl MediaInfo {
         }
     }
 
-    /// Serialize the MediaInfo to a JSON string
-    pub fn to_json(&self) -> Result<String, serde_json::Error> {
-        serde_json::to_string(self)
-    }
-
-    /// Serialize the MediaInfo to a pretty-formatted JSON string
-    pub fn to_json_pretty(&self) -> Result<String, serde_json::Error> {
-        serde_json::to_string_pretty(self)
-    }
-
-    /// Deserialize a MediaInfo from a JSON string
-    pub fn from_json(json: &str) -> Result<Self, serde_json::Error> {
-        serde_json::from_str(json)
-    }
-
     /// Convert to a serde_json::Value for flexible manipulation
     pub fn to_value(&self) -> Result<serde_json::Value, serde_json::Error> {
         serde_json::to_value(self)
@@ -426,11 +411,6 @@ impl MediaInfoBuilder {
         self
     }
 
-    pub fn live_start_time(mut self, live_start_time: Timestamp) -> Self {
-        self.live_start_time = Some(live_start_time);
-        self
-    }
-
     pub fn live_start_time_opt(mut self, live_start_time: Option<Timestamp>) -> Self {
         self.live_start_time = live_start_time;
         self
@@ -438,11 +418,6 @@ impl MediaInfoBuilder {
 
     pub fn live_start_time_unix_seconds(mut self, unix_seconds: i64) -> Self {
         self.live_start_time = jiff::Timestamp::from_second(unix_seconds).ok();
-        self
-    }
-
-    pub fn live_start_time_unix_millis(mut self, unix_millis: i64) -> Self {
-        self.live_start_time = jiff::Timestamp::from_millisecond(unix_millis).ok();
         self
     }
 

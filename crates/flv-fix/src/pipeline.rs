@@ -132,22 +132,6 @@ impl FlvPipelineConfigBuilder {
         self
     }
 
-    pub fn sequence_header_change_mode(
-        mut self,
-        sequence_header_change_mode: SequenceHeaderChangeMode,
-    ) -> Self {
-        self.config.sequence_header_change_mode = sequence_header_change_mode;
-        self
-    }
-
-    pub fn drop_duplicate_sequence_headers(
-        mut self,
-        drop_duplicate_sequence_headers: bool,
-    ) -> Self {
-        self.config.drop_duplicate_sequence_headers = drop_duplicate_sequence_headers;
-        self
-    }
-
     pub fn repair_strategy(mut self, repair_strategy: RepairStrategy) -> Self {
         self.config.repair_strategy = repair_strategy;
         self

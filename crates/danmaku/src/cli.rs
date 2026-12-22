@@ -1,4 +1,4 @@
-//! DanmakuFactory-compatible CLI argument parsing and JSON config file support (`feature = "cli"`).
+//! DanmakuFactory-compatible CLI argument parsing and JSON config file support.
 
 mod config_file;
 

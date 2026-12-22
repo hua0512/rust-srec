@@ -123,21 +123,6 @@ impl TsPacketRef {
         }
         None
     }
-    /// Get PSI payload (removes pointer field if PUSI is set)
-    pub fn psi_payload(&self) -> Option<Bytes> {
-        if let Some(payload) = self.payload() {
-            if self.payload_unit_start_indicator && !payload.is_empty() {
-                let pointer_field = payload[0] as usize;
-                if 1 + pointer_field < payload.len() {
-                    return Some(payload.slice(1 + pointer_field..));
-                }
-            } else if !self.payload_unit_start_indicator {
-                return Some(payload);
-            }
-        }
-        None
-    }
-
     /// Check if this packet has a random access indicator
     #[inline]
     pub fn has_random_access_indicator(&self) -> bool {
@@ -600,16 +585,6 @@ impl TsParser {
         self
     }
 
-    /// Enable or disable continuity counter checking.
-    pub fn with_continuity_check(mut self, enable: bool) -> Self {
-        self.continuity_mode = if enable {
-            ContinuityMode::Warn
-        } else {
-            ContinuityMode::Disabled
-        };
-        self
-    }
-
     /// Number of continuity issues observed during parsing.
     pub fn continuity_issue_count(&self) -> usize {
         self.continuity_issue_count
@@ -694,7 +669,7 @@ impl TsParser {
             on_pat,
             on_pmt,
             on_packet,
-            None::<fn(crate::scte35::SpliceInfoSectionRef) -> Result<()>>,
+            None::<fn(crate::scte35::SpliceInfoSection) -> Result<()>>,
         )
     }
 
@@ -714,7 +689,7 @@ impl TsParser {
         F: FnMut(PatRef) -> Result<()>,
         G: FnMut(PmtRef) -> Result<()>,
         H: FnMut(&TsPacketRef) -> Result<()>,
-        S: FnMut(crate::scte35::SpliceInfoSectionRef) -> Result<()>,
+        S: FnMut(crate::scte35::SpliceInfoSection) -> Result<()>,
     {
         self.parse_packets_inner(data, on_pat, on_pmt, on_packet, Some(on_scte35))
     }
@@ -731,7 +706,7 @@ impl TsParser {
         F: FnMut(PatRef) -> Result<()>,
         G: FnMut(PmtRef) -> Result<()>,
         H: FnMut(&TsPacketRef) -> Result<()>,
-        S: FnMut(crate::scte35::SpliceInfoSectionRef) -> Result<()>,
+        S: FnMut(crate::scte35::SpliceInfoSection) -> Result<()>,
     {
         self.continuity_issue_count = 0;
         self.continuity_duplicate_count = 0;
@@ -840,7 +815,7 @@ impl TsParser {
     where
         F: FnMut(PatRef) -> Result<()>,
         G: FnMut(PmtRef) -> Result<()>,
-        S: FnMut(crate::scte35::SpliceInfoSectionRef) -> Result<()>,
+        S: FnMut(crate::scte35::SpliceInfoSection) -> Result<()>,
     {
         if payload.is_empty() {
             return Ok(());
@@ -891,7 +866,7 @@ impl TsParser {
     where
         F: FnMut(PatRef) -> Result<()>,
         G: FnMut(PmtRef) -> Result<()>,
-        S: FnMut(crate::scte35::SpliceInfoSectionRef) -> Result<()>,
+        S: FnMut(crate::scte35::SpliceInfoSection) -> Result<()>,
     {
         if data.is_empty() {
             return Ok(());
@@ -952,7 +927,7 @@ impl TsParser {
     where
         F: FnMut(PatRef) -> Result<()>,
         G: FnMut(PmtRef) -> Result<()>,
-        S: FnMut(crate::scte35::SpliceInfoSectionRef) -> Result<()>,
+        S: FnMut(crate::scte35::SpliceInfoSection) -> Result<()>,
     {
         if pid == 0x0000 {
             let parse_result = if self.validate_crc {
@@ -968,7 +943,7 @@ impl TsParser {
             if let Some(on_scte35_cb) = on_scte35
                 && !psi_payload.is_empty()
                 && psi_payload[0] == crate::scte35::SCTE35_TABLE_ID
-                && let Ok(section) = crate::scte35::SpliceInfoSectionRef::parse(psi_payload)
+                && let Ok(section) = crate::scte35::SpliceInfoSection::parse(&psi_payload)
             {
                 on_scte35_cb(section)?;
             }
@@ -1099,20 +1074,6 @@ impl TsParser {
         self.scte35_pids.clear();
         self.scte35_pid_flags = [false; PID_SPACE];
         self.psi_buffers.clear();
-    }
-
-    /// Get estimated memory usage for the parser (for debugging/profiling)
-    pub fn estimated_memory_usage(&self) -> usize {
-        std::mem::size_of::<Self>()
-            + self.program_pids.capacity() * (std::mem::size_of::<u16>() * 2)
-            + self.pmt_pids.capacity() * (std::mem::size_of::<u16>() * 2)
-            + self.pmt_versions.capacity()
-                * (std::mem::size_of::<u16>() + std::mem::size_of::<u8>())
-    }
-
-    /// Get number of tracked programs (for debugging)
-    pub fn program_count(&self) -> usize {
-        self.program_pids.len()
     }
 }
 
@@ -1514,7 +1475,7 @@ mod tests {
         let mut parser = TsParser::new().with_crc_validation(true);
         let mut on_pat = |_pat| Ok(());
         let mut on_pmt = |_pmt| Ok(());
-        let mut on_scte35 = None::<fn(crate::scte35::SpliceInfoSectionRef) -> Result<()>>;
+        let mut on_scte35 = None::<fn(crate::scte35::SpliceInfoSection) -> Result<()>>;
 
         parser
             .process_packet_psi_payload(

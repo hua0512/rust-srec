@@ -5,7 +5,6 @@ use sqlx::SqlitePool;
 
 use crate::Result;
 use srec_core::domain::proxy::{ProxyRoute, ProxyRouteResolver, ProxyTarget, SystemProxy};
-use srec_core::utils::http_client::service_client;
 use srec_sqlite::repositories::proxies;
 
 /// Resolves the connection of traffic that serves no platform, such as
@@ -36,12 +35,6 @@ impl ServiceRoutes {
             .target;
         transaction.commit().await?;
         Ok(target)
-    }
-
-    /// A shared HTTP client on the connection `own` takes now; callers set
-    /// timeouts per request.
-    pub async fn client(&self, own: &ProxyRoute) -> Result<reqwest::Client> {
-        Ok(service_client(&self.target(own).await?)?)
     }
 }
 

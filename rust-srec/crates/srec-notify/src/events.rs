@@ -596,18 +596,6 @@ impl NotificationEvent {
         }
     }
 
-    /// Platform identifier when known for this event.
-    pub fn platform(&self) -> Option<&str> {
-        match self {
-            Self::StreamOnline { platform, .. } | Self::StreamOffline { platform, .. } => {
-                platform.as_deref().filter(|s| !s.is_empty())
-            }
-            Self::StreamerChecksFailing { platform, .. }
-            | Self::PlatformThrottled { platform, .. } => Some(platform.as_str()),
-            _ => None,
-        }
-    }
-
     /// Live stream cover image URL when known.
     pub fn cover_url(&self) -> Option<&str> {
         match self {
@@ -649,14 +637,6 @@ impl NotificationEvent {
             | Self::Credential { .. }
             | Self::BaiduPcsReloginFailed { .. } => NotificationEventCategory::System,
         }
-    }
-
-    pub fn event_type_info(event_type: &str) -> Option<NotificationEventTypeInfo> {
-        let canonical = canonicalize_subscription_event_name(event_type)?;
-        notification_event_types()
-            .iter()
-            .copied()
-            .find(|e| e.event_type == canonical)
     }
 }
 

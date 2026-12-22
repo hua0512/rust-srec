@@ -105,7 +105,7 @@ async fn failed_reload_preserves_registry_breakers_and_defers_subscription_migra
 }
 
 #[tokio::test]
-async fn overlapping_reloads_serialize_and_preserve_dynamic_additions_during_io() {
+async fn overlapping_reloads_serialize_and_keep_delivery_usable_during_io() {
     let (repo, service) = fixture().await;
     let attempts = Arc::new(std::sync::atomic::AtomicU32::new(0));
     install_transport(
@@ -132,16 +132,6 @@ async fn overlapping_reloads_serialize_and_preserve_dynamic_additions_during_io(
         1,
         "lookups and subscriptions remain usable during reload IO"
     );
-    service.add_channel(ChannelConfig::Discord(DiscordConfig {
-        enabled: true,
-        webhook_url: "http://dynamic.invalid".to_owned(),
-        ..Default::default()
-    }));
-    let dynamic = service
-        .list_channel_instances()
-        .into_iter()
-        .find(|channel| channel.key.starts_with("dynamic:"))
-        .unwrap();
     *repo.channels.lock().await = vec![db_channel("replacement", "Replacement")];
     repo.subscriptions
         .lock()
@@ -156,9 +146,8 @@ async fn overlapping_reloads_serialize_and_preserve_dynamic_additions_during_io(
     .unwrap();
     assert_eq!(repo.list_calls.load(Ordering::SeqCst), 3);
     let registry = service.registry.read();
-    assert_eq!(registry.channels.len(), 2);
+    assert_eq!(registry.channels.len(), 1);
     assert!(!registry.by_key.contains_key("stable"));
-    assert!(registry.by_key.contains_key(&dynamic.key));
     assert_eq!(
         registry.subscriptions_by_event["system_startup"],
         ["replacement"]

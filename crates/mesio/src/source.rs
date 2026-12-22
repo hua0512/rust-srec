@@ -58,8 +58,6 @@ pub struct ContentSource {
     pub priority: u8,
     /// Human-readable label for this source
     pub label: Option<String>,
-    /// Optional geographic location information
-    pub location: Option<String>,
 }
 
 impl std::fmt::Debug for ContentSource {
@@ -78,19 +76,12 @@ impl ContentSource {
             url: url.into(),
             priority,
             label: None,
-            location: None,
         }
     }
 
     /// Set a label for this source
     pub fn with_label(mut self, label: impl Into<String>) -> Self {
         self.label = Some(label.into());
-        self
-    }
-
-    /// Set a location for this source
-    pub fn with_location(mut self, location: impl Into<String>) -> Self {
-        self.location = Some(location.into());
         self
     }
 }

@@ -1,19 +1,15 @@
 use std::fmt;
-use std::io::Read;
 
 use ::aac::PartialAudioSpecificConfig;
-use bytes::{Buf, Bytes};
-use bytes_util::BytesCursorExt;
+use bytes::Bytes;
 use media_types::VideoGeometry;
 use tracing::{debug, trace};
 
 use crate::audio::{AudioCodec, AudioFourCC, AudioPacketType, SoundFormat};
 use crate::resolution::Resolution;
 use crate::video::{EnhancedPacketType, VideoCodec, VideoCodecId, VideoFourCC, VideoFrameType};
-use crate::{framing, framing::ParsedTagHeader};
 
 use super::audio::AudioData;
-use super::script::ScriptData;
 use super::video::VideoData;
 
 /// An FLV Tag with a `Bytes` payload buffer.
@@ -430,12 +426,6 @@ impl TagClass {
     }
 }
 
-fn demux_tag_header(reader: &mut std::io::Cursor<Bytes>) -> std::io::Result<ParsedTagHeader> {
-    let mut header_bytes = [0u8; framing::TAG_HEADER_SIZE];
-    reader.read_exact(&mut header_bytes)?;
-    framing::parse_tag_header_bytes(header_bytes)
-}
-
 impl FlvTag {
     /// Inspect decoder configuration without demuxing or copying its payload.
     ///
@@ -558,31 +548,6 @@ impl FlvTag {
         self.class = TagClass::from_payload(self.tag_type, self.is_filtered, &self.data);
     }
 
-    pub fn demux(reader: &mut std::io::Cursor<Bytes>) -> std::io::Result<FlvTag> {
-        let header = demux_tag_header(reader)?;
-        if reader.remaining() < header.data_size as usize {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::UnexpectedEof,
-                format!(
-                    "Not enough bytes to read for tag type {}. Expected {} bytes, got {} bytes",
-                    header.tag_type,
-                    header.data_size,
-                    reader.remaining()
-                ),
-            ));
-        }
-
-        let data = reader.extract_bytes(header.data_size as usize)?;
-
-        Ok(Self::new(
-            header.timestamp_ms,
-            header.stream_id,
-            header.tag_type,
-            header.is_filtered,
-            data,
-        ))
-    }
-
     pub fn is_script_tag(&self) -> bool {
         matches!(self.tag_type, FlvTagType::ScriptData)
     }
@@ -656,25 +621,6 @@ impl FlvTag {
 
         let mut cursor = std::io::Cursor::new(self.data.clone());
         VideoData::demux(&mut cursor)
-    }
-
-    pub fn decode_script(&self) -> std::io::Result<ScriptData> {
-        if self.is_filtered {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                "cannot decode filtered/encrypted FLV script tag payload",
-            ));
-        }
-
-        if self.tag_type != FlvTagType::ScriptData {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidInput,
-                "tag is not a script tag",
-            ));
-        }
-
-        let mut cursor = std::io::Cursor::new(self.data.clone());
-        ScriptData::demux(&mut cursor)
     }
 
     /// Extract video display geometry (coded cropped dimensions and VUI SAR)

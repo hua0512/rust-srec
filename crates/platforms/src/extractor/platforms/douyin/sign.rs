@@ -77,16 +77,6 @@ pub fn gen_verify_fp() -> String {
     result
 }
 
-/// Generates an `s_v_web_id` token (alias for `gen_verify_fp`).
-#[inline]
-#[expect(
-    dead_code,
-    reason = "retained for protocol variants and forward-compatible response handling"
-)]
-pub fn gen_s_v_web_id() -> String {
-    gen_verify_fp()
-}
-
 /// Writes a number in base36 representation to a buffer (right-aligned).
 ///
 /// Returns the number of characters written.

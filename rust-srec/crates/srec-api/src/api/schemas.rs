@@ -824,7 +824,6 @@ pub struct NotificationChannelInstance {
 #[serde(rename_all = "snake_case")]
 pub enum NotificationChannelSource {
     Config,
-    Dynamic,
     Database,
 }
 

@@ -1,5 +1,3 @@
-use bytes::Bytes;
-
 use crate::{Result, TsError};
 
 /// SCTE-35 table ID
@@ -270,25 +268,6 @@ impl SpliceInfoSection {
             avail_num,
             avails_expected,
         })
-    }
-}
-
-/// Zero-copy SCTE-35 splice info section reference.
-#[derive(Debug, Clone)]
-pub struct SpliceInfoSectionRef {
-    #[expect(
-        dead_code,
-        reason = "retained for protocol variants and forward-compatible response handling"
-    )]
-    data: Bytes,
-    pub inner: SpliceInfoSection,
-}
-
-impl SpliceInfoSectionRef {
-    /// Parse from Bytes.
-    pub fn parse(data: Bytes) -> Result<Self> {
-        let inner = SpliceInfoSection::parse(&data)?;
-        Ok(SpliceInfoSectionRef { data, inner })
     }
 }
 

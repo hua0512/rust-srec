@@ -27,10 +27,7 @@
 //!     let file = File::create("output.flv")?;
 //!     let mut writer = FlvWriter::new(file)?;
 //!
-//!     // Write metadata
-//!     writer.write_metadata("onMetaData", &[("duration", 60.0), ("width", 1280.0), ("height", 720.0)]);
-//!
-//!     // Write video and audio tags
+//!     // Write script, video and audio tags
 //!     // ...
 //!
 //!     Ok(())
@@ -44,9 +41,7 @@
 use crate::header::FlvHeader;
 use crate::tag::{FlvTag, FlvTagType};
 use crate::{encode, encode::TAG_HEADER_SIZE};
-use amf0::{Amf0Encoder, Amf0Value, Amf0WriteError};
 use bytes::Bytes;
-use std::borrow::Cow;
 use std::io::{self, Seek, Write};
 
 /// FLV Writer for creating FLV files
@@ -138,40 +133,6 @@ impl<W: Write + Seek> FlvWriter<W> {
         Ok(())
     }
 
-    /// Writes a script tag (metadata) to the output
-    ///
-    /// # Arguments
-    ///
-    /// * `name` - The name of the script data (e.g., "onMetaData")
-    /// * `properties` - A slice of tuples containing property names and values
-    ///
-    /// # Returns
-    ///
-    /// A Result indicating success or an IO error
-    pub fn write_metadata(
-        &mut self,
-        name: &str,
-        properties: &[(&str, f64)],
-    ) -> Result<(), Amf0WriteError> {
-        let mut buffer = Vec::new();
-
-        // Write the script name (e.g., "onMetaData")
-        Amf0Encoder::encode_string(&mut buffer, name)?;
-
-        // Create object properties
-        let amf_properties: Vec<(Cow<'_, str>, Amf0Value)> = properties
-            .iter()
-            .map(|(name, value)| (Cow::Borrowed(*name), Amf0Value::Number(*value)))
-            .collect();
-
-        // Encode the object
-        Amf0Encoder::encode_object(&mut buffer, &amf_properties)?;
-
-        // Write script tag
-        self.write_tag(FlvTagType::ScriptData, &buffer, 0)
-            .map_err(Amf0WriteError::Io)
-    }
-
     /// Writes video data to the output
     ///
     /// # Arguments
@@ -222,23 +183,6 @@ impl<W: Write + Seek> FlvWriter<W> {
     /// Returns the current timestamp of the writer
     pub fn timestamp(&self) -> u32 {
         self.timestamp
-    }
-
-    /// Closes the writer, ensuring all data is flushed
-    ///
-    /// This method flushes any buffered data and returns the inner writer.
-    pub fn close(mut self) -> io::Result<W> {
-        self.flush()?;
-        Ok(self.writer)
-    }
-
-    /// Consumes the `FlvWriter`, returning the wrapped writer.
-    ///
-    /// Note that any leftover data in internal buffers will be written to the underlying writer
-    /// before returning it.
-    pub fn into_inner(mut self) -> io::Result<W> {
-        self.flush()?;
-        Ok(self.writer)
     }
 }
 

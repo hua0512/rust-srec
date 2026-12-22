@@ -151,7 +151,6 @@ impl<T> TxCommitPayload<T> {
 #[derive(Clone)]
 pub struct RecorderStore {
     read_pool: DbPool,
-    write_pool: WritePool,
     writer: Arc<CommittedWriter>,
     committed_state: Option<Arc<CommittedStreamerState>>,
     supervisor: Arc<TaskSupervisor>,
@@ -165,13 +164,9 @@ impl RecorderStore {
     /// single-connection `write_pool`.
     pub fn new(read_pool: DbPool, write_pool: WritePool) -> Result<Self> {
         let supervisor = Arc::new(TaskSupervisor::for_committed_work());
-        let writer = Arc::new(CommittedWriter::new(
-            write_pool.clone(),
-            supervisor.clone(),
-        )?);
+        let writer = Arc::new(CommittedWriter::new(write_pool, supervisor.clone())?);
         Ok(Self {
             read_pool,
-            write_pool,
             writer,
             committed_state: None,
             supervisor,
@@ -189,14 +184,10 @@ impl RecorderStore {
         broadcaster: ConfigEventBroadcaster,
     ) -> Result<(Self, Arc<CommittedStreamerState>)> {
         let supervisor = Arc::new(TaskSupervisor::for_committed_work());
-        let writer = Arc::new(CommittedWriter::new(
-            write_pool.clone(),
-            supervisor.clone(),
-        )?);
+        let writer = Arc::new(CommittedWriter::new(write_pool, supervisor.clone())?);
         let committed_state = Arc::new(CommittedStreamerState::new(writer.clone(), broadcaster));
         let store = Self {
             read_pool,
-            write_pool,
             writer,
             committed_state: Some(committed_state.clone()),
             supervisor,
@@ -233,7 +224,6 @@ impl RecorderStore {
         committed_state.writer.require_same_pool(&write_pool)?;
         Ok(Self {
             read_pool,
-            write_pool,
             writer: committed_state.writer.clone(),
             committed_state: Some(committed_state),
             supervisor,
@@ -358,16 +348,6 @@ impl RecorderStore {
     /// committed to SQLite and published to `StreamerCache`.
     pub async fn wait_for_streamer_quiescence(&self, streamer_id: &str) {
         let _lease = self.leases.acquire(streamer_id).await;
-    }
-
-    /// Access the bound [`CommittedStreamerState`], if any.
-    pub fn committed_state(&self) -> Option<&Arc<CommittedStreamerState>> {
-        self.committed_state.as_ref()
-    }
-
-    /// Access the underlying write pool.
-    pub fn write_pool(&self) -> &WritePool {
-        &self.write_pool
     }
 
     async fn resolve_lease_key(&self, op: &DbCommitOp) -> Result<String> {

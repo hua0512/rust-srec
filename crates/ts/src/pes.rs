@@ -1,5 +1,3 @@
-use bytes::Bytes;
-
 use crate::{Result, TsError};
 
 /// Video stream ID range (0xE0..=0xEF)
@@ -48,7 +46,7 @@ fn has_optional_pes_header(stream_id: u8) -> bool {
     )
 }
 
-/// Owned PES header with parsed fields.
+/// PES header fields.
 #[derive(Debug, Clone)]
 pub struct PesHeader {
     pub stream_id: u8,
@@ -162,65 +160,6 @@ impl PesHeader {
         } else {
             None
         }
-    }
-
-    /// Check if this is a video stream.
-    pub fn is_video(&self) -> bool {
-        self.stream_id >= STREAM_ID_VIDEO_MIN && self.stream_id <= STREAM_ID_VIDEO_MAX
-    }
-
-    /// Check if this is an audio stream.
-    pub fn is_audio(&self) -> bool {
-        self.stream_id >= STREAM_ID_AUDIO_MIN && self.stream_id <= STREAM_ID_AUDIO_MAX
-    }
-}
-
-/// Zero-copy PES header reference.
-#[derive(Debug, Clone)]
-pub struct PesHeaderRef {
-    data: Bytes,
-    pub stream_id: u8,
-    pub pes_packet_length: u16,
-    pub pts: Option<u64>,
-    pub dts: Option<u64>,
-    pub data_alignment_indicator: bool,
-    pub pes_header_data_length: u8,
-    payload_offset: usize,
-}
-
-impl PesHeaderRef {
-    /// Parse PES header from Bytes starting with the PES start code (0x000001).
-    pub fn parse(data: Bytes) -> Result<Self> {
-        let header = PesHeader::parse(&data)?;
-        Ok(PesHeaderRef {
-            data,
-            stream_id: header.stream_id,
-            pes_packet_length: header.pes_packet_length,
-            pts: header.pts,
-            dts: header.dts,
-            data_alignment_indicator: header.data_alignment_indicator,
-            pes_header_data_length: header.pes_header_data_length,
-            payload_offset: header.payload_offset,
-        })
-    }
-
-    /// Get the elementary stream payload (after PES header).
-    pub fn payload(&self) -> Bytes {
-        if self.payload_offset <= self.data.len() {
-            self.data.slice(self.payload_offset..)
-        } else {
-            Bytes::new()
-        }
-    }
-
-    /// Convert PTS to seconds.
-    pub fn pts_seconds(&self) -> Option<f64> {
-        self.pts.map(|pts| pts as f64 / 90_000.0)
-    }
-
-    /// Convert DTS to seconds.
-    pub fn dts_seconds(&self) -> Option<f64> {
-        self.dts.map(|dts| dts as f64 / 90_000.0)
     }
 
     /// Check if this is a video stream.
@@ -358,16 +297,6 @@ mod tests {
             PesHeader::parse(&data),
             Err(TsError::InvalidPtsDtsFlags(0x01))
         ));
-    }
-
-    #[test]
-    fn test_pes_header_ref() {
-        let data = make_pes_with_pts(0xE0, 90000);
-        let header_ref = PesHeaderRef::parse(Bytes::from(data)).unwrap();
-        assert_eq!(header_ref.pts, Some(90000));
-        assert!(header_ref.is_video());
-        let payload = header_ref.payload();
-        assert_eq!(&payload[..], &[0xDE, 0xAD]);
     }
 
     #[test]

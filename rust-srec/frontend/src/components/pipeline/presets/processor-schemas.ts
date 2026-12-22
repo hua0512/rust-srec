@@ -2,11 +2,6 @@ import { z } from 'zod';
 import { ProxyRouteSchema } from '@/api/schemas/proxies';
 import { msg } from '@lingui/core/macro';
 import { zodError, zodText } from '@/lib/zod-i18n';
-export {
-  SOFTWARE_PRESETS,
-  type PresetOption,
-} from './processors/video-encoding';
-
 // --- Remux Processor ---
 const VideoCodecSchema = z.preprocess((value) => {
   if (

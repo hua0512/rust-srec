@@ -6,7 +6,7 @@ A Rust library for parsing MPEG Transport Stream (TS) data: PAT (Program Associa
 
 - **PAT Parsing**: Parse Program Association Tables to discover programs and their PMT PIDs
 - **PMT Parsing**: Parse Program Map Tables to discover elementary streams and their types
-- **PES and Adaptation Fields**: PES headers with PTS/DTS (`PesHeader`, `PesHeaderRef`) and adaptation fields with PCR (`AdaptationField`, `Pcr`)
+- **PES and Adaptation Fields**: PES headers with PTS/DTS (`PesHeader`) and adaptation fields with PCR (`AdaptationFieldRef`, `Pcr`)
 - **SCTE-35**: Splice information sections (`splice_insert`, `time_signal`), auto-detected from PMT entries registered as `CUEI`
 - **Descriptors and CRC-32**: Descriptor iteration (`DescriptorIterator`) and MPEG-2 section CRC validation (`validate_section_crc32`)
 - **Continuity Tracking**: Per-PID continuity counter checks (`ContinuityMode`, `ContinuityStatus`)
@@ -125,15 +125,12 @@ The high-performance, callback-based parser.
   - `on_pat: FnMut(PatRef) -> Result<()>`: A callback invoked when a PAT is parsed.
   - `on_pmt: FnMut(PmtRef) -> Result<()>`: A callback invoked when a PMT is parsed.
   - `on_packet: Option<FnMut(&TsPacketRef) -> Result<()>>`: An optional callback invoked for every parsed packet; pass `None` to skip it.
-- `parse_packets_with_scte35(...)`: Same as `parse_packets`, with an extra `on_scte35: FnMut(SpliceInfoSectionRef) -> Result<()>` callback for SCTE-35 sections.
+- `parse_packets_with_scte35(...)`: Same as `parse_packets`, with an extra `on_scte35: FnMut(SpliceInfoSection) -> Result<()>` callback for SCTE-35 sections.
 - `reset(&mut self)`: Clears the parser's internal state.
 
 ### Data Structures
 
-The crate provides two sets of data structures for PAT/PMT information:
-
-- **Owned (`Pat`, `Pmt`)**: These structs hold owned data, copied from the input buffer. They are produced by `Pat::parse`/`Pmt::parse` (or `parse_with_crc` to validate the section CRC).
-- **Zero-Copy (`PatRef`, `PmtRef`)**: These structs hold references to the input buffer (`Bytes`). They are passed to the callbacks in the zero-copy `TsParser`. They provide efficient iterators over programs and streams (e.g., `PatRef::programs()`, `PmtRef::streams()`).
+`PatRef` and `PmtRef` hold PAT and PMT sections as references to the input buffer (`Bytes`). `TsParser` passes them to the callbacks; `PatRef::parse`/`PmtRef::parse` (or `parse_with_crc` to validate the section CRC) build them from a single section. They provide efficient iterators over programs and streams (`PatRef::programs()`, `PmtRef::streams()`).
 
 ### `StreamType`
 

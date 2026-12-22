@@ -69,24 +69,6 @@ pub fn validate_av1_media_segment_against_init_with_options(
     validate_av1_media_segment_with_track_ids_and_options(media_segment, &av1_track_ids, options)
 }
 
-/// Validate AV1 sample payloads in an fMP4 media segment using pre-parsed AV1 track IDs.
-///
-/// This avoids repeated init-segment parsing across many media segments.
-pub fn validate_av1_media_segment_with_track_ids(
-    media_segment: &Bytes,
-    av1_track_ids: &[u32],
-    enforce_should_not_obus: bool,
-) -> io::Result<Av1MediaValidationSummary> {
-    validate_av1_media_segment_with_track_ids_and_options(
-        media_segment,
-        av1_track_ids,
-        Av1ValidationOptions {
-            enforce_should_not_obus,
-            enforce_reserved_obus: false,
-        },
-    )
-}
-
 /// Validate AV1 sample payloads in an fMP4 media segment using pre-parsed AV1 track IDs,
 /// with explicit conformance options.
 pub fn validate_av1_media_segment_with_track_ids_and_options(

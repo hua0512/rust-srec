@@ -10,7 +10,6 @@ pub use crate::{
     types::{TarsMessage, TarsRequestHeader, TarsValue, ValidatedBytes, next_request_id},
 };
 use bytes::{Bytes, BytesMut};
-use tokio_util::codec::Decoder;
 
 /// Standard TARS request encoding (by reference)
 pub fn encode_request(message: &TarsMessage) -> Result<BytesMut, TarsError> {
@@ -18,12 +17,6 @@ pub fn encode_request(message: &TarsMessage) -> Result<BytesMut, TarsError> {
     let mut dst = BytesMut::new();
     codec.encode_by_ref(message, &mut dst)?;
     Ok(dst)
-}
-
-/// Standard TARS response decoding
-pub fn decode_response(src: &mut BytesMut) -> Result<Option<TarsMessage>, TarsError> {
-    let mut codec = TarsCodec;
-    codec.decode(src)
 }
 
 /// High-performance TARS response decoding from owned bytes

@@ -61,7 +61,6 @@ pub(super) async fn serve(
             cache_ttl: Duration::from_secs(3600),
             event_capacity: 256,
             download_config: downloads,
-            pipeline_config: backend::PipelineManagerConfig::default(),
             api_config: api_config.clone(),
             local_desktop_mode: false,
             state_dir: Some(state_dir.to_path_buf()),

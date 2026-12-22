@@ -208,19 +208,6 @@ export const JobPresetSchema = z.object({
 });
 export type JobPreset = z.infer<typeof JobPresetSchema>;
 
-export const VALID_CATEGORIES = [
-  'remux', // Container format conversion (no re-encoding)
-  'compression', // Re-encoding/transcoding
-  'thumbnail', // Image/preview generation
-  'audio', // Audio extraction
-  'archive', // Archiving/compression
-  'upload', // Cloud upload (rclone)
-  'cleanup', // File deletion
-  'file_ops', // Copy/move operations
-  'custom', // Custom execute commands
-  'metadata', // Metadata operations
-] as const;
-
 // --- DAG Pipeline Schemas ---
 
 export const DagStatusSchema = z.enum([
@@ -609,8 +596,6 @@ export const InterruptedOutputListSchema = z.object({
   outputs: z.array(InterruptedOutputSchema),
   total_size_bytes: z.number(),
 });
-export type InterruptedOutputList = z.infer<typeof InterruptedOutputListSchema>;
-
 export const DeleteInterruptedOutputResponseSchema = z.object({
   id: z.string(),
   file_deleted: z.boolean(),
@@ -639,10 +624,6 @@ export const PreviewPipelineRequestSchema = z.object({
   session_id: z.string().min(1).nullable().optional(),
   draft: PreviewPipelineDraftSchema.nullable().optional(),
 });
-export type PreviewPipelineRequest = z.infer<
-  typeof PreviewPipelineRequestSchema
->;
-
 export const PreviewStageDisabledReasonSchema = z
   .enum(['record_danmu_off', 'platform_unsupported', 'no_chat_files'])
   .catch('no_chat_files');
@@ -655,8 +636,6 @@ export const PreviewStepSkipSchema = z.object({
   detail: z.string().nullish(),
   count: z.number(),
 });
-export type PreviewStepSkip = z.infer<typeof PreviewStepSkipSchema>;
-
 export const PreviewStepSchema = z.object({
   id: z.string(),
   processor: z.string(),
@@ -692,8 +671,6 @@ export const PreviewUploadSummarySchema = z.object({
   destination: z.string(),
   count: z.number(),
 });
-export type PreviewUploadSummary = z.infer<typeof PreviewUploadSummarySchema>;
-
 export const PipelinePreviewResponseSchema = z.object({
   streamer_id: z.string(),
   streamer_name: z.string(),

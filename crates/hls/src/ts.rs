@@ -12,7 +12,7 @@ use ts::{PatRef, PesHeader, PmtRef, SpliceInfoSection, StreamType, TsPacketRef, 
 
 use crate::playlist::MediaSegment;
 
-use crate::profile::{SegmentType, StreamProfile, StreamProfileOptions};
+use crate::profile::{StreamProfile, StreamProfileOptions};
 use crate::resolution::{Resolution, StreamingVideoProbe};
 
 #[derive(Debug, Default)]
@@ -304,11 +304,6 @@ impl TsSegmentData {
     }
 
     #[inline]
-    pub fn segment_type(&self) -> SegmentType {
-        SegmentType::Ts
-    }
-
-    #[inline]
     pub fn data(&self) -> &Bytes {
         &self.data
     }
@@ -317,11 +312,6 @@ impl TsSegmentData {
     pub fn data_mut(&mut self) -> &mut Bytes {
         self.invalidate_analysis();
         &mut self.data
-    }
-
-    #[inline]
-    pub fn media_segment(&self) -> Option<&MediaSegment> {
-        Some(&self.segment)
     }
 
     fn make_parser(&self) -> TsParser {
@@ -417,11 +407,8 @@ impl TsSegmentData {
 
                 Ok(())
             }),
-            |scte35_ref| {
-                builder
-                    .borrow_mut()
-                    .scte35_events
-                    .push(scte35_ref.inner.clone());
+            |section| {
+                builder.borrow_mut().scte35_events.push(section);
                 Ok(())
             },
         )?;
@@ -522,11 +509,6 @@ impl TsSegmentData {
         .map(|analysis| analysis.stream_info.clone())
     }
 
-    /// Parse TS segments returning lightweight stream information
-    pub fn parse_psi_tables(&self) -> Result<TsStreamInfo, ts::TsError> {
-        self.parse_stream_info_only()
-    }
-
     /// Check if this segment contains PAT/PMT tables
     pub fn has_psi_tables(&self) -> bool {
         self.analysis(StreamProfileOptions {
@@ -548,18 +530,6 @@ pub struct TsStreamInfo {
     pub first_pcr: Option<f64>,
     /// Last PCR value in seconds, if found
     pub last_pcr: Option<f64>,
-}
-
-impl TsStreamInfo {
-    /// Get the first video stream found, if any
-    pub fn first_video_stream(&self) -> Option<(u16, StreamType)> {
-        for program in &self.programs {
-            if let Some(stream) = program.video_streams.first() {
-                return Some((stream.pid, stream.stream_type));
-            }
-        }
-        None
-    }
 }
 
 /// Information about a program

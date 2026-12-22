@@ -838,11 +838,6 @@ impl RedBook {
         Ok(media)
     }
 
-    /// Extracts live metadata and stream URLs for a known Xiaohongshu `room_id`.
-    pub async fn extract_room(&self, room_id: &str) -> Result<MediaInfo, ExtractorError> {
-        self.extract_room_with_hint(room_id, None).await
-    }
-
     pub async fn get_live_info(&self) -> Result<MediaInfo, ExtractorError> {
         let target = self.resolve_room_target().await?;
         self.extract_room_with_hint(&target.room_id, target.host_id.as_deref())

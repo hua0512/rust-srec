@@ -487,23 +487,6 @@ pub struct CachedEncryptionKey {
 }
 
 impl CachedEncryptionKey {
-    /// Creates a new cached key with custom TTL (seconds).
-    pub fn new_with_ttl(data: DouyuEncryptionData, user_agent: String, ttl_secs: u64) -> Self {
-        let expire_at = unix_secs_now().saturating_add(ttl_secs);
-
-        Self {
-            data,
-            expire_at,
-            user_agent,
-            clock_offset_secs: 0,
-        }
-    }
-
-    /// Creates a new cached key using local system time as the clock reference.
-    pub fn new(data: DouyuEncryptionData, user_agent: String) -> Self {
-        Self::new_with_server_time(data, user_agent, None)
-    }
-
     /// Creates a new cached key calibrated against an optional HTTP `Date` server timestamp.
     pub fn new_with_server_time(
         data: DouyuEncryptionData,

@@ -57,11 +57,6 @@ tars-codec = { path = "../tars-codec" }
 rustc-hash = { workspace = true }
 rand = { workspace = true }
 
-# JavaScript engine (disabled: no extractor currently needs a JS runtime, and no
-# binary/CI build enables the `rquickjs` feature; re-enable with the `js_engine`
-# module in lib.rs when a platform requires JS-based signing).
-# rquickjs = { version = "0.12.0", optional = true, features = ["full-async"] }
-
 uuid = { workspace = true, features = ["v4", "fast-rng"] }
 hls = { path = "../hls" }
 md-5 = { workspace = true }
@@ -83,8 +78,6 @@ tokio-tungstenite = { workspace = true, default-features = false, features = [
 ] }
 jiff = { workspace = true }
 futures = { workspace = true }
-# tokio-rustls = { version = "0.26", default-features = false, features = ["aws-lc-rs", "logging", "tls12"] }
-# webpki-roots = "0.26"
 flate2 = { workspace = true }
 parking_lot = { workspace = true }
 byteorder = { workspace = true }
@@ -107,7 +100,6 @@ tracing-subscriber = { workspace = true }
 
 [features]
 default = ["rustls-tls"]
-# rquickjs = ["dep:rquickjs"]
 static-ssl = ["openssl", "tls-native-fallback", "native-tls/vendored"]
 # TLS backend for WebSocket connections (tokio-tungstenite)
 # native-tls: Uses platform native TLS (SChannel on Windows, Security.framework on macOS, OpenSSL on Linux)

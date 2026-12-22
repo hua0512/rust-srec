@@ -90,32 +90,6 @@ pub enum UploadStatusEvent {
     JobEnded { job_id: String, started_at_ms: i64 },
 }
 
-impl UploadStatusEvent {
-    /// Streamer the event belongs to, when the job has one.
-    pub fn streamer_id(&self) -> Option<&str> {
-        match self {
-            UploadStatusEvent::Started { streamer_id, .. }
-            | UploadStatusEvent::Progress { streamer_id, .. }
-            | UploadStatusEvent::Terminal { streamer_id, .. }
-            | UploadStatusEvent::JobStarted { streamer_id, .. }
-            | UploadStatusEvent::JobProgress { streamer_id, .. } => streamer_id.as_deref(),
-            UploadStatusEvent::Queue { .. } | UploadStatusEvent::JobEnded { .. } => None,
-        }
-    }
-
-    pub fn job_id(&self) -> Option<&str> {
-        match self {
-            UploadStatusEvent::Started { job_id, .. }
-            | UploadStatusEvent::Progress { job_id, .. }
-            | UploadStatusEvent::Terminal { job_id, .. }
-            | UploadStatusEvent::JobStarted { job_id, .. }
-            | UploadStatusEvent::JobProgress { job_id, .. }
-            | UploadStatusEvent::JobEnded { job_id, .. } => Some(job_id),
-            UploadStatusEvent::Queue { .. } => None,
-        }
-    }
-}
-
 /// Turns an [`UploadStatusEvent`] into the bytes the WS route ships to
 /// subscribers. Injected from the API layer; see the module docs.
 pub type UploadWsEncoder = Arc<dyn Fn(&UploadStatusEvent) -> Bytes + Send + Sync + 'static>;

@@ -148,25 +148,6 @@ impl Extractor {
         self.add_header_owned(reqwest::header::REFERER, v);
     }
 
-    /// Insert an arbitrary header.
-    ///
-    /// Prefer `add_header_typed` / `add_header_owned` for better type safety.
-    pub fn add_header<K: Into<String>, V: Into<String>>(&mut self, key: K, value: V) {
-        match HeaderName::from_str(&key.into()) {
-            Ok(name) => match HeaderValue::from_str(&value.into()) {
-                Ok(value) => {
-                    self.platform_headers.insert(name, value);
-                }
-                Err(e) => {
-                    debug!(error = %e, "Invalid header value; skipping");
-                }
-            },
-            Err(e) => {
-                debug!(error = %e, "Invalid header name; skipping");
-            }
-        }
-    }
-
     pub fn add_header_str<K: AsRef<str>, V: AsRef<str>>(&mut self, key: K, value: V) {
         match HeaderName::from_str(key.as_ref()) {
             Ok(name) => match HeaderValue::from_str(value.as_ref()) {
@@ -181,10 +162,6 @@ impl Extractor {
                 debug!(error = %e, "Invalid header name; skipping");
             }
         }
-    }
-
-    pub fn add_header_name<K: Into<HeaderName>, V: Into<HeaderValue>>(&mut self, key: K, value: V) {
-        self.platform_headers.insert(key.into(), value.into());
     }
 
     pub fn add_header_owned<K: Into<HeaderName>, V: Into<HeaderValue>>(
@@ -210,23 +187,6 @@ impl Extractor {
         self.platform_params.insert(key.into(), value.into());
     }
 
-    pub fn get_param(&self, key: &str) -> Option<&String> {
-        self.platform_params.get(key)
-    }
-
-    pub fn update_param<K: Into<String>, V: Into<String>>(&mut self, key: K, value: V) {
-        self.platform_params.insert(key.into(), value.into());
-    }
-
-    pub fn update_param_by_key(&mut self, key: &str, value: &str) {
-        self.platform_params
-            .insert(key.to_string(), value.to_string());
-    }
-
-    pub fn update_cookie<K: Into<String>, V: Into<String>>(&mut self, key: K, value: V) {
-        self.cookies.insert(key.into(), value.into());
-    }
-
     /// Add a single cookie to the extractor's cookie store.
     ///
     /// # Arguments
@@ -244,28 +204,6 @@ impl Extractor {
     /// ```
     pub fn add_cookie<N: Into<String>, V: Into<String>>(&mut self, name: N, value: V) {
         self.cookies.insert(name.into(), value.into());
-    }
-
-    /// Add multiple cookies from a HashMap.
-    ///
-    /// # Arguments
-    ///
-    /// * `cookies` - HashMap containing cookie name-value pairs
-    ///
-    /// # Example
-    ///
-    /// ```rust,no_run
-    /// # use rustc_hash::FxHashMap;
-    /// # use reqwest::Client;
-    /// # use platforms_parser::extractor::platform_extractor::Extractor;
-    /// # let mut extractor = Extractor::new("Platform".to_string(), "https://example.com".to_string(), Client::new());
-    /// let mut cookies = FxHashMap::default();
-    /// cookies.insert("token".to_string(), "xyz789".to_string());
-    /// cookies.insert("user_id".to_string(), "12345".to_string());
-    /// extractor.add_cookies(cookies);
-    /// ```
-    pub fn add_cookies(&mut self, cookies: FxHashMap<String, String>) {
-        self.cookies.extend(cookies);
     }
 
     /// Set cookies from a cookie string (format: "name1=value1; name2=value2").
@@ -303,11 +241,6 @@ impl Extractor {
         }
     }
 
-    /// Clear all cookies from the extractor's cookie store.
-    pub fn clear_cookies(&mut self) {
-        self.cookies.clear();
-    }
-
     /// Get all cookies as a reference to the internal HashMap.
     ///
     /// # Returns
@@ -315,45 +248,6 @@ impl Extractor {
     /// Reference to the cookie HashMap
     pub fn get_cookies(&self) -> &FxHashMap<String, String> {
         &self.cookies
-    }
-
-    /// Remove a specific cookie and return its value if it existed.
-    ///
-    /// # Arguments
-    ///
-    /// * `name` - Name of the cookie to remove
-    ///
-    /// # Returns
-    ///
-    /// `Some(value)` if the cookie existed, `None` otherwise
-    pub fn remove_cookie(&mut self, name: &str) -> Option<String> {
-        self.cookies.remove(name)
-    }
-
-    /// Check if a specific cookie exists in the store.
-    ///
-    /// # Arguments
-    ///
-    /// * `name` - Name of the cookie to check
-    ///
-    /// # Returns
-    ///
-    /// `true` if the cookie exists, `false` otherwise
-    pub fn has_cookie(&self, name: &str) -> bool {
-        self.cookies.contains_key(name)
-    }
-
-    /// Get the value of a specific cookie.
-    ///
-    /// # Arguments
-    ///
-    /// * `name` - Name of the cookie to retrieve
-    ///
-    /// # Returns
-    ///
-    /// `Some(&value)` if the cookie exists, `None` otherwise
-    pub fn get_cookie(&self, name: &str) -> Option<&String> {
-        self.cookies.get(name)
     }
 
     /// Convert stored cookies to a Cookie header value string.
@@ -417,10 +311,6 @@ impl Extractor {
 
     pub fn post(&self, url: &str) -> RequestBuilder {
         self.request(Method::POST, url)
-    }
-
-    pub fn post_bytes(&self, url: &str, body: &[u8]) -> RequestBuilder {
-        self.request(Method::POST, url).body(body.to_vec())
     }
 
     /// Create an HTTP request with automatic cookie inclusion.
@@ -512,10 +402,6 @@ pub trait PlatformExtractor: Send + Sync {
 
     fn get_platform_headers(&self) -> &HeaderMap {
         &self.get_extractor().platform_headers
-    }
-
-    fn get_platform_params(&self) -> &FxHashMap<String, String> {
-        &self.get_extractor().platform_params
     }
 
     async fn extract(&self) -> Result<MediaInfo, ExtractorError>;

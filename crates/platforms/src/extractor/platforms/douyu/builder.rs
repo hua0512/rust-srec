@@ -762,27 +762,6 @@ impl Douyu {
         )
     }
 
-    /// Generates authentication signature using fallback method (no JS engine required)
-    /// Implements the DouyuUtils.sign algorithm.
-    ///
-    /// # Arguments
-    /// * `rid` - Room ID
-    /// * `did` - Device ID (defaults to DOUYU_DEFAULT_DID)
-    /// * `ts` - Timestamp (defaults to server time estimated from HTTP `Date` headers)
-    pub async fn fallback_sign(
-        &self,
-        rid: u64,
-        did: Option<&str>,
-        ts: Option<u64>,
-    ) -> Result<FallbackSignResult, ExtractorError> {
-        let did = did.unwrap_or(DOUYU_DEFAULT_DID);
-
-        Ok(self
-            .fallback_sign_with_key_at(Self::WEB_ORIGIN, rid, did, ts)
-            .await?
-            .0)
-    }
-
     async fn fallback_sign_with_key_at(
         &self,
         origin: &str,

@@ -147,12 +147,6 @@ impl WriterState {
         self.media_duration_secs_current_file = 0.0;
     }
 
-    /// Add media duration to both current file and total counters.
-    pub fn add_media_duration(&mut self, duration_secs: f64) {
-        self.media_duration_secs_current_file += duration_secs;
-        self.media_duration_secs_total += duration_secs;
-    }
-
     /// Set media duration for current file (used for FLV where duration is calculated from max timestamp).
     pub fn set_current_media_duration(&mut self, duration_secs: f64) {
         // Update total by removing old current and adding new
@@ -712,13 +706,6 @@ impl<D, S: FormatStrategy<D>> WriterTask<D, S> {
         }
     }
 
-    pub fn flush(&mut self) -> Result<(), WriterError> {
-        if let Some(writer) = self.writer.as_mut() {
-            writer.flush().map_err(WriterError::Io)?;
-        }
-        Ok(())
-    }
-
     pub fn close(&mut self) -> Result<(), WriterError> {
         self.close_inner().map_err(WriterError::from)
     }
@@ -761,21 +748,6 @@ impl<D, S: FormatStrategy<D>> WriterTask<D, S> {
 
     pub fn get_state(&self) -> &WriterState {
         &self.state
-    }
-
-    /// Returns a reference to the configuration.
-    pub fn config(&self) -> &WriterConfig {
-        &self.config
-    }
-
-    /// Returns a reference to the strategy.
-    pub fn strategy(&self) -> &S {
-        &self.strategy
-    }
-
-    /// Returns a mutable reference to the strategy.
-    pub fn strategy_mut(&mut self) -> &mut S {
-        &mut self.strategy
     }
 }
 

@@ -128,21 +128,6 @@ impl StreamInfo {
         !self.url.is_empty() && !self.needs_resolution
     }
 
-    /// Serialize the StreamInfo to a JSON string
-    pub fn to_json(&self) -> Result<String, serde_json::Error> {
-        serde_json::to_string(self)
-    }
-
-    /// Serialize the StreamInfo to a pretty-formatted JSON string
-    pub fn to_json_pretty(&self) -> Result<String, serde_json::Error> {
-        serde_json::to_string_pretty(self)
-    }
-
-    /// Deserialize a StreamInfo from a JSON string
-    pub fn from_json(json: &str) -> Result<Self, serde_json::Error> {
-        serde_json::from_str(json)
-    }
-
     /// Convert to a serde_json::Value for flexible manipulation
     pub fn to_value(&self) -> Result<serde_json::Value, serde_json::Error> {
         serde_json::to_value(self)
@@ -350,12 +335,6 @@ impl StreamInfoBuilder {
     /// See [`StreamInfo::fallback_urls`].
     pub fn fallback_urls(mut self, fallback_urls: Vec<String>) -> Self {
         self.fallback_urls = fallback_urls;
-        self
-    }
-
-    /// Appends a backup URL to [`StreamInfo::fallback_urls`].
-    pub fn add_fallback_url(mut self, url: impl Into<String>) -> Self {
-        self.fallback_urls.push(url.into());
         self
     }
 

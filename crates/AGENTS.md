@@ -33,7 +33,8 @@ Adding a platform touches, besides its directory: `extractor/platforms.rs`, the 
 
 ## Processing crates
 
-- `flv-fix`: the operator order in `FlvPipeline::build_pipeline` (`pipeline.rs`) is significant. `script_modifier.rs` is a public post-hoc file patcher with no in-repo callers.
+- `flv`: `FlvEncoder` (`writer_async.rs`) has no in-repo callers yet. It is kept for sending live FLV over the network, where the seeking `FlvWriter` cannot be used.
+- `flv-fix`: the operator order in `FlvPipeline::build_pipeline` (`pipeline.rs`) is significant.
 
 ## Testing
 

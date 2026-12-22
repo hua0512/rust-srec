@@ -294,22 +294,6 @@ impl DownloadManagerEvent {
             Self::Terminal(t) => t.streamer_id(),
         }
     }
-
-    /// Streamer display name shared across both shapes.
-    pub fn streamer_name(&self) -> &str {
-        match self {
-            Self::Progress(p) => p.streamer_name(),
-            Self::Terminal(t) => t.streamer_name(),
-        }
-    }
-
-    /// Recording session id. Present on every variant.
-    pub fn session_id(&self) -> &str {
-        match self {
-            Self::Progress(p) => p.session_id(),
-            Self::Terminal(t) => t.session_id(),
-        }
-    }
 }
 
 impl DownloadProgressEvent {
@@ -325,32 +309,6 @@ impl DownloadProgressEvent {
             | Self::SegmentCompleted { streamer_id, .. } => streamer_id,
         }
     }
-
-    pub fn streamer_name(&self) -> &str {
-        match self {
-            Self::ManualSplitChanged { streamer_name, .. }
-            | Self::DownloadQueued { streamer_name, .. }
-            | Self::DownloadDequeued { streamer_name, .. }
-            | Self::DownloadStarted { streamer_name, .. }
-            | Self::SourceSelected { streamer_name, .. }
-            | Self::Progress { streamer_name, .. }
-            | Self::SegmentStarted { streamer_name, .. }
-            | Self::SegmentCompleted { streamer_name, .. } => streamer_name,
-        }
-    }
-
-    pub fn session_id(&self) -> &str {
-        match self {
-            Self::ManualSplitChanged { session_id, .. }
-            | Self::DownloadQueued { session_id, .. }
-            | Self::DownloadDequeued { session_id, .. }
-            | Self::DownloadStarted { session_id, .. }
-            | Self::SourceSelected { session_id, .. }
-            | Self::Progress { session_id, .. }
-            | Self::SegmentStarted { session_id, .. }
-            | Self::SegmentCompleted { session_id, .. } => session_id,
-        }
-    }
 }
 
 impl DownloadTerminalEvent {
@@ -360,15 +318,6 @@ impl DownloadTerminalEvent {
             | Self::Failed { streamer_id, .. }
             | Self::Cancelled { streamer_id, .. }
             | Self::Rejected { streamer_id, .. } => streamer_id,
-        }
-    }
-
-    pub fn streamer_name(&self) -> &str {
-        match self {
-            Self::Completed { streamer_name, .. }
-            | Self::Failed { streamer_name, .. }
-            | Self::Cancelled { streamer_name, .. }
-            | Self::Rejected { streamer_name, .. } => streamer_name,
         }
     }
 

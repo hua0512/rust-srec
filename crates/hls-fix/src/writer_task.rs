@@ -272,11 +272,6 @@ impl HlsWriter {
         let writer_task = WriterTask::new(writer_config, strategy);
         Self { writer_task }
     }
-
-    /// Get the total media duration in seconds across all files.
-    pub fn media_duration_secs(&self) -> f64 {
-        self.writer_task.get_state().media_duration_secs_total
-    }
 }
 
 impl WriterCallbacks for HlsWriter {

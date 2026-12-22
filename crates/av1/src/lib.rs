@@ -1,12 +1,10 @@
-//! A crate for decoding and encoding AV1 video headers and container formats.
+//! A crate for decoding and encoding AV1 video headers and OBU bitstreams.
 //!
 //! Supports:
 //! - OBU (Open Bitstream Unit) header parsing and writing
 //! - AV1 Codec Configuration Record (ISO BMFF / MPEG-2 TS)
 //! - Sequence header OBU parsing
-//! - IVF container format parsing and writing
 //! - Low-overhead OBU bitstream parsing and writing
-//! - Annex B length-delimited bitstream parsing and writing
 //! - ISOBMFF sample payload parsing helpers
 //!
 //! ## License
@@ -20,10 +18,8 @@
 #![deny(missing_docs)]
 #![deny(unsafe_code)]
 
-pub mod annex_b;
 mod config;
 pub mod error;
-pub mod ivf;
 mod obu;
 pub mod obu_stream;
 pub mod sample;

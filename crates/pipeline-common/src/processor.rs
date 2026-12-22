@@ -68,18 +68,3 @@ pub trait Processor<T> {
     /// Get the name of this processor for logging and debugging.
     fn name(&self) -> &'static str;
 }
-
-// /// Trait for automatically adapting types that implement a specific processor trait
-// /// to the generic Processor trait.
-// ///
-// /// This provides a path for existing processor implementations to adopt the
-// /// generic trait without changing their code.
-// pub trait ProcessorAdapter<T, E>: Sized {
-//     /// Convert from specific error type to the generic PipelineError
-//     fn adapt_error(error: E) -> PipelineError;
-
-//     /// Convert from a specific output callback signature to the generic one
-//     fn adapt_output<'a, F>(output: &'a mut F) -> impl FnMut(T) -> Result<(), PipelineError> + 'a
-//     where
-//         F: FnMut(T) -> Result<(), E>;
-// }

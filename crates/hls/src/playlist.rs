@@ -62,22 +62,6 @@ impl QuotedOrUnquoted {
             Self::Quoted(value) | Self::Unquoted(value) => value.as_str(),
         }
     }
-
-    #[inline]
-    pub fn as_quoted(&self) -> Option<&str> {
-        match self {
-            Self::Quoted(value) => Some(value.as_str()),
-            Self::Unquoted(_) => None,
-        }
-    }
-
-    #[inline]
-    pub fn as_unquoted(&self) -> Option<&str> {
-        match self {
-            Self::Unquoted(value) => Some(value.as_str()),
-            Self::Quoted(_) => None,
-        }
-    }
 }
 
 impl fmt::Display for QuotedOrUnquoted {

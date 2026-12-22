@@ -174,10 +174,6 @@ impl DirectDownloadStatus {
         matches!(self, Self::Pending | Self::Downloading)
     }
 
-    pub fn is_terminal(self) -> bool {
-        !self.is_active()
-    }
-
     pub fn can_retry(self) -> bool {
         matches!(self, Self::Failed | Self::Cancelled)
     }

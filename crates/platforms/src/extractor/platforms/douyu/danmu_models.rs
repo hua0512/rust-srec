@@ -44,25 +44,6 @@ impl DouyuMessageType {
             _ => Self::Unknown,
         }
     }
-
-    /// Get the string representation for encoding.
-    #[expect(
-        dead_code,
-        reason = "retained for protocol variants and forward-compatible response handling"
-    )]
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::LoginReq => "loginreq",
-            Self::LoginRes => "loginres",
-            Self::JoinGroup => "joingroup",
-            Self::Heartbeat => "mrkl",
-            Self::KeepAlive => "keeplive",
-            Self::ChatMsg => "chatmsg",
-            Self::Gift => "dgb",
-            Self::UserEnter => "uenter",
-            Self::Unknown => "unknown",
-        }
-    }
 }
 
 /// Create a login request message.

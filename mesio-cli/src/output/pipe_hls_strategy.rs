@@ -130,30 +130,6 @@ impl PipeHlsStrategy {
         }
     }
 
-    /// Check if any data has been written
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "retained for alternate output strategies and diagnostics"
-        )
-    )]
-    pub fn has_written_data(&self) -> bool {
-        self.has_written_data
-    }
-
-    /// Get the count of discontinuities encountered
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "retained for alternate output strategies and diagnostics"
-        )
-    )]
-    pub fn discontinuity_count(&self) -> u32 {
-        self.discontinuity_count
-    }
-
     /// Write an HLS data item to any writer.
     /// This is the core write logic, usable with any `Write` implementation.
     pub fn write_to<W: io::Write>(
@@ -399,7 +375,7 @@ mod tests {
 
         assert_eq!(bytes_written, test_data.len() as u64);
         assert_eq!(buffer, test_data);
-        assert!(strategy.has_written_data());
+        assert!(strategy.has_written_data);
     }
 
     #[test]
@@ -447,16 +423,16 @@ mod tests {
         // Write a segment with discontinuity
         let ts_with_disc = create_test_ts_segment(true, vec![0x47]);
         strategy.write_to(&mut buffer, &ts_with_disc).unwrap();
-        assert_eq!(strategy.discontinuity_count(), 1);
+        assert_eq!(strategy.discontinuity_count, 1);
 
         // Write a segment without discontinuity
         let ts_without_disc = create_test_ts_segment(false, vec![0x47]);
         strategy.write_to(&mut buffer, &ts_without_disc).unwrap();
-        assert_eq!(strategy.discontinuity_count(), 1);
+        assert_eq!(strategy.discontinuity_count, 1);
 
         // Write another segment with discontinuity
         let ts_with_disc2 = create_test_ts_segment(true, vec![0x47]);
         strategy.write_to(&mut buffer, &ts_with_disc2).unwrap();
-        assert_eq!(strategy.discontinuity_count(), 2);
+        assert_eq!(strategy.discontinuity_count, 2);
     }
 }

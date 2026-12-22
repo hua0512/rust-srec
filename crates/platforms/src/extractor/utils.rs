@@ -69,10 +69,6 @@ pub fn extras_get_u64(extras: Option<&Value>, key: &str) -> Option<u64> {
     })
 }
 
-pub fn parse_bool_from_extras(extras: Option<&Value>, key: &str, default: bool) -> bool {
-    extras_get_bool(extras, key).unwrap_or(default)
-}
-
 /// Returns whether a `Cookie` header contains a non-empty value for `name`.
 pub(crate) fn has_cookie(input: &str, name: &str) -> bool {
     input.split(';').any(|part| {

@@ -12,11 +12,9 @@ pub(super) enum Mutation {
     State(String),
     Priority(String),
     DisabledUntil(Option<i64>),
-    Avatar(Option<String>),
     MarkDeleted(i64),
     DeleteMarked,
     ClearErrors,
-    ClearLastError,
     Patch(StreamerUpdateParams),
 }
 
@@ -74,7 +72,6 @@ async fn write_with_publication(
             Mutation::State(state) => row!("UPDATE streamers SET state = ? WHERE id = ? RETURNING *", state),
             Mutation::Priority(priority) => row!("UPDATE streamers SET priority = ? WHERE id = ? RETURNING *", priority),
             Mutation::DisabledUntil(until) => row!("UPDATE streamers SET disabled_until = ? WHERE id = ? RETURNING *", until),
-            Mutation::Avatar(avatar) => row!("UPDATE streamers SET avatar = ? WHERE id = ? RETURNING *", avatar),
             Mutation::MarkDeleted(time) => row!("UPDATE streamers SET deleted_at = ? WHERE id = ? AND deleted_at IS NULL RETURNING *", time),
             Mutation::DeleteMarked => {
                 let row = row!("DELETE FROM streamers WHERE id = ? AND deleted_at IS NOT NULL RETURNING *");
@@ -84,7 +81,6 @@ async fn write_with_publication(
             // Only an error state is lifted (`StreamerState::is_error`); a disabled
             // or live streamer keeps its state.
             Mutation::ClearErrors => row!("UPDATE streamers SET consecutive_error_count = 0, disabled_until = NULL, last_error = NULL, state = CASE WHEN state IN ('FATAL_ERROR', 'OUT_OF_SPACE', 'NOT_FOUND', 'TEMPORAL_DISABLED', 'ERROR') THEN 'NOT_LIVE' ELSE state END WHERE id = ? RETURNING *"),
-            Mutation::ClearLastError => row!("UPDATE streamers SET last_error = NULL WHERE id = ? RETURNING *"),
             Mutation::Patch(patch) => {
                 let mut model = sqlx::query_as::<_, StreamerDbModel>("SELECT * FROM streamers WHERE id = ?").bind(&id).fetch_optional(&mut *connection).await?.ok_or_else(|| Error::not_found("Streamer", &id))?;
                 apply_patch(&mut model, patch);

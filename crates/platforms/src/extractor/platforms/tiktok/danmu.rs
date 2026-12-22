@@ -90,10 +90,6 @@ impl TikTokDanmuProtocol {
         Self::default()
     }
 
-    pub fn with_cookies(cookies: impl Into<String>) -> Self {
-        Self::from_parts(default_client(), Some(cookies.into()))
-    }
-
     fn numeric_room_id(room_id: &str) -> bool {
         !room_id.is_empty() && room_id.bytes().all(|b| b.is_ascii_digit())
     }

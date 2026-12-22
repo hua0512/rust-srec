@@ -444,7 +444,6 @@ impl FromStr for StatFlags {
 }
 
 /// Convert positive finite `f64` seconds into a [`Duration`].
-#[cfg(feature = "cli")]
 pub(crate) fn positive_duration_from_secs(label: &str, secs: f64) -> Result<Duration> {
     if !secs.is_finite() || secs <= 0.0 {
         return Err(Error::InvalidConfig(format!(
@@ -456,7 +455,6 @@ pub(crate) fn positive_duration_from_secs(label: &str, secs: f64) -> Result<Dura
 }
 
 /// Convert non-negative finite `f64` seconds into `Option<Duration>` (`0.0` -> `None`).
-#[cfg(feature = "cli")]
 pub(crate) fn optional_duration_from_secs(label: &str, secs: f64) -> Result<Option<Duration>> {
     if !secs.is_finite() || secs < 0.0 {
         return Err(Error::InvalidConfig(format!(

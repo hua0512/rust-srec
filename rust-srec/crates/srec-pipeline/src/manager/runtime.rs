@@ -153,24 +153,6 @@ impl PipelineManager {
             Some(self.event_tx.clone()),
         );
 
-        // Start throttle controller monitoring if enabled and adjuster is set
-        if let Some(throttle_controller) = &self.throttle_controller
-            && let Some(adjuster) = &self.download_adjuster
-            && throttle_controller.is_enabled()
-        {
-            info!("Starting throttle controller monitoring");
-            let throttle_controller = throttle_controller.clone();
-            let job_queue = self.job_queue.clone();
-            let adjuster = adjuster.clone();
-            let cancellation_token = self.cancellation_token.clone();
-            runtime.tasks.spawn(async move {
-                throttle_controller
-                    .run_monitoring(job_queue, adjuster, cancellation_token)
-                    .await;
-                "pipeline throttle controller"
-            });
-        }
-
         info!("Pipeline Manager started");
     }
     pub async fn stop(&self) {
