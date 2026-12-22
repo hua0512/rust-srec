@@ -172,7 +172,10 @@ async fn a_lost_chat_connection_is_shown_until_it_holds_again_while_recording_co
         Value::Null
     );
 
+    // The socket follows changes from its first snapshot on.
     let mut socket = downloads_socket(&app, &token).await;
+    let first = next_frame(&mut socket).await.payload;
+    assert!(matches!(first, Some(Payload::Snapshot(_))), "{first:?}");
     let mut next_link_change = async || -> StreamerDanmuLink {
         loop {
             if let Some(Payload::StreamerDanmuLink(link)) = next_frame(&mut socket).await.payload {
@@ -180,7 +183,6 @@ async fn a_lost_chat_connection_is_shown_until_it_holds_again_while_recording_co
             }
         }
     };
-    // The socket follows changes from its first snapshot on.
     danmu.drop_connection();
     let down = next_link_change().await;
     assert_eq!(down.streamer_id, id);
