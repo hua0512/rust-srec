@@ -9,7 +9,7 @@ use jiff::Timestamp;
 use tokio::sync::broadcast;
 use tracing::{debug, error, trace};
 
-use crate::danmu::DanmuControlEvent;
+use platforms_parser::danmaku::DanmuControlEvent;
 use srec_core::utils::required_channel::{
     Publish, RequiredReceiver, RequiredSender, required_channel,
 };

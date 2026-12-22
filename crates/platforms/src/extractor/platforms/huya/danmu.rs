@@ -16,21 +16,18 @@ use tars_codec::{
 use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
-use crate::danmaku::error::{DanmakuError, Result};
-use crate::danmaku::websocket::{
-    DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, WebSocketDanmuProvider,
-};
-use crate::danmaku::{DanmuItem, DanmuMessage};
+use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
+use crate::danmaku::{DanmakuError, DanmuItem, DanmuMessage, Result};
 use crate::extractor::default::{DEFAULT_UA, default_client};
-use crate::extractor::platforms::huya::huya_uri;
 use crate::extractor::platforms::huya::web::PROFILE_INFO_REGEX;
-use crate::extractor::platforms::huya::{
-    GetLivingInfoRsp, HuyaSourceType, HuyaUserId, HuyaWsCmd, LiveAppUAEx, LiveLaunchReq,
-    LiveUserBase, MessageNotice, WebSocketCommand, WsPushMessage, WsRegisterGroupReq,
-    build_get_living_info_by_room_id_request, build_get_living_info_request,
-};
 
 use super::URL_REGEX;
+use super::danmu_models::{HuyaSourceType, HuyaWsCmd, huya_uri};
+use super::tars::{
+    GetLivingInfoRsp, HuyaUserId, LiveAppUAEx, LiveLaunchReq, LiveUserBase, MessageNotice,
+    WebSocketCommand, WsPushMessage, WsRegisterGroupReq, build_get_living_info_by_room_id_request,
+    build_get_living_info_request,
+};
 use crate::extractor::utils::capture_group_1_owned;
 
 /// Huya WebSocket server URL
@@ -53,7 +50,7 @@ const HEARTBEAT: &[u8] = &[
 
 /// Huya Protocol Implementation
 #[derive(Clone)]
-pub struct HuyaDanmuProtocol {
+pub(crate) struct HuyaDanmuProtocol {
     client: Client,
     base_url: std::borrow::Cow<'static, str>,
     /// Optional cookies for authenticated sessions
@@ -77,11 +74,6 @@ impl Default for HuyaDanmuProtocol {
 }
 
 impl HuyaDanmuProtocol {
-    /// Create a new HuyaDanmuProtocol instance.
-    pub fn new() -> Self {
-        Self::default()
-    }
-
     pub(crate) fn extract_presenter_uid_from_html(html: &str) -> Result<i64> {
         #[derive(serde::Deserialize)]
         struct ProfileUid {
@@ -152,6 +144,10 @@ impl DanmuProtocolFactory for HuyaDanmuProtocol {
         URL_REGEX.is_match(url)
     }
 
+    fn room_id_extras(&self) -> &'static [&'static str] {
+        &["presenter_uid"]
+    }
+
     fn extract_room_id(&self, url: &str) -> Option<String> {
         capture_group_1_owned(&URL_REGEX, url)
     }
@@ -160,7 +156,7 @@ impl DanmuProtocolFactory for HuyaDanmuProtocol {
         Self {
             client: self.client.clone(),
             base_url: self.base_url.clone(),
-            cookies: self.cookies.clone(),
+            cookies: None,
             presenter_uid: None,
             joined_group: false,
         }
@@ -198,10 +194,6 @@ impl DanmuProtocol for HuyaDanmuProtocol {
             self.presenter_uid = Some(uid);
         }
         Ok(HUYA_WS_URL.to_string())
-    }
-
-    fn cookies(&self) -> Option<String> {
-        self.cookies.clone()
     }
 
     async fn handshake_messages(&mut self, room_id: &str) -> Result<Vec<Message>> {
@@ -252,13 +244,6 @@ impl DanmuProtocol for HuyaDanmuProtocol {
             _ => Ok(DanmuProtocolOutput::default()),
         }
     }
-}
-
-// Re-export the provider type
-pub type HuyaDanmuProvider = WebSocketDanmuProvider<HuyaDanmuProtocol>;
-
-pub fn create_huya_danmu_provider() -> HuyaDanmuProvider {
-    HuyaDanmuProvider::with_factory(HuyaDanmuProtocol::default())
 }
 
 // Static helper methods for TARS encoding/decoding
@@ -553,7 +538,7 @@ fn bullet_color(i_color: i32) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::danmaku::{ConnectionConfig, provider::DanmuProvider};
+    use crate::danmaku::{ConnectionConfig, DanmuProvider, websocket::WebSocketDanmuProvider};
 
     /// Test that living info packet can be created
     #[test]
@@ -731,7 +716,7 @@ mod tests {
         // Use a popular room that's likely to be live
         let room_id = "660000";
 
-        let provider = create_huya_danmu_provider();
+        let provider = WebSocketDanmuProvider::with_factory(HuyaDanmuProtocol::default());
 
         // Test connection with timeout
         let connect_result = timeout(
@@ -741,9 +726,7 @@ mod tests {
         .await;
 
         assert!(connect_result.is_ok(), "Connection timed out");
-        let stream = connect_result.unwrap().expect("Failed to connect");
-        let connection = stream.connection;
-        let mut items = stream.items;
+        let mut items = connect_result.unwrap().expect("Failed to connect");
 
         // Try to receive messages for a few seconds
         let mut message_count = 0;
@@ -772,10 +755,6 @@ mod tests {
         }
 
         println!("Received {} danmu messages", message_count);
-
-        // Disconnect
-        let disconnect_result = provider.disconnect(&connection).await;
-        assert!(disconnect_result.is_ok(), "Failed to disconnect");
     }
 
     /// Integration test: Verify WebSocket command decoding

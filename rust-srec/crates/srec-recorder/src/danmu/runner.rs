@@ -17,11 +17,10 @@ use tokio_util::sync::CancellationToken;
 use tracing::{debug, info, warn};
 
 use platforms_parser::danmaku::{
-    ConnectionConfig, DanmuConnection, DanmuControlEvent, DanmuItem, DanmuProvider, DanmuType,
-    message::DanmuMessage,
+    ConnectionConfig, DanmuControlEvent, DanmuItem, DanmuMessage, DanmuProvider, DanmuType,
+    XmlDanmuWriter,
 };
 
-use crate::danmu::XmlDanmuWriter;
 use crate::{Error, Result};
 
 use super::events::{CollectionCommand, DanmuAuthentication, DanmuEvent, DanmuEventPublisher};
@@ -111,8 +110,7 @@ pub(crate) struct CollectionRunner {
 
     // Provider and connection
     provider: Arc<dyn DanmuProvider>,
-    connection: DanmuConnection,
-    /// Retained so `reconnect` can open a new stream with the same cookies and
+    /// Retained so `reconnect` can open a new connection with the same cookies and
     /// platform extras the initial `connect` used.
     conn_config: ConnectionConfig,
 
@@ -185,8 +183,7 @@ impl CollectionRunner {
             tap,
         } = params;
 
-        // Connect to danmu stream
-        let stream = provider.connect(&room_id, conn_config.clone()).await?;
+        let items = provider.connect(&room_id, conn_config.clone()).await?;
 
         Ok((
             Self {
@@ -194,7 +191,6 @@ impl CollectionRunner {
                 streamer_id,
                 room_id,
                 provider,
-                connection: stream.connection,
                 conn_config,
                 current_writer: None,
                 last_started_segment: None,
@@ -206,14 +202,14 @@ impl CollectionRunner {
                 events,
                 tap,
             },
-            stream.items,
+            items,
         ))
     }
 
     /// Run the collection loop until stopped, cancelled, or unrecoverable.
     ///
-    /// Always finalizes the active segment and disconnects before returning, so
-    /// a failure cannot leave an XML file without its closing `</i>` or skip the
+    /// Always finalizes the active segment before returning, so a failure cannot
+    /// leave an XML file without its closing `</i>` or skip the
     /// `DanmuEvent::SegmentCompleted` that creates the segment's `media_outputs`
     /// row.
     pub async fn run(
@@ -276,6 +272,8 @@ impl CollectionRunner {
                 ))) => {
                     if self.replace_authentication(authentication) {
                         self.drain_pending(&mut link).await?;
+                        // Disconnects the old account before the new one joins.
+                        drop(link);
                         link = self.reconnect().await;
                     }
                 }
@@ -493,31 +491,19 @@ impl CollectionRunner {
         }
     }
 
-    /// Replace the transport with a fresh stream for the same room.
+    /// Open a new connection to the same room.
     ///
     /// The aggregator and the open segment writer are untouched, so a reconnect
     /// leaves no seam in the XML or the statistics.
     async fn reconnect(&mut self) -> Link {
-        // Release the finished connection first so its provider-side tasks and
-        // its slot in the connection semaphore are returned before a new one is
-        // acquired.
-        if let Err(error) = self.provider.disconnect(&self.connection).await {
-            debug!(
-                session_id = %self.session_id,
-                %error,
-                "danmu: disconnect before reconnect failed"
-            );
-        }
-
         match self
             .provider
             .connect(&self.room_id, self.conn_config.clone())
             .await
         {
-            Ok(stream) => {
+            Ok(items) => {
                 self.connected_at = Instant::now();
-                self.connection = stream.connection;
-                Link::Up(stream.items)
+                Link::Up(items)
             }
             // `connect` only fails before the transport task starts; a failed
             // handshake surfaces later as a closed channel instead.
@@ -580,8 +566,8 @@ impl CollectionRunner {
             }
             // `run_loop` applies these itself because they replace the link.
             Some(CollectionCommand::UpdateAuthentication(_)) => Ok(CommandResult::Continue),
-            // `run` finalizes the segment and disconnects after the loop ends, so
-            // stopping only has to leave the loop.
+            // Leaving the loop disconnects, and `run` then finalizes the segment,
+            // so stopping only has to leave the loop.
             Some(CollectionCommand::Stop(reason)) => {
                 Ok(CommandResult::Stop(CollectionExitReason::from(reason)))
             }
@@ -652,9 +638,7 @@ impl CollectionRunner {
             format!("Segment ID: {}", segment_id),
             format!("Start Time: {}", start_time),
         ];
-        let writer =
-            XmlDanmuWriter::with_start_time_and_comments(&output_path, start_time, comments)
-                .await?;
+        let writer = XmlDanmuWriter::create(&output_path, start_time, comments).await?;
         self.events.publish(DanmuEvent::SegmentStarted {
             session_id: self.session_id.clone(),
             streamer_id: self.streamer_id.clone(),
@@ -710,9 +694,8 @@ impl CollectionRunner {
 
     /// Shutdown the runner, flushing and finalizing any active segment.
     ///
-    /// Idempotent: `finalize_current_segment` takes the writer, `flush_buffer`
-    /// no-ops on an empty buffer, and `disconnect` no-ops once the connection is
-    /// gone from the provider's map.
+    /// Idempotent: `finalize_current_segment` takes the writer and `flush_buffer`
+    /// no-ops on an empty buffer.
     async fn shutdown(&mut self) -> Vec<Error> {
         let mut errors = Vec::new();
 
@@ -732,15 +715,6 @@ impl CollectionRunner {
                 "danmu: failed to finalize the active segment"
             );
             errors.push(error);
-        }
-
-        if let Err(error) = self.provider.disconnect(&self.connection).await {
-            warn!(
-                session_id = %self.session_id,
-                %error,
-                "danmu: failed to disconnect the collection transport"
-            );
-            errors.push(error.into());
         }
 
         errors
@@ -1320,10 +1294,7 @@ mod tests {
             outcome.statistics.total_count, 1,
             "statistics must survive so the service can persist them"
         );
-        assert!(
-            provider.disconnects() >= 1,
-            "shutdown must run on the error path too"
-        );
+        assert!(items_tx.is_closed(), "the failed run stayed connected");
     }
 
     /// A transport that closes and then comes back must keep collecting into the
@@ -1376,10 +1347,6 @@ mod tests {
             "messages from both connections must be counted"
         );
         assert_eq!(provider.connects(), 2, "exactly one reconnect expected");
-        assert!(
-            provider.disconnects() >= 1,
-            "the dead connection must be released before reconnecting"
-        );
 
         let xml = tokio::fs::read_to_string(&path).await.expect("read xml");
         let _ = tokio::fs::remove_file(&path).await;
@@ -1391,9 +1358,9 @@ mod tests {
     /// danmu to them at once; re-sending what is already in use does not reconnect.
     #[tokio::test(start_paused = true)]
     async fn authentication_update_reconnects_only_when_the_account_changes() {
-        let (_first_tx, first_rx) = mpsc::channel(8);
-        let (_second_tx, second_rx) = mpsc::channel(8);
-        let (_third_tx, third_rx) = mpsc::channel(8);
+        let (first_tx, first_rx) = mpsc::channel(8);
+        let (second_tx, second_rx) = mpsc::channel(8);
+        let (third_tx, third_rx) = mpsc::channel(8);
         let provider = Arc::new(FakeProvider::new(vec![first_rx, second_rx, third_rx]));
         let (runner, items) = runner_for(provider.clone(), DanmuEventPublisher::new(64)).await;
         let (command_tx, command_rx) = mpsc::channel(8);
@@ -1427,6 +1394,11 @@ mod tests {
             .await
             .expect("send unchanged proxy");
         tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(
+            first_tx.is_closed() && second_tx.is_closed(),
+            "a replaced link stayed connected"
+        );
+        assert!(!third_tx.is_closed(), "the current link was dropped");
         command_tx
             .send(CollectionCommand::Stop(CollectionStopReason::SessionEnded))
             .await
@@ -1445,10 +1417,6 @@ mod tests {
         assert_eq!(
             provider.connected_proxies(),
             vec![None, None, Some(proxy.clone())]
-        );
-        assert!(
-            provider.disconnects() >= 2,
-            "each replaced link is released"
         );
         let shown = format!("{:?}", update(Some("account=B"), Some(&proxy)));
         assert!(!shown.contains("account=B") && !shown.contains("secret"));

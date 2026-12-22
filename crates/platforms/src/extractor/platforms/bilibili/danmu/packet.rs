@@ -5,8 +5,8 @@ use bytes::Bytes;
 use flate2::read::ZlibDecoder;
 use tracing::debug;
 
-use crate::danmaku::error::{DanmakuError, Result};
 use crate::danmaku::websocket::{MAX_DECOMPRESSED_FRAME_BYTES, read_bounded};
+use crate::danmaku::{DanmakuError, Result};
 
 /// Heartbeat packet (operation = 2)
 /// Header: len=31, header_len=16, ver=1, op=2, seq=1

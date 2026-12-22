@@ -2,18 +2,7 @@
 //!
 //! This module provides functionality for collecting live comments (danmu/弹幕)
 //! from streaming platforms during live sessions.
-//!
-//! Core types are re-exported from `platforms_parser::danmaku` for reusability.
 
-// Re-export core types from platforms-parser
-pub use platforms_parser::danmaku::{
-    AggregatorState, DanmuConnection, DanmuControlEvent, DanmuHighlight, DanmuItem, DanmuMessage,
-    DanmuProvider, DanmuStatistics, DanmuType, HighlightKind, HighlightPhrase, HuyaDanmuProvider,
-    PhraseCount, ProviderRegistry, RateDataPoint, StatisticsAggregator, StatisticsConfig,
-    TopTalker, TwitchDanmuProvider, XmlDanmuWriter, escape_xml, message_type_to_int,
-};
-
-// Local modules (application-specific)
 mod checkpoint;
 pub mod events;
 mod lifecycle;

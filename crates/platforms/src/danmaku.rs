@@ -1,27 +1,26 @@
-pub mod error;
-pub mod event;
-pub mod history;
-pub mod message;
-pub mod provider;
-pub mod proxy;
-pub mod registry;
-pub mod statistics;
-pub mod websocket;
-pub mod writer;
+//! Live chat: [`ProviderRegistry`] finds the [`DanmuProvider`] of a stream
+//! page, and [`DanmuProvider::connect`] opens a connection to its chat.
+
+mod error;
+mod event;
+mod history;
+mod message;
+mod provider;
+pub(crate) mod proxy;
+mod registry;
+mod statistics;
+pub(crate) mod websocket;
+mod writer;
 
 pub use error::{DanmakuError, Result};
 pub use event::{DanmuControlEvent, DanmuItem};
 pub use history::DanmuHistory;
 pub use message::{DanmuMessage, DanmuType};
-pub use provider::{ConnectionConfig, DanmuConnection, DanmuProvider, DanmuStream};
+pub use provider::{ConnectionConfig, DanmuProvider};
 pub use proxy::DanmuProxy;
-pub use registry::ProviderRegistry;
+pub use registry::{ProviderRegistry, register_provider};
 pub use statistics::{
-    AggregatorState, DanmuHighlight, DanmuStatistics, HighlightKind, HighlightPhrase, PhraseCount,
-    RateDataPoint, StatisticsAggregator, StatisticsConfig, TopTalker,
+    AggregatorState, DanmuHighlight, DanmuStatistics, GiftCount, HighlightKind, HighlightPhrase,
+    PhraseCount, RateDataPoint, StatisticsAggregator, StatisticsConfig, TopTalker,
 };
-pub use websocket::{DanmuProtocol, WebSocketDanmuProvider};
-pub use writer::{XmlDanmuWriter, escape_xml, message_type_to_int};
-
-pub use crate::extractor::platforms::huya::danmu::HuyaDanmuProvider;
-pub use crate::extractor::platforms::twitch::danmu::TwitchDanmuProvider;
+pub use writer::XmlDanmuWriter;

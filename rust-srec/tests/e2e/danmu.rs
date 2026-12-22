@@ -365,7 +365,7 @@ async fn a_streamer_that_turns_off_end_stream_on_danmu_close_keeps_recording() {
     // session has ended, the first signal has been handled too.
     kept_danmu.close_stream();
     eventually(WAIT, "the kept room's collector to stop", || async {
-        (kept_danmu.disconnects() >= 1).then_some(())
+        kept_danmu.is_released().then_some(())
     })
     .await;
     // Offline, so the next check does not start a new session.

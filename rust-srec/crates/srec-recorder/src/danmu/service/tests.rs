@@ -63,23 +63,21 @@ impl platforms_parser::danmaku::DanmuProvider for PendingConnectProvider {
         &self,
         _room_id: &str,
         _config: ConnectionConfig,
-    ) -> platforms_parser::danmaku::error::Result<platforms_parser::danmaku::DanmuStream> {
+    ) -> platforms_parser::danmaku::Result<mpsc::Receiver<platforms_parser::danmaku::DanmuItem>>
+    {
         self.entered.notify_one();
         std::future::pending().await
-    }
-
-    async fn disconnect(
-        &self,
-        _connection: &platforms_parser::danmaku::DanmuConnection,
-    ) -> platforms_parser::danmaku::error::Result<()> {
-        Ok(())
     }
 
     fn supports_url(&self, url: &str) -> bool {
         url.contains("pending.test")
     }
 
-    fn extract_room_id(&self, _url: &str) -> Option<String> {
+    fn room_id(
+        &self,
+        _url: &str,
+        _extras: Option<&std::collections::HashMap<String, String>>,
+    ) -> Option<String> {
         Some("room-1".to_string())
     }
 }

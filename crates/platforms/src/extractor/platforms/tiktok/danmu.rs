@@ -20,12 +20,13 @@ use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::{debug, warn};
 use url::form_urlencoded;
 
-use crate::danmaku::error::{DanmakuError, Result};
 use crate::danmaku::websocket::{
     DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, MAX_DECOMPRESSED_FRAME_BYTES,
-    WebSocketDanmuProvider, read_bounded,
+    read_bounded,
 };
-use crate::danmaku::{DanmuControlEvent, DanmuHistory, DanmuItem, DanmuMessage};
+use crate::danmaku::{
+    DanmakuError, DanmuControlEvent, DanmuHistory, DanmuItem, DanmuMessage, Result,
+};
 use crate::extractor::default::{DEFAULT_UA, default_client};
 use crate::extractor::platforms::tiktok::tiktok_proto as proto;
 use crate::extractor::platforms::tiktok::utils::{
@@ -55,7 +56,7 @@ const CONTROL_ACTION_STREAM_ENDED: i32 = 3;
 const CONTROL_ACTION_STREAM_SUSPENDED: i32 = 4;
 
 /// Task-owned TikTok webcast IM protocol state.
-pub struct TikTokDanmuProtocol {
+pub(crate) struct TikTokDanmuProtocol {
     client: Client,
     /// Cookies supplied by the caller (merged with the ttwid on the upgrade).
     cookies: Option<String>,
@@ -68,23 +69,19 @@ pub struct TikTokDanmuProtocol {
 
 impl Default for TikTokDanmuProtocol {
     fn default() -> Self {
-        Self::from_parts(default_client(), None)
+        Self::with_client(default_client())
     }
 }
 
 impl TikTokDanmuProtocol {
-    fn from_parts(client: Client, cookies: Option<String>) -> Self {
+    fn with_client(client: Client) -> Self {
         Self {
             client,
-            cookies,
+            cookies: None,
             ttwid: None,
             room_id: None,
             history: DanmuHistory::default(),
         }
-    }
-
-    pub fn new() -> Self {
-        Self::default()
     }
 
     fn numeric_room_id(room_id: &str) -> bool {
@@ -382,6 +379,10 @@ impl DanmuProtocolFactory for TikTokDanmuProtocol {
         URL_REGEX.is_match(url)
     }
 
+    fn room_id_extras(&self) -> &'static [&'static str] {
+        &["room_id"]
+    }
+
     /// Returns the `@handle`; `websocket_url` resolves it to the numeric room
     /// ID when the caller has not already supplied one via extras.
     fn extract_room_id(&self, url: &str) -> Option<String> {
@@ -390,7 +391,7 @@ impl DanmuProtocolFactory for TikTokDanmuProtocol {
     }
 
     fn create_protocol(&self) -> Self::Protocol {
-        Self::from_parts(self.client.clone(), self.cookies.clone())
+        Self::with_client(self.client.clone())
     }
 }
 
@@ -401,10 +402,6 @@ impl DanmuProtocol for TikTokDanmuProtocol {
 
     fn use_http_client(&mut self, client: Client) {
         self.client = client;
-    }
-
-    fn cookies(&self) -> Option<String> {
-        self.cookies.clone()
     }
 
     fn configure_connection(
@@ -516,14 +513,6 @@ impl DanmuProtocol for TikTokDanmuProtocol {
         let items = self.parse_response_messages(&response.messages);
         Ok(DanmuProtocolOutput::new(items, outbound))
     }
-}
-
-/// TikTok danmu provider type alias.
-pub type TikTokDanmuProvider = WebSocketDanmuProvider<TikTokDanmuProtocol>;
-
-/// Creates a new TikTok danmu provider.
-pub fn create_tiktok_danmu_provider() -> TikTokDanmuProvider {
-    WebSocketDanmuProvider::with_factory(TikTokDanmuProtocol::default())
 }
 
 #[cfg(test)]
@@ -837,24 +826,24 @@ mod tests {
     #[tokio::test]
     #[ignore]
     async fn test_real_connection() {
+        use crate::danmaku::websocket::WebSocketDanmuProvider;
         use crate::danmaku::{ConnectionConfig, DanmuProvider};
 
-        let provider = create_tiktok_danmu_provider();
+        let provider = WebSocketDanmuProvider::with_factory(TikTokDanmuProtocol::default());
         let room = std::env::var("TIKTOK_LIVE_HANDLE").unwrap_or_else(|_| "dj.ibai".to_string());
-        let mut stream = provider
+        let mut items = provider
             .connect(&room, ConnectionConfig::default())
             .await
             .expect("connect");
         let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
         let mut received = 0;
-        while let Ok(Some(item)) = tokio::time::timeout_at(deadline, stream.items.recv()).await {
+        while let Ok(Some(item)) = tokio::time::timeout_at(deadline, items.recv()).await {
             println!("{item:?}");
             received += 1;
             if received >= 10 {
                 break;
             }
         }
-        provider.disconnect(&stream.connection).await.unwrap();
         assert!(received > 0, "expected at least one danmu item");
     }
 }

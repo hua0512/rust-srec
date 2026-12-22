@@ -11,8 +11,7 @@ use std::sync::Arc;
 use std::sync::OnceLock;
 use std::time::Duration;
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::sync::{Mutex, OwnedSemaphorePermit, RwLock, Semaphore, mpsc};
-use tokio::task::JoinHandle;
+use tokio::sync::{Semaphore, mpsc};
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::HeaderMap;
 use tokio_tungstenite::tungstenite::http::HeaderValue;
@@ -27,7 +26,7 @@ use url::Url;
 
 use crate::danmaku::error::{DanmakuError, Result};
 use crate::danmaku::event::DanmuItem;
-use crate::danmaku::provider::{DanmuConnection, DanmuProvider, DanmuStream};
+use crate::danmaku::provider::DanmuProvider;
 use crate::danmaku::proxy::{self, BoxedTransport, DanmuProxy};
 use crate::danmaku::{ConnectionConfig, DanmuHistory};
 use crate::extractor::utils::merge_cookie_headers;
@@ -285,7 +284,7 @@ async fn open_websocket(
 /// Factories are shared by the provider and must not reuse connection state. Each call to
 /// [`create_protocol`](Self::create_protocol) must return a fresh protocol instance that can
 /// be moved into one connection task.
-pub trait DanmuProtocolFactory: Send + Sync + 'static {
+pub(crate) trait DanmuProtocolFactory: Send + Sync + 'static {
     /// Task-owned protocol created by this factory.
     type Protocol: DanmuProtocol;
 
@@ -295,7 +294,11 @@ pub trait DanmuProtocolFactory: Send + Sync + 'static {
     /// Returns whether `url` belongs to this platform.
     fn supports_url(&self, url: &str) -> bool;
 
-    /// Extracts the platform room identifier from `url`.
+    /// The extractor extras that carry the room identifier, in order of
+    /// preference. Empty when `url` always has the one chat is joined by.
+    fn room_id_extras(&self) -> &'static [&'static str];
+
+    /// Extracts the room identifier from `url`, for when no extra carries it.
     fn extract_room_id(&self, url: &str) -> Option<String>;
 
     /// Creates fresh state for one connection.
@@ -308,7 +311,7 @@ pub trait DanmuProtocolFactory: Send + Sync + 'static {
 /// published, preserving the ordering of acknowledgements and authentication steps.
 #[derive(Debug, Default)]
 #[must_use]
-pub struct DanmuProtocolOutput {
+pub(crate) struct DanmuProtocolOutput {
     items: Vec<DanmuItem>,
     outbound: Vec<Message>,
 }
@@ -346,7 +349,7 @@ impl From<Vec<DanmuItem>> for DanmuProtocolOutput {
 /// The connection runner calls every method serially from one Tokio task. Implementations
 /// can therefore use ordinary mutable fields and do not need locks or atomics for
 /// connection-local state.
-pub trait DanmuProtocol: Send + 'static {
+pub(crate) trait DanmuProtocol: Send + 'static {
     /// Resolves the WebSocket URL for `room_id` and updates connection state as needed.
     ///
     /// # Errors
@@ -359,18 +362,16 @@ pub trait DanmuProtocol: Send + 'static {
         HeaderMap::new()
     }
 
-    /// Get cookies for the danmu connection.
-    ///
-    /// When `send_cookie_header()` is true, these cookies may be sent as the `Cookie`
-    /// header during the WebSocket upgrade.
+    /// Cookies the platform needs even without an account. The connection's own
+    /// cookies are merged over them.
     fn cookies(&self) -> Option<String> {
         None
     }
 
     /// Whether to send the `Cookie` header during the WebSocket upgrade.
     ///
-    /// Defaults to `true` to preserve historical behavior, but platforms that don't
-    /// require cookies (or where cookies are sensitive) should override to `false`.
+    /// Platforms whose chat ignores cookies return `false`, so the account's are
+    /// not sent for nothing.
     fn send_cookie_header(&self) -> bool {
         true
     }
@@ -454,139 +455,6 @@ pub trait DanmuProtocol: Send + 'static {
     ) -> impl Future<Output = Result<DanmuProtocolOutput>> + Send;
 }
 
-/// Internal state for a WebSocket connection
-struct WsConnectionState {
-    /// Task handles
-    tasks: Vec<JoinHandle<()>>,
-    /// Shutdown sender
-    shutdown_tx: Option<mpsc::Sender<()>>,
-}
-
-/// Owned by the spawned connection task so normal exits, task aborts, and panics
-/// all release the active-connection semaphore permit and evict the map entry.
-struct TaskCleanupGuard {
-    connection_id: String,
-    connections: Arc<RwLock<HashMap<String, Arc<Mutex<WsConnectionState>>>>>,
-    cleanup_state: Arc<Mutex<WsConnectionState>>,
-    _connection_permit: OwnedSemaphorePermit,
-}
-
-impl Drop for TaskCleanupGuard {
-    fn drop(&mut self) {
-        if let Ok(mut map) = self.connections.try_write() {
-            if map
-                .get(&self.connection_id)
-                .is_some_and(|existing| Arc::ptr_eq(existing, &self.cleanup_state))
-            {
-                map.remove(&self.connection_id);
-            }
-            return;
-        }
-        let connections = Arc::clone(&self.connections);
-        let connection_id = std::mem::take(&mut self.connection_id);
-        let cleanup_state = Arc::clone(&self.cleanup_state);
-        if let Ok(handle) = tokio::runtime::Handle::try_current() {
-            handle.spawn(async move {
-                let mut map = connections.write().await;
-                if map
-                    .get(&connection_id)
-                    .is_some_and(|existing| Arc::ptr_eq(existing, &cleanup_state))
-                {
-                    map.remove(&connection_id);
-                }
-            });
-        }
-    }
-}
-
-impl WsConnectionState {
-    fn abort_tasks(&mut self) {
-        for task in self.tasks.drain(..) {
-            task.abort();
-        }
-    }
-}
-
-impl Drop for WsConnectionState {
-    fn drop(&mut self) {
-        self.abort_tasks();
-    }
-}
-
-/// WebSocket danmaku provider backed by a shared protocol factory.
-pub struct WebSocketDanmuProvider<F: DanmuProtocolFactory> {
-    factory: Arc<F>,
-    /// Active connections
-    connections: Arc<RwLock<HashMap<String, Arc<Mutex<WsConnectionState>>>>>,
-    connection_semaphore: Arc<Semaphore>,
-}
-
-impl<F: DanmuProtocolFactory> WebSocketDanmuProvider<F> {
-    /// Creates a provider that uses `factory` for every connection.
-    pub fn with_factory(factory: F) -> Self {
-        Self {
-            factory: Arc::new(factory),
-            connections: Arc::new(RwLock::new(HashMap::new())),
-            connection_semaphore: Arc::new(Semaphore::new(MAX_ACTIVE_CONNECTIONS)),
-        }
-    }
-
-    async fn spawn_connection_task(
-        &self,
-        connection_id: String,
-        room_id: &str,
-        config: ConnectionConfig,
-        connection_permit: OwnedSemaphorePermit,
-    ) -> Result<mpsc::Receiver<DanmuItem>> {
-        let http_client = config
-            .proxy
-            .as_ref()
-            .map(DanmuProxy::http_client)
-            .transpose()?;
-
-        let (message_tx, message_rx) = mpsc::channel(100);
-        let (shutdown_tx, shutdown_rx) = mpsc::channel(1);
-
-        let my_state = Arc::new(Mutex::new(WsConnectionState {
-            tasks: Vec::new(),
-            shutdown_tx: Some(shutdown_tx),
-        }));
-        let mut state_guard = my_state.lock().await;
-        self.connections
-            .write()
-            .await
-            .insert(connection_id.clone(), Arc::clone(&my_state));
-
-        let mut protocol = self.factory.create_protocol();
-        let platform = self.factory.platform().to_string();
-        let room_id = room_id.to_string();
-        let connections = Arc::clone(&self.connections);
-        let cleanup_state = Arc::clone(&my_state);
-
-        let handle = tokio::spawn(async move {
-            let _cleanup_guard = TaskCleanupGuard {
-                connection_id,
-                connections,
-                cleanup_state,
-                _connection_permit: connection_permit,
-            };
-            let ended = match open_connection(&mut protocol, &room_id, &config, http_client).await {
-                Ok(socket) => relay(protocol, socket, &room_id, &message_tx, shutdown_rx).await,
-                Err(error) => Err(error),
-            };
-            match ended {
-                Ok(()) => debug!(platform, room_id, "Danmu connection released"),
-                Err(error) => warn!(platform, room_id, %error, "Danmu connection ended"),
-            }
-        });
-
-        state_guard.tasks.push(handle);
-        drop(state_guard);
-
-        Ok(message_rx)
-    }
-}
-
 /// The upgrade headers for `room_id`, with the `Cookie` header `protocol` wants.
 fn upgrade_headers<P: DanmuProtocol>(
     protocol: &P,
@@ -649,14 +517,13 @@ fn socket_error(error: tokio_tungstenite::tungstenite::Error) -> DanmakuError {
     DanmakuError::connection(format!("WebSocket error: {error}"))
 }
 
-/// Relays an open connection until it is lost, which is an error, or released
-/// through `shutdown_rx` or by dropping the item receiver.
+/// Relays an open connection until it is lost, which is an error, or the item
+/// receiver is dropped.
 async fn relay<P: DanmuProtocol, S: AsyncRead + AsyncWrite + Unpin>(
     mut protocol: P,
     mut socket: WebSocketStream<S>,
     room_id: &str,
     items_tx: &mpsc::Sender<DanmuItem>,
-    mut shutdown_rx: mpsc::Receiver<()>,
 ) -> Result<()> {
     let sends_heartbeat = protocol.heartbeat_message().is_some();
     let heartbeat_interval = protocol.heartbeat_interval().max(Duration::from_millis(1));
@@ -718,20 +585,22 @@ async fn relay<P: DanmuProtocol, S: AsyncRead + AsyncWrite + Unpin>(
                     last_frame_at.elapsed().as_secs()
                 )));
             }
+        }
+    }
+}
 
-            _ = items_tx.closed() => {
-                if let Err(error) = socket.close(None).await {
-                    debug!(%error, "Failed to close WebSocket after stream drop");
-                }
-                return Ok(());
-            }
+/// WebSocket danmaku provider backed by a shared protocol factory.
+pub(crate) struct WebSocketDanmuProvider<F> {
+    factory: F,
+    connection_semaphore: Arc<Semaphore>,
+}
 
-            _ = shutdown_rx.recv() => {
-                if let Err(error) = socket.close(None).await {
-                    debug!(%error, "Failed to close WebSocket during shutdown");
-                }
-                return Ok(());
-            }
+impl<F: DanmuProtocolFactory> WebSocketDanmuProvider<F> {
+    /// Creates a provider that uses `factory` for every connection.
+    pub(crate) fn with_factory(factory: F) -> Self {
+        Self {
+            factory,
+            connection_semaphore: Arc::new(Semaphore::new(MAX_ACTIVE_CONNECTIONS)),
         }
     }
 }
@@ -742,49 +611,62 @@ impl<F: DanmuProtocolFactory> DanmuProvider for WebSocketDanmuProvider<F> {
         self.factory.platform()
     }
 
-    async fn connect(&self, room_id: &str, config: ConnectionConfig) -> Result<DanmuStream> {
-        let connection_permit = self
+    fn supports_url(&self, url: &str) -> bool {
+        self.factory.supports_url(url)
+    }
+
+    fn room_id(&self, url: &str, extras: Option<&HashMap<String, String>>) -> Option<String> {
+        self.factory
+            .room_id_extras()
+            .iter()
+            .find_map(|key| extras?.get(*key).cloned())
+            .or_else(|| self.factory.extract_room_id(url))
+    }
+
+    /// The upgrade and handshake run in the spawned task, so the channel is
+    /// returned before the socket is live.
+    async fn connect(
+        &self,
+        room_id: &str,
+        config: ConnectionConfig,
+    ) -> Result<mpsc::Receiver<DanmuItem>> {
+        let permit = self
             .connection_semaphore
             .clone()
             .try_acquire_owned()
             .map_err(|_| {
                 DanmakuError::connection(format!(
-                    "Too many active connections (max {})",
-                    MAX_ACTIVE_CONNECTIONS
+                    "Too many active connections (max {MAX_ACTIVE_CONNECTIONS})"
                 ))
             })?;
+        let http_client = config
+            .proxy
+            .as_ref()
+            .map(DanmuProxy::http_client)
+            .transpose()?;
+        let mut protocol = self.factory.create_protocol();
+        let platform = self.platform().to_string();
+        let room_id = room_id.to_string();
+        let (items_tx, items) = mpsc::channel(100);
 
-        let connection_id = format!("{}-{}-{}", self.platform(), room_id, uuid::Uuid::new_v4());
-        let items = self
-            .spawn_connection_task(connection_id.clone(), room_id, config, connection_permit)
-            .await?;
-
-        // The upgrade and handshake run in the task spawned by `spawn_connection_task`,
-        // so the handle is returned before the socket is live. The caller learns
-        // the outcome from `items`.
-        let connection = DanmuConnection::new(connection_id, self.platform(), room_id);
-        Ok(DanmuStream { connection, items })
-    }
-
-    async fn disconnect(&self, connection: &DanmuConnection) -> Result<()> {
-        if let Some(state_arc) = self.connections.write().await.remove(&connection.id) {
-            let mut state = state_arc.lock().await;
-            if let Some(tx) = state.shutdown_tx.take()
-                && let Err(error) = tx.try_send(())
-            {
-                trace!(%error, "WebSocket task already stopping");
+        tokio::spawn(async move {
+            let _permit = permit;
+            let connection = async {
+                let socket = open_connection(&mut protocol, &room_id, &config, http_client).await?;
+                relay(protocol, socket, &room_id, &items_tx).await
+            };
+            // Dropping `connection` stops it wherever it is waiting, even
+            // before the socket is open.
+            let ended = tokio::select! {
+                _ = items_tx.closed() => Ok(()),
+                ended = connection => ended,
+            };
+            match ended {
+                Ok(()) => debug!(platform, room_id, "Danmu connection released"),
+                Err(error) => warn!(platform, room_id, %error, "Danmu connection ended"),
             }
-            state.abort_tasks();
-        }
-        Ok(())
-    }
-
-    fn supports_url(&self, url: &str) -> bool {
-        self.factory.supports_url(url)
-    }
-
-    fn extract_room_id(&self, url: &str) -> Option<String> {
-        self.factory.extract_room_id(url)
+        });
+        Ok(items)
     }
 }
 
@@ -793,7 +675,7 @@ mod tests {
     use super::*;
     use crate::danmaku::DanmuMessage;
     use std::sync::atomic::{AtomicBool, Ordering};
-    use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
+    use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt};
     use tokio::net::{TcpListener, TcpStream};
 
     /// Connects to `url` and turns each text frame into a chat message.
@@ -817,6 +699,10 @@ mod tests {
 
         fn supports_url(&self, _url: &str) -> bool {
             false
+        }
+
+        fn room_id_extras(&self) -> &'static [&'static str] {
+            &[]
         }
 
         fn extract_room_id(&self, _url: &str) -> Option<String> {
@@ -876,6 +762,16 @@ mod tests {
         while socket.next().await.is_some_and(|frame| frame.is_ok()) {}
     }
 
+    /// Waits until no connection of `provider` holds a slot.
+    async fn wait_for_released_slots(provider: &WebSocketDanmuProvider<TextFactory>) {
+        let every_slot = MAX_ACTIVE_CONNECTIONS as u32;
+        let all = provider.connection_semaphore.acquire_many(every_slot);
+        let _slots = tokio::time::timeout(Duration::from_secs(5), all)
+            .await
+            .expect("a connection kept its slot")
+            .unwrap();
+    }
+
     /// An HTTP proxy that forwards one tunnel and reports its CONNECT line.
     async fn forwarding_proxy() -> (u16, tokio::sync::oneshot::Receiver<String>) {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -918,11 +814,17 @@ mod tests {
             given_client: given_client.clone(),
         });
         let proxy = DanmuProxy::parse(&format!("http://127.0.0.1:{proxy_port}")).unwrap();
-        let mut stream = provider
-            .connect("room", ConnectionConfig::default().with_proxy(Some(proxy)))
+        let mut items = provider
+            .connect(
+                "room",
+                ConnectionConfig {
+                    proxy: Some(proxy),
+                    ..ConnectionConfig::default()
+                },
+            )
             .await
             .unwrap();
-        let item = tokio::time::timeout(Duration::from_secs(5), stream.items.recv())
+        let item = tokio::time::timeout(Duration::from_secs(5), items.recv())
             .await
             .unwrap()
             .unwrap();
@@ -932,7 +834,6 @@ mod tests {
             format!("CONNECT 127.0.0.1:{server_port} HTTP/1.1\r\n")
         );
         assert!(given_client.load(Ordering::SeqCst));
-        provider.disconnect(&stream.connection).await.unwrap();
     }
 
     #[tokio::test]
@@ -949,15 +850,17 @@ mod tests {
             given_client: Arc::default(),
         });
         let proxy = DanmuProxy::parse(&format!("socks5h://127.0.0.1:{proxy_port}")).unwrap();
-        let config = ConnectionConfig::default().with_proxy(Some(proxy));
-        let mut stream = provider.connect("room", config).await.unwrap();
-        let closed = tokio::time::timeout(Duration::from_secs(5), stream.items.recv())
+        let config = ConnectionConfig {
+            proxy: Some(proxy),
+            ..ConnectionConfig::default()
+        };
+        let mut items = provider.connect("room", config).await.unwrap();
+        let closed = tokio::time::timeout(Duration::from_secs(5), items.recv())
             .await
             .unwrap();
         assert!(closed.is_none());
         let direct = tokio::time::timeout(Duration::from_millis(100), server.accept()).await;
         assert!(direct.is_err(), "the server was reached directly");
-        provider.disconnect(&stream.connection).await.unwrap();
     }
 
     #[test]
@@ -992,8 +895,8 @@ mod tests {
         let config = ConnectionConfig::default();
         let mut received = Vec::new();
         for _ in 0..2 {
-            let mut stream = provider.connect("room", config.clone()).await.unwrap();
-            while let Some(item) = stream.items.recv().await {
+            let mut items = provider.connect("room", config.clone()).await.unwrap();
+            while let Some(item) = items.recv().await {
                 if let DanmuItem::Message(message) = item {
                     received.push(message.content);
                 }
@@ -1025,34 +928,51 @@ mod tests {
             given_client: Arc::default(),
         });
 
-        let mut stream = provider
+        let mut items = provider
             .connect("room", ConnectionConfig::default())
             .await
             .unwrap();
 
-        let next = tokio::time::timeout(Duration::from_secs(5), stream.items.recv())
+        let next = tokio::time::timeout(Duration::from_secs(5), items.recv())
             .await
             .expect("the stream must end with its connection");
         assert!(next.is_none());
         assert_eq!(accepted.load(Ordering::SeqCst), 1);
 
-        // Wait briefly for the spawned task's post-loop cleanup to finish, without calling disconnect().
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
-        while provider.connection_semaphore.available_permits() < MAX_ACTIVE_CONNECTIONS
-            && tokio::time::Instant::now() < deadline
-        {
-            tokio::task::yield_now().await;
-        }
+        // The channel closes just before the connection's task ends.
+        wait_for_released_slots(&provider).await;
+    }
 
-        assert_eq!(
-            provider.connection_semaphore.available_permits(),
-            MAX_ACTIVE_CONNECTIONS,
-            "connection permit leaked after natural task exit"
-        );
-        assert!(
-            provider.connections.read().await.is_empty(),
-            "connections map entry leaked after natural task exit"
-        );
+    /// Whatever the connection is waiting for, dropping its channel ends it and
+    /// frees its slot.
+    #[tokio::test]
+    async fn dropping_the_channel_disconnects() {
+        for answers_upgrade in [false, true] {
+            let listener = websocket_server().await;
+            let port = listener.local_addr().unwrap().port();
+            let provider = WebSocketDanmuProvider::with_factory(TextFactory {
+                url: format!("ws://127.0.0.1:{port}/room"),
+                given_client: Arc::default(),
+            });
+            let mut items = provider
+                .connect("room", ConnectionConfig::default())
+                .await
+                .unwrap();
+            let (mut stream, _) = listener.accept().await.unwrap();
+            if answers_upgrade {
+                let mut socket = tokio_tungstenite::accept_async(&mut stream).await.unwrap();
+                socket.send(Message::text("hello")).await.unwrap();
+                assert!(items.recv().await.is_some());
+            }
+
+            drop(items);
+            let mut rest = Vec::new();
+            tokio::time::timeout(Duration::from_secs(5), stream.read_to_end(&mut rest))
+                .await
+                .expect("the connection stayed open")
+                .unwrap();
+            wait_for_released_slots(&provider).await;
+        }
     }
 
     /// Sends a heartbeat every 10 seconds and turns text frames into chat.
@@ -1119,7 +1039,6 @@ mod tests {
         });
 
         let (items_tx, mut items_rx) = mpsc::channel(8);
-        let (_shutdown_tx, shutdown_rx) = mpsc::channel(1);
         let started = tokio::time::Instant::now();
         let ended = tokio::time::timeout(
             Duration::from_secs(600),
@@ -1128,7 +1047,6 @@ mod tests {
                 client,
                 "room",
                 &items_tx,
-                shutdown_rx,
             ),
         )
         .await

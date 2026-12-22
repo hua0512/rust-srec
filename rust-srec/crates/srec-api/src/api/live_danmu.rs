@@ -10,7 +10,7 @@ use axum::extract::ws::{CloseFrame, Message, WebSocket};
 use bytes::Bytes;
 use futures::{SinkExt, StreamExt};
 use parking_lot::Mutex;
-use platforms_parser::danmaku::{DanmuItem, DanmuMessage, DanmuType};
+use platforms_parser::danmaku::{ConnectionConfig, DanmuItem, DanmuMessage, DanmuType};
 use platforms_parser::media::MediaInfo;
 use serde::Serialize;
 use tokio::sync::{Semaphore, SemaphorePermit, broadcast};
@@ -126,7 +126,10 @@ pub(crate) fn admit(target: &LiveDanmuTarget, taps: Arc<DanmuTaps>) -> Result<Ad
         room: DanmuRoom {
             provider: target.room.provider.clone(),
             room_id: target.room.room_id.clone(),
-            config: target.room.config.clone().with_proxy(proxy),
+            config: ConnectionConfig {
+                proxy,
+                ..target.room.config.clone()
+            },
         },
         taps,
         permit,
@@ -281,8 +284,8 @@ async fn forward(
     pending: Arc<Mutex<VecDeque<LiveItem>>>,
     cancel: CancellationToken,
 ) {
-    // The slot is held until the provider is disconnected, not merely until
-    // the socket closes.
+    // The slot is held until the provider's channel is dropped, not merely
+    // until the socket closes.
     let Admitted {
         room,
         taps,
@@ -317,25 +320,19 @@ async fn forward(
             connected = provider.connect(&room_id, config.clone()) => connected,
         };
         let cause = match connected {
-            Ok(mut stream) => {
-                let cancelled = loop {
+            Ok(mut items) => {
+                loop {
                     tokio::select! {
-                        _ = cancel.cancelled() => break true,
-                        item = stream.items.recv() => match item {
+                        _ = cancel.cancelled() => return,
+                        item = items.recv() => match item {
                             Some(DanmuItem::Established) => attempt = 0,
                             Some(DanmuItem::Message(message)) => {
                                 enqueue(&mut pending.lock(), &message);
                             }
                             Some(DanmuItem::Control(_)) => {}
-                            None => break false,
+                            None => break,
                         },
                     }
-                };
-                if let Err(error) = provider.disconnect(&stream.connection).await {
-                    debug!(%room_id, %error, "live danmu: disconnect failed");
-                }
-                if cancelled {
-                    return;
                 }
                 "provider transport closed".to_owned()
             }

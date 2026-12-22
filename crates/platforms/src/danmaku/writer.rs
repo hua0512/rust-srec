@@ -54,17 +54,6 @@ const DEFAULT_POOL: u8 = 0;
 /// This writer creates XML files in Bilibili-compatible format suitable for
 /// video players that support danmu overlay. Timestamps are written as offsets
 /// from the segment start time, making them suitable for video synchronization.
-///
-/// # Example
-///
-/// ```ignore
-/// use platforms_parser::danmaku::XmlDanmuWriter;
-/// use std::path::PathBuf;
-///
-/// let mut writer = XmlDanmuWriter::new(&PathBuf::from("output.xml")).await?;
-/// writer.write_message(&message).await?;
-/// writer.finalize().await?;
-/// ```
 pub struct XmlDanmuWriter {
     path: PathBuf,
     file: Option<BufWriter<File>>,
@@ -77,23 +66,10 @@ pub struct XmlDanmuWriter {
 }
 
 impl XmlDanmuWriter {
-    /// Create a new XML writer at the specified path.
-    ///
-    /// This will create the file and write the XML header.
-    /// The segment start time is set to the current time.
-    pub async fn new(path: &Path) -> Result<Self> {
-        Self::with_start_time_and_comments(path, Timestamp::now(), Vec::new()).await
-    }
-
-    /// Create a new XML writer with a specific segment start time.
-    ///
-    /// This is useful when the segment start time is known
-    pub async fn with_start_time(path: &Path, segment_start_time: Timestamp) -> Result<Self> {
-        Self::with_start_time_and_comments(path, segment_start_time, Vec::new()).await
-    }
-
-    /// Create a new XML writer with a specific segment start time and header comments.
-    pub async fn with_start_time_and_comments(
+    /// Creates the file at `path` and writes the XML header, with
+    /// `header_comments` as comments in it. Message times are written relative
+    /// to `segment_start_time`.
+    pub async fn create(
         path: &Path,
         segment_start_time: Timestamp,
         header_comments: Vec<String>,
@@ -252,7 +228,7 @@ impl Drop for XmlDanmuWriter {
 /// - 6: Reverse scroll (left to right)
 /// - 7: Special
 /// - 8: Advanced
-pub fn message_type_to_bilibili_type(msg_type: &DanmuType) -> u8 {
+fn message_type_to_bilibili_type(msg_type: &DanmuType) -> u8 {
     match msg_type {
         DanmuType::Chat => 1,         // Regular chat = scroll
         DanmuType::Gift => 1,         // Gift = scroll
@@ -262,20 +238,6 @@ pub fn message_type_to_bilibili_type(msg_type: &DanmuType) -> u8 {
         DanmuType::Follow => 1,       // Follow = scroll
         DanmuType::Subscription => 5, // Subscription = top fixed
         DanmuType::Other => 1,        // Other = scroll
-    }
-}
-
-/// Convert a message type to its integer representation (legacy format).
-pub fn message_type_to_int(msg_type: &DanmuType) -> u8 {
-    match msg_type {
-        DanmuType::Chat => 1,
-        DanmuType::Gift => 2,
-        DanmuType::SuperChat => 3,
-        DanmuType::System => 4,
-        DanmuType::UserJoin => 5,
-        DanmuType::Follow => 6,
-        DanmuType::Subscription => 7,
-        DanmuType::Other => 0,
     }
 }
 
@@ -386,7 +348,7 @@ fn super_chat_to_xml(message: &DanmuMessage, ts: f64, timestamp_ms: i64) -> Stri
 ///
 /// Borrows the input when it contains nothing to escape, which is the common
 /// case for usernames and chat content.
-pub fn escape_xml(s: &str) -> Cow<'_, str> {
+fn escape_xml(s: &str) -> Cow<'_, str> {
     if !s.contains(['&', '<', '>', '"', '\'']) && s.chars().all(is_xml_char) {
         return Cow::Borrowed(s);
     }
@@ -433,7 +395,7 @@ fn sanitize_xml_comment(s: &str) -> Cow<'_, str> {
 /// Calculate CRC32 hash of a string.
 ///
 /// Uses the standard CRC32 (IEEE) polynomial.
-pub fn crc32_hash(s: &str) -> u32 {
+fn crc32_hash(s: &str) -> u32 {
     // CRC32 lookup table (IEEE polynomial 0xEDB88320)
     const CRC32_TABLE: [u32; 256] = generate_crc32_table();
 
@@ -501,7 +463,7 @@ mod tests {
         let path =
             std::env::temp_dir().join(format!("danmu-integrity-{}.xml", uuid::Uuid::new_v4()));
         let start = Timestamp::now();
-        let mut writer = XmlDanmuWriter::with_start_time_and_comments(
+        let mut writer = XmlDanmuWriter::create(
             &path,
             start,
             vec![
@@ -553,7 +515,7 @@ mod tests {
         let tmp =
             std::env::temp_dir().join(format!("rust-srec-xml-writer-{}.xml", uuid::Uuid::new_v4()));
         let start = jiff::Timestamp::from_second(1_700_000_000).ok().unwrap();
-        let mut writer = XmlDanmuWriter::with_start_time(&tmp, start)
+        let mut writer = XmlDanmuWriter::create(&tmp, start, Vec::new())
             .await
             .expect("writer");
 

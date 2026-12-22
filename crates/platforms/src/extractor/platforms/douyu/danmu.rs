@@ -8,12 +8,9 @@ use std::time::Duration;
 use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
-use crate::danmaku::error::{DanmakuError, Result};
 use crate::danmaku::websocket::ws_headers_origin_referer_ua;
-use crate::danmaku::websocket::{
-    DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, WebSocketDanmuProvider,
-};
-use crate::danmaku::{DanmuItem, DanmuMessage};
+use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
+use crate::danmaku::{DanmakuError, DanmuItem, DanmuMessage, Result};
 use crate::extractor::default::DEFAULT_UA;
 use crate::extractor::platforms::douyu::stt;
 use crate::extractor::utils::capture_group_1_owned;
@@ -37,7 +34,7 @@ const DEFAULT_GROUP_ID: i32 = -9999;
 
 /// Douyu Danmu Protocol Implementation
 #[derive(Clone)]
-pub struct DouyuDanmuProtocol;
+pub(crate) struct DouyuDanmuProtocol;
 
 impl DouyuDanmuProtocol {
     /// Parse chat messages from STT payload.
@@ -107,6 +104,10 @@ impl DanmuProtocolFactory for DouyuDanmuProtocol {
 
     fn supports_url(&self, url: &str) -> bool {
         URL_REGEX.is_match(url)
+    }
+
+    fn room_id_extras(&self) -> &'static [&'static str] {
+        &["rid"]
     }
 
     fn extract_room_id(&self, url: &str) -> Option<String> {
@@ -226,14 +227,6 @@ impl DanmuProtocol for DouyuDanmuProtocol {
     }
 }
 
-/// Douyu danmu provider type alias.
-pub type DouyuDanmuProvider = WebSocketDanmuProvider<DouyuDanmuProtocol>;
-
-/// Creates a new Douyu danmu provider.
-pub fn create_douyu_danmu_provider() -> DouyuDanmuProvider {
-    WebSocketDanmuProvider::with_factory(DouyuDanmuProtocol)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -276,22 +269,21 @@ mod tests {
     #[tokio::test]
     #[ignore] // Requires network access and a live room
     async fn test_real_connection() {
-        use crate::danmaku::provider::{ConnectionConfig, DanmuProvider};
+        use crate::danmaku::websocket::WebSocketDanmuProvider;
+        use crate::danmaku::{ConnectionConfig, DanmuProvider};
 
         tracing_subscriber::fmt()
             .with_max_level(tracing::Level::DEBUG)
             .try_init()
             .ok();
 
-        let provider = create_douyu_danmu_provider();
+        let provider = WebSocketDanmuProvider::with_factory(DouyuDanmuProtocol);
         let room_id = "178432";
 
-        let stream = provider
+        let mut items = provider
             .connect(room_id, ConnectionConfig::default())
             .await
             .expect("Failed to connect");
-        let connection = stream.connection;
-        let mut items = stream.items;
 
         // Receive messages
         let mut message_count = 0;
@@ -329,8 +321,6 @@ mod tests {
             }
         })
         .await;
-
-        let _ = provider.disconnect(&connection).await;
 
         match result {
             Ok(_) => println!("Test completed successfully"),

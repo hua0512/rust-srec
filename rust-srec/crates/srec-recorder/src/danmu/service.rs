@@ -24,9 +24,8 @@ use tokio::task::JoinSet;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, info, warn};
 
-use crate::danmu::{DanmuStatistics, ProviderRegistry};
 use crate::{Error, Result};
-use platforms_parser::danmaku::ConnectionConfig;
+use platforms_parser::danmaku::{ConnectionConfig, DanmuStatistics, ProviderRegistry};
 use srec_core::utils::failure_samples::FailureSamples;
 use srec_core::utils::task_supervisor::DrainedTasks;
 

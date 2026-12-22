@@ -1,7 +1,4 @@
 use crate::extractor::error::ExtractorError;
-use crate::extractor::platforms::huya::{
-    GetCdnTokenExRsp, GetLivingInfoRsp, HuyaUserId, get_anticode,
-};
 use crate::media::MediaInfo;
 use crate::media::formats::StreamFormat;
 use crate::media::stream_info::StreamInfo;
@@ -10,7 +7,8 @@ use tracing::debug;
 use url::Url;
 
 use super::builder::Huya;
-use super::tars;
+use super::sign::get_anticode;
+use super::tars::{self, GetCdnTokenExRsp, GetLivingInfoRsp, HuyaUserId};
 
 impl Huya {
     pub(super) const WUP_URL: &'static str = "https://wup.huya.com";
@@ -338,10 +336,10 @@ impl Huya {
 #[cfg(test)]
 mod tests {
     use crate::extractor::default::default_client;
-    use crate::extractor::platforms::huya::tars::StreamInfo as TarsStreamInfo;
-    use crate::extractor::platforms::huya::{
-        BeginLiveNotice, GetLivingInfoRsp, Huya, StreamSettingNotice, metadata_presenter_uid,
-    };
+    use crate::extractor::platforms::huya::tars::stream::BeginLiveNotice;
+    use crate::extractor::platforms::huya::tars::stream::StreamInfo as TarsStreamInfo;
+    use crate::extractor::platforms::huya::tars::{GetLivingInfoRsp, StreamSettingNotice};
+    use crate::extractor::platforms::huya::{Huya, metadata_presenter_uid};
 
     #[test]
     fn parse_living_info_emits_platform_metadata_and_handles_uid_fallback() {

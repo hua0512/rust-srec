@@ -3,12 +3,13 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
+use platforms_parser::danmaku::ProviderRegistry;
 use tokio::io::AsyncWriteExt;
 use tokio::sync::{Notify, mpsc};
 
 use super::{ServiceContainer, ServiceContainerConfig};
+use crate::danmu::CollectionSpec;
 use crate::danmu::test_support::FakeProvider;
-use crate::danmu::{CollectionSpec, ProviderRegistry};
 use crate::database::models::{LiveSessionDbModel, StreamerDbModel};
 use crate::database::repositories::{
     SessionRepository, SqlxSessionRepository, SqlxStreamerRepository, StreamerRepository,

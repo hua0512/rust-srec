@@ -146,7 +146,7 @@ pub(super) async fn discard(session_repo: Option<&Arc<dyn SessionRepository>>, s
 #[cfg(test)]
 mod tests {
     use super::*;
-    use platforms_parser::danmaku::message::DanmuMessage;
+    use platforms_parser::danmaku::DanmuMessage;
 
     fn aggregator_with_messages(count: usize) -> StatisticsAggregator {
         let mut agg = StatisticsAggregator::with_settings(StatisticsConfig::default());

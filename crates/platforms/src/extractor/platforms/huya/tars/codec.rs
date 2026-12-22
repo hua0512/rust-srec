@@ -10,9 +10,7 @@ use tars_codec::{
     types::{TarsMessage, TarsRequestHeader, TarsValue},
 };
 
-use crate::extractor::platforms::huya::GetLivingInfoRsp;
-
-use super::responses::GetCdnTokenExRsp;
+use super::responses::{GetCdnTokenExRsp, GetLivingInfoRsp};
 use super::types::{GetCdnTokenExReq, GetLivingInfoReq, HuyaUserId};
 
 pub(crate) fn build_get_living_info_request(

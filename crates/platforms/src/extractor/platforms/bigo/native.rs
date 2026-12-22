@@ -15,9 +15,8 @@ use async_trait::async_trait;
 use thiserror::Error;
 use tracing::debug;
 
-use crate::danmaku::DanmuProxy;
-use crate::danmaku::error::DanmakuError;
 use crate::danmaku::proxy::{self, BoxedTransport};
+use crate::danmaku::{DanmakuError, DanmuProxy};
 
 mod depacketize;
 mod flv;

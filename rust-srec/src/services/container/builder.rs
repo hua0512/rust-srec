@@ -1,6 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use platforms_parser::danmaku::ProviderRegistry;
 use sqlx::SqlitePool;
 use tokio_util::sync::CancellationToken;
 use tracing::{info, warn};
@@ -89,7 +90,7 @@ impl ServiceContainer {
         pool: SqlitePool,
         write_pool: SqlitePool,
         config: ServiceContainerConfig,
-        danmu_providers: crate::danmu::ProviderRegistry,
+        danmu_providers: ProviderRegistry,
     ) -> Result<Self> {
         Self::build(pool, write_pool, config, Some(danmu_providers)).await
     }
@@ -98,7 +99,7 @@ impl ServiceContainer {
         pool: SqlitePool,
         write_pool: SqlitePool,
         options: ServiceContainerConfig,
-        danmu_providers: Option<crate::danmu::ProviderRegistry>,
+        danmu_providers: Option<ProviderRegistry>,
     ) -> Result<Self> {
         let ServiceContainerConfig {
             cache_ttl,

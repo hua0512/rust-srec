@@ -9,10 +9,9 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, Once};
 
-use platforms_parser::danmaku::registry::register_provider;
 use platforms_parser::danmaku::{
-    ConnectionConfig, DanmakuError, DanmuConnection, DanmuControlEvent, DanmuItem, DanmuMessage,
-    DanmuProvider, DanmuStream, Result as DanmakuResult,
+    ConnectionConfig, DanmakuError, DanmuControlEvent, DanmuItem, DanmuMessage, DanmuProvider,
+    Result as DanmakuResult, register_provider,
 };
 use tokio::sync::mpsc;
 
@@ -47,7 +46,6 @@ struct FeedState {
     /// The item channel of the newest connection.
     sender: Option<mpsc::Sender<DanmuItem>>,
     connections: usize,
-    disconnects: usize,
 }
 
 struct FakeDanmuProvider;
@@ -62,25 +60,14 @@ impl DanmuProvider for FakeDanmuProvider {
         &self,
         room_id: &str,
         _config: ConnectionConfig,
-    ) -> DanmakuResult<DanmuStream> {
+    ) -> DanmakuResult<mpsc::Receiver<DanmuItem>> {
         let feed = feed(room_id)
             .ok_or_else(|| DanmakuError::connection(format!("no fake danmu feed for {room_id}")))?;
         let (sender, items) = mpsc::channel(64);
-        let attempt = {
-            let mut state = feed.state.lock().expect("danmu feed lock");
-            state.sender = Some(sender);
-            state.connections += 1;
-            state.connections
-        };
-        let connection = DanmuConnection::new(format!("fake-{attempt}"), "fake", room_id);
-        Ok(DanmuStream { connection, items })
-    }
-
-    async fn disconnect(&self, connection: &DanmuConnection) -> DanmakuResult<()> {
-        if let Some(feed) = feed(&connection.room_id) {
-            feed.state.lock().expect("danmu feed lock").disconnects += 1;
-        }
-        Ok(())
+        let mut state = feed.state.lock().expect("danmu feed lock");
+        state.sender = Some(sender);
+        state.connections += 1;
+        Ok(items)
     }
 
     fn supports_url(&self, url: &str) -> bool {
@@ -88,7 +75,7 @@ impl DanmuProvider for FakeDanmuProvider {
     }
 
     /// The page URL itself, the key of the room's feed.
-    fn extract_room_id(&self, url: &str) -> Option<String> {
+    fn room_id(&self, url: &str, _extras: Option<&HashMap<String, String>>) -> Option<String> {
         Some(url.to_owned())
     }
 }
@@ -118,9 +105,10 @@ impl FakeDanmu {
         self.feed.state.lock().expect("danmu feed lock").connections
     }
 
-    /// How many times the backend has released a connection to the feed.
-    pub fn disconnects(&self) -> usize {
-        self.feed.state.lock().expect("danmu feed lock").disconnects
+    /// Whether the backend has released the newest connection.
+    pub fn is_released(&self) -> bool {
+        let state = self.feed.state.lock().expect("danmu feed lock");
+        state.sender.as_ref().is_some_and(mpsc::Sender::is_closed)
     }
 
     /// Wait until the backend has connected `count` times.

@@ -20,7 +20,7 @@ use tracing::{debug, error, info, warn};
 use crate::config::{ConfigService, ConfigUpdateEvent};
 use crate::credentials::CredentialOwner;
 use crate::danmu::events::DanmuCoordinationReceiver;
-use crate::danmu::{CollectionStopReason, DanmuControlEvent, DanmuEvent, DanmuService};
+use crate::danmu::{CollectionStopReason, DanmuEvent, DanmuService};
 use crate::downloader::{
     DownloadCoordinationReceiver, DownloadManager, DownloadManagerEvent, DownloadProgressEvent,
     DownloadStopCause, RecorderDownloadFeedback, RecorderFeedbackPermit,
@@ -46,6 +46,7 @@ use crate::recorder::store::{PostPublicationChangeSet, PostPublicationListener, 
 use crate::recorder::trace::{InputTrace, InputTraceDump};
 use crate::session::TerminalCause;
 use crate::streamer::{StreamerManager, StreamerMetadata};
+use platforms_parser::danmaku::DanmuControlEvent;
 use srec_core::CoreError;
 use srec_core::domain::StreamerState;
 use srec_core::utils::failure_samples::FailureSamples;

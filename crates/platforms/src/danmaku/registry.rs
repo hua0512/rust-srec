@@ -5,15 +5,16 @@ use std::sync::Arc;
 use parking_lot::RwLock;
 
 use crate::danmaku::provider::DanmuProvider;
-use crate::extractor::platforms::bigo::create_bigo_danmu_provider;
-use crate::extractor::platforms::bilibili::danmu::create_bilibili_danmu_provider;
-use crate::extractor::platforms::douyin::create_douyin_danmu_provider;
-use crate::extractor::platforms::douyu::create_douyu_danmu_provider;
-use crate::extractor::platforms::huya::create_huya_danmu_provider;
-use crate::extractor::platforms::soop::create_soop_danmu_provider;
-use crate::extractor::platforms::tiktok::create_tiktok_danmu_provider;
-use crate::extractor::platforms::twitcasting::create_twitcasting_danmu_provider;
-use crate::extractor::platforms::twitch::create_twitch_danmu_provider;
+use crate::danmaku::websocket::{DanmuProtocolFactory, WebSocketDanmuProvider};
+use crate::extractor::platforms::bigo::danmu::BigoDanmuProtocol;
+use crate::extractor::platforms::bilibili::danmu::BilibiliDanmuProtocol;
+use crate::extractor::platforms::douyin::danmu::DouyinDanmuProtocol;
+use crate::extractor::platforms::douyu::danmu::DouyuDanmuProtocol;
+use crate::extractor::platforms::huya::danmu::HuyaDanmuProtocol;
+use crate::extractor::platforms::soop::danmu::SoopDanmuProtocol;
+use crate::extractor::platforms::tiktok::danmu::TikTokDanmuProtocol;
+use crate::extractor::platforms::twitcasting::danmu::TwitcastingDanmuProtocol;
+use crate::extractor::platforms::twitch::danmu::TwitchDanmuProtocol;
 
 static REGISTERED: RwLock<Vec<Arc<dyn DanmuProvider>>> = RwLock::new(Vec::new());
 
@@ -44,16 +45,20 @@ impl ProviderRegistry {
     /// Create a registry with default providers.
     pub fn with_defaults() -> Self {
         let mut registry = Self::new();
-        registry.register(Arc::new(create_huya_danmu_provider()));
-        registry.register(Arc::new(create_bilibili_danmu_provider()));
-        registry.register(Arc::new(create_douyu_danmu_provider()));
-        registry.register(Arc::new(create_douyin_danmu_provider()));
-        registry.register(Arc::new(create_twitch_danmu_provider()));
-        registry.register(Arc::new(create_twitcasting_danmu_provider()));
-        registry.register(Arc::new(create_soop_danmu_provider()));
-        registry.register(Arc::new(create_bigo_danmu_provider()));
-        registry.register(Arc::new(create_tiktok_danmu_provider()));
+        registry.add(HuyaDanmuProtocol::default());
+        registry.add(BilibiliDanmuProtocol::default());
+        registry.add(DouyuDanmuProtocol);
+        registry.add(DouyinDanmuProtocol::default());
+        registry.add(TwitchDanmuProtocol);
+        registry.add(TwitcastingDanmuProtocol::default());
+        registry.add(SoopDanmuProtocol::default());
+        registry.add(BigoDanmuProtocol::default());
+        registry.add(TikTokDanmuProtocol::default());
         registry
+    }
+
+    fn add(&mut self, platform: impl DanmuProtocolFactory) {
+        self.register(Arc::new(WebSocketDanmuProvider::with_factory(platform)));
     }
 
     /// Register a provider.
@@ -80,5 +85,25 @@ impl ProviderRegistry {
             return Some(provider.clone());
         }
         REGISTERED.read().iter().find(|p| matches(p)).cloned()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashMap;
+
+    use super::*;
+
+    #[test]
+    fn the_extractors_room_id_takes_precedence_over_the_url() {
+        let url = "https://www.bigo.tv/221338632";
+        let bigo = ProviderRegistry::with_defaults()
+            .get_by_url(url)
+            .expect("a provider for Bigo");
+        let extras = HashMap::from([("room_id".to_owned(), "7000".to_owned())]);
+        assert_eq!(bigo.room_id(url, Some(&extras)).as_deref(), Some("7000"));
+        for without_id in [None, Some(&HashMap::new())] {
+            assert_eq!(bigo.room_id(url, without_id).as_deref(), Some("221338632"));
+        }
     }
 }

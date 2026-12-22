@@ -1,9 +1,8 @@
 use std::collections::HashMap;
 
-use platforms_parser::danmaku::DanmuProxy;
+use platforms_parser::danmaku::{DanmuProxy, DanmuStatistics};
 
 use crate::Error;
-use crate::danmu::DanmuStatistics;
 use srec_core::domain::DanmuStatisticsConfig;
 
 /// Everything needed to start one danmu collection.

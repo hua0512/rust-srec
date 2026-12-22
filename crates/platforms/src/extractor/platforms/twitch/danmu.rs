@@ -10,11 +10,8 @@ use rustc_hash::FxHashMap;
 use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
-use crate::danmaku::error::Result;
-use crate::danmaku::websocket::{
-    DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, WebSocketDanmuProvider,
-};
-use crate::danmaku::{DanmuItem, DanmuMessage, DanmuType};
+use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
+use crate::danmaku::{DanmuItem, DanmuMessage, DanmuType, Result};
 
 use super::URL_REGEX;
 use crate::extractor::utils::capture_group_1;
@@ -27,15 +24,10 @@ const TWITCH_WS_URL: &str = "wss://irc-ws.chat.twitch.tv:443";
 const HEARTBEAT_INTERVAL_SECS: u64 = 60;
 
 /// Twitch Danmu Protocol Implementation using WebSocket IRC
-#[derive(Clone, Default)]
-pub struct TwitchDanmuProtocol;
+#[derive(Clone)]
+pub(crate) struct TwitchDanmuProtocol;
 
 impl TwitchDanmuProtocol {
-    /// Create a new TwitchDanmuProtocol instance (anonymous).
-    pub fn new() -> Self {
-        Self
-    }
-
     /// Generate random anonymous username
     fn generate_anonymous_nick() -> String {
         let random_num: u32 = rand::random::<u32>() % 100000;
@@ -159,6 +151,10 @@ impl DanmuProtocolFactory for TwitchDanmuProtocol {
         URL_REGEX.is_match(url)
     }
 
+    fn room_id_extras(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     fn extract_room_id(&self, url: &str) -> Option<String> {
         capture_group_1(&URL_REGEX, url).map(str::to_lowercase)
     }
@@ -171,11 +167,6 @@ impl DanmuProtocolFactory for TwitchDanmuProtocol {
 impl DanmuProtocol for TwitchDanmuProtocol {
     async fn websocket_url(&mut self, _room_id: &str) -> Result<String> {
         Ok(TWITCH_WS_URL.to_string())
-    }
-
-    fn cookies(&self) -> Option<String> {
-        // Twitch doesn't use cookies for IRC WebSocket
-        None
     }
 
     fn send_cookie_header(&self) -> bool {
@@ -267,14 +258,6 @@ impl TwitchDanmuProtocol {
     }
 }
 
-/// Twitch danmu provider type alias.
-pub type TwitchDanmuProvider = WebSocketDanmuProvider<TwitchDanmuProtocol>;
-
-/// Creates a new Twitch danmu provider (anonymous).
-pub fn create_twitch_danmu_provider() -> TwitchDanmuProvider {
-    WebSocketDanmuProvider::with_factory(TwitchDanmuProtocol)
-}
-
 #[cfg(test)]
 mod tests {
     use crate::danmaku::ConnectionConfig;
@@ -342,21 +325,21 @@ mod tests {
     #[tokio::test]
     #[ignore]
     async fn test_real_connection() {
-        use crate::danmaku::provider::DanmuProvider;
+        use crate::danmaku::DanmuProvider;
+        use crate::danmaku::websocket::WebSocketDanmuProvider;
 
         tracing_subscriber::fmt()
             .with_max_level(tracing::Level::DEBUG)
             .try_init()
             .ok();
 
-        let provider = create_twitch_danmu_provider();
+        let provider = WebSocketDanmuProvider::with_factory(TwitchDanmuProtocol);
         let channel = "dota2ti";
         println!("Connecting to Twitch channel: {}", channel);
         let mut items = provider
             .connect(channel, ConnectionConfig::default())
             .await
-            .expect("Failed to connect")
-            .items;
+            .expect("Failed to connect");
         println!("Connected to Twitch channel #{}", channel);
 
         // Receive messages for 60 seconds
