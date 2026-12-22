@@ -165,6 +165,8 @@ pub struct ApiServices {
     /// Bigo's live-notification listener, for its status.
     pub bigo_notifications: Arc<crate::monitor::BigoNotifications>,
     pub playback_contexts: Arc<crate::api::playback_context::PlaybackContextService>,
+    /// Cookies media servers set on relayed playbacks.
+    pub stream_proxy_cookies: crate::api::routes::stream_proxy::UpstreamCookies,
     /// Shared stateless extractor runner (pooled HTTP clients and proxy/tunnel setup).
     pub extractor_runner: Arc<crate::recorder::PlatformExtractorRunner>,
     /// Rooms recordings are collecting, which live danmu sockets follow.

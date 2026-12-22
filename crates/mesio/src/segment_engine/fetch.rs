@@ -315,9 +315,9 @@ async fn download_once(ctx: &FetchContext, job: &mut ReadyJob) -> Result<Bytes, 
     let url: &Url = &descriptor.parsed_url;
     let byte_range = descriptor.key.byte_range;
     let resource = descriptor.resource_id();
-    let client = ctx.clients.client_for_url(url);
-    let mut request = client
-        .get(url.clone())
+    let mut request = ctx
+        .clients
+        .get(url)
         .query(&ctx.config.fetch.params)
         .timeout(ctx.config.fetch.segment_download_timeout);
     if let Some(range) = byte_range {
@@ -569,8 +569,7 @@ pub(crate) async fn fetch_range(
     };
     let end = range_end(range).ok_or_else(|| invalid("empty byte range".to_owned()))?;
     let request = clients
-        .client_for_url(url)
-        .get(url.clone())
+        .get(url)
         .query(params)
         .header(RANGE, format!("bytes={}-{end}", range.offset))
         .timeout(timeout);

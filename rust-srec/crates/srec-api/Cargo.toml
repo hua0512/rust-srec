@@ -29,7 +29,7 @@ process-utils = { path = "../../../crates/process-utils" }
 prost = { workspace = true }
 rand = { workspace = true }
 regex = { workspace = true }
-reqwest = { workspace = true }
+reqwest = { workspace = true, features = ["cookies"] }
 rmcp = { workspace = true }
 schemars = { workspace = true }
 serde = { workspace = true }

@@ -18,6 +18,7 @@ tokio-stream = "0.1.19"
 futures = { workspace = true }
 reqwest = { workspace = true, features = [
     "json",
+    "cookies",
     "stream",
     "http2",
     "system-proxy",

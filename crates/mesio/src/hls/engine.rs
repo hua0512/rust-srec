@@ -186,11 +186,14 @@ pub(crate) async fn start_with_events(
         || TwitchPlaylistProcessor::is_twitch_playlist(&base_url);
     let is_soop = super::soop_processor::is_soop_playlist(media_playlist_url.as_str())
         || super::soop_processor::is_soop_playlist(base_url.as_str());
-    let planner_ctx =
-        PlannerContext::new(policy, is_twitch, is_soop).with_drm(config.drm.is_enabled());
+    let is_twitcasting = super::twitcasting_processor::is_twitcasting_playlist(&media_playlist_url);
+    let planner_ctx = PlannerContext::new(policy, is_twitch, is_soop)
+        .with_twitcasting(is_twitcasting)
+        .with_drm(config.drm.is_enabled());
     debug!(
         twitch = is_twitch,
         soop = is_soop,
+        twitcasting = is_twitcasting,
         drm = config.drm.is_enabled(),
         "planner context built"
     );

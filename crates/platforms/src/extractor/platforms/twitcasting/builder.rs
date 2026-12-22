@@ -27,8 +27,9 @@ const QUALITY_HIGH: &str = "High";
 const QUALITY_MEDIUM: &str = "Medium";
 const QUALITY_LOW: &str = "Low";
 
+// Accounts created through another service have a prefixed ID, such as `c:name` or `g:123`.
 pub static URL_REGEX: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^(?:https?://)?(?:www\.)?twitcasting\.tv/([a-zA-Z0-9_-]+)").unwrap()
+    Regex::new(r"^(?:https?://)?(?:www\.)?twitcasting\.tv/([a-zA-Z0-9_:-]+)").unwrap()
 });
 
 pub struct Twitcasting {
@@ -188,7 +189,9 @@ impl Twitcasting {
     pub async fn get_live_info(&self, rid: &str) -> Result<MediaInfo, ExtractorError> {
         let data = self.fetch_live_data(rid).await?;
 
-        if !data.movie.live {
+        // Without a movie the account may exist but have never broadcast, so it is offline rather
+        // than `StreamerNotFound`, which would end monitoring for good.
+        if !data.movie.is_some_and(|movie| movie.live) {
             return Ok(self.create_offline_media_info(rid));
         }
 
@@ -229,7 +232,10 @@ mod tests {
     use crate::extractor::{
         default::default_client,
         platform_extractor::PlatformExtractor,
-        platforms::twitcasting::{Twitcasting, models::StreamContainer},
+        platforms::twitcasting::{
+            Twitcasting,
+            models::{StreamContainer, TwitcastingData},
+        },
     };
 
     fn test_extractor() -> Twitcasting {
@@ -320,6 +326,25 @@ mod tests {
         let extractor = Twitcasting::new(url.to_string(), default_client(), None, None);
         let media_info = extractor.extract().await.unwrap();
         println!("{media_info:?}");
+    }
+
+    #[test]
+    fn room_id_keeps_the_account_type_prefix() {
+        for id in ["someone", "c:some_one-1", "g:113240166771305892360"] {
+            let extractor = Twitcasting::new(
+                format!("https://twitcasting.tv/{id}?password=secret"),
+                default_client(),
+                None,
+                None,
+            );
+            assert_eq!(extractor.extract_room_id().unwrap(), id);
+        }
+    }
+
+    #[test]
+    fn an_account_without_broadcasts_parses() {
+        let data: TwitcastingData = serde_json::from_str("{}").unwrap();
+        assert!(data.movie.is_none());
     }
 
     #[test]

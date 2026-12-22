@@ -25,6 +25,7 @@ use crate::segment_engine::control::{
 };
 
 use super::super::soop_processor::is_preloading_segment;
+use super::super::twitcasting_processor::is_preroll_segment;
 use super::super::web_protection;
 
 use super::descriptor::{
@@ -101,6 +102,9 @@ pub struct PlannerContext {
     /// When true, SOOP `preloading` placeholder segments are skipped at plan
     /// time without removing them from the playlist (MSN indices stay stable).
     soop: bool,
+    /// When true, the loading screen TwitCasting serves before a broadcast's
+    /// own segments is left out, along with its init map.
+    twitcasting: bool,
     /// When true, `SAMPLE-AES` / `SAMPLE-AES-CTR` / `SAMPLE-AES-CENC` on fMP4
     /// segments (accompanied by `EXT-X-MAP`) is accepted for post-assembly CENC
     /// decryption instead of rejected as unsupported.
@@ -127,9 +131,15 @@ impl PlannerContext {
             current_map: None,
             twitch: twitch.then(TwitchPlaylistProcessor::new),
             soop,
+            twitcasting: false,
             drm_enabled: false,
             finished: None,
         }
+    }
+
+    pub fn with_twitcasting(mut self, enabled: bool) -> Self {
+        self.twitcasting = enabled;
+        self
     }
 
     pub fn with_drm(mut self, enabled: bool) -> Self {
@@ -420,6 +430,16 @@ pub fn plan(snapshot: &PlaylistSnapshot, ctx: &mut PlannerContext) -> Planned {
             } else {
                 Vec::new()
             };
+
+        // Dropped before the init map is planned: the loading screen has its
+        // own map, and an init without media would still reach the output.
+        if ctx.twitcasting && is_preroll_segment(segment, scoped_map) {
+            if deciding {
+                debug!(msn, uri = %redact_url_for_log(&segment.uri), "dropping TwitCasting preroll segment");
+                skip(&mut planned.filtered, msn);
+            }
+            continue;
+        }
 
         // The init key the media segments below this map depend on, so the
         // assembler can gate media emission on its arrival.
@@ -1443,6 +1463,44 @@ mod tests {
             planned.missing.is_empty(),
             "stale regression must not manufacture a missing range over decided MSNs"
         );
+    }
+
+    #[test]
+    fn twitcasting_preroll_is_dropped_with_its_init_map() {
+        // The first form names its segments, the second numbers them together
+        // with the broadcast's and differs only in the init map.
+        for (preroll_init, preroll_media) in [
+            ("preroll-init.2.mp4", "preroll-media"),
+            ("672.96/init.-1.mp4", "672.96/media"),
+        ] {
+            let mut c = ctx().with_twitcasting(true);
+            let planned = plan(
+                &snapshot(
+                    0,
+                    &format!(
+                        "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:6\n\
+                         #EXT-X-MAP:URI=\"{preroll_init}\"\n\
+                         #EXTINF:2.0,\n{preroll_media}.0.mp4\n\
+                         #EXTINF:2.0,\n{preroll_media}.1.mp4\n\
+                         #EXT-X-DISCONTINUITY\n\
+                         #EXT-X-MAP:URI=\"672.96/init.2.mp4\"\n\
+                         #EXTINF:5.0,\n672.96/media.2.mp4\n"
+                    ),
+                ),
+                &mut c,
+            );
+
+            assert_eq!(planned.filtered, vec![(0, 1)]);
+            let urls: Vec<_> = planned
+                .descriptors
+                .iter()
+                .map(|d| d.parsed_url.path())
+                .collect();
+            assert_eq!(
+                urls,
+                ["/path/672.96/init.2.mp4", "/path/672.96/media.2.mp4"]
+            );
+        }
     }
 
     #[test]

@@ -128,11 +128,7 @@ pub(crate) async fn fetch_bytes_capped(
         }
     };
 
-    let request = clients
-        .client_for_url(url)
-        .get(url.clone())
-        .timeout(timeout)
-        .query(params);
+    let request = clients.get(url).timeout(timeout).query(params);
 
     let response = match cancel {
         Some(token) => {

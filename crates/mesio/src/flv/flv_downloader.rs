@@ -77,9 +77,9 @@ impl FlvDownloader {
             .rate_limiter()
             .try_admit(url)
             .map_err(|throttled| throttled.error(url, "initial_request"))?;
-        let client = self.clients.client_for_url(url);
-        let response = client
-            .get(url.clone())
+        let response = self
+            .clients
+            .get(url)
             .query(&self.config.base.params)
             .send()
             .await?;

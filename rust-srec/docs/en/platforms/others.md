@@ -49,9 +49,11 @@ Redbook batch detection is available in the [Premium](/premium) edition for proj
 
 ## Twitcasting
 
-- **URL**: `https://twitcasting.tv/{user}`
+- **URL**: `https://twitcasting.tv/{user}`, including prefixed user IDs such as `c:{name}` and `g:{number}`
 - **Protocol**: HLS
 - **Danmaku**: ✅ Supported
+
+Public broadcasts record without an account.
 
 <Callout type="info" title="Password-protected broadcasts">
 

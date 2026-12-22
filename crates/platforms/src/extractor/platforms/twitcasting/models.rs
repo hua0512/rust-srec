@@ -7,7 +7,8 @@ use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
 pub struct TwitcastingData {
-    pub movie: Movie,
+    /// Missing when the account has never broadcast or does not exist.
+    pub movie: Option<Movie>,
     pub hls: Option<Hls>,
     pub fmp4: Option<Fmp4>,
     #[serde(rename = "tc-hls")]
