@@ -928,6 +928,10 @@ mod tests {
         match item {
             DanmuItem::Message(msg) => {
                 assert_eq!(msg.message_type, crate::danmaku::DanmuType::SuperChat);
+                assert_eq!(
+                    msg.gift_value,
+                    Some(GiftValue::new(30_000, Coin::BilibiliGold))
+                );
                 assert_eq!(msg.user_id, "99");
                 assert_eq!(msg.username, "SCUser");
                 assert_eq!(msg.content, "Hello");

@@ -117,6 +117,9 @@ export const DanmuTopTalkerSchema = z.object({
   // Overestimate bound; the true count is at least message_count - error.
   // Zero means exact. Absent on statistics stored before the field existed.
   error: z.number().optional().default(0),
+  // What a gift sender paid in total, in the platform's own currency. Absent
+  // for chatters, for free gifts and where the platform gives no prices.
+  spent: z.object({ coins: z.number(), coin: z.string() }).optional(),
 });
 
 export const DanmuPhraseCountSchema = z.object({

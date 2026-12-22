@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { MessageDescriptor } from '@lingui/core';
 import { useLingui } from '@lingui/react';
 import { Plural, Trans } from '@lingui/react/macro';
 import { msg } from '@lingui/core/macro';
@@ -162,19 +163,54 @@ function findHighlightChartPoint(
   return bestInSpan ?? nearest;
 }
 
+// Currencies viewers pay for gifts with, by the name the backend gives them.
+const SPENT_LABELS: Record<string, MessageDescriptor> = {
+  bilibili_gold: msg`Spent (CNY)`,
+  douyin_diamond: msg({ message: 'Spent (diamonds)', context: 'Douyin' }),
+  tiktok_coin: msg`Spent (coins)`,
+  bigo_diamond: msg({ message: 'Spent (diamonds)', context: 'Bigo' }),
+  twitch_bit: msg`Spent (Bits)`,
+  soop_balloon: msg`Spent (balloons)`,
+};
+
+/** The amount to show under the `SPENT_LABELS` entry of the currency. */
+function spentAmount(spent: { coins: number; coin: string }): number {
+  // Bilibili sells 1000 gold for a yuan and shows viewers prices in yuan.
+  return spent.coin === 'bilibili_gold' ? spent.coins / 1000 : spent.coins;
+}
+
+interface RankPayload {
+  error?: number;
+  /** Gifts behind a ranked amount of money. */
+  gift_items?: number;
+}
+
 // Ranked counts come from a bounded heavy-hitter structure: an entry that was
-// evicted and readmitted carries an overestimate bound in `error`, so its count
-// is shown as approximate rather than implying it is exact.
+// evicted and readmitted carries an overestimate bound in `error`, so its
+// numbers are shown as approximate rather than implying they are exact.
 function rankTooltip(locale: string) {
   return (
     <ChartTooltipContent
       indicator="dot"
       className="max-w-[min(20rem,calc(100vw-2rem))] [overflow-wrap:anywhere]"
       formatter={(value, _name, item) => {
-        const formatted = Number(value).toLocaleString(locale);
-        const error = (item as { payload?: { error?: number } })?.payload
-          ?.error;
-        return error && error > 0 ? `≈${formatted}` : formatted;
+        const entry = (item.payload ?? {}) as RankPayload;
+        const approx = entry.error ? '≈' : '';
+        const formatted = `${approx}${Number(value).toLocaleString(locale)}`;
+        // A Bit or a balloon is a gift itself, so both numbers are the same.
+        if (entry.gift_items == null || entry.gift_items === Number(value)) {
+          return formatted;
+        }
+        return (
+          <>
+            {formatted}
+            <span className="font-normal text-muted-foreground">
+              {' · '}
+              {approx}
+              <Plural value={entry.gift_items} one="# gift" other="# gifts" />
+            </span>
+          </>
+        );
       }}
     />
   );
@@ -736,14 +772,22 @@ function DanmuStatsPanelInner({
     [topTalkers],
   );
 
+  // Those who paid come first, so the first entry tells whether prices are
+  // known. Without prices the ranking is by the number of gifts.
+  const giftersCoin = stats.top_gifters[0]?.spent?.coin;
   const giftersChartData = useMemo(
     () =>
       stats.top_gifters.slice(0, 6).map((item) => ({
         name: item.username || item.user_id,
-        message_count: item.message_count,
         error: item.error,
+        ...(giftersCoin
+          ? {
+              spent: item.spent ? spentAmount(item.spent) : 0,
+              gift_items: item.message_count,
+            }
+          : { message_count: item.message_count }),
       })),
-    [stats],
+    [stats, giftersCoin],
   );
   const topGifts = useMemo(() => stats.top_gifts.slice(0, 10), [stats]);
   const hasGiftData = giftersChartData.length > 0 || topGifts.length > 0;
@@ -779,8 +823,14 @@ function DanmuStatsPanelInner({
           label: i18n._(msg`Gift items`),
           color: 'var(--chart-4)',
         },
+        spent: {
+          label: i18n._(
+            SPENT_LABELS[giftersCoin ?? ''] ?? SPENT_LABELS.tiktok_coin,
+          ),
+          color: 'var(--chart-4)',
+        },
       }) satisfies ChartConfig,
-    [i18n],
+    [i18n, giftersCoin],
   );
 
   const giftsChartConfig = useMemo(
@@ -1024,7 +1074,7 @@ function DanmuStatsPanelInner({
                 emptyLabel={i18n._(msg`No gift data`)}
                 config={giftersChartConfig}
                 data={giftersChartData}
-                dataKey="message_count"
+                dataKey={giftersCoin ? 'spent' : 'message_count'}
                 categoryKey="name"
                 yAxisWidth={80}
                 barSize={20}
@@ -1452,6 +1502,11 @@ const RankBarChart = memo(function RankBarChart({
       <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
         {icon}
         {title}
+        {data.length > 0 && (
+          <span className="ml-auto font-normal normal-case tracking-normal">
+            {config[dataKey]?.label}
+          </span>
+        )}
       </p>
       {data.length === 0 ? (
         <p className="text-xs text-muted-foreground">{emptyLabel}</p>
