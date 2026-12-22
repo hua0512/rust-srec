@@ -31,10 +31,6 @@ pub enum DanmakuError {
     /// Protobuf encode errors
     #[error("Protobuf encode error: {0}")]
     ProtobufEncode(#[from] prost::EncodeError),
-
-    /// Generic error
-    #[error("{0}")]
-    Other(String),
 }
 
 impl DanmakuError {
@@ -46,10 +42,5 @@ impl DanmakuError {
     /// Create a protocol error.
     pub fn protocol(msg: impl Into<String>) -> Self {
         Self::Protocol(msg.into())
-    }
-
-    /// Create a generic error.
-    pub fn other(msg: impl Into<String>) -> Self {
-        Self::Other(msg.into())
     }
 }

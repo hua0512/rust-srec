@@ -11,10 +11,6 @@ description = "High-performance, multi-format danmaku (live chat) conversion and
 [lints]
 workspace = true
 
-[features]
-default = []
-cli = []
-
 [dependencies]
 bitflags = { workspace = true }
 itoa = { workspace = true }

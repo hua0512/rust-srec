@@ -1,9 +1,7 @@
-use std::fs::File;
-use std::io::{self, BufReader, Read};
-use std::path::Path;
+use std::io::{self, Read};
 
 use bytes::Bytes;
-use tracing::{debug, error};
+use tracing::debug;
 
 use crate::header::FlvHeader;
 use crate::tag::FlvTagType;
@@ -115,39 +113,6 @@ impl FlvParser {
 
         debug!(
             "Audio tags: {audio_tags}, Video tags: {video_tags}, Metadata tags: {metadata_tags}"
-        );
-
-        Ok(tags_count)
-    }
-
-    pub fn parse_file(file_path: &Path) -> io::Result<u32> {
-        let file = File::open(file_path)?;
-        let mut reader = BufReader::new(file);
-
-        // Parse the header
-        let header = Self::parse_header(&mut reader)?;
-        let initial_position = header.data_offset as u64;
-
-        // Add these variables to track tag types
-        let mut video_tags = 0;
-        let mut audio_tags = 0;
-        let mut metadata_tags = 0;
-
-        let tags_count = Self::parse_tags_with_prev_tag_size_mode(
-            &mut reader,
-            &mut |tag, tag_type, _pos| match tag_type {
-                FlvTagType::Video => video_tags += 1,
-                FlvTagType::Audio => audio_tags += 1,
-                FlvTagType::ScriptData => metadata_tags += 1,
-                _ => error!("Unknown tag type: {:?}", tag.tag_type()),
-            },
-            initial_position,
-            PrevTagSizeMode::Ignore,
-        )?;
-
-        debug!(
-            "Audio tags: {}, Video tags: {}, Metadata tags: {}",
-            audio_tags, video_tags, metadata_tags
         );
 
         Ok(tags_count)

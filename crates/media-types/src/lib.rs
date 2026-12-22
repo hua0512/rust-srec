@@ -75,17 +75,6 @@ impl Rotation {
         matches!(self, Self::Deg90 | Self::Deg270)
     }
 
-    /// Clockwise rotation angle in degrees (`0`, `90`, `180`, or `270`).
-    #[inline]
-    pub const fn degrees(self) -> u16 {
-        match self {
-            Self::Deg0 => 0,
-            Self::Deg90 => 90,
-            Self::Deg180 => 180,
-            Self::Deg270 => 270,
-        }
-    }
-
     /// Snap a rotation angle in degrees to the nearest quarter-turn within `±5°`.
     ///
     /// Negative angles (for example `-90.0°` from FFmpeg display matrices) are

@@ -24,7 +24,7 @@ use crate::logging::LoggingConfig;
 use crate::metrics::HealthChecker;
 use crate::notification::NotificationService;
 use crate::notification::web_push::WebPushService;
-use crate::pipeline::{PipelineManager, PipelineManagerConfig};
+use crate::pipeline::PipelineManager;
 use crate::services::maintenance::MaintenanceScheduler;
 use crate::streamer::StreamerManager;
 use crate::utils::task_supervisor::TaskSupervisor;
@@ -52,8 +52,6 @@ mod shutdown_tests;
 mod streamer_retirement_tests;
 #[cfg(test)]
 mod tests;
-#[cfg(test)]
-mod throttle_tests;
 
 /// Default cache TTL (1 hour).
 pub(crate) const DEFAULT_CACHE_TTL: Duration = Duration::from_secs(3600);
@@ -83,7 +81,6 @@ pub struct ServiceContainerConfig {
     pub cache_ttl: Duration,
     pub event_capacity: usize,
     pub download_config: DownloadManagerConfig,
-    pub pipeline_config: PipelineManagerConfig,
     /// Directory for non-SQLite persistent state alongside the database, or
     /// `None` for in-memory or ephemeral databases.
     pub state_dir: Option<PathBuf>,
@@ -102,7 +99,6 @@ impl ServiceContainerConfig {
             cache_ttl,
             event_capacity,
             download_config: DownloadManagerConfig::default(),
-            pipeline_config: PipelineManagerConfig::default(),
             state_dir: None,
         }
     }

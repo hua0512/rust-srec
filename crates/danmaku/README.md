@@ -15,7 +15,7 @@ High-performance, multi-format danmaku (live chat) conversion and SubStation Alp
   - $O(\log W)$ min-heap + hash active sliding window for screen density caps and `REPEAT` deduplication.
   - Pre-validated `Converter` caching single-pass `regex::RegexSet` + 64-bit UID and username hash sets for blacklists.
   - Proportional Unicode grapheme + East Asian Width + ASCII width estimator (plus `WidthMode::LegacyCompat` parity mode).
-- **Drop-in `DanmakuFactory` CLI Compatibility (`feature = "cli"`)**:
+- **Drop-in `DanmakuFactory` CLI Compatibility**:
   - `danmaku::cli::parse_args` and the standalone `danmaku-cli` (`danmaku`) binary accept standard `DanmakuFactory` flags and `DanmakuFactoryConfig.json` files.
 
 ## Quick Start

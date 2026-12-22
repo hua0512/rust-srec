@@ -84,19 +84,6 @@ impl MonitorOutboxOps {
         Ok(entries)
     }
 
-    /// Record a delivery failure.
-    pub async fn record_failure(pool: &SqlitePool, id: i64, error: &str) -> Result<()> {
-        sqlx::query(
-            "UPDATE monitor_event_outbox SET attempts = attempts + 1, last_error = ? WHERE id = ?",
-        )
-        .bind(error)
-        .bind(id)
-        .execute(pool)
-        .await?;
-
-        Ok(())
-    }
-
     /// Mark multiple events as delivered in a single transaction.
     pub async fn mark_delivered_batch(pool: &SqlitePool, ids: &[i64]) -> Result<()> {
         if ids.is_empty() {

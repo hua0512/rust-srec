@@ -426,7 +426,6 @@ async fn run_desktop_backend_init(
             cache_ttl: Duration::from_secs(3600),
             event_capacity: 256,
             download_config: backend::DownloadManagerConfig::default(),
-            pipeline_config: backend::PipelineManagerConfig::default(),
             api_config,
             // This is the local-mode backend: an account still on its seeded
             // password is reachable only through auto-login sessions, so the

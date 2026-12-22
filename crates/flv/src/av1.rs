@@ -2,8 +2,6 @@ use av1::{AV1CodecConfigurationRecord, ObuHeader, seq::SequenceHeaderObu};
 use bytes::Bytes;
 use media_types::VideoGeometry;
 
-use crate::resolution::Resolution;
-
 /// AV1 Packet
 ///
 /// Container for AV1 data within an enhanced FLV video tag.
@@ -36,19 +34,6 @@ impl Av1Packet {
             return None;
         }
         Some(VideoGeometry::new(width, height))
-    }
-
-    /// Extracts the video resolution from a [`SequenceStart`](Av1Packet::SequenceStart) packet.
-    ///
-    /// Parses the sequence header OBU embedded in the codec configuration record
-    /// to obtain `max_frame_width` and `max_frame_height`.
-    ///
-    /// Returns `None` for non-`SequenceStart` variants or if parsing fails.
-    pub fn get_video_resolution(&self) -> Option<Resolution> {
-        self.video_geometry().map(|geom| Resolution {
-            width: geom.coded.width as f32,
-            height: geom.coded.height as f32,
-        })
     }
 }
 

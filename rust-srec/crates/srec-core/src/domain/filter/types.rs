@@ -490,24 +490,6 @@ impl RegexFilter {
         }
     }
 
-    /// Create a new case-insensitive regex filter.
-    pub fn case_insensitive(pattern: impl Into<String>) -> Self {
-        Self {
-            pattern: pattern.into(),
-            case_insensitive: true,
-            exclude: false,
-        }
-    }
-
-    /// Create a new exclude regex filter (matches when pattern does NOT match).
-    pub fn exclude(pattern: impl Into<String>) -> Self {
-        Self {
-            pattern: pattern.into(),
-            case_insensitive: false,
-            exclude: true,
-        }
-    }
-
     /// Check if a title matches this regex filter.
     pub fn matches(&self, title: &str) -> bool {
         use crate::domain::filter::FilterEvaluator;

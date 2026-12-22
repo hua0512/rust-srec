@@ -104,11 +104,8 @@ impl ServiceContainer {
             cache_ttl,
             event_capacity,
             download_config,
-            pipeline_config,
             state_dir,
         } = options;
-
-        pipeline_config.throttle.validate()?;
 
         crate::i18n::init_from_env();
 
@@ -316,18 +313,18 @@ impl ServiceContainer {
         let upload_status_broadcaster = crate::pipeline::UploadStatusBroadcaster::deferred();
 
         // Create pipeline manager with job repository for database persistence.
-        let mut effective_pipeline_config = pipeline_config;
-        effective_pipeline_config.cpu_pool.max_workers =
+        let mut pipeline_config = crate::pipeline::PipelineManagerConfig::default();
+        pipeline_config.cpu_pool.max_workers =
             autoscale_concurrency_limit(global_config.max_concurrent_cpu_jobs);
-        effective_pipeline_config.io_pool.max_workers =
+        pipeline_config.io_pool.max_workers =
             autoscale_concurrency_limit(global_config.max_concurrent_io_jobs);
-        effective_pipeline_config.max_concurrent_uploads =
+        pipeline_config.max_concurrent_uploads =
             autoscale_concurrency_limit(global_config.max_concurrent_uploads);
-        effective_pipeline_config.cpu_pool.job_timeout_secs =
+        pipeline_config.cpu_pool.job_timeout_secs =
             global_config.pipeline_cpu_job_timeout_secs.max(1) as u64;
-        effective_pipeline_config.io_pool.job_timeout_secs =
+        pipeline_config.io_pool.job_timeout_secs =
             global_config.pipeline_io_job_timeout_secs.max(1) as u64;
-        effective_pipeline_config.execute_timeout_secs =
+        pipeline_config.execute_timeout_secs =
             global_config.pipeline_execute_timeout_secs.max(1) as u64;
         let pipeline_config_port: Arc<dyn crate::pipeline::SessionPipelineConfigPort> = Arc::new(
             crate::services::pipeline_ports::ConfigServicePipelineConfigPort::new(
@@ -341,7 +338,7 @@ impl ServiceContainer {
                 .with_config_port(pipeline_config_port.clone()),
         );
         let pipeline_manager = Arc::new(PipelineManager::for_runtime(
-            effective_pipeline_config,
+            pipeline_config,
             crate::pipeline::PipelineRuntimeDependencies {
                 job_repository: job_repo,
                 session_port: pipeline_session_port,
@@ -357,7 +354,6 @@ impl ServiceContainer {
                     ),
                 ),
                 upload_broadcaster: upload_status_broadcaster.clone(),
-                download_limit_adjuster: download_manager.clone(),
                 routes: Arc::new(crate::proxies::ServiceRoutes::new(pool.clone())),
             },
         ));

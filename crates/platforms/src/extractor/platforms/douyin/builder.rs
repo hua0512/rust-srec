@@ -133,12 +133,6 @@ impl Douyin {
         self.force_mobile_api = enable;
         self
     }
-
-    /// Skip interactive game streams (互动玩法), treating them as offline.
-    pub fn skip_interactive_games(mut self, enable: bool) -> Self {
-        self.skip_interactive_games = enable;
-        self
-    }
 }
 
 #[async_trait]

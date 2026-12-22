@@ -370,12 +370,6 @@ impl ValidatedBytes {
         // SAFETY: We validated UTF-8 during construction
         unsafe { std::str::from_utf8_unchecked(&self.0) }
     }
-
-    /// Convert to owned String
-    pub fn into_string(self) -> String {
-        // SAFETY: We validated UTF-8 during construction
-        unsafe { String::from_utf8_unchecked(self.0.to_vec()) }
-    }
 }
 
 impl Hash for ValidatedBytes {

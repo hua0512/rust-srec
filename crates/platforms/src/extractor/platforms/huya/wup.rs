@@ -21,41 +21,6 @@ impl Huya {
         format!("HYSDK(Windows,30000002)_APP({})_SDK(trans&2.40.0.6730)", ua)
     }
 
-    // /// Get living info via WUP using presenter UID
-    // pub(super) async fn get_living_info_wup(
-    //     &self,
-    //     lp: i64,
-    // ) -> Result<GetLivingInfoRsp, ExtractorError> {
-    // use crate::extractor::platforms::huya::tars::decode_get_cdn_token_info_response;
-    //
-    //     let device = "chrome";
-    //     let request_body = tars::build_get_living_info_request(lp, Self::PC_EXE_VER, device)
-    //         .map_err(|e| {
-    //             ExtractorError::ValidationError(format!(
-    //                 "Failed to build getLivingInfo request: {:?}",
-    //                 e
-    //             ))
-    //         })?;
-
-    //     let response = self
-    //         .extractor
-    //         .post(Self::WUP_URL)
-    //         .body(request_body)
-    //         .send()
-    //         .await?;
-    //     let response = Self::check_http_response(response).await?;
-    //     let response_bytes = response.bytes().await?;
-
-    //     let living_info = tars::decode_get_living_info_response(response_bytes).map_err(|e| {
-    //         ExtractorError::ValidationError(format!(
-    //             "Failed to decode getLivingInfo response: {:?}",
-    //             e
-    //         ))
-    //     })?;
-
-    //     Ok(living_info)
-    // }
-
     /// Get living info via WUP using room ID (numeric ID from URL)
     /// This avoids the need to parse the web page for presenter UID
     pub(super) async fn get_living_info_by_room_id_wup(

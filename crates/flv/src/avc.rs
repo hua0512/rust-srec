@@ -6,8 +6,6 @@ use bytes_util::BytesCursorExt;
 use h264::AVCDecoderConfigurationRecord;
 use media_types::{SampleAspectRatio, VideoGeometry};
 
-use crate::resolution::Resolution;
-
 /// AVC Packet
 #[derive(Debug, Clone, PartialEq)]
 pub enum AvcPacket {
@@ -64,13 +62,6 @@ impl AvcPacket {
         }
         let sar = sps.sar().and_then(|(n, d)| SampleAspectRatio::new(n, d));
         Some(VideoGeometry::new(width, height).with_sar(sar))
-    }
-
-    pub fn get_video_resolution(&self) -> Option<Resolution> {
-        self.video_geometry().map(|geom| Resolution {
-            width: geom.coded.width as f32,
-            height: geom.coded.height as f32,
-        })
     }
 }
 

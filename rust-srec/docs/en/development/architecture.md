@@ -437,13 +437,6 @@ Cross-service coordination uses explicit lanes matching delivery guarantees:
 | `PipelineNotification` | `StreamerActor` / `ActorRegistry` | `PipelineManager` (via `RecorderPipelinePort`) | Drives segment, paired-segment, and session-complete DAG triggers |
 | `PipelineEvent` | `PipelineManager` | `NotificationService` | Job lifecycle events for observability |
 
-<Callout type="tip" title="About throttling">
-
-`PipelineManager` contains an optional throttling subsystem (`ThrottleController`) that can emit
-events and apply download concurrency adjustments if a `DownloadLimitAdjuster` is wired in.
-
-</Callout>
-
 ### Output-root write gate {#output-root-write-gate}
 
 The download manager runs an **output-root write gate** (in `downloader::output_root_gate`) that operates at the filesystem boundary, complementing the engine-level circuit breakers that operate at the network/process boundary. It exists so that a single filesystem failure (disk full, stale bind mount, lost permissions) does not cascade into dozens of per-streamer retries that would flood the logs and DB outbox.

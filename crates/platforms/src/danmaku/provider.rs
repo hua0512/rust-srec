@@ -56,11 +56,6 @@ impl DanmuConnection {
     pub fn set_disconnected(&mut self) {
         self.is_connected = false;
     }
-
-    /// Increment reconnect count.
-    pub fn increment_reconnect(&mut self) {
-        self.reconnect_count += 1;
-    }
 }
 
 /// An established danmu stream: the connection handle plus the item channel.

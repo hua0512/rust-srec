@@ -1,5 +1,4 @@
 use crate::{Result, TsError};
-use bytes::Bytes;
 
 /// Stream types defined in MPEG-2 and other standards
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -241,40 +240,6 @@ impl StreamType {
     }
 }
 
-/// Program Map Table (PMT) - Table ID 0x02
-#[derive(Debug, Clone)]
-pub struct Pmt {
-    /// Table ID (should be 0x02 for PMT)
-    pub table_id: u8,
-    /// Program number
-    pub program_number: u16,
-    /// Version number
-    pub version_number: u8,
-    /// Current/next indicator
-    pub current_next_indicator: bool,
-    /// Section number
-    pub section_number: u8,
-    /// Last section number
-    pub last_section_number: u8,
-    /// PCR PID
-    pub pcr_pid: u16,
-    /// Program info descriptors
-    pub program_info: Vec<u8>,
-    /// Elementary streams
-    pub streams: Vec<PmtStream>,
-}
-
-/// Elementary stream in PMT
-#[derive(Debug, Clone)]
-pub struct PmtStream {
-    /// Stream type
-    pub stream_type: StreamType,
-    /// Elementary PID
-    pub elementary_pid: u16,
-    /// ES info descriptors
-    pub es_info: Vec<u8>,
-}
-
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ParsedPmtHeader {
     pub table_id: u8,
@@ -358,141 +323,19 @@ pub(crate) fn parse_pmt_header(data: &[u8]) -> Result<ParsedPmtHeader> {
     })
 }
 
-impl Pmt {
-    /// Parse PMT from PSI section data
-    pub fn parse(data: &[u8]) -> Result<Self> {
-        let header = parse_pmt_header(data)?;
-
-        let program_info = if header.program_info_length > 0 {
-            data[header.program_info_offset..header.streams_offset].to_vec()
-        } else {
-            Vec::new()
-        };
-
-        // Parse elementary streams
-        let mut streams = Vec::new();
-        let mut offset = header.streams_offset;
-        let streams_end = header.streams_end;
-
-        while offset + 5 <= streams_end {
-            let stream_type = StreamType::from(data[offset]);
-            let elementary_pid = ((data[offset + 1] as u16 & 0x1F) << 8) | data[offset + 2] as u16;
-            let es_info_length = ((data[offset + 3] as u16 & 0x0F) << 8) | data[offset + 4] as u16;
-            offset += 5;
-
-            // Parse ES info descriptors
-            let es_info = if es_info_length > 0 {
-                if offset + es_info_length as usize > streams_end {
-                    return Err(TsError::InsufficientData {
-                        expected: offset + es_info_length as usize,
-                        actual: streams_end,
-                    });
-                }
-                let info = data[offset..offset + es_info_length as usize].to_vec();
-                offset += es_info_length as usize;
-                info
-            } else {
-                Vec::new()
-            };
-
-            streams.push(PmtStream {
-                stream_type,
-                elementary_pid,
-                es_info,
-            });
-        }
-
-        Ok(Pmt {
-            table_id: header.table_id,
-            program_number: header.program_number,
-            version_number: header.version_number,
-            current_next_indicator: header.current_next_indicator,
-            section_number: header.section_number,
-            last_section_number: header.last_section_number,
-            pcr_pid: header.pcr_pid,
-            program_info,
-            streams,
-        })
-    }
-
-    /// Parse PMT from PSI section data with CRC-32/MPEG-2 validation.
-    pub fn parse_with_crc(data: &[u8]) -> Result<Self> {
-        if data.len() >= 7 {
-            let section_length = ((data[1] as u16 & 0x0F) << 8) | data[2] as u16;
-            let section_end = 3 + section_length as usize;
-            if section_end <= data.len()
-                && section_end >= 4
-                && !crate::crc32::validate_section_crc32(&data[..section_end])
-            {
-                let stored = u32::from_be_bytes([
-                    data[section_end - 4],
-                    data[section_end - 3],
-                    data[section_end - 2],
-                    data[section_end - 1],
-                ]);
-                let calculated = crate::crc32::mpeg2_crc32(&data[..section_end - 4]);
-                return Err(TsError::Crc32Mismatch {
-                    expected: stored,
-                    calculated,
-                });
-            }
-        }
-        Self::parse(data)
-    }
-
-    /// Get all video streams
-    pub fn video_streams(&self) -> Vec<&PmtStream> {
-        self.streams
-            .iter()
-            .filter(|s| s.stream_type.is_video())
-            .collect()
-    }
-
-    /// Get all audio streams
-    pub fn audio_streams(&self) -> Vec<&PmtStream> {
-        self.streams
-            .iter()
-            .filter(|s| s.stream_type.is_audio())
-            .collect()
-    }
-
-    /// Get stream by PID
-    pub fn get_stream(&self, pid: u16) -> Option<&PmtStream> {
-        self.streams.iter().find(|s| s.elementary_pid == pid)
-    }
-
-    /// Get all PIDs used by this program
-    pub fn get_all_pids(&self) -> Vec<u16> {
-        let mut pids = vec![self.pcr_pid];
-        pids.extend(self.streams.iter().map(|s| s.elementary_pid));
-        pids
-    }
-}
-
-impl PmtStream {
-    /// Iterate over ES info descriptors.
-    pub fn descriptors(&self) -> crate::descriptor::DescriptorIterator {
-        crate::descriptor::DescriptorIterator::new(Bytes::from(self.es_info.clone()))
-    }
-}
-
-impl Pmt {
-    /// Iterate over program info descriptors.
-    pub fn program_descriptors(&self) -> crate::descriptor::DescriptorIterator {
-        crate::descriptor::DescriptorIterator::new(Bytes::from(self.program_info.clone()))
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use bytes::Bytes;
+
     use super::*;
+    use crate::PmtRef;
 
     #[test]
     fn test_pmt_invalid_table_id() {
         let data = vec![
             0x01, 0x80, 0x0D, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
         ];
-        assert!(Pmt::parse(&data).is_err());
+        assert!(PmtRef::parse(data.into()).is_err());
     }
 
     #[test]
@@ -516,30 +359,25 @@ mod tests {
             0x00, 0x00, 0x00, 0x00,
         ];
 
-        let pmt = Pmt::parse(&data).unwrap();
+        let pmt = PmtRef::parse(data.into()).unwrap();
         assert_eq!(pmt.table_id, 0x02);
         assert_eq!(pmt.program_number, 1);
         assert_eq!(pmt.pcr_pid, 0x100);
-        assert_eq!(pmt.streams.len(), 1);
-        assert_eq!(pmt.streams[0].stream_type, StreamType::H264);
-        assert_eq!(pmt.streams[0].elementary_pid, 0x100);
-        assert!(pmt.streams[0].stream_type.is_video());
+        let streams = pmt.streams().collect::<Result<Vec<_>>>().unwrap();
+        assert_eq!(streams.len(), 1);
+        assert_eq!(streams[0].stream_type, StreamType::H264);
+        assert_eq!(streams[0].elementary_pid, 0x100);
+        assert!(streams[0].stream_type.is_video());
     }
 
     #[test]
     fn test_pmt_rejects_short_section_and_program_info_overlapping_crc() {
-        use bytes::Bytes;
-
         // section_length = 9 (< 13 minimum for 9-byte PMT header + 4-byte CRC32).
         let short_section = [
             0x02, 0x80, 0x09, 0x00, 0x01, 0x01, 0x00, 0x00, 0xE1, 0x00, 0x00, 0x00,
         ];
         assert!(matches!(
-            Pmt::parse(&short_section),
-            Err(TsError::InvalidSectionLength(9))
-        ));
-        assert!(matches!(
-            crate::PmtRef::parse(Bytes::copy_from_slice(&short_section)),
+            PmtRef::parse(Bytes::copy_from_slice(&short_section)),
             Err(TsError::InvalidSectionLength(9))
         ));
 
@@ -550,11 +388,7 @@ mod tests {
             0xCC, 0xDD,
         ];
         assert!(matches!(
-            Pmt::parse(&overlapping_prog_info),
-            Err(TsError::InvalidSectionLength(13))
-        ));
-        assert!(matches!(
-            crate::PmtRef::parse(Bytes::copy_from_slice(&overlapping_prog_info)),
+            PmtRef::parse(Bytes::copy_from_slice(&overlapping_prog_info)),
             Err(TsError::InvalidSectionLength(13))
         ));
     }

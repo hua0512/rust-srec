@@ -36,25 +36,10 @@ const HEARTBEAT_INTERVAL_SECS: u64 = 45;
 const DEFAULT_GROUP_ID: i32 = -9999;
 
 /// Douyu Danmu Protocol Implementation
-#[derive(Clone, Default)]
-pub struct DouyuDanmuProtocol {
-    /// Optional cookies for authenticated sessions
-    cookies: Option<String>,
-}
+#[derive(Clone)]
+pub struct DouyuDanmuProtocol;
 
 impl DouyuDanmuProtocol {
-    /// Create a new DouyuDanmuProtocol instance.
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Create a new DouyuDanmuProtocol with cookies.
-    pub fn with_cookies(cookies: impl Into<String>) -> Self {
-        Self {
-            cookies: Some(cookies.into()),
-        }
-    }
-
     /// Parse chat messages from STT payload.
     fn parse_chat_message(map: &SttMap<'_>) -> Option<DanmuMessage> {
         let chat = DouyuChatMessage::from_map(map)?;
@@ -140,10 +125,6 @@ impl DanmuProtocol for DouyuDanmuProtocol {
 
     fn headers(&self, _room_id: &str) -> HeaderMap {
         ws_headers_origin_referer_ua("https://www.douyu.com", "https://www.douyu.com", DEFAULT_UA)
-    }
-
-    fn cookies(&self) -> Option<String> {
-        self.cookies.clone()
     }
 
     fn send_cookie_header(&self) -> bool {
@@ -250,7 +231,7 @@ pub type DouyuDanmuProvider = WebSocketDanmuProvider<DouyuDanmuProtocol>;
 
 /// Creates a new Douyu danmu provider.
 pub fn create_douyu_danmu_provider() -> DouyuDanmuProvider {
-    WebSocketDanmuProvider::with_factory(DouyuDanmuProtocol::default(), None)
+    WebSocketDanmuProvider::with_factory(DouyuDanmuProtocol, None)
 }
 
 #[cfg(test)]

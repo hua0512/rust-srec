@@ -3,14 +3,12 @@
 //! Provides both:
 //! - [`StreamingVideoProbe`], an incremental per-packet detector suitable for
 //!   streaming segment analysis (used by `hls` and file probing alike).
-//! - [`probe_video_geometry`] / [`probe_video_geometry_from_reader`], bounded
-//!   file/stream probes that stop as soon as PAT/PMT and the first H.264/H.265
-//!   SPS NAL unit (including VUI SAR) are decoded.
+//! - [`probe_video_geometry_from_reader`], a bounded stream probe that stops as
+//!   soon as PAT/PMT and the first H.264/H.265 SPS NAL unit (including VUI SAR)
+//!   are decoded.
 
 use std::cell::RefCell;
-use std::fs::File;
 use std::io::{self, Read};
-use std::path::Path;
 use std::sync::LazyLock;
 
 use bytes::BytesMut;
@@ -57,17 +55,6 @@ pub fn detect_packet_stride(data: &[u8]) -> Option<(usize, usize)> {
         }
     }
     None
-}
-
-/// Probes an MPEG-TS (`.ts` / `.m2ts`) file on disk for its primary H.264/H.265
-/// video geometry (coded cropped dimensions and VUI sample aspect ratio).
-///
-/// Stops reading as soon as the first complete SPS NAL unit is parsed and caps
-/// scanning at 8 MiB. Returns `Ok(None)` when the file is not an MPEG-TS stream
-/// or carries no parseable H.264/H.265 SPS within the probe window.
-pub fn probe_video_geometry(path: &Path) -> io::Result<Option<VideoGeometry>> {
-    let mut file = File::open(path)?;
-    probe_video_geometry_from_reader(&mut file)
 }
 
 /// Probes an MPEG-TS stream from any [`Read`] source for its video geometry.

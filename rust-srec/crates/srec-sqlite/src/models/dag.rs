@@ -113,11 +113,6 @@ impl DagExecutionDbModel {
             .as_deref()
             .and_then(DagSegmentSource::parse)
     }
-
-    /// Check if the DAG is complete (all steps finished or failed).
-    pub fn is_complete(&self) -> bool {
-        self.completed_steps + self.failed_steps >= self.total_steps
-    }
 }
 
 /// Which pipeline coordination role a DAG execution plays, stored in
@@ -343,11 +338,6 @@ impl DagStepExecutionDbModel {
         self.updated_at = crate::time::now_ms();
     }
 
-    /// Check if this step has no dependencies (root step).
-    pub fn is_root(&self) -> bool {
-        self.get_depends_on().is_empty()
-    }
-
     /// Whether this step is still running `job_id` in a DAG that has not
     /// settled, so a scheduled retry of that job will run. `dag_status` is the
     /// stored status of the step's DAG.
@@ -430,16 +420,6 @@ impl DagExecutionStats {
             + self.completed
             + self.failed
             + self.cancelled
-    }
-
-    /// Get number of finished steps (completed + failed + cancelled).
-    pub fn finished(&self) -> u64 {
-        self.completed + self.failed + self.cancelled
-    }
-
-    /// Check if all steps are finished.
-    pub fn is_complete(&self) -> bool {
-        self.blocked == 0 && self.pending == 0 && self.processing == 0
     }
 }
 

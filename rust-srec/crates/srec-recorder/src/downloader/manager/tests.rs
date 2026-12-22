@@ -1048,36 +1048,57 @@ async fn abort_attempts_reclaims_attempts_left_by_a_dropped_shutdown() {
     assert_eq!(manager.active_count(), 0);
 }
 
-#[test]
-fn throttle_capacity_is_bounded_without_mutating_configured_limits() {
-    for (configured, factor, effective) in [
-        (10, 0.5, 5),
-        (6, 0.5, 3),
-        (1, 0.5, 1),
-        (0, 0.5, 1),
-        (6, 0.0, 1),
-        (6, -1.0, 1),
-        (6, 2.0, 6),
-        (6, f32::NAN, 6),
-    ] {
-        let manager = DownloadManager::with_config(DownloadManagerConfig {
-            max_concurrent_downloads: configured,
-            high_priority_extra_slots: 2,
-            ..Default::default()
-        });
-        assert_eq!(
-            manager.set_download_throttle(Some(factor)),
-            (configured.max(1), effective)
-        );
-        assert_eq!(manager.max_concurrent_downloads(), configured.max(1));
-        assert_eq!(manager.queue.normal_capacity(), effective);
-        assert_eq!(manager.queue.high_extra_capacity(), 2);
-        assert_eq!(
-            manager.set_download_throttle(None),
-            (configured.max(1), configured.max(1))
-        );
-        assert_eq!(manager.queue.normal_capacity(), configured.max(1));
-    }
+#[tokio::test]
+async fn live_limit_changes_admit_waiters_without_touching_running_downloads() {
+    let request = |id: &str, priority| AcquireRequest {
+        session_id: id.into(),
+        streamer_id: id.into(),
+        streamer_name: id.into(),
+        engine_type: EngineType::Ffmpeg,
+        priority,
+    };
+    let manager = DownloadManager::with_config(DownloadManagerConfig {
+        max_concurrent_downloads: 0,
+        high_priority_extra_slots: 1,
+        ..Default::default()
+    });
+    // A limit of zero would leave every recording queued.
+    assert_eq!(manager.max_concurrent_downloads(), 1);
+    assert_eq!(manager.set_max_concurrent_downloads(0), 1);
+    assert_eq!(manager.set_max_concurrent_downloads(2), 2);
+
+    let acquire = |id: &'static str, priority| {
+        manager.acquire_slot(request(id, priority), CancellationToken::new())
+    };
+    let first = acquire("first", Priority::Normal).await.unwrap();
+    let second = acquire("second", Priority::Normal).await.unwrap();
+    // The extra slot is reserved for high priority, whatever the limit is.
+    let high = acquire("high", Priority::High).await.unwrap();
+    let third = acquire("third", Priority::Normal);
+    tokio::pin!(third);
+    assert!(futures::poll!(third.as_mut()).is_pending());
+
+    manager.set_max_concurrent_downloads(3);
+    let third = tokio::time::timeout(Duration::from_secs(1), third)
+        .await
+        .expect("raising the limit must admit the waiter")
+        .unwrap();
+
+    // Lowering it below the running count keeps those slots, and admits
+    // nobody until enough of them finish.
+    manager.set_max_concurrent_downloads(1);
+    assert_eq!(manager.queue.in_flight(), 4);
+    let fourth = acquire("fourth", Priority::Normal);
+    tokio::pin!(fourth);
+    drop(first);
+    drop(second);
+    assert!(futures::poll!(fourth.as_mut()).is_pending());
+    drop(third);
+    tokio::time::timeout(Duration::from_secs(1), fourth)
+        .await
+        .expect("a finished download must admit the waiter")
+        .unwrap();
+    drop(high);
 }
 
 // ========== Output-root write gate integration ==========

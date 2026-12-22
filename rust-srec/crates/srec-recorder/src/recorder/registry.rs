@@ -507,11 +507,6 @@ impl ActorRegistry {
         }
     }
 
-    /// Number of currently resident actors.
-    pub fn actor_count(&self) -> usize {
-        self.actors.len()
-    }
-
     /// Whether a streamer currently has a resident actor.
     pub fn has_actor(&self, streamer_id: &str) -> bool {
         self.actors.contains_key(streamer_id)

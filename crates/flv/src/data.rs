@@ -26,25 +26,9 @@ impl FlvData {
         matches!(self, FlvData::Header(_))
     }
 
-    pub fn is_tag(&self) -> bool {
-        matches!(self, FlvData::Tag(_))
-    }
-
     pub fn is_split(&self) -> bool {
         matches!(self, FlvData::Split(_))
     }
 
-    pub fn is_end_of_sequence(&self) -> bool {
-        matches!(self, FlvData::EndOfSequence(_))
-    }
-
     // Helper for easier comparison in tests, ignoring data potentially
-    pub fn description(&self) -> String {
-        match self {
-            FlvData::Header(_) => "Header".to_string(),
-            FlvData::Tag(tag) => format!("{:?}@{}", tag.tag_type(), tag.timestamp_ms),
-            FlvData::Split(reason) => format!("Split({reason:?})"),
-            FlvData::EndOfSequence(_) => "EndOfSequence".to_string(),
-        }
-    }
 }

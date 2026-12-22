@@ -20,12 +20,6 @@ pub struct StreamerDrain {
     pub jobs: u64,
 }
 
-impl StreamerDrain {
-    pub fn is_drained(&self) -> bool {
-        self.sessions.is_empty() && self.jobs == 0
-    }
-}
-
 /// Pipeline work still attached to a session.
 ///
 /// The three sources are deliberately combined because each is blind to a window

@@ -263,32 +263,6 @@ impl FlvStats {
         // Timestamps are in milliseconds; every u32 is exact in an f64.
         f64::from(last_timestamp.saturating_sub(first_timestamp)) / 1000.0
     }
-
-    pub fn is_valid(&self) -> bool {
-        self.file_size > 0 && (self.has_video || self.has_audio)
-    }
-
-    pub fn has_consistent_timestamps(&self) -> bool {
-        let video_consistent = if let Some(video_stats) = self
-            .video_stats
-            .as_ref()
-            .and_then(|vs| vs.first_keyframe_timestamp)
-        {
-            self.video_stats
-                .as_ref()
-                .is_none_or(|vs| vs.last_video_timestamp >= video_stats)
-        } else {
-            true // No video or no keyframes
-        };
-
-        let audio_consistent = if let Some(first) = self.first_audio_timestamp {
-            self.last_audio_timestamp >= first
-        } else {
-            true // No audio
-        };
-
-        video_consistent && audio_consistent
-    }
 }
 
 impl fmt::Display for FlvStats {
@@ -625,7 +599,7 @@ impl FlvAnalyzer {
                     self.stats.audio_stereo = audio.body.is_stereo();
                 }
                 // `get_audio_codec` resolves enhanced (ExHeader) tags to their
-                // FourCC; `AudioTagUtils::sound_format` alone would record the
+                // FourCC; the header's sound format alone would record the
                 // `SoundFormat::ExHeader` marker instead of the codec.
                 self.stats.audio_codec = tag.get_audio_codec();
             }

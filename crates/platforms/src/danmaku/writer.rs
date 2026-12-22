@@ -123,11 +123,6 @@ impl XmlDanmuWriter {
         self.message_count
     }
 
-    /// Get the segment start time.
-    pub fn segment_start_time(&self) -> Timestamp {
-        self.segment_start_time
-    }
-
     async fn write_header(&mut self) -> Result<()> {
         if let Some(file) = &mut self.file {
             file.write_all(b"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")

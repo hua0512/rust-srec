@@ -7,9 +7,7 @@
 //! the probe window. Audio tags and coded video frame payloads are skipped
 //! without heap allocation.
 
-use std::fs::File;
-use std::io::{self, BufReader, Read};
-use std::path::Path;
+use std::io::{self, Read};
 
 use amf0::Amf0Value;
 use bytes::Bytes;
@@ -21,7 +19,6 @@ use crate::script::ScriptData;
 use crate::tag::{FlvTag, FlvTagType};
 use crate::video::{EnhancedPacketType, VideoCodecId};
 
-const PROBE_BUF_CAPACITY: usize = 64 * 1024;
 const MAX_PROBE_TAGS: usize = 256;
 const MAX_PROBE_BYTES: usize = 4 * 1024 * 1024;
 const MAX_CANDIDATE_TAG_BYTES: usize = 256 * 1024;
@@ -29,20 +26,6 @@ const MAX_CANDIDATE_TAG_BYTES: usize = 256 * 1024;
 /// Checks whether the opening bytes look like an FLV v1 header (`"FLV\x01"`).
 pub fn looks_like_flv_header(prefix: &[u8]) -> bool {
     prefix.len() >= 4 && &prefix[0..3] == b"FLV" && prefix[3] == 1
-}
-
-/// Probes an FLV file on disk for its video geometry in bounded O(1) I/O.
-///
-/// Prefers codec sequence-header geometry (coded cropped dimensions plus VUI
-/// SAR for AVC/HEVC, or AV1 sequence header OBU dimensions) and falls back to
-/// `onMetaData` `width`/`height` if no sequence header is present.
-///
-/// Returns `Ok(None)` when the file is not an FLV stream or contains no video
-/// dimension metadata, and `Err` on I/O errors opening or reading `path`.
-pub fn probe_video_geometry(path: &Path) -> io::Result<Option<VideoGeometry>> {
-    let file = File::open(path)?;
-    let mut reader = BufReader::with_capacity(PROBE_BUF_CAPACITY, file);
-    probe_video_geometry_from_reader(&mut reader)
 }
 
 /// Probes an FLV byte stream for its video geometry in bounded I/O.

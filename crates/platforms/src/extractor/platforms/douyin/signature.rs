@@ -126,15 +126,6 @@ pub fn generate_xbogus(ms_stub: &[u8; 32], counter: u8) -> [u8; 16] {
     result
 }
 
-// /// Convenience: generate from &str, returns String
-// pub fn generate_xbogus_string(ms_stub: &str, counter: u8) -> String {
-//     let mut stub = [0u8; 32];
-//     stub.copy_from_slice(ms_stub.as_bytes());
-//     let result = generate_xbogus(&stub, counter);
-//     // SAFETY: result contains only ASCII from XBOGUS_ALPHABET
-//     unsafe { String::from_utf8_unchecked(result.to_vec()) }
-// }
-
 #[cfg(test)]
 mod tests {
     use super::*;

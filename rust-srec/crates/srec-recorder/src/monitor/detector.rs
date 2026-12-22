@@ -205,15 +205,6 @@ impl LiveStatus {
         matches!(self, LiveStatus::Offline)
     }
 
-    /// Get the stream title if live.
-    pub fn title(&self) -> Option<&str> {
-        match self {
-            LiveStatus::Live { title, .. } => Some(title),
-            LiveStatus::Filtered { title, .. } => Some(title),
-            _ => None,
-        }
-    }
-
     /// Get a description of the fatal error, if any.
     pub fn fatal_error_description(&self) -> Option<&'static str> {
         match self {

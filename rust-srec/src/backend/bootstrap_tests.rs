@@ -182,7 +182,6 @@ async fn served_test_container(
             cache_ttl: Duration::from_secs(60),
             event_capacity: 8,
             download_config: crate::downloader::DownloadManagerConfig::default(),
-            pipeline_config: crate::pipeline::PipelineManagerConfig::default(),
             api_config: test_api_config(),
             local_desktop_mode,
             state_dir,

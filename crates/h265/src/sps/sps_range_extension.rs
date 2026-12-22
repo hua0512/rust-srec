@@ -35,9 +35,6 @@ pub struct SpsRangeExtension {
     /// transform coefficients and transform processing.
     ///
     /// Equal to `false` specifies that the extended dynamic range is not used.
-    ///
-    /// Defines [`CoeffMinY`](SpsRangeExtension::coeff_min_y), [`CoeffMinC`](SpsRangeExtension::coeff_min_c),
-    /// [`CoeffMaxY`](SpsRangeExtension::coeff_max_y), and [`CoeffMaxC`](SpsRangeExtension::coeff_max_c).
     pub extended_precision_processing_flag: bool,
     /// Equal to `true` specifies that the filtering process of neighbouring samples is
     /// unconditionally disabled for intra prediction.
@@ -49,11 +46,6 @@ pub struct SpsRangeExtension {
     ///
     /// Equal to `false` specifies that weighted prediction offset values are signalled with
     /// a precision equivalent to eight bit processing.
-    ///
-    /// Defines [`WpOffsetBdShiftY`](SpsRangeExtension::wp_offset_bd_shift_y),
-    /// [`WpOffsetBdShiftC`](SpsRangeExtension::wp_offset_bd_shift_c),
-    /// [`WpOffsetHalfRangeY`](SpsRangeExtension::wp_offset_half_range_y), and
-    /// [`WpOffsetHalfRangeC`](SpsRangeExtension::wp_offset_half_range_c).
     pub high_precision_offsets_enabled_flag: bool,
     /// Equal to `true` specifies that the Rice parameter derivation for the
     /// binarization of `coeff_abs_level_remaining[]` is initialized at the start of each sub-block using mode
@@ -81,99 +73,5 @@ impl SpsRangeExtension {
             persistent_rice_adaptation_enabled_flag: bit_reader.read_bit()?,
             cabac_bypass_alignment_enabled_flag: bit_reader.read_bit()?,
         })
-    }
-
-    /// `CoeffMinY = −(1 << (extended_precision_processing_flag ? Max(15, BitDepthY + 6) : 15))` (7-27)
-    ///
-    /// ISO/IEC 23008-2 - 7.4.3.2.2
-    pub fn coeff_min_y(&self, bit_depth_y: u8) -> i64 {
-        let n = if self.extended_precision_processing_flag {
-            15.max(bit_depth_y + 6)
-        } else {
-            15
-        };
-        -(1 << n)
-    }
-
-    /// `CoeffMinC = −(1 << (extended_precision_processing_flag ? Max(15, BitDepthC + 6) : 15))` (7-28)
-    ///
-    /// ISO/IEC 23008-2 - 7.4.3.2.2
-    pub fn coeff_min_c(&self, bit_depth_c: u8) -> i64 {
-        let n = if self.extended_precision_processing_flag {
-            15.max(bit_depth_c + 6)
-        } else {
-            15
-        };
-        -(1 << n)
-    }
-
-    /// `CoeffMaxY = (1 << (extended_precision_processing_flag ? Max(15, BitDepthY + 6) : 15)) - 1` (7-29)
-    ///
-    /// ISO/IEC 23008-2 - 7.4.3.2.2
-    pub fn coeff_max_y(&self, bit_depth_y: u8) -> i64 {
-        let n = if self.extended_precision_processing_flag {
-            15.max(bit_depth_y + 6)
-        } else {
-            15
-        };
-        (1 << n) - 1
-    }
-
-    /// `CoeffMaxC = (1 << (extended_precision_processing_flag ? Max(15, BitDepthC + 6) : 15)) − 1` (7-30)
-    ///
-    /// ISO/IEC 23008-2 - 7.4.3.2.2
-    pub fn coeff_max_c(&self, bit_depth_c: u8) -> i64 {
-        let n = if self.extended_precision_processing_flag {
-            15.max(bit_depth_c + 6)
-        } else {
-            15
-        };
-        (1 << n) - 1
-    }
-
-    /// `WpOffsetBdShiftY = high_precision_offsets_enabled_flag ? 0 : (BitDepthY − 8)` (7-31)
-    ///
-    /// ISO/IEC 23008-2 - 7.4.3.2.2
-    pub fn wp_offset_bd_shift_y(&self, bit_depth_y: u8) -> i8 {
-        if self.high_precision_offsets_enabled_flag {
-            0
-        } else {
-            bit_depth_y as i8 - 8
-        }
-    }
-
-    /// `WpOffsetBdShiftC = high_precision_offsets_enabled_flag ? 0 : (BitDepthC − 8)` (7-32)
-    ///
-    /// ISO/IEC 23008-2 - 7.4.3.2.2
-    pub fn wp_offset_bd_shift_c(&self, bit_depth_c: u8) -> i8 {
-        if self.high_precision_offsets_enabled_flag {
-            0
-        } else {
-            bit_depth_c as i8 - 8
-        }
-    }
-
-    /// `WpOffsetHalfRangeY = 1 << (high_precision_offsets_enabled_flag ? (BitDepthY − 1) : 7)` (7-33)
-    ///
-    /// ISO/IEC 23008-2 - 7.4.3.2.2
-    pub fn wp_offset_half_range_y(&self, bit_depth_y: u8) -> i8 {
-        let n = if self.high_precision_offsets_enabled_flag {
-            bit_depth_y.saturating_sub(1)
-        } else {
-            7
-        };
-        1 << n
-    }
-
-    /// `WpOffsetHalfRangeC = 1 << (high_precision_offsets_enabled_flag ? (BitDepthC − 1) : 7)` (7-34)
-    ///
-    /// ISO/IEC 23008-2 - 7.4.3.2.2
-    pub fn wp_offset_half_range_c(&self, bit_depth_c: u8) -> i8 {
-        let n = if self.high_precision_offsets_enabled_flag {
-            bit_depth_c.saturating_sub(1)
-        } else {
-            7
-        };
-        1 << n
     }
 }

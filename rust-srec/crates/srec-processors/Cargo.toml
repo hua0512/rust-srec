@@ -14,7 +14,7 @@ workspace = true
 async-trait = { workspace = true }
 bytes = { workspace = true }
 clouddrive2 = { path = "../../../crates/clouddrive2" }
-danmaku = { workspace = true, features = ["cli"] }
+danmaku = { workspace = true }
 dashmap = { workspace = true }
 flate2 = { workspace = true }
 flv = { path = "../../../crates/flv" }

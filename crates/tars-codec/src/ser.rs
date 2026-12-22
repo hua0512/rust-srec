@@ -27,59 +27,6 @@ impl TarsSerializer {
         }
     }
 
-    /// Estimate the size needed to serialize a TarsValue for capacity planning
-    pub fn estimate_size(value: &TarsValue) -> usize {
-        match value {
-            TarsValue::Bool(_) => 2,   // head + 1 byte
-            TarsValue::Byte(_) => 2,   // head + 1 byte
-            TarsValue::Short(_) => 3,  // head + 2 bytes (worst case)
-            TarsValue::Int(_) => 5,    // head + 4 bytes (worst case)
-            TarsValue::Long(_) => 9,   // head + 8 bytes (worst case)
-            TarsValue::Float(_) => 5,  // head + 4 bytes
-            TarsValue::Double(_) => 9, // head + 8 bytes
-            TarsValue::String(s) => {
-                let len = s.len();
-                if len <= 255 {
-                    2 + len // head + 1-byte length + content
-                } else {
-                    5 + len // head + 4-byte length + content
-                }
-            }
-            TarsValue::StringRef(bytes) => {
-                let len = bytes.len();
-                if len <= 255 {
-                    2 + len // head + 1-byte length + content
-                } else {
-                    5 + len // head + 4-byte length + content
-                }
-            }
-            TarsValue::Struct(map) => {
-                let mut size = 2; // struct begin + end
-                for v in map.values() {
-                    size += Self::estimate_size(v);
-                }
-                size
-            }
-            TarsValue::Map(map) => {
-                let mut size = 6; // head + length encoding (worst case)
-                for (k, v) in map {
-                    size += Self::estimate_size(k) + Self::estimate_size(v);
-                }
-                size
-            }
-            TarsValue::List(list) => {
-                let mut size = 6; // head + length encoding (worst case)
-                for item in list {
-                    size += Self::estimate_size(item);
-                }
-                size
-            }
-            TarsValue::SimpleList(bytes) => 6 + bytes.len(), // head + length + content
-            TarsValue::Binary(bytes) => 6 + bytes.len(),     // head + length + content
-            TarsValue::StructBegin | TarsValue::StructEnd => 1,
-        }
-    }
-
     pub fn into_inner(self) -> BytesMut {
         self.buffer
     }
@@ -88,19 +35,9 @@ impl TarsSerializer {
         self.buffer.freeze()
     }
 
-    /// Reset the serializer for reuse (for object pooling)
-    pub fn reset(&mut self) {
-        self.buffer.clear();
-    }
-
     /// Get a reference to the internal buffer without cloning
     pub fn buffer(&self) -> &BytesMut {
         &self.buffer
-    }
-
-    /// Get a mutable reference to the internal buffer for direct writes
-    pub fn buffer_mut(&mut self) -> &mut BytesMut {
-        &mut self.buffer
     }
 
     /// Get the current length of the serialized data
@@ -111,76 +48,6 @@ impl TarsSerializer {
     /// Check if the buffer is empty
     pub fn is_empty(&self) -> bool {
         self.buffer.is_empty()
-    }
-
-    /// Encode a complete TarsMessage to the internal buffer (zero-copy)
-    pub fn encode_message(&mut self, message: &crate::TarsMessage) -> Result<&BytesMut, TarsError> {
-        self.buffer.clear();
-        self.encode_message_to_internal_buffer(message)?;
-        Ok(&self.buffer)
-    }
-
-    /// Encode a complete TarsMessage and return owned bytes (consumes message)
-    pub fn encode_message_owned(
-        &mut self,
-        message: crate::TarsMessage,
-    ) -> Result<BytesMut, TarsError> {
-        self.buffer.clear();
-        self.encode_message_to_internal_buffer(&message)?;
-        Ok(self.buffer.clone()) // Only clone when explicitly requested
-    }
-
-    /// Encode a message directly into the provided buffer (most efficient)
-    pub fn encode_message_to_buffer(
-        &mut self,
-        message: &crate::TarsMessage,
-        buffer: &mut BytesMut,
-    ) -> Result<(), TarsError> {
-        let initial_len = buffer.len();
-        let saved_internal = std::mem::replace(&mut self.buffer, std::mem::take(buffer));
-
-        let result = self.encode_message_to_internal_buffer(message);
-
-        let mut target = std::mem::replace(&mut self.buffer, saved_internal);
-        if result.is_err() {
-            target.truncate(initial_len);
-        }
-        *buffer = target;
-        result
-    }
-
-    /// Internal helper that encodes to whatever buffer is currently set as self.buffer
-    /// Uses the same encoding as TarsCodec::encode_by_ref for consistency
-    fn encode_message_to_internal_buffer(
-        &mut self,
-        message: &crate::TarsMessage,
-    ) -> Result<(), TarsError> {
-        // First encode the body as a map wrapped in SimpleList
-        let mut body_serializer = TarsSerializer::new();
-        body_serializer.write_map(0, &message.body)?;
-        let body_bytes = body_serializer.into_bytes();
-
-        // Write the header fields in the correct order per TARS TUP protocol
-        self.write_i16(1, message.header.version)?;
-        self.write_u8(2, message.header.packet_type)?;
-        self.write_i32(3, message.header.message_type)?;
-        self.write_i32(4, message.header.request_id)?;
-        self.write_string(5, &message.header.servant_name)?;
-        self.write_string(6, &message.header.func_name)?;
-        self.write_simple_list(7, &body_bytes)?;
-        self.write_i32(8, message.header.timeout)?;
-        self.write_map(9, &message.header.context)?;
-        self.write_map(10, &message.header.status)?;
-
-        Ok(())
-    }
-
-    /// Legacy method - kept for backward compatibility but now delegates to owned version
-    pub fn encode_message_legacy(
-        &mut self,
-        message: crate::TarsMessage,
-    ) -> Result<BytesMut, TarsError> {
-        self.encode_message_owned(message)
     }
 
     pub fn write_head(&mut self, tag: u8, type_id: TarsType) {
@@ -412,16 +279,6 @@ impl TarsSerializable for &str {
     fn serialize(&self, serializer: &mut TarsSerializer, tag: u8) -> Result<(), TarsError> {
         serializer.write_string(tag, self)
     }
-}
-
-pub fn to_bytes_mut(value: &TarsValue) -> Result<Bytes, TarsError> {
-    let mut serializer = TarsSerializer::new();
-    if let TarsValue::Struct(fields) = value {
-        serializer.write_struct_fields(fields)?;
-    } else {
-        serializer.write_value(0, value)?;
-    }
-    Ok(serializer.into_bytes())
 }
 
 pub fn to_bytes_mut_wrapped(value: &TarsValue) -> Result<Bytes, TarsError> {

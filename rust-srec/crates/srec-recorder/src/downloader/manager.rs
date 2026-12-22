@@ -28,7 +28,6 @@ use jiff::Timestamp;
 use parking_lot::{Mutex, RwLock};
 use platforms_parser::extractor::platforms::bigo::native::RoomLookup;
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
 use tokio::sync::broadcast;
 use tokio_util::sync::CancellationToken;
 use tracing::{debug, info, warn};
@@ -89,7 +88,7 @@ fn io_error_in_chain<'a>(err: &'a (dyn std::error::Error + 'static)) -> Option<&
 }
 
 /// Configuration for the Download Manager.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct DownloadManagerConfig {
     /// Maximum concurrent downloads.
     pub max_concurrent_downloads: usize,
@@ -201,8 +200,6 @@ pub struct DownloadManager {
     credential_start_validator: OnceLock<CredentialStartValidator>,
     /// Configuration.
     config: RwLock<DownloadManagerConfig>,
-    /// Serializes configured-limit updates and temporary throttle changes through queue publication.
-    throttle_factor: Mutex<Option<f32>>,
     /// Priority-aware queue managing concurrency across both
     /// normal-priority and high-priority extra slots.
     queue: Arc<DownloadQueue>,
@@ -448,7 +445,6 @@ impl DownloadManager {
         let manager = Self {
             credential_start_validator: OnceLock::new(),
             config: RwLock::new(config),
-            throttle_factor: Mutex::new(None),
             queue,
             active_downloads: Arc::new(DashMap::new()),
             attempts: AttemptSupervisor::new(),
@@ -936,15 +932,7 @@ impl DownloadManager {
         ));
     }
 
-    /// Internal: spin up the engine on a slot already granted by the
-    /// queue, generate a download id, register the active download,
-    /// emit `DownloadStarted`, and spawn the segment-event handler.
-    ///
-    /// Preflight (engine availability, circuit breaker, output gate,
-    /// `prepare_output_dir`) is the caller's responsibility — see
-    /// [`Self::preflight`]. The slot is moved into the active-downloads
-    /// entry; capacity is released when the entry is removed.
-    /// Stop a download.
+    /// Stop a download on behalf of the user and wait for it to finalize.
     pub async fn stop_download(&self, download_id: &str) -> Result<()> {
         self.stop_download_with_reason(download_id, DownloadStopCause::User)
             .await
@@ -1157,11 +1145,6 @@ impl DownloadManager {
         self.config.read().max_concurrent_downloads
     }
 
-    /// Extra slots reserved for high-priority downloads.
-    pub fn high_priority_extra_slots(&self) -> usize {
-        self.config.read().high_priority_extra_slots
-    }
-
     /// Total concurrent download slots (normal + high priority extra).
     pub fn total_concurrent_slots(&self) -> usize {
         let config = self.config.read();
@@ -1171,52 +1154,21 @@ impl DownloadManager {
     }
 
     /// Adjust the configured normal-priority concurrency limit at runtime.
-    /// A temporary throttle is reapplied to this new base before publishing queue capacity.
     ///
     /// Increasing capacity wakes any waiters that fit. Decreasing keeps
     /// in-flight downloads running until they release naturally; new
     /// acquires beyond the new limit queue.
     pub fn set_max_concurrent_downloads(&self, limit: usize) -> usize {
         let limit = limit.max(1);
-        let factor = self.throttle_factor.lock();
+        // Held through queue publication, so concurrent updates reach the
+        // queue in the order they are stored.
         let mut config = self.config.write();
         config.max_concurrent_downloads = limit;
-        self.apply_download_capacity(&config, *factor);
-        limit
-    }
-
-    /// Set/release the pipeline's temporary reduction without changing configured capacity.
-    /// Returns the configured and effective normal limits from the same mutation.
-    pub(crate) fn set_download_throttle(&self, factor: Option<f32>) -> (usize, usize) {
-        let mut throttle = self.throttle_factor.lock();
-        *throttle = factor.map(|factor| {
-            if factor.is_finite() {
-                factor.clamp(0.0, 1.0)
-            } else {
-                1.0
-            }
-        });
-        let config = self.config.read();
-        let applied = self.apply_download_capacity(&config, *throttle);
-        (config.max_concurrent_downloads, applied)
-    }
-
-    /// Caller holds throttle_factor and config, in that order, until publication completes.
-    fn apply_download_capacity(
-        &self,
-        config: &DownloadManagerConfig,
-        factor: Option<f32>,
-    ) -> usize {
-        let configured = config.max_concurrent_downloads;
-        let effective = factor.map_or(configured, |factor| {
-            ((configured as f64 * f64::from(factor)) as usize).clamp(1, configured)
-        });
         if let Some(feedback) = self.events.feedback.get() {
-            feedback.ensure_attempt_capacity(
-                configured.saturating_add(config.high_priority_extra_slots),
-            );
+            feedback
+                .ensure_attempt_capacity(limit.saturating_add(config.high_priority_extra_slots));
         }
-        self.queue.set_normal_capacity(effective)
+        self.queue.set_normal_capacity(limit)
     }
 
     /// Current queue-wait freshness threshold in milliseconds.
@@ -1338,16 +1290,6 @@ impl DownloadManager {
             return Err(crate::Error::other("download manager shutting down"));
         }
         Ok(guard)
-    }
-
-    /// Get download by streamer ID.
-    pub fn get_download_by_streamer(&self, streamer_id: &str) -> Option<DownloadInfo> {
-        self.active_downloads
-            .iter()
-            // Compare under the config read lock; `config_snapshot()` would
-            // deep-clone the whole `DownloadConfig` per scanned entry.
-            .find(|entry| entry.value().handle.config.read().streamer_id == streamer_id)
-            .map(|entry| DownloadInfo::from(entry.value()))
     }
 
     /// Returns `true` while any download entry (including one already cancelling)
@@ -1501,22 +1443,6 @@ impl DownloadManager {
             feedback.stop_monitoring();
         }
         downloads
-    }
-
-    #[cfg(any(test, feature = "test-support"))]
-    pub fn queue_normal_capacity_for_test(&self) -> usize {
-        self.queue.normal_capacity()
-    }
-
-    #[cfg(any(test, feature = "test-support"))]
-    pub fn queue_high_extra_capacity_for_test(&self) -> usize {
-        self.queue.high_extra_capacity()
-    }
-}
-
-impl srec_core::domain::processor::DownloadLimitAdjuster for DownloadManager {
-    fn set_throttle_factor(&self, factor: Option<f32>) -> (usize, usize) {
-        self.set_download_throttle(factor)
     }
 }
 

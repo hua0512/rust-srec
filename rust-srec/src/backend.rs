@@ -30,7 +30,6 @@ pub use crate::downloader::{DownloadManagerConfig, DownloadManagerEvent, Downloa
 pub use crate::logging::init_logging;
 pub use crate::notification::{NotificationEvent, NotificationPriority};
 pub use crate::panic_hook::install as install_panic_hook;
-pub use crate::pipeline::PipelineManagerConfig;
 pub use crate::runtime::RuntimeLease;
 pub use crate::server::run as run_server;
 pub use crate::services::ActiveRecordingSummary;
@@ -261,7 +260,6 @@ pub struct ServiceContainerConfig {
     pub cache_ttl: Duration,
     pub event_capacity: usize,
     pub download_config: DownloadManagerConfig,
-    pub pipeline_config: PipelineManagerConfig,
     pub api_config: ApiServerConfig,
     /// Serve the API as the desktop app's built-in backend. The shell signs
     /// its user in without a password, so nobody is ever made to change the
@@ -292,7 +290,6 @@ impl ServiceContainerConfig {
             cache_ttl: DEFAULT_CACHE_TTL,
             event_capacity: DEFAULT_EVENT_CAPACITY,
             download_config: DownloadManagerConfig::default(),
-            pipeline_config: PipelineManagerConfig::default(),
             api_config: ApiServerConfig::from_env()?,
             local_desktop_mode: false,
             state_dir: None,
@@ -348,7 +345,6 @@ impl ServiceContainer {
             cache_ttl,
             event_capacity,
             download_config,
-            pipeline_config,
             api_config,
             local_desktop_mode,
             state_dir,
@@ -362,7 +358,6 @@ impl ServiceContainer {
                 cache_ttl,
                 event_capacity,
                 download_config,
-                pipeline_config,
                 state_dir,
             },
         )

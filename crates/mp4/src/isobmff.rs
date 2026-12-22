@@ -9,7 +9,7 @@ use media_types::{AudioCodecInfo, VideoCodecInfo};
 use tracing::debug;
 
 use crate::box_utils::{box_at, find_first_box_payload};
-use crate::{Resolution, Rotation, SampleAspectRatio, VideoGeometry};
+use crate::{Resolution, Rotation, SampleAspectRatio};
 
 #[cfg(test)]
 use crate::box_utils::read_box_header;
@@ -542,24 +542,6 @@ impl InitSegmentInfo {
 
     fn has_video_track(&self) -> bool {
         self.has_av1 || self.has_h264 || self.has_h265 || self.sample_entry_resolution.is_some()
-    }
-
-    /// Best-effort video display geometry (coded dimensions, SAR, and `tkhd`
-    /// rotation) extracted from this init segment.
-    ///
-    /// Populates codec-level resolution and VUI SAR when parsed with
-    /// `ParseOptions { include_resolution: true }`, falling back to the
-    /// container `VisualSampleEntry` dimensions otherwise.
-    pub fn video_geometry(&self) -> Option<VideoGeometry> {
-        let coded = self.video_resolution.or(self.sample_entry_resolution)?;
-        if coded.width == 0 || coded.height == 0 {
-            return None;
-        }
-        Some(
-            VideoGeometry::new(coded.width, coded.height)
-                .with_sar(self.video_sar.or(self.pasp_sar))
-                .with_rotation(self.video_rotation),
-        )
     }
 
     fn video_geometry_from_codec_config(&self) -> Option<(Resolution, Option<SampleAspectRatio>)> {

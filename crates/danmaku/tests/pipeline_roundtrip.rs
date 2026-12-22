@@ -185,7 +185,6 @@ fn pool_safe_mutation_and_lenient_warning_reporting() {
     assert!(pos_injected < pos_edited);
 }
 
-#[cfg(feature = "cli")]
 #[test]
 fn cli_merges_xml_and_legacy_json_with_timeshift_config_and_enforces_no_overwrite() {
     use danmaku::Error;

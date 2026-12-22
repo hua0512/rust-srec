@@ -275,13 +275,6 @@ impl RateLimiterManager {
         }
     }
 
-    /// Get available tokens for a platform.
-    pub async fn available_tokens(&self, platform_id: &str) -> f64 {
-        let mut limiters = self.limiters.lock().await;
-        let limiter = self.get_or_create_limiter(&mut limiters, platform_id);
-        limiter.bucket.available_tokens()
-    }
-
     /// Get or create a rate limiter for a platform.
     fn get_or_create_limiter<'a>(
         &self,

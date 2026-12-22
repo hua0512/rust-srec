@@ -18,4 +18,4 @@ workspace = true
 
 [dependencies]
 anyhow = { workspace = true }
-danmaku = { workspace = true, features = ["cli"] }
+danmaku = { workspace = true }

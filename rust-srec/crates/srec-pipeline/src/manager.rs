@@ -29,7 +29,6 @@ use super::processors::{
     ProcessorType, RcloneProcessor, RemuxProcessor, RshipProcessor, ThumbnailProcessor,
 };
 use super::progress::JobProgressSnapshot;
-use super::throttle::{DownloadLimitAdjuster, ThrottleConfig, ThrottleController, ThrottleEvent};
 use super::upload_events::UploadStatusBroadcaster;
 use super::worker_pool::{
     STALLED_OPERATION_THRESHOLD, StalledOperation, WorkerPool, WorkerPoolConfig, WorkerType,
@@ -128,7 +127,7 @@ fn retry_sweep_interval() -> std::time::Duration {
 }
 
 /// Configuration for the Pipeline Manager.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct PipelineManagerConfig {
     /// Job queue configuration.
     pub job_queue: JobQueueConfig,
@@ -138,25 +137,12 @@ pub struct PipelineManagerConfig {
     pub io_pool: WorkerPoolConfig,
     /// Worker count of the upload pool. The pool otherwise uses `io_pool`'s
     /// settings, including its job timeout.
-    #[serde(default = "default_max_concurrent_uploads")]
     pub max_concurrent_uploads: usize,
 
-    /// Throttle controller configuration.
-    #[serde(default)]
-    pub throttle: ThrottleConfig,
     /// Timeout in seconds for the `execute` processor.
     ///
     /// This is enforced inside the processor (in addition to worker pool timeouts).
-    #[serde(default = "default_execute_timeout_secs")]
     pub execute_timeout_secs: u64,
-}
-
-fn default_max_concurrent_uploads() -> usize {
-    3
-}
-
-fn default_execute_timeout_secs() -> u64 {
-    3600
 }
 
 impl Default for PipelineManagerConfig {
@@ -171,10 +157,8 @@ impl Default for PipelineManagerConfig {
                 max_workers: 4,
                 ..Default::default()
             },
-            max_concurrent_uploads: default_max_concurrent_uploads(),
-
-            throttle: ThrottleConfig::default(),
-            execute_timeout_secs: default_execute_timeout_secs(),
+            max_concurrent_uploads: 3,
+            execute_timeout_secs: 3600,
         }
     }
 }
@@ -244,10 +228,6 @@ pub struct PipelineManager {
     /// Runtime loops spawned by `start`. `stop` takes and joins this set so
     /// none of them can retain repository access after it returns.
     runtime: parking_lot::Mutex<PipelineRuntime>,
-    /// Throttle controller for download backpressure management.
-    throttle_controller: Option<Arc<ThrottleController>>,
-    /// Download limit adjuster for throttle controller integration.
-    download_adjuster: Option<Arc<dyn DownloadLimitAdjuster>>,
     /// Job preset repository for resolving named pipeline steps.
     preset_repo: Option<Arc<dyn JobPresetRepository>>,
     /// Pipeline preset repository for resolving workflow steps.
@@ -297,7 +277,6 @@ pub struct PipelineRuntimeDependencies {
     pub upload_record_repository: Arc<dyn UploadRecordRepository>,
     pub staged_output_repository: Arc<dyn StagedOutputRepository>,
     pub upload_broadcaster: UploadStatusBroadcaster,
-    pub download_limit_adjuster: Arc<dyn DownloadLimitAdjuster>,
     /// Resolves the proxy routes of upload steps.
     pub routes: Arc<dyn ProxyRouteResolver>,
 }
@@ -395,13 +374,6 @@ impl PipelineManager {
             Arc::new(DeleteProcessor::new()),
         ];
 
-        // Create throttle controller if enabled
-        let throttle_controller = if config.throttle.enabled {
-            Some(Arc::new(ThrottleController::new(config.throttle.clone())))
-        } else {
-            None
-        };
-
         Self {
             cpu_pool: WorkerPool::with_config(WorkerType::Cpu, config.cpu_pool.clone()),
             io_pool: WorkerPool::with_config(WorkerType::Io, config.io_pool.clone()),
@@ -418,8 +390,6 @@ impl PipelineManager {
             session_port: None,
             cancellation_token: CancellationToken::new(),
             runtime: parking_lot::Mutex::new(PipelineRuntime::new()),
-            throttle_controller,
-            download_adjuster: None,
             preset_repo: None,
             pipeline_preset_repo: None,
             config_port: None,
@@ -450,7 +420,6 @@ impl PipelineManager {
             upload_record_repository,
             staged_output_repository,
             upload_broadcaster,
-            download_limit_adjuster,
             routes,
         } = dependencies;
 
@@ -463,7 +432,6 @@ impl PipelineManager {
             .with_upload_record_repository(upload_record_repository)
             .with_staged_output_repository(staged_output_repository)
             .with_upload_broadcaster(upload_broadcaster)
-            .with_download_adjuster(download_limit_adjuster)
     }
 
     /// Set the narrow session/streamer metadata port.
@@ -503,13 +471,6 @@ impl PipelineManager {
         self
     }
 
-    /// Set the download limit adjuster for throttle controller integration.
-    /// This connects the throttle controller to the download manager.
-    pub fn with_download_adjuster(mut self, adjuster: Arc<dyn DownloadLimitAdjuster>) -> Self {
-        self.download_adjuster = Some(adjuster);
-        self
-    }
-
     /// Set the job preset repository.
     pub fn with_preset_repository(mut self, preset_repo: Arc<dyn JobPresetRepository>) -> Self {
         self.preset_repo = Some(preset_repo);
@@ -546,25 +507,6 @@ impl PipelineManager {
     /// Get a reference to the DAG scheduler, if available.
     pub fn dag_scheduler(&self) -> Option<&Arc<DagScheduler>> {
         self.dag_scheduler.as_ref()
-    }
-
-    /// Get a reference to the throttle controller, if enabled.
-    pub fn throttle_controller(&self) -> Option<&Arc<ThrottleController>> {
-        self.throttle_controller.as_ref()
-    }
-
-    /// Subscribe to throttle events.
-    /// Returns None if throttling is not enabled.
-    pub fn subscribe_throttle_events(&self) -> Option<broadcast::Receiver<ThrottleEvent>> {
-        self.throttle_controller.as_ref().map(|tc| tc.subscribe())
-    }
-
-    /// Check if throttling is currently active.
-    pub fn is_throttled(&self) -> bool {
-        self.throttle_controller
-            .as_ref()
-            .map(|tc| tc.is_throttled())
-            .unwrap_or(false)
     }
 }
 

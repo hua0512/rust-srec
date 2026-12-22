@@ -8,7 +8,7 @@ Here, preserving behavior includes response shapes, validation and error handlin
 
 Deferred by user request on 2026-10-15; reopen explicitly.
 
-[`StreamMonitor` construction](../rust-srec/src/monitor/service.rs) passes `max_concurrent_requests` (default 10) to the detector's `pool_max_idle_per_host` parameter, which [the HTTP client](../rust-srec/src/utils/http_client.rs) applies as an idle-connection limit rather than an active-check limit. Rate/backoff admission does not bound simultaneous slow extractions across streamers.
+[`StreamMonitor` construction](../rust-srec/crates/srec-recorder/src/monitor.rs) passes `max_concurrent_requests` (default 10) to the detector's `pool_max_idle_per_host` parameter, which [the HTTP client](../rust-srec/crates/srec-core/src/utils/http_client.rs) applies as an idle-connection limit rather than an active-check limit. Rate/backoff admission does not bound simultaneous slow extractions across streamers.
 
 A shared extraction semaphore could bound active work; keep its wait inside the existing operation deadline and configure idle retention separately. This changes admission timing and must be tested with stalled extractions, deadlines, cancellation, and managed/anonymous checks.
 

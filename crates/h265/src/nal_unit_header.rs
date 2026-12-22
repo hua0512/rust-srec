@@ -100,11 +100,4 @@ impl NALUnitHeader {
             nuh_temporal_id_plus1,
         })
     }
-
-    /// Returns the temporal id of the NAL unit.
-    ///
-    /// Defined as `TemporalId` (7-1) by ISO/IEC 23008-2 - 7.4.2.2.
-    pub fn temporal_id(&self) -> u8 {
-        self.nuh_temporal_id_plus1.get() - 1
-    }
 }

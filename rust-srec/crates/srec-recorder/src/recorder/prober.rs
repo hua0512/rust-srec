@@ -312,11 +312,6 @@ impl RecorderProber {
         self.cdn_health.clear_streamer(streamer_id);
     }
 
-    /// Access the underlying stateless [`PlatformExtractorRunner`].
-    pub fn extractor_runner(&self) -> &Arc<PlatformExtractorRunner> {
-        &self.extractor_runner
-    }
-
     /// Validate that a session's committed credential binding is still valid
     /// after acquiring a download slot and before starting the engine.
     pub async fn validate_download_binding(

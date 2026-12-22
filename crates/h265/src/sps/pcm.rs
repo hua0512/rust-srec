@@ -6,17 +6,13 @@ use expgolomb::BitReaderExpGolombExt;
 /// Directly part of [SPS RBSP](crate::SpsRbsp).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Pcm {
-    /// Defines [`PcmBitDepth_Y`](Pcm::pcm_bit_depth_y).
+    /// This value plus 1 is `PcmBitDepth_Y`, the number of bits of each luma PCM sample.
     pub pcm_sample_bit_depth_luma_minus1: u8,
-    /// Defines [`PcmBitDepth_C`](Pcm::pcm_bit_depth_c).
+    /// This value plus 1 is `PcmBitDepth_C`, the number of bits of each chroma PCM sample.
     pub pcm_sample_bit_depth_chroma_minus1: u8,
     /// This value plus 3 specifies the minimum size of coding blocks with `pcm_flag` equal to `true`.
-    ///
-    /// Defines [`Log2MinIpcmCbSizeY`](Pcm::log2_min_ipcm_cb_size_y).
     pub log2_min_pcm_luma_coding_block_size_minus3: u64,
     /// Specifies the difference between the maximum and minimum size of coding blocks with `pcm_flag` equal to `true`.
-    ///
-    /// Defines [`Log2MaxIpcmCbSizeY`](Pcm::log2_max_ipcm_cb_size_y).
     pub log2_diff_max_min_pcm_luma_coding_block_size: u64,
     /// Specifies whether the loop filter process is disabled on reconstructed
     /// samples in a coding unit with `pcm_flag` equal to `true`.
@@ -85,49 +81,5 @@ impl Pcm {
             log2_diff_max_min_pcm_luma_coding_block_size,
             pcm_loop_filter_disabled_flag: bit_reader.read_bit()?,
         })
-    }
-
-    /// Specifies the number of bits used to represent each of PCM sample values of the luma component.
-    ///
-    /// The value of `PcmBitDepthY` is less than or equal to the value of [`BitDepthY`](crate::SpsRbsp::bit_depth_y).
-    ///
-    /// `PcmBitDepthY = pcm_sample_bit_depth_luma_minus1 + 1` (7-25)
-    ///
-    /// ISO/IEC 23008-2 - 7.4.3.2.1
-    pub fn pcm_bit_depth_y(&self) -> u8 {
-        self.pcm_sample_bit_depth_luma_minus1.saturating_add(1)
-    }
-
-    /// Specifies the number of bits used to represent each of PCM sample values of the chroma components.
-    ///
-    /// The value of `PcmBitDepthC` is less than or equal to the value of [`BitDepthC`](crate::SpsRbsp::bit_depth_c).
-    /// When [`ChromaArrayType`](crate::SpsRbsp::chroma_array_type) is equal to 0, decoders shall ignore its value.
-    ///
-    /// `PcmBitDepthC = pcm_sample_bit_depth_chroma_minus1 + 1` (7-26)
-    ///
-    /// ISO/IEC 23008-2 - 7.4.3.2.1
-    pub fn pcm_bit_depth_c(&self) -> u8 {
-        self.pcm_sample_bit_depth_chroma_minus1.saturating_add(1)
-    }
-
-    /// The value is range
-    /// \[[`Min(MinCbLog2SizeY, 5)`](crate::SpsRbsp::min_cb_log2_size_y), [`Min(CtbLog2SizeY, 5)`](crate::SpsRbsp::ctb_log2_size_y)\].
-    ///
-    /// `Log2MinIpcmCbSizeY = log2_min_pcm_luma_coding_block_size_minus3 + 3`
-    ///
-    /// ISO/IEC 23008-2 - 7.4.3.2.1
-    pub fn log2_min_ipcm_cb_size_y(&self) -> u64 {
-        self.log2_min_pcm_luma_coding_block_size_minus3
-            .saturating_add(3)
-    }
-
-    /// The value is less than or equal to [`Min(CtbLog2SizeY, 5)`](crate::SpsRbsp::ctb_log2_size_y).
-    ///
-    /// `Log2MaxIpcmCbSizeY = log2_diff_max_min_pcm_luma_coding_block_size + Log2MinIpcmCbSizeY`
-    ///
-    /// ISO/IEC 23008-2 - 7.4.3.2.1
-    pub fn log2_max_ipcm_cb_size_y(&self) -> u64 {
-        self.log2_diff_max_min_pcm_luma_coding_block_size
-            .saturating_add(self.log2_min_ipcm_cb_size_y())
     }
 }

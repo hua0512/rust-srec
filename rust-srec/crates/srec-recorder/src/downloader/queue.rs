@@ -159,17 +159,6 @@ impl SlotGuard {
         &self.session_id
     }
 
-    /// Wall-clock timestamp (ms) when the slot was originally
-    /// requested. Useful to attach to telemetry events.
-    pub fn queued_at_ms(&self) -> i64 {
-        self.queued_at_ms
-    }
-
-    /// Wall-clock timestamp (ms) when the slot was granted.
-    pub fn acquired_at_ms(&self) -> i64 {
-        self.acquired_at_ms
-    }
-
     /// Whether this slot previously emitted a visible queued event.
     pub fn queued_event_emitted(&self) -> bool {
         self.queued_event_emitted

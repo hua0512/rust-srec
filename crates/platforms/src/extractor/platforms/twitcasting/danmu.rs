@@ -132,33 +132,6 @@ impl TwitcastingDanmuProtocol {
         Self::default()
     }
 
-    /// Create a new TwitcastingDanmuProtocol with cookies.
-    pub fn with_cookies(cookies: impl Into<String>) -> Self {
-        Self {
-            client: default_client(),
-            cookies: Some(cookies.into()),
-            password: None,
-        }
-    }
-
-    /// Create a new TwitcastingDanmuProtocol with password for protected streams.
-    pub fn with_password(password: impl Into<String>) -> Self {
-        Self {
-            client: default_client(),
-            cookies: None,
-            password: Some(password.into()),
-        }
-    }
-
-    /// Create a new TwitcastingDanmuProtocol with both cookies and password.
-    pub fn with_auth(cookies: impl Into<String>, password: impl Into<String>) -> Self {
-        Self {
-            client: default_client(),
-            cookies: Some(cookies.into()),
-            password: Some(password.into()),
-        }
-    }
-
     /// Get the movie ID for a user from streamserver.php API.
     async fn get_movie_id(&self, user_id: &str) -> Result<String> {
         // Build query params like the builder does

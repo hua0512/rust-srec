@@ -27,10 +27,6 @@ pub fn is_plausible_tag_header(header: &[u8; TAG_HEADER_SIZE]) -> bool {
     is_tag_start(header[0]) && header[8..11] == [0, 0, 0]
 }
 
-pub fn parse_prev_tag_size(bytes: [u8; PREV_TAG_SIZE_FIELD_SIZE]) -> u32 {
-    u32::from_be_bytes(bytes)
-}
-
 pub fn parse_tag_header_bytes(bytes: [u8; TAG_HEADER_SIZE]) -> io::Result<ParsedTagHeader> {
     let (tag_type, is_filtered) = {
         let tag_type_byte = bytes[0];

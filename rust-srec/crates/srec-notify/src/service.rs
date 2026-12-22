@@ -384,7 +384,6 @@ pub struct NotificationChannelInstance {
 #[serde(rename_all = "snake_case")]
 pub enum NotificationChannelSource {
     Config,
-    Dynamic,
     Database,
 }
 
@@ -940,7 +939,6 @@ impl RuntimeAlertSink for NotificationService {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::channels::DiscordConfig;
     use srec_sqlite::models::NotificationDeadLetterDbModel;
 
     mod delivery_contracts;

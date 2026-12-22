@@ -99,16 +99,6 @@ where
         )
     }
 
-    /// Create a new ConfigService with custom cache settings.
-    pub fn with_cache(config_repo: Arc<C>, streamer_repo: Arc<S>, cache: ConfigCache) -> Self {
-        Self::with_cache_and_broadcaster(
-            config_repo,
-            streamer_repo,
-            cache,
-            ConfigEventBroadcaster::new(),
-        )
-    }
-
     /// Create a new ConfigService with custom cache settings and a shared broadcaster.
     ///
     /// This should be used by the runtime `ServiceContainer` so `ActorRegistry` and other
@@ -278,21 +268,6 @@ where
     /// List all platform configurations.
     pub async fn list_platform_configs(&self) -> Result<Vec<PlatformConfigDbModel>> {
         Ok(self.config_repo.list_platform_configs().await?)
-    }
-
-    /// Create a new platform configuration.
-    pub async fn create_platform_config(&self, config: &PlatformConfigDbModel) -> Result<()> {
-        self.config_repo.create_platform_config(config).await?;
-
-        if !self.config_repo.has_bound_publication() {
-            self.cache.invalidate_all();
-            self.broadcaster
-                .publish(ConfigUpdateEvent::PlatformUpdated {
-                    platform_id: config.id.clone(),
-                });
-        }
-
-        Ok(())
     }
 
     /// Update a platform configuration, keeping its account selection.

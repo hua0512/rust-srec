@@ -16,23 +16,21 @@ pub mod pmt;
 pub mod probe;
 pub mod scte35;
 
-pub use adaptation_field::{AdaptationField, AdaptationFieldRef, Pcr};
+pub use adaptation_field::{AdaptationFieldRef, Pcr};
 pub use crc32::{mpeg2_crc32, validate_section_crc32};
 pub use descriptor::{Ac3Descriptor, DescriptorIterator, DescriptorRef, LanguageEntry};
 pub use error::TsError;
 pub use media_types::{Resolution, SampleAspectRatio, VideoGeometry};
-pub use packet::{ContinuityMode, ContinuityStatus, PID_CAT, PID_NULL, PID_PAT, TsPacket};
+pub use packet::{ContinuityMode, ContinuityStatus, PID_CAT, PID_NULL, PID_PAT};
 pub use parser_zero_copy::{
     PatProgramIterator, PatProgramRef, PatRef, PmtRef, PmtStreamIterator, PmtStreamRef,
     TsPacketRef, TsParser,
 };
-pub use pat::{Pat, PatProgram};
-pub use pes::{PesHeader, PesHeaderRef};
-pub use pmt::{Pmt, PmtStream, StreamType};
-pub use probe::{StreamingVideoProbe, probe_video_geometry, probe_video_geometry_from_reader};
+pub use pes::PesHeader;
+pub use pmt::StreamType;
+pub use probe::{StreamingVideoProbe, probe_video_geometry_from_reader};
 pub use scte35::{
-    BreakDuration, SpliceCommand, SpliceCommandType, SpliceInfoSection, SpliceInfoSectionRef,
-    SpliceInsert, TimeSignal,
+    BreakDuration, SpliceCommand, SpliceCommandType, SpliceInfoSection, SpliceInsert, TimeSignal,
 };
 
 /// Result type for TS parsing operations

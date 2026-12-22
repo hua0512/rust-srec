@@ -100,7 +100,7 @@ impl std::fmt::Display for WorkerType {
 }
 
 /// Configuration for a worker pool.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone)]
 pub struct WorkerPoolConfig {
     /// Maximum concurrent workers.
     pub max_workers: usize,

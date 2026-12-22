@@ -1,6 +1,3 @@
-use crate::{Result, TsError};
-use bytes::Bytes;
-
 /// PAT PID (always 0x0000)
 pub const PID_PAT: u16 = 0x0000;
 
@@ -35,236 +32,76 @@ pub enum ContinuityMode {
     Strict,
 }
 
-/// Transport Stream packet structure
-#[derive(Debug, Clone)]
-pub struct TsPacket {
-    /// Sync byte (should always be 0x47)
-    pub sync_byte: u8,
-    /// Transport Error Indicator
-    pub transport_error_indicator: bool,
-    /// Payload Unit Start Indicator
-    pub payload_unit_start_indicator: bool,
-    /// Transport Priority
-    pub transport_priority: bool,
-    /// Packet Identifier
-    pub pid: u16,
-    /// Transport Scrambling Control
-    pub transport_scrambling_control: u8,
-    /// Adaptation Field Control
-    pub adaptation_field_control: u8,
-    /// Continuity Counter
-    pub continuity_counter: u8,
-    /// Adaptation field data (if present)
-    pub adaptation_field: Option<Bytes>,
-    /// Payload data (if present)
-    pub payload: Option<Bytes>,
-}
-
-impl TsPacket {
-    /// Parse a TS packet from 188 bytes
-    pub fn parse(data: Bytes) -> Result<Self> {
-        if data.len() != 188 {
-            return Err(TsError::InvalidPacketSize(data.len()));
-        }
-
-        let sync_byte = data[0];
-        if sync_byte != 0x47 {
-            return Err(TsError::InvalidSyncByte(sync_byte));
-        }
-
-        let byte1 = data[1];
-        let byte2 = data[2];
-        let byte3 = data[3];
-
-        let transport_error_indicator = (byte1 & 0x80) != 0;
-        let payload_unit_start_indicator = (byte1 & 0x40) != 0;
-        let transport_priority = (byte1 & 0x20) != 0;
-        let pid = ((byte1 as u16 & 0x1F) << 8) | byte2 as u16;
-
-        let transport_scrambling_control = (byte3 >> 6) & 0x03;
-        let adaptation_field_control = (byte3 >> 4) & 0x03;
-        let continuity_counter = byte3 & 0x0F;
-
-        let mut offset = 4;
-        let mut adaptation_field = None;
-        let mut payload = None;
-
-        // Parse adaptation field if present
-        if adaptation_field_control == 0x02 || adaptation_field_control == 0x03 {
-            if offset >= data.len() {
-                return Err(TsError::InsufficientData {
-                    expected: offset + 1,
-                    actual: data.len(),
-                });
-            }
-
-            let adaptation_field_length = data[offset] as usize;
-            offset += 1;
-
-            if adaptation_field_length > 0 {
-                if offset + adaptation_field_length > data.len() {
-                    return Err(TsError::InsufficientData {
-                        expected: offset + adaptation_field_length,
-                        actual: data.len(),
-                    });
-                }
-
-                adaptation_field = Some(data.slice(offset..offset + adaptation_field_length));
-                offset += adaptation_field_length;
-            }
-        }
-
-        // Parse payload if present
-        if (adaptation_field_control == 0x01 || adaptation_field_control == 0x03)
-            && offset < data.len()
-        {
-            payload = Some(data.slice(offset..));
-        }
-
-        Ok(TsPacket {
-            sync_byte,
-            transport_error_indicator,
-            payload_unit_start_indicator,
-            transport_priority,
-            pid,
-            transport_scrambling_control,
-            adaptation_field_control,
-            continuity_counter,
-            adaptation_field,
-            payload,
-        })
-    }
-
-    /// Check if this packet has a payload
-    pub fn has_payload(&self) -> bool {
-        self.adaptation_field_control == 0x01 || self.adaptation_field_control == 0x03
-    }
-
-    /// Check if this packet has an adaptation field
-    pub fn has_adaptation_field(&self) -> bool {
-        self.adaptation_field_control == 0x02 || self.adaptation_field_control == 0x03
-    }
-
-    /// Check if this packet contains a random access indicator
-    pub fn has_random_access_indicator(&self) -> bool {
-        if let Some(adaptation_field) = &self.adaptation_field
-            && !adaptation_field.is_empty()
-        {
-            // Random access indicator is bit 6 (0x40) of the first byte
-            return (adaptation_field[0] & 0x40) != 0;
-        }
-        false
-    }
-
-    /// Get the PSI payload (removes pointer field if PUSI is set)
-    pub fn get_psi_payload(&self) -> Option<Bytes> {
-        if let Some(payload) = &self.payload {
-            if self.payload_unit_start_indicator && !payload.is_empty() {
-                // Skip pointer field
-                let pointer_field = payload[0] as usize;
-                if 1 + pointer_field < payload.len() {
-                    return Some(payload.slice(1 + pointer_field..));
-                }
-            } else if !self.payload_unit_start_indicator {
-                // Continuation packet, return payload as-is
-                return Some(payload.clone());
-            }
-        }
-        None
-    }
-
-    /// Parse the adaptation field into a structured type.
-    pub fn parse_adaptation_field(&self) -> Option<crate::adaptation_field::AdaptationField> {
-        self.adaptation_field
-            .as_ref()
-            .and_then(|af| crate::adaptation_field::AdaptationField::parse(af))
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use bytes::Bytes;
 
-    #[test]
-    fn test_invalid_sync_byte() {
+    use crate::{TsError, TsPacketRef};
+
+    /// A zeroed 188-byte packet with the given control byte and the bytes that
+    /// follow the header.
+    fn packet(control: u8, after_header: &[u8]) -> Bytes {
         let mut data = vec![0u8; 188];
-        data[0] = 0x46; // Wrong sync byte
-        assert!(TsPacket::parse(data.into()).is_err());
+        data[0] = 0x47;
+        data[3] = control;
+        data[4..4 + after_header.len()].copy_from_slice(after_header);
+        data.into()
     }
 
     #[test]
-    fn test_valid_packet_parsing() {
+    fn rejects_wrong_sync_byte_and_size() {
         let mut data = vec![0u8; 188];
-        data[0] = 0x47; // Sync byte
-        data[1] = 0x00; // No error, no PUSI, no priority, PID high = 0
-        data[2] = 0x00; // PID low = 0 (PAT)
-        data[3] = 0x10; // No scrambling, payload only, continuity = 0
+        data[0] = 0x46;
+        assert!(matches!(
+            TsPacketRef::parse(data.into()),
+            Err(TsError::InvalidSyncByte(0x46))
+        ));
+        assert!(matches!(
+            TsPacketRef::parse(vec![0x47; 187].into()),
+            Err(TsError::InvalidPacketSize(187))
+        ));
+    }
 
-        let packet = TsPacket::parse(data.into()).unwrap();
-        assert_eq!(packet.sync_byte, 0x47);
-        assert_eq!(packet.pid, 0);
-        assert!(!packet.transport_error_indicator);
-        assert!(!packet.payload_unit_start_indicator);
-        assert!(!packet.transport_priority);
-        assert_eq!(packet.transport_scrambling_control, 0);
+    #[test]
+    fn parses_header_fields() {
+        let mut data = vec![0u8; 188];
+        data[..4].copy_from_slice(&[0x47, 0xE1, 0x23, 0x9A]);
+
+        let packet = TsPacketRef::parse(data.into()).unwrap();
+        assert!(packet.transport_error_indicator);
+        assert!(packet.payload_unit_start_indicator);
+        assert!(packet.transport_priority);
+        assert_eq!(packet.pid, 0x123);
+        assert_eq!(packet.transport_scrambling_control, 2);
         assert_eq!(packet.adaptation_field_control, 1);
-        assert_eq!(packet.continuity_counter, 0);
-        assert!(packet.has_payload());
-        assert!(!packet.has_adaptation_field());
+        assert_eq!(packet.continuity_counter, 10);
     }
 
     #[test]
-    fn test_parse_adaptation_field_returns_none_when_no_af() {
-        // adaptation_field_control = 0x01 (payload only, no AF)
-        let mut data = vec![0u8; 188];
-        data[0] = 0x47;
-        data[3] = 0x10; // payload only
-        let packet = TsPacket::parse(data.into()).unwrap();
-        assert!(packet.parse_adaptation_field().is_none());
+    fn adaptation_field_absent_or_empty_is_none() {
+        let payload_only = TsPacketRef::parse(packet(0x10, &[])).unwrap();
+        assert!(payload_only.parse_adaptation_field().is_none());
+
+        let zero_length = TsPacketRef::parse(packet(0x30, &[0])).unwrap();
+        assert!(zero_length.parse_adaptation_field().is_none());
     }
 
     #[test]
-    fn test_parse_adaptation_field_with_rai() {
-        // adaptation_field_control = 0x03 (AF + payload), AF with RAI set
-        let mut data = vec![0u8; 188];
-        data[0] = 0x47;
-        data[3] = 0x30; // AF + payload, CC=0
-        data[4] = 1; // AF length = 1
-        data[5] = 0x40; // RAI set
-        let packet = TsPacket::parse(data.into()).unwrap();
-        assert!(packet.has_adaptation_field());
-        let af = packet.parse_adaptation_field().unwrap();
-        assert!(af.random_access_indicator);
-        assert!(!af.discontinuity_indicator);
-        assert!(af.pcr.is_none());
-    }
+    fn adaptation_field_flags_and_pcr() {
+        // Length 1, random access indicator only.
+        let packet_with_rai = TsPacketRef::parse(packet(0x30, &[1, 0x40])).unwrap();
+        let field = packet_with_rai.parse_adaptation_field().unwrap();
+        assert!(field.random_access_indicator);
+        assert!(!field.discontinuity_indicator);
+        assert!(field.pcr().is_none());
 
-    #[test]
-    fn test_parse_adaptation_field_with_pcr() {
-        // AF with PCR flag set and 6 bytes of PCR data
-        let mut data = vec![0u8; 188];
-        data[0] = 0x47;
-        data[3] = 0x20; // AF only, no payload
-        data[4] = 7; // AF length = 7 (1 flags + 6 PCR)
-        data[5] = 0x10; // PCR flag set
-        // PCR base=0, extension=0
-        // bytes 6..12 are already zeroed
-        let packet = TsPacket::parse(data.into()).unwrap();
-        let af = packet.parse_adaptation_field().unwrap();
-        let pcr = af.pcr.unwrap();
-        assert_eq!(pcr.base, 0);
-        assert_eq!(pcr.extension, 0);
-    }
-
-    #[test]
-    fn test_parse_adaptation_field_zero_length() {
-        // AF present but length = 0 → no AF bytes to parse
-        let mut data = vec![0u8; 188];
-        data[0] = 0x47;
-        data[3] = 0x30; // AF + payload
-        data[4] = 0; // AF length = 0
-        let packet = TsPacket::parse(data.into()).unwrap();
-        // adaptation_field is None because length was 0
-        assert!(packet.parse_adaptation_field().is_none());
+        // Length 7: the PCR flag and a zero PCR.
+        let packet_with_pcr = TsPacketRef::parse(packet(0x20, &[7, 0x10])).unwrap();
+        let pcr = packet_with_pcr
+            .parse_adaptation_field()
+            .unwrap()
+            .pcr()
+            .unwrap();
+        assert_eq!((pcr.base, pcr.extension), (0, 0));
     }
 }

@@ -82,14 +82,6 @@ impl HuyaDanmuProtocol {
         Self::default()
     }
 
-    /// Create a new HuyaDanmuProtocol with cookies.
-    pub fn with_cookies(cookies: impl Into<String>) -> Self {
-        Self {
-            cookies: Some(cookies.into()),
-            ..Self::default()
-        }
-    }
-
     pub(crate) fn extract_presenter_uid_from_html(html: &str) -> Result<i64> {
         #[derive(serde::Deserialize)]
         struct ProfileUid {

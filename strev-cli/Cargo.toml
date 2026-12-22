@@ -54,7 +54,6 @@ interactive = ["inquire"]
 colored-output = ["colored"]
 table-output = ["tabled"]
 regex-filters = ["regex"]
-minimal = []                                                                 # No optional features
 static-ssl = ["platforms-parser/static-ssl"]
 
 # Opt-in: enable native-tls fallback for legacy TLS endpoints.

@@ -44,13 +44,6 @@ pub struct JobCounts {
     pub cancelled: u64,
 }
 
-impl JobCounts {
-    /// Get total count of all jobs.
-    pub fn total(&self) -> u64 {
-        self.pending + self.processing + self.completed + self.failed + self.cancelled
-    }
-}
-
 /// Job database model.
 /// Represents a single asynchronous task (download or pipeline process).
 #[derive(Debug, Clone, FromRow, Serialize, Deserialize)]
@@ -375,11 +368,6 @@ impl LogEntry {
             details: None,
         }
     }
-
-    pub fn with_details(mut self, details: serde_json::Value) -> Self {
-        self.details = Some(details);
-        self
-    }
 }
 
 /// Pipeline step configuration.
@@ -411,11 +399,6 @@ impl PipelineStep {
     /// Create a new Preset step.
     pub fn preset(name: impl Into<String>) -> Self {
         Self::Preset { name: name.into() }
-    }
-
-    /// Create a new Workflow step.
-    pub fn workflow(name: impl Into<String>) -> Self {
-        Self::Workflow { name: name.into() }
     }
 
     /// Create a new Inline step.

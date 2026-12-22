@@ -4,9 +4,8 @@
 //! - Managing a database-backed job queue
 //! - Running worker pools for CPU, IO, and upload tasks
 //! - Processing files through configurable DAG pipelines
-//! - Handling backpressure and queue monitoring
+//! - Monitoring queue depth
 //! - Automatic purging of old completed/failed jobs
-//! - Download throttling based on queue depth
 //! - Persisting DAG, job, staged-output, and upload-record state
 
 mod coordination;
@@ -22,7 +21,6 @@ pub mod repositories;
 mod staged_outputs;
 #[cfg(any(test, feature = "test-support"))]
 pub mod test_support;
-mod throttle;
 mod upload_events;
 mod worker_pool;
 
@@ -67,7 +65,6 @@ pub use progress::{JobPhase, JobProgressSnapshot, ProgressKind, ProgressReporter
 pub use srec_sqlite::models::JobStatus;
 pub(crate) use staged_outputs::StagedOutputRecorder;
 pub use staged_outputs::{is_temp_path_for, remove_leftover};
-pub use throttle::{DownloadLimitAdjuster, ThrottleConfig, ThrottleController, ThrottleEvent};
 pub use upload_events::{
     UploadBroadcastEnvelope, UploadStatusBroadcaster, UploadStatusEvent, UploadTerminalStatus,
     UploadWsEncoder,

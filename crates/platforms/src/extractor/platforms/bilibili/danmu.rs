@@ -66,8 +66,6 @@ struct AuthData {
 #[derive(Clone)]
 pub struct BilibiliDanmuProtocol {
     client: Client,
-    /// Optional cookies for authenticated sessions
-    cookies: Option<String>,
     uid: Option<u64>,
     connection_cookies: Option<String>,
     /// Cached `(requested_room_id, real_room_id, token)` resolved in `websocket_url`
@@ -79,7 +77,6 @@ impl Default for BilibiliDanmuProtocol {
     fn default() -> Self {
         Self {
             client: default_client(),
-            cookies: None,
             uid: None,
             connection_cookies: None,
             resolved_session: None,
@@ -91,17 +88,6 @@ impl BilibiliDanmuProtocol {
     /// Create a new BilibiliDanmuProtocol instance.
     pub fn new() -> Self {
         Self::default()
-    }
-
-    /// Create a new BilibiliDanmuProtocol with cookies.
-    pub fn with_cookies(cookies: impl Into<String>) -> Self {
-        Self {
-            client: default_client(),
-            cookies: Some(cookies.into()),
-            uid: None,
-            connection_cookies: None,
-            resolved_session: None,
-        }
     }
 
     fn build_cookie_header(user_cookies: Option<&str>, fallback_buvid3: &str) -> String {
@@ -140,12 +126,7 @@ impl BilibiliDanmuProtocol {
     }
 
     fn http_cookie_header(&self) -> Option<String> {
-        if let Some(cookies) = self.connection_cookies.as_deref() {
-            return Some(strip_refresh_token(cookies));
-        }
-        self.cookies
-            .as_deref()
-            .map(|c| strip_refresh_token(&self.normalize_cookies(c)))
+        self.connection_cookies.as_deref().map(strip_refresh_token)
     }
 
     /// Get real room ID from short ID.
@@ -330,7 +311,6 @@ impl DanmuProtocolFactory for BilibiliDanmuProtocol {
     fn create_protocol(&self) -> Self::Protocol {
         Self {
             client: self.client.clone(),
-            cookies: self.cookies.clone(),
             uid: None,
             connection_cookies: None,
             resolved_session: None,
@@ -361,10 +341,7 @@ impl DanmuProtocol for BilibiliDanmuProtocol {
 
     fn cookies(&self) -> Option<String> {
         let fallback_buvid3 = generate_fake_buvid3();
-        Some(Self::build_cookie_header(
-            self.cookies.as_deref(),
-            &fallback_buvid3,
-        ))
+        Some(Self::build_cookie_header(None, &fallback_buvid3))
     }
 
     fn send_cookie_header(&self) -> bool {

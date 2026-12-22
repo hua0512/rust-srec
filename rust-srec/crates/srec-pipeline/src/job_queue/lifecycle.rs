@@ -104,11 +104,6 @@ impl JobQueue {
         Ok(Some((job, attempt)))
     }
 
-    /// Count pending jobs, optionally filtered by job types.
-    pub async fn count_pending_jobs(&self, job_types: Option<&[String]>) -> Result<u64> {
-        Ok(self.job_repository.count_pending_jobs(job_types).await?)
-    }
-
     /// Mark a job as completed.
     pub async fn complete(&self, job_id: &str, result: JobResult) -> Result<()> {
         self.complete_if_processing_inner(job_id, None, result)
