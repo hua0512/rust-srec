@@ -2,7 +2,9 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::sync::{Arc, OnceLock};
 
 use proxy_target::ProxyTarget;
-use reqwest::Client;
+use reqwest::cookie::{CookieStore, Jar};
+use reqwest::header::{COOKIE, HeaderValue};
+use reqwest::{Client, RequestBuilder};
 use tracing::{debug, info};
 
 use crate::config::HttpVersionPreference;
@@ -15,7 +17,7 @@ use crate::{DownloadError, DownloaderConfig};
 /// [`HttpVersionPreference`] for what each choice means on the wire.
 #[cfg(test)]
 pub(crate) fn create_client(config: &DownloaderConfig) -> Result<Client, DownloadError> {
-    create_client_with_backend(config, TlsBackend::Rustls)
+    create_client_with_backend(config, TlsBackend::Rustls, Arc::default())
 }
 
 pub(crate) const ENV_NATIVE_TLS_HOSTS: &str = "RUST_SREC_NATIVE_TLS_HOSTS";
@@ -65,15 +67,31 @@ fn host_matches_entry(host: &str, entry: &str) -> bool {
             .ends_with(&format!(".{normalized}").to_ascii_lowercase())
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub(crate) struct ClientPool {
     rustls: Client,
     #[cfg(feature = "tls-native-fallback")]
     native: Client,
     native_hosts: Vec<String>,
+    /// Cookies set by responses, shared by the pool's clients. Some CDNs hand
+    /// out a session cookie with the playlist and refuse segment requests
+    /// without it.
+    jar: Arc<Jar>,
+    /// The `Cookie` header from the configuration, sent with every request.
+    configured_cookies: Option<HeaderValue>,
     /// Shared by every request made through the pool, so rate limiting seen
     /// by one request slows all of them down (see [`crate::rate_limit`]).
     rate_limiter: Arc<RateLimiter>,
+}
+
+/// Leaves out the cookies and the clients, whose default headers may hold
+/// credentials.
+impl std::fmt::Debug for ClientPool {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ClientPool")
+            .field("native_hosts", &self.native_hosts)
+            .finish_non_exhaustive()
+    }
 }
 
 impl ClientPool {
@@ -86,19 +104,22 @@ impl ClientPool {
         config: &DownloaderConfig,
         rate_limiter: Arc<RateLimiter>,
     ) -> Result<Self, DownloadError> {
-        let rustls = create_client_with_backend(config, TlsBackend::Rustls)?;
+        let jar = Arc::new(Jar::default());
+        let rustls = create_client_with_backend(config, TlsBackend::Rustls, Arc::clone(&jar))?;
 
         let mut native_hosts = default_native_tls_hosts();
         native_hosts.extend(native_tls_hosts_from_env());
 
         #[cfg(feature = "tls-native-fallback")]
-        let native = create_client_with_backend(config, TlsBackend::NativeTls)?;
+        let native = create_client_with_backend(config, TlsBackend::NativeTls, Arc::clone(&jar))?;
 
         Ok(Self {
             rustls,
             #[cfg(feature = "tls-native-fallback")]
             native,
             native_hosts,
+            jar,
+            configured_cookies: config.headers.get(COOKIE).cloned(),
             rate_limiter,
         })
     }
@@ -135,6 +156,52 @@ impl ClientPool {
     pub(crate) fn client_for_url(&self, url: &url::Url) -> &Client {
         self.client_for_host(url.host_str())
     }
+
+    /// A GET request for `url` that carries both the configured cookies and
+    /// those the server set.
+    ///
+    /// reqwest leaves its cookie store out of any request that already has a
+    /// `Cookie` header, which a configured one puts on every request, so the
+    /// two are merged here.
+    pub(crate) fn get(&self, url: &url::Url) -> RequestBuilder {
+        let request = self.client_for_url(url).get(url.clone());
+        let merged = self
+            .configured_cookies
+            .as_ref()
+            .zip(self.jar.cookies(url))
+            .and_then(|(configured, stored)| merge_cookies(configured, &stored));
+        match merged {
+            Some(cookies) => request.header(COOKIE, cookies),
+            None => request,
+        }
+    }
+}
+
+/// Joins two `Cookie` headers; `stored` replaces `configured` cookies of the
+/// same name.
+fn merge_cookies(configured: &HeaderValue, stored: &HeaderValue) -> Option<HeaderValue> {
+    fn name(pair: &[u8]) -> &[u8] {
+        pair.split(|byte| *byte == b'=')
+            .next()
+            .unwrap_or_default()
+            .trim_ascii()
+    }
+    fn pairs(header: &HeaderValue) -> impl Iterator<Item = &[u8]> {
+        header
+            .as_bytes()
+            .split(|byte| *byte == b';')
+            .map(<[u8]>::trim_ascii)
+            .filter(|pair| !pair.is_empty())
+    }
+
+    let merged = pairs(configured)
+        .filter(|pair| !pairs(stored).any(|other| name(other) == name(pair)))
+        .chain(pairs(stored))
+        .collect::<Vec<_>>()
+        .join(&b"; "[..]);
+    let mut merged = HeaderValue::from_bytes(&merged).ok()?;
+    merged.set_sensitive(true);
+    Some(merged)
 }
 
 /// Applies the HTTP version preference to a client builder.
@@ -203,6 +270,7 @@ enum TlsBackend {
 fn create_client_with_backend(
     config: &DownloaderConfig,
     backend: TlsBackend,
+    jar: Arc<Jar>,
 ) -> Result<Client, DownloadError> {
     install_rustls_provider();
 
@@ -211,6 +279,7 @@ fn create_client_with_backend(
         .pool_idle_timeout(config.pool_idle_timeout)
         .user_agent(&config.user_agent)
         .default_headers(config.headers.clone())
+        .cookie_provider(jar)
         .redirect(if config.follow_redirects {
             reqwest::redirect::Policy::limited(10)
         } else {

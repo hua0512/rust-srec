@@ -12,7 +12,7 @@ use std::time::Duration;
 use axum::Router;
 use axum::body::Body;
 use axum::extract::State;
-use axum::http::{StatusCode, Uri};
+use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::response::Response;
 use bytes::Bytes;
 use flv::FlvData;
@@ -73,6 +73,11 @@ struct OriginState {
     hits: HashMap<String, u64>,
     /// Path -> absolute path answered with a 302 before any other routing.
     redirects: HashMap<String, String>,
+    /// `name=value` that playlist responses set as a cookie; files are refused
+    /// with 401 without it.
+    session_cookie: Option<&'static str>,
+    /// `Cookie` headers received with file requests.
+    file_cookies: Vec<String>,
     /// Path the scripted playlist generations are served at; `live.m3u8` if unset.
     playlist_path: Option<String>,
 }
@@ -194,7 +199,7 @@ impl Origin {
     }
 }
 
-async fn handler(State(origin): State<Origin>, uri: Uri) -> Response {
+async fn handler(State(origin): State<Origin>, uri: Uri, headers: HeaderMap) -> Response {
     let path = uri.path().trim_start_matches('/').to_string();
     let (hang, held) = {
         let state = origin.0.lock().unwrap();
@@ -262,7 +267,27 @@ async fn handler(State(origin): State<Origin>, uri: Uri) -> Response {
         if idx + 1 < state.playlists.len() {
             state.playlist_idx += 1;
         }
-        return respond(StatusCode::OK, body.into_bytes());
+        let mut response = respond(StatusCode::OK, body.into_bytes());
+        if let Some(cookie) = state.session_cookie {
+            let cookie = format!("{cookie}; Path=/; HttpOnly")
+                .parse()
+                .expect("valid cookie");
+            response.headers_mut().insert(header::SET_COOKIE, cookie);
+        }
+        return response;
+    }
+
+    if let Some(required) = state.session_cookie {
+        let cookies = headers
+            .get(header::COOKIE)
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default()
+            .to_owned();
+        let admitted = cookies.split("; ").any(|cookie| cookie == required);
+        state.file_cookies.push(cookies);
+        if !admitted {
+            return respond(StatusCode::UNAUTHORIZED, Vec::new());
+        }
     }
 
     match state.files.get_mut(&path) {
@@ -409,6 +434,38 @@ fn saw_endlist(events: &[Result<HlsStreamEvent, DownloadError>]) -> bool {
 }
 
 // --- Scenarios ---
+
+/// Some CDNs hand out a session cookie with the playlist and refuse segments
+/// without it, whether or not the user configured cookies of their own.
+#[tokio::test(flavor = "multi_thread")]
+async fn segments_carry_the_cookie_the_playlist_set() {
+    for (configured, expected) in [
+        (None, "session=fresh"),
+        (
+            Some("login=secret; session=stale"),
+            "login=secret; session=fresh",
+        ),
+    ] {
+        let origin = Origin::new();
+        origin.0.lock().unwrap().session_cookie = Some("session=fresh");
+        origin.push_playlist(playlist(0, &["seg0.ts", "seg1.ts"], true));
+        origin.add_file("seg0.ts", b"zero".to_vec());
+        origin.add_file("seg1.ts", b"one".to_vec());
+        let base = origin.clone().serve().await;
+
+        let mut config = fast_config();
+        if let Some(cookies) = configured {
+            config
+                .base
+                .headers
+                .insert(header::COOKIE, cookies.parse().unwrap());
+        }
+        let events = run_engine(&base, config).await;
+
+        assert_eq!(data_uris(&events).len(), 2, "events: {events:?}");
+        assert_eq!(origin.0.lock().unwrap().file_cookies, [expected, expected]);
+    }
+}
 
 #[tokio::test(flavor = "multi_thread")]
 async fn live_stream_emits_ordered_segments_and_drains_on_endlist() {

@@ -8,6 +8,7 @@ mod events;
 mod hls_downloader;
 mod playlist;
 mod soop_processor;
+mod twitcasting_processor;
 mod twitch_processor;
 pub(crate) mod web_protection;
 

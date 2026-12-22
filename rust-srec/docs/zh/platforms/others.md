@@ -49,9 +49,11 @@
 
 ## Twitcasting
 
-- **URL**：`https://twitcasting.tv/{用户}`
+- **URL**：`https://twitcasting.tv/{用户}`，也支持 `c:{名称}`、`g:{数字}` 这类带前缀的用户 ID
 - **协议**：HLS
 - **弹幕**：✅ 已支持
+
+公开直播无需登录账号即可录制。
 
 <Callout type="info" title="带密码的直播">
 

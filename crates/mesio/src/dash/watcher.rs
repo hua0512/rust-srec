@@ -199,9 +199,9 @@ impl MpdFetcher {
             display_url: Arc::from(Redacted(url).to_string()),
             content_length: None,
         });
-        let client = self.clients.client_for_url(url);
-        let request = client
-            .get(url.clone())
+        let request = self
+            .clients
+            .get(url)
             .timeout(self.config.manifest.fetch_timeout)
             .query(&self.config.base.params);
         let admission = self
@@ -356,12 +356,11 @@ impl MpdFetcher {
             | UtcTiming::HttpHead { urls } => urls,
         };
         for url in urls {
-            let client = self.clients.client_for_url(url);
             let head = matches!(timing, UtcTiming::HttpHead { .. });
             let request = if head {
-                client.head(url.clone())
+                self.clients.client_for_url(url).head(url.clone())
             } else {
-                client.get(url.clone())
+                self.clients.get(url)
             }
             .timeout(self.config.manifest.fetch_timeout.min(CLOCK_SYNC_BUDGET));
             let sent = self.config.clock.now();
