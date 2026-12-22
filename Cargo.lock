@@ -6861,6 +6861,7 @@ dependencies = [
  "percent-encoding",
  "pipeline-common",
  "platforms-parser",
+ "rand 0.10.5",
  "reqwest",
  "serde",
  "serde_json",

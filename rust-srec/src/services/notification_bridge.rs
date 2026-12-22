@@ -1,4 +1,4 @@
-//! Translates runtime download and pipeline broadcast events into
+//! Translates runtime download, danmu and pipeline broadcast events into
 //! [`NotificationEvent`]s and wires them into [`NotificationService`].
 
 use std::collections::HashMap;
@@ -7,21 +7,30 @@ use std::sync::Arc;
 use jiff::Timestamp;
 use tokio::sync::broadcast;
 
+use crate::danmu::DanmuEvent;
 use crate::downloader::{DownloadManagerEvent, DownloadProgressEvent, DownloadTerminalEvent};
 use crate::notification::{NotificationEvent, NotificationService};
 use crate::pipeline::PipelineEvent;
 
-/// Start supervised broadcast listeners forwarding download and pipeline
-/// events into `notification_service`.
+/// Start supervised broadcast listeners forwarding download, danmu and
+/// pipeline events into `notification_service`.
 pub(crate) fn start_runtime_notification_listeners(
     notification_service: &Arc<NotificationService>,
     download_rx: broadcast::Receiver<DownloadManagerEvent>,
+    danmu_rx: broadcast::Receiver<DanmuEvent>,
     pipeline_rx: broadcast::Receiver<PipelineEvent>,
+    streamer_name: impl Fn(&str) -> Option<String> + Send + Sync + 'static,
 ) {
     notification_service.spawn_event_listener(
         "download notification listener",
         download_rx,
         download_notification,
+    );
+
+    notification_service.spawn_event_listener(
+        "danmu notification listener",
+        danmu_rx,
+        move |event, now| danmu_notification(event, now, &streamer_name),
     );
 
     let mut pipeline_mapper = PipelineNotifications::default();
@@ -136,6 +145,38 @@ pub(crate) fn download_notification(
             streamer_name,
             session_id,
             reason,
+            timestamp: now,
+        }),
+        _ => None,
+    }
+}
+
+fn danmu_notification(
+    event: DanmuEvent,
+    now: Timestamp,
+    streamer_name: impl Fn(&str) -> Option<String>,
+) -> Option<NotificationEvent> {
+    match event {
+        DanmuEvent::LinkDown {
+            session_id,
+            streamer_id,
+            downtime_secs,
+        } => Some(NotificationEvent::DanmuDisconnected {
+            streamer_name: streamer_name(&streamer_id).unwrap_or_else(|| streamer_id.clone()),
+            streamer_id,
+            session_id,
+            downtime_secs,
+            timestamp: now,
+        }),
+        DanmuEvent::LinkRestored {
+            session_id,
+            streamer_id,
+            downtime_secs,
+        } => Some(NotificationEvent::DanmuReconnected {
+            streamer_name: streamer_name(&streamer_id).unwrap_or_else(|| streamer_id.clone()),
+            streamer_id,
+            session_id,
+            downtime_secs,
             timestamp: now,
         }),
         _ => None,

@@ -231,7 +231,7 @@ pub type DouyuDanmuProvider = WebSocketDanmuProvider<DouyuDanmuProtocol>;
 
 /// Creates a new Douyu danmu provider.
 pub fn create_douyu_danmu_provider() -> DouyuDanmuProvider {
-    WebSocketDanmuProvider::with_factory(DouyuDanmuProtocol, None)
+    WebSocketDanmuProvider::with_factory(DouyuDanmuProtocol)
 }
 
 #[cfg(test)]
@@ -290,7 +290,7 @@ mod tests {
             .connect(room_id, ConnectionConfig::default())
             .await
             .expect("Failed to connect");
-        let mut connection = stream.connection;
+        let connection = stream.connection;
         let mut items = stream.items;
 
         // Receive messages
@@ -314,6 +314,7 @@ mod tests {
                         crate::danmaku::DanmuItem::Control(control) => {
                             println!("[control] {:?}", control);
                         }
+                        crate::danmaku::DanmuItem::Established => println!("[established]"),
                     },
                     None => {
                         println!("Stream closed by provider");
@@ -329,7 +330,7 @@ mod tests {
         })
         .await;
 
-        let _ = provider.disconnect(&mut connection).await;
+        let _ = provider.disconnect(&connection).await;
 
         match result {
             Ok(_) => println!("Test completed successfully"),

@@ -375,6 +375,11 @@ impl SessionCardState {
                 self.latest_issue = Some(first_line_snippet(error_message, 120));
                 send_threaded_alert = true;
             }
+            // The card shows the video's state, which a chat outage does not change.
+            NotificationEvent::DanmuDisconnected { .. }
+            | NotificationEvent::DanmuReconnected { .. } => {
+                send_threaded_alert = true;
+            }
             NotificationEvent::PipelineStarted {
                 job_id,
                 job_type,
@@ -752,6 +757,26 @@ mod tests {
         let p_err = state.apply(&dl_err);
         assert!(p_err.send_threaded_alert);
         assert_eq!(state.latest_issue.as_deref(), Some("403 Forbidden"));
+
+        for chat_event in [
+            NotificationEvent::DanmuDisconnected {
+                streamer_id: "s1".into(),
+                streamer_name: "Alice".into(),
+                session_id: "sess-1".into(),
+                downtime_secs: 300,
+                timestamp: Timestamp::from_millisecond(1_735_000_400_000).unwrap(),
+            },
+            NotificationEvent::DanmuReconnected {
+                streamer_id: "s1".into(),
+                streamer_name: "Alice".into(),
+                session_id: "sess-1".into(),
+                downtime_secs: 420,
+                timestamp: Timestamp::from_millisecond(1_735_000_550_000).unwrap(),
+            },
+        ] {
+            assert!(state.apply(&chat_event).send_threaded_alert);
+            assert_eq!(state.phase, SessionCardPhase::Recording);
+        }
 
         let dl_done = NotificationEvent::DownloadCompleted {
             streamer_id: "s1".into(),

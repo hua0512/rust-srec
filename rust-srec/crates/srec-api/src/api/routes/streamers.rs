@@ -45,6 +45,7 @@ pub struct StreamerRouteState {
     actor_registry: std::sync::Arc<crate::recorder::ActorRegistry>,
     credential_blocks: std::sync::Arc<crate::credentials::CredentialBlocks>,
     unrecordable_rooms: std::sync::Arc<crate::monitor::UnrecordableRooms>,
+    danmu_outages: std::sync::Arc<crate::danmu::DanmuOutages>,
 }
 
 impl FromRef<AppState> for StreamerRouteState {
@@ -56,6 +57,7 @@ impl FromRef<AppState> for StreamerRouteState {
             actor_registry: state.services.actor_registry.clone(),
             credential_blocks: state.services.credential_blocks.clone(),
             unrecordable_rooms: state.services.unrecordable_rooms.clone(),
+            danmu_outages: state.services.danmu_outages.clone(),
         }
     }
 }
@@ -144,6 +146,7 @@ fn metadata_to_response(
     route: Option<&crate::proxies::ProxyRoute>,
     credential_blocked: Option<crate::credentials::CredentialBlock>,
     unrecordable: Option<crate::domain::streamer::UnrecordableInfo>,
+    danmu_down_since: Option<jiff::Timestamp>,
 ) -> StreamerResponse {
     StreamerResponse {
         id: metadata.id.clone(),
@@ -161,6 +164,7 @@ fn metadata_to_response(
         last_live_time: metadata.last_live_time,
         credential_blocked: credential_blocked.filter(|_| metadata.is_active()),
         unrecordable: unrecordable.filter(|_| metadata.is_active()),
+        danmu_down_since,
         created_at: metadata.created_at,
         updated_at: metadata.updated_at,
         streamer_specific_config: crate::database::repositories::proxies::inject_document(
@@ -214,6 +218,7 @@ async fn streamer_response(
         Some(&route),
         state.credential_blocks.get(&metadata.id),
         state.unrecordable_rooms.get(&metadata.id),
+        state.danmu_outages.since(&metadata.id),
     ))
 }
 
@@ -575,6 +580,7 @@ pub async fn list_streamers(
                 routes.get(&s.id),
                 blocked,
                 unrecordable,
+                state.danmu_outages.since(&s.id),
             )
         })
         .collect();
@@ -1030,7 +1036,7 @@ mod tests {
             since,
         };
 
-        let response = metadata_to_response(&metadata, None, None, Some(block.clone()), None);
+        let response = metadata_to_response(&metadata, None, None, Some(block.clone()), None, None);
         let json = serde_json::to_value(&response).unwrap();
         assert_eq!(
             json["credential_blocked"],
@@ -1042,8 +1048,10 @@ mod tests {
         );
         assert!(json["unrecordable"].is_null());
         assert!(
-            serde_json::to_value(metadata_to_response(&metadata, None, None, None, None)).unwrap()
-                ["credential_blocked"]
+            serde_json::to_value(metadata_to_response(
+                &metadata, None, None, None, None, None
+            ))
+            .unwrap()["credential_blocked"]
                 .is_null()
         );
 
@@ -1057,6 +1065,7 @@ mod tests {
             None,
             None,
             Some(unrecordable.clone()),
+            None,
         ))
         .unwrap();
         assert_eq!(
@@ -1074,12 +1083,14 @@ mod tests {
             None,
             Some(block.clone()),
             Some(unrecordable.clone()),
+            None,
         );
         assert!(disabled.credential_blocked.is_none());
         assert!(disabled.unrecordable.is_none());
         metadata.state = StreamerState::NotLive;
         metadata.deleted_at = Some(jiff::Timestamp::now());
-        let deleted = metadata_to_response(&metadata, None, None, Some(block), Some(unrecordable));
+        let deleted =
+            metadata_to_response(&metadata, None, None, Some(block), Some(unrecordable), None);
         assert!(deleted.credential_blocked.is_none());
         assert!(deleted.unrecordable.is_none());
     }

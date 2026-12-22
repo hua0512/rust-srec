@@ -389,6 +389,11 @@ impl DanmuProtocol for SoopDanmuProtocol {
         Duration::from_secs(HEARTBEAT_INTERVAL_SECS)
     }
 
+    /// Not confirmed against a live room.
+    fn server_answers_heartbeat(&self) -> bool {
+        false
+    }
+
     async fn decode_message(
         &mut self,
         message: &Message,
@@ -481,7 +486,7 @@ impl DanmuProtocol for SoopDanmuProtocol {
 
 /// Create a SOOP guest danmu provider.
 pub fn create_soop_danmu_provider() -> WebSocketDanmuProvider<SoopDanmuProtocol> {
-    WebSocketDanmuProvider::with_factory(SoopDanmuProtocol::new(), None)
+    WebSocketDanmuProvider::with_factory(SoopDanmuProtocol::new())
 }
 
 #[cfg(test)]

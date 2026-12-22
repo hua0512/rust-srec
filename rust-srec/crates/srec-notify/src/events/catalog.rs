@@ -78,6 +78,22 @@ const NOTIFICATION_EVENT_TYPES: &[NotificationEventTypeInfo] = &[
         aliases: &["download_rejected", "download.rejected", "DownloadRejected"],
     },
     NotificationEventTypeInfo {
+        event_type: "danmu_disconnected",
+        label: "Chat Disconnected",
+        priority: NotificationPriority::High,
+        aliases: &[
+            "danmu_disconnected",
+            "danmu.disconnected",
+            "DanmuDisconnected",
+        ],
+    },
+    NotificationEventTypeInfo {
+        event_type: "danmu_reconnected",
+        label: "Chat Reconnected",
+        priority: NotificationPriority::Normal,
+        aliases: &["danmu_reconnected", "danmu.reconnected", "DanmuReconnected"],
+    },
+    NotificationEventTypeInfo {
         event_type: "pipeline_started",
         label: "Pipeline Started",
         priority: NotificationPriority::Low,

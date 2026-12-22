@@ -39,6 +39,9 @@ pub enum DanmuControlEvent {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum DanmuItem {
+    /// The connection has held long enough to count as working, whether or not
+    /// anyone chats. Sent at most once per stream.
+    Established,
     Message(super::message::DanmuMessage),
     Control(DanmuControlEvent),
 }

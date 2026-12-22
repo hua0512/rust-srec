@@ -4,6 +4,7 @@ import { queryKeys } from '@/api/query-keys';
 import { UploadTerminalStatus } from '@/api/proto/gen/download_progress_pb.js';
 import {
   applyCredentialBlock,
+  applyDanmuLink,
   applyUnrecordableFromCheck,
   checkHistoryEntryFromWire,
   handleUploadTerminal,
@@ -138,6 +139,26 @@ describe('applyCredentialBlock', () => {
         listKey,
       )?.items[0].credential_blocked,
     ).toBeNull();
+  });
+});
+
+describe('applyDanmuLink', () => {
+  it('shows an outage from the wire and clears it when the start is absent', () => {
+    const queryClient = new QueryClient();
+    const key = queryKeys.streamers.detail('streamer-1');
+    queryClient.setQueryData(key, { id: 'streamer-1' });
+    const downSince = () =>
+      queryClient.getQueryData<{ danmu_down_since?: string | null }>(key)
+        ?.danmu_down_since;
+
+    applyDanmuLink(queryClient, {
+      streamerId: 'streamer-1',
+      downSinceMs: 1_700_000_000_000n,
+    });
+    expect(downSince()).toBe('2023-11-14T22:13:20.000Z');
+
+    applyDanmuLink(queryClient, { streamerId: 'streamer-1' });
+    expect(downSince()).toBeNull();
   });
 });
 

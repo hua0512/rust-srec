@@ -508,7 +508,7 @@ pub enum AttemptPhase {
 pub enum DanmuSessionState {
     Off,
     Starting,
-    Running { link_down_since: Option<Instant> },
+    Running,
     Stopping,
 }
 
@@ -732,14 +732,6 @@ pub enum FsmInput {
     DanmuControl {
         session_id: String,
         control: DanmuControlEvent,
-    },
-    /// Danmu collector lost its connection and began reconnecting.
-    DanmuReconnecting { session_id: String, attempt: u32 },
-    /// Danmu collector reconnected.
-    DanmuReconnected {
-        session_id: String,
-        attempts: u32,
-        downtime_secs: u64,
     },
     /// Danmu collector exited on the FIFO coordination channel.
     DanmuCollectionStopped {

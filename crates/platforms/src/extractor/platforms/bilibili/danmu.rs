@@ -422,7 +422,7 @@ pub type BilibiliDanmuProvider = WebSocketDanmuProvider<BilibiliDanmuProtocol>;
 
 /// Create a new Bilibili danmu provider.
 pub fn create_bilibili_danmu_provider() -> BilibiliDanmuProvider {
-    WebSocketDanmuProvider::with_factory(BilibiliDanmuProtocol::default(), None)
+    WebSocketDanmuProvider::with_factory(BilibiliDanmuProtocol::default())
 }
 
 #[cfg(test)]
@@ -991,6 +991,7 @@ mod tests {
                     crate::danmaku::DanmuItem::Control(control) => {
                         println!("[control] {:?}", control);
                     }
+                    crate::danmaku::DanmuItem::Established => println!("[established]"),
                 },
                 Ok(None) => {
                     println!("Stream closed by provider");

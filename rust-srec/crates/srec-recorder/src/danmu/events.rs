@@ -65,20 +65,20 @@ pub enum DanmuEvent {
         platform: String,
         control: DanmuControlEvent,
     },
-    /// Connection lost; a reconnect attempt is scheduled.
-    Reconnecting { session_id: String, attempt: u32 },
-    /// An item arrived again after `Reconnecting`, ending the outage.
-    Reconnected {
+    /// The chat link has been down long enough to be worth attention. Sent once
+    /// per outage. Collection keeps reconnecting until the session ends, so this
+    /// is an alert, not a terminal state.
+    LinkDown {
         session_id: String,
-        /// Reconnect attempts the recovery took.
-        attempts: u32,
-        /// How long the link was down.
+        streamer_id: String,
         downtime_secs: u64,
     },
-    /// The link has been down long enough to be worth attention. Collection keeps
-    /// reconnecting — `CollectionRunner` gives up only when the session ends — so
-    /// this is an alert, not a terminal state.
-    ReconnectFailed { session_id: String, error: String },
+    /// An outage that sent [`Self::LinkDown`] is over and chat is collected again.
+    LinkRestored {
+        session_id: String,
+        streamer_id: String,
+        downtime_secs: u64,
+    },
     /// Error during collection
     Error { session_id: String, error: String },
 }

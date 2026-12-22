@@ -473,7 +473,7 @@ pub type TwitcastingDanmuProvider = WebSocketDanmuProvider<TwitcastingDanmuProto
 
 /// Creates a new TwitCasting danmu provider.
 pub fn create_twitcasting_danmu_provider() -> TwitcastingDanmuProvider {
-    WebSocketDanmuProvider::with_factory(TwitcastingDanmuProtocol::default(), None)
+    WebSocketDanmuProvider::with_factory(TwitcastingDanmuProtocol::default())
 }
 
 #[cfg(test)]
@@ -576,6 +576,7 @@ mod tests {
                             crate::danmaku::DanmuItem::Control(control) => {
                                 println!("[control] {:?}", control);
                             }
+                            crate::danmaku::DanmuItem::Established => println!("[established]"),
                         },
                         Ok(None) => {
                             println!("Stream closed by provider");

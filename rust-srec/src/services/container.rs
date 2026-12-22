@@ -352,7 +352,16 @@ impl ServiceContainer {
         crate::services::notification_bridge::start_runtime_notification_listeners(
             &self.notification_service,
             self.download_manager.subscribe(),
+            self.danmu_service.subscribe(),
             self.pipeline_manager.subscribe(),
+            {
+                let streamer_manager = self.streamer_manager.clone();
+                move |streamer_id: &str| {
+                    streamer_manager
+                        .get_streamer(streamer_id)
+                        .map(|streamer| streamer.name)
+                }
+            },
         );
 
         // Load notifications and discover output paths concurrently, both best-effort.

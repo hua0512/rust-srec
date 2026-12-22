@@ -54,6 +54,7 @@ pub struct DownloadRouteState {
     pipeline_manager: std::sync::Arc<PipelineManager>,
     streamer_avatar: StreamerAvatarLookup,
     credential_blocks: std::sync::Arc<crate::credentials::CredentialBlocks>,
+    danmu_outages: std::sync::Arc<crate::danmu::DanmuOutages>,
     /// Wakes when the accounts needing attention may have changed.
     credential_attention: tokio::sync::watch::Receiver<u64>,
     /// Wakes when the Bigo live-notification status may have changed.
@@ -85,6 +86,7 @@ impl FromRef<AppState> for DownloadRouteState {
             pipeline_manager: state.pipeline_manager.clone(),
             streamer_avatar: streamer_avatar_lookup(state.streamer_manager.clone()),
             credential_blocks: state.services.credential_blocks.clone(),
+            danmu_outages: state.services.danmu_outages.clone(),
             credential_attention: state.credential_profiles.attention_changes(),
             bigo_notifications: state.bigo_notifications.changes(),
         }
@@ -266,6 +268,8 @@ async fn handle_socket(socket: WebSocket, state: DownloadRouteState) {
     let mut upload_rx = state.upload_status_broadcaster.subscribe();
     let mut block_rx = state.credential_blocks.subscribe();
     let mut blocks_open = true;
+    let mut outage_rx = state.danmu_outages.subscribe();
+    let mut outages_open = true;
     // Only changes after connecting matter: the client fetches the current
     // list when it mounts and after every snapshot.
     let mut attention_rx = state.credential_attention.clone();
@@ -474,6 +478,28 @@ async fn handle_socket(socket: WebSocket, state: DownloadRouteState) {
                     Err(broadcast::error::RecvError::Closed) => {
                         debug!("credential-block broadcast closed");
                         blocks_open = false;
+                    }
+                }
+            }
+
+            change = outage_rx.recv(), if outages_open => {
+                match change {
+                    Ok(change) => {
+                        if filter.as_ref().is_none_or(|f| f == &change.streamer_id) {
+                            let bytes = map_danmu_outage_to_protobuf(change).encode_to_vec();
+                            if let Err(e) = sender.send(Message::Binary(Bytes::from(bytes))).await {
+                                debug!("Failed to send danmu link message: {}", e);
+                            }
+                        }
+                    }
+                    Err(broadcast::error::RecvError::Lagged(n)) => {
+                        // The streamer lists' periodic refetch carries the
+                        // current outages.
+                        warn!("danmu-outage broadcast lagged by {} messages", n);
+                    }
+                    Err(broadcast::error::RecvError::Closed) => {
+                        debug!("danmu-outage broadcast closed");
+                        outages_open = false;
                     }
                 }
             }
@@ -886,6 +912,18 @@ pub fn map_credential_block_to_protobuf(
     }
 }
 
+fn map_danmu_outage_to_protobuf(change: crate::danmu::DanmuOutageChange) -> WsMessage {
+    WsMessage {
+        event_type: EventType::StreamerDanmuLink as i32,
+        payload: Some(Payload::StreamerDanmuLink(
+            crate::api::proto::download_progress::StreamerDanmuLink {
+                streamer_id: change.streamer_id,
+                down_since_ms: change.since.map(jiff::Timestamp::as_millisecond),
+            },
+        )),
+    }
+}
+
 fn credential_attention_changed_message() -> WsMessage {
     WsMessage {
         event_type: EventType::CredentialAttentionChanged as i32,
@@ -1208,6 +1246,7 @@ mod tests {
             )),
             streamer_avatar: Arc::new(|_| None),
             credential_blocks: Arc::new(crate::credentials::CredentialBlocks::new()),
+            danmu_outages: Arc::default(),
             credential_attention: tokio::sync::watch::channel(0).1,
             bigo_notifications: tokio::sync::watch::channel(0).1,
         };
@@ -1290,6 +1329,7 @@ mod tests {
             )),
             streamer_avatar,
             credential_blocks: Arc::new(crate::credentials::CredentialBlocks::new()),
+            danmu_outages: Arc::default(),
             credential_attention: tokio::sync::watch::channel(0).1,
             bigo_notifications: tokio::sync::watch::channel(0).1,
         };
@@ -1380,6 +1420,7 @@ mod tests {
             )),
             streamer_avatar: Arc::new(|_| None),
             credential_blocks: blocks.clone(),
+            danmu_outages: Arc::default(),
             credential_attention: attention_rx,
             bigo_notifications: tokio::sync::watch::channel(0).1,
         };

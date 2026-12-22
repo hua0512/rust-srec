@@ -258,7 +258,8 @@ For persisted session segments, the backend keeps three separate timestamps:
 
 Danmu collection is session-scoped but writes files per segment:
 
-- A websocket connection stays alive for the session
+- A provider stream is one connection. The collection runner replaces a lost one, with back-off, until the session ends; providers do not retry
+- `DanmuOutages` holds the current outages for the API and the health check. An outage ends once the provider reports `DanmuItem::Established`
 - Segment boundaries (from download events) open/close danmu files (e.g. XML)
 - Danmu events are forwarded to the pipeline for paired/session coordination
 
@@ -433,7 +434,7 @@ Cross-service coordination uses explicit lanes matching delivery guarantees:
 | `PostPublicationChangeSet` | `CommittedStreamerState`, `RecorderStore` | `ActorRegistry` | Fires strictly after `COMMIT` and lock release to reconcile actors |
 | `OutboxEvent` (SQLite outbox) | `RecorderStore` | `NotificationOutboxDrainer` → `NotificationService` | Persisted atomically with state/session commits; survives restarts |
 | `DownloadManagerEvent` | `DownloadManager` | `ActorRegistry` (reserved feedback + coordination + progress), `NotificationService` | Reserved permits for `Started`/terminal; acknowledged coordination for segments |
-| `DanmuEvent` | `DanmuService` | `ActorRegistry` (FIFO coordination) | Delivered in order to actors (with post-exit fallback) and forwarded to `PipelineManager` |
+| `DanmuEvent` | `DanmuService` | `ActorRegistry` (FIFO coordination), `NotificationService` | Delivered in order to actors (with post-exit fallback) and forwarded to `PipelineManager`; long chat outages become notifications |
 | `PipelineNotification` | `StreamerActor` / `ActorRegistry` | `PipelineManager` (via `RecorderPipelinePort`) | Drives segment, paired-segment, and session-complete DAG triggers |
 | `PipelineEvent` | `PipelineManager` | `NotificationService` | Job lifecycle events for observability |
 

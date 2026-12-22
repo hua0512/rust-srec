@@ -290,7 +290,7 @@ impl platforms_parser::danmaku::DanmuProvider for GatedProvider {
 
     async fn disconnect(
         &self,
-        connection: &mut platforms_parser::danmaku::DanmuConnection,
+        connection: &platforms_parser::danmaku::DanmuConnection,
     ) -> platforms_parser::danmaku::error::Result<()> {
         self.inner.disconnect(connection).await
     }

@@ -179,7 +179,9 @@ DownloadManager 负责：
 
 弹幕采集以 session 为单位维持连接，以 segment 为单位落盘：
 
-- session 期间维持 WebSocket 连接与统计（可选）
+- session 期间维持统计（可选）
+- provider 的一个流对应一条连接。连接断开后由弹幕采集器按退避间隔重建，直到 session 结束；provider 自身不重试
+- `DanmuOutages` 保存当前的断连状态，供 API 与健康检查读取；provider 上报 `DanmuItem::Established` 后，断连即告结束
 - 由下载分段边界驱动，开启/结束对应的弹幕文件（如 XML）
 - Danmu 事件会转发到 pipeline，用于“视频 + 弹幕配对”等协调逻辑
 
@@ -329,7 +331,7 @@ sequenceDiagram
 | `PostPublicationChangeSet` | `CommittedStreamerState`、`RecorderStore` | `ActorRegistry` | 严格在 `COMMIT` 与锁释放后触发 Actor 重对齐 |
 | `OutboxEvent`（SQLite Outbox） | `RecorderStore` | `NotificationOutboxDrainer` → `NotificationService` | 与状态/会话提交同事务落库，跨重启可靠投递 |
 | `DownloadManagerEvent` | `DownloadManager` | `ActorRegistry`（预留反馈 + 分段确认 + 进度）、`NotificationService` | `Started`/终止走预留许可，分段走确认式协调通道 |
-| `DanmuEvent` | `DanmuService` | `ActorRegistry`（FIFO 协调） | 按序投递给 Actor（含退出后回退）并转发至 `PipelineManager` |
+| `DanmuEvent` | `DanmuService` | `ActorRegistry`（FIFO 协调）、`NotificationService` | 按序投递给 Actor（含退出后回退）并转发至 `PipelineManager`；长时间断连会转为通知 |
 | `PipelineNotification` | `StreamerActor` / `ActorRegistry` | `PipelineManager`（经 `RecorderPipelinePort`） | 驱动分段、配对分段与会话完成 DAG |
 | `PipelineEvent` | `PipelineManager` | `NotificationService` | 作业生命周期与可观测性 |
 

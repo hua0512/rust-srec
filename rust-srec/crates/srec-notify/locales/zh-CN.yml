@@ -30,6 +30,14 @@ notification:
     title: "🚫 %{streamer_name} 的录制被拒绝"
     description: "%{reason}"
 
+  # ============ 弹幕事件 ============
+  danmu_disconnected:
+    title: "⚠️ %{streamer_name} 的弹幕连接已断开"
+    description: "已有 %{duration} 没有录到弹幕。视频仍在正常录制，rust-srec 会持续尝试重新连接。"
+  danmu_reconnected:
+    title: "✅ %{streamer_name} 的弹幕已恢复录制"
+    description: "弹幕连接中断 %{duration} 后已恢复，期间的弹幕不会出现在录制文件中。"
+
   # ============ 分段事件 ============
   segment_started:
     title: "📼 开始录制 %{streamer_name} 的分段 %{segment_index}"
@@ -243,6 +251,8 @@ notification:
     segment_completed: "分段完成"
     download_cancelled: "录制取消"
     download_rejected: "录制被拒"
+    danmu_disconnected: "弹幕断开"
+    danmu_reconnected: "弹幕恢复"
     pipeline_started: "任务开始"
     pipeline_completed: "任务完成"
     pipeline_failed: "任务失败"

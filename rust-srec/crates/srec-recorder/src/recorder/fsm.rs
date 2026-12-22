@@ -287,12 +287,6 @@ impl StreamerFsm {
                 session_id,
                 control,
             } => self.on_danmu_control(ctx, session_id, control, &mut effects),
-            FsmInput::DanmuReconnecting { session_id, .. } => {
-                self.on_danmu_reconnecting(ctx, &session_id);
-            }
-            FsmInput::DanmuReconnected { session_id, .. } => {
-                self.on_danmu_reconnected(&session_id);
-            }
             FsmInput::DanmuCollectionStopped {
                 session_id,
                 total_count,
@@ -490,7 +484,6 @@ impl StreamerFsm {
             attempt_active,
             attempt_queued,
             danmu_collecting,
-            danmu_link_down_since,
         ) = match &self.session {
             SessionSlot::Open(open) => {
                 let (active, queued, attempt_started_at) = match &open.attempt {
@@ -501,22 +494,16 @@ impl StreamerFsm {
                     | AttemptPhase::WaitingCredentials
                     | AttemptPhase::DiagnosingCredentials { .. } => (false, false, None),
                 };
-                let (collecting, link_down) = match open.danmu {
-                    DanmuSessionState::Running { link_down_since } => (true, link_down_since),
-                    DanmuSessionState::Starting | DanmuSessionState::Stopping => (true, None),
-                    DanmuSessionState::Off => (false, None),
-                };
                 (
                     Some(open.session_id.clone()),
                     attempt_started_at,
                     open.quiet_period.is_some(),
                     active,
                     queued,
-                    collecting,
-                    link_down,
+                    open.danmu != DanmuSessionState::Off,
                 )
             }
-            _ => (None, None, false, false, false, false, None),
+            _ => (None, None, false, false, false, false),
         };
 
         StreamerRuntimeView {
@@ -529,7 +516,6 @@ impl StreamerFsm {
             attempt_queued,
             expects_danmu: self.config.record_danmu,
             danmu_collecting,
-            danmu_link_down_since,
             lingering_physical_lease: self.lingering_physical_lease,
             config_revision: self.config_revision,
         }

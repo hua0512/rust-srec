@@ -692,7 +692,7 @@ impl TelegramChannel {
             }
         }
 
-        // If a failure arrives with no existing live card (e.g. channel only subscribes to
+        // If an alert arrives with no existing live card (e.g. channel only subscribes to
         // high-priority alerts, or the previous card was deleted), send a single standalone alert
         // rather than inventing a fresh session card plus a second reply.
         if active_card.is_none() && plan.send_threaded_alert {
@@ -773,7 +773,7 @@ impl TelegramChannel {
             }
         }
 
-        // Failure events still post a threaded reply alert underneath the live card so they ring clearly.
+        // Failure and chat-link events also post a threaded reply underneath the live card so they ring clearly.
         if plan.send_threaded_alert {
             let reply_id = active_card.as_ref().map(|c| c.message_id);
             let card_thread = active_card.as_ref().map(|c| c.message_thread_id);

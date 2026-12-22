@@ -1,10 +1,6 @@
-use std::time::Duration;
-
 use crate::danmu::DanmuControlEvent;
 use crate::downloader::{DownloadStopCause, EngineEndSignal};
-use crate::recorder::fsm::state::{
-    DanmuSessionState, FsmEffect, FsmInput, MonitorPhase, SessionSlot,
-};
+use crate::recorder::fsm::state::{FsmEffect, FsmInput, MonitorPhase};
 use crate::recorder::ports::{
     DanmuStopResult, DbCommitOp, DbCommitOutcome, PipelineNotification, ProbeStatus,
 };
@@ -252,8 +248,8 @@ fn early_danmu_waits_for_its_video_decision_and_stale_attempt_segments_persist()
 }
 
 #[test]
-fn danmu_control_title_stream_closed_and_reconnecting_timestamp_preservation() {
-    let mut clock = TestClock::new();
+fn danmu_control_updates_the_title_and_ends_only_its_own_session() {
+    let clock = TestClock::new();
     let mut cfg = base_config();
     cfg.record_danmu = true;
     let (mut fsm, attempt_id) = open_running_session(&clock, cfg, "sess-dm", None);
@@ -288,41 +284,6 @@ fn danmu_control_title_stream_closed_and_reconnecting_timestamp_preservation() {
             result: Ok(DbCommitOutcome::SessionTitleAdded { changed: true }),
         },
     );
-
-    // Repeated DanmuReconnecting preserves the initial outage timestamp via `get_or_insert`.
-    clock.advance(Duration::from_secs(5));
-    let first_down = clock.now;
-    fsm.step(
-        clock.ctx(),
-        FsmInput::DanmuReconnecting {
-            session_id: "sess-dm".into(),
-            attempt: 1,
-        },
-    );
-    assert_eq!(fsm.runtime_view().danmu_link_down_since, Some(first_down));
-    clock.advance(Duration::from_secs(10));
-    fsm.step(
-        clock.ctx(),
-        FsmInput::DanmuReconnecting {
-            session_id: "sess-dm".into(),
-            attempt: 2,
-        },
-    );
-    assert_eq!(fsm.runtime_view().danmu_link_down_since, Some(first_down));
-
-    fsm.step(
-        clock.ctx(),
-        FsmInput::DanmuReconnected {
-            session_id: "sess-dm".into(),
-            attempts: 2,
-            downtime_secs: 10,
-        },
-    );
-    assert_eq!(fsm.runtime_view().danmu_link_down_since, None);
-    assert!(matches!(
-        &fsm.session,
-        SessionSlot::Open(open) if matches!(open.danmu, DanmuSessionState::Running { link_down_since: None })
-    ));
 
     // Stale session_id StreamClosed is ignored.
     assert!(

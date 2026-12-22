@@ -3,10 +3,11 @@
 //! This module provides a state machine for running danmu collection with:
 //! - Message buffering and sorting
 //! - Segment-based file writing
-//! - Reconnection when the provider's transport gives up
+//! - Reconnection when the chat connection is lost
 //! - Periodic buffer flushing
 
 use jiff::Timestamp;
+use rand::RngExt;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -25,6 +26,7 @@ use crate::{Error, Result};
 
 use super::events::{CollectionCommand, DanmuAuthentication, DanmuEvent, DanmuEventPublisher};
 use super::lifecycle::{CollectionExitReason, CollectionOutcome};
+use super::outages::{DanmuOutages, OutageRegistration};
 use super::statistics_session::StatisticsSession;
 use super::tap::TapRegistration;
 
@@ -42,23 +44,24 @@ mod config {
     /// faster cadence.
     pub const CHECKPOINT_INTERVAL_SECS: u64 = 300;
     /// Delay before the first reconnect attempt, doubling per attempt.
-    pub const RECONNECT_BASE_DELAY_MS: u64 = 5_000;
+    pub const RECONNECT_BASE_DELAY_MS: u64 = 1_000;
     /// Ceiling for the exponential reconnect back-off.
     pub const RECONNECT_MAX_DELAY_MS: u64 = 60_000;
-    /// How long a link may stay down before `DanmuEvent::ReconnectFailed` is
-    /// emitted once for the outage. Reconnecting continues regardless; this only
-    /// marks the point where an outage is worth an operator's attention.
+    /// How long a link may stay down before `DanmuEvent::LinkDown` is emitted
+    /// once for the outage. Reconnecting continues regardless; this only marks
+    /// the point where an outage is worth an operator's attention.
     pub const RECONNECT_ALERT_AFTER_SECS: u64 = 300;
 }
 
 /// Exponential back-off before reconnect `attempt` (counted from 1), doubling
-/// from `RECONNECT_BASE_DELAY_MS` up to `RECONNECT_MAX_DELAY_MS`.
+/// from `RECONNECT_BASE_DELAY_MS` up to `RECONNECT_MAX_DELAY_MS`. Up to a
+/// quarter is added at random, so links a platform dropped together do not all
+/// return at once.
 pub fn reconnect_delay(attempt: u32) -> Duration {
-    let shift = attempt.saturating_sub(1).min(5);
-    let millis = config::RECONNECT_BASE_DELAY_MS
-        .saturating_mul(1_u64 << shift)
-        .min(config::RECONNECT_MAX_DELAY_MS);
-    Duration::from_millis(millis)
+    let shift = attempt.saturating_sub(1).min(6);
+    let millis = config::RECONNECT_BASE_DELAY_MS << shift;
+    let jitter = rand::rng().random_range(0..=millis / 4);
+    Duration::from_millis((millis + jitter).min(config::RECONNECT_MAX_DELAY_MS))
 }
 
 /// Result of command handling - indicates whether to continue or stop.
@@ -72,11 +75,9 @@ pub(crate) enum CommandResult {
 
 /// Transport state for the item channel handed over by `DanmuProvider::connect`.
 enum Link {
-    /// Items are flowing.
+    /// The connection is open or being opened.
     Up(mpsc::Receiver<DanmuItem>),
-    /// The provider's transport finished and closed the channel. `retry_at`
-    /// gates the next `DanmuProvider::connect`; the attempt budget itself lives
-    /// in `CollectionRunner::reconnect_attempts`, which survives link swaps.
+    /// The connection is gone. `retry_at` gates the next `DanmuProvider::connect`.
     Down { retry_at: Instant },
 }
 
@@ -129,22 +130,30 @@ pub(crate) struct CollectionRunner {
 
     statistics: StatisticsSession,
 
-    /// Reconnect attempts since the last item arrived, used for the back-off
-    /// curve and reported on `DanmuEvent::Reconnecting`.
-    reconnect_attempts: u32,
-    /// When the current outage began, or `None` while items are flowing. An
-    /// arriving item — not a successful `connect` — is what ends an outage, since
-    /// `connect` returns before the handshake is known to have worked.
-    link_down_since: Option<Instant>,
-    /// Whether this outage already emitted `DanmuEvent::ReconnectFailed`, so the
-    /// alert fires once per outage rather than once per attempt.
-    outage_alerted: bool,
+    /// The current outage, or `None` while the link works.
+    outage: Option<Outage>,
+    outages: Arc<DanmuOutages>,
+    /// When the current connection was opened.
+    connected_at: Instant,
 
     events: DanmuEventPublisher,
 
     /// This collection's claim on its room for live viewers; held for the
     /// runner's lifetime, across reconnects and segments.
     tap: Option<TapRegistration>,
+}
+
+/// A lost chat link. [`DanmuItem::Established`] ends it, not a successful
+/// `connect`, which returns before the handshake is known to have worked, nor
+/// an arriving message, which a server that drops every connection after a few
+/// seconds may still send.
+struct Outage {
+    since: Instant,
+    /// Attempts scheduled so far, for the back-off curve.
+    attempts: u32,
+    /// Whether [`DanmuEvent::LinkDown`] was sent.
+    alerted: bool,
+    _shown: OutageRegistration,
 }
 
 /// Parameters for creating a new collection runner.
@@ -155,6 +164,7 @@ pub(crate) struct RunnerParams {
     pub provider: Arc<dyn DanmuProvider>,
     pub conn_config: ConnectionConfig,
     pub statistics: StatisticsSession,
+    pub outages: Arc<DanmuOutages>,
     pub events: DanmuEventPublisher,
     pub tap: Option<TapRegistration>,
 }
@@ -170,6 +180,7 @@ impl CollectionRunner {
             provider,
             conn_config,
             statistics,
+            outages,
             events,
             tap,
         } = params;
@@ -189,9 +200,9 @@ impl CollectionRunner {
                 last_started_segment: None,
                 message_buffer: Vec::with_capacity(config::MAX_BUFFER_SIZE),
                 statistics,
-                reconnect_attempts: 0,
-                link_down_since: None,
-                outage_alerted: false,
+                outage: None,
+                outages,
+                connected_at: Instant::now(),
                 events,
                 tap,
             },
@@ -304,20 +315,15 @@ impl CollectionRunner {
                 LoopEvent::Flush => self.flush_buffer_if_needed().await?,
                 LoopEvent::Persist => self.statistics.persist_if_changed().await,
                 LoopEvent::Checkpoint => self.statistics.checkpoint_if_changed().await,
-                LoopEvent::Item(item) => {
-                    // An arriving item is the only proof the link works, so it —
-                    // not a successful `connect` — is what ends an outage.
-                    self.note_link_recovered();
-                    match self.handle_item(item).await? {
-                        CommandResult::Continue => {}
-                        CommandResult::Stop(reason) => {
-                            self.drain_pending(&mut link).await?;
-                            return Ok(reason);
-                        }
+                LoopEvent::Item(item) => match self.handle_item(item).await? {
+                    CommandResult::Continue => {}
+                    CommandResult::Stop(reason) => {
+                        self.drain_pending(&mut link).await?;
+                        return Ok(reason);
                     }
-                }
+                },
                 LoopEvent::LinkClosed => {
-                    link = self.schedule_retry("provider transport closed the item channel");
+                    link = self.schedule_retry("the connection ended");
                 }
                 LoopEvent::RetryDue => {
                     link = self.reconnect().await;
@@ -384,7 +390,6 @@ impl CollectionRunner {
                 break;
             };
 
-            self.note_link_recovered();
             if matches!(item, DanmuItem::Message(_)) {
                 drained += 1;
             }
@@ -419,7 +424,7 @@ impl CollectionRunner {
         }
     }
 
-    /// Count a transport failure and schedule the next attempt.
+    /// Count a lost or failed connection and schedule the next attempt.
     ///
     /// Never gives up: the runner serves one recording session and its lifetime
     /// is bounded by the cancellation token `stop_collection` fires at session
@@ -427,36 +432,29 @@ impl CollectionRunner {
     /// rotation keeps opening one XML file per video segment while the link is
     /// down.
     fn schedule_retry(&mut self, cause: &str) -> Link {
-        self.reconnect_attempts = self.reconnect_attempts.saturating_add(1);
-        let attempt = self.reconnect_attempts;
-        let down_since = *self.link_down_since.get_or_insert_with(Instant::now);
-        let downtime = down_since.elapsed();
-
-        let delay = reconnect_delay(attempt);
-        self.events.publish(DanmuEvent::Reconnecting {
-            session_id: self.session_id.clone(),
-            attempt,
+        let outage = self.outage.get_or_insert_with(|| Outage {
+            since: Instant::now(),
+            attempts: 0,
+            alerted: false,
+            _shown: self.outages.begin(&self.streamer_id, &self.session_id),
         });
+        outage.attempts = outage.attempts.saturating_add(1);
+        let downtime = outage.since.elapsed();
+        let delay = reconnect_delay(outage.attempts);
 
-        // One alert per outage, raised once it has lasted long enough to be worth
-        // an operator's attention. Reconnecting continues either way.
-        if !self.outage_alerted
-            && downtime >= Duration::from_secs(config::RECONNECT_ALERT_AFTER_SECS)
-        {
-            self.outage_alerted = true;
-            self.events.publish(DanmuEvent::ReconnectFailed {
+        if !outage.alerted && downtime >= Duration::from_secs(config::RECONNECT_ALERT_AFTER_SECS) {
+            outage.alerted = true;
+            self.events.publish(DanmuEvent::LinkDown {
                 session_id: self.session_id.clone(),
-                error: format!(
-                    "danmu link down for {}s after {attempt} attempts: {cause}",
-                    downtime.as_secs()
-                ),
+                streamer_id: self.streamer_id.clone(),
+                downtime_secs: downtime.as_secs(),
             });
         }
 
         warn!(
             session_id = %self.session_id,
             room_id = %self.room_id,
-            attempt,
+            attempt = outage.attempts,
             downtime_secs = downtime.as_secs(),
             delay_ms = delay.as_millis() as u64,
             cause,
@@ -468,26 +466,31 @@ impl CollectionRunner {
         }
     }
 
-    /// Clear outage state after an item proves the link works, announcing the
-    /// recovery when there was an outage to recover from.
-    fn note_link_recovered(&mut self) {
-        if let Some(down_since) = self.link_down_since.take() {
-            let downtime_secs = down_since.elapsed().as_secs();
-            info!(
-                session_id = %self.session_id,
-                room_id = %self.room_id,
-                attempts = self.reconnect_attempts,
-                downtime_secs,
-                "danmu: link recovered"
-            );
-            self.events.publish(DanmuEvent::Reconnected {
+    /// End the current outage, if there is one: the link works again.
+    fn end_outage(&mut self) {
+        let Some(outage) = self.outage.take() else {
+            return;
+        };
+        // The connection had to hold for a while before this; that time was
+        // not downtime.
+        let downtime_secs = self
+            .connected_at
+            .saturating_duration_since(outage.since)
+            .as_secs();
+        info!(
+            session_id = %self.session_id,
+            room_id = %self.room_id,
+            attempts = outage.attempts,
+            downtime_secs,
+            "danmu: link recovered"
+        );
+        if outage.alerted {
+            self.events.publish(DanmuEvent::LinkRestored {
                 session_id: self.session_id.clone(),
-                attempts: self.reconnect_attempts,
+                streamer_id: self.streamer_id.clone(),
                 downtime_secs,
             });
         }
-        self.reconnect_attempts = 0;
-        self.outage_alerted = false;
     }
 
     /// Replace the transport with a fresh stream for the same room.
@@ -498,7 +501,7 @@ impl CollectionRunner {
         // Release the finished connection first so its provider-side tasks and
         // its slot in the connection semaphore are returned before a new one is
         // acquired.
-        if let Err(error) = self.provider.disconnect(&mut self.connection).await {
+        if let Err(error) = self.provider.disconnect(&self.connection).await {
             debug!(
                 session_id = %self.session_id,
                 %error,
@@ -511,16 +514,8 @@ impl CollectionRunner {
             .connect(&self.room_id, self.conn_config.clone())
             .await
         {
-            // The link counts as up only once an item arrives: `connect` returns
-            // before the upgrade and handshake are known to have worked, so
-            // `note_link_recovered` — not this branch — ends the outage.
             Ok(stream) => {
-                debug!(
-                    session_id = %self.session_id,
-                    room_id = %self.room_id,
-                    attempt = self.reconnect_attempts,
-                    "danmu: reopened transport, awaiting first item"
-                );
+                self.connected_at = Instant::now();
                 self.connection = stream.connection;
                 Link::Up(stream.items)
             }
@@ -739,7 +734,7 @@ impl CollectionRunner {
             errors.push(error);
         }
 
-        if let Err(error) = self.provider.disconnect(&mut self.connection).await {
+        if let Err(error) = self.provider.disconnect(&self.connection).await {
             warn!(
                 session_id = %self.session_id,
                 %error,
@@ -798,6 +793,10 @@ impl CollectionRunner {
 
     async fn handle_item(&mut self, item: DanmuItem) -> Result<CommandResult> {
         match item {
+            DanmuItem::Established => {
+                self.end_outage();
+                Ok(CommandResult::Continue)
+            }
             DanmuItem::Message(message) => self.handle_message(message).await,
             DanmuItem::Control(control) => self.handle_control(control).await,
         }
@@ -882,6 +881,7 @@ mod tests {
                 DanmuStatisticsConfig::default(),
             )
             .await,
+            outages: Arc::default(),
             events,
             tap: None,
         })
@@ -964,14 +964,15 @@ mod tests {
             .await
             .expect("start first segment");
         items_tx.send(chat("hello")).await.expect("send message");
-        // Closing the sender is what the provider does after exhausting its own
-        // reconnect attempts.
+        // Closing the sender is what the provider does when the connection ends.
         drop(items_tx);
 
+        let outages = runner.outages.clone();
         let handle = tokio::spawn(runner.run(command_rx, items, CancellationToken::new()));
 
         // Sit in the outage long enough for several reconnect attempts.
-        tokio::time::sleep(Duration::from_secs(config::RECONNECT_ALERT_AFTER_SECS + 60)).await;
+        tokio::time::sleep(Duration::from_secs(config::RECONNECT_ALERT_AFTER_SECS + 90)).await;
+        assert!(outages.since("streamer-1").is_some());
 
         // Rotate to a second segment while the link is still down.
         let (ack_tx, ack_rx) = tokio::sync::oneshot::channel();
@@ -1022,15 +1023,13 @@ mod tests {
         }
 
         let mut completed_segments = Vec::new();
-        let mut reconnect_alerts = 0;
-        let mut saw_reconnecting = false;
+        let mut alerts = 0;
         while let Ok(event) = events.try_recv() {
             match event {
                 DanmuEvent::SegmentCompleted { segment_id, .. } => {
                     completed_segments.push(segment_id)
                 }
-                DanmuEvent::Reconnecting { .. } => saw_reconnecting = true,
-                DanmuEvent::ReconnectFailed { .. } => reconnect_alerts += 1,
+                DanmuEvent::LinkDown { .. } => alerts += 1,
                 _ => {}
             }
         }
@@ -1039,10 +1038,89 @@ mod tests {
             vec!["0".to_string(), "1".to_string()],
             "each segment must be announced so it gets a media_outputs row"
         );
-        assert!(saw_reconnecting, "reconnect attempts must be observable");
         assert_eq!(
-            reconnect_alerts, 1,
+            alerts, 1,
             "a sustained outage should alert once, not once per attempt"
+        );
+    }
+
+    /// The outage shown on the streamer lasts until the provider reports the link
+    /// established: a message can still arrive on a connection that is dropped
+    /// seconds later. Only an outage that was alerted is reported as restored, and
+    /// none outlives its collection.
+    #[tokio::test(start_paused = true)]
+    async fn an_outage_lasts_until_the_link_is_established() {
+        let (first_tx, first_rx) = mpsc::channel(8);
+        let (second_tx, second_rx) = mpsc::channel(8);
+        let (third_tx, third_rx) = mpsc::channel(8);
+        // Enough connections that end at once to pass the alert threshold.
+        let mut streams = vec![first_rx];
+        streams.extend((0..12).map(|_| mpsc::channel(1).1));
+        streams.extend([second_rx, third_rx]);
+        let provider = Arc::new(FakeProvider::new(streams));
+        let event_publisher = DanmuEventPublisher::new(64);
+        let mut events = event_publisher.subscribe();
+        let (runner, items) = runner_for(provider.clone(), event_publisher).await;
+        let outages = runner.outages.clone();
+        let down = || outages.since("streamer-1").is_some();
+        let settle = || tokio::time::sleep(Duration::from_millis(50));
+        let (command_tx, command_rx) = mpsc::channel(8);
+        let handle = tokio::spawn(runner.run(command_rx, items, CancellationToken::new()));
+
+        settle().await;
+        assert!(!down());
+        drop(first_tx);
+        tokio::time::sleep(Duration::from_secs(900)).await;
+        assert_eq!(provider.connects(), 14);
+        second_tx.send(chat("hello")).await.expect("send message");
+        settle().await;
+        assert!(down(), "a message alone does not end the outage");
+        second_tx
+            .send(DanmuItem::Established)
+            .await
+            .expect("establish the second link");
+        settle().await;
+        assert!(!down());
+
+        drop(second_tx);
+        settle().await;
+        assert!(down());
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        assert_eq!(provider.connects(), 15, "the back-off starts over");
+        third_tx
+            .send(DanmuItem::Established)
+            .await
+            .expect("establish the third link");
+        settle().await;
+        assert!(!down());
+
+        drop(third_tx);
+        settle().await;
+        assert!(down());
+        command_tx
+            .send(CollectionCommand::Stop(CollectionStopReason::SessionEnded))
+            .await
+            .expect("send stop");
+        handle.await.expect("runner task");
+        assert!(!down(), "an outage must not outlive its collection");
+
+        let mut alerts = Vec::new();
+        while let Ok(event) = events.try_recv() {
+            match event {
+                DanmuEvent::LinkDown { downtime_secs, .. } => alerts.push(("down", downtime_secs)),
+                DanmuEvent::LinkRestored { downtime_secs, .. } => {
+                    alerts.push(("restored", downtime_secs))
+                }
+                _ => {}
+            }
+        }
+        let [("down", alerted_after), ("restored", downtime)] = alerts[..] else {
+            panic!("expected one alert and its recovery, got {alerts:?}");
+        };
+        assert!(alerted_after >= config::RECONNECT_ALERT_AFTER_SECS);
+        assert!(
+            (alerted_after..600).contains(&downtime),
+            "the time the new link had to hold is not downtime: {downtime}"
         );
     }
 

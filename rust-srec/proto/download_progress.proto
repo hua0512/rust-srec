@@ -43,7 +43,7 @@ enum EventType {
   // silent for longer than that as lost.
   //
   // NOTE: enum values and WsMessage oneof field numbers have drifted
-  // (value 11 is a hole); pick each independently. Next free enum: 25.
+  // (value 11 is a hole); pick each independently. Next free enum: 26.
   EVENT_TYPE_UPLOAD_STARTED = 14;
   EVENT_TYPE_UPLOAD_PROGRESS = 15;
   EVENT_TYPE_UPLOAD_TERMINAL = 16;
@@ -76,6 +76,10 @@ enum EventType {
   // payload beyond the marker; clients refetch. Never narrowed by the
   // streamer subscription.
   EVENT_TYPE_BIGO_NOTIFICATIONS_CHANGED = 24;
+  // The chat link of a streamer's running recording went down, or is no
+  // longer down. Narrowed by the streamer subscription; clients that missed
+  // one read `danmu_down_since` from the streamer API.
+  EVENT_TYPE_STREAMER_DANMU_LINK = 25;
 }
 
 // Server-to-client message envelope
@@ -105,7 +109,8 @@ message WsMessage {
     UploadProgress job_progress = 22;
     JobEnded job_ended = 23;
     BigoNotificationsChanged bigo_notifications_changed = 24;
-    // Next free oneof field: 25.
+    StreamerDanmuLink streamer_danmu_link = 25;
+    // Next free oneof field: 26.
   }
 }
 
@@ -475,6 +480,14 @@ message StreamerCredentialBlock {
   string platform_id = 4;
   // Start of the current blocked run, Unix epoch milliseconds (UTC).
   int64 since_ms = 5;
+}
+
+// The state of a recording's chat link.
+message StreamerDanmuLink {
+  string streamer_id = 1;
+  // Start of the current outage, Unix epoch milliseconds (UTC). Absent when
+  // the link is not down.
+  optional int64 down_since_ms = 2;
 }
 
 // Marker: refetch the accounts needing attention.

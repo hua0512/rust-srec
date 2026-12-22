@@ -171,6 +171,8 @@ pub struct ApiServices {
     pub extractor_runner: Arc<crate::recorder::PlatformExtractorRunner>,
     /// Rooms recordings are collecting, which live danmu sockets follow.
     pub danmu_taps: Arc<crate::danmu::DanmuTaps>,
+    /// Recordings whose chat link is down.
+    pub danmu_outages: Arc<crate::danmu::DanmuOutages>,
     /// Transactional configuration export/import port implemented at the application layer.
     pub config_backup: Arc<dyn crate::api::backup::ConfigBackupPort>,
     /// Recording control-plane registry. Routes reach it for streamer deletion,
