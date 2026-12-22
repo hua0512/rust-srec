@@ -511,8 +511,9 @@ impl DouyinDanmuProtocol {
         if message.group_id == 0 {
             return count(message.group_count);
         }
+        let sender = message.user.as_ref().map_or(0, |user| user.id);
         self.history
-            .advance_combo(message.group_id, count(message.repeat_count))
+            .advance_combo(sender, message.group_id, count(message.repeat_count))
     }
 
     fn parse_gift(&mut self, payload: &[u8]) -> Result<Option<DanmuItem>> {

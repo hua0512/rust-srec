@@ -14,6 +14,10 @@ const MESSAGE_CAPACITY: usize = 2048;
 /// seconds of its last tap, so this covers minutes of the busiest rooms.
 const COMBO_CAPACITY: usize = 1024;
 
+/// A combo's sender and ID. TikTok's combo IDs are clock times in milliseconds,
+/// which two senders can share.
+type ComboKey = (i64, i64);
+
 /// Messages and gifts a recording has already received.
 ///
 /// Servers send recent messages again after a reconnect. Clones share their
@@ -26,8 +30,8 @@ pub struct DanmuHistory(Arc<Mutex<Received>>);
 #[derive(Debug)]
 struct Received {
     messages: BoundedIdSet<i64>,
-    combos: FxHashMap<i64, u32>,
-    combo_order: VecDeque<i64>,
+    combos: FxHashMap<ComboKey, u32>,
+    combo_order: VecDeque<ComboKey>,
 }
 
 impl Default for Received {
@@ -47,15 +51,16 @@ impl DanmuHistory {
     }
 
     /// Records a gift combo's running total and returns how many gifts are new.
-    pub(crate) fn advance_combo(&self, id: i64, total: u32) -> u32 {
+    pub(crate) fn advance_combo(&self, sender: i64, id: i64, total: u32) -> u32 {
         let mut received = self.0.lock();
         let Received {
             combos,
             combo_order,
             ..
         } = &mut *received;
-        let recorded = combos.entry(id).or_insert_with(|| {
-            combo_order.push_back(id);
+        let key = (sender, id);
+        let recorded = combos.entry(key).or_insert_with(|| {
+            combo_order.push_back(key);
             0
         });
         let added = total.saturating_sub(*recorded);

@@ -85,11 +85,6 @@ impl<T: Copy + Eq + Hash> BoundedIdSet<T> {
         }
         true
     }
-
-    pub(crate) fn clear(&mut self) {
-        self.order.clear();
-        self.members.clear();
-    }
 }
 
 /// Reads up to `limit` bytes from `reader`, returning a protocol error if the
