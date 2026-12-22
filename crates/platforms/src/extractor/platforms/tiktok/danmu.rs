@@ -752,20 +752,14 @@ mod tests {
                 };
                 let metadata = message.metadata.unwrap();
                 assert_eq!(metadata["diamond_count"], 10);
-                (message.id, message.content)
+                assert_eq!(metadata["gift_name"], "Rosa");
+                (message.id, metadata["gift_count"].as_u64().unwrap())
             })
             .collect::<Vec<_>>();
         assert_eq!(
             recorded,
-            [
-                ("1", "赠送 Rosa x1"),
-                ("2", "赠送 Rosa x2"),
-                ("4", "赠送 Rosa x2"),
-                ("6", "赠送 Rosa x1"),
-                ("7", "赠送 Rosa x1"),
-                ("8", "赠送 Rosa x1"),
-            ]
-            .map(|(id, content)| (id.to_string(), content.to_string()))
+            [("1", 1), ("2", 2), ("4", 2), ("6", 1), ("7", 1), ("8", 1),]
+                .map(|(id, count)| (id.to_string(), count))
         );
     }
 

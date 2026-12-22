@@ -500,7 +500,6 @@ mod tests {
             assert_eq!(msg.message_type, crate::danmaku::DanmuType::Gift);
             assert_eq!(msg.user_id, "9007199254740993");
             assert_eq!(msg.username, "GiftUser");
-            assert_eq!(msg.content, format!("赠送 {name} x{count}"));
             assert_eq!(msg.timestamp.as_millisecond(), timestamp);
             let meta = msg.metadata.as_ref().unwrap();
             assert_eq!(meta["gift_name"], name);
@@ -584,9 +583,9 @@ mod tests {
         assert_eq!(msg.message_type, crate::danmaku::DanmuType::Gift);
         assert_eq!(msg.user_id, "0");
         assert_eq!(msg.username, "匿名用户");
-        assert_eq!(msg.content, "赠送 Flower x2");
         assert_eq!(msg.timestamp.as_millisecond(), 1_757_066_308_000);
         let meta = msg.metadata.unwrap();
+        assert_eq!(meta["gift_name"], "Flower");
         assert_eq!(meta["gift_count"], 2);
         assert_eq!(meta["price"], 100);
     }
@@ -670,7 +669,9 @@ mod tests {
             let DanmuItem::Message(msg) = &items[0] else {
                 panic!("expected gift");
             };
-            assert_eq!(msg.content, "赠送 Flower x2");
+            let meta = msg.metadata.as_ref().unwrap();
+            assert_eq!(meta["gift_name"], "Flower");
+            assert_eq!(meta["gift_count"], 2);
         }
     }
 
@@ -827,8 +828,9 @@ mod tests {
                 assert_eq!(msg.message_type, crate::danmaku::DanmuType::Gift);
                 assert_eq!(msg.user_id, "42");
                 assert_eq!(msg.username, "GiftUser");
-                assert_eq!(msg.content, "赠送 Rocket x5");
                 let meta = msg.metadata.expect("gift metadata");
+                assert_eq!(meta["gift_name"], "Rocket");
+                assert_eq!(meta["gift_count"], 5);
                 assert_eq!(meta.get("price").unwrap(), 100);
             }
             other => panic!("Unexpected item: {other:?}"),

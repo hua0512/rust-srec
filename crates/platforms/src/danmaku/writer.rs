@@ -153,7 +153,6 @@ impl XmlDanmuWriter {
                     // Get danmu type for Bilibili format
                     let danmu_type = message_type_to_bilibili_type(&message.message_type);
                     let color = message.rgb_color().unwrap_or(DEFAULT_COLOR);
-                    let content = message_content_for_xml(message);
 
                     // Format: <d p="{time},{type},{size},{color},{timestamp},{pool},{uid_crc32},{row_id}" user="{username}">{content}</d>
                     format!(
@@ -167,7 +166,7 @@ impl XmlDanmuWriter {
                         uid_crc32,
                         row_id,
                         escape_xml(&message.username),
-                        escape_xml(&content),
+                        escape_xml(&message.content),
                     )
                 }
             };
@@ -238,55 +237,6 @@ fn message_type_to_bilibili_type(msg_type: &DanmuType) -> u8 {
         DanmuType::Follow => 1,       // Follow = scroll
         DanmuType::Subscription => 5, // Subscription = top fixed
         DanmuType::Other => 1,        // Other = scroll
-    }
-}
-
-fn message_content_for_xml(message: &DanmuMessage) -> Cow<'_, str> {
-    match message.message_type {
-        DanmuType::SuperChat => {
-            let content = message.content.trim();
-
-            let price = message
-                .metadata
-                .as_ref()
-                .and_then(|m| m.get("price"))
-                .and_then(|v| v.as_u64())
-                .unwrap_or(0);
-
-            if price > 0 && !content.is_empty() {
-                Cow::Owned(format!("[SC ￥{}] {}", price, content))
-            } else if price > 0 {
-                Cow::Owned(format!("[SC ￥{}]", price))
-            } else {
-                Cow::Borrowed(content)
-            }
-        }
-        DanmuType::Gift => {
-            let content = message.content.trim();
-            if !content.is_empty() {
-                return Cow::Borrowed(content);
-            }
-
-            let Some(metadata) = message.metadata.as_ref() else {
-                return Cow::Borrowed("");
-            };
-
-            let gift_name = metadata
-                .get("gift_name")
-                .and_then(|v| v.as_str())
-                .unwrap_or("");
-            let gift_count = metadata
-                .get("gift_count")
-                .and_then(|v| v.as_u64())
-                .unwrap_or(0);
-
-            if gift_count > 0 && !gift_name.is_empty() {
-                Cow::Owned(format!("赠送 {} x{}", gift_name, gift_count))
-            } else {
-                Cow::Borrowed("")
-            }
-        }
-        _ => Cow::Borrowed(&message.content),
     }
 }
 

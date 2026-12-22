@@ -38,7 +38,8 @@ pub struct DanmuMessage {
     pub user_id: String,
     /// Display name of the sender
     pub username: String,
-    /// Message content
+    /// Text of the message. Empty for gifts, which are described by the
+    /// `gift_name` and `gift_count` metadata.
     pub content: String,
     /// Color of the message (hex string, optional)
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -80,18 +81,15 @@ impl DanmuMessage {
         gift_name: impl Into<String>,
         gift_count: u32,
     ) -> Self {
-        let gift_name = gift_name.into();
-        let content = format!("赠送 {} x{}", gift_name, gift_count);
-
         let mut metadata = HashMap::new();
-        metadata.insert("gift_name".to_string(), serde_json::json!(gift_name));
+        metadata.insert("gift_name".to_string(), serde_json::json!(gift_name.into()));
         metadata.insert("gift_count".to_string(), serde_json::json!(gift_count));
 
         Self {
             id: id.into(),
             user_id: user_id.into(),
             username: username.into(),
-            content,
+            content: String::new(),
             color: None,
             timestamp: Timestamp::now(),
             message_type: DanmuType::Gift,
