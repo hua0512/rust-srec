@@ -3,6 +3,7 @@
 
 mod error;
 mod event;
+mod gift_value;
 mod history;
 mod message;
 mod provider;
@@ -14,8 +15,9 @@ mod writer;
 
 pub use error::{DanmakuError, Result};
 pub use event::{DanmuControlEvent, DanmuItem};
+pub use gift_value::{Coin, GiftValue};
 pub use history::DanmuHistory;
-pub use message::{DanmuMessage, DanmuType};
+pub use message::{ChatPosition, DanmuMessage, DanmuType};
 pub use provider::{ConnectionConfig, DanmuProvider};
 pub use proxy::DanmuProxy;
 pub use registry::{ProviderRegistry, register_provider};

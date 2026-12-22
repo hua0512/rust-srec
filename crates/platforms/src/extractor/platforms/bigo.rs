@@ -1,6 +1,7 @@
 pub mod account;
 mod builder;
 pub(crate) mod danmu;
+mod gift_prices;
 mod metadata;
 mod models;
 pub mod native;

@@ -50,7 +50,7 @@ Without a password, locked rooms fail with a private-content error.
 
 When danmaku is enabled for the streamer:
 
-- **Recorded**: public chat and gifts (balloons, chocolate, superchat, subscription, …) on open rooms; guest WebSocket, no account needed.
+- **Recorded**: public chat and gifts (balloons, chocolate, superchat, subscription, …) on open rooms; guest WebSocket, no account needed. Only balloons are saved with a [price](../guides/danmu.md#gift-prices).
 - **Not supported**: sending chat, full enter-notice taxonomy.
 
 Login-gated adult rooms need an account profile with cookies (or a username and password for video) before chat metadata is available.

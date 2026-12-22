@@ -6,6 +6,8 @@ use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+use super::GiftValue;
+
 /// Type of danmu message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -29,6 +31,19 @@ pub enum DanmuType {
     Other,
 }
 
+/// Where a chat message is shown on the video.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ChatPosition {
+    /// Moves from right to left
+    #[default]
+    Scroll,
+    /// Fixed at the bottom
+    Bottom,
+    /// Fixed at the top
+    Top,
+}
+
 /// A single danmu message.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DanmuMessage {
@@ -44,6 +59,12 @@ pub struct DanmuMessage {
     /// Color of the message (hex string, optional)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
+    /// Where the platform shows a chat message
+    #[serde(default)]
+    pub position: ChatPosition,
+    /// What one of the gifts costs. `None` when the platform does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gift_value: Option<GiftValue>,
     /// Timestamp when the message was sent
     pub timestamp: Timestamp,
     /// Type of message
@@ -67,6 +88,8 @@ impl DanmuMessage {
             username: username.into(),
             content: content.into(),
             color: None,
+            position: ChatPosition::default(),
+            gift_value: None,
             timestamp: Timestamp::now(),
             message_type: DanmuType::Chat,
             metadata: None,
@@ -91,6 +114,8 @@ impl DanmuMessage {
             username: username.into(),
             content: String::new(),
             color: None,
+            position: ChatPosition::default(),
+            gift_value: None,
             timestamp: Timestamp::now(),
             message_type: DanmuType::Gift,
             metadata: Some(metadata),
@@ -114,12 +139,15 @@ impl DanmuMessage {
             username: username.into(),
             content: content.into(),
             color: None,
+            position: ChatPosition::default(),
+            gift_value: None,
             timestamp: Timestamp::now(),
             message_type: DanmuType::SuperChat,
             metadata: Some(metadata),
         }
     }
 
+    /// Set how many seconds a super chat stays pinned.
     pub fn with_super_chat_keep_time(mut self, keep_time: u64) -> Self {
         if self.message_type == DanmuType::SuperChat {
             self.metadata
@@ -143,6 +171,18 @@ impl DanmuMessage {
     /// Set the color of the message.
     pub fn with_color(mut self, color: impl Into<String>) -> Self {
         self.color = Some(color.into());
+        self
+    }
+
+    /// Set where the message is shown.
+    pub fn with_position(mut self, position: ChatPosition) -> Self {
+        self.position = position;
+        self
+    }
+
+    /// Set what one of the gifts costs.
+    pub fn with_gift_value(mut self, value: GiftValue) -> Self {
+        self.gift_value = Some(value);
         self
     }
 

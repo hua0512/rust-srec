@@ -9,20 +9,20 @@ use serde::Deserialize;
 use serde_json::Value;
 use tracing::debug;
 
-use crate::danmaku::{DanmuControlEvent, DanmuItem, DanmuMessage};
+use crate::danmaku::{ChatPosition, Coin, DanmuControlEvent, DanmuItem, DanmuMessage, GiftValue};
 
-// Borrow the Base64 payload and skip unrelated JSON fields on the common V2
+// Borrow the Base64 payload and skip unrelated JSON fields on the common gift
 // path. Cow still accepts escaped strings, allocating only when unescaping.
 #[derive(Deserialize)]
-struct GiftV2Notification<'a> {
+struct GiftNotification<'a> {
     #[serde(borrow)]
     cmd: Cow<'a, str>,
     #[serde(borrow)]
-    data: GiftV2Payload<'a>,
+    data: GiftPayload<'a>,
 }
 
 #[derive(Deserialize)]
-struct GiftV2Payload<'a> {
+struct GiftPayload<'a> {
     #[serde(borrow)]
     pb: Cow<'a, str>,
 }
@@ -52,8 +52,6 @@ pub(super) struct GiftV2 {
     pub price: i64,
     #[prost(string, tag = "8")]
     pub coin_type: String,
-    #[prost(int64, tag = "10")]
-    pub timestamp: i64,
 }
 
 /// Commands `parse_notification` turns into items; everything else is dropped.
@@ -65,13 +63,18 @@ fn handles_command(cmd_base: &str) -> bool {
             | "SEND_GIFT"
             | "SEND_GIFT_V2"
             | "SUPER_CHAT_MESSAGE"
+            | "USER_TOAST_MSG_V2"
             | "ROOM_CHANGE"
             | "ROOM_LOCK"
             | "CUT_OFF"
     )
 }
 
-/// Append items from a notification (op=5); V2 gifts can contain a batch.
+/// Append items from a notification (op=5); one can contain a batch of gifts.
+///
+/// Messages keep the time they arrived. Some also have a time from Bilibili's
+/// clock, but chat does not, and mixing the two moves gifts and super chats away
+/// from the chat around them when the recording computer's clock is wrong.
 pub(super) fn parse_notification(body: &[u8], items: &mut Vec<DanmuItem>) {
     // Bilibili serialises `cmd` as the first key. Most notifications
     // (INTERACT_WORD, ONLINE_RANK_*, WATCHED_CHANGE, STOP_LIVE_ROOM_LIST,
@@ -87,11 +90,11 @@ pub(super) fn parse_notification(body: &[u8], items: &mut Vec<DanmuItem>) {
         if !handles_command(cmd_base) {
             return;
         }
-        if cmd_base == "SEND_GIFT_V2"
-            && let Ok(notification) = serde_json::from_slice::<GiftV2Notification<'_>>(body)
-            && notification.cmd.split(':').next() == Some("SEND_GIFT_V2")
+        if matches!(cmd_base, "SEND_GIFT" | "SEND_GIFT_V2")
+            && let Ok(notification) = serde_json::from_slice::<GiftNotification<'_>>(body)
+            && notification.cmd.split(':').next() == Some(cmd_base)
         {
-            parse_gifts_v2(&notification.data.pb, items);
+            parse_gifts(&notification.data.pb, items);
             return;
         }
         // Duplicate fields or an unexpected envelope use Value's existing
@@ -110,18 +113,16 @@ pub(super) fn parse_notification(body: &[u8], items: &mut Vec<DanmuItem>) {
 
     let item = match cmd_base {
         "DANMU_MSG" | "DANMU_MSG_MIRROR" => parse_danmu_msg(&json).map(DanmuItem::Message),
-        "SEND_GIFT" => parse_gift(&json).map(DanmuItem::Message),
-        "SEND_GIFT_V2" => {
-            if let Some(pb) = json
-                .get("data")
-                .and_then(|data| data.get("pb"))
-                .and_then(Value::as_str)
-            {
-                parse_gifts_v2(pb, items);
+        // Either command can carry the gifts as protobuf or as JSON.
+        "SEND_GIFT" | "SEND_GIFT_V2" => {
+            if let Some(pb) = json.pointer("/data/pb").and_then(Value::as_str) {
+                parse_gifts(pb, items);
+                return;
             }
-            return;
+            parse_gift(&json).map(DanmuItem::Message)
         }
         "SUPER_CHAT_MESSAGE" => parse_super_chat(&json).map(DanmuItem::Message),
+        "USER_TOAST_MSG_V2" => parse_guard(&json).map(DanmuItem::Message),
         "ROOM_CHANGE" => parse_room_change(&json),
         "ROOM_LOCK" | "CUT_OFF" => parse_stream_closed(cmd_base, &json),
         _ => None,
@@ -129,7 +130,7 @@ pub(super) fn parse_notification(body: &[u8], items: &mut Vec<DanmuItem>) {
     items.extend(item);
 }
 
-fn parse_gifts_v2(pb: &str, items: &mut Vec<DanmuItem>) {
+fn parse_gifts(pb: &str, items: &mut Vec<DanmuItem>) {
     let bytes = match STANDARD.decode(pb) {
         Ok(bytes) => bytes,
         Err(error) => {
@@ -163,14 +164,12 @@ fn parse_gifts_v2(pb: &str, items: &mut Vec<DanmuItem>) {
             debug!("Ignoring SEND_GIFT_V2 gift with invalid price");
             continue;
         };
-        if count == 0
-            || gift.gift_name.is_empty()
-            || !matches!(gift.coin_type.as_str(), "gold" | "silver")
-        {
+        let coin = coin(&gift.coin_type);
+        let Some(coin) = coin.filter(|_| count > 0 && !gift.gift_name.is_empty()) else {
             debug!("Ignoring SEND_GIFT_V2 gift with invalid name, count or coin type");
             continue;
-        }
-        let mut message = DanmuMessage::gift(
+        };
+        let message = DanmuMessage::gift(
             uuid::Uuid::new_v4().to_string(),
             if index + 1 == gift_count {
                 std::mem::take(&mut user_id)
@@ -185,20 +184,53 @@ fn parse_gifts_v2(pb: &str, items: &mut Vec<DanmuItem>) {
             gift.gift_name,
             count,
         )
-        .with_metadata("price", serde_json::json!(price));
-
-        let timestamp = if gift.timestamp > 1_000_000_000_000 {
-            jiff::Timestamp::from_millisecond(gift.timestamp).ok()
-        } else if gift.timestamp > 0 {
-            jiff::Timestamp::from_second(gift.timestamp).ok()
-        } else {
-            None
-        };
-        if let Some(timestamp) = timestamp {
-            message = message.with_timestamp(timestamp);
-        }
+        .with_gift_value(GiftValue::new(price, coin));
         items.push(DanmuItem::Message(message));
     }
+}
+
+fn coin(coin_type: &str) -> Option<Coin> {
+    match coin_type {
+        "gold" => Some(Coin::BilibiliGold),
+        "silver" => Some(Coin::BilibiliSilver),
+        _ => None,
+    }
+}
+
+/// A guard (上舰) purchase, recorded as a gift with a `guard_level`.
+///
+/// Bilibili announces a purchase in several commands. This is the one its own
+/// page uses, and the only one of them to read: `GUARD_BUY` has the list price
+/// instead of the price paid. It can arrive twice, the second time with `source`
+/// 2 for the animation.
+fn parse_guard(json: &Value) -> Option<DanmuMessage> {
+    let data = json.get("data")?;
+    if data.pointer("/option/source").and_then(Value::as_u64) == Some(2) {
+        return None;
+    }
+    let level = data.pointer("/guard_info/guard_level")?.as_u64()?;
+    let name = match level {
+        1 => "总督",
+        2 => "提督",
+        3 => "舰长",
+        _ => return None,
+    };
+    let sender = data.get("sender_uinfo")?;
+    let count = data.pointer("/pay_info/num").and_then(Value::as_u64);
+    let count = count.and_then(|count| u32::try_from(count).ok());
+    let guard = DanmuMessage::gift(
+        uuid::Uuid::new_v4().to_string(),
+        sender.get("uid")?.as_u64()?.to_string(),
+        sender.pointer("/base/name")?.as_str()?,
+        name,
+        count.unwrap_or(1).max(1),
+    )
+    .with_metadata("guard_level", serde_json::json!(level));
+    let price = data.pointer("/pay_info/price").and_then(Value::as_u64);
+    Some(match price {
+        Some(price) => guard.with_gift_value(GiftValue::new(price, Coin::BilibiliGold)),
+        None => guard,
+    })
 }
 
 fn parse_stream_closed(cmd: &str, json: &Value) -> Option<DanmuItem> {
@@ -259,8 +291,13 @@ pub(super) fn parse_danmu_msg(json: &Value) -> Option<DanmuMessage> {
     let uid = user_info.first()?.as_u64().unwrap_or(0);
     let name = user_info.get(1)?.as_str().unwrap_or("").to_string();
 
-    // info[0][3] = color
+    // info[0][1] = mode, info[0][3] = color, info[0][7] = hash of the uid
     let meta = info.first()?.as_array()?;
+    let position = match meta.get(1).and_then(Value::as_u64) {
+        Some(4) => ChatPosition::Bottom,
+        Some(5) => ChatPosition::Top,
+        _ => ChatPosition::Scroll,
+    };
     let color = meta
         .get(3)
         .and_then(|v| v.as_u64())
@@ -278,12 +315,23 @@ pub(super) fn parse_danmu_msg(json: &Value) -> Option<DanmuMessage> {
         content
     };
 
+    // Without an account, Bilibili sends some senders with uid 0 and a masked
+    // name. Their hash still tells them apart.
+    let hash = meta.get(7).and_then(Value::as_str);
+    let hidden_sender = hash
+        .map(|hash| hash.trim_start_matches('0'))
+        .filter(|hash| uid == 0 && !hash.is_empty());
+
     let mut danmu = DanmuMessage::chat(
         uuid::Uuid::new_v4().to_string(),
-        uid.to_string(),
+        hidden_sender.map_or_else(|| uid.to_string(), ToString::to_string),
         name,
         content,
-    );
+    )
+    .with_position(position);
+    if let Some(hash) = hidden_sender {
+        danmu = danmu.with_metadata("user_hash", serde_json::json!(hash));
+    }
 
     if let Some(c) = color {
         danmu = danmu.with_color(c);
@@ -302,20 +350,8 @@ fn parse_gift(json: &Value) -> Option<DanmuMessage> {
 
     let price = data
         .get("price")
-        .or_else(|| data.get("total_coin"))
-        .and_then(|v| v.as_u64().or_else(|| v.as_f64().map(|f| f as u64)))
-        .unwrap_or(0);
-
-    let timestamp_ms = data
-        .get("timestamp")
-        .and_then(|v| v.as_i64().or_else(|| v.as_u64().map(|u| u as i64)))
-        .map(|ts| {
-            if ts > 1_000_000_000_000 {
-                ts
-            } else {
-                ts * 1000
-            }
-        });
+        .and_then(|v| v.as_u64().or_else(|| v.as_f64().map(|f| f as u64)));
+    let coin = data.get("coin_type").and_then(Value::as_str).and_then(coin);
 
     let mut msg = DanmuMessage::gift(
         uuid::Uuid::new_v4().to_string(),
@@ -323,13 +359,9 @@ fn parse_gift(json: &Value) -> Option<DanmuMessage> {
         name,
         gift_name,
         num,
-    )
-    .with_metadata("price", serde_json::json!(price));
-
-    if let Some(ts_ms) = timestamp_ms
-        && let Some(dt) = jiff::Timestamp::from_millisecond(ts_ms).ok()
-    {
-        msg = msg.with_timestamp(dt);
+    );
+    if let (Some(price), Some(coin)) = (price, coin) {
+        msg = msg.with_gift_value(GiftValue::new(price, coin));
     }
 
     Some(msg)
@@ -352,32 +384,14 @@ fn parse_super_chat(json: &Value) -> Option<DanmuMessage> {
         .and_then(|v| v.as_u64().or_else(|| v.as_f64().map(|f| f as u64)))
         .unwrap_or(0);
 
-    let timestamp_ms = data
-        .get("ts")
-        .or_else(|| data.get("timestamp"))
-        .and_then(|v| v.as_i64().or_else(|| v.as_u64().map(|u| u as i64)))
-        .map(|ts| {
-            if ts > 1_000_000_000_000 {
-                ts
-            } else {
-                ts * 1000
-            }
-        });
-
-    let mut msg = DanmuMessage::super_chat(
-        uuid::Uuid::new_v4().to_string(),
-        uid.to_string(),
-        name,
-        content,
-        price,
+    Some(
+        DanmuMessage::super_chat(
+            uuid::Uuid::new_v4().to_string(),
+            uid.to_string(),
+            name,
+            content,
+            price,
+        )
+        .with_super_chat_keep_time(keep_time),
     )
-    .with_super_chat_keep_time(keep_time);
-
-    if let Some(ts_ms) = timestamp_ms
-        && let Some(dt) = jiff::Timestamp::from_millisecond(ts_ms).ok()
-    {
-        msg = msg.with_timestamp(dt);
-    }
-
-    Some(msg)
 }

@@ -57,6 +57,9 @@ struct AuthData {
     #[serde(rename = "type")]
     auth_type: u8,
     key: String,
+    /// The `buvid3` cookie. Without it the server stops sending most messages a
+    /// few seconds after the connection opens.
+    buvid: String,
 }
 
 /// Bilibili Danmu Protocol Implementation
@@ -206,11 +209,10 @@ impl BilibiliDanmuProtocol {
                 .get("message")
                 .and_then(|v| v.as_str())
                 .unwrap_or("unknown");
-            debug!(
-                "getDanmuInfo returned error code {}: {}, using default WebSocket URL",
-                code, msg
-            );
-            return Ok((DEFAULT_WS_URL.to_string(), String::new()));
+            // The server closes connections that sign in without a token.
+            return Err(DanmakuError::connection(format!(
+                "Bilibili refused the chat connection info: code {code}: {msg}"
+            )));
         }
 
         // Parse successful response
@@ -254,6 +256,11 @@ impl BilibiliDanmuProtocol {
         } else {
             0
         };
+        let buvid = self
+            .connection_cookies
+            .as_deref()
+            .and_then(|cookies| extract_cookie_value(cookies, "buvid3"))
+            .unwrap_or_else(generate_fake_buvid3);
         let auth_data = AuthData {
             uid,
             roomid: room_id,
@@ -261,6 +268,7 @@ impl BilibiliDanmuProtocol {
             platform: "web",
             auth_type: 2,
             key: token.to_string(),
+            buvid,
         };
 
         // `AuthData` is fully serializable; in the unlikely event of serialization failure,
@@ -422,7 +430,9 @@ mod tests {
 
     use super::command::SendGiftV2;
     use super::packet::ver;
-    use crate::danmaku::{ConnectionConfig, DanmuControlEvent};
+    use crate::danmaku::{
+        ChatPosition, Coin, ConnectionConfig, DanmuControlEvent, DanmuMessage, GiftValue,
+    };
 
     use super::*;
 
@@ -488,11 +498,18 @@ mod tests {
         }
     }
 
+    /// The fixtures carry times from years ago.
+    fn assert_just_arrived(message: &DanmuMessage) {
+        let age = jiff::Timestamp::now().duration_since(message.timestamp);
+        assert!(age < jiff::SignedDuration::from_hours(1), "{age}");
+    }
+
     fn assert_v2_gifts(items: &[DanmuItem]) {
         assert_eq!(items.len(), 2);
-        for (item, name, count, price, timestamp) in [
-            (&items[0], "Rocket", 5, 100, 1_700_000_000_000_i64),
-            (&items[1], "Flower", 2, 200, 1_700_000_000_123_i64),
+        let (gold, silver) = (Coin::BilibiliGold, Coin::BilibiliSilver);
+        for (item, name, count, price, coin) in [
+            (&items[0], "Rocket", 5, 100, gold),
+            (&items[1], "Flower", 2, 200, silver),
         ] {
             let DanmuItem::Message(msg) = item else {
                 panic!("expected gift message");
@@ -500,11 +517,11 @@ mod tests {
             assert_eq!(msg.message_type, crate::danmaku::DanmuType::Gift);
             assert_eq!(msg.user_id, "9007199254740993");
             assert_eq!(msg.username, "GiftUser");
-            assert_eq!(msg.timestamp.as_millisecond(), timestamp);
+            assert_just_arrived(msg);
             let meta = msg.metadata.as_ref().unwrap();
             assert_eq!(meta["gift_name"], name);
             assert_eq!(meta["gift_count"], count);
-            assert_eq!(meta["price"], price);
+            assert_eq!(msg.gift_value, Some(GiftValue::new(price, coin)));
         }
     }
 
@@ -531,11 +548,16 @@ mod tests {
     }
 
     #[test]
-    fn test_send_gift_v2_accepts_reordered_json_and_command_suffix() {
-        let body = format!(r#"{{"data":{{"pb":"{GIFT_V2_PB}"}},"cmd":"SEND_GIFT_V2:1"}}"#);
-        let mut items = Vec::new();
-        BilibiliDanmuProtocol::parse_notification(body.as_bytes(), &mut items);
-        assert_v2_gifts(&items);
+    fn test_send_gift_v2_accepts_reordered_json_and_both_commands() {
+        for body in [
+            format!(r#"{{"data":{{"pb":"{GIFT_V2_PB}"}},"cmd":"SEND_GIFT_V2:1"}}"#),
+            format!(r#"{{"data":{{"pb":"{GIFT_V2_PB}"}},"cmd":"SEND_GIFT"}}"#),
+            format!(r#"{{"cmd":"SEND_GIFT","data":{{"pb":"{GIFT_V2_PB}"}}}}"#),
+        ] {
+            let mut items = Vec::new();
+            BilibiliDanmuProtocol::parse_notification(body.as_bytes(), &mut items);
+            assert_v2_gifts(&items);
+        }
     }
 
     #[test]
@@ -583,11 +605,13 @@ mod tests {
         assert_eq!(msg.message_type, crate::danmaku::DanmuType::Gift);
         assert_eq!(msg.user_id, "0");
         assert_eq!(msg.username, "匿名用户");
-        assert_eq!(msg.timestamp.as_millisecond(), 1_757_066_308_000);
+        assert_eq!(
+            msg.gift_value,
+            Some(GiftValue::new(100, Coin::BilibiliGold))
+        );
         let meta = msg.metadata.unwrap();
         assert_eq!(meta["gift_name"], "Flower");
         assert_eq!(meta["gift_count"], 2);
-        assert_eq!(meta["price"], 100);
     }
 
     #[test]
@@ -676,22 +700,6 @@ mod tests {
     }
 
     #[test]
-    fn test_send_gift_v2_invalid_timestamps_fall_back_to_reception_time() {
-        for timestamp in [0, -1, i64::MIN, i64::MAX] {
-            let mut batch = gift_v2_fixture();
-            batch.gift_list[0].timestamp = timestamp;
-            let before = jiff::Timestamp::now();
-            let items = parse_gift_v2_batch(&batch);
-            let after = jiff::Timestamp::now();
-            assert_eq!(items.len(), 2);
-            let DanmuItem::Message(msg) = &items[0] else {
-                panic!("expected gift");
-            };
-            assert!(msg.timestamp >= before && msg.timestamp <= after);
-        }
-    }
-
-    #[test]
     fn test_build_packet() {
         let body = b"test";
         let packet = build_packet(body, op::AUTH);
@@ -756,14 +764,15 @@ mod tests {
     }
 
     #[test]
-    fn test_auth_packet_uses_uid_from_cookies() {
+    fn test_auth_packet_uses_identity_from_cookies() {
         let mut protocol = BilibiliDanmuProtocol::default();
-        protocol.configure_connection(Some("DedeUserID=42; SESSDATA=abc"), None);
+        protocol.configure_connection(Some("buvid3=B3; DedeUserID=42; SESSDATA=abc"), None);
 
         let packet = protocol.build_auth_packet(123, "token");
         let json: serde_json::Value = serde_json::from_slice(&packet[16..]).unwrap();
         assert_eq!(json.get("uid").and_then(|v| v.as_u64()), Some(42));
         assert_eq!(json.get("roomid").and_then(|v| v.as_u64()), Some(123));
+        assert_eq!(json["buvid"], "B3");
     }
 
     #[test]
@@ -804,6 +813,61 @@ mod tests {
         assert_eq!(msg.content, "Hello World");
         assert_eq!(msg.username, "TestUser");
         assert_eq!(msg.user_id, "12345");
+        assert_eq!(msg.position, ChatPosition::Scroll);
+    }
+
+    #[test]
+    fn a_sender_hidden_from_guests_is_identified_by_the_hash() {
+        let json = serde_json::json!({
+            "cmd": "DANMU_MSG",
+            "info": [
+                [0, 4, 25, 16777215, 0, 0, 0, "06fa3f8f", 0, 0, 0, "", 0, "{}", "{}", {"extra": "{}"}],
+                "Hello World",
+                [0, "T***", 0, 0, 0, 0, 0, ""]
+            ]
+        });
+
+        let msg = BilibiliDanmuProtocol::parse_danmu_msg(&json).unwrap();
+        assert_eq!(msg.user_id, "6fa3f8f");
+        assert_eq!(msg.metadata.unwrap()["user_hash"], "6fa3f8f");
+        assert_eq!(msg.position, ChatPosition::Bottom);
+    }
+
+    #[test]
+    fn a_guard_purchase_is_recorded_once_with_the_price_paid() {
+        let purchase = |command: &str, level: u64, source: u64| {
+            let body = serde_json::to_vec(&serde_json::json!({
+                "cmd": command,
+                "data": {
+                    "sender_uinfo": {"uid": 42, "base": {"name": "Captain"}},
+                    "guard_info": {"guard_level": level, "role_name": "舰长", "op_type": 1},
+                    "pay_info": {"price": 138_000, "num": 2, "unit": "月"},
+                    "option": {"source": source}
+                }
+            }))
+            .unwrap();
+            parse_single_notification(&body)
+        };
+
+        let Some(DanmuItem::Message(msg)) = purchase("USER_TOAST_MSG_V2", 3, 0) else {
+            panic!("expected a guard purchase");
+        };
+        assert_eq!(msg.message_type, crate::danmaku::DanmuType::Gift);
+        assert_eq!(msg.user_id, "42");
+        assert_eq!(msg.username, "Captain");
+        assert_eq!(
+            msg.gift_value,
+            Some(GiftValue::new(138_000, Coin::BilibiliGold))
+        );
+        let meta = msg.metadata.unwrap();
+        assert_eq!(meta["gift_name"], "舰长");
+        assert_eq!(meta["gift_count"], 2);
+        assert_eq!(meta["guard_level"], 3);
+
+        // The copy for the animation, and the other commands of the purchase.
+        assert!(purchase("USER_TOAST_MSG_V2", 3, 2).is_none());
+        assert!(purchase("USER_TOAST_MSG", 3, 0).is_none());
+        assert!(purchase("GUARD_BUY", 3, 0).is_none());
     }
 
     #[test]
@@ -816,6 +880,7 @@ mod tests {
                 "giftName": "Rocket",
                 "num": 5,
                 "price": 100,
+                "coin_type": "silver",
                 "timestamp": 1700000000123_i64
             }
         });
@@ -828,10 +893,14 @@ mod tests {
                 assert_eq!(msg.message_type, crate::danmaku::DanmuType::Gift);
                 assert_eq!(msg.user_id, "42");
                 assert_eq!(msg.username, "GiftUser");
+                assert_just_arrived(&msg);
                 let meta = msg.metadata.expect("gift metadata");
                 assert_eq!(meta["gift_name"], "Rocket");
                 assert_eq!(meta["gift_count"], 5);
-                assert_eq!(meta.get("price").unwrap(), 100);
+                assert_eq!(
+                    msg.gift_value,
+                    Some(GiftValue::new(100, Coin::BilibiliSilver))
+                );
             }
             other => panic!("Unexpected item: {other:?}"),
         }
@@ -862,6 +931,7 @@ mod tests {
                 assert_eq!(msg.user_id, "99");
                 assert_eq!(msg.username, "SCUser");
                 assert_eq!(msg.content, "Hello");
+                assert_just_arrived(&msg);
                 let meta = msg.metadata.expect("super chat metadata");
                 assert_eq!(meta.get("price").unwrap(), 30);
                 assert_eq!(meta.get("keep_time").unwrap(), 60);

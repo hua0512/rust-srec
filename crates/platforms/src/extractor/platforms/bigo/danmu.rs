@@ -8,6 +8,7 @@
 //! 5. Ping 791 every ~10s
 
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use base64::{Engine, engine::general_purpose::STANDARD as B64};
@@ -20,10 +21,11 @@ use tracing::debug;
 
 use crate::danmaku::websocket::ws_headers_origin_ua;
 use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
-use crate::danmaku::{DanmakuError, DanmuItem, DanmuMessage, Result};
+use crate::danmaku::{Coin, DanmakuError, DanmuItem, DanmuMessage, GiftValue, Result};
 use crate::digest_to_hex;
 use crate::extractor::default::{DEFAULT_UA, default_client};
 use crate::extractor::platforms::bigo::URL_REGEX;
+use crate::extractor::platforms::bigo::gift_prices::{self, GiftPrices};
 use crate::extractor::platforms::bigo::models::{WsLinkData, WsLinkResponse};
 use crate::extractor::utils::capture_group_1_owned;
 
@@ -68,6 +70,7 @@ pub(crate) struct BigoDanmuProtocol {
     session: Option<GuestSession>,
     room_password: Option<String>,
     phase: BigoConnectionPhase,
+    gift_prices: Arc<GiftPrices>,
 }
 
 impl Default for BigoDanmuProtocol {
@@ -77,6 +80,7 @@ impl Default for BigoDanmuProtocol {
             session: None,
             room_password: None,
             phase: BigoConnectionPhase::default(),
+            gift_prices: Arc::default(),
         }
     }
 }
@@ -214,14 +218,14 @@ impl BigoDanmuProtocol {
         })
     }
 
-    fn normal_text_to_message(frame: &Value, room_id: &str) -> Option<DanmuMessage> {
+    fn normal_text_to_message(&self, frame: &Value, room_id: &str) -> Option<DanmuMessage> {
         let payload = frame.get("payload")?;
         let seq = Self::field(payload, "seqId")
             .or_else(|| Self::field(frame, "seqId"))
             .unwrap_or_else(|| format!("bigo-{}", Self::now_ms()));
 
         if Self::field(frame, "oriUri").as_deref() == Some(URI_GIFT) {
-            return Self::gift_to_message(payload, room_id, seq);
+            return self.gift_to_message(payload, room_id, seq);
         }
 
         let tag: i64 = Self::field(payload, "tag")?.parse().ok()?;
@@ -244,7 +248,7 @@ impl BigoDanmuProtocol {
         })
     }
 
-    fn gift_to_message(payload: &Value, room_id: &str, seq: String) -> Option<DanmuMessage> {
+    fn gift_to_message(&self, payload: &Value, room_id: &str, seq: String) -> Option<DanmuMessage> {
         // During a PK, the room also gets the gifts to the other host.
         let to_this_room = Self::field(payload, "room_id")? == room_id;
         // What a mystery box contained. The box itself was sent as a gift.
@@ -256,7 +260,13 @@ impl BigoDanmuProtocol {
         let nick = Self::field(payload, "nick_name").unwrap_or_else(|| uid.clone());
         let name = Self::field(payload, "vgift_name")?;
         let count = Self::field(payload, "vgift_count")?.parse().ok()?;
-        Some(DanmuMessage::gift(seq, uid, nick, name, count))
+        let gift = DanmuMessage::gift(seq, uid, nick, name, count);
+        let price = Self::field(payload, "vgift_typeid")
+            .and_then(|id| self.gift_prices.get(&id.parse().ok()?).copied());
+        Some(match price {
+            Some(diamonds) => gift.with_gift_value(GiftValue::new(diamonds, Coin::BigoDiamond)),
+            None => gift,
+        })
     }
 
     async fn fetch_guest(&self) -> Result<GuestSession> {
@@ -354,6 +364,7 @@ impl DanmuProtocolFactory for BigoDanmuProtocol {
             session: None,
             room_password: None,
             phase: BigoConnectionPhase::default(),
+            gift_prices: Arc::default(),
         }
     }
 }
@@ -381,7 +392,9 @@ impl DanmuProtocol for BigoDanmuProtocol {
     }
 
     async fn websocket_url(&mut self, _room_id: &str) -> Result<String> {
-        let guest = self.fetch_guest().await?;
+        let (guest, prices) = tokio::join!(self.fetch_guest(), gift_prices::load(&self.client));
+        let guest = guest?;
+        self.gift_prices = prices;
         debug!(
             user_id = %guest.user_id,
             device_id = %guest.device_id,
@@ -505,7 +518,8 @@ impl DanmuProtocol for BigoDanmuProtocol {
                 }
                 Ok(DanmuProtocolOutput::default())
             }
-            EID_NORMAL_TEXT => Ok(Self::normal_text_to_message(&data, room_id)
+            EID_NORMAL_TEXT => Ok(self
+                .normal_text_to_message(&data, room_id)
                 .map(DanmuItem::Message)
                 .into_iter()
                 .collect::<Vec<_>>()
@@ -565,7 +579,12 @@ mod tests {
                 }
             })
         };
-        let decode = |frame| BigoDanmuProtocol::normal_text_to_message(&frame, "7000");
+        let prices = br#"{"code":0,"data":[{"typeid":1,"name":"Flower","vm_exchange_rate":200}]}"#;
+        let protocol = BigoDanmuProtocol {
+            gift_prices: Arc::new(gift_prices::parse(prices).unwrap()),
+            ..BigoDanmuProtocol::default()
+        };
+        let decode = |frame| protocol.normal_text_to_message(&frame, "7000");
 
         let chat = decode(line(json!("1"), json!({"n": "Alice", "m": "hello"}))).unwrap();
         assert_eq!(chat.username, "Alice");
@@ -590,6 +609,10 @@ mod tests {
         assert_eq!(flowers.message_type, crate::danmaku::DanmuType::Gift);
         assert_eq!(flowers.user_id, "2");
         assert_eq!(flowers.username, "Bob");
+        assert_eq!(
+            flowers.gift_value,
+            Some(GiftValue::new(2, Coin::BigoDiamond))
+        );
         let metadata = flowers.metadata.unwrap();
         assert_eq!(metadata["gift_name"], "Flower");
         assert_eq!(metadata["gift_count"], 99);

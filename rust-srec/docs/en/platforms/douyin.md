@@ -33,7 +33,7 @@ Douyin sends gift messages only to signed-in viewers. To record gifts, select an
 - **Cookies**: Copy the `cookie` request header from the **Network** tab of your browser's developer tools. `document.cookie` in the console leaves out the login cookies.
 - **Limits**: Douyin may stop sending gifts to an account that watches many rooms at once, while chat keeps arriving. Spread busy channels over several accounts if gifts go missing.
 - **Counts**: A combo is recorded as it grows, so one combo can appear as several gifts. Each `giftcount` is only what was added since the last entry; add them up for the total.
-- **Prices**: In the danmu XML, `price` is the price of one gift in thousandths of a yuan, the same unit as Bilibili gifts. Multiply it by `giftcount` for the total. It is based on Douyin's rate of 10 diamonds (抖币) per yuan, so a gift worth 1 diamond has a price of `100`.
+- **Prices**: Each gift is saved with its price in diamonds (抖币) and in yuan. See [Gift prices](../guides/danmu.md#gift-prices).
 
 ## Batch Detection<Badge type="tip" text="Premium" />
 

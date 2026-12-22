@@ -25,7 +25,7 @@ use crate::danmaku::websocket::{
     read_bounded,
 };
 use crate::danmaku::{
-    DanmakuError, DanmuControlEvent, DanmuHistory, DanmuItem, DanmuMessage, Result,
+    Coin, DanmakuError, DanmuControlEvent, DanmuHistory, DanmuItem, DanmuMessage, GiftValue, Result,
 };
 use crate::extractor::default::{DEFAULT_UA, default_client};
 use crate::extractor::platforms::tiktok::tiktok_proto as proto;
@@ -317,7 +317,10 @@ impl TikTokDanmuProtocol {
         let message = DanmuMessage::gift(msg_id.to_string(), user_id, username, gift_name, count)
             .with_timestamp(Self::timestamp_from_common(gift_msg.common.as_ref()))
             .with_metadata("gift_id", serde_json::json!(gift.id))
-            .with_metadata("diamond_count", serde_json::json!(gift.diamond_count));
+            .with_gift_value(GiftValue::new(
+                gift.diamond_count.max(0).unsigned_abs().into(),
+                Coin::TiktokCoin,
+            ));
         Ok(Some(message))
     }
 
@@ -751,7 +754,10 @@ mod tests {
                     panic!("expected a gift, got {item:?}");
                 };
                 let metadata = message.metadata.unwrap();
-                assert_eq!(metadata["diamond_count"], 10);
+                assert_eq!(
+                    message.gift_value,
+                    Some(GiftValue::new(10, Coin::TiktokCoin))
+                );
                 assert_eq!(metadata["gift_name"], "Rosa");
                 (message.id, metadata["gift_count"].as_u64().unwrap())
             })

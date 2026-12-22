@@ -7,7 +7,7 @@ use crate::config::{Config, WidthMode};
 use crate::escape::escape_ass_text;
 use crate::filter::same_gift_sender;
 use crate::model::{
-    AssEvent, AssEventBody, AssStyle, DanmakuRecord, MAX_ASS_MS, Pool, RecordPayload,
+    AssEvent, AssEventBody, AssStyle, DanmakuRecord, GuardLevel, MAX_ASS_MS, Pool, RecordPayload,
     duration_to_ass_ms, quantize_ass_ms,
 };
 
@@ -163,7 +163,7 @@ enum CardKind {
     Guard {
         user_escaped: String,
         name_escaped: String,
-        price_milli: i64,
+        level: GuardLevel,
         box_h: i32,
     },
     Gift {
@@ -632,7 +632,7 @@ fn build_card(
                 CardKind::Guard {
                     user_escaped,
                     name_escaped,
-                    price_milli: guard.price_milli,
+                    level: guard.level,
                     box_h,
                 },
                 box_h,
@@ -903,13 +903,12 @@ fn superchat_colors(price_milli: i64) -> (&'static str, &'static str, &'static s
     }
 }
 
-fn guard_colors(price_milli: i64) -> (&'static str, &'static str) {
-    if price_milli >= 19_998_000 {
-        ("&HE5E5FF", "&H0F0F75")
-    } else if price_milli >= 1_998_000 {
-        ("&HCAF9F8", "&H1A8B87")
-    } else {
-        ("&HFCE8D8", "&H8A3619")
+/// By level, because discounts put the price of one level in the range of another.
+fn guard_colors(level: GuardLevel) -> (&'static str, &'static str) {
+    match level {
+        GuardLevel::Governor => ("&HE5E5FF", "&H0F0F75"),
+        GuardLevel::Admiral => ("&HCAF9F8", "&H1A8B87"),
+        GuardLevel::Captain | GuardLevel::Other(_) => ("&HFCE8D8", "&H8A3619"),
     }
 }
 
@@ -1048,10 +1047,10 @@ fn emit_card_events(
         CardKind::Guard {
             user_escaped,
             name_escaped,
-            price_milli,
+            level,
             box_h,
         } => {
-            let (box_color, user_color) = guard_colors(*price_milli);
+            let (box_color, user_color) = guard_colors(*level);
             let box_path = four_corner_rounded_box_path(geom.width, *box_h, r);
 
             for &(seg, needs_clip) in &segments {
@@ -1127,8 +1126,7 @@ fn emit_card_events(
 mod tests {
     use super::*;
     use crate::model::{
-        BASELINE_FONT_SIZE, BlockReasons, GiftRecord, GuardLevel, GuardRecord, SuperChat, TextSpan,
-        WHITE_RGB,
+        BASELINE_FONT_SIZE, BlockReasons, GiftRecord, GuardRecord, SuperChat, TextSpan, WHITE_RGB,
     };
 
     fn raw_body(ev: &AssEvent) -> &str {
@@ -1284,7 +1282,8 @@ mod tests {
             "Bad{User}",
             "总督{\\an5}",
             GuardLevel::Governor,
-            19_998_000,
+            // A discounted price.
+            1_598_000,
             5_000,
         );
         let guard_out = layout_msgbox(&guard_pool, &config);
