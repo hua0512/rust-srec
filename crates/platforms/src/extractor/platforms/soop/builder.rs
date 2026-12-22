@@ -591,11 +591,8 @@ impl PlatformExtractor for Soop {
             return Err(Self::login_required_error(channel.result));
         }
 
-        // Geo/GDPR stubs also use RESULT=0 but are not offline rooms.
-        if channel.gdpr == Some(true) {
-            return Err(ExtractorError::RegionLockedContent);
-        }
-
+        // `GDPR=true` describes the visitor, not the room: from Germany it comes
+        // with every answer, for live and offline rooms alike.
         if channel.result == Self::RESULT_OFFLINE {
             return Ok(self.build_offline_media_info(&channel_id, channel).await);
         }
@@ -963,9 +960,6 @@ mod tests {
     /// SOOP_LIVE_URL=https://play.sooplive.co.kr/<bj> \
     ///   cargo test -p platforms-parser soop::builder::tests::test_live_integration -- --ignored --nocapture
     /// ```
-    ///
-    /// From GDPR-blocked regions the API returns a geo stub; this test treats
-    /// that as an expected environmental skip rather than a code failure.
     #[tokio::test]
     #[ignore]
     async fn test_live_integration() {
@@ -1009,11 +1003,6 @@ mod tests {
             }
             Ok(media) => {
                 println!("room offline (not a failure): {media:?}");
-            }
-            Err(ExtractorError::ValidationError(msg))
-                if msg.contains("GDPR") || msg.contains("region") =>
-            {
-                println!("geo/GDPR block from this network (expected skip): {msg}");
             }
             Err(e) => panic!("unexpected extract error: {e}"),
         }

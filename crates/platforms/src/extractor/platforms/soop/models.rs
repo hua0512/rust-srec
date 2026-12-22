@@ -51,9 +51,6 @@ pub struct SoopChannel {
     /// Fan/session ticket required on chat join.
     #[serde(rename = "FTK", default)]
     pub ftk: Option<String>,
-    /// Present (true) on geo/GDPR stub payloads that also use RESULT=0.
-    #[serde(rename = "GDPR", default)]
-    pub gdpr: Option<bool>,
 }
 
 #[derive(Deserialize, Debug, Clone)]

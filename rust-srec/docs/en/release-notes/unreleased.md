@@ -26,7 +26,8 @@
 - Fixed Twitch cheers losing their message and amount in danmu recordings and missing from live chat. The message is now recorded as chat and the Bits as a gift, which also counts in the **Danmu Statistics** gift rankings. See [Twitch](https://docs.srec.rs/en/platforms/twitch).
 - Fixed Bigo gifts appearing under a number instead of their name in danmu recordings and gift rankings, and gifts to the other host of a PK counting for the recorded streamer. See [Bigo](https://docs.srec.rs/en/platforms/bigo#danmaku).
 - Fixed Twitcasting recordings with the mesio engine and live previews in the browser failing because the server refused every video segment. Channels whose user ID starts with a prefix such as `c:` or `g:` are now recognised, accounts that have never broadcast show as offline instead of failing the check, and the loading screen at the start of a broadcast is left out of the recording. See [Twitcasting](https://docs.srec.rs/en/platforms/others#twitcasting).
-- Fixed recordings silently missing chat after the chat connection stopped responding without closing. rust-srec now notices this within 1 to 3 minutes and reconnects, on every platform with chat except SOOP and Twitcasting.
+- Fixed every SOOP channel being reported as region-locked, live or not, on connections that SOOP treats as covered by the EU's GDPR, for example from Germany. Monitoring of these streamers stopped with **Fatal error** and does not restart by itself: after upgrading, filter **Streamers** by **Fatal error**, select the SOOP ones and choose **Enable**. See [SOOP](https://docs.srec.rs/en/platforms/soop).
+- Fixed recordings silently missing chat after the chat connection stopped responding without closing. rust-srec now notices this within 1 to 3 minutes and reconnects, on every platform with chat except SOOP.
 
 ## Web interface
 

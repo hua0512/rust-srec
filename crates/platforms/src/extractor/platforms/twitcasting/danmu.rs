@@ -13,6 +13,7 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
+use bytes::Bytes;
 use md5::{Digest, Md5};
 use reqwest::Client;
 use serde::Deserialize;
@@ -34,7 +35,8 @@ const STREAM_SERVER_API: &str = "https://twitcasting.tv/streamserver.php";
 /// TwitCasting event pubsub URL endpoint
 const EVENT_PUBSUB_URL: &str = "https://twitcasting.tv/eventpubsuburl.php";
 
-/// Heartbeat interval - TwitCasting WebSocket uses ping/pong
+/// The server answers pings and, without comments, sends an empty array every
+/// 10 seconds. A connection that stays silent is therefore dead.
 const HEARTBEAT_INTERVAL_SECS: u64 = 30;
 
 /// Response from streamserver.php API
@@ -407,8 +409,7 @@ impl DanmuProtocol for TwitcastingDanmuProtocol {
     }
 
     fn heartbeat_message(&self) -> Option<Message> {
-        // TwitCasting uses WebSocket-level ping/pong
-        None
+        Some(Message::Ping(Bytes::new()))
     }
 
     fn heartbeat_interval(&self) -> Duration {

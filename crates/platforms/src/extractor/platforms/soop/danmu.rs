@@ -380,7 +380,8 @@ impl DanmuProtocol for SoopDanmuProtocol {
         Duration::from_secs(HEARTBEAT_INTERVAL_SECS)
     }
 
-    /// Not confirmed against a live room.
+    /// The server answers neither keepalives nor WebSocket pings, and a quiet
+    /// room can go two minutes without a frame.
     fn server_answers_heartbeat(&self) -> bool {
         false
     }
