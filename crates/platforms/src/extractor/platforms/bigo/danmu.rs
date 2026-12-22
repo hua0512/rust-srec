@@ -42,7 +42,9 @@ const EID_PING: u32 = 791;
 
 const TAG_NORMAL: i64 = 1;
 const TAG_DANMAKU: i64 = 2;
-const TAG_GIFT: i64 = 6;
+
+/// `oriUri` of an [`EID_NORMAL_TEXT`] frame that carries a gift.
+const URI_GIFT: &str = "760969";
 
 #[derive(Clone)]
 struct GuestSession {
@@ -204,101 +206,57 @@ impl BigoDanmuProtocol {
         Self::pack(EID_PING, &body)
     }
 
-    fn normal_text_to_items(frame: &Value) -> Vec<DanmuItem> {
-        let payload = match frame.get("payload") {
-            Some(p) => p,
-            None => return vec![],
-        };
-        let tag = payload
-            .get("tag")
-            .and_then(|t| {
-                t.as_i64()
-                    .or_else(|| t.as_str().and_then(|s| s.parse().ok()))
-            })
-            .unwrap_or(0);
-        let uid = payload
-            .get("uid")
-            .or_else(|| frame.get("from_uid"))
-            .map(|v| match v {
-                Value::String(s) => s.clone(),
-                Value::Number(n) => n.to_string(),
-                other => other.to_string(),
-            })
-            .unwrap_or_else(|| "0".to_string());
-        let seq = payload
-            .get("seqId")
-            .or_else(|| frame.get("seqId"))
-            .map(|v| match v {
-                Value::String(s) => s.clone(),
-                Value::Number(n) => n.to_string(),
-                other => other.to_string(),
-            })
+    /// Bigo sends the same field as a string or a number.
+    fn field(object: &Value, key: &str) -> Option<String> {
+        object.get(key).map(|value| match value {
+            Value::String(text) => text.clone(),
+            other => other.to_string(),
+        })
+    }
+
+    fn normal_text_to_message(frame: &Value, room_id: &str) -> Option<DanmuMessage> {
+        let payload = frame.get("payload")?;
+        let seq = Self::field(payload, "seqId")
+            .or_else(|| Self::field(frame, "seqId"))
             .unwrap_or_else(|| format!("bigo-{}", Self::now_ms()));
 
-        let decoded = payload
-            .get("content")
-            .and_then(|c| c.as_str())
-            .and_then(Self::decode_payload_content);
-
-        match tag {
-            TAG_NORMAL | TAG_DANMAKU => {
-                let Some(obj) = decoded.as_ref().and_then(|v| v.as_object()) else {
-                    return vec![];
-                };
-                let nick = obj
-                    .get("n")
-                    .or_else(|| obj.get("nick"))
-                    .and_then(|v| v.as_str())
-                    .unwrap_or(uid.as_str())
-                    .to_string();
-                let msg = obj
-                    .get("m")
-                    .or_else(|| obj.get("msg"))
-                    .or_else(|| obj.get("text"))
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
-                if msg.is_empty() {
-                    return vec![];
-                }
-                let mut danmu = DanmuMessage::chat(seq, uid, nick, msg);
-                if let Some(grade) = payload.get("grade") {
-                    danmu = danmu.with_metadata("grade", grade.clone());
-                }
-                vec![DanmuItem::Message(danmu)]
-            }
-            TAG_GIFT => {
-                let Some(obj) = decoded.as_ref().and_then(|v| v.as_object()) else {
-                    return vec![];
-                };
-                let nick = obj
-                    .get("n")
-                    .or_else(|| obj.get("uname"))
-                    .and_then(|v| v.as_str())
-                    .unwrap_or(uid.as_str())
-                    .to_string();
-                let gift_name = obj
-                    .get("giftName")
-                    .or_else(|| obj.get("gift_name"))
-                    .or_else(|| obj.get("m"))
-                    .or_else(|| obj.get("name"))
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("gift")
-                    .to_string();
-                let count = obj
-                    .get("c")
-                    .or_else(|| obj.get("num"))
-                    .or_else(|| obj.get("count"))
-                    .and_then(|v| {
-                        v.as_u64()
-                            .or_else(|| v.as_str().and_then(|s| s.parse().ok()))
-                    })
-                    .unwrap_or(1) as u32;
-                let danmu = DanmuMessage::gift(seq, uid, nick, gift_name, count.max(1));
-                vec![DanmuItem::Message(danmu)]
-            }
-            _ => vec![],
+        if Self::field(frame, "oriUri").as_deref() == Some(URI_GIFT) {
+            return Self::gift_to_message(payload, room_id, seq);
         }
+
+        let tag: i64 = Self::field(payload, "tag")?.parse().ok()?;
+        // Tag 6 is the chat line of a gift, which only has the gift's number.
+        // The gift itself comes in a `URI_GIFT` frame.
+        if !matches!(tag, TAG_NORMAL | TAG_DANMAKU) {
+            return None;
+        }
+        let content = Self::decode_payload_content(payload.get("content")?.as_str()?)?;
+        let text = |keys: &[&str]| keys.iter().find_map(|key| content.get(key)?.as_str());
+        let message = text(&["m", "msg", "text"]).filter(|message| !message.is_empty())?;
+        let uid = Self::field(payload, "uid")
+            .or_else(|| Self::field(frame, "from_uid"))
+            .unwrap_or_else(|| "0".to_string());
+        let nick = text(&["n", "nick"]).unwrap_or(&uid).to_string();
+        let danmu = DanmuMessage::chat(seq, uid, nick, message);
+        Some(match payload.get("grade") {
+            Some(grade) => danmu.with_metadata("grade", grade.clone()),
+            None => danmu,
+        })
+    }
+
+    fn gift_to_message(payload: &Value, room_id: &str, seq: String) -> Option<DanmuMessage> {
+        // During a PK, the room also gets the gifts to the other host.
+        let to_this_room = Self::field(payload, "room_id")? == room_id;
+        // What a mystery box contained. The box itself was sent as a gift.
+        let from_box = Self::field(payload, "send_times").as_deref() == Some("0");
+        if !to_this_room || from_box {
+            return None;
+        }
+        let uid = Self::field(payload, "from_uid")?;
+        let nick = Self::field(payload, "nick_name").unwrap_or_else(|| uid.clone());
+        let name = Self::field(payload, "vgift_name")?;
+        let count = Self::field(payload, "vgift_count")?.parse().ok()?;
+        Some(DanmuMessage::gift(seq, uid, nick, name, count))
     }
 
     async fn fetch_guest(&self) -> Result<GuestSession> {
@@ -500,14 +458,7 @@ impl DanmuProtocol for BigoDanmuProtocol {
                 Ok(DanmuProtocolOutput::default())
             }
             EID_LOGIN_RES => {
-                let res = data
-                    .get("res")
-                    .map(|v| match v {
-                        Value::String(s) => s.clone(),
-                        Value::Number(n) => n.to_string(),
-                        other => other.to_string(),
-                    })
-                    .unwrap_or_default();
+                let res = Self::field(&data, "res").unwrap_or_default();
                 if res == "200" {
                     debug!("bigo login ok");
                     if self.phase == BigoConnectionPhase::AwaitingLogin {
@@ -536,14 +487,7 @@ impl DanmuProtocol for BigoDanmuProtocol {
                 Ok(DanmuProtocolOutput::default())
             }
             EID_ENTER_RES => {
-                let code = data
-                    .get("resCode")
-                    .map(|v| match v {
-                        Value::String(s) => s.clone(),
-                        Value::Number(n) => n.to_string(),
-                        other => other.to_string(),
-                    })
-                    .unwrap_or_default();
+                let code = Self::field(&data, "resCode").unwrap_or_default();
                 if code == "200" {
                     if self.phase == BigoConnectionPhase::AwaitingChallenge
                         || self.phase == BigoConnectionPhase::AwaitingLogin
@@ -561,7 +505,11 @@ impl DanmuProtocol for BigoDanmuProtocol {
                 }
                 Ok(DanmuProtocolOutput::default())
             }
-            EID_NORMAL_TEXT => Ok(Self::normal_text_to_items(&data).into()),
+            EID_NORMAL_TEXT => Ok(Self::normal_text_to_message(&data, room_id)
+                .map(DanmuItem::Message)
+                .into_iter()
+                .collect::<Vec<_>>()
+                .into()),
             EID_PING => Ok(DanmuProtocolOutput::default()),
             _ => {
                 debug!(eid, "bigo ignored frame");
@@ -604,45 +552,53 @@ mod tests {
     }
 
     #[test]
-    fn decode_chat_and_gift() {
-        let chat_content = B64.encode(br#"{"n":"Alice","m":"hello","a":"0","b":"0"}"#);
-        let frame = json!({
-            "from_uid": "1",
-            "room_id": "r1",
-            "payload": {
-                "seqId": "s1",
-                "uid": "1",
-                "grade": "5",
-                "tag": "1",
-                "content": chat_content
-            }
-        });
-        let items = BigoDanmuProtocol::normal_text_to_items(&frame);
-        assert_eq!(items.len(), 1);
-        if let DanmuItem::Message(m) = &items[0] {
-            assert_eq!(m.username, "Alice");
-            assert_eq!(m.content, "hello");
-        } else {
-            panic!("expected message");
-        }
+    fn records_chat_and_each_gift_once_under_its_name() {
+        let line = |tag: Value, content: Value| {
+            json!({
+                "oriUri": "2060425",
+                "payload": {
+                    "seqId": "s1",
+                    "uid": "1",
+                    "grade": "5",
+                    "tag": tag,
+                    "content": B64.encode(content.to_string())
+                }
+            })
+        };
+        let decode = |frame| BigoDanmuProtocol::normal_text_to_message(&frame, "7000");
 
-        let gift_content = B64.encode(br#"{"n":"Bob","m":"Rose","c":"3"}"#);
-        let frame = json!({
-            "payload": {
+        let chat = decode(line(json!("1"), json!({"n": "Alice", "m": "hello"}))).unwrap();
+        assert_eq!(chat.username, "Alice");
+        assert_eq!(chat.content, "hello");
+
+        let gift = |room: &str, send_times: &str| {
+            json!({
                 "seqId": "s2",
-                "uid": "2",
-                "tag": 6,
-                "content": gift_content
-            }
-        });
-        let items = BigoDanmuProtocol::normal_text_to_items(&frame);
-        assert_eq!(items.len(), 1);
-        if let DanmuItem::Message(m) = &items[0] {
-            assert_eq!(m.message_type, crate::danmaku::DanmuType::Gift);
-            assert!(m.content.contains("Rose"));
-        } else {
-            panic!("expected gift");
-        }
+                "oriUri": "760969",
+                "payload": {
+                    "room_id": room,
+                    "from_uid": "2",
+                    "nick_name": "Bob",
+                    "vgift_typeid": "1",
+                    "vgift_name": "Flower",
+                    "vgift_count": "99",
+                    "send_times": send_times
+                }
+            })
+        };
+        let flowers = decode(gift("7000", "1")).unwrap();
+        assert_eq!(flowers.message_type, crate::danmaku::DanmuType::Gift);
+        assert_eq!(flowers.user_id, "2");
+        assert_eq!(flowers.username, "Bob");
+        let metadata = flowers.metadata.unwrap();
+        assert_eq!(metadata["gift_name"], "Flower");
+        assert_eq!(metadata["gift_count"], 99);
+
+        // The same gift's chat line, a gift to the other host of a PK and the
+        // content of a mystery box.
+        assert!(decode(line(json!(6), json!({"n": "Bob", "m": "1", "c": "99"}))).is_none());
+        assert!(decode(gift("8000", "1")).is_none());
+        assert!(decode(gift("7000", "0")).is_none());
     }
 
     #[test]

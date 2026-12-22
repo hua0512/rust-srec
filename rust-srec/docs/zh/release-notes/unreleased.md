@@ -23,6 +23,8 @@
 - 修复了 Bigo 录制中只要声音中断，就会连带丢失数秒画面的问题。现在会单独重连音频，画面继续录制；整个直播流中断时，首次重连也会立即开始，不再先等待 2 秒。参见 [Bigo](https://docs.srec.rs/zh/platforms/bigo#recording)。
 - 修复了抖音消息中的无关信息格式异常时，弹幕会从录制文件中缺失且没有任何提示的问题。
 - 修复了 TikTok 弹幕文件缺少大型动画礼物，以及连接断开或录制结束时尚未结束的连击礼物的问题。弹幕连接恢复后，最近几条聊天也不会再重复录入。一次连击现在可能对应多条礼物记录，数量相加即为总数。参见 [TikTok](https://docs.srec.rs/zh/platforms/tiktok)。
+- 修复了 Twitch 观众使用 Bits 打赏时，附带的消息和打赏数量没有写入弹幕文件，实时弹幕中也看不到的问题。消息现在会记录为聊天，Bits 则记录为礼物，并计入 **弹幕统计** 的礼物排行。参见 [Twitch](https://docs.srec.rs/zh/platforms/twitch)。
+- 修复了 Bigo 礼物在弹幕文件和礼物排行中显示为数字编号而不是名称，以及 PK 时送给对方主播的礼物也被算到当前主播名下的问题。参见 [Bigo](https://docs.srec.rs/zh/platforms/bigo#弹幕)。
 - 修复了 Twitcasting 服务器拒绝所有视频片段，导致 mesio 引擎无法录制、浏览器内也无法预览直播的问题。现在还能识别用户 ID 带有 `c:`、`g:` 等前缀的频道；从未开播的账号会显示为未开播，不再检测报错；开播时的加载画面也不会再录进文件。参见 [Twitcasting](https://docs.srec.rs/zh/platforms/others#twitcasting)。
 - 修复了弹幕连接失去响应却没有断开时，后续弹幕漏录且没有任何提示的问题。除 SOOP 和 Twitcasting 外，支持弹幕的平台现在都会在 1 至 3 分钟内发现这种情况并自动重连。
 

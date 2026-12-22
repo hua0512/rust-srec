@@ -11,7 +11,7 @@ use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
 use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
-use crate::danmaku::{DanmuItem, DanmuMessage, DanmuType, Result};
+use crate::danmaku::{DanmuItem, DanmuMessage, Result};
 
 use super::URL_REGEX;
 use crate::extractor::utils::capture_group_1;
@@ -59,8 +59,8 @@ impl TwitchDanmuProtocol {
         Cow::Owned(out)
     }
 
-    /// Parse IRC message into DanmuMessage
-    fn parse_irc_message(line: &str) -> Option<DanmuMessage> {
+    /// Parses a chat message. One that cheers comes with its Bits, as a gift.
+    fn parse_irc_message(line: &str) -> Option<(DanmuMessage, Option<DanmuMessage>)> {
         let mut tags: FxHashMap<&str, &str> = FxHashMap::default();
         let remaining = if let Some(rest) = line.strip_prefix('@') {
             let (tag_str, rem) = rest.split_once(' ')?;
@@ -130,13 +130,16 @@ impl TwitchDanmuProtocol {
             msg = msg.with_metadata("badges", serde_json::json!(badges));
         }
 
-        // Check for bits (cheering) - change message type to Gift
-        if let Some(bits) = tags.get("bits").map(|s| Self::unescape_irc_tag(s)) {
-            msg.message_type = DanmuType::Gift;
-            msg = msg.with_metadata("bits", serde_json::json!(bits.parse::<u32>().unwrap_or(0)));
-        }
+        let bits = tags
+            .get("bits")
+            .and_then(|bits| bits.parse().ok())
+            .filter(|&bits: &u32| bits > 0)
+            .map(|bits| {
+                let id = format!("{}-bits", msg.id);
+                DanmuMessage::gift(id, &msg.user_id, &msg.username, "Bits", bits)
+            });
 
-        Some(msg)
+        Some((msg, bits))
     }
 }
 
@@ -249,8 +252,9 @@ impl TwitchDanmuProtocol {
             }
 
             // Parse chat messages
-            if let Some(danmu) = Self::parse_irc_message(trimmed) {
-                items.push(DanmuItem::Message(danmu));
+            if let Some((chat, bits)) = Self::parse_irc_message(trimmed) {
+                items.push(DanmuItem::Message(chat));
+                items.extend(bits.map(DanmuItem::Message));
             }
         }
 
@@ -260,7 +264,7 @@ impl TwitchDanmuProtocol {
 
 #[cfg(test)]
 mod tests {
-    use crate::danmaku::ConnectionConfig;
+    use crate::danmaku::{ConnectionConfig, DanmuType};
 
     use super::*;
 
@@ -268,14 +272,12 @@ mod tests {
     fn test_parse_irc_message() {
         let line = "@badge-info=;badges=broadcaster/1;color=#FF0000;display-name=TestUser;emotes=;id=abc123;mod=0;room-id=12345;subscriber=0;tmi-sent-ts=1234567890;turbo=0;user-id=67890;user-type= :testuser!testuser@testuser.tmi.twitch.tv PRIVMSG #channel :Hello world!";
 
-        let result = TwitchDanmuProtocol::parse_irc_message(line);
-        assert!(result.is_some());
-
-        let msg = result.unwrap();
+        let (msg, bits) = TwitchDanmuProtocol::parse_irc_message(line).expect("valid PRIVMSG");
         assert_eq!(msg.username, "TestUser");
         assert_eq!(msg.user_id, "67890");
         assert_eq!(msg.content, "Hello world!");
         assert_eq!(msg.message_type, DanmuType::Chat);
+        assert!(bits.is_none());
     }
 
     #[tokio::test]
@@ -293,23 +295,29 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_bits_message() {
+    fn a_cheer_is_recorded_as_its_message_and_a_gift_of_bits() {
         let line = "@badge-info=;badges=bits/100;bits=100;color=#FF0000;display-name=Cheerer;emotes=;id=abc123;mod=0;room-id=12345;subscriber=0;tmi-sent-ts=1234567890;turbo=0;user-id=67890;user-type= :cheerer!cheerer@cheerer.tmi.twitch.tv PRIVMSG #channel :cheer100 Great stream!";
 
-        let result = TwitchDanmuProtocol::parse_irc_message(line);
-        assert!(result.is_some());
-
-        let msg = result.unwrap();
-        assert_eq!(msg.message_type, DanmuType::Gift);
-        assert!(msg.metadata.is_some());
-        let metadata = msg.metadata.unwrap();
-        assert_eq!(metadata.get("bits").unwrap(), &serde_json::json!(100));
+        let (items, _) = TwitchDanmuProtocol::decode_text(line).into_parts();
+        let [DanmuItem::Message(chat), DanmuItem::Message(gift)] = items.as_slice() else {
+            panic!("expected a message and a gift, got {items:?}");
+        };
+        assert_eq!(chat.message_type, DanmuType::Chat);
+        assert_eq!(chat.content, "cheer100 Great stream!");
+        assert_eq!(gift.message_type, DanmuType::Gift);
+        for message in [chat, gift] {
+            assert_eq!(message.user_id, "67890");
+            assert_eq!(message.username, "Cheerer");
+        }
+        let metadata = gift.metadata.as_ref().unwrap();
+        assert_eq!(metadata["gift_name"], "Bits");
+        assert_eq!(metadata["gift_count"], 100);
     }
 
     #[test]
     fn irc_parser_unescapes_ircv3_tags_and_rejects_non_privmsg() {
         let escaped = r"@display-name=Alice\sBob\:Jr\\III;id=msg-1;user-id=42 :alice!alice@alice.tmi.twitch.tv PRIVMSG #chan :hello :there";
-        let msg = TwitchDanmuProtocol::parse_irc_message(escaped).expect("valid PRIVMSG");
+        let (msg, _) = TwitchDanmuProtocol::parse_irc_message(escaped).expect("valid PRIVMSG");
         assert_eq!(msg.username, r"Alice Bob;Jr\III");
         assert_eq!(msg.user_id, "42");
         assert_eq!(msg.id, "msg-1");
