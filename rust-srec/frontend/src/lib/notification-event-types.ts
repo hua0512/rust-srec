@@ -22,6 +22,8 @@ const EVENT_TYPE_LABELS: Record<string, MessageDescriptor> = {
   download_error: msg`Recording error`,
   download_cancelled: msg`Recording cancelled`,
   download_rejected: msg`Recording rejected`,
+  danmu_disconnected: msg`Chat disconnected`,
+  danmu_reconnected: msg`Chat reconnected`,
   segment_started: msg`Segment started`,
   segment_completed: msg`Segment finished`,
   pipeline_started: msg`Pipeline started`,

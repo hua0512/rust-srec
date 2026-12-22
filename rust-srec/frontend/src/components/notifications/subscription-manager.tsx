@@ -45,6 +45,8 @@ import {
   Workflow,
   CheckSquare,
   XSquare,
+  MessageSquare,
+  MessageSquareOff,
   MinusCircle,
   ZapOff,
   HardDrive,
@@ -95,6 +97,18 @@ const getEventIcon = (eventType: string) => {
       return { icon: Ban, color: 'text-orange-500', bg: 'bg-orange-500/10' };
     case 'download_rejected':
       return { icon: AlertOctagon, color: 'text-red-500', bg: 'bg-red-500/10' };
+    case 'danmu_disconnected':
+      return {
+        icon: MessageSquareOff,
+        color: 'text-amber-500',
+        bg: 'bg-amber-500/10',
+      };
+    case 'danmu_reconnected':
+      return {
+        icon: MessageSquare,
+        color: 'text-green-500',
+        bg: 'bg-green-500/10',
+      };
 
     // Pipeline
     case 'pipeline_started':
@@ -162,6 +176,12 @@ const getEventDescription = (eventType: string, i18n: I18n) => {
       return i18n._(
         msg`Triggered when a download is rejected (e.g., circuit breaker).`,
       );
+    case 'danmu_disconnected':
+      return i18n._(
+        msg`Triggered when a recording has been without its chat connection for 5 minutes. The video keeps recording.`,
+      );
+    case 'danmu_reconnected':
+      return i18n._(msg`Triggered when chat works again after such an outage.`);
     case 'pipeline_started':
       return i18n._(msg`Triggered when a post-processing pipeline job starts.`);
     case 'pipeline_completed':

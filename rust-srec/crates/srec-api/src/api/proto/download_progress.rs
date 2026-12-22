@@ -7,7 +7,7 @@ pub struct WsMessage {
     pub event_type: i32,
     #[prost(
         oneof = "ws_message::Payload",
-        tags = "2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24"
+        tags = "2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25"
     )]
     pub payload: ::core::option::Option<ws_message::Payload>,
 }
@@ -59,9 +59,11 @@ pub mod ws_message {
         JobProgress(super::UploadProgress),
         #[prost(message, tag = "23")]
         JobEnded(super::JobEnded),
-        /// Next free oneof field: 25.
         #[prost(message, tag = "24")]
         BigoNotificationsChanged(super::BigoNotificationsChanged),
+        /// Next free oneof field: 26.
+        #[prost(message, tag = "25")]
+        StreamerDanmuLink(super::StreamerDanmuLink),
     }
 }
 /// Client-to-server message for filtering
@@ -554,6 +556,16 @@ pub struct StreamerCredentialBlock {
     #[prost(int64, tag = "5")]
     pub since_ms: i64,
 }
+/// The state of a recording's chat link.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct StreamerDanmuLink {
+    #[prost(string, tag = "1")]
+    pub streamer_id: ::prost::alloc::string::String,
+    /// Start of the current outage, Unix epoch milliseconds (UTC). Absent when
+    /// the link is not down.
+    #[prost(int64, optional, tag = "2")]
+    pub down_since_ms: ::core::option::Option<i64>,
+}
 /// Marker: refetch the accounts needing attention.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CredentialAttentionChanged {}
@@ -603,7 +615,7 @@ pub enum EventType {
     /// silent for longer than that as lost.
     ///
     /// NOTE: enum values and WsMessage oneof field numbers have drifted
-    /// (value 11 is a hole); pick each independently. Next free enum: 25.
+    /// (value 11 is a hole); pick each independently. Next free enum: 26.
     UploadStarted = 14,
     UploadProgress = 15,
     UploadTerminal = 16,
@@ -636,6 +648,10 @@ pub enum EventType {
     /// payload beyond the marker; clients refetch. Never narrowed by the
     /// streamer subscription.
     BigoNotificationsChanged = 24,
+    /// The chat link of a streamer's running recording went down, or is no
+    /// longer down. Narrowed by the streamer subscription; clients that missed
+    /// one read `danmu_down_since` from the streamer API.
+    StreamerDanmuLink = 25,
 }
 impl EventType {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -668,6 +684,7 @@ impl EventType {
             Self::JobProgress => "EVENT_TYPE_JOB_PROGRESS",
             Self::JobEnded => "EVENT_TYPE_JOB_ENDED",
             Self::BigoNotificationsChanged => "EVENT_TYPE_BIGO_NOTIFICATIONS_CHANGED",
+            Self::StreamerDanmuLink => "EVENT_TYPE_STREAMER_DANMU_LINK",
         }
     }
     /// Creates an enum from field names used in the ProtoBuf definition.
@@ -701,6 +718,7 @@ impl EventType {
             "EVENT_TYPE_BIGO_NOTIFICATIONS_CHANGED" => {
                 Some(Self::BigoNotificationsChanged)
             }
+            "EVENT_TYPE_STREAMER_DANMU_LINK" => Some(Self::StreamerDanmuLink),
             _ => None,
         }
     }

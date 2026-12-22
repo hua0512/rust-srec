@@ -238,7 +238,7 @@ impl StreamerFsm {
                 if open.session_id == session_id
                     && matches!(
                         open.danmu,
-                        DanmuSessionState::Starting | DanmuSessionState::Running { .. }
+                        DanmuSessionState::Starting | DanmuSessionState::Running
                     )
         );
         if danmu_active {
@@ -454,9 +454,7 @@ impl StreamerFsm {
         if let SessionSlot::Open(open) = &mut self.session
             && open.session_id == session_id
         {
-            open.danmu = DanmuSessionState::Running {
-                link_down_since: None,
-            };
+            open.danmu = DanmuSessionState::Running;
             open.segment_guard.danmu_stopped = false;
             // The segment's own `StartDanmuSegment` is dropped when it ran
             // before the collector was registered. The runner ignores this
@@ -657,26 +655,6 @@ impl StreamerFsm {
         }
     }
 
-    /// Handle `DanmuReconnecting` while collection is still active.
-    pub(super) fn on_danmu_reconnecting(&mut self, ctx: StepContext, session_id: &str) {
-        if let SessionSlot::Open(open) = &mut self.session
-            && open.session_id == session_id
-            && let DanmuSessionState::Running { link_down_since } = &mut open.danmu
-        {
-            link_down_since.get_or_insert(ctx.now);
-        }
-    }
-
-    /// Handle `DanmuReconnected`.
-    pub(super) fn on_danmu_reconnected(&mut self, session_id: &str) {
-        if let SessionSlot::Open(open) = &mut self.session
-            && open.session_id == session_id
-            && let DanmuSessionState::Running { link_down_since } = &mut open.danmu
-        {
-            *link_down_since = None;
-        }
-    }
-
     /// Handle `DanmuCollectionStopped`: release the FIFO segment discard guard
     /// when download has also ended, forward `DanmuCollectionStopped` to the
     /// pipeline, and advance any active stop state.
@@ -869,7 +847,7 @@ impl StreamerFsm {
         effects: &mut Vec<FsmEffect>,
     ) -> bool {
         match open.danmu {
-            DanmuSessionState::Starting | DanmuSessionState::Running { .. } => {
+            DanmuSessionState::Starting | DanmuSessionState::Running => {
                 open.danmu = DanmuSessionState::Stopping;
                 effects.push(FsmEffect::StopDanmu {
                     session_id: open.session_id.clone(),

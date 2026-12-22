@@ -98,6 +98,16 @@ impl NotificationEvent {
                 "notification.download_rejected.title",
                 streamer_name = streamer_name.as_str(),
             ),
+            Self::DanmuDisconnected { streamer_name, .. } => t_str_in!(
+                locale,
+                "notification.danmu_disconnected.title",
+                streamer_name = streamer_name.as_str(),
+            ),
+            Self::DanmuReconnected { streamer_name, .. } => t_str_in!(
+                locale,
+                "notification.danmu_reconnected.title",
+                streamer_name = streamer_name.as_str(),
+            ),
             Self::PipelineStarted { job_type, .. } => t_str_in!(
                 locale,
                 "notification.pipeline_started.title",
@@ -353,6 +363,16 @@ impl NotificationEvent {
                 locale,
                 "notification.fatal_error.description",
                 message = message.as_str(),
+            ),
+            Self::DanmuDisconnected { downtime_secs, .. } => t_str_in!(
+                locale,
+                "notification.danmu_disconnected.description",
+                duration = format_duration(*downtime_secs as f64).as_str(),
+            ),
+            Self::DanmuReconnected { downtime_secs, .. } => t_str_in!(
+                locale,
+                "notification.danmu_reconnected.description",
+                duration = format_duration(*downtime_secs as f64).as_str(),
             ),
             Self::StreamerChecksFailing {
                 platform,

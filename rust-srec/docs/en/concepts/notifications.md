@@ -44,13 +44,15 @@ Priorities use a 0-10 numeric scale in the API and UI settings:
 | Level | Value | Examples |
 |---|---:|---|
 | Low | 2 | Stream offline, segment progress, pipeline start/completion |
-| Normal | 5 | Stream online, download completion, recoverable download error, system startup/shutdown, streamer checks restored, Bigo live notifications restored |
-| High | 8 | Non-recoverable download error (`DownloadError`), download rejection (`DownloadRejected`), pipeline failure, credential refresh failure, credentials unavailable, platform rate limited, streamer checks failing, Baidu Netdisk re-login failure, Bigo live notifications failing |
+| Normal | 5 | Stream online, download completion, recoverable download error, system startup/shutdown, streamer checks restored, chat reconnected, Bigo live notifications restored |
+| High | 8 | Non-recoverable download error (`DownloadError`), download rejection (`DownloadRejected`), pipeline failure, credential refresh failure, credentials unavailable, platform rate limited, streamer checks failing, chat disconnected, Baidu Netdisk re-login failure, Bigo live notifications failing |
 | Critical | 10 | Fatal error, output path inaccessible, out of space, invalid credential |
 
 *Platform rate limited* is sent when a platform starts limiting requests on one connection. It names the connection (direct connections, the system proxy, or a saved proxy by name) and the time requests on it resume; other connections keep working. See [rate limits per connection](./configuration.md#proxy-rate-limits).
 
 *Streamer checks failing* is sent once when a streamer's checks or recordings have failed enough times in a row that rust-srec starts waiting longer between retries, on any platform. The count is the streamer's [offline check count](../reference/configuration-overrides.md#offline-detection-and-download-failure-recovery-share-one-count), at least 2. It names the platform and the last error. *Streamer checks restored* follows when a status check succeeds again or a recording makes progress again. Clearing the errors by hand sends no restored notification. Going live alone doesn't send one either; it follows once the new recording makes progress.
+
+*Chat disconnected* is sent once when a recording has been without its chat connection for 5 minutes. The video keeps recording. *Chat reconnected* follows when chat works again; nothing more is sent if the recording ends first. See [interrupted sessions](../guides/danmu.md#understand-live-and-interrupted-sessions).
 
 All five external channels apply the same enabled/priority policy. Their test action sends a Normal-priority startup event whatever the channel's minimum, so a channel set to High or Critical can still be tested; a disabled channel cannot.
 
@@ -73,7 +75,7 @@ Telegram, Discord, Email, and Gotify share a structured notification layout with
 Each Telegram channel provides the following presentation and delivery controls alongside a live chat preview in the web form:
 
 - **Message style**: **Card (rich layout)** (default) renders a structured card with a bold header, quoted status block, inline-code metadata, collapsible long error details, and an italic footer; **Compact** condenses the summary into a few lines; **Plain text** sends unformatted text. Formatted styles use Telegram's explicit entities so dynamic stream titles stay literal and never break markup. Legacy `parse_mode` values (`HTML`, `Markdown`, `MarkdownV2`, or empty for plain text) remain supported; unknown values return a configuration error.
-- **Live session card** (on by default): tracks one Telegram message per recording session and updates it in place as the session moves from live to recording, finished, post-processing, and offline. Failure alerts (download errors, download rejections, and pipeline failures) still post a threaded reply alert beneath the card so they stand out.
+- **Live session card** (on by default): tracks one Telegram message per recording session and updates it in place as the session moves from live to recording, finished, post-processing, and offline. Failure alerts (download errors, download rejections, and pipeline failures) and chat connection alerts still post a threaded reply alert beneath the card so they stand out.
 - **Live cover photo** (on by default): fetches the stream cover art server-side and attaches it to **Stream online** alerts as a photo card, automatically falling back to a text card if the cover image cannot be fetched, validated, or uploaded.
 - **Action buttons** (on by default): adds inline buttons below messages to open the live room or jump straight to the session, pipeline job, streamer, or health page in the Web UI. Telegram only accepts public domain or non-loopback URLs for inline buttons, so local addresses such as `localhost` are omitted automatically.
 - **Silent delivery**: suppresses sound and vibration for lower-priority events (**Silence Low priority** by default, or choose **Never silent (always alert)**, **Silence Low & Normal**, or **Only alert on Critical**).

@@ -578,7 +578,7 @@ pub type BigoDanmuProvider = WebSocketDanmuProvider<BigoDanmuProtocol>;
 
 /// Creates a new Bigo danmu provider.
 pub fn create_bigo_danmu_provider() -> BigoDanmuProvider {
-    WebSocketDanmuProvider::with_factory(BigoDanmuProtocol::default(), None)
+    WebSocketDanmuProvider::with_factory(BigoDanmuProtocol::default())
 }
 
 #[cfg(test)]
@@ -792,7 +792,7 @@ mod tests {
             .connect(&room_id, ConnectionConfig::default())
             .await
             .expect("danmu connect failed");
-        let mut connection = stream.connection;
+        let connection = stream.connection;
         let mut items = stream.items;
 
         let mut message_count = 0u32;
@@ -816,6 +816,7 @@ mod tests {
                             println!("[control] {control:?}");
                             control_count += 1;
                         }
+                        crate::danmaku::DanmuItem::Established => println!("[established]"),
                     },
                     None => {
                         println!("stream closed by provider");
@@ -830,7 +831,7 @@ mod tests {
         })
         .await;
 
-        let _ = provider.disconnect(&mut connection).await;
+        let _ = provider.disconnect(&connection).await;
 
         match result {
             Ok(_) => println!("danmu loop finished"),

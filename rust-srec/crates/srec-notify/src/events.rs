@@ -237,6 +237,25 @@ pub enum NotificationEvent {
         timestamp: Timestamp,
     },
 
+    /// A recording has been without its chat connection for several minutes.
+    /// The video is not affected. Emitted once per outage.
+    DanmuDisconnected {
+        streamer_id: String,
+        streamer_name: String,
+        session_id: String,
+        downtime_secs: u64,
+        timestamp: Timestamp,
+    },
+    /// The outage that sent [`Self::DanmuDisconnected`] ended while the
+    /// recording was still running.
+    DanmuReconnected {
+        streamer_id: String,
+        streamer_name: String,
+        session_id: String,
+        downtime_secs: u64,
+        timestamp: Timestamp,
+    },
+
     // ========== Pipeline Events ==========
     /// Pipeline job started.
     PipelineStarted {
@@ -444,6 +463,8 @@ impl NotificationEvent {
             Self::SegmentCompleted { .. } => NotificationPriority::Low,
             Self::DownloadCancelled { .. } => NotificationPriority::Normal,
             Self::DownloadRejected { .. } => NotificationPriority::High,
+            Self::DanmuDisconnected { .. } => NotificationPriority::High,
+            Self::DanmuReconnected { .. } => NotificationPriority::Normal,
 
             // Pipeline events
             Self::PipelineStarted { .. } => NotificationPriority::Low,
@@ -486,6 +507,8 @@ impl NotificationEvent {
             Self::SegmentCompleted { .. } => "segment_completed",
             Self::DownloadCancelled { .. } => "download_cancelled",
             Self::DownloadRejected { .. } => "download_rejected",
+            Self::DanmuDisconnected { .. } => "danmu_disconnected",
+            Self::DanmuReconnected { .. } => "danmu_reconnected",
             Self::PipelineStarted { .. } => "pipeline_started",
             Self::PipelineCompleted { .. } => "pipeline_completed",
             Self::PipelineFailed { .. } => "pipeline_failed",
@@ -520,6 +543,8 @@ impl NotificationEvent {
             | Self::SegmentCompleted { timestamp, .. }
             | Self::DownloadCancelled { timestamp, .. }
             | Self::DownloadRejected { timestamp, .. }
+            | Self::DanmuDisconnected { timestamp, .. }
+            | Self::DanmuReconnected { timestamp, .. }
             | Self::PipelineStarted { timestamp, .. }
             | Self::PipelineCompleted { timestamp, .. }
             | Self::PipelineFailed { timestamp, .. }
@@ -554,6 +579,8 @@ impl NotificationEvent {
             | Self::SegmentCompleted { streamer_id, .. }
             | Self::DownloadCancelled { streamer_id, .. }
             | Self::DownloadRejected { streamer_id, .. }
+            | Self::DanmuDisconnected { streamer_id, .. }
+            | Self::DanmuReconnected { streamer_id, .. }
             | Self::PipelineStarted { streamer_id, .. }
             | Self::FatalError { streamer_id, .. }
             | Self::StreamerChecksFailing { streamer_id, .. }
@@ -579,7 +606,9 @@ impl NotificationEvent {
             | Self::SegmentStarted { session_id, .. }
             | Self::SegmentCompleted { session_id, .. }
             | Self::DownloadCancelled { session_id, .. }
-            | Self::DownloadRejected { session_id, .. } => {
+            | Self::DownloadRejected { session_id, .. }
+            | Self::DanmuDisconnected { session_id, .. }
+            | Self::DanmuReconnected { session_id, .. } => {
                 (!session_id.is_empty()).then_some(session_id.as_str())
             }
             _ => None,
@@ -616,7 +645,9 @@ impl NotificationEvent {
             | Self::SegmentStarted { .. }
             | Self::SegmentCompleted { .. }
             | Self::DownloadCancelled { .. }
-            | Self::DownloadRejected { .. } => NotificationEventCategory::Download,
+            | Self::DownloadRejected { .. }
+            | Self::DanmuDisconnected { .. }
+            | Self::DanmuReconnected { .. } => NotificationEventCategory::Download,
             Self::PipelineStarted { .. }
             | Self::PipelineCompleted { .. }
             | Self::PipelineFailed { .. }

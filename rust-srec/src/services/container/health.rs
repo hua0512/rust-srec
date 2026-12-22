@@ -390,10 +390,11 @@ impl HealthProbe for SchedulerProbe {
 
 /// Reports sessions that are still recording while their danmu collector is
 /// gone or whose chat link has been down past [`Self::OUTAGE_GRACE`], reading
-/// exclusively from the unidirectional read-only
-/// [`crate::recorder::StreamerRuntimeView`] map.
+/// only the published [`crate::recorder::StreamerRuntimeView`] map and
+/// [`crate::danmu::DanmuOutages`].
 struct DanmuServiceProbe {
     runtime_views: Arc<DashMap<String, crate::recorder::StreamerRuntimeView>>,
+    outages: Arc<crate::danmu::DanmuOutages>,
 }
 
 impl DanmuServiceProbe {
@@ -401,8 +402,8 @@ impl DanmuServiceProbe {
     const STARTUP_GRACE: jiff::SignedDuration = jiff::SignedDuration::from_secs(60);
 
     /// A link must stay down this long before it is reported, so an ordinary
-    /// reconnect between two provider cycles does not flap the health status.
-    const OUTAGE_GRACE: Duration = Duration::from_secs(120);
+    /// reconnect does not flap the health status.
+    const OUTAGE_GRACE: jiff::SignedDuration = jiff::SignedDuration::from_secs(120);
 }
 
 #[async_trait]
@@ -418,7 +419,6 @@ impl HealthProbe for DanmuServiceProbe {
     async fn probe(&self, _metrics: SystemMetricsSnapshot) -> ComponentHealth {
         let now = jiff::Timestamp::now();
         let mut stopped_early = Vec::new();
-        let mut link_down = Vec::new();
 
         for entry in self.runtime_views.iter() {
             let view = entry.value();
@@ -434,16 +434,17 @@ impl HealthProbe for DanmuServiceProbe {
             {
                 stopped_early.push(session_id.clone());
             }
-            if let Some(down_since) = view.danmu_link_down_since
-                && down_since.elapsed() >= Self::OUTAGE_GRACE
-            {
-                link_down.push(format!(
-                    "{} ({}s)",
-                    session_id,
-                    down_since.elapsed().as_secs()
-                ));
-            }
         }
+        let mut link_down: Vec<String> = self
+            .outages
+            .current()
+            .into_iter()
+            .filter_map(|outage| {
+                let downtime = now.duration_since(outage.since);
+                (downtime >= Self::OUTAGE_GRACE)
+                    .then(|| format!("{} ({}s)", outage.session_id, downtime.as_secs()))
+            })
+            .collect();
         stopped_early.sort();
         link_down.sort();
 
@@ -865,6 +866,7 @@ impl ServiceContainer {
         self.health_checker
             .register_probe(Arc::new(DanmuServiceProbe {
                 runtime_views: self.actor_registry.runtime_views().clone(),
+                outages: self.danmu_service.outages(),
             }));
 
         self.health_checker.register_probe(Arc::new(SchedulerProbe {

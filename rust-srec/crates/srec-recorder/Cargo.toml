@@ -21,6 +21,7 @@ parking_lot = { workspace = true }
 percent-encoding = { workspace = true }
 pipeline-common = { path = "../../../crates/pipeline-common" }
 platforms-parser = { path = "../../../crates/platforms" }
+rand = { workspace = true }
 reqwest = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

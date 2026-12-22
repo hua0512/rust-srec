@@ -13,6 +13,8 @@ use std::path::{Path, PathBuf};
 use reqwest::StatusCode;
 use serde_json::{Value, json};
 
+use crate::control::{downloads_socket, next_frame};
+use crate::download_progress::{StreamerDanmuLink, ws_message::Payload};
 use crate::support::fake_danmu::FakeDanmu;
 use crate::support::{
     FakePlatform, FakeRoom, FlvLoop, Seed, TERMINAL_DAG_STATUSES, TestApp, WAIT, eventually,
@@ -141,6 +143,75 @@ async fn danmu_chat_is_recorded_beside_the_video_as_a_danmu_output() {
     assert_eq!(stats["total_danmus"], 2, "{stats}");
     assert_eq!(stats["chat_count"], 2, "{stats}");
     assert_eq!(stats["unique_talkers"], 2, "{stats}");
+
+    app.shutdown().await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_lost_chat_connection_is_shown_until_it_holds_again_while_recording_continues() {
+    let fake = FakePlatform::start().await;
+    let room = fake.room("flaky");
+    let danmu = FakeDanmu::of(&room);
+    room.set_live(room.live("Flaky chat"));
+    let app = TestApp::start_with(Seed::live()).await;
+    let token = app.admin_token().await;
+
+    let id = app
+        .watch(&token, "Flaky", &room, json!({ "record_danmu": true }))
+        .await;
+    room.wait_for_media_connection(1).await;
+    danmu.wait_for_connection(1).await;
+    room.push(FlvLoop::tiny().stream(3));
+    eventually(WAIT, "the segment's danmu XML", || async {
+        (!xml_files(app.output_dir()).is_empty()).then_some(())
+    })
+    .await;
+    danmu.chat("viewer-1", "before");
+    assert_eq!(
+        app.streamer(&token, &id).await["danmu_down_since"],
+        Value::Null
+    );
+
+    let mut socket = downloads_socket(&app, &token).await;
+    let mut next_link_change = async || -> StreamerDanmuLink {
+        loop {
+            if let Some(Payload::StreamerDanmuLink(link)) = next_frame(&mut socket).await.payload {
+                return link;
+            }
+        }
+    };
+    // The socket follows changes from its first snapshot on.
+    danmu.drop_connection();
+    let down = next_link_change().await;
+    assert_eq!(down.streamer_id, id);
+    let since: jiff::Timestamp = app.streamer(&token, &id).await["danmu_down_since"]
+        .as_str()
+        .expect("the streamer shows the outage")
+        .parse()
+        .expect("a timestamp");
+    assert_eq!(down.down_since_ms, Some(since.as_millisecond()));
+
+    danmu.wait_for_connection(2).await;
+    danmu.chat("viewer-1", "after");
+    danmu.establish();
+    let restored = next_link_change().await;
+    assert_eq!(restored.streamer_id, id);
+    assert_eq!(restored.down_since_ms, None);
+    assert_eq!(
+        app.streamer(&token, &id).await["danmu_down_since"],
+        Value::Null
+    );
+
+    room.set_offline();
+    room.end();
+    let session_id = app.ended_session_id(&token, &id).await;
+    let outputs = outputs(&app, &token, &session_id, 2).await;
+    let xml = outputs[0]["file_path"].as_str().expect("danmu path");
+    let contents = std::fs::read_to_string(xml).expect("read the danmu XML");
+    assert!(
+        contents.contains(">before</d>") && contents.contains(">after</d>"),
+        "{contents}"
+    );
 
     app.shutdown().await;
 }

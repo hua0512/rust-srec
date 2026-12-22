@@ -32,7 +32,7 @@ fn assert_recorded(segment: &Value) {
 
 /// The next binary frame on the downloads socket, decoded; pings and other
 /// control frames are skipped.
-async fn next_frame(socket: &mut Socket) -> download_progress::WsMessage {
+pub(crate) async fn next_frame(socket: &mut Socket) -> download_progress::WsMessage {
     let data = tokio::time::timeout(WAIT, async {
         loop {
             match socket.next().await {
@@ -48,7 +48,7 @@ async fn next_frame(socket: &mut Socket) -> download_progress::WsMessage {
     download_progress::WsMessage::decode(data).expect("decode a downloads frame")
 }
 
-async fn downloads_socket(app: &TestApp, token: &str) -> Socket {
+pub(crate) async fn downloads_socket(app: &TestApp, token: &str) -> Socket {
     app.connect_socket(&with_query("/api/downloads/ws", &[("token", token)]), None)
         .await
 }

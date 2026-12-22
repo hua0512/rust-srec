@@ -72,16 +72,14 @@ impl DanmuProvider for FakeDanmuProvider {
             state.connections += 1;
             state.connections
         };
-        let mut connection = DanmuConnection::new(format!("fake-{attempt}"), "fake", room_id);
-        connection.set_connected();
+        let connection = DanmuConnection::new(format!("fake-{attempt}"), "fake", room_id);
         Ok(DanmuStream { connection, items })
     }
 
-    async fn disconnect(&self, connection: &mut DanmuConnection) -> DanmakuResult<()> {
+    async fn disconnect(&self, connection: &DanmuConnection) -> DanmakuResult<()> {
         if let Some(feed) = feed(&connection.room_id) {
             feed.state.lock().expect("danmu feed lock").disconnects += 1;
         }
-        connection.set_disconnected();
         Ok(())
     }
 
@@ -133,6 +131,20 @@ impl FakeDanmu {
             || async { (self.connections() >= count).then_some(()) },
         )
         .await;
+    }
+
+    /// End the newest connection, as a dropped socket does.
+    #[track_caller]
+    pub fn drop_connection(&self) {
+        let mut state = self.feed.state.lock().expect("danmu feed lock");
+        state.sender.take().expect("no danmu connection is open");
+    }
+
+    /// Report the newest connection as working, as a provider does once it
+    /// has held for a while.
+    #[track_caller]
+    pub fn establish(&self) {
+        self.send(DanmuItem::Established);
     }
 
     /// Send a chat message from `user` on the newest connection.

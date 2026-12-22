@@ -3,14 +3,12 @@
 //! Defines the interface for platform-specific danmu providers.
 
 use async_trait::async_trait;
-use jiff::Timestamp;
 use std::collections::HashMap;
 use tokio::sync::mpsc;
 
 use crate::danmaku::error::Result;
 use crate::danmaku::event::DanmuItem;
 use crate::danmaku::proxy::DanmuProxy;
-use crate::danmaku::websocket::WebSocketProviderConfig;
 
 /// Connection handle for an active danmu stream.
 #[derive(Debug)]
@@ -21,12 +19,6 @@ pub struct DanmuConnection {
     pub platform: String,
     /// Streamer URL or room ID
     pub room_id: String,
-    /// Whether the connection is active
-    pub is_connected: bool,
-    /// Connection start time
-    pub connected_at: Timestamp,
-    /// Number of reconnection attempts
-    pub reconnect_count: u32,
 }
 
 impl DanmuConnection {
@@ -40,32 +32,16 @@ impl DanmuConnection {
             id: id.into(),
             platform: platform.into(),
             room_id: room_id.into(),
-            is_connected: false,
-            connected_at: Timestamp::now(),
-            reconnect_count: 0,
         }
-    }
-
-    /// Mark the connection as connected.
-    pub fn set_connected(&mut self) {
-        self.is_connected = true;
-        self.connected_at = Timestamp::now();
-    }
-
-    /// Mark the connection as disconnected.
-    pub fn set_disconnected(&mut self) {
-        self.is_connected = false;
     }
 }
 
 /// An established danmu stream: the connection handle plus the item channel.
 ///
-/// `items` is closed when the provider's background transport gives up (for
-/// [`WebSocketDanmuProvider`](crate::danmaku::WebSocketDanmuProvider), after
-/// `WebSocketProviderConfig::max_reconnect_attempts`), so a `None` from
-/// `items.recv()` means "this stream is finished" and the caller should
-/// [`DanmuProvider::disconnect`] `connection` before deciding whether to
-/// reconnect.
+/// A stream is one connection. Providers never reconnect by themselves: `items`
+/// closes when the connection fails or is lost, and the caller should then
+/// [`DanmuProvider::disconnect`] `connection` and decide whether and when to
+/// connect again. [`DanmuItem::Established`] tells it that the connection works.
 #[derive(Debug)]
 pub struct DanmuStream {
     pub connection: DanmuConnection,
@@ -77,8 +53,6 @@ pub struct DanmuStream {
 pub struct ConnectionConfig {
     /// Authentication cookies
     pub cookies: Option<String>,
-    /// WebSocket-specific configuration (reconnect settings, etc.)
-    pub websocket: Option<WebSocketProviderConfig>,
     /// Platform-specific extras (e.g., presenter_uid for huya, id_str for douyin)
     pub extras: Option<HashMap<String, String>>,
     /// Proxy for the connection and any requests made to set it up. Without
@@ -91,16 +65,9 @@ impl ConnectionConfig {
     pub fn with_cookies(cookies: Option<String>) -> Self {
         Self {
             cookies,
-            websocket: None,
             extras: None,
             proxy: None,
         }
-    }
-
-    /// Set WebSocket configuration.
-    pub fn with_websocket(mut self, config: WebSocketProviderConfig) -> Self {
-        self.websocket = Some(config);
-        self
     }
 
     /// Set extras.
@@ -131,7 +98,7 @@ pub trait DanmuProvider: Send + Sync {
     async fn connect(&self, room_id: &str, config: ConnectionConfig) -> Result<DanmuStream>;
 
     /// Disconnect from the danmu stream.
-    async fn disconnect(&self, connection: &mut DanmuConnection) -> Result<()>;
+    async fn disconnect(&self, connection: &DanmuConnection) -> Result<()>;
 
     /// Check if the provider supports the given URL.
     fn supports_url(&self, url: &str) -> bool;

@@ -1,6 +1,5 @@
 use async_trait::async_trait;
 use futures::{SinkExt, StreamExt};
-use rand::RngExt;
 use rustc_hash::FxHashSet;
 use rustls::{ClientConfig, crypto::aws_lc_rs};
 use rustls_platform_verifier::BuilderVerifierExt;
@@ -11,6 +10,7 @@ use std::io::Read;
 use std::sync::Arc;
 use std::sync::OnceLock;
 use std::time::Duration;
+use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::{Mutex, OwnedSemaphorePermit, RwLock, Semaphore, mpsc};
 use tokio::task::JoinHandle;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
@@ -22,7 +22,7 @@ use tokio_tungstenite::{
     Connector, MaybeTlsStream, WebSocketStream, client_async_tls_with_config,
     tungstenite::protocol::Message,
 };
-use tracing::{debug, error, info, trace, warn};
+use tracing::{debug, info, trace, warn};
 use url::Url;
 
 use crate::danmaku::ConnectionConfig;
@@ -34,7 +34,16 @@ use crate::extractor::utils::merge_cookie_headers;
 
 const MAX_ACTIVE_CONNECTIONS: usize = 1024;
 const WS_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
-const HEALTHY_CONNECTION_THRESHOLD: Duration = Duration::from_secs(30);
+/// How long a connection must hold before it counts as established. A server
+/// that answers heartbeats must also have sent something by then.
+/// Servers that refuse a client often accept the connection and drop it within
+/// seconds.
+const ESTABLISHED_AFTER: Duration = Duration::from_secs(30);
+/// Heartbeats a server may leave unanswered before the connection counts as
+/// dead, and the shortest silence that does, for platforms with a fast
+/// heartbeat.
+const MISSED_HEARTBEATS: u32 = 3;
+const MIN_SILENCE_LIMIT: Duration = Duration::from_secs(60);
 const MAX_WS_MESSAGE_BYTES: usize = 8 * 1024 * 1024;
 const MAX_WS_FRAME_BYTES: usize = 2 * 1024 * 1024;
 
@@ -294,7 +303,7 @@ pub trait DanmuProtocolFactory: Send + Sync + 'static {
     /// Extracts the platform room identifier from `url`.
     fn extract_room_id(&self, url: &str) -> Option<String>;
 
-    /// Creates fresh state for one connection or reconnect attempt.
+    /// Creates fresh state for one connection.
     fn create_protocol(&self) -> Self::Protocol;
 }
 
@@ -337,7 +346,7 @@ impl From<Vec<DanmuItem>> for DanmuProtocolOutput {
     }
 }
 
-/// Task-owned state machine for one WebSocket connection attempt.
+/// Task-owned state machine for one WebSocket connection.
 ///
 /// The connection runner calls every method serially from one Tokio task. Implementations
 /// can therefore use ordinary mutable fields and do not need locks or atomics for
@@ -418,6 +427,17 @@ pub trait DanmuProtocol: Send + 'static {
         Duration::from_secs(30)
     }
 
+    /// Whether the server answers each [`heartbeat_message`](Self::heartbeat_message),
+    /// even in a room without chat.
+    ///
+    /// The runner drops a connection whose server leaves several heartbeats
+    /// unanswered. Without that, a connection lost without a close frame looks
+    /// the same as a quiet room. Return `false` for a server that is not known
+    /// to answer, or its quiet rooms lose working connections.
+    fn server_answers_heartbeat(&self) -> bool {
+        true
+    }
+
     /// Decodes one WebSocket frame and advances the connection state machine.
     ///
     /// The returned [`DanmuProtocolOutput`] may contain danmaku items, protocol responses,
@@ -426,8 +446,7 @@ pub trait DanmuProtocol: Send + 'static {
     /// # Errors
     ///
     /// Returns an error when the frame is invalid for the current protocol state or a
-    /// required response cannot be constructed. The connection runner reconnects after
-    /// such an error.
+    /// required response cannot be constructed. Such an error ends the connection.
     fn decode_message(
         &mut self,
         message: &Message,
@@ -497,65 +516,16 @@ impl Drop for WsConnectionState {
 /// WebSocket danmaku provider backed by a shared protocol factory.
 pub struct WebSocketDanmuProvider<F: DanmuProtocolFactory> {
     factory: Arc<F>,
-    /// Settings
-    config: WebSocketProviderConfig,
     /// Active connections
     connections: Arc<RwLock<HashMap<String, Arc<Mutex<WsConnectionState>>>>>,
     connection_semaphore: Arc<Semaphore>,
 }
 
-#[derive(Clone, Copy, Debug)]
-pub struct WebSocketProviderConfig {
-    pub max_reconnect_attempts: u32,
-    pub base_reconnect_delay_ms: u64,
-    pub max_reconnect_delay_ms: u64,
-}
-
-impl Default for WebSocketProviderConfig {
-    fn default() -> Self {
-        Self {
-            max_reconnect_attempts: 10,
-            base_reconnect_delay_ms: 1000,
-            max_reconnect_delay_ms: 60000,
-        }
-    }
-}
-
-fn jittered_backoff_ms(delay_ms: u64, max_delay_ms: u64) -> u64 {
-    let capped = if max_delay_ms > 0 {
-        delay_ms.min(max_delay_ms)
-    } else {
-        delay_ms
-    };
-    let max_jitter = capped / 4;
-    if max_jitter == 0 {
-        return capped;
-    }
-    let jitter = rand::rng().random_range(0..=max_jitter);
-    let with_jitter = capped.saturating_add(jitter);
-    if max_delay_ms > 0 {
-        with_jitter.min(max_delay_ms)
-    } else {
-        with_jitter
-    }
-}
-
-fn next_backoff_ms(delay_ms: u64, base_delay_ms: u64, max_delay_ms: u64) -> u64 {
-    let floor = delay_ms.max(base_delay_ms.min(1));
-    let doubled = floor.saturating_mul(2);
-    if max_delay_ms > 0 {
-        doubled.min(max_delay_ms)
-    } else {
-        doubled
-    }
-}
-
 impl<F: DanmuProtocolFactory> WebSocketDanmuProvider<F> {
-    /// Creates a provider that uses `factory` for every connection attempt.
-    pub fn with_factory(factory: F, config: Option<WebSocketProviderConfig>) -> Self {
+    /// Creates a provider that uses `factory` for every connection.
+    pub fn with_factory(factory: F) -> Self {
         Self {
             factory: Arc::new(factory),
-            config: config.unwrap_or_default(),
             connections: Arc::new(RwLock::new(HashMap::new())),
             connection_semaphore: Arc::new(Semaphore::new(MAX_ACTIVE_CONNECTIONS)),
         }
@@ -575,7 +545,7 @@ impl<F: DanmuProtocolFactory> WebSocketDanmuProvider<F> {
             .transpose()?;
 
         let (message_tx, message_rx) = mpsc::channel(100);
-        let (shutdown_tx, mut shutdown_rx) = mpsc::channel(1);
+        let (shutdown_tx, shutdown_rx) = mpsc::channel(1);
 
         let my_state = Arc::new(Mutex::new(WsConnectionState {
             tasks: Vec::new(),
@@ -587,12 +557,9 @@ impl<F: DanmuProtocolFactory> WebSocketDanmuProvider<F> {
             .await
             .insert(connection_id.clone(), Arc::clone(&my_state));
 
-        let factory = Arc::clone(&self.factory);
-        let ws_config = config.websocket.unwrap_or(self.config);
-        let room_id_owned = room_id.to_string();
-        let cookies = config.cookies;
-        let extras = config.extras;
-        let proxy = config.proxy;
+        let mut protocol = self.factory.create_protocol();
+        let platform = self.factory.platform().to_string();
+        let room_id = room_id.to_string();
         let connections = Arc::clone(&self.connections);
         let cleanup_state = Arc::clone(&my_state);
 
@@ -603,216 +570,168 @@ impl<F: DanmuProtocolFactory> WebSocketDanmuProvider<F> {
                 cleanup_state,
                 _connection_permit: connection_permit,
             };
-            let mut current_connection: Option<(DanmuSocket, F::Protocol, tokio::time::Instant)> =
-                None;
-            let mut attempt = 0u32;
-            let mut delay = ws_config.base_reconnect_delay_ms;
-
-            'outer: loop {
-                if shutdown_rx.try_recv().is_ok() || message_tx.is_closed() {
-                    break;
-                }
-
-                if current_connection.is_none() {
-                    let mut protocol = factory.create_protocol();
-                    if let Some(client) = &http_client {
-                        protocol.use_http_client(client.clone());
-                    }
-                    let protocol_cookies = protocol.cookies();
-                    let merged_cookies =
-                        merge_cookie_headers(protocol_cookies.as_deref(), cookies.as_deref())
-                            .map(|c| protocol.normalize_cookies(&c));
-                    protocol.configure_connection(merged_cookies.as_deref(), extras.as_ref());
-
-                    match protocol.websocket_url(&room_id_owned).await {
-                        Ok(url) => {
-                            info!(
-                                proxied = proxy.is_some(),
-                                "Connecting to WebSocket: {}",
-                                crate::proxy::redacted_url(&url)
-                            );
-
-                            let mut headers = protocol.headers(&room_id_owned);
-
-                            if protocol.send_cookie_header() {
-                                if let Some(cookie_str) = merged_cookies.as_deref() {
-                                    let cookie_str = cookie_str.trim();
-                                    if !cookie_str.is_empty() {
-                                        let merged = headers
-                                            .get(header::COOKIE)
-                                            .and_then(|v| v.to_str().ok())
-                                            .and_then(|existing| {
-                                                merge_cookie_headers(
-                                                    Some(existing),
-                                                    Some(cookie_str),
-                                                )
-                                            })
-                                            .unwrap_or_else(|| cookie_str.to_string());
-                                        let normalized = protocol.normalize_cookies(&merged);
-                                        match HeaderValue::from_str(&normalized) {
-                                            Ok(v) => {
-                                                headers.insert(header::COOKIE, v);
-                                            }
-                                            Err(e) => {
-                                                warn!(error = %e, "Failed to build Cookie header; skipping");
-                                            }
-                                        }
-                                    }
-                                }
-                            } else {
-                                headers.remove(header::COOKIE);
-                            }
-
-                            match open_websocket(&url, &headers, proxy.as_ref()).await {
-                                Ok(mut ws_stream) => {
-                                    info!("Connected to WebSocket for room {}", room_id_owned);
-
-                                    let mut handshake_ok = true;
-                                    match protocol.handshake_messages(&room_id_owned).await {
-                                        Ok(msgs) => {
-                                            for msg in msgs {
-                                                if let Err(e) = ws_stream.send(msg).await {
-                                                    error!("Handshake failed: {}", e);
-                                                    handshake_ok = false;
-                                                    break;
-                                                }
-                                            }
-                                        }
-                                        Err(e) => {
-                                            error!("Failed to build handshake: {}", e);
-                                            handshake_ok = false;
-                                        }
-                                    }
-
-                                    if handshake_ok {
-                                        current_connection = Some((
-                                            ws_stream,
-                                            protocol,
-                                            tokio::time::Instant::now(),
-                                        ));
-                                    }
-                                }
-                                Err(e) => {
-                                    warn!("Connection failed: {}", e);
-                                }
-                            }
-                        }
-                        Err(e) => {
-                            error!("Failed to get WebSocket URL: {}", e);
-                        }
-                    }
-                }
-
-                if let Some((mut stream, mut protocol, connected_at)) = current_connection.take() {
-                    let heartbeat_enabled = protocol.heartbeat_message().is_some();
-                    let heartbeat_interval =
-                        protocol.heartbeat_interval().max(Duration::from_millis(1));
-                    let first_tick = tokio::time::Instant::now() + heartbeat_interval;
-                    let mut heartbeat_timer =
-                        tokio::time::interval_at(first_tick, heartbeat_interval);
-                    heartbeat_timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-
-                    loop {
-                        tokio::select! {
-                            _ = heartbeat_timer.tick(), if heartbeat_enabled => {
-                                if let Some(msg) = protocol.heartbeat_message() {
-                                    if let Err(e) = stream.send(msg).await {
-                                        error!("Failed to send heartbeat: {}", e);
-                                        break;
-                                    }
-                                    trace!("Sent heartbeat for {}", room_id_owned);
-                                }
-                            }
-
-                            msg_opt = stream.next() => {
-                                match msg_opt {
-                                    Some(Ok(msg)) => {
-                                        match protocol.decode_message(&msg, &room_id_owned).await {
-                                            Ok(output) => {
-                                                let (items, outbound) = output.into_parts();
-                                                let mut response_failed = false;
-                                                for response in outbound {
-                                                    if let Err(e) = stream.send(response).await {
-                                                        error!("Failed to send protocol response: {}", e);
-                                                        response_failed = true;
-                                                        break;
-                                                    }
-                                                }
-                                                if response_failed {
-                                                    break;
-                                                }
-                                                for item in items {
-                                                    if message_tx.send(item).await.is_err() {
-                                                        break 'outer;
-                                                    }
-                                                }
-                                            }
-                                            Err(e) => {
-                                                warn!("Failed to decode message: {}", e);
-                                                break;
-                                            }
-                                        }
-                                    }
-                                    Some(Err(e)) => {
-                                        error!("WebSocket error: {}", e);
-                                        break;
-                                    }
-                                    None => {
-                                        warn!("WebSocket stream closed");
-                                        break;
-                                    }
-                                }
-                            }
-
-                            _ = message_tx.closed() => {
-                                if let Err(error) = stream.close(None).await {
-                                    debug!(%error, "Failed to close WebSocket after stream drop");
-                                }
-                                break 'outer;
-                            }
-
-                            _ = shutdown_rx.recv() => {
-                                if let Err(error) = stream.close(None).await {
-                                    debug!(%error, "Failed to close WebSocket during shutdown");
-                                }
-                                break 'outer;
-                            }
-                        }
-                    }
-
-                    if connected_at.elapsed() >= HEALTHY_CONNECTION_THRESHOLD {
-                        attempt = 0;
-                        delay = ws_config.base_reconnect_delay_ms;
-                    }
-                }
-
-                if attempt >= ws_config.max_reconnect_attempts {
-                    error!("Max reconnect attempts reached for {}", room_id_owned);
-                    break;
-                }
-                attempt += 1;
-
-                let sleep_ms = jittered_backoff_ms(delay, ws_config.max_reconnect_delay_ms);
-                tokio::select! {
-                    _ = tokio::time::sleep(Duration::from_millis(sleep_ms)) => {},
-                    _ = message_tx.closed() => break,
-                    _ = shutdown_rx.recv() => break,
-                }
-
-                delay = next_backoff_ms(
-                    delay,
-                    ws_config.base_reconnect_delay_ms,
-                    ws_config.max_reconnect_delay_ms,
-                );
+            let ended = match open_connection(&mut protocol, &room_id, &config, http_client).await {
+                Ok(socket) => relay(protocol, socket, &room_id, &message_tx, shutdown_rx).await,
+                Err(error) => Err(error),
+            };
+            match ended {
+                Ok(()) => debug!(platform, room_id, "Danmu connection released"),
+                Err(error) => warn!(platform, room_id, %error, "Danmu connection ended"),
             }
-
-            debug!("WebSocket task for {} stopped", room_id_owned);
         });
 
         state_guard.tasks.push(handle);
         drop(state_guard);
 
         Ok(message_rx)
+    }
+}
+
+/// The upgrade headers for `room_id`, with the `Cookie` header `protocol` wants.
+fn upgrade_headers<P: DanmuProtocol>(
+    protocol: &P,
+    room_id: &str,
+    cookies: Option<&str>,
+) -> HeaderMap {
+    let mut headers = protocol.headers(room_id);
+    if !protocol.send_cookie_header() {
+        headers.remove(header::COOKIE);
+        return headers;
+    }
+    let Some(cookies) = cookies.map(str::trim).filter(|cookies| !cookies.is_empty()) else {
+        return headers;
+    };
+    let merged = headers
+        .get(header::COOKIE)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|existing| merge_cookie_headers(Some(existing), Some(cookies)))
+        .unwrap_or_else(|| cookies.to_string());
+    match HeaderValue::from_str(&protocol.normalize_cookies(&merged)) {
+        Ok(value) => {
+            headers.insert(header::COOKIE, value);
+        }
+        Err(error) => warn!(%error, "Failed to build Cookie header; skipping"),
+    }
+    headers
+}
+
+/// Connects to `room_id` and sends the protocol's handshake.
+async fn open_connection<P: DanmuProtocol>(
+    protocol: &mut P,
+    room_id: &str,
+    config: &ConnectionConfig,
+    http_client: Option<reqwest::Client>,
+) -> Result<DanmuSocket> {
+    if let Some(client) = http_client {
+        protocol.use_http_client(client);
+    }
+    let cookies = merge_cookie_headers(protocol.cookies().as_deref(), config.cookies.as_deref())
+        .map(|cookies| protocol.normalize_cookies(&cookies));
+    protocol.configure_connection(cookies.as_deref(), config.extras.as_ref());
+
+    let url = protocol.websocket_url(room_id).await?;
+    info!(
+        proxied = config.proxy.is_some(),
+        "Connecting to WebSocket: {}",
+        crate::proxy::redacted_url(&url)
+    );
+    let headers = upgrade_headers(protocol, room_id, cookies.as_deref());
+    let mut socket = open_websocket(&url, &headers, config.proxy.as_ref()).await?;
+    info!("Connected to WebSocket for room {room_id}");
+    for message in protocol.handshake_messages(room_id).await? {
+        socket.send(message).await.map_err(socket_error)?;
+    }
+    Ok(socket)
+}
+
+fn socket_error(error: tokio_tungstenite::tungstenite::Error) -> DanmakuError {
+    DanmakuError::connection(format!("WebSocket error: {error}"))
+}
+
+/// Relays an open connection until it is lost, which is an error, or released
+/// through `shutdown_rx` or by dropping the item receiver.
+async fn relay<P: DanmuProtocol, S: AsyncRead + AsyncWrite + Unpin>(
+    mut protocol: P,
+    mut socket: WebSocketStream<S>,
+    room_id: &str,
+    items_tx: &mpsc::Sender<DanmuItem>,
+    mut shutdown_rx: mpsc::Receiver<()>,
+) -> Result<()> {
+    let sends_heartbeat = protocol.heartbeat_message().is_some();
+    let heartbeat_interval = protocol.heartbeat_interval().max(Duration::from_millis(1));
+    let connected_at = tokio::time::Instant::now();
+    let mut heartbeat_timer =
+        tokio::time::interval_at(connected_at + heartbeat_interval, heartbeat_interval);
+    heartbeat_timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+
+    let watches_silence = sends_heartbeat && protocol.server_answers_heartbeat();
+    let silence_limit = (heartbeat_interval * MISSED_HEARTBEATS).max(MIN_SILENCE_LIMIT);
+    let mut last_frame_at = connected_at;
+    // Nothing more can be asked of a server that is not known to answer: its
+    // quiet rooms may never send a frame.
+    let mut answered = !watches_silence;
+    let mut established = false;
+
+    loop {
+        tokio::select! {
+            _ = heartbeat_timer.tick(), if sends_heartbeat => {
+                if let Some(message) = protocol.heartbeat_message() {
+                    socket.send(message).await.map_err(socket_error)?;
+                    trace!("Sent heartbeat for {room_id}");
+                }
+            }
+
+            frame = socket.next() => {
+                let Some(frame) = frame else {
+                    return Err(DanmakuError::connection("WebSocket stream closed"));
+                };
+                let frame = frame.map_err(socket_error)?;
+                let (items, outbound) =
+                    protocol.decode_message(&frame, room_id).await?.into_parts();
+                for response in outbound {
+                    socket.send(response).await.map_err(socket_error)?;
+                }
+                for item in items {
+                    if items_tx.send(item).await.is_err() {
+                        return Ok(());
+                    }
+                }
+                answered = true;
+                // Taken after the items are delivered, so the time a slow
+                // consumer needs does not count as the server's silence.
+                last_frame_at = tokio::time::Instant::now();
+            }
+
+            _ = tokio::time::sleep_until(connected_at + ESTABLISHED_AFTER),
+                if answered && !established =>
+            {
+                established = true;
+                if items_tx.send(DanmuItem::Established).await.is_err() {
+                    return Ok(());
+                }
+            }
+
+            _ = tokio::time::sleep_until(last_frame_at + silence_limit), if watches_silence => {
+                return Err(DanmakuError::connection(format!(
+                    "the server has not answered for {}s",
+                    last_frame_at.elapsed().as_secs()
+                )));
+            }
+
+            _ = items_tx.closed() => {
+                if let Err(error) = socket.close(None).await {
+                    debug!(%error, "Failed to close WebSocket after stream drop");
+                }
+                return Ok(());
+            }
+
+            _ = shutdown_rx.recv() => {
+                if let Err(error) = socket.close(None).await {
+                    debug!(%error, "Failed to close WebSocket during shutdown");
+                }
+                return Ok(());
+            }
+        }
     }
 }
 
@@ -839,17 +758,14 @@ impl<F: DanmuProtocolFactory> DanmuProvider for WebSocketDanmuProvider<F> {
             .spawn_connection_task(connection_id.clone(), room_id, config, connection_permit)
             .await?;
 
-        let mut connection = DanmuConnection::new(connection_id, self.platform(), room_id);
         // The upgrade and handshake run in the task spawned by `spawn_connection_task`,
-        // so the handle is returned before the socket is necessarily live. The
-        // caller learns the outcome from `items`: frames arrive once the
-        // handshake succeeds, and the channel closes when the task gives up.
-        connection.set_connected();
-
+        // so the handle is returned before the socket is live. The caller learns
+        // the outcome from `items`.
+        let connection = DanmuConnection::new(connection_id, self.platform(), room_id);
         Ok(DanmuStream { connection, items })
     }
 
-    async fn disconnect(&self, connection: &mut DanmuConnection) -> Result<()> {
+    async fn disconnect(&self, connection: &DanmuConnection) -> Result<()> {
         if let Some(state_arc) = self.connections.write().await.remove(&connection.id) {
             let mut state = state_arc.lock().await;
             if let Some(tx) = state.shutdown_tx.take()
@@ -859,7 +775,6 @@ impl<F: DanmuProtocolFactory> DanmuProvider for WebSocketDanmuProvider<F> {
             }
             state.abort_tasks();
         }
-        connection.set_disconnected();
         Ok(())
     }
 
@@ -986,13 +901,10 @@ mod tests {
         tokio::spawn(serve_one(server));
         let (proxy_port, connect) = forwarding_proxy().await;
         let given_client = Arc::new(AtomicBool::new(false));
-        let provider = WebSocketDanmuProvider::with_factory(
-            TextFactory {
-                url: format!("ws://127.0.0.1:{server_port}/room"),
-                given_client: given_client.clone(),
-            },
-            None,
-        );
+        let provider = WebSocketDanmuProvider::with_factory(TextFactory {
+            url: format!("ws://127.0.0.1:{server_port}/room"),
+            given_client: given_client.clone(),
+        });
         let proxy = DanmuProxy::parse(&format!("http://127.0.0.1:{proxy_port}")).unwrap();
         let mut stream = provider
             .connect("room", ConnectionConfig::default().with_proxy(Some(proxy)))
@@ -1008,7 +920,7 @@ mod tests {
             format!("CONNECT 127.0.0.1:{server_port} HTTP/1.1\r\n")
         );
         assert!(given_client.load(Ordering::SeqCst));
-        provider.disconnect(&mut stream.connection).await.unwrap();
+        provider.disconnect(&stream.connection).await.unwrap();
     }
 
     #[tokio::test]
@@ -1020,20 +932,12 @@ mod tests {
             let closed = TcpListener::bind("127.0.0.1:0").await.unwrap();
             closed.local_addr().unwrap().port()
         };
-        let provider = WebSocketDanmuProvider::with_factory(
-            TextFactory {
-                url: format!("ws://127.0.0.1:{server_port}/room"),
-                given_client: Arc::default(),
-            },
-            None,
-        );
+        let provider = WebSocketDanmuProvider::with_factory(TextFactory {
+            url: format!("ws://127.0.0.1:{server_port}/room"),
+            given_client: Arc::default(),
+        });
         let proxy = DanmuProxy::parse(&format!("socks5h://127.0.0.1:{proxy_port}")).unwrap();
-        let config = ConnectionConfig::default()
-            .with_proxy(Some(proxy))
-            .with_websocket(WebSocketProviderConfig {
-                max_reconnect_attempts: 0,
-                ..WebSocketProviderConfig::default()
-            });
+        let config = ConnectionConfig::default().with_proxy(Some(proxy));
         let mut stream = provider.connect("room", config).await.unwrap();
         let closed = tokio::time::timeout(Duration::from_secs(5), stream.items.recv())
             .await
@@ -1041,7 +945,7 @@ mod tests {
         assert!(closed.is_none());
         let direct = tokio::time::timeout(Duration::from_millis(100), server.accept()).await;
         assert!(direct.is_err(), "the server was reached directly");
-        provider.disconnect(&mut stream.connection).await.unwrap();
+        provider.disconnect(&stream.connection).await.unwrap();
     }
 
     #[test]
@@ -1055,7 +959,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn immediate_disconnect_enforces_max_reconnect_attempts_and_releases_permit_on_exit() {
+    async fn a_dropped_connection_ends_the_stream_and_releases_its_permit() {
         use std::sync::atomic::AtomicUsize;
 
         let listener = websocket_server().await;
@@ -1072,17 +976,10 @@ mod tests {
             }
         });
 
-        let provider = WebSocketDanmuProvider::with_factory(
-            TextFactory {
-                url: format!("ws://127.0.0.1:{port}/room"),
-                given_client: Arc::default(),
-            },
-            Some(WebSocketProviderConfig {
-                max_reconnect_attempts: 2,
-                base_reconnect_delay_ms: 15,
-                max_reconnect_delay_ms: 40,
-            }),
-        );
+        let provider = WebSocketDanmuProvider::with_factory(TextFactory {
+            url: format!("ws://127.0.0.1:{port}/room"),
+            given_client: Arc::default(),
+        });
 
         let mut stream = provider
             .connect("room", ConnectionConfig::default())
@@ -1091,10 +988,9 @@ mod tests {
 
         let next = tokio::time::timeout(Duration::from_secs(5), stream.items.recv())
             .await
-            .expect("task must stop after max_reconnect_attempts rather than looping forever");
+            .expect("the stream must end with its connection");
         assert!(next.is_none());
-        // 1 initial connect + 2 reconnect attempts = 3 total handshakes.
-        assert_eq!(accepted.load(Ordering::SeqCst), 3);
+        assert_eq!(accepted.load(Ordering::SeqCst), 1);
 
         // Wait briefly for the spawned task's post-loop cleanup to finish, without calling disconnect().
         let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
@@ -1113,5 +1009,115 @@ mod tests {
             provider.connections.read().await.is_empty(),
             "connections map entry leaked after natural task exit"
         );
+    }
+
+    /// Sends a heartbeat every 10 seconds and turns text frames into chat.
+    struct HeartbeatProtocol {
+        server_answers: bool,
+    }
+
+    impl DanmuProtocol for HeartbeatProtocol {
+        async fn websocket_url(&mut self, _room_id: &str) -> Result<String> {
+            unreachable!("the test connects the socket itself")
+        }
+
+        fn heartbeat_message(&self) -> Option<Message> {
+            Some(Message::text("heartbeat"))
+        }
+
+        fn heartbeat_interval(&self) -> Duration {
+            Duration::from_secs(10)
+        }
+
+        fn server_answers_heartbeat(&self) -> bool {
+            self.server_answers
+        }
+
+        async fn decode_message(
+            &mut self,
+            message: &Message,
+            _room_id: &str,
+        ) -> Result<DanmuProtocolOutput> {
+            Ok(match message {
+                Message::Text(text) => vec![DanmuItem::Message(DanmuMessage::chat(
+                    "1",
+                    "u",
+                    "u",
+                    text.as_str(),
+                ))]
+                .into(),
+                _ => DanmuProtocolOutput::default(),
+            })
+        }
+    }
+
+    /// Relays a connection whose server answers the first `answers` heartbeats
+    /// and never closes it. Returns the items received within ten minutes and
+    /// when the connection ended, if it did.
+    async fn relay_silent_server(
+        server_answers: bool,
+        answers: usize,
+    ) -> (Vec<DanmuItem>, Option<Duration>) {
+        use tokio_tungstenite::tungstenite::protocol::Role;
+
+        let (client, server) = tokio::io::duplex(4096);
+        let client = WebSocketStream::from_raw_socket(client, Role::Client, None).await;
+        let mut server = WebSocketStream::from_raw_socket(server, Role::Server, None).await;
+        // Ends with the client's side of the pipe.
+        tokio::spawn(async move {
+            let mut heartbeats = 0;
+            while let Some(Ok(_)) = server.next().await {
+                heartbeats += 1;
+                if heartbeats <= answers {
+                    server.send(Message::binary(vec![0])).await.unwrap();
+                }
+            }
+        });
+
+        let (items_tx, mut items_rx) = mpsc::channel(8);
+        let (_shutdown_tx, shutdown_rx) = mpsc::channel(1);
+        let started = tokio::time::Instant::now();
+        let ended = tokio::time::timeout(
+            Duration::from_secs(600),
+            relay(
+                HeartbeatProtocol { server_answers },
+                client,
+                "room",
+                &items_tx,
+                shutdown_rx,
+            ),
+        )
+        .await
+        .ok()
+        .map(|result| {
+            result.expect_err("nothing released the connection");
+            started.elapsed()
+        });
+        let items = std::iter::from_fn(|| items_rx.try_recv().ok()).collect();
+        (items, ended)
+    }
+
+    /// The server's answers, not chat, show that a connection works: a quiet
+    /// room keeps its connection, and one lost without a close frame ends.
+    #[tokio::test(start_paused = true)]
+    async fn a_connection_ends_when_its_server_stops_answering_heartbeats() {
+        let established = |items: &[DanmuItem]| matches!(items, [DanmuItem::Established]);
+
+        let (items, ended) = relay_silent_server(true, usize::MAX).await;
+        assert_eq!(ended, None, "a quiet room lost a working connection");
+        assert!(established(&items), "{items:?}");
+
+        // Answers at 10, 20, 30 and 40 seconds, then nothing.
+        let (items, ended) = relay_silent_server(true, 4).await;
+        assert_eq!(ended.map(|at| at.as_secs()), Some(100));
+        assert!(established(&items), "{items:?}");
+
+        let (items, ended) = relay_silent_server(true, 0).await;
+        assert_eq!(ended.map(|at| at.as_secs()), Some(60));
+        assert!(items.is_empty(), "an unanswered connection never worked");
+
+        let (items, ended) = relay_silent_server(false, 0).await;
+        assert_eq!(ended, None, "this server is not known to answer");
+        assert!(established(&items), "{items:?}");
     }
 }

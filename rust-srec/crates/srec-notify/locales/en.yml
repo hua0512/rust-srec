@@ -30,6 +30,14 @@ notification:
     title: "🚫 Download rejected for %{streamer_name}"
     description: "%{reason}"
 
+  # ============ Chat events ============
+  danmu_disconnected:
+    title: "⚠️ Chat for %{streamer_name} is disconnected"
+    description: "No chat has been recorded for %{duration}. The video is still recording, and rust-srec keeps trying to reconnect."
+  danmu_reconnected:
+    title: "✅ Chat for %{streamer_name} is recording again"
+    description: "The chat connection is back after %{duration}. Chat sent during that time is missing from the recording."
+
   # ============ Segment events ============
   segment_started:
     title: "📼 Segment %{segment_index} started for %{streamer_name}"
@@ -243,6 +251,8 @@ notification:
     segment_completed: "Segment Completed"
     download_cancelled: "Recording Cancelled"
     download_rejected: "Recording Rejected"
+    danmu_disconnected: "Chat Disconnected"
+    danmu_reconnected: "Chat Reconnected"
     pipeline_started: "Pipeline Started"
     pipeline_completed: "Pipeline Completed"
     pipeline_failed: "Pipeline Failed"

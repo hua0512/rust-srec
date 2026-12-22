@@ -311,6 +311,7 @@ export const StreamerSchema = z.object({
   last_live_time: z.string().nullable().optional(),
   credential_blocked: CredentialBlockSchema.nullable().optional(),
   unrecordable: UnrecordableInfoSchema.nullable().optional(),
+  danmu_down_since: z.string().nullable().optional(),
   created_at: z.string(),
   updated_at: z.string(),
   streamer_specific_config:

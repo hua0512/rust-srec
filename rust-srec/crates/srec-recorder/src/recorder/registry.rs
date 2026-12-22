@@ -285,7 +285,7 @@ pub struct ActorRegistry {
     crash_counts: DashMap<String, u32>,
     config_retries: DashMap<String, ConfigRetry>,
     runtime_views: Arc<DashMap<String, StreamerRuntimeView>>,
-    /// Tracks `session_id -> streamer_id` for danmu events (like `Reconnecting` /
+    /// Tracks `session_id -> streamer_id` for danmu events (like
     /// `CollectionStopped`) whose payload does not carry `streamer_id`.
     danmu_session_streamers: DashMap<String, String>,
     deps: ActorRuntimeDeps,
@@ -2305,42 +2305,6 @@ impl ActorRegistry {
                 }
                 Ok(())
             }
-            DanmuEvent::Reconnecting {
-                session_id,
-                attempt,
-            } => {
-                if let Some(streamer_id) = self
-                    .danmu_session_streamers
-                    .get(&session_id)
-                    .map(|entry| entry.value().clone())
-                    && let Some(entry) = self.actors.get(&streamer_id)
-                {
-                    let _ = entry.handle.send_input(FsmInput::DanmuReconnecting {
-                        session_id,
-                        attempt,
-                    });
-                }
-                Ok(())
-            }
-            DanmuEvent::Reconnected {
-                session_id,
-                attempts,
-                downtime_secs,
-            } => {
-                if let Some(streamer_id) = self
-                    .danmu_session_streamers
-                    .get(&session_id)
-                    .map(|entry| entry.value().clone())
-                    && let Some(entry) = self.actors.get(&streamer_id)
-                {
-                    let _ = entry.handle.send_input(FsmInput::DanmuReconnected {
-                        session_id,
-                        attempts,
-                        downtime_secs,
-                    });
-                }
-                Ok(())
-            }
             DanmuEvent::CollectionStopped {
                 session_id,
                 total_count,
@@ -2378,7 +2342,8 @@ impl ActorRegistry {
                     .map_err(|error| format!("failed to apply danmu collection stop: {error}"))
             }
             DanmuEvent::SegmentStarted { .. }
-            | DanmuEvent::ReconnectFailed { .. }
+            | DanmuEvent::LinkDown { .. }
+            | DanmuEvent::LinkRestored { .. }
             | DanmuEvent::Error { .. } => Ok(()),
         }
     }

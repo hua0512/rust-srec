@@ -258,7 +258,7 @@ impl DanmuProtocol for HuyaDanmuProtocol {
 pub type HuyaDanmuProvider = WebSocketDanmuProvider<HuyaDanmuProtocol>;
 
 pub fn create_huya_danmu_provider() -> HuyaDanmuProvider {
-    HuyaDanmuProvider::with_factory(HuyaDanmuProtocol::default(), None)
+    HuyaDanmuProvider::with_factory(HuyaDanmuProtocol::default())
 }
 
 // Static helper methods for TARS encoding/decoding
@@ -742,10 +742,8 @@ mod tests {
 
         assert!(connect_result.is_ok(), "Connection timed out");
         let stream = connect_result.unwrap().expect("Failed to connect");
-        let mut connection = stream.connection;
+        let connection = stream.connection;
         let mut items = stream.items;
-
-        assert!(connection.is_connected, "Connection should be connected");
 
         // Try to receive messages for a few seconds
         let mut message_count = 0;
@@ -761,6 +759,7 @@ mod tests {
                     crate::danmaku::DanmuItem::Control(control) => {
                         println!("[control] {:?}", control);
                     }
+                    crate::danmaku::DanmuItem::Established => println!("[established]"),
                 },
                 Ok(None) => {
                     println!("Stream closed by provider");
@@ -775,7 +774,7 @@ mod tests {
         println!("Received {} danmu messages", message_count);
 
         // Disconnect
-        let disconnect_result = provider.disconnect(&mut connection).await;
+        let disconnect_result = provider.disconnect(&connection).await;
         assert!(disconnect_result.is_ok(), "Failed to disconnect");
     }
 
@@ -839,6 +838,7 @@ mod tests {
                                                     crate::danmaku::DanmuItem::Control(control) => {
                                                         println!("  -> Control: {:?}", control);
                                                     }
+                                                    crate::danmaku::DanmuItem::Established => {}
                                                 }
                                             }
                                         }

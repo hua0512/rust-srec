@@ -15,9 +15,8 @@ use tokio::sync::mpsc;
 /// A `DanmuProvider` that hands out pre-built item channels.
 ///
 /// Each `connect` takes the next queued receiver; once the queue is empty
-/// `connect` fails, which is what drives `CollectionRunner`'s reconnect budget to
-/// exhaustion. Closing a queued channel's sender simulates the real provider
-/// giving up after its own `max_reconnect_attempts`.
+/// `connect` fails. Closing a queued channel's sender simulates a lost
+/// connection.
 pub struct FakeProvider {
     platform: String,
     streams: Mutex<VecDeque<mpsc::Receiver<DanmuItem>>>,
@@ -92,12 +91,11 @@ impl DanmuProvider for FakeProvider {
 
         match next {
             Some(items) => {
-                let mut connection = DanmuConnection::new(
+                let connection = DanmuConnection::new(
                     format!("fake-{room_id}-{attempt}"),
                     &self.platform,
                     room_id,
                 );
-                connection.set_connected();
                 Ok(DanmuStream { connection, items })
             }
             None => Err(DanmakuError::connection(
@@ -106,9 +104,8 @@ impl DanmuProvider for FakeProvider {
         }
     }
 
-    async fn disconnect(&self, connection: &mut DanmuConnection) -> DanmakuResult<()> {
+    async fn disconnect(&self, _connection: &DanmuConnection) -> DanmakuResult<()> {
         self.disconnects.fetch_add(1, Ordering::SeqCst);
-        connection.set_disconnected();
         Ok(())
     }
 

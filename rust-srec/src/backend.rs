@@ -240,6 +240,7 @@ pub(crate) fn build_api_runtime(
         playback_contexts: Arc::new(PlaybackContextService::default()),
         extractor_runner: container.extractor_runner.clone(),
         danmu_taps: container.danmu_service.taps(),
+        danmu_outages: container.danmu_service.outages(),
         credential_login_sessions: container.credential_login_sessions.clone(),
         config_backup,
         actor_registry: container.actor_registry.clone(),

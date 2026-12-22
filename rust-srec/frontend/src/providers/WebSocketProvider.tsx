@@ -20,6 +20,7 @@ import type {
   JobStarted as WireJobStarted,
   StreamerCheckRecorded as WireCheckRecorded,
   StreamerCredentialBlock as WireCredentialBlock,
+  StreamerDanmuLink as WireDanmuLink,
   UploadProgress as WireUploadProgress,
   UploadStarted as WireUploadStarted,
   UploadTerminal as WireUploadTerminal,
@@ -173,6 +174,22 @@ export function applyCredentialBlock(
     sameCredentialBlock(streamer.credential_blocked, block)
       ? streamer
       : { ...streamer, credential_blocked: block },
+  );
+}
+
+/** Applies a change of a recording's chat link to every cached copy of the streamer. */
+export function applyDanmuLink(
+  queryClient: QueryClient,
+  wire: Pick<WireDanmuLink, 'streamerId' | 'downSinceMs'>,
+) {
+  const downSince =
+    wire.downSinceMs === undefined
+      ? null
+      : new Date(Number(wire.downSinceMs)).toISOString();
+  patchStreamerCaches(queryClient, wire.streamerId, (streamer) =>
+    (streamer.danmu_down_since ?? null) === downSince
+      ? streamer
+      : { ...streamer, danmu_down_since: downSince },
   );
 }
 
@@ -655,6 +672,12 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
           case EventType.STREAMER_CREDENTIAL_BLOCK:
             if (message.payload.case === 'streamerCredentialBlock') {
               applyCredentialBlock(queryClient, message.payload.value);
+            }
+            break;
+
+          case EventType.STREAMER_DANMU_LINK:
+            if (message.payload.case === 'streamerDanmuLink') {
+              applyDanmuLink(queryClient, message.payload.value);
             }
             break;
 

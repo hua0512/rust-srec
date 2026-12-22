@@ -275,8 +275,7 @@ where
 /// Before each connection attempt, a recording collecting the same room is
 /// followed instead of opening another platform connection. When that
 /// recording ends, the socket connects on its own straight away; its own
-/// connection is retried with the recorder's back-off whenever the
-/// provider's transport gives up.
+/// connection is reopened with the recorder's back-off whenever it ends.
 async fn forward(
     admitted: Admitted,
     pending: Arc<Mutex<VecDeque<LiveItem>>>,
@@ -294,7 +293,7 @@ async fn forward(
         room_id,
         config,
     } = room;
-    // Failed attempts since the last item arrived.
+    // Failed attempts since a connection last held.
     let mut attempt = 0u32;
     loop {
         if let Some(mut tap) = taps.subscribe(provider.platform(), &room_id) {
@@ -323,8 +322,8 @@ async fn forward(
                     tokio::select! {
                         _ = cancel.cancelled() => break true,
                         item = stream.items.recv() => match item {
+                            Some(DanmuItem::Established) => attempt = 0,
                             Some(DanmuItem::Message(message)) => {
-                                attempt = 0;
                                 enqueue(&mut pending.lock(), &message);
                             }
                             Some(DanmuItem::Control(_)) => {}
@@ -332,7 +331,7 @@ async fn forward(
                         },
                     }
                 };
-                if let Err(error) = provider.disconnect(&mut stream.connection).await {
+                if let Err(error) = provider.disconnect(&stream.connection).await {
                     debug!(%room_id, %error, "live danmu: disconnect failed");
                 }
                 if cancelled {

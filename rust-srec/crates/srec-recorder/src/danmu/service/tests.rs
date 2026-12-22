@@ -70,7 +70,7 @@ impl platforms_parser::danmaku::DanmuProvider for PendingConnectProvider {
 
     async fn disconnect(
         &self,
-        _connection: &mut platforms_parser::danmaku::DanmuConnection,
+        _connection: &platforms_parser::danmaku::DanmuConnection,
     ) -> platforms_parser::danmaku::error::Result<()> {
         Ok(())
     }

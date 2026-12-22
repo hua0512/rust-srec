@@ -44,4 +44,8 @@ Clicking a highlight marker on the activity timeline or a card under **Highlight
 
 Published danmu statistics persist roughly once a minute (`60s`) during recording, while the crash-recovery aggregator checkpoint is saved every **5 minutes** (`300s`). After a restart, saved counts resume from the last checkpoint, so an unclean crash can lose up to 5 minutes of checkpoint state. Long sessions reduce timeline resolution to retain the full recording period.
 
-Chat reconnects while video recording continues. A prolonged outage appears in System Health. Messages the platform never delivered cannot be recovered. New XML files filter invalid characters; existing files are not repaired automatically.
+If the chat connection is lost, the video keeps recording and rust-srec keeps reconnecting until the session ends. The streamer card shows **Chat reconnecting** until the new connection has held for 30 seconds. An outage longer than 2 minutes also appears in **System Health**, and after 5 minutes rust-srec sends the **Chat disconnected** [notification](../concepts/notifications.md#priority). Chat sent during an outage cannot be recovered.
+
+A connection that stops responding without closing is noticed within 1 to 3 minutes, depending on the platform. This does not work on SOOP and Twitcasting, where such a connection is only replaced once the network reports it as closed.
+
+New XML files filter invalid characters; existing files are not repaired automatically.

@@ -278,6 +278,9 @@ pub struct StreamerResponse {
     /// or DRM-protected room). Absent for streamers that are not monitored.
     #[schema(value_type = Option<crate::api::schemas::UnrecordableInfo>)]
     pub unrecordable: Option<crate::domain::streamer::UnrecordableInfo>,
+    /// Set while the running recording has lost its chat connection and keeps
+    /// reconnecting. The video is not affected.
+    pub danmu_down_since: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
     pub streamer_specific_config: Option<serde_json::Value>,

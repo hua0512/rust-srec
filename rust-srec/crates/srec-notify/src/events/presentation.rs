@@ -272,6 +272,8 @@ pub fn localized_event_label(event_type: &str, locale: &str) -> String {
         "segment_completed" => "notification.event_label.segment_completed",
         "download_cancelled" => "notification.event_label.download_cancelled",
         "download_rejected" => "notification.event_label.download_rejected",
+        "danmu_disconnected" => "notification.event_label.danmu_disconnected",
+        "danmu_reconnected" => "notification.event_label.danmu_reconnected",
         "pipeline_started" => "notification.event_label.pipeline_started",
         "pipeline_completed" => "notification.event_label.pipeline_completed",
         "pipeline_failed" => "notification.event_label.pipeline_failed",
@@ -320,6 +322,8 @@ fn event_icon_and_tone(event: &NotificationEvent) -> (&'static str, EventTone) {
         NotificationEvent::SegmentCompleted { .. } => ("✅", EventTone::Success),
         NotificationEvent::DownloadCancelled { .. } => ("⏹️", EventTone::Neutral),
         NotificationEvent::DownloadRejected { .. } => ("🚫", EventTone::Warning),
+        NotificationEvent::DanmuDisconnected { .. } => ("⚠️", EventTone::Warning),
+        NotificationEvent::DanmuReconnected { .. } => ("✅", EventTone::Success),
         NotificationEvent::PipelineStarted { .. } => ("⚙️", EventTone::Info),
         NotificationEvent::PipelineCompleted { .. } => ("✅", EventTone::Success),
         NotificationEvent::PipelineFailed { .. } => ("❌", EventTone::Warning),
@@ -1037,6 +1041,17 @@ pub(crate) fn build_presentation(
                 locale,
                 "notification.actions.view_streamer",
                 &format!("/streamers/{streamer_id}/edit"),
+            );
+        }
+        NotificationEvent::DanmuDisconnected { session_id, .. }
+        | NotificationEvent::DanmuReconnected { session_id, .. } => {
+            summary = Some(description.to_owned());
+            push_console_action(
+                &mut actions,
+                ctx,
+                locale,
+                "notification.actions.view_session",
+                &format!("/sessions/{session_id}"),
             );
         }
         NotificationEvent::StreamerChecksRestored { streamer_id, .. } => {

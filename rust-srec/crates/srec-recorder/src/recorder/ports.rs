@@ -701,7 +701,6 @@ pub struct StreamerRuntimeView {
     pub attempt_queued: bool,
     pub expects_danmu: bool,
     pub danmu_collecting: bool,
-    pub danmu_link_down_since: Option<Instant>,
     pub lingering_physical_lease: bool,
     pub config_revision: u64,
 }

@@ -5,6 +5,7 @@
 use std::borrow::Cow;
 use std::time::Duration;
 
+use bytes::Bytes;
 use rustc_hash::FxHashMap;
 use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
@@ -21,9 +22,9 @@ use crate::extractor::utils::capture_group_1;
 /// Twitch WebSocket IRC server URL
 const TWITCH_WS_URL: &str = "wss://irc-ws.chat.twitch.tv:443";
 
-/// Heartbeat interval - Twitch sends PING every ~5 minutes, we respond with PONG
-/// We don't need to send heartbeat proactively, just respond to PING
-const HEARTBEAT_INTERVAL_SECS: u64 = 300;
+/// Twitch only sends its own IRC `PING` about every 5 minutes, so a quiet
+/// channel is otherwise silent. Its answers to these show the connection works.
+const HEARTBEAT_INTERVAL_SECS: u64 = 60;
 
 /// Twitch Danmu Protocol Implementation using WebSocket IRC
 #[derive(Clone, Default)]
@@ -205,9 +206,7 @@ impl DanmuProtocol for TwitchDanmuProtocol {
     }
 
     fn heartbeat_message(&self) -> Option<Message> {
-        // Twitch IRC doesn't require proactive heartbeat
-        // We just respond to PING with PONG in decode_message
-        None
+        Some(Message::Ping(Bytes::new()))
     }
 
     fn heartbeat_interval(&self) -> Duration {
@@ -273,7 +272,7 @@ pub type TwitchDanmuProvider = WebSocketDanmuProvider<TwitchDanmuProtocol>;
 
 /// Creates a new Twitch danmu provider (anonymous).
 pub fn create_twitch_danmu_provider() -> TwitchDanmuProvider {
-    WebSocketDanmuProvider::with_factory(TwitchDanmuProtocol, None)
+    WebSocketDanmuProvider::with_factory(TwitchDanmuProtocol)
 }
 
 #[cfg(test)]
@@ -374,6 +373,7 @@ mod tests {
                     crate::danmaku::DanmuItem::Control(control) => {
                         println!("[control] {:?}", control);
                     }
+                    crate::danmaku::DanmuItem::Established => println!("[established]"),
                 },
                 Ok(None) => {
                     println!("Stream closed by provider");

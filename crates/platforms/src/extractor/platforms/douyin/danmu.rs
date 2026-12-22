@@ -669,7 +669,7 @@ pub type DouyinDanmuProvider = WebSocketDanmuProvider<DouyinDanmuProtocol>;
 
 /// Creates a new Douyin danmu provider.
 pub fn create_douyin_danmu_provider() -> DouyinDanmuProvider {
-    WebSocketDanmuProvider::with_factory(DouyinDanmuProtocol::default(), None)
+    WebSocketDanmuProvider::with_factory(DouyinDanmuProtocol::default())
 }
 
 #[cfg(test)]
@@ -1042,6 +1042,7 @@ mod tests {
                                 DanmuItem::Control(control) => {
                                     println!("    [control] {control:?}");
                                 }
+                                DanmuItem::Established => println!("    [established]"),
                             }
                         }
                         if matches!(msg, Message::Binary(_)) {

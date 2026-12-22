@@ -514,7 +514,7 @@ pub type TikTokDanmuProvider = WebSocketDanmuProvider<TikTokDanmuProtocol>;
 
 /// Creates a new TikTok danmu provider.
 pub fn create_tiktok_danmu_provider() -> TikTokDanmuProvider {
-    WebSocketDanmuProvider::with_factory(TikTokDanmuProtocol::default(), None)
+    WebSocketDanmuProvider::with_factory(TikTokDanmuProtocol::default())
 }
 
 #[cfg(test)]
@@ -814,7 +814,7 @@ mod tests {
                 break;
             }
         }
-        provider.disconnect(&mut stream.connection).await.unwrap();
+        provider.disconnect(&stream.connection).await.unwrap();
         assert!(received > 0, "expected at least one danmu item");
     }
 }

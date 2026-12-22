@@ -37,6 +37,7 @@ use super::events::{
 use super::lifecycle::{
     CollectionExitReason, CollectionOutcome, CollectionSpec, CollectionStopReason,
 };
+use super::outages::DanmuOutages;
 use super::runner::{CollectionRunner, RunnerParams};
 use super::statistics_session::StatisticsSession;
 use super::tap::{DanmuTaps, TapRegistration};
@@ -133,6 +134,7 @@ pub struct DanmuService {
     /// Provider registry
     providers: Arc<ProviderRegistry>,
     taps: Arc<DanmuTaps>,
+    outages: Arc<DanmuOutages>,
     /// Active collections (session_id -> state)
     collections: Arc<DashMap<String, CollectionState>>,
     /// Reverse index for fast lookups (streamer_id -> session_id).
@@ -256,6 +258,7 @@ impl DanmuService {
         Self {
             providers: Arc::new(providers),
             taps: Arc::default(),
+            outages: Arc::default(),
             collections: Arc::new(DashMap::new()),
             sessions_by_streamer: Arc::new(DashMap::new()),
             events: DanmuEventPublisher::new(256),
@@ -493,6 +496,7 @@ impl DanmuService {
             provider: Arc::clone(&provider),
             conn_config: connection_config,
             statistics,
+            outages: self.outages.clone(),
             command_rx,
             cancel_token: cancel_token.clone(),
             collections: self.collections.clone(),
@@ -766,6 +770,11 @@ impl DanmuService {
         self.taps.clone()
     }
 
+    /// The collections whose chat link is down.
+    pub fn outages(&self) -> Arc<DanmuOutages> {
+        self.outages.clone()
+    }
+
     /// Get all active session IDs.
     pub fn active_sessions(&self) -> Vec<String> {
         self.collections.iter().map(|r| r.key().clone()).collect()
@@ -979,6 +988,7 @@ struct CollectionTaskContext {
     provider: Arc<dyn platforms_parser::danmaku::DanmuProvider>,
     conn_config: ConnectionConfig,
     statistics: StatisticsSession,
+    outages: Arc<DanmuOutages>,
     command_rx: mpsc::Receiver<CollectionCommand>,
     cancel_token: CancellationToken,
     collections: Arc<DashMap<String, CollectionState>>,
@@ -1035,6 +1045,7 @@ async fn collection_task(ctx: CollectionTaskContext) -> CollectionTaskReport {
         provider,
         conn_config,
         statistics,
+        outages,
         command_rx,
         cancel_token,
         collections,
@@ -1062,6 +1073,7 @@ async fn collection_task(ctx: CollectionTaskContext) -> CollectionTaskReport {
                 provider,
                 conn_config,
                 statistics,
+                outages,
                 events: events.clone(),
                 tap: Some(tap),
             }),
