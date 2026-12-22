@@ -1,5 +1,6 @@
 pub mod error;
 pub mod event;
+pub mod history;
 pub mod message;
 pub mod provider;
 pub mod proxy;
@@ -10,6 +11,7 @@ pub mod writer;
 
 pub use error::{DanmakuError, Result};
 pub use event::{DanmuControlEvent, DanmuItem};
+pub use history::DanmuHistory;
 pub use message::{DanmuMessage, DanmuType};
 pub use provider::{ConnectionConfig, DanmuConnection, DanmuProvider, DanmuStream};
 pub use proxy::DanmuProxy;

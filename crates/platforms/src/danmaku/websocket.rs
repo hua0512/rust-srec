@@ -25,11 +25,11 @@ use tokio_tungstenite::{
 use tracing::{debug, info, trace, warn};
 use url::Url;
 
-use crate::danmaku::ConnectionConfig;
 use crate::danmaku::error::{DanmakuError, Result};
 use crate::danmaku::event::DanmuItem;
 use crate::danmaku::provider::{DanmuConnection, DanmuProvider, DanmuStream};
 use crate::danmaku::proxy::{self, BoxedTransport, DanmuProxy};
+use crate::danmaku::{ConnectionConfig, DanmuHistory};
 use crate::extractor::utils::merge_cookie_headers;
 
 const MAX_ACTIVE_CONNECTIONS: usize = 1024;
@@ -394,6 +394,11 @@ pub trait DanmuProtocol: Send + 'static {
     /// as the WebSocket.
     fn use_http_client(&mut self, _client: reqwest::Client) {}
 
+    /// Hands the protocol what earlier connections of the same recording
+    /// received, for platforms that send recent messages again after a
+    /// reconnect.
+    fn use_history(&mut self, _history: DanmuHistory) {}
+
     /// Configure protocol state based on connection inputs.
     ///
     /// This is useful for passing derived session information (e.g. uid) into
@@ -625,6 +630,7 @@ async fn open_connection<P: DanmuProtocol>(
     if let Some(client) = http_client {
         protocol.use_http_client(client);
     }
+    protocol.use_history(config.history.clone());
     let cookies = merge_cookie_headers(protocol.cookies().as_deref(), config.cookies.as_deref())
         .map(|cookies| protocol.normalize_cookies(&cookies));
     protocol.configure_connection(cookies.as_deref(), config.extras.as_ref());
@@ -804,6 +810,7 @@ mod tests {
     struct TextProtocol {
         url: String,
         given_client: Arc<AtomicBool>,
+        history: DanmuHistory,
     }
 
     impl DanmuProtocolFactory for TextFactory {
@@ -825,6 +832,7 @@ mod tests {
             TextProtocol {
                 url: self.url.clone(),
                 given_client: self.given_client.clone(),
+                history: DanmuHistory::default(),
             }
         }
     }
@@ -832,6 +840,10 @@ mod tests {
     impl DanmuProtocol for TextProtocol {
         fn use_http_client(&mut self, _client: reqwest::Client) {
             self.given_client.store(true, Ordering::SeqCst);
+        }
+
+        fn use_history(&mut self, history: DanmuHistory) {
+            self.history = history;
         }
 
         async fn websocket_url(&mut self, _room_id: &str) -> Result<String> {
@@ -846,6 +858,11 @@ mod tests {
             let Message::Text(text) = message else {
                 return Ok(DanmuProtocolOutput::default());
             };
+            if let Ok(id) = text.parse()
+                && !self.history.insert_message(id)
+            {
+                return Ok(DanmuProtocolOutput::default());
+            }
             let item = DanmuItem::Message(DanmuMessage::chat("1", "u", "u", text.as_str()));
             Ok(vec![item].into())
         }
@@ -956,6 +973,38 @@ mod tests {
             merge_cookie_headers(Some(base), Some(extra)).as_deref(),
             Some("a=1; b=3; c=4")
         );
+    }
+
+    #[tokio::test]
+    async fn a_reconnect_with_the_same_config_recognises_messages_sent_again() {
+        let listener = websocket_server().await;
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            for messages in [["1", "2"], ["2", "3"]] {
+                let (stream, _) = listener.accept().await.unwrap();
+                let mut socket = tokio_tungstenite::accept_async(stream).await.unwrap();
+                for message in messages {
+                    socket.send(Message::text(message)).await.unwrap();
+                }
+                socket.close(None).await.unwrap();
+            }
+        });
+        let provider = WebSocketDanmuProvider::with_factory(TextFactory {
+            url: format!("ws://127.0.0.1:{port}/room"),
+            given_client: Arc::default(),
+        });
+
+        let config = ConnectionConfig::default();
+        let mut received = Vec::new();
+        for _ in 0..2 {
+            let mut stream = provider.connect("room", config.clone()).await.unwrap();
+            while let Some(item) = stream.items.recv().await {
+                if let DanmuItem::Message(message) = item {
+                    received.push(message.content);
+                }
+            }
+        }
+        assert_eq!(received, ["1", "2", "3"]);
     }
 
     #[tokio::test]

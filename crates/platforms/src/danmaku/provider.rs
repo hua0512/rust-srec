@@ -8,6 +8,7 @@ use tokio::sync::mpsc;
 
 use crate::danmaku::error::Result;
 use crate::danmaku::event::DanmuItem;
+use crate::danmaku::history::DanmuHistory;
 use crate::danmaku::proxy::DanmuProxy;
 
 /// Connection handle for an active danmu stream.
@@ -49,6 +50,9 @@ pub struct DanmuStream {
 }
 
 /// Configuration for establishing a danmu connection.
+///
+/// Reconnect with a clone of the same configuration, so that messages the
+/// server sends again are recognised.
 #[derive(Debug, Clone, Default)]
 pub struct ConnectionConfig {
     /// Authentication cookies
@@ -58,6 +62,8 @@ pub struct ConnectionConfig {
     /// Proxy for the connection and any requests made to set it up. Without
     /// one the connection is direct.
     pub proxy: Option<DanmuProxy>,
+    /// What earlier connections of the same recording received.
+    pub history: DanmuHistory,
 }
 
 impl ConnectionConfig {
@@ -65,8 +71,7 @@ impl ConnectionConfig {
     pub fn with_cookies(cookies: Option<String>) -> Self {
         Self {
             cookies,
-            extras: None,
-            proxy: None,
+            ..Self::default()
         }
     }
 

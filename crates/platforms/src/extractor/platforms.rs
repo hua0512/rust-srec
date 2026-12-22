@@ -35,11 +35,7 @@ mod tests {
                 (module, file)
             })
             .collect();
-        // Common metadata occurs in chat messages, but its optional room embeds a
-        // large response tree. Keeping it inline can make even small chat payloads
-        // exhaust Windows thread stacks in unoptimized Prost decode paths.
         let mut generated = prost_build::Config::new()
-            .boxed(".douyin.Webcast.Im.Common.room")
             .generate(requests)
             .expect("generate protobuf code");
 
