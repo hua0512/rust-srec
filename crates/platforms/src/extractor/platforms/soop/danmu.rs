@@ -12,12 +12,9 @@ use tokio_tungstenite::tungstenite::http::{HeaderMap, HeaderValue, header};
 use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
-use crate::danmaku::error::{DanmakuError, Result};
 use crate::danmaku::websocket::ws_headers_origin_ua;
-use crate::danmaku::websocket::{
-    DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, WebSocketDanmuProvider,
-};
-use crate::danmaku::{DanmuControlEvent, DanmuItem, DanmuMessage};
+use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
+use crate::danmaku::{DanmakuError, DanmuControlEvent, DanmuItem, DanmuMessage, Result};
 use crate::extractor::default::DEFAULT_UA;
 use crate::extractor::platforms::soop::URL_REGEX;
 use crate::extractor::utils::capture_group_1_owned;
@@ -56,16 +53,12 @@ struct ChatSession {
 }
 
 #[derive(Clone, Default)]
-pub struct SoopDanmuProtocol {
+pub(crate) struct SoopDanmuProtocol {
     session: ChatSession,
     cookies: Option<String>,
 }
 
 impl SoopDanmuProtocol {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
     fn make_packet(svc: i32, fields: &[&str]) -> Bytes {
         let mut body = String::new();
         for field in fields {
@@ -276,15 +269,17 @@ impl DanmuProtocolFactory for SoopDanmuProtocol {
         URL_REGEX.is_match(url)
     }
 
+    fn room_id_extras(&self) -> &'static [&'static str] {
+        // Chat is joined by the bj id.
+        &["bjid", "channel_id"]
+    }
+
     fn extract_room_id(&self, url: &str) -> Option<String> {
         capture_group_1_owned(&URL_REGEX, url)
     }
 
     fn create_protocol(&self) -> Self::Protocol {
-        Self {
-            session: ChatSession::default(),
-            cookies: self.cookies.clone(),
-        }
+        Self::default()
     }
 }
 
@@ -327,10 +322,6 @@ impl DanmuProtocol for SoopDanmuProtocol {
     fn send_cookie_header(&self) -> bool {
         // Cookies only needed for login-gated rooms; open rooms work without.
         self.cookies.is_some()
-    }
-
-    fn cookies(&self) -> Option<String> {
-        self.cookies.clone()
     }
 
     fn configure_connection(
@@ -484,11 +475,6 @@ impl DanmuProtocol for SoopDanmuProtocol {
     }
 }
 
-/// Create a SOOP guest danmu provider.
-pub fn create_soop_danmu_provider() -> WebSocketDanmuProvider<SoopDanmuProtocol> {
-    WebSocketDanmuProvider::with_factory(SoopDanmuProtocol::new())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -529,7 +515,7 @@ mod tests {
 
     #[test]
     fn configure_reads_extras() {
-        let mut p = SoopDanmuProtocol::new();
+        let mut p = SoopDanmuProtocol::default();
         let mut extras = HashMap::new();
         extras.insert("chatno".into(), "7604".into());
         extras.insert("ftk".into(), "ticket".into());
@@ -549,7 +535,7 @@ mod tests {
 
     #[test]
     fn factory_protocols_keep_connection_state_isolated() {
-        let base = SoopDanmuProtocol::new();
+        let base = SoopDanmuProtocol::default();
         let mut first = base.create_protocol();
         let mut second = base.create_protocol();
 
@@ -571,7 +557,7 @@ mod tests {
 
     #[tokio::test]
     async fn login_without_chatno_errors() {
-        let mut p = SoopDanmuProtocol::new();
+        let mut p = SoopDanmuProtocol::default();
         let login = SoopDanmuProtocol::make_packet(SVC_LOGIN, &["", "", "16"]);
         let err = p
             .decode_message(&Message::Binary(login), "bjid")
@@ -582,7 +568,7 @@ mod tests {
 
     #[tokio::test]
     async fn login_sends_join_with_chatno_not_bjid() {
-        let mut p = SoopDanmuProtocol::new();
+        let mut p = SoopDanmuProtocol::default();
         let mut extras = HashMap::new();
         extras.insert("chatno".into(), "7604".into());
         extras.insert("ftk".into(), "ticket".into());
@@ -611,7 +597,7 @@ mod tests {
 
     #[tokio::test]
     async fn setchname_emits_trimmed_title_change_and_ignores_blank_payloads() {
-        let mut p = SoopDanmuProtocol::new();
+        let mut p = SoopDanmuProtocol::default();
 
         let title_pkt = SoopDanmuProtocol::make_packet(SVC_SETCHNAME, &["  New Broadcast Title  "]);
         let output = p

@@ -6,11 +6,11 @@ use std::path::PathBuf;
 
 use jiff::Timestamp;
 
-use crate::danmu::DanmuControlEvent;
 use crate::downloader::DownloadStopCause;
 use crate::downloader::engine::DownloadProgress;
 use crate::session::{OfflineSignal, TerminalCause};
 use crate::streamer::download_failure_threshold;
+use platforms_parser::danmaku::DanmuControlEvent;
 use srec_core::domain::StreamerState;
 
 use super::schedule;

@@ -635,7 +635,7 @@ async fn live_danmu_streams_a_parsed_rooms_chat_until_the_socket_closes() {
 
     socket.close(None).await.expect("close the socket");
     eventually(WAIT, "the danmu connection released", || async {
-        (danmu.disconnects() == 1).then_some(())
+        danmu.is_released().then_some(())
     })
     .await;
     assert_eq!(danmu.connections(), 1);

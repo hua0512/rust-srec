@@ -1,6 +1,5 @@
 use std::time::Duration;
 
-use crate::danmu::DanmuControlEvent;
 use crate::downloader::engine::{DownloadProtocol, EngineType};
 use crate::downloader::{
     AlternateCdnAvailability, DownloadFailureKind, DownloadStopCause, DownloadTerminalEvent,
@@ -17,6 +16,7 @@ use crate::recorder::ports::{
     PipelineNotification, ProbeStatus, SessionStartDisposition,
 };
 use crate::session::{OfflineSignal, TerminalCause};
+use platforms_parser::danmaku::DanmuControlEvent;
 use srec_core::domain::StreamerState;
 use srec_core::domain::streamer::FatalErrorType;
 

@@ -1,27 +1,24 @@
 //! Test doubles shared by the `danmu` module's tests.
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use async_trait::async_trait;
-use platforms_parser::danmaku::error::Result as DanmakuResult;
 use platforms_parser::danmaku::{
-    ConnectionConfig, DanmakuError, DanmuConnection, DanmuItem, DanmuProvider, DanmuProxy,
-    DanmuStream,
+    ConnectionConfig, DanmakuError, DanmuItem, DanmuProvider, DanmuProxy, Result as DanmakuResult,
 };
 use tokio::sync::mpsc;
 
 /// A `DanmuProvider` that hands out pre-built item channels.
 ///
 /// Each `connect` takes the next queued receiver; once the queue is empty
-/// `connect` fails. Closing a queued channel's sender simulates a lost
-/// connection.
+/// `connect` fails. Dropping a queued channel's sender simulates a lost
+/// connection, and the sender is closed once the connection was released.
 pub struct FakeProvider {
     platform: String,
     streams: Mutex<VecDeque<mpsc::Receiver<DanmuItem>>>,
     connects: AtomicUsize,
-    disconnects: AtomicUsize,
     cookies: Mutex<Vec<Option<String>>>,
     proxies: Mutex<Vec<Option<DanmuProxy>>>,
 }
@@ -32,7 +29,6 @@ impl FakeProvider {
             platform: "fake".to_string(),
             streams: Mutex::new(streams.into()),
             connects: AtomicUsize::new(0),
-            disconnects: AtomicUsize::new(0),
             cookies: Mutex::new(Vec::new()),
             proxies: Mutex::new(Vec::new()),
         }
@@ -43,10 +39,6 @@ impl FakeProvider {
 
     pub fn connects(&self) -> usize {
         self.connects.load(Ordering::SeqCst)
-    }
-
-    pub fn disconnects(&self) -> usize {
-        self.disconnects.load(Ordering::SeqCst)
     }
 
     /// The cookies each `connect` received, in order.
@@ -72,8 +64,12 @@ impl DanmuProvider for FakeProvider {
         &self.platform
     }
 
-    async fn connect(&self, room_id: &str, config: ConnectionConfig) -> DanmakuResult<DanmuStream> {
-        let attempt = self.connects.fetch_add(1, Ordering::SeqCst);
+    async fn connect(
+        &self,
+        _room_id: &str,
+        config: ConnectionConfig,
+    ) -> DanmakuResult<mpsc::Receiver<DanmuItem>> {
+        self.connects.fetch_add(1, Ordering::SeqCst);
         self.cookies
             .lock()
             .expect("fake provider mutex poisoned")
@@ -82,38 +78,18 @@ impl DanmuProvider for FakeProvider {
             .lock()
             .expect("fake provider mutex poisoned")
             .push(config.proxy);
-        // The guard is released by the end of this statement, before any await.
-        let next = self
-            .streams
+        self.streams
             .lock()
             .expect("fake provider mutex poisoned")
-            .pop_front();
-
-        match next {
-            Some(items) => {
-                let connection = DanmuConnection::new(
-                    format!("fake-{room_id}-{attempt}"),
-                    &self.platform,
-                    room_id,
-                );
-                Ok(DanmuStream { connection, items })
-            }
-            None => Err(DanmakuError::connection(
-                "fake provider has no streams left",
-            )),
-        }
-    }
-
-    async fn disconnect(&self, _connection: &DanmuConnection) -> DanmakuResult<()> {
-        self.disconnects.fetch_add(1, Ordering::SeqCst);
-        Ok(())
+            .pop_front()
+            .ok_or_else(|| DanmakuError::connection("fake provider has no streams left"))
     }
 
     fn supports_url(&self, url: &str) -> bool {
         url.contains("fake.test")
     }
 
-    fn extract_room_id(&self, _url: &str) -> Option<String> {
+    fn room_id(&self, _url: &str, _extras: Option<&HashMap<String, String>>) -> Option<String> {
         Some("room-1".to_string())
     }
 }

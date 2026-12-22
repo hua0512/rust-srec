@@ -263,10 +263,6 @@ impl GatedProvider {
     fn connects(&self) -> usize {
         self.inner.connects()
     }
-
-    fn disconnects(&self) -> usize {
-        self.inner.disconnects()
-    }
 }
 
 #[async_trait::async_trait]
@@ -279,7 +275,8 @@ impl platforms_parser::danmaku::DanmuProvider for GatedProvider {
         &self,
         room_id: &str,
         config: ConnectionConfig,
-    ) -> platforms_parser::danmaku::error::Result<platforms_parser::danmaku::DanmuStream> {
+    ) -> platforms_parser::danmaku::Result<mpsc::Receiver<platforms_parser::danmaku::DanmuItem>>
+    {
         self.connect_attempts.fetch_add(1, Ordering::SeqCst);
         let gate = self.connect_gate.lock().clone();
         if let Some(gate) = gate {
@@ -288,19 +285,16 @@ impl platforms_parser::danmaku::DanmuProvider for GatedProvider {
         self.inner.connect(room_id, config).await
     }
 
-    async fn disconnect(
-        &self,
-        connection: &platforms_parser::danmaku::DanmuConnection,
-    ) -> platforms_parser::danmaku::error::Result<()> {
-        self.inner.disconnect(connection).await
-    }
-
     fn supports_url(&self, url: &str) -> bool {
         self.inner.supports_url(url)
     }
 
-    fn extract_room_id(&self, url: &str) -> Option<String> {
-        self.inner.extract_room_id(url)
+    fn room_id(
+        &self,
+        url: &str,
+        extras: Option<&std::collections::HashMap<String, String>>,
+    ) -> Option<String> {
+        self.inner.room_id(url, extras)
     }
 }
 
@@ -308,7 +302,8 @@ struct CancellableStartFixture {
     pool: sqlx::SqlitePool,
     service: Arc<DanmuService>,
     provider: Arc<GatedProvider>,
-    _senders: Vec<mpsc::Sender<platforms_parser::danmaku::DanmuItem>>,
+    /// One per connection, in order; closed once its connection was released.
+    senders: Vec<mpsc::Sender<platforms_parser::danmaku::DanmuItem>>,
 }
 
 impl CancellableStartFixture {
@@ -348,7 +343,7 @@ impl CancellableStartFixture {
             pool,
             service,
             provider,
-            _senders: senders,
+            senders,
         }
     }
 
@@ -468,7 +463,7 @@ async fn cancelled_readiness_waits_for_registered_collectors_final_cleanup() {
         let connection = fixture.pool.acquire().await.unwrap();
         cancel.cancel();
         assert!(futures::poll!(startup.as_mut()).is_pending());
-        while fixture.provider.disconnects() == 0 {
+        while !fixture.senders[0].is_closed() {
             tokio::task::yield_now().await;
         }
         // Runner finalization still owns a statistics/checkpoint write blocked
@@ -479,7 +474,6 @@ async fn cancelled_readiness_waits_for_registered_collectors_final_cleanup() {
         assert!(startup.await.unwrap().is_none());
         assert!(!fixture.service.is_collecting(OLD));
         assert!(fixture.service.get_session_by_streamer(STREAMER).is_none());
-        assert_eq!(fixture.provider.disconnects(), 1);
         fixture.close().await;
     })
     .await
@@ -502,7 +496,7 @@ async fn cancelled_handoff_and_setup_wait_do_not_replace_an_owned_predecessor() 
             &first_cancel,
         ));
         assert!(futures::poll!(replacement.as_mut()).is_pending());
-        while fixture.provider.disconnects() == 0 {
+        while !fixture.senders[0].is_closed() {
             tokio::task::yield_now().await;
         }
         assert!(
@@ -528,7 +522,6 @@ async fn cancelled_handoff_and_setup_wait_do_not_replace_an_owned_predecessor() 
             tokio::task::yield_now().await;
         }
         assert!(fixture.service.get_session_by_streamer(STREAMER).is_none());
-        assert_eq!(fixture.provider.disconnects(), 1);
         fixture.close().await;
     })
     .await

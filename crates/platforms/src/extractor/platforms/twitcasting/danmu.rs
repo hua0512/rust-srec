@@ -19,12 +19,9 @@ use serde::Deserialize;
 use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::{debug, warn};
 
-use crate::danmaku::error::{DanmakuError, Result};
 use crate::danmaku::websocket::ws_headers_origin_referer;
-use crate::danmaku::websocket::{
-    DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, WebSocketDanmuProvider,
-};
-use crate::danmaku::{DanmuItem, DanmuMessage};
+use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
+use crate::danmaku::{DanmakuError, DanmuItem, DanmuMessage, Result};
 use crate::extractor::default::default_client;
 use tokio_tungstenite::tungstenite::http::HeaderMap;
 
@@ -108,7 +105,7 @@ struct CommentUser {
 
 /// TwitCasting Danmu Protocol Implementation
 #[derive(Clone)]
-pub struct TwitcastingDanmuProtocol {
+pub(crate) struct TwitcastingDanmuProtocol {
     client: Client,
     /// Optional cookies for authenticated sessions
     cookies: Option<String>,
@@ -127,11 +124,6 @@ impl Default for TwitcastingDanmuProtocol {
 }
 
 impl TwitcastingDanmuProtocol {
-    /// Create a new TwitcastingDanmuProtocol instance.
-    pub fn new() -> Self {
-        Self::default()
-    }
-
     /// Get the movie ID for a user from streamserver.php API.
     async fn get_movie_id(&self, user_id: &str) -> Result<String> {
         // Build query params like the builder does
@@ -356,6 +348,10 @@ impl DanmuProtocolFactory for TwitcastingDanmuProtocol {
         URL_REGEX.is_match(url)
     }
 
+    fn room_id_extras(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     fn extract_room_id(&self, url: &str) -> Option<String> {
         capture_group_1_owned(&URL_REGEX, url)
     }
@@ -399,10 +395,6 @@ impl DanmuProtocol for TwitcastingDanmuProtocol {
         );
 
         Ok(ws_url)
-    }
-
-    fn cookies(&self) -> Option<String> {
-        self.cookies.clone()
     }
 
     fn headers(&self, _room_id: &str) -> HeaderMap {
@@ -466,14 +458,6 @@ impl DanmuProtocol for TwitcastingDanmuProtocol {
             _ => Ok(DanmuProtocolOutput::default()),
         }
     }
-}
-
-/// TwitCasting danmu provider type alias.
-pub type TwitcastingDanmuProvider = WebSocketDanmuProvider<TwitcastingDanmuProtocol>;
-
-/// Creates a new TwitCasting danmu provider.
-pub fn create_twitcasting_danmu_provider() -> TwitcastingDanmuProvider {
-    WebSocketDanmuProvider::with_factory(TwitcastingDanmuProtocol::default())
 }
 
 #[cfg(test)]
@@ -542,22 +526,22 @@ mod tests {
     #[tokio::test]
     #[ignore]
     async fn test_real_connection() {
-        use crate::danmaku::provider::DanmuProvider;
+        use crate::danmaku::DanmuProvider;
+        use crate::danmaku::websocket::WebSocketDanmuProvider;
 
         tracing_subscriber::fmt()
             .with_max_level(tracing::Level::DEBUG)
             .try_init()
             .ok();
 
-        let provider = create_twitcasting_danmu_provider();
+        let provider = WebSocketDanmuProvider::with_factory(TwitcastingDanmuProtocol::default());
         let user_id = "icchy8591";
 
         println!("Connecting to TwitCasting user: {}", user_id);
 
         match provider.connect(user_id, ConnectionConfig::default()).await {
-            Ok(stream) => {
+            Ok(mut items) => {
                 println!("Connected!");
-                let mut items = stream.items;
 
                 // Receive messages for 60 seconds
                 let start = std::time::Instant::now();

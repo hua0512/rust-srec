@@ -2,10 +2,9 @@
 
 mod codec;
 mod responses;
-mod stream;
+pub mod stream;
 mod types;
 
 pub use codec::*;
 pub use responses::*;
-pub use stream::*;
 pub use types::*;

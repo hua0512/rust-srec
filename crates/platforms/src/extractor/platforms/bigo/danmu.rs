@@ -18,12 +18,9 @@ use tokio_tungstenite::tungstenite::http::HeaderMap;
 use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
-use crate::danmaku::error::{DanmakuError, Result};
 use crate::danmaku::websocket::ws_headers_origin_ua;
-use crate::danmaku::websocket::{
-    DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, WebSocketDanmuProvider,
-};
-use crate::danmaku::{DanmuItem, DanmuMessage};
+use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
+use crate::danmaku::{DanmakuError, DanmuItem, DanmuMessage, Result};
 use crate::digest_to_hex;
 use crate::extractor::default::{DEFAULT_UA, default_client};
 use crate::extractor::platforms::bigo::URL_REGEX;
@@ -64,7 +61,7 @@ enum BigoConnectionPhase {
 }
 
 /// Task-owned Bigo guest session and handshake state.
-pub struct BigoDanmuProtocol {
+pub(crate) struct BigoDanmuProtocol {
     client: Client,
     session: Option<GuestSession>,
     room_password: Option<String>,
@@ -83,10 +80,6 @@ impl Default for BigoDanmuProtocol {
 }
 
 impl BigoDanmuProtocol {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
     fn now_ms() -> u64 {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -387,6 +380,11 @@ impl DanmuProtocolFactory for BigoDanmuProtocol {
         URL_REGEX.is_match(url)
     }
 
+    fn room_id_extras(&self) -> &'static [&'static str] {
+        // Chat is joined by the studio room id, not the site id in the URL.
+        &["room_id"]
+    }
+
     fn extract_room_id(&self, url: &str) -> Option<String> {
         // siteId from URL — studio roomId must come from MediaInfo.extras.
         capture_group_1_owned(&URL_REGEX, url)
@@ -573,14 +571,6 @@ impl DanmuProtocol for BigoDanmuProtocol {
     }
 }
 
-/// Bigo danmu provider type alias.
-pub type BigoDanmuProvider = WebSocketDanmuProvider<BigoDanmuProtocol>;
-
-/// Creates a new Bigo danmu provider.
-pub fn create_bigo_danmu_provider() -> BigoDanmuProvider {
-    WebSocketDanmuProvider::with_factory(BigoDanmuProtocol::default())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -648,7 +638,7 @@ mod tests {
         let items = BigoDanmuProtocol::normal_text_to_items(&frame);
         assert_eq!(items.len(), 1);
         if let DanmuItem::Message(m) = &items[0] {
-            assert_eq!(m.message_type, crate::danmaku::message::DanmuType::Gift);
+            assert_eq!(m.message_type, crate::danmaku::DanmuType::Gift);
             assert!(m.content.contains("Rose"));
         } else {
             panic!("expected gift");
@@ -761,7 +751,8 @@ mod tests {
     #[tokio::test]
     #[ignore]
     async fn test_live_connection() {
-        use crate::danmaku::provider::{ConnectionConfig, DanmuProvider};
+        use crate::danmaku::websocket::WebSocketDanmuProvider;
+        use crate::danmaku::{ConnectionConfig, DanmuProvider};
         use crate::extractor::default::default_client;
         use crate::extractor::platform_extractor::PlatformExtractor;
         use crate::extractor::platforms::bigo::Bigo;
@@ -787,13 +778,11 @@ mod tests {
             .expect("room_id extras");
         println!("connecting danmu room_id={room_id}");
 
-        let provider = create_bigo_danmu_provider();
-        let stream = provider
+        let provider = WebSocketDanmuProvider::with_factory(BigoDanmuProtocol::default());
+        let mut items = provider
             .connect(&room_id, ConnectionConfig::default())
             .await
             .expect("danmu connect failed");
-        let connection = stream.connection;
-        let mut items = stream.items;
 
         let mut message_count = 0u32;
         let mut control_count = 0u32;
@@ -830,8 +819,6 @@ mod tests {
             }
         })
         .await;
-
-        let _ = provider.disconnect(&connection).await;
 
         match result {
             Ok(_) => println!("danmu loop finished"),

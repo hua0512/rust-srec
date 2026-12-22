@@ -17,12 +17,13 @@ use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::{debug, warn};
 use url::Url;
 
-use crate::danmaku::error::{DanmakuError, Result};
 use crate::danmaku::websocket::{
     DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, MAX_DECOMPRESSED_FRAME_BYTES,
-    WebSocketDanmuProvider, read_bounded, ws_headers_origin_ua,
+    read_bounded, ws_headers_origin_ua,
 };
-use crate::danmaku::{DanmuControlEvent, DanmuHistory, DanmuItem, DanmuMessage};
+use crate::danmaku::{
+    DanmakuError, DanmuControlEvent, DanmuHistory, DanmuItem, DanmuMessage, Result,
+};
 use crate::extractor::default::{DEFAULT_UA, default_client};
 use crate::extractor::platforms::douyin::apis::{LIVE_DOUYIN_URL, WEBCAST_IM_FETCH_URL};
 use crate::extractor::platforms::douyin::douyin_proto::webcast::{data, im as proto};
@@ -76,9 +77,9 @@ struct ImHandshake {
 
 /// Douyin Protocol Implementation.
 #[derive(Clone)]
-pub struct DouyinDanmuProtocol {
+pub(crate) struct DouyinDanmuProtocol {
     client: Client,
-    /// Optional cookies supplied by the factory or caller.
+    /// Cookies supplied by the caller.
     cookies: Option<String>,
     /// Fresh `ttwid` fetched for the current attempt when `cookies` omits one.
     ttwid: Option<String>,
@@ -93,15 +94,15 @@ pub struct DouyinDanmuProtocol {
 
 impl Default for DouyinDanmuProtocol {
     fn default() -> Self {
-        Self::from_parts(default_client(), None)
+        Self::with_client(default_client())
     }
 }
 
 impl DouyinDanmuProtocol {
-    fn from_parts(client: Client, cookies: Option<String>) -> Self {
+    fn with_client(client: Client) -> Self {
         Self {
             client,
-            cookies,
+            cookies: None,
             ttwid: None,
             room_id: None,
             heartbeat_interval: Duration::from_secs(HEARTBEAT_INTERVAL_SECS),
@@ -109,16 +110,6 @@ impl DouyinDanmuProtocol {
             #[cfg(test)]
             im_fetch_url: None,
         }
-    }
-
-    /// Create a new DouyinDanmuProtocol instance.
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Create a new DouyinDanmuProtocol with cookies.
-    pub fn with_cookies(cookies: impl Into<String>) -> Self {
-        Self::from_parts(default_client(), Some(cookies.into()))
     }
 
     #[cfg(test)]
@@ -598,13 +589,17 @@ impl DanmuProtocolFactory for DouyinDanmuProtocol {
         URL_REGEX.is_match(url)
     }
 
+    fn room_id_extras(&self) -> &'static [&'static str] {
+        &["id_str"]
+    }
+
     fn extract_room_id(&self, url: &str) -> Option<String> {
         capture_group_1_owned(&URL_REGEX, url)
     }
 
     fn create_protocol(&self) -> Self::Protocol {
         #[allow(unused_mut)]
-        let mut proto = Self::from_parts(self.client.clone(), self.cookies.clone());
+        let mut proto = Self::with_client(self.client.clone());
         #[cfg(test)]
         {
             proto.im_fetch_url = self.im_fetch_url.clone();
@@ -620,10 +615,6 @@ impl DanmuProtocol for DouyinDanmuProtocol {
 
     fn use_history(&mut self, history: DanmuHistory) {
         self.history = history;
-    }
-
-    fn cookies(&self) -> Option<String> {
-        self.cookies.clone()
     }
 
     fn configure_connection(
@@ -739,14 +730,6 @@ impl DanmuProtocol for DouyinDanmuProtocol {
             outbound,
         ))
     }
-}
-
-/// Douyin danmu provider type alias.
-pub type DouyinDanmuProvider = WebSocketDanmuProvider<DouyinDanmuProtocol>;
-
-/// Creates a new Douyin danmu provider.
-pub fn create_douyin_danmu_provider() -> DouyinDanmuProvider {
-    WebSocketDanmuProvider::with_factory(DouyinDanmuProtocol::default())
 }
 
 #[cfg(test)]
@@ -1056,8 +1039,8 @@ mod tests {
         ])
         .await;
 
-        let mut protocol =
-            DouyinDanmuProtocol::with_cookies("ttwid=caller_ttwid").with_im_fetch_url(base);
+        let mut protocol = DouyinDanmuProtocol::default().with_im_fetch_url(base);
+        protocol.configure_connection(Some("ttwid=caller_ttwid"), None);
 
         for case in ["untrusted_push_server_and_negative_hb", "json_fallback"] {
             let ws_url = tokio::time::timeout(

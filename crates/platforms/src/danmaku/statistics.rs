@@ -627,21 +627,6 @@ impl StatisticsAggregator {
         Self::with_settings(StatisticsConfig::default())
     }
 
-    /// Create a new statistics aggregator, overriding only the reported sizes and
-    /// the bucket width. Capacities keep their defaults.
-    pub fn with_config(
-        max_top_talkers: usize,
-        max_top_phrases: usize,
-        bucket_duration_secs: u64,
-    ) -> Self {
-        Self::with_settings(StatisticsConfig {
-            top_talkers: max_top_talkers,
-            top_phrases: max_top_phrases,
-            rate_bucket_secs: bucket_duration_secs,
-            ..StatisticsConfig::default()
-        })
-    }
-
     /// Create a new statistics aggregator from a full configuration.
     pub fn with_settings(config: StatisticsConfig) -> Self {
         let max_rate_points = Self::max_rate_points_for(config.rate_bucket_secs);
@@ -1029,6 +1014,19 @@ mod tests {
     use super::*;
     use std::time::Instant;
 
+    fn aggregator(
+        top_talkers: usize,
+        top_phrases: usize,
+        bucket_secs: u64,
+    ) -> StatisticsAggregator {
+        StatisticsAggregator::with_settings(StatisticsConfig {
+            top_talkers,
+            top_phrases,
+            rate_bucket_secs: bucket_secs,
+            ..StatisticsConfig::default()
+        })
+    }
+
     fn chat_at(user_id: &str, username: &str, content: &str, timestamp: Timestamp) -> DanmuMessage {
         DanmuMessage::chat("test-id", user_id, username, content).with_timestamp(timestamp)
     }
@@ -1062,7 +1060,7 @@ mod tests {
 
     #[test]
     fn test_top_talkers() {
-        let mut agg = StatisticsAggregator::with_config(3, 10, 10);
+        let mut agg = aggregator(3, 10, 10);
         let now = Timestamp::now();
 
         // User1: 5 messages, User2: 3 messages, User3: 1 message
@@ -1084,7 +1082,7 @@ mod tests {
 
     #[test]
     fn test_rate_timeseries() {
-        let mut agg = StatisticsAggregator::with_config(10, 10, 10);
+        let mut agg = aggregator(10, 10, 10);
         let base = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
 
         // Messages in first bucket
@@ -1114,7 +1112,7 @@ mod tests {
 
     #[test]
     fn top_phrases_normalizes_deduplicates_per_user_window_and_filters_singletons() {
-        let mut agg = StatisticsAggregator::with_config(10, 10, 10);
+        let mut agg = aggregator(10, 10, 10);
         let base = "2024-01-01T12:00:00Z".parse::<jiff::Timestamp>().unwrap();
 
         // One chatter spamming the same phrase 20 times inside one 15s slot
@@ -1210,7 +1208,7 @@ mod tests {
     /// timestamp must survive and the total count must be preserved.
     #[test]
     fn test_rate_timeseries_coarsens_instead_of_dropping() {
-        let mut agg = StatisticsAggregator::with_config(10, 10, 10);
+        let mut agg = aggregator(10, 10, 10);
         let base = "2024-01-01T00:00:00Z".parse::<jiff::Timestamp>().unwrap();
 
         // One message per 10s bucket, spanning well past max_rate_points buckets.
@@ -1495,7 +1493,7 @@ mod tests {
     /// rate cannot otherwise know the divisor.
     #[test]
     fn snapshots_report_the_rate_bucket_width() {
-        let mut agg = StatisticsAggregator::with_config(10, 10, 10);
+        let mut agg = aggregator(10, 10, 10);
         let base = "2024-01-01T00:00:00Z".parse::<jiff::Timestamp>().unwrap();
         agg.record_message(&chat_at("u1", "User", "msg", base));
         assert_eq!(agg.current_stats().bucket_duration_secs, 10);

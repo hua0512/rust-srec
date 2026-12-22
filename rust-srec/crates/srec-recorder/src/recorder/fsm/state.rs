@@ -7,11 +7,11 @@ use std::time::Instant;
 use jiff::Timestamp;
 
 use crate::credentials::{CredentialBinding, CredentialSnapshot};
-use crate::danmu::DanmuControlEvent;
 use crate::downloader::engine::{DownloadProgress, DownloadProtocol, EngineType};
 use crate::downloader::{AlternateCdnAvailability, DownloadStopCause, DownloadTerminalEvent};
 use crate::monitor::StreamInfo;
 use crate::session::{EngineKind, TerminalCause};
+use platforms_parser::danmaku::DanmuControlEvent;
 use srec_core::domain::StreamerState;
 
 use super::error::ErrorTracker;

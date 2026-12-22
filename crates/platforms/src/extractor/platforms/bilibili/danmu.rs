@@ -17,12 +17,9 @@ use tokio_tungstenite::tungstenite::http::HeaderMap;
 use tokio_tungstenite::tungstenite::protocol::Message;
 use tracing::debug;
 
-use crate::danmaku::DanmuItem;
-use crate::danmaku::error::{DanmakuError, Result};
 use crate::danmaku::websocket::ws_headers_origin_referer_ua;
-use crate::danmaku::websocket::{
-    DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, WebSocketDanmuProvider,
-};
+use crate::danmaku::websocket::{DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput};
+use crate::danmaku::{DanmakuError, DanmuItem, Result};
 use crate::extractor::default::{DEFAULT_UA, default_client};
 
 use super::URL_REGEX;
@@ -64,7 +61,7 @@ struct AuthData {
 
 /// Bilibili Danmu Protocol Implementation
 #[derive(Clone)]
-pub struct BilibiliDanmuProtocol {
+pub(crate) struct BilibiliDanmuProtocol {
     client: Client,
     uid: Option<u64>,
     connection_cookies: Option<String>,
@@ -85,11 +82,6 @@ impl Default for BilibiliDanmuProtocol {
 }
 
 impl BilibiliDanmuProtocol {
-    /// Create a new BilibiliDanmuProtocol instance.
-    pub fn new() -> Self {
-        Self::default()
-    }
-
     fn build_cookie_header(user_cookies: Option<&str>, fallback_buvid3: &str) -> String {
         let mut buvid3_value: Option<String> = None;
         let mut other_parts: Vec<String> = Vec::new();
@@ -304,6 +296,10 @@ impl DanmuProtocolFactory for BilibiliDanmuProtocol {
         URL_REGEX.is_match(url)
     }
 
+    fn room_id_extras(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     fn extract_room_id(&self, url: &str) -> Option<String> {
         capture_group_1_owned(&URL_REGEX, url)
     }
@@ -417,14 +413,6 @@ impl DanmuProtocol for BilibiliDanmuProtocol {
     }
 }
 
-// Re-export the provider type
-pub type BilibiliDanmuProvider = WebSocketDanmuProvider<BilibiliDanmuProtocol>;
-
-/// Create a new Bilibili danmu provider.
-pub fn create_bilibili_danmu_provider() -> BilibiliDanmuProvider {
-    WebSocketDanmuProvider::with_factory(BilibiliDanmuProtocol::default())
-}
-
 #[cfg(test)]
 mod tests {
     use base64::Engine;
@@ -509,7 +497,7 @@ mod tests {
             let DanmuItem::Message(msg) = item else {
                 panic!("expected gift message");
             };
-            assert_eq!(msg.message_type, crate::danmaku::message::DanmuType::Gift);
+            assert_eq!(msg.message_type, crate::danmaku::DanmuType::Gift);
             assert_eq!(msg.user_id, "9007199254740993");
             assert_eq!(msg.username, "GiftUser");
             assert_eq!(msg.content, format!("赠送 {name} x{count}"));
@@ -593,7 +581,7 @@ mod tests {
         let DanmuItem::Message(msg) = item else {
             panic!("expected gift");
         };
-        assert_eq!(msg.message_type, crate::danmaku::message::DanmuType::Gift);
+        assert_eq!(msg.message_type, crate::danmaku::DanmuType::Gift);
         assert_eq!(msg.user_id, "0");
         assert_eq!(msg.username, "匿名用户");
         assert_eq!(msg.content, "赠送 Flower x2");
@@ -836,7 +824,7 @@ mod tests {
 
         match item {
             DanmuItem::Message(msg) => {
-                assert_eq!(msg.message_type, crate::danmaku::message::DanmuType::Gift);
+                assert_eq!(msg.message_type, crate::danmaku::DanmuType::Gift);
                 assert_eq!(msg.user_id, "42");
                 assert_eq!(msg.username, "GiftUser");
                 assert_eq!(msg.content, "赠送 Rocket x5");
@@ -868,10 +856,7 @@ mod tests {
 
         match item {
             DanmuItem::Message(msg) => {
-                assert_eq!(
-                    msg.message_type,
-                    crate::danmaku::message::DanmuType::SuperChat
-                );
+                assert_eq!(msg.message_type, crate::danmaku::DanmuType::SuperChat);
                 assert_eq!(msg.user_id, "99");
                 assert_eq!(msg.username, "SCUser");
                 assert_eq!(msg.content, "Hello");
@@ -958,19 +943,20 @@ mod tests {
     #[tokio::test]
     #[ignore]
     async fn test_real_connection() {
-        use crate::danmaku::provider::DanmuProvider;
+        use crate::danmaku::DanmuProvider;
+        use crate::danmaku::websocket::WebSocketDanmuProvider;
 
         tracing_subscriber::fmt()
             .with_max_level(tracing::Level::DEBUG)
             .try_init()
             .ok();
 
-        let provider = create_bilibili_danmu_provider();
+        let provider = WebSocketDanmuProvider::with_factory(BilibiliDanmuProtocol::default());
         let room_id = "1721766859";
 
         println!("Connecting to Bilibili room: {}", room_id);
         let mut items = match provider.connect(room_id, ConnectionConfig::default()).await {
-            Ok(stream) => stream.items,
+            Ok(items) => items,
             Err(e) => {
                 eprintln!("Failed to connect: {}", e);
                 return;
