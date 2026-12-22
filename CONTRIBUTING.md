@@ -73,6 +73,8 @@ Generated Protobuf code is tracked. Builds do not require `protoc`. After editin
 
 Run `UPDATE_GENERATED_PROTOS=1 cargo nextest run --locked -p <package> --lib -E 'test(generated_protos)'` in a POSIX shell, or set the variable for this invocation in your shell. Run the same test with the variable unset to check for stale Rust output. For application schemas, also run `pnpm -C rust-srec/frontend proto:gen` or reuse the generation step in `build:desktop`. Review the generated diff and include the affected outputs in the change.
 
+`crates/platforms/proto/douyin.proto` follows the schema in Douyin's web client. `node scripts/sync-douyin-proto.mjs` updates the declared field numbers and types from live.douyin.com, `--check` only reports differences, and `--full FILE` saves Douyin's entire schema for reference.
+
 ## Frontend (optional)
 
 The web UI is in `rust-srec/frontend`. These are setup and command examples; see its [agent guide](rust-srec/frontend/AGENTS.md#validation) for when each check applies.

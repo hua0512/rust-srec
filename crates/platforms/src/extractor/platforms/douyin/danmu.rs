@@ -19,13 +19,13 @@ use url::Url;
 
 use crate::danmaku::error::{DanmakuError, Result};
 use crate::danmaku::websocket::{
-    BoundedIdSet, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput,
-    MAX_DECOMPRESSED_FRAME_BYTES, WebSocketDanmuProvider, read_bounded, ws_headers_origin_ua,
+    DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, MAX_DECOMPRESSED_FRAME_BYTES,
+    WebSocketDanmuProvider, read_bounded, ws_headers_origin_ua,
 };
-use crate::danmaku::{DanmuControlEvent, DanmuItem, DanmuMessage};
+use crate::danmaku::{DanmuControlEvent, DanmuHistory, DanmuItem, DanmuMessage};
 use crate::extractor::default::{DEFAULT_UA, default_client};
 use crate::extractor::platforms::douyin::apis::{LIVE_DOUYIN_URL, WEBCAST_IM_FETCH_URL};
-use crate::extractor::platforms::douyin::douyin_proto::webcast::im as proto;
+use crate::extractor::platforms::douyin::douyin_proto::webcast::{data, im as proto};
 use crate::extractor::platforms::douyin::generate_xbogus;
 use crate::extractor::platforms::douyin::utils::{GlobalTtwidManager, browser_version};
 use crate::extractor::utils::{capture_group_1_owned, has_cookie, merge_cookie_headers};
@@ -50,6 +50,13 @@ const PAYLOAD_TYPE_RECONNECT: &str = "reconnect";
 const PAYLOAD_TYPE_ACK: &str = "ack";
 const PAYLOAD_TYPE_CLOSE: &str = "close";
 
+/// `ControlMessage.action` value that ends the broadcast.
+const CONTROL_ACTION_STREAM_ENDED: i64 = 3;
+
+/// Gift prices are recorded in thousandths of a yuan, the unit Bilibili gifts
+/// use and danmaku converters expect. Douyin sells 10 diamonds (抖币) per yuan.
+const GIFT_PRICE_PER_DIAMOND: u64 = 100;
+
 /// Heartbeat packet (`PushFrame { payload_type: "hb" }`).
 const HEARTBEAT: &[u8] = b":\x02hb";
 /// Default and minimum heartbeat interval in seconds.
@@ -58,8 +65,6 @@ const HEARTBEAT_INTERVAL_SECS: u64 = 10;
 const MAX_HEARTBEAT_INTERVAL_SECS: u64 = 300;
 /// Timeout for the best-effort `/webcast/im/fetch/` handshake request.
 const IM_FETCH_TIMEOUT: Duration = Duration::from_secs(10);
-/// Number of recent message IDs remembered to drop server re-deliveries.
-const SEEN_MESSAGE_CAPACITY: usize = 2048;
 
 #[derive(Debug, Default)]
 struct ImHandshake {
@@ -81,7 +86,7 @@ pub struct DouyinDanmuProtocol {
     room_id: Option<String>,
     /// Heartbeat interval for the current connection attempt.
     heartbeat_interval: Duration,
-    seen: BoundedIdSet<u64>,
+    history: DanmuHistory,
     #[cfg(test)]
     im_fetch_url: Option<String>,
 }
@@ -100,7 +105,7 @@ impl DouyinDanmuProtocol {
             ttwid: None,
             room_id: None,
             heartbeat_interval: Duration::from_secs(HEARTBEAT_INTERVAL_SECS),
-            seen: BoundedIdSet::new(SEEN_MESSAGE_CAPACITY),
+            history: DanmuHistory::default(),
             #[cfg(test)]
             im_fetch_url: None,
         }
@@ -151,14 +156,15 @@ impl DouyinDanmuProtocol {
         allowed.then_some(parsed)
     }
 
-    fn clamp_heartbeat_interval(raw: u64) -> Option<Duration> {
-        // The wire field is signed int64 in Douyin's IM schema (e.g. -1 arrives as u64::MAX).
-        let secs = raw as i64;
-        (secs > 0).then(|| {
-            Duration::from_secs(
-                (secs as u64).clamp(HEARTBEAT_INTERVAL_SECS, MAX_HEARTBEAT_INTERVAL_SECS),
-            )
-        })
+    fn clamp_heartbeat_interval(secs: i64) -> Option<Duration> {
+        u64::try_from(secs)
+            .ok()
+            .filter(|&secs| secs > 0)
+            .map(|secs| {
+                Duration::from_secs(
+                    secs.clamp(HEARTBEAT_INTERVAL_SECS, MAX_HEARTBEAT_INTERVAL_SECS),
+                )
+            })
     }
 
     /// Decodes a `Response` payload, transparently decompressing gzip frames.
@@ -445,71 +451,138 @@ impl DouyinDanmuProtocol {
         Ok((frame, Some(response)))
     }
 
+    /// Converts a Unix time in seconds or milliseconds. Douyin mixes the units
+    /// within one field: `create_time` is in seconds on the message that ends a
+    /// gift combo and in milliseconds on the others.
+    fn timestamp_from_unix(time: i64) -> Option<jiff::Timestamp> {
+        const FIRST_MILLIS: i64 = 100_000_000_000;
+        match time {
+            ..=0 => None,
+            1..FIRST_MILLIS => jiff::Timestamp::from_second(time).ok(),
+            _ => jiff::Timestamp::from_millisecond(time).ok(),
+        }
+    }
+
+    /// Message ID and send time from the shared message header.
+    fn common_parts(common: Option<&proto::Common>) -> (String, Option<jiff::Timestamp>) {
+        common.map_or_else(Default::default, |common| {
+            (
+                common.msg_id.to_string(),
+                Self::timestamp_from_unix(common.create_time),
+            )
+        })
+    }
+
+    fn user_parts(user: Option<data::User>) -> (String, String) {
+        user.map_or_else(Default::default, |user| {
+            (user.id.to_string(), user.nickname)
+        })
+    }
+
+    fn parse_chat(payload: &[u8]) -> Result<DanmuItem> {
+        let chat = proto::ChatMessage::decode(payload)?;
+        let (msg_id, create_time) = Self::common_parts(chat.common.as_ref());
+        let (user_id, username) = Self::user_parts(chat.user);
+        let color = [chat.rtf_content_v2, chat.rtf_content]
+            .into_iter()
+            .flatten()
+            .filter_map(|text| text.default_format)
+            .map(|format| format.color)
+            .find(|color| !color.is_empty())
+            .unwrap_or_else(|| "#FFFFFF".to_string());
+        let timestamp = Self::timestamp_from_unix(chat.event_time)
+            .or(create_time)
+            .unwrap_or_else(jiff::Timestamp::now);
+
+        Ok(DanmuItem::Message(
+            DanmuMessage::chat(msg_id, user_id, username, chat.content)
+                .with_timestamp(timestamp)
+                .with_color(color),
+        ))
+    }
+
+    /// Number of gifts a message adds to those already recorded.
+    ///
+    /// `repeat_count` is the running total of the combo `group_id`. Recording
+    /// only its growth keeps the total right when Douyin leaves out messages of
+    /// a combo, including the last one, or sends one twice.
+    fn new_gifts(&mut self, message: &proto::GiftMessage) -> u32 {
+        let count = |count: i64| u32::try_from(count.max(1)).unwrap_or(u32::MAX);
+        if message.group_id == 0 {
+            return count(message.group_count);
+        }
+        self.history
+            .advance_combo(message.group_id, count(message.repeat_count))
+    }
+
+    fn parse_gift(&mut self, payload: &[u8]) -> Result<Option<DanmuItem>> {
+        let mut message = proto::GiftMessage::decode(payload)?;
+        let Some(gift) = message.gift.take() else {
+            return Ok(None);
+        };
+        let count = self.new_gifts(&message);
+        if count == 0 {
+            return Ok(None);
+        }
+        let gift_id = if gift.id != 0 {
+            gift.id
+        } else {
+            message.gift_id
+        };
+        let gift_name = if gift.name.is_empty() {
+            format!("gift#{gift_id}")
+        } else {
+            gift.name
+        };
+        let diamonds = u64::try_from(gift.diamond_count).unwrap_or(0);
+        let (msg_id, create_time) = Self::common_parts(message.common.as_ref());
+        let (user_id, username) = Self::user_parts(message.user);
+
+        Ok(Some(DanmuItem::Message(
+            DanmuMessage::gift(msg_id, user_id, username, gift_name, count)
+                .with_timestamp(create_time.unwrap_or_else(jiff::Timestamp::now))
+                .with_metadata("gift_id", serde_json::json!(gift_id))
+                .with_metadata("diamond_count", serde_json::json!(diamonds))
+                .with_metadata(
+                    "price",
+                    serde_json::json!(diamonds * GIFT_PRICE_PER_DIAMOND),
+                ),
+        )))
+    }
+
+    fn parse_control(payload: &[u8]) -> Result<Option<DanmuItem>> {
+        let control = proto::ControlMessage::decode(payload)?;
+        if control.action != CONTROL_ACTION_STREAM_ENDED {
+            return Ok(None);
+        }
+        let tips = control.tips.trim();
+        Ok(Some(DanmuItem::Control(DanmuControlEvent::StreamClosed {
+            message: (!tips.is_empty()).then(|| tips.to_owned()),
+            action: u64::try_from(control.action).ok(),
+        })))
+    }
+
     /// Parses a list of messages from a `Response` into danmu items.
-    fn parse_response_messages(&mut self, messages_list: &[proto::Message]) -> Vec<DanmuItem> {
-        let mut parsed = Vec::new();
-        for message in messages_list {
-            if message.msg_id != 0 && !self.seen.insert(message.msg_id) {
+    fn parse_response_messages(&mut self, messages: &[proto::Message]) -> Vec<DanmuItem> {
+        let mut items = Vec::new();
+        for message in messages {
+            let parsed = match message.method.as_str() {
+                "WebcastChatMessage" => Self::parse_chat(&message.payload).map(Some),
+                "WebcastGiftMessage" => self.parse_gift(&message.payload),
+                "WebcastControlMessage" => Self::parse_control(&message.payload),
+                _ => continue,
+            };
+            if message.msg_id != 0 && !self.history.insert_message(message.msg_id) {
                 continue;
             }
-            match message.method.as_str() {
-                "WebcastChatMessage" => {
-                    if let Ok(chat_msg) = proto::ChatMessage::decode(message.payload.as_ref()) {
-                        let (user_id, username) = match chat_msg.user {
-                            Some(user) => (user.id.to_string(), user.nickname),
-                            None => (String::new(), String::new()),
-                        };
-                        let (msg_id, create_time) = match chat_msg.common {
-                            Some(common) => (common.msg_id.to_string(), common.create_time),
-                            None => (String::new(), 0),
-                        };
-
-                        // Extract color from rtf_content_v2 or rtf_content, fallback to white.
-                        let color = chat_msg
-                            .rtf_content_v2
-                            .and_then(|c| c.default_format)
-                            .map(|f| f.color)
-                            .filter(|c| !c.is_empty())
-                            .or_else(|| {
-                                chat_msg
-                                    .rtf_content
-                                    .and_then(|c| c.default_format)
-                                    .map(|f| f.color)
-                                    .filter(|c| !c.is_empty())
-                            })
-                            .unwrap_or_else(|| "#FFFFFF".to_string());
-
-                        // Timestamp: event_time > common.create_time > current time.
-                        let timestamp = Some(chat_msg.event_time.saturating_mul(1000))
-                            .filter(|&t| t != 0)
-                            .or_else(|| Some(create_time).filter(|&t| t != 0))
-                            .and_then(|t| i64::try_from(t).ok())
-                            .and_then(|t| jiff::Timestamp::from_millisecond(t).ok())
-                            .unwrap_or_else(jiff::Timestamp::now);
-
-                        let danmu = DanmuMessage::chat(msg_id, user_id, username, chat_msg.content)
-                            .with_timestamp(timestamp)
-                            .with_color(color);
-                        parsed.push(DanmuItem::Message(danmu));
-                    }
+            match parsed {
+                Ok(item) => items.extend(item),
+                Err(error) => {
+                    debug!(%error, method = message.method, "Skipping malformed Douyin message");
                 }
-                "WebcastControlMessage" => {
-                    if let Ok(control_msg) = proto::ControlMessage::decode(message.payload.as_ref())
-                        // Douyin: treat only action == 3 as a stream-closed signal.
-                        && control_msg.action == 3
-                    {
-                        let tips = control_msg.tips.trim();
-                        let tips = (!tips.is_empty()).then(|| tips.to_owned());
-                        parsed.push(DanmuItem::Control(DanmuControlEvent::StreamClosed {
-                            message: tips,
-                            action: Some(control_msg.action),
-                        }));
-                    }
-                }
-                _ => {}
             }
         }
-        parsed
+        items
     }
 }
 
@@ -544,6 +617,10 @@ impl DanmuProtocol for DouyinDanmuProtocol {
         self.client = client;
     }
 
+    fn use_history(&mut self, history: DanmuHistory) {
+        self.history = history;
+    }
+
     fn cookies(&self) -> Option<String> {
         self.cookies.clone()
     }
@@ -564,7 +641,6 @@ impl DanmuProtocol for DouyinDanmuProtocol {
             .map(str::to_owned);
         self.ttwid = None;
         self.heartbeat_interval = Duration::from_secs(HEARTBEAT_INTERVAL_SECS);
-        self.seen.clear();
     }
 
     async fn websocket_url(&mut self, room_id: &str) -> Result<String> {
@@ -682,10 +758,13 @@ mod tests {
 
     use super::*;
 
+    /// Carries fields the schema leaves out (`common.room` and a malformed
+    /// `background_image`), which must not cost the chat line.
     const CHAT_WIRE: &[u8] = &[
         0x0a, 7, 0x10, 1, 0x82, 1, 2, 8, 1, // common: msg_id=1, room.id=1
         0x12, 7, 8, 1, 0x1a, 3, b'b', b'o', b'b', // user: id=1, nickname=bob
         0x1a, 2, b'h', b'i', // content=hi
+        0x28, 1, // background_image: a message field sent as a varint
     ];
 
     fn gzip_bytes(raw: &[u8]) -> Vec<u8> {
@@ -694,49 +773,29 @@ mod tests {
         encoder.finish().unwrap()
     }
 
-    #[test]
-    fn decode_chat_with_room_metadata_on_one_mib_stack() {
-        // Wire fixture, not generated message constructors: constructing the
-        // large unboxed Common/Room tree could overflow before reaching decode.
-        let output = std::thread::Builder::new()
-            .name("douyin-chat-decode".into())
-            // Match a normal Windows executable's stack budget. This also
-            // prevents a larger test-runner stack from hiding the regression.
-            .stack_size(1024 * 1024)
-            .spawn(|| {
-                let chat = proto::ChatMessage::decode(CHAT_WIRE).unwrap();
-                assert_eq!(chat.encode_to_vec(), CHAT_WIRE);
-                drop(chat);
-                let response = proto::Response {
-                    messages: vec![proto::Message {
-                        method: "WebcastChatMessage".into(),
-                        payload: CHAT_WIRE.to_vec(),
-                        ..Default::default()
-                    }],
-                    internal_ext: "internal_src:dim|seq:7".into(),
-                    need_ack: true,
-                    ..Default::default()
-                };
-                let frame = proto::PushFrame {
-                    log_id: 42,
-                    payload_type: PAYLOAD_TYPE_MSG.into(),
-                    payload: gzip_bytes(&response.encode_to_vec()),
-                    ..Default::default()
-                };
-                tokio::runtime::Builder::new_current_thread()
-                    .build()
-                    .unwrap()
-                    .block_on(async {
-                        DouyinDanmuProtocol::default()
-                            .decode_message(&Message::Binary(frame.encode_to_vec().into()), "room")
-                            .await
-                            .unwrap()
-                    })
-            })
+    #[tokio::test]
+    async fn decodes_gzipped_chat_with_undeclared_fields_and_acknowledges_it() {
+        let response = proto::Response {
+            messages: vec![proto::Message {
+                method: "WebcastChatMessage".into(),
+                payload: CHAT_WIRE.to_vec(),
+                ..Default::default()
+            }],
+            internal_ext: "internal_src:dim|seq:7".into(),
+            need_ack: true,
+            ..Default::default()
+        };
+        let frame = proto::PushFrame {
+            log_id: 42,
+            payload_type: PAYLOAD_TYPE_MSG.into(),
+            payload: gzip_bytes(&response.encode_to_vec()),
+            ..Default::default()
+        };
+        let (items, outbound) = DouyinDanmuProtocol::default()
+            .decode_message(&Message::Binary(frame.encode_to_vec().into()), "room")
+            .await
             .unwrap()
-            .join()
-            .unwrap();
-        let (items, outbound) = output.into_parts();
+            .into_parts();
         let [DanmuItem::Message(message)] = items.as_slice() else {
             panic!("expected one chat message");
         };
@@ -754,6 +813,94 @@ mod tests {
         assert_eq!(ack.payload, b"internal_src:dim|seq:7");
     }
 
+    #[test]
+    fn records_every_gift_of_a_combo_once_with_its_unit_price() {
+        const MILLIS: i64 = 1_797_957_774_928;
+        const SECONDS: i64 = 1_797_957_778;
+        // (group_id, group_count, repeat_count, diamonds, create_time)
+        let messages = [
+            // The ending repeats the total, and can arrive twice.
+            (1, 1, 1, 1, MILLIS),
+            (1, 1, 2, 1, MILLIS),
+            (1, 1, 2, 1, SECONDS),
+            (1, 1, 2, 1, SECONDS),
+            // A total that skips ahead covers messages Douyin left out.
+            (2, 3, 7, 9, MILLIS),
+            (1, 1, 5, 1, MILLIS),
+            (2, 3, 10, 9, MILLIS),
+            // Only the ending arrived.
+            (3, 1, 4, 52, SECONDS),
+            // An expensive gift is a combo of its own.
+            (4, 1, 1, 3000, MILLIS),
+            (0, 2, 2, 99, MILLIS),
+            (0, 2, 2, 99, MILLIS),
+        ]
+        .into_iter()
+        .zip(1..)
+        .map(
+            |((group_id, group_count, repeat_count, diamond_count, create_time), msg_id)| {
+                proto::Message {
+                    method: "WebcastGiftMessage".into(),
+                    payload: proto::GiftMessage {
+                        common: Some(proto::Common {
+                            msg_id,
+                            create_time,
+                        }),
+                        group_id,
+                        group_count,
+                        repeat_count,
+                        gift: Some(data::GiftStruct {
+                            diamond_count,
+                            ..Default::default()
+                        }),
+                        ..Default::default()
+                    }
+                    .encode_to_vec(),
+                    msg_id,
+                }
+            },
+        )
+        .collect::<Vec<_>>();
+
+        // The link drops in the middle of the first combo.
+        let history = DanmuHistory::default();
+        let recorded = messages
+            .chunks(4)
+            .flat_map(|messages| {
+                let mut protocol = DouyinDanmuProtocol::default();
+                protocol.use_history(history.clone());
+                protocol.parse_response_messages(messages)
+            })
+            .map(|item| {
+                let DanmuItem::Message(message) = item else {
+                    panic!("expected a gift, got {item:?}");
+                };
+                let metadata = message.metadata.unwrap();
+                (
+                    message.id,
+                    metadata["gift_count"].as_u64().unwrap(),
+                    metadata["price"].as_u64().unwrap(),
+                    message.timestamp.as_second(),
+                )
+            })
+            .collect::<Vec<_>>();
+        let sent = MILLIS / 1000;
+        assert_eq!(
+            recorded,
+            [
+                ("1".into(), 1, 100, sent),
+                ("2".into(), 1, 100, sent),
+                ("5".into(), 7, 900, sent),
+                ("6".into(), 3, 100, sent),
+                ("7".into(), 3, 900, sent),
+                ("8".into(), 4, 5_200, SECONDS),
+                ("9".into(), 1, 300_000, sent),
+                ("10".into(), 2, 9_900, sent),
+                ("11".into(), 2, 9_900, sent),
+            ]
+        );
+    }
+
     #[tokio::test]
     async fn handles_uncompressed_mislabeled_non_msg_and_close_frames() {
         let mut protocol = DouyinDanmuProtocol::default();
@@ -762,7 +909,6 @@ mod tests {
                 method: "WebcastChatMessage".into(),
                 payload: CHAT_WIRE.to_vec(),
                 msg_id: 101,
-                ..Default::default()
             }],
             need_ack: false,
             ..Default::default()
@@ -777,7 +923,6 @@ mod tests {
             }],
             payload_type: PAYLOAD_TYPE_MSG.into(),
             payload: response.encode_to_vec(),
-            ..Default::default()
         };
         let (items, outbound) = protocol
             .decode_message(&Message::Binary(mislabeled.encode_to_vec().into()), "room")
@@ -895,7 +1040,7 @@ mod tests {
     #[tokio::test]
     async fn im_fetch_clamps_heartbeat_and_falls_back_on_untrusted_or_json_responses() {
         let untrusted = proto::Response {
-            heartbeat_duration: u64::MAX, // signed -1 on wire
+            heartbeat_duration: -1,
             push_server: "wss://evil.example.com/webcast/im/push/v2/".into(),
             push_server_v2: "ws://webcast100-ws-web-hl.douyin.com/webcast/im/push/v2/".into(),
             ..Default::default()

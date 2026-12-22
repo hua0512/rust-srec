@@ -11,7 +11,7 @@ https://live.douyin.com/{room_id}
 ## Features
 
 - ✅ FLV and HLS streams
-- ✅ Danmaku collection
+- ✅ Danmaku collection (chat, plus gifts with a signed-in account)
 - ✅ Multiple quality options
 - ✅ Choice between PC and Mobile API
 - ✅ Interactive game stream detection
@@ -25,6 +25,15 @@ Douyin usually records without an account: when no `ttwid` cookie is supplied, o
 - `per_extractor`: fetches an independent `ttwid` per extractor instance.
 
 To use a logged-in session or your own `ttwid`, add its cookies as an [account profile](../concepts/configuration.md#account-profiles-and-selection) in **Settings** → **Platforms** → **Douyin**, on the **Network** tab, and select it.
+
+## Gifts
+
+Douyin sends gift messages only to signed-in viewers. To record gifts, select an account profile whose cookies come from a signed-in `live.douyin.com` session, including `sessionid`. Without one, chat is recorded and gifts are missing.
+
+- **Cookies**: Copy the `cookie` request header from the **Network** tab of your browser's developer tools. `document.cookie` in the console leaves out the login cookies.
+- **Limits**: Douyin may stop sending gifts to an account that watches many rooms at once, while chat keeps arriving. Spread busy channels over several accounts if gifts go missing.
+- **Counts**: A combo is recorded as it grows, so one combo can appear as several gifts. Each `giftcount` is only what was added since the last entry; add them up for the total.
+- **Prices**: In the danmu XML, `price` is the price of one gift in thousandths of a yuan, the same unit as Bilibili gifts. Multiply it by `giftcount` for the total. It is based on Douyin's rate of 10 diamonds (抖币) per yuan, so a gift worth 1 diamond has a price of `100`.
 
 ## Batch Detection<Badge type="tip" text="Premium" />
 
