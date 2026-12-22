@@ -1215,7 +1215,8 @@ pub struct SessionDanmuStatisticsResponse {
     pub rate_bucket_secs: Option<u64>,
     pub danmu_rate_timeseries: Vec<DanmuRatePoint>,
     pub top_talkers: Vec<DanmuTopTalker>,
-    /// Top gift senders; `message_count` holds total gift items.
+    /// Top gift senders, those who spent the most first, then those who sent the
+    /// most; `message_count` holds total gift items.
     pub top_gifters: Vec<DanmuTopTalker>,
     /// Most-sent gifts by name.
     #[schema(inline)]
@@ -1251,6 +1252,21 @@ pub struct DanmuTopTalker {
     /// Zero means exact, which is the case for every entry in a room with fewer
     /// distinct senders than the tracking capacity.
     pub error: i64,
+    /// What a gift sender paid in total. Absent for chatters, and when the gifts
+    /// were free or the platform gives no prices. An estimate when `error` is
+    /// not zero.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(inline)]
+    pub spent: Option<DanmuSpent>,
+}
+
+/// Money spent on gifts, in the platform's own currency.
+#[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
+pub struct DanmuSpent {
+    pub coins: i64,
+    /// `bilibili_gold`, `douyin_diamond`, `tiktok_coin`, `bigo_diamond`,
+    /// `twitch_bit` or `soop_balloon`.
+    pub coin: String,
 }
 
 /// Normalized catchphrase frequency entry.

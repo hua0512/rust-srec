@@ -40,6 +40,8 @@ Use **Danmu Statistics** to choose ranking lengths, highlight count, activity in
 
 Clicking a highlight marker on the activity timeline or a card under **Highlights** on the session page jumps the player directly to that moment with a short lead-in. Disabling the summary still records chat files, but stops computing and saving the summary containing viewer names. Estimated counts are marked with `≈`. Gifts appear only for platforms that report them.
 
+**Top Gifters** ranks viewers by what they spent, in the platform's own currency, or in yuan on Bilibili, where super chats and guard purchases count too. Viewers who sent only free gifts come last. Where the platform gives no [gift prices](#gift-prices), as on Douyu, the ranking is by the number of gifts.
+
 ## Understand live and interrupted sessions
 
 Published danmu statistics persist roughly once a minute (`60s`) during recording, while the crash-recovery aggregator checkpoint is saved every **5 minutes** (`300s`). After a restart, saved counts resume from the last checkpoint, so an unclean crash can lose up to 5 minutes of checkpoint state. Long sessions reduce timeline resolution to retain the full recording period.

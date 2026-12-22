@@ -20,7 +20,7 @@ use crate::api::error::{ApiError, ApiResult};
 use crate::api::extract::{ApiJson, ApiPath, ApiQuery};
 use crate::api::models::{
     DanmuGiftTally, DanmuHighlight, DanmuHighlightKind, DanmuHighlightPhrase, DanmuPhraseCount,
-    DanmuRatePoint, DanmuTopTalker, PageResponse, PaginatedResponse, PaginationParams,
+    DanmuRatePoint, DanmuSpent, DanmuTopTalker, PageResponse, PaginatedResponse, PaginationParams,
     SessionDanmuStatisticsResponse, SessionEventResponse, SessionFilterParams, SessionResponse,
     SessionSegmentResponse, TitleChange,
 };
@@ -540,6 +540,10 @@ pub async fn get_session_danmu_statistics(
                         username: entry.username,
                         message_count: entry.message_count,
                         error: entry.error,
+                        spent: entry.spent.map(|spent| DanmuSpent {
+                            coins: spent.coins,
+                            coin: spent.coin,
+                        }),
                     })
                     .collect::<Vec<_>>()
             })

@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 pub use config::StatisticsConfig;
 pub use highlights::{DanmuHighlight, HighlightKind, HighlightPhrase, PhraseCount};
 
+use super::gift_value::GiftValue;
 use super::message::{DanmuMessage, DanmuType};
 use highlights::{HighlightTracker, PhraseWindowDedup};
 use phrase::normalize_phrase;
@@ -34,7 +35,8 @@ pub struct DanmuStatistics {
     pub unique_talkers: u64,
     /// Most active senders, highest count first
     pub top_talkers: Vec<TopTalker>,
-    /// Top gift senders (`message_count` holds total gift items, not messages)
+    /// Top gift senders, those who spent the most first, then those who sent the
+    /// most (`message_count` holds total gift items, not messages)
     pub top_gifters: Vec<TopTalker>,
     /// Most-sent gifts by name (total items across the session)
     pub top_gifts: Vec<GiftCount>,
@@ -69,6 +71,11 @@ pub struct TopTalker {
     /// `message_count - error`. Zero means the count is exact.
     #[serde(default)]
     pub error: u64,
+    /// What a gift sender paid in total. `None` when all the gifts were free or
+    /// had no known price. If `error` is not zero, gifts sent before the sender
+    /// was last dropped from tracking are missing from it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spent: Option<GiftValue>,
 }
 
 /// A gift tally entry (gift name -> total items sent).
@@ -227,32 +234,32 @@ struct AdmissionFloor {
     floor: u64,
 }
 
-/// Select the `batch` lowest-counted keys, returning them with the highest count
+/// Select the `batch` lowest-ranked keys, returning them with the highest rank
 /// among them.
 ///
 /// `select_nth_unstable_by_key` partitions in O(n) rather than sorting, and only
 /// the chosen keys are cloned.
-fn lowest_keys<C>(
+fn lowest_keys<C, R: Ord + Copy>(
     counters: &HashMap<String, C>,
     batch: usize,
-    count_of: impl Fn(&C) -> u64,
-) -> (Vec<String>, u64) {
+    rank_of: impl Fn(&C) -> R,
+) -> (Vec<String>, R) {
     let batch = batch.clamp(1, counters.len());
-    let mut entries: Vec<(u64, &str)> = counters
+    let mut entries: Vec<(R, &str)> = counters
         .iter()
-        .map(|(key, counter)| (count_of(counter), key.as_str()))
+        .map(|(key, counter)| (rank_of(counter), key.as_str()))
         .collect();
 
-    // Everything before `nth` is <= `nth`, so `nth` is the highest count in the
-    // selected batch and therefore the admission floor.
-    let (lowest, nth, _) = entries.select_nth_unstable_by_key(batch - 1, |&(count, _)| count);
-    let floor = nth.0;
+    // Everything before `nth` is <= `nth`, so `nth` has the highest rank in the
+    // selected batch.
+    let (lowest, nth, _) = entries.select_nth_unstable_by_key(batch - 1, |&(rank, _)| rank);
+    let highest = nth.0;
     let doomed = lowest
         .iter()
         .chain(std::iter::once(&*nth))
         .map(|&(_, key)| key.to_string())
         .collect();
-    (doomed, floor)
+    (doomed, highest)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -260,6 +267,31 @@ struct TalkerCounter {
     username: String,
     count: u64,
     error: u64,
+    /// Money spent on gifts. Unlike `count` it starts at nothing after an
+    /// eviction: the evicted counters are those that spent the least, so what is
+    /// lost is small, and nobody is credited with money they did not spend.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    spent: Option<GiftValue>,
+}
+
+impl TalkerCounter {
+    fn add(&mut self, n: u64, spent: Option<GiftValue>) {
+        self.count = self.count.saturating_add(n);
+        self.spent = match (self.spent, spent) {
+            // A room sells gifts for one kind of coin.
+            (Some(total), Some(more)) => Some(GiftValue {
+                coins: total.coins.saturating_add(more.coins),
+                ..total
+            }),
+            (total, more) => total.or(more),
+        };
+    }
+
+    /// What decides the order of a ranking and who is evicted first: money, then
+    /// the count. Chatters spend nothing, so only the count matters for them.
+    fn rank(&self) -> (u64, u64) {
+        (self.spent.map_or(0, GiftValue::milli_yuan), self.count)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -282,32 +314,21 @@ impl TalkerHeavyHitters {
     }
 
     fn increment(&mut self, user_id: &str, username: &str) {
-        self.increment_by(user_id, username, 1);
+        self.increment_by(user_id, username, 1, None);
     }
 
-    fn increment_by(&mut self, user_id: &str, username: &str, n: u64) {
+    fn increment_by(&mut self, user_id: &str, username: &str, n: u64, spent: Option<GiftValue>) {
         if let Some(counter) = self.counters.get_mut(user_id) {
-            counter.count = counter.count.saturating_add(n);
+            counter.add(n, spent);
             if counter.username != username {
                 counter.username = username.to_string();
             }
             return;
         }
 
-        if self.counters.len() < self.capacity {
-            let floor = self.admission.floor;
-            self.counters.insert(
-                user_id.to_string(),
-                TalkerCounter {
-                    username: username.to_string(),
-                    count: floor.saturating_add(n),
-                    error: floor,
-                },
-            );
-            return;
+        if self.counters.len() >= self.capacity {
+            self.evict_batch();
         }
-
-        self.evict_batch();
         let floor = self.admission.floor;
         self.counters.insert(
             user_id.to_string(),
@@ -315,6 +336,7 @@ impl TalkerHeavyHitters {
                 username: username.to_string(),
                 count: floor.saturating_add(n),
                 error: floor,
+                spent,
             },
         );
     }
@@ -322,12 +344,22 @@ impl TalkerHeavyHitters {
     /// Free a batch of slots and raise the admission floor accordingly.
     fn evict_batch(&mut self) {
         let batch = (self.capacity / EVICTION_BATCH_DIVISOR).max(1);
-        let (doomed, floor) = lowest_keys(&self.counters, batch, |counter| counter.count);
+        let (doomed, _) = lowest_keys(&self.counters, batch, TalkerCounter::rank);
         for key in doomed {
-            self.counters.remove(&key);
+            if let Some(counter) = self.counters.remove(&key) {
+                // Somebody who spent little may have sent many gifts, so the
+                // highest rank in the batch need not have its highest count.
+                self.admission.floor = self.admission.floor.max(counter.count);
+            }
         }
-        // Monotonic: counts only grow, so a later batch never lowers the bound.
-        self.admission.floor = self.admission.floor.max(floor);
+    }
+
+    /// Highest rank first, ties by user id.
+    fn compare_entries(a: (&str, &TalkerCounter), b: (&str, &TalkerCounter)) -> Ordering {
+        b.1.rank()
+            .cmp(&a.1.rank())
+            .then_with(|| a.0.cmp(b.0))
+            .then_with(|| a.1.error.cmp(&b.1.error))
     }
 
     /// Drop all but the `capacity` highest counters, for a checkpoint restored
@@ -338,12 +370,7 @@ impl TalkerHeavyHitters {
             return;
         }
         let mut entries: Vec<_> = std::mem::take(&mut self.counters).into_iter().collect();
-        entries.sort_by(|(aid, a), (bid, b)| {
-            b.count
-                .cmp(&a.count)
-                .then_with(|| aid.cmp(bid))
-                .then_with(|| a.error.cmp(&b.error))
-        });
+        entries.sort_by(|(aid, a), (bid, b)| Self::compare_entries((aid, a), (bid, b)));
         entries.truncate(self.capacity);
         self.counters = entries.into_iter().collect();
     }
@@ -354,12 +381,7 @@ impl TalkerHeavyHitters {
         }
 
         let mut entries: Vec<_> = self.counters.iter().collect();
-        entries.sort_by(|(aid, a), (bid, b)| {
-            b.count
-                .cmp(&a.count)
-                .then_with(|| aid.cmp(bid))
-                .then_with(|| a.error.cmp(&b.error))
-        });
+        entries.sort_by(|(aid, a), (bid, b)| Self::compare_entries((aid, a), (bid, b)));
         entries.truncate(n);
         entries
             .into_iter()
@@ -368,6 +390,7 @@ impl TalkerHeavyHitters {
                 username: counter.username.clone(),
                 message_count: counter.count,
                 error: counter.error,
+                spent: counter.spent,
             })
             .collect()
     }
@@ -378,12 +401,7 @@ impl TalkerHeavyHitters {
         }
 
         let mut entries: Vec<_> = self.counters.into_iter().collect();
-        entries.sort_by(|(aid, a), (bid, b)| {
-            b.count
-                .cmp(&a.count)
-                .then_with(|| aid.cmp(bid))
-                .then_with(|| a.error.cmp(&b.error))
-        });
+        entries.sort_by(|(aid, a), (bid, b)| Self::compare_entries((aid, a), (bid, b)));
         entries.truncate(n);
         entries
             .into_iter()
@@ -392,6 +410,7 @@ impl TalkerHeavyHitters {
                 username: counter.username,
                 message_count: counter.count,
                 error: counter.error,
+                spent: counter.spent,
             })
             .collect()
     }
@@ -574,7 +593,8 @@ pub struct AggregatorState {
 
 impl AggregatorState {
     /// Current layout version. Bump on any change to the fields above or to the
-    /// meaning of the structures they hold.
+    /// meaning of the structures they hold, except for an added field whose
+    /// default is right for a checkpoint without it.
     pub const VERSION: u32 = 2;
 
     /// Messages counted when this checkpoint was taken, for logging a resume.
@@ -594,7 +614,7 @@ pub struct StatisticsAggregator {
     gift_count: u64,
     /// Heavy hitters for active talkers (Space-Saving).
     talker_hh: TalkerHeavyHitters,
-    /// Heavy hitters for gift senders, weighted by gift items.
+    /// Heavy hitters for gift senders, by money spent and then by gift items.
     gifter_hh: TalkerHeavyHitters,
     /// Tally of gift names, weighted by gift items.
     gift_tally: BoundedTally,
@@ -740,9 +760,10 @@ impl StatisticsAggregator {
     /// Record a message.
     ///
     /// Gift and super-chat messages (`DanmuType::Gift`/`SuperChat`) update the
-    /// gifter/gift tallies from the `gift_name`/`gift_count` metadata keys set
-    /// by the platform providers and record gift burst activity; chat messages
-    /// feed normalized catchphrases and highlight tracking.
+    /// gifter/gift tallies from `gift_value` and the `gift_name`/`gift_count`
+    /// metadata keys set by the platform providers and record gift burst
+    /// activity; chat messages feed normalized catchphrases and highlight
+    /// tracking.
     pub fn record_message(&mut self, message: &DanmuMessage) {
         let timestamp = message.timestamp;
 
@@ -774,8 +795,12 @@ impl StatisticsAggregator {
                 .and_then(|value| value.as_u64())
                 .unwrap_or(1)
                 .max(1);
+            let spent = message
+                .gift_value
+                .filter(|value| value.milli_yuan() > 0)
+                .map(|value| value.times(items));
             self.gifter_hh
-                .increment_by(sender, &message.username, items);
+                .increment_by(sender, &message.username, items, spent);
             if let Some(name) = message
                 .metadata
                 .as_ref()
@@ -1016,6 +1041,7 @@ fn sender_key(message: &DanmuMessage) -> &str {
 
 #[cfg(test)]
 mod tests {
+    use super::super::gift_value::Coin;
     use super::*;
     use std::time::Instant;
 
@@ -1299,6 +1325,77 @@ mod tests {
             "gift content must not populate catchphrases: {:?}",
             stats.top_phrases
         );
+    }
+
+    /// Money comes before the number of gifts, free gifts and gifts without a
+    /// known price count as nothing spent, and a checkpoint keeps the totals.
+    #[test]
+    fn gift_senders_are_ranked_by_what_they_spent() {
+        let mut agg = StatisticsAggregator::new();
+        let now = Timestamp::now();
+        let gold = |coins| GiftValue::new(coins, Coin::BilibiliGold);
+        let silver = GiftValue::new(100, Coin::BilibiliSilver);
+
+        agg.record_message(&gift_at("free", "Free", "辣条", 500, now).with_gift_value(silver));
+        agg.record_message(&gift_at("unknown", "Unknown", "?", 20, now));
+        agg.record_message(
+            &gift_at("small", "Small", "小花花", 30, now).with_gift_value(gold(100)),
+        );
+        agg.record_message(
+            &DanmuMessage::super_chat("sc", "talker", "Talker", "hello", 30)
+                .with_gift_value(gold(30_000))
+                .with_timestamp(now),
+        );
+        agg.record_message(&gift_at("big", "Big", "舰长", 1, now).with_gift_value(gold(138_000)));
+
+        let json = serde_json::to_vec(&agg.export_state()).expect("serialize checkpoint");
+        let state = serde_json::from_slice(&json).expect("deserialize checkpoint");
+        let mut agg = StatisticsAggregator::from_state(state, StatisticsConfig::default())
+            .expect("checkpoint loads");
+        agg.record_message(&gift_at("small", "Small", "小花花", 1, now).with_gift_value(gold(100)));
+
+        let ranking = |stats: DanmuStatistics| -> Vec<_> {
+            stats
+                .top_gifters
+                .into_iter()
+                .map(|gifter| (gifter.user_id, gifter.message_count, gifter.spent))
+                .collect()
+        };
+        let expected = [
+            ("big".to_string(), 1, Some(gold(138_000))),
+            ("talker".to_string(), 1, Some(gold(30_000))),
+            ("small".to_string(), 31, Some(gold(3_100))),
+            ("free".to_string(), 500, None),
+            ("unknown".to_string(), 20, None),
+        ];
+        assert_eq!(ranking(agg.current_stats()), expected);
+        assert_eq!(ranking(agg.finalize(now)), expected);
+    }
+
+    /// Senders of free gifts are the ones dropped when there are too many to
+    /// track, however few gifts the paying ones sent, and the item counts stay
+    /// bounded although they no longer decide who goes.
+    #[test]
+    fn a_flood_of_free_gifts_does_not_push_out_a_paying_sender() {
+        let mut hitters = TalkerHeavyHitters::new(64);
+        let spent = GiftValue::new(500, Coin::BigoDiamond);
+        hitters.increment_by("big", "Big", 1, Some(spent));
+        for i in 0..1_000 {
+            hitters.increment_by(&format!("free-{i}"), "Free", 1 + i % 7, None);
+        }
+
+        let top = hitters.top_n(64);
+        assert_eq!(top[0].user_id, "big");
+        assert_eq!((top[0].message_count, top[0].error), (1, 0));
+        assert_eq!(top[0].spent, Some(spent));
+        for entry in &top[1..] {
+            let i: u64 = entry.user_id["free-".len()..].parse().unwrap();
+            let sent = 1 + i % 7;
+            assert!(
+                entry.message_count - entry.error <= sent && sent <= entry.message_count,
+                "{entry:?} sent {sent}"
+            );
+        }
     }
 
     #[test]

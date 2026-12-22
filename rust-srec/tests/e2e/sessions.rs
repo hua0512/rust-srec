@@ -558,6 +558,29 @@ async fn segments_are_listed_newest_first_and_danmu_statistics_404_until_recorde
             .contains_key("word_frequency"),
         "word_frequency must not appear on the REST response: {stats}"
     );
+
+    // What a gift sender paid is passed on, and is left out where it was not
+    // stored.
+    app.run_sql(
+        "UPDATE danmu_statistics SET top_gifters = \
+             '[{\"user_id\":\"u1\",\"username\":\"Ann\",\"message_count\":1,\"spent\":{\"coins\":500,\"coin\":\"twitch_bit\"}},\
+               {\"user_id\":\"u2\",\"username\":\"Bob\",\"message_count\":3}]' \
+         WHERE session_id = 'segmented';",
+    )
+    .await;
+    let stats = app
+        .get_ok("/api/sessions/segmented/danmu-statistics", &token)
+        .await;
+    assert_eq!(
+        stats["top_gifters"],
+        json!([
+            {
+                "user_id": "u1", "username": "Ann", "message_count": 1, "error": 0,
+                "spent": { "coins": 500, "coin": "twitch_bit" },
+            },
+            { "user_id": "u2", "username": "Bob", "message_count": 3, "error": 0 },
+        ])
+    );
     assert_eq!(millis(&stats["start_time"]), t);
     let detail = app.get_ok("/api/sessions/segmented", &token).await;
     assert_eq!(detail["danmu_count"], 9);

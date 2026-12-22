@@ -68,6 +68,11 @@ impl GiftValue {
         Self { coins, coin }
     }
 
+    /// What `count` of the gifts cost.
+    pub(crate) fn times(self, count: u64) -> Self {
+        Self::new(self.coins.saturating_mul(count), self.coin)
+    }
+
     /// The price in thousandths of a yuan, the unit of `price` on the `<gift>`
     /// elements of Bilibili recordings. An estimate for most platforms, see
     /// [`Coin`].

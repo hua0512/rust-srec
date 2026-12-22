@@ -62,7 +62,8 @@ pub struct DanmuMessage {
     /// Where the platform shows a chat message
     #[serde(default)]
     pub position: ChatPosition,
-    /// What one of the gifts costs. `None` when the platform does not say.
+    /// What one of the gifts, or the super chat, costs. `None` when the platform
+    /// does not say.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gift_value: Option<GiftValue>,
     /// Timestamp when the message was sent
@@ -180,7 +181,7 @@ impl DanmuMessage {
         self
     }
 
-    /// Set what one of the gifts costs.
+    /// Set what one of the gifts, or the super chat, costs.
     pub fn with_gift_value(mut self, value: GiftValue) -> Self {
         self.gift_value = Some(value);
         self

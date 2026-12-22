@@ -8,7 +8,7 @@ use tracing::warn;
 use srec_core::domain::DanmuStatisticsConfig;
 use srec_sqlite::models::{
     DanmuHighlightEntry, DanmuRateEntry, GiftTallyEntry, HighlightKindEntry, HighlightPhraseEntry,
-    PhraseCountEntry, TopTalkerEntry,
+    PhraseCountEntry, SpentEntry, TopTalkerEntry,
 };
 use srec_sqlite::repositories::SessionRepository;
 
@@ -153,6 +153,10 @@ async fn persist_statistics(
         username: entry.username.clone(),
         message_count: saturating_u64_to_i64(entry.message_count),
         error: saturating_u64_to_i64(entry.error),
+        spent: entry.spent.map(|spent| SpentEntry {
+            coins: saturating_u64_to_i64(spent.coins),
+            coin: spent.coin.name().to_string(),
+        }),
     };
     let top_talkers = statistics
         .top_talkers

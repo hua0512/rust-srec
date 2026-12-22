@@ -392,6 +392,11 @@ fn parse_super_chat(json: &Value) -> Option<DanmuMessage> {
             content,
             price,
         )
-        .with_super_chat_keep_time(keep_time),
+        .with_super_chat_keep_time(keep_time)
+        // Bilibili sells 1000 gold for a yuan, the unit of `price`.
+        .with_gift_value(GiftValue::new(
+            price.saturating_mul(1000),
+            Coin::BilibiliGold,
+        )),
     )
 }

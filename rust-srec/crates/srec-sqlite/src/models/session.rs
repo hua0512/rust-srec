@@ -338,6 +338,18 @@ pub struct TopTalkerEntry {
     /// Omitted when exact (`0`) and absent on rows written before the field existed.
     #[serde(default, skip_serializing_if = "is_zero_i64")]
     pub error: i64,
+    /// What a gift sender paid in total. Omitted for chatters and when nothing
+    /// paid is known, and absent on rows written before the field existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spent: Option<SpentEntry>,
+}
+
+/// Money spent on gifts, in the platform's own currency.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SpentEntry {
+    pub coins: i64,
+    /// Name of the currency, for example `twitch_bit`.
+    pub coin: String,
 }
 
 /// Gift tally entry for danmu statistics (gift name -> total items).
