@@ -774,6 +774,81 @@ async fn relay_forwards_only_safe_headers_ranges_and_hls_hints_and_rejects_bad_p
     app.shutdown().await;
 }
 
+/// A CDN that hands out a session with its manifest and refuses media without
+/// it, as TwitCasting's does.
+#[tokio::test]
+async fn cookies_the_cdn_sets_stay_in_the_proxy_and_belong_to_one_playback() {
+    let app = TestApp::start().await;
+    let token = app.admin_token().await;
+    allow_private_targets(&app, &token, true).await;
+    let cdn = LocalHttpServer::start_with(|_, request| match request.path.as_str() {
+        "/live/index.m3u8" => (
+            [
+                (header::CONTENT_TYPE, "application/vnd.apple.mpegurl"),
+                (
+                    header::SET_COOKIE,
+                    "ssid=issued; Path=/live; Max-Age=600; HttpOnly",
+                ),
+            ],
+            MANIFEST,
+        )
+            .into_response(),
+        _ if request
+            .header("cookie")
+            .is_some_and(|cookies| cookies.split("; ").any(|cookie| cookie == "ssid=issued")) =>
+        {
+            ([(header::CONTENT_TYPE, "video/mp2t")], "segment-one").into_response()
+        }
+        _ => StatusCode::UNAUTHORIZED.into_response(),
+    })
+    .await;
+    let manifest = cdn.url("/live/index.m3u8");
+    let headers = json!({ "Cookie": "login=own; ssid=stale" }).to_string();
+
+    let rewritten = fetch(
+        &app,
+        &proxy_path(&[
+            ("url", &manifest),
+            ("headers", &headers),
+            ("source_url", SOURCE),
+            ("token", &token),
+        ]),
+    )
+    .await
+    .expect_status(StatusCode::OK);
+    assert_eq!(rewritten.header(header::SET_COOKIE), None);
+    assert!(!rewritten.text.contains("issued"), "{}", rewritten.text);
+
+    let links = manifest_links(&rewritten.text);
+    let segment = &links[1][url::Position::BeforePath..];
+    let played = fetch(&app, segment).await.expect_status(StatusCode::OK);
+    assert_eq!(played.text, "segment-one");
+    assert_eq!(
+        cdn.received()[1].header("cookie"),
+        Some("login=own; ssid=issued")
+    );
+
+    // The same segment requested for another source or with another login does
+    // not borrow the session.
+    let target = cdn.url("/live/seg-1.ts");
+    let other_login = json!({ "Cookie": "login=other" }).to_string();
+    for (source, headers) in [("http://1.2.3.4/other", &headers), (SOURCE, &other_login)] {
+        fetch(
+            &app,
+            &proxy_path(&[
+                ("url", &target),
+                ("headers", headers),
+                ("source_url", source),
+                ("token", &token),
+            ]),
+        )
+        .await
+        .expect_status(StatusCode::UNAUTHORIZED);
+    }
+
+    app.shutdown().await;
+}
+
 #[tokio::test]
 async fn unknown_playback_handles_return_the_codes_the_player_renews_on() {
     let app = TestApp::start().await;
@@ -855,7 +930,10 @@ async fn managed_hls_manifest_links_relay_segments_without_leaking_credentials_c
         let manifest_body = manifest_body.clone();
         match request.path.as_str() {
             "/live/index.m3u8" => (
-                [(header::CONTENT_TYPE, "application/vnd.apple.mpegurl")],
+                [
+                    (header::CONTENT_TYPE, "application/vnd.apple.mpegurl"),
+                    (header::SET_COOKIE, "edge=cdn; Path=/live; Max-Age=600"),
+                ],
                 manifest_body,
             )
                 .into_response(),
@@ -984,8 +1062,14 @@ async fn managed_hls_manifest_links_relay_segments_without_leaking_credentials_c
 
     let primary_requests = primary_cdn.received();
     assert_eq!(primary_requests.len(), 3, "{primary_requests:?}");
-    for request in &primary_requests {
-        assert_eq!(request.header("cookie"), Some("session=managed-hls-secret"));
+    // The CDN gets back the cookie it set with the manifest, next to the
+    // account's.
+    for (request, cookies) in primary_requests.iter().zip([
+        "session=managed-hls-secret",
+        "session=managed-hls-secret; edge=cdn",
+        "session=managed-hls-secret; edge=cdn",
+    ]) {
+        assert_eq!(request.header("cookie"), Some(cookies));
         assert_eq!(request.header("referer"), Some("https://fake.invalid/"));
     }
     let other_requests = other_cdn.received();

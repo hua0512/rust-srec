@@ -5,6 +5,7 @@
 //! `/api/stream-proxy` that can forward media requests with custom headers and Range
 //! support.
 
+mod cookies;
 mod hls;
 mod managed;
 mod ssrf;
@@ -22,11 +23,13 @@ use axum::routing::get;
 use serde::Deserialize;
 use tokio_util::sync::CancellationToken;
 
+use self::cookies::PlaybackKey;
+pub use self::cookies::UpstreamCookies;
 use self::hls::{RelayAuth, RelayContext};
 use self::managed::managed_stream_proxy;
 pub(super) use self::ssrf::{stream_proxy_client, validate_target_url};
 pub(super) use self::upstream::fetch_upstream;
-use self::upstream::{is_hop_by_hop, relay_upstream};
+use self::upstream::{fetch_upstream_bound, is_hop_by_hop, relay_upstream};
 use super::parse::{ParseRouteState, resolve_route_for_url};
 use crate::api::auth_service::AuthService;
 use crate::api::cors::CorsPolicy;
@@ -61,6 +64,8 @@ pub struct StreamProxyState {
     /// Same policy the router-wide `CorsLayer` applies, so the CORS headers
     /// these handlers write themselves cannot be looser than it.
     cors: CorsPolicy,
+    /// Cookies media servers set, kept between the requests of one playback.
+    cookies: UpstreamCookies,
     /// Server shutdown token used to close continuous media streams during graceful shutdown.
     cancel_token: CancellationToken,
 }
@@ -74,6 +79,7 @@ impl FromRef<AppState> for StreamProxyState {
             config_service: Some(state.config_service.clone()),
             allow_private_targets: false,
             cors: state.cors_policy(),
+            cookies: state.stream_proxy_cookies.clone(),
             cancel_token: state.cancel_token.clone(),
         }
     }
@@ -153,16 +159,16 @@ pub async fn stream_proxy_get(
         crate::api::auth_request::AccessPolicy::Full,
     )
     .await?;
+    let principal = principal
+        .as_ref()
+        .map(|principal| principal.claims.sub.as_str())
+        .unwrap_or(super::LOCAL_ANONYMOUS_PRINCIPAL);
     if query.playback_handle.is_some() || query.stream.is_some() {
         if query.headers.is_some() || query.source_url.is_some() {
             return Err(ApiError::bad_request(
                 "Managed playback cannot contain client headers or a source URL",
             ));
         }
-        let principal = principal
-            .as_ref()
-            .map(|principal| principal.claims.sub.as_str())
-            .unwrap_or(super::LOCAL_ANONYMOUS_PRINCIPAL);
         return managed_stream_proxy(&state, &query, headers_in, principal).await;
     }
     let relay_token = if state.auth_service.is_some() {
@@ -236,8 +242,20 @@ pub async fn stream_proxy_get(
         None => state.upstream_proxy.clone(),
     };
     let client = stream_proxy_client(allow_private_targets, &upstream_proxy)?;
-    let upstream =
-        fetch_upstream(&client, target, &upstream_headers, allow_private_targets).await?;
+    let cookies = state.cookies.playback(PlaybackKey::Plain {
+        principal: principal.to_owned(),
+        source_url: source_url.to_owned(),
+        headers: query.headers.clone(),
+    });
+    let upstream = fetch_upstream_bound(
+        &client,
+        target,
+        &upstream_headers,
+        allow_private_targets,
+        None,
+        Some(&cookies),
+    )
+    .await?;
 
     relay_upstream(
         &state,

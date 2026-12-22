@@ -5,6 +5,7 @@ use axum::response::{IntoResponse, Response};
 use bytes::{Bytes, BytesMut};
 use futures::{StreamExt, TryStreamExt};
 
+use super::cookies::PlaybackCookies;
 use super::hls::{
     RelayContext, is_hls_content_type, looks_like_hls_manifest, media_type_essence,
     rewrite_hls_manifest,
@@ -39,7 +40,15 @@ pub(in crate::api::routes) async fn fetch_upstream(
     headers: &reqwest::header::HeaderMap,
     allow_private_targets: bool,
 ) -> ApiResult<reqwest::Response> {
-    fetch_upstream_bound(client, initial_target, headers, allow_private_targets, None).await
+    fetch_upstream_bound(
+        client,
+        initial_target,
+        headers,
+        allow_private_targets,
+        None,
+        None,
+    )
+    .await
 }
 
 pub(super) async fn fetch_upstream_bound(
@@ -48,13 +57,14 @@ pub(super) async fn fetch_upstream_bound(
     headers: &reqwest::header::HeaderMap,
     allow_private_targets: bool,
     authentication: Option<(&crate::api::playback_context::PlaybackData, usize)>,
+    cookies: Option<&PlaybackCookies>,
 ) -> ApiResult<reqwest::Response> {
     let initial_origin = initial_target.clone();
     let mut target = initial_target;
 
     for redirect_count in 0..=MAX_REDIRECTS {
         validate_target_url(&target, allow_private_targets).await?;
-        let request_headers = if authentication
+        let mut request_headers = if authentication
             .is_some_and(|(data, index)| !data.permits_authentication(&target, index))
         {
             let mut safe = reqwest::header::HeaderMap::new();
@@ -73,6 +83,9 @@ pub(super) async fn fetch_upstream_bound(
         } else {
             headers.clone()
         };
+        if let Some(cookies) = cookies {
+            cookies.attach(&target, &mut request_headers);
+        }
         let response = client
             .get(target.clone())
             .headers(request_headers)
@@ -93,6 +106,10 @@ pub(super) async fn fetch_upstream_bound(
                     "Proxy request failed",
                 )
             })?;
+
+        if let Some(cookies) = cookies {
+            cookies.record(&target, response.headers());
+        }
 
         if !response.status().is_redirection() {
             return Ok(response);

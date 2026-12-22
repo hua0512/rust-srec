@@ -3,6 +3,7 @@
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
 use axum::response::Response;
 
+use super::cookies::PlaybackKey;
 use super::hls::{ManagedRelay, RelayAuth, RelayContext};
 use super::ssrf::stream_proxy_client;
 use super::upstream::{
@@ -35,12 +36,16 @@ pub(super) async fn managed_stream_proxy(
     // Media leaves through the route its URL was extracted on: platforms may
     // sign stream URLs for that address.
     let client = stream_proxy_client(allow_private, &data.snapshot.route.target)?;
+    let cookies = state
+        .cookies
+        .playback(PlaybackKey::Managed(handle.to_owned()));
     let upstream = fetch_upstream_bound(
         &client,
         target,
         &headers,
         allow_private,
         Some((&data, stream)),
+        Some(&cookies),
     )
     .await?;
     if !upstream.status().is_success() {

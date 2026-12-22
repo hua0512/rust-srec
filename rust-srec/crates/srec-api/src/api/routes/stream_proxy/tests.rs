@@ -34,6 +34,7 @@ fn test_state(allow_private_targets: bool) -> StreamProxyState {
         config_service: None,
         allow_private_targets,
         cors: CorsPolicy::AnyOrigin,
+        cookies: UpstreamCookies::default(),
         cancel_token: CancellationToken::new(),
     }
 }
@@ -303,6 +304,7 @@ async fn managed_redirect_cannot_forward_authentication_to_another_variant_origi
             &headers,
             true,
             Some((&data, 0)),
+            None,
         )
         .await
         .unwrap();
