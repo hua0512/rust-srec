@@ -35,7 +35,7 @@ Platform options are under **Settings** → **Platforms** → **TikTok**. **Noth
 
 - **Authentication**: No cookies are needed. Chat collection registers a temporary `ttwid` session automatically; providing browser cookies is optional.
 - **Region locks**: Some rooms are unavailable in certain regions. Use a proxy if extraction reports region-locked content (see [Proxies](../concepts/configuration.md#proxies)).
-- **Danmaku**: Chat messages, emote-only messages, and gifts are captured. Combo gifts are recorded once with the final count.
+- **Danmaku**: Chat messages, emote-only messages, and gifts are captured. A gift combo is recorded as it grows, so one combo can appear as several gifts. Each `giftcount` is only what was added since the last entry; add them up for the total.
 - **MPEG-DASH**: Most qualities, including audio-only, are also offered as DASH, which records to MP4. FLV is preferred over DASH: it is recorded even when a quality you prefer, such as Original, is offered only as DASH, and even when `dash` is listed after another format. To record DASH, put `dash` first in **Preferred Formats** (or use it alone) in the TikTok platform settings, a template or the streamer, and use the Mesio engine (see [MPEG-DASH recording](../concepts/engines.md#mpeg-dash)). The web player cannot play DASH streams.
 
 </Callout>

@@ -22,10 +22,10 @@ use url::form_urlencoded;
 
 use crate::danmaku::error::{DanmakuError, Result};
 use crate::danmaku::websocket::{
-    BoundedIdSet, DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput,
-    MAX_DECOMPRESSED_FRAME_BYTES, WebSocketDanmuProvider, read_bounded,
+    DanmuProtocol, DanmuProtocolFactory, DanmuProtocolOutput, MAX_DECOMPRESSED_FRAME_BYTES,
+    WebSocketDanmuProvider, read_bounded,
 };
-use crate::danmaku::{DanmuControlEvent, DanmuItem, DanmuMessage};
+use crate::danmaku::{DanmuControlEvent, DanmuHistory, DanmuItem, DanmuMessage};
 use crate::extractor::default::{DEFAULT_UA, default_client};
 use crate::extractor::platforms::tiktok::tiktok_proto as proto;
 use crate::extractor::platforms::tiktok::utils::{
@@ -42,9 +42,6 @@ const WS_PATH: &str = "/webcast/im/ws_proxy/ws_reuse_supplement/";
 
 /// Heartbeat cadence requested through `heartbeat_duration` on the socket URL.
 const HEARTBEAT_INTERVAL_SECS: u64 = 10;
-
-/// Number of recent message IDs remembered to drop server re-deliveries.
-const SEEN_MESSAGE_CAPACITY: usize = 2048;
 
 const PAYLOAD_TYPE_MSG: &str = "msg";
 const PAYLOAD_TYPE_ENTER_ROOM_RESP: &str = "im_enter_room_resp";
@@ -66,7 +63,7 @@ pub struct TikTokDanmuProtocol {
     ttwid: Option<String>,
     /// Numeric webcast room ID resolved for the current attempt.
     room_id: Option<String>,
-    seen: BoundedIdSet<i64>,
+    history: DanmuHistory,
 }
 
 impl Default for TikTokDanmuProtocol {
@@ -82,7 +79,7 @@ impl TikTokDanmuProtocol {
             cookies,
             ttwid: None,
             room_id: None,
-            seen: BoundedIdSet::new(SEEN_MESSAGE_CAPACITY),
+            history: DanmuHistory::default(),
         }
     }
 
@@ -146,7 +143,8 @@ impl TikTokDanmuProtocol {
             ("client_enter", "1"),
             ("room_id", room_id),
             ("identity", "audience"),
-            // 0 so reconnects do not replay comments already recorded.
+            // TikTok still sends the last few comments on every connection;
+            // `history` drops the ones already recorded.
             ("history_comment_count", "0"),
             ("last_rtt", "0"),
             ("heartbeat_duration", "10000"),
@@ -170,10 +168,7 @@ impl TikTokDanmuProtocol {
     }
 
     fn heartbeat_frame(room_id: i64) -> Message {
-        let hb = proto::HeartBeat {
-            room_id,
-            ..Default::default()
-        };
+        let hb = proto::HeartBeat { room_id };
         Self::push_frame(PAYLOAD_TYPE_HEARTBEAT, hb.encode_to_vec(), 0)
     }
 
@@ -184,7 +179,6 @@ impl TikTokDanmuProtocol {
             identity: "audience".to_string(),
             filter_welcome_msg: "0".to_string(),
             enter_unique_id: (rand::random::<u64>() >> 1).max(1) as i64,
-            ..Default::default()
         };
         Self::push_frame(PAYLOAD_TYPE_ENTER_ROOM, enter.encode_to_vec(), 0)
     }
@@ -292,18 +286,30 @@ impl TikTokDanmuProtocol {
         ))
     }
 
-    fn parse_gift(payload: &[u8]) -> Result<Option<DanmuMessage>> {
+    /// Returns how many gifts a message adds.
+    ///
+    /// `repeat_count` is the running total of the sender's combo `group_id`, and
+    /// the message that ends a combo repeats it. Large animated gifts are combos
+    /// that never get an ending. Recording only the growth counts those too, and
+    /// keeps the total right when a message is missing, late or sent again.
+    fn new_gifts(&self, message: &proto::GiftMessage) -> u32 {
+        let total = message.repeat_count.max(1).unsigned_abs();
+        if message.group_id == 0 {
+            return total;
+        }
+        let sender = message.user.as_ref().map_or(0, |user| user.id);
+        self.history.advance_combo(sender, message.group_id, total)
+    }
+
+    fn parse_gift(&self, payload: &[u8]) -> Result<Option<DanmuMessage>> {
         let gift_msg = proto::GiftMessage::decode(payload)?;
         let Some(gift) = gift_msg.gift.as_ref() else {
             return Ok(None);
         };
-        // Combo gifts stream one message per tap with a running
-        // `repeat_count`; only the final message (`repeat_end == 1`) carries
-        // the total, so intermediate ones are dropped to avoid double counting.
-        if gift.combo && gift_msg.repeat_end != 1 {
+        let count = self.new_gifts(&gift_msg);
+        if count == 0 {
             return Ok(None);
         }
-        let count = u32::try_from(gift_msg.repeat_count.max(1)).unwrap_or(1);
         let gift_name = if gift.name.is_empty() {
             format!("gift#{}", gift.id)
         } else {
@@ -335,9 +341,6 @@ impl TikTokDanmuProtocol {
     fn parse_response_messages(&mut self, messages: &[proto::Message]) -> Vec<DanmuItem> {
         let mut items = Vec::new();
         for message in messages {
-            if message.msg_id != 0 && !self.seen.insert(message.msg_id) {
-                continue;
-            }
             let parsed = match message.method.as_str() {
                 "WebcastChatMessage" => {
                     Self::parse_chat(&message.payload).map(|m| m.map(DanmuItem::Message))
@@ -345,14 +348,17 @@ impl TikTokDanmuProtocol {
                 "WebcastEmoteChatMessage" => {
                     Self::parse_emote_chat(&message.payload).map(|m| m.map(DanmuItem::Message))
                 }
-                "WebcastGiftMessage" => {
-                    Self::parse_gift(&message.payload).map(|m| m.map(DanmuItem::Message))
-                }
+                "WebcastGiftMessage" => self
+                    .parse_gift(&message.payload)
+                    .map(|m| m.map(DanmuItem::Message)),
                 "WebcastControlMessage" => {
                     Self::parse_control(&message.payload).map(|c| c.map(DanmuItem::Control))
                 }
-                _ => Ok(None),
+                _ => continue,
             };
+            if message.msg_id != 0 && !self.history.insert_message(message.msg_id) {
+                continue;
+            }
             match parsed {
                 Ok(Some(item)) => items.push(item),
                 Ok(None) => {}
@@ -389,6 +395,10 @@ impl DanmuProtocolFactory for TikTokDanmuProtocol {
 }
 
 impl DanmuProtocol for TikTokDanmuProtocol {
+    fn use_history(&mut self, history: DanmuHistory) {
+        self.history = history;
+    }
+
     fn use_http_client(&mut self, client: Client) {
         self.client = client;
     }
@@ -412,7 +422,6 @@ impl DanmuProtocol for TikTokDanmuProtocol {
             .filter(|id| Self::numeric_room_id(id))
             .map(str::to_owned);
         self.ttwid = None;
-        self.seen.clear();
     }
 
     async fn websocket_url(&mut self, room_id: &str) -> Result<String> {
@@ -527,7 +536,6 @@ mod tests {
             id,
             nickname: nickname.to_string(),
             display_id: display_id.to_string(),
-            ..Default::default()
         }
     }
 
@@ -535,7 +543,6 @@ mod tests {
         proto::Common {
             msg_id,
             create_time,
-            ..Default::default()
         }
     }
 
@@ -544,8 +551,6 @@ mod tests {
             messages,
             internal_ext: "-".to_string(),
             need_ack,
-            cursor: "1_2_3".to_string(),
-            ..Default::default()
         };
         let mut payload = response.encode_to_vec();
         let mut headers = Vec::new();
@@ -566,7 +571,6 @@ mod tests {
             payload_encoding: "pb".to_string(),
             payload_type: PAYLOAD_TYPE_MSG.to_string(),
             payload,
-            ..Default::default()
         }
         .encode_to_vec()
     }
@@ -582,7 +586,6 @@ mod tests {
             method: "WebcastChatMessage".to_string(),
             payload: chat.encode_to_vec(),
             msg_id,
-            ..Default::default()
         }
     }
 
@@ -668,8 +671,10 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn drops_redelivered_messages_and_skips_ack_when_not_needed() {
+    async fn drops_messages_redelivered_after_a_reconnect() {
+        let history = DanmuHistory::default();
         let mut protocol = TikTokDanmuProtocol::default();
+        protocol.use_history(history.clone());
         let first = response_frame(
             vec![chat_message(7, "one"), chat_message(8, "two")],
             false,
@@ -683,6 +688,8 @@ mod tests {
         assert_eq!(items.len(), 2);
         assert!(outbound.is_empty());
 
+        let mut protocol = TikTokDanmuProtocol::default();
+        protocol.use_history(history);
         let again = response_frame(
             vec![chat_message(7, "one"), chat_message(9, "three")],
             false,
@@ -701,43 +708,76 @@ mod tests {
     }
 
     #[test]
-    fn gift_combo_only_emits_final_message() {
-        let gift = |repeat_count: i32, repeat_end: i32, combo: bool| {
-            proto::GiftMessage {
-                common: Some(common(1, 0)),
-                gift_id: 5655,
-                repeat_count,
-                repeat_end,
-                user: Some(user(1, "Giver", "giver")),
-                gift: Some(proto::Gift {
-                    id: 5655,
-                    name: "Rose".to_string(),
-                    combo,
-                    diamond_count: 1,
-                    ..Default::default()
-                }),
-                ..Default::default()
-            }
-            .encode_to_vec()
-        };
-        assert!(
-            TikTokDanmuProtocol::parse_gift(&gift(3, 0, true))
-                .unwrap()
-                .is_none()
-        );
-        let final_msg = TikTokDanmuProtocol::parse_gift(&gift(5, 1, true))
-            .unwrap()
-            .unwrap();
-        assert_eq!(final_msg.message_type, DanmuType::Gift);
-        assert_eq!(final_msg.content, "赠送 Rose x5");
+    fn records_every_gift_of_a_combo_once() {
+        const COMBO: i64 = 1_797_962_127_744;
+        // (sender, group_id, repeat_count)
+        let messages = [
+            (1, COMBO, 1),
+            // Totals can arrive out of order.
+            (1, COMBO, 3),
+            (1, COMBO, 2),
+            // Another sender's combo that began in the same millisecond, and gets
+            // no ending.
+            (2, COMBO, 2),
+            // The ending repeats the total.
+            (1, COMBO, 3),
+            (1, COMBO, 4),
+            // Gifts without a combo have no group.
+            (1, 0, 1),
+            (1, 0, 1),
+        ]
+        .into_iter()
+        .zip(1..)
+        .map(
+            |((sender, group_id, repeat_count), msg_id)| proto::Message {
+                method: "WebcastGiftMessage".to_string(),
+                payload: proto::GiftMessage {
+                    common: Some(common(msg_id, 0)),
+                    repeat_count,
+                    user: Some(user(sender, "Giver", "giver")),
+                    group_id,
+                    gift: Some(proto::Gift {
+                        id: 8913,
+                        name: "Rosa".to_string(),
+                        diamond_count: 10,
+                    }),
+                }
+                .encode_to_vec(),
+                msg_id,
+            },
+        )
+        .collect::<Vec<_>>();
+
+        // The link drops in the middle of the first combo.
+        let history = DanmuHistory::default();
+        let recorded = messages
+            .chunks(5)
+            .flat_map(|messages| {
+                let mut protocol = TikTokDanmuProtocol::default();
+                protocol.use_history(history.clone());
+                protocol.parse_response_messages(messages)
+            })
+            .map(|item| {
+                let DanmuItem::Message(message) = item else {
+                    panic!("expected a gift, got {item:?}");
+                };
+                let metadata = message.metadata.unwrap();
+                assert_eq!(metadata["diamond_count"], 10);
+                (message.id, message.content)
+            })
+            .collect::<Vec<_>>();
         assert_eq!(
-            final_msg.metadata.as_ref().unwrap().get("gift_count"),
-            Some(&serde_json::json!(5))
+            recorded,
+            [
+                ("1", "赠送 Rosa x1"),
+                ("2", "赠送 Rosa x2"),
+                ("4", "赠送 Rosa x2"),
+                ("6", "赠送 Rosa x1"),
+                ("7", "赠送 Rosa x1"),
+                ("8", "赠送 Rosa x1"),
+            ]
+            .map(|(id, content)| (id.to_string(), content.to_string()))
         );
-        let single = TikTokDanmuProtocol::parse_gift(&gift(1, 0, false))
-            .unwrap()
-            .unwrap();
-        assert_eq!(single.content, "赠送 Rose x1");
     }
 
     #[test]
