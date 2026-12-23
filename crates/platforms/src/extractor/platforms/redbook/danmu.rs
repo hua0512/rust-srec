@@ -1083,7 +1083,11 @@ impl RedBookDanmuProtocol {
             match &self.phase {
                 RwpPhase::AwaitingLogin { mid: login_mid } if mid == login_mid => {
                     if code != 0 {
-                        self.mark_auth_failure(code);
+                        if Self::is_throttle_code(code) {
+                            self.guest_disposition = GuestDisposition::Keep;
+                        } else {
+                            self.mark_auth_failure(code);
+                        }
                         return Err(DanmakuError::connection(format!(
                             "RedBook RWP login rejected (code {code})"
                         )));
@@ -1097,17 +1101,21 @@ impl RedBookDanmuProtocol {
                 RwpPhase::AwaitingJoin { mid: join_mid } if mid == join_mid => {
                     if code == 0 {
                         self.phase = RwpPhase::Joined;
+                        self.guest_disposition = GuestDisposition::Keep;
                         debug!(room_id, "RedBook RWP joined room");
                         return Ok(DanmuProtocolOutput::default());
                     }
                     if code == ERR_ROOM_CLOSED {
+                        self.guest_disposition = GuestDisposition::Keep;
                         return Ok(vec![DanmuItem::Control(DanmuControlEvent::StreamClosed {
                             message: reason.or_else(|| Some("房间已关闭".to_owned())),
                             action: Some(ERR_ROOM_CLOSED as u64),
                         })]
                         .into());
                     }
-                    if Self::is_reauth_code(code) {
+                    if Self::is_throttle_code(code) {
+                        self.guest_disposition = GuestDisposition::Keep;
+                    } else {
                         self.mark_auth_failure(code);
                     }
                     return Err(DanmakuError::connection(format!(
@@ -1143,6 +1151,7 @@ impl RedBookDanmuProtocol {
 
             match signal {
                 SIG_DISMISS_ROOM if matches_room => {
+                    self.guest_disposition = GuestDisposition::Keep;
                     return Ok(vec![DanmuItem::Control(DanmuControlEvent::StreamClosed {
                         message: Some("直播间已关播".to_owned()),
                         action: Some(SIG_DISMISS_ROOM as u64),
@@ -1150,6 +1159,7 @@ impl RedBookDanmuProtocol {
                     .into());
                 }
                 SIG_KICK_OUT_ROOM if matches_room => {
+                    self.guest_disposition = GuestDisposition::Discard;
                     return Err(DanmakuError::connection("RedBook RWP kicked out of room"));
                 }
                 SIG_KICK_OUT => {
@@ -1369,6 +1379,14 @@ impl DanmuProtocol for RedBookDanmuProtocol {
         let login = Self::build_login_frame(guest, &mid)?;
         self.phase = RwpPhase::AwaitingLogin { mid };
         self.handshake_started_at = Some(Instant::now());
+        // Until JOIN_ROOM succeeds (or ends cleanly via room-closed / throttle),
+        // treat any drop, timeout, or unlisted rejection as suspect so a bad
+        // guest or stale token cannot lock a room out of chat.
+        self.guest_disposition = if self.guest_used_cached_token {
+            GuestDisposition::RefreshToken
+        } else {
+            GuestDisposition::Discard
+        };
         Ok(vec![login])
     }
 
@@ -1756,6 +1774,190 @@ mod tests {
             3,
             "celestial/lt 429 cooldown must fail fast without re-activating or re-requesting"
         );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn guest_disposition_handles_handshake_failures_kicks_and_throttles() {
+        let make_guest = |uid: &str, token: &str| RwpGuest {
+            a1: format!("a1_{uid}"),
+            web_session: format!("0300_{uid}"),
+            user_id: uid.to_owned(),
+            device_id: format!("dev_{uid}"),
+            a_lt: Some(token.to_owned()),
+            refresh_at: Instant::now() + Duration::from_secs(3600),
+        };
+        let make_protocol = |pool: &Arc<RwpGuestPool>, guest: RwpGuest, cached: bool| {
+            let mut p = RedBookDanmuProtocol::new(ConnectionInputs::default());
+            p.guest_pool = Arc::clone(pool);
+            p.guest = Some(guest);
+            p.guest_used_cached_token = cached;
+            p
+        };
+
+        // 1. Handshake timeout: cached token refreshes `a_lt`; fresh token discards guest.
+        let pool = Arc::new(RwpGuestPool::default());
+        let mut cached_timeout = make_protocol(&pool, make_guest("u_cached", "a1:old"), true);
+        cached_timeout.handshake_messages("R1").await.unwrap();
+        tokio::time::advance(HANDSHAKE_TIMEOUT).await;
+        assert!(
+            cached_timeout
+                .decode_message(&Message::Text(PING_FRAME.into()), "R1")
+                .await
+                .is_err()
+        );
+        drop(cached_timeout);
+        let returned = pool
+            .checkout(&ProxyTarget::Direct)
+            .expect("returned for refresh");
+        assert_eq!(returned.user_id, "u_cached");
+        assert_eq!(
+            returned.a_lt, None,
+            "timed-out cached token must be cleared"
+        );
+
+        let mut fresh_timeout = make_protocol(&pool, make_guest("u_fresh", "a1:new"), false);
+        fresh_timeout.handshake_messages("R1").await.unwrap();
+        tokio::time::advance(HANDSHAKE_TIMEOUT).await;
+        assert!(
+            fresh_timeout
+                .decode_message(&Message::Text(PING_FRAME.into()), "R1")
+                .await
+                .is_err()
+        );
+        drop(fresh_timeout);
+        assert!(
+            pool.checkout(&ProxyTarget::Direct).is_none(),
+            "fresh guest timing out before join must be discarded"
+        );
+
+        // 2. Unlisted JOIN_ROOM rejection: cached refreshes token; fresh discards guest.
+        for (cached, uid) in [(true, "u_join_cached"), (false, "u_join_fresh")] {
+            let mut p = make_protocol(&pool, make_guest(uid, "a1:tok"), cached);
+            let login = p.handshake_messages("R1").await.unwrap();
+            let Message::Text(login_text) = &login[0] else {
+                panic!("expected login frame");
+            };
+            let login_mid = serde_json::from_str::<Value>(login_text.as_str()).unwrap()["m"]
+                .as_str()
+                .unwrap()
+                .to_owned();
+            let login_ack =
+                json!({"v": 1, "t": PKT_SIGNAL, "m": login_mid, "b": {"a": {"c": 0, "m": "ok"}}});
+            let (_, outbound) = p
+                .decode_message(&Message::Text(login_ack.to_string().into()), "R1")
+                .await
+                .unwrap()
+                .into_parts();
+            let Message::Text(join_text) = &outbound[0] else {
+                panic!("expected join frame");
+            };
+            let join_mid = serde_json::from_str::<Value>(join_text.as_str()).unwrap()["m"]
+                .as_str()
+                .unwrap()
+                .to_owned();
+            let unlisted_err = json!({"v": 1, "t": PKT_SIGNAL, "m": join_mid, "b": {"a": {"c": 9999, "m": "denied"}}});
+            assert!(
+                p.decode_message(&Message::Text(unlisted_err.to_string().into()), "R1")
+                    .await
+                    .is_err()
+            );
+            drop(p);
+            let pooled = pool.checkout(&ProxyTarget::Direct);
+            if cached {
+                let g = pooled.expect("cached guest returned for token refresh");
+                assert_eq!(g.a_lt, None);
+            } else {
+                assert!(
+                    pooled.is_none(),
+                    "fresh guest rejected on join must be discarded"
+                );
+            }
+        }
+
+        // 3. SIG_KICK_OUT_ROOM discards guest even after joining.
+        let mut kicked = make_protocol(&pool, make_guest("u_kicked", "a1:tok"), false);
+        kicked.phase = RwpPhase::Joined;
+        let kick_room = json!({
+            "v": 1,
+            "t": PKT_SIGNAL,
+            "m": "srv_kick",
+            "b": {"d": {"a": 0, "s": SIG_KICK_OUT_ROOM, "b": {"info": {"bizName": "room", "roomId": "R1", "roomType": "LIVE"}}}}
+        });
+        assert!(
+            kicked
+                .decode_message(&Message::Text(kick_room.to_string().into()), "R1")
+                .await
+                .is_err()
+        );
+        drop(kicked);
+        assert!(
+            pool.checkout(&ProxyTarget::Direct).is_none(),
+            "room-kicked guest must be discarded"
+        );
+
+        // 4. Throttled LOGIN / JOIN_ROOM (2000022/2000023) and room-closed (9001)
+        // keep a fresh guest and its token intact.
+        for code in [ERR_THROTTLE_GLOBAL, ERR_THROTTLE_BIZ] {
+            let mut p = make_protocol(&pool, make_guest("u_throttled", "a1:good"), false);
+            let login = p.handshake_messages("R1").await.unwrap();
+            let Message::Text(login_text) = &login[0] else {
+                panic!("expected login frame");
+            };
+            let login_mid = serde_json::from_str::<Value>(login_text.as_str()).unwrap()["m"]
+                .as_str()
+                .unwrap()
+                .to_owned();
+            let throttled = json!({"v": 1, "t": PKT_SIGNAL, "m": login_mid, "b": {"a": {"c": code, "m": "throttled"}}});
+            assert!(
+                p.decode_message(&Message::Text(throttled.to_string().into()), "R1")
+                    .await
+                    .is_err()
+            );
+            drop(p);
+            let kept = pool
+                .checkout(&ProxyTarget::Direct)
+                .expect("throttled login must keep guest");
+            assert_eq!(kept.a_lt.as_deref(), Some("a1:good"));
+        }
+
+        let mut closed = make_protocol(&pool, make_guest("u_closed", "a1:good"), false);
+        let login = closed.handshake_messages("R1").await.unwrap();
+        let Message::Text(login_text) = &login[0] else {
+            panic!("expected login frame");
+        };
+        let login_mid = serde_json::from_str::<Value>(login_text.as_str()).unwrap()["m"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let login_ack =
+            json!({"v": 1, "t": PKT_SIGNAL, "m": login_mid, "b": {"a": {"c": 0, "m": "ok"}}});
+        let (_, outbound) = closed
+            .decode_message(&Message::Text(login_ack.to_string().into()), "R1")
+            .await
+            .unwrap()
+            .into_parts();
+        let Message::Text(join_text) = &outbound[0] else {
+            panic!("expected join frame");
+        };
+        let join_mid = serde_json::from_str::<Value>(join_text.as_str()).unwrap()["m"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let room_closed = json!({"v": 1, "t": PKT_SIGNAL, "m": join_mid, "b": {"a": {"c": ERR_ROOM_CLOSED, "m": "房间已关闭"}}});
+        let (items, _) = closed
+            .decode_message(&Message::Text(room_closed.to_string().into()), "R1")
+            .await
+            .unwrap()
+            .into_parts();
+        assert!(matches!(
+            items.as_slice(),
+            [DanmuItem::Control(DanmuControlEvent::StreamClosed { .. })]
+        ));
+        drop(closed);
+        let kept = pool
+            .checkout(&ProxyTarget::Direct)
+            .expect("room-closed join must keep guest");
+        assert_eq!(kept.a_lt.as_deref(), Some("a1:good"));
     }
 
     #[tokio::test(start_paused = true)]
