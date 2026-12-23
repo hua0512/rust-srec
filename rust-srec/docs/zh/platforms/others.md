@@ -31,7 +31,7 @@
 
 - **URL**：`https://xhslink.com/m/{id}`、`https://xhslink.com/o/{id}`、`https://xhslink.com/a/{id}`、`https://xhslink.cn/n/{id}`、`https://www.xiaohongshu.com/livestream/{room_id}`、`https://www.rednote.com/livestream/{room_id}`
 - **协议**：FLV/HLS
-- **弹幕**：❌ 不支持
+- **弹幕**：✅ 已支持（聊天与礼物）
 
 <Callout type="info" title="分享链接与直播间直链">
 
@@ -40,6 +40,8 @@
 注意：分享链接与直播间直链仅对应单次直播，主播下次重新开播时请复制新的链接。
 
 直播间无需账号即可解析。如果选择了[账号配置](../concepts/configuration.md#账号配置与选择)且其 Cookie 中未包含 `a1` 字段，系统会自动回退为匿名请求，不会再直接报错。
+
+弹幕与礼物均无需账号即可采集。连击礼物会随连击过程逐次记录，因此一次连击可能对应多条礼物记录，`giftcount` 相加即为总数。礼物会按薯币记录[价格](../guides/danmu.md#gift-prices)，免费礼物的价格为 `0`。
 
 </Callout>
 

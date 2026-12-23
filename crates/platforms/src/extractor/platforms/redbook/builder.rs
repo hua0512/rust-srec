@@ -9,6 +9,7 @@ use reqwest::header::{
     ACCEPT, ACCEPT_LANGUAGE, COOKIE, HeaderMap, HeaderValue, LOCATION, ORIGIN, REFERER,
     USER_AGENT as HEADER_USER_AGENT,
 };
+use rustc_hash::FxHashMap;
 use tracing::debug;
 
 use crate::{
@@ -526,6 +527,10 @@ impl RedBook {
             ));
         }
 
+        let mut extras = FxHashMap::default();
+        extras.insert("room_id".to_owned(), room_id.to_owned());
+        media.extras = Some(extras);
+
         let is_restricted = room.monetize_type.unwrap_or(0) > 0
             || room
                 .pull_config
@@ -1014,6 +1019,14 @@ mod tests {
         assert_eq!(
             media.streams[1].url,
             "http://live-source-play.xhscdn.com/live/resolved123.m3u8"
+        );
+        assert_eq!(
+            media
+                .extras
+                .as_ref()
+                .and_then(|extras| extras.get("room_id"))
+                .map(String::as_str),
+            Some("resolved123")
         );
         assert!(!media.headers.unwrap().contains_key("x-s"));
 

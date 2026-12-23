@@ -14,6 +14,7 @@ use crate::extractor::platforms::bilibili::danmu::BilibiliDanmu;
 use crate::extractor::platforms::douyin::danmu::DouyinDanmu;
 use crate::extractor::platforms::douyu::danmu::DouyuDanmu;
 use crate::extractor::platforms::huya::danmu::HuyaDanmu;
+use crate::extractor::platforms::redbook::danmu::RedBookDanmu;
 use crate::extractor::platforms::soop::danmu::SoopDanmu;
 use crate::extractor::platforms::tiktok::danmu::TikTokDanmu;
 use crate::extractor::platforms::twitcasting::danmu::TwitcastingDanmu;
@@ -67,6 +68,7 @@ impl ProviderRegistry {
         registry.add(SoopDanmu, &client);
         registry.add(BigoDanmu, &client);
         registry.add(TikTokDanmu, &client);
+        registry.add(RedBookDanmu, &client);
         registry
     }
 
@@ -180,5 +182,6 @@ mod tests {
         assert!(!sends_cookies(DouyuDanmu::default()));
         assert!(!sends_cookies(TwitchDanmu));
         assert!(!sends_cookies(BigoDanmu));
+        assert!(!sends_cookies(RedBookDanmu));
     }
 }

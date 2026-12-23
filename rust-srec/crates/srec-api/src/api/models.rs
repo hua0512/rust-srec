@@ -1266,8 +1266,8 @@ pub struct DanmuTopTalker {
 #[derive(Debug, Clone, Serialize, utoipa::ToSchema)]
 pub struct DanmuSpent {
     pub coins: i64,
-    /// `bilibili_gold`, `douyin_diamond`, `douyu_fin_cent`, `tiktok_coin`,
-    /// `bigo_diamond`, `twitch_bit` or `soop_balloon`.
+    /// `bilibili_gold`, `douyin_diamond`, `douyu_fin_cent`, `redbook_coin`,
+    /// `tiktok_coin`, `bigo_diamond`, `twitch_bit` or `soop_balloon`.
     pub coin: String,
 }
 

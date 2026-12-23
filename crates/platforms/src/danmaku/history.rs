@@ -32,6 +32,8 @@ struct Received {
     messages: BoundedIdSet<i64>,
     combos: FxHashMap<ComboKey, u32>,
     combo_order: VecDeque<ComboKey>,
+    named_combos: FxHashMap<String, u32>,
+    named_combo_order: VecDeque<String>,
 }
 
 impl Default for Received {
@@ -40,6 +42,8 @@ impl Default for Received {
             messages: BoundedIdSet::new(MESSAGE_CAPACITY),
             combos: FxHashMap::default(),
             combo_order: VecDeque::new(),
+            named_combos: FxHashMap::default(),
+            named_combo_order: VecDeque::new(),
         }
     }
 }
@@ -57,6 +61,22 @@ impl DanmuHistory {
         let added = total.saturating_sub(*recorded);
         *recorded += added;
         added
+    }
+
+    /// Records a string-keyed gift combo's running total and returns how many
+    /// gifts are new.
+    ///
+    /// Used by platforms whose combo key is an opaque string (such as RedBook's
+    /// `comb_key`) rather than an integer pair.
+    pub(crate) fn advance_named_combo(&self, key: &str, total: u32) -> u32 {
+        let mut received = self.0.lock();
+        if let Some(recorded) = received.named_combos.get_mut(key) {
+            let added = total.saturating_sub(*recorded);
+            *recorded += added;
+            return added;
+        }
+        received.insert_named_combo(key.to_owned(), total);
+        total
     }
 
     /// Like [`advance_combo`](Self::advance_combo), for combos without an ID of
@@ -85,5 +105,15 @@ impl Received {
             }
         }
         self.combos.entry(key).or_default()
+    }
+
+    fn insert_named_combo(&mut self, key: String, total: u32) {
+        self.named_combo_order.push_back(key.clone());
+        if self.named_combo_order.len() > COMBO_CAPACITY
+            && let Some(oldest) = self.named_combo_order.pop_front()
+        {
+            self.named_combos.remove(&oldest);
+        }
+        self.named_combos.insert(key, total);
     }
 }

@@ -1,7 +1,8 @@
 import type { FieldValues, Path } from 'react-hook-form';
 import { Trans } from '@lingui/react/macro';
-import { Radar } from 'lucide-react';
+import { Radar, Shield } from 'lucide-react';
 import { BatchDetectionField } from '@/components/config/shared/batch-detection-field';
+import { EndStreamOnDanmuCloseField } from '@/components/config/shared/end-stream-on-danmu-close-field';
 import { ConfigSectionHeading } from '@/components/config/shared/config-field';
 import { configPath } from '@/components/config/shared/form-path';
 
@@ -17,6 +18,19 @@ export function RedBookConfigFields<TFieldValues extends FieldValues>({
 }: RedBookConfigFieldsProps<TFieldValues>) {
   return (
     <div className="space-y-12">
+      <section className="space-y-6">
+        <ConfigSectionHeading icon={Shield} accent="indigo">
+          <Trans>Danmu Control</Trans>
+        </ConfigSectionHeading>
+        <EndStreamOnDanmuCloseField
+          name={configPath<TFieldValues>(
+            fieldName,
+            'end_stream_on_danmu_stream_closed',
+          )}
+          inherited={inherited}
+        />
+      </section>
+
       <section className="space-y-6">
         <ConfigSectionHeading icon={Radar} accent="indigo">
           <Trans>Status Checks</Trans>

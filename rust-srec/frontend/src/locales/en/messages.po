@@ -179,9 +179,9 @@ msgstr "{0, plural, one {# file} other {# files}}"
 
 #. placeholder {0}: entry.gift_items
 #. placeholder {0}: highlight.gift_count
-#: src/components/sessions/danmu-stats-panel.tsx:218
-#: src/components/sessions/danmu-stats-panel.tsx:329
-#: src/components/sessions/danmu-stats-panel.tsx:1333
+#: src/components/sessions/danmu-stats-panel.tsx:219
+#: src/components/sessions/danmu-stats-panel.tsx:330
+#: src/components/sessions/danmu-stats-panel.tsx:1334
 msgid "{0, plural, one {# gift} other {# gifts}}"
 msgstr "{0, plural, one {# gift} other {# gifts}}"
 
@@ -449,7 +449,7 @@ msgstr "{changeCount, plural, one {# unsaved change} other {# unsaved changes}}"
 msgid "{charCount} / {MIN_CLOUD_BACKUP_PASSPHRASE_CHARS}+ chars"
 msgstr "{charCount} / {MIN_CLOUD_BACKUP_PASSPHRASE_CHARS}+ chars"
 
-#: src/components/sessions/danmu-stats-panel.tsx:756
+#: src/components/sessions/danmu-stats-panel.tsx:757
 msgid "{chat} chat · {gift} gift"
 msgstr "{chat} chat · {gift} gift"
 
@@ -616,8 +616,8 @@ msgstr "{parsedBatchCount} URL(s) ready"
 msgid "{pct}% screen"
 msgstr "{pct}% screen"
 
-#: src/components/sessions/danmu-stats-panel.tsx:317
-#: src/components/sessions/danmu-stats-panel.tsx:1322
+#: src/components/sessions/danmu-stats-panel.tsx:318
+#: src/components/sessions/danmu-stats-panel.tsx:1323
 msgid "{peakRateFormatted}/min"
 msgstr "{peakRateFormatted}/min"
 
@@ -1670,7 +1670,7 @@ msgstr "Also delete files from disk"
 msgid "Also delete files on disk"
 msgstr "Also delete files on disk"
 
-#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:29
+#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:43
 msgid "Also detects new broadcasts across sessions."
 msgstr "Also detects new broadcasts across sessions."
 
@@ -2268,11 +2268,11 @@ msgstr "Available"
 msgid "Avatar URL (Optional)"
 msgstr "Avatar URL (Optional)"
 
-#: src/components/sessions/danmu-stats-panel.tsx:857
+#: src/components/sessions/danmu-stats-panel.tsx:858
 msgid "avg {averagePerMinute}"
 msgstr "avg {averagePerMinute}"
 
-#: src/components/sessions/danmu-stats-panel.tsx:896
+#: src/components/sessions/danmu-stats-panel.tsx:897
 msgid "Avg / min"
 msgstr "Avg / min"
 
@@ -3421,7 +3421,7 @@ msgstr "Click a token to append it to the template."
 msgid "Click Back up now above to upload your first encrypted snapshot."
 msgstr "Click Back up now above to upload your first encrypted snapshot."
 
-#: src/components/sessions/danmu-stats-panel.tsx:370
+#: src/components/sessions/danmu-stats-panel.tsx:371
 msgid "Click marker to jump to moment"
 msgstr "Click marker to jump to moment"
 
@@ -4839,6 +4839,7 @@ msgid "Danmu"
 msgstr "Danmu"
 
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:142
+#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:23
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:116
 msgid "Danmu Control"
 msgstr "Danmu Control"
@@ -4857,12 +4858,12 @@ msgid "Danmu settings"
 msgstr "Danmu settings"
 
 #: src/components/config/shared/danmu-statistics-card.tsx:84
-#: src/components/sessions/danmu-stats-panel.tsx:506
+#: src/components/sessions/danmu-stats-panel.tsx:507
 #: src/components/sessions/overview-tab.tsx:312
 msgid "Danmu Statistics"
 msgstr "Danmu Statistics"
 
-#: src/components/sessions/danmu-stats-panel.tsx:563
+#: src/components/sessions/danmu-stats-panel.tsx:564
 msgid "Danmu statistics are not available for this session."
 msgstr "Danmu statistics are not available for this session."
 
@@ -4871,8 +4872,8 @@ msgctxt "terminal-cause"
 msgid "Danmu Stream Closed"
 msgstr "Danmu Stream Closed"
 
-#: src/components/sessions/danmu-stats-panel.tsx:300
-#: src/components/sessions/danmu-stats-panel.tsx:809
+#: src/components/sessions/danmu-stats-panel.tsx:301
+#: src/components/sessions/danmu-stats-panel.tsx:810
 msgid "Danmu/min"
 msgstr "Danmu/min"
 
@@ -7140,7 +7141,7 @@ msgstr "Failed to load cloud backups"
 msgid "Failed to load content"
 msgstr "Failed to load content"
 
-#: src/components/sessions/danmu-stats-panel.tsx:574
+#: src/components/sessions/danmu-stats-panel.tsx:575
 msgid "Failed to load danmu statistics."
 msgstr "Failed to load danmu statistics."
 
@@ -8162,8 +8163,8 @@ msgstr "Generating Aliyun Drive authorization link…"
 msgid "Generating QR code..."
 msgstr "Generating QR code..."
 
-#: src/components/sessions/danmu-stats-panel.tsx:831
-#: src/components/sessions/danmu-stats-panel.tsx:848
+#: src/components/sessions/danmu-stats-panel.tsx:832
+#: src/components/sessions/danmu-stats-panel.tsx:849
 msgid "Gift items"
 msgstr "Gift items"
 
@@ -8554,7 +8555,7 @@ msgstr "Highest priority; empty stages inherit from template, platform, or Globa
 msgid "Highest up to a height"
 msgstr "Highest up to a height"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1225
+#: src/components/sessions/danmu-stats-panel.tsx:1226
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:645
 msgid "Highlights"
 msgstr "Highlights"
@@ -8992,7 +8993,7 @@ msgstr "Input Paths (comma separated)"
 msgid "Inspecting"
 msgstr "Inspecting"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1258
+#: src/components/sessions/danmu-stats-panel.tsx:1259
 msgctxt "highlight-sort"
 msgid "Intensity"
 msgstr "Intensity"
@@ -10307,7 +10308,7 @@ msgstr "Message Box Font Size"
 msgid "Message style"
 msgstr "Message style"
 
-#: src/components/sessions/danmu-stats-panel.tsx:820
+#: src/components/sessions/danmu-stats-panel.tsx:821
 msgid "Messages"
 msgstr "Messages"
 
@@ -10975,12 +10976,12 @@ msgstr "No faststart"
 msgid "No filters yet"
 msgstr "No filters yet"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1082
-#: src/components/sessions/danmu-stats-panel.tsx:1095
+#: src/components/sessions/danmu-stats-panel.tsx:1083
+#: src/components/sessions/danmu-stats-panel.tsx:1096
 msgid "No gift data"
 msgstr "No gift data"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1266
+#: src/components/sessions/danmu-stats-panel.tsx:1267
 msgid "No highlights detected"
 msgstr "No highlights detected"
 
@@ -11018,8 +11019,8 @@ msgstr "No limit"
 msgid "No local copies left"
 msgstr "No local copies left"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1414
-#: src/components/sessions/danmu-stats-panel.tsx:1423
+#: src/components/sessions/danmu-stats-panel.tsx:1415
+#: src/components/sessions/danmu-stats-panel.tsx:1424
 msgid "No local recording covers this moment"
 msgstr "No local recording covers this moment"
 
@@ -11272,7 +11273,7 @@ msgstr "No system proxy detected"
 msgid "No system proxy was detected when the server started, so this connects directly, danmu included."
 msgstr "No system proxy was detected when the server started, so this connects directly, danmu included."
 
-#: src/components/sessions/danmu-stats-panel.tsx:1032
+#: src/components/sessions/danmu-stats-panel.tsx:1033
 msgid "No talker data"
 msgstr "No talker data"
 
@@ -12437,7 +12438,7 @@ msgstr "Paused since"
 msgid "Paused until"
 msgstr "Paused until"
 
-#: src/components/sessions/danmu-stats-panel.tsx:890
+#: src/components/sessions/danmu-stats-panel.tsx:891
 msgid "Peak / min"
 msgstr "Peak / min"
 
@@ -12723,7 +12724,7 @@ msgstr "Platforms & templates"
 msgid "Play"
 msgstr "Play"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1384
+#: src/components/sessions/danmu-stats-panel.tsx:1385
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:684
 msgid "Play from {timeLabel}"
 msgstr "Play from {timeLabel}"
@@ -14345,7 +14346,7 @@ msgstr "Retro · Warm groove"
 #: src/components/downloads/retry-download-dialog.tsx:390
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:88
 #: src/components/player/player-card.tsx:590
-#: src/components/sessions/danmu-stats-panel.tsx:578
+#: src/components/sessions/danmu-stats-panel.tsx:579
 #: src/components/shared/query-error.tsx:39
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:552
 msgid "Retry"
@@ -15513,12 +15514,12 @@ msgid "Show activity above the progress bar"
 msgstr "Show activity above the progress bar"
 
 #. placeholder {0}: stats.top_talkers.length
-#: src/components/sessions/danmu-stats-panel.tsx:1058
+#: src/components/sessions/danmu-stats-panel.tsx:1059
 msgid "Show all {0}"
 msgstr "Show all {0}"
 
 #. placeholder {0}: phrases.length
-#: src/components/sessions/danmu-stats-panel.tsx:1154
+#: src/components/sessions/danmu-stats-panel.tsx:1155
 msgctxt "phrases"
 msgid "Show all {0}"
 msgstr "Show all {0}"
@@ -15546,8 +15547,8 @@ msgstr "Show fewer"
 msgid "Show in folder"
 msgstr "Show in folder"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1053
-#: src/components/sessions/danmu-stats-panel.tsx:1149
+#: src/components/sessions/danmu-stats-panel.tsx:1054
+#: src/components/sessions/danmu-stats-panel.tsx:1150
 msgid "Show less"
 msgstr "Show less"
 
@@ -15829,7 +15830,7 @@ msgstr "Soon"
 msgid "Sort by"
 msgstr "Sort by"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1231
+#: src/components/sessions/danmu-stats-panel.tsx:1232
 msgid "Sort highlights"
 msgstr "Sort highlights"
 
@@ -15855,11 +15856,11 @@ msgstr "Specific"
 msgid "Speed"
 msgstr "Speed"
 
-#: src/components/sessions/danmu-stats-panel.tsx:174
+#: src/components/sessions/danmu-stats-panel.tsx:175
 msgid "Spent (balloons)"
 msgstr "Spent (balloons)"
 
-#: src/components/sessions/danmu-stats-panel.tsx:173
+#: src/components/sessions/danmu-stats-panel.tsx:174
 msgid "Spent (Bits)"
 msgstr "Spent (Bits)"
 
@@ -15867,11 +15868,16 @@ msgstr "Spent (Bits)"
 msgid "Spent (CNY)"
 msgstr "Spent (CNY)"
 
-#: src/components/sessions/danmu-stats-panel.tsx:171
+#: src/components/sessions/danmu-stats-panel.tsx:172
 msgid "Spent (coins)"
 msgstr "Spent (coins)"
 
-#: src/components/sessions/danmu-stats-panel.tsx:172
+#: src/components/sessions/danmu-stats-panel.tsx:171
+msgctxt "Redbook"
+msgid "Spent (coins)"
+msgstr "Spent (coins)"
+
+#: src/components/sessions/danmu-stats-panel.tsx:173
 msgctxt "Bigo"
 msgid "Spent (diamonds)"
 msgstr "Spent (diamonds)"
@@ -16076,7 +16082,7 @@ msgstr "Status"
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:156
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:386
 #: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:188
-#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:22
+#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:36
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:115
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:129
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:22
@@ -17360,12 +17366,12 @@ msgid "time-of-day timetable"
 msgstr "time-of-day timetable"
 
 #: src/components/config/shared/pipeline-tabs-section.tsx:488
-#: src/components/sessions/danmu-stats-panel.tsx:916
+#: src/components/sessions/danmu-stats-panel.tsx:917
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:476
 msgid "Timeline"
 msgstr "Timeline"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1245
+#: src/components/sessions/danmu-stats-panel.tsx:1246
 msgctxt "highlight-sort"
 msgid "Timeline"
 msgstr "Timeline"
@@ -17516,7 +17522,7 @@ msgstr "Top"
 msgid "Top 50% only to keep bottom subtitles clear, blocks bottom & duplicate chat, hides paid box."
 msgstr "Top 50% only to keep bottom subtitles clear, blocks bottom & duplicate chat, hides paid box."
 
-#: src/components/sessions/danmu-stats-panel.tsx:1136
+#: src/components/sessions/danmu-stats-panel.tsx:1137
 msgid "Top Catchphrases"
 msgstr "Top Catchphrases"
 
@@ -17529,15 +17535,15 @@ msgstr "Top chatters to keep"
 msgid "Top Fixed"
 msgstr "Top Fixed"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1081
+#: src/components/sessions/danmu-stats-panel.tsx:1082
 msgid "Top Gifters"
 msgstr "Top Gifters"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1094
+#: src/components/sessions/danmu-stats-panel.tsx:1095
 msgid "Top Gifts"
 msgstr "Top Gifts"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1031
+#: src/components/sessions/danmu-stats-panel.tsx:1032
 msgid "Top Talkers"
 msgstr "Top Talkers"
 
@@ -17557,7 +17563,7 @@ msgstr "total"
 msgid "Total"
 msgstr "Total"
 
-#: src/components/sessions/danmu-stats-panel.tsx:883
+#: src/components/sessions/danmu-stats-panel.tsx:884
 msgid "Total Danmu"
 msgstr "Total Danmu"
 
@@ -17849,7 +17855,7 @@ msgstr "Undo"
 msgid "Unhealthy"
 msgstr "Unhealthy"
 
-#: src/components/sessions/danmu-stats-panel.tsx:902
+#: src/components/sessions/danmu-stats-panel.tsx:903
 msgid "Unique Chatters"
 msgstr "Unique Chatters"
 

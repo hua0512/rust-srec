@@ -179,9 +179,9 @@ msgstr "{0, plural, other {# 个文件}}"
 
 #. placeholder {0}: entry.gift_items
 #. placeholder {0}: highlight.gift_count
-#: src/components/sessions/danmu-stats-panel.tsx:218
-#: src/components/sessions/danmu-stats-panel.tsx:329
-#: src/components/sessions/danmu-stats-panel.tsx:1333
+#: src/components/sessions/danmu-stats-panel.tsx:219
+#: src/components/sessions/danmu-stats-panel.tsx:330
+#: src/components/sessions/danmu-stats-panel.tsx:1334
 msgid "{0, plural, one {# gift} other {# gifts}}"
 msgstr "{0, plural, other {# 个礼物}}"
 
@@ -449,7 +449,7 @@ msgstr "{changeCount, plural, other {# 项未保存更改}}"
 msgid "{charCount} / {MIN_CLOUD_BACKUP_PASSPHRASE_CHARS}+ chars"
 msgstr "{charCount} / {MIN_CLOUD_BACKUP_PASSPHRASE_CHARS}+ 字符"
 
-#: src/components/sessions/danmu-stats-panel.tsx:756
+#: src/components/sessions/danmu-stats-panel.tsx:757
 msgid "{chat} chat · {gift} gift"
 msgstr "{chat} 条弹幕 · {gift} 个礼物"
 
@@ -616,8 +616,8 @@ msgstr "已就绪 {parsedBatchCount} 个链接"
 msgid "{pct}% screen"
 msgstr "{pct}% 屏高"
 
-#: src/components/sessions/danmu-stats-panel.tsx:317
-#: src/components/sessions/danmu-stats-panel.tsx:1322
+#: src/components/sessions/danmu-stats-panel.tsx:318
+#: src/components/sessions/danmu-stats-panel.tsx:1323
 msgid "{peakRateFormatted}/min"
 msgstr "{peakRateFormatted}/分钟"
 
@@ -1670,7 +1670,7 @@ msgstr "同时从磁盘删除文件"
 msgid "Also delete files on disk"
 msgstr "同时删除磁盘上的文件"
 
-#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:29
+#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:43
 msgid "Also detects new broadcasts across sessions."
 msgstr "同时可在主播重新开播时自动发现新直播。"
 
@@ -2268,11 +2268,11 @@ msgstr "可用"
 msgid "Avatar URL (Optional)"
 msgstr "头像 URL（可选）"
 
-#: src/components/sessions/danmu-stats-panel.tsx:857
+#: src/components/sessions/danmu-stats-panel.tsx:858
 msgid "avg {averagePerMinute}"
 msgstr "均值 {averagePerMinute}"
 
-#: src/components/sessions/danmu-stats-panel.tsx:896
+#: src/components/sessions/danmu-stats-panel.tsx:897
 msgid "Avg / min"
 msgstr "平均/分钟"
 
@@ -3421,7 +3421,7 @@ msgstr "点击变量标记即可追加到模板。"
 msgid "Click Back up now above to upload your first encrypted snapshot."
 msgstr "点击上方的「立即备份」上传你的第一份加密快照。"
 
-#: src/components/sessions/danmu-stats-panel.tsx:370
+#: src/components/sessions/danmu-stats-panel.tsx:371
 msgid "Click marker to jump to moment"
 msgstr "点击标记跳转至该时刻"
 
@@ -4839,6 +4839,7 @@ msgid "Danmu"
 msgstr "弹幕"
 
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:142
+#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:23
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:116
 msgid "Danmu Control"
 msgstr "弹幕控制"
@@ -4857,12 +4858,12 @@ msgid "Danmu settings"
 msgstr "弹幕设置"
 
 #: src/components/config/shared/danmu-statistics-card.tsx:84
-#: src/components/sessions/danmu-stats-panel.tsx:506
+#: src/components/sessions/danmu-stats-panel.tsx:507
 #: src/components/sessions/overview-tab.tsx:312
 msgid "Danmu Statistics"
 msgstr "弹幕统计"
 
-#: src/components/sessions/danmu-stats-panel.tsx:563
+#: src/components/sessions/danmu-stats-panel.tsx:564
 msgid "Danmu statistics are not available for this session."
 msgstr "此会话的弹幕统计暂不可用。"
 
@@ -4871,8 +4872,8 @@ msgctxt "terminal-cause"
 msgid "Danmu Stream Closed"
 msgstr "弹幕流已关闭"
 
-#: src/components/sessions/danmu-stats-panel.tsx:300
-#: src/components/sessions/danmu-stats-panel.tsx:809
+#: src/components/sessions/danmu-stats-panel.tsx:301
+#: src/components/sessions/danmu-stats-panel.tsx:810
 msgid "Danmu/min"
 msgstr "弹幕/分钟"
 
@@ -7140,7 +7141,7 @@ msgstr "加载云端备份列表失败"
 msgid "Failed to load content"
 msgstr "内容加载失败"
 
-#: src/components/sessions/danmu-stats-panel.tsx:574
+#: src/components/sessions/danmu-stats-panel.tsx:575
 msgid "Failed to load danmu statistics."
 msgstr "加载弹幕统计失败。"
 
@@ -8162,8 +8163,8 @@ msgstr "正在生成阿里云盘授权链接…"
 msgid "Generating QR code..."
 msgstr "正在生成二维码..."
 
-#: src/components/sessions/danmu-stats-panel.tsx:831
-#: src/components/sessions/danmu-stats-panel.tsx:848
+#: src/components/sessions/danmu-stats-panel.tsx:832
+#: src/components/sessions/danmu-stats-panel.tsx:849
 msgid "Gift items"
 msgstr "礼物数"
 
@@ -8554,7 +8555,7 @@ msgstr "最高优先级；留空阶段依次继承模板、平台或全局默认
 msgid "Highest up to a height"
 msgstr "不超过指定高度的最高质量"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1225
+#: src/components/sessions/danmu-stats-panel.tsx:1226
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:645
 msgid "Highlights"
 msgstr "高能时刻"
@@ -8992,7 +8993,7 @@ msgstr "输入路径（逗号分隔）"
 msgid "Inspecting"
 msgstr "检查中"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1258
+#: src/components/sessions/danmu-stats-panel.tsx:1259
 msgctxt "highlight-sort"
 msgid "Intensity"
 msgstr "按热度"
@@ -10307,7 +10308,7 @@ msgstr "消息框字号"
 msgid "Message style"
 msgstr "消息样式"
 
-#: src/components/sessions/danmu-stats-panel.tsx:820
+#: src/components/sessions/danmu-stats-panel.tsx:821
 msgid "Messages"
 msgstr "消息数"
 
@@ -10975,12 +10976,12 @@ msgstr "未开启快速起播"
 msgid "No filters yet"
 msgstr "暂无过滤器"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1082
-#: src/components/sessions/danmu-stats-panel.tsx:1095
+#: src/components/sessions/danmu-stats-panel.tsx:1083
+#: src/components/sessions/danmu-stats-panel.tsx:1096
 msgid "No gift data"
 msgstr "暂无礼物数据"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1266
+#: src/components/sessions/danmu-stats-panel.tsx:1267
 msgid "No highlights detected"
 msgstr "未检测到高能时刻"
 
@@ -11018,8 +11019,8 @@ msgstr "不限"
 msgid "No local copies left"
 msgstr "本地不保留副本"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1414
-#: src/components/sessions/danmu-stats-panel.tsx:1423
+#: src/components/sessions/danmu-stats-panel.tsx:1415
+#: src/components/sessions/danmu-stats-panel.tsx:1424
 msgid "No local recording covers this moment"
 msgstr "没有本地录像覆盖此时刻"
 
@@ -11272,7 +11273,7 @@ msgstr "未检测到系统代理"
 msgid "No system proxy was detected when the server started, so this connects directly, danmu included."
 msgstr "服务器启动时未检测到系统代理，因此会直连，弹幕也是如此。"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1032
+#: src/components/sessions/danmu-stats-panel.tsx:1033
 msgid "No talker data"
 msgstr "暂无发言用户数据"
 
@@ -12437,7 +12438,7 @@ msgstr "暂停开始于"
 msgid "Paused until"
 msgstr "暂停至"
 
-#: src/components/sessions/danmu-stats-panel.tsx:890
+#: src/components/sessions/danmu-stats-panel.tsx:891
 msgid "Peak / min"
 msgstr "峰值/分钟"
 
@@ -12723,7 +12724,7 @@ msgstr "平台与模板"
 msgid "Play"
 msgstr "播放"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1384
+#: src/components/sessions/danmu-stats-panel.tsx:1385
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:684
 msgid "Play from {timeLabel}"
 msgstr "从 {timeLabel} 开始播放"
@@ -14345,7 +14346,7 @@ msgstr "复古 · 暖调律动"
 #: src/components/downloads/retry-download-dialog.tsx:390
 #: src/components/pipeline/jobs/pipeline-batch-action-bar.tsx:88
 #: src/components/player/player-card.tsx:590
-#: src/components/sessions/danmu-stats-panel.tsx:578
+#: src/components/sessions/danmu-stats-panel.tsx:579
 #: src/components/shared/query-error.tsx:39
 #: src/routes/_authed/_dashboard/config/desktop.lazy.tsx:552
 msgid "Retry"
@@ -15513,12 +15514,12 @@ msgid "Show activity above the progress bar"
 msgstr "在进度条上方显示弹幕热度"
 
 #. placeholder {0}: stats.top_talkers.length
-#: src/components/sessions/danmu-stats-panel.tsx:1058
+#: src/components/sessions/danmu-stats-panel.tsx:1059
 msgid "Show all {0}"
 msgstr "显示全部 {0} 位"
 
 #. placeholder {0}: phrases.length
-#: src/components/sessions/danmu-stats-panel.tsx:1154
+#: src/components/sessions/danmu-stats-panel.tsx:1155
 msgctxt "phrases"
 msgid "Show all {0}"
 msgstr "显示全部 {0} 条"
@@ -15546,8 +15547,8 @@ msgstr "收起"
 msgid "Show in folder"
 msgstr "在文件夹中显示"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1053
-#: src/components/sessions/danmu-stats-panel.tsx:1149
+#: src/components/sessions/danmu-stats-panel.tsx:1054
+#: src/components/sessions/danmu-stats-panel.tsx:1150
 msgid "Show less"
 msgstr "收起"
 
@@ -15829,7 +15830,7 @@ msgstr "即将推出"
 msgid "Sort by"
 msgstr "排序方式"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1231
+#: src/components/sessions/danmu-stats-panel.tsx:1232
 msgid "Sort highlights"
 msgstr "高能时刻排序"
 
@@ -15855,11 +15856,11 @@ msgstr "特定"
 msgid "Speed"
 msgstr "速度"
 
-#: src/components/sessions/danmu-stats-panel.tsx:174
+#: src/components/sessions/danmu-stats-panel.tsx:175
 msgid "Spent (balloons)"
 msgstr "花费（气球）"
 
-#: src/components/sessions/danmu-stats-panel.tsx:173
+#: src/components/sessions/danmu-stats-panel.tsx:174
 msgid "Spent (Bits)"
 msgstr "花费（Bits）"
 
@@ -15867,11 +15868,16 @@ msgstr "花费（Bits）"
 msgid "Spent (CNY)"
 msgstr "花费（元）"
 
-#: src/components/sessions/danmu-stats-panel.tsx:171
+#: src/components/sessions/danmu-stats-panel.tsx:172
 msgid "Spent (coins)"
 msgstr "花费（金币）"
 
-#: src/components/sessions/danmu-stats-panel.tsx:172
+#: src/components/sessions/danmu-stats-panel.tsx:171
+msgctxt "Redbook"
+msgid "Spent (coins)"
+msgstr "花费（薯币）"
+
+#: src/components/sessions/danmu-stats-panel.tsx:173
 msgctxt "Bigo"
 msgid "Spent (diamonds)"
 msgstr "花费（钻石）"
@@ -16076,7 +16082,7 @@ msgstr "状态"
 #: src/components/config/platforms/tabs/specific-configs/douyin-config-fields.tsx:156
 #: src/components/config/platforms/tabs/specific-configs/douyu-config-fields.tsx:386
 #: src/components/config/platforms/tabs/specific-configs/huya-config-fields.tsx:188
-#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:22
+#: src/components/config/platforms/tabs/specific-configs/redbook-config-fields.tsx:36
 #: src/components/config/platforms/tabs/specific-configs/tiktok-config-fields.tsx:115
 #: src/components/config/platforms/tabs/specific-configs/twitch-config-fields.tsx:129
 #: src/components/config/platforms/tabs/specific-configs/weibo-config-fields.tsx:22
@@ -17360,12 +17366,12 @@ msgid "time-of-day timetable"
 msgstr "按时间段调度"
 
 #: src/components/config/shared/pipeline-tabs-section.tsx:488
-#: src/components/sessions/danmu-stats-panel.tsx:916
+#: src/components/sessions/danmu-stats-panel.tsx:917
 #: src/routes/_authed/_dashboard/sessions/$sessionId.lazy.tsx:476
 msgid "Timeline"
 msgstr "时间线"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1245
+#: src/components/sessions/danmu-stats-panel.tsx:1246
 msgctxt "highlight-sort"
 msgid "Timeline"
 msgstr "按时间"
@@ -17516,7 +17522,7 @@ msgstr "顶部"
 msgid "Top 50% only to keep bottom subtitles clear, blocks bottom & duplicate chat, hides paid box."
 msgstr "仅使用上半屏 50% 避开底部字幕，自动屏蔽底部与重复弹幕并隐藏消息框。"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1136
+#: src/components/sessions/danmu-stats-panel.tsx:1137
 msgid "Top Catchphrases"
 msgstr "高频短语"
 
@@ -17529,15 +17535,15 @@ msgstr "保留活跃发言人数量"
 msgid "Top Fixed"
 msgstr "顶部固定"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1081
+#: src/components/sessions/danmu-stats-panel.tsx:1082
 msgid "Top Gifters"
 msgstr "送礼排行"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1094
+#: src/components/sessions/danmu-stats-panel.tsx:1095
 msgid "Top Gifts"
 msgstr "热门礼物"
 
-#: src/components/sessions/danmu-stats-panel.tsx:1031
+#: src/components/sessions/danmu-stats-panel.tsx:1032
 msgid "Top Talkers"
 msgstr "活跃发言用户"
 
@@ -17557,7 +17563,7 @@ msgstr "总计"
 msgid "Total"
 msgstr "总计"
 
-#: src/components/sessions/danmu-stats-panel.tsx:883
+#: src/components/sessions/danmu-stats-panel.tsx:884
 msgid "Total Danmu"
 msgstr "总弹幕数"
 
@@ -17849,7 +17855,7 @@ msgstr "撤销"
 msgid "Unhealthy"
 msgstr "不健康"
 
-#: src/components/sessions/danmu-stats-panel.tsx:902
+#: src/components/sessions/danmu-stats-panel.tsx:903
 msgid "Unique Chatters"
 msgstr "互动人数"
 

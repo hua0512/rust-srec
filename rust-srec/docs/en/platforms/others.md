@@ -31,7 +31,7 @@
 
 - **URL**: `https://xhslink.com/m/{id}`, `https://xhslink.com/o/{id}`, `https://xhslink.com/a/{id}`, `https://xhslink.cn/n/{id}`, `https://www.xiaohongshu.com/livestream/{room_id}`, `https://www.rednote.com/livestream/{room_id}`
 - **Protocol**: FLV/HLS
-- **Danmaku**: ❌ Not supported
+- **Danmaku**: ✅ Supported (chat and gifts)
 
 <Callout type="info" title="Share links and direct room links">
 
@@ -40,6 +40,8 @@ Use `xhslink.com` / `xhslink.cn` share links or `xiaohongshu.com` / `rednote.com
 Note: share links and direct room links point to a single broadcast. Copy a fresh link when the streamer starts a new broadcast.
 
 Live rooms work without an account. If you select an [account profile](../concepts/configuration.md#account-profiles-and-selection), cookies without an `a1` value automatically fall back to anonymous requests.
+
+Chat and gifts are recorded without an account. A gift combo is recorded as it grows, so one combo can appear as several gifts; add up their `giftcount` for the total. Gifts are saved with their [price](../guides/danmu.md#gift-prices) in Redbook coins (薯币), with free gifts recorded at `0`.
 
 </Callout>
 
