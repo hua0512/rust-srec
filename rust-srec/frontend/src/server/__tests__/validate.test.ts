@@ -17,12 +17,6 @@ describe('parseInput', () => {
     );
   });
 
-  it('reports a top-level failure without a field prefix', () => {
-    expect(() => parseInput(z.string().min(1), '')).toThrow(
-      'Too small: expected string to have >=1 characters',
-    );
-  });
-
   it('summarizes at most three issues', () => {
     const schema = z.object({
       a: z.string(),

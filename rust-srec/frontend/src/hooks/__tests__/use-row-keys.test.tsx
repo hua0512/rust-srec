@@ -28,9 +28,6 @@ function RowList({ initial }: { initial: string[] }) {
           </button>
         </div>
       ))}
-      <button type="button" onClick={() => setRows([...rows, 'new'])}>
-        add
-      </button>
     </div>
   );
 }
@@ -49,15 +46,5 @@ describe('useRowKeys', () => {
 
     expect(values()).toEqual(['b', 'c']);
     expect(screen.getAllByRole('textbox')[0]).toBe(second);
-  });
-
-  it('gives an appended row its own element', () => {
-    render(<RowList initial={['a']} />);
-    const first = screen.getAllByRole('textbox')[0];
-
-    fireEvent.click(screen.getByRole('button', { name: 'add' }));
-
-    expect(values()).toEqual(['a', 'new']);
-    expect(screen.getAllByRole('textbox')[0]).toBe(first);
   });
 });

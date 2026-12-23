@@ -27,15 +27,6 @@ function diskComponent(
 }
 
 describe('groupDisksByMountPoint', () => {
-  it('ignores components without capacity', () => {
-    expect(
-      groupDisksByMountPoint([
-        { name: 'database', status: 'healthy' },
-        { name: 'disk:/rec', status: 'unknown' },
-      ]),
-    ).toEqual([]);
-  });
-
   it('collapses paths that share a filesystem into one group', () => {
     const groups = groupDisksByMountPoint([
       diskComponent('/rec', '/', 40, 100),

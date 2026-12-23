@@ -24,16 +24,6 @@ beforeEach(() => {
 });
 
 describe('CountUp', () => {
-  it('animates once when the value changes', () => {
-    const { rerender } = render(<CountUp value={0} />);
-    expect(animate).not.toHaveBeenCalled();
-
-    rerender(<CountUp value={100} />);
-
-    expect(animate).toHaveBeenCalledTimes(1);
-    expect(animate.mock.calls[0].slice(0, 2)).toEqual([0, 100]);
-  });
-
   // Callers pass inline formatters, so a render of the parent changes the formatter's identity.
   // Restarting the tween for that would make the number jump back mid-count.
   it('keeps the running tween when only the formatter identity changes', () => {

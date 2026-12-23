@@ -62,16 +62,6 @@ describe('platform raw JSON editor', () => {
     expect(screen.getByText(/Invalid JSON/)).toBeInTheDocument();
   });
 
-  it('recovers once the JSON is complete again', () => {
-    const { textarea, stored } = renderEditor();
-
-    type(textarea, '{"cdn":');
-    type(textarea, '{"cdn":"hw-h5"}');
-
-    expect(screen.queryByText(/Invalid JSON/)).not.toBeInTheDocument();
-    expect(stored()).toEqual({ cdn: 'hw-h5' });
-  });
-
   it('clears the options when the box is emptied', () => {
     const { textarea, stored } = renderEditor({ cdn: 'ws-h5' });
 

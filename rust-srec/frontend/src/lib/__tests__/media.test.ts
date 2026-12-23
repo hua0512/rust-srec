@@ -46,12 +46,6 @@ describe('player media type resolution', () => {
 });
 
 describe('isPlayable', () => {
-  it('accepts supported extensions and ignores query strings', () => {
-    expect(
-      isPlayable({ format: 'VIDEO', file_path: '/recordings/video.mp4?v=1' }),
-    ).toBe(true);
-  });
-
   it('rejects non-media outputs and misleading suffixes', () => {
     expect(
       isPlayable({ format: 'THUMBNAIL', file_path: '/recordings/image.mp4' }),

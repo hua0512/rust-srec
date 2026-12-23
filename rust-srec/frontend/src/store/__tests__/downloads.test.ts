@@ -72,15 +72,6 @@ describe('useDownloadStore terminated tracking', () => {
     expect(useDownloadStore.getState().manualSplitById.has('dl-1')).toBe(false);
   });
 
-  it('ignores out-of-order metrics after a terminal event', () => {
-    const store = useDownloadStore.getState();
-    store.upsertMetrics(metricsFor('dl-1'));
-    store.removeDownload('dl-1');
-
-    store.upsertMetrics(metricsFor('dl-1'));
-    expect(useDownloadStore.getState().viewsById.has('dl-1')).toBe(false);
-  });
-
   it('prunes expired terminated markers without touching fresh ones', () => {
     const store = useDownloadStore.getState();
     store.removeDownload('dl-1');

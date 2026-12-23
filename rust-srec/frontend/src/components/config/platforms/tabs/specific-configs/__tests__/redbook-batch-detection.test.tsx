@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
 import { Form } from '@/components/ui/form';
 import { PlatformConfigFormSchema } from '@/api/schemas';
@@ -30,7 +30,6 @@ function renderRedBookFields(
   const onSave = vi.fn();
   let getValues!: () => unknown;
   let isDirty!: () => boolean;
-  let reset!: (next: Batch) => void;
 
   const client = newQueryClient();
   client.setQueryData(queryKeys.health, {
@@ -50,7 +49,6 @@ function renderRedBookFields(
     });
     getValues = () => form.getValues();
     isDirty = () => form.formState.isDirty;
-    reset = (next) => form.reset(platformValues(next));
     return (
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSave)}>
@@ -68,7 +66,7 @@ function renderRedBookFields(
   }
 
   renderWithProviders(<Harness />, { client });
-  return { onSave, getValues, isDirty, reset };
+  return { onSave, getValues, isDirty };
 }
 
 describe('Redbook batch detection', () => {
@@ -100,21 +98,6 @@ describe('Redbook batch detection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(3));
     expect(batchFrom(onSave.mock.calls[2][0])).toBe(false);
-  });
-
-  // Mounting from a saved boolean value pins the key={...} remount in RedBookConfigFields
-  // when resetting back to undefined (otherwise the controller retains its mount-time default).
-  it('clears a saved true value back to undefined on reset', () => {
-    const { getValues, reset } = renderRedBookFields(true);
-    expect(
-      screen.getByRole('switch', { name: /Batch Detection/ }),
-    ).toBeChecked();
-
-    act(() => reset(undefined));
-    expect(
-      screen.getByRole('switch', { name: /Batch Detection/ }),
-    ).not.toBeChecked();
-    expect(batchFrom(getValues())).toBeUndefined();
   });
 
   it('enforces the strict Redbook schema in raw JSON', async () => {

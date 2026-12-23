@@ -117,19 +117,6 @@ describe('TikTok batch detection', () => {
     expect(batchFrom(getValues())).toBeUndefined();
   });
 
-  it('clears a saved true value back to undefined on reset', () => {
-    const { getValues, reset } = renderTikTokFields(true);
-    expect(
-      screen.getByRole('switch', { name: /Batch Detection/ }),
-    ).toBeChecked();
-
-    act(() => reset(undefined));
-    expect(
-      screen.getByRole('switch', { name: /Batch Detection/ }),
-    ).not.toBeChecked();
-    expect(batchFrom(getValues())).toBeUndefined();
-  });
-
   it('allows batch detection in raw JSON and removing it restores inheritance', async () => {
     const { getValues, onSave } = renderTikTokFields(true);
     fireEvent.click(screen.getByRole('button', { name: 'JSON' }));

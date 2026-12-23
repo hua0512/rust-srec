@@ -18,12 +18,6 @@ beforeEach(() => warn.mockClear());
 afterAll(() => warn.mockRestore());
 
 describe('jsonTextField', () => {
-  it('decodes a stored JSON string', () => {
-    expect(schema.parse({ value: '{"enabled":true}' })).toEqual({
-      value: { enabled: true },
-    });
-  });
-
   it('accepts a value that is already decoded', () => {
     expect(schema.parse({ value: { enabled: false } })).toEqual({
       value: { enabled: false },

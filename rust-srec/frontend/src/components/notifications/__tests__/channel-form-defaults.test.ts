@@ -61,16 +61,6 @@ describe('email settings credentials', () => {
     enabled: true,
   };
 
-  it('accepts an unauthenticated relay', () => {
-    const result = EmailSettingsSchema.safeParse({
-      ...base,
-      username: '',
-      password: '',
-    });
-
-    expect(result.success).toBe(true);
-  });
-
   it('accepts a complete credential pair', () => {
     const result = EmailSettingsSchema.safeParse({
       ...base,

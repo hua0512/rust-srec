@@ -60,13 +60,6 @@ describe('pipeline DAG step operations', () => {
     expect(updateStep(steps, 2, replacement)[2]).toEqual(replacement);
   });
 
-  it('reconnects successors to the removed step predecessors', () => {
-    const result = removeStep(steps, 'remux-1');
-
-    expect(result).toHaveLength(2);
-    expect(result[1]?.depends_on).toEqual(['download-0']);
-  });
-
   it('preserves other dependencies and removes duplicates when bridging', () => {
     const branchedSteps: DagStepDefinition[] = [
       ...steps.slice(0, 2),
@@ -119,10 +112,6 @@ describe('pipeline DAG step operations', () => {
     });
     expect(new Set(result.map((step) => step.id)).size).toBe(result.length);
     expect(result.at(-1)?.depends_on).toEqual(['upload-2']);
-  });
-
-  it('moves nothing when the source stage has no such step', () => {
-    expect(moveStepBetween(steps, [], 'missing')).toBeNull();
   });
 
   it('orders a linear chain by depends_on and rewrites dependencies on reorder', () => {

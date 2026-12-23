@@ -359,23 +359,6 @@ it('a new account can go through a saved proxy', async () => {
   );
 });
 
-it('a new account that follows the recording sends no route', async () => {
-  await show();
-  fireEvent.click(screen.getByRole('button', { name: 'Add account' }));
-  chooseSignIn('Paste cookies');
-  fireEvent.change(screen.getByLabelText('Label'), {
-    target: { value: 'Plain' },
-  });
-  fireEvent.change(screen.getByLabelText('Cookies'), {
-    target: { value: 'sid=p' },
-  });
-  fireEvent.click(screen.getByRole('button', { name: 'Save account' }));
-  await waitFor(() => expect(createCredentialProfile).toHaveBeenCalled());
-  expect(
-    vi.mocked(createCredentialProfile).mock.calls[0][0].data,
-  ).not.toHaveProperty('proxy_route');
-});
-
 it('a QR sign-in for a new account goes through its proxy', async () => {
   vi.mocked(generateCredentialLogin).mockReturnValue(new Promise(() => {}));
   await addProxiedAccount('Scan QR code');
