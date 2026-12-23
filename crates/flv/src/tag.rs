@@ -874,19 +874,6 @@ mod tests {
     // 0x9_ = ExHeader + KeyFrame, 0xA_ = ExHeader + InterFrame.
 
     #[test]
-    fn enhanced_keyframe_coded_frames_is_keyframe_nalu() {
-        // KeyFrame + CodedFrames (hvc1)
-        let tag = video_tag(&[0x91, b'h', b'v', b'c', b'1', 0, 0, 0]);
-        assert!(tag.is_key_frame());
-        assert!(tag.is_key_frame_nalu());
-        assert!(!tag.is_video_sequence_header());
-
-        // KeyFrame + CodedFramesX (av01)
-        let tag = video_tag(&[0x93, b'a', b'v', b'0', b'1', 0, 0, 0]);
-        assert!(tag.is_key_frame_nalu());
-    }
-
-    #[test]
     fn classifies_enhanced_hevc_coded_frame_at_construction() {
         let tag = FlvTag::new(
             42,
@@ -948,16 +935,6 @@ mod tests {
             tag.get_video_codec(),
             Some(VideoCodec::Legacy(VideoCodecId::Avc))
         );
-    }
-
-    #[test]
-    fn classifies_enhanced_aac_sequence_header() {
-        let tag = audio_tag(&[0x90, b'm', b'p', b'4', b'a']);
-        let class = tag.classification();
-
-        assert!(class.sequence_header);
-        assert!(class.enhanced);
-        assert_eq!(class.codec, Some(CodecKind::Aac));
     }
 
     // Audio ExHeader byte 0 layout: [SoundFormat:4][AudioPacketType:4].

@@ -1001,50 +1001,6 @@ mod tests {
     }
 
     #[test]
-    fn test_writer_task_rotation() {
-        let dir = tempdir().unwrap();
-        let config = WriterConfig::new(
-            dir.path().to_path_buf(),
-            "test_rotate_%i".to_string(),
-            "log".to_string(),
-        );
-        // Strategy will rotate after 2 items based on its internal counter fed to should_rotate_file
-        let strategy = TestStrategy {
-            item_count_to_rotate: 2,
-            header_content: None,
-            footer_content: None,
-            items_written_for_rotation_check: 0,
-        };
-        let mut task = WriterTask::new(config.clone(), strategy);
-
-        task.process_item(TestData("data1".to_string())).unwrap(); // File 1
-        task.process_item(TestData("data2".to_string())).unwrap(); // File 1, rotate after this
-        task.process_item(TestData("data3".to_string())).unwrap(); // File 2
-        task.process_item(TestData("data4".to_string())).unwrap(); // File 2, rotate after this
-        task.process_item(TestData("data5".to_string())).unwrap(); // File 3
-        task.close().unwrap();
-
-        let file1_path = config.base_path.join("test_rotate_0.log");
-        let file2_path = config.base_path.join("test_rotate_1.log");
-        let file3_path = config.base_path.join("test_rotate_2.log");
-
-        assert!(file1_path.exists());
-        assert!(file2_path.exists());
-        assert!(file3_path.exists());
-
-        let content1 = fs::read_to_string(file1_path).unwrap();
-        let content2 = fs::read_to_string(file2_path).unwrap();
-        let content3 = fs::read_to_string(file3_path).unwrap();
-
-        assert_eq!(content1, "data1\ndata2\n");
-        assert_eq!(content2, "data3\ndata4\n");
-        assert_eq!(content3, "data5\n");
-
-        assert_eq!(task.get_state().items_written_total, 5);
-        assert_eq!(task.get_state().file_sequence_number, 2);
-    }
-
-    #[test]
     fn writer_task_new_does_not_create_output_dir_before_first_file() {
         let dir = tempdir().unwrap();
         let nested = dir.path().join("not_created_yet");

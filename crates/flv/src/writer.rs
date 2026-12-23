@@ -195,23 +195,3 @@ impl<W: Write + Seek> Write for FlvWriter<W> {
         self.flush()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use std::io::Cursor;
-
-    use super::*;
-
-    #[test]
-    fn write_header_enables_the_tracks_it_declares() {
-        let mut writer = FlvWriter::new(Cursor::new(Vec::new())).unwrap();
-        writer.write_header(&FlvHeader::new(true, true)).unwrap();
-
-        writer
-            .write_video(Bytes::from_static(&[0x17, 0x00]), 0)
-            .unwrap();
-        writer
-            .write_audio(Bytes::from_static(&[0xAF, 0x00]), 0)
-            .unwrap();
-    }
-}

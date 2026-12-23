@@ -135,41 +135,6 @@ pub fn extract_timestamps(items: &[FlvData]) -> Vec<u32> {
         .collect()
 }
 
-/// Print tag information for debugging
-pub fn print_tags(items: &[FlvData]) {
-    println!("Tag sequence:");
-    for (i, item) in items.iter().enumerate() {
-        match item {
-            FlvData::Header(_) => println!("  {i}: Header"),
-            FlvData::Tag(tag) => {
-                let type_str = match tag.tag_type() {
-                    FlvTagType::Audio => {
-                        if tag.is_audio_sequence_header() {
-                            "Audio (Header)"
-                        } else {
-                            "Audio"
-                        }
-                    }
-                    FlvTagType::Video => {
-                        if tag.is_key_frame_nalu() {
-                            "Video (Keyframe)"
-                        } else if tag.is_video_sequence_header() {
-                            "Video (Header)"
-                        } else {
-                            "Video"
-                        }
-                    }
-                    FlvTagType::ScriptData => "Script",
-                    _ => "Unknown",
-                };
-                println!("  {i}: {type_str} @ {ts}ms", ts = tag.timestamp_ms);
-            }
-            FlvData::Split(reason) => println!("  {i}: Split({reason:?})"),
-            FlvData::EndOfSequence(_) => println!("  {i}: EndOfSequence"),
-        }
-    }
-}
-
 /// Real codec payloads (FLV tag bodies) for operators that inspect codec data.
 /// FFmpeg is only needed to regenerate them, not to run tests.
 pub mod fixtures {

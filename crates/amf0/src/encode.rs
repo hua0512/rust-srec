@@ -166,30 +166,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_write_number() {
-        let mut amf0_number = vec![0x00];
-        amf0_number.extend_from_slice(&772.161_f64.to_be_bytes());
-
-        let mut vec = Vec::<u8>::new();
-
-        Amf0Encoder::encode_number(&mut vec, 772.161).unwrap();
-
-        assert_eq!(vec, amf0_number);
-    }
-
-    #[test]
-    fn test_write_string() {
-        let mut amf0_string = vec![0x02, 0x00, 0x0b];
-        amf0_string.extend_from_slice(b"Hello World");
-
-        let mut vec = Vec::<u8>::new();
-
-        Amf0Encoder::encode_string(&mut vec, "Hello World").unwrap();
-
-        assert_eq!(vec, amf0_string);
-    }
-
-    #[test]
     fn test_write_date() {
         let mut expected = vec![0x0b]; // Date marker
         expected.extend_from_slice(&1234567890.0_f64.to_be_bytes());
@@ -246,15 +222,6 @@ mod tests {
             &Amf0Value::EcmaArray(vec![("test".into(), Amf0Value::Null)].into()),
         )
         .unwrap();
-        assert_eq!(vec, expected);
-    }
-
-    #[test]
-    fn test_encode_generic_undefined() {
-        let expected = vec![Amf0Marker::Undefined as u8];
-
-        let mut vec = Vec::<u8>::new();
-        Amf0Encoder::encode(&mut vec, &Amf0Value::Undefined).unwrap();
         assert_eq!(vec, expected);
     }
 

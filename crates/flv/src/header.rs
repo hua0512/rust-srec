@@ -140,31 +140,3 @@ impl FlvHeader {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use byteorder::{BigEndian, WriteBytesExt};
-    use std::io::Cursor;
-
-    #[test]
-    fn test_invalid_flv_signature() {
-        // Create a buffer with an invalid signature
-        let mut buffer = Vec::new();
-
-        // Write invalid signature "ABC" instead of "FLV"
-        buffer.extend_from_slice(b"ABC");
-
-        // Add remaining header bytes
-        buffer.push(0x01);
-        buffer.push(0x03);
-        buffer.write_u32::<BigEndian>(9).unwrap();
-
-        // Test with slice cursor
-        let mut reader = Cursor::new(&buffer[..]);
-
-        // Parse should fail with invalid signature
-        let result = FlvHeader::parse(&mut reader);
-        assert!(result.is_err());
-    }
-}

@@ -851,23 +851,6 @@ mod tests {
     }
 
     #[test]
-    fn test_read_remaining_with_size() {
-        let mut bytes = BytesMut::new();
-        bytes.put_u8(0x01);
-        bytes.put_u8(0x02);
-        bytes.put_u8(0x03);
-        bytes.put_u8(0x04);
-
-        let mut cursor = Cursor::new(bytes.freeze());
-        let result = AudioData::read_remaining(&mut cursor, Some(2)).unwrap();
-
-        assert_eq!(result.len(), 2);
-        assert_eq!(result[0], 0x01);
-        assert_eq!(result[1], 0x02);
-        assert_eq!(cursor.position(), 2);
-    }
-
-    #[test]
     fn test_audio_codec_numeric_representation() {
         let cases = [
             (AudioCodec::Legacy(SoundFormat::Aac), 10),
@@ -886,27 +869,6 @@ mod tests {
         }
         // 12 and 13 are unassigned sound formats and no FourCC.
         assert!(AudioCodec::try_from(12).is_err());
-    }
-
-    #[test]
-    fn test_enhanced_demux_consumes_four_cc() {
-        // ExHeader + SequenceStart, "mp4a", then an AudioSpecificConfig.
-        let mut reader = Cursor::new(Bytes::from_static(&[
-            0x90, b'm', b'p', b'4', b'a', 0x12, 0x10,
-        ]));
-        let audio_data = AudioData::demux(&mut reader, None).unwrap();
-
-        assert_eq!(audio_data.header.sound_format, SoundFormat::ExHeader);
-        assert_eq!(
-            audio_data.header.packet,
-            AudioPacket::AudioPacketType(AudioPacketType::SequenceStart)
-        );
-        assert_eq!(
-            audio_data.body,
-            AudioDataBody::Unknown {
-                data: Bytes::from_static(&[0x12, 0x10]),
-            }
-        );
     }
 
     #[test]

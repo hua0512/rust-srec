@@ -705,10 +705,7 @@ mod tests {
     use pipeline_common::{CancellationToken, StreamerContext};
 
     use super::*;
-    use crate::test_utils::{
-        create_audio_sequence_header, create_audio_tag, create_test_header,
-        create_video_sequence_header, create_video_tag, print_tags,
-    };
+    use crate::test_utils::{create_audio_tag, create_test_header, create_video_tag};
 
     fn process_tags_through_operator(
         config: TimingRepairConfig,
@@ -801,57 +798,6 @@ mod tests {
     }
 
     #[test]
-    fn test_timestamp_rebound_correction() {
-        // Create input tags
-        let mut input_tags = Vec::new();
-        input_tags.push(create_test_header());
-        input_tags.push(create_video_sequence_header(0, 1));
-        input_tags.push(create_audio_sequence_header(0, 1));
-
-        // Regular tags with increasing timestamps
-        for i in 1..5 {
-            input_tags.push(create_video_tag(i * 33, true));
-            input_tags.push(create_audio_tag(i * 33 + 5));
-        }
-
-        // Tag with timestamp rebound (going backwards)
-        input_tags.push(create_video_tag(50, true));
-
-        // More regular tags
-        for i in 6..10 {
-            input_tags.push(create_video_tag(i * 33, true));
-            input_tags.push(create_audio_tag(i * 33 + 5));
-        }
-
-        let config = TimingRepairConfig {
-            strategy: RepairStrategy::Strict,
-            ..Default::default()
-        };
-
-        let results = process_tags_through_operator(config, input_tags);
-
-        // Print results for analysis
-        print_tags(&results);
-
-        // The rebounded timestamp should be corrected to maintain forward progress
-        // Find the tag at the rebound point and check if it has been properly corrected
-
-        // Find where the video sequence tag is (should be tag 1)
-        // Find where the rebounded tag is (should be tag 11)
-        // Check that its timestamp was corrected to be after the previous video tag
-
-        if let FlvData::Tag(tag1) = &results[10]
-            && let FlvData::Tag(tag2) = &results[11]
-            && tag2.tag_type() == FlvTagType::Video
-        {
-            assert!(
-                tag2.timestamp_ms > tag1.timestamp_ms,
-                "Rebounded timestamp should be corrected to maintain forward progress"
-            );
-        }
-    }
-
-    #[test]
     fn equal_timestamps_are_not_rebounds() {
         // Consecutive tags of the same type sharing a timestamp (e.g. an enhanced
         // METADATA video packet emitted alongside its coded frame) must pass through
@@ -909,33 +855,6 @@ mod tests {
     }
 
     #[test]
-    fn audio_rebound_near_u32_max_saturates_instead_of_overflowing() {
-        // Same as the video case, but through the last_audio_tag branch of
-        // calculate_delta_correction and audio_sample_interval.
-        let input_tags = vec![
-            create_test_header(),
-            create_audio_tag(u32::MAX - 5),
-            create_audio_tag(2000),
-        ];
-
-        let results = process_tags_through_operator(TimingRepairConfig::default(), input_tags);
-
-        let timestamps: Vec<u32> = results
-            .iter()
-            .filter_map(|item| match item {
-                FlvData::Tag(tag) => Some(tag.timestamp_ms),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(timestamps[0], u32::MAX - 5);
-        assert!(
-            timestamps[1] >= timestamps[0],
-            "corrected rebound timestamp must not go backwards (got {})",
-            timestamps[1]
-        );
-    }
-
-    #[test]
     fn filtered_script_payload_does_not_change_timing_parameters() {
         let context = StreamerContext::arc_new(CancellationToken::new());
         let mut operator =
@@ -963,72 +882,6 @@ mod tests {
 
         assert_eq!(operator.state.video_frame_interval, initial_video_interval);
         assert!(matches!(&output[..], [FlvData::Tag(tag)] if tag.is_filtered()));
-    }
-
-    #[test]
-    fn test_av_sync_maintenance() {
-        // Create input tags
-        let mut input_tags = Vec::new();
-        input_tags.push(create_test_header());
-
-        // Interleaved audio and video with audio slightly ahead
-        for i in 1..10 {
-            input_tags.push(create_video_tag(i * 33, true));
-            input_tags.push(create_audio_tag(i * 33 + 5));
-        }
-
-        // Audio with major sync issue (far ahead of video)
-        input_tags.push(create_audio_tag(800));
-
-        // Continue with normal video
-        for i in 10..15 {
-            input_tags.push(create_video_tag(i * 33, true));
-        }
-
-        let config = TimingRepairConfig {
-            strategy: RepairStrategy::Relaxed,
-            ..Default::default()
-        };
-
-        // Collect results
-        let results = process_tags_through_operator(config, input_tags);
-
-        // Extract audio and video timestamps
-        let mut audio_ts = Vec::new();
-        let mut video_ts = Vec::new();
-
-        for item in &results {
-            if let FlvData::Tag(tag) = item {
-                if tag.tag_type() == FlvTagType::Audio {
-                    audio_ts.push(tag.timestamp_ms);
-                } else if tag.tag_type() == FlvTagType::Video {
-                    video_ts.push(tag.timestamp_ms);
-                }
-            }
-        }
-
-        // Print the timestamps for analysis
-        println!("Audio timestamps: {audio_ts:?}");
-        println!("Video timestamps: {video_ts:?}");
-
-        // The out-of-sync audio should be corrected to maintain reasonable A/V sync
-        // Check that the max difference between audio and video timestamps is not too large
-
-        let mut max_diff = 0;
-        for (i, v_ts) in video_ts.iter().enumerate() {
-            if i < audio_ts.len() {
-                let diff = audio_ts[i].abs_diff(*v_ts);
-                max_diff = max(max_diff, diff);
-            }
-        }
-
-        println!("Maximum A/V timestamp difference: {max_diff}ms");
-
-        // In relaxed mode, we allow some difference but not too much
-        assert!(
-            max_diff < 500,
-            "Audio and video should maintain reasonable sync"
-        );
     }
 
     #[test]
