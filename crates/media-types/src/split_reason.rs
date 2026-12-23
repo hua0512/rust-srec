@@ -7,7 +7,7 @@ use std::fmt;
 /// Parsed video codec configuration snapshot.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VideoCodecInfo {
-    /// Codec identifier (e.g. "AVC", "HEVC", "AV1"), or the raw VideoCodecId/FourCC as string.
+    /// Codec identifier (e.g. "AVC", "HEVC", "VVC", "AV1"), or the raw VideoCodecId/FourCC as string.
     pub codec: String,
     /// Profile (e.g. 100 for AVC High, general_profile_idc for HEVC, seq_profile for AV1).
     pub profile: Option<u8>,

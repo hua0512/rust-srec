@@ -1,0 +1,16 @@
+[package]
+name = "h266"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "H.266 parameter sets and the vvcC configuration record"
+
+[lints]
+workspace = true
+
+[dependencies]
+bytes-util = { path = "../bytes-util" }
+expgolomb = { path = "../expgolomb" }
+h26x = { path = "../h26x" }
+media-types = { path = "../media-types" }

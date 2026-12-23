@@ -35,9 +35,9 @@
 //!
 use std::sync::Arc;
 
-use flv::audio::AudioCodec;
+use flv::audio::{AudioCodec, AudioFourCC, SoundFormat};
 use flv::data::FlvData;
-use flv::tag::{FlvTag, SequenceHeader};
+use flv::tag::{CodecKind, FlvTag, SequenceHeader};
 use flv::video::{EnhancedPacketType, VideoCodec};
 use pipeline_common::{AudioCodecInfo, SplitReason, VideoCodecInfo};
 use pipeline_common::{PipelineError, Processor, StreamerContext, crc32, crc32_update};
@@ -215,161 +215,55 @@ impl SplitOperator {
         SequenceKey::Raw(crc32(tag.data()))
     }
 
-    /// Codec info carrying only a name, for tags `VideoData::demux` cannot
-    /// deep-parse (`EnhancedPacket::Unknown`, multitrack/ModEx wrappers) or
-    /// cannot parse at all. `FlvTag::get_video_codec` covers both legacy codec
-    /// IDs and enhanced FourCCs; enhanced names must match the strings the
-    /// deep-parse arms in `extract_video_codec_info` produce ("AVC", "HEVC",
-    /// "AV1") because `VideoCodecInfo::codec` pairs `from`/`to` values in
-    /// `SplitReason::VideoCodecChange`.
-    fn fallback_video_codec_info(tag: &FlvTag, signature: u32) -> VideoCodecInfo {
-        use flv::video::{VideoCodec, VideoFourCC};
-
-        let codec = match tag.get_video_codec() {
-            Some(VideoCodec::Legacy(id)) => format!("{id:?}"),
-            Some(VideoCodec::Enhanced(VideoFourCC::Avc1)) => "AVC".to_string(),
-            Some(VideoCodec::Enhanced(VideoFourCC::Hvc1)) => "HEVC".to_string(),
-            Some(VideoCodec::Enhanced(VideoFourCC::Av01)) => "AV1".to_string(),
-            Some(VideoCodec::Enhanced(VideoFourCC::Vp08)) => "VP8".to_string(),
-            Some(VideoCodec::Enhanced(VideoFourCC::Vp09)) => "VP9".to_string(),
+    /// Describes the codec and, where the configuration can be read, its
+    /// profile, level and coded size.
+    ///
+    /// The name does not depend on the kind of tag or on whether the
+    /// configuration is valid, because `SplitReason::VideoCodecChange` pairs
+    /// the infos of two tags.
+    fn extract_video_codec_info(tag: &FlvTag, signature: u32) -> VideoCodecInfo {
+        let codec = match tag.classification().codec {
+            Some(CodecKind::Avc) => "AVC".to_string(),
+            Some(CodecKind::Hevc) => "HEVC".to_string(),
+            Some(CodecKind::Vvc) => "VVC".to_string(),
+            Some(CodecKind::Av1) => "AV1".to_string(),
+            Some(CodecKind::Vp8) => "VP8".to_string(),
+            Some(CodecKind::Vp9) => "VP9".to_string(),
+            Some(codec) => format!("{codec:?}"),
             None => "unknown".to_string(),
         };
+        let config = tag.video_config();
+        let size = config
+            .and_then(|config| config.geometry)
+            .map(|geometry| geometry.coded);
         VideoCodecInfo {
             codec,
-            profile: None,
-            level: None,
-            width: None,
-            height: None,
+            profile: config.and_then(|config| config.profile),
+            level: config.and_then(|config| config.level),
+            width: size.map(|size| size.width),
+            height: size.map(|size| size.height),
             signature,
         }
     }
 
-    /// Extract video codec configuration info from a sequence header tag.
-    ///
-    /// Does best-effort deep parsing to extract codec name, profile, level,
-    /// and resolution from the tag data.
-    fn extract_video_codec_info(tag: &FlvTag, signature: u32) -> VideoCodecInfo {
-        use flv::av1::Av1Packet;
-        use flv::avc::AvcPacket;
-        use flv::hevc::HevcPacket;
-        use flv::video::{EnhancedPacket, VideoData, VideoTagBody};
-
-        let data = tag.data().clone();
-        let mut cursor = std::io::Cursor::new(data);
-
-        // A multitrack tag reports its first track, matching
-        // `FlvTag::get_video_codec`, which reads the first track's FourCC.
-        let body = match VideoData::demux(&mut cursor) {
-            Ok(video) => match video.body {
-                VideoTagBody::Multitrack(mut tracks) if !tracks.is_empty() => {
-                    VideoTagBody::Enhanced(tracks.remove(0).body)
-                }
-                body => body,
-            },
-            Err(_) => return Self::fallback_video_codec_info(tag, signature),
-        };
-
-        let resolution = body.get_video_resolution();
-        match body {
-            VideoTagBody::Avc(AvcPacket::SequenceHeader(config))
-            | VideoTagBody::Enhanced(EnhancedPacket::Avc(AvcPacket::SequenceHeader(config))) => {
-                VideoCodecInfo {
-                    codec: "AVC".to_string(),
-                    profile: Some(config.profile_indication),
-                    level: Some(config.level_indication),
-                    width: resolution.as_ref().map(|r| r.width as u32),
-                    height: resolution.as_ref().map(|r| r.height as u32),
-                    signature,
-                }
-            }
-            VideoTagBody::Hevc(HevcPacket::SequenceStart(config))
-            | VideoTagBody::Enhanced(EnhancedPacket::Hevc(HevcPacket::SequenceStart(config))) => {
-                VideoCodecInfo {
-                    codec: "HEVC".to_string(),
-                    profile: Some(config.general_profile_idc),
-                    level: Some(config.general_level_idc),
-                    width: resolution.as_ref().map(|r| r.width as u32),
-                    height: resolution.as_ref().map(|r| r.height as u32),
-                    signature,
-                }
-            }
-            VideoTagBody::Enhanced(EnhancedPacket::Av1(Av1Packet::SequenceStart(config))) => {
-                VideoCodecInfo {
-                    codec: "AV1".to_string(),
-                    profile: Some(config.seq_profile),
-                    level: Some(config.seq_level_idx_0),
-                    width: resolution.as_ref().map(|r| r.width as u32),
-                    height: resolution.as_ref().map(|r| r.height as u32),
-                    signature,
-                }
-            }
-            _ => Self::fallback_video_codec_info(tag, signature),
-        }
-    }
-
-    /// Extract audio codec configuration info from a sequence header tag.
-    ///
-    /// For AAC, parses AudioSpecificConfig to extract sample rate and channels.
-    /// For other codecs, returns the codec name only.
+    /// Describes the codec and, for AAC, the sample rate and the channels.
     fn extract_audio_codec_info(tag: &FlvTag, signature: u32) -> AudioCodecInfo {
-        use flv::audio::AudioCodec;
-
         // `AudioFourCC`'s Debug names line up with `SoundFormat`'s (e.g.
-        // "Aac", "Mp3"), so an enhanced tag reports the same codec string a
-        // legacy tag with the equivalent format would, instead of "ExHeader".
-        let codec_name = match tag.get_audio_codec() {
+        // "Mp3"), so an enhanced tag reports the same codec string a legacy
+        // tag with the equivalent format would, instead of "ExHeader".
+        let codec = match tag.get_audio_codec() {
+            Some(AudioCodec::Legacy(SoundFormat::Aac) | AudioCodec::Enhanced(AudioFourCC::Aac)) => {
+                "AAC".to_string()
+            }
             Some(AudioCodec::Legacy(sound_format)) => format!("{sound_format:?}"),
             Some(AudioCodec::Enhanced(four_cc)) => format!("{four_cc:?}"),
             None => "unknown".to_string(),
         };
-
-        let data = tag.data().as_ref();
-
-        // For AAC: parse AudioSpecificConfig
-        // Layout: [audio_header_byte][0x00=seq_header][AudioSpecificConfig...]
-        let is_aac = data.first().is_some_and(|b| (b >> 4) & 0x0F == 10);
-        if is_aac && data.len() >= 4 {
-            // AudioSpecificConfig (ISO 14496-3):
-            // First 5 bits: audioObjectType
-            // Next 4 bits: samplingFrequencyIndex
-            // Next 4 bits: channelConfiguration
-            let asc = &data[2..];
-            if asc.len() >= 2 {
-                let byte0 = asc[0];
-                let byte1 = asc[1];
-
-                // Object type is bits [7..3] of byte0 (5 bits)
-                let _object_type = byte0 >> 3;
-                // Sample rate index is bits [2..0] of byte0 + bit [7] of byte1 (4 bits)
-                let freq_index = ((byte0 & 0x07) << 1) | (byte1 >> 7);
-                // Channel config is bits [6..3] of byte1 (4 bits)
-                let channel_config = (byte1 >> 3) & 0x0F;
-
-                static AAC_SAMPLE_RATES: [u32; 13] = [
-                    96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025,
-                    8000, 7350,
-                ];
-
-                let sample_rate = AAC_SAMPLE_RATES.get(freq_index as usize).copied();
-                let channels = if channel_config > 0 && channel_config <= 7 {
-                    Some(channel_config)
-                } else {
-                    None
-                };
-
-                return AudioCodecInfo {
-                    codec: "AAC".to_string(),
-                    sample_rate,
-                    channels,
-                    signature,
-                };
-            }
-        }
-
+        let config = tag.aac_config();
         AudioCodecInfo {
-            codec: codec_name,
-            sample_rate: None,
-            channels: None,
+            codec,
+            sample_rate: config.map(|config| config.sampling_frequency),
+            channels: config.and_then(|config| config.channels()),
             signature,
         }
     }
@@ -978,9 +872,8 @@ mod tests {
 
     #[test]
     fn test_extract_video_codec_info_fallback_enhanced_vp9() {
-        // Enhanced keyframe + SEQUENCE_START with the VP9 FourCC: `VideoData::demux`
-        // yields `EnhancedPacket::Unknown` (no VP9 config parser), so
-        // `extract_video_codec_info` takes its `get_video_codec` fallback arm.
+        // Enhanced keyframe + SEQUENCE_START with the VP9 FourCC, whose
+        // configuration record is not parsed.
         let tag = FlvTag::new(
             0,
             0,
@@ -1001,8 +894,7 @@ mod tests {
     #[test]
     fn test_extract_video_codec_info_deep_parses_multitrack_av1() {
         // OneTrack + SequenceStart multitrack wrapper: the first track's
-        // `EnhancedPacket::Av1` sequence start supplies codec, profile, and
-        // level, matching the single-track AV1 arm.
+        // record supplies codec, profile and level, as in a plain AV1 tag.
         let tag = FlvTag::new(
             0,
             0,

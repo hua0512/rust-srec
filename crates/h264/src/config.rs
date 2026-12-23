@@ -1,535 +1,241 @@
-use std::io::{
-    Write, {self},
-};
+use bytes_util::{ByteReader, Partial, Result};
+use h26x::{check_record_version, read_nal_unit, write_nal_unit};
 
-use byteorder::{BigEndian, ReadBytesExt, WriteBytesExt};
-use bytes::{Buf, Bytes};
-use bytes_util::{BitReader, BitWriter, BytesCursorExt};
+use crate::Sps;
 
-use crate::sps::SpsExtended;
-
-/// The AVC (H.264) Decoder Configuration Record.
-/// ISO/IEC 14496-15:2022(E) - 5.3.2.1.2
-#[derive(Debug, Clone, PartialEq)]
-pub struct AVCDecoderConfigurationRecord {
-    /// The `configuration_version` is set to 1 (as a u8) defined by the h264 spec until further notice.
-    ///
-    /// ISO/IEC 14496-15:2022(E) - 5.3.2.1.2
-    pub configuration_version: u8,
-
-    /// The `profile_indication` (aka AVCProfileIndication) contains the `profile_idc` u8 from SPS.
-    ///
-    /// ISO/IEC 14496-15:2022(E) - 5.3.2.1.2
+/// `AVCDecoderConfigurationRecord` (ISO/IEC 14496-15:2024 5.3.3.1): the payload
+/// of an `avcC` box, which FLV sequence headers carry too.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AvcDecoderConfigurationRecord<'a> {
+    /// `AVCProfileIndication`: the `profile_idc` of the SPSs.
     pub profile_indication: u8,
-
-    /// The `profile_compatibility` is a u8, similar to the `profile_idc` and `level_idc` bytes from SPS.
-    ///
-    /// ISO/IEC 14496-15:2022(E) - 5.3.2.1.2
+    /// `profile_compatibility`: the constraint flags of the SPSs.
     pub profile_compatibility: u8,
-
-    /// The `level_indication` (aka AVCLevelIndication) contains the `level_idc` u8 from SPS.
-    ///
-    /// ISO/IEC 14496-15:2022(E) - 5.3.2.1.2
+    /// `AVCLevelIndication`: the `level_idc` of the SPSs.
     pub level_indication: u8,
-
-    /// The `length_size_minus_one` is the u8 length of the NALUnitLength minus one.
-    ///
-    /// ISO/IEC 14496-15:2022(E) - 5.3.2.1.2
+    /// `lengthSizeMinusOne`: the size of the length before each NAL unit in a
+    /// sample, which is 1, 2 or 4 bytes.
     pub length_size_minus_one: u8,
-
-    /// The `sps` is a vec of SPS Bytes.
-    ///
-    /// Note that these should be ordered by ascending SPS ID.
-    ///
-    /// Refer to the [`crate::Sps`] struct in the SPS docs for more info.
-    pub sps: Vec<Bytes>,
-
-    /// The `pps` is a vec of PPS Bytes.
-    ///
-    /// These contain syntax elements that can apply layer repesentation(s).
-    ///
-    /// Note that these should be ordered by ascending PPS ID.
-    ///
-    /// ISO/IEC 14496-15:2022(E) - 5.3.2.1.2
-    pub pps: Vec<Bytes>,
-
-    /// An optional `AvccExtendedConfig`.
-    ///
-    /// Refer to the AvccExtendedConfig for more info.
-    pub extended_config: Option<AvccExtendedConfig>,
+    /// Sequence parameter sets, as NAL units without start codes.
+    pub sps: Vec<&'a [u8]>,
+    /// Picture parameter sets, as NAL units without start codes.
+    pub pps: Vec<&'a [u8]>,
+    /// The sample format, which records of the High profiles end with. Some
+    /// writers leave it out.
+    pub high_profile: Option<AvcHighProfileFields<'a>>,
 }
 
-/// The AVC (H.264) Extended Configuration.
-/// ISO/IEC 14496-15:2022(E) - 5.3.2.1.2
-#[derive(Debug, Clone, PartialEq)]
-pub struct AvccExtendedConfig {
-    /// The `chroma_format_idc` as a u8.
-    ///
-    /// Also labelled as `chroma_format`, this contains the `chroma_format_idc` from
-    /// ISO/IEC 14496-10.
-    ///
-    /// ISO/IEC 14496-15:2022(E) - 5.3.2.1.2
+/// The end of a record for profiles other than Baseline, Main and Extended.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AvcHighProfileFields<'a> {
+    /// `chroma_format`: 0 for monochrome, then 4:2:0, 4:2:2 and 4:4:4.
     pub chroma_format_idc: u8,
-
-    /// The `bit_depth_luma_minus8` is the bit depth of samples in the Luma arrays as a u8.
-    ///
-    /// The value of this ranges from \[0, 4\].
-    ///
-    /// ISO/IEC 14496-15:2022(E) - 5.3.2.1.2
+    /// `bit_depth_luma_minus8`
     pub bit_depth_luma_minus8: u8,
-
-    /// The `bit_depth_chroma_minus8` is the bit depth of the samples in the Chroma arrays as a u8.
-    ///
-    /// The value of this ranges from \[0, 4\].
-    ///
-    /// ISO/IEC 14496-15:2022(E) - 5.3.2.1.2
+    /// `bit_depth_chroma_minus8`
     pub bit_depth_chroma_minus8: u8,
-
-    /// The `sequence_parameter_set_ext` is a vec of SpsExtended Bytes.
-    ///
-    /// Refer to the [`crate::SpsExtended`] struct in the SPS docs for more info.
-    pub sequence_parameter_set_ext: Vec<SpsExtended>,
+    /// `sequenceParameterSetExtNALUnit`s, which describe auxiliary pictures such
+    /// as alpha.
+    pub sps_extensions: Vec<&'a [u8]>,
 }
 
-impl AVCDecoderConfigurationRecord {
-    /// Returns the first SPS NAL unit as a zero-copy `Bytes` slice.
-    ///
-    /// This is a lightweight helper for callers that only need the SPS payload
-    /// (e.g. to derive resolution) and want to avoid allocating vectors for all
-    /// SPS/PPS entries.
-    pub fn first_sps_nalu_bytes(data: &Bytes) -> io::Result<Bytes> {
-        // Need at least the fixed header fields up through num_of_sps.
-        // configurationVersion(1) + profile(1) + compat(1) + level(1)
-        // + lengthSizeMinusOne(1) + numOfSPS(1) = 6 bytes
-        if data.len() < 6 {
-            return Err(io::Error::new(
-                io::ErrorKind::UnexpectedEof,
-                "AVC decoder configuration record is too short",
-            ));
-        }
-
-        let configuration_version = data[0];
-        if configuration_version != 1 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "invalid configuration version",
-            ));
-        }
-
-        let num_of_sequence_parameter_sets = data[5] & 0b0001_1111;
-        if num_of_sequence_parameter_sets == 0 {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "no SPS entries in AVC decoder configuration record",
-            ));
-        }
-
-        let mut offset = 6;
-        if offset + 2 > data.len() {
-            return Err(io::Error::new(
-                io::ErrorKind::UnexpectedEof,
-                "truncated SPS length field",
-            ));
-        }
-
-        let sps_length = u16::from_be_bytes([data[offset], data[offset + 1]]) as usize;
-        offset += 2;
-
-        if offset + sps_length > data.len() {
-            return Err(io::Error::new(
-                io::ErrorKind::UnexpectedEof,
-                "truncated SPS payload",
-            ));
-        }
-
-        Ok(data.slice(offset..offset + sps_length))
+impl<'a> AvcDecoderConfigurationRecord<'a> {
+    /// Reads a record.
+    pub fn parse(record: &'a [u8]) -> Result<Self> {
+        Self::parse_partial(record)?.complete()
     }
 
-    /// Builds the record for a stream from its parameter sets, each a NAL unit
-    /// without a start code. NAL units are 4-byte length-prefixed.
-    ///
-    /// Profile, compatibility and level are the SPS's first bytes after the
-    /// NAL header. The High profiles 100, 110, 122 and 244 carry the
-    /// extension with chroma format and bit depths, which come from the
-    /// parsed SPS.
-    pub fn from_parameter_sets(sps: Bytes, pps: Bytes) -> io::Result<Self> {
-        // These bytes start with a non-zero profile, so they hold no
-        // emulation prevention byte.
-        let Some(&[profile_indication, profile_compatibility, level_indication]) = sps.get(1..4)
-        else {
-            return Err(io::Error::from(io::ErrorKind::UnexpectedEof));
+    /// Reads a record like [`parse`](Self::parse). An error in the parameter
+    /// sets keeps what comes before it.
+    pub fn parse_partial(record: &'a [u8]) -> Result<Partial<Self>> {
+        let mut reader = ByteReader::new(record);
+        check_record_version(reader.u8()?)?;
+        let config = Self {
+            profile_indication: reader.u8()?,
+            profile_compatibility: reader.u8()?,
+            level_indication: reader.u8()?,
+            length_size_minus_one: reader.u8()? & 3,
+            sps: Vec::new(),
+            pps: Vec::new(),
+            high_profile: None,
         };
-        let extended_config = match profile_indication {
-            100 | 110 | 122 | 244 => {
-                let parsed = crate::Sps::parse_with_emulation_prevention(io::Cursor::new(&sps))?;
-                let ext = parsed.ext.ok_or_else(|| {
-                    io::Error::new(
-                        io::ErrorKind::InvalidData,
-                        "High profile SPS without chroma format",
-                    )
-                })?;
-                Some(AvccExtendedConfig {
-                    chroma_format_idc: ext.chroma_format_idc,
-                    bit_depth_luma_minus8: ext.bit_depth_luma_minus8,
-                    bit_depth_chroma_minus8: ext.bit_depth_chroma_minus8,
-                    sequence_parameter_set_ext: Vec::new(),
-                })
+        let sps_count = reader.u8()? & 0x1f;
+        Ok(Partial::read(config, |config| {
+            read_nal_units(&mut reader, sps_count, &mut config.sps)?;
+            let pps_count = reader.u8()?;
+            read_nal_units(&mut reader, pps_count, &mut config.pps)?;
+            if has_high_profile_fields(config.profile_indication) && !reader.remaining().is_empty()
+            {
+                let fields = config.high_profile.insert(AvcHighProfileFields {
+                    chroma_format_idc: reader.u8()? & 3,
+                    bit_depth_luma_minus8: reader.u8()? & 7,
+                    bit_depth_chroma_minus8: reader.u8()? & 7,
+                    sps_extensions: Vec::new(),
+                });
+                let count = reader.u8()?;
+                read_nal_units(&mut reader, count, &mut fields.sps_extensions)?;
             }
-            _ => None,
-        };
+            Ok(())
+        }))
+    }
+
+    /// Describes a stream that has these parameter sets, each a NAL unit without
+    /// a start code, and 4-byte NAL unit lengths.
+    pub fn from_parameter_sets(sps: &'a [u8], pps: &'a [u8]) -> Result<Self> {
+        let parsed = Sps::parse_partial(sps)?.value;
         Ok(Self {
-            configuration_version: 1,
-            profile_indication,
-            profile_compatibility,
-            level_indication,
+            profile_indication: parsed.profile_idc,
+            profile_compatibility: parsed.constraint_flags,
+            level_indication: parsed.level_idc,
             length_size_minus_one: 3,
             sps: vec![sps],
             pps: vec![pps],
-            extended_config,
-        })
-    }
-
-    /// Parses an AVCDecoderConfigurationRecord from a byte stream.
-    /// Returns a parsed AVCDecoderConfigurationRecord.
-    pub fn parse(reader: &mut io::Cursor<Bytes>) -> io::Result<Self> {
-        let configuration_version = reader.read_u8()?;
-        let profile_indication = reader.read_u8()?;
-        let profile_compatibility = reader.read_u8()?;
-        let level_indication = reader.read_u8()?;
-        let length_size_minus_one = reader.read_u8()? & 0b00000011;
-        let num_of_sequence_parameter_sets = reader.read_u8()? & 0b00011111;
-
-        let mut sps = Vec::with_capacity(num_of_sequence_parameter_sets as usize);
-        for _ in 0..num_of_sequence_parameter_sets {
-            let sps_length = reader.read_u16::<BigEndian>()?;
-            let sps_data = reader.extract_bytes(sps_length as usize)?;
-            sps.push(sps_data);
-        }
-
-        let num_of_picture_parameter_sets = reader.read_u8()?;
-        let mut pps = Vec::with_capacity(num_of_picture_parameter_sets as usize);
-        for _ in 0..num_of_picture_parameter_sets {
-            let pps_length = reader.read_u16::<BigEndian>()?;
-            let pps_data = reader.extract_bytes(pps_length as usize)?;
-            pps.push(pps_data);
-        }
-
-        // It turns out that sometimes the extended config is not present, even though
-        // the avc_profile_indication is not 66, 77 or 88. We need to be lenient here on
-        // decoding.
-        let extended_config = match profile_indication {
-            66 | 77 | 88 => None,
-            _ => {
-                if reader.has_remaining() {
-                    let chroma_format_idc = reader.read_u8()? & 0b00000011; // 2 bits (6 bits reserved)
-                    let bit_depth_luma_minus8 = reader.read_u8()? & 0b00000111; // 3 bits (5 bits reserved)
-                    let bit_depth_chroma_minus8 = reader.read_u8()? & 0b00000111; // 3 bits (5 bits reserved)
-                    let number_of_sequence_parameter_set_ext = reader.read_u8()?; // 8 bits
-
-                    let mut sequence_parameter_set_ext =
-                        Vec::with_capacity(number_of_sequence_parameter_set_ext as usize);
-                    for _ in 0..number_of_sequence_parameter_set_ext {
-                        let sps_ext_length = reader.read_u16::<BigEndian>()?;
-                        let sps_ext_data = reader.extract_bytes(sps_ext_length as usize)?;
-
-                        let mut bit_reader = BitReader::new_from_slice(sps_ext_data);
-                        let sps_ext_parsed = SpsExtended::parse(&mut bit_reader)?;
-                        sequence_parameter_set_ext.push(sps_ext_parsed);
-                    }
-
-                    Some(AvccExtendedConfig {
-                        chroma_format_idc,
-                        bit_depth_luma_minus8,
-                        bit_depth_chroma_minus8,
-                        sequence_parameter_set_ext,
-                    })
-                } else {
-                    // No extended config present even though avc_profile_indication is not 66, 77
-                    // or 88
-                    None
+            high_profile: has_high_profile_fields(parsed.profile_idc).then(|| {
+                AvcHighProfileFields {
+                    chroma_format_idc: parsed.chroma_format_idc(),
+                    bit_depth_luma_minus8: parsed.bit_depth_luma() - 8,
+                    bit_depth_chroma_minus8: parsed.bit_depth_chroma() - 8,
+                    sps_extensions: Vec::new(),
                 }
-            }
-        };
-
-        Ok(Self {
-            configuration_version,
-            profile_indication,
-            profile_compatibility,
-            level_indication,
-            length_size_minus_one,
-            sps,
-            pps,
-            extended_config,
+            }),
         })
     }
 
-    /// Returns the total byte size of the AVCDecoderConfigurationRecord.
-    pub fn size(&self) -> u64 {
-        1 // configuration_version
-        + 1 // avc_profile_indication
-        + 1 // profile_compatibility
-        + 1 // avc_level_indication
-        + 1 // length_size_minus_one
-        + 1 // num_of_sequence_parameter_sets (5 bits reserved, 3 bits)
-        + self.sps.iter().map(|sps| {
-            2 // sps_length
-            + sps.len() as u64
-        }).sum::<u64>() // sps
-        + 1 // num_of_picture_parameter_sets
-        + self.pps.iter().map(|pps| {
-            2 // pps_length
-            + pps.len() as u64
-        }).sum::<u64>() // pps
-        + match &self.extended_config {
-            Some(config) => {
-                1 // chroma_format_idc (6 bits reserved, 2 bits)
-                + 1 // bit_depth_luma_minus8 (5 bits reserved, 3 bits)
-                + 1 // bit_depth_chroma_minus8 (5 bits reserved, 3 bits)
-                + 1 // number_of_sequence_parameter_set_ext
-                + config.sequence_parameter_set_ext.iter().map(|sps_ext| {
-                    2 // sps_ext_length
-                    + sps_ext.bytesize() // sps_ext
-                }).sum::<u64>()
-            }
-            None => 0,
+    /// Appends the record. On an error, `out` has part of it.
+    pub fn write(&self, out: &mut Vec<u8>) -> Result<()> {
+        out.extend_from_slice(&[
+            1,
+            self.profile_indication,
+            self.profile_compatibility,
+            self.level_indication,
+            // The bits above each narrow field are reserved and set.
+            0xfc | self.length_size_minus_one,
+        ]);
+        write_nal_units(&self.sps, 0xe0, 0x1f, out)?;
+        write_nal_units(&self.pps, 0, 0xff, out)?;
+        if let Some(fields) = &self.high_profile {
+            out.extend_from_slice(&[
+                0xfc | fields.chroma_format_idc,
+                0xf8 | fields.bit_depth_luma_minus8,
+                0xf8 | fields.bit_depth_chroma_minus8,
+            ]);
+            write_nal_units(&fields.sps_extensions, 0, 0xff, out)?;
         }
-    }
-
-    /// Builds the AVCDecoderConfigurationRecord into a byte stream.
-    /// Returns a built byte stream.
-    pub fn build<T: io::Write>(&self, writer: &mut T) -> io::Result<()> {
-        let mut bit_writer = BitWriter::new(writer);
-
-        bit_writer.write_u8(self.configuration_version)?;
-        bit_writer.write_u8(self.profile_indication)?;
-        bit_writer.write_u8(self.profile_compatibility)?;
-        bit_writer.write_u8(self.level_indication)?;
-        bit_writer.write_bits(0b111111, 6)?;
-        bit_writer.write_bits(self.length_size_minus_one as u64, 2)?;
-        bit_writer.write_bits(0b111, 3)?;
-
-        bit_writer.write_bits(self.sps.len() as u64, 5)?;
-        for sps in &self.sps {
-            bit_writer.write_u16::<BigEndian>(sps.len() as u16)?;
-            bit_writer.write_all(sps)?;
-        }
-
-        bit_writer.write_bits(self.pps.len() as u64, 8)?;
-        for pps in &self.pps {
-            bit_writer.write_u16::<BigEndian>(pps.len() as u16)?;
-            bit_writer.write_all(pps)?;
-        }
-
-        if let Some(config) = &self.extended_config {
-            bit_writer.write_bits(0b111111, 6)?;
-            bit_writer.write_bits(config.chroma_format_idc as u64, 2)?;
-            bit_writer.write_bits(0b11111, 5)?;
-            bit_writer.write_bits(config.bit_depth_luma_minus8 as u64, 3)?;
-            bit_writer.write_bits(0b11111, 5)?;
-            bit_writer.write_bits(config.bit_depth_chroma_minus8 as u64, 3)?;
-
-            bit_writer.write_bits(config.sequence_parameter_set_ext.len() as u64, 8)?;
-            for sps_ext in &config.sequence_parameter_set_ext {
-                bit_writer.write_u16::<BigEndian>(sps_ext.bytesize() as u16)?;
-                // SpsExtended::build() does not automatically align the writer
-                // due to the fact that it's used when building the Sps.
-                // If SpsExtended::build() were to align the writer, it could
-                // potentially cause a mismatch as it might introduce 0-padding in
-                // the middle of the bytestream, as the bytestream should only be aligned
-                // at the very end.
-                // In this case however, we want to intentionally align the writer as
-                // the sps is the only thing here.
-                sps_ext.build(&mut bit_writer)?;
-                bit_writer.align()?;
-            }
-        }
-
-        bit_writer.finish()?;
-
         Ok(())
     }
+}
+
+const fn has_high_profile_fields(profile_indication: u8) -> bool {
+    !matches!(profile_indication, 66 | 77 | 88)
+}
+
+fn read_nal_units<'a>(
+    reader: &mut ByteReader<'a>,
+    count: u8,
+    units: &mut Vec<&'a [u8]>,
+) -> Result<()> {
+    for _ in 0..count {
+        units.push(read_nal_unit(reader)?);
+    }
+    Ok(())
+}
+
+/// Appends a count of at most `max` with the `reserved` bits above it, then the
+/// units.
+fn write_nal_units(units: &[&[u8]], reserved: u8, max: u8, out: &mut Vec<u8>) -> Result<()> {
+    let count = u8::try_from(units.len())
+        .ok()
+        .filter(|&count| count <= max)
+        .ok_or(bytes_util::Error::Invalid("number of parameter sets"))?;
+    out.push(reserved | count);
+    units.iter().try_for_each(|nal| write_nal_unit(nal, out))
 }
 
 #[cfg(test)]
 #[cfg_attr(all(test, coverage_nightly), coverage(off))]
 mod tests {
-    use std::io;
+    use super::*;
 
-    use bytes::Bytes;
-
-    use crate::config::{AVCDecoderConfigurationRecord, AvccExtendedConfig};
-    use crate::sps::SpsExtended;
-
-    #[test]
-    fn test_config_build() {
-        // these may not be the same size due to the natural reduction from the SPS parsing.
-        // in specific, the sps size function may return a lower size than the original bitstring.
-        // reduction will occur from rebuilding the sps and from rebuilding the sps_ext.
-        let data = Bytes::from(b"\x01d\0\x1f\xff\xe1\0\x19\x67\x64\x00\x1F\xAC\xD9\x41\xE0\x6D\xF9\xE6\xA0\x20\x20\x28\x00\x00\x03\x00\x08\x00\x00\x03\x01\xE0\x01\0\x06h\xeb\xe3\xcb\"\xc0\xfd\xf8\xf8\0".to_vec());
-
-        let config =
-            AVCDecoderConfigurationRecord::parse(&mut io::Cursor::new(data.clone())).unwrap();
-
-        assert_eq!(config.size(), data.len() as u64);
-
-        let mut buf = Vec::new();
-        config.build(&mut buf).unwrap();
-
-        assert_eq!(buf, data.to_vec());
-    }
+    /// x264 High 4:2:2 at 10 bits, and its PPS.
+    const SPS: &[u8] = b"\x67\x7a\x00\x1f\xb6\xcd\x94\x05\x00\x5b\xb0\x11\x00\x00\x03\x00\x01\x00\
+        \x00\x03\x00\x32\x0f\x18\x31\x96";
+    const PPS: &[u8] = b"\x68\xeb\xe3\xcb\x22\xc0";
+    /// x264 Constrained Baseline.
+    const BASELINE: &[u8] = b"\x67\x42\xc0\x1e\xd9\x00\xa0\x2f\xea\x6c\x04\x40\x00\x00\x03\x00\x40\
+        \x00\x00\x0c\x83\xc5\x8b\x92";
 
     #[test]
-    fn builds_the_record_ffmpeg_writes_from_parameter_sets() {
-        // A live Main profile stream, and High profile x264 output, with the
-        // avcC FFmpeg 9.0 writes for each (High adds the chroma format and
-        // bit depth extension).
-        let main_sps: &[u8] = b"\x67\x4d\x40\x1e\x95\x90\x17\x04\xde\x59\x70\x16\xa0\x20\x20\x28\x00\x00\x1f\x40\x00\x05\xdc\x04\x20";
-        let main_pps: &[u8] = b"\x68\xeb\x8f\x20";
-        let high_sps: &[u8] = b"\x67\x64\x00\x0a\xac\xd9\x44\x26\xc0\x44\x00\x00\x03\x00\x04\x00\x00\x03\x00\x08\x3c\x48\x96\x58";
-        let high_pps: &[u8] = b"\x68\xeb\xe3\xcb\x22\xc0";
-        let cases = [
-            (
-                main_sps,
-                main_pps,
-                [
-                    &b"\x01\x4d\x40\x1e\xff\xe1\x00\x19"[..],
-                    main_sps,
-                    b"\x01\x00\x04",
-                    main_pps,
-                ]
-                .concat(),
-            ),
-            (
-                high_sps,
-                high_pps,
-                [
-                    &b"\x01\x64\x00\x0a\xff\xe1\x00\x18"[..],
-                    high_sps,
-                    b"\x01\x00\x06",
-                    high_pps,
-                    b"\xfd\xf8\xf8\x00",
-                ]
-                .concat(),
-            ),
-        ];
-
-        for (sps, pps, ffmpeg) in cases {
-            let record = AVCDecoderConfigurationRecord::from_parameter_sets(
-                Bytes::from_static(sps),
-                Bytes::from_static(pps),
-            )
-            .unwrap();
-            let mut built = Vec::new();
-            record.build(&mut built).unwrap();
-            assert_eq!(built, ffmpeg);
-        }
-    }
-
-    #[test]
-    fn test_first_sps_nalu_bytes_matches_parse() {
-        let data = Bytes::from(b"\x01d\0\x1f\xff\xe1\0\x19\x67\x64\x00\x1F\xAC\xD9\x41\xE0\x6D\xF9\xE6\xA0\x20\x20\x28\x00\x00\x03\x00\x08\x00\x00\x03\x01\xE0\x01\0\x06h\xeb\xe3\xcb\"\xc0\xfd\xf8\xf8\0".to_vec());
-
-        let sps_fast = AVCDecoderConfigurationRecord::first_sps_nalu_bytes(&data).unwrap();
-        let parsed =
-            AVCDecoderConfigurationRecord::parse(&mut io::Cursor::new(data.clone())).unwrap();
-
-        assert!(!parsed.sps.is_empty());
-        assert_eq!(sps_fast, parsed.sps[0]);
-    }
-
-    #[test]
-    fn test_first_sps_nalu_bytes_too_short() {
-        let data = Bytes::from_static(b"\x01\x00\x00\x00\x00");
-        let err = AVCDecoderConfigurationRecord::first_sps_nalu_bytes(&data).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::UnexpectedEof);
-    }
-
-    #[test]
-    fn test_first_sps_nalu_bytes_invalid_version() {
-        let data = Bytes::from_static(b"\x02\x00\x00\x00\x00\x00");
-        let err = AVCDecoderConfigurationRecord::first_sps_nalu_bytes(&data).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
-    }
-
-    #[test]
-    fn test_no_ext_cfg_for_profiles_66_77_88() {
-        let data = Bytes::from(b"\x01B\x00\x1F\xFF\xE1\x00\x1Dgd\x00\x1F\xAC\xD9A\xE0m\xF9\xE6\xA0  (\x00\x00\x03\x00\x08\x00\x00\x03\x01\xE0x\xC1\x8C\xB0\x01\x00\x06h\xEB\xE3\xCB\"\xC0\xFD\xF8\xF8\x00".to_vec());
-        let config = AVCDecoderConfigurationRecord::parse(&mut io::Cursor::new(data)).unwrap();
-
-        assert_eq!(config.extended_config, None);
-    }
-
-    #[test]
-    fn test_size_calculation_with_sequence_parameter_set_ext() {
-        let extended_config = AvccExtendedConfig {
-            chroma_format_idc: 1,
-            bit_depth_luma_minus8: 0,
-            bit_depth_chroma_minus8: 0,
-            sequence_parameter_set_ext: vec![SpsExtended {
-                chroma_format_idc: 1,
-                separate_color_plane_flag: false,
-                bit_depth_luma_minus8: 2,
-                bit_depth_chroma_minus8: 3,
-                qpprime_y_zero_transform_bypass_flag: false,
-                scaling_matrix: vec![],
-            }],
-        };
-        let config = AVCDecoderConfigurationRecord {
-            configuration_version: 1,
-            profile_indication: 100,
-            profile_compatibility: 0,
-            level_indication: 31,
-            length_size_minus_one: 3,
-            sps: vec![Bytes::from_static(
-                b"\x67\x64\x00\x1F\xAC\xD9\x41\xE0\x6D\xF9\xE6\xA0\x20\x20\x28\x00\x00\x00\x08\x00\x00\x01\xE0",
-            )],
-            pps: vec![Bytes::from_static(b"ppsdata")],
-            extended_config: Some(extended_config),
-        };
-
-        assert_eq!(config.size(), 49);
-    }
-
-    #[test]
-    fn test_build_with_sequence_parameter_set_ext() {
-        let extended_config = AvccExtendedConfig {
-            chroma_format_idc: 1,
-            bit_depth_luma_minus8: 0,
-            bit_depth_chroma_minus8: 0,
-            sequence_parameter_set_ext: vec![SpsExtended {
-                chroma_format_idc: 1,
-                separate_color_plane_flag: false,
-                bit_depth_luma_minus8: 2,
-                bit_depth_chroma_minus8: 3,
-                qpprime_y_zero_transform_bypass_flag: false,
-                scaling_matrix: vec![],
-            }],
-        };
-        let config = AVCDecoderConfigurationRecord {
-            configuration_version: 1,
-            profile_indication: 100,
-            profile_compatibility: 0,
-            level_indication: 31,
-            length_size_minus_one: 3,
-            sps: vec![Bytes::from_static(
-                b"gd\0\x1f\xac\xd9A\xe0m\xf9\xe6\xa0  (\0\0\x03\0\x08\0\0\x03\x01\xe0x\xc1\x8c\xb0",
-            )],
-            pps: vec![Bytes::from_static(b"ppsdata")],
-            extended_config: Some(extended_config),
-        };
-
-        let mut buf = Vec::new();
-        config.build(&mut buf).unwrap();
-
-        let parsed =
-            AVCDecoderConfigurationRecord::parse(&mut io::Cursor::new(buf.into())).unwrap();
-        assert_eq!(
-            parsed
-                .extended_config
+    fn record_has_the_sample_format_of_the_high_profiles_only() {
+        let write = |sps| {
+            let mut out = Vec::new();
+            AvcDecoderConfigurationRecord::from_parameter_sets(sps, PPS)
                 .unwrap()
-                .sequence_parameter_set_ext
-                .len(),
-            1
+                .write(&mut out)
+                .unwrap();
+            out
+        };
+        let sets = |sps| [&[0, 26][..], sps, &[1, 0, 6], PPS].concat();
+        assert_eq!(
+            write(SPS),
+            [
+                &[1, 122, 0, 31, 0xff, 0xe1],
+                &sets(SPS)[..],
+                &[0xfe, 0xfa, 0xfa, 0]
+            ]
+            .concat()
         );
+        let mut baseline = sets(BASELINE);
+        baseline[1] = 24;
+        assert_eq!(
+            write(BASELINE),
+            [&[1, 66, 0xc0, 30, 0xff, 0xe1], &baseline[..]].concat()
+        );
+    }
+
+    #[test]
+    fn record_with_every_part_is_written_as_it_was_read() {
+        // 2-byte lengths, two SPSs, no PPS and an SPS extension.
+        let record = [
+            &[1, 122, 0, 31, 0xfd, 0xe2, 0, 26][..],
+            SPS,
+            &[0, 26],
+            SPS,
+            &[0, 0xfe, 0xfa, 0xfa, 1, 0, 3, 0x6d, 0x88, 0x80],
+        ]
+        .concat();
+        let parsed = AvcDecoderConfigurationRecord::parse(&record).unwrap();
+        assert_eq!(parsed.length_size_minus_one, 1);
+        assert_eq!(parsed.sps, [SPS, SPS]);
+        assert_eq!(
+            parsed.high_profile.as_ref().unwrap().sps_extensions,
+            [b"\x6d\x88\x80"]
+        );
+        let mut out = Vec::new();
+        parsed.write(&mut out).unwrap();
+        assert_eq!(out, record);
+    }
+
+    #[test]
+    fn damaged_record_keeps_what_comes_before_the_damage() {
+        let record = [&[1, 100, 0, 40, 0xff, 0xe2, 0, 26][..], SPS, &[0, 9, 0x67]].concat();
+        let partial = AvcDecoderConfigurationRecord::parse_partial(&record).unwrap();
+        assert_eq!(partial.value.level_indication, 40);
+        assert_eq!(partial.value.sps, [SPS]);
+        assert_eq!(partial.error, Some(crate::Error::UnexpectedEnd));
+        assert!(AvcDecoderConfigurationRecord::parse(&record).is_err());
+
+        // Without the counts, and with an unknown version.
+        assert!(AvcDecoderConfigurationRecord::parse_partial(&record[..5]).is_err());
+        assert!(AvcDecoderConfigurationRecord::parse_partial(&[2, 100, 0, 40, 255, 224]).is_err());
+    }
+
+    #[test]
+    fn too_many_or_too_long_parameter_sets_are_errors() {
+        let mut record = AvcDecoderConfigurationRecord::from_parameter_sets(SPS, PPS).unwrap();
+        record.sps = vec![SPS; 32];
+        assert!(record.write(&mut Vec::new()).is_err());
+        let long = vec![0x67; 1 << 16];
+        record.sps = vec![&long];
+        assert!(record.write(&mut Vec::new()).is_err());
     }
 }

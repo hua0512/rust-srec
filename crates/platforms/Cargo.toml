@@ -64,9 +64,10 @@ md-5 = { workspace = true }
 num-bigint = "0.5.1"
 # Bigo's native media, written as FLV.
 aac = { path = "../aac" }
-flv = { path = "../flv" }
+h26x = { path = "../h26x" }
 h264 = { path = "../h264" }
 h265 = { path = "../h265" }
+flv = { path = "../flv" }
 aes = { workspace = true }
 cbc = { workspace = true }
 cipher = { workspace = true }

@@ -815,7 +815,10 @@ seg2.m4s
         let HlsData::M4sData(M4sData::InitSegment(init)) = &items[0] else {
             panic!("expected InitSegment first");
         };
-        assert!(parse_init_segment(&init.data).has_h264);
+        assert_eq!(
+            parse_init_segment(&init.data).video_codec,
+            Some(mp4::VideoCodec::H264)
+        );
         assert_eq!(validate_init(&init.data).unwrap(), 1);
 
         let HlsData::M4sData(M4sData::Segment(seg1)) = &items[1] else {

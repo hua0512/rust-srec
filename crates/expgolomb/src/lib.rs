@@ -1,354 +1,141 @@
-//! A set of helper functions to encode and decode exponential-golomb values.
+//! Exp-Golomb codes, which H.264 (9.1), H.265 (9.2) and H.266 (9.2) define
+//! alike.
 //!
-//! This crate extends upon the [`BitReader`] and [`BitWriter`] from the
-//! [`bytes-util`](bytes_util) crate to provide functionality
-//! for reading and writing Exp-Golomb encoded numbers.
-//!
-//! ```rust
-//! # fn test() -> std::io::Result<()> {
-//! use expgolomb::{BitReaderExpGolombExt, BitWriterExpGolombExt};
-//! use bytes_util::{BitReader, BitWriter};
-//!
-//! let mut bit_writer = BitWriter::default();
-//! bit_writer.write_exp_golomb(0)?;
-//! bit_writer.write_exp_golomb(1)?;
-//! bit_writer.write_exp_golomb(2)?;
-//!
-//! let data: Vec<u8> = bit_writer.finish()?;
-//!
-//! let mut bit_reader = BitReader::new(std::io::Cursor::new(data));
-//!
-//! let result = bit_reader.read_exp_golomb()?;
-//! assert_eq!(result, 0);
-//!
-//! let result = bit_reader.read_exp_golomb()?;
-//! assert_eq!(result, 1);
-//!
-//! let result = bit_reader.read_exp_golomb()?;
-//! assert_eq!(result, 2);
-//! # Ok(())
-//! # }
-//! # test().expect("failed to run test");
 //! ```
+//! use bytes_util::{BitReader, BitWriter};
+//! use expgolomb::{ReadExpGolomb, WriteExpGolomb};
 //!
-//! ## License
+//! let mut bytes = Vec::new();
+//! let mut writer = BitWriter::new(&mut bytes);
+//! writer.ue(7);
+//! writer.se(-3);
+//! writer.align();
 //!
-//! This project is licensed under the [MIT](https://github.com/hua0512/rust-srec/blob/main/LICENSE-MIT) or
-//! [Apache-2.0](https://github.com/hua0512/rust-srec/blob/main/LICENSE-APACHE) license. You can choose between one of
-//! them if you use this work.
-//!
-//! `SPDX-License-Identifier: MIT OR Apache-2.0`
+//! let mut reader = BitReader::new(&bytes);
+//! assert_eq!(reader.ue(), Ok(7));
+//! assert_eq!(reader.se(), Ok(-3));
+//! ```
 #![cfg_attr(all(coverage_nightly, test), feature(coverage_attribute))]
 #![deny(missing_docs)]
 #![deny(unsafe_code)]
 
-use std::io;
+use bytes_util::{BitReader, BitWriter, Error, Result};
 
-use bytes_util::{BitReader, BitWriter};
+/// Reads Exp-Golomb codes.
+pub trait ReadExpGolomb {
+    /// `ue(v)`, whose values fit 32 bits: the longest code has 31 leading
+    /// zeros.
+    fn ue(&mut self) -> Result<u32>;
 
-/// Extension trait for reading Exp-Golomb encoded numbers from a bit reader
-///
-/// See: <https://en.wikipedia.org/wiki/Exponential-Golomb_coding>
-///
-/// - [`BitReader`]
-pub trait BitReaderExpGolombExt {
-    /// Reads an Exp-Golomb encoded number
-    fn read_exp_golomb(&mut self) -> io::Result<u64>;
+    /// `se(v)`.
+    #[inline]
+    fn se(&mut self) -> Result<i32> {
+        let code = self.ue()?;
+        // At most 2^31 - 1, because the code is at most 2^32 - 2.
+        let magnitude = code.div_ceil(2) as i32;
+        Ok(if code % 2 == 0 { -magnitude } else { magnitude })
+    }
 
-    /// Reads a signed Exp-Golomb encoded number
-    fn read_signed_exp_golomb(&mut self) -> io::Result<i64> {
-        let exp_glob = self.read_exp_golomb()?;
-        if exp_glob == u64::MAX {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "signed Exp-Golomb codeword overflows i64",
-            ));
+    /// `ue(v)` of the named element, which is at most `max`.
+    #[inline]
+    fn ue_max(&mut self, max: u32, element: &'static str) -> Result<u32> {
+        let value = self.ue()?;
+        if value > max {
+            return Err(Error::Invalid(element));
         }
+        Ok(value)
+    }
 
-        if exp_glob % 2 == 0 {
-            Ok(-((exp_glob / 2) as i64))
+    /// `ue(v)` of the named element, which is at most `max`.
+    #[inline]
+    fn ue_max_u8(&mut self, max: u8, element: &'static str) -> Result<u8> {
+        self.ue_max(max.into(), element).map(|value| value as u8)
+    }
+}
+
+impl ReadExpGolomb for BitReader<'_> {
+    #[inline]
+    fn ue(&mut self) -> Result<u32> {
+        let zeros = self.leading_zeros(31)?;
+        Ok((1 << zeros) - 1 + self.bits(zeros)?)
+    }
+}
+
+/// Writes Exp-Golomb codes.
+pub trait WriteExpGolomb {
+    /// `ue(v)`.
+    fn ue(&mut self, value: u32);
+
+    /// `se(v)`.
+    fn se(&mut self, value: i32) {
+        let magnitude = value.unsigned_abs();
+        self.ue(if value > 0 {
+            2 * magnitude - 1
         } else {
-            Ok((exp_glob / 2) as i64 + 1)
-        }
+            magnitude.saturating_mul(2)
+        });
     }
 }
 
-impl<R: io::Read> BitReaderExpGolombExt for BitReader<R> {
-    fn read_exp_golomb(&mut self) -> io::Result<u64> {
-        let mut leading_zeros: u32 = 0;
-        while !self.read_bit()? {
-            leading_zeros += 1;
-            if leading_zeros > 63 {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "Exp-Golomb leading zeros exceed 64-bit limit",
-                ));
-            }
-        }
-
-        if leading_zeros == 0 {
-            return Ok(0);
-        }
-
-        let suffix = self.read_bits(leading_zeros as u8)?;
-        ((1u64 << leading_zeros) - 1)
-            .checked_add(suffix)
-            .ok_or_else(|| {
-                io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "Exp-Golomb codeword overflows u64",
-                )
-            })
+impl WriteExpGolomb for BitWriter<'_> {
+    fn ue(&mut self, value: u32) {
+        // 32 bits and a carry for the largest value.
+        let code = u64::from(value) + 1;
+        let zeros = code.ilog2();
+        self.bits(0, zeros);
+        self.flag(true);
+        self.bits(code as u32, zeros);
     }
-}
-
-/// Extension trait for writing Exp-Golomb encoded numbers to a bit writer
-///
-/// See: <https://en.wikipedia.org/wiki/Exponential-Golomb_coding>
-///
-/// - [`BitWriter`]
-pub trait BitWriterExpGolombExt {
-    /// Writes an Exp-Golomb encoded number
-    fn write_exp_golomb(&mut self, input: u64) -> io::Result<()>;
-
-    /// Writes a signed Exp-Golomb encoded number
-    fn write_signed_exp_golomb(&mut self, number: i64) -> io::Result<()> {
-        let mapped = if number <= 0 {
-            number.unsigned_abs().checked_mul(2)
-        } else {
-            (number as u64).checked_mul(2).map(|v| v - 1)
-        }
-        .ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "signed Exp-Golomb value exceeds 64-bit codeword range",
-            )
-        })?;
-
-        self.write_exp_golomb(mapped)
-    }
-}
-
-impl<W: io::Write> BitWriterExpGolombExt for BitWriter<W> {
-    fn write_exp_golomb(&mut self, input: u64) -> io::Result<()> {
-        let value = input.checked_add(1).ok_or_else(|| {
-            io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "Exp-Golomb value u64::MAX exceeds 64-bit codeword range",
-            )
-        })?;
-
-        let leading_zeros = (u64::BITS - 1 - value.leading_zeros()) as u8;
-
-        for _ in 0..leading_zeros {
-            self.write_bit(false)?;
-        }
-
-        self.write_bits(value, leading_zeros + 1)?;
-
-        Ok(())
-    }
-}
-
-/// Returns the number of bits that a signed Exp-Golomb encoded number would take up.
-///
-/// See: <https://en.wikipedia.org/wiki/Exponential-Golomb_coding>
-pub fn size_of_signed_exp_golomb(number: i64) -> u64 {
-    let mapped = if number <= 0 {
-        u128::from(number.unsigned_abs()) * 2
-    } else {
-        u128::from(number.unsigned_abs()) * 2 - 1
-    };
-
-    size_of_exp_golomb_u128(mapped)
-}
-
-/// Returns the number of bits that an Exp-Golomb encoded number would take up.
-///
-/// See: <https://en.wikipedia.org/wiki/Exponential-Golomb_coding>
-pub fn size_of_exp_golomb(number: u64) -> u64 {
-    size_of_exp_golomb_u128(u128::from(number))
-}
-
-fn size_of_exp_golomb_u128(number: u128) -> u64 {
-    let value = number + 1;
-    let leading_zeros = u64::from((u128::BITS - 1) - value.leading_zeros());
-    leading_zeros * 2 + 1
 }
 
 #[cfg(test)]
 #[cfg_attr(all(test, coverage_nightly), coverage(off))]
 mod tests {
-    use bytes::Buf;
-    use bytes_util::{BitReader, BitWriter};
+    use super::*;
 
-    use crate::{
-        BitReaderExpGolombExt, BitWriterExpGolombExt, size_of_exp_golomb, size_of_signed_exp_golomb,
-    };
-
-    pub fn get_remaining_bits(reader: &BitReader<std::io::Cursor<Vec<u8>>>) -> usize {
-        let remaining = reader.get_ref().remaining();
-
-        if reader.is_aligned() {
-            remaining * 8
-        } else {
-            remaining * 8 + (8 - reader.bit_pos() as usize)
+    #[test]
+    fn codes_follow_the_mapping_table_up_to_the_longest_one() {
+        // 1 010 011 00100 00101, then padding.
+        let codes = [0b1010_0110, 0b0100_0010, 0b1000_0000];
+        let mut reader = BitReader::new(&codes);
+        for value in [0, 1, 2, 3, 4] {
+            assert_eq!(reader.ue(), Ok(value));
         }
+        let mut reader = BitReader::new(&codes);
+        for value in [0, 1, -1, 2, -2] {
+            assert_eq!(reader.se(), Ok(value));
+        }
+        // 31 zeros, a one and 31 ones. Then 32 zeros, which no value uses.
+        let longest = [0, 0, 0, 1, 0xff, 0xff, 0xff, 0xfe];
+        assert_eq!(BitReader::new(&longest).ue(), Ok(u32::MAX - 1));
+        assert_eq!(BitReader::new(&longest).se(), Ok(-i32::MAX));
+        assert!(matches!(
+            BitReader::new(&[0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff]).ue(),
+            Err(Error::Invalid(_))
+        ));
+        assert_eq!(BitReader::new(&[0b0010_0000]).ue(), Ok(3));
+        assert_eq!(BitReader::new(&[1]).ue(), Err(Error::UnexpectedEnd));
+        assert_eq!(
+            BitReader::new(&[0b0100_0000]).ue_max(0, "element"),
+            Err(Error::Invalid("element"))
+        );
     }
 
     #[test]
-    fn test_signed_exp_glob_decode() {
-        let mut bit_writer = BitWriter::<Vec<u8>>::default();
-
-        bit_writer.write_bits(0b1, 1).unwrap(); // 0
-        bit_writer.write_bits(0b010, 3).unwrap(); // 1
-        bit_writer.write_bits(0b011, 3).unwrap(); // -1
-        bit_writer.write_bits(0b00100, 5).unwrap(); // 2
-        bit_writer.write_bits(0b00101, 5).unwrap(); // -2
-        bit_writer.write_bits(0b00110, 5).unwrap(); // 3
-        bit_writer.write_bits(0b00111, 5).unwrap(); // -3
-
-        let data = bit_writer.finish().unwrap();
-
-        let mut bit_reader = BitReader::new(std::io::Cursor::new(data));
-
-        let remaining_bits = get_remaining_bits(&bit_reader);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, 0);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 1);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, 1);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 4);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, -1);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 7);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, 2);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 12);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, -2);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 17);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, 3);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 22);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, -3);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 27);
-    }
-
-    #[test]
-    fn test_signed_exp_glob_encode() {
-        let mut bit_writer = BitWriter::<Vec<u8>>::default();
-
-        bit_writer.write_signed_exp_golomb(0).unwrap();
-        bit_writer.write_signed_exp_golomb(1).unwrap();
-        bit_writer.write_signed_exp_golomb(-1).unwrap();
-        bit_writer.write_signed_exp_golomb(2).unwrap();
-        bit_writer.write_signed_exp_golomb(-2).unwrap();
-        bit_writer.write_signed_exp_golomb(3).unwrap();
-        bit_writer.write_signed_exp_golomb(-3).unwrap();
-        bit_writer.write_signed_exp_golomb(i64::MAX).unwrap();
-
-        let data = bit_writer.finish().unwrap();
-
-        let mut bit_reader = BitReader::new(std::io::Cursor::new(data));
-
-        let remaining_bits = get_remaining_bits(&bit_reader);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, 0);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 1);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, 1);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 4);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, -1);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 7);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, 2);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 12);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, -2);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 17);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, 3);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 22);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, -3);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 27);
-
-        let result = bit_reader.read_signed_exp_golomb().unwrap();
-        assert_eq!(result, i64::MAX);
-        assert_eq!(get_remaining_bits(&bit_reader), remaining_bits - 154);
-    }
-
-    #[test]
-    fn test_expg_sizes() {
-        assert_eq!(1, size_of_exp_golomb(0)); // 0b1
-        assert_eq!(3, size_of_exp_golomb(1)); // 0b010
-        assert_eq!(3, size_of_exp_golomb(2)); // 0b011
-        assert_eq!(5, size_of_exp_golomb(3)); // 0b00100
-        assert_eq!(5, size_of_exp_golomb(4)); // 0b00101
-        assert_eq!(5, size_of_exp_golomb(5)); // 0b00110
-        assert_eq!(5, size_of_exp_golomb(6)); // 0b00111
-
-        assert_eq!(1, size_of_signed_exp_golomb(0)); // 0b1
-        assert_eq!(3, size_of_signed_exp_golomb(1)); // 0b010
-        assert_eq!(3, size_of_signed_exp_golomb(-1)); // 0b011
-        assert_eq!(5, size_of_signed_exp_golomb(2)); // 0b00100
-        assert_eq!(5, size_of_signed_exp_golomb(-2)); // 0b00101
-        assert_eq!(5, size_of_signed_exp_golomb(3)); // 0b00110
-        assert_eq!(5, size_of_signed_exp_golomb(-3)); // 0b00111
-        assert_eq!(129, size_of_exp_golomb(u64::MAX));
-        assert_eq!(129, size_of_signed_exp_golomb(i64::MIN));
-    }
-
-    #[test]
-    fn rejects_overlong_codewords_and_extreme_writes_without_overflow() {
-        use std::io;
-
-        // 64 leading zeros followed by a 1 bit exceeds 64-bit unsigned Exp-Golomb range.
-        let mut bytes = vec![0u8; 8];
-        bytes.push(0x80);
-        let mut reader = BitReader::new(io::Cursor::new(&bytes));
-        assert_eq!(
-            reader.read_exp_golomb().unwrap_err().kind(),
-            io::ErrorKind::InvalidData
-        );
-
-        let mut reader = BitReader::new(io::Cursor::new(&bytes));
-        assert_eq!(
-            reader.read_signed_exp_golomb().unwrap_err().kind(),
-            io::ErrorKind::InvalidData
-        );
-
-        let mut writer = BitWriter::<Vec<u8>>::default();
-        assert_eq!(
-            writer.write_exp_golomb(u64::MAX).unwrap_err().kind(),
-            io::ErrorKind::InvalidInput
-        );
-        assert_eq!(
-            writer.write_signed_exp_golomb(i64::MIN).unwrap_err().kind(),
-            io::ErrorKind::InvalidInput
-        );
-
-        // i64::MIN + 1 (-i64::MAX) maps to u64::MAX - 1, the largest valid 64-bit codeword.
-        writer.write_signed_exp_golomb(i64::MIN + 1).unwrap();
-        let encoded = writer.finish().unwrap();
-        let mut reader = BitReader::new(io::Cursor::new(encoded));
-        assert_eq!(reader.read_signed_exp_golomb().unwrap(), i64::MIN + 1);
+    fn written_codes_read_back() {
+        let unsigned = [0, 1, 2, 254, 255, 1 << 16, u32::MAX - 1];
+        let signed = [0, 1, -1, 127, -128, i32::MAX, -i32::MAX];
+        let mut out = Vec::new();
+        let mut writer = BitWriter::new(&mut out);
+        unsigned.iter().for_each(|&value| writer.ue(value));
+        signed.iter().for_each(|&value| writer.se(value));
+        writer.align();
+        let mut reader = BitReader::new(&out);
+        for value in unsigned {
+            assert_eq!(reader.ue(), Ok(value));
+        }
+        for value in signed {
+            assert_eq!(reader.se(), Ok(value));
+        }
     }
 }

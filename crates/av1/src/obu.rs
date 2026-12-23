@@ -1,329 +1,231 @@
-use std::io;
+use bytes_util::{ByteReader, Error, Result};
 
-use bytes_util::{BitReader, BitWriter};
-use utils::read_leb128;
+/// `obu_type` (6.2.2). The values without a name are reserved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ObuType(pub u8);
 
-pub mod seq;
-pub mod utils;
+impl ObuType {
+    /// Sequence header
+    pub const SEQUENCE_HEADER: Self = Self(1);
+    /// Temporal delimiter
+    pub const TEMPORAL_DELIMITER: Self = Self(2);
+    /// Frame header
+    pub const FRAME_HEADER: Self = Self(3);
+    /// Tile group
+    pub const TILE_GROUP: Self = Self(4);
+    /// Metadata
+    pub const METADATA: Self = Self(5);
+    /// Frame header and tile group in one unit
+    pub const FRAME: Self = Self(6);
+    /// Copy of an earlier frame header
+    pub const REDUNDANT_FRAME_HEADER: Self = Self(7);
+    /// Tile list for large scale tile decoding
+    pub const TILE_LIST: Self = Self(8);
+    /// Padding
+    pub const PADDING: Self = Self(15);
 
-/// OBU Header
-/// AV1-Spec-2 - 5.3.2
-#[derive(Debug, Clone, PartialEq, Eq, Copy)]
-pub struct ObuHeader {
-    /// `obu_type`
-    ///
-    /// 4 bits
-    pub obu_type: ObuType,
-    /// `obu_size` if `obu_has_size_field` is 1
-    ///
-    /// leb128()
-    pub size: Option<u64>,
-    /// `obu_extension_header()` if `obu_extension_flag` is 1
-    pub extension_header: Option<ObuExtensionHeader>,
+    /// Whether the specification does not define the type. Decoders skip such
+    /// units.
+    pub const fn is_reserved(self) -> bool {
+        matches!(self.0, 0 | 9..=14)
+    }
 }
 
-/// Obu Header Extension
-/// AV1-Spec-2 - 5.3.3
-#[derive(Debug, Clone, PartialEq, Eq, Copy)]
-pub struct ObuExtensionHeader {
-    /// `temporal_id`
+/// The layer that a unit belongs to (5.3.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ObuExtension {
+    /// `temporal_id`, 0 to 7.
     pub temporal_id: u8,
-    /// `spatial_id`
+    /// `spatial_id`, 0 to 3.
     pub spatial_id: u8,
 }
 
-impl ObuHeader {
-    /// Parses an OBU header from the given `cursor`.
-    pub fn parse(cursor: &mut impl io::Read) -> io::Result<Self> {
-        let mut bit_reader = BitReader::new(cursor);
-        let forbidden_bit = bit_reader.read_bit()?;
-        if forbidden_bit {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "obu_forbidden_bit is not 0",
-            ));
+/// An open bitstream unit (5.3.1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Obu<'a> {
+    /// `obu_type`
+    pub obu_type: ObuType,
+    /// The extension header, if the unit has one.
+    pub extension: Option<ObuExtension>,
+    /// The bytes after the header and the size.
+    pub payload: &'a [u8],
+}
+
+impl<'a> Obu<'a> {
+    /// Reads a unit. One without a size takes all that remains.
+    #[inline]
+    fn read(reader: &mut ByteReader<'a>) -> Result<Self> {
+        let header = reader.u8()?;
+        if header & 0x80 != 0 {
+            return Err(Error::Invalid("obu_forbidden_bit"));
         }
-
-        let obu_type = bit_reader.read_bits(4)?;
-        let extension_flag = bit_reader.read_bit()?;
-        let has_size_field = bit_reader.read_bit()?;
-
-        let reserved_1bit = bit_reader.read_bit()?;
-        if reserved_1bit {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "obu_reserved_1bit is not 0",
-            ));
-        }
-
-        let extension_header = if extension_flag {
-            let temporal_id = bit_reader.read_bits(3)?;
-            let spatial_id = bit_reader.read_bits(2)?;
-            let reserved_3bits = bit_reader.read_bits(3)?;
-            if reserved_3bits != 0 {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "obu_extension_header_reserved_3bits are not 0",
-                ));
-            }
-            Some(ObuExtensionHeader {
-                temporal_id: temporal_id as u8,
-                spatial_id: spatial_id as u8,
+        // obu_extension_flag
+        let extension = if header & 4 != 0 {
+            let extension = reader.u8()?;
+            Some(ObuExtension {
+                temporal_id: extension >> 5,
+                spatial_id: extension >> 3 & 3,
             })
         } else {
             None
         };
-
-        let size = if has_size_field {
-            // obu_size
-            Some(read_leb128(&mut bit_reader)?)
+        // obu_has_size_field
+        let size = if header & 2 != 0 {
+            read_leb128(reader)? as usize
         } else {
-            None
+            reader.remaining().len()
         };
-
-        if !bit_reader.is_aligned() {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "bit reader is not aligned",
-            ));
-        }
-
-        Ok(ObuHeader {
-            obu_type: ObuType::from(obu_type as u8),
-            size,
-            extension_header,
+        Ok(Self {
+            obu_type: ObuType(header >> 3 & 0xf),
+            extension,
+            payload: reader.take(size)?,
         })
     }
 
-    /// Writes this OBU header to the given writer.
-    ///
-    /// If `self.size` is `Some`, writes with `obu_has_size_field=1` and
-    /// encodes the size as LEB128. If `None`, writes with `obu_has_size_field=0`.
-    ///
-    /// Returns the number of bytes written.
-    pub fn mux<W: io::Write>(&self, writer: &mut W) -> io::Result<usize> {
-        let mut bit_writer = BitWriter::new(writer);
-
-        bit_writer.write_bit(false)?; // obu_forbidden_bit
-        bit_writer.write_bits(u8::from(self.obu_type) as u64, 4)?;
-        bit_writer.write_bit(self.extension_header.is_some())?;
-        bit_writer.write_bit(self.size.is_some())?;
-        bit_writer.write_bit(false)?; // obu_reserved_1bit
-
-        if let Some(ext) = &self.extension_header {
-            bit_writer.write_bits(ext.temporal_id as u64, 3)?;
-            bit_writer.write_bits(ext.spatial_id as u64, 2)?;
-            bit_writer.write_bits(0, 3)?; // extension_header_reserved_3bits
+    /// Appends the unit with its size.
+    pub fn write(&self, out: &mut Vec<u8>) -> Result<()> {
+        let size = u32::try_from(self.payload.len()).map_err(|_| Error::Invalid("obu_size"))?;
+        let has_extension = u8::from(self.extension.is_some());
+        out.push((self.obu_type.0 & 0xf) << 3 | has_extension << 2 | 2);
+        if let Some(extension) = self.extension {
+            out.push(extension.temporal_id << 5 | (extension.spatial_id & 3) << 3);
         }
-
-        let mut bytes_written = if self.extension_header.is_some() {
-            2
-        } else {
-            1
-        };
-
-        let writer = bit_writer.finish()?;
-
-        if let Some(size) = self.size {
-            bytes_written += utils::write_leb128(writer, size)?;
-        }
-
-        Ok(bytes_written)
-    }
-
-    /// Returns the encoded size of this OBU header in bytes.
-    pub fn header_size(&self) -> usize {
-        let base = if self.extension_header.is_some() {
-            2
-        } else {
-            1
-        };
-        let size_field = self.size.map_or(0, utils::leb128_size);
-        base + size_field
+        write_leb128(size, out);
+        out.extend_from_slice(self.payload);
+        Ok(())
     }
 }
 
-/// OBU Type
-/// AV1-Spec-2 - 6.2.2
-#[derive(Debug, Clone, PartialEq, Eq, Copy)]
-pub enum ObuType {
-    /// `OBU_SEQUENCE_HEADER`
-    SequenceHeader,
-    /// `OBU_TEMPORAL_DELIMITER`
-    TemporalDelimiter,
-    /// `OBU_FRAME_HEADER`
-    FrameHeader,
-    /// `OBU_TILE_GROUP`
-    TileGroup,
-    /// `OBU_METADATA`
-    Metadata,
-    /// `OBU_FRAME`
-    Frame,
-    /// `OBU_REDUNDANT_FRAME_HEADER`
-    RedundantFrameHeader,
-    /// `OBU_TILE_LIST`
-    TileList,
-    /// `OBU_PADDING`
-    Padding,
-    /// Reserved
-    Reserved(u8),
+/// Iterates over the units of a low-overhead bitstream (5.2), an MP4 sample or
+/// the `configOBUs` of an `av1C` record.
+///
+/// A unit without a size extends to the end of `data`, which containers allow
+/// for the last one. The iterator ends after the first error.
+pub fn obus(data: &[u8]) -> impl Iterator<Item = Result<Obu<'_>>> {
+    let mut reader = ByteReader::new(data);
+    std::iter::from_fn(move || {
+        if reader.remaining().is_empty() {
+            return None;
+        }
+        let obu = Obu::read(&mut reader);
+        if obu.is_err() {
+            reader = ByteReader::new(&[]);
+        }
+        Some(obu)
+    })
 }
 
-impl From<u8> for ObuType {
-    fn from(value: u8) -> Self {
-        match value {
-            1 => ObuType::SequenceHeader,
-            2 => ObuType::TemporalDelimiter,
-            3 => ObuType::FrameHeader,
-            4 => ObuType::TileGroup,
-            5 => ObuType::Metadata,
-            6 => ObuType::Frame,
-            7 => ObuType::RedundantFrameHeader,
-            8 => ObuType::TileList,
-            15 => ObuType::Padding,
-            _ => ObuType::Reserved(value),
+/// `leb128()` (4.10.5), whose values fit 32 bits.
+#[inline]
+fn read_leb128(reader: &mut ByteReader) -> Result<u32> {
+    let mut value = 0;
+    for shift in (0..56).step_by(7) {
+        let byte = reader.u8()?;
+        value |= u64::from(byte & 0x7f) << shift;
+        if byte & 0x80 == 0 {
+            return u32::try_from(value).map_err(|_| Error::Invalid("leb128 value"));
         }
     }
+    Err(Error::Invalid("leb128 value"))
 }
 
-impl From<ObuType> for u8 {
-    fn from(value: ObuType) -> Self {
-        match value {
-            ObuType::SequenceHeader => 1,
-            ObuType::TemporalDelimiter => 2,
-            ObuType::FrameHeader => 3,
-            ObuType::TileGroup => 4,
-            ObuType::Metadata => 5,
-            ObuType::Frame => 6,
-            ObuType::RedundantFrameHeader => 7,
-            ObuType::TileList => 8,
-            ObuType::Padding => 15,
-            ObuType::Reserved(value) => value,
-        }
+/// Appends a `leb128()` (4.10.5) in as few bytes as it needs.
+pub fn write_leb128(mut value: u32, out: &mut Vec<u8>) {
+    while value >= 0x80 {
+        out.push(value as u8 | 0x80);
+        value >>= 7;
+    }
+    out.push(value as u8);
+}
+
+/// The number of bytes that [`write_leb128`] appends.
+pub const fn leb128_size(value: u32) -> usize {
+    let bits = u32::BITS - value.leading_zeros();
+    if bits == 0 {
+        1
+    } else {
+        bits.div_ceil(7) as usize
     }
 }
 
 #[cfg(test)]
-#[cfg_attr(all(coverage_nightly, test), coverage(off))]
+#[cfg_attr(all(test, coverage_nightly), coverage(off))]
 mod tests {
-    use bytes::Buf;
-
     use super::*;
 
     #[test]
-    fn test_obu_header_parse() {
-        let mut cursor =
-            std::io::Cursor::new(b"\n\x0f\0\0\0j\xef\xbf\xe1\xbc\x02\x19\x90\x10\x10\x10@");
-        let header = ObuHeader::parse(&mut cursor).unwrap();
-        insta::assert_debug_snapshot!(header, @r"
-        ObuHeader {
-            obu_type: SequenceHeader,
-            size: Some(
-                15,
-            ),
-            extension_header: None,
-        }
-        ");
-
-        assert_eq!(cursor.position(), 2);
-        assert_eq!(cursor.remaining(), 15);
-    }
-
-    #[test]
-    fn test_obu_header_parse_extension_header() {
-        let mut cursor = std::io::Cursor::new([0b00000100, 0b11010000]);
-        let header = ObuHeader::parse(&mut cursor).unwrap();
-        insta::assert_debug_snapshot!(header, @r"
-        ObuHeader {
-            obu_type: Reserved(
-                0,
-            ),
-            size: None,
-            extension_header: Some(
-                ObuExtensionHeader {
-                    temporal_id: 6,
-                    spatial_id: 2,
-                },
-            ),
-        }
-        ");
-
-        assert_eq!(cursor.position(), 2);
-        assert_eq!(cursor.remaining(), 0);
-    }
-
-    #[test]
-    fn test_obu_header_forbidden_bit_set() {
-        let err = ObuHeader::parse(&mut std::io::Cursor::new(
-            b"\xff\x0f\0\0\0j\xef\xbf\xe1\xbc\x02\x19\x90\x10\x10\x10@",
-        ))
-        .unwrap_err();
-        insta::assert_debug_snapshot!(err, @r#"
-        Custom {
-            kind: InvalidData,
-            error: "obu_forbidden_bit is not 0",
-        }
-        "#);
-    }
-
-    #[test]
-    fn test_obu_header_reserved_1bit_set() {
-        // forbidden=0, type=0, extension=0, has_size=0, reserved_1bit=1
-        let err = ObuHeader::parse(&mut std::io::Cursor::new([0x01])).unwrap_err();
-        insta::assert_debug_snapshot!(err, @r#"
-        Custom {
-            kind: InvalidData,
-            error: "obu_reserved_1bit is not 0",
-        }
-        "#);
-    }
-
-    #[test]
-    fn test_obu_header_extension_reserved_3bits_set() {
-        // Byte0: forbidden=0, type=0, extension=1, has_size=0, reserved_1bit=0
-        // Byte1: temporal_id=0, spatial_id=0, reserved_3bits=001 (invalid)
-        let err = ObuHeader::parse(&mut std::io::Cursor::new([0x04, 0x01])).unwrap_err();
-        insta::assert_debug_snapshot!(err, @r#"
-        Custom {
-            kind: InvalidData,
-            error: "obu_extension_header_reserved_3bits are not 0",
-        }
-        "#);
-    }
-
-    #[test]
-    fn test_obu_header_mux_round_trip() {
-        // Test with size field, no extension
-        let data = b"\n\x0f\0\0\0j\xef\xbf\xe1\xbc\x02\x19\x90\x10\x10\x10@";
-        let mut cursor = std::io::Cursor::new(data.as_slice());
-        let header = ObuHeader::parse(&mut cursor).unwrap();
-
-        let mut buf = Vec::new();
-        let written = header.mux(&mut buf).unwrap();
-        assert_eq!(written, header.header_size());
-        assert_eq!(&buf, &data[..written]);
-
-        // Parse back and verify
-        let mut cursor2 = std::io::Cursor::new(buf.as_slice());
-        let header2 = ObuHeader::parse(&mut cursor2).unwrap();
-        assert_eq!(header, header2);
-    }
-
-    #[test]
-    fn test_obu_header_mux_no_size_field() {
-        let header = ObuHeader {
-            obu_type: ObuType::TemporalDelimiter,
-            size: None,
-            extension_header: None,
+    fn units_have_optional_extensions_and_sizes_and_ignored_reserved_bits() {
+        // A temporal delimiter with its reserved bit set, metadata with an
+        // extension whose reserved bits are set, then a frame without a size.
+        let sample = [0x13, 0, 0x2e, 0x4f, 2, 7, 8, 0x30, 1, 2, 3];
+        let units: Vec<Obu> = obus(&sample).collect::<Result<_>>().unwrap();
+        let extension = ObuExtension {
+            temporal_id: 2,
+            spatial_id: 1,
         };
+        let unit = |obu_type, extension, payload| Obu {
+            obu_type,
+            extension,
+            payload,
+        };
+        assert_eq!(
+            units,
+            [
+                unit(ObuType::TEMPORAL_DELIMITER, None, &[]),
+                unit(ObuType::METADATA, Some(extension), &[7, 8]),
+                unit(ObuType::FRAME, None, &[1, 2, 3]),
+            ]
+        );
 
-        let mut buf = Vec::new();
-        let written = header.mux(&mut buf).unwrap();
-        assert_eq!(written, 1);
-        assert_eq!(header.header_size(), 1);
+        let mut written = Vec::new();
+        for unit in units {
+            unit.write(&mut written).unwrap();
+        }
+        assert_eq!(written, [0x12, 0, 0x2e, 0x48, 2, 7, 8, 0x32, 3, 1, 2, 3]);
+    }
 
-        let mut cursor = std::io::Cursor::new(buf.as_slice());
-        let parsed = ObuHeader::parse(&mut cursor).unwrap();
-        assert_eq!(parsed, header);
+    #[test]
+    fn malformed_units_end_the_iteration_with_an_error() {
+        // The forbidden bit, a missing extension, a missing size, a size past
+        // the end, one over 32 bits and one that never ends.
+        for (data, error) in [
+            (&[0x92, 0][..], Error::Invalid("obu_forbidden_bit")),
+            (&[0x36], Error::UnexpectedEnd),
+            (&[0x32], Error::UnexpectedEnd),
+            (&[0x32, 0x80], Error::UnexpectedEnd),
+            (&[0x32, 3, 1, 2], Error::UnexpectedEnd),
+            (
+                &[0x32, 0xff, 0xff, 0xff, 0xff, 0x7f],
+                Error::Invalid("leb128 value"),
+            ),
+            (
+                &[0x32, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0],
+                Error::Invalid("leb128 value"),
+            ),
+        ] {
+            let units: Vec<_> = obus(data).collect();
+            assert_eq!(units, [Err(error)], "{data:02x?}");
+        }
+    }
+
+    #[test]
+    fn leb128_values_are_written_in_as_few_bytes_as_they_need() {
+        for (value, bytes) in [
+            (0, &[0][..]),
+            (0x7f, &[0x7f]),
+            (0x80, &[0x80, 1]),
+            (0x3fff, &[0xff, 0x7f]),
+            (0x4000, &[0x80, 0x80, 1]),
+            (u32::MAX, &[0xff, 0xff, 0xff, 0xff, 0x0f]),
+        ] {
+            let mut out = Vec::new();
+            write_leb128(value, &mut out);
+            assert_eq!(out, bytes);
+            assert_eq!(leb128_size(value), bytes.len());
+            assert_eq!(read_leb128(&mut ByteReader::new(bytes)), Ok(value));
+        }
+        // More bytes than needed are allowed.
+        let mut reader = ByteReader::new(&[0x81, 0x80, 0]);
+        assert_eq!(read_leb128(&mut reader), Ok(1));
     }
 }

@@ -1,8 +1,8 @@
 use flv::{
+    Resolution,
     audio::{AudioCodec, AudioFourCC, SoundFormat},
     header::FlvHeader,
-    resolution::Resolution,
-    tag::FlvTag,
+    tag::{CodecKind, FlvTag},
     video::{VideoCodec, VideoCodecId},
 };
 
@@ -593,11 +593,17 @@ impl FlvAnalyzer {
             if self.stats.audio_codec.is_none() {
                 // AAC's legacy SoundRate/SoundType bits are placeholders; the
                 // actual properties come from AudioSpecificConfig (FLV E.4.2.1).
-                if let Ok(audio) = tag.decode_audio() {
-                    self.stats.audio_sample_rate = audio.body.sample_rate();
-                    self.stats.audio_sample_size = audio.body.sample_size();
-                    self.stats.audio_stereo = audio.body.is_stereo();
-                }
+                // It has no sample size, for which FLV's convention is 16 bits.
+                let aac = tag.aac_config();
+                self.stats.audio_sample_rate =
+                    aac.map_or(0.0, |config| config.sampling_frequency as f32);
+                self.stats.audio_sample_size = if tag.classification().codec == Some(CodecKind::Aac)
+                {
+                    16
+                } else {
+                    0
+                };
+                self.stats.audio_stereo = aac.is_some_and(|config| config.channels() == Some(2));
                 // `get_audio_codec` resolves enhanced (ExHeader) tags to their
                 // FourCC; the header's sound format alone would record the
                 // `SoundFormat::ExHeader` marker instead of the codec.
@@ -649,8 +655,8 @@ impl FlvAnalyzer {
 
         if tag.is_video_sequence_header() {
             if video_stats.resolution.is_none() {
-                if let Some(resolution) = tag.get_video_resolution() {
-                    video_stats.resolution = Some(resolution);
+                if let Some(geometry) = tag.video_geometry() {
+                    video_stats.resolution = Some(geometry.coded);
                 } else {
                     debug!(
                         ts_ms = tag.timestamp_ms,

@@ -4,8 +4,10 @@
 //! initialization segments used in HLS/CMAF delivery. It walks the box tree
 //! to find sample entries in the `stsd` box and identifies codecs by FourCC.
 
+use aac::AudioSpecificConfig;
 use bytes::Bytes;
-use media_types::{AudioCodecInfo, VideoCodecInfo};
+use codecs::{VideoCodec, VideoConfig};
+use media_types::{AudioCodecInfo, ColourInfo, VideoCodecInfo};
 use tracing::debug;
 
 use crate::box_utils::{box_at, find_first_box_payload};
@@ -36,39 +38,31 @@ const AUDIO_SAMPLE_ENTRY_HEADER: usize = 28;
 /// Extra header bytes in QuickTime SoundDescription v1 (version == 1).
 const QUICKTIME_AUDIO_V1_EXTRA: usize = 16;
 
-/// ISO/IEC 14496-3 Table 1.22 standard AAC sampling frequencies indexed by the
-/// 4-bit `samplingFrequencyIndex`.
-const AAC_SAMPLE_RATES: [u32; 13] = [
-    96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
-];
-
 /// Options for parsing and profiling fMP4 init segments.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ParseOptions {
     /// If `true`, attempt to parse codec configuration data to populate
-    /// [`InitSegmentInfo::video_resolution`].
+    /// [`InitSegmentInfo::video_resolution`], and the sample aspect ratio and
+    /// colours that no box of their own gives.
     pub include_resolution: bool,
 }
 
 /// Result of parsing an fMP4 init segment for codec information.
 #[derive(Debug, Clone, Default)]
 pub struct InitSegmentInfo {
-    pub has_av1: bool,
-    pub has_h264: bool,
-    pub has_h265: bool,
-    pub has_aac: bool,
-    pub has_ac3: bool,
-    /// Raw `av1C` box payload (`AV1CodecConfigurationRecord` bytes), if found.
-    pub av1c_data: Option<Bytes>,
-    /// Raw `avcC` box payload (`AVCDecoderConfigurationRecord` bytes), if found.
-    pub avcc_data: Option<Bytes>,
-    /// Raw `hvcC` box payload (`HEVCDecoderConfigurationRecord` bytes), if found.
-    pub hvcc_data: Option<Bytes>,
+    /// Codec of the first video sample entry with a known one.
+    pub video_codec: Option<VideoCodec>,
+    /// Decoder configuration record in the `avcC`, `hvcC`, `vvcC` or `av1C`
+    /// box of that sample entry.
+    pub video_config_data: Option<Bytes>,
     /// Best-effort video resolution extracted from codec configuration (falling
     /// back to `VisualSampleEntry` width/height), if available.
     pub video_resolution: Option<Resolution>,
     /// Sample aspect ratio extracted from `pasp` or codec VUI parameters, if available.
     pub video_sar: Option<SampleAspectRatio>,
+    /// Colour properties from the `colr` box or else the codec configuration,
+    /// if available.
+    pub video_colour: Option<ColourInfo>,
     /// Clockwise display rotation parsed from the video track's `tkhd` matrix.
     pub video_rotation: Rotation,
     /// Fallback video resolution read from `VisualSampleEntry` width/height.
@@ -99,11 +93,21 @@ pub fn parse_init_segment_with_options(data: &Bytes, options: ParseOptions) -> I
     let mut info = InitSegmentInfo::default();
     walk_boxes_bytes(data, 0, data.len(), &mut info);
     if options.include_resolution {
-        let codec_geom = info.video_geometry_from_codec_config();
+        let config = info
+            .video_codec
+            .zip(info.video_config_data.as_deref())
+            .and_then(|(codec, record)| VideoConfig::parse(codec, record).ok());
+        let codec_geom = config.and_then(|config| config.geometry);
         info.video_resolution = codec_geom
-            .map(|(res, _)| res)
+            .map(|geometry| geometry.coded)
             .or(info.sample_entry_resolution);
-        info.video_sar = info.pasp_sar.or(codec_geom.and_then(|(_, sar)| sar));
+        info.video_sar = info
+            .pasp_sar
+            .or(codec_geom.and_then(|geometry| geometry.sar));
+        // ISO/IEC 14496-12 §12.1.5: the box overrides the bitstream.
+        info.video_colour = info
+            .video_colour
+            .or(config.and_then(|config| config.colour));
     } else {
         info.video_sar = info.pasp_sar;
     }
@@ -130,7 +134,7 @@ fn walk_boxes_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegme
 }
 
 fn walk_trak_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegmentInfo) {
-    let had_video_before = info.has_video_track();
+    let had_video_before = info.video_codec.is_some();
     let mut trak_rotation: Option<Rotation> = None;
     let mut offset = start;
     while offset < end {
@@ -152,7 +156,7 @@ fn walk_trak_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegmen
     }
 
     if !had_video_before
-        && info.has_video_track()
+        && info.video_codec.is_some()
         && let Some(rotation) = trak_rotation
     {
         info.video_rotation = rotation;
@@ -188,74 +192,37 @@ fn parse_stsd_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegme
         );
 
         match &parsed.fourcc {
-            b"av01" => {
-                info.has_av1 = true;
-                parse_visual_entry_dimensions(data, parsed.body_start, parsed.body_end, info);
-                let inner_offset = parsed.header_size + VISUAL_SAMPLE_ENTRY_HEADER;
-                if inner_offset < parsed.size {
-                    let inner_start = offset + inner_offset;
-                    let inner_end = parsed.end;
-                    info.av1c_data = find_first_box_payload(data, inner_start, inner_end, *b"av1C");
-                    if let Some(pasp) =
-                        find_first_box_payload(data, inner_start, inner_end, *b"pasp")
-                    {
-                        info.pasp_sar = parse_pasp_box(&pasp);
-                    }
-                }
-            }
-            b"avc1" | b"avc3" => {
-                info.has_h264 = true;
-                parse_visual_entry_dimensions(data, parsed.body_start, parsed.body_end, info);
-                let inner_offset = parsed.header_size + VISUAL_SAMPLE_ENTRY_HEADER;
-                if inner_offset < parsed.size {
-                    let inner_start = offset + inner_offset;
-                    let inner_end = parsed.end;
-                    info.avcc_data = find_first_box_payload(data, inner_start, inner_end, *b"avcC");
-                    if let Some(pasp) =
-                        find_first_box_payload(data, inner_start, inner_end, *b"pasp")
-                    {
-                        info.pasp_sar = parse_pasp_box(&pasp);
-                    }
-                }
-            }
-            b"hvc1" | b"hev1" => {
-                info.has_h265 = true;
-                parse_visual_entry_dimensions(data, parsed.body_start, parsed.body_end, info);
-                let inner_offset = parsed.header_size + VISUAL_SAMPLE_ENTRY_HEADER;
-                if inner_offset < parsed.size {
-                    let inner_start = offset + inner_offset;
-                    let inner_end = parsed.end;
-                    info.hvcc_data = find_first_box_payload(data, inner_start, inner_end, *b"hvcC");
-                    if let Some(pasp) =
-                        find_first_box_payload(data, inner_start, inner_end, *b"pasp")
-                    {
-                        info.pasp_sar = parse_pasp_box(&pasp);
-                    }
+            fourcc if let Some(codec) = video_codec(fourcc) => {
+                if info.video_codec.is_none() {
+                    let entry = VisualSampleEntry::parse(data, parsed.body_start, parsed.body_end);
+                    info.video_codec = Some(codec);
+                    info.video_config_data = entry
+                        .config
+                        .filter(|(config_codec, _)| *config_codec == codec)
+                        .map(|(_, record)| record);
+                    info.sample_entry_resolution = entry.size;
+                    info.pasp_sar = entry.sar;
+                    info.video_colour = entry.colour;
                 }
             }
             b"mp4a" => {
-                info.has_aac = true;
                 info.audio_codec = Some("AAC");
                 parse_audio_sample_entry(data, parsed.body_start, parsed.body_end, *b"esds", info);
                 if let Some(esds) = info.audio_config_data.clone()
                     && let Some(asc) = extract_asc_from_esds(&esds)
                 {
-                    if let Some((sr, ch)) = parse_audio_specific_config(&asc) {
-                        info.audio_sample_rate = Some(sr);
-                        if let Some(ch) = ch {
-                            info.audio_channels = Some(ch);
-                        }
+                    if let Ok(config) = AudioSpecificConfig::parse(&asc) {
+                        info.audio_sample_rate = Some(config.sampling_frequency);
+                        info.audio_channels = config.channels().or(info.audio_channels);
                     }
                     info.audio_config_data = Some(asc);
                 }
             }
             b"ac-3" => {
-                info.has_ac3 = true;
                 info.audio_codec = Some("AC3");
                 parse_audio_sample_entry(data, parsed.body_start, parsed.body_end, *b"dac3", info);
             }
             b"ec-3" => {
-                info.has_ac3 = true;
                 info.audio_codec = Some("EAC3");
                 parse_audio_sample_entry(data, parsed.body_start, parsed.body_end, *b"dec3", info);
             }
@@ -286,21 +253,73 @@ fn parse_stsd_bytes(data: &Bytes, start: usize, end: usize, info: &mut InitSegme
     }
 }
 
-/// Extract fallback `width`/`height` from `VisualSampleEntry` (ISO/IEC 14496-12 §12.1.3).
-fn parse_visual_entry_dimensions(
-    data: &Bytes,
-    body_start: usize,
-    body_end: usize,
-    info: &mut InitSegmentInfo,
-) {
-    if body_end.saturating_sub(body_start) < 28 {
-        return;
+/// The codec of a video sample entry (ISO/IEC 14496-15, AV1-ISOBMFF 2.2), which
+/// the Dolby Vision entries share with the ones they are derived from.
+fn video_codec(sample_entry: &[u8; 4]) -> Option<VideoCodec> {
+    match sample_entry {
+        b"avc1" | b"avc2" | b"avc3" | b"avc4" | b"dva1" | b"dvav" => Some(VideoCodec::H264),
+        b"hvc1" | b"hev1" | b"dvh1" | b"dvhe" => Some(VideoCodec::H265),
+        b"vvc1" | b"vvi1" => Some(VideoCodec::H266),
+        b"av01" | b"dav1" => Some(VideoCodec::Av1),
+        _ => None,
     }
-    let body = &data[body_start..body_end];
-    let width = u16::from_be_bytes([body[24], body[25]]) as u32;
-    let height = u16::from_be_bytes([body[26], body[27]]) as u32;
-    if width > 0 && height > 0 {
-        info.sample_entry_resolution = Some(Resolution::new(width, height));
+}
+
+/// The parts of a `VisualSampleEntry` (ISO/IEC 14496-12 §12.1.3) that describe
+/// the picture.
+#[derive(Default)]
+struct VisualSampleEntry {
+    size: Option<Resolution>,
+    /// From the `pasp` box.
+    sar: Option<SampleAspectRatio>,
+    /// From a `colr` box.
+    colour: Option<ColourInfo>,
+    /// The first decoder configuration record, with the codec its box is for.
+    config: Option<(VideoCodec, Bytes)>,
+}
+
+impl VisualSampleEntry {
+    /// Reads the body of a sample entry in `[start..end)`. What a short entry
+    /// leaves out is `None`.
+    fn parse(data: &Bytes, start: usize, end: usize) -> Self {
+        let mut entry = Self::default();
+        let Some(&[w0, w1, h0, h1]) = data
+            .get(start..end)
+            .and_then(|body| body.get(24..28)?.as_array())
+        else {
+            return entry;
+        };
+        let width = u32::from(u16::from_be_bytes([w0, w1]));
+        let height = u32::from(u16::from_be_bytes([h0, h1]));
+        entry.size = (width > 0 && height > 0).then(|| Resolution::new(width, height));
+
+        let mut offset = start + VISUAL_SAMPLE_ENTRY_HEADER;
+        while let Some(child) = box_at(data, offset, end) {
+            let codec = match &child.fourcc {
+                b"avcC" => Some(VideoCodec::H264),
+                b"hvcC" => Some(VideoCodec::H265),
+                b"vvcC" => Some(VideoCodec::H266),
+                b"av1C" => Some(VideoCodec::Av1),
+                _ => None,
+            };
+            if let Some(codec) = codec
+                && entry.config.is_none()
+            {
+                // `vvcC` is a FullBox, so its version and flags come first.
+                let skipped = if codec == VideoCodec::H266 { 4 } else { 0 };
+                let body = child.body_start..child.body_end;
+                if skipped <= body.len() {
+                    let record = data.slice(body.start + skipped..body.end);
+                    entry.config = Some((codec, record));
+                }
+            } else if child.fourcc == *b"pasp" && entry.sar.is_none() {
+                entry.sar = parse_pasp_box(&data[child.body_start..child.body_end]);
+            } else if child.fourcc == *b"colr" && entry.colour.is_none() {
+                entry.colour = parse_colr_box(&data[child.body_start..child.body_end]);
+            }
+            offset = child.end;
+        }
+        entry
     }
 }
 
@@ -411,44 +430,6 @@ fn extract_asc_from_esds(esds: &Bytes) -> Option<Bytes> {
     None
 }
 
-/// Parse `sampling_frequency` and `channel_configuration` from an AAC
-/// `AudioSpecificConfig` (ISO/IEC 14496-3 §1.6.2.1 Table 1.19).
-fn parse_audio_specific_config(asc: &[u8]) -> Option<(u32, Option<u8>)> {
-    let read_bits = |bit_offset: &mut usize, count: usize| -> Option<u32> {
-        let mut val = 0u32;
-        for _ in 0..count {
-            let byte_idx = *bit_offset / 8;
-            let bit_in_byte = 7 - (*bit_offset % 8);
-            let bit = u32::from((*asc.get(byte_idx)? >> bit_in_byte) & 1);
-            val = (val << 1) | bit;
-            *bit_offset += 1;
-        }
-        Some(val)
-    };
-
-    let mut bit_offset = 0usize;
-    let object_type = read_bits(&mut bit_offset, 5)?;
-    if object_type == 31 {
-        let _ext = read_bits(&mut bit_offset, 6)?;
-    }
-    let freq_index = read_bits(&mut bit_offset, 4)? as usize;
-    let sample_rate = if freq_index == 0x0F {
-        read_bits(&mut bit_offset, 24)?
-    } else {
-        *AAC_SAMPLE_RATES.get(freq_index)?
-    };
-    if sample_rate == 0 {
-        return None;
-    }
-    let ch_cfg = read_bits(&mut bit_offset, 4)? as u8;
-    let channels = match ch_cfg {
-        1..=6 => Some(ch_cfg),
-        7 => Some(8),
-        _ => None,
-    };
-    Some((sample_rate, channels))
-}
-
 fn fourcc_to_string(fourcc: &[u8; 4]) -> String {
     fourcc
         .iter()
@@ -463,18 +444,10 @@ fn fourcc_to_string(fourcc: &[u8; 4]) -> String {
 }
 
 impl InitSegmentInfo {
-    /// Raw video codec configuration bytes (`av1C` / `hvcC` / `avcC`) for the
-    /// primary recognized video codec, if present.
+    /// Raw video codec configuration bytes, if present: the decoder
+    /// configuration record of [`Self::video_codec`].
     pub fn video_config_bytes(&self) -> Option<&[u8]> {
-        if self.has_av1 {
-            self.av1c_data.as_deref()
-        } else if self.has_h265 {
-            self.hvcc_data.as_deref()
-        } else if self.has_h264 {
-            self.avcc_data.as_deref()
-        } else {
-            None
-        }
+        self.video_config_data.as_deref()
     }
 
     /// Raw audio codec configuration bytes (`AudioSpecificConfig` / `dac3` /
@@ -485,42 +458,18 @@ impl InitSegmentInfo {
 
     /// Build a [`VideoCodecInfo`] snapshot from this parsed init segment.
     ///
-    /// Uses normalized codec family names (`"AVC"`, `"HEVC"`, `"AV1"`) matching
-    /// `flv-fix`. Callers supply the CRC32 `signature` of [`Self::video_config_bytes`].
+    /// Uses the names of [`VideoCodec::name`], as `flv-fix` does. Callers supply
+    /// the CRC32 `signature` of [`Self::video_config_bytes`].
     pub fn video_codec_info(&self, signature: u32) -> Option<VideoCodecInfo> {
-        let (codec, profile, level) = if self.has_av1 {
-            let (p, l) = self
-                .av1c_data
-                .as_deref()
-                .filter(|b| b.len() >= 2)
-                .map(|b| (Some((b[1] >> 5) & 0x07), Some(b[1] & 0x1F)))
-                .unwrap_or((None, None));
-            ("AV1", p, l)
-        } else if self.has_h265 {
-            let (p, l) = self
-                .hvcc_data
-                .as_deref()
-                .filter(|b| b.len() >= 13)
-                .map(|b| (Some(b[1] & 0x1F), Some(b[12])))
-                .unwrap_or((None, None));
-            ("HEVC", p, l)
-        } else if self.has_h264 {
-            let (p, l) = self
-                .avcc_data
-                .as_deref()
-                .filter(|b| b.len() >= 4)
-                .map(|b| (Some(b[1]), Some(b[3])))
-                .unwrap_or((None, None));
-            ("AVC", p, l)
-        } else {
-            return None;
-        };
-
+        let codec = self.video_codec?;
+        let config = self
+            .video_config_bytes()
+            .and_then(|record| VideoConfig::parse(codec, record).ok());
         let resolution = self.video_resolution.or(self.sample_entry_resolution);
         Some(VideoCodecInfo {
-            codec: codec.to_string(),
-            profile,
-            level,
+            codec: codec.name().to_string(),
+            profile: config.and_then(|config| config.profile),
+            level: config.and_then(|config| config.level),
             width: resolution.map(|r| r.width),
             height: resolution.map(|r| r.height),
             signature,
@@ -538,18 +487,6 @@ impl InitSegmentInfo {
             channels: self.audio_channels,
             signature,
         })
-    }
-
-    fn has_video_track(&self) -> bool {
-        self.has_av1 || self.has_h264 || self.has_h265 || self.sample_entry_resolution.is_some()
-    }
-
-    fn video_geometry_from_codec_config(&self) -> Option<(Resolution, Option<SampleAspectRatio>)> {
-        decode_codec_geometry(
-            self.has_av1.then_some(self.av1c_data.as_ref()).flatten(),
-            self.has_h265.then_some(self.hvcc_data.as_ref()).flatten(),
-            self.has_h264.then_some(self.avcc_data.as_ref()).flatten(),
-        )
     }
 }
 
@@ -577,6 +514,21 @@ pub(crate) fn parse_pasp_box(payload: &[u8]) -> Option<SampleAspectRatio> {
     let h_spacing = u32::from_be_bytes([payload[0], payload[1], payload[2], payload[3]]);
     let v_spacing = u32::from_be_bytes([payload[4], payload[5], payload[6], payload[7]]);
     SampleAspectRatio::new(h_spacing, v_spacing)
+}
+
+/// Parse the `nclx` form of a `colr` box (ISO/IEC 14496-12 §12.1.5). The other
+/// forms hold an ICC profile.
+fn parse_colr_box(payload: &[u8]) -> Option<ColourInfo> {
+    let &[b'n', b'c', b'l', b'x', p0, p1, t0, t1, m0, m1, range, ..] = payload else {
+        return None;
+    };
+    let code_point = |bytes| u8::try_from(u16::from_be_bytes(bytes)).ok();
+    Some(ColourInfo {
+        primaries: code_point([p0, p1])?,
+        transfer: code_point([t0, t1])?,
+        matrix: code_point([m0, m1])?,
+        full_range: range & 0x80 != 0,
+    })
 }
 
 /// Parse track enable flag, transformation matrix rotation, and fallback 16.16
@@ -639,62 +591,6 @@ pub(crate) fn parse_tkhd_geometry(body: &[u8]) -> Option<TkhdGeometry> {
     })
 }
 
-/// Extract coded resolution and VUI SAR from `av1C` / `hvcC` / `avcC` payloads.
-pub(crate) fn decode_codec_geometry(
-    av1c: Option<&Bytes>,
-    hvcc: Option<&Bytes>,
-    avcc: Option<&Bytes>,
-) -> Option<(Resolution, Option<SampleAspectRatio>)> {
-    if let Some(av1c) = av1c
-        && let Ok(config_obu) = av1::AV1CodecConfigurationRecord::config_obu_bytes(av1c)
-        && !config_obu.is_empty()
-    {
-        let mut obu_cursor = std::io::Cursor::new(config_obu);
-        if let Ok(header) = av1::ObuHeader::parse(&mut obu_cursor)
-            && let Ok(seq) = av1::seq::SequenceHeaderObu::parse(header, &mut obu_cursor)
-            && let (Ok(w), Ok(h)) = (
-                u32::try_from(seq.max_frame_width),
-                u32::try_from(seq.max_frame_height),
-            )
-            && w > 0
-            && h > 0
-        {
-            return Some((Resolution::new(w, h), None));
-        }
-    }
-
-    if let Some(hvcc) = hvcc
-        && let Ok(sps_bytes) = h265::HEVCDecoderConfigurationRecord::first_sps_nalu_bytes(hvcc)
-        && let Ok(sps) = h265::SpsNALUnit::parse(std::io::Cursor::new(sps_bytes.as_ref()))
-        && let (Ok(w), Ok(h)) = (
-            u32::try_from(sps.rbsp.cropped_width()),
-            u32::try_from(sps.rbsp.cropped_height()),
-        )
-        && w > 0
-        && h > 0
-    {
-        let sar = sps
-            .rbsp
-            .sar()
-            .and_then(|(n, d)| SampleAspectRatio::new(n, d));
-        return Some((Resolution::new(w, h), sar));
-    }
-
-    if let Some(avcc) = avcc
-        && let Ok(sps_bytes) = h264::AVCDecoderConfigurationRecord::first_sps_nalu_bytes(avcc)
-        && let Ok(sps) =
-            h264::Sps::parse_with_emulation_prevention(std::io::Cursor::new(sps_bytes.as_ref()))
-        && let (Ok(w), Ok(h)) = (u32::try_from(sps.width()), u32::try_from(sps.height()))
-        && w > 0
-        && h > 0
-    {
-        let sar = sps.sar().and_then(|(n, d)| SampleAspectRatio::new(n, d));
-        return Some((Resolution::new(w, h), sar));
-    }
-
-    None
-}
-
 /// Extract visual geometry from an `stsd` FullBox body (ISO/IEC 14496-12 §8.5.2).
 ///
 /// When `assume_video_track` is `true` (confirmed via `hdlr == "vide"`), any
@@ -722,50 +618,20 @@ pub(crate) fn parse_visual_stsd_geometry(
             break;
         };
 
-        let is_known_video = matches!(
-            &parsed.fourcc,
-            b"av01"
-                | b"avc1"
-                | b"avc2"
-                | b"avc3"
-                | b"avc4"
-                | b"hvc1"
-                | b"hev1"
-                | b"dvh1"
-                | b"dvhe"
-                | b"vp08"
-                | b"vp09"
-                | b"mp4v"
-                | b"encv"
-        );
+        let is_known_video = video_codec(&parsed.fourcc).is_some()
+            || matches!(&parsed.fourcc, b"vp08" | b"vp09" | b"mp4v" | b"encv");
         let is_still_image = matches!(&parsed.fourcc, b"jpeg" | b"png " | b"mjp2");
 
         let body_len = parsed.body_end.saturating_sub(parsed.body_start);
         if (is_known_video && body_len >= 28)
             || (assume_video_track && body_len >= VISUAL_SAMPLE_ENTRY_HEADER)
         {
-            let body = &data[parsed.body_start..parsed.body_end];
-            let entry_w = u16::from_be_bytes([body[24], body[25]]) as u32;
-            let entry_h = u16::from_be_bytes([body[26], body[27]]) as u32;
-            let sample_entry_res =
-                (entry_w > 0 && entry_h > 0).then_some(Resolution::new(entry_w, entry_h));
-
-            let inner_start = parsed.body_start.saturating_add(VISUAL_SAMPLE_ENTRY_HEADER);
-            let inner_end = parsed.body_end;
-            let (av1c, hvcc, avcc, pasp_sar) = if inner_start < inner_end {
-                let av1c = find_first_box_payload(data, inner_start, inner_end, *b"av1C");
-                let hvcc = find_first_box_payload(data, inner_start, inner_end, *b"hvcC");
-                let avcc = find_first_box_payload(data, inner_start, inner_end, *b"avcC");
-                let pasp = find_first_box_payload(data, inner_start, inner_end, *b"pasp")
-                    .and_then(|p| parse_pasp_box(&p));
-                (av1c, hvcc, avcc, pasp)
-            } else {
-                (None, None, None, None)
-            };
-
-            let codec_geom = decode_codec_geometry(av1c.as_ref(), hvcc.as_ref(), avcc.as_ref());
-            let coded = codec_geom.map(|(res, _)| res).or(sample_entry_res);
-            let sar = pasp_sar.or(codec_geom.and_then(|(_, s)| s));
+            let entry = VisualSampleEntry::parse(data, parsed.body_start, parsed.body_end);
+            let codec_geom = entry
+                .config
+                .and_then(|(codec, record)| VideoConfig::parse(codec, &record).ok()?.geometry);
+            let coded = codec_geom.map(|geometry| geometry.coded).or(entry.size);
+            let sar = entry.sar.or(codec_geom.and_then(|geometry| geometry.sar));
 
             let entry_geom = VisualStsdGeometry {
                 coded,
@@ -811,19 +677,19 @@ mod tests {
             include_resolution: true,
         };
         let h264 = parse_init_segment_with_options(&fixture!("init/h264-112x64.mp4"), options);
-        assert!(h264.has_h264 && h264.avcc_data.is_some());
+        assert_eq!(h264.video_codec, Some(VideoCodec::H264));
         assert_eq!(h264.video_resolution, Some(Resolution::new(112, 64)));
 
         let h265 = parse_init_segment_with_options(&fixture!("init/hevc-96x48.mp4"), options);
-        assert!(h265.has_h265 && h265.hvcc_data.is_some());
+        assert_eq!(h265.video_codec, Some(VideoCodec::H265));
         assert_eq!(h265.video_resolution, Some(Resolution::new(96, 48)));
 
         let av1 = parse_init_segment_with_options(&fixture!("init/av1-80x64.mp4"), options);
-        assert!(av1.has_av1 && av1.av1c_data.is_some());
+        assert_eq!(av1.video_codec, Some(VideoCodec::Av1));
         assert_eq!(av1.video_resolution, Some(Resolution::new(80, 64)));
 
         let aac = parse_init_segment(&fixture!("init/aac-mono.mp4"));
-        assert!(aac.has_aac && !aac.has_h264);
+        assert_eq!(aac.video_codec, None);
         let aac_info = aac.audio_codec_info(0x1234).expect("aac info");
         assert_eq!(aac_info.codec, "AAC");
         assert_eq!(aac_info.sample_rate, Some(48_000));
@@ -873,108 +739,93 @@ mod tests {
         assert!(read_box_header(&[]).is_none());
     }
 
+    /// A `moov` box with one track that has these sample entries.
+    fn make_moov(sample_entries: &[Vec<u8>]) -> Bytes {
+        let mut content = (sample_entries.len() as u32).to_be_bytes().to_vec();
+        content.extend(sample_entries.concat());
+        let mut moov = make_box(b"stsd", &make_fullbox_body(&content));
+        for container in [b"stbl", b"minf", b"mdia", b"trak", b"moov"] {
+            moov = make_box(container, &moov);
+        }
+        moov.into()
+    }
+
+    const AVCC: &[u8] = b"\x01d\0\x1f\xff\xe1\0\x19\x67\x64\x00\x1F\xAC\xD9\x41\xE0\x6D\xF9\xE6\xA0\x20\x20\x28\x00\x00\x03\x00\x08\x00\x00\x03\x01\xE0\x01\0\x06h\xeb\xe3\xcb\"\xc0\xfd\xf8\xf8\0";
+    const HVCC: &[u8] = b"\x01\x01@\0\0\0\x90\0\0\0\0\0\x99\xf0\0\xfc\xfd\xf8\xf8\0\0\x0f\x03 \0\x01\0\x18@\x01\x0c\x01\xff\xff\x01@\0\0\x03\0\x90\0\0\x03\0\0\x03\0\x99\x95@\x90!\0\x01\0=B\x01\x01\x01@\0\0\x03\0\x90\0\0\x03\0\0\x03\0\x99\xa0\x01@ \x05\xa1e\x95R\x90\x84d_\xf8\xc0Z\x80\x80\x80\x82\0\0\x03\0\x02\0\0\x03\x01 \xc0\x0b\xbc\xa2\0\x02bX\0\x011-\x08\"\0\x01\0\x07D\x01\xc0\x93|\x0c\xc9";
+    /// Version and flags, then a record without profile information.
+    const VVCC: &[u8] = b"\0\0\0\0\xfe\x01\x0f\0\x01\0\x28\x00\x79\x00\x75\x43\x53\xa0\x00\x00\x03\x00\x16\x96\x96\x96\x96\x81\xa0\xa0\x33\x43\x02\x12\x34\x56\x78\x9a\xbc\xde\xf0\xc0\x03\xc0\x40\x04\x40\xc4\x84\x4a\x36";
+
     #[test]
-    fn test_parse_init_segment_with_options_resolution_opt_in_h264() {
-        let avcc_payload = Bytes::from_static(
-            b"\x01d\0\x1f\xff\xe1\0\x19\x67\x64\x00\x1F\xAC\xD9\x41\xE0\x6D\xF9\xE6\xA0\x20\x20\x28\x00\x00\x03\x00\x08\x00\x00\x03\x01\xE0\x01\0\x06h\xeb\xe3\xcb\"\xc0\xfd\xf8\xf8\0",
-        );
-        let avcc_box = make_box(b"avcC", avcc_payload.as_ref());
-        let sample_entry = make_visual_sample_entry(b"avc1", &avcc_box);
-        let stsd_body = make_fullbox_body(&{
-            let mut content = 1u32.to_be_bytes().to_vec();
-            content.extend_from_slice(&sample_entry);
-            content
-        });
-        let stsd = make_box(b"stsd", &stsd_body);
-        let stbl = make_box(b"stbl", &stsd);
-        let minf = make_box(b"minf", &stbl);
-        let mdia = make_box(b"mdia", &minf);
-        let trak = make_box(b"trak", &mdia);
-        let moov = make_box(b"moov", &trak);
+    fn configuration_records_give_the_resolution_when_asked() {
+        for (name, config_name, payload, record, resolution) in [
+            (b"avc1", b"avcC", AVCC, AVCC, Resolution::new(480, 852)),
+            (b"hvc1", b"hvcC", HVCC, HVCC, Resolution::new(2560, 1440)),
+            (b"dvh1", b"hvcC", HVCC, HVCC, Resolution::new(2560, 1440)),
+            (
+                b"vvc1",
+                b"vvcC",
+                VVCC,
+                &VVCC[4..],
+                Resolution::new(3792, 2160),
+            ),
+        ] {
+            let entry = make_visual_sample_entry(name, &make_box(config_name, payload));
+            let data = make_moov(&[entry]);
+            let fast = parse_init_segment(&data);
+            assert_eq!(fast.video_resolution, None);
+            assert_eq!(fast.video_config_bytes(), Some(record));
 
-        let data = Bytes::from(moov);
-        let fast = parse_init_segment_with_options(
-            &data,
-            ParseOptions {
-                include_resolution: false,
-            },
-        );
-        assert!(fast.video_resolution.is_none());
-
-        let full = parse_init_segment_with_options(
-            &data,
-            ParseOptions {
+            let options = ParseOptions {
                 include_resolution: true,
-            },
-        );
-        assert!(full.video_resolution.is_some());
-
-        let avcc = h264::AVCDecoderConfigurationRecord::parse(&mut std::io::Cursor::new(
-            avcc_payload.clone(),
-        ))
-        .unwrap();
-        let sps =
-            h264::Sps::parse_with_emulation_prevention(std::io::Cursor::new(avcc.sps[0].as_ref()))
-                .unwrap();
-        assert_eq!(
-            full.video_resolution.unwrap(),
-            Resolution::new(sps.width() as u32, sps.height() as u32)
-        );
+            };
+            let full = parse_init_segment_with_options(&data, options);
+            assert_eq!(full.video_resolution, Some(resolution));
+            let info = full.video_codec_info(0).unwrap();
+            assert_eq!(
+                (info.width, info.height),
+                (Some(resolution.width), Some(resolution.height))
+            );
+        }
     }
 
     #[test]
-    fn test_parse_init_segment_with_options_resolution_opt_in_h265() {
-        let hvcc_payload = Bytes::from_static(
-            b"\x01\x01@\0\0\0\x90\0\0\0\0\0\x99\xf0\0\xfc\xfd\xf8\xf8\0\0\x0f\x03 \0\x01\0\x18@\x01\x0c\x01\xff\xff\x01@\0\0\x03\0\x90\0\0\x03\0\0\x03\0\x99\x95@\x90!\0\x01\0=B\x01\x01\x01@\0\0\x03\0\x90\0\0\x03\0\0\x03\0\x99\xa0\x01@ \x05\xa1e\x95R\x90\x84d_\xf8\xc0Z\x80\x80\x80\x82\0\0\x03\0\x02\0\0\x03\x01 \xc0\x0b\xbc\xa2\0\x02bX\0\x011-\x08\"\0\x01\0\x07D\x01\xc0\x93|\x0c\xc9",
-        );
-        let hvcc_box = make_box(b"hvcC", hvcc_payload.as_ref());
-        let sample_entry = make_visual_sample_entry(b"hvc1", &hvcc_box);
-        let stsd_body = make_fullbox_body(&{
-            let mut content = 1u32.to_be_bytes().to_vec();
-            content.extend_from_slice(&sample_entry);
-            content
-        });
-        let stsd = make_box(b"stsd", &stsd_body);
-        let stbl = make_box(b"stbl", &stsd);
-        let minf = make_box(b"minf", &stbl);
-        let mdia = make_box(b"mdia", &minf);
-        let trak = make_box(b"trak", &mdia);
-        let moov = make_box(b"moov", &trak);
+    fn a_colr_box_overrides_the_colours_of_the_codec_configuration() {
+        let colour = |children: &[Vec<u8>], include_resolution| {
+            let children = [&[make_box(b"avcC", AVCC)], children].concat().concat();
+            let data = make_moov(&[make_visual_sample_entry(b"avc1", &children)]);
+            parse_init_segment_with_options(&data, ParseOptions { include_resolution }).video_colour
+        };
+        let bt709 = ColourInfo {
+            primaries: 1,
+            transfer: 1,
+            matrix: 1,
+            full_range: false,
+        };
+        let pq = ColourInfo {
+            primaries: 9,
+            transfer: 16,
+            matrix: 9,
+            full_range: true,
+        };
+        let icc = make_box(b"colr", b"profICC profile");
+        let nclx = make_box(b"colr", b"nclx\0\x09\0\x10\0\x09\x80");
+        assert_eq!(colour(&[], false), None);
+        assert_eq!(colour(&[], true), Some(bt709));
+        assert_eq!(colour(std::slice::from_ref(&icc), true), Some(bt709));
+        for include_resolution in [false, true] {
+            let found = colour(&[icc.clone(), nclx.clone()], include_resolution);
+            assert_eq!(found, Some(pq));
+        }
+    }
 
-        let data = Bytes::from(moov);
-        let fast = parse_init_segment_with_options(
-            &data,
-            ParseOptions {
-                include_resolution: false,
-            },
-        );
-        assert!(fast.video_resolution.is_none());
-
-        let full = parse_init_segment_with_options(
-            &data,
-            ParseOptions {
-                include_resolution: true,
-            },
-        );
-        assert!(full.video_resolution.is_some());
-
-        let hvcc = h265::HEVCDecoderConfigurationRecord::demux(&mut std::io::Cursor::new(
-            hvcc_payload.clone(),
-        ))
-        .unwrap();
-        let sps_array = hvcc
-            .arrays
-            .iter()
-            .find(|a| a.nal_unit_type == h265::NALUnitType::SpsNut)
-            .unwrap();
-        let sps =
-            h265::SpsNALUnit::parse(std::io::Cursor::new(sps_array.nalus[0].as_ref())).unwrap();
-        assert_eq!(
-            full.video_resolution.unwrap(),
-            Resolution::new(
-                sps.rbsp.cropped_width() as u32,
-                sps.rbsp.cropped_height() as u32
-            )
-        );
+    #[test]
+    fn the_first_video_sample_entry_describes_the_segment() {
+        let data = make_moov(&[
+            make_visual_sample_entry(b"hvc1", &make_box(b"hvcC", HVCC)),
+            make_visual_sample_entry(b"avc1", &make_box(b"avcC", AVCC)),
+        ]);
+        let info = parse_init_segment(&data);
+        assert_eq!(info.video_codec, Some(VideoCodec::H265));
+        assert_eq!(info.video_config_bytes(), Some(HVCC));
     }
 }

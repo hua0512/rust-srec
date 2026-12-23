@@ -1,242 +1,185 @@
 use crate::{Result, TsError};
 
-/// Stream types defined in MPEG-2 and other standards
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
-pub enum StreamType {
-    /// MPEG-1 Video
-    Mpeg1Video = 0x01,
-    /// MPEG-2 Video
-    Mpeg2Video = 0x02,
-    /// MPEG-1 Audio
-    Mpeg1Audio = 0x03,
-    /// MPEG-2 Audio
-    Mpeg2Audio = 0x04,
-    /// MPEG-2 Private sections
-    Mpeg2PrivateSections = 0x05,
-    /// MPEG-2 Private PES packets
-    Mpeg2PrivatePes = 0x06,
-    /// ISO/IEC 13522 MHEG
-    Mheg = 0x07,
-    /// ITU-T Rec. H.222.0 | ISO/IEC 13818-1 Annex A DSM-CC
-    DsmCc = 0x08,
-    /// ITU-T Rec. H.222.1
-    H2221 = 0x09,
-    /// ISO/IEC 13818-6 type A
-    Iso13818_6TypeA = 0x0A,
-    /// ISO/IEC 13818-6 type B
-    Iso13818_6TypeB = 0x0B,
-    /// ISO/IEC 13818-6 type C
-    Iso13818_6TypeC = 0x0C,
-    /// ISO/IEC 13818-6 type D
-    Iso13818_6TypeD = 0x0D,
-    /// ITU-T Rec. H.222.0 | ISO/IEC 13818-1 auxiliary
-    Mpeg2Auxiliary = 0x0E,
-    /// ADTS AAC Audio
-    AdtsAac = 0x0F,
-    /// MPEG-4 Visual
-    Mpeg4Visual = 0x10,
-    /// LATM AAC Audio
-    LatmAac = 0x11,
-    /// MPEG-4 SL-packetized stream or FlexMux stream carried in PES packets
-    Mpeg4SlPes = 0x12,
-    /// MPEG-4 SL-packetized stream or FlexMux stream carried in ISO/IEC 14496 sections
-    Mpeg4SlSections = 0x13,
-    /// ISO/IEC 13818-6 Synchronized Download Protocol
-    Iso13818_6Sdp = 0x14,
-    /// Metadata carried in PES packets
-    MetadataPes = 0x15,
-    /// Metadata carried in metadata sections
-    MetadataSections = 0x16,
-    /// Metadata carried in ISO/IEC 13818-6 Data Carousel
-    MetadataDataCarousel = 0x17,
-    /// Metadata carried in ISO/IEC 13818-6 Object Carousel
-    MetadataObjectCarousel = 0x18,
-    /// Metadata carried in ISO/IEC 13818-6 Synchronized Download Protocol
-    MetadataSdp = 0x19,
-    /// IPMP stream (defined in ISO/IEC 13818-11, MPEG-2 IPMP)
-    Ipmp = 0x1A,
-    /// AVC video stream (ITU-T Rec. H.264 | ISO/IEC 14496-10)
-    H264 = 0x1B,
-    /// MPEG-4 Audio, without using any additional transport syntax
-    Mpeg4Audio = 0x1C,
-    /// MPEG-4 Visual, without using any additional transport syntax
-    Mpeg4VisualPlain = 0x1D,
-    /// SVC video sub-bitstream (ITU-T Rec. H.264 | ISO/IEC 14496-10)
-    Svc = 0x1E,
-    /// MVC video sub-bitstream (ITU-T Rec. H.264 | ISO/IEC 14496-10)
-    Mvc = 0x1F,
-    /// Video stream conforming to one or more profiles defined in Annex A of ITU-T Rec. H.264 | ISO/IEC 14496-10
-    H264Additional = 0x20,
-    /// JPEG 2000 video stream (ITU-T Rec. T.800 | ISO/IEC 15444-1)
-    Jpeg2000 = 0x21,
-    /// Additional view H.262 video stream (ITU-T Rec. H.262 | ISO/IEC 13818-2)
-    H262Additional = 0x22,
-    /// Additional view H.264 video stream (ITU-T Rec. H.264 | ISO/IEC 14496-10)
-    H264AdditionalView = 0x23,
-    /// HEVC video stream (ITU-T Rec. H.265 | ISO/IEC 23008-2)
-    H265 = 0x24,
-    /// MVCD video sub-bitstream (ITU-T Rec. H.264 | ISO/IEC 14496-10)
-    Mvcd = 0x25,
-    /// Timeline and External Media Information Stream (ITU-T Rec. H.274 | ISO/IEC 23001-10)
-    Timeline = 0x26,
-    /// HEVC temporal video sub-bitstream (ITU-T Rec. H.265 | ISO/IEC 23008-2)
-    H265Temporal = 0x27,
-    /// HEVC enhancement layer video sub-bitstream (ITU-T Rec. H.265 | ISO/IEC 23008-2)
-    H265Enhancement = 0x28,
-    /// HEVC temporal enhancement layer video sub-bitstream (ITU-T Rec. H.265 | ISO/IEC 23008-2)
-    H265TemporalEnhancement = 0x29,
-    /// HEVC tile video sub-bitstream (ITU-T Rec. H.265 | ISO/IEC 23008-2)
-    H265Tile = 0x2A,
-    /// JPEG XS video stream (ISO/IEC 21122-2)
-    JpegXs = 0x32,
-    /// VVC video stream (ITU-T Rec. H.266 | ISO/IEC 23090-3)
-    H266 = 0x33,
-    /// EVC video stream (ISO/IEC 23094-1)
-    Evc = 0x34,
-    /// LCEVC video stream (ISO/IEC 23094-2)
-    Lcevc = 0x35,
-    /// Chinese AVS2-P2 video (GB/T 33475.2)
-    Avs2 = 0x40,
-    /// Chinese AVS3-P1 video (GB/T 40857.1)
-    Avs3 = 0x41,
-    /// Chinese AVS3-P10 video (GB/T 40857.10)
-    Avs3P10 = 0x42,
-    /// DiracI video (SMPTE 421M)
-    DiracI = 0xA1,
-    /// AC-3 audio stream (ATSC A/52B)
-    Ac3 = 0x81,
-    /// DTS audio stream
-    Dts = 0x82,
-    /// Dolby TrueHD audio stream
-    TrueHd = 0x83,
-    /// E-AC-3 audio stream (ATSC A/52B)
-    EAc3 = 0x84,
-    /// DTS-HD audio stream
-    DtsHd = 0x85,
-    /// DTS-HD Master Audio stream
-    DtsHdMa = 0x86,
-    /// Dolby E audio stream
-    DolbyE = 0x87,
-    /// Unknown stream type
-    Unknown(u8),
+/// Declares [`StreamType`] with the `stream_type` values and the kind of each
+/// variant.
+macro_rules! stream_types {
+    ($($(#[$doc:meta])+ $($value:literal)|+ => $name:ident, $kind:ident;)+) => {
+        /// What an elementary stream carries, from its `stream_type` in the PMT
+        /// (H.222.0 table 2-34).
+        ///
+        /// Values from 0x80 and those in the reserved range below it are not
+        /// assigned there. They have the meaning that ATSC, Blu-ray and the
+        /// AVS standards give them.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum StreamType {
+            $($(#[$doc])+ $name,)+
+            /// A value without a known meaning.
+            Unknown(u8),
+        }
+
+        impl From<u8> for StreamType {
+            fn from(value: u8) -> Self {
+                match value {
+                    $($($value)|+ => Self::$name,)+
+                    _ => Self::Unknown(value),
+                }
+            }
+        }
+
+        impl StreamType {
+            fn kind(self) -> Kind {
+                match self {
+                    $(Self::$name => Kind::$kind,)+
+                    Self::Unknown(_) => Kind::Other,
+                }
+            }
+        }
+    };
 }
 
-impl From<u8> for StreamType {
-    fn from(value: u8) -> Self {
-        match value {
-            0x01 => StreamType::Mpeg1Video,
-            0x02 => StreamType::Mpeg2Video,
-            0x03 => StreamType::Mpeg1Audio,
-            0x04 => StreamType::Mpeg2Audio,
-            0x05 => StreamType::Mpeg2PrivateSections,
-            0x06 => StreamType::Mpeg2PrivatePes,
-            0x07 => StreamType::Mheg,
-            0x08 => StreamType::DsmCc,
-            0x09 => StreamType::H2221,
-            0x0A => StreamType::Iso13818_6TypeA,
-            0x0B => StreamType::Iso13818_6TypeB,
-            0x0C => StreamType::Iso13818_6TypeC,
-            0x0D => StreamType::Iso13818_6TypeD,
-            0x0E => StreamType::Mpeg2Auxiliary,
-            0x0F => StreamType::AdtsAac,
-            0x10 => StreamType::Mpeg4Visual,
-            0x11 => StreamType::LatmAac,
-            0x12 => StreamType::Mpeg4SlPes,
-            0x13 => StreamType::Mpeg4SlSections,
-            0x14 => StreamType::Iso13818_6Sdp,
-            0x15 => StreamType::MetadataPes,
-            0x16 => StreamType::MetadataSections,
-            0x17 => StreamType::MetadataDataCarousel,
-            0x18 => StreamType::MetadataObjectCarousel,
-            0x19 => StreamType::MetadataSdp,
-            0x1A => StreamType::Ipmp,
-            0x1B => StreamType::H264,
-            0x1C => StreamType::Mpeg4Audio,
-            0x1D => StreamType::Mpeg4VisualPlain,
-            0x1E => StreamType::Svc,
-            0x1F => StreamType::Mvc,
-            0x20 => StreamType::H264Additional,
-            0x21 => StreamType::Jpeg2000,
-            0x22 => StreamType::H262Additional,
-            0x23 => StreamType::H264AdditionalView,
-            0x24 => StreamType::H265,
-            0x25 => StreamType::Mvcd,
-            0x26 => StreamType::Timeline,
-            0x27 => StreamType::H265Temporal,
-            0x28 => StreamType::H265Enhancement,
-            0x29 => StreamType::H265TemporalEnhancement,
-            0x2A => StreamType::H265Tile,
-            0x32 => StreamType::JpegXs,
-            0x33 => StreamType::H266,
-            0x34 => StreamType::Evc,
-            0x35 => StreamType::Lcevc,
-            0x40 => StreamType::Avs2,
-            0x41 => StreamType::Avs3,
-            0x42 => StreamType::Avs3P10,
-            0x81 => StreamType::Ac3,
-            0x82 => StreamType::Dts,
-            0x83 => StreamType::TrueHd,
-            0x84 => StreamType::EAc3,
-            0x85 => StreamType::DtsHd,
-            0x86 => StreamType::DtsHdMa,
-            0x87 => StreamType::DolbyE,
-            0xA1 => StreamType::DiracI,
-            _ => StreamType::Unknown(value),
-        }
-    }
+#[derive(PartialEq)]
+enum Kind {
+    Video,
+    Audio,
+    Other,
+}
+
+stream_types! {
+    /// MPEG-1 video.
+    0x01 => Mpeg1Video, Video;
+    /// MPEG-2 video.
+    0x02 => Mpeg2Video, Video;
+    /// MPEG-1 audio.
+    0x03 => Mpeg1Audio, Audio;
+    /// MPEG-2 audio.
+    0x04 => Mpeg2Audio, Audio;
+    /// Private sections.
+    0x05 => Mpeg2PrivateSections, Other;
+    /// PES packets with private data, which descriptors may describe.
+    0x06 => Mpeg2PrivatePes, Other;
+    /// MHEG (ISO/IEC 13522).
+    0x07 => Mheg, Other;
+    /// DSM-CC (annex A).
+    0x08 => DsmCc, Other;
+    /// H.222.1.
+    0x09 => H2221, Other;
+    /// ISO/IEC 13818-6 type A.
+    0x0A => Iso13818_6TypeA, Other;
+    /// ISO/IEC 13818-6 type B.
+    0x0B => Iso13818_6TypeB, Other;
+    /// ISO/IEC 13818-6 type C.
+    0x0C => Iso13818_6TypeC, Other;
+    /// ISO/IEC 13818-6 type D.
+    0x0D => Iso13818_6TypeD, Other;
+    /// Auxiliary data.
+    0x0E => Mpeg2Auxiliary, Other;
+    /// AAC with ADTS framing.
+    0x0F => AdtsAac, Audio;
+    /// MPEG-4 Visual.
+    0x10 => Mpeg4Visual, Video;
+    /// AAC with LATM framing.
+    0x11 => LatmAac, Audio;
+    /// MPEG-4 SL-packetized or FlexMux stream in PES packets.
+    0x12 => Mpeg4SlPes, Other;
+    /// MPEG-4 SL-packetized or FlexMux stream in sections.
+    0x13 => Mpeg4SlSections, Other;
+    /// ISO/IEC 13818-6 Synchronized Download Protocol.
+    0x14 => Iso13818_6Sdp, Other;
+    /// Metadata in PES packets.
+    0x15 => MetadataPes, Other;
+    /// Metadata in sections.
+    0x16 => MetadataSections, Other;
+    /// Metadata in a data carousel.
+    0x17 => MetadataDataCarousel, Other;
+    /// Metadata in an object carousel.
+    0x18 => MetadataObjectCarousel, Other;
+    /// Metadata in the Synchronized Download Protocol.
+    0x19 => MetadataSdp, Other;
+    /// Intellectual property management.
+    0x1A | 0x7F => Ipmp, Other;
+    /// H.264.
+    0x1B => H264, Video;
+    /// MPEG-4 audio without a transport syntax.
+    0x1C => Mpeg4Audio, Audio;
+    /// Timed text (ISO/IEC 14496-17).
+    0x1D => TimedText, Other;
+    /// Auxiliary video, such as a depth map (ISO/IEC 23002-3).
+    0x1E => AuxiliaryVideo, Video;
+    /// Scalable layers of H.264.
+    0x1F => Svc, Video;
+    /// Further views of H.264.
+    0x20 => Mvc, Video;
+    /// JPEG 2000.
+    0x21 => Jpeg2000, Video;
+    /// Second view of an H.262 stereoscopic service.
+    0x22 => H262AdditionalView, Video;
+    /// Second view of an H.264 stereoscopic service.
+    0x23 => H264AdditionalView, Video;
+    /// H.265.
+    0x24 => H265, Video;
+    /// Higher temporal layers of H.265.
+    0x25 => H265Temporal, Video;
+    /// Further views of H.264 with depth.
+    0x26 => Mvcd, Video;
+    /// Timeline and external media information (annex U).
+    0x27 => Timeline, Other;
+    /// Enhancement layers of H.265 (its annexes G and H).
+    0x28 | 0x2A => H265Enhancement, Video;
+    /// Higher temporal layers of an H.265 enhancement layer.
+    0x29 | 0x2B => H265TemporalEnhancement, Video;
+    /// Green metadata (ISO/IEC 23001-11).
+    0x2C => GreenMetadata, Other;
+    /// MPEG-H 3D Audio, as a main or an auxiliary stream.
+    0x2D | 0x2E => MpegHAudio, Audio;
+    /// Quality metadata (ISO/IEC 23001-10).
+    0x2F => QualityMetadata, Other;
+    /// Media orchestration (ISO/IEC 23001-13).
+    0x30 => MediaOrchestration, Other;
+    /// Motion-constrained tile sets of H.265.
+    0x31 => H265Tile, Video;
+    /// JPEG XS.
+    0x32 => JpegXs, Video;
+    /// H.266.
+    0x33 => H266, Video;
+    /// Higher temporal layers of H.266.
+    0x34 => H266Temporal, Video;
+    /// EVC.
+    0x35 => Evc, Video;
+    /// LCEVC.
+    0x36 => Lcevc, Video;
+    /// AVS video, first generation.
+    0x42 => Avs, Video;
+    /// AC-3.
+    0x81 => Ac3, Audio;
+    /// DTS.
+    0x82 | 0x8A | 0xA2 => Dts, Audio;
+    /// Dolby TrueHD.
+    0x83 => TrueHd, Audio;
+    /// E-AC-3, with the values of Blu-ray (also for secondary audio) and ATSC.
+    0x84 | 0x87 | 0xA1 => EAc3, Audio;
+    /// DTS-HD High Resolution Audio.
+    0x85 => DtsHd, Audio;
+    /// DTS-HD Master Audio. SCTE 35 uses the same value for splice information.
+    0x86 => DtsHdMa, Audio;
+    /// Dirac.
+    0xD1 => Dirac, Video;
+    /// AVS2 video.
+    0xD2 => Avs2, Video;
+    /// AVS3 video.
+    0xD4 => Avs3, Video;
+    /// VC-1.
+    0xEA => Vc1, Video;
 }
 
 impl StreamType {
-    /// Check if this stream type is video
+    /// Whether the stream carries video, or a part of it such as a layer.
     pub fn is_video(&self) -> bool {
-        matches!(
-            self,
-            StreamType::Mpeg1Video
-                | StreamType::Mpeg2Video
-                | StreamType::Mpeg4Visual
-                | StreamType::Mpeg4VisualPlain
-                | StreamType::H264
-                | StreamType::H264Additional
-                | StreamType::H264AdditionalView
-                | StreamType::H265
-                | StreamType::H265Temporal
-                | StreamType::H265Enhancement
-                | StreamType::H265TemporalEnhancement
-                | StreamType::H265Tile
-                | StreamType::H266
-                | StreamType::H262Additional
-                | StreamType::Svc
-                | StreamType::Mvc
-                | StreamType::Mvcd
-                | StreamType::Jpeg2000
-                | StreamType::JpegXs
-                | StreamType::Evc
-                | StreamType::Lcevc
-                | StreamType::Avs2
-                | StreamType::Avs3
-                | StreamType::Avs3P10
-                | StreamType::DiracI
-        )
+        self.kind() == Kind::Video
     }
 
-    /// Check if this stream type is audio
+    /// Whether the stream carries audio.
     pub fn is_audio(&self) -> bool {
-        matches!(
-            self,
-            StreamType::Mpeg1Audio
-                | StreamType::Mpeg2Audio
-                | StreamType::AdtsAac
-                | StreamType::LatmAac
-                | StreamType::Mpeg4Audio
-                | StreamType::Ac3
-                | StreamType::EAc3
-                | StreamType::Dts
-                | StreamType::DtsHd
-                | StreamType::DtsHdMa
-                | StreamType::TrueHd
-                | StreamType::DolbyE
-        )
+        self.kind() == Kind::Audio
     }
 }
 
@@ -329,6 +272,24 @@ mod tests {
 
     use super::*;
     use crate::PmtRef;
+
+    /// Values where the standard differs from what the order of the names or
+    /// other private assignments suggest.
+    #[test]
+    fn stream_types_follow_the_standard() {
+        for (value, stream_type, video, audio) in [
+            (0x1d, StreamType::TimedText, false, false),
+            (0x25, StreamType::H265Temporal, true, false),
+            (0x27, StreamType::Timeline, false, false),
+            (0x34, StreamType::H266Temporal, true, false),
+            (0x40, StreamType::Unknown(0x40), false, false),
+            (0x87, StreamType::EAc3, false, true),
+        ] {
+            let parsed = StreamType::from(value);
+            assert_eq!(parsed, stream_type);
+            assert_eq!((parsed.is_video(), parsed.is_audio()), (video, audio));
+        }
+    }
 
     #[test]
     fn test_pmt_invalid_table_id() {

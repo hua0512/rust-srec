@@ -1,116 +1,52 @@
-//! A pure Rust implementation of the H.264 (header only) builder and parser.
+//! H.264 (AVC) sequence parameter sets and the `avcC` configuration record,
+//! after ITU-T H.264 (V16, 06/2026) and ISO/IEC 14496-15:2024.
 //!
-//! This crate is designed to provide a simple and safe interface to build and parse H.264 headers.
+//! [`Sps`] and [`AvcDecoderConfigurationRecord`] have every element of their
+//! syntax and can be written back. Table and equation numbers in the
+//! documentation are those of ITU-T H.264.
 //!
-//! ## Why do we need this?
+//! ```
+//! use h264::{AvcDecoderConfigurationRecord, Sps};
 //!
-//! This crate aims to provides a simple and safe interface for h264.
+//! # fn main() -> h264::Result<()> {
+//! let sps = b"\x67\x64\x00\x1f\xac\xd9\x41\xe0\x6d\xf9\xe6\xa0\x20\x20\x28\x00\
+//!     \x00\x03\x00\x08\x00\x00\x03\x01\xe0\x78\xc1\x8c\xb0";
+//! let pps = b"\x68\xeb\xe3\xcb\x22\xc0";
 //!
-//! ## How is this different from other h264 crates?
+//! let parsed = Sps::parse(sps)?;
+//! assert_eq!(parsed.geometry().coded.to_string(), "480x852");
+//! assert_eq!(parsed.frame_rate(), Some(30.0));
 //!
-//! This crate is only for encoding and decoding H.264 headers.
-//!
-//! ## Notable features
-//!
-//! This crate is a completely safe implementation of encoding and decoding H.264 headers.
-//!
-//! We mainly use this to work with mp4 and flv container formats respectively.
-//!
-//! ## Examples
-//!
-//! ### Parsing
-//!
-//! ```rust
-//! use std::io;
-//!
-//! use bytes::Bytes;
-//!
-//! use h264::{AVCDecoderConfigurationRecord, Sps};
-//!
-//! // A sample h264 bytestream to parse
-//! # let bytes = Bytes::from(b"\x01d\0\x1f\xff\xe1\0\x17\x67\x64\x00\x1F\xAC\xD9\x41\xE0\x6D\xF9\xE6\xA0\x20\x20\x28\x00\x00\x00\x08\x00\x00\x01\xE0\x01\0\x06h\xeb\xe3\xcb\"\xc0\xfd\xf8\xf8\0".to_vec());
-//!
-//! // Parsing
-//! let result = AVCDecoderConfigurationRecord::parse(&mut io::Cursor::new(bytes)).unwrap();
-//!
-//! // Do something with it!
-//!
-//! // You can also parse an Sps from the Sps struct:
-//! let sps = Sps::parse_with_emulation_prevention(io::Cursor::new(&result.sps[0]));
+//! let mut record = Vec::new();
+//! AvcDecoderConfigurationRecord::from_parameter_sets(sps, pps)?.write(&mut record)?;
+//! assert_eq!(AvcDecoderConfigurationRecord::parse(&record)?.sps, [sps]);
+//! # Ok(())
+//! # }
 //! ```
 //!
-//! For more examples, check out the tests in the source code for the parse function.
+//! # Malformed input
 //!
-//! ### Building
-//!
-//! ```rust
-//! use bytes::Bytes;
-//!
-//! use h264::{AVCDecoderConfigurationRecord, AvccExtendedConfig, Sps, SpsExtended};
-//!
-//! let extended_config = AvccExtendedConfig {
-//!     chroma_format_idc: 1,
-//!     bit_depth_luma_minus8: 0,
-//!     bit_depth_chroma_minus8: 0,
-//!     sequence_parameter_set_ext: vec![SpsExtended {
-//!         chroma_format_idc: 1,
-//!         separate_color_plane_flag: false,
-//!         bit_depth_luma_minus8: 2,
-//!         bit_depth_chroma_minus8: 3,
-//!         qpprime_y_zero_transform_bypass_flag: false,
-//!         scaling_matrix: vec![],
-//!     }],
-//! };
-//! let config = AVCDecoderConfigurationRecord {
-//!     configuration_version: 1,
-//!     profile_indication: 100,
-//!     profile_compatibility: 0,
-//!     level_indication: 31,
-//!     length_size_minus_one: 3,
-//!     sps: vec![
-//!         Bytes::from_static(b"spsdata"),
-//!     ],
-//!     pps: vec![Bytes::from_static(b"ppsdata")],
-//!     extended_config: Some(extended_config),
-//! };
-//!
-//! // Creating a buffer to store the built bytestream
-//! let mut built = Vec::new();
-//!
-//! // Building
-//! config.build(&mut built).unwrap();
-//!
-//! // Do something with it!
-//! ```
-//!
-//! For more examples, check out the tests in the source code for the build function.
-//!
-//! ## Status
-//!
-//! This crate is currently under development and is not yet stable.
-//!
-//! Unit tests are not yet fully implemented. Use at your own risk.
-//!
-//! ## License
-//!
-//! This project is licensed under the [MIT](https://github.com/hua0512/rust-srec/blob/main/LICENSE-MIT) or [Apache-2.0](https://github.com/hua0512/rust-srec/blob/main/LICENSE-APACHE) license.
-//! You can choose between one of them if you use this work.
-//!
-//! `SPDX-License-Identifier: MIT OR Apache-2.0`
+//! The parsers take untrusted bytes and return an error rather than panicking.
+//! Values are checked where a wrong one shows that the rest is not readable,
+//! and are otherwise returned as they are. `parse_partial` keeps what comes
+//! before an error, which is enough for the picture size of a damaged SPS.
 #![cfg_attr(all(coverage_nightly, test), feature(coverage_attribute))]
-#![cfg_attr(docsrs, feature(doc_cfg))]
 #![deny(missing_docs)]
 #![deny(unsafe_code)]
 
 mod config;
-mod enums;
+mod nal_unit_type;
 mod sps;
 
-/// Re-exported from `bytes_util` so `h264` callers keep a single import path.
-/// `h265::SpsRbsp::parse` uses the same type via `bytes_util` directly — both
-/// codecs share one emulation-prevention implementation.
-pub use bytes_util::nal_emulation_prevention::EmulationPreventionIo;
-pub use enums::*;
-pub use sps::*;
+pub use bytes_util::{Error, Partial, Result};
+pub use h26x::{
+    AspectRatio, ChromaLocation, ColourDescription, CropWindow, DisplayInfo, VideoFormat,
+    VideoSignal, nal_units,
+};
 
-pub use self::config::{AVCDecoderConfigurationRecord, AvccExtendedConfig};
+pub use config::{AvcDecoderConfigurationRecord, AvcHighProfileFields};
+pub use nal_unit_type::NalUnitType;
+pub use sps::{
+    BitstreamRestriction, ChromaFormat, CpbParameters, HrdParameters, PicOrderCnt,
+    PicOrderCntType1, Sps, TimingInfo, VuiParameters,
+};

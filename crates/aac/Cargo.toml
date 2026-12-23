@@ -1,9 +1,10 @@
 [package]
 name = "aac"
-version = "0.1.2"
+version = "0.2.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+description = "AAC stream configuration and ADTS frame headers"
 
 [lints]
 workspace = true

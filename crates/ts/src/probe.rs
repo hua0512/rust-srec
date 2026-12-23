@@ -4,16 +4,16 @@
 //! - [`StreamingVideoProbe`], an incremental per-packet detector suitable for
 //!   streaming segment analysis (used by `hls` and file probing alike).
 //! - [`probe_video_geometry_from_reader`], a bounded stream probe that stops as
-//!   soon as PAT/PMT and the first H.264/H.265 SPS NAL unit (including VUI SAR)
-//!   are decoded.
+//!   soon as PAT/PMT and the first H.264, H.265 or H.266 SPS NAL unit are
+//!   decoded.
 
 use std::cell::RefCell;
 use std::io::{self, Read};
-use std::sync::LazyLock;
 
 use bytes::BytesMut;
-use media_types::{Resolution, SampleAspectRatio, VideoGeometry};
-use memchr::{memchr_iter, memmem};
+use h26x::{Error, Partial, nal_units};
+use media_types::{ColourInfo, Resolution, VideoGeometry};
+use memchr::memchr_iter;
 
 use crate::{ContinuityMode, PesHeader, PmtRef, StreamType, TsPacketRef, TsParser};
 
@@ -111,8 +111,8 @@ pub fn probe_video_geometry_from_reader<R: Read>(
                 }),
             );
 
-            if probe.borrow().geometry().is_some() {
-                return Ok(probe.into_inner().finish());
+            if probe.borrow().format().is_some() {
+                return Ok(probe.into_inner().finish().map(|format| format.geometry));
             }
         }
 
@@ -141,20 +141,31 @@ pub fn probe_video_geometry_from_reader<R: Read>(
         }
     }
 
-    Ok(probe.into_inner().finish())
+    Ok(probe.into_inner().finish().map(|format| format.geometry))
 }
 
-/// Incremental MPEG-TS video geometry detector.
+/// What the SPS of a video stream says about its pictures.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct VideoFormat {
+    /// Cropped picture size and sample aspect ratio.
+    pub geometry: VideoGeometry,
+    /// Colour properties, or `None` when the SPS does not have any. Those of
+    /// H.266 are not read.
+    pub colour: Option<ColourInfo>,
+}
+
+/// Incremental MPEG-TS video format detector.
 ///
-/// Extracts video dimensions and VUI sample aspect ratio from H.264/H.265 SPS
-/// NAL units found in MPEG-TS packets using two fast strategies:
+/// Extracts the video dimensions, sample aspect ratio and colours from H.264,
+/// H.265 and H.266 SPS NAL units found in MPEG-TS packets using two fast
+/// strategies:
 /// 1. Direct SIMD (`memchr`) scanning of individual TS packet payloads.
 /// 2. Bounded PES reassembly across packet boundaries (stopping as soon as a
 ///    VCL slice NAL unit is reached, because SPS always precedes VCL slices).
 #[derive(Debug, Default)]
 pub struct StreamingVideoProbe {
     probes: Vec<VideoPidProbe>,
-    geometry: Option<VideoGeometry>,
+    format: Option<VideoFormat>,
 }
 
 #[derive(Debug)]
@@ -170,14 +181,17 @@ struct VideoPidProbe {
 impl StreamingVideoProbe {
     const MAX_PES_PROBE_BYTES: usize = 256 * 1024;
 
-    /// Create a new incremental video geometry probe.
+    /// Create a new incremental video format probe.
     pub fn new() -> Self {
         Self::default()
     }
 
     /// Register a video elementary stream PID discovered from a PMT.
     pub fn add_video_stream(&mut self, pid: u16, stream_type: StreamType) {
-        if !matches!(stream_type, StreamType::H264 | StreamType::H265) {
+        if !matches!(
+            stream_type,
+            StreamType::H264 | StreamType::H265 | StreamType::H266
+        ) {
             return;
         }
 
@@ -203,31 +217,31 @@ impl StreamingVideoProbe {
 
     /// Inspect a single parsed TS packet.
     ///
-    /// Becomes a fast no-op once geometry has been resolved.
+    /// Becomes a fast no-op once the format has been resolved.
     pub fn push_packet(&mut self, packet: &TsPacketRef) {
-        if self.geometry.is_some() {
+        if self.format.is_some() {
             return;
         }
 
-        let geometry = self
+        let format = self
             .probes
             .iter_mut()
             .find(|probe| probe.pid == packet.pid)
             .and_then(|probe| probe.push_packet(packet));
-        if geometry.is_some() {
-            self.geometry = geometry;
+        if format.is_some() {
+            self.format = format;
         }
     }
 
-    /// Returns the already-resolved video geometry without consuming buffered state.
-    pub fn geometry(&self) -> Option<VideoGeometry> {
-        self.geometry
+    /// Returns the already-resolved video format without consuming buffered state.
+    pub fn format(&self) -> Option<VideoFormat> {
+        self.format
     }
 
-    /// Flush any pending buffered PES prefix and return the resolved video geometry.
-    pub fn finish(mut self) -> Option<VideoGeometry> {
-        if self.geometry.is_some() {
-            return self.geometry;
+    /// Flush any pending buffered PES prefix and return the resolved video format.
+    pub fn finish(mut self) -> Option<VideoFormat> {
+        if self.format.is_some() {
+            return self.format;
         }
 
         self.probes.iter_mut().find_map(VideoPidProbe::finish)
@@ -235,15 +249,15 @@ impl StreamingVideoProbe {
 
     /// Convenience helper returning only the coded cropped [`Resolution`].
     pub fn finish_resolution(self) -> Option<Resolution> {
-        self.finish().map(|geom| geom.coded)
+        self.finish().map(|format| format.geometry.coded)
     }
 }
 
 impl VideoPidProbe {
-    fn push_packet(&mut self, packet: &TsPacketRef) -> Option<VideoGeometry> {
+    fn push_packet(&mut self, packet: &TsPacketRef) -> Option<VideoFormat> {
         let payload = packet.payload_slice()?;
-        if let Some(geometry) = SpsScanner::scan_payload(payload, self.stream_type) {
-            return Some(geometry);
+        if let Some(format) = SpsScanner::scan_packet(payload, self.stream_type) {
+            return Some(format);
         }
 
         if packet.payload_unit_start_indicator {
@@ -260,9 +274,9 @@ impl VideoPidProbe {
 
         if self.in_pes {
             // SPS NAL units always precede VCL slice data within an access unit
-            // (ITU-T H.264 §7.4.1.2.3, H.265 §7.4.2.4.4). Once a VCL start code
-            // or the probe byte cap is reached, inspect the prefix collected so
-            // far and stop buffering the rest of this PES packet.
+            // (H.264 7.4.1.2.3, H.265 7.4.2.4.4, H.266 7.4.2.4.4). Once a VCL
+            // start code or the probe byte cap is reached, inspect the prefix
+            // collected so far and stop buffering the rest of this PES packet.
             if self.reached_vcl_slice()
                 || self.current_pes.len() >= StreamingVideoProbe::MAX_PES_PROBE_BYTES
                 || self
@@ -314,12 +328,12 @@ impl VideoPidProbe {
         (packet_len > 0).then_some(packet_len + 6)
     }
 
-    fn finish(&mut self) -> Option<VideoGeometry> {
-        let geometry = (self.in_pes && self.current_pes.len() >= 9)
+    fn finish(&mut self) -> Option<VideoFormat> {
+        let format = (self.in_pes && self.current_pes.len() >= 9)
             .then(|| SpsScanner::try_parse_pes(&self.current_pes, self.stream_type))
             .flatten();
         self.reset_pes();
-        geometry
+        format
     }
 
     fn reset_pes(&mut self) {
@@ -330,65 +344,56 @@ impl VideoPidProbe {
     }
 }
 
-// Both three- and four-byte Annex B prefixes end in 00 00 01. Reuse
-// the searcher across packets, including those containing no NAL headers.
-static START_CODE: LazyLock<memmem::Finder<'static>> =
-    LazyLock::new(|| memmem::Finder::new(&[0, 0, 1]));
-
 struct SpsScanner;
 
 impl SpsScanner {
-    /// Each slice starts at a NAL header and extends to the end of the input.
-    /// Only SPS candidates need a search for the end of the unit.
-    #[inline]
-    fn nal_starts(mut data: &[u8]) -> impl Iterator<Item = &[u8]> {
-        let finder = &*START_CODE;
-        std::iter::from_fn(move || {
-            let pos = finder.find(data)?;
-            data = &data[pos + 3..];
-            (!data.is_empty()).then_some(data)
+    /// The format in the first SPS of a packet's part of an elementary stream.
+    /// One that ends inside the SPS does not count, because the rest may follow
+    /// in the next packet.
+    fn scan_packet(payload: &[u8], stream_type: StreamType) -> Option<VideoFormat> {
+        Self::formats(payload, stream_type)
+            .find(|format| format.error != Some(Error::UnexpectedEnd))
+            .map(|format| format.value)
+    }
+
+    /// The format in the first SPS of an access unit, which keeps its size when
+    /// the rest of it is damaged.
+    fn scan_access_unit(data: &[u8], stream_type: StreamType) -> Option<VideoFormat> {
+        Self::formats(data, stream_type)
+            .next()
+            .map(|format| format.value)
+    }
+
+    fn formats(data: &[u8], stream_type: StreamType) -> impl Iterator<Item = Partial<VideoFormat>> {
+        nal_units(data).filter_map(move |nal| Self::format(nal, stream_type).ok())
+    }
+
+    /// Reads a NAL unit, where any but a usable SPS is an error.
+    fn format(nal: &[u8], stream_type: StreamType) -> h26x::Result<Partial<VideoFormat>> {
+        Ok(match stream_type {
+            StreamType::H264 => h264::Sps::parse_partial(nal)?.map(|sps| VideoFormat {
+                geometry: sps.geometry(),
+                colour: sps.colour(),
+            }),
+            StreamType::H265 => h265::Sps::parse_partial(nal)?.map(|sps| VideoFormat {
+                geometry: sps.geometry(),
+                colour: sps.colour(),
+            }),
+            StreamType::H266 => Partial {
+                value: VideoFormat {
+                    geometry: h266::Sps::parse(nal)?.geometry(),
+                    colour: None,
+                },
+                error: None,
+            },
+            _ => return Err(Error::Invalid("video stream type")),
         })
     }
 
     #[inline]
-    fn scan_payload(payload: &[u8], stream_type: StreamType) -> Option<VideoGeometry> {
-        Self::nal_starts(payload).find_map(|nal| match stream_type {
-            StreamType::H264 if nal[0] & 0x1f == 7 => {
-                let sps = h264::Sps::parse_with_emulation_prevention(io::Cursor::new(
-                    Self::nal_unit(nal),
-                ))
-                .ok()?;
-                let w = u32::try_from(sps.width()).ok()?;
-                let h = u32::try_from(sps.height()).ok()?;
-                let sar = sps.sar().and_then(|(n, d)| SampleAspectRatio::new(n, d));
-                (w > 0 && h > 0).then(|| VideoGeometry::new(w, h).with_sar(sar))
-            }
-            StreamType::H265 if (nal[0] & 0x7e) >> 1 == 33 => {
-                let sps = h265::SpsNALUnit::parse(io::Cursor::new(Self::nal_unit(nal))).ok()?;
-                let w = u32::try_from(sps.rbsp.cropped_width()).ok()?;
-                let h = u32::try_from(sps.rbsp.cropped_height()).ok()?;
-                let sar = sps
-                    .rbsp
-                    .sar()
-                    .and_then(|(n, d)| SampleAspectRatio::new(n, d));
-                (w > 0 && h > 0).then(|| VideoGeometry::new(w, h).with_sar(sar))
-            }
-            _ => None,
-        })
-    }
-
-    fn nal_unit(nal: &[u8]) -> &[u8] {
-        let Some(pos) = START_CODE.find(nal) else {
-            return nal;
-        };
-        // Exclude the extra zero of a four-byte prefix.
-        nal[..pos].strip_suffix(&[0]).unwrap_or(&nal[..pos])
-    }
-
-    #[inline]
-    fn try_parse_pes(pes_data: &[u8], stream_type: StreamType) -> Option<VideoGeometry> {
+    fn try_parse_pes(pes_data: &[u8], stream_type: StreamType) -> Option<VideoFormat> {
         Self::extract_elementary_stream_from_pes(pes_data)
-            .and_then(|es| Self::scan_payload(es, stream_type))
+            .and_then(|es| Self::scan_access_unit(es, stream_type))
     }
 
     #[inline]
@@ -401,19 +406,13 @@ impl SpsScanner {
         }
     }
 
-    /// Check whether an Annex B elementary-stream slice contains any VCL slice
-    /// NAL unit (`1..=5` for H.264, `0..=31` for H.265).
+    /// Whether an Annex B elementary-stream slice contains a coded slice.
     fn contains_vcl_nalu(data: &[u8], stream_type: StreamType) -> bool {
-        Self::nal_starts(data).any(|nal| {
-            let header = nal[0];
-            header & 0x80 == 0
-                && match stream_type {
-                    StreamType::H264 => (1..=5).contains(&(header & 0x1f)),
-                    StreamType::H265 => {
-                        (header & 0x7e) >> 1 <= 31 && nal.get(1).is_some_and(|byte| byte & 7 != 0)
-                    }
-                    _ => false,
-                }
+        nal_units(data).any(|nal| match stream_type {
+            StreamType::H264 => h264::NalUnitType::of(nal).is_some_and(h264::NalUnitType::is_slice),
+            StreamType::H265 => h265::NalUnitType::of(nal).is_some_and(h265::NalUnitType::is_slice),
+            StreamType::H266 => h266::NalUnitType::of(nal).is_some_and(h266::NalUnitType::is_slice),
+            _ => false,
         })
     }
 }
@@ -552,11 +551,14 @@ mod tests {
                 let packet = ts_packet(256, counter == 0, counter as u8, data);
                 probe.push_packet(&TsPacketRef::parse(packet.into()).unwrap());
             }
+            let format = probe.finish().unwrap();
             assert_eq!(
-                probe.finish_resolution(),
-                Some(Resolution::new(1920, 1080)),
+                format.geometry.coded,
+                Resolution::new(1920, 1080),
                 "split at {split}"
             );
+            let colour = format.colour.unwrap();
+            assert_eq!((colour.transfer, colour.is_hdr()), (1, false));
         }
     }
 
@@ -566,6 +568,7 @@ mod tests {
             0x67, 0x42, 0xc0, 0x1e, 0xda, 0x02, 0x80, 0xb6, 0xc0, 0x44, 0x00, 0x00, 0x03, 0x00,
             0x04, 0x00, 0x00, 0x03, 0x00, 0xc8, 0x3c, 0x58, 0xba, 0x80,
         ];
+        let vvc = b"\x00\x79\x00\x75\x43\x53\xa0\x00\x00\x03\x00\x16\x96\x96\x96\x96\x81\xa0\xa0\x33\x43\x02\x12\x34\x56\x78\x9a\xbc\xde\xf0\xc0\x03\xc0\x40\x04\x40\xc4\x84\x4a\x36";
         for (codec, sps, sei_header, resolution) in [
             (
                 StreamType::H264,
@@ -579,6 +582,12 @@ mod tests {
                 &[0x4e, 1][..],
                 Resolution::new(1920, 1080),
             ),
+            (
+                StreamType::H266,
+                vvc.as_slice(),
+                &[0, 0xb9][..],
+                Resolution::new(3792, 2160),
+            ),
         ] {
             for prefix in [&[0, 0, 1][..], &[0, 0, 0, 1][..]] {
                 let mut payload = prefix.to_vec();
@@ -589,7 +598,7 @@ mod tests {
                 payload.extend_from_slice(&[0, 0, 0, 1]);
                 payload.extend_from_slice(sps);
                 assert_eq!(
-                    SpsScanner::scan_payload(&payload, codec).map(|g| g.coded),
+                    SpsScanner::scan_packet(&payload, codec).map(|format| format.geometry.coded),
                     Some(resolution)
                 );
             }
@@ -604,7 +613,7 @@ mod tests {
         ];
         let mut complete_sps = vec![0, 0, 1];
         complete_sps.extend_from_slice(&sps);
-        let expected = SpsScanner::scan_payload(&complete_sps, StreamType::H264)
+        let expected = SpsScanner::scan_packet(&complete_sps, StreamType::H264)
             .expect("test SPS should be parseable");
 
         let split_at = 8;
@@ -679,9 +688,9 @@ mod tests {
         ];
         let mut idr_part1 = vec![0x00, 0x00, 0x01, 0xE0, 0x00, 0x00, 0x80, 0x00, 0x00];
         idr_part1.extend_from_slice(&[0x00, 0x00, 0x00, 0x01]);
-        idr_part1.extend_from_slice(&sps[..10]);
+        idr_part1.extend_from_slice(&sps[..6]);
 
-        let mut idr_part2 = sps[10..].to_vec();
+        let mut idr_part2 = sps[6..].to_vec();
         idr_part2.extend_from_slice(&[0x00, 0x00, 0x00, 0x01, 0x68, 0xCE, 0x3C, 0x80]);
         idr_part2.extend_from_slice(&[0x00, 0x00, 0x00, 0x01, 0x65, 0x88, 0x84]);
 
@@ -694,7 +703,9 @@ mod tests {
             TsPacketRef::parse(bytes::Bytes::from(ts_packet(0x0100, false, 3, &idr_part2)))
                 .unwrap();
         assert_eq!(
-            probe.push_packet(&idr_pkt2).map(|g| g.coded),
+            probe
+                .push_packet(&idr_pkt2)
+                .map(|format| format.geometry.coded),
             Some(Resolution::new(640, 352))
         );
         assert!(!probe.in_pes);

@@ -12,7 +12,7 @@ use ts::{PatRef, PesHeader, PmtRef, SpliceInfoSection, StreamType, TsPacketRef, 
 
 use crate::playlist::MediaSegment;
 
-use crate::profile::{StreamProfile, StreamProfileOptions};
+use crate::profile::StreamProfileOptions;
 use crate::resolution::{Resolution, StreamingVideoProbe};
 
 #[derive(Debug, Default)]
@@ -34,68 +34,6 @@ pub struct TsAnalysis {
     /// at a unit boundary after the program tables.
     pub independent_start: bool,
     pub resolution: Option<Resolution>,
-}
-
-impl TsAnalysis {
-    pub fn stream_profile(&self) -> StreamProfile {
-        let mut has_video = false;
-        let mut has_audio = false;
-        let mut has_h264 = false;
-        let mut has_h265 = false;
-        let mut has_aac = false;
-        let mut has_ac3 = false;
-        let mut video_count = 0usize;
-        let mut audio_count = 0usize;
-
-        for program in &self.stream_info.programs {
-            if !program.video_streams.is_empty() {
-                has_video = true;
-                video_count += program.video_streams.len();
-                for stream in &program.video_streams {
-                    match stream.stream_type {
-                        StreamType::H264 => has_h264 = true,
-                        StreamType::H265 => has_h265 = true,
-                        _ => {}
-                    }
-                }
-            }
-            if !program.audio_streams.is_empty() {
-                has_audio = true;
-                audio_count += program.audio_streams.len();
-                for stream in &program.audio_streams {
-                    match stream.stream_type {
-                        StreamType::AdtsAac | StreamType::LatmAac => has_aac = true,
-                        StreamType::Ac3 | StreamType::EAc3 => has_ac3 = true,
-                        _ => {}
-                    }
-                }
-            }
-        }
-
-        let mut summary_parts = Vec::new();
-        if video_count > 0 {
-            summary_parts.push(format!("{video_count} video stream(s)"));
-        }
-        if audio_count > 0 {
-            summary_parts.push(format!("{audio_count} audio stream(s)"));
-        }
-
-        StreamProfile {
-            has_video,
-            has_audio,
-            has_h264,
-            has_h265,
-            has_av1: false,
-            has_aac,
-            has_ac3,
-            resolution: self.resolution,
-            summary: if summary_parts.is_empty() {
-                "No recognized streams".to_string()
-            } else {
-                summary_parts.join(", ")
-            },
-        }
-    }
 }
 
 // Packet and PMT parsers decode 13-bit PIDs. Keep hot per-packet state
@@ -632,8 +570,6 @@ mod tests {
         assert_eq!(program.video_streams.len(), 1);
         assert_eq!(program.video_streams[0].pid, 0x102);
         assert_eq!(program.video_streams[0].stream_type, StreamType::H265);
-        let profile = analysis.stream_profile();
-        assert!(profile.has_h265 && !profile.has_h264);
     }
 
     #[test]

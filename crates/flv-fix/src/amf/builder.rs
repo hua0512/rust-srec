@@ -77,8 +77,8 @@ impl OnMetaDataBuilder {
         self.data.duration = Some(stats.duration);
         if let Some(video_stats) = &stats.video_stats {
             if let Some(res) = &video_stats.resolution {
-                self.data.width = Some(res.width as f64);
-                self.data.height = Some(res.height as f64);
+                self.data.width = Some(f64::from(res.width));
+                self.data.height = Some(f64::from(res.height));
             }
             self.data.framerate = Some(video_stats.video_frame_rate as f64);
             // `FlvAnalyzer::analyze_video_tag` only records `video_codec` from

@@ -34,6 +34,13 @@ Adding a platform touches, besides its directory: `extractor/platforms.rs`, the 
 - `fake.rs` is the scripted fake server, public behind the `fake-server` feature for other crates' tests. Extend it rather than writing another fake.
 - Never log, format or return the API token; `Client`'s `Debug` redacts it.
 
+## Codec headers
+
+- `aac`, `av1`, `h264`, `h265` and `h266` each read the complete headers of one codec. What they share is in `bytes-util` (bit and byte readers, the bit writer, `Error` and `Partial`), `expgolomb` and `h26x` (NAL units, `hvcC`/`vvcC` arrays, cropping, and the VUI syntax that H.264 and H.265 have in common). `codecs` only picks the parser for a configuration record.
+- Container crates call these instead of parsing codec headers themselves. Use `parse_partial` when the picture size, profile or colours are enough: some encoders write parameter sets that are damaged after them.
+- `h266::Sps` ends with the conformance window, because the colours follow all of the coding tool syntax. AV1 in MPEG-TS is not read, because its AOMedia specification is still a draft.
+- Compare parser changes with FFmpeg's `trace_headers` bitstream filter, and with the conformance streams that ITU-T publishes for each video codec. `h264::Sps::write` has to return the bits of every SPS that was parsed.
+
 ## Processing crates
 
 - `flv`: `FlvEncoder` (`writer_async.rs`) has no in-repo callers yet. It is kept for sending live FLV over the network, where the seeking `FlvWriter` cannot be used.

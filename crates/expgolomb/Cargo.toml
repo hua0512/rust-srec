@@ -1,16 +1,13 @@
 [package]
 name = "expgolomb"
-version = "0.1.2"
+version = "0.2.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
+description = "Exp-Golomb codes of the H.26x video codecs"
 
 [lints]
 workspace = true
 
-
 [dependencies]
 bytes-util = { path = "../bytes-util" }
-
-[dev-dependencies]
-bytes = { workspace = true }

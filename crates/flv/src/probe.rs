@@ -215,14 +215,14 @@ mod tests {
     use std::borrow::Cow;
 
     use amf0::Amf0Encoder;
-    use media_types::{Resolution, SampleAspectRatio};
+    use media_types::Resolution;
 
     use super::*;
     use crate::writer::FlvWriter;
 
     #[test]
     fn probes_h264_sequence_header_and_prefers_sps_over_stale_metadata() {
-        // Stale onMetaData claims 1920x1080 while the real AVC SPS is 1280x720 (square SAR).
+        // Stale onMetaData claims 1920x1080 while the AVC SPS is 480x852 without an aspect ratio.
         let mut script_payload = Vec::new();
         Amf0Encoder::encode_string(&mut script_payload, "onMetaData").unwrap();
         Amf0Encoder::encode_object(
@@ -256,18 +256,8 @@ mod tests {
         let geom = probe_video_geometry_from_reader(&mut io::Cursor::new(flv_bytes))
             .unwrap()
             .expect("should parse AVC SPS from FLV");
-        let expected_sps =
-            h264::Sps::parse_with_emulation_prevention(io::Cursor::new(&avcc[8..8 + 25])).unwrap();
-        assert_eq!(
-            geom.coded,
-            Resolution::new(expected_sps.width() as u32, expected_sps.height() as u32)
-        );
-        assert_eq!(
-            geom.sar,
-            expected_sps
-                .sar()
-                .and_then(|(n, d)| SampleAspectRatio::new(n, d))
-        );
+        assert_eq!(geom.coded, Resolution::new(480, 852));
+        assert_eq!(geom.sar, None);
     }
 
     #[test]

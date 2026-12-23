@@ -1,16 +1,13 @@
 use std::fmt;
 
-use ::aac::PartialAudioSpecificConfig;
+use aac::AudioSpecificConfig;
 use bytes::Bytes;
+use codecs::VideoConfig;
 use media_types::VideoGeometry;
-use tracing::{debug, trace};
 
 use crate::audio::{AudioCodec, AudioFourCC, AudioPacketType, SoundFormat};
-use crate::resolution::Resolution;
+use crate::packet::{ExPacketHeader, Media, Packet, Packets};
 use crate::video::{EnhancedPacketType, VideoCodec, VideoCodecId, VideoFourCC, VideoFrameType};
-
-use super::audio::AudioData;
-use super::video::VideoData;
 
 /// An FLV Tag with a `Bytes` payload buffer.
 #[derive(Debug, Clone, PartialEq)]
@@ -40,6 +37,7 @@ pub enum CodecKind {
     On2Vp6Alpha,
     Avc,
     Hevc,
+    Vvc,
     Vp8,
     Vp9,
     Av1,
@@ -94,119 +92,58 @@ pub enum SequenceHeader<'a> {
     },
 }
 
-impl SequenceHeader<'_> {
-    /// Parses the core sampling frequency in Hz from an AAC `AudioSpecificConfig`
-    /// carried by either a legacy FLV AAC or Enhanced RTMP `mp4a` sequence header.
-    ///
-    /// Returns `None` for non-AAC sequence headers, malformed or truncated bytes,
-    /// or reserved/zero fields (such as ISO/IEC 14496-3 Null object type 0).
-    pub fn aac_sample_rate(&self) -> Option<u32> {
-        let Self::Audio {
-            codec: AudioCodec::Legacy(SoundFormat::Aac) | AudioCodec::Enhanced(AudioFourCC::Aac),
-            configuration,
-        } = self
-        else {
-            return None;
-        };
-        PartialAudioSpecificConfig::parse(configuration)
-            .ok()
-            .filter(|config| {
-                config.audio_object_type.as_u16() != 0 && config.sampling_frequency > 0
-            })
-            .map(|config| config.sampling_frequency)
-    }
-}
-
-/// E-RTMP tag header fields with ModEx records skipped and the Multitrack
-/// wrapper descended into. Audio and video share the record layout and differ
-/// only in the packet-type discriminants ([`EnhancedPacketType::MULTITRACK`]/
-/// [`EnhancedPacketType::MOD_EX`] for video, [`AudioPacketType::Multitrack`]/
-/// [`AudioPacketType::ModEx`] for audio).
-struct ExPacketHeader {
-    /// The effective packet type nibble: taken from the first byte, replaced
-    /// by the value carried after any ModEx records, then by the per-track
-    /// packet type when the tag is a Multitrack wrapper.
-    packet_type: u8,
-    /// The four FourCC bytes when present; `TagClass::keyframe_media` uses
-    /// their presence as its payload-present check.
-    four_cc_bytes: Option<[u8; 4]>,
-    multitrack: bool,
-    payload_offset: usize,
-    only_timestamp_modifiers: bool,
-}
-
-/// Parses the E-RTMP header of an enhanced audio or video payload (first byte
-/// has the ExHeader marker).
-///
-/// ModEx packets are `[size][data]` records whose trailing byte carries the
-/// ModEx data type in the high nibble and the next packet type in the low
-/// nibble. Multitrack packets carry the `AvMultitrackType` nibble and the
-/// per-track packet type in the following byte; in every multitrack layout
-/// the next four bytes are a FourCC (shared for OneTrack/ManyTracks, the
-/// first track's for ManyTracksManyCodecs). Returns `None` when the bytes
-/// needed to resolve the packet type are missing, or on a nested Multitrack
-/// wrapper, which E-RTMP forbids.
-fn parse_ex_packet_header(data: &[u8], multitrack: u8, mod_ex: u8) -> Option<ExPacketHeader> {
-    let first_byte = *data.first()?;
-    let mut packet_type = first_byte & 0x0F;
-    let mut pos = 1_usize;
-    let mut only_timestamp_modifiers = true;
-
-    while packet_type == mod_ex {
-        // modExDataSize is UI8 + 1, escaping to UI16 + 1 when the UI8 is 255.
-        let mut size = *data.get(pos)? as usize + 1;
-        pos += 1;
-        if size == 256 {
-            let bytes = <[u8; 2]>::try_from(data.get(pos..pos + 2)?).ok()?;
-            size = u16::from_be_bytes(bytes) as usize + 1;
-            pos += 2;
-        }
-        pos = pos.checked_add(size)?;
-        let modifier = *data.get(pos)?;
-        let record = data.get(pos - size..pos)?;
-        only_timestamp_modifiers &= modifier >> 4 == 0
-            && size == 3
-            && u32::from_be_bytes([0, record[0], record[1], record[2]]) < 1_000_000;
-        packet_type = modifier & 0x0F;
-        pos += 1;
+impl CodecKind {
+    /// Whether the codec reorders frames, so that its tags have a composition
+    /// time and an `AVCDecoderConfigurationRecord` or a later equivalent.
+    pub(crate) const fn has_composition_time(self) -> bool {
+        matches!(self, Self::Avc | Self::Hevc | Self::Vvc)
     }
 
-    let is_multitrack = packet_type == multitrack;
-    if is_multitrack {
-        // High nibble is AvMultitrackType; the FourCC read below lands on the
-        // same offset for all of its values, so the nibble needs no decoding.
-        packet_type = *data.get(pos)? & 0x0F;
-        pos += 1;
-        if packet_type == multitrack {
-            return None;
-        }
+    pub(crate) fn from_video_codec(codec: VideoCodec) -> Option<Self> {
+        Some(match codec {
+            VideoCodec::Legacy(VideoCodecId::SorensonH263) => Self::SorensonH263,
+            VideoCodec::Legacy(VideoCodecId::ScreenVideo) => Self::ScreenVideo,
+            VideoCodec::Legacy(VideoCodecId::On2VP6) => Self::On2Vp6,
+            VideoCodec::Legacy(VideoCodecId::On2VP6Alpha) => Self::On2Vp6Alpha,
+            VideoCodec::Legacy(VideoCodecId::Avc) | VideoCodec::Enhanced(VideoFourCC::Avc1) => {
+                Self::Avc
+            }
+            VideoCodec::Legacy(VideoCodecId::LegacyHevc)
+            | VideoCodec::Enhanced(VideoFourCC::Hvc1) => Self::Hevc,
+            VideoCodec::Enhanced(VideoFourCC::Vp08) => Self::Vp8,
+            VideoCodec::Enhanced(VideoFourCC::Vp09) => Self::Vp9,
+            VideoCodec::Enhanced(VideoFourCC::Av01) => Self::Av1,
+            VideoCodec::Enhanced(VideoFourCC::Vvc1) => Self::Vvc,
+            VideoCodec::Legacy(VideoCodecId::ExHeader) => return None,
+        })
     }
 
-    Some(ExPacketHeader {
-        packet_type,
-        multitrack: is_multitrack,
-        payload_offset: pos + 4,
-        only_timestamp_modifiers,
-        four_cc_bytes: data
-            .get(pos..pos + 4)
-            .and_then(|bytes| <[u8; 4]>::try_from(bytes).ok()),
-    })
-}
-
-fn read_si24(bytes: &[u8]) -> Option<i32> {
-    let [b0, b1, b2] = *bytes.get(..3)? else {
-        return None;
-    };
-    let raw = ((b0 as i32) << 16) | ((b1 as i32) << 8) | (b2 as i32);
-    Some((raw << 8) >> 8)
-}
-
-fn parse_enhanced_video_header(data: &[u8]) -> Option<ExPacketHeader> {
-    parse_ex_packet_header(
-        data,
-        EnhancedPacketType::MULTITRACK.0,
-        EnhancedPacketType::MOD_EX.0,
-    )
+    pub(crate) fn from_audio_codec(codec: AudioCodec) -> Option<Self> {
+        Some(match codec {
+            AudioCodec::Legacy(SoundFormat::Pcm) => Self::Pcm,
+            AudioCodec::Legacy(SoundFormat::AdPcm) => Self::AdPcm,
+            AudioCodec::Legacy(SoundFormat::Mp3) | AudioCodec::Enhanced(AudioFourCC::Mp3) => {
+                Self::Mp3
+            }
+            AudioCodec::Legacy(SoundFormat::PcmLe) => Self::PcmLe,
+            AudioCodec::Legacy(SoundFormat::Nellymoser16khzMono) => Self::Nellymoser16khzMono,
+            AudioCodec::Legacy(SoundFormat::Nellymoser8khzMono) => Self::Nellymoser8khzMono,
+            AudioCodec::Legacy(SoundFormat::Nellymoser) => Self::Nellymoser,
+            AudioCodec::Legacy(SoundFormat::G711ALaw) => Self::G711ALaw,
+            AudioCodec::Legacy(SoundFormat::G711MuLaw) => Self::G711MuLaw,
+            AudioCodec::Legacy(SoundFormat::Aac) | AudioCodec::Enhanced(AudioFourCC::Aac) => {
+                Self::Aac
+            }
+            AudioCodec::Legacy(SoundFormat::Speex) => Self::Speex,
+            AudioCodec::Legacy(SoundFormat::Mp38k) => Self::Mp38k,
+            AudioCodec::Legacy(SoundFormat::DeviceSpecific) => Self::DeviceSpecific,
+            AudioCodec::Legacy(SoundFormat::ExHeader) => return None,
+            AudioCodec::Enhanced(AudioFourCC::Ac3) => Self::Ac3,
+            AudioCodec::Enhanced(AudioFourCC::Eac3) => Self::EAc3,
+            AudioCodec::Enhanced(AudioFourCC::Opus) => Self::Opus,
+            AudioCodec::Enhanced(AudioFourCC::Flac) => Self::Flac,
+        })
+    }
 }
 
 fn video_codec_from_payload(data: &[u8]) -> Option<VideoCodec> {
@@ -217,7 +154,7 @@ fn video_codec_from_payload(data: &[u8]) -> Option<VideoCodec> {
     }
 
     if first_byte & 0x80 != 0 {
-        return parse_enhanced_video_header(data)?
+        return ExPacketHeader::parse(data, Media::Video)?
             .four_cc_bytes
             .and_then(|bytes| VideoFourCC::try_from(bytes).ok())
             .map(VideoCodec::Enhanced);
@@ -227,25 +164,6 @@ fn video_codec_from_payload(data: &[u8]) -> Option<VideoCodec> {
         .ok()
         .filter(|codec_id| *codec_id != VideoCodecId::ExHeader)
         .map(VideoCodec::Legacy)
-}
-
-fn codec_kind_from_video_codec(codec: VideoCodec) -> Option<CodecKind> {
-    Some(match codec {
-        VideoCodec::Legacy(VideoCodecId::SorensonH263) => CodecKind::SorensonH263,
-        VideoCodec::Legacy(VideoCodecId::ScreenVideo) => CodecKind::ScreenVideo,
-        VideoCodec::Legacy(VideoCodecId::On2VP6) => CodecKind::On2Vp6,
-        VideoCodec::Legacy(VideoCodecId::On2VP6Alpha) => CodecKind::On2Vp6Alpha,
-        VideoCodec::Legacy(VideoCodecId::Avc) | VideoCodec::Enhanced(VideoFourCC::Avc1) => {
-            CodecKind::Avc
-        }
-        VideoCodec::Legacy(VideoCodecId::LegacyHevc) | VideoCodec::Enhanced(VideoFourCC::Hvc1) => {
-            CodecKind::Hevc
-        }
-        VideoCodec::Enhanced(VideoFourCC::Vp08) => CodecKind::Vp8,
-        VideoCodec::Enhanced(VideoFourCC::Vp09) => CodecKind::Vp9,
-        VideoCodec::Enhanced(VideoFourCC::Av01) => CodecKind::Av1,
-        VideoCodec::Legacy(VideoCodecId::ExHeader) => return None,
-    })
 }
 
 impl TagClass {
@@ -280,7 +198,7 @@ impl TagClass {
         if enhanced {
             // A truncated or nested-multitrack header cannot be classified
             // beyond the frame type; report no packet flags rather than guess.
-            let Some(header) = parse_enhanced_video_header(data) else {
+            let Some(header) = ExPacketHeader::parse(data, Media::Video) else {
                 return Self {
                     keyframe,
                     enhanced: true,
@@ -288,25 +206,21 @@ impl TagClass {
                 };
             };
             let packet_type = EnhancedPacketType::from(header.packet_type);
-            let codec = header
-                .four_cc_bytes
-                .and_then(|bytes| VideoFourCC::try_from(bytes).ok())
-                .map(VideoCodec::Enhanced)
-                .and_then(codec_kind_from_video_codec);
+            let codec = header.codec();
             let coded_frames = packet_type == EnhancedPacketType::CODED_FRAMES
                 || packet_type == EnhancedPacketType::CODED_FRAMES_X;
+            let has_composition_time = codec.is_some_and(CodecKind::has_composition_time);
             let composition_size = usize::from(
-                packet_type == EnhancedPacketType::CODED_FRAMES
-                    && matches!(codec, Some(CodecKind::Avc | CodecKind::Hevc)),
+                packet_type == EnhancedPacketType::CODED_FRAMES && has_composition_time,
             ) * 3;
 
             return Self {
-                media: !header.multitrack
+                media: header.multitrack.is_none()
                     && codec.is_some()
                     && matches!(frame_type, 1..=4)
                     && (packet_type == EnhancedPacketType::CODED_FRAMES
                         || (packet_type == EnhancedPacketType::CODED_FRAMES_X
-                            && matches!(codec, Some(CodecKind::Avc | CodecKind::Hevc))))
+                            && has_composition_time))
                     && data.len() > header.payload_offset + composition_size,
                 keyframe,
                 keyframe_media: keyframe && coded_frames && header.four_cc_bytes.is_some(),
@@ -324,7 +238,7 @@ impl TagClass {
             Some(VideoCodec::Legacy(codec_id)) => Some(codec_id),
             _ => None,
         };
-        let codec = video_codec.and_then(codec_kind_from_video_codec);
+        let codec = video_codec.and_then(CodecKind::from_video_codec);
         let packet_type = data.get(1).copied();
         let packetized = matches!(codec_id, Some(VideoCodecId::Avc | VideoCodecId::LegacyHevc));
 
@@ -361,30 +275,15 @@ impl TagClass {
             // A truncated or nested-multitrack header cannot be classified
             // beyond the ExHeader marker; report no packet flags rather than
             // guess.
-            let Some(header) = parse_ex_packet_header(
-                data,
-                AudioPacketType::Multitrack as u8,
-                AudioPacketType::ModEx as u8,
-            ) else {
+            let Some(header) = ExPacketHeader::parse(data, Media::Audio) else {
                 return Self {
                     enhanced: true,
                     ..Self::default()
                 };
             };
-            let codec = header
-                .four_cc_bytes
-                .and_then(|bytes| AudioFourCC::from_u32(u32::from_be_bytes(bytes)).ok())
-                .map(|codec| match codec {
-                    AudioFourCC::Ac3 => CodecKind::Ac3,
-                    AudioFourCC::Eac3 => CodecKind::EAc3,
-                    AudioFourCC::Opus => CodecKind::Opus,
-                    AudioFourCC::Mp3 => CodecKind::Mp3,
-                    AudioFourCC::Flac => CodecKind::Flac,
-                    AudioFourCC::Aac => CodecKind::Aac,
-                });
-
+            let codec = header.codec();
             return Self {
-                media: !header.multitrack
+                media: header.multitrack.is_none()
                     && codec.is_some()
                     && header.packet_type == AudioPacketType::CodecFrames as u8
                     && data.len() > header.payload_offset,
@@ -396,22 +295,7 @@ impl TagClass {
             };
         }
 
-        let codec = Some(match sound_format {
-            SoundFormat::Pcm => CodecKind::Pcm,
-            SoundFormat::AdPcm => CodecKind::AdPcm,
-            SoundFormat::Mp3 => CodecKind::Mp3,
-            SoundFormat::PcmLe => CodecKind::PcmLe,
-            SoundFormat::Nellymoser16khzMono => CodecKind::Nellymoser16khzMono,
-            SoundFormat::Nellymoser8khzMono => CodecKind::Nellymoser8khzMono,
-            SoundFormat::Nellymoser => CodecKind::Nellymoser,
-            SoundFormat::G711ALaw => CodecKind::G711ALaw,
-            SoundFormat::G711MuLaw => CodecKind::G711MuLaw,
-            SoundFormat::Aac => CodecKind::Aac,
-            SoundFormat::Speex => CodecKind::Speex,
-            SoundFormat::Mp38k => CodecKind::Mp38k,
-            SoundFormat::DeviceSpecific => CodecKind::DeviceSpecific,
-            SoundFormat::ExHeader => return Self::default(),
-        });
+        let codec = CodecKind::from_audio_codec(AudioCodec::Legacy(sound_format));
 
         Self {
             media: if sound_format == SoundFormat::Aac {
@@ -440,8 +324,8 @@ impl FlvTag {
         let data = self.data.as_ref();
         match self.tag_type {
             FlvTagType::Video if self.class.enhanced => {
-                let header = parse_enhanced_video_header(data)?;
-                if header.multitrack || !header.only_timestamp_modifiers {
+                let header = ExPacketHeader::parse(data, Media::Video)?;
+                if header.multitrack.is_some() || !header.only_timestamp_modifiers {
                     return None;
                 }
                 Some(SequenceHeader::Video {
@@ -456,12 +340,8 @@ impl FlvTag {
                 configuration: data.get(5..)?,
             }),
             FlvTagType::Audio if self.class.enhanced => {
-                let header = parse_ex_packet_header(
-                    data,
-                    AudioPacketType::Multitrack as u8,
-                    AudioPacketType::ModEx as u8,
-                )?;
-                if header.multitrack || !header.only_timestamp_modifiers {
+                let header = ExPacketHeader::parse(data, Media::Audio)?;
+                if header.multitrack.is_some() || !header.only_timestamp_modifiers {
                     return None;
                 }
                 Some(SequenceHeader::Audio {
@@ -585,90 +465,47 @@ impl FlvTag {
         self.data.len() + 11
     }
 
-    pub fn decode_audio(&self) -> std::io::Result<AudioData> {
-        if self.is_filtered {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                "cannot decode filtered/encrypted FLV audio tag payload",
-            ));
-        }
-
-        if self.tag_type != FlvTagType::Audio {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidInput,
-                "tag is not an audio tag",
-            ));
-        }
-
-        let mut cursor = std::io::Cursor::new(self.data.clone());
-        AudioData::demux(&mut cursor, None)
+    /// The packets in an audio or video tag: one for each track of a multitrack
+    /// tag, otherwise one.
+    ///
+    /// They end at a packet that is cut short. There are none in other tags, in
+    /// filtered tags, in seek commands and in layouts that are reserved.
+    pub fn packets(&self) -> impl Iterator<Item = Packet<'_>> {
+        let packets = match self.tag_type {
+            _ if self.is_filtered => None,
+            FlvTagType::Video => Packets::of_video(&self.data),
+            FlvTagType::Audio => Packets::of_audio(&self.data),
+            _ => None,
+        };
+        packets.into_iter().flatten()
     }
 
-    pub fn decode_video(&self) -> std::io::Result<VideoData> {
-        if self.is_filtered {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                "cannot decode filtered/encrypted FLV video tag payload",
-            ));
+    /// Reads the decoder configuration of a video sequence header.
+    ///
+    /// Returns `None` for other tags, for codecs without a configuration record
+    /// this crate reads, and for malformed records. A multitrack tag gives the
+    /// configuration of its first track, the one whose codec
+    /// [`FlvTag::get_video_codec`] returns; [`FlvTag::packets`] has the others.
+    pub fn video_config(&self) -> Option<VideoConfig> {
+        if !self.is_video_sequence_header() {
+            return None;
         }
-
-        if self.tag_type != FlvTagType::Video {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::InvalidInput,
-                "tag is not a video tag",
-            ));
-        }
-
-        let mut cursor = std::io::Cursor::new(self.data.clone());
-        VideoData::demux(&mut cursor)
+        self.packets().next()?.video_config()
     }
 
-    /// Extract video display geometry (coded cropped dimensions and VUI SAR)
-    /// from a video sequence header tag.
+    /// The display geometry (cropped size and sample aspect ratio) in a video
+    /// sequence header.
     pub fn video_geometry(&self) -> Option<VideoGeometry> {
-        if self.is_filtered || self.tag_type != FlvTagType::Video {
-            return None;
-        }
-
-        // The AVC/HEVC header alone is >= 5 bytes; shorter payloads cannot carry a sequence header.
-        if self.data.len() < 5 {
-            trace!(
-                len = self.data.len(),
-                "Video tag too small for resolution parsing"
-            );
-            return None;
-        }
-
-        let mut reader = std::io::Cursor::new(self.data.clone());
-        match VideoData::demux(&mut reader) {
-            Ok(video_data) => video_data
-                .body
-                .video_geometry()
-                .filter(|geom| geom.coded.width > 0 && geom.coded.height > 0),
-            Err(e) => {
-                debug!(
-                    len = self.data.len(),
-                    error = %e,
-                    "Failed to demux video tag while extracting resolution"
-                );
-                None
-            }
-        }
+        self.video_config()?.geometry
     }
 
-    /// Get the video resolution from the tag
-    pub fn get_video_resolution(&self) -> Option<Resolution> {
-        self.video_geometry().map(|geom| Resolution {
-            width: geom.coded.width as f32,
-            height: geom.coded.height as f32,
-        })
-    }
-
-    pub fn get_video_codec_id(&self) -> Option<VideoCodecId> {
-        match self.get_video_codec()? {
-            VideoCodec::Legacy(codec_id) => Some(codec_id),
-            VideoCodec::Enhanced(_) => None,
+    /// Reads the `AudioSpecificConfig` of an AAC sequence header, legacy or
+    /// enhanced. A multitrack tag gives the one of its first track.
+    pub fn aac_config(&self) -> Option<AudioSpecificConfig> {
+        if !self.is_audio_sequence_header() {
+            return None;
         }
+        self.packets().next()?.aac_config()
     }
 
     /// Returns the codec identifier carried by this video tag.
@@ -699,41 +536,10 @@ impl FlvTag {
             return Some(AudioCodec::Legacy(sound_format));
         }
 
-        parse_ex_packet_header(
-            &self.data,
-            AudioPacketType::Multitrack as u8,
-            AudioPacketType::ModEx as u8,
-        )?
-        .four_cc_bytes
-        .and_then(|bytes| AudioFourCC::from_u32(u32::from_be_bytes(bytes)).ok())
-        .map(AudioCodec::Enhanced)
-    }
-
-    pub fn get_audio_codec_id(&self) -> Option<SoundFormat> {
-        if self.tag_type != FlvTagType::Audio {
-            return None;
-        }
-
-        if self.class.enhanced {
-            return Some(SoundFormat::ExHeader);
-        }
-
-        match self.class.codec? {
-            CodecKind::Pcm => Some(SoundFormat::Pcm),
-            CodecKind::AdPcm => Some(SoundFormat::AdPcm),
-            CodecKind::Mp3 => Some(SoundFormat::Mp3),
-            CodecKind::PcmLe => Some(SoundFormat::PcmLe),
-            CodecKind::Nellymoser16khzMono => Some(SoundFormat::Nellymoser16khzMono),
-            CodecKind::Nellymoser8khzMono => Some(SoundFormat::Nellymoser8khzMono),
-            CodecKind::Nellymoser => Some(SoundFormat::Nellymoser),
-            CodecKind::G711ALaw => Some(SoundFormat::G711ALaw),
-            CodecKind::G711MuLaw => Some(SoundFormat::G711MuLaw),
-            CodecKind::Aac => Some(SoundFormat::Aac),
-            CodecKind::Speex => Some(SoundFormat::Speex),
-            CodecKind::Mp38k => Some(SoundFormat::Mp38k),
-            CodecKind::DeviceSpecific => Some(SoundFormat::DeviceSpecific),
-            _ => None,
-        }
+        ExPacketHeader::parse(&self.data, Media::Audio)?
+            .four_cc_bytes
+            .and_then(|bytes| AudioFourCC::from_u32(u32::from_be_bytes(bytes)).ok())
+            .map(AudioCodec::Enhanced)
     }
 
     /// Check if the tag is a key frame NALU
@@ -749,31 +555,10 @@ impl FlvTag {
     /// non-AVC/HEVC codecs), and `None` for non-video tags, sequence headers,
     /// filtered payloads, multitrack wrappers, or truncated tags.
     pub fn video_composition_time_ms(&self) -> Option<i32> {
-        if self.tag_type != FlvTagType::Video || self.is_filtered || !self.class.media {
+        if self.tag_type != FlvTagType::Video || !self.class.media {
             return None;
         }
-        if !matches!(self.class.codec, Some(CodecKind::Avc | CodecKind::Hevc)) {
-            return Some(0);
-        }
-
-        if self.class.enhanced {
-            let pkt_type = *self.data.first()? & 0x0F;
-            if pkt_type == EnhancedPacketType::CODED_FRAMES.0 {
-                read_si24(self.data.get(5..)?)
-            } else if pkt_type == EnhancedPacketType::CODED_FRAMES_X.0 {
-                Some(0)
-            } else {
-                let header = parse_enhanced_video_header(&self.data)?;
-                if EnhancedPacketType::from(header.packet_type) == EnhancedPacketType::CODED_FRAMES
-                {
-                    read_si24(self.data.get(header.payload_offset..)?)
-                } else {
-                    Some(0)
-                }
-            }
-        } else {
-            read_si24(self.data.get(2..)?)
-        }
+        Some(self.packets().next()?.composition_time_ms)
     }
 }
 
@@ -850,10 +635,12 @@ mod tests {
             let mut data = prefix.to_vec();
             data.extend_from_slice(&config);
             let tag = video_tag(&data);
-            assert!(tag.decode_video().unwrap().body.is_sequence_header());
             assert!(tag.is_video_sequence_header());
             assert!(!tag.is_key_frame_nalu());
             assert_eq!(tag.classification().codec, Some(CodecKind::Av1));
+            let config = tag.video_config().unwrap();
+            assert_eq!((config.profile, config.level), (Some(0), Some(13)));
+            assert!(config.geometry.is_some());
         }
         // A coded frame with the same FourCC must remain media, not config.
         let coded = video_tag(b"\x91av01\x12\0");
@@ -1250,12 +1037,10 @@ mod tests {
         assert!(!video.is_key_frame());
         assert!(!video.is_key_frame_nalu());
         assert!(!video.is_video_sequence_header());
-        assert_eq!(video.get_video_codec_id(), None);
         assert_eq!(video.get_video_codec(), None);
 
         let audio = audio_tag(&[]);
         assert!(!audio.is_audio_sequence_header());
-        assert_eq!(audio.get_audio_codec_id(), None);
         assert_eq!(audio.get_audio_codec(), None);
 
         // One-byte legacy AVC tag: too short to carry an AVCPacketType.
@@ -1315,46 +1100,117 @@ mod tests {
     }
 
     #[test]
-    fn sequence_header_aac_sample_rate_supports_legacy_and_enhanced_configs() {
-        // Legacy AAC-LC 22.05 kHz mono (0x13 0x88) and explicit 24-bit 48 kHz stereo.
-        assert_eq!(
-            audio_tag(&[0xaf, 0x00, 0x13, 0x88])
-                .sequence_header()
-                .and_then(|hdr| hdr.aac_sample_rate()),
-            Some(22_050)
-        );
-        assert_eq!(
-            audio_tag(&[0xaf, 0x00, 0x17, 0x80, 0x5d, 0xc0, 0x10])
-                .sequence_header()
-                .and_then(|hdr| hdr.aac_sample_rate()),
-            Some(48_000)
-        );
-        // Enhanced RTMP mp4a SequenceStart (48 kHz stereo) and ModEx-wrapped mp4a (22.05 kHz).
-        assert_eq!(
-            audio_tag(&[0x90, b'm', b'p', b'4', b'a', 0x11, 0x90])
-                .sequence_header()
-                .and_then(|hdr| hdr.aac_sample_rate()),
-            Some(48_000)
-        );
-        assert_eq!(
-            audio_tag(&[
-                0x97, 0x02, 0x00, 0x00, 0x01, 0x00, b'm', b'p', b'4', b'a', 0x13, 0x88
-            ])
-            .sequence_header()
-            .and_then(|hdr| hdr.aac_sample_rate()),
-            Some(22_050)
-        );
-        // Non-AAC (Opus), video sequence headers, reserved AOT=0, and truncated payloads return None.
-        for tag in [
-            audio_tag(&[0x90, b'O', b'p', b'u', b's', 0x12, 0x10]),
-            video_tag(&[0x17, 0x00, 0x00, 0x00, 0x00, 0x01]),
-            audio_tag(&[0xaf, 0x00, 0x01, 0x10]),
-            audio_tag(&[0xaf, 0x00, 0x13]),
+    fn video_config_is_read_from_every_sequence_header_layout() {
+        use codecs::VideoCodec::{Av1, H264, H265, H266};
+        use h264::AvcDecoderConfigurationRecord;
+        use h265::HevcDecoderConfigurationRecord;
+
+        const AVC_SPS: &[u8] = b"\x67\x42\xc0\x1e\xd9\x00\xa0\x2f\xea\x6c\x04\x40\x00\x00\x03\x00\
+            \x40\x00\x00\x0c\x83\xc5\x8b\x92";
+        const HEVC_SPS: &[u8] = b"\x42\x01\x01\x01\x60\x00\x00\x03\x00\x90\x00\x00\x03\x00\x00\x03\
+            \x00\x5d\xa0\x05\x02\x01\x69\x61\xf8";
+        const VVC_SPS: &[u8] = b"\x00\x79\x01\x0c\x00\x0a\x02\x00\xb4\x50";
+
+        let mut avcc = Vec::new();
+        AvcDecoderConfigurationRecord::from_parameter_sets(AVC_SPS, b"\x68\xcb")
+            .and_then(|record| record.write(&mut avcc))
+            .unwrap();
+        let mut hvcc = Vec::new();
+        HevcDecoderConfigurationRecord::from_parameter_sets(b"\x40\x01", HEVC_SPS, b"\x44\x01")
+            .and_then(|record| record.write(&mut hvcc))
+            .unwrap();
+        let vvcc = [b"\xfe\x01\x8f\x00\x01\x00\x0a", VVC_SPS].concat();
+        let av1c = b"\x81\x0d\x0c\x00".to_vec();
+        // The size of the first track, which another track follows.
+        let sized = |record: &[u8]| {
+            let size = &(record.len() as u32).to_be_bytes()[1..];
+            [size, record, b"\x01\x00\x00\x02\xff\xff"].concat()
+        };
+
+        for (header, record, codec, size) in [
+            (&b"\x17\0\0\0\0"[..], avcc.clone(), H264, Some((638, 358))),
+            (b"\x1c\0\0\0\0", hvcc.clone(), H265, Some((640, 360))),
+            (b"\x90avc1", avcc.clone(), H264, Some((638, 358))),
+            (b"\x90hvc1", hvcc.clone(), H265, Some((640, 360))),
+            (b"\x90vvc1", vvcc.clone(), H266, Some((1280, 720))),
+            (b"\x90av01", av1c, Av1, None),
+            // ModEx, then the multitrack types.
+            (
+                b"\x97\x02\0\0\x01\x00hvc1",
+                hvcc.clone(),
+                H265,
+                Some((640, 360)),
+            ),
+            (b"\x96\x00avc1\0", avcc.clone(), H264, Some((638, 358))),
+            (b"\x96\x10vvc1\0", sized(&vvcc), H266, Some((1280, 720))),
+            (b"\x96\x20hvc1\0", sized(&hvcc), H265, Some((640, 360))),
         ] {
+            let tag = video_tag(&[header, &record].concat());
+            let config = tag.video_config().unwrap();
+            assert_eq!(config.codec, codec, "{header:02x?}");
             assert_eq!(
-                tag.sequence_header().and_then(|hdr| hdr.aac_sample_rate()),
-                None
+                tag.video_geometry()
+                    .map(|geometry| (geometry.coded.width, geometry.coded.height)),
+                size,
+                "{header:02x?}"
             );
+        }
+
+        // A coded frame, a record cut short, a track cut short, a codec without
+        // a record and a filtered tag.
+        for data in [
+            &[b"\x91avc1\0\0\0", &avcc[..]].concat()[..],
+            &[b"\x90avc1", &avcc[..4]].concat(),
+            b"\x96\x10avc1\0\0\0\x20\x01",
+            b"\x90vp09\x01\x01\x00\x00",
+        ] {
+            assert_eq!(video_tag(data).video_config(), None, "{data:02x?}");
+        }
+        let mut filtered = video_tag(&[b"\x90avc1", &avcc[..]].concat());
+        filtered.set_filtered(true);
+        assert_eq!(filtered.video_config(), None);
+    }
+
+    #[test]
+    fn enhanced_vvc_tags_have_the_layout_of_avc_and_hevc() {
+        let coded = video_tag(b"\x91vvc1\x00\x00\x53\x00");
+        assert!(coded.classification().media && coded.is_key_frame_nalu());
+        assert_eq!(coded.classification().codec, Some(CodecKind::Vvc));
+        assert_eq!(coded.video_composition_time_ms(), Some(83));
+        assert!(video_tag(b"\xa3vvc1\x00").classification().media);
+        // The composition time without a frame.
+        assert!(!video_tag(b"\xa1vvc1\x00\x00\x53").classification().media);
+    }
+
+    #[test]
+    fn aac_config_is_read_from_legacy_and_enhanced_sequence_headers() {
+        for (data, rate, channels) in [
+            // Legacy AAC-LC, with an indexed and with an explicit rate.
+            (&b"\xaf\x00\x13\x88"[..], 22_050, 1),
+            (b"\xaf\x00\x17\x80\x5d\xc0\x10", 48_000, 2),
+            // Enhanced: plain, after ModEx, and as the first of two tracks.
+            (b"\x90mp4a\x11\x90", 48_000, 2),
+            (b"\x97\x02\0\0\x01\x00mp4a\x13\x88", 22_050, 1),
+            (
+                b"\x95\x10mp4a\0\0\0\x02\x11\xb0\x01\0\0\x02\x12\x10",
+                48_000,
+                6,
+            ),
+        ] {
+            let config = audio_tag(data).aac_config().unwrap();
+            assert_eq!(config.sampling_frequency, rate, "{data:02x?}");
+            assert_eq!(config.channels(), Some(channels), "{data:02x?}");
+        }
+        // Opus, video, the Null object type, a truncated configuration and a
+        // coded frame.
+        for tag in [
+            audio_tag(b"\x90Opus\x12\x10"),
+            video_tag(b"\x17\x00\x00\x00\x00\x01"),
+            audio_tag(b"\xaf\x00\x01\x10"),
+            audio_tag(b"\xaf\x00\x13"),
+            audio_tag(b"\xaf\x01\x12\x10"),
+        ] {
+            assert_eq!(tag.aac_config(), None);
         }
     }
 }

@@ -49,13 +49,9 @@ fn processing(c: &mut Criterion) {
                 .unwrap();
         })
     });
-    let cached = HlsData::ts(MediaSegment::empty(), ts_bytes);
-    assert!(
-        cached
-            .get_stream_profile_with_options(options)
-            .unwrap()
-            .has_video
-    );
+    let cached = TsSegmentData::new(MediaSegment::empty(), ts_bytes);
+    cached.analysis(options).unwrap();
+    let cached = HlsData::TsData(cached);
     let mut splitter = SegmentSplitOperator::new(context.clone());
     // This case reuses parsed metadata and does not read the segment bytes.
     group.throughput(Throughput::Elements(1));

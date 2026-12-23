@@ -1,6 +1,17 @@
-//! A crate for decoding AAC audio headers.
+//! AAC stream configuration: `AudioSpecificConfig` and ADTS frame headers, after
+//! ISO/IEC 14496-3:2019, whose section and table numbers the documentation uses.
 //!
-//! ## License
+//! ```
+//! # fn main() -> aac::Result<()> {
+//! let config = aac::AudioSpecificConfig::parse(&[0x12, 0x10])?;
+//! assert_eq!(config.audio_object_type, aac::AudioObjectType::AAC_LC);
+//! assert_eq!(config.sampling_frequency, 44_100);
+//! assert_eq!(config.channels(), Some(2));
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! # License
 //!
 //! This project is licensed under the [MIT](https://github.com/hua0512/rust-srec/blob/main/LICENSE-MIT) or
 //! [Apache-2.0](https://github.com/hua0512/rust-srec/blob/main/LICENSE-APACHE) license. You can choose between one of
@@ -11,273 +22,167 @@
 #![deny(missing_docs)]
 #![deny(unsafe_code)]
 
-use std::io;
-
 use bytes_util::BitReader;
 
-/// A Partial Audio Specific Config
-/// ISO/IEC 14496-3:2019(E) - 1.6
-///
-/// This struct does not represent the full AudioSpecificConfig, it only
-/// represents the top few fields.
+pub use bytes_util::{Error, Result};
+
+/// `audioObjectType` (table 1.17). Values without a name here are other audio
+/// codecs and tools, or reserved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct AudioObjectType(pub u8);
+
+impl AudioObjectType {
+    /// AAC Main
+    pub const AAC_MAIN: Self = Self(1);
+    /// AAC Low Complexity
+    pub const AAC_LC: Self = Self(2);
+    /// AAC Scalable Sample Rate
+    pub const AAC_SSR: Self = Self(3);
+    /// AAC Long Term Prediction
+    pub const AAC_LTP: Self = Self(4);
+    /// Spectral band replication, which HE-AAC adds to another type
+    pub const SBR: Self = Self(5);
+    /// Parametric stereo, which HE-AAC v2 adds to SBR
+    pub const PS: Self = Self(29);
+    /// Unified speech and audio coding, as in xHE-AAC
+    pub const USAC: Self = Self(42);
+
+    /// Reads a type, which has more bits when it is above 30 (table 1.20).
+    fn read(reader: &mut BitReader) -> Result<Self> {
+        match reader.u8(5)? {
+            // audioObjectTypeExt
+            31 => Ok(Self(32 + reader.u8(6)?)),
+            object_type => Ok(Self(object_type)),
+        }
+    }
+}
+
+/// `samplingFrequencyIndex` (table 1.22).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct SamplingFrequencyIndex(pub u8);
+
+impl SamplingFrequencyIndex {
+    /// The frequency follows as a number of its own.
+    pub const ESCAPE: Self = Self(0xf);
+
+    /// The frequency in Hz, or `None` for the escape value and reserved ones.
+    pub fn frequency(self) -> Option<u32> {
+        const FREQUENCIES: [u32; 13] = [
+            96_000, 88_200, 64_000, 48_000, 44_100, 32_000, 24_000, 22_050, 16_000, 12_000, 11_025,
+            8_000, 7_350,
+        ];
+        FREQUENCIES.get(usize::from(self.0)).copied()
+    }
+}
+
+/// The start of an `AudioSpecificConfig` (1.6.2.1, table 1.19). What follows
+/// depends on the object type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[must_use]
-pub struct PartialAudioSpecificConfig {
-    /// Audio Object Type
+pub struct AudioSpecificConfig {
+    /// `audioObjectType`
     pub audio_object_type: AudioObjectType,
-    /// Sampling Frequency
+    /// `samplingFrequency` in Hz.
+    ///
+    /// A stream with spectral band replication has the core coder's rate here,
+    /// which can be half of what a decoder outputs.
     pub sampling_frequency: u32,
-    /// Channel Configuration
+    /// `channelConfiguration`
     pub channel_configuration: u8,
 }
 
-/// SBR Audio Object Type
-/// ISO/IEC 14496-3:2019(E) - 1.5.1.2.6
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[must_use]
-pub enum AudioObjectType {
-    /// AAC main
-    AacMain,
-    /// AAC LC
-    AacLowComplexity,
-    /// Any other object type
-    Unknown(u16),
-}
-
-impl AudioObjectType {
-    /// Converts an AudioObjectType to a u16
-    pub const fn as_u16(&self) -> u16 {
-        match self {
-            AudioObjectType::AacMain => 1,
-            AudioObjectType::AacLowComplexity => 2,
-            AudioObjectType::Unknown(value) => *value,
+impl AudioSpecificConfig {
+    /// Reads the fields. The Null object type and a zero rate are errors.
+    pub fn parse(config: &[u8]) -> Result<Self> {
+        let mut reader = BitReader::new(config);
+        let audio_object_type = AudioObjectType::read(&mut reader)?;
+        if audio_object_type.0 == 0 {
+            return Err(Error::Invalid("audioObjectType"));
         }
+        let sampling_frequency = match SamplingFrequencyIndex(reader.u8(4)?) {
+            SamplingFrequencyIndex::ESCAPE => Some(reader.bits(24)?).filter(|rate| *rate > 0),
+            index => index.frequency(),
+        };
+        Ok(Self {
+            audio_object_type,
+            sampling_frequency: sampling_frequency.ok_or(Error::Invalid("samplingFrequency"))?,
+            channel_configuration: reader.u8(4)?,
+        })
     }
 
-    /// Converts a u16 to an AudioObjectType
-    pub const fn from_u16(value: u16) -> Self {
-        match value {
-            1 => AudioObjectType::AacMain,
-            2 => AudioObjectType::AacLowComplexity,
-            _ => AudioObjectType::Unknown(value),
-        }
-    }
-}
-
-impl From<u16> for AudioObjectType {
-    fn from(value: u16) -> Self {
-        Self::from_u16(value)
-    }
-}
-
-impl From<AudioObjectType> for u16 {
-    fn from(value: AudioObjectType) -> Self {
-        value.as_u16()
-    }
-}
-
-/// Sampling Frequency Index
-///
-/// The purpose of the FrequencyIndex is to encode commonly used frequencies in
-/// 4 bits to save space. These are the set of commonly used frequencies defined
-/// in the specification.
-///
-/// ISO/IEC 14496-3:2019(E) - 1.6.2.4 (Table 1.22)
-#[derive(Debug, Clone, PartialEq, Copy, Eq, PartialOrd, Ord)]
-#[repr(u8)]
-#[must_use]
-pub enum SampleFrequencyIndex {
-    /// 96000 Hz
-    Freq96000 = 0x0,
-    /// 88200 Hz
-    Freq88200 = 0x1,
-    /// 64000 Hz
-    Freq64000 = 0x2,
-    /// 48000 Hz
-    Freq48000 = 0x3,
-    /// 44100 Hz
-    Freq44100 = 0x4,
-    /// 32000 Hz
-    Freq32000 = 0x5,
-    /// 24000 Hz
-    Freq24000 = 0x6,
-    /// 22050 Hz
-    Freq22050 = 0x7,
-    /// 16000 Hz
-    Freq16000 = 0x8,
-    /// 12000 Hz
-    Freq12000 = 0x9,
-    /// 11025 Hz
-    Freq11025 = 0xA,
-    /// 8000 Hz
-    Freq8000 = 0xB,
-    /// 7350 Hz
-    Freq7350 = 0xC,
-    /// Reserved
-    FreqReserved = 0xD,
-    /// Reserved
-    FreqReserved2 = 0xE,
-    /// Escape (Meaning the frequency is not in the table, and we need to read
-    /// an additional 24 bits to get the frequency)
-    FreqEscape = 0xF,
-}
-
-impl SampleFrequencyIndex {
-    /// Convert a `u8` to a `SampleFrequencyIndex`, returning `None` for invalid values.
-    pub const fn from_u8(value: u8) -> Option<Self> {
-        match value {
-            0x0 => Some(Self::Freq96000),
-            0x1 => Some(Self::Freq88200),
-            0x2 => Some(Self::Freq64000),
-            0x3 => Some(Self::Freq48000),
-            0x4 => Some(Self::Freq44100),
-            0x5 => Some(Self::Freq32000),
-            0x6 => Some(Self::Freq24000),
-            0x7 => Some(Self::Freq22050),
-            0x8 => Some(Self::Freq16000),
-            0x9 => Some(Self::Freq12000),
-            0xA => Some(Self::Freq11025),
-            0xB => Some(Self::Freq8000),
-            0xC => Some(Self::Freq7350),
-            0xD => Some(Self::FreqReserved),
-            0xE => Some(Self::FreqReserved2),
-            0xF => Some(Self::FreqEscape),
+    /// The number of output channels (table 1.23), or `None` when it is defined
+    /// elsewhere in the stream or reserved.
+    pub const fn channels(&self) -> Option<u8> {
+        match self.channel_configuration {
+            channels @ 1..=6 => Some(channels),
+            // 6.1
+            11 => Some(7),
+            // 7.1 with front, with back and with top channels
+            7 | 12 | 14 => Some(8),
+            // 22.2
+            13 => Some(24),
             _ => None,
         }
     }
-
-    /// Convert the SampleFrequencyIndex to the actual frequency in Hz
-    pub const fn to_freq(&self) -> Option<u32> {
-        match self {
-            SampleFrequencyIndex::Freq96000 => Some(96000),
-            SampleFrequencyIndex::Freq88200 => Some(88200),
-            SampleFrequencyIndex::Freq64000 => Some(64000),
-            SampleFrequencyIndex::Freq48000 => Some(48000),
-            SampleFrequencyIndex::Freq44100 => Some(44100),
-            SampleFrequencyIndex::Freq32000 => Some(32000),
-            SampleFrequencyIndex::Freq24000 => Some(24000),
-            SampleFrequencyIndex::Freq22050 => Some(22050),
-            SampleFrequencyIndex::Freq16000 => Some(16000),
-            SampleFrequencyIndex::Freq12000 => Some(12000),
-            SampleFrequencyIndex::Freq11025 => Some(11025),
-            SampleFrequencyIndex::Freq8000 => Some(8000),
-            SampleFrequencyIndex::Freq7350 => Some(7350),
-            SampleFrequencyIndex::FreqReserved => None,
-            SampleFrequencyIndex::FreqReserved2 => None,
-            SampleFrequencyIndex::FreqEscape => None,
-        }
-    }
 }
 
-impl PartialAudioSpecificConfig {
-    /// Parse the Audio Specific Config from given bytes
-    /// The implementation is based on ISO/IEC 14496-3:2019(E) - 1.6.2.1 (Table
-    /// 1.19) This does not parse the entire AAC Data, it only parses the
-    /// top few fields.
-    /// - Audio Object Type
-    /// - Sampling Frequency
-    /// - Channel Configuration
-    pub fn parse(data: &[u8]) -> io::Result<Self> {
-        let mut bitreader = BitReader::new_from_slice(data);
-
-        // GetAudioObjectType() # ISO/IEC 14496-3:2019(E) - 1.6.2.1 (Table 1.20)
-        let mut audio_object_type = bitreader.read_bits(5)? as u16;
-        if audio_object_type == 31 {
-            audio_object_type = 32 + bitreader.read_bits(6)? as u16;
-        }
-
-        // The table calls for us to read a 4-bit value. If the value is type FreqEscape
-        // (0xF), we need to read 24 bits to get the sampling frequency.
-        let sampling_frequency_index = SampleFrequencyIndex::from_u8(bitreader.read_bits(4)? as u8)
-            .ok_or_else(|| {
-                io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "Invalid sampling frequency index",
-                )
-            })?;
-
-        let sampling_frequency = match sampling_frequency_index {
-            // Uses the extended sampling frequency to represent the freq as a non-common value
-            SampleFrequencyIndex::FreqEscape => bitreader.read_bits(24)? as u32,
-            _ => sampling_frequency_index.to_freq().ok_or_else(|| {
-                io::Error::new(
-                    io::ErrorKind::InvalidData,
-                    "Invalid sampling frequency index",
-                )
-            })?,
-        };
-
-        // 4 Bits to get the channel configuration
-        let channel_configuration = bitreader.read_bits(4)? as u8;
-
-        Ok(Self {
-            audio_object_type: audio_object_type.into(),
-            sampling_frequency,
-            channel_configuration,
-        })
-    }
-}
-
-/// The header of an ADTS frame.
-///
-/// ISO/IEC 14496-3:2019(E) - 1.A.3.2 (`adts_fixed_header` and
-/// `adts_variable_header`)
+/// The header of an ADTS frame (1.A.3.2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[must_use]
 pub struct AdtsHeader {
-    /// Audio Object Type: the header's profile plus one.
+    /// The audio object type, which the header stores as `profile_ObjectType`.
     pub audio_object_type: AudioObjectType,
-    /// Sampling Frequency Index; never an escape or reserved value.
-    pub sampling_frequency_index: SampleFrequencyIndex,
-    /// Channel Configuration; never 0, which would need a program config
-    /// element from the payload.
+    /// `sampling_frequency_index`, which is not an escape or reserved value.
+    pub sampling_frequency_index: SamplingFrequencyIndex,
+    /// `channel_configuration`, 1 to 7.
     pub channel_configuration: u8,
     /// Bytes in the header: 7, or 9 with a CRC.
     pub header_length: usize,
-    /// Bytes in the frame, including the header.
+    /// Bytes in the frame, with its header.
     pub frame_length: usize,
     /// Raw data blocks in the frame, each of 1024 samples.
     pub raw_data_blocks: u8,
 }
 
 impl AdtsHeader {
-    /// Parses the header at the start of an ADTS frame.
-    pub fn parse(data: &[u8]) -> io::Result<Self> {
-        let invalid = |message| io::Error::new(io::ErrorKind::InvalidData, message);
-        let mut bitreader = BitReader::new_from_slice(data);
-
-        if bitreader.read_bits(12)? != 0xfff {
-            return Err(invalid("ADTS frame without a sync word"));
+    /// Reads the header at the start of a frame.
+    ///
+    /// Channel configuration 0 is an error, because the channels are then only
+    /// known from the payload.
+    pub fn parse(frame: &[u8]) -> Result<Self> {
+        let mut reader = BitReader::new(frame);
+        if reader.bits(12)? != 0xfff {
+            return Err(Error::Invalid("ADTS syncword"));
         }
-        // ID, then layer, which is always 0.
-        bitreader.read_bits(1)?;
-        if bitreader.read_bits(2)? != 0 {
-            return Err(invalid("ADTS layer is not 0"));
+        // ID
+        reader.skip(1)?;
+        if reader.bits(2)? != 0 {
+            return Err(Error::Invalid("ADTS layer"));
         }
-        let protection_absent = bitreader.read_bit()?;
-        let profile = bitreader.read_bits(2)? as u16;
-        let sampling_frequency_index = SampleFrequencyIndex::from_u8(bitreader.read_bits(4)? as u8)
-            .filter(|index| index.to_freq().is_some())
-            .ok_or_else(|| invalid("ADTS sampling frequency index is reserved"))?;
-        // Private bit.
-        bitreader.read_bits(1)?;
-        let channel_configuration = bitreader.read_bits(3)? as u8;
+        let protection_absent = reader.flag()?;
+        // The object type without the Null one, so off by one.
+        let audio_object_type = AudioObjectType(reader.u8(2)? + 1);
+        let sampling_frequency_index = SamplingFrequencyIndex(reader.u8(4)?);
+        if sampling_frequency_index.frequency().is_none() {
+            return Err(Error::Invalid("ADTS sampling_frequency_index"));
+        }
+        // private_bit
+        reader.skip(1)?;
+        let channel_configuration = reader.u8(3)?;
         if channel_configuration == 0 {
-            return Err(invalid("ADTS channel configuration 0 is not supported"));
+            return Err(Error::Invalid("ADTS channel_configuration"));
         }
-        // Original/copy, home, and the two copyright identification bits.
-        bitreader.read_bits(4)?;
-        let frame_length = bitreader.read_bits(13)? as usize;
-        // Buffer fullness.
-        bitreader.read_bits(11)?;
-        let raw_data_blocks = bitreader.read_bits(2)? as u8 + 1;
-
+        // original_copy, home, copyright_identification_bit,
+        // copyright_identification_start
+        reader.skip(4)?;
+        let frame_length = reader.bits(13)? as usize;
+        // adts_buffer_fullness
+        reader.skip(11)?;
+        let raw_data_blocks = reader.u8(2)? + 1;
         let header_length = if protection_absent { 7 } else { 9 };
         if frame_length < header_length {
-            return Err(invalid("ADTS frame is shorter than its header"));
+            return Err(Error::Invalid("ADTS frame length"));
         }
         Ok(Self {
-            audio_object_type: AudioObjectType::from_u16(profile + 1),
+            audio_object_type,
             sampling_frequency_index,
             channel_configuration,
             header_length,
@@ -288,19 +193,18 @@ impl AdtsHeader {
 
     /// The sampling frequency in Hz.
     pub fn sampling_frequency(&self) -> u32 {
-        self.sampling_frequency_index.to_freq().unwrap_or_default()
+        self.sampling_frequency_index
+            .frequency()
+            .unwrap_or_default()
     }
 
-    /// The AudioSpecificConfig that describes this stream, as an MP4 or FLV
-    /// sequence header carries it.
-    ///
-    /// ISO/IEC 14496-3:2019(E) - 1.6.2.1 (Table 1.19), with a
-    /// `GASpecificConfig` of 1024-sample frames, no core coder and no
-    /// extension.
+    /// The `AudioSpecificConfig` that describes the stream, as MP4 and FLV
+    /// sequence headers carry it. Its `GASpecificConfig` is zero: 1024-sample
+    /// frames, no core coder and no extension.
     pub fn audio_specific_config(&self) -> [u8; 2] {
-        let config = (self.audio_object_type.as_u16() << 11)
-            | (u16::from(self.sampling_frequency_index as u8) << 7)
-            | (u16::from(self.channel_configuration) << 3);
+        let config = u16::from(self.audio_object_type.0) << 11
+            | u16::from(self.sampling_frequency_index.0) << 7
+            | u16::from(self.channel_configuration) << 3;
         config.to_be_bytes()
     }
 }
@@ -311,16 +215,53 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_aac_config_parse() {
-        let data = [
-            0x12, 0x10, 0x56, 0xe5, 0x00, 0x2d, 0x96, 0x01, 0x80, 0x80, 0x05, 0x00, 0x00, 0x00,
-            0x00,
-        ];
+    fn configs_give_the_rate_and_the_channels_of_each_layout() {
+        // FFmpeg's AAC-LC 44.1 kHz stereo, with SBR signalled as absent after
+        // the core fields. Then an escaped object type and an explicit rate.
+        for (config, object_type, rate) in [
+            (
+                &[0x12, 0x10, 0x56, 0xe5, 0x00][..],
+                AudioObjectType::AAC_LC,
+                44_100,
+            ),
+            (&[0xf9, 0x46, 0x40], AudioObjectType::USAC, 48_000),
+            (
+                &[0x17, 0x80, 0x5d, 0xc0, 0x10],
+                AudioObjectType::AAC_LC,
+                48_000,
+            ),
+        ] {
+            let parsed = AudioSpecificConfig::parse(config).unwrap();
+            assert_eq!(parsed.audio_object_type, object_type);
+            assert_eq!(parsed.sampling_frequency, rate);
+            assert_eq!(parsed.channels(), Some(2));
+        }
+        let channels = |configuration: u8| {
+            AudioSpecificConfig::parse(&[0x11, 0x80 | configuration << 3])
+                .unwrap()
+                .channels()
+        };
+        assert_eq!(channels(0), None);
+        assert_eq!(channels(6), Some(6));
+        assert_eq!(channels(7), Some(8));
+        assert_eq!(channels(8), None);
+        assert_eq!(channels(11), Some(7));
+        assert_eq!(channels(13), Some(24));
+    }
 
-        let config = PartialAudioSpecificConfig::parse(&data).unwrap();
-        assert_eq!(config.audio_object_type, AudioObjectType::AacLowComplexity);
-        assert_eq!(config.sampling_frequency, 44100);
-        assert_eq!(config.channel_configuration, 2);
+    #[test]
+    fn unusable_configs_are_errors() {
+        // Truncated, Null object type, reserved frequency index, zero rate.
+        for config in [
+            &[][..],
+            &[0x12],
+            &[0x17, 0x80],
+            &[0x01, 0x90],
+            &[0x16, 0x90],
+            &[0x17, 0x80, 0, 0, 0x10],
+        ] {
+            assert!(AudioSpecificConfig::parse(config).is_err(), "{config:02x?}");
+        }
     }
 
     #[test]
@@ -340,6 +281,26 @@ mod tests {
                 layout
             );
             assert_eq!(adts.audio_specific_config(), config);
+            let parsed = AudioSpecificConfig::parse(&config).unwrap();
+            assert_eq!(parsed.audio_object_type, adts.audio_object_type);
+            assert_eq!(parsed.sampling_frequency, adts.sampling_frequency());
         }
+    }
+
+    #[test]
+    fn invalid_adts_headers_are_errors() {
+        let valid = *b"\xff\xf1\x50\x80\x2a\xff\xfc";
+        // Sync word, layer, frequency index, channel configuration 0, and a
+        // frame length of 4.
+        for (index, byte) in [(1, 0xe1), (1, 0xf3), (2, 0x74), (3, 0), (4, 0)] {
+            let mut header = valid;
+            header[index] = byte;
+            if index == 4 {
+                header[3] = 0x80;
+                header[5] = 0x9f;
+            }
+            assert!(AdtsHeader::parse(&header).is_err(), "{header:02x?}");
+        }
+        assert_eq!(AdtsHeader::parse(&valid[..6]), Err(Error::UnexpectedEnd));
     }
 }

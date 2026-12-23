@@ -32,7 +32,7 @@ fn parse_timestamp(data: &[u8]) -> Option<u64> {
 
 /// Check if a stream_id has an optional PES header (PTS/DTS fields).
 fn has_optional_pes_header(stream_id: u8) -> bool {
-    // Per ISO 13818-1 Table 2-18, these stream IDs do NOT have optional header:
+    // H.222.0 table 2-21: these stream IDs do not have the optional header.
     !matches!(
         stream_id,
         0xBC   // program_stream_map

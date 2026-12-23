@@ -882,8 +882,14 @@ fn decrypt_real_dash_fixtures_all_four_schemes_and_merge() {
         assert!(a_dec_init.info.is_encrypted);
         assert_eq!(v_dec_init.info.key_ids, vec![KID_VIDEO]);
         assert_eq!(a_dec_init.info.key_ids, vec![KID_AUDIO]);
-        assert!(parse_init_segment(&v_dec_init.data).has_h264);
-        assert!(parse_init_segment(&a_dec_init.data).has_aac);
+        assert_eq!(
+            parse_init_segment(&v_dec_init.data).video_codec,
+            Some(crate::VideoCodec::H264)
+        );
+        assert_eq!(
+            parse_init_segment(&a_dec_init.data).audio_codec,
+            Some("AAC")
+        );
         assert_eq!(validate_init(&v_dec_init.data).unwrap(), 1);
         assert_eq!(validate_init(&a_dec_init.data).unwrap(), 1);
 

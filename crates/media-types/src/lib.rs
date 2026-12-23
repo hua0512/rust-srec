@@ -1,5 +1,7 @@
+mod colour;
 pub mod split_reason;
 
+pub use colour::ColourInfo;
 pub use split_reason::{
     AudioCodecInfo, DiscontinuityChange, DiscontinuityDetails, SplitReason, VideoCodecInfo,
 };

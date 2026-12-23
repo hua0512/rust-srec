@@ -5,7 +5,7 @@
 
 use std::io;
 
-use av1::sample::{IsobmffSampleParseOptions, validate_isobmff_sample_bytes_with_options};
+use av1::ObuType;
 use bytes::Bytes;
 
 use crate::box_utils::{box_at, find_first_box};
@@ -393,14 +393,7 @@ fn parse_trun_and_validate_samples(
             ));
         }
 
-        validate_isobmff_sample_bytes_with_options(
-            &data[sample_offset..sample_end],
-            IsobmffSampleParseOptions {
-                enforce_should_not_obus: options.enforce_should_not_obus,
-                enforce_reserved_obus: options.enforce_reserved_obus,
-            },
-        )
-        .map_err(|e| {
+        validate_av1_sample(&data[sample_offset..sample_end], options).map_err(|e| {
             io::Error::new(
                 io::ErrorKind::InvalidData,
                 format!(
@@ -436,6 +429,40 @@ fn parse_trun_and_validate_samples(
 
     state.next_sample_offset = Some(sample_offset);
 
+    Ok(())
+}
+
+/// Why the bytes of an AV1 sample do not conform.
+#[derive(Debug, thiserror::Error)]
+enum Av1SampleError {
+    #[error(transparent)]
+    Malformed(#[from] av1::Error),
+    #[error("{0} is not allowed in a sample")]
+    Disallowed(&'static str),
+    #[error("reserved OBU type {0} in a sample")]
+    Reserved(u8),
+}
+
+/// Checks the units of a sample against AV1-ISOBMFF 2.4, which forbids tile
+/// lists and discourages the other named types.
+fn validate_av1_sample(sample: &[u8], options: Av1ValidationOptions) -> Result<(), Av1SampleError> {
+    for obu in av1::obus(sample) {
+        let discouraged = match obu?.obu_type {
+            ObuType::TILE_LIST => return Err(Av1SampleError::Disallowed("OBU_TILE_LIST")),
+            ObuType::TEMPORAL_DELIMITER => "OBU_TEMPORAL_DELIMITER",
+            ObuType::PADDING => "OBU_PADDING",
+            ObuType::REDUNDANT_FRAME_HEADER => "OBU_REDUNDANT_FRAME_HEADER",
+            ObuType(reserved)
+                if options.enforce_reserved_obus && ObuType(reserved).is_reserved() =>
+            {
+                return Err(Av1SampleError::Reserved(reserved));
+            }
+            _ => continue,
+        };
+        if options.enforce_should_not_obus {
+            return Err(Av1SampleError::Disallowed(discouraged));
+        }
+    }
     Ok(())
 }
 
@@ -577,40 +604,66 @@ mod tests {
     use super::*;
     use crate::test_support::{make_init_with_video_sample_entry, make_media_segment_for_track};
 
-    #[test]
-    fn test_validate_av1_media_segment_against_init_ok() {
-        let init = make_init_with_video_sample_entry(1, *b"av01");
-
-        let mut sample = Vec::new();
-        av1::obu_stream::write_obu(&mut sample, av1::ObuType::Frame, None, &[0x11, 0x22]).unwrap();
-        let media = make_media_segment_for_track(1, &sample);
-
-        let summary = validate_av1_media_segment_against_init(&init, &media, true).unwrap();
-        assert_eq!(summary.checked_tracks, 1);
-        assert_eq!(summary.checked_samples, 1);
+    /// An OBU of the given type with a one-byte size and a one-byte payload.
+    fn obu(obu_type: ObuType) -> [u8; 3] {
+        [obu_type.0 << 3 | 2, 1, 0xaa]
     }
 
     #[test]
-    fn test_validate_av1_media_segment_rejects_disallowed_obu() {
+    fn av1_samples_are_checked_against_the_unit_types_that_mp4_allows() {
         let init = make_init_with_video_sample_entry(1, *b"av01");
+        let lenient = Av1ValidationOptions {
+            enforce_should_not_obus: false,
+            enforce_reserved_obus: false,
+        };
+        let strict = Av1ValidationOptions {
+            enforce_should_not_obus: true,
+            enforce_reserved_obus: true,
+        };
+        let check = |obu_type: ObuType, options| {
+            let sample = [obu(ObuType::FRAME), obu(obu_type)].concat();
+            let media = make_media_segment_for_track(1, &sample);
+            validate_av1_media_segment_against_init_with_options(&init, &media, options)
+                .map(|summary| (summary.checked_tracks, summary.checked_samples))
+                .map_err(|error| (error.kind(), error.to_string()))
+        };
+        for (obu_type, name, always) in [
+            (ObuType::TILE_LIST, "OBU_TILE_LIST", true),
+            (ObuType::TEMPORAL_DELIMITER, "OBU_TEMPORAL_DELIMITER", false),
+            (ObuType::PADDING, "OBU_PADDING", false),
+            (
+                ObuType::REDUNDANT_FRAME_HEADER,
+                "OBU_REDUNDANT_FRAME_HEADER",
+                false,
+            ),
+            (ObuType(9), "reserved OBU type 9", false),
+        ] {
+            let (kind, message) = check(obu_type, strict).unwrap_err();
+            assert_eq!(kind, io::ErrorKind::InvalidData);
+            assert!(message.contains(name), "{message}");
+            assert_eq!(check(obu_type, lenient).is_err(), always, "{name}");
+        }
+        assert_eq!(check(ObuType::FRAME, strict), Ok((1, 1)));
+    }
 
-        let mut sample = Vec::new();
-        av1::obu_stream::write_obu(&mut sample, av1::ObuType::TemporalDelimiter, None, &[])
-            .unwrap();
-        let media = make_media_segment_for_track(1, &sample);
-
-        let err = validate_av1_media_segment_against_init(&init, &media, true).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
-        assert!(err.to_string().contains("OBU_TEMPORAL_DELIMITER"));
+    #[test]
+    fn av1_samples_must_hold_whole_units() {
+        let init = make_init_with_video_sample_entry(1, *b"av01");
+        let check = |sample: &[u8]| {
+            let media = make_media_segment_for_track(1, sample);
+            validate_av1_media_segment_against_init(&init, &media, true)
+        };
+        const OBU_FRAME: u8 = ObuType::FRAME.0;
+        // Only the last unit may leave out its size.
+        assert!(check(&[OBU_FRAME << 3 | 2, 1, 0xaa, OBU_FRAME << 3, 1, 2]).is_ok());
+        assert!(check(&[OBU_FRAME << 3 | 2, 2, 0xaa]).is_err());
+        assert!(check(&[OBU_FRAME << 3 | 2]).is_err());
     }
 
     #[test]
     fn test_validate_av1_media_segment_no_av1_track_is_noop() {
         let init = make_init_with_video_sample_entry(7, *b"avc1");
-
-        let mut sample = Vec::new();
-        av1::obu_stream::write_obu(&mut sample, av1::ObuType::Frame, None, &[0xAA]).unwrap();
-        let media = make_media_segment_for_track(7, &sample);
+        let media = make_media_segment_for_track(7, &obu(ObuType::FRAME));
 
         let summary = validate_av1_media_segment_against_init(&init, &media, true).unwrap();
         assert_eq!(summary.checked_tracks, 0);
