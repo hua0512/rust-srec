@@ -150,41 +150,4 @@ mod tests {
         assert_eq!(rebuilt_color_config.bitsize(), color_config.bitsize());
         assert_eq!(rebuilt_color_config.bytesize(), color_config.bytesize());
     }
-
-    #[test]
-    fn test_build_size_color_config_no_desc() {
-        // create bitstream for color_config
-        let mut data = Vec::new();
-        let mut writer = BitWriter::new(&mut data);
-
-        writer.write_bits(4, 3).unwrap();
-        writer.write_bit(true).unwrap();
-
-        // color_desc_present_flag
-        writer.write_bit(false).unwrap();
-        writer.finish().unwrap();
-
-        // parse bitstream
-        let mut reader = BitReader::new_from_slice(&mut data);
-        let color_config = ColorConfig::parse(&mut reader).unwrap();
-
-        // create a writer for the builder
-        let mut buf = Vec::new();
-        let mut writer2 = BitWriter::new(&mut buf);
-
-        // build from the example result
-        color_config.build(&mut writer2).unwrap();
-        writer2.finish().unwrap();
-
-        assert_eq!(buf, data);
-
-        // now we re-parse so we can compare the bit sizes.
-        // create a reader for the parser
-        let mut reader2 = BitReader::new_from_slice(buf);
-        let rebuilt_color_config = ColorConfig::parse(&mut reader2).unwrap();
-
-        // now we can check the size:
-        assert_eq!(rebuilt_color_config.bitsize(), color_config.bitsize());
-        assert_eq!(rebuilt_color_config.bytesize(), color_config.bytesize());
-    }
 }

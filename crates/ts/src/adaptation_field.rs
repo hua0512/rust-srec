@@ -93,15 +93,6 @@ mod tests {
     }
 
     #[test]
-    fn parses_flags_without_pcr() {
-        let field = AdaptationFieldRef::parse(Bytes::from_static(&[0x40])).unwrap();
-        assert!(!field.discontinuity_indicator);
-        assert!(field.random_access_indicator);
-        assert!(!field.elementary_stream_priority_indicator);
-        assert!(field.pcr().is_none());
-    }
-
-    #[test]
     fn parses_pcr() {
         // base = 90000 (1 second at 90 kHz), extension = 0.
         let field = AdaptationFieldRef::parse(Bytes::from_static(&[

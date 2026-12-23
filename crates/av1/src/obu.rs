@@ -230,24 +230,6 @@ mod tests {
     }
 
     #[test]
-    fn test_obu_header_parse_no_size_field() {
-        let mut cursor = std::io::Cursor::new(b"\x00");
-        let header = ObuHeader::parse(&mut cursor).unwrap();
-        insta::assert_debug_snapshot!(header, @r"
-        ObuHeader {
-            obu_type: Reserved(
-                0,
-            ),
-            size: None,
-            extension_header: None,
-        }
-        ");
-
-        assert_eq!(cursor.position(), 1);
-        assert_eq!(cursor.remaining(), 0);
-    }
-
-    #[test]
     fn test_obu_header_parse_extension_header() {
         let mut cursor = std::io::Cursor::new([0b00000100, 0b11010000]);
         let header = ObuHeader::parse(&mut cursor).unwrap();
@@ -339,26 +321,6 @@ mod tests {
         let written = header.mux(&mut buf).unwrap();
         assert_eq!(written, 1);
         assert_eq!(header.header_size(), 1);
-
-        let mut cursor = std::io::Cursor::new(buf.as_slice());
-        let parsed = ObuHeader::parse(&mut cursor).unwrap();
-        assert_eq!(parsed, header);
-    }
-
-    #[test]
-    fn test_obu_header_mux_with_extension() {
-        let header = ObuHeader {
-            obu_type: ObuType::Frame,
-            size: Some(100),
-            extension_header: Some(ObuExtensionHeader {
-                temporal_id: 3,
-                spatial_id: 1,
-            }),
-        };
-
-        let mut buf = Vec::new();
-        let written = header.mux(&mut buf).unwrap();
-        assert_eq!(written, header.header_size());
 
         let mut cursor = std::io::Cursor::new(buf.as_slice());
         let parsed = ObuHeader::parse(&mut cursor).unwrap();

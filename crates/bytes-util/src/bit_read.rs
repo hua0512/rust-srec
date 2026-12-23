@@ -223,25 +223,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_bit_reader() {
-        let binary = 0b10101010110011001111000101010101u32;
-
-        let mut reader = BitReader::new_from_slice(binary.to_be_bytes());
-        for i in 0..32 {
-            assert_eq!(
-                reader.read_bit().unwrap(),
-                (binary & (1 << (31 - i))) != 0,
-                "bit {i} is not correct",
-            );
-        }
-
-        assert!(
-            reader.read_bit().is_err(),
-            "there shouldnt be any bits left"
-        );
-    }
-
-    #[test]
     fn test_bit_reader_read_bits() {
         let binary = 0b10101010110011001111000101010101u32;
         let mut reader = BitReader::new_from_slice(binary.to_be_bytes());

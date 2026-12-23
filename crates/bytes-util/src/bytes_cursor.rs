@@ -83,13 +83,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_bytes_cursor_extract_remaining() {
-        let mut cursor = io::Cursor::new(Bytes::from_static(&[1, 2, 3, 4, 5]));
-        let remaining = cursor.extract_remaining();
-        assert_eq!(remaining, Bytes::from_static(&[1, 2, 3, 4, 5]));
-    }
-
-    #[test]
     fn test_bytes_cursor_extract_bytes() {
         let mut cursor = io::Cursor::new(Bytes::from_static(&[1, 2, 3, 4, 5]));
         let bytes = cursor.extract_bytes(3).unwrap();

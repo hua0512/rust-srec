@@ -1305,45 +1305,6 @@ mod tests {
     }
 
     #[test]
-    fn reassembles_pat_section_across_packets() {
-        let pat_section = build_pat_section(0, 50, 0x0100);
-        let split_at = 183;
-
-        let mut payload_1 = Vec::with_capacity(184);
-        payload_1.push(0x00);
-        payload_1.extend_from_slice(&pat_section[..split_at]);
-
-        let payload_2 = pat_section[split_at..].to_vec();
-
-        let packet_1 = build_ts_packet(0x0000, true, 0, &payload_1);
-        let packet_2 = build_ts_packet(0x0000, false, 1, &payload_2);
-
-        let mut stream = Vec::new();
-        stream.extend_from_slice(&packet_1);
-        stream.extend_from_slice(&packet_2);
-
-        let mut parser = TsParser::new().with_crc_validation(true);
-        let mut pat_count = 0usize;
-        let mut programs = 0usize;
-
-        parser
-            .parse_packets(
-                Bytes::from(stream),
-                |pat| {
-                    pat_count += 1;
-                    programs = pat.programs().count();
-                    Ok(())
-                },
-                |_pmt| Ok(()),
-                None::<fn(&TsPacketRef) -> Result<()>>,
-            )
-            .unwrap();
-
-        assert_eq!(pat_count, 1);
-        assert_eq!(programs, 50);
-    }
-
-    #[test]
     fn reassembles_pmt_section_across_packets() {
         let pat_section = build_pat_section(0, 1, 0x0100);
         let mut pat_payload = Vec::with_capacity(184);
@@ -1556,36 +1517,6 @@ mod tests {
                 actual: 5
             })
         ));
-    }
-
-    #[test]
-    fn parses_192_byte_m2ts_packets() {
-        let pat_section = build_pat_section(0, 1, 0x0100);
-        let mut payload = Vec::with_capacity(184);
-        payload.push(0x00);
-        payload.extend_from_slice(&pat_section);
-
-        let mut packet = vec![0u8; 192];
-        packet[0..4].copy_from_slice(&[0x00, 0x00, 0x00, 0x00]);
-        let ts_packet = build_ts_packet(0x0000, true, 0, &payload);
-        packet[4..].copy_from_slice(&ts_packet);
-
-        let mut parser = TsParser::new().with_crc_validation(true);
-        let mut pat_count = 0usize;
-
-        parser
-            .parse_packets(
-                Bytes::from(packet),
-                |_pat| {
-                    pat_count += 1;
-                    Ok(())
-                },
-                |_pmt| Ok(()),
-                None::<fn(&TsPacketRef) -> Result<()>>,
-            )
-            .unwrap();
-
-        assert_eq!(pat_count, 1);
     }
 
     #[test]

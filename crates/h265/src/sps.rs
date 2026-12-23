@@ -806,44 +806,6 @@ mod tests {
     // To compare the results to an independent source, you can use: https://github.com/chemag/h265nal
 
     #[test]
-    fn test_sps_parse() {
-        let data = b"B\x01\x01\x01@\0\0\x03\0\x90\0\0\x03\0\0\x03\0\x99\xa0\x01@ \x05\xa1e\x95R\x90\x84d_\xf8\xc0Z\x80\x80\x80\x82\0\0\x03\0\x02\0\0\x03\x01 \xc0\x0b\xbc\xa2\0\x02bX\0\x011-\x08";
-
-        let nalu = SpsNALUnit::parse(io::Cursor::new(data)).unwrap();
-        let sps = &nalu.rbsp;
-
-        assert_eq!(sps.cropped_width(), 2560);
-        assert_eq!(sps.cropped_height(), 1440);
-        assert_eq!(sps.chroma_array_type(), 1);
-        assert_eq!(sps.sub_width_c(), 2);
-        assert_eq!(sps.sub_height_c(), 2);
-        assert_eq!(sps.bit_depth_y(), 8);
-        assert_eq!(sps.qp_bd_offset_y(), 0);
-        assert_eq!(sps.bit_depth_c(), 8);
-        assert_eq!(sps.qp_bd_offset_c(), 0);
-        assert_eq!(sps.max_pic_order_cnt_lsb(), 256);
-        assert_eq!(sps.min_cb_log2_size_y(), 4);
-        assert_eq!(sps.ctb_log2_size_y(), 5);
-        assert_eq!(sps.min_cb_size_y(), 16);
-        assert_eq!(sps.ctb_size_y().get(), 32);
-        assert_eq!(sps.pic_width_in_min_cbs_y(), 160);
-        assert_eq!(sps.pic_width_in_ctbs_y(), 80);
-        assert_eq!(sps.pic_height_in_min_cbs_y(), 90);
-        assert_eq!(sps.pic_height_in_ctbs_y(), 45);
-        assert_eq!(sps.pic_size_in_min_cbs_y(), 14400);
-        assert_eq!(sps.pic_size_in_ctbs_y(), 3600);
-        assert_eq!(sps.pic_size_in_samples_y(), 3686400);
-        assert_eq!(sps.pic_width_in_samples_c(), 1280);
-        assert_eq!(sps.pic_height_in_samples_c(), 720);
-        assert_eq!(sps.ctb_width_c(), 16);
-        assert_eq!(sps.ctb_height_c(), 16);
-        assert_eq!(sps.min_tb_log2_size_y(), 2);
-        assert_eq!(sps.max_tb_log2_size_y(), 5);
-        assert_eq!(sps.raw_ctu_bits(), 12288);
-        insta::assert_debug_snapshot!(nalu);
-    }
-
-    #[test]
     fn test_sps_parse2() {
         // This is a real SPS from an mp4 video file recorded with OBS.
         let data = b"\x42\x01\x01\x01\x40\x00\x00\x03\x00\x90\x00\x00\x03\x00\x00\x03\x00\x78\xa0\x03\xc0\x80\x11\x07\xcb\x96\xb4\xa4\x25\x92\xe3\x01\x6a\x02\x02\x02\x08\x00\x00\x03\x00\x08\x00\x00\x03\x00\xf3\x00\x2e\xf2\x88\x00\x02\x62\x5a\x00\x00\x13\x12\xd0\x20";

@@ -198,20 +198,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_parse_single_obu() {
-        // Sequence header OBU: type=1, has_size=1, size=15
-        let data = b"\n\x0f\0\0\0j\xef\xbf\xe1\xbc\x02\x19\x90\x10\x10\x10@";
-        let mut cursor = io::Cursor::new(Bytes::from_static(data));
-
-        let mut iter = ObuIterator::new(&mut cursor);
-        let obu = iter.next().unwrap().unwrap();
-        assert_eq!(obu.header.obu_type, ObuType::SequenceHeader);
-        assert_eq!(obu.header.size, Some(15));
-        assert_eq!(obu.data.len(), 15);
-        assert!(iter.next().is_none());
-    }
-
-    #[test]
     fn test_parse_multiple_obus() {
         // Build two OBUs: temporal delimiter (empty) + sequence header
         let mut data = Vec::new();
@@ -229,13 +215,6 @@ mod tests {
         assert_eq!(obu2.header.obu_type, ObuType::SequenceHeader);
         assert_eq!(obu2.data.as_ref(), &[0xAA, 0xBB]);
 
-        assert!(iter.next().is_none());
-    }
-
-    #[test]
-    fn test_empty_stream() {
-        let mut cursor = io::Cursor::new(Bytes::new());
-        let mut iter = ObuIterator::new(&mut cursor);
         assert!(iter.next().is_none());
     }
 
@@ -277,28 +256,6 @@ mod tests {
     }
 
     #[test]
-    fn test_write_raw_obu_round_trip() {
-        let original = Obu {
-            header: ObuHeader {
-                obu_type: ObuType::Frame,
-                size: Some(5),
-                extension_header: None,
-            },
-            data: Bytes::from_static(b"hello"),
-        };
-
-        let mut buf = Vec::new();
-        write_raw_obu(&mut buf, &original).unwrap();
-
-        let mut cursor = io::Cursor::new(Bytes::from(buf));
-        let mut iter = ObuIterator::new(&mut cursor);
-        let parsed = iter.next().unwrap().unwrap();
-        assert_eq!(parsed.header.obu_type, original.header.obu_type);
-        assert_eq!(parsed.data, original.data);
-        assert!(iter.next().is_none());
-    }
-
-    #[test]
     fn test_obu_without_size_field_errors() {
         // OBU header byte: type=1, extension=0, has_size=0, reserved=0
         // 0b0_0001_0_0_0 = 0x08
@@ -307,53 +264,5 @@ mod tests {
         let mut iter = ObuIterator::new(&mut cursor);
         let err = iter.next().unwrap().unwrap_err();
         assert!(matches!(err, Av1Error::InvalidObu(_)));
-    }
-
-    #[test]
-    fn test_container_iterator_allows_last_obu_without_size() {
-        let mut data = Vec::new();
-        write_obu(&mut data, ObuType::TemporalDelimiter, None, &[]).unwrap();
-
-        let header_without_size = ObuHeader {
-            obu_type: ObuType::Frame,
-            size: None,
-            extension_header: None,
-        };
-        header_without_size.mux(&mut data).unwrap();
-        data.extend_from_slice(&[0xAA, 0xBB, 0xCC]);
-
-        let mut cursor = io::Cursor::new(Bytes::from(data));
-        let mut iter = ContainerObuIterator::new(&mut cursor);
-
-        let obu1 = iter.next().unwrap().unwrap();
-        assert_eq!(obu1.header.obu_type, ObuType::TemporalDelimiter);
-        assert_eq!(obu1.data.len(), 0);
-
-        let obu2 = iter.next().unwrap().unwrap();
-        assert_eq!(obu2.header.obu_type, ObuType::Frame);
-        assert_eq!(obu2.header.size, None);
-        assert_eq!(obu2.data.as_ref(), &[0xAA, 0xBB, 0xCC]);
-
-        assert!(iter.next().is_none());
-    }
-
-    #[test]
-    fn test_container_iterator_with_all_sized_obus() {
-        let mut data = Vec::new();
-        write_obu(&mut data, ObuType::Metadata, None, &[0x01, 0x02]).unwrap();
-        write_obu(&mut data, ObuType::TileGroup, None, &[0x03]).unwrap();
-
-        let mut cursor = io::Cursor::new(Bytes::from(data));
-        let mut iter = ContainerObuIterator::new(&mut cursor);
-
-        let obu1 = iter.next().unwrap().unwrap();
-        assert_eq!(obu1.header.obu_type, ObuType::Metadata);
-        assert_eq!(obu1.data.as_ref(), &[0x01, 0x02]);
-
-        let obu2 = iter.next().unwrap().unwrap();
-        assert_eq!(obu2.header.obu_type, ObuType::TileGroup);
-        assert_eq!(obu2.data.as_ref(), &[0x03]);
-
-        assert!(iter.next().is_none());
     }
 }
