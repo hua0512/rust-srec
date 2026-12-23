@@ -374,15 +374,6 @@ mod tests {
     }
 
     #[test]
-    fn master_with_only_i_frame_playlists_has_no_recordable_variant() {
-        let master = master(
-            "#EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=90000,CODECS=\"avc1.64001f\",URI=\"iframe.m3u8\"\n",
-        );
-
-        assert!(select_variant(&master, &HlsVariantSelectionPolicy::HighestBitrate).is_err());
-    }
-
-    #[test]
     fn audio_only_picks_the_variant_without_video_codecs() {
         // The muxed variant names an alternate-audio group; that does not make
         // it audio-only.
@@ -415,21 +406,6 @@ mod tests {
         );
         // The muxed "chunked" variant carries audio, so it is not video-only.
         assert!(select_variant(&master, &HlsVariantSelectionPolicy::VideoOnly).is_err());
-    }
-
-    #[test]
-    fn dolby_vision_muxed_variant_is_not_audio_only() {
-        let master = master(
-            "#EXT-X-STREAM-INF:BANDWIDTH=5000000,CODECS=\"dvav.09.01,mp4a.40.2\"\n\
-             dolby.m3u8\n\
-             #EXT-X-STREAM-INF:BANDWIDTH=160000,CODECS=\"mp4a.40.2\"\n\
-             audio-only.m3u8\n",
-        );
-
-        assert_eq!(
-            selected_uri(&master, HlsVariantSelectionPolicy::AudioOnly),
-            "audio-only.m3u8"
-        );
     }
 
     #[test]

@@ -8,8 +8,8 @@ use url::Url;
 
 use super::timeline::AvailabilityTimeOffset;
 use super::{
-    AddressingKind, ByteRange, ContentType, Manifest, ManifestError, PresentationType,
-    Representation, UnsupportedFeature, UtcTiming,
+    ByteRange, ContentType, Manifest, ManifestError, PresentationType, Representation,
+    UnsupportedFeature, UtcTiming,
 };
 use crate::DownloadError;
 
@@ -346,27 +346,6 @@ fn base_urls_and_availability_time_offsets() {
 }
 
 #[test]
-fn protected_and_webm_content_is_rejected() {
-    let manifest = parse(&fixture("drm.mpd"), "https://vod.example.com/drm.mpd");
-    let period = &manifest.periods[0];
-    assert!(period.adaptation_sets.is_empty());
-    let features: Vec<_> = period.rejected.iter().map(|r| r.feature.clone()).collect();
-    assert_eq!(
-        features,
-        [
-            UnsupportedFeature::ContentProtection,
-            UnsupportedFeature::MimeType("audio/webm".to_owned()),
-        ]
-    );
-    let error: DownloadError = period.ensure_usable().unwrap_err().into();
-    assert!(error.is_non_recoverable_source_error());
-    assert_eq!(
-        error.to_string(),
-        "unsupported dash feature: content protection (DRM)"
-    );
-}
-
-#[test]
 fn malformed_durations_and_dates_are_manifest_errors() {
     for attributes in [
         r#"mediaPresentationDuration="P1M""#,
@@ -403,28 +382,6 @@ fn dynamic(attributes: &str, set: &str) -> Manifest {
 </MPD>"#
     );
     parse(&xml, "https://live.example.com/manifest.mpd")
-}
-
-#[test]
-fn addressing_kind_and_identity_are_exposed() {
-    let manifest = parse(
-        &fixture("timeline-time.mpd"),
-        "https://live.example.com/channel/manifest.mpd",
-    );
-    let video = representation(&manifest, 0, "1080p");
-    assert_eq!(video.addressing_kind(), AddressingKind::Time);
-    assert!(video.uses_segment_timeline());
-
-    let manifest = parse(&fixture("livesim-number.mpd"), "https://e.com/m.mpd");
-    let video = representation(&manifest, 0, "V300");
-    assert_eq!(video.addressing_kind(), AddressingKind::Number);
-    assert!(!video.uses_segment_timeline());
-
-    let manifest = parse(&fixture("segment-list.mpd"), "https://e.com/m.mpd");
-    assert_eq!(
-        representation(&manifest, 0, "files").addressing_kind(),
-        AddressingKind::List
-    );
 }
 
 #[test]

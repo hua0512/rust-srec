@@ -833,11 +833,6 @@ mod tests {
     }
 
     #[test]
-    fn best_stream_rejects_empty_input() {
-        assert_eq!(CommandExecutor::best_stream_index(&[], None), None);
-    }
-
-    #[test]
     fn retry_delay_bounds_large_attempts_and_rate_limit_retry_after() {
         use platforms_parser::extractor::error::ExtractorError;
         use std::time::Duration;

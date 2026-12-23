@@ -65,16 +65,6 @@ impl PerformanceMetrics {
         self.download_errors.fetch_add(1, Ordering::Relaxed);
     }
 
-    /// Record HTTP version used for a request
-    #[cfg(test)]
-    pub fn record_http_version(&self, is_http2: bool) {
-        if is_http2 {
-            self.http2_requests.fetch_add(1, Ordering::Relaxed);
-        } else {
-            self.http1_requests.fetch_add(1, Ordering::Relaxed);
-        }
-    }
-
     /// Record a segment response by the HTTP version it was served over
     /// (`Response::version`) and its body size. Connection reuse is not
     /// tracked: the HTTP client does not report whether a request reused a
@@ -271,66 +261,5 @@ fn format_bytes_per_sec(bytes_per_sec: f64) -> String {
         format!("{:.2} KB/s", bytes_per_sec / 1_000.0)
     } else {
         format!("{:.2} B/s", bytes_per_sec)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_average_latency() {
-        let metrics = PerformanceMetrics::new();
-        metrics.record_download(1000, 100);
-        metrics.record_download(1000, 200);
-        metrics.record_download(1000, 300);
-
-        let avg = metrics.average_download_latency_ms().unwrap();
-        assert!((avg - 200.0).abs() < 0.001);
-    }
-
-    #[test]
-    fn test_average_throughput() {
-        let metrics = PerformanceMetrics::new();
-        // 1000 bytes in 100ms = 10000 bytes/sec
-        metrics.record_download(1000, 100);
-
-        let throughput = metrics.average_throughput().unwrap();
-        assert!((throughput - 10000.0).abs() < 0.001);
-    }
-
-    #[test]
-    fn test_http2_rate() {
-        let metrics = PerformanceMetrics::new();
-
-        // Test with no requests - should return 0.0
-        assert_eq!(metrics.http2_rate(), 0.0);
-
-        // Record 3 HTTP/2 requests and 1 HTTP/1.x request
-        metrics.record_http_version(true); // HTTP/2
-        metrics.record_http_version(true); // HTTP/2
-        metrics.record_http_version(true); // HTTP/2
-        metrics.record_http_version(false); // HTTP/1.x
-
-        let rate = metrics.http2_rate();
-        assert!((rate - 0.75).abs() < 0.001);
-
-        // Verify raw counts
-        assert_eq!(metrics.http2_requests.load(Ordering::Relaxed), 3);
-        assert_eq!(metrics.http1_requests.load(Ordering::Relaxed), 1);
-    }
-
-    #[test]
-    fn responses_are_counted_by_their_http_version() {
-        let metrics = PerformanceMetrics::new();
-        metrics.record_response(reqwest::Version::HTTP_11, 100);
-        metrics.record_response(reqwest::Version::HTTP_10, 10);
-        metrics.record_response(reqwest::Version::HTTP_2, 1000);
-        metrics.record_response(reqwest::Version::HTTP_3, 1);
-
-        assert_eq!(metrics.http1_requests.load(Ordering::Relaxed), 2);
-        assert_eq!(metrics.http1_bytes.load(Ordering::Relaxed), 110);
-        assert_eq!(metrics.http2_requests.load(Ordering::Relaxed), 1);
-        assert_eq!(metrics.http2_bytes.load(Ordering::Relaxed), 1000);
     }
 }

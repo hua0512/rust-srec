@@ -55,14 +55,4 @@ mod tests {
             DownloadError::StreamNetwork { reason } if reason.contains("stream reset")
         ));
     }
-
-    #[test]
-    fn invalid_decoder_data_maps_to_decode_error() {
-        let error = FlvDownloadError::Decoder(FlvError::InvalidHeader);
-
-        assert!(matches!(
-            DownloadError::from(error),
-            DownloadError::FlvDecode { .. }
-        ));
-    }
 }

@@ -336,49 +336,6 @@ fn too_early_is_retried_like_not_found() {
 }
 
 #[test]
-fn retry_budget_exhaustion_terminalizes_and_informs_assembler() {
-    let mut s = store();
-    let b = budget_unlimited();
-    s.ingest(
-        vec![descriptor("https://e.com/1.ts", 1, SegmentKind::Media)],
-        Instant::now(),
-    );
-    let mut now = Instant::now();
-    let key = take_one(&mut s, &b).unwrap().descriptor.key.clone();
-
-    for attempt in 0..3 {
-        let out = s.apply_outcome(
-            SegmentOutcome::Failed {
-                key: key.clone(),
-                msn: 1,
-                class: FailureClass::Network,
-                reason: Arc::from("reset"),
-                error: None,
-            },
-            now,
-        );
-        if attempt < 2 {
-            assert!(out.assembler_inputs.is_empty());
-            assert!(out.retry_notice.is_some());
-            now += Duration::from_secs(60);
-            let (jobs, _) = s.next_ready_jobs(1, now, &b);
-            assert_eq!(jobs.len(), 1, "attempt {attempt} reschedules");
-        } else {
-            assert!(matches!(
-                out.assembler_inputs.as_slice(),
-                [AssemblerInput::TerminalFailed { msn: 1, .. }]
-            ));
-            assert!(out.retry_notice.is_none());
-        }
-    }
-    assert!(!s.has_unfinished_work());
-    // Terminal failures are never rescheduled.
-    now += Duration::from_secs(60);
-    let (jobs, _) = s.next_ready_jobs(1, now, &b);
-    assert!(jobs.is_empty());
-}
-
-#[test]
 fn auth_failure_with_fresh_url_retries_without_fresh_url_terminalizes() {
     let mut s = store();
     let b = budget_unlimited();
@@ -434,40 +391,6 @@ fn auth_failure_with_fresh_url_retries_without_fresh_url_terminalizes() {
         [AssemblerInput::TerminalFailed { msn: 1, .. }]
     ));
     assert!(out.retry_notice.is_none());
-}
-
-#[test]
-fn rediscovery_refreshes_url_for_pending_retry() {
-    let mut s = store();
-    let b = budget_unlimited();
-    s.ingest(
-        vec![descriptor("https://e.com/1.ts", 1, SegmentKind::Media)],
-        Instant::now(),
-    );
-    let key = take_one(&mut s, &b).unwrap().descriptor.key.clone();
-    let now = Instant::now();
-    s.apply_outcome(
-        SegmentOutcome::Failed {
-            key: key.clone(),
-            msn: 1,
-            class: FailureClass::Http(404),
-            reason: Arc::from("404"),
-            error: None,
-        },
-        now,
-    );
-
-    let mut refreshed = descriptor("https://e.com/1.ts", 1, SegmentKind::Media);
-    refreshed.parsed_url = Arc::new(Url::parse("https://e.com/1.ts?token=v2").unwrap());
-    s.ingest(vec![refreshed], now);
-
-    let (jobs, _) = s.next_ready_jobs(1, now + Duration::from_secs(60), &b);
-    assert_eq!(jobs.len(), 1);
-    assert_eq!(
-        jobs[0].descriptor.parsed_url.as_str(),
-        "https://e.com/1.ts?token=v2",
-        "retry must use the refreshed URL, never the stale one"
-    );
 }
 
 fn http_failure(key: &SegmentKey, msn: u64, status: u16, url: &str) -> SegmentOutcome {

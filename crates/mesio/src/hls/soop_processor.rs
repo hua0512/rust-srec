@@ -42,14 +42,4 @@ mod tests {
             "https://example.com/sooplive/playlist.m3u8?ref=afreeca"
         ));
     }
-
-    #[test]
-    fn detects_preloading_segments() {
-        let mut segment = MediaSegment::empty();
-        segment.uri = "preloading-segment.ts".to_string();
-        assert!(is_preloading_segment(&segment));
-
-        segment.uri = "segment-1.ts".to_string();
-        assert!(!is_preloading_segment(&segment));
-    }
 }

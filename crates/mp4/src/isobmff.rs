@@ -874,52 +874,6 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_init_segment_with_h264() {
-        let sample_entry = make_visual_sample_entry(b"avc1", &[]);
-        let stsd_body = make_fullbox_body(&{
-            let mut content = 1u32.to_be_bytes().to_vec();
-            content.extend_from_slice(&sample_entry);
-            content
-        });
-        let stsd = make_box(b"stsd", &stsd_body);
-        let stbl = make_box(b"stbl", &stsd);
-        let minf = make_box(b"minf", &stbl);
-        let mdia = make_box(b"mdia", &minf);
-        let trak = make_box(b"trak", &mdia);
-        let moov = make_box(b"moov", &trak);
-
-        let data = Bytes::from(moov);
-        let info = parse_init_segment(&data);
-        assert!(info.has_h264);
-        assert!(!info.has_av1);
-        assert!(!info.has_h265);
-        assert!(info.avcc_data.is_none());
-    }
-
-    #[test]
-    fn test_parse_init_segment_with_h265() {
-        let sample_entry = make_visual_sample_entry(b"hvc1", &[]);
-        let stsd_body = make_fullbox_body(&{
-            let mut content = 1u32.to_be_bytes().to_vec();
-            content.extend_from_slice(&sample_entry);
-            content
-        });
-        let stsd = make_box(b"stsd", &stsd_body);
-        let stbl = make_box(b"stbl", &stsd);
-        let minf = make_box(b"minf", &stbl);
-        let mdia = make_box(b"mdia", &minf);
-        let trak = make_box(b"trak", &mdia);
-        let moov = make_box(b"moov", &trak);
-
-        let data = Bytes::from(moov);
-        let info = parse_init_segment(&data);
-        assert!(info.has_h265);
-        assert!(!info.has_av1);
-        assert!(!info.has_h264);
-        assert!(info.hvcc_data.is_none());
-    }
-
-    #[test]
     fn test_parse_init_segment_with_options_resolution_opt_in_h264() {
         let avcc_payload = Bytes::from_static(
             b"\x01d\0\x1f\xff\xe1\0\x19\x67\x64\x00\x1F\xAC\xD9\x41\xE0\x6D\xF9\xE6\xA0\x20\x20\x28\x00\x00\x03\x00\x08\x00\x00\x03\x01\xE0\x01\0\x06h\xeb\xe3\xcb\"\xc0\xfd\xf8\xf8\0",

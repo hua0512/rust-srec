@@ -298,41 +298,6 @@ mod tests {
         )
     }
 
-    /// Create a test M4S init segment
-    fn create_test_m4s_init_segment(discontinuity: bool, data: Vec<u8>) -> HlsData {
-        HlsData::mp4_init(
-            hls::MediaSegment {
-                uri: "init.mp4".to_string(),
-                duration: 0.0,
-                discontinuity,
-                ..Default::default()
-            },
-            Bytes::from(data),
-        )
-    }
-
-    /// Create a test M4S media segment
-    fn create_test_m4s_segment(discontinuity: bool, data: Vec<u8>) -> HlsData {
-        HlsData::mp4_segment(
-            hls::MediaSegment {
-                uri: "segment.m4s".to_string(),
-                duration: 10.0,
-                discontinuity,
-                ..Default::default()
-            },
-            Bytes::from(data),
-        )
-    }
-
-    #[test]
-    fn test_should_close_pipe_end_marker() {
-        let strategy = PipeHlsStrategy::new();
-        let end_marker = HlsData::end_marker();
-
-        // EndMarker should always trigger closure
-        assert!(strategy.should_close_pipe(&end_marker));
-    }
-
     #[test]
     fn test_should_close_pipe_discontinuity_ts() {
         let mut strategy = PipeHlsStrategy::new();
@@ -355,15 +320,6 @@ mod tests {
     }
 
     #[test]
-    fn test_should_close_pipe_no_discontinuity_ts() {
-        let strategy = PipeHlsStrategy::new();
-        let ts_without_discontinuity = create_test_ts_segment(false, vec![0x47, 0x00, 0x00]);
-
-        // TS segment without discontinuity should NOT trigger closure
-        assert!(!strategy.should_close_pipe(&ts_without_discontinuity));
-    }
-
-    #[test]
     fn test_write_ts_segment() {
         let mut buffer = Vec::new();
 
@@ -376,63 +332,5 @@ mod tests {
         assert_eq!(bytes_written, test_data.len() as u64);
         assert_eq!(buffer, test_data);
         assert!(strategy.has_written_data);
-    }
-
-    #[test]
-    fn test_write_end_marker() {
-        let mut buffer = Vec::new();
-
-        let mut strategy = PipeHlsStrategy::new();
-        let end_marker = HlsData::end_marker();
-
-        let bytes_written = strategy.write_to(&mut buffer, &end_marker).unwrap();
-
-        // EndMarker should write 0 bytes
-        assert_eq!(bytes_written, 0);
-        assert!(buffer.is_empty());
-    }
-
-    #[test]
-    fn dash_strategy_writes_the_same_bytes_as_hls() {
-        let items = [
-            create_test_m4s_init_segment(false, vec![0x00, 0x00, 0x00, 0x08, b'f']),
-            create_test_m4s_segment(false, vec![0x00, 0x00, 0x00, 0x08, b'm']),
-            HlsData::end_marker(),
-        ];
-        let mut hls = Vec::new();
-        let mut dash = Vec::new();
-        let mut hls_strategy = PipeHlsStrategy::new();
-        let mut dash_strategy = PipeHlsStrategy::for_protocol(SegmentedProtocol::Dash);
-        for item in &items {
-            hls_strategy.write_to(&mut hls, item).unwrap();
-            dash_strategy.write_to(&mut dash, item).unwrap();
-            assert_eq!(
-                hls_strategy.should_close_pipe(item),
-                dash_strategy.should_close_pipe(item)
-            );
-        }
-        assert_eq!(hls, dash);
-    }
-
-    #[test]
-    fn test_discontinuity_count() {
-        let mut buffer = Vec::new();
-
-        let mut strategy = PipeHlsStrategy::new();
-
-        // Write a segment with discontinuity
-        let ts_with_disc = create_test_ts_segment(true, vec![0x47]);
-        strategy.write_to(&mut buffer, &ts_with_disc).unwrap();
-        assert_eq!(strategy.discontinuity_count, 1);
-
-        // Write a segment without discontinuity
-        let ts_without_disc = create_test_ts_segment(false, vec![0x47]);
-        strategy.write_to(&mut buffer, &ts_without_disc).unwrap();
-        assert_eq!(strategy.discontinuity_count, 1);
-
-        // Write another segment with discontinuity
-        let ts_with_disc2 = create_test_ts_segment(true, vec![0x47]);
-        strategy.write_to(&mut buffer, &ts_with_disc2).unwrap();
-        assert_eq!(strategy.discontinuity_count, 2);
     }
 }

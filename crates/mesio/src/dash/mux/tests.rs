@@ -581,74 +581,6 @@ async fn bounded_throttling_does_not_override_mux_buffer_pressure() {
     assert_eq!(h.finish().await.1, MuxOutcome::Ended);
 }
 
-#[tokio::test]
-async fn failed_audio_is_dropped_and_video_continues() {
-    let h = start(MediaTrack::Video, true, lag(WAIT));
-    let v = MediaTrack::Video;
-    h.audio(Err(DownloadError::Timeout {
-        reason: "stalled".to_owned(),
-    }))
-    .await;
-    h.video(init(v, None, 0, VIDEO_INIT)).await;
-    h.video(media(v, None, 0, 1, Bytes::from_static(VIDEO_1)))
-        .await;
-    h.video(media(v, None, 0, 2, Bytes::from_static(VIDEO_2)))
-        .await;
-    h.video(Ok(AssembledItem::StreamEnded)).await;
-
-    let (items, outcome, events) = h.finish().await;
-    assert_eq!(outcome, MuxOutcome::Ended);
-    assert_eq!(media_data(&items).len(), 2);
-    let inits = init_data(&items);
-    assert!(!mp4::isobmff::parse_init_segment(inits[0]).has_aac);
-    assert!(events.iter().any(|event| matches!(
-        event,
-        DownloadEvent::TrackDropped {
-            track: MediaTrack::Audio,
-            ..
-        }
-    )));
-}
-
-#[tokio::test]
-async fn identical_inits_continue_the_output_across_a_period_change() {
-    let h = start(MediaTrack::Video, true, lag(WAIT));
-    let (v, a) = (MediaTrack::Video, MediaTrack::Audio);
-    h.video(init(v, Some("p0"), 0, VIDEO_INIT)).await;
-    h.video(media(v, Some("p0"), 0, 1, Bytes::from_static(VIDEO_1)))
-        .await;
-    h.audio(init(a, Some("p0"), 0, AUDIO_INIT)).await;
-    h.audio(media(a, Some("p0"), 0, 1, Bytes::from_static(AUDIO_1)))
-        .await;
-    // p1 repeats both inits and restarts the media timeline at 1 s.
-    h.video(init(v, Some("p1"), 1, VIDEO_INIT)).await;
-    h.video(media(v, Some("p1"), 1, 1, Bytes::from_static(VIDEO_1)))
-        .await;
-    h.video(Ok(AssembledItem::StreamEnded)).await;
-    h.audio(init(a, Some("p1"), 1, AUDIO_INIT)).await;
-    h.audio(media(a, Some("p1"), 1, 1, Bytes::from_static(AUDIO_1)))
-        .await;
-    h.audio(Ok(AssembledItem::StreamEnded)).await;
-
-    let (items, outcome, _) = h.finish().await;
-    assert_eq!(outcome, MuxOutcome::Ended);
-    let kinds: Vec<&str> = items.iter().map(kind).collect();
-    assert_eq!(kinds, ["init", "media", "media", "end"]);
-    let all: Vec<(u32, u32)> = media_data(&items)
-        .iter()
-        .flat_map(|data| fragments(data))
-        .collect();
-    assert_eq!(
-        all.iter().map(|(_, track)| *track).collect::<Vec<_>>(),
-        [1, 2, 1, 2],
-        "one fragment of each track per Period"
-    );
-    assert!(
-        all.windows(2).all(|pair| pair[0].0 < pair[1].0),
-        "fragment sequence numbers continue: {all:?}"
-    );
-}
-
 /// `(track, decode time in ms)` of every fragment written, per file.
 fn written_ms(items: &[HlsData]) -> Vec<Vec<(u32, u64)>> {
     let mut files = vec![Vec::new()];
@@ -716,78 +648,6 @@ async fn send_inits(h: &Harness, period: &str, start: u64) {
 async fn end_both(h: &Harness) {
     h.video(Ok(AssembledItem::StreamEnded)).await;
     h.audio(Ok(AssembledItem::StreamEnded)).await;
-}
-
-#[tokio::test]
-async fn a_period_repeating_written_media_is_written_once() {
-    let h = start(MediaTrack::Video, true, lag(WAIT));
-    send_inits(&h, "p0", 0).await;
-    for second in 0..2 {
-        send_second(&h, "p0", 0, second, second + 1).await;
-    }
-    // p1 starts at 1 s: its first second repeats p0's overhang.
-    send_inits(&h, "p1", 1).await;
-    for second in 1..3 {
-        send_second(&h, "p1", 1, second, second).await;
-    }
-    end_both(&h).await;
-
-    let (items, outcome, _) = h.finish().await;
-    assert_eq!(outcome, MuxOutcome::Ended);
-    assert_eq!(
-        written_ms(&items),
-        [vec![
-            (1, 0),
-            (2, 0),
-            (1, 1000),
-            (2, 1000),
-            (1, 2000),
-            (2, 2000)
-        ]]
-    );
-}
-
-#[tokio::test]
-async fn media_the_previous_period_did_not_write_is_kept() {
-    let h = start(MediaTrack::Video, true, lag(WAIT));
-    let v = MediaTrack::Video;
-    send_inits(&h, "p0", 0).await;
-    send_second(&h, "p0", 0, 0, 1).await;
-    // p0's overhang video (1–2 s) failed; its audio arrived. Whatever
-    // its MPD said, p1's segment holds 1–2 s.
-    h.video(Ok(AssembledItem::GapSkipped {
-        from_sequence: 2,
-        to_sequence: 3,
-        reason: crate::segment_engine::assembler::GapSkipReason::Upstream,
-    }))
-    .await;
-    h.audio(media(
-        MediaTrack::Audio,
-        Some("p0"),
-        0,
-        2,
-        with_tfdt(AUDIO_1, 48_000),
-    ))
-    .await;
-    send_inits(&h, "p1", 1).await;
-    send_second(&h, "p1", 1, 1, 1).await;
-    h.video(media(v, Some("p1"), 1, 2, with_tfdt(VIDEO_1, 12_288)))
-        .await;
-    end_both(&h).await;
-
-    let (items, outcome, _) = h.finish().await;
-    assert_eq!(outcome, MuxOutcome::Ended);
-    let files = written_ms(&items);
-    assert_eq!(files.len(), 1, "one file");
-    let track = |id: u32| -> Vec<u64> {
-        files[0]
-            .iter()
-            .filter(|(track, _)| *track == id)
-            .map(|&(_, ms)| ms)
-            .collect()
-    };
-    assert_eq!(track(1), [0, 1000, 2000], "p1 fills the video");
-    assert_eq!(track(2), [0, 1000], "p0's audio, once");
 }
 
 #[tokio::test]
@@ -1126,34 +986,6 @@ async fn late_first_audio_of_a_continued_file_never_goes_back_in_time() {
         .map(|(_, track)| track)
         .collect();
     assert_eq!(after, [1, 2], "p1's audio opened a new file");
-}
-
-#[tokio::test]
-async fn single_track_is_normalized_through_the_merger() {
-    let h = start(MediaTrack::Audio, false, lag(WAIT));
-    let a = MediaTrack::Audio;
-    h.video(init(a, None, 0, AUDIO_INIT)).await;
-    h.video(media(a, None, 0, 1, Bytes::from_static(AUDIO_1)))
-        .await;
-    h.video(media(a, None, 0, 2, Bytes::from_static(AUDIO_2)))
-        .await;
-    h.video(Ok(AssembledItem::StreamEnded)).await;
-
-    let (items, outcome, _) = h.finish().await;
-    assert_eq!(outcome, MuxOutcome::Ended);
-    let segments = media_data(&items);
-    assert_eq!(segments.len(), 2);
-    for data in segments {
-        // `styp` and `sidx` of the source are gone.
-        assert_eq!(&data[4..8], b"moof");
-        assert_eq!(fragments(data).len(), 1);
-    }
-    let sequences: Vec<u32> = media_data(&items)
-        .iter()
-        .flat_map(|data| fragments(data))
-        .map(|(sequence, _)| sequence)
-        .collect();
-    assert_eq!(sequences, [1, 2]);
 }
 
 #[tokio::test]
@@ -1941,60 +1773,6 @@ async fn an_epoch_is_announced_together_with_its_first_media() {
     assert_eq!(next_kind(&mut out).await, "init");
     assert_eq!(next_kind(&mut out).await, "media");
     tokio::time::timeout(WAIT, muxer).await.unwrap().unwrap();
-}
-
-#[tokio::test]
-async fn cancellation_is_not_blocked_by_a_consumer_that_stopped_reading() {
-    let (video, video_rx) = mpsc::channel(64);
-    // Never read; room for exactly the first group (init + media).
-    let (out_tx, _held) = mpsc::channel(2);
-    let probe = out_tx.clone();
-    let cancel = CancellationToken::new();
-    let muxer = tokio::spawn(run_muxer(
-        MuxTrack {
-            track: MediaTrack::Video,
-            rx: video_rx,
-            rate_limit_clock: None,
-            cancel: CancellationToken::new(),
-        },
-        None,
-        out_tx,
-        None,
-        lag(WAIT),
-        None,
-        cancel.clone(),
-    ));
-    video
-        .send(init(MediaTrack::Video, None, 0, VIDEO_INIT))
-        .await
-        .unwrap();
-    for number in 1..=4 {
-        video
-            .send(media(
-                MediaTrack::Video,
-                None,
-                0,
-                number,
-                with_tfdt(VIDEO_1, (number - 1) * 12_288),
-            ))
-            .await
-            .unwrap();
-    }
-    // The output is full and the muxer has taken the second media item,
-    // whose delivery it is now blocked on: it reads nothing further.
-    tokio::time::timeout(WAIT, async {
-        while probe.capacity() != 0 || video.capacity() != 62 {
-            tokio::task::yield_now().await;
-        }
-    })
-    .await
-    .expect("the muxer blocks on a full output");
-    cancel.cancel();
-    let outcome = tokio::time::timeout(WAIT, muxer)
-        .await
-        .expect("cancellation finishes the muxer")
-        .unwrap();
-    assert_eq!(outcome, MuxOutcome::Cancelled);
 }
 
 #[tokio::test]

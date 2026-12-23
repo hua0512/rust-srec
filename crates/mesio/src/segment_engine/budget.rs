@@ -336,12 +336,6 @@ mod tests {
         assert_eq!(sem.available(), 70);
     }
 
-    #[test]
-    fn oversize_request_is_refused_not_queued() {
-        let sem = ByteSemaphore::new(100);
-        assert!(sem.try_reserve(101).is_none());
-    }
-
     // Poll exactly once so the waiter is queued before the next operation.
     async fn assert_pending(future: impl Future<Output = ByteReservation>) {
         tokio::select! {

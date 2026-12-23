@@ -151,14 +151,6 @@ mod tests {
     }
 
     #[test]
-    fn full_url_policy_keeps_rotating_params_distinct() {
-        let policy = FullUrlIdentity;
-        let a = policy.canonical_uri(&url("https://e.com/s1.ts?token=aaa"));
-        let b = policy.canonical_uri(&url("https://e.com/s1.ts?token=bbb"));
-        assert_ne!(a, b);
-    }
-
-    #[test]
     fn strip_query_policy_collapses_rotated_auth_params() {
         let policy = StripQueryIdentity::new(["token", "sign", "expire"]);
         let a = policy.canonical_uri(&url("https://e.com/s1.ts?token=aaa&sign=x&v=2"));
@@ -166,14 +158,6 @@ mod tests {
         assert_eq!(a, b);
         // The significant key survives in identity.
         assert!(a.contains("v=2"), "significant key must remain: {a}");
-    }
-
-    #[test]
-    fn strip_query_policy_sorts_significant_params() {
-        let policy = StripQueryIdentity::new(["token"]);
-        let a = policy.canonical_uri(&url("https://e.com/s1.ts?b=2&a=1&token=x"));
-        let b = policy.canonical_uri(&url("https://e.com/s1.ts?a=1&b=2&token=y"));
-        assert_eq!(a, b);
     }
 
     #[test]

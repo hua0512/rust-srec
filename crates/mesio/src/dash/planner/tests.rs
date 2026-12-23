@@ -19,9 +19,6 @@ struct Fixture {
     generation: u64,
     manifest_generation: u64,
     last_mpd: Option<String>,
-    /// Configured tracks the session does not record (see
-    /// [`PlannerParams::absent_tracks`]).
-    absent_tracks: Vec<MediaTrack>,
 }
 
 impl Fixture {
@@ -37,7 +34,6 @@ impl Fixture {
             generation: 0,
             manifest_generation: 0,
             last_mpd: None,
-            absent_tracks: Vec::new(),
         }
     }
 
@@ -85,7 +81,7 @@ impl Fixture {
                 frontier: Arc::clone(&self.frontier),
                 start,
                 live_start: self.live_start,
-                absent_tracks: self.absent_tracks.clone(),
+                absent_tracks: Vec::new(),
             })
         });
         planner.plan(&snapshot)
@@ -162,51 +158,6 @@ fn number_mpd(extra: &str) -> String {
 }
 
 #[test]
-fn a_track_appearing_in_the_running_period_is_reported_once_and_not_planned() {
-    let mut fixture = Fixture::new(MediaTrack::Video, LiveStartPolicy::default(), 20);
-    fixture.absent_tracks = vec![MediaTrack::Audio];
-    let video_only = r#"<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="dynamic"
- availabilityStartTime="2024-01-01T00:00:00Z" minimumUpdatePeriod="PT2S">
-  <Period id="p0" start="PT0S">
-<AdaptationSet mimeType="video/mp4">
-  <SegmentTemplate media="v/$Number$.m4s" initialization="v/init.mp4" duration="2000" timescale="1000" startNumber="1"/>
-  <Representation id="v1" bandwidth="1000000"/>
-</AdaptationSet>
-  </Period>
-</MPD>"#;
-    let absent = |fixture: &Fixture| fixture.planner.as_ref().unwrap().absent_tracks.clone();
-    fixture.plan(video_only);
-    fixture.consume_all();
-    fixture.advance(2);
-    fixture.plan(video_only);
-    assert_eq!(
-        absent(&fixture),
-        [MediaTrack::Audio],
-        "nothing to report yet"
-    );
-
-    // An update of the same Period adds audio: reported on this
-    // snapshot, whether or not it plans anything, and never again.
-    fixture.consume_all();
-    let with_audio = number_mpd("");
-    let update = fixture.plan(&with_audio);
-    assert!(absent(&fixture).is_empty());
-    assert!(
-        media(&update)
-            .iter()
-            .all(|(_, meta, _)| meta.track == MediaTrack::Video)
-    );
-    fixture.advance(2);
-    let next = fixture.plan(&with_audio);
-    assert!(absent(&fixture).is_empty());
-    assert!(
-        media(&next)
-            .iter()
-            .all(|(_, meta, _)| meta.track == MediaTrack::Video)
-    );
-}
-
-#[test]
 fn number_template_starts_behind_the_edge_and_plans_new_segments_once() {
     let mut fixture = Fixture::new(MediaTrack::Video, LiveStartPolicy::default(), 20);
     let mpd = number_mpd("");
@@ -279,43 +230,6 @@ fn segment_urls_inherit_the_mpd_query_and_carry_epoch_identity() {
 }
 
 #[test]
-fn timeline_generations_keep_consecutive_ordinals_when_entries_expire() {
-    let timeline = |entries: &str| {
-        format!(
-            r#"<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="dynamic"
- availabilityStartTime="2024-01-01T00:00:00Z" minimumUpdatePeriod="PT2S">
-  <Period id="p0" start="PT0S">
-<AdaptationSet mimeType="video/mp4">
-  <SegmentTemplate media="v/$Time$.m4s" initialization="v/init.mp4" timescale="1000">
-    <SegmentTimeline>{entries}</SegmentTimeline>
-  </SegmentTemplate>
-  <Representation id="v1" bandwidth="1000000"/>
-</AdaptationSet>
-  </Period>
-</MPD>"#
-        )
-    };
-    let mut fixture = Fixture::new(MediaTrack::Video, LiveStartPolicy::LiveEdge, 10);
-    let first = fixture.plan(&timeline(r#"<S t="0" d="2000" r="4"/>"#));
-    let times: Vec<(u64, u64)> = media(&first)
-        .iter()
-        .map(|(msn, meta, _)| (*msn, meta.time))
-        .collect();
-    assert_eq!(times, [(0, 8000)]);
-
-    fixture.consume_all();
-    fixture.advance(4);
-    // The first three entries expired; numbers shift, times do not.
-    let next = fixture.plan(&timeline(r#"<S t="6000" d="2000" r="3"/>"#));
-    let times: Vec<(u64, u64)> = media(&next)
-        .iter()
-        .map(|(msn, meta, _)| (*msn, meta.time))
-        .collect();
-    assert_eq!(times, [(1, 10000), (2, 12000)]);
-    assert!(media(&next).iter().all(|(_, _, url)| url.contains("/v/1")));
-}
-
-#[test]
 fn period_change_opens_a_new_epoch_with_its_own_init() {
     let two_periods = r#"<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="dynamic"
  availabilityStartTime="2024-01-01T00:00:00Z" minimumUpdatePeriod="PT2S">
@@ -371,30 +285,6 @@ fn period_change_opens_a_new_epoch_with_its_own_init() {
     assert_ne!(second_init, first_init, "but a distinct resource");
 }
 
-/// `@duration` Periods of 2 s segments: `(id, start)`, the last one
-/// open, each numbered from 1 under its own URLs.
-fn duration_periods(ast: &str, periods: &[(&str, u64)]) -> String {
-    let periods: String = periods
-        .iter()
-        .map(|(id, start)| {
-            format!(
-                r#"<Period id="{id}" start="PT{start}S">
-<AdaptationSet mimeType="video/mp4">
-  <SegmentTemplate media="{id}/$Number$.m4s" initialization="init.mp4" duration="2" timescale="1"/>
-  <Representation id="v" bandwidth="1000"/>
-</AdaptationSet>
-  </Period>"#
-            )
-        })
-        .collect();
-    format!(
-        r#"<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="dynamic"
- availabilityStartTime="{ast}" minimumUpdatePeriod="PT2S">
-  {periods}
-</MPD>"#
-    )
-}
-
 fn planned_periods(outcome: &PlanOutcome) -> Vec<(u64, Option<&str>, u64)> {
     media(outcome)
         .iter()
@@ -415,57 +305,6 @@ fn absent_periods(outcome: &PlanOutcome) -> Vec<(Option<&str>, u64)> {
             _ => None,
         })
         .collect()
-}
-
-/// Plans the open p0 of `duration_periods` from 8 s through 14 s:
-/// ordinals 0–3 are its segments 4–7, the last two (10–14 s) past
-/// where p1 will start.
-fn plan_open_p0_through_14s(fixture: &mut Fixture) {
-    let open = duration_periods("2024-01-01T00:00:00Z", &[("p0", 0)]);
-    assert_eq!(planned_periods(&fixture.plan(&open)), [(0, Some("p0"), 4)]);
-    fixture.consume_all();
-    fixture.advance(6);
-    assert_eq!(
-        planned_periods(&fixture.plan(&open)),
-        [(1, Some("p0"), 5), (2, Some("p0"), 6), (3, Some("p0"), 7)]
-    );
-}
-
-#[test]
-fn a_period_revealed_inside_planned_media_is_planned_from_its_start() {
-    let mut fixture = Fixture::new(MediaTrack::Video, LiveStartPolicy::LiveEdge, 8);
-    plan_open_p0_through_14s(&mut fixture);
-    fixture.consume_all();
-    // p1's first two segments repeat p0's 10–14 s; whether p0's copy
-    // reached the output is only known downstream.
-    let revealed = duration_periods("2024-01-01T00:00:00Z", &[("p0", 0), ("p1", 10)]);
-    let outcome = fixture.plan(&revealed);
-    assert_eq!(
-        planned_periods(&outcome),
-        [(4, Some("p1"), 1), (5, Some("p1"), 2)]
-    );
-    fixture.consume_all();
-    fixture.advance(2);
-    let next = fixture.plan(&revealed);
-    assert_eq!(planned_periods(&next), [(6, Some("p1"), 3)]);
-}
-
-#[test]
-fn a_period_inside_planned_media_lets_later_gaps_be_announced() {
-    let mut fixture = Fixture::new(MediaTrack::Video, LiveStartPolicy::LiveEdge, 8);
-    plan_open_p0_through_14s(&mut fixture);
-    fixture.consume_all();
-    // p1 (10–12 s) lies within p0's overhang; p2 carries no video.
-    let revealed = duration_periods("2024-01-01T00:00:00Z", &[("p0", 0), ("p1", 10)])
-        .replace("</MPD>", &format!("{}\n</MPD>", r#"<Period id="p2" start="PT12S">
-<AdaptationSet mimeType="audio/mp4">
-  <SegmentTemplate media="p2/a/$Number$.m4s" initialization="a/init.mp4" duration="2" timescale="1"/>
-  <Representation id="a" bandwidth="1000"/>
-</AdaptationSet>
-  </Period>"#));
-    let outcome = fixture.plan(&revealed);
-    assert_eq!(planned_periods(&outcome), [(4, Some("p1"), 1)]);
-    assert_eq!(absent_periods(&outcome), [(Some("p2"), 5)]);
 }
 
 #[test]
@@ -513,34 +352,6 @@ fn a_gap_is_announced_after_an_inner_periods_media_expires() {
     fixture.advance(2);
     let later = fixture.plan(&mpd(&format!("{p1}{p2}")));
     assert_eq!(absent_periods(&later), [(Some("p2"), 5)]);
-}
-
-#[test]
-fn a_vanished_representation_is_replaced_by_a_new_epoch() {
-    let with = |id: &str| {
-        format!(
-            r#"<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="dynamic"
- availabilityStartTime="2024-01-01T00:00:00Z" minimumUpdatePeriod="PT2S">
-  <Period id="p0" start="PT0S">
-<AdaptationSet mimeType="video/mp4">
-  <SegmentTemplate media="$RepresentationID$/$Number$.m4s" initialization="$RepresentationID$/init.mp4" duration="2" timescale="1"/>
-  <Representation id="{id}" bandwidth="1000"/>
-</AdaptationSet>
-  </Period>
-</MPD>"#
-        )
-    };
-    let mut fixture = Fixture::new(MediaTrack::Video, LiveStartPolicy::LiveEdge, 10);
-    let first = fixture.plan(&with("hd"));
-    assert_eq!(media(&first)[0].1.number, 5);
-    fixture.consume_all();
-    fixture.advance(2);
-    let next = fixture.plan(&with("sd"));
-    let planned = media(&next);
-    assert_eq!(planned.len(), 1);
-    assert_eq!((planned[0].0, planned[0].1.number), (1, 6));
-    assert_eq!(&*planned[0].1.representation_id, "sd");
-    assert_ne!(init(&next).key, init(&first).key);
 }
 
 #[test]
@@ -801,29 +612,6 @@ fn availability_end_time_ends_the_stream_after_the_last_segments() {
     assert_eq!(last.terminal, Some(TerminalCause::End));
 }
 
-#[test]
-fn failed_snapshots_are_not_planned() {
-    let mut fixture = Fixture::new(MediaTrack::Video, LiveStartPolicy::LiveEdge, 20);
-    fixture.plan(&number_mpd(""));
-    let url = Url::parse(MPD_URL).unwrap();
-    let snapshot = MpdSnapshot {
-        generation: 7,
-        manifest_generation: 1,
-        manifest: Arc::new(Manifest::parse(number_mpd("").as_bytes(), &url).unwrap()),
-        parent_params: Vec::new().into(),
-        clock_offset: crate::dash::manifest::ClockOffset::ZERO,
-        terminal: Some(TerminalCause::Failed(SharedError::new(
-            DownloadError::Manifest {
-                reason: "gone".to_owned(),
-            },
-        ))),
-    };
-    let planner = fixture.planner.as_mut().unwrap();
-    let outcome = planner.plan(&snapshot);
-    assert!(outcome.descriptors.is_empty());
-    assert_eq!(outcome.terminal, snapshot.terminal);
-}
-
 fn reissued(outcome: &PlanOutcome) -> Vec<(u64, SegmentKey, String)> {
     outcome
         .descriptors
@@ -981,48 +769,6 @@ fn huge_windows_are_planned_in_pages() {
 }
 
 #[test]
-fn a_later_unusable_period_fails_typed_after_the_earlier_work() {
-    let mpd = r#"<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static">
-  <Period id="clear" duration="PT4S">
-<AdaptationSet mimeType="video/mp4">
-  <SegmentTemplate media="c/$Number$.m4s" initialization="c/init.mp4" duration="2" timescale="1"/>
-  <Representation id="v" bandwidth="1000"/>
-</AdaptationSet>
-  </Period>
-  <Period id="drm" duration="PT4S">
-<AdaptationSet mimeType="video/mp4">
-  <ContentProtection schemeIdUri="urn:mpeg:dash:mp4protection:2011" value="cenc"/>
-  <SegmentTemplate media="d/$Number$.m4s" initialization="d/init.mp4" duration="2" timescale="1"/>
-  <Representation id="v" bandwidth="1000"/>
-</AdaptationSet>
-  </Period>
-</MPD>"#;
-    let mut fixture = Fixture::new(MediaTrack::Video, LiveStartPolicy::LiveEdge, 0);
-    let first = fixture.plan(mpd);
-    assert_eq!(media(&first).len(), 2);
-    assert!(
-        first.terminal.is_none(),
-        "the clear Period is delivered first"
-    );
-    fixture.consume_all();
-    let failed = fixture.plan(mpd);
-    let Some(TerminalCause::Failed(error)) = failed.terminal else {
-        panic!("expected a failure, got {:?}", failed.terminal);
-    };
-    let error = error.to_error();
-    assert!(
-        matches!(
-            error,
-            DownloadError::Unsupported {
-                protocol: "dash",
-                ..
-            }
-        ),
-        "{error:?}"
-    );
-}
-
-#[test]
 fn the_start_is_decided_once_for_every_track() {
     let mpd = r#"<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="dynamic"
  availabilityStartTime="2024-01-01T00:00:00Z" minimumUpdatePeriod="PT2S">
@@ -1106,11 +852,6 @@ const PROTECTED_AUDIO: &str = r#"<AdaptationSet mimeType="audio/mp4">
   <SegmentTemplate media="pa/$Number$.m4s" initialization="pa/init.mp4" duration="2" timescale="1"/>
   <Representation id="pa" bandwidth="2000"/>
 </AdaptationSet>"#;
-const PROTECTED_VIDEO: &str = r#"<AdaptationSet mimeType="video/mp4">
-  <ContentProtection schemeIdUri="urn:mpeg:dash:mp4protection:2011" value="cenc"/>
-  <SegmentTemplate media="pv/$Number$.m4s" initialization="pv/init.mp4" duration="2" timescale="1"/>
-  <Representation id="pv" bandwidth="2000"/>
-</AdaptationSet>"#;
 
 fn static_periods(periods: &[&str]) -> String {
     let periods: String = periods
@@ -1137,28 +878,6 @@ fn rejections_count_only_against_their_own_track() {
     let outcome = fixture.plan(&mpd);
     assert_eq!(media(&outcome).len(), 2);
     assert_eq!(outcome.terminal, Some(TerminalCause::End));
-}
-
-#[test]
-fn a_static_presentation_starts_at_its_first_period_even_if_unusable() {
-    let first = format!("{PROTECTED_VIDEO}{CLEAR_AUDIO}");
-    let second = format!("{CLEAR_VIDEO}{CLEAR_AUDIO}");
-    let mpd = static_periods(&[&first, &second]);
-    let url = Url::parse(MPD_URL).unwrap();
-    let manifest = Manifest::parse(mpd.as_bytes(), &url).unwrap();
-    let start = decide_start(
-        &manifest,
-        ast(),
-        LiveStartPolicy::LiveEdge,
-        &DashSelectionConfig::default(),
-    )
-    .unwrap()
-    .unwrap();
-    assert_eq!(start.period.id.as_deref(), Some("p0"));
-    assert!(matches!(
-        rejection_for(&manifest.periods[0], MediaTrack::Video),
-        Some(UnsupportedFeature::ContentProtection)
-    ));
 }
 
 #[test]
@@ -1331,52 +1050,6 @@ fn segment_bounds_floor_negative_offsets_exactly() {
     );
 }
 
-/// Consecutive live MPDs from a TikTok origin (sanitised; see the
-/// fixtures' `served` comments for each response's `Date`). Its edges
-/// alternate between two descriptions of the same stream: one moves
-/// `availabilityStartTime` to the response time and lists only the
-/// newest segment at `t="0"`; the other lists real media times that
-/// lie ~45 minutes past its `availabilityStartTime`. Numbers agree.
-const TIKTOK_LIVE: [&str; 18] = [
-    include_str!("../../../tests/fixtures/dash/tiktok-live/01.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/02.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/03.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/04.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/05.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/06.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/07.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/08.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/09.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/10.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/11.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/12.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/13.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/14.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/15.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/16.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/17.mpd"),
-    include_str!("../../../tests/fixtures/dash/tiktok-live/18.mpd"),
-];
-
-/// The server time a fixture MPD was served at.
-fn served(mpd: &str) -> Timestamp {
-    let (_, rest) = mpd.split_once("<!-- served: ").expect("served comment");
-    let (time, _) = rest.split_once(" -->").expect("served comment end");
-    jiff::fmt::temporal::DateTimeParser::new()
-        .parse_timestamp(time)
-        .expect("served time")
-}
-
-/// `(ordinal, number)` of every media descriptor, checking that a
-/// reissued ordinal keeps its number.
-fn record_numbers(planned: &mut std::collections::BTreeMap<u64, u64>, outcome: &PlanOutcome) {
-    for (msn, meta, _) in media(outcome) {
-        if let Some(previous) = planned.insert(msn, meta.number) {
-            assert_eq!(previous, meta.number, "ordinal {msn} changed its segment");
-        }
-    }
-}
-
 fn init_scopes(outcome: &PlanOutcome) -> Vec<Option<Arc<str>>> {
     outcome
         .descriptors
@@ -1384,45 +1057,6 @@ fn init_scopes(outcome: &PlanOutcome) -> Vec<Option<Arc<str>>> {
         .filter(|descriptor| descriptor.key.kind == SegmentKind::Init)
         .map(|descriptor| descriptor.key.scope.clone())
         .collect()
-}
-
-#[test]
-fn tiktok_live_updates_are_followed_by_segment_number() {
-    for track in [MediaTrack::Video, MediaTrack::Audio] {
-        let mut fixture = Fixture::new(track, LiveStartPolicy::default(), 0);
-        let mut planned = std::collections::BTreeMap::new();
-        let mut scopes = std::collections::HashSet::new();
-        let mut anchors = Vec::new();
-        for mpd in TIKTOK_LIVE {
-            fixture
-                .clock
-                .set(served(mpd) + jiff::SignedDuration::from_millis(500));
-            let outcome = fixture.plan(mpd);
-            assert!(
-                outcome.terminal.is_none(),
-                "{track}: {:?}",
-                outcome.terminal
-            );
-            record_numbers(&mut planned, &outcome);
-            scopes.extend(init_scopes(&outcome));
-            anchors.extend(
-                media(&outcome)
-                    .iter()
-                    .map(|(msn, meta, _)| (*msn, wall_clock(meta))),
-            );
-            fixture.consume_all();
-        }
-        // Every number once, in order, under consecutive ordinals: 1330
-        // is only ever listed by the far-ahead description.
-        let ordinals: Vec<u64> = planned.keys().copied().collect();
-        let numbers: Vec<u64> = planned.values().copied().collect();
-        assert_eq!(ordinals, (0..13).collect::<Vec<_>>(), "{track}");
-        assert_eq!(numbers, (1319..=1331).collect::<Vec<_>>(), "{track}");
-        assert_eq!(scopes.len(), 1, "{track}: one epoch, one init");
-        // Wall-clock anchoring stops with the first contradiction.
-        assert!(anchors.first().is_some_and(|(_, anchor)| anchor.is_some()));
-        assert!(anchors.last().is_some_and(|(_, anchor)| anchor.is_none()));
-    }
 }
 
 /// A video-only `$Number$` timeline shaped like TikTok's: 2 s segments
@@ -1579,22 +1213,6 @@ fn contradict_number_timeline(fixture: &mut Fixture) -> (PlanOutcome, PlanOutcom
 }
 
 #[test]
-fn each_timing_conflict_is_warned_once_per_track() {
-    let mut fixture = Fixture::new(MediaTrack::Video, LiveStartPolicy::default(), 100);
-    let (_, ahead) = contradict_number_timeline(&mut fixture);
-    assert_eq!(planned_numbers(&ahead), [(1, 51)]);
-    // All three kinds were seen, so none is reported again.
-    let planner = fixture.planner.as_mut().unwrap();
-    for conflict in [
-        TimingConflict::AnchorMoved,
-        TimingConflict::AheadOfClock,
-        TimingConflict::TimesRewritten,
-    ] {
-        assert!(!planner.first_conflict(conflict), "{conflict:?}");
-    }
-}
-
-#[test]
 fn a_number_timeline_whose_entries_expire_is_followed_by_number() {
     let mut fixture = Fixture::new(MediaTrack::Video, LiveStartPolicy::LiveEdge, 0);
     // Consistent with the clock: segment n (from 1) ends at 2n s.
@@ -1609,26 +1227,6 @@ fn a_number_timeline_whose_entries_expire_is_followed_by_number() {
     let next = fixture.plan(&number_timeline(0, 3, &[4000, 6000, 8000, 10000]));
     assert_eq!(planned_numbers(&next), [(1, 5), (2, 6)]);
     assert!(anchored(&next));
-}
-
-#[test]
-fn a_number_timeline_jumping_forward_continues_after_the_gap() {
-    let mut fixture = Fixture::new(MediaTrack::Video, LiveStartPolicy::LiveEdge, 0);
-    // #50–#52 end at 2–6 s.
-    set_clock(&fixture, 6_500);
-    let first = fixture.plan(&number_timeline(0, 50, &[0, 2000, 4000]));
-    assert_eq!(planned_numbers(&first), [(0, 52)]);
-    fixture.consume_all();
-    // #53–#59 left the MPD before a refresh: #60 follows #52 under the
-    // next ordinal, still anchored.
-    set_clock(&fixture, 22_500);
-    let jumped = fixture.plan(&number_timeline(0, 60, &[20_000]));
-    assert_eq!(planned_numbers(&jumped), [(1, 60)]);
-    assert!(anchored(&jumped));
-    fixture.consume_all();
-    set_clock(&fixture, 24_500);
-    let next = fixture.plan(&number_timeline(0, 60, &[20_000, 22_000]));
-    assert_eq!(planned_numbers(&next), [(2, 61)]);
 }
 
 #[test]

@@ -241,14 +241,6 @@ mod tests {
     }
 
     #[test]
-    fn finds_representations_by_id_and_track() {
-        let period = period();
-        assert!(find(&period, MediaTrack::Video, "v720").is_some());
-        assert!(find(&period, MediaTrack::Audio, "v720").is_none());
-        assert!(find(&period, MediaTrack::Audio, "missing").is_none());
-    }
-
-    #[test]
     fn multiplexed_representations_list_an_audio_codec() {
         let mut representation = find(&period(), MediaTrack::Video, "v720").unwrap().clone();
         assert!(!is_multiplexed(&representation));

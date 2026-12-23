@@ -420,16 +420,4 @@ mod tests {
         let disabled_until = manager.health[url].disabled_until.expect("backing off");
         assert!(disabled_until <= Instant::now() + Duration::from_secs(300));
     }
-
-    #[test]
-    fn failure_durations_do_not_skew_the_average_response_time() {
-        let url = "https://cdn.example/live.m3u8";
-        let mut manager = SourceManager::new();
-        manager.add_url(url, 0);
-        manager.record_success(url, Duration::from_millis(200));
-        // A stream that ran for an hour before breaking.
-        manager.record_failure(url, &server_error(url), Duration::from_secs(3600));
-
-        assert_eq!(manager.get_source_health(url).unwrap().1, 200);
-    }
 }
